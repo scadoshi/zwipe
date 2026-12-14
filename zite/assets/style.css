@@ -511,21 +511,18 @@ code {
         demo
  ==================== */
 
-/* The deck that builds itself: the stage pins under the nav while the page
-   scrolls the demo's height, and the scroll script moves the cards and sets
-   --syn and --tag (0 to 1) for the later beats' reveals. Three columns on a
-   wide window: the deck's stats, the card, the card's details. */
+/* The deck that builds itself: a screen-tall section that plays on its own
+   clock. The play script moves the cards and sets --syn and --tag (0 to 1)
+   for the later beats' reveals. Three columns on a wide window: the deck's
+   stats, the card, the card's details; the Replay button under them. */
 .home-demo {
     position: relative;
-    height: 700svh;
 }
 
 .home-demo-stage {
-    position: sticky;
-    top: var(--nav-height, 4.25rem);
-    height: calc(100svh - var(--nav-height, 4.25rem));
+    height: clamp(36rem, calc(100svh - var(--nav-height, 4.25rem)), 54rem);
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
     gap: var(--space-4);
     padding: var(--space-5) clamp(1.5rem, 4vw, 4rem);
     box-sizing: border-box;
@@ -765,7 +762,8 @@ code {
 .home-demo-ranked {
     display: grid;
     gap: var(--space-2);
-    width: min(30rem, 100%);
+    width: 100%;
+    max-width: 36rem;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -833,6 +831,22 @@ code {
     align-self: center;
 }
 
+/* Replay keeps its row while the demo plays, so nothing shifts when it
+   appears at the end. */
+.home-demo-foot {
+    display: flex;
+    justify-content: center;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.35s ease, visibility 0s linear 0.35s;
+}
+
+.home-demo[data-played] .home-demo-foot {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 0.35s ease;
+}
+
 .home-demo-name {
     display: flex;
     justify-content: space-between;
@@ -884,10 +898,6 @@ code {
 /* A phone: the card alone in the middle with the deck's count and price
    under it; the side panels stay out. */
 @media (max-width: 56rem) {
-    .home-demo {
-        height: 600svh;
-    }
-
     .home-demo-stage {
         padding: var(--space-4);
     }
@@ -928,13 +938,7 @@ code {
 
 /* Reduced motion: nothing pins or moves; the beats stand one after another
    in flow, each at rest. */
-.home-demo[data-still] {
-    height: auto;
-}
-
 .home-demo[data-still] .home-demo-stage {
-    position: relative;
-    top: 0;
     height: auto;
     --syn: 1;
     --tag: 1;
@@ -952,6 +956,19 @@ code {
     grid-area: auto;
     opacity: 1;
     visibility: visible;
+}
+
+/* The pile at rest holds the card left on top after the swipes. */
+.home-demo[data-still] .home-demo-card {
+    opacity: 0;
+}
+
+.home-demo[data-still] .home-demo-card:last-child {
+    opacity: 1;
+}
+
+.home-demo[data-still] .home-demo-foot {
+    display: none;
 }
 
 /* The counts as one plain line: the number in the text color, bold, before

@@ -1,14 +1,15 @@
-//! Home's scroll-driven demo under the intro: a deck builds itself. The screen pins under the nav
-//! while the page scrolls through three beats, one line of text each. First the cards are swiped
-//! in the middle (add, skip, maybe) while the deck's stats tick at the left and the card on top's
-//! details change at the right, as on the wide swipe screen. Then the commander's cards line up in
-//! synergy order, and last a card shows its role with the role's plain definition.
+//! Home's self-playing demo under the intro: a deck builds itself. Once the section is half on
+//! screen it plays on its own clock through three beats, one line of text each, and pauses while
+//! it is scrolled away. First the cards are swiped in the middle (add, skip, maybe) while the
+//! deck's stats tick at the left and the card on top's details change at the right, as on the
+//! wide swipe screen. Then the commander's cards line up in synergy order, and last a card shows
+//! its role with the role's plain definition. At the end a Replay button starts it over.
 //!
 //! The deck is a commander from a short demo list with ten of its synergy cards, baked into the
-//! site (`home_demo.json`), so nothing waits on a session or the network. A small script reads the
-//! scroll: it moves the cards itself, every frame a function of the scroll position alone, and
+//! site (`home_demo.json`), so nothing waits on a session or the network. A small script keeps
+//! the clock: it moves the cards itself, every frame a function of the time played alone, and
 //! tells the page only when the swipe or the beat changes, which redraws the stats and details.
-//! With reduced motion nothing pins and the three beats stand in flow.
+//! With reduced motion nothing moves: the finished deck and the three beats stand in flow.
 
 use std::sync::LazyLock;
 
@@ -67,9 +68,14 @@ struct DemoDeck {
     cards: Vec<DemoCard>,
 }
 
-/// The demo decks, empty if the file does not parse, when the demo leaves itself out.
-static DECKS: LazyLock<Vec<DemoDeck>> =
-    LazyLock::new(|| serde_json::from_str(include_str!("../home_demo.json")).unwrap_or_default());
+/// The demo decks in [`SHOWN`], empty if the file does not parse, when the demo leaves itself out.
+static DECKS: LazyLock<Vec<DemoDeck>> = LazyLock::new(|| {
+    serde_json::from_str::<Vec<DemoDeck>>(include_str!("../home_demo.json"))
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|deck| SHOWN.contains(&deck.commander.name.as_str()))
+        .collect()
+});
 
 /// What each of the demo's nine swipes does; the tenth card stays on top.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -135,37 +141,40 @@ const BEAT_LINES: [&str; 3] = [
     "Know what every card does",
 ];
 
-/// Where the scroll is, as the script reports it: the swipe under way, whether it has landed,
-/// whether the next card is up, whether every swipe is done, and the beat.
+/// Where the demo is, as the script reports it: the swipe under way, whether it has landed,
+/// whether the next card is up, whether every swipe is done, the beat, and whether the whole
+/// demo has played.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
-struct Frame(usize, bool, bool, bool, usize);
+struct Frame(usize, bool, bool, bool, usize, bool);
 
-/// The scroll script. It pins nothing itself (the stylesheet does) and reads the scroll as the
-/// mock it was built from did: the swipes take the first 62% of the pinned run, the synergy beat
-/// the next 20% and the role beat the rest. It moves the cards and the synergy and role reveals
-/// through CSS variables every frame, and sends a [`Frame`] when it changes. A first message
-/// carries the deck to show, `?c=` or random. Under reduced motion it sends one still frame.
-const SCROLL_JS: &str = r"
-const H = document.documentElement;
+/// The play script. The demo runs on its own clock once the section is half on screen, pauses
+/// when less than a fifth of it shows, and resumes where it stopped. In milliseconds: the first
+/// card holds 600, nine swipes take 900 each, the swiped deck holds 700, the synergy beat runs
+/// 4200 (its rows arrive over the first 1800) and the role beat 4200 (the definition eases in
+/// from 500 to 1300), about 18 seconds in all. Each swipe holds the card for its first 28%, then
+/// throws it. It moves the cards and the synergy and role reveals through CSS variables every
+/// frame, and sends a [`Frame`] when it changes. A first message carries the deck to show, `?c=`
+/// or random; a later `replay` message starts it over. Under reduced motion it sends one still
+/// frame and stops.
+const PLAY_JS: &str = r"
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const decks = await dioxus.recv();
 const c = new URLSearchParams(location.search).get('c');
-dioxus.send([c != null && +c >= 0 && +c < decks ? +c : Math.floor(Math.random() * decks), false, false, false, 0]);
-if (matchMedia('(prefers-reduced-motion: reduce)').matches) { dioxus.send([-1, 4, false, false, false]); return; }
+dioxus.send([c != null && +c >= 0 && +c < decks ? +c : Math.floor(Math.random() * decks), false, false, false, 0, false]);
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) { dioxus.send([-1]); return; }
 const SW = ['add', 'add', 'add', 'skip', 'add', 'maybe', 'add', 'add', 'skip'];
 const DIR = { add: [1, 0], skip: [-1, 0], maybe: [0, -1] };
-let last = '';
-const frame = () => {
-  const demo = document.querySelector('.home-demo');
-  const stage = demo && demo.querySelector('.home-demo-stage');
+const LEAD = 600, SWIPE = 900, HOLD = 700, SYN = 4200, TAG = 4200;
+const SWIPES_END = LEAD + SW.length * SWIPE, SYN_AT = SWIPES_END + HOLD, TAG_AT = SYN_AT + SYN, END = TAG_AT + TAG;
+let demo = null;
+while (!(demo = document.querySelector('.home-demo'))) await new Promise((r) => requestAnimationFrame(r));
+let elapsed = 0, seen = false, ticking = false, before = 0, last = '';
+const draw = () => {
+  const stage = demo.querySelector('.home-demo-stage');
   if (!stage) return;
-  const nav = document.querySelector('.nav-wrapper');
-  const navH = nav ? nav.getBoundingClientRect().height : 64;
-  const pin = demo.getBoundingClientRect().top + scrollY - navH;
-  const t = clamp((scrollY - pin) / Math.max(1, demo.offsetHeight - stage.offsetHeight));
-  const q = clamp(t / 0.62), n = SW.length, x = q * n, i = Math.min(n - 1, Math.floor(x)), f = q >= 1 ? 1 : x - i;
+  const q = clamp((elapsed - LEAD) / (SWIPES_END - LEAD)), n = SW.length, x = q * n, i = Math.min(n - 1, Math.floor(x)), f = q >= 1 ? 1 : x - i;
   const m = ease(clamp((f - 0.28) / 0.5));
   const pile = stage.querySelector('.home-demo-pile');
   const W = pile ? pile.offsetWidth : 300;
@@ -185,18 +194,40 @@ const frame = () => {
     if (j === i + 1) { el.style.opacity = 1; el.style.transform = `translateY(${(1 - m) * 10}px) scale(${0.94 + 0.06 * m})`; return; }
     el.style.opacity = 0; el.style.transform = 'scale(.94)';
   });
-  stage.style.setProperty('--syn', clamp((t - 0.62) / 0.16).toFixed(3));
-  stage.style.setProperty('--tag', clamp((t - 0.84) / 0.1).toFixed(3));
-  const beat = t < 0.62 ? 0 : t < 0.82 ? 1 : 2;
-  const key = [i, m >= 0.6, m >= 0.5, q >= 1, beat];
+  stage.style.setProperty('--syn', clamp((elapsed - SYN_AT) / 1800).toFixed(3));
+  stage.style.setProperty('--tag', clamp((elapsed - TAG_AT - 500) / 800).toFixed(3));
+  const beat = elapsed < SYN_AT ? 0 : elapsed < TAG_AT ? 1 : 2;
+  const key = [i, m >= 0.6, m >= 0.5, q >= 1, beat, elapsed >= END];
   const s = key.join();
   if (s !== last) { last = s; dioxus.send(key); }
 };
-addEventListener('scroll', frame, { passive: true });
-addEventListener('resize', frame);
-frame();
-await new Promise(() => {});
+const tick = (now) => {
+  if (!seen || elapsed >= END) { ticking = false; return; }
+  elapsed = Math.min(END, elapsed + Math.min(100, now - before));
+  before = now;
+  draw();
+  requestAnimationFrame(tick);
+};
+const play = () => {
+  if (ticking || !seen || elapsed >= END) return;
+  ticking = true;
+  before = performance.now();
+  requestAnimationFrame(tick);
+};
+new IntersectionObserver(([entry]) => {
+  const half = entry.intersectionRatio >= 0.5 || entry.intersectionRect.height >= innerHeight * 0.5;
+  if (half) { seen = true; play(); } else if (entry.intersectionRatio < 0.2) { seen = false; }
+}, { threshold: [0, 0.2, 0.5, 0.75, 1] }).observe(demo);
+addEventListener('resize', draw);
+draw();
+while (true) {
+  if ((await dioxus.recv()) === 'replay') { elapsed = 0; draw(); play(); }
+}
 ";
+
+/// The demos the home page picks from. The other decks in `home_demo.json` wait for their turn;
+/// a name added here joins the random pick.
+const SHOWN: [&str; 1] = ["Satya, Aetherflux Genius"];
 
 /// The demo, or nothing if the baked decks are missing.
 #[component]
@@ -204,19 +235,32 @@ pub(crate) fn HomeDemo() -> Element {
     let mut deck_at = use_signal(|| 0usize);
     let mut frame = use_signal(Frame::default);
     let mut still = use_signal(|| false);
+    let mut script = use_signal(|| None::<document::Eval>);
     use_future(move || async move {
-        let mut script = document::eval(SCROLL_JS);
-        if script.send(DECKS.len()).is_err() {
+        if DECKS.is_empty() {
             return;
         }
-        if let Ok(first) = script.recv::<Frame>().await {
+        let mut play = document::eval(PLAY_JS);
+        if play.send(DECKS.len()).is_err() {
+            return;
+        }
+        script.set(Some(play));
+        if let Ok(first) = play.recv::<Frame>().await {
             deck_at.set(first.0);
         }
-        while let Ok(next) = script.recv::<serde_json::Value>().await {
-            // The still frame comes as a marker first: the reduced-motion page shows every beat.
+        while let Ok(next) = play.recv::<serde_json::Value>().await {
+            // The still frame comes as a marker: the reduced-motion page shows the finished deck
+            // and every beat at rest.
             if next.get(0).and_then(serde_json::Value::as_i64) == Some(-1) {
                 still.set(true);
-                frame.set(Frame(4, false, false, false, 0));
+                frame.set(Frame(
+                    SWIPES.len().saturating_sub(1),
+                    true,
+                    true,
+                    true,
+                    0,
+                    true,
+                ));
                 continue;
             }
             if let Ok(next) = serde_json::from_value::<Frame>(next) {
@@ -227,7 +271,7 @@ pub(crate) fn HomeDemo() -> Element {
     let Some(deck) = DECKS.get(deck_at()).or_else(|| DECKS.first()) else {
         return rsx! {};
     };
-    let Frame(at, landed, next_up, ended, beat) = frame();
+    let Frame(at, landed, next_up, ended, beat, played) = frame();
     let done = |j: usize| j < at || (j == at && landed) || ended;
     let added: Vec<&DemoCard> = deck
         .cards
@@ -274,19 +318,16 @@ pub(crate) fn HomeDemo() -> Element {
         at.saturating_add(usize::from(next_up))
     }
     .min(deck.cards.len().saturating_sub(1));
-    let featured = deck.cards.iter().find_map(|card| {
+    // The role beat's card: the deck's first card with a role the dictionary defines. The
+    // details panel shows the same card for the whole beat.
+    let featured = deck.cards.iter().enumerate().find_map(|(place, card)| {
         ROLE_DEFINITIONS
             .iter()
             .find(|(role, _)| *role == card.role)
-            .map(|(_, definition)| (card.clone(), *definition))
+            .map(|(_, definition)| (place, card.clone(), *definition))
     });
-    // On the role beat the details follow the card it shows.
     let top_at = match (&featured, beat) {
-        (Some((card, _)), 2) => deck
-            .cards
-            .iter()
-            .position(|other| other.name == card.name)
-            .unwrap_or(top_at),
+        (Some((place, _, _)), 2) => *place,
         _ => top_at,
     };
     let top = deck.cards.get(top_at).cloned();
@@ -311,6 +352,7 @@ pub(crate) fn HomeDemo() -> Element {
         section {
             class: "home-demo",
             "data-still": still().then_some("true"),
+            "data-played": played.then_some("true"),
             "aria-label": "How swiping builds a deck",
             div { class: "home-demo-stage", "data-beat": "{beat}",
                 h2 { class: "home-demo-line", "{line}" }
@@ -383,7 +425,7 @@ pub(crate) fn HomeDemo() -> Element {
                             }
                         }
                         div { class: "home-demo-beat home-demo-beat-tags",
-                            if let Some((card, definition)) = featured {
+                            if let Some((_, card, definition)) = featured {
                                 img { class: "home-demo-tag-card", src: "{card.img}", alt: "{card.name}" }
                                 div { class: "home-demo-tag-chips",
                                     span { class: "tag home-demo-role", "{card.role}" }
@@ -412,6 +454,20 @@ pub(crate) fn HomeDemo() -> Element {
                                 }
                             }
                         }
+                    }
+                }
+                div { class: "home-demo-foot",
+                    button {
+                        class: "btn-action home-demo-replay",
+                        r#type: "button",
+                        onclick: move |_| {
+                            if let Some(play) = script() {
+                                // A closed script means the demo can't move, so the button does
+                                // nothing.
+                                let _ = play.send("replay");
+                            }
+                        },
+                        "Replay"
                     }
                 }
             }
