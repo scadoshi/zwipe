@@ -312,7 +312,11 @@ pub fn BarChart(
                         for (index, bar) in bars.iter().enumerate() {
                             div { style: "{column}display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:0.15rem;",
                                 if bar.count > 0 {
-                                    span { style: "font-size:0.75rem;color:var(--text-primary);opacity:0.9;line-height:1;", "{number::with_separators(bar.count)}{count_suffix}" }
+                                    span {
+                                        class: "chart-ride",
+                                        style: format!("font-size:0.75rem;color:var(--text-primary);opacity:0.9;line-height:1;{}{}", ride_from(bar.pct), bar_delay(index)),
+                                        "{number::with_separators(bar.count)}{count_suffix}"
+                                    }
                                 }
                                 div {
                                     class: if bar.tone == Some(Tone::Pass) { "chart-bar chart-bar-up chart-bar-pass" } else { "chart-bar chart-bar-up" },
@@ -583,6 +587,13 @@ pub(crate) fn bar_delay(index: usize) -> String {
     )
 }
 
+/// The inline start of a column's value as it rides its bar up: down by the
+/// bar's height, a `pct` share of the 6rem chart, which the `.chart-ride`
+/// entrance eases to nothing on the bar's own clock.
+fn ride_from(pct: u32) -> String {
+    format!("--ride-from:calc(6rem * {pct} / 100);")
+}
+
 /// Mana curve (nonland CMC histogram), rendered flat.
 #[component]
 pub fn ManaCurve(mana_curve_bars: [(usize, u32); 7], hint: Option<Element>) -> Element {
@@ -593,7 +604,11 @@ pub fn ManaCurve(mana_curve_bars: [(usize, u32); 7], hint: Option<Element>) -> E
                 for (index, (count, pct)) in mana_curve_bars.iter().enumerate() {
                     div { style: "flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:0.15rem;",
                         if *count > 0 {
-                            span { style: "font-size:0.6rem;color:var(--text-primary);opacity:0.9;line-height:1;", "{count}" }
+                            span {
+                                class: "chart-ride",
+                                style: format!("font-size:0.6rem;color:var(--text-primary);opacity:0.9;line-height:1;{}{}", ride_from(*pct), bar_delay(index)),
+                                "{count}"
+                            }
                         }
                         div {
                             class: "chart-bar chart-bar-up",

@@ -6090,6 +6090,7 @@ footer.site-footer .site-footer-note {
    once per open and once on a page's mount, never on a data refresh, which
    only restyles bars that are already there. */
 [inert] .chart-bar,
+[inert] .chart-ride,
 [inert] .chart-value,
 [inert] .chart-line,
 [inert] .heat-cell,
@@ -6102,6 +6103,19 @@ footer.site-footer .site-footer-note {
    .chart-bar: 0.6s on the fleet chart's curve). The entrance plays on
    transform and these on the length, so a bar mounted mid-change still
    grows in. An empty color bar drops its edge as it shrinks to nothing. */
+/* A column's value rides its bar's top in: it starts down by the bar's height
+   (--ride-from, inline, with the bar's own delay) and rises on the bar's
+   curve, so it never hangs over an empty column. */
+.chart-ride {
+    animation: chart-ride 0.6s cubic-bezier(0.33, 1, 0.68, 1) backwards;
+}
+
+@keyframes chart-ride {
+    from {
+        transform: translateY(var(--ride-from, 0));
+    }
+}
+
 .chart-bar,
 .home-week-bar,
 .fulfillment-notch,
@@ -6122,6 +6136,10 @@ footer.site-footer .site-footer-note {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .chart-ride {
+        animation: none;
+    }
+
     .chart-bar,
     .home-week-bar,
     .fulfillment-notch,
