@@ -85,12 +85,14 @@ pub fn OracleTagDictionary(
             focus_by_id(SEARCH_ID);
             return;
         }
+        // A lowercase letter jumps the list; Shift with a letter stays free for the page's own
+        // shortcuts, such as Shift+H.
         let mut chars = key.chars();
         if let (Some(c), None) = (chars.next(), chars.next())
-            && c.is_ascii_alphabetic()
+            && c.is_ascii_lowercase()
             && model.peek().query().trim().is_empty()
         {
-            dispatch(Action::PickLetter(c.to_ascii_lowercase()));
+            dispatch(Action::PickLetter(c));
         }
     });
 
