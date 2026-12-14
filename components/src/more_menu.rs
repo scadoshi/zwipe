@@ -25,6 +25,10 @@ const CLOSERS: &str = ".more-menu-backdrop, .more-menu-item";
 /// What takes the focus as the menu opens: its first item that can run.
 const FOCUS: &str = ".more-menu-item:not(:disabled)";
 
+/// How long the menu takes to run back into its button, the popout's close (its `OUT_MS`). A
+/// pick waits it out, so the dialog or drawer it opens makes its whole entrance in view.
+const CLOSE_MS: u32 = 180;
+
 /// One line of a [`MoreMenu`].
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MoreMenuItem {
@@ -141,7 +145,10 @@ pub fn MoreMenu(id: &'static str, items: Vec<MoreMenuItem>) -> Element {
                             disabled: item.disabled,
                             onclick: move |_| {
                                 open.set(false);
-                                item.on_pick.call(());
+                                spawn(async move {
+                                    crate::sleep::sleep_ms(CLOSE_MS).await;
+                                    item.on_pick.call(());
+                                });
                             },
                             {item.label}
                         }
