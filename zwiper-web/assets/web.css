@@ -636,6 +636,12 @@ body {
     .sheet-form-drawer {
         --sheet-drawer-floor: 0px;
     }
+
+    /* A browse drawer leaves the bar in use at every width, so below the
+       kit's wide width it starts under the bar as well. */
+    .sheet-form-drawer > .sheet-backdrop.sheet-dim-never + .bottom-sheet {
+        top: round(calc(var(--web-nav-h, var(--app-nav-h, 3.3rem)) + var(--space-3)), 1px);
+    }
 }
 
 /* ---- Settings lists (Account, Config) ---- */
