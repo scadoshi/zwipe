@@ -39,13 +39,15 @@ use crate::inbound::screens::playstyle::use_deck_profiles;
 use crate::inbound::shell::{ScreenFrame, nav};
 use crate::inbound::telemetry;
 
-/// What the leave guard asks with while the form holds unsaved changes.
-const LEAVE: LeaveCopy = LeaveCopy {
-    title: model::LEAVE_TITLE,
-    body: model::LEAVE_BODY,
-    stay: model::STAY,
-    leave: model::LEAVE,
-};
+/// What the leave guard asks with while the form in `mode` holds unsaved changes.
+fn leave_copy(mode: Mode) -> LeaveCopy {
+    LeaveCopy {
+        title: model::LEAVE_TITLE,
+        body: model::leave_body(mode),
+        stay: model::STAY,
+        leave: model::LEAVE,
+    }
+}
 
 /// The Create deck screen, starting from the commander Playstyle or the maybeboard handed over.
 #[component]
@@ -332,7 +334,7 @@ fn DeckForm(open: Open) -> Element {
         session: use_context(),
         client: use_context(),
         hint_open: use_signal(|| false),
-        guard: use_leave_guard(changed, LEAVE),
+        guard: use_leave_guard(changed, leave_copy(mode)),
         usage: telemetry::use_usage(),
         missing: use_signal(|| false),
     };

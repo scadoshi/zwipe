@@ -54,8 +54,20 @@ pub const SAVING: &str = "Saving…";
 /// The title of the dialog that asks before leaving the form with unsaved changes.
 pub const LEAVE_TITLE: &str = "Leave without saving?";
 
-/// The leave dialog's body.
+/// The leave dialog's body on Edit deck.
 pub const LEAVE_BODY: &str = "Your changes to this deck will be lost.";
+
+/// The leave dialog's body on Create deck, where there is no deck yet.
+pub const LEAVE_BODY_CREATE: &str = "This deck won't be created.";
+
+/// The leave dialog's body for the form in `mode`.
+#[must_use]
+pub fn leave_body(mode: Mode) -> &'static str {
+    match mode {
+        Mode::Create => LEAVE_BODY_CREATE,
+        Mode::Edit(_) => LEAVE_BODY,
+    }
+}
 
 /// The leave dialog's button that keeps the user on the form.
 pub const STAY: &str = "Stay";

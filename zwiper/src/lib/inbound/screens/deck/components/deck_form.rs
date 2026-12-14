@@ -299,7 +299,7 @@ pub(crate) fn DeckForm(open: Open) -> Element {
         hint_open: use_signal(|| false),
         leave: use_leave_guard(LeaveCopy {
             title: model::LEAVE_TITLE,
-            body: model::LEAVE_BODY,
+            body: model::leave_body(model.peek().mode()),
             stay: model::STAY,
             leave: model::LEAVE,
         }),
