@@ -216,27 +216,6 @@ html:has(> body[class*="theme-"][class*="-light"]) {
     margin-bottom: var(--space-3);
 }
 
-/* The architecture carousel (components::ZwipeArchitecture) sits above
-   the crate cards, its diagrams at four fifths of the frame so they read as
-   figures rather than filling it. body-prefixed to outrank the shared sheet's
-   own .diagram width. */
-.arch-figure {
-    margin-bottom: var(--panel-gap);
-}
-
-body .arch-figure .diagram {
-    width: 80%;
-    margin-inline: auto;
-}
-
-/* Tech chips inside an architecture panel, above the prose. */
-.arch-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin: 0 0 var(--space-3);
-}
-
 /* A link inside a chip keeps the chip's color. */
 .chip a {
     color: inherit;
@@ -1451,16 +1430,12 @@ nav .card-search-label.nav-icon svg {
     margin-bottom: 0;
 }
 
-/* The About lede under a section title, and a crate's name. */
+/* The About lede under a section title. */
 .about-lede {
     margin: 0 0 var(--space-3);
     color: var(--ink-text-muted, var(--text-muted));
 }
 
-.crate-name {
-    margin: 0 0 var(--space-2);
-    font-size: 1.125rem;
-}
 
 /* A feed page's title, in the About page's scale. */
 .feed h1 {
