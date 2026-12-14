@@ -200,6 +200,16 @@ fn moving_keyframes(css: &str) -> HashSet<String> {
     names
 }
 
+/// Whether a `transition` value eases any property in [`MOVING`]. One that only fades, as an
+/// image easing in once it loads, moves nothing.
+fn moves(transition: &str) -> bool {
+    transition.split(',').any(|part| {
+        part.split_whitespace()
+            .next()
+            .is_some_and(|property| MOVING.contains(&property))
+    })
+}
+
 #[test]
 fn every_moving_rule_in_zwipe_s_sheets_has_a_reduced_motion_answer() {
     let moving: HashSet<String> = SHEETS
@@ -224,22 +234,17 @@ fn every_moving_rule_in_zwipe_s_sheets_has_a_reduced_motion_answer() {
                     && (v.contains("infinite") || v.split([' ', ',']).any(|w| moving.contains(w)))
             });
             let transition = rule.value("transition").filter(|v| *v != "none");
-            let transitions = transition.is_some_and(|v| {
-                v.split(',').any(|part| {
-                    part.split_whitespace()
-                        .next()
-                        .is_some_and(|property| MOVING.contains(&property))
-                })
-            });
+            let transitions = transition.is_some_and(moves);
             for selector in &rule.selectors {
                 let answers = answered.get(selector).map_or(&[][..], Vec::as_slice);
                 let stills_animation = answers.iter().any(|a| {
                     a.value("animation") == Some("none")
                         || a.value("animation-duration") == Some("1ms")
                 });
-                let stills_transition = answers
-                    .iter()
-                    .any(|a| a.value("transition") == Some("none"));
+                let stills_transition = answers.iter().any(|a| {
+                    a.value("transition")
+                        .is_some_and(|v| v == "none" || !moves(v))
+                });
                 if animates && !stills_animation {
                     missing.push(format!(
                         "{sheet}: {selector} (animation: {})",
