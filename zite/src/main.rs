@@ -135,6 +135,11 @@ fn prerender_dir() -> std::io::Result<std::path::PathBuf> {
 #[derive(Clone, Copy)]
 pub(crate) struct Hydrated(pub(crate) Signal<bool>);
 
+/// What Escape does once no sheet is left to close: a set's swipe mode sets its Back here, as the
+/// web app's does, and every other page leaves it empty.
+#[derive(Clone, Copy)]
+pub(crate) struct EscBack(pub(crate) Signal<Option<Callback<()>>>);
+
 /// The path the not-found page is prerendered at; the build moves its page to the top-level
 /// `404.html`, which Cloudflare Pages serves with a 404 for a path it has no file for.
 #[cfg(any(feature = "server", test))]
@@ -193,7 +198,8 @@ async fn static_routes() -> ServerFnResult<Vec<String>> {
     Ok(prerendered_paths())
 }
 
-/// Sends `true` on every Escape, for the root to close the top sheet. While
+/// Sends `true` on every Escape, for the root to close the top sheet, or with none open to run
+/// [`EscBack`]. While
 /// a kit dialog is open its own listener takes Escape, so this one steps
 /// aside.
 const ESCAPE_JS: &str = "document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('.alert-dialog[data-state=\"open\"]')) dioxus.send(true); });";
@@ -235,11 +241,18 @@ fn App() -> Element {
     use_demo_keep();
     let dialogs = ::components::use_dialog_host();
     use_context_provider(|| dialogs);
+    let esc_back = use_context_provider(|| EscBack(Signal::new(None))).0;
     use_effect(move || {
         spawn(async move {
             let mut escapes = document::eval(ESCAPE_JS);
             while escapes.recv::<bool>().await.is_ok() {
-                overlay_back_stack.close_top();
+                // One layer at a time: Back only from a bare page.
+                if overlay_back_stack.close_top() {
+                    continue;
+                }
+                if let Some(back) = *esc_back.peek() {
+                    back.call(());
+                }
             }
         });
     });

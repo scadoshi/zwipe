@@ -30,7 +30,7 @@ use crate::components::browse_swipe::{BrowseSwipe, BrowseView};
 use crate::components::card_grid::{CardGridHost, CardGridKeys, use_card_grid};
 use crate::components::card_sources::use_card_stats_source;
 use crate::components::{DeckPageStyle, PageMeta, ScreenStyle};
-use crate::{Footer, Hydrated, Nav, Route};
+use crate::{EscBack, Footer, Hydrated, Nav, Route};
 
 /// The set page's title before it knows its set: the served page's, before the browser opens the
 /// route's code.
@@ -342,6 +342,16 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     let card_on_top = use_callback(move |()| model.peek().current().is_some());
     let path = format!("/sets/{}", code.to_lowercase());
     let back = use_callback(move |()| driver.back_to_grid());
+    // Esc with nothing open leaves swipe mode, as the nav's Back square does.
+    let esc_back = use_context::<EscBack>().0;
+    use_effect(use_reactive!(|swiping| {
+        let mut slot = esc_back;
+        slot.set(swiping.then_some(back));
+    }));
+    use_drop(move || {
+        let mut slot = esc_back;
+        slot.set(None);
+    });
 
     let body = if swiping {
         rsx! {
