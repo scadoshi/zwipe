@@ -31,8 +31,8 @@ use crate::generation::{Generation, Ticket};
 use crate::screens::card_search::{self, destination, name_lookup};
 pub use crate::screens::card_search::{Destination, Failure};
 use crate::stack::Direction;
-use crate::stack::browse::{AT_FIRST, BackOne, BrowsePile, Pile};
-use crate::toast::{Toast, ToastKind};
+use crate::stack::browse::{BackOne, BrowsePile, Pile};
+use crate::toast::Toast;
 
 /// The line when no card matches.
 pub const NO_MATCH: &str = card_search::NO_MATCH;
@@ -324,8 +324,8 @@ impl State {
             }
             Action::BackOne => match self.pile.back_one() {
                 BackOne::Entered(side) => vec![Effect::Enter(side)],
-                BackOne::AtFirst => vec![Effect::Toast(Toast::quick(ToastKind::Info, AT_FIRST))],
-                BackOne::Nothing => Vec::new(),
+                // Back one is disabled on the first card; a key there does nothing.
+                BackOne::AtFirst | BackOne::Nothing => Vec::new(),
             },
             Action::SendTo { signed_in } => match self.pile.current() {
                 None => Vec::new(),

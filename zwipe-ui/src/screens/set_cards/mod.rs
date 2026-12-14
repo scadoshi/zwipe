@@ -21,7 +21,7 @@ use crate::stack::browse::{BackOne, BrowsePile};
 use crate::stack::{self, Direction};
 use crate::stores::catalog::Catalog;
 use crate::timing::PAGE_SIZE;
-use crate::toast::{Toast, ToastKind};
+use crate::toast::Toast;
 
 /// The line when the catalog has no set with the page's code.
 pub const UNKNOWN: &str = "No set with this code";
@@ -337,12 +337,12 @@ impl State {
         }
     }
 
-    /// Steps back one card, or says the pile is at the first.
+    /// Steps back one card.
     fn back_one(&mut self) -> Vec<Effect> {
         match self.pile.back_one() {
             BackOne::Entered(side) => vec![Effect::Enter(side)],
-            BackOne::AtFirst => vec![Effect::Toast(Toast::quick(ToastKind::Info, AT_FIRST))],
-            BackOne::Nothing => Vec::new(),
+            // Back one is disabled on the first card; a key there does nothing.
+            BackOne::AtFirst | BackOne::Nothing => Vec::new(),
         }
     }
 
@@ -484,7 +484,7 @@ impl State {
         self.pile.window()
     }
 
-    /// Whether Back one has a card to step back to: the pile holds any. A set with none has nothing to go back to, while the first card answers that it is the first.
+    /// Whether Back one has a card to step back to: a card was passed since the swipe opened.
     #[must_use]
     pub fn can_back_one(&self) -> bool {
         self.pile.can_back_one()

@@ -220,9 +220,9 @@ impl BrowsePile {
         self.pile.window()
     }
 
-    /// Whether Back one has a card to step back to: the pile holds any. A pile with none has nothing to go back to, while the first card answers that it is the first.
+    /// Whether Back one has a card to step back to: a card was passed since the pile opened. On the first card it has none, so the button draws disabled.
     #[must_use]
     pub fn can_back_one(&self) -> bool {
-        !self.pile.is_empty()
+        self.pile.has_history()
     }
 }

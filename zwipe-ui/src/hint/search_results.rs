@@ -1,7 +1,7 @@
 //! The hint the card search's results page opens on `?`: what the page lists and where a card
 //! leads.
 
-use super::{HintContent, line, text};
+use super::{HintContent, KeyIcon, icon_key, line, text};
 
 /// The results page's title in its hint.
 pub const TITLE: &str = "Search results";
@@ -16,6 +16,12 @@ pub fn content() -> HintContent {
             line(vec![text(
                 "Select one to swipe through the results from it, with its details and stats.",
             )]),
+            line(vec![
+                icon_key(KeyIcon::ArrowLeft),
+                text(" goes to the next card, "),
+                icon_key(KeyIcon::ArrowDown),
+                text(" back one."),
+            ]),
         ],
     }
 }
@@ -30,7 +36,7 @@ mod tests {
         assert_eq!(hint.title, "Search results");
         assert_eq!(
             hint.plain(),
-            "Every card that matches your search.\nSelect one to swipe through the results from it, with its details and stats."
+            "Every card that matches your search.\nSelect one to swipe through the results from it, with its details and stats.\narrow-left goes to the next card, arrow-down back one."
         );
     }
 }

@@ -273,11 +273,8 @@ fn swipe_mode_on_the_first_card_steps_both_ways() {
     });
     pick_first(&mut state);
     assert_eq!(state.current().map(|c| c.scryfall_data.id), Some(first));
-    assert!(state.can_back_one(), "the first card says it is the first");
-    assert!(
-        matches!(state.update(Action::BackOne)[..], [Effect::Toast(_)]),
-        "nothing to step back to"
-    );
+    assert!(!state.can_back_one(), "the first card has nothing behind it");
+    assert!(state.update(Action::BackOne).is_empty(), "nothing to step back to");
     let _ = state.update(Action::Next);
     assert_eq!(
         state.current().map(|c| c.scryfall_data.name.as_str()),

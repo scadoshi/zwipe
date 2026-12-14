@@ -172,10 +172,8 @@ fn a_pick_opens_swipe_on_that_card_and_the_grid_finds_the_last_card_seen() {
     assert_eq!(name(&state).as_deref(), Some("Solemn Recruit"));
     let _ = state.update(Action::BackOne);
     let _ = state.update(Action::BackOne);
-    assert_eq!(
-        state.update(Action::BackOne),
-        [Effect::Toast(Toast::quick(ToastKind::Info, AT_FIRST))]
-    );
+    assert!(!state.can_back_one(), "the first card has nothing behind it");
+    assert_eq!(state.update(Action::BackOne), []);
     assert_eq!(
         state.update(Action::SendTo { signed_in: false }),
         [Effect::LogIn]

@@ -351,12 +351,16 @@ fn NavLogo() -> Element {
 }
 
 /// Whether Esc with nothing open goes back on `route`: on the screens a deck's
-/// `a`, `r` and `e` open (Add, Remove and Edit), back to the deck, and nowhere
-/// else.
+/// `a`, `r` and `e` open (Add, Remove and Edit), back to the deck, and in the
+/// search results' and a set's swipe mode, back to the grid. Nowhere else.
 fn esc_goes_back(route: &Route) -> bool {
     matches!(
         route,
-        Route::AddDeckCard { .. } | Route::RemoveDeckCard { .. } | Route::EditDeck { .. }
+        Route::AddDeckCard { .. }
+            | Route::RemoveDeckCard { .. }
+            | Route::EditDeck { .. }
+            | Route::Search { swipe: Some(_), .. }
+            | Route::SetCards { swipe: Some(_), .. }
     )
 }
 
@@ -364,7 +368,7 @@ fn esc_goes_back(route: &Route) -> bool {
 /// hamburger, on every screen but Home and the auth screens, which hold its
 /// slot empty. It goes to the screen's fixed parent, or the screen before
 /// this one, or Home when the tab has no history. On a deck's Add, Remove and
-/// Edit, Esc with nothing open does the same ([`EscBack`], [`esc_goes_back`]).
+/// Edit, and in the search results' and a set's swipe mode, Esc with nothing open does the same ([`EscBack`], [`esc_goes_back`]).
 ///
 /// While an overlay screen sits under the nav (see [`use_overlay_nav`]),
 /// the arrow closes it instead.
@@ -510,12 +514,20 @@ mod tests {
     }
 
     #[test]
-    fn esc_goes_back_from_a_deck_s_add_remove_and_edit_alone() {
+    fn esc_goes_back_from_a_deck_s_add_remove_and_edit_and_swipe_modes_alone() {
         let d = uuid::Uuid::from_u128(1);
         for route in [
             Route::AddDeckCard { deck_id: d },
             Route::RemoveDeckCard { deck_id: d },
             Route::EditDeck { deck_id: d },
+            Route::Search {
+                q: "bolt".to_owned(),
+                swipe: Some("1".to_owned()),
+            },
+            Route::SetCards {
+                code: "frc".to_owned(),
+                swipe: Some("1".to_owned()),
+            },
         ] {
             assert!(esc_goes_back(&route), "{route:?}");
         }
