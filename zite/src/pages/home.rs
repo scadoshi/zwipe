@@ -1,4 +1,4 @@
-use components::{Decode, LinkButton, Opening, Replay};
+use components::{Decode, LinkButton, Opening, Replay, SplashGate};
 use dioxus::prelude::*;
 
 use crate::components::{CountsLine, HomeDemo, PageMeta};
@@ -94,25 +94,44 @@ fn Testimonials() -> Element {
     }
 }
 
-/// Scrolls the first screen through to the compact hero when a key moves focus into it while
-/// the sphere still covers it: the intro's top padding is the scroll the reveal runs over.
-const REVEAL_HERO_JS: &str = r"
-const intro = document.querySelector('.home-intro');
-const drop = intro ? parseFloat(getComputedStyle(intro).paddingTop) || 0 : 0;
-const keyed = document.activeElement && document.activeElement.matches(':focus-visible');
-if (keyed && scrollY < drop) scrollTo({ top: drop, behavior: 'instant' });
-";
+/// When the mark starts to decode, in milliseconds after the page mounts: once the sphere's
+/// opening is under way.
+const LOGO_AT_MS: u32 = 300;
 
-/// The first screen and the hero it turns into. The card sphere animates in behind the ZWIPE
-/// mark, larger, in the middle of the screen. One short scroll carries the mark up to its place
-/// under the nav, a compact block with the one line that says what Zwipe is, Free and No ads,
-/// the ways in and the counts, while the sphere dissipates and the demo comes in right under it.
-/// The scroll drives all of it from the stylesheet; with reduced motion, or a browser without
-/// scroll-driven animation, the compact hero shows over the sphere at once.
+/// When the counts start to roll, as they ease in (the stylesheet's delay for the counts' line).
+const COUNTS_AT_MS: u32 = 1200;
+
+/// Holds the entrances in `children` ([`Decode`], [`CountUp`](components::CountUp)) behind a
+/// [`SplashGate`] that opens `at_ms` after mount, or at once under reduced motion, so the first
+/// screen comes in one piece after another.
+#[component]
+fn Gated(at_ms: u32, children: Element) -> Element {
+    let mut open = use_signal(|| false);
+    use_context_provider(|| SplashGate(open));
+    use_future(move || async move {
+        let mut wait = document::eval(&format!(
+            "if (!matchMedia('(prefers-reduced-motion: reduce)').matches) \
+             await new Promise((r) => setTimeout(r, {at_ms})); dioxus.send(true);"
+        ));
+        // A closed channel opens the gate too, so nothing stays hidden.
+        let _ = wait.recv::<bool>().await;
+        open.set(true);
+    });
+    children
+}
+
+/// Home's first screen: the card sphere animates in behind the ZWIPE mark, which decodes in,
+/// then the line that says what Zwipe is, Free and No ads, the ways in and the counts ease in
+/// under it, one after another. Scrolling dissolves the screen into the demo. The stylesheet
+/// runs the eases once the page marks the intro as entering; with reduced motion all of it
+/// shows at once.
 #[component]
 fn HomeSplash() -> Element {
+    // Marked in the browser only, so the eases start with the page's script and the gates.
+    let mut entering = use_signal(|| false);
+    use_effect(move || entering.set(true));
     rsx! {
-        section { class: "home-intro",
+        section { class: "home-intro", "data-enter": entering().then_some("true"),
             div { class: "home-intro-stage",
                 div { class: "home-intro-sphere", Opening {} }
                 div { class: "home-intro-body",
@@ -120,17 +139,15 @@ fn HomeSplash() -> Element {
                     // visual title, so this is visually hidden and the logo is hidden from
                     // screen readers.
                     h1 { class: "sr-only", "Zwipe, the Magic: The Gathering deck builder for phone and web" }
-                    // Keyed on the replay count, so the brand link runs the decode again.
-                    for run in [use_context::<Replay>().0()] {
-                        div { key: "logo{run}", class: "logo home-intro-logo", "aria-hidden": "true",
-                            Decode { text: LOGO_ASCII }
+                    Gated { at_ms: LOGO_AT_MS,
+                        // Keyed on the replay count, so the brand link runs the decode again.
+                        for run in [use_context::<Replay>().0()] {
+                            div { key: "logo{run}", class: "logo home-intro-logo", "aria-hidden": "true",
+                                Decode { text: LOGO_ASCII }
+                            }
                         }
                     }
-                    div {
-                        class: "home-intro-hero",
-                        onfocusin: move |_| {
-                            document::eval(REVEAL_HERO_JS);
-                        },
+                    div { class: "home-intro-hero",
                         p { class: "tagline",
                             "The "
                             a { href: "https://magic.wizards.com/en", "Magic: The Gathering" }
@@ -157,7 +174,7 @@ fn HomeSplash() -> Element {
                                 }
                             }
                         }
-                        CountsLine {}
+                        Gated { at_ms: COUNTS_AT_MS, CountsLine {} }
                     }
                 }
             }

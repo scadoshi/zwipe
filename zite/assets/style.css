@@ -342,25 +342,37 @@ code {
         intro
  ==================== */
 
-/* Home's first screen and the hero it turns into. At rest the hero is one
-   compact block at the top, up against the nav (the kit's nav keeps a gap
-   under it for pages that start with text): the mark, the line, the ways in
-   and the counts, with the demo right under it. The sphere sits in its own
-   layer, whose `contain: paint` makes it the fixed sphere's containing
-   block, so its cards stop at the layer's edge. */
+/* Home's first screen: the card sphere behind the ZWIPE mark, the line that
+   says what Zwipe is, Free and No ads, the ways in and the counts, all on one
+   window under the nav. They come in one after another: the sphere runs its
+   own opening, the mark decodes in as the page's script opens its gate, then
+   the line, the buttons and the counts ease up. Scrolling dissolves the whole
+   screen, and the demo below takes the next window on its own. The sphere
+   sits in its own layer, whose `contain: paint` makes it the fixed sphere's
+   containing block, so its cards stop at the layer's edge. */
 .home-intro {
-    --intro-pad: var(--space-4);
     --logo-fs: clamp(0.3rem, calc((100vw - 4rem) / 30), 0.7rem);
+    --intro-scale: 1.5;
     position: relative;
     margin-top: calc(-1 * var(--space-4));
+    overflow-x: clip;
+}
+
+/* A narrow window has no room for the larger mark. */
+@media (max-width: 36rem) {
+    .home-intro {
+        --intro-scale: 1;
+    }
 }
 
 .home-intro-stage {
     position: relative;
     display: grid;
+    align-content: center;
     justify-items: center;
     box-sizing: border-box;
-    padding: var(--intro-pad) var(--space-4) var(--space-3);
+    min-height: calc(100svh - var(--nav-height, 4.25rem) + var(--space-4));
+    padding: var(--space-5) var(--space-4);
     text-align: center;
 }
 
@@ -371,15 +383,16 @@ code {
     pointer-events: none;
 }
 
-/* The mark and the hero in one tight column, on a soft wash of the page
-   color that fades out toward the edges, so the text reads over the cards. */
+/* The mark and the hero in one column, on a soft wash of the page color that
+   fades out toward the edges, so the text reads over the cards. */
 .home-intro-body {
     position: relative;
     z-index: 1;
     display: grid;
     justify-items: center;
-    gap: var(--space-3);
+    gap: var(--space-4);
     width: min(44rem, 100%);
+    padding: var(--space-4) 0;
     background: radial-gradient(ellipse at center, color-mix(in srgb, var(--bg-primary) 88%, transparent) 40%, transparent 72%);
 }
 
@@ -389,7 +402,7 @@ code {
     display: block;
     width: max-content;
     margin: 0;
-    font-size: var(--logo-fs);
+    font-size: calc(var(--logo-fs) * var(--intro-scale));
     line-height: 1;
 }
 
@@ -411,62 +424,78 @@ code {
 }
 
 .home-intro-hero .home-counts-line {
-    margin: 0;
+    margin: var(--space-2) 0 0;
 }
 
-/* The scroll: the first view is the sphere with the mark, larger, in the
-   middle of the window. The block starts that far down the page
-   (--intro-drop), so one short scroll carries it up to its place under the
-   nav while the sphere dissipates, the mark settles to its size and the rest
-   of the hero and the demo come in. The scroll drives all of it from the
-   stylesheet; reduced motion, or a browser without scroll timelines, shows
-   the compact hero over the sphere and the demo at once. */
-@supports (animation-timeline: scroll()) {
-    @media (prefers-reduced-motion: no-preference) {
-        :root:has(.home-intro) {
-            --intro-scale: 1.5;
-            --intro-drop: calc((100svh - var(--nav-height, 4.25rem)) / 2 - var(--space-4) - 5.5 * var(--intro-scale) * clamp(0.3rem, calc((100vw - 4rem) / 30), 0.7rem));
-        }
+/* The entrance and the dissolve. The line, the buttons and the counts wait
+   unseen until the page marks the intro as entering, then ease up one after
+   another, timed to follow the mark's decode. The scroll then drives the
+   dissolve from the stylesheet: the sphere blurs and grows away, the column
+   lifts and fades, and the demo eases in under it. Reduced motion shows it
+   all at once and never moves it. */
+@media (prefers-reduced-motion: no-preference) {
+    .home-intro-hero > * {
+        opacity: 0;
+    }
 
-        .home-intro {
-            padding-top: var(--intro-drop);
-        }
+    .home-intro[data-enter] .home-intro-hero > * {
+        animation: intro-enter 0.6s cubic-bezier(0.25, 0.5, 0.25, 1) both;
+    }
 
-        /* The sphere fills the first window from the nav down, under the
-           demo coming in; its growth as it goes is clipped at the sides. */
-        .home-intro {
-            overflow-x: clip;
-        }
+    .home-intro[data-enter] .home-intro-hero > .tagline {
+        animation-delay: 0.8s;
+    }
 
+    .home-intro[data-enter] .home-intro-hero > .hero-chips {
+        animation-delay: 1s;
+    }
+
+    .home-intro[data-enter] .home-intro-hero > .home-counts-line {
+        animation-delay: 1.2s;
+    }
+
+    @supports (animation-timeline: scroll()) {
         .home-intro-sphere {
-            top: calc(-1 * var(--intro-drop));
-            bottom: auto;
-            height: calc(100svh - var(--nav-height, 4.25rem) + var(--space-4));
             animation: intro-dissipate linear both;
             animation-timeline: scroll(root);
-            animation-range: 0 calc(var(--intro-drop) * 0.9);
+            animation-range: 0 75svh;
         }
 
-        .home-intro-logo {
-            transform-origin: 50% 0;
-            animation: intro-settle linear both;
+        .home-intro-body {
+            animation: intro-lift linear both;
             animation-timeline: scroll(root);
-            animation-range: 0 var(--intro-drop);
+            animation-range: 0 55svh;
         }
 
-        .home-intro-hero,
         .home-demo {
             animation: intro-reveal linear both;
             animation-timeline: scroll(root);
-            animation-range: calc(var(--intro-drop) * 0.35) calc(var(--intro-drop) * 0.9);
+            animation-range: 20svh 80svh;
         }
     }
 }
 
-/* A narrow window has no room for the larger mark. */
-@media (max-width: 36rem) {
-    :root:has(.home-intro) {
-        --intro-scale: 1;
+/* Each window holds one of them: a scroll that ends near the demo lands it
+   just under the nav, filling the window. */
+:root:has(.home-intro) {
+    scroll-snap-type: y proximity;
+    scroll-padding-top: var(--nav-height, 4.25rem);
+}
+
+.home-intro,
+.home-demo {
+    scroll-snap-align: start;
+}
+
+@keyframes intro-enter {
+    from {
+        opacity: 0;
+        transform: translateY(0.75rem);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
     }
 }
 
@@ -484,13 +513,17 @@ code {
     }
 }
 
-@keyframes intro-settle {
+@keyframes intro-lift {
     from {
-        transform: scale(var(--intro-scale));
+        opacity: 1;
+        filter: blur(0);
+        transform: none;
     }
 
     to {
-        transform: none;
+        opacity: 0;
+        filter: blur(6px);
+        transform: translateY(-3rem) scale(0.96);
     }
 }
 
@@ -514,28 +547,21 @@ code {
    (their rules come scoped from components' screen sheet) and laid out as
    web.css lays out Add at 1440: the Deck drawer at the left, From and the
    card in the middle, the card's details at the right, the swipe dock at the
-   bottom right. The screen is one window under the nav tall, so the demo
-   reads as the app at any height. Replay waits under it. */
+   bottom right. The screen and the Play row under it fill one window under
+   the nav, so the demo reads as the app at any height. */
 .home-demo {
     position: relative;
     display: grid;
     justify-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2);
     padding: 0 0 var(--space-5);
-}
-
-.home-demo-line {
-    margin: 0;
-    font-size: 1.15rem;
-    text-align: center;
-    color: var(--text-primary);
 }
 
 /* The frame holds the screen's height before the screen draws in the
    browser, so nothing under it moves. */
 .home-demo-frame {
     width: 100%;
-    height: calc(100svh - var(--nav-height, 4.25rem));
+    height: calc(100svh - var(--nav-height, 4.25rem) - var(--control-h, 2.5rem) - 2 * var(--space-2));
     min-height: 40rem;
     max-height: 56rem;
 }
@@ -634,18 +660,12 @@ code {
     justify-content: flex-end;
 }
 
-/* Replay keeps its row while the demo plays, so nothing shifts when it
-   shows at the end. */
+/* Play and Start over sit under the screen, centered. */
 .home-demo-foot {
-    visibility: hidden;
-}
-
-.home-demo[data-played] .home-demo-foot {
-    visibility: visible;
-}
-
-.home-demo[data-still] .home-demo-foot {
-    display: none;
+    display: flex;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: var(--control-h, 2.5rem);
 }
 
 /* Under 1280px there is no room for the drawer beside the card and the
