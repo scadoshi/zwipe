@@ -14,6 +14,7 @@
 //! `data-header` attribute on the `.opening` element, which keeps their boxes
 //! so nothing shifts when they appear.
 
+use std::fmt::Write;
 use std::time::Duration;
 
 use dioxus::prelude::*;
@@ -359,21 +360,24 @@ fn edge(path: &mut String, points: &[Point], after: Point, half: Point, radius: 
     let text = |point: Point| format!("{:.1} {:.1}", point.0 + half.0, point.1 + half.1);
     let second = middle.first().unwrap_or(last);
     let second_last = middle.last().unwrap_or(first);
-    path.push_str(&format!(
+    // Writing to a String cannot fail.
+    let _ = write!(
+        path,
         "{lead}{} Q{} {}",
         text(toward(*first, before)),
         text(*first),
         text(toward(*first, *second)),
-    ));
+    );
     for point in middle {
-        path.push_str(&format!(" L{}", text(*point)));
+        let _ = write!(path, " L{}", text(*point));
     }
-    path.push_str(&format!(
+    let _ = write!(
+        path,
         " L{} Q{} {} ",
         text(toward(*last, *second_last)),
         text(*last),
         text(toward(*last, after)),
-    ));
+    );
 }
 
 /// The cards a window `view` (width and height in pixels) can see: a grid on the ball's lines
@@ -488,7 +492,7 @@ pub fn Opening(children: Element) -> Element {
         if spare() {
             return Vec::new();
         }
-        view().map(spots).unwrap_or_default()
+        view().map_or_default(spots)
     });
     use_effect(move || {
         let total = spots.read().len();
@@ -556,6 +560,9 @@ pub fn Opening(children: Element) -> Element {
     }
 }
 
+/// Builds one frame of the logo's decode or fizzle: the art, the frame and the frame count.
+type FrameAt = fn(&str, usize, usize) -> String;
+
 /// The opening's logo. It is blank until `shown`, then decodes in out of noise, left to right,
 /// and once `shown` goes false it fizzles: the same two waves run the other way, the art turning
 /// to noise and the noise clearing, as a [`crate::Decode`] does inside a splash. A pass that is
@@ -575,7 +582,7 @@ fn Mark(shown: bool, still: bool) -> Element {
             art.set(logo::ZWIPE.to_string());
             return;
         }
-        let (ms, frame_at): (u32, fn(&str, usize, usize) -> String) = if shown {
+        let (ms, frame_at): (u32, FrameAt) = if shown {
             entered.set(true);
             (DECODE_MS, decode::entry_frame)
         } else if *entered.peek() {

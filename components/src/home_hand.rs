@@ -862,7 +862,7 @@ fn pose_style(index: usize, count: usize, label_chars: &[usize]) -> String {
     let rows_below = gather_rows(index, count).unwrap_or_default();
     let pile_turn = PILE_TURNS.get(index).copied().unwrap_or(0.0);
     let split = TwoRowHand::split(count)
-        .map(|split| {
+        .map_or_default(|split| {
             let place = split.place(index).unwrap_or_default();
             let strip_chars = if place.covered() { chars } else { 0 };
             format!(
@@ -873,8 +873,7 @@ fn pose_style(index: usize, count: usize, label_chars: &[usize]) -> String {
                 u8::from(place.covered()),
                 split.gather_rows(index).unwrap_or_default(),
             )
-        })
-        .unwrap_or_default();
+        });
     format!(
         "--turn: {turn_deg:.2}deg; --drop: {drop_rem:.2}rem; --covered: {}; --least-a: {:.4}; --least-b: {}; --turn-two: {:.2}deg; --drop-two: {:.2}rem; --row-two: {}; --covered-two: {}; --strip-ch: {strip_chars}; --gather-rows: {rows_below}; --pile-turn: {pile_turn:.1}deg; --label-ch: {chars};{split}",
         u8::from(least.is_some()),
@@ -919,7 +918,7 @@ fn hand_style(count: usize, label_chars: &[usize]) -> String {
     };
     let bounds = two_row_bounds(count);
     let split = TwoRowHand::split(count)
-        .map(|split| {
+        .map_or_default(|split| {
             let end = split
                 .place(split.top().saturating_sub(1))
                 .unwrap_or_default()
@@ -939,8 +938,7 @@ fn hand_style(count: usize, label_chars: &[usize]) -> String {
                 split.gather_head(GATHER_SCALE),
                 split.bounds().least_rem,
             )
-        })
-        .unwrap_or_default();
+        });
     format!(
         "--fan-turn: {:.2}deg; --fan-drop: {:.2}rem; --row-a: {:.4}; --row-b: {}; --row-strips: {}; --one-row-most: {ONE_ROW_MOST_REM}rem; --fan-turn-two: {:.2}deg; --fan-drop-two: {:.2}rem; --fan-step-two: {:.2}deg; --tuck-two: {TWO_ROW_TUCK:.2}; --strips-a: {}; --chars-a: {}; --strips-b: {}; --chars-b: {}; --gather-scale: {gather_scale:.2}; --gather-head: {:.2}; --fan-step: {:.2}deg; --two-row-least: {}rem; --two-row-most: {}rem; --two-row-share: {TWO_ROW_SHARE}; --two-row-floor: {TWO_ROW_FLOOR_REM}rem; --hand-bleed: {TWO_ROW_BLEED_REM}rem;{split}",
         outer.turn_deg,
@@ -976,13 +974,12 @@ fn fit_data(label_chars: &[usize]) -> String {
     let bounds = two_row_bounds(count);
     let strip = TwoRowHand::split(count)
         .and_then(|_| TwoRowHand::of(count).fits(label_chars).first().copied())
-        .map(|strip| {
+        .map_or_default(|strip| {
             format!(
                 " {:.4} {:.3} {:.2} {TWO_ROW_FLOOR_REM} {TWO_ROW_CHIP_FONT_REM}",
                 strip.per_card, strip.fixed.rem, strip.fixed.px,
             )
-        })
-        .unwrap_or_default();
+        });
     format!(
         "{:.4} {:.3} {:.2} {} {} {TWO_ROW_SHARE} {TWO_ROW_BLEED_REM} {CHIP_CHAR_EM} {CHIP_FONT_REM}{strip}",
         fit.per_card, fit.fixed.rem, fit.fixed.px, bounds.least_rem, bounds.most_rem,

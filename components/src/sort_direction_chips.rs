@@ -36,7 +36,6 @@ pub fn SortDirectionChips(
 }
 
 /// The ghosts of [`SortDirectionChips`], `direction` lit, to chain after a sort row's key ghosts.
-#[must_use]
 pub fn sort_direction_ghosts(direction: SortDirection) -> impl Iterator<Item = ChipGhostItem> {
     DIRECTIONS
         .into_iter()

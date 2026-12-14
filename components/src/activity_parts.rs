@@ -265,7 +265,7 @@ pub fn OutcomeTable(
 /// then sends once on a pointer press outside the row's bars and bubble, or on Escape. It stops
 /// quietly once that bubble is shut, so a listener left from an earlier opening never closes a
 /// later one.
-const TIP_AWAY_JS: &str = r#"
+const TIP_AWAY_JS: &str = r"
 const key = await dioxus.recv();
 const tip = [...document.querySelectorAll('.outcome-tip.open')].find((t) => t.dataset.key === key);
 if (tip) {
@@ -295,7 +295,7 @@ if (tip) {
   document.addEventListener('pointerdown', down, true);
   document.addEventListener('keydown', esc, true);
 }
-"#;
+";
 
 /// A row's dealt cards as one bar: a segment per outcome with a share, as wide as its share and
 /// never too thin to see, its percent inside when the segment has room. The bar is a button,

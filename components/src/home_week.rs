@@ -17,7 +17,7 @@ const DAYS: usize = 7;
 pub fn HomeWeek(week: WeekView) -> Element {
     let body = match week {
         WeekView::SignedOut => return rsx! {},
-        WeekView::Loaded(totals) => chart(totals),
+        WeekView::Loaded(totals) => chart(&totals),
         WeekView::Loading => ghost(),
         WeekView::Failed => rsx! {
             div { class: "message-empty home-section-line",
@@ -38,20 +38,16 @@ pub fn HomeWeek(week: WeekView) -> Element {
 /// The summary line with each day's breakdown stacked in its row, the seven days and, once the
 /// week has a swipe, the key. A breakdown and its day carry the same `data-day`, which is how
 /// the style sheet shows the one for the day under the mouse or focus.
-fn chart(totals: WeekTotals) -> Element {
+fn chart(totals: &WeekTotals) -> Element {
     let has_swipes = totals.this_week > 0;
     let bars = totals.bars();
-    let details: Vec<(usize, String)> = bars
-        .iter()
-        .enumerate()
-        .filter_map(|(index, bar)| {
-            let detail = bar.detail.as_deref()?;
-            // The hovered day's letter already shows which day; its name stays in the label read
-            // aloud, not in the line.
-            let shown = detail.split_once(": ").map_or(detail, |(_, rest)| rest);
-            Some((index, shown.to_owned()))
-        })
-        .collect();
+    let details = bars.iter().enumerate().filter_map(|(index, bar)| {
+        let detail = bar.detail.as_deref()?;
+        // The hovered day's letter already shows which day; its name stays in the label read
+        // aloud, not in the line.
+        let shown = detail.split_once(": ").map_or(detail, |(_, rest)| rest);
+        Some((index, shown.to_owned()))
+    });
     rsx! {
         div { class: "home-week-body",
             div { class: "home-week-head",
@@ -201,7 +197,8 @@ mod tests {
         })
     }
 
-    fn render(week: WeekView) -> String {
+    fn render(week: &WeekView) -> String {
+        let week = *week;
         dioxus_ssr::render_element(rsx! {
             HomeWeek { week }
         })
@@ -209,7 +206,7 @@ mod tests {
 
     #[test]
     fn the_week_draws_its_heading_line_days_and_key() {
-        let html = render(midweek(16, 10));
+        let html = render(&midweek(16, 10));
         assert!(html.contains("<h2>This week</h2>"), "{html}");
         assert!(
             html.contains("16 swipes, 6 more than the same days last week"),
@@ -243,7 +240,7 @@ mod tests {
 
     #[test]
     fn each_day_that_has_come_stacks_its_breakdown_in_the_summary_row() {
-        let html = render(midweek(16, 10));
+        let html = render(&midweek(16, 10));
         let head = html.find(r#"class="home-week-head""#).unwrap();
         let days = html.find(r#"class="home-week-days""#).unwrap();
         let row = html.get(head..days).unwrap();
@@ -272,14 +269,14 @@ mod tests {
 
     #[test]
     fn signed_out_the_chart_is_not_drawn() {
-        let html = render(WeekView::SignedOut);
+        let html = render(&WeekView::SignedOut);
         assert!(!html.contains("home-week"), "{html}");
         assert!(!html.contains(home::THIS_WEEK), "{html}");
     }
 
     #[test]
     fn a_week_with_no_swipes_says_so_in_one_line_with_no_key() {
-        let html = render(midweek(0, 30));
+        let html = render(&midweek(0, 30));
         assert!(html.contains(home::NO_SWIPES), "{html}");
         assert!(
             !html.contains("home-week-key"),
@@ -290,7 +287,7 @@ mod tests {
 
     #[test]
     fn the_loading_chart_ghosts_with_no_words() {
-        let html = render(WeekView::Loading);
+        let html = render(&WeekView::Loading);
         assert_eq!(
             html.matches("skeleton-bar home-week-slot").count(),
             DAYS,
@@ -306,7 +303,7 @@ mod tests {
 
     #[test]
     fn a_failed_week_is_one_quiet_line() {
-        let html = render(WeekView::Failed);
+        let html = render(&WeekView::Failed);
         assert!(html.contains(home::WEEK_FAILED), "{html}");
         assert!(!html.contains("home-week-body"), "{html}");
     }

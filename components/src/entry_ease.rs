@@ -71,7 +71,7 @@ pub fn use_entries<T: Clone + 'static>(items: Vec<(String, T)>) -> Vec<Entry<T>>
     let _ = dropped();
     let leave = shown.peek().leaves.saturating_add(1);
     let (next, left) = merge(&shown.peek().entries, items, leave);
-    shown.write().entries = next.clone();
+    shown.write().entries.clone_from(&next);
     if left {
         shown.write().leaves = leave;
         spawn(async move {
@@ -80,7 +80,8 @@ pub fn use_entries<T: Clone + 'static>(items: Vec<(String, T)>) -> Vec<Entry<T>>
                 .write()
                 .entries
                 .retain(|e| !(e.phase == EntryPhase::Leaving && e.leave == leave));
-            dropped += 1;
+            let bumped = dropped.peek().wrapping_add(1);
+            dropped.set(bumped);
         });
     }
     next

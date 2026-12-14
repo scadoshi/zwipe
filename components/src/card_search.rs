@@ -153,16 +153,20 @@ pub fn use_card_search<H: SearchHost>(host: H) -> CardSearch<H> {
 /// when the route is the results page, else `None`. The box takes the text on arriving, by a
 /// search, a reload or a link, and again after each submit, which empties it; leaving the page
 /// empties the box unless it has been typed in since.
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "use_reactive! tracks the value by clone, so the hook takes it owned as a prop would be"
+)]
 pub fn use_page_query<H: SearchHost>(search: CardSearch<H>, page_query: Option<String>) {
     let mut shown = use_signal(|| None::<String>);
     use_effect(use_reactive!(|page_query| {
         if let Some(text) = page_query {
             search.dispatch(Action::Show(text.clone()));
             shown.set(Some(text));
-        } else if let Some(old) = shown.take() {
-            if search.model().peek().query() == old {
-                search.dispatch(Action::Clear);
-            }
+        } else if let Some(old) = shown.take()
+            && search.model().peek().query() == old
+        {
+            search.dispatch(Action::Clear);
         }
     }));
     results_place::use_submits(Callback::new(move |text: String| {
@@ -509,7 +513,7 @@ if (nav) nav.classList.toggle('card-search-covers', covers);
 /// Puts the focus on the glass beside the box with id `box_id` when the glass shows, so a box that
 /// Escape closes back to its icon leaves the keyboard's place on that icon. The glass is focusable
 /// only while it holds that focus: a label that is focusable takes a tap's focus itself in
-/// WebKit, where the tap must reach the box to raise the keyboard.
+/// `WebKit`, where the tap must reach the box to raise the keyboard.
 fn label_focus_js(box_id: &str) -> String {
     format!(
         "(() => {{ const glass = document.getElementById('{box_id}')?.closest('.card-search')?.querySelector(':scope > .card-search-label'); if (!glass || glass.offsetParent === null) return; glass.setAttribute('tabindex', '-1'); glass.addEventListener('blur', () => glass.removeAttribute('tabindex'), {{ once: true }}); glass.focus({{ preventScroll: true }}); }})()"
