@@ -383,8 +383,7 @@ code {
     pointer-events: none;
 }
 
-/* The mark and the hero in one column, on a soft wash of the page color that
-   fades out toward the edges, so the text reads over the cards. */
+/* The mark and the hero in one column, straight on the card wall. */
 .home-intro-body {
     position: relative;
     z-index: 1;
@@ -393,7 +392,6 @@ code {
     gap: var(--space-4);
     width: min(44rem, 100%);
     padding: var(--space-4) 0;
-    background: radial-gradient(ellipse at center, color-mix(in srgb, var(--bg-primary) 88%, transparent) 40%, transparent 72%);
 }
 
 /* The mark: its 49 columns fit any window, and its box holds all 11 rows,
