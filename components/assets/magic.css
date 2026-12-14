@@ -6628,31 +6628,6 @@ h3.group-heading {
     gap: var(--space-1);
 }
 
-.card-search-chip {
-    font-family: inherit;
-    line-height: inherit;
-    cursor: pointer;
-    animation: card-search-chip-in 0.25s ease-out backwards;
-    border-radius: var(--chip-radius);
-}
-
-/* The match the arrow keys light, or the only one, which Enter opens. */
-.card-search-lit {
-    border-color: var(--accent-primary);
-    color: var(--ink-accent-primary, var(--accent-primary));
-}
-
-@keyframes card-search-chip-in {
-    from {
-        opacity: 0;
-        transform: translateY(-4px);
-    }
-    to {
-        opacity: 1;
-        transform: none;
-    }
-}
-
 /* The nav's search rests beside the logo as the box, the glass inside it. The
    box gives up its width before the nav's links wrap, down to the glass
    alone as a button, and the field inside it grows on focus to the width
@@ -6795,10 +6770,6 @@ nav.card-search-covers:has(.card-search-nav .card-search-slot:focus-within) .nav
     .card-search-slot:focus-within .card-search-drop,
     nav:has(.card-search-nav) .nav-links {
         transition: none;
-    }
-
-    .card-search-chip {
-        animation: none;
     }
 }
 

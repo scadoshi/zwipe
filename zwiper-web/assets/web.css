@@ -1790,10 +1790,6 @@ body {
         max-width: none;
     }
 
-    .web-maybeboard .quick-add > .quick-add-results {
-        contain: inline-size;
-    }
-
     :is(.web-maybeboard, .web-suggested) > .settings-list,
     :is(.web-maybeboard, .web-suggested) > .card-list-fold {
         width: 100%;
@@ -1865,11 +1861,6 @@ body {
         width: 0;
         margin-left: 0;
     }
-}
-
-/* Quick add's results under its bar keep a row's gap from the row below. */
-.quick-add-results {
-    margin-bottom: var(--space-2);
 }
 
 /* ---- Home ---- */

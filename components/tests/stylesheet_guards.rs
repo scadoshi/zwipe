@@ -93,12 +93,6 @@ const MAGIC_ROWS: &[Row] = &[
     ),
     (
         "",
-        ".card-search-chip",
-        Want::Has("animation: card-search-chip-in 0.25s ease-out backwards;"),
-        "917e5bdc6: the entry lets go of its transform, so a hover lift shows",
-    ),
-    (
-        "",
         ".card-search .card-search-input:focus",
         Want::Has("border-color: var(--accent-primary);"),
         "focus ring: a focused search box shows the input outline",
@@ -477,6 +471,12 @@ const MAGIC_ROWS: &[Row] = &[
 const FILTER_ROWS: &[Row] = &[
     (
         "",
+        ".match-btn",
+        Want::Has("animation: search-float-in 0.25s ease-out backwards;"),
+        "917e5bdc6: the entry lets go of its transform, so a hover lift shows",
+    ),
+    (
+        "",
         ".chip-remove:focus-visible",
         Want::Has("outline: 2px solid var(--accent-primary);"),
         "focus ring: the unset x button rings on keyboard focus",
@@ -591,18 +591,6 @@ const BASE_ROWS: &[Row] = &[
         ":is(.card-page, .web-scroll-screen:has(> .web-card-page)) > .screen-title",
         Want::Has("min-height: var(--card-title-h);"),
         "a card's two-line name lands without moving the card",
-    ),
-    (
-        "",
-        ".search-float-flow > .search-float-results",
-        Want::Has("position: static;"),
-        "e5e4275cc (589): the command zone's typeahead sits in the flow and covers no label",
-    ),
-    (
-        "",
-        ".search-float-anchor.search-float-flow",
-        Want::Has("height: auto;"),
-        "e5e4275cc (589): its anchor takes the results' height, pushing the rows below down",
     ),
     (
         COARSE,

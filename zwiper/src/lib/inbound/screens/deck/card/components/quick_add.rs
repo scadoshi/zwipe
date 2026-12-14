@@ -1,11 +1,11 @@
 //! Quick-add search bar for the deck cards screen.
 //!
 //! Draws the deck cards model's Quick add: the typed query, and the results
-//! in flow under it, pushing the list down. The search itself (debounce, the
+//! popped out under it over the list, which holds still. The search itself (debounce, the
 //! deck-aware request, the add, which closes the results) is
 //! `zwipe_ui::screens::deck_cards`'.
 
-use components::{CompactField, ResultChipsGhost};
+use components::{CompactField, MatchButton, MatchNote, MatchPane, ResultChipsGhost};
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
 use zwipe_ui::screens::deck_cards::{self, QuickAddResults};
@@ -22,7 +22,7 @@ pub fn QuickAdd(
     onadd: EventHandler<Card>,
 ) -> Element {
     rsx! {
-        div {
+        div { class: "quick-add",
             // The label sits inline-left like the Group by, Boards and Show rows, plain muted
             // text in the shared `chip-row-label`; the empty box fills the rest.
             div { class: "chip-row",
@@ -43,36 +43,27 @@ pub fn QuickAdd(
                 }
             }
 
-            // The results under the bar. A chip adds its card to the
+            // The results pop out under the bar, over the rows below. A match adds its card to the
             // mainboard.
             if let Some(results) = results {
-                div {
+                MatchPane {
                     match results {
                         QuickAddResults::Searching => rsx! {
-                            div { class: "card-filter-results quick-add-results",
-                                ResultChipsGhost { class: "chip-unselected card-filter-result", status: deck_cards::SEARCHING }
-                            }
+                            ResultChipsGhost { class: "btn-action match-btn", status: deck_cards::SEARCHING }
                         },
                         QuickAddResults::Empty => rsx! {
-                            div { class: "card-filter-results quick-add-results",
-                                div { class: "chip-unselected card-filter-result card-filter-note", "{deck_cards::NO_RESULTS}" }
-                            }
+                            MatchNote { "{deck_cards::NO_RESULTS}" }
                         },
                         QuickAddResults::InDeck(name) => rsx! {
-                            div { class: "card-filter-results quick-add-results",
-                                div { class: "chip-unselected card-filter-result card-filter-note", {deck_cards::already_in_deck(&name)} }
-                            }
+                            MatchNote { {deck_cards::already_in_deck(&name)} }
                         },
                         QuickAddResults::Found(cards) => rsx! {
-                            div { class: "card-filter-results quick-add-results",
-                                for (i, card) in cards.iter().cloned().enumerate() {
-                                    button {
-                                        r#type: "button",
-                                        class: "chip-unselected card-filter-result",
-                                        style: "animation-delay: {i * 40}ms;",
-                                        onclick: move |_| onadd(card.clone()),
-                                        "{card.scryfall_data.name}"
-                                    }
+                            for (i, card) in cards.iter().cloned().enumerate() {
+                                MatchButton {
+                                    key: "{card.scryfall_data.id}",
+                                    label: card.scryfall_data.name.clone(),
+                                    index: i,
+                                    on_pick: move |()| onadd(card.clone()),
                                 }
                             }
                         },

@@ -146,8 +146,15 @@
     min-width: 0;
 }
 
-.quick-add-results {
-    margin-top: var(--space-2);
+/* A zero-height mark under a field that its matches hang from. */
+.match-anchor {
+    position: relative;
+    height: 0;
+}
+
+/* Quick add's matches hang from its row, over what follows it. */
+.quick-add {
+    position: relative;
 }
 
 .label-xs {
@@ -253,67 +260,34 @@
     pointer-events: none;
 }
 
+/* A label whose mode chip and × come with a pick keeps their room from
+   the start, hidden, so the first pick moves no chip in its group. */
+.label-row > :is(.label-chip-held, .clear-x-held) {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* A × fades in where its room was kept, as a section's does by its name. */
+.label-row > .clear-x:not(.clear-x-held),
+.accordion-trigger > .section-clear {
+    animation: clear-x-in var(--enter-duration, 0.2s) var(--ease-enter, ease-out) backwards;
+}
+
+@keyframes clear-x-in {
+    from {
+        opacity: 0;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .label-row > .label-chip {
         transition: none;
     }
-}
 
-/* ── Floating type-to-search results ─────────────────────────────────────
-   Shared by every type-to-search picker (deck-cards quick add, the filter
-   sheet's artist/set/type/keyword/oracle-word/otag fields, the deck form's
-   command-zone pickers). Result chips float in a layer above the input, out
-   of document flow, so the screen never reflows under the user while they
-   type. The anchor is a zero-height in-flow marker placed where the old
-   in-flow row sat (directly above the input); the results hang upward from
-   it. Not a back-aware overlay (see the overlay z-index registry), just a
-   popover: above base content (swipe stack is 100), below the modal band
-   (200). Chips are opaque pills, so they read fine over whatever's behind.
-   The deck-cards quick add additionally measures overflow past the
-   scrollport top and grows its anchor's inline height by the deficit (see
-   QUICK_ADD_FIT_JS), so its results overlay in most cases and take real
-   space only when they'd run under the screen header, hence the height
-   transition below. */
-.search-float-anchor {
-    position: relative;
-    height: 0;
-    transition: height 0.2s ease;
-}
-
-.search-float-results {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    margin-bottom: var(--space-2);
-    z-index: 150;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
-    justify-content: center;
-}
-
-/* Entrance float-up (staggered per chip via inline animation-delay), then a
-   soft idle drift so the layer reads as hovering rather than parked. */
-/* Every floating typeahead's chips (command zone pickers, the commander
-   maybeboard, Quick add): no outline, on the theme's
-   raised surface, with a deeper shadow, so they read as a popup over the
-   label or row behind them. */
-.search-float-chip {
-    background-color: var(--bg-raised);
-    border-color: transparent;
-    color: var(--text-primary);
-    box-shadow: var(--shadow-md);
-    animation:
-        search-float-in 0.25s ease-out both,
-        search-float-drift 3.2s ease-in-out 0.25s infinite;
-    border-radius: var(--chip-radius);
-}
-
-/* The result the arrow keys lit, which Enter picks: the accent fill. */
-.search-float-chip.lit {
-    background-color: var(--accent-primary);
-    color: var(--on-accent-primary, var(--bg-primary));
+    .label-row > .clear-x,
+    .accordion-trigger > .section-clear {
+        animation: none;
+    }
 }
 
 .stepper {
@@ -337,6 +311,7 @@
     margin: 0 auto;
 }
 
+/* A name match's entrance (`.match-btn`), staggered by its inline delay. */
 @keyframes search-float-in {
     from {
         opacity: 0;
@@ -345,16 +320,6 @@
     to {
         opacity: 1;
         transform: translateY(0);
-    }
-}
-
-@keyframes search-float-drift {
-    0%,
-    100% {
-        transform: translateY(0);
-    }
-    50% {
-        transform: translateY(-2px);
     }
 }
 
@@ -594,7 +559,7 @@
 
 .accordion-content[data-open="true"] {
   grid-template-rows: 1fr;
-  /* Visible at steady state so floating search results (.search-float-results)
+  /* Visible at steady state so floating search results (.match-pane)
      can escape the panel; the open keyframes pin overflow to hidden for the
      animation's 180ms (both endpoints hold the same discrete value), and the
      closed base rule clips the collapse transition. */
@@ -774,52 +739,19 @@
     outline-offset: 2px;
 }
 
-/* A picker's results, in flow under its search box, each easing in. */
-.card-filter-results {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-1);
-}
-
-.card-filter-result {
-    font-family: inherit;
-    line-height: inherit;
-    cursor: pointer;
-    animation: search-float-in 0.25s ease-out both;
-    border-radius: var(--chip-radius);
-}
-
-/* A filter picker's results float under its field as a panel on the raised
-   surface, as wide as the field, so opening or narrowing them moves nothing.
-   A long list scrolls inside. */
+/* A filter picker's matches (a MatchPane) hang under its field, so
+   opening or narrowing them moves nothing. */
 .input-clear-wrap:has(> .card-filter-results) {
     position: relative;
 }
 
-.input-clear-wrap > .card-filter-results {
-    position: absolute;
-    top: calc(100% + var(--space-1));
-    left: 0;
-    right: 0;
-    z-index: 150;
-    box-sizing: border-box;
-    justify-content: flex-start;
-    max-height: 16rem;
-    overflow-y: auto;
-    padding: var(--space-2);
-    background-color: var(--bg-raised);
-    border-radius: var(--panel-radius);
-    box-shadow: var(--shadow-md);
-}
-
-/* The section holding an open panel stacks over the sections after it, whose
-   headers are positioned and would otherwise paint over the panel. */
+/* The section holding an open pane stacks over the sections after it, whose
+   headers are positioned and would otherwise paint over the pane. */
 .accordion-item:has(.input-clear-wrap > .card-filter-results) {
     z-index: 2;
 }
 
-/* In a filter row the panel spans the row, from under the label to the
+/* In a filter row the pane spans the row, from under the label to the
    drawer's edge, so a long list is not squeezed to the field's width. */
 .filter-group {
     position: relative;
@@ -833,37 +765,14 @@
     left: var(--space-4);
 }
 
-/* A line among the results (Searching, No results) is no button. */
-.card-filter-note {
-    cursor: default;
-}
-
-/* The picker result the arrow keys point at. */
-/* The result Enter would pick is marked by a deeper fill, not an outline. */
-.card-filter-highlight {
-    border-color: transparent;
-    background-color: color-mix(in srgb, var(--text-primary) 22%, transparent);
-}
-
-/* A picked result keeps its accent fill under the highlight, deepened. */
-.card-filter-result.selected.card-filter-highlight {
-    background-color: color-mix(in srgb, var(--accent-primary) 78%, var(--text-primary));
-}
-
 /* ---- Reduced motion ----
    Under prefers-reduced-motion: reduce, this sheet's folds open and shut at
    once and nothing pulses, slides or drops in. An animation the code waits
    on to end runs for 1ms, so its animationend still comes. */
 @media (prefers-reduced-motion: reduce) {
-    .search-float-anchor,
     .accordion-content,
     .accordion-expand-icon {
         transition: none;
-    }
-
-    .search-float-chip,
-    .card-filter-result {
-        animation: none;
     }
 }
 
@@ -871,4 +780,66 @@
    chip stays beside the label and the pips take the line under. */
 .filter-group.filter-sub:has(.ms) > :not(.label-row) {
   order: 3;
+}
+
+/* ---- Name matches (match_pane.rs) ----
+   Every list of name matches is one piece: raised buttons in a pane that
+   pops out under its field, over the page, on the raised surface, and moves
+   nothing as it opens, grows or closes. A long list scrolls inside. The
+   pane hangs from the nearest positioned box, as wide as it. */
+.match-pane {
+    position: absolute;
+    top: calc(100% + var(--space-1));
+    left: 0;
+    right: 0;
+    z-index: 150;
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    justify-content: flex-start;
+    gap: var(--space-2);
+    max-height: 16rem;
+    overflow-y: auto;
+    padding: var(--space-2);
+    background-color: var(--bg-raised);
+    border-radius: var(--panel-radius);
+    box-shadow: var(--shadow-md);
+}
+
+/* The entrance fills backwards only, so once in, a button lets go of its
+   transform and its hover lift shows. */
+.match-btn {
+    font-family: inherit;
+    animation: search-float-in 0.25s ease-out backwards;
+}
+
+/* The match the arrow keys point at, which Enter picks: a deeper fill. */
+.btn-action.match-btn.lit {
+    --fill: color-mix(in srgb, var(--text-primary) 22%, transparent);
+}
+
+/* A match the field holds takes the accent fill, as a picked chip does. */
+.btn-action.match-btn.picked {
+    --fill: var(--accent-primary);
+    --on-fill: var(--on-accent-primary, var(--bg-primary));
+}
+
+.btn-action.match-btn.picked.lit {
+    --fill: color-mix(in srgb, var(--accent-primary) 78%, var(--text-primary));
+}
+
+/* A line that is no match (Searching, No results, already in the deck). */
+.match-note {
+    margin: 0;
+    align-self: center;
+    padding: 0 var(--space-1);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .match-btn {
+        animation: none;
+    }
 }

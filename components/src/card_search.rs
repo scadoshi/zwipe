@@ -27,7 +27,7 @@ use zwipe_ui::shortcuts;
 
 use crate::deck_cursor::HAND_BACK_JS;
 use crate::keys::use_fallback_page_keys;
-use crate::{ClearWrap, ResultChipsGhost, results_place};
+use crate::{ClearWrap, MatchButton, MatchNote, ResultChipsGhost, results_place};
 
 /// The search icon: a lens and its handle as one path, Lucide's `search` (ISC,
 /// `components/LICENSE-LUCIDE`) with a smaller lens and a shorter handle, so it reads at the
@@ -295,13 +295,13 @@ pub fn CardSearchBar(
     let shows_under = searching || line.is_some() || !results.is_empty();
     let under = rsx! {
         if searching {
-            ResultChipsGhost { class: "chip-unselected card-search-chip", status: model::SEARCHING }
+            ResultChipsGhost { class: "btn-action match-btn", status: model::SEARCHING }
         } else if let Some(line) = line {
-            span { class: "chip-unselected card-search-line", {line} }
+            MatchNote { {line} }
             if status == Status::Failed {
                 button {
                     r#type: "button",
-                    class: "chip-unselected card-search-chip card-search-retry",
+                    class: "btn-action card-search-retry",
                     onmousedown: move |event| event.prevent_default(),
                     onclick: move |_| on_action.call(Action::Retry),
                     "Retry"
@@ -309,18 +309,15 @@ pub fn CardSearchBar(
             }
         } else {
             for (i, (id, name)) in results.into_iter().enumerate() {
-                button {
+                MatchButton {
                     key: "{id}",
-                    r#type: "button",
-                    class: if lit == Some(i) { "chip-unselected card-search-chip card-search-lit" } else { "chip-unselected card-search-chip" },
-                    style: "animation-delay: {i.saturating_mul(40)}ms;",
-                    // The box keeps focus, so the dropdown stays open under the tap.
-                    onmousedown: move |event| event.prevent_default(),
-                    onclick: move |_| {
+                    label: name,
+                    lit: lit == Some(i),
+                    index: i,
+                    on_pick: move |()| {
                         on_action.call(Action::Pick(id));
                         let_go.call(());
                     },
-                    "{name}"
                 }
             }
         }

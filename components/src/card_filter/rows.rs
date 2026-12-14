@@ -15,7 +15,7 @@ use zwipe_ui::toast::Toast;
 
 use super::raise;
 use crate::step_glyph::{StepGlyph, StepSign};
-use crate::{Chip, ClearWrap, ClearX};
+use crate::{Chip, ClearWrap, ClearX, MatchButton, MatchPane};
 
 /// Whether `field` is the box `/` focuses as its section opens ([`super::open_at_name`]).
 fn takes_name_focus(field: TextField) -> bool {
@@ -78,7 +78,10 @@ pub(super) fn SectionRows(
         let next = rows.get(i.saturating_add(1)).copied();
         let picks_clear = held.take().filter(|_| matches!(row, Row::Picker(_)));
         // A text box clears from the × beside it and a picker from the × after
-        // its picks; neither label keeps one of its own.
+        // its picks; neither label keeps one of its own. Any other label that
+        // can show a mode chip or a × keeps their room from the start.
+        let reserve = matches!(row, Row::Label { controls: true, .. })
+            && !matches!(next, Some(Row::Text(_) | Row::Picker(_)));
         match (&mut row, next) {
             (Row::Label { clear, .. }, Some(Row::Text(_))) => *clear = None,
             (Row::Label { clear, text, .. }, Some(Row::Picker(_))) => {
@@ -115,6 +118,7 @@ pub(super) fn SectionRows(
                 row,
                 label_as: pair.map(|(_, shown, _)| shown),
                 picks_clear,
+                reserve,
                 draft,
                 epoch,
                 sources: sources.clone(),
@@ -158,12 +162,14 @@ fn pair_label(text: &'static str) -> Option<(&'static str, &'static str, &'stati
 }
 
 /// One row. `label_as` is what a paired label shows in place of its full
-/// words; `picks_clear` is a picker's clear with its label's words.
+/// words; `picks_clear` is a picker's clear with its label's words; a label
+/// that `reserve`s keeps its mode chip's and ×'s room while they are hidden.
 #[component]
 fn RowView(
     row: Row,
     label_as: Option<&'static str>,
     picks_clear: Option<(Clear, &'static str)>,
+    #[props(default)] reserve: bool,
     draft: Signal<FilterDraft>,
     epoch: Signal<u32>,
     sources: Sources,
@@ -185,6 +191,7 @@ fn RowView(
                 mode,
                 pick_chip,
                 clear,
+                reserve,
                 row,
                 draft,
                 epoch,
@@ -232,12 +239,14 @@ fn RowView(
 
 /// The class of a label's mode chip, `mode` being the chip it shows and
 /// `pick_chip` the one that comes with a pick: that one carries `label-chip`,
-/// and folds while nothing is picked.
-fn mode_chip_class(mode: Option<ModeChip>, pick_chip: Option<ModeChip>) -> &'static str {
-    match (pick_chip, mode) {
-        (None, _) => "chip-xs",
-        (Some(_), Some(_)) => "chip-xs label-chip",
-        (Some(_), None) => "chip-xs label-chip label-chip-folded",
+/// and while nothing is picked it folds, or holds its room hidden where the
+/// label `reserve`s it.
+fn mode_chip_class(mode: Option<ModeChip>, pick_chip: Option<ModeChip>, reserve: bool) -> &'static str {
+    match (pick_chip, mode, reserve) {
+        (None, ..) => "chip-xs",
+        (Some(_), Some(_), _) => "chip-xs label-chip",
+        (Some(_), None, true) => "chip-xs label-chip label-chip-held",
+        (Some(_), None, false) => "chip-xs label-chip label-chip-folded",
     }
 }
 
@@ -252,6 +261,7 @@ fn LabelRow(
     mode: Option<ModeChip>,
     pick_chip: Option<ModeChip>,
     clear: Option<Clear>,
+    #[props(default)] reserve: bool,
     row: Row,
     mut draft: Signal<FilterDraft>,
     mut epoch: Signal<u32>,
@@ -280,7 +290,7 @@ fn LabelRow(
             }
             if let (Some(chip), Some(label)) = (chip, mode_label) {
                 button {
-                    class: mode_chip_class(mode, pick_chip),
+                    class: mode_chip_class(mode, pick_chip, reserve),
                     disabled: folded,
                     tabindex: if folded { "-1" },
                     "aria-hidden": if folded { "true" },
@@ -302,6 +312,8 @@ fn LabelRow(
                         bump(epoch);
                     },
                 }
+            } else if reserve {
+                span { class: "input-clear-btn clear-x clear-x-held", "aria-hidden": "true" }
             }
         }
     }
@@ -790,33 +802,21 @@ fn Picker(
             if !results.is_empty() {
                 // A press anywhere in the list, its scrollbar included, leaves
                 // the focus in the box, so the list stays open.
-                div {
-                    class: "card-filter-results",
-                    onmousedown: move |e| e.prevent_default(),
+                MatchPane { class: "card-filter-results",
                     for (i, (label, value)) in results.into_iter().enumerate() {
-                        div {
+                        MatchButton {
                             key: "{value}",
-                            class: "card-filter-result",
-                            class: if picked.iter().any(|(_, v)| *v == value) { "chip selected" } else { "chip-unselected" },
-                            class: if i == lit { "card-filter-highlight" },
-                            style: result_delay(i),
-                            onclick: move |_| toggle(value.clone()),
-                            "{label}"
+                            label,
+                            lit: i == lit,
+                            picked: picked.iter().any(|(_, v)| *v == value),
+                            index: i,
+                            on_pick: move |()| toggle(value.clone()),
                         }
                     }
                 }
             }
         }
     }
-}
-
-/// How far apart the results ease in, in milliseconds.
-const RESULT_STAGGER_MS: usize = 40;
-
-/// The `i`th result's entrance delay.
-fn result_delay(i: usize) -> String {
-    let enter = i.saturating_mul(RESULT_STAGGER_MS);
-    format!("animation-delay: {enter}ms;")
 }
 
 #[cfg(test)]
@@ -846,15 +846,19 @@ mod tests {
     }
 
     #[test]
-    fn a_chip_that_comes_with_a_pick_folds_until_then() {
-        assert_eq!(mode_chip_class(Some(ANY_ALL), None), "chip-xs");
+    fn a_chip_that_comes_with_a_pick_folds_or_holds_its_room_until_then() {
+        assert_eq!(mode_chip_class(Some(ANY_ALL), None, true), "chip-xs");
         assert_eq!(
-            mode_chip_class(Some(ANY_ALL), Some(ANY_ALL)),
+            mode_chip_class(Some(ANY_ALL), Some(ANY_ALL), true),
             "chip-xs label-chip"
         );
         assert_eq!(
-            mode_chip_class(None, Some(ANY_ALL)),
+            mode_chip_class(None, Some(ANY_ALL), false),
             "chip-xs label-chip label-chip-folded"
+        );
+        assert_eq!(
+            mode_chip_class(None, Some(ANY_ALL), true),
+            "chip-xs label-chip label-chip-held"
         );
     }
 

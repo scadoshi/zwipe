@@ -1,5 +1,5 @@
 //! The Maybeboard's Quick add, the first control under its heading: a commander-name search
-//! whose results sit under it in the page's flow, each a chip that adds its card.
+//! whose results pop out under it ([`MatchPane`]), each a button that adds its card.
 
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
@@ -7,11 +7,11 @@ use zwipe_ui::screens::commander_maybeboard::{
     NO_RESULTS, QUICK_ADD, QuickAddResults, SEARCHING,
 };
 
-use crate::{CompactField, ResultChipsGhost};
+use crate::{CompactField, MatchButton, MatchNote, MatchPane, ResultChipsGhost};
 
 /// The Quick add row: its label, the field `id` holding `query` (each edit to `on_type`), then
-/// `results` while a search runs. A result chip hands its card to `on_add`; the one at `lit` is
-/// lit, and `on_key` takes the field's keys for a client that steps through them.
+/// `results` while a search runs. A result hands its card to `on_add`; the one at `lit` is lit,
+/// and `on_key` takes the field's keys for a client that steps through them.
 #[component]
 pub fn CommanderQuickAdd(
     id: &'static str,
@@ -35,27 +35,24 @@ pub fn CommanderQuickAdd(
                     on_key,
                 }
             }
-            // The results sit under the bar in the page's flow, as the deck page's Quick add's
-            // do, so the rows below move down rather than hide under them.
+            // The results pop out under the bar, over the rows below, which stay where they are.
             if let Some(results) = results {
-                div { class: "card-filter-results quick-add-results",
+                MatchPane {
                     match results {
                         QuickAddResults::Searching => rsx! {
-                            ResultChipsGhost { class: "chip-unselected card-filter-result", status: SEARCHING }
+                            ResultChipsGhost { class: "btn-action match-btn", status: SEARCHING }
                         },
                         QuickAddResults::Empty => rsx! {
-                            div { class: "chip-unselected card-filter-result card-filter-note", {NO_RESULTS} }
+                            MatchNote { {NO_RESULTS} }
                         },
                         QuickAddResults::Found(found) => rsx! {
                             for (i, card) in found.into_iter().enumerate() {
-                                button {
-                                    r#type: "button",
-                                    class: if lit == Some(i) { "chip-unselected card-filter-result card-filter-highlight" } else { "chip-unselected card-filter-result" },
-                                    style: "animation-delay: {i.saturating_mul(40)}ms;",
-                                    // Keeps the field's focus, so the keys still step the chips.
-                                    onmousedown: move |event| event.prevent_default(),
-                                    onclick: move |_| on_add.call(card.clone()),
-                                    "{card.scryfall_data.name}"
+                                MatchButton {
+                                    key: "{card.scryfall_data.id}",
+                                    label: card.scryfall_data.name.clone(),
+                                    lit: lit == Some(i),
+                                    index: i,
+                                    on_pick: move |()| on_add.call(card.clone()),
                                 }
                             }
                         },
@@ -110,16 +107,15 @@ mod tests {
 
     #[test]
     fn a_short_query_draws_no_results_and_the_notes_are_no_buttons() {
-        assert!(!render(None, None).contains("quick-add-results"));
+        assert!(!render(None, None).contains("match-pane"));
         let empty = render(Some(QuickAddResults::Empty), None);
         assert!(
-            empty.contains(&format!("card-filter-note\">{NO_RESULTS}<")),
+            empty.contains(&format!("match-note\">{NO_RESULTS}<")),
             "{empty}"
         );
         let searching = render(Some(QuickAddResults::Searching), None);
         assert!(
-            searching.contains("card-filter-result ghost-box")
-                && !searching.contains("card-filter-note"),
+            searching.contains("match-btn ghost-box") && !searching.contains("match-note"),
             "a search ghosts its chips, with no word showing: {searching}"
         );
         for html in [empty, searching] {
@@ -132,13 +128,13 @@ mod tests {
     }
 
     #[test]
-    fn each_found_commander_is_a_chip_and_the_lit_one_is_highlighted() {
+    fn each_found_commander_is_a_button_and_the_lit_one_is_highlighted() {
         let found = QuickAddResults::Found(vec![card("Krenko"), card("Krark")]);
         let html = render(Some(found), Some(1));
         let krenko = html.find(">Krenko<").unwrap_or(usize::MAX);
-        let lit = html.find("card-filter-highlight").unwrap_or(usize::MAX);
+        let lit = html.find("match-btn lit").unwrap_or(usize::MAX);
         let krark = html.find(">Krark<").unwrap_or(usize::MAX);
         assert!(krenko < lit && lit < krark && krark < usize::MAX, "{html}");
-        assert_eq!(html.matches("card-filter-highlight").count(), 1, "{html}");
+        assert_eq!(html.matches("match-btn lit").count(), 1, "{html}");
     }
 }

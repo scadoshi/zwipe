@@ -8,7 +8,7 @@
 //! clears the box, which closes them. Esc closes them and leaves the box, so the page's keys
 //! answer again. `q` focuses the box; `/` opens the filter at its name.
 
-use components::{CompactField, ResultChipsGhost, TOAST_QUICK, spawn_write, use_mounted};
+use components::{CompactField, MatchButton, MatchNote, MatchPane, ResultChipsGhost, TOAST_QUICK, spawn_write, use_mounted};
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
 use uuid::Uuid;
@@ -212,29 +212,27 @@ pub(crate) fn QuickAdd(
                 }
             }
             if show() {
-                div { class: "card-filter-results quick-add-results",
+                MatchPane {
                     if searching() {
-                        ResultChipsGhost { class: "chip-unselected card-filter-result", status: deck_cards::SEARCHING }
+                        ResultChipsGhost { class: "btn-action match-btn", status: deck_cards::SEARCHING }
                     } else if shown.is_empty() {
                         // The server leaves the deck's own cards out, so an empty search may mean one of them.
                         match deck_cards::in_deck(&query(), &entries.read()) {
                             Some(name) => rsx! {
-                                div { class: "chip-unselected", {deck_cards::already_in_deck(name)} }
+                                MatchNote { {deck_cards::already_in_deck(name)} }
                             },
                             None => rsx! {
-                                div { class: "chip-unselected", "{deck_cards::NO_RESULTS}" }
+                                MatchNote { "{deck_cards::NO_RESULTS}" }
                             },
                         }
                     } else {
                         for (i, card) in shown.into_iter().enumerate() {
-                            button {
+                            MatchButton {
                                 key: "{card.scryfall_data.id}",
-                                r#type: "button",
-                                class: if i == lit { "chip-unselected card-filter-result card-filter-highlight" } else { "chip-unselected card-filter-result" },
-                                style: "animation-delay: {i * 40}ms;",
-                                onmousedown: move |e| e.prevent_default(),
-                                onclick: move |_| add(card.clone()),
-                                "{card.scryfall_data.name}"
+                                label: card.scryfall_data.name.clone(),
+                                lit: i == lit,
+                                index: i,
+                                on_pick: move |()| add(card.clone()),
                             }
                         }
                     }

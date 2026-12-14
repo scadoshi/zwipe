@@ -8,7 +8,7 @@ use zwipe_ui::screens::deck_form::{self as model, Action, Results, State};
 
 use super::OptionButton;
 use crate::hint::HintButton;
-use crate::{ClearWrap, ResultChipsGhost};
+use crate::{ClearWrap, MatchButton, MatchNote, MatchPane, ResultChipsGhost};
 
 /// The input's id for `slot`.
 fn input_id(slot: Slot) -> &'static str {
@@ -124,24 +124,24 @@ pub(super) fn SlotField(
                     }
                 }
                 if let Some(results) = results {
-                    div { class: "search-float-anchor search-float-flow",
-                        div { class: "search-float-results",
+                    // The matches pop out under the field, over the fields below, which hold still.
+                    div { class: "match-anchor",
+                        MatchPane {
                             match results {
                                 Results::Searching => rsx! {
-                                    ResultChipsGhost { class: "chip-unselected search-float-chip", status: model::SEARCHING }
+                                    ResultChipsGhost { class: "btn-action match-btn", status: model::SEARCHING }
                                 },
                                 Results::Empty => rsx! {
-                                    div { class: "chip-unselected search-float-chip", {model::NO_RESULTS} }
+                                    MatchNote { {model::NO_RESULTS} }
                                 },
                                 Results::Found(cards) => rsx! {
                                     for (i, card) in cards.into_iter().enumerate() {
-                                        div {
+                                        MatchButton {
                                             key: "{card.scryfall_data.id}",
-                                            class: if i == lit() { "chip-unselected search-float-chip lit" } else { "chip-unselected search-float-chip" },
-                                            "aria-selected": i == lit(),
-                                            style: "animation-delay: {i * 40}ms, {250 + i * 40}ms;",
-                                            onclick: move |_| on_action.call(Action::PickResult { slot, card: Box::new(card.clone()) }),
-                                            "{card.scryfall_data.name}"
+                                            label: card.scryfall_data.name.clone(),
+                                            lit: i == lit(),
+                                            index: i,
+                                            on_pick: move |()| on_action.call(Action::PickResult { slot, card: Box::new(card.clone()) }),
                                         }
                                     }
                                 },

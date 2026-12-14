@@ -143,6 +143,7 @@ mod no_match;
 mod sort_direction_chips;
 mod logout_dialog;
 mod long_value;
+mod match_pane;
 mod maybeboard_controls;
 mod media;
 mod media_frame;
@@ -331,6 +332,7 @@ pub use no_match::{CLEAR_FILTERS, NoMatch};
 pub use sort_direction_chips::{SortDirectionChips, sort_direction_ghosts};
 pub use logout_dialog::LogoutDialog;
 pub use long_value::LongValue;
+pub use match_pane::{MatchButton, MatchNote, MatchPane};
 pub use maybeboard_controls::{
     COMMANDER_LIST_CLASS, MaybeboardGhost, ShowArtRow, SortRow, SuggestedGhost,
 };

@@ -223,11 +223,6 @@ body {
   specific - info list (read-only card layout)
  =========================== */
 
-/* Quick add's results under its bar keep a row's gap from the row below. */
-.quick-add-results {
-    margin-bottom: var(--space-2);
-}
-
 /* ---- Deck: the Cards layer ---- */
 
 /* A deck's Cards screen over its Profile while the route holds
