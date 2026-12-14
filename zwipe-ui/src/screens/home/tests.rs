@@ -67,7 +67,11 @@ fn flavor(name: &str) -> FlavorCard {
 /// A deck named `name`, changed `minutes` past noon, led by `commander` when it has one.
 fn deck(name: &str, minutes: i64, commander: Option<&Card>) -> DeckProfile {
     let mut profile = deck_profile(name);
-    profile.updated_at = Some(noon() + Duration::minutes(minutes));
+    profile.updated_at = Some(
+        noon()
+            .checked_add_signed(Duration::minutes(minutes))
+            .unwrap(),
+    );
     profile.commander_id = commander.map(|c| c.scryfall_data.id);
     profile
 }
@@ -272,7 +276,12 @@ fn labels(hand: &Hand) -> Vec<String> {
     };
     cards
         .iter()
-        .map(|c| c.area.subject().unwrap_or(c.area.label()).to_owned())
+        .map(|c| {
+            c.area
+                .subject()
+                .unwrap_or_else(|| c.area.label())
+                .to_owned()
+        })
         .collect()
 }
 
@@ -514,9 +523,12 @@ fn the_colors_bar_draws_only_with_decks_and_cards() {
     let (mut state, effects) = load(cold());
     let ticket = effects
         .iter()
-        .find_map(|e| match e {
-            Effect::FetchPlayStyle(t) => Some(*t),
-            _ => None,
+        .find_map(|e| {
+            if let Effect::FetchPlayStyle(t) = e {
+                Some(*t)
+            } else {
+                None
+            }
         })
         .unwrap();
     let _ = state.update(Action::PlayStyleLoaded {
@@ -544,7 +556,7 @@ fn the_hand_deals_one_card_per_area_in_order_once_every_card_settles() {
         &mut state,
         &effects,
         vec![older, elves.clone()],
-        Some(commander.clone()),
+        Some(commander),
     );
     let [Effect::KeepHand(held)] = kept.as_slice() else {
         panic!("the settled hand is kept: {kept:?}");
@@ -681,13 +693,12 @@ fn a_late_hand_reply_is_ignored() {
     let (mut state, effects) = load(cold());
     let older = ticket_of(&effects, suggested_ticket);
     let _ = state.update(Action::Load(Box::new(cold())));
-    assert!(
-        state
-            .update(Action::SuggestedLoaded {
-                ticket: older,
-                card: None,
-            })
-            .is_empty()
+    assert_eq!(
+        state.update(Action::SuggestedLoaded {
+            ticket: older,
+            card: None,
+        }),
+        Vec::new()
     );
     assert_eq!(state.suggested, Slot::Waiting);
 }
@@ -977,7 +988,7 @@ fn a_single_strip_keeps_the_widest_two_row_card_and_a_bigger_hand_takes_a_share_
     // A 600px screen's two-row hand is 580px wide inside its side padding.
     assert!((bounds.card(hand_room(600.0), ROOT) - TWO_ROW_SHARE * 580.0).abs() < 1e-9);
     assert!((bounds.card(hand_room(1440.0), ROOT) - TWO_ROW_MOST_REM * ROOT).abs() < 1e-9);
-    assert!(TWO_ROW_FLOOR_REM < TWO_ROW_LEAST_REM);
+    const { assert!(TWO_ROW_FLOOR_REM < TWO_ROW_LEAST_REM) };
 }
 
 /// Every hand the seven places deal, each as its resting labels in the hand's order. A user with
@@ -1009,13 +1020,13 @@ fn every_hand() -> Vec<Vec<&'static str>> {
 /// label once its row's labels leave the cards their least width, and every chip's words fit
 /// inside its card's sides less the chip's inset and padding on each.
 fn cut_label(labels: &[usize], screen: f64, root: f64) -> Option<String> {
-    let room = hand_room(screen);
+    let width = hand_room(screen);
     let count = labels.len();
     let longest = count_f64(labels.iter().copied().max().unwrap_or(0));
-    let layout = rows(labels, room, root);
+    let layout = rows(labels, width, root);
     let two = match layout {
         Rows::One => {
-            let fit = one_row_fit(labels).card(room, root);
+            let fit = one_row_fit(labels).card(width, root);
             let least = two_row_bounds(count).least_rem * root;
             let card = fit.min(ONE_ROW_MOST_REM * root);
             let words = longest * CHIP_FONT_REM * CHIP_CHAR_EM * root;
@@ -1026,11 +1037,11 @@ fn cut_label(labels: &[usize], screen: f64, root: f64) -> Option<String> {
         Rows::Two => TwoRowHand::of(count),
         Rows::Split => TwoRowHand::split(count)?,
     };
-    let card = two.card(labels, room, root);
+    let card = two.card(labels, width, root);
     let words = longest * TWO_ROW_CHIP_FONT_REM * CHIP_CHAR_EM * root;
     // The two-row chip's inset and its padding are a quarter rem each.
     let inside = card - root;
-    (!two.shows_labels(labels, room, root) || words > inside)
+    (!two.shows_labels(labels, width, root) || words > inside)
         .then(|| format!("{layout:?}: {card}px cards, {words} in {inside}"))
 }
 
@@ -1532,7 +1543,7 @@ fn every_card_in_a_two_row_hands_row_turns_one_step_past_the_card_before_it() {
 
 #[test]
 fn the_second_row_leaves_the_top_rows_upper_half_showing() {
-    assert!(TWO_ROW_TUCK > 0.0 && TWO_ROW_TUCK < 0.5, "{TWO_ROW_TUCK}");
+    const { assert!(TWO_ROW_TUCK > 0.0 && TWO_ROW_TUCK < 0.5) };
 }
 
 #[test]
@@ -1761,7 +1772,7 @@ fn check_flavor_fetches_once_the_hour_turns_and_never_twice_at_once() {
     let later = noon() + Duration::hours(1);
     let first = state.update(Action::CheckFlavor { now: later });
     assert!(matches!(first.as_slice(), [Effect::FetchFlavor(_)]));
-    assert!(state.update(Action::CheckFlavor { now: later }).is_empty());
+    assert_eq!(state.update(Action::CheckFlavor { now: later }), Vec::new());
 }
 
 #[test]
@@ -2028,18 +2039,16 @@ fn a_late_home_reply_is_ignored() {
     let (mut state, effects) = load(cold());
     let older = ticket_of(&effects, home_ticket);
     let _ = state.update(Action::Load(Box::new(cold())));
-    assert!(
-        state
-            .update(Action::HomeLoaded {
-                ticket: older,
-                home: home_reply(Vec::new()),
-            })
-            .is_empty()
+    assert_eq!(
+        state.update(Action::HomeLoaded {
+            ticket: older,
+            home: home_reply(Vec::new()),
+        }),
+        Vec::new()
     );
-    assert!(
-        state
-            .update(Action::HomeFailed { ticket: older })
-            .is_empty()
+    assert_eq!(
+        state.update(Action::HomeFailed { ticket: older }),
+        Vec::new()
     );
     assert_eq!(state.most_used, Slot::Waiting);
     assert_eq!(state.week(december(16)), WeekView::Loading);
