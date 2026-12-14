@@ -343,11 +343,18 @@ const onKey = (e) => {
         if (!__HINT_GUARD__) return;
         e.preventDefault();
         if (__MODAL_HINT__) return;
-        const shown = [...document.querySelectorAll('h1 ~ .info-button, .deck-head-name-tail > .info-button')].find((b) => {
+        const inView = [...document.querySelectorAll('h1 ~ .info-button, .deck-head-name-tail > .info-button')].filter((b) => {
             if (b.offsetParent === null || b.closest('.bottom-sheet, .alert-dialog')) return false;
             const r = b.getBoundingClientRect();
             return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
         });
+        // Where two copies of a title stand in one place (the deck page's), the one drawn on top.
+        const onTop = (b) => {
+            const r = b.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            return !!hit && b.contains(hit);
+        };
+        const shown = inView.find(onTop) || inView[0];
         if (shown) {
             shown.click();
             return;
