@@ -274,6 +274,21 @@ pub(crate) fn HomeDemo() -> Element {
         at.saturating_add(usize::from(next_up))
     }
     .min(deck.cards.len().saturating_sub(1));
+    let featured = deck.cards.iter().find_map(|card| {
+        ROLE_DEFINITIONS
+            .iter()
+            .find(|(role, _)| *role == card.role)
+            .map(|(_, definition)| (card.clone(), *definition))
+    });
+    // On the role beat the details follow the card it shows.
+    let top_at = match (&featured, beat) {
+        (Some((card, _)), 2) => deck
+            .cards
+            .iter()
+            .position(|other| other.name == card.name)
+            .unwrap_or(top_at),
+        _ => top_at,
+    };
     let top = deck.cards.get(top_at).cloned();
     let rank = top_at.saturating_add(1);
     let short = deck
@@ -288,12 +303,6 @@ pub(crate) fn HomeDemo() -> Element {
     } else {
         format!("Swipe {} of {}", at.saturating_add(1), SWIPES.len())
     };
-    let featured = deck.cards.iter().find_map(|card| {
-        ROLE_DEFINITIONS
-            .iter()
-            .find(|(role, _)| *role == card.role)
-            .map(|(_, definition)| (card.clone(), *definition))
-    });
     let cards = deck.cards.clone();
     let commander = deck.commander.clone();
     let line = BEAT_LINES.get(beat).copied().unwrap_or_default();

@@ -1,10 +1,7 @@
-use components::{
-    CardLift, Decode, LinkButton, Opening, Replay, use_card_lift, use_overlay_back_action,
-};
+use components::{Decode, LinkButton, Opening, Replay};
 use dioxus::prelude::*;
-use zwipe_core::domain::card::scryfall_data::ScryfallData;
 
-use crate::components::{CountsLine, FeaturedFlavor, HomeDemo, PageMeta, dismiss_flavor_overlay};
+use crate::components::{CountsLine, HomeDemo, PageMeta};
 use crate::{APP_BASE, Footer, Nav, STORES};
 
 const LOGO_ASCII: &str = zwipe_core::domain::logo::ZWIPE;
@@ -35,43 +32,30 @@ fn HomeJsonLd() -> Element {
     }
 }
 
-/// Public App Store reviews surfaced as social proof, every rating included.
-/// Reviews that asked for a feature the app has since built carry a
-/// "Shipped in x.y.z" tag, the receipt that feedback lands. Quotes are
-/// lightly cleaned of transcription typos; the truncated land-amount review
-/// ends at its last full clause.
+/// Three public App Store reviews as social proof, cut at a sentence's end. Reviews that asked
+/// for a feature the app has since built carry a "Shipped in x.y.z" tag, the receipt that
+/// feedback lands.
 #[component]
 fn Testimonials() -> Element {
-    let reviews: Vec<(&str, &str, Option<&str>)> = vec![
+    let reviews: [(&str, &str, Option<&str>); 3] = [
         (
-            "This one defo has some potential. I like that the developer for it (seems like just one guy?) is super welcoming to feedback and adding features. I messaged and asked for budgeting/land count tracking and he added it a day later. And it works perfectly. That's mega.",
-            "Spice mayonnaise",
-            None,
-        ),
-        (
-            "App seems super cool and a refreshing take on deck building. Main complaint so far is I wish there was a way to set a desired amount of lands before hand, say 40, and when you hit 60 no land cards in the deck it would have a pop up warning that says you only have space for x amount more lands.",
-            "Caed_",
-            Some("Shipped in 1.1.4"),
-        ),
-        (
-            "Really have struggled in the past with deck building apps on mobile but this one definitely takes the cake as best. Super easy to concept out new deck ideas without a ton of research and planning! For sure my favorite deck building tool.",
+            "Really have struggled in the past with deck building apps on mobile but this one definitely takes the cake as best.",
             "Arctic creature",
             None,
+        ),
+        (
+            "App seems super cool and a refreshing take on deck building. Main complaint so far is I wish there was a way to set a desired amount of lands before hand.",
+            "Caed_",
+            Some("Shipped in 1.1.4"),
         ),
         (
             "I love MTG and this is a great app to deck build or just pass the time. Hoping that new features include saving what cards you've been through between sessions.",
             "Mr.K to you",
             Some("Shipped in 1.3.0"),
         ),
-        (
-            "Why!? Why has there not been a utility to filter cards for decks via relevant flavors/type/effects. This app does it.",
-            "Trailmix98",
-            None,
-        ),
-        ("Great app to quickly build a nice deck.", "Audco02", None),
     ];
     rsx! {
-        section { class: "home-step",
+        section { class: "home-players",
             h2 {
                 "Deck builder testimonials"
                 a {
@@ -82,13 +66,15 @@ fn Testimonials() -> Element {
                     span { class: "rating-score", "4.8" }
                 }
             }
-            for (quote , handle , shipped) in reviews {
-                figure { key: "{handle}", class: "step-quote",
-                    blockquote { "“{quote}”" }
-                    figcaption {
-                        "{handle}"
-                        if let Some(tag) = shipped {
-                            span { class: "shipped-tag", "{tag}" }
+            div { class: "home-players-quotes",
+                for (quote , handle , shipped) in reviews {
+                    figure { key: "{handle}", class: "step-quote",
+                        blockquote { "“{quote}”" }
+                        figcaption {
+                            "{handle}"
+                            if let Some(tag) = shipped {
+                                span { class: "shipped-tag", "{tag}" }
+                            }
                         }
                     }
                 }
@@ -158,23 +144,6 @@ fn HomeSplash() -> Element {
 
 #[component]
 pub fn Home() -> Element {
-    // Featured flavor's card, lifted out of its Image button ([`CardLift`]). The lift is rendered
-    // HERE, at the page's top level outside the `content-enter` tree. Nested inside the content
-    // tree, an animated ancestor's transform becomes the containing block for `position: fixed`
-    // and traps it in the page column. The lift's motion is installed up front, so the Image
-    // button's press is noted and the card grows out of it.
-    use_card_lift();
-    let flavor_overlay: Signal<Option<ScryfallData>> = use_signal(|| None);
-    let flavor_overlay_dismissing = use_signal(|| false);
-    // Esc sets the card down as a tap beside it does: it sits on the root's
-    // overlay stack while it shows and isn't already leaving.
-    let flavor_overlay_shown =
-        use_memo(move || flavor_overlay().is_some() && !flavor_overlay_dismissing());
-    use_overlay_back_action(
-        flavor_overlay_shown.into(),
-        use_callback(move |()| dismiss_flavor_overlay(flavor_overlay, flavor_overlay_dismissing)),
-    );
-
     rsx! {
         PageMeta {
             title: "Magic: The Gathering Deck Builder for Phone and Web",
@@ -186,20 +155,7 @@ pub fn Home() -> Element {
         main { id: "content", class: "site-main",
             HomeSplash {}
             HomeDemo {}
-            // The featured flavor card, lifted: drag to turn it, flick to toss it, tap beside it
-            // to set it down. Lives at the top level, outside `content-enter`.
-            if let Some(sd) = flavor_overlay() {
-                CardLift {
-                    key: "{sd.id}",
-                    sd,
-                    closing: flavor_overlay_dismissing(),
-                    on_close: move |()| dismiss_flavor_overlay(flavor_overlay, flavor_overlay_dismissing),
-                }
-            }
-            div { class: "page content-enter",
-                FeaturedFlavor { overlay: flavor_overlay }
-                Testimonials {}
-            }
+            div { class: "page content-enter", Testimonials {} }
         }
         Footer {}
     }

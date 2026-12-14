@@ -199,7 +199,7 @@ fn App() -> Element {
     // Sheets register here, so Escape closes the top one.
     let mut overlay_back_stack = ::components::use_overlay_back_stack();
     use_context_provider(|| overlay_back_stack);
-    // Dialogs, such as the featured card's store dialog, draw at the root.
+    // Dialogs draw at the root.
     let dialogs = ::components::use_dialog_host();
     use_context_provider(|| dialogs);
     use_effect(move || {
@@ -275,8 +275,6 @@ fn App() -> Element {
         // After style.css and before SITE_CSS, where the guide rules sit.
         document::Style { {::components::GUIDES_CSS} }
         document::Style { {SITE_CSS} }
-        // The Featured flavor's lifted card.
-        document::Style { {::components::CARD_LIFT_CSS} }
         document::Stylesheet { href: STYLE }
         // Scroll reveal for panels below the fold; everything it does is
         // progressive.
