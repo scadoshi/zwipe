@@ -417,6 +417,15 @@ code {
     margin: 0;
 }
 
+/* The line and the counts stand on the card wall, so each glyph carries a
+   faint halo in the page color: over a busy card the counts measured under
+   4.5:1 without it. The mark carries none. */
+.home-intro-hero :is(.tagline, .home-counts-line) {
+    text-shadow:
+        0 0 0.2rem var(--bg-primary),
+        0 0 0.5rem color-mix(in srgb, var(--bg-primary) 70%, transparent);
+}
+
 .home-intro-hero .hero-chips {
     margin: 0;
 }
