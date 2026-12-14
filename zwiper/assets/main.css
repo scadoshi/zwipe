@@ -93,6 +93,13 @@ body {
     display: flex;
 }
 
+/* The title pads only its left side, past the card search's chip, so the
+   title and its ? center between the left keys and the menu and a long title
+   uses the room up to the menu before it ends in an ellipsis. */
+.app-nav .header-title {
+    padding-inline-end: 0;
+}
+
 /* The left column is the back square's, the right one the hamburger's. */
 .app-nav .nav-wrapper nav {
     grid-template-columns: 2.25rem minmax(0, 1fr) 2.6rem;
