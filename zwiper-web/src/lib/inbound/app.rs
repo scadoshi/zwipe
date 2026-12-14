@@ -339,7 +339,8 @@ fn back_after_escape<T>(closed: bool, back: Option<T>) -> Option<T> {
 /// open over it, as Enter in one of its fields does.
 ///
 /// Escape is marked taken, so no later listener closes the same overlay
-/// again. With a dialog open it is taken too: a help closing over a sheet
+/// again. An open hint takes Escape for itself: the kit's listener closes it,
+/// and the overlay under it stays. With a dialog open it is taken too: a help closing over a sheet
 /// hands focus back to the sheet within the same key, and the kit's sheet
 /// Esc would close the sheet as well. The root's send waits until the key's
 /// dispatch is over, so a dialog the close opens (a picker asking before it
@@ -349,6 +350,10 @@ const KEYS_JS: &str = r#"
 document.addEventListener('keydown', (e) => {
     if (document.querySelector('.alert-dialog[data-state="open"]')) {
         if (e.key === 'Escape') e.preventDefault();
+        return;
+    }
+    if (e.key === 'Escape' && document.querySelector('.hint-popover[data-state="open"]')) {
+        e.preventDefault();
         return;
     }
     const focus = document.activeElement;
