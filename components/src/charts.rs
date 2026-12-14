@@ -86,10 +86,10 @@ const VERTICAL_MIN_SLOTS: usize = 4;
 
 /// A horizontal row's count cell. Its `chart-row-count` class sets the width,
 /// a host's `--chart-count-w` or else the `--chart-own-count-w` given here.
-const COUNT_CELL_STYLE: &str = "font-size:0.7rem;color:var(--text-primary);opacity:0.85;--chart-own-count-w:3ch;text-align:var(--chart-count-align,right);flex-shrink:0;";
+const COUNT_CELL_STYLE: &str = "font-size:0.7rem;color:var(--text-primary);opacity:0.9;--chart-own-count-w:3ch;text-align:var(--chart-count-align,right);flex-shrink:0;";
 
 /// [`COUNT_CELL_STYLE`] a character wider, for a count with a suffix.
-const SUFFIXED_COUNT_CELL_STYLE: &str = "font-size:0.7rem;color:var(--text-primary);opacity:0.85;--chart-own-count-w:4ch;text-align:var(--chart-count-align,right);flex-shrink:0;";
+const SUFFIXED_COUNT_CELL_STYLE: &str = "font-size:0.7rem;color:var(--text-primary);opacity:0.9;--chart-own-count-w:4ch;text-align:var(--chart-count-align,right);flex-shrink:0;";
 
 /// How a [`BarChart`] lays its bars and labels out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -200,12 +200,12 @@ pub fn BarChart(
     // horizontal label's `chart-row-label` class sets its width, a host's
     // `--chart-label-w` or else `label_width`.
     let horizontal_label = format!(
-        "--chart-own-label-w:{label_width};font-size:0.7rem;color:var(--text-primary);opacity:0.85;text-align:right;flex-shrink:0;"
+        "--chart-own-label-w:{label_width};font-size:0.7rem;color:var(--text-primary);opacity:0.9;text-align:right;flex-shrink:0;"
     );
     let label_style = |bar: &Bar| {
         let base = match orientation {
             BarOrientation::Vertical => format!(
-                "{column}text-align:center;font-size:0.65rem;color:var(--text-primary);opacity:0.85;"
+                "{column}text-align:center;font-size:0.65rem;color:var(--text-primary);opacity:0.9;"
             ),
             BarOrientation::Horizontal => horizontal_label.clone(),
         };
@@ -312,7 +312,7 @@ pub fn BarChart(
                         for (index, bar) in bars.iter().enumerate() {
                             div { style: "{column}display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:0.15rem;",
                                 if bar.count > 0 {
-                                    span { style: "font-size:0.75rem;color:var(--text-primary);opacity:0.85;line-height:1;", "{number::with_separators(bar.count)}{count_suffix}" }
+                                    span { style: "font-size:0.75rem;color:var(--text-primary);opacity:0.9;line-height:1;", "{number::with_separators(bar.count)}{count_suffix}" }
                                 }
                                 div {
                                     class: "chart-bar chart-bar-up",
@@ -590,7 +590,7 @@ pub fn ManaCurve(mana_curve_bars: [(usize, u32); 7], hint: Option<Element>) -> E
                 for (index, (count, pct)) in mana_curve_bars.iter().enumerate() {
                     div { style: "flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:0.15rem;",
                         if *count > 0 {
-                            span { style: "font-size:0.6rem;color:var(--text-primary);opacity:0.85;line-height:1;", "{count}" }
+                            span { style: "font-size:0.6rem;color:var(--text-primary);opacity:0.9;line-height:1;", "{count}" }
                         }
                         div {
                             class: "chart-bar chart-bar-up",
@@ -601,7 +601,7 @@ pub fn ManaCurve(mana_curve_bars: [(usize, u32); 7], hint: Option<Element>) -> E
             }
             div { style: "display:flex;gap:var(--space-1);",
                 for label in ["0", "1", "2", "3", "4", "5", "6+"] {
-                    span { style: "flex:1;text-align:center;font-size:0.65rem;color:var(--text-primary);opacity:0.85;", "{label}" }
+                    span { style: "flex:1;text-align:center;font-size:0.65rem;color:var(--text-primary);opacity:0.9;", "{label}" }
                 }
             }
         }
@@ -704,7 +704,7 @@ fn OddsRow(
             style: "display:flex;align-items:center;gap:var(--space-2);padding:var(--space-1) 0;",
             span {
                 class: "chart-row-label",
-                style: "--chart-own-label-w:{DRAW_ODDS_LABEL_WIDTH};font-size:0.7rem;color:var(--text-primary);opacity:0.85;text-align:right;flex-shrink:0;",
+                style: "--chart-own-label-w:{DRAW_ODDS_LABEL_WIDTH};font-size:0.7rem;color:var(--text-primary);opacity:0.9;text-align:right;flex-shrink:0;",
                 {zwipe_core::text::sentence_case(label)}
             }
             div { class: "chart-track",
@@ -712,7 +712,7 @@ fn OddsRow(
             }
             span {
                 class: "chart-row-count",
-                style: "font-size:0.7rem;color:var(--text-primary);opacity:0.85;--chart-own-count-w:4ch;text-align:var(--chart-count-align,right);flex-shrink:0;",
+                style: "font-size:0.7rem;color:var(--text-primary);opacity:0.9;--chart-own-count-w:4ch;text-align:var(--chart-count-align,right);flex-shrink:0;",
                 "{pct}%"
             }
         }
@@ -769,12 +769,12 @@ pub fn ManaFulfillment(rows: Vec<ManaBalanceRow>, hint: Option<Element>) -> Elem
                     }
                     span {
                         class: "fulfillment-check",
-                        style: "font-size:0.75rem;color:var(--text-primary);opacity:0.85;text-align:center;flex-shrink:0;",
+                        style: "font-size:0.75rem;color:var(--text-primary);opacity:0.9;text-align:center;flex-shrink:0;",
                         if *keeps_up { "✔" } else { "" }
                     }
                     span {
                         class: "fulfillment-count",
-                        style: "font-size:0.75rem;color:var(--text-primary);opacity:0.85;white-space:nowrap;text-align:var(--chart-count-align,right);flex-shrink:0;",
+                        style: "font-size:0.75rem;color:var(--text-primary);opacity:0.9;white-space:nowrap;text-align:var(--chart-count-align,right);flex-shrink:0;",
                         "{sources_pct}%"
                     }
                 }
