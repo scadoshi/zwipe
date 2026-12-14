@@ -371,10 +371,12 @@ pub(crate) fn DeckPageBody(
                 main: shown_boards.main,
                 maybe: shown_boards.maybe,
                 side: shown_boards.side,
-                tokens: show_tokens.map(|on| on()),
-                command_zone: show_zone.map(|on| on()),
+                // Before the deck says which Show chips it offers, the ghost draws all four, as a
+                // commander deck with tokens and flagged cards shows them.
+                tokens: Some(show_tokens.is_some_and(|on| on())),
+                command_zone: Some(show_zone.is_some_and(|on| on())),
                 art: show_art(),
-                flagged: show_flagged.map(|(on, _)| on()),
+                flagged: Some(show_flagged.is_some_and(|(on, _)| on())),
                 quick_add: quick_add.is_some(),
             }
         } else {
