@@ -204,6 +204,18 @@
     grid-template-columns: var(--chart-label-w, fit-content(50%)) minmax(0, 1fr) var(--chart-count-w, auto);
 }
 
+/* A chip stays one line at every width, a long name ending in an ellipsis
+   with its full name in the chip's title, so every row is one chip tall. Its
+   cap is fixed, not a share of the column, so it also caps the column. */
+.chart-chip-grid .chart-chip-label > * {
+    max-width: min(14rem, 45vw);
+    box-sizing: border-box;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+}
+
 /* A fulfillment row's track holds the notch at the color's share of pips. */
 .fulfillment-track {
     position: relative;
@@ -4288,13 +4300,15 @@ html.keyboard-up .swipe-dock-pair {
    growing, and its row (home-hand-label-row) stands above the grown card
    as wide as the screen less the page's padding, the label and the name or
    countdown centered side by side, fading in as the card arrives. The
-   label keeps one line; a name wraps to a second and then cuts off. Fanned
-   back, every chip stays hidden until the cards have landed. */
+   label keeps one line; a name wraps to a second and then cuts off. The
+   piled chips fade out as the cards start to gather; fanned back, they fade
+   in over the cards' last stretch, so none pops. */
 :where(.home-hand[data-rows="2"]) .home-hand-labels {
     transition:
         transform 240ms var(--lift-ease),
         z-index var(--lift-z-time, 240ms) linear(0.5, 0.5 100%, 1 100%),
-        visibility 0s linear 240ms;
+        opacity 160ms ease 120ms,
+        visibility 0s linear 120ms;
 }
 
 .home-hand:where([data-rows="2"])[data-selected] > .home-hand-card {
@@ -4322,7 +4336,15 @@ html.keyboard-up .swipe-dock-pair {
 
 .home-hand:where([data-rows="2"])[data-selected] > .home-hand-card > .home-hand-labels {
     visibility: hidden;
-    transition-delay: 0s;
+    transition:
+        transform 240ms var(--lift-ease),
+        z-index var(--lift-z-time, 240ms) linear(0.5, 0.5 100%, 1 100%),
+        opacity 100ms ease,
+        visibility 0s linear 100ms;
+}
+
+.home-hand:where([data-rows="2"])[data-selected] > .home-hand-card:not(.lifted) > .home-hand-labels {
+    opacity: 0;
 }
 
 .home-hand:where([data-rows="2"])[data-selected] > .home-hand-card.lifted > .home-hand-labels {
