@@ -1223,13 +1223,15 @@ nav .card-search-label.nav-icon svg {
     color: var(--text-subtle);
 }
 
+/* A round dot in the muted text color, centered on the first line (house rules, Lists). */
 .about-bullets li::before {
     content: "";
     position: absolute;
-    left: 0;
-    top: 0.65em;
-    width: 5px;
-    height: 5px;
+    left: calc(var(--space-4) - 0.78rem);
+    top: 0.55em;
+    width: 0.36rem;
+    height: 0.36rem;
+    border-radius: 50%;
     background: var(--text-muted);
 }
 

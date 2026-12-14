@@ -2019,11 +2019,16 @@ button.set-chip:focus-visible {
     margin-bottom: 0;
 }
 
+/* A round dot in the muted text color, centered on the first line (house rules, Lists). */
 .card-detail-bullets li::before {
-    content: "\2022";
+    content: "";
     position: absolute;
-    left: 0;
-    color: var(--ink-accent-primary, var(--accent-primary));
+    left: calc(var(--space-4) - 0.78rem);
+    top: 0.5em;
+    width: 0.36rem;
+    height: 0.36rem;
+    border-radius: 50%;
+    background-color: var(--ink-text-muted, var(--text-muted));
 }
 
 .card-detail-bullets .keyword-chips {
