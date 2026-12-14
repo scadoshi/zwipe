@@ -178,6 +178,11 @@
        centered. Its × takes no room (see `.label-row > .clear-x`). */
 }
 
+/* The stack supplies half the usual field spacing. */
+.filter-sub + .filter-sub {
+  margin-top: var(--space-2);
+}
+
 .gap-half {
     gap: var(--space-2);
 }

@@ -486,6 +486,11 @@
   letter-spacing: 0.1em;
 }
 
+/* The stack supplies half the usual field spacing. */
+.filter-sub + .filter-sub {
+  margin-top: var(--space-2);
+}
+
 .filter-sub {
   padding-left: var(--space-4);
 }
