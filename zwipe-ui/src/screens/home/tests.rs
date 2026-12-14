@@ -377,6 +377,7 @@ fn signed_out_home_asks_only_for_what_needs_no_session() {
         ..Cached::default()
     });
     let [
+        Effect::FetchCounts(_),
         Effect::FetchNewestSet(_),
         Effect::FetchFlavor(_),
         Effect::OfferHint(OneTimeHint::FirstLogin),
@@ -450,7 +451,7 @@ fn a_late_counts_reply_is_ignored() {
 }
 
 #[test]
-fn recent_decks_list_the_four_most_recently_changed() {
+fn recent_decks_list_the_three_most_recently_changed() {
     let (mut state, effects) = load(cold());
     let decks: Vec<DeckProfile> = (0..6)
         .map(|n| deck(&format!("Deck {n}"), n, None))
@@ -463,7 +464,7 @@ fn recent_decks_list_the_four_most_recently_changed() {
         panic!("loaded: {:?}", state.recent_decks());
     };
     let names: Vec<String> = latest.iter().map(|d| d.name.to_string()).collect();
-    assert_eq!(names, ["Deck 5", "Deck 4", "Deck 3", "Deck 2"]);
+    assert_eq!(names, ["Deck 5", "Deck 4", "Deck 3"]);
 }
 
 #[test]
@@ -506,6 +507,15 @@ fn a_failed_refetch_still_deals_the_last_deck_from_the_decks_held() {
     let _ = state.update(Action::MaybeboardLoaded {
         ticket: ticket_of(&effects, maybe_ticket),
         card: None,
+    });
+    let _ = state.update(Action::HomeLoaded {
+        ticket: ticket_of(&effects, home_ticket),
+        home: Box::new(HttpHome {
+            through: december(16),
+            week: Vec::new(),
+            most_used: None,
+            last_added: None,
+        }),
     });
     let _ = state.update(Action::FlavorFailed {
         ticket: ticket_of(&effects, flavor_ticket),
@@ -666,6 +676,7 @@ fn the_held_commander_is_not_fetched_again_for_the_same_deck() {
             }),
             ..HeldHand::default()
         }),
+        flavor: Some(flavor("Llanowar Elves")),
         ..cold()
     });
     let mut renamed = deck("Elves", 5, None);
