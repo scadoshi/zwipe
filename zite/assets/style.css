@@ -529,17 +529,20 @@ code {
     color: var(--text-primary);
 }
 
+/* The frame holds the screen's height before the screen draws in the
+   browser, so nothing under it moves. */
 .home-demo-frame {
     width: 100%;
+    height: calc(100svh - var(--nav-height, 4.25rem));
+    min-height: 40rem;
+    max-height: 56rem;
 }
 
 .home-demo-screen {
     --web-swipe-h: min(68vh, 42rem);
     --demo-side: min(24rem, calc((100% - 30rem) / 2 - 2rem));
     position: relative;
-    height: calc(100svh - var(--nav-height, 4.25rem));
-    min-height: 40rem;
-    max-height: 56rem;
+    height: 100%;
     overflow: hidden;
 }
 
@@ -662,9 +665,12 @@ code {
 }
 
 @media (max-width: 56.24rem) {
+    .home-demo-frame {
+        max-height: 44rem;
+    }
+
     .home-demo-screen {
         --web-swipe-h: min(55vh, 32rem);
-        max-height: 44rem;
     }
 
     .home-demo-screen .web-swipe-details {

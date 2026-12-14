@@ -271,6 +271,10 @@ pub(crate) fn HomeDemo() -> Element {
     let mut played = use_signal(|| false);
     let mut run = use_signal(|| 0u32);
     let mut script = use_signal(|| None::<document::Eval>);
+    // The screen draws in the browser only: its card images report their load to the stack,
+    // which an image already loaded in the prerendered page would never do.
+    let mut client = use_signal(|| false);
+    use_effect(move || client.set(true));
     use_future(move || async move {
         if DECKS.is_empty() {
             return;
@@ -310,7 +314,7 @@ pub(crate) fn HomeDemo() -> Element {
             // The screen shows the app; it takes no input, so the script's swipes are the only
             // ones. Keyed on the run, so Replay puts the first card back on top.
             div { class: "home-demo-frame", "inert": "true",
-                for run in [run()] {
+                for run in client().then_some(run()) {
                     DemoScreen { key: "{run}", deck: deck.clone(), still: still() }
                 }
             }
