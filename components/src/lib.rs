@@ -105,6 +105,7 @@ mod drawer_sheet;
 mod drawer_swap;
 mod dynamic_focus;
 mod dynamic_swipe;
+mod entry_ease;
 mod export_drawer;
 pub mod featured_strip;
 mod finish_toggle;
@@ -292,6 +293,7 @@ pub use drawer_sheet::{DrawerEdge, DrawerSheet, use_content_held};
 pub use dynamic_swipe::{
     DynamicSwipe, ExitLook, Gesture, SwipeStyleSetting, Throw, use_dynamic_swipe,
 };
+pub use entry_ease::{ENTRY_MS, Entry, EntryEase, EntryPhase, keyed_by_text, use_entries};
 pub use export_drawer::{EXPORT_TEXT_ID, ExportDrawer};
 pub use flagged::{Flagged, is_flagged};
 pub use flippable_card_image::{FlipControls, FlippableCardImage, reset_image_ease};

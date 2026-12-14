@@ -18,7 +18,7 @@ const FIX_DANGER: &str = "btn-danger-soft";
 pub enum WarningRowKind {
     /// A warning to act on: the attention marker, then its text.
     Warning,
-    /// A line among the warnings that asks for nothing, such as the Unpriced entry: no marker.
+    /// A line among the warnings that asks for nothing: no marker.
     Note,
     /// The line Warnings keeps once a fix clears the last warning: no marker, muted text.
     NoneLeft,
@@ -56,9 +56,9 @@ pub fn DeckWarningFix(fix: Fix, label: String, onclick: EventHandler<MouseEvent>
     }
 }
 
-/// The Unpriced entry: how many cards have no price in `currency`, and on the right a Show chip
-/// that, selected and reading Hide, lays the cards out as chips under it in its row, as a role's
-/// tag chips reveal theirs. It starts unselected. A tap on a card calls `on_open` with its
+/// The Unpriced entry, a warning like the rest: the attention marker, how many cards have no
+/// price in `currency`, and where a warning's fixes sit a Show button that, reading Hide, lays the
+/// cards out as chips under it in its row, as a role's tag chips reveal theirs. It starts unselected. A tap on a card calls `on_open` with its
 /// printing ID.
 #[component]
 pub fn DeckUnpricedRow(
@@ -69,10 +69,13 @@ pub fn DeckUnpricedRow(
     let mut shown = use_signal(|| false);
     let line = warning::unpriced_line(cards.len(), currency);
     rsx! {
-        // One row: the chips wrap onto their own line under the count, inside it.
-        DeckWarningRow { kind: WarningRowKind::Note, text: line,
-            Chip { selected: shown(), onclick: move |_| shown.toggle(),
-                if shown() { {warning::HIDE_UNPRICED} } else { {warning::SHOW_UNPRICED} }
+        // One row, marked and laid out as every warning is: Show sits where a warning's fixes
+        // do, and the chips wrap onto their own line under it, inside the row.
+        DeckWarningRow { kind: WarningRowKind::Warning, text: line,
+            span { class: "deck-warning-fixes",
+                Button { variant: ButtonVariant::Small, onclick: move |_| shown.toggle(),
+                    if shown() { {warning::HIDE_UNPRICED} } else { {warning::SHOW_UNPRICED} }
+                }
             }
             // The tag chips' reveal, so the cards ease open and shut; shut, they take no focus.
             div {

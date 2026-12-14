@@ -134,6 +134,44 @@
     min-height: 0;
 }
 
+/* ---- Entry (components::EntryEase) ----
+   A list entry that grows in and shrinks out with the grid-rows 0fr<->1fr
+   technique, on the folds' clock, so what sits under the list slides to its
+   new place. One that arrives after the list's first render starts shut;
+   one that left shuts, and the code drops it when the 250 ms are up. */
+.entry-ease {
+    display: grid;
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transition:
+        grid-template-rows 0.25s ease,
+        opacity 0.25s ease;
+}
+
+@starting-style {
+    .entry-ease[data-entering] {
+        grid-template-rows: 0fr;
+        opacity: 0;
+    }
+}
+
+.entry-ease[data-leaving] {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.entry-ease-inner {
+    overflow: hidden;
+    min-height: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .entry-ease {
+        transition: none;
+    }
+}
+
 /* Inside a grid of chart rows: the fold and its inner span the row grid and
    share its columns, so the folded rows line up with the shown ones and size
    the chip column while shut. */

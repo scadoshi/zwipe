@@ -1,6 +1,8 @@
 //! The deck page's Profile rows and its Warnings with their fixes.
 
-use components::{DeckUnpricedRow, DeckWarningFix, DeckWarningRow, WarningRowKind};
+use components::{
+    DeckUnpricedRow, DeckWarningFix, DeckWarningRow, EntryEase, WarningRowKind, use_entries,
+};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
@@ -53,9 +55,27 @@ pub fn warnings_count(warnings: &[DeckWarning], unpriced: Option<&UnpricedEntry>
     warnings.len().saturating_add(usize::from(unpriced))
 }
 
+/// The key of Warnings' Unpriced entry among its entries.
+const UNPRICED_KEY: &str = "unpriced";
+
+/// The key of the line Warnings keeps once the last warning is fixed.
+const NONE_LEFT_KEY: &str = "none-left";
+
+/// One entry of Warnings' body.
+#[derive(Debug, Clone, PartialEq)]
+enum WarningItem {
+    /// The deck's cards with no price in the shown currency.
+    Unpriced(UnpricedEntry),
+    /// The line left once a fix clears the last warning.
+    NoneLeft,
+    /// A warning, with its fixes where the owner's are given.
+    Warning(DeckWarning),
+}
+
 /// Warnings' body: the Unpriced entry first while the deck has an unpriced card, then each
 /// warning's message and, on the right, its fix where the owner's `actions` are given. Once a fix
-/// has cleared the last one it says so, so the panel stays where it was.
+/// has cleared the last one it says so, so the panel stays where it was. Entries grow in and
+/// shrink out, so what sits under Warnings slides to its place.
 #[component]
 pub fn WarningsBody(
     warnings: Vec<DeckWarning>,
@@ -65,38 +85,57 @@ pub fn WarningsBody(
     let navigator = use_navigator();
     let unpriced = unpriced.filter(|u| !u.cards.is_empty());
     let none_left = warnings.is_empty() && unpriced.is_none();
+    let mut items: Vec<(String, WarningItem)> = Vec::new();
+    if let Some(entry) = unpriced {
+        items.push((UNPRICED_KEY.to_owned(), WarningItem::Unpriced(entry)));
+    }
+    if none_left {
+        items.push((NONE_LEFT_KEY.to_owned(), WarningItem::NoneLeft));
+    }
+    items.extend(
+        components::keyed_by_text(warnings)
+            .into_iter()
+            .map(|(key, warning)| (key, WarningItem::Warning(warning))),
+    );
+    let entries = use_entries(items);
     rsx! {
-        div { style: "display:flex;flex-direction:column;",
-                if let Some(UnpricedEntry { cards, currency, open }) = unpriced {
-                    DeckUnpricedRow { cards, currency, on_open: open }
-                }
-                if none_left {
-                    DeckWarningRow { kind: WarningRowKind::NoneLeft, text: deck_view::NO_WARNINGS_LEFT }
-                }
-                for (i, item) in warnings.into_iter().enumerate() {
-                    DeckWarningRow { key: "{i}", kind: WarningRowKind::Warning, text: item.to_string(),
-                        if let (Some(fix), Some(WarningActions { deck_id, fixes, on_import })) = (warning::fix(&item), actions) {
-                            span { class: "deck-warning-fixes",
-                                for (j, label) in warning::labels(fix).into_iter().enumerate() {
-                                    DeckWarningFix {
-                                        key: "{j}",
-                                        fix,
-                                        label,
-                                        onclick: move |_| match fix {
-                                            Fix::BelowMinimum if j == 0 => {
-                                                navigator.push(Route::AddDeckCard { deck_id });
+        div { class: "deck-warnings",
+            for entry in entries {
+                EntryEase { key: "{entry.key}", phase: entry.phase,
+                    match entry.item {
+                        WarningItem::Unpriced(UnpricedEntry { cards, currency, open }) => rsx! {
+                            DeckUnpricedRow { cards, currency, on_open: open }
+                        },
+                        WarningItem::NoneLeft => rsx! {
+                            DeckWarningRow { kind: WarningRowKind::NoneLeft, text: deck_view::NO_WARNINGS_LEFT }
+                        },
+                        WarningItem::Warning(item) => rsx! {
+                            DeckWarningRow { kind: WarningRowKind::Warning, text: item.to_string(),
+                                if let (Some(fix), Some(WarningActions { deck_id, fixes, on_import })) = (warning::fix(&item), actions) {
+                                    span { class: "deck-warning-fixes",
+                                        for (j, label) in warning::labels(fix).into_iter().enumerate() {
+                                            DeckWarningFix {
+                                                key: "{j}",
+                                                fix,
+                                                label,
+                                                onclick: move |_| match fix {
+                                                    Fix::BelowMinimum if j == 0 => {
+                                                        navigator.push(Route::AddDeckCard { deck_id });
+                                                    }
+                                                    Fix::BelowMinimum => on_import.call(()),
+                                                    Fix::Quantity { card, quantity } => fixes.fix_quantity.call((card, quantity)),
+                                                    Fix::ClearCommander => fixes.clear_commander.call(()),
+                                                    Fix::Remove { card } => fixes.remove.call(card),
+                                                },
                                             }
-                                            Fix::BelowMinimum => on_import.call(()),
-                                            Fix::Quantity { card, quantity } => fixes.fix_quantity.call((card, quantity)),
-                                            Fix::ClearCommander => fixes.clear_commander.call(()),
-                                            Fix::Remove { card } => fixes.remove.call(card),
-                                        },
+                                        }
                                     }
                                 }
                             }
-                        }
+                        },
                     }
                 }
+            }
         }
     }
 }

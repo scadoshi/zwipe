@@ -1413,7 +1413,15 @@
     background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
 }
 
-.deck-warning-row + .deck-warning-row {
+/* Each row carries the gap over it inside its entry, so the gap grows in and
+   shrinks out with the row; the list gives back the first row's. */
+.deck-warnings {
+    display: flex;
+    flex-direction: column;
+    margin-top: calc(-1 * var(--row-gap, 0.375rem));
+}
+
+.deck-warnings .entry-ease-inner > .deck-warning-row {
     margin-top: var(--row-gap, 0.375rem);
 }
 
