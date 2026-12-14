@@ -119,7 +119,8 @@ fn base_roles() -> [(&'static str, usize); 7] {
     ]
 }
 
-/// The play script. Once the section is half on screen it drags the screen's top card nine times
+/// The play script. Once the section is half on screen and the hero's reveal has brought it in
+/// (it shows at full opacity), it drags the screen's top card nine times
 /// with pointer events, the gesture a mouse makes, so the stack's own swipe takes each one: a
 /// press, 26 frames' drag along the swipe's way over 380 milliseconds, a release, then 650 before
 /// the next. It waits while less than a fifth of the section shows and starts a swipe only while
@@ -141,10 +142,16 @@ const frame = () => new Promise((r) => requestAnimationFrame(r));
 let demo = null;
 while (!(demo = document.querySelector('.home-demo'))) await frame();
 let half = false, wake = null;
-new IntersectionObserver(([entry]) => {
-  const now = entry.intersectionRatio >= 0.5 || entry.intersectionRect.height >= innerHeight * 0.5;
-  if (now) { half = true; if (wake) { wake(); wake = null; } } else if (entry.intersectionRatio < 0.2) { half = false; }
-}, { threshold: [0, 0.2, 0.5, 0.75, 1] }).observe(demo);
+const check = () => {
+  const box = demo.getBoundingClientRect();
+  const seen = Math.max(0, Math.min(box.bottom, innerHeight) - Math.max(box.top, 0));
+  const share = box.height ? seen / box.height : 0;
+  const now = (share >= 0.5 || seen >= innerHeight * 0.5) && +getComputedStyle(demo).opacity >= 0.95;
+  if (now) { half = true; if (wake) { wake(); wake = null; } } else if (share < 0.2) { half = false; }
+};
+addEventListener('scroll', check, { passive: true });
+addEventListener('resize', check);
+check();
 const shown = () => (half ? Promise.resolve() : new Promise((r) => { wake = r; }));
 const drag = async (way) => {
   const el = demo.querySelector('.home-demo-screen .swipe-stack-card.top');
