@@ -37,7 +37,7 @@ fn HomeJsonLd() -> Element {
 /// feedback lands.
 #[component]
 fn Testimonials() -> Element {
-    let reviews: [(&str, &str, Option<&str>); 3] = [
+    let reviews: [(&str, &str, Option<&str>); 4] = [
         (
             "Really have struggled in the past with deck building apps on mobile but this one definitely takes the cake as best.",
             "Arctic creature",
@@ -52,6 +52,11 @@ fn Testimonials() -> Element {
             "I love MTG and this is a great app to deck build or just pass the time. Hoping that new features include saving what cards you've been through between sessions.",
             "Mr.K to you",
             Some("Shipped in 1.3.0"),
+        ),
+        (
+            "The sense of discovery and satisfaction of building a deck without the need for countless hours of experience. I have enjoyed the app thoroughly.",
+            "NinthPace",
+            None,
         ),
     ];
     rsx! {
