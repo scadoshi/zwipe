@@ -321,19 +321,25 @@ pub fn FlippableCardImage(
     let meld = use_meld(&sd.read());
     let sd_now = sd.read();
     let view: &ScryfallData = meld.shown().unwrap_or(&sd_now);
-    let total = view.face_count();
+    // A flip card (Kamigawa) prints its second half upside down on its one face: it flips
+    // through both halves, the image turning half a turn on the second while its details show
+    // that half, and every half draws the one face's image.
+    let flip_card = view.layout == "flip";
+    let total = if flip_card {
+        view.card_faces.as_ref().map_or(1, |faces| faces.len().max(1))
+    } else {
+        view.face_count()
+    };
     // Clamp so a stale/over-large `initial_face` still resolves to a real face.
     let cur = face_idx().min(total.saturating_sub(1));
-    // A flip card (Kamigawa) prints its second half upside down on its one face, so the image
-    // turns half a turn while its details show that half.
-    let turned = view.layout == "flip" && face_idx() == 1;
+    let turned = flip_card && cur == 1;
     let alt = face_name(view, cur);
     let failed = *failed_here.read();
-    let image_url = face_image(view, cur, size, failed);
+    let image_url = face_image(view, if flip_card { 0 } else { cur }, size, failed);
     let is_no_image = image_url.is_none();
     // A double-faced card with art draws both faces, one on each side of a card that turns.
     let turn = Turn::new(cur);
-    let sides = (total > 1 && !is_no_image).then(|| {
+    let sides = (total > 1 && !is_no_image && !flip_card).then(|| {
         turn.sides(total).map(|face| FaceArt {
             url: face_image(view, face, size, failed),
             alt: face_name(view, face),
