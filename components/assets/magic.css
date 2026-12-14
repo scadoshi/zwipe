@@ -4627,7 +4627,7 @@ html.keyboard-up .swipe-dock-pair {
     min-width: 0;
     margin: 0;
     overflow: hidden;
-    color: var(--text-muted);
+    color: var(--ink-text-muted, var(--text-muted));
     font-size: 0.8125rem;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -4678,7 +4678,7 @@ html.keyboard-up .swipe-dock-pair {
 .home-colors-pct {
     font-size: 0.75rem;
     line-height: var(--home-colors-pct-h);
-    color: var(--text-muted);
+    color: var(--ink-text-muted, var(--text-muted));
     font-variant-numeric: tabular-nums;
 }
 
@@ -4774,7 +4774,7 @@ html.keyboard-up .swipe-dock-pair {
     min-height: var(--home-week-line-h);
     min-height: max(var(--home-week-line-h), 2lh);
     margin: 0 0 var(--space-3);
-    color: var(--text-muted);
+    color: var(--ink-text-muted, var(--text-muted));
     font-size: 0.875rem;
 }
 
@@ -4849,7 +4849,7 @@ html.keyboard-up .swipe-dock-pair {
     width: 1.5rem;
     height: 1.5rem;
     border-radius: calc(1.5rem * 14 / 36 * var(--corner-scale, 1));
-    color: var(--text-muted);
+    color: var(--ink-text-muted, var(--text-muted));
     font-size: 0.75rem;
     font-weight: 700;
 }
@@ -4911,7 +4911,7 @@ html.keyboard-up .swipe-dock-pair {
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-3);
     margin-top: var(--space-3);
-    color: var(--text-muted);
+    color: var(--ink-text-muted, var(--text-muted));
     font-size: 0.75rem;
 }
 
