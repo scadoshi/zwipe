@@ -6505,12 +6505,16 @@ h3.group-heading {
     .home-hand-chip-full,
     .home-hand-countdown,
     .home-hand-go > .btn-action,
-    .card-stack.tap .card-stack-slot {
+    .card-stack.tap .card-stack-slot,
+    :where(.home-hand[data-rows="1"]) > .home-hand-card::before,
+    .home-hand-card[data-drag] > .home-hand-link,
+    :where(.home-hand[data-rows="2"]) .home-hand-labels,
+    .home-hand:where([data-rows="2"])[data-selected] > .home-hand-card > .home-hand-labels {
         transition: none;
     }
 
     .home-hand[data-selected] > .home-hand-card.lifted .home-hand-label-row,
-    .home-hand[data-selected] > .home-hand-card.lifted > .home-hand-go > .btn-action,
+    .home-hand:where(:not([data-rows="1"]))[data-selected] > .home-hand-card.lifted > .home-hand-go > .btn-action,
     .home-hand[data-selected] > .home-hand-card[data-lift="out"] > .home-hand-go > .btn-action {
         animation: none;
     }

@@ -1624,7 +1624,8 @@
    once and nothing pulses, slides or drops in. An animation the code waits
    on to end runs for 1ms, so its animationend still comes. */
 @media (prefers-reduced-motion: reduce) {
-    .chip-fold-arrow {
+    .chip-fold-arrow,
+    .long-value > span {
         transition: none;
     }
 
