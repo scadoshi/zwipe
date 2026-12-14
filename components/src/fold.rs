@@ -33,8 +33,9 @@ pub fn fold_split<T>(items: &[T], fold_at: usize) -> (&[T], Option<&[T]>) {
 /// and share the grid's columns, so the rows behind it line up with the rows
 /// before it and size the columns while shut.
 ///
-/// A subgrid fold eases its height from a script ([`SUBGRID_FOLD_JS`]) instead, since the iOS web view
-/// drew its grid rows at full height in one frame.
+/// The fold's height eases from a script ([`FOLD_JS`]) rather than the rows' transition, since
+/// the iOS web view drew a subgrid fold's rows at full height in one frame, and a shut needs the
+/// page's scroll moved in step.
 #[component]
 pub fn Fold(open: bool, #[props(default)] subgrid: bool, children: Element) -> Element {
     let class = match (open, subgrid) {
@@ -50,23 +51,21 @@ pub fn Fold(open: bool, #[props(default)] subgrid: bool, children: Element) -> E
             class,
             inert: (!open).then_some(true),
             onmounted: move |_| {
-                if subgrid {
-                    document::eval(SUBGRID_FOLD_JS);
-                }
+                document::eval(FOLD_JS);
             },
             div { class: "chart-fold-inner", {children} }
         }
     }
 }
 
-/// Eases every subgrid fold between its shut and open heights, installed once per page as
-/// `window.__zwipeSubgridFold`, which takes in every fold it has not met and runs as each mounts. Each
+/// Eases every chart fold between its shut and open heights, installed once per page as
+/// `window.__zwipeFold`, which takes in every fold it has not met and runs as each mounts. Each
 /// fold's rows switch at once in the stylesheet; as its `open` class changes, the script runs the
 /// fold's height from the old value to the new over 250 ms, the same ease as the other folds, and
 /// holds the rows open while a shutting fold closes over them. A fold shut while its top is
 /// scrolled out of view keeps its Show less key still on screen as it closes. Under
 /// `prefers-reduced-motion` it leaves the switch instant.
-const SUBGRID_FOLD_JS: &str = r"if (!window.__zwipeSubgridFold) {
+const FOLD_JS: &str = r"if (!window.__zwipeFold) {
   const MS = 250, heights = new WeakMap(), shutting = new WeakMap();
   // CSS's ease, cubic-bezier(0.25, 0.1, 0.25, 1), solved for x by Newton's method.
   const ease = (x) => {
@@ -86,7 +85,13 @@ const SUBGRID_FOLD_JS: &str = r"if (!window.__zwipeSubgridFold) {
     }
     return document.scrollingElement;
   };
-  const foldOf = (key) => key.previousElementSibling?.querySelector(':scope > .chart-fold.subgrid.open') ?? null;
+  // A fold's Show more key comes right after it, or after the chart grid a subgrid fold sits in.
+  const keyOf = (el) => [el.nextElementSibling, el.parentElement?.nextElementSibling].find((k) => k?.matches('.chart-see-more')) ?? null;
+  const foldOf = (key) => {
+    const before = key.previousElementSibling;
+    if (before?.matches('.chart-fold.open')) return before;
+    return before?.querySelector(':scope > .chart-fold.subgrid.open') ?? null;
+  };
   // Holds a fold at height `h` with its rows at their open height `full` inside.
   const pin = (el, h, full) => {
     el.style.height = h + 'px';
@@ -114,9 +119,9 @@ const SUBGRID_FOLD_JS: &str = r"if (!window.__zwipeSubgridFold) {
   // meanwhile, so it does not move the page a second time.
   const shut = (el, from, full) => {
     pin(el, from, full);
-    const key = el.parentElement?.nextElementSibling, box = scroller(el);
+    const key = keyOf(el), box = scroller(el);
     const top = box === document.scrollingElement ? 0 : box.getBoundingClientRect().top;
-    const keep = !!key?.matches('.chart-see-more') && el.getBoundingClientRect().top < top;
+    const keep = !!key && el.getBoundingClientRect().top < top;
     if (keep) box.style.overflowAnchor = 'none';
     const y0 = box.scrollTop, t0 = performance.now(), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const run = { done: false, full };
@@ -140,7 +145,7 @@ const SUBGRID_FOLD_JS: &str = r"if (!window.__zwipeSubgridFold) {
   const watch = new MutationObserver((records) => {
     for (const r of records) {
       const el = r.target;
-      if (!(el instanceof HTMLElement) || !el.matches('.chart-fold.subgrid')) continue;
+      if (!(el instanceof HTMLElement) || !el.matches('.chart-fold')) continue;
       const open = el.classList.contains('open'), run = shutting.get(el);
       const from = run ? parseFloat(el.style.height) || 0 : heights.get(el) ?? 0;
       const full = run ? run.full : from;
@@ -159,8 +164,8 @@ const SUBGRID_FOLD_JS: &str = r"if (!window.__zwipeSubgridFold) {
     }
   });
   const seen = new WeakSet();
-  window.__zwipeSubgridFold = () => {
-    for (const el of document.querySelectorAll('.chart-fold.subgrid')) {
+  window.__zwipeFold = () => {
+    for (const el of document.querySelectorAll('.chart-fold')) {
       if (seen.has(el)) continue;
       seen.add(el);
       heights.set(el, el.classList.contains('open') ? el.getBoundingClientRect().height : 0);
@@ -168,7 +173,7 @@ const SUBGRID_FOLD_JS: &str = r"if (!window.__zwipeSubgridFold) {
     }
   };
 }
-window.__zwipeSubgridFold();";
+window.__zwipeFold();";
 
 /// The chip under a folded chart: a centered `btn-action` reading Show more
 /// while the fold is shut and Show less while it is open.

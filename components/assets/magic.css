@@ -125,15 +125,14 @@
 }
 
 /* ---- Fold (components::Fold, components::SeeMore) ----
-   The rows past a chart's first five, eased open and shut with the grid-rows
-   0fr<->1fr technique like .keyword-reveal. Mounted shut with its rows inside. */
+   The rows past a chart's first six. Its rows switch between 0fr and 1fr at
+   once and fold.rs eases its height, scrolling the page in step on a shut.
+   Mounted shut with its rows inside. */
 .chart-fold {
     display: grid;
     grid-template-rows: 0fr;
     opacity: 0;
-    transition:
-        grid-template-rows 0.25s ease,
-        opacity 0.25s ease;
+    transition: opacity 0.25s ease;
 }
 
 .chart-fold.open {
@@ -186,12 +185,10 @@
 
 /* Inside a grid of chart rows: the fold and its inner span the row grid and
    share its columns, so the folded rows line up with the shown ones and size
-   the chip column while shut. Its rows switch at once and fold.rs eases its
-   height, since iOS WebKit drew its rows at full height in one frame. */
+   the chip column while shut. */
 .chart-fold.subgrid {
     grid-column: 1 / -1;
     grid-template-columns: subgrid;
-    transition: opacity 0.25s ease;
 }
 
 .chart-fold.subgrid > .chart-fold-inner {
