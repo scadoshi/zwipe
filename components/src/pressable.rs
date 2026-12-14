@@ -16,7 +16,8 @@ pub fn is_press(evt: &KeyboardEvent) -> bool {
 
 /// A `div` that a click, Enter or Space presses, in the tab order as a
 /// `role="button"` and ringed while focused. `expanded` sets
-/// `aria-expanded` for a header that folds.
+/// `aria-expanded` for a header that folds, and `label` names it for a screen reader where its
+/// own text doesn't (a field whose label sits beside it).
 ///
 /// It suits an element with nothing interactive inside. A header holding its
 /// own buttons makes only its title the toggle, with [`is_press`].
@@ -25,6 +26,7 @@ pub fn Pressable(
     #[props(into)] class: String,
     #[props(default)] style: Option<String>,
     #[props(default, into)] expanded: Option<bool>,
+    #[props(default, into)] label: Option<String>,
     /// Names it for the page's settling ([`crate::settle`]), as `data-settle-key`.
     #[props(default, into)]
     settle_key: Option<String>,
@@ -43,6 +45,7 @@ pub fn Pressable(
             role: "button",
             tabindex: "0",
             "aria-expanded": expanded.map(|open| open.to_string()),
+            "aria-label": label,
             onclick: move |_| onpress.call(()),
             onkeydown: move |evt: KeyboardEvent| {
                 if is_press(&evt) {

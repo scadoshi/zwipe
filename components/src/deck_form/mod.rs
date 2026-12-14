@@ -68,7 +68,7 @@ fn TagField(
                     ClearX { label: format!("Clear {}", text.to_lowercase()), onclick: move |()| on_action.call(Action::ClearTags(picker)) }
                 }
             }
-            Pressable { class: "tag-field", onpress: move |()| on_action.call(Action::OpenPicker(Picker::from(picker))),
+            Pressable { class: "tag-field", label: text, onpress: move |()| on_action.call(Action::OpenPicker(Picker::from(picker))),
                 if picks.is_empty() {
                     span { class: "tag-field-empty" }
                 }
@@ -151,6 +151,10 @@ pub fn DeckFields(
                         on_clear: move |()| on_action.call(Action::ClearFormat),
                         Pressable {
                             class: "input input-tappable",
+                            label: match format.as_ref() {
+                                Some(picked) => format!("{}: {}", model::FORMAT, picked.display_name()),
+                                None => model::FORMAT.to_owned(),
+                            },
                             onpress: move |()| on_action.call(Action::OpenPicker(Picker::Format)),
                             {format.as_ref().map_or("", Format::display_name)}
                         }
