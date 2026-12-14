@@ -5298,17 +5298,12 @@ html.keyboard-up .swipe-dock-pair {
     align-items: center;
     vertical-align: middle;
     /* Raised to the middle of the title's capitals, which sit higher than
-       the row's own text middle. */
-    translate: 0 -0.2rem;
-    white-space: nowrap;
-}
-
-/* The tail's raise makes it a layer of its own, so its open menu would sit
-   under whatever follows the head. While the menu is open the tail stands
-   over the page. */
-.deck-head-name-tail:has(.more-menu.nav-dropdown-open) {
+       the row's own text middle. An offset, never a transform: a transform
+       would make the tail the box its menu's fixed click-away layer and
+       popout are laid out in, so the layer would cover the tail alone. */
     position: relative;
-    z-index: calc(var(--overlay-z, 240) + 1);
+    top: -0.2rem;
+    white-space: nowrap;
 }
 
 .deck-head-name-tail > :first-child {
@@ -6098,8 +6093,11 @@ h3.group-heading {
     display: contents;
 }
 
+/* The click-away layer takes a drag as it takes a tap, so the page stays
+   still under an open menu. */
 .more-menu-backdrop {
     z-index: var(--overlay-z, 240);
+    touch-action: none;
 }
 
 .popout.more-menu-popout {
