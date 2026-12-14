@@ -855,6 +855,20 @@
     --fill: color-mix(in srgb, var(--accent-primary) 78%, var(--text-primary));
 }
 
+/* Once Tab or the arrows put the focus on a match, that match is the lit
+   one and the arrows' old pick lets go, so one match reads as current. */
+:is(.match-pane, .card-search-results):has(> .match-btn:focus) > .btn-action.match-btn.lit:not(:focus, .picked) {
+    --fill: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
+}
+
+:is(.match-pane, .card-search-results):has(> .match-btn:focus) > .btn-action.match-btn.picked.lit:not(:focus) {
+    --fill: var(--accent-primary);
+}
+
+:is(.match-pane, .card-search-results) > .btn-action.match-btn:focus:not(.picked) {
+    --fill: color-mix(in srgb, var(--text-primary) 22%, transparent);
+}
+
 /* A line that is no match (Searching, No results, already in the deck). */
 .match-note {
     margin: 0;

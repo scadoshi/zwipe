@@ -11,13 +11,57 @@ use dioxus::prelude::*;
 /// How far apart the matches ease in, in milliseconds.
 const STAGGER_MS: usize = 40;
 
-/// The pane the matches float in. `class` names the host's place for it.
+/// The keys on a focused match, installed once per page: ↓ and ↑ move to the next and previous
+/// match (↑ from the first goes back to the field), and Escape goes back to the field and hands it
+/// the Escape, so the host's own Escape closes the pane; the field keeps the focus. Enter presses
+/// the focused match as any button's does. The listener runs on the window in the capture phase,
+/// ahead of the page's own keys, and the keys it answers go no further.
+const KEYS_JS: &str = r"(() => {
+  if (window.__zwipeMatchKeys) return;
+  window.__zwipeMatchKeys = true;
+  window.addEventListener('keydown', (e) => {
+    const at = document.activeElement;
+    if (!(at instanceof Element) || !at.matches('.match-btn')) return;
+    if (!['ArrowDown', 'ArrowUp', 'Escape'].includes(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
+    const pane = at.parentElement;
+    let field = null;
+    for (let up = pane.parentElement; up && !field; up = up.parentElement) field = up.querySelector('input, textarea');
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.key === 'Escape') {
+      if (!field) return;
+      field.focus();
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+      setTimeout(() => { if (field.isConnected && document.activeElement !== field) field.focus(); }, 0);
+      return;
+    }
+    const all = [...pane.querySelectorAll(':scope > .match-btn')];
+    const i = all.indexOf(at);
+    const next = e.key === 'ArrowDown' ? all[i + 1] : i > 0 ? all[i - 1] : field;
+    if (next) { next.focus(); if (next !== field) next.scrollIntoView({ block: 'nearest' }); }
+  }, true);
+})();";
+
+/// The pane the matches float in. `class` names the host's place for it; `on_focus_out` hears
+/// the focus leave a match in it, for a host that closes the pane once the focus is gone.
 #[component]
-pub fn MatchPane(#[props(default)] class: &'static str, children: Element) -> Element {
+pub fn MatchPane(
+    #[props(default)] class: &'static str,
+    #[props(default)] on_focus_out: Option<EventHandler<()>>,
+    children: Element,
+) -> Element {
+    use_hook(|| {
+        document::eval(KEYS_JS);
+    });
     rsx! {
         div {
             class: "match-pane {class}",
             onmousedown: move |e| e.prevent_default(),
+            onfocusout: move |_| {
+                if let Some(handler) = on_focus_out {
+                    handler.call(());
+                }
+            },
             {children}
         }
     }
@@ -40,6 +84,9 @@ pub fn MatchButton(
         (false, false) => "btn-action match-btn",
     };
     let delay = index.saturating_mul(STAGGER_MS);
+    use_hook(|| {
+        document::eval(KEYS_JS);
+    });
     rsx! {
         button {
             r#type: "button",
