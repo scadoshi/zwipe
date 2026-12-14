@@ -431,6 +431,25 @@
     z-index: var(--overlay-z, 230);
 }
 
+/* The overlay takes a drawer's header: its "?" sits in the row right
+   after the title, filled as a drawer's, not in a page header's corner. */
+.examples-overlay > .sheet-header > .page-header-corner {
+    position: relative;
+    inset: auto;
+    transform: none;
+    opacity: 1;
+    padding: 0;
+    border: none;
+    min-width: 1.75rem;
+    height: 1.75rem;
+    border-radius: var(--chip-radius);
+}
+
+.examples-overlay > .sheet-header > .page-header-corner:not(.hint-lit) {
+    background: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
+    color: var(--text-primary);
+}
+
 /* Full-screen swipe-select picker rendered as a sibling overlay above the form
    (both are fixed .screen), so it lifts above with an explicit stacking order. It
    stays mounted and cross-fades on `.show` so the form eases back into view
