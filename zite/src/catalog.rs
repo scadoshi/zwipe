@@ -60,16 +60,20 @@ impl SiteCatalog {
     }
 }
 
-/// Provides the [`SiteCatalog`] and the set chips under the root: a chip draws its set's symbol
-/// from the catalog once it has loaded and opens the set's page on zwipe.net. Call once, in the
-/// root, which never unmounts. Nothing is fetched here; the pages that show sets ask.
+/// Provides the [`SiteCatalog`] under the root. Call once, in the root, which never unmounts.
+/// Nothing is fetched here; the pages that show sets ask.
 pub(crate) fn use_site_catalog() {
     // Owned by the root scope, which the fetches run in.
-    let cache = use_context_provider(|| {
-        SiteCatalog(Signal::new_in_scope(Catalog::default(), ScopeId::ROOT))
-    });
+    use_context_provider(|| SiteCatalog(Signal::new_in_scope(Catalog::default(), ScopeId::ROOT)));
+}
+
+/// Provides the set chips under the caller, a page inside the router: a chip draws its set's
+/// symbol from the catalog once it has loaded and opens the set's page here on zwipe.net.
+pub(crate) fn use_set_chips() {
+    let cache: SiteCatalog = use_context();
+    let navigator = use_navigator();
     let open = use_callback(move |code: String| {
-        navigator().push(Route::SetCards { code, swipe: None });
+        navigator.push(Route::SetCards { code, swipe: None });
     });
     use_context_provider(|| SetChips {
         catalog: cache.0,

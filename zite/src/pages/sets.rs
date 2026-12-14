@@ -24,7 +24,7 @@ use zwipe_ui::stack;
 use zwipe_ui::stores::catalog::Kind;
 
 use crate::api;
-use crate::catalog::SiteCatalog;
+use crate::catalog::{SiteCatalog, use_set_chips};
 use crate::components::browse_swipe::{BrowseSwipe, BrowseView};
 use crate::components::card_grid::{CardGridHost, CardGridKeys, use_card_grid};
 use crate::components::card_sources::use_card_stats_source;
@@ -227,6 +227,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         from_grid: use_signal(|| false),
     };
     use_card_stats_source();
+    use_set_chips();
     let dispatch = move |action: set_cards::Action| driver.dispatch(action);
     let swiping = swipe.is_some();
 

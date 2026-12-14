@@ -54,7 +54,7 @@ use zwipe_ui::shortcuts::{self, FILTER_NAME_ROW, FLIP_ROW, IMAGE_ROW, IN_PRINTIN
 use zwipe_ui::stack::Direction;
 use zwipe_ui::stores::catalog::{Catalog, Kind};
 
-use crate::catalog::SiteCatalog;
+use crate::catalog::{SiteCatalog, use_set_chips};
 use crate::components::ScreenStyle;
 
 /// A demo deck: its commander and ten of its synergy cards, best first.
@@ -262,6 +262,7 @@ pub(crate) fn HomeDemo() -> Element {
     let mut client = use_signal(|| false);
     // The details' set chip draws its set's symbol from the catalog and opens the set's page.
     let catalog = use_context::<SiteCatalog>();
+    use_set_chips();
     use_effect(move || {
         client.set(true);
         catalog.ensure_set_catalog();

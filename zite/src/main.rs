@@ -201,7 +201,7 @@ fn App() -> Element {
     let mut overlay_back_stack = ::components::use_overlay_back_stack();
     use_context_provider(|| overlay_back_stack);
     // Dialogs draw at the root.
-    // The catalog lists and the set chips, which open a set's page here on zwipe.net.
+    // The catalog lists the Sets pages and the set chips read.
     catalog::use_site_catalog();
     let dialogs = ::components::use_dialog_host();
     use_context_provider(|| dialogs);

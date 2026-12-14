@@ -54,10 +54,17 @@ impl BrowseView {
     }
 }
 
-/// The keys the shortcuts sheet lists in swipe mode: the web app's, less Send to.
-fn browse_shortcuts() -> ShortcutsList {
+/// The keys the shortcuts sheet lists in swipe mode: the web app's, less Send to, and less `d`
+/// where the details stand beside the card (`wide`).
+fn browse_shortcuts(wide: bool) -> ShortcutsList {
+    let mut groups = without_send_to(shortcuts::browse_swipe_groups());
+    if wide {
+        for group in &mut groups {
+            group.rows.retain(|row| row.0 != ["d"]);
+        }
+    }
     ShortcutsList {
-        groups: without_send_to(shortcuts::browse_swipe_groups()),
+        groups,
         note: None,
         claims_steps: true,
     }
@@ -210,7 +217,8 @@ fn BrowseSwipeKeys(
     on_undo: Callback<()>,
     on_key: Callback<String>,
 ) -> Element {
-    use_offer_shortcuts(browse_shortcuts());
+    let wide = use_wide();
+    use_offer_shortcuts(browse_shortcuts(wide()));
     use_swipe_keys_or_undo(
         control,
         vec![Swipe::Left, Swipe::Right, Swipe::Up, Swipe::Down],
@@ -227,8 +235,10 @@ mod tests {
 
     #[test]
     fn swipe_mode_lists_no_send_to() {
-        let rows = shortcuts::rows_of(&browse_shortcuts().groups);
+        let rows = shortcuts::rows_of(&browse_shortcuts(false).groups);
         assert!(!rows.contains(&shortcuts::SEND_TO_ROW), "{rows:?}");
-        assert!(!rows.is_empty());
+        assert!(rows.iter().any(|row| row.0 == ["d"]), "{rows:?}");
+        let wide = shortcuts::rows_of(&browse_shortcuts(true).groups);
+        assert!(!wide.iter().any(|row| row.0 == ["d"]), "{wide:?}");
     }
 }
