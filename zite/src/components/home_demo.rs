@@ -155,8 +155,9 @@ fn base_roles() -> [(&'static str, usize); 7] {
 /// demo shows and goes on once half of it does, then tells the page `done`. Any press inside the
 /// screen or any key of the visitor's own (a trusted event, never its own synthetic ones) stops
 /// it at once. The press is heard on the window, as the swipe stack's own window listener stops a
-/// press on the top card from reaching the document: a drag under way is let go where it started, so the card springs back, and it
-/// tells the page `stopped`. So does `stop`. A synthetic press has no pointer to capture, so the
+/// press on the top card from reaching the document. A drag under way is cancelled there and
+/// then, so the card springs back and the visitor's own press takes it, and it tells the page
+/// `stopped`. So does `stop`. A synthetic press has no pointer to capture, so the
 /// card's capture calls are stubbed on the card it drags.
 const DEMO_JS: &str = r"
 const decks = await dioxus.recv();
@@ -184,8 +185,8 @@ addEventListener('scroll', check, { passive: true });
 addEventListener('resize', check);
 const poll = setInterval(() => (demo.isConnected ? check() : clearInterval(poll)), 250);
 check();
-let run = 0, playing = false;
-const stop = () => { if (playing) { playing = false; run += 1; dioxus.send('stopped'); } };
+let run = 0, playing = false, letGo = null;
+const stop = () => { if (playing) { playing = false; run += 1; if (letGo) letGo(); dioxus.send('stopped'); } };
 addEventListener('pointerdown', (e) => {
   if (!e.isTrusted) return;
   if (e.target.closest && e.target.closest('.home-demo-frame')) stop();
@@ -208,17 +209,19 @@ const drag = async (way, mine) => {
     isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y,
   }));
   fire('pointerdown', x0, y0);
+  letGo = () => { letGo = null; fire('pointercancel', x0, y0); };
   const t0 = performance.now();
   let x = x0, y = y0;
   for (let t = 0; t < 1;) {
     await frame();
-    if (mine !== run) { fire('pointerup', x0, y0); return; }
+    if (mine !== run) { if (letGo) letGo(); return; }
     t = Math.min(1, (performance.now() - t0) / DRAG);
     const e = t * t * (3 - 2 * t);
     x = x0 + dx * REACH * e;
     y = y0 + dy * REACH * e - Math.abs(dx) * 14 * Math.sin(Math.PI * e);
     fire('pointermove', x, y);
   }
+  letGo = null;
   fire('pointerup', x, y);
 };
 const play = async (mine) => {
@@ -684,12 +687,19 @@ fn DemoScreen(
         .collect();
     use_effect(move || {
         let taken = taken.read();
-        let added = piles.read().added.clone();
+        let piles = piles.read();
+        let top = piles.of(source()).first().copied();
         let figures: HashMap<Uuid, CardStats> = oracle_ids
             .iter()
             .enumerate()
             .filter_map(|(card, id)| {
-                let stats = stats_of(Some(card), &taken, added.contains(&card));
+                let mut stats = stats_of(Some(card), &taken, piles.added.contains(&card));
+                if top == Some(card)
+                    && let Some(swipes) = stats.swipes.as_mut()
+                {
+                    // The card on top is being dealt now.
+                    swipes.shown = swipes.shown.saturating_add(1);
+                }
                 id.map(|id| (id, CardStats::Loaded(stats)))
             })
             .collect();
