@@ -680,8 +680,8 @@ code {
     --sheet-drawer-top: calc(var(--nav-height, 4.25rem) + var(--space-3));
 }
 
-.home-demo-layer .sheet-form-drawer > .bottom-sheet,
-.home-demo-layer .sheet-form-drawer > .sheet-backdrop + .bottom-sheet {
+.home-demo-layer .sheet-form-drawer > .bottom-sheet.bottom-sheet,
+.home-demo-layer .sheet-form-drawer > .sheet-backdrop + .bottom-sheet.bottom-sheet {
     top: var(--sheet-drawer-top);
 }
 
@@ -1408,6 +1408,47 @@ nav .card-search-label.nav-icon svg {
 
 .feed .feed-section + .feed-section {
     padding-top: 0;
+}
+
+/* About's own pages under its buttons: each link on its own dot, a gap
+   apart, so the two never read as one. */
+.about-bullets.about-pages {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-5);
+}
+
+/* How it's built: one topic per card, two to a row on a wide window, the
+   pair as tall as each other, in the guide index's boxes. */
+.about-cards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+}
+
+@media (min-width: 60rem) {
+    .about-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.about-card {
+    padding: var(--space-4);
+    border-radius: var(--panel-radius);
+    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+
+.feed .about-card h3 {
+    margin: 0 0 var(--space-2);
+    font-size: 1rem;
+}
+
+.about-card .about-bullets {
+    margin: 0;
+}
+
+.about-card .about-bullets li:last-child {
+    margin-bottom: 0;
 }
 
 /* The About lede under a section title, and a crate's name. */
