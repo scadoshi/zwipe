@@ -7994,19 +7994,6 @@ button.outcome-split:focus-visible {
     --tone-ink: var(--ink-color-command, var(--color-command));
 }
 
-/* The dock's buttons sit as close as the nav's icon buttons, so the two
-   icon rows on a page share one spacing. */
-.action-dock {
-    gap: 2px;
-}
-
-/* The swipe screens' docks and the filter sheet's Reset and Apply are
-   separate buttons, so they keep the kit's regular gap. */
-.swipe-dock-pair > .action-dock,
-.card-filter-sheet .sheet-dock {
-    gap: var(--space-2);
-}
-
 /* Change password's row runs the drawer's width, as the Printings row does
    with its steps: Email me a reset link at the left, Save at the right. */
 .bottom-sheet.password-sheet .sheet-dock {
