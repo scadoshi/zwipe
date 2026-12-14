@@ -951,21 +951,7 @@ impl State {
                 .collect(),
             // The create carried no flag, so the row is unflagged, here or held by a remove of it.
             Some(Pending::Reflag { card_id }) => {
-                let held = self.waiting.iter_mut().filter_map(|(_, p)| {
-                    if let Pending::Remove {
-                        entry: Some(entry), ..
-                    } = p
-                    {
-                        Some(&mut **entry)
-                    } else {
-                        None
-                    }
-                });
-                for entry in self.entries.iter_mut().chain(held) {
-                    if entry.card.scryfall_data.id == card_id {
-                        entry.deck_card.flagged = false;
-                    }
-                }
+                self.unflag(card_id);
                 Vec::new()
             }
             // The move never happened: the row goes back to its board with its star, the swipe
@@ -975,48 +961,76 @@ impl State {
                 from,
                 starred,
                 ..
-            }) => {
-                if let Some(entry) = self
-                    .entries
-                    .iter_mut()
-                    .find(|e| e.card.scryfall_data.id == card_id)
-                {
-                    if let Some(board) = from {
-                        entry.deck_card.board = board;
-                    }
-                    if starred.is_some() {
-                        entry.deck_card.mvp_at = starred;
-                    }
-                }
-                let mut dropped: Option<Card> = None;
-                self.stack.retain_history(|action| {
-                    if dropped.is_none()
-                        && let RemoveAction::MoveBoard { card, .. } = action
-                        && card.scryfall_data.id == card_id
-                    {
-                        dropped = Some((**card).clone());
-                        return false;
-                    }
-                    true
-                });
-                // The card comes back on top, for another try, as a failed add's does, before
-                // the stack is brought in line with the rows, which then finds it there.
-                if let Some(card) = dropped
-                    && !self
-                        .stack
-                        .cards()
-                        .iter()
-                        .any(|c| c.scryfall_data.id == card_id)
-                {
-                    self.stack.insert_current(card);
-                }
-                vec![Effect::Quiet(Toast::quick(ToastKind::Error, NOT_MOVED))]
-            }
+            }) => self.undo_failed_move(card_id, from, starred),
             Some(Pending::Restar { .. }) => Vec::new(),
         };
         self.reconcile();
         effects.extend(self.resync(true));
         effects
+    }
+
+    /// Unflags the row for `card_id`, whether the screen holds it or a remove of it holds it.
+    fn unflag(&mut self, card_id: Uuid) {
+        let held = self.waiting.iter_mut().filter_map(|(_, p)| {
+            if let Pending::Remove {
+                entry: Some(entry), ..
+            } = p
+            {
+                Some(&mut **entry)
+            } else {
+                None
+            }
+        });
+        for entry in self.entries.iter_mut().chain(held) {
+            if entry.card.scryfall_data.id == card_id {
+                entry.deck_card.flagged = false;
+            }
+        }
+    }
+
+    /// Puts back a move that never happened: the row returns to its board with its star, the
+    /// swipe leaves the history and the card comes back to the stack.
+    fn undo_failed_move(
+        &mut self,
+        card_id: Uuid,
+        from: Option<Board>,
+        starred: Option<DateTime<Utc>>,
+    ) -> Vec<Effect> {
+        if let Some(entry) = self
+            .entries
+            .iter_mut()
+            .find(|e| e.card.scryfall_data.id == card_id)
+        {
+            if let Some(board) = from {
+                entry.deck_card.board = board;
+            }
+            if starred.is_some() {
+                entry.deck_card.mvp_at = starred;
+            }
+        }
+        let mut dropped: Option<Card> = None;
+        self.stack.retain_history(|action| {
+            if dropped.is_none()
+                && let RemoveAction::MoveBoard { card, .. } = action
+                && card.scryfall_data.id == card_id
+            {
+                dropped = Some((**card).clone());
+                return false;
+            }
+            true
+        });
+        // The card comes back on top, for another try, as a failed add's does, before
+        // the stack is brought in line with the rows, which then finds it there.
+        if let Some(card) = dropped
+            && !self
+                .stack
+                .cards()
+                .iter()
+                .any(|c| c.scryfall_data.id == card_id)
+        {
+            self.stack.insert_current(card);
+        }
+        vec![Effect::Quiet(Toast::quick(ToastKind::Error, NOT_MOVED))]
     }
 
     /// Builds the stack from the picked board, then the filter and its sort, the flagged cards dealt first, from the first card, or from a parked place's top card. The swipes stay for undo. Waits for the deck.
