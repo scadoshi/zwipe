@@ -1,7 +1,6 @@
 use zwipe_core::domain::user::theme::ChosenTheme;
 
 use super::*;
-use crate::toast::{QUICK, ToastKind};
 
 fn slugs(items: &[&str]) -> Vec<String> {
     items.iter().map(ToString::to_string).collect()

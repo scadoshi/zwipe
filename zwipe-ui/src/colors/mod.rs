@@ -5,6 +5,8 @@
 #[cfg(test)]
 mod tests;
 
+use std::cmp::Reverse;
+
 use zwipe_core::domain::card::scryfall_data::colors::Color;
 use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
 use zwipe_core::http::contracts::suggestions::HttpColorMap;
@@ -77,7 +79,7 @@ impl ColorCounts {
             .zip(self.cards)
             .filter(|(_, count)| *count > 0)
             .collect();
-        colored.sort_by(|a, b| b.1.cmp(&a.1));
+        colored.sort_by_key(|&(_, count)| Reverse(count));
         let mut names = colored
             .into_iter()
             .take(2)
