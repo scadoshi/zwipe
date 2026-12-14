@@ -29,7 +29,7 @@ pub const PRODUCED: [(&str, &str); 6] = [
 /// One chip: what it shows and the value a tap writes.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ChipOption {
-    /// The chip's words; empty for a mana symbol chip.
+    /// The chip's words; for a mana symbol chip, its long name, which only screen readers read.
     pub label: String,
     /// The value the chip stands for, as [`is_selected`] and [`tap`] take it.
     pub value: String,
@@ -51,7 +51,7 @@ impl ChipOption {
 
     fn symbol(code: &str, title: &str) -> Self {
         Self {
-            label: String::new(),
+            label: title.to_owned(),
             value: code.to_owned(),
             symbol: Some(code.to_lowercase()),
             title: Some(title.to_owned()),
@@ -405,7 +405,10 @@ mod tests {
         assert_eq!(colors, options(ChipSet::ProducedIncludes, &b));
         assert_eq!(colors[0].symbol.as_deref(), Some("w"));
         assert_eq!(colors[0].title.as_deref(), Some("White"));
-        assert!(colors.iter().all(|c| c.label.is_empty()));
+        assert!(
+            colors.iter().all(|c| c.title.as_ref() == Some(&c.label)),
+            "each symbol chip is named for its color"
+        );
         let produced = options(ChipSet::ProducedIncludes, &b);
         assert_eq!(produced.last().map(|c| c.value.as_str()), Some("C"));
         assert_eq!(produced, options(ChipSet::ProducedExcludes, &b));
