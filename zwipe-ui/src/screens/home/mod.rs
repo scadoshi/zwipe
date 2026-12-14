@@ -1171,10 +1171,10 @@ pub struct RemPx {
 }
 
 impl RemPx {
-    /// The length in CSS pixels at a root font size of `root_px`.
+    /// The length in CSS pixels at a root font size of `font_px`.
     #[must_use]
-    pub fn at(self, root_px: f64) -> f64 {
-        self.rem * root_px + self.px
+    pub fn at(self, font_px: f64) -> f64 {
+        self.rem * font_px + self.px
     }
 }
 
@@ -1191,19 +1191,19 @@ pub struct LeastStrip {
 }
 
 impl LeastStrip {
-    /// The strip in CSS pixels for a card `card_px` wide at a root font size of `root_px`.
+    /// The strip in CSS pixels for a card `card_px` wide at a root font size of `font_px`.
     #[must_use]
-    pub fn least(self, card_px: f64, root_px: f64) -> f64 {
-        self.per_card * card_px + self.fixed.at(root_px)
+    pub fn least(self, card_px: f64, font_px: f64) -> f64 {
+        self.per_card * card_px + self.fixed.at(font_px)
     }
 
     /// The strip the hand draws, in CSS pixels, for a card `card_px` wide at a root font size of
-    /// `root_px` when each strip's share of the row's spare width is `spare_px`: the least strip
+    /// `font_px` when each strip's share of the row's spare width is `spare_px`: the least strip
     /// plus the share, up to [`STRIP_MOST`] of the card, never under the least strip and never
     /// wider than the card.
     #[must_use]
-    pub fn drawn(self, card_px: f64, root_px: f64, spare_px: f64) -> f64 {
-        let least = self.least(card_px, root_px);
+    pub fn drawn(self, card_px: f64, font_px: f64, spare_px: f64) -> f64 {
+        let least = self.least(card_px, font_px);
         least
             .max((least + spare_px).min(STRIP_MOST * card_px))
             .min(card_px)
@@ -1264,11 +1264,11 @@ impl OneRowFit {
     }
 
     /// How wide the row's cards draw, in CSS pixels, when the hand gives them `room_px` at a root
-    /// font size of `root_px`, with every strip at its least. Not capped at
+    /// font size of `font_px`, with every strip at its least. Not capped at
     /// [`ONE_ROW_MOST_REM`]; negative when the strips alone need more than the room.
     #[must_use]
-    pub fn card(&self, room_px: f64, root_px: f64) -> f64 {
-        (room_px - self.fixed.at(root_px)) / self.per_card
+    pub fn card(&self, room_px: f64, font_px: f64) -> f64 {
+        (room_px - self.fixed.at(font_px)) / self.per_card
     }
 }
 
@@ -1283,12 +1283,12 @@ pub struct CardBounds {
 
 impl CardBounds {
     /// How wide the two-row hand aims to draw its cards, in CSS pixels, when the one-row hand
-    /// would have `room_px` for its cards at a root font size of `root_px`: [`TWO_ROW_SHARE`] of
+    /// would have `room_px` for its cards at a root font size of `font_px`: [`TWO_ROW_SHARE`] of
     /// its own width, which is wider by [`TWO_ROW_BLEED_REM`] on each side, within the bounds.
     #[must_use]
-    pub fn card(&self, room_px: f64, root_px: f64) -> f64 {
-        let hand = room_px + 2.0 * TWO_ROW_BLEED_REM * root_px;
-        (TWO_ROW_SHARE * hand).clamp(self.least_rem * root_px, self.most_rem * root_px)
+    pub fn card(&self, room_px: f64, font_px: f64) -> f64 {
+        let hand = room_px + 2.0 * TWO_ROW_BLEED_REM * font_px;
+        (TWO_ROW_SHARE * hand).clamp(self.least_rem * font_px, self.most_rem * font_px)
     }
 }
 
@@ -1313,7 +1313,7 @@ pub enum Rows {
 }
 
 /// The layout of a hand whose places' labels hold `label_chars` characters each, when the one-row
-/// hand would have `room_px` for its cards at a root font size of `root_px`: one row whenever its
+/// hand would have `room_px` for its cards at a root font size of `font_px`: one row whenever its
 /// cards there draw at least as wide as two rows aim to draw them ([`CardBounds::card`]), so the
 /// switch to two rows never makes a card smaller. A hand that leaves one row for a single strip
 /// splits into two balanced rows only when the strip cannot show every label
@@ -1321,14 +1321,14 @@ pub enum Rows {
 /// card of the split is narrower than. The page's script picks the layout by the same sums, with
 /// the labels' measured widths.
 #[must_use]
-pub fn rows(label_chars: &[usize], room_px: f64, root_px: f64) -> Rows {
+pub fn rows(label_chars: &[usize], room_px: f64, font_px: f64) -> Rows {
     let count = label_chars.len();
     let strip = TwoRowHand::of(count);
-    let one = one_row_fit(label_chars).card(room_px, root_px);
-    if one >= strip.bounds().card(room_px, root_px) {
+    let one = one_row_fit(label_chars).card(room_px, font_px);
+    if one >= strip.bounds().card(room_px, font_px) {
         Rows::One
     } else if TwoRowHand::split(count).is_some()
-        && !strip.shows_labels(label_chars, room_px, root_px)
+        && !strip.shows_labels(label_chars, room_px, font_px)
     {
         Rows::Split
     } else {
@@ -1548,26 +1548,26 @@ impl TwoRowHand {
 
     /// Whether every resting label shows in full, for a hand whose places' labels hold
     /// `label_chars` characters each, when the one-row hand would have `room_px` for its cards at
-    /// a root font size of `root_px`: every row's labels leave its cards [`TWO_ROW_FLOOR_REM`] or
+    /// a root font size of `font_px`: every row's labels leave its cards [`TWO_ROW_FLOOR_REM`] or
     /// more. A row that leaves less keeps its cards at the floor and cuts its labels short.
     #[must_use]
-    pub fn shows_labels(&self, label_chars: &[usize], room_px: f64, root_px: f64) -> bool {
+    pub fn shows_labels(&self, label_chars: &[usize], room_px: f64, font_px: f64) -> bool {
         self.fits(label_chars)
             .iter()
-            .all(|row| row.card(room_px, root_px) >= TWO_ROW_FLOOR_REM * root_px)
+            .all(|row| row.card(room_px, font_px) >= TWO_ROW_FLOOR_REM * font_px)
     }
 
     /// How wide the cards draw, in CSS pixels, for a hand whose places' labels hold `label_chars`
     /// characters each, when the one-row hand would have `room_px` for its cards at a root font
-    /// size of `root_px`: what the bounds aim for ([`CardBounds::card`]) or the narrowest any
+    /// size of `font_px`: what the bounds aim for ([`CardBounds::card`]) or the narrowest any
     /// row's labels leave, never under [`TWO_ROW_FLOOR_REM`].
     #[must_use]
-    pub fn card(&self, label_chars: &[usize], room_px: f64, root_px: f64) -> f64 {
+    pub fn card(&self, label_chars: &[usize], room_px: f64, font_px: f64) -> f64 {
         self.fits(label_chars)
             .iter()
-            .map(|row| row.card(room_px, root_px))
-            .fold(self.bounds().card(room_px, root_px), f64::min)
-            .max(TWO_ROW_FLOOR_REM * root_px)
+            .map(|row| row.card(room_px, font_px))
+            .fold(self.bounds().card(room_px, font_px), f64::min)
+            .max(TWO_ROW_FLOOR_REM * font_px)
     }
 
     /// How much of a card's height the rows leave over a gathered card grown by `gather_scale`
@@ -1601,12 +1601,12 @@ pub struct RowFit {
 
 impl RowFit {
     /// How wide the row's labels leave its cards, in CSS pixels, when the one-row hand would have
-    /// `room_px` for its cards at a root font size of `root_px`: the two-row hand is wider by
+    /// `room_px` for its cards at a root font size of `font_px`: the two-row hand is wider by
     /// [`TWO_ROW_BLEED_REM`] on each side. Not held to any bound.
     #[must_use]
-    pub fn card(&self, room_px: f64, root_px: f64) -> f64 {
-        let hand = room_px + 2.0 * TWO_ROW_BLEED_REM * root_px;
-        (hand - self.fixed.at(root_px)) / self.per_card
+    pub fn card(&self, room_px: f64, font_px: f64) -> f64 {
+        let hand = room_px + 2.0 * TWO_ROW_BLEED_REM * font_px;
+        (hand - self.fixed.at(font_px)) / self.per_card
     }
 }
 

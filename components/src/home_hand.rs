@@ -1666,8 +1666,8 @@ mod tests {
     }
 
     /// The layout [`ROWS_JS`] picks from a hand's `data-fit` for `room_px` of width at a root
-    /// font size of `root_px`, by the script's own sum, with every label as wide as assumed.
-    fn picked(fit: &str, room_px: f64, root_px: f64) -> home::Rows {
+    /// font size of `font_px`, by the script's own sum, with every label as wide as assumed.
+    fn picked(fit: &str, room_px: f64, font_px: f64) -> home::Rows {
         let numbers: Vec<f64> = fit
             .split(' ')
             .map(|number| number.parse().expect("a number"))
@@ -1687,15 +1687,15 @@ mod tests {
         else {
             panic!("nine numbers or more: {fit}");
         };
-        let wide = room_px + 2.0 * bleed * root_px;
-        let card = (room_px - fixed_rem * root_px - fixed_px) / per_card;
-        let aim = (share * wide).clamp(least * root_px, most * root_px);
+        let wide = room_px + 2.0 * bleed * font_px;
+        let card = (room_px - fixed_rem * font_px - fixed_px) / per_card;
+        let aim = (share * wide).clamp(least * font_px, most * font_px);
         if card >= aim {
             return home::Rows::One;
         }
         match strip {
             [strip_per, strip_rem, strip_px, floor, _]
-                if (wide - strip_rem * root_px - strip_px) / strip_per < floor * root_px =>
+                if (wide - strip_rem * font_px - strip_px) / strip_per < floor * font_px =>
             {
                 home::Rows::Split
             }
