@@ -1786,8 +1786,12 @@ nav > .zite-nav-back .app-nav-back-icon {
     }
 }
 
+/* The panel keeps the side padding and corners the page's panel reset takes
+   away, so its text sits as far in as on the web app. */
 .zite-swipe .web-swipe-details > .card-details-panel {
+    padding-inline: var(--panel-pad);
     border: 0;
+    border-radius: var(--panel-radius);
     background-color: var(--bg-primary);
     box-shadow: none;
 }
