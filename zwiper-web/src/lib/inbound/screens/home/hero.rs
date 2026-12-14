@@ -1,7 +1,7 @@
 //! Activity's header of the user's own counters, which fetches them itself.
 
 use chrono::Utc;
-use components::{StatsStrip, StatsStripGhost};
+use components::{CountsStrip, StatsStripGhost};
 use dioxus::prelude::*;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::http::contracts::metrics::HttpLifetimeCounters;
@@ -78,7 +78,7 @@ pub fn MyCountsPanel(ready: bool) -> Element {
     rsx! {
         div { class: "home-counts",
             if ready {
-                StatsStrip {
+                CountsStrip {
                     figures: strip_figures(figures),
                     compact: true,
                     source: rsx! {

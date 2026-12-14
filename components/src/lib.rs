@@ -80,6 +80,7 @@ mod commander_quick_add;
 mod compact_field;
 mod confirm_words;
 mod copy_room;
+mod counts_strip;
 mod cover_flow;
 pub mod data_action;
 mod data_bar;
@@ -264,6 +265,7 @@ pub use commander_quick_add::{CommanderQuickAdd, QuickAddGhost};
 pub use compact_field::CompactField;
 pub use confirm_words::ConfirmWords;
 pub use copy_room::{CopyRoom, can_add_copy};
+pub use counts_strip::CountsStrip;
 pub use cover_flow::CoverFlow;
 pub use data_bar::{DataBar, DataBarGhost};
 pub use deck_cards_view::{

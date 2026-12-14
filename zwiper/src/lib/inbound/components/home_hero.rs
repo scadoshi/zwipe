@@ -4,7 +4,7 @@
 use std::time::Duration;
 
 use chrono::{DateTime, Utc};
-use components::{StatsStrip, StatsStripGhost};
+use components::{CountsStrip, StatsStripGhost};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use web_time::Instant;
@@ -192,7 +192,7 @@ pub fn MyCountsPanel(ready: bool) -> Element {
     rsx! {
         div { class: "home-counts",
             if ready {
-                StatsStrip {
+                CountsStrip {
                     figures: strip,
                     compact: true,
                     source: rsx! {

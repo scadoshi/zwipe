@@ -1,18 +1,18 @@
 //! Home's counts group: a small heading row (the Activity link, then the You | All pair that
 //! switches between the user's own counts and everybody's) over three big numbers on the page,
-//! unboxed. A switch rolls the numbers to the other counts. The heading row shares its look with
+//! unboxed. A switch eases the numbers to the other counts. The heading row shares its look with
 //! the colors bar's through `.home-group-head`; the rest is the `.home-counts` rules in
 //! `magic.css`.
 
 use dioxus::prelude::*;
-use orangui::{Chip, StatsStrip};
+use orangui::Chip;
 use zwipe_ui::home::{Figures, Scope};
 use zwipe_ui::screens::home::{self, Destination};
 
 /// The scopes in the pair's order.
 const SCOPES: [Scope; 2] = [Scope::OnlyMe, Scope::Everybody];
 
-/// The counts group for `figures` under `scope`, each figure rolling until it arrives. Picking
+/// The counts group for `figures` under `scope`, each figure a ghost until it arrives. Picking
 /// the other scope calls `on_scope` with it. The heading links to Activity through `href` and
 /// `on_go`.
 #[component]
@@ -54,10 +54,7 @@ pub fn HomeCounts(
                     }
                 }
             }
-            // Keyed by scope, so a switch mounts the strip afresh and its figures roll.
-            for shown in [scope] {
-                StatsStrip { key: "{shown.choice()}", figures: figures.clone(), compact: true }
-            }
+            crate::CountsStrip { figures, compact: true }
         }
     }
 }
