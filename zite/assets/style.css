@@ -1549,12 +1549,13 @@ nav .card-search-label.nav-icon svg {
         visibility: hidden;
     }
 
-    /* Out of the mark's grid cell, so it places against the whole bar. */
-    nav > .zite-nav-back {
+    /* Out of the mark's grid cell (the kit's .nav-wrapper rule puts every
+       .nav-brand there), so it places against the whole bar. */
+    .nav-wrapper nav > .zite-nav-back {
         position: absolute;
         grid-area: auto;
         top: calc(50% - 1.125rem);
-        left: var(--space-3);
+        left: var(--nav-pad);
     }
 
     nav:has(> .zite-nav-back) .card-search-nav {
