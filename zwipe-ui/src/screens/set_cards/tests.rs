@@ -438,3 +438,25 @@ fn a_card_the_set_does_not_hold_leaves_swipe_mode_on_its_first() {
     assert!(effects.is_empty(), "a short page ends the set: {effects:?}");
     assert_eq!(state.current().map(|c| c.scryfall_data.id), Some(first));
 }
+
+#[test]
+fn a_filter_s_every_page_in_counts_what_it_leaves_of_the_set() {
+    let mut state = State::new();
+    let (ticket, _) = opened(&mut state);
+    let _ = state.update(Action::Loaded {
+        ticket,
+        cards: cards(3),
+    });
+    assert_eq!(state.facts().unwrap().count, "286 cards", "no filter");
+    let mut filter = CardQueryBuilder::new();
+    filter.set_name_contains("jace");
+    let effects = state.update(Action::Filter(Box::new(filter)));
+    let [Effect::SearchCards { ticket, .. }] = &effects[..] else {
+        panic!("a fresh search");
+    };
+    let _ = state.update(Action::Loaded {
+        ticket: *ticket,
+        cards: cards(1),
+    });
+    assert_eq!(state.facts().unwrap().count, "1 of 286 cards");
+}

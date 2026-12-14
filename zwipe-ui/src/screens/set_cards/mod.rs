@@ -382,10 +382,19 @@ impl State {
             .map_or_else(|| self.code.to_uppercase(), |set| set.name.clone())
     }
 
-    /// The set's facts as its row on the Sets page shows them, once the catalog has the set.
+    /// The set's facts as its row on the Sets page shows them, once the catalog has the set. Under
+    /// a filter whose every page is in, the count says how many of the set's cards it leaves.
     #[must_use]
     pub fn facts(&self) -> Option<set_list::Row> {
-        self.set.as_ref().map(set_list::row)
+        let mut row = self.set.as_ref().map(set_list::row)?;
+        if let Some(set) = &self.set
+            && !self.filter.is_empty()
+            && self.exhausted
+            && matches!(self.status, Status::Loaded | Status::Empty)
+        {
+            row.count = set_list::count_of(self.cards().len(), set.card_count);
+        }
+        Some(row)
     }
 
     /// What the page shows.

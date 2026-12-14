@@ -359,6 +359,12 @@ pub fn stop_id(code: &str) -> Option<Uuid> {
     Some(Uuid::from_bytes(bytes))
 }
 
+/// `shown` of the set's `total` cards: "1 of 87 cards".
+#[must_use]
+pub fn count_of(shown: usize, total: u32) -> String {
+    format!("{shown} of {total} cards")
+}
+
 /// `n` cards, `1 card` for one.
 #[must_use]
 pub fn card_count(n: u32) -> String {
