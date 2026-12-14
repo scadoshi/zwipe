@@ -6,6 +6,8 @@
 //! while the demo is on screen. Everything stays on the page: nothing is fetched, sent or saved. Play runs the scripted swipes from the first card for anyone who would
 //! rather watch, and any press or key of the visitor's own stops it and hands the screen back.
 //! Start over deals the cards again; the dock's Refresh deals the pile again and keeps the deck.
+//! The visit keeps the run at the root ([`DemoKeep`]), so a set chip's page and the browser's Back
+//! bring the demo back as the visitor left it.
 //!
 //! The decks are a commander with ten of its synergy cards each, baked into the site as the
 //! server sends them (`home_demo.json`), so nothing waits on a session or the network. The deck
@@ -247,15 +249,40 @@ while (true) {
 ";
 
 /// The demo, or nothing if the baked decks are missing.
+/// Where the visitor left the demo: the deck, every swipe, how far back Undo reaches, the pile on
+/// show, the filter and whether anything was swiped. Kept for the visit, not saved anywhere.
+#[derive(Debug, Clone, PartialEq)]
+struct DemoRun {
+    deck_at: usize,
+    taken: Vec<Taken>,
+    undo_floor: usize,
+    source: Source,
+    filter: CardQueryBuilder,
+    swiped: bool,
+}
+
+/// The visit's demo run, under the root, which outlives Home: leaving for a set's page and coming
+/// back picks the run up where it was. Start over and Play clear it.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct DemoKeep(Signal<Option<DemoRun>>);
+
+/// Provides the [`DemoKeep`] under the root. Call once, in the root, which never unmounts.
+pub(crate) fn use_demo_keep() {
+    use_context_provider(|| DemoKeep(Signal::new_in_scope(None, ScopeId::ROOT)));
+}
+
 #[component]
 pub(crate) fn HomeDemo() -> Element {
-    let mut deck_at = use_signal(|| 0usize);
+    let DemoKeep(mut kept) = use_context();
+    // A run kept from earlier in the visit picks its deck again over the script's pick.
+    let resumed = kept.peek().as_ref().map(|run| run.deck_at);
+    let mut deck_at = use_signal(move || resumed.unwrap_or(0));
     let mut playing = use_signal(|| false);
     let mut keys = use_signal(|| false);
     // Bumped to deal the cards again: the screen is keyed on it.
     let mut run = use_signal(|| 0u32);
     // Whether the screen has had a swipe since it was dealt, for Start over.
-    let swiped = use_signal(|| false);
+    let swiped = use_signal(move || kept.peek().as_ref().is_some_and(|run| run.swiped));
     let mut script = use_signal(|| None::<document::Eval>);
     // The screen draws in the browser only: its card images report their load to the stack,
     // which an image already loaded in the prerendered page would never do.
@@ -276,7 +303,9 @@ pub(crate) fn HomeDemo() -> Element {
             return;
         }
         script.set(Some(demo));
-        if let Ok(first) = demo.recv::<usize>().await {
+        if let Ok(first) = demo.recv::<usize>().await
+            && resumed.is_none()
+        {
             deck_at.set(first);
         }
         while let Ok(said) = demo.recv::<String>().await {
@@ -297,9 +326,11 @@ pub(crate) fn HomeDemo() -> Element {
     let mut deal = move || {
         let mut swiped = swiped;
         swiped.set(false);
+        kept.set(None);
         run.with_mut(|n| *n = n.wrapping_add(1));
     };
-    let Some(deck) = DECKS.get(deck_at()).or_else(|| DECKS.first()) else {
+    let at = deck_at();
+    let Some(deck) = DECKS.get(at).or_else(|| DECKS.first()) else {
         return rsx! {};
     };
     let deck = deck.clone();
@@ -315,6 +346,7 @@ pub(crate) fn HomeDemo() -> Element {
                     DemoScreen {
                         key: "{run}",
                         deck: deck.clone(),
+                        deck_at: at,
                         keys: keys(),
                         swiped,
                         on_refresh: move |()| tell("stop"),
@@ -544,21 +576,44 @@ fn DemoKeys(
 #[component]
 fn DemoScreen(
     deck: DemoDeck,
+    deck_at: usize,
     keys: bool,
     swiped: Signal<bool>,
     on_refresh: EventHandler<()>,
 ) -> Element {
-    let mut taken = use_signal(Vec::<Taken>::new);
+    let DemoKeep(mut kept) = use_context();
+    // The run kept from earlier in the visit, when it was on this deck.
+    let resumed = kept
+        .peek()
+        .clone()
+        .filter(|run| run.deck_at == deck_at);
+    let resumed_taken = resumed.as_ref().map(|run| run.taken.clone());
+    let mut taken = use_signal(move || resumed_taken.unwrap_or_default());
     // Undo reaches back only to the last Refresh, as Add's does.
-    let mut undo_floor = use_signal(|| 0usize);
+    let resumed_floor = resumed.as_ref().map(|run| run.undo_floor);
+    let mut undo_floor = use_signal(move || resumed_floor.unwrap_or(0));
     // Bumped by Refresh, so the stack deals its pile in again.
     let mut dealt = use_signal(|| 0u32);
-    let mut source = use_signal(|| Source::Search);
+    let resumed_source = resumed.as_ref().map(|run| run.source);
+    let mut source = use_signal(move || resumed_source.unwrap_or(Source::Search));
     let mut said = use_signal(|| None::<(u32, String)>);
     let mut entering = use_signal(|| None::<Direction>);
     let context = context_of(&deck.commander);
     let start = seeded_filter(&context);
-    let mut filter = use_signal(move || start);
+    let resumed_filter = resumed.map(|run| run.filter);
+    let mut filter = use_signal(move || resumed_filter.unwrap_or(start));
+    // Every change to the run is kept for the visit.
+    use_effect(move || {
+        let run = DemoRun {
+            deck_at,
+            taken: taken(),
+            undo_floor: undo_floor(),
+            source: source(),
+            filter: filter(),
+            swiped: swiped(),
+        };
+        kept.set(Some(run));
+    });
     let mut filter_open = use_signal(|| false);
     // No catalog to fetch, so the pickers' lists stay empty and the rest of the filter works.
     let catalog = use_signal(Catalog::default);

@@ -11,7 +11,7 @@ mod page_meta;
 mod screen_style;
 pub(crate) use card_search::NavCardSearch;
 pub(crate) use counts_line::CountsLine;
-pub(crate) use home_demo::HomeDemo;
+pub(crate) use home_demo::{HomeDemo, use_demo_keep};
 pub(crate) use image_preview::ImagePreview;
 pub(crate) use open_app::{OpenApp, OpenAppGhost};
 pub(crate) use outcome::{Outcome, OutcomeGhost, OutcomeStage};

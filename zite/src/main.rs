@@ -19,7 +19,7 @@ use route::Route;
 // them from crate root. Debug builds resolve the URLs to the local dev servers.
 pub use zwipe_core::domain::site::{API_BASE, APP_BASE, DISCORD_URL, SUPPORT_EMAIL, WEB_BASE};
 
-use crate::components::NavCardSearch;
+use crate::components::{NavCardSearch, use_demo_keep};
 
 const STYLE: Asset = asset!("/assets/style.css");
 /// The kit's input rules the card filter's sheet draws with, which zite
@@ -203,6 +203,8 @@ fn App() -> Element {
     // Dialogs draw at the root.
     // The catalog lists the Sets pages and the set chips read.
     catalog::use_site_catalog();
+    // The demo's run, kept for the visit so a set chip's round trip comes back to it.
+    use_demo_keep();
     let dialogs = ::components::use_dialog_host();
     use_context_provider(|| dialogs);
     use_effect(move || {
