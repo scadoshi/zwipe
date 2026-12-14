@@ -206,6 +206,8 @@ fn CardScreen(open: Open) -> Element {
         ScreenTitle { title: title.clone(), on_hint }
     };
     let header_title = matches!(status, Status::One | Status::Loading).then(|| title.clone());
+    // Read, not peeked, so a log out on this page takes Send to off the dock at once.
+    let shows_send_to = session.read().as_ref().is_some_and(|s| !s.is_expired());
     let body = match (status, card) {
         (Status::One, Some(card)) => {
             let sd = card.scryfall_data.clone();
@@ -216,7 +218,7 @@ fn CardScreen(open: Open) -> Element {
                 }
                 div { class: "action-dock action-dock-right",
                     // Signed out there are no decks to send to, so the dock leaves Send to out.
-                    if signed_in() {
+                    if shows_send_to {
                         button {
                             class: "action-dock-btn",
                             "aria-label": "Send to",
