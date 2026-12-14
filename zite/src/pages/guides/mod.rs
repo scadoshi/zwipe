@@ -11,13 +11,13 @@
 #[cfg(test)]
 mod served;
 
-use components::{GuideArticle, GuideIndex, GuideMissing};
+use components::{GuideArticle, GuideIndex};
 use dioxus::prelude::*;
 #[cfg(any(feature = "server", test))]
 use zwipe_core::content::guides::GUIDES;
 use zwipe_core::content::guides::find;
 
-use crate::components::PageMeta;
+use crate::components::{Outcome, PageMeta};
 use crate::{Footer, Nav, Route, WEB_BASE};
 
 /// Every guide slug, for the SSG prerender list in `main.rs`. Reads `GUIDES`
@@ -63,7 +63,13 @@ pub fn GuidePage(slug: String) -> Element {
             }
             Nav {}
             main { id: "content", class: "page content-enter",
-                GuideMissing { index: Route::Guides {}.to_string() }
+                Outcome { title: "Guide not found",
+                    p {
+                        "That guide doesn't exist. "
+                        Link { to: Route::Guides {}, "Back to all guides" }
+                        "."
+                    }
+                }
             }
             Footer {}
         };
