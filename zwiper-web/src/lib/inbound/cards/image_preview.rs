@@ -24,6 +24,7 @@ const DISMISS: Duration = Duration::from_millis(CARD_LIFT_MS);
 /// face (0 = front). A clear click beside it, Esc or I sets it down, and a
 /// card opened while it does lifts once it has. A drag carries and turns it,
 /// the flip control turns a double-faced card, and V turns it too (the lift answers V itself).
+/// `above` and `below` stand over and under the card, as [`CardLift`] places them.
 #[component]
 pub fn ImagePreview(
     mut card: Signal<Option<(ScryfallData, usize)>>,
@@ -35,6 +36,8 @@ pub fn ImagePreview(
     /// copy). Left out, the lift reads it from the page's copies or the printing.
     #[props(default)]
     finish: Option<Finish>,
+    #[props(default)] above: Option<Element>,
+    #[props(default)] below: Option<Element>,
 ) -> Element {
     use_card_lift();
     let mut dismissing = use_signal(|| false);
@@ -81,6 +84,8 @@ pub fn ImagePreview(
                     sd,
                     face,
                     finish,
+                    above,
+                    below,
                     closing: dismissing(),
                     style: layer().map(|z| format!("--overlay-z: {z};")),
                     on_close: move |()| open.set(false),

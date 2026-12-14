@@ -1655,6 +1655,7 @@ fn a_hands_labels_are_its_cards_short_labels_and_its_ghosts_stand_for_a_full_han
             name: "Atraxa".to_owned(),
             image: None,
             destination: Destination::Commanders,
+            card: card("Atraxa").scryfall_data,
         }],
     };
     assert_eq!(hand.label_chars(), vec![COMMANDERS.chars().count()]);

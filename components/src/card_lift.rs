@@ -49,8 +49,8 @@ fn back_url(id: &str) -> String {
 
 /// The lift's motion, installed once per page as `window.__zwipeLift`.
 ///
-/// It notes the Image button or top swipe card last pressed, in the capture phase ahead of every
-/// handler, and that element is the lift's source: the card grows out of its box (a swipe card's
+/// It notes the Image button, top swipe card or Home hand card last pressed, in the capture phase
+/// ahead of every handler, and that element is the lift's source: the card grows out of its box (a swipe card's
 /// art, not the card's larger box), scaled to the box's area, and `close` shrinks it back in. A
 /// swipe card lifted with nothing pressed (by a key) comes off the top of its stack. A swipe card
 /// comes forward off the stack and sets back onto it, hidden while its card is up; a button stays
@@ -91,7 +91,7 @@ pub(crate) const LIFT_JS: &str = r"if (!window.__zwipeLift) {
   const onScreen = (el) => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
   const card = () => document.querySelector('.card-lift .card-lift-card');
   const place = () => document.querySelector('.card-lift .card-lift-place');
-  const mark = (e) => { const b = e.target instanceof Element ? e.target.closest('[data-action=image], .swipe-stack-card.top') : null; if (b) { L.anchor = b; L.at = performance.now(); } };
+  const mark = (e) => { const b = e.target instanceof Element ? e.target.closest('[data-action=image], .swipe-stack-card.top, .home-hand-link') : null; if (b) { L.anchor = b; L.at = performance.now(); } };
   document.addEventListener('pointerdown', mark, true);
   document.addEventListener('click', mark, true);
   // A key lifts with nothing pressed; a key that presses a button notes it again in its click.
@@ -483,7 +483,10 @@ pub fn use_lift_reopen(card: Lifted, dismissing: Signal<bool>) -> LiftReopen {
 /// down (on Back, a render before `closing` arrives) and the card would otherwise set down under
 /// the sheet it was lifted from. `full` draws it to fill most of the screen, as a
 /// swipe card comes forward off its stack. The layer keeps the `image-preview-container` class,
-/// which the keyboard guards and the flip key look for.
+/// which the keyboard guards and the flip key look for. `above` and `below` stand centered over
+/// and under the card's place and stay there while the card is dragged, with the card drawn
+/// smaller to leave them room; a press on `below` never sets the card down, so it can hold a
+/// button, and with it a double-faced card's Flip moves to the place's right end.
 #[component]
 pub fn CardLift(
     sd: ScryfallData,
@@ -492,6 +495,8 @@ pub fn CardLift(
     #[props(default)] style: Option<String>,
     #[props(default)] full: bool,
     #[props(default)] finish: Option<Finish>,
+    #[props(default)] above: Option<Element>,
+    #[props(default)] below: Option<Element>,
     on_close: EventHandler<()>,
 ) -> Element {
     use_card_lift();
@@ -626,6 +631,17 @@ pub fn CardLift(
                         div { class: "card-lift-face card-lift-back two-sided-face two-sided-back",
                             img { src: "{url}", alt: "Card back", draggable: false }
                         }
+                    }
+                }
+                if let Some(above) = above {
+                    div { class: "card-lift-above", {above} }
+                }
+                if let Some(below) = below {
+                    div {
+                        class: "card-lift-below",
+                        onpointerdown: move |e| e.stop_propagation(),
+                        onpointerup: move |e| e.stop_propagation(),
+                        {below}
                     }
                 }
                 if two {

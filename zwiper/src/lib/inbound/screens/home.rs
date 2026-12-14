@@ -10,7 +10,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use chrono::Utc;
-use components::{HomePage, ThemeConfig, Toasts, use_toast};
+use components::{HandLiftGo, HandLiftLabel, HomePage, ThemeConfig, Toasts, use_toast};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -18,6 +18,7 @@ use web_time::Instant;
 use zwipe_client::ZwipeClient;
 use zwipe_client::call::Dated;
 use zwipe_core::domain::auth::models::session::Session;
+use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::domain::user::settings::GameColors;
 use zwipe_ui::changelog::ChangelogCache;
@@ -25,7 +26,8 @@ use zwipe_ui::generation::Ticket;
 use zwipe_ui::hint::HintTopic;
 use zwipe_ui::home::{Figures, Scope};
 use zwipe_ui::screens::home::{
-    self, Action, Age, Cached, CachedFigures, Destination, Effect, HeldHand, SetCard, State,
+    self, Action, Age, Cached, CachedFigures, Destination, Effect, HandCard, HeldHand, SetCard,
+    State,
 };
 
 use crate::inbound::components::auth::authed::{Authed, use_authed};
@@ -40,6 +42,7 @@ use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::telemetry::vocabulary::Screen;
 use crate::inbound::components::{settings_sync, ui_toast};
 use crate::inbound::router::Router;
+use crate::inbound::screens::deck::card::components::image_preview::ImagePreview;
 use crate::outbound::count_scope_store::CountScope;
 use crate::outbound::counts_store::PersistCounts;
 use crate::outbound::hand_places_store;
@@ -684,6 +687,13 @@ pub fn Home() -> Element {
     }));
     let explore = home::explore(changelog.read().shown(), None);
 
+    // The hand card being inspected: the card the lift draws, and the hand's card its chips and
+    // its button come from, which stays while the lift sets down.
+    let mut lifted: Signal<Option<(ScryfallData, usize)>> = use_signal(|| None);
+    let lift_dismissing = use_signal(|| false);
+    let mut inspected: Signal<Option<HandCard>> = use_signal(|| None);
+    let check_flavor = move |()| driver.dispatch(Action::CheckFlavor { now: Utc::now() });
+
     rsx! {
         div { class: "screen",
             ScreenHeader { title: home::TITLE, on_hint: move |()| first_login_hint_open.set(true) }
@@ -699,7 +709,11 @@ pub fn Home() -> Element {
                     href: Callback::new(href),
                     on_hint: move |()| first_login_hint_open.set(true),
                     on_go: move |destination| driver.dispatch(Action::Go(destination)),
-                    on_flavor_expired: move |()| driver.dispatch(Action::CheckFlavor { now: Utc::now() }),
+                    on_inspect: move |card: HandCard| {
+                        lifted.set(Some((card.card.clone(), 0)));
+                        inspected.set(Some(card));
+                    },
+                    on_flavor_expired: check_flavor,
                     on_scope: move |scope| {
                         let mine_fresh = caches.mine_fresh(session.peek().as_ref());
                         let everybody_fresh = caches.everybody_fresh();
@@ -709,6 +723,22 @@ pub fn Home() -> Element {
                     on_retry_play_style: move |()| driver.dispatch(Action::RetryPlayStyle),
                     on_colors_info: move |()| hint.set(Some(HintTopic::HomeColors)),
                 }
+            }
+            ImagePreview {
+                card: lifted,
+                dismissing: lift_dismissing,
+                above: inspected().map(|card| rsx! {
+                    HandLiftLabel { card, on_flavor_expired: check_flavor }
+                }),
+                below: inspected().map(|card| rsx! {
+                    HandLiftGo {
+                        card,
+                        on_go: move |destination| {
+                            lifted.set(None);
+                            driver.dispatch(Action::Go(destination));
+                        },
+                    }
+                }),
             }
             OneTimeHintDialog { open: first_login_hint_open, hint: OneTimeHint::FirstLogin }
         }

@@ -6,24 +6,25 @@
 //! layout ([`ROWS_JS`]), never the window's. A hand with no card draws nothing.
 //!
 //! Each card wears a small label chip naming its area, straddling the card's top edge at its left,
-//! drawn over the neighboring cards so its words always show. Under a mouse or keyboard focus a
-//! card eases out of the hand and straightens, and its chip travels to center above it and says
-//! what the card is ("Last deck modified", "Featured card"). Under a mouse the lifted card leans
-//! toward the pointer with the deck page's card tilt and its shine. In two rows keyboard focus
-//! alone lifts nothing: the card keeps its place and its short label, comes over the faces after
-//! it and wears the focus ring, so every resting label still reads.
+//! drawn over the neighboring cards so its words always show.
 //!
-//! A click, a tap, Enter or Space selects a card, the same at every width: it stays lifted with
-//! its chips shown and a button under it naming where it goes ("Open deck"), the only way from a
-//! card to its page. Escape or a press anywhere else puts it back ([`AWAY_JS`]). In two rows a
-//! selected card also gathers the hand: it slides to the middle of the hand's lowest row, upright
-//! and a little larger, over a pile of the other cards, with its long label and the name or
-//! countdown centered above it.
+//! A held card is out of the hand and upright, its chip centered above it saying what the card is
+//! ("Last deck modified", "Featured card"), with a button under it naming where it goes ("Open
+//! deck"), the only way from a card to its page. In one row a mouse holds the card it is over and
+//! a keyboard the card it is on ([`HOVER_JS`]): the card stays held while the pointer is on it,
+//! its chips, its button or the room between them, whatever other card lies under that path, and
+//! is put back once the pointer has left all of it. Under a mouse the held card leans toward the
+//! pointer with the deck page's card tilt and its shine. A tap holds a card too, as does a click,
+//! Enter or Space on a card nothing holds, at every width; Escape or a press anywhere else puts
+//! it back ([`AWAY_JS`]). In two rows a mouse only raises the card it is over and keyboard focus
+//! lifts nothing: the card keeps its place and its short label, comes over the faces after it and
+//! wears the focus ring, so every resting label still reads. A card held there also gathers the
+//! hand: it slides to the middle of the hand's lowest row, upright and a little larger, over a
+//! pile of the other cards, with its long label and the name or countdown centered above it.
 //!
-//! Selecting the selected card again inspects it: it travels to the middle of the window, upright
-//! and as large as fits, over a veil that blurs and dims the page, with its chips above it and its
-//! button under it ([`INSPECT_JS`]). The card again, the veil or Escape sends it back to where it
-//! was selected, still selected.
+//! A click, a tap, Enter or Space on the held card inspects it: the hand lets go of it and tells
+//! its host, which lifts the card as it lifts any other ([`crate::CardLift`]) with the card's
+//! chips over the lift ([`HandLiftLabel`]) and its button under it ([`HandLiftGo`]).
 //!
 //! A mouse can also pick a card up and drag it about the window, and let go it springs back into
 //! its slot without selecting it ([`DRAG_JS`]). A hand of more than [`TWO_ROW_HAND`] cards shows
@@ -269,7 +270,7 @@ window.__zwipeHandRows();";
 /// window or the window losing focus sends it home: `data-drag="back"` while it springs back for
 /// `BACK` ms, then into the hand again. The click a drag ends in is eaten, so it never goes; a
 /// press without the move is a plain click. Touch, pen, other buttons, modifier keys, a
-/// selected card's button, an inspected card and `prefers-reduced-motion` never drag. Under
+/// held card's button and `prefers-reduced-motion` never drag. Under
 /// `prefers-reduced-motion` the move only takes focus off the pressed card, so the card the press
 /// lifted drops and the one under the pointer is the only one lifted. magic.css draws it.
 const DRAG_JS: &str = r"if (!window.__zwipeHandDrag) {
@@ -328,7 +329,7 @@ const DRAG_JS: &str = r"if (!window.__zwipeHandDrag) {
     if (e.target instanceof Element && e.target.closest('.home-hand-go')) return;
     const li = e.target instanceof Element ? e.target.closest('.home-hand-card') : null;
     const link = li?.querySelector(':scope > .home-hand-link');
-    if (!link || li.dataset.drag || li.dataset.inspect) return;
+    if (!link || li.dataset.drag) return;
     d = { li, link, hand: li.parentElement, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: e.timeStamp, v: 0, lean: 0, held: false, raf: 0, still: still() };
   });
   document.addEventListener('pointermove', (e) => {
@@ -373,7 +374,7 @@ const DRAG_JS: &str = r"if (!window.__zwipeHandDrag) {
 /// page. The card's button sits in the card's list item, so a press on it is not one. The press
 /// lowers the card the way leaving its focus does: it blurs the card's link, or, when the link
 /// never took focus, sends the hand the focusout itself. The press then goes on to whatever it
-/// landed on. While a card is inspected, or on its way back, the veil takes the press instead.
+/// landed on.
 ///
 /// Focus moving between a card's link and its button never leaves the card, so that focusout is
 /// stopped on its way down and the hand, which lowers a card on any focusout it hears, never
@@ -381,7 +382,7 @@ const DRAG_JS: &str = r"if (!window.__zwipeHandDrag) {
 const AWAY_JS: &str = r"if (!window.__zwipeHandAway) {
   window.__zwipeHandAway = true;
   document.addEventListener('pointerdown', (e) => {
-    const card = document.querySelector('ul.home-hand[data-selected]:not([data-inspect]) > .lifted');
+    const card = document.querySelector('ul.home-hand[data-selected] > .lifted');
     if (!card || card.contains(e.target)) return;
     if (card.contains(document.activeElement)) document.activeElement.blur();
     else card.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
@@ -392,137 +393,120 @@ const AWAY_JS: &str = r"if (!window.__zwipeHandAway) {
   }, true);
 }";
 
-/// Inspects a selected card, installed once per page as `window.__zwipeHandInspect` and called
-/// with the inspected card's index, or -1 when none is.
+/// Tells the hand which card a mouse or a keyboard holds, installed once per page as
+/// `window.__zwipeHandHover`: each run of the script takes over the telling, and sends the held
+/// card's place in the hand, or -1 for none, each time it changes. Only a hand in one row holds
+/// cards this way.
 ///
-/// The hand is marked `data-inspect="open"` first, which locks the page's scroll, so the card's
-/// slot is measured where it rests while locked. The card's list item then takes the slot's box
-/// (`--slot-left`, `--slot-top`, `--slot-width`), which its link goes fixed on, and how far the
-/// link moves and grows about its bottom center (`--inspect-x`, `--inspect-y`, `--inspect-scale`)
-/// to stand centered in the window: as tall as the window less `LABEL_REM` of room for its chips
-/// above, `GO_REM` for its button below and `MARGIN` px at each edge, at most `MOST_VH` of the
-/// window's height and no wider than the window less its edges. A short window shrinks the card
-/// under its own size, so its chips and its button stay inside the window. The card's top and
-/// bottom (`--inspect-top`, `--inspect-bottom`) place the chips and the button, and the item is
-/// marked `data-inspect="open"`. Sent back, the item and the hand are marked
-/// `data-inspect="back"` for `BACK` ms while the card eases home, then lose the mark; under
-/// `prefers-reduced-motion` at once. A hand whose marked item is gone, replaced while it was
-/// inspected, loses its own mark on the next call, so the veil and the scroll lock never outlive
-/// the card. A resize places an open card again. Tab and Shift+Tab move only between the inspected
-/// card and its button. magic.css draws it and the veil behind it.
-const INSPECT_JS: &str = r"if (!window.__zwipeHandInspect) {
-  const BACK = 320, MARGIN = 16, LABEL_REM = 4.5, GO_REM = 3.5, MOST_VH = 0.7;
-  const VARS = ['--slot-left', '--slot-top', '--slot-width', '--inspect-x', '--inspect-y', '--inspect-scale', '--inspect-top', '--inspect-bottom'];
-  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let timer = 0;
-  const place = (li) => {
-    const r = li.getBoundingClientRect();
-    if (!r.width) return false;
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    const vw = document.documentElement.clientWidth, vh = innerHeight;
-    const fit = Math.min(vh - 2 * MARGIN - (LABEL_REM + GO_REM) * rem, vh * MOST_VH, (vw - 2 * MARGIN) * 680 / 488);
-    const h = Math.max(1, fit), top = Math.max(MARGIN + LABEL_REM * rem, (vh - h) / 2);
-    const s = li.style;
-    s.setProperty('--slot-left', r.left + 'px');
-    s.setProperty('--slot-top', r.top + 'px');
-    s.setProperty('--slot-width', r.width + 'px');
-    s.setProperty('--inspect-x', vw / 2 - (r.left + r.width / 2) + 'px');
-    s.setProperty('--inspect-y', top + h - r.bottom + 'px');
-    s.setProperty('--inspect-scale', String(h / r.height));
-    s.setProperty('--inspect-top', top + 'px');
-    s.setProperty('--inspect-bottom', top + h + 'px');
-    return true;
+/// A mouse holds the card it is over. Once held, a card keeps the pointer for as long as it is in
+/// the card's safe area, whatever lies under it there: the card's face, and the two bands that
+/// join the face to its chips above and to its button below, each as wide as the face and what it
+/// joins and `PAD` px past every edge. Outside the safe area the card is still held while the
+/// pointer is on its own slot in the hand; anywhere else the card under the pointer takes over, or
+/// none. A click in the safe area that lands on another card goes to the held card. A pointer that
+/// leaves the window, a card lift over the page and a card picked up by a drag let go of the card.
+/// Touch and pen hold nothing.
+///
+/// A keyboard holds the card whose link it moves focus to, until focus leaves the card; a link
+/// focused by a press holds nothing. A mouse takes over from the keyboard only by reaching a card.
+const HOVER_JS: &str = r"if (!window.__zwipeHandHover) {
+  const H = window.__zwipeHandHover = { li: null, tell: null, keyed: false };
+  const PAD = 6;
+  let keys = false;
+  const set = (li, keyed) => {
+    if (H.li === li) return;
+    H.li = li;
+    H.keyed = !!li && !!keyed;
+    if (H.tell) H.tell(li ? Array.prototype.indexOf.call(li.parentElement.children, li) : -1);
   };
-  const end = (hand) => {
-    for (const li of hand.querySelectorAll(':scope > [data-inspect]')) {
-      delete li.dataset.inspect;
-      for (const v of VARS) li.style.removeProperty(v);
+  const cardOf = (t) => {
+    const li = t instanceof Element ? t.closest('ul.home-hand > .home-hand-card') : null;
+    return li && li.parentElement.dataset.rows === '1' && !li.dataset.drag && li.querySelector(':scope > .home-hand-link') ? li : null;
+  };
+  const box = (el) => { const r = el.getBoundingClientRect(); return r.width && r.height ? r : null; };
+  const within = (left, right, top, bottom, x, y) => x >= left - PAD && x <= right + PAD && y >= top - PAD && y <= bottom + PAD;
+  const safe = (li, x, y) => {
+    if (!li.isConnected || li.dataset.drag) return false;
+    const faceEl = li.querySelector(':scope > .home-hand-link > .home-hand-face'), face = faceEl && box(faceEl);
+    if (!face) return false;
+    if (within(face.left, face.right, face.top, face.bottom, x, y)) return true;
+    for (const el of li.querySelectorAll(':scope > .home-hand-labels .stat-chip, :scope > .home-hand-go > .btn-action')) {
+      const r = box(el);
+      if (!r) continue;
+      const above = r.top < face.top;
+      if (within(Math.min(r.left, face.left), Math.max(r.right, face.right), above ? r.top : face.bottom, above ? face.top : r.bottom, x, y)) return true;
     }
-    delete hand.dataset.inspect;
+    return false;
   };
-  const raise = (hand, li) => {
-    clearTimeout(timer);
-    hand.dataset.inspect = 'open';
-    if (!place(li)) { end(hand); return; }
-    li.dataset.inspect = 'open';
-  };
-  const lower = (hand, li) => {
-    clearTimeout(timer);
-    li.dataset.inspect = 'back';
-    hand.dataset.inspect = 'back';
-    timer = setTimeout(() => end(hand), still() ? 0 : BACK);
-  };
-  window.__zwipeHandInspect = (index) => requestAnimationFrame(() => {
-    const hand = document.querySelector('ul.home-hand');
-    if (!hand) return;
-    const li = index >= 0 ? hand.children[index] : null;
-    const open = hand.querySelector(':scope > [data-inspect=open]');
-    if (open && open !== li) lower(hand, open);
-    if (li && li.dataset.inspect !== 'open') raise(hand, li);
-    if (hand.dataset.inspect && !hand.querySelector(':scope > [data-inspect]')) {
-      clearTimeout(timer);
-      end(hand);
-    }
+  const lifted = () => document.querySelector('.card-lift');
+  document.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    if (lifted() || H.li?.dataset.drag) { set(null); return; }
+    if (e.buttons) return;
+    if (H.li && (safe(H.li, e.clientX, e.clientY) || (e.target instanceof Node && H.li.contains(e.target)))) { H.keyed = false; return; }
+    const li = cardOf(e.target);
+    if (li || !H.keyed) set(li);
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'mouse' && !H.keyed) set(null);
   });
-  addEventListener('resize', () => {
-    const li = document.querySelector('ul.home-hand > [data-inspect=open]');
-    if (li) place(li);
-  });
-  document.addEventListener('keydown', (e) => {
-    const li = e.key === 'Tab' ? document.querySelector('ul.home-hand > [data-inspect=open]') : null;
-    if (!li) return;
-    const stops = [li.querySelector(':scope > .home-hand-link'), li.querySelector(':scope > .home-hand-go > .btn-action')].filter(Boolean);
-    const at = stops.indexOf(document.activeElement);
+  document.addEventListener('click', (e) => {
+    const li = H.li;
+    if (!li || H.keyed || !e.isTrusted || !(e.target instanceof Element) || li.contains(e.target)) return;
+    if (!e.target.closest('ul.home-hand') || !safe(li, e.clientX, e.clientY)) return;
     e.preventDefault();
-    stops[(at + (e.shiftKey ? stops.length - 1 : 1)) % stops.length]?.focus();
+    e.stopPropagation();
+    li.querySelector(':scope > .home-hand-link')?.click();
   }, true);
-}";
+  document.addEventListener('keydown', () => { keys = true; }, true);
+  document.addEventListener('pointerdown', () => { keys = false; }, true);
+  document.addEventListener('focusin', (e) => {
+    const li = keys && e.target instanceof Element && e.target.matches('.home-hand-link') ? cardOf(e.target) : null;
+    if (li) set(li, true);
+  });
+  document.addEventListener('focusout', (e) => {
+    if (H.keyed && H.li && !(e.relatedTarget instanceof Node && H.li.contains(e.relatedTarget))) set(null);
+  });
+}
+window.__zwipeHandHover.li = null;
+window.__zwipeHandHover.tell = (index) => dioxus.send(index);";
 
-/// How a picked card is held: selected, with its chips and its button in the hand, or inspected,
-/// in the middle of the window over a veil.
+/// Lets go of the card a mouse or a keyboard holds without telling the hand, which has already
+/// let go of it. See [`HOVER_JS`].
+const UNHOVER_JS: &str = "if (window.__zwipeHandHover) window.__zwipeHandHover.li = null;";
+
+/// What a click, a tap, Enter or Space makes of a card.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Held {
-    Selected,
-    Inspected,
+enum Press {
+    /// The card is held: out of the hand, with its long label and its button.
+    Hold,
+    /// The card is inspected, in a card lift over the page.
+    Inspect,
 }
 
-/// What a click, a tap, Enter or Space makes of a card held as `held`: a resting card is selected,
-/// a selected one inspected, and an inspected one goes back to selected.
-fn after_press(held: Option<Held>) -> Held {
-    match held {
-        None | Some(Held::Inspected) => Held::Selected,
-        Some(Held::Selected) => Held::Inspected,
-    }
+/// What a press makes of a card that is `held` or resting: a resting card is held, and a held one
+/// inspected.
+fn after_press(held: bool) -> Press {
+    if held { Press::Inspect } else { Press::Hold }
 }
 
-/// What Escape makes of a card held as `held`: an inspected card goes back to selected and a
-/// selected one back into the hand.
-fn after_escape(held: Option<Held>) -> Option<Held> {
-    match held {
-        Some(Held::Inspected) => Some(Held::Selected),
-        Some(Held::Selected) | None => None,
-    }
-}
-
-/// The picked card: its place in the hand, the name of the card dealt there when it was picked,
-/// and how it is held.
+/// The card a press holds: its place in the hand and the name of the card dealt there when it was
+/// pressed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Pick {
     index: usize,
     name: String,
-    held: Held,
 }
 
-/// The place `pick` names in `hand` and how its card is held, while the hand still deals the
-/// picked card there. A hand that is not dealt, or that deals another card at that place, holds
-/// no pick.
-fn live_pick(hand: &Hand, pick: Option<&Pick>) -> Option<(usize, Held)> {
+/// The place `pick` names in `hand`, while the hand still deals the picked card there. A hand
+/// that is not dealt, or that deals another card at that place, holds no pick.
+fn live_pick(hand: &Hand, pick: Option<&Pick>) -> Option<usize> {
     let Hand::Dealt { cards, .. } = hand else {
         return None;
     };
     let pick = pick?;
     let card = cards.get(pick.index)?;
-    (card.name == pick.name).then_some((pick.index, pick.held))
+    (card.name == pick.name).then_some(pick.index)
 }
 
 /// `length` as the stylesheet reads it: a `calc()` of its rem and its pixels.
@@ -681,25 +665,27 @@ fn fit_data(label_chars: &[usize]) -> String {
 
 /// The class of the card at `index`, `held` or resting: the hand's card, past what the two-row hand
 /// shows when it is, and lifted when held.
-fn card_class(index: usize, held: Option<Held>) -> String {
+fn card_class(index: usize, held: bool) -> String {
     let mut class = String::from("home-hand-card");
     if index >= TWO_ROW_HAND {
         class.push_str(" home-hand-extra");
     }
-    if held.is_some() {
+    if held {
         class.push_str(" lifted");
     }
     class
 }
 
 /// The hand for `hand`: its cards fanned, or card shapes while it loads. `href` gives each
-/// destination's address for its link, and `on_go` goes there. `on_flavor_expired` fires once
+/// destination's address for its link, and `on_go` goes there. `on_inspect` takes the card to
+/// lift, with [`HandLiftLabel`] and [`HandLiftGo`] about the lift. `on_flavor_expired` fires once
 /// when the featured card's countdown reaches zero.
 #[component]
 pub fn HomeHand(
     hand: Hand,
     href: Callback<Destination, String>,
     on_go: EventHandler<Destination>,
+    on_inspect: EventHandler<HandCard>,
     on_flavor_expired: EventHandler,
 ) -> Element {
     use_card_tilt();
@@ -707,31 +693,28 @@ pub fn HomeHand(
         document::eval(DRAG_JS);
         document::eval(AWAY_JS);
     });
-    // The picked card and how it is held. Selected it stays lifted and shows its button, and in
-    // two rows gathers the hand; inspected it stands in the middle of the window over the veil.
+    // The card a press holds. It stays lifted and shows its button, and in two rows gathers the
+    // hand.
     let mut pick: Signal<Option<Pick>> = use_signal(|| None);
-    let live = live_pick(&hand, pick.read().as_ref());
+    // The place of the card a mouse or a keyboard holds, in a one-row hand.
+    let mut hover: Signal<Option<usize>> = use_signal(|| None);
+    use_hook(|| {
+        spawn(async move {
+            let mut told = document::eval(HOVER_JS);
+            while let Ok(index) = told.recv::<i64>().await {
+                hover.set(usize::try_from(index).ok());
+            }
+        });
+    });
+    let picked = live_pick(&hand, pick.read().as_ref());
     // A pick whose card the hand no longer deals is dropped, so a card dealt into its place later
     // never comes up held.
-    let stale = live.is_none() && pick.read().is_some();
+    let stale = picked.is_none() && pick.read().is_some();
     use_effect(use_reactive!(|stale| {
         if stale {
             pick.set(None);
         }
     }));
-    let inspected = live
-        .filter(|(_, held)| *held == Held::Inspected)
-        .map(|(index, _)| index);
-    use_effect(use_reactive!(|inspected| {
-        let index = inspected.map_or_else(|| "-1".to_owned(), |index| index.to_string());
-        document::eval(&format!(
-            "{INSPECT_JS}\nwindow.__zwipeHandInspect({index});"
-        ));
-    }));
-    let held = move |index: usize| {
-        live.filter(|(picked, _)| *picked == index)
-            .map(|(_, held)| held)
-    };
     let count = hand.places();
     if count == 0 {
         return rsx! {};
@@ -758,35 +741,39 @@ pub fn HomeHand(
             }
         };
     };
+    let held = picked.or_else(|| hover().filter(|index| *index < cards.len()));
     rsx! {
         ul {
             class: "home-hand",
             "aria-label": home::HAND,
             "data-fit": fit_data(&labels),
             style: hand_style(count, &labels),
-            "data-selected": live.map(|_| "true"),
+            "data-selected": held.map(|_| "true"),
             onmounted: move |_| {
                 document::eval(ROWS_JS);
             },
-            // An inspected card keeps its pick until the card, the veil or Escape sends it back.
-            onfocusout: move |_| {
-                if inspected.is_none() {
-                    pick.set(None);
-                }
-            },
+            onfocusout: move |_| pick.set(None),
             for (index, card) in cards.into_iter().enumerate() {
                 HandLink {
                     key: "{index}-{card.name}",
-                    class: card_class(index, held(index)),
+                    class: card_class(index, held == Some(index)),
                     style: pose_style(index, count, &labels),
                     href: href.call(card.destination.clone()),
-                    held: held(index),
+                    held: held == Some(index),
                     onhold: {
                         let name = card.name.clone();
-                        move |next: Option<Held>| {
-                            pick.set(next.map(|held| Pick { index, name: name.clone(), held }));
+                        move |()| pick.set(Some(Pick { index, name: name.clone() }))
+                    },
+                    oninspect: {
+                        let card = card.clone();
+                        move |()| {
+                            pick.set(None);
+                            hover.set(None);
+                            document::eval(UNHOVER_JS);
+                            on_inspect.call(card.clone());
                         }
                     },
+                    onrelease: move |()| pick.set(None),
                     ongo: move |destination: Destination| {
                         pick.set(None);
                         on_go.call(destination);
@@ -795,20 +782,6 @@ pub fn HomeHand(
                     card,
                 }
             }
-        }
-        // Blurs and dims the page behind an inspected card; a press on it sends the card back. It
-        // follows the hand, whose mark its rules look for, and keeps focus where it is.
-        div {
-            class: "home-hand-veil",
-            "aria-hidden": "true",
-            onmousedown: move |e: MouseEvent| e.prevent_default(),
-            onclick: move |_| {
-                if let Some(picked) = pick.write().as_mut()
-                    && picked.held == Held::Inspected
-                {
-                    picked.held = Held::Selected;
-                }
-            },
         }
     }
 }
@@ -819,15 +792,15 @@ pub fn HomeHand(
 /// while lifted), followed on the featured card by its countdown, which shows beside the full
 /// wording while lifted. The chip sits outside the link so it can stack over the next card's
 /// face. The item takes the presses, since a resting card is caught by its posed shape on the
-/// item rather than by the link. A click or a tap focuses the link and calls `onhold` with what
-/// [`after_press`] makes of the card's `held`; Enter or Space on the link does the same without
-/// moving focus, and Escape anywhere in the item calls it with [`after_escape`] and leaves focus
-/// on its link. A finger or a pen focuses the link on the press itself and keeps it focused, and
-/// a mouse press moves focus only when it lands on the link. A card whose focus came from a press
-/// is marked `data-pressed` until a key is pressed on its link or focus leaves it, and the
-/// stylesheet draws the keyboard's focus ring only on a card without the mark. After the chip
-/// comes the button the held card shows under it, hidden otherwise: `ongo` is its click, which
-/// never reaches the item.
+/// item rather than by the link. A click or a tap focuses the link and calls what [`after_press`]
+/// makes of the card (`onhold` for a resting card, `oninspect` for a `held` one); Enter or Space
+/// on the link does the same without moving focus, and Escape anywhere in a held item calls
+/// `onrelease` and leaves focus on its link. A finger or a pen focuses the link on the press
+/// itself and keeps it focused, and a mouse press moves focus only when it lands on the link. A
+/// card whose focus came from a press is marked `data-pressed` until a key is pressed on its link
+/// or focus leaves it, and the stylesheet draws the keyboard's focus ring only on a card without
+/// the mark. After the chip comes the button the held card shows under it, hidden otherwise:
+/// `ongo` is its click, which never reaches the item.
 /// `on_flavor_expired` fires once when the countdown reaches zero.
 #[component]
 fn HandLink(
@@ -835,26 +808,24 @@ fn HandLink(
     class: String,
     style: String,
     href: String,
-    held: Option<Held>,
-    onhold: EventHandler<Option<Held>>,
+    held: bool,
+    onhold: EventHandler,
+    oninspect: EventHandler,
+    onrelease: EventHandler,
     ongo: EventHandler<Destination>,
     on_flavor_expired: EventHandler,
 ) -> Element {
+    let press = move || match after_press(held) {
+        Press::Hold => onhold.call(()),
+        Press::Inspect => oninspect.call(()),
+    };
     let mut failed = use_signal(|| false);
     let mut loaded = use_signal(|| false);
     let mut link: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
     let mut pressed = use_signal(|| false);
     let name = card.accessible_name();
     let destination = card.destination.clone();
-    let expires_at = match card.area {
-        Area::Featured(at) => Some(at),
-        Area::LastDeck(_)
-        | Area::Suggested
-        | Area::Maybeboard
-        | Area::NewestSet(_)
-        | Area::MostUsed
-        | Area::LastAdded => None,
-    };
+    let expires_at = expiry(&card.area);
     rsx! {
         li {
             class,
@@ -886,11 +857,11 @@ fn HandLink(
                     if let Some(link) = link {
                         let _ = link.set_focus(true).await;
                     }
-                    onhold.call(Some(after_press(held)));
+                    press();
                 });
             },
             onkeydown: move |e: KeyboardEvent| {
-                if e.key() != Key::Escape || held.is_none() {
+                if e.key() != Key::Escape || !held {
                     return;
                 }
                 let link = link();
@@ -898,7 +869,7 @@ fn HandLink(
                     if let Some(link) = link {
                         let _ = link.set_focus(true).await;
                     }
-                    onhold.call(after_escape(held));
+                    onrelease.call(());
                 });
             },
             a {
@@ -917,7 +888,7 @@ fn HandLink(
                         return;
                     }
                     e.prevent_default();
-                    onhold.call(Some(after_press(held)));
+                    press();
                 },
                 // The item selects; the link only keeps the browser from following it.
                 onclick: move |e: MouseEvent| e.prevent_default(),
@@ -945,8 +916,7 @@ fn HandLink(
             }
             // One chip holding both wordings, so the lift reads as one chip changing its words.
             span { class: if expires_at.is_some() || card.area.subject().is_some() { "home-hand-labels home-hand-timed" } else { "home-hand-labels" },
-                // No box of its own, except as the row above a gathered card in two rows or an
-                // inspected one.
+                // No box of its own, except as the row above a gathered card in two rows.
                 span { class: "home-hand-label-row",
                     span {
                         class: "stat-chip home-hand-chip",
@@ -982,10 +952,65 @@ fn HandLink(
     }
 }
 
-/// The featured card's read-only `mm:ss` chip, counting down to `expires_at` once a second.
-/// `on_expired` fires once, on the first tick at or past `expires_at`.
+/// When `area`'s card stops being the featured one, for the card that is.
+fn expiry(area: &Area) -> Option<DateTime<Utc>> {
+    match area {
+        Area::Featured(at) => Some(*at),
+        Area::LastDeck(_)
+        | Area::Suggested
+        | Area::Maybeboard
+        | Area::NewestSet(_)
+        | Area::MostUsed
+        | Area::LastAdded => None,
+    }
+}
+
+/// The chips an inspected hand card wears over its lift: what the card is in its long words, then
+/// its deck's or set's name, or the featured card's countdown. `on_flavor_expired` fires once when
+/// that countdown reaches zero.
 #[component]
-fn Countdown(expires_at: DateTime<Utc>, on_expired: EventHandler) -> Element {
+pub fn HandLiftLabel(card: HandCard, on_flavor_expired: EventHandler) -> Element {
+    rsx! {
+        span { class: "stat-chip home-hand-lift-chip", {card.area.label()} }
+        for subject in card.area.subject() {
+            span { class: "stat-chip home-hand-lift-chip home-hand-lift-name", "{subject}" }
+        }
+        for expires_at in expiry(&card.area) {
+            Countdown {
+                key: "{expires_at}",
+                class: "stat-chip home-hand-lift-chip home-hand-lift-count",
+                expires_at,
+                on_expired: on_flavor_expired,
+            }
+        }
+    }
+}
+
+/// The button an inspected hand card keeps under its lift, naming where the card goes. `on_go`
+/// is its click.
+#[component]
+pub fn HandLiftGo(card: HandCard, on_go: EventHandler<Destination>) -> Element {
+    let destination = card.destination.clone();
+    rsx! {
+        Button {
+            variant: ButtonVariant::Action,
+            onclick: move |e: MouseEvent| {
+                e.stop_propagation();
+                on_go.call(destination.clone());
+            },
+            {card.area.go_label()}
+        }
+    }
+}
+
+/// The featured card's read-only `mm:ss` chip, drawn as `class`, counting down to `expires_at`
+/// once a second. `on_expired` fires once, on the first tick at or past `expires_at`.
+#[component]
+fn Countdown(
+    #[props(default = "stat-chip home-hand-countdown")] class: &'static str,
+    expires_at: DateTime<Utc>,
+    on_expired: EventHandler,
+) -> Element {
     let mut now = use_signal(Utc::now);
     use_future(move || async move {
         let mut expired = false;
@@ -1000,7 +1025,7 @@ fn Countdown(expires_at: DateTime<Utc>, on_expired: EventHandler) -> Element {
         }
     });
     rsx! {
-        span { class: "stat-chip home-hand-countdown", {countdown(expires_at, now())} }
+        span { class, {countdown(expires_at, now())} }
     }
 }
 
@@ -1011,11 +1036,15 @@ mod tests {
     use super::*;
 
     fn card(area: Area, destination: Destination) -> HandCard {
+        let fixture: zwipe_core::domain::card::Card =
+            serde_json::from_str(include_str!("../../zwipe-ui/src/test_support/card.json"))
+                .expect("the fixture parses");
         HandCard {
             area,
             name: "Atraxa".to_owned(),
             image: Some("https://cards.scryfall.io/normal/front/a.jpg".to_owned()),
             destination,
+            card: fixture.scryfall_data,
         }
     }
 
@@ -1025,6 +1054,7 @@ mod tests {
                 hand,
                 href: Callback::new(|d: Destination| format!("{d:?}")),
                 on_go: move |_| {},
+                on_inspect: move |_| {},
                 on_flavor_expired: move |()| {},
             }
         })
@@ -1272,18 +1302,13 @@ mod tests {
     }
 
     #[test]
-    fn the_veil_follows_the_hand_and_a_resting_hand_is_unmarked() {
+    fn a_resting_hand_is_unmarked() {
         let html = render(Hand::Dealt {
             cards: vec![card(Area::Suggested, Destination::Commanders)],
         });
-        let hand_end = html.find("</ul>").expect("the hand closes");
-        let veil = html
-            .find(r#"<div class="home-hand-veil" aria-hidden="true">"#)
-            .expect("the hand has its veil");
-        assert_eq!(hand_end + "</ul>".len(), veil, "{html}");
         assert!(
             !html.contains("data-selected"),
-            "a hand with nothing selected rests: {html}"
+            "a hand with nothing held rests: {html}"
         );
     }
 
@@ -1380,17 +1405,24 @@ mod tests {
     }
 
     #[test]
-    fn pressing_a_card_selects_then_inspects_then_selects_again() {
-        assert_eq!(after_press(None), Held::Selected);
-        assert_eq!(after_press(Some(Held::Selected)), Held::Inspected);
-        assert_eq!(after_press(Some(Held::Inspected)), Held::Selected);
+    fn a_press_holds_a_resting_card_and_inspects_a_held_one() {
+        assert_eq!(after_press(/* held */ false), Press::Hold);
+        assert_eq!(after_press(/* held */ true), Press::Inspect);
     }
 
     #[test]
-    fn escape_steps_an_inspected_card_back_to_selected_then_into_the_hand() {
-        assert_eq!(after_escape(Some(Held::Inspected)), Some(Held::Selected));
-        assert_eq!(after_escape(Some(Held::Selected)), None);
-        assert_eq!(after_escape(None), None);
+    fn an_inspected_card_wears_its_long_label_and_keeps_its_button() {
+        let deck = card(
+            Area::LastDeck("Elves".to_owned()),
+            Destination::Deck(Uuid::nil()),
+        );
+        let html = dioxus_ssr::render_element(rsx! {
+            HandLiftLabel { card: deck.clone(), on_flavor_expired: move |()| {} }
+            HandLiftGo { card: deck, on_go: move |_| {} }
+        });
+        assert!(html.contains(home::LAST_DECK), "{html}");
+        assert!(html.contains("home-hand-lift-name\">Elves<"), "{html}");
+        assert!(html.contains("<button"), "{html}");
     }
 
     #[test]

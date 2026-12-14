@@ -10,7 +10,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use chrono::{DateTime, Utc};
-use components::HomePage;
+use components::{HandLiftGo, HandLiftLabel, HomePage};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use dioxus_primitives::toast::{Toasts, use_toast};
@@ -18,19 +18,21 @@ use uuid::Uuid;
 use zwipe_client::ZwipeClient;
 use zwipe_client::call::Dated;
 use zwipe_core::domain::auth::models::session::Session;
+use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::user::models::settings::GameColors;
 use zwipe_ui::changelog::ChangelogCache;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::hint::HintTopic;
 use zwipe_ui::home::Figures;
 use zwipe_ui::screens::home::{
-    self, Action, Age, Cached, CachedFigures, Destination, Effect, FlavorCard, HeldHand, SetCard,
-    State,
+    self, Action, Age, Cached, CachedFigures, Destination, Effect, FlavorCard, HandCard, HeldHand,
+    SetCard, State,
 };
 use zwipe_ui::telemetry::vocabulary::Screen;
 
 use crate::domain::counts::CachedCounts;
 use crate::inbound::caches::{CachedDecks, CachedHand, CachedMyCounts, CachedPlayStyle};
+use crate::inbound::cards::image_preview::ImagePreview;
 use crate::inbound::catalog::CatalogCache;
 use crate::inbound::chrome::authed::{Authed, use_authed};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, open_and_record_hint};
@@ -654,6 +656,12 @@ pub fn Home() -> Element {
         hint_open.set(true);
     };
 
+    // The hand card being inspected: the card the lift draws, and the hand's card its chips and
+    // its button come from, which stays while the lift sets down.
+    let mut lifted: Signal<Option<(ScryfallData, usize)>> = use_signal(|| None);
+    let mut inspected: Signal<Option<HandCard>> = use_signal(|| None);
+    let check_flavor = move |()| driver.dispatch(Action::CheckFlavor { now: Utc::now() });
+
     rsx! {
         // Home draws its own h1, in its header line.
         ScreenFrame {
@@ -672,7 +680,11 @@ pub fn Home() -> Element {
                     href: Callback::new(|destination: Destination| route(destination).to_string()),
                     on_hint: open_welcome,
                     on_go: move |destination| driver.dispatch(Action::Go(destination)),
-                    on_flavor_expired: move |()| driver.dispatch(Action::CheckFlavor { now: Utc::now() }),
+                    on_inspect: move |card: HandCard| {
+                        lifted.set(Some((card.card.clone(), 0)));
+                        inspected.set(Some(card));
+                    },
+                    on_flavor_expired: check_flavor,
                     on_scope: move |scope| {
                         let now = Utc::now();
                         let mine_fresh = caches.mine_fresh(session.peek().as_ref(), now);
@@ -684,6 +696,21 @@ pub fn Home() -> Element {
                     on_colors_info: move |()| hint.set(Some(HintTopic::HomeColors)),
                 }
             }
+        }
+        ImagePreview {
+            card: lifted,
+            above: inspected().map(|card| rsx! {
+                HandLiftLabel { card, on_flavor_expired: check_flavor }
+            }),
+            below: inspected().map(|card| rsx! {
+                HandLiftGo {
+                    card,
+                    on_go: move |destination| {
+                        lifted.set(None);
+                        driver.dispatch(Action::Go(destination));
+                    },
+                }
+            }),
         }
         OneTimeHintDialog { hint: OneTimeHint::FirstLogin, open: driver.hint_open }
     }

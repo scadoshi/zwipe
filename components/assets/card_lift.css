@@ -163,6 +163,56 @@
     transform: translateX(50%);
 }
 
+/* What a host stands over and under the card (a label, a button): centered
+   on the card's place, clear of it, where they stay while the card is
+   dragged about. The card is drawn smaller to leave them room, and they
+   come in as it arrives and go as it sets down. Only what is under the
+   card takes presses; Flip moves to the place's right end beside it. */
+.card-lift-place:has(> .card-lift-above, > .card-lift-below) {
+    width: min(28rem, 92vw, calc((100dvh - 11rem) * 63 / 88));
+}
+
+.card-lift-above,
+.card-lift-below {
+    position: absolute;
+    left: 50%;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    translate: -50% 0;
+    animation: card-lift-extra-in 160ms ease 200ms both;
+}
+
+.card-lift-above {
+    bottom: calc(100% + 0.75rem);
+    pointer-events: none;
+}
+
+.card-lift-below {
+    top: calc(100% + 0.75rem);
+    cursor: default;
+}
+
+.card-lift-place:has(> .card-lift-below) .card-lift-flip {
+    right: 0;
+    transform: none;
+}
+
+.card-lift.dismissing .card-lift-above,
+.card-lift.dismissing .card-lift-below {
+    visibility: hidden;
+}
+
+@keyframes card-lift-extra-in {
+    from {
+        opacity: 0;
+    }
+}
+
 /* The swipe card a lift came off, hidden while its card is up. */
 .card-lift-source {
     visibility: hidden;
@@ -190,7 +240,9 @@
         visibility: hidden;
     }
 
-    .card-lift-place .card-lift-flip {
+    .card-lift-place .card-lift-flip,
+    .card-lift-above,
+    .card-lift-below {
         animation: none;
     }
 }

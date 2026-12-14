@@ -12,7 +12,7 @@ use std::cmp::{Ordering, Reverse};
 use chrono::{DateTime, Datelike, Days, NaiveDate, TimeDelta, Utc};
 use uuid::Uuid;
 use zwipe_core::content::guides::GUIDES;
-use zwipe_core::domain::card::scryfall_data::ImageSize;
+use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
 use zwipe_core::domain::card::set_catalog::CatalogSet;
 use zwipe_core::domain::card::{Card, slug};
 use zwipe_core::domain::deck::deck_profile::DeckProfile;
@@ -733,7 +733,7 @@ impl Area {
 }
 
 /// One card in the hand: a real card's image linking to its area.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct HandCard {
     /// The area it opens.
     pub area: Area,
@@ -743,6 +743,8 @@ pub struct HandCard {
     pub image: Option<String>,
     /// Where it goes.
     pub destination: Destination,
+    /// The card itself, which an inspected card is drawn from.
+    pub card: ScryfallData,
 }
 
 impl HandCard {
@@ -754,6 +756,7 @@ impl HandCard {
             name: data.name.clone(),
             image: data.primary_image_url(ImageSize::Normal).map(str::to_owned),
             destination,
+            card: data.clone(),
         }
     }
 
@@ -1056,7 +1059,7 @@ fn breakdown(name: &str, outcomes: HttpSwipeOutcomes) -> String {
 }
 
 /// What the hand draws.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Hand {
     /// Some card is still on its way: the hand ghosts as a full hand's card shapes.
     Loading,

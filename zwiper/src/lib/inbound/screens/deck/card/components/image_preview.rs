@@ -13,6 +13,7 @@ use crate::outbound::timer;
 /// the lift before the screen under it; `dismissing` holds while it sets down,
 /// and a card opened meanwhile lifts once it has.
 /// `full` fills most of the screen, for a swipe card lifted off its stack.
+/// `above` and `below` stand over and under the card, as [`CardLift`] places them.
 #[component]
 pub(crate) fn ImagePreview(
     mut card: Signal<Option<(ScryfallData, usize)>>,
@@ -22,6 +23,8 @@ pub(crate) fn ImagePreview(
     /// copy). Left out, the lift reads it from the page's copies or the printing.
     #[props(default)]
     finish: Option<Finish>,
+    #[props(default)] above: Option<Element>,
+    #[props(default)] below: Option<Element>,
 ) -> Element {
     use_card_lift();
     let reopen = use_lift_reopen(card, dismissing);
@@ -44,6 +47,8 @@ pub(crate) fn ImagePreview(
                 sd,
                 face,
                 finish,
+                above,
+                below,
                 closing: dismissing(),
                 full,
                 style: layer().map(|z| format!("--overlay-z: {z};")),

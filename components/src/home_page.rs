@@ -5,7 +5,9 @@
 
 use dioxus::prelude::*;
 use zwipe_ui::home::{Figures, Scope};
-use zwipe_ui::screens::home::{self, Destination, Explore, Hand, PlayStyle, RecentDecks, WeekView};
+use zwipe_ui::screens::home::{
+    self, Destination, Explore, Hand, HandCard, PlayStyle, RecentDecks, WeekView,
+};
 
 use crate::{
     HomeColors, HomeCounts, HomeExplore, HomeHand, HomeRecentDecks, HomeWeek, ScreenTitle,
@@ -18,7 +20,8 @@ use crate::{
 /// title in the bar. `on_hint` is the title's "?". `href` gives a destination's address for each link
 /// and `on_go` goes there; `on_scope` picks the counts' scope, `on_retry_decks` and
 /// `on_retry_play_style` fetch a failed part again, `on_colors_info` opens the colors bar's
-/// hint, and `on_flavor_expired` fires once when the featured card's countdown reaches zero.
+/// hint, `on_inspect` takes the hand card to lift ([`HomeHand`]), and `on_flavor_expired` fires
+/// once when the featured card's countdown reaches zero.
 #[component]
 pub fn HomePage(
     figures: Figures,
@@ -35,6 +38,7 @@ pub fn HomePage(
     on_retry_decks: EventHandler,
     on_retry_play_style: EventHandler,
     on_colors_info: EventHandler,
+    on_inspect: EventHandler<HandCard>,
     on_flavor_expired: EventHandler,
 ) -> Element {
     let in_header = use_title_in_header();
@@ -53,7 +57,7 @@ pub fn HomePage(
                     on_retry: on_retry_play_style,
                 }
             }
-            HomeHand { hand, href, on_go, on_flavor_expired }
+            HomeHand { hand, href, on_go, on_inspect, on_flavor_expired }
             div { class: "home-split",
                 div { class: "home-split-main",
                     HomeRecentDecks { decks, href, on_go, on_retry: on_retry_decks }
@@ -92,6 +96,7 @@ mod tests {
                 on_retry_decks: move |()| {},
                 on_retry_play_style: move |()| {},
                 on_colors_info: move |()| {},
+                on_inspect: move |_| {},
                 on_flavor_expired: move |()| {},
             }
         }
