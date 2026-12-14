@@ -800,6 +800,10 @@ fn step_name(key: HandKey) -> &'static str {
     }
 }
 
+/// Answers two animation frames on, once a lift opened in this one has been drawn.
+const LIFT_DRAWN_JS: &str =
+    "requestAnimationFrame(() => requestAnimationFrame(() => dioxus.send(true)));";
+
 /// Lets go of the card a mouse or a keyboard holds without telling the hand, which has already
 /// let go of it. See [`HOVER_JS`].
 const UNHOVER_JS: &str = "if (window.__zwipeHandHover) window.__zwipeHandHover.li = null;";
@@ -1106,10 +1110,16 @@ pub fn HomeHand(
                     oninspect: {
                         let card = card.clone();
                         move |()| {
-                            pick.set(None);
-                            hover.set(None);
-                            document::eval(UNHOVER_JS);
                             on_inspect.call(card.clone());
+                            // The hand lets go only once the lift is drawn over it, so the
+                            // gathered or held card never falls back into the hand for a frame
+                            // before it grows.
+                            spawn(async move {
+                                let _ = document::eval(LIFT_DRAWN_JS).recv::<bool>().await;
+                                pick.set(None);
+                                hover.set(None);
+                                document::eval(UNHOVER_JS);
+                            });
                         }
                     },
                     // A card a press holds goes back and keeps focus; one focus holds goes back
