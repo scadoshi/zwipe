@@ -390,7 +390,7 @@ impl HintTopic {
                     "How many lands the deck should run. Running fewer warns on the deck",
                 )]),
                 bullet(vec![text(
-                    "Until you pick a number, it uses the format's usual count, and the buttons step from there",
+                    "Until you pick a number, it uses the format's usual count, marked (default), and the buttons step from there",
                 )]),
             ],
             Self::PriceTarget => vec![line(vec![text(

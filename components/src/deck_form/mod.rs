@@ -214,8 +214,8 @@ pub fn DeckFields(
                             StepGlyph { sign: StepSign::Minus }
                         }
                         span {
-                            class: if model::land_target_is_placeholder(values.land_target) { "land-value text-muted" } else { "land-value" },
-                            {model::land_target_label(values.land_target)}
+                            class: if model::land_target_is_placeholder(values.land_target, format) { "land-value text-muted" } else { "land-value" },
+                            {model::land_target_label(values.land_target, format)}
                         }
                         button {
                             class: "stepper-btn",

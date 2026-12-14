@@ -1446,15 +1446,28 @@ fn a_save_after_a_failed_one_sends_the_same_deck_id_until_the_form_changes() {
     );
 }
 
-/// An unset land target shows a hyphen whatever the format; a set one shows its count.
+/// An unset land target shows the count the warnings use, the format's default, marked as one.
 #[test]
-fn an_unset_land_target_shows_a_hyphen() {
-    assert_eq!(land_target_label(None), LAND_UNSET);
-    assert!(land_target_is_placeholder(None));
-    assert!(!land_target_is_placeholder(Some(36)));
-    assert_eq!(land_target_label(Some(36)), "36", "the user's own");
+fn an_unset_land_target_shows_the_format_s_default() {
     assert_eq!(
-        land_target_label(Some(37)),
+        land_target_label(None, Some(Format::Commander)),
+        "37 (default)"
+    );
+    assert_eq!(
+        land_target_label(None, Some(Format::Standard)),
+        "17 (default)"
+    );
+    assert_eq!(land_target_label(None, None), LAND_DEFAULT, "no format, no count");
+    assert!(land_target_is_placeholder(None, None));
+    assert!(!land_target_is_placeholder(None, Some(Format::Commander)));
+    assert!(!land_target_is_placeholder(Some(36), None));
+    assert_eq!(
+        land_target_label(Some(36), Some(Format::Commander)),
+        "36",
+        "the user's own"
+    );
+    assert_eq!(
+        land_target_label(Some(37), Some(Format::Commander)),
         "37",
         "set to the default is still set"
     );
