@@ -82,6 +82,14 @@ fn opening_offers_the_hint_once_per_visit() {
 }
 
 #[test]
+fn reopening_always_starts_on_add() {
+    let (mut state, deck_id) = opened();
+    let _ = state.update(Action::PickMode(ImportMode::Replace));
+    let _ = state.update(Action::Open(deck_id));
+    assert_eq!(state.mode(), ImportMode::Add, "a closed drawer never reopens on Replace");
+}
+
+#[test]
 fn the_picks_change_what_shows() {
     let (mut state, _) = opened();
     assert_eq!(state.update(Action::PickSource(Source::Archidekt)), NONE);

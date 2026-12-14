@@ -243,7 +243,7 @@ pub struct Explainer {
 /// What a user does on Import, and each reply the client hands back.
 #[derive(Debug, Clone)]
 pub enum Action {
-    /// Opens the screen for this deck: offers the hint once per visit.
+    /// Opens the screen for this deck, on Add whatever was picked before: offers the hint once per visit.
     Open(Uuid),
     /// Picks where the cards come from. The client keeps the text and the link it holds for each.
     PickSource(Source),
@@ -379,6 +379,8 @@ impl State {
         match action {
             Action::Open(deck_id) => {
                 self.deck_id = Some(deck_id);
+                // Replace wipes a board, so it is never the pick a drawer opens on.
+                self.mode = ImportMode::Add;
                 let mut effects = Vec::new();
                 if self.result().is_some() {
                     self.phase = Phase::Idle;
