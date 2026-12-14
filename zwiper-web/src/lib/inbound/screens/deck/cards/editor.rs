@@ -625,17 +625,14 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
         );
         let was_starred = entry.deck_card.mvp_at;
         let unstars = target != Board::Deck;
-        if record {
-            undo.write().push(
-                deck_id,
-                UndoAction::MovedBoard {
-                    card_id,
-                    card_name: entry.card.scryfall_data.name,
-                    from,
-                    starred: was_starred.filter(|_| unstars),
-                },
-            );
-        }
+        // A recorded move's undo entry, logged once the server takes the move, so a refused one
+        // leaves nothing to undo.
+        let recorded = record.then(|| UndoAction::MovedBoard {
+            card_id,
+            card_name: entry.card.scryfall_data.name,
+            from,
+            starred: was_starred.filter(|_| unstars),
+        });
         let mut set_board = move |board: Board, mvp_at: Option<DateTime<Utc>>| {
             if let Some(e) = entries
                 .write()
@@ -656,6 +653,10 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
                 .await;
             // The reply carries the star as the server left it.
             if let Ok(saved) = reply {
+                if let Some(entry) = recorded {
+                    undo.write().push(deck_id, entry);
+                    toast.info(moved, ToastOptions::default().duration(TOAST_QUICK));
+                }
                 if let Some((message, _)) = landed {
                     toast.info(message, ToastOptions::default().duration(TOAST_QUICK));
                 }
@@ -683,9 +684,6 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
                 }
             }
         });
-        if record {
-            toast.info(moved, ToastOptions::default().duration(TOAST_QUICK));
-        }
     });
     let move_to_board = use_callback(move |(card_id, target, record): (Uuid, Board, bool)| {
         move_card.call((card_id, target, record, None, None));

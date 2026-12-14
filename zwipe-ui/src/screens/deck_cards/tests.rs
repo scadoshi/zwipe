@@ -1056,12 +1056,34 @@ fn leaving_flushes_every_waiting_burst() {
 }
 
 #[test]
-fn a_move_records_toasts_and_rolls_back_on_failure() {
+fn a_move_records_and_toasts_once_the_server_takes_it() {
     let (mut state, cards) = loaded();
     let ring = id(&cards[0]);
     let effects = state.update(Action::MoveTo {
         card_id: ring,
         board: Board::Sideboard,
+    });
+    assert!(
+        undo_records(&effects).is_empty(),
+        "nothing to undo yet: {effects:?}"
+    );
+    assert!(
+        toasts(&effects).is_empty(),
+        "no word until the server answers: {effects:?}"
+    );
+    let Some(Effect::PatchCard { ticket, .. }) = effects
+        .iter()
+        .find(|e| matches!(e, Effect::PatchCard { .. }))
+    else {
+        panic!("the move patches");
+    };
+    let Some(mut moved) = state.entries.first().map(|e| e.deck_card.clone()) else {
+        panic!("a card");
+    };
+    moved.board = Board::Sideboard;
+    let effects = state.update(Action::Patched {
+        ticket: *ticket,
+        deck_card: Box::new(moved),
     });
     assert_eq!(
         undo_records(&effects),
@@ -1079,6 +1101,16 @@ fn a_move_records_toasts_and_rolls_back_on_failure() {
             "Moved 1 Sol Ring to the sideboard".to_owned()
         )]
     );
+}
+
+#[test]
+fn a_refused_move_rolls_back_and_leaves_nothing_to_undo() {
+    let (mut state, cards) = loaded();
+    let ring = id(&cards[0]);
+    let effects = state.update(Action::MoveTo {
+        card_id: ring,
+        board: Board::Sideboard,
+    });
     assert_eq!(state.row(ring).map(|r| r.board), Some(Board::Sideboard));
     let Some(Effect::PatchCard {
         ticket,
@@ -1092,7 +1124,14 @@ fn a_move_records_toasts_and_rolls_back_on_failure() {
         panic!("the move patches");
     };
     assert!(matches!(&request.board, Patch::Set(Some(b)) if b == "sideboard"));
-    let _ = state.update(Action::Failed { ticket: *ticket });
+    let failed = state.update(Action::Failed { ticket: *ticket });
+    assert!(undo_records(&failed).is_empty(), "{failed:?}");
+    assert!(
+        toasts(&failed)
+            .iter()
+            .all(|(kind, _)| *kind != ToastKind::Info),
+        "{failed:?}"
+    );
     assert_eq!(state.row(ring).map(|r| r.board), Some(Board::Deck));
 }
 
@@ -2271,7 +2310,19 @@ fn a_starred_card_moved_off_the_main_board_loses_its_star_and_undo_puts_it_back(
         card_id: ring,
         board: Board::Maybeboard,
     });
-    let [recorded] = undo_records(&effects).try_into().unwrap();
+    let Some(Effect::PatchCard { ticket, .. }) = effects
+        .iter()
+        .find(|e| matches!(e, Effect::PatchCard { .. }))
+    else {
+        panic!("the move patches");
+    };
+    let mut moved = state.entries[0].deck_card.clone();
+    moved.board = Board::Maybeboard;
+    let landed = state.update(Action::Patched {
+        ticket: *ticket,
+        deck_card: Box::new(moved),
+    });
+    let [recorded] = undo_records(&landed).try_into().unwrap();
     assert_eq!(
         recorded,
         UndoAction::MovedBoard {

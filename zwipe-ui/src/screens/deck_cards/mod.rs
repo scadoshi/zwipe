@@ -800,11 +800,15 @@ struct Undoing {
     toast: Option<String>,
 }
 
-/// What an undo's move back does once the server has taken it.
+/// What a move does once the server has taken it: a recorded move's undo entry and its toast, or
+/// an undo's move back's toast and star.
 #[derive(Debug, Clone, Default, PartialEq)]
 struct AfterMove {
-    /// The undo's toast, raised only when the move lands.
+    /// The toast, raised only when the move lands.
     toast: Option<String>,
+    /// The undo entry a recorded move leaves, recorded only when the move lands, so a refused
+    /// move leaves nothing to undo.
+    undo: Option<Box<UndoAction>>,
     /// The star to put back, in a write of its own, so a refused star can't take the move with it.
     restar: Option<DateTime<Utc>>,
     /// Whether the star stays off because the deck already has its three MVPs.
@@ -1490,13 +1494,13 @@ impl State {
                 }
                 let AfterMove {
                     toast,
+                    undo,
                     restar,
                     capped,
                 } = *then;
-                let mut effects: Vec<Effect> = toast
-                    .map(|text| Effect::Toast(Toast::quick(ToastKind::Info, text)))
-                    .into_iter()
-                    .collect();
+                let mut effects: Vec<Effect> = undo.map(Effect::RecordUndo).into_iter().collect();
+                effects
+                    .extend(toast.map(|text| Effect::Toast(Toast::quick(ToastKind::Info, text))));
                 if capped {
                     effects.push(Effect::Toast(Toast::quick(
                         ToastKind::Info,
@@ -1799,16 +1803,17 @@ impl State {
                     )
                 });
         let unstars = board != Board::Deck;
-        let toast = moved_to(copies, &card_name, board);
-        let mut effects = Vec::new();
+        let mut then = then;
         if record {
-            effects.push(Effect::RecordUndo(Box::new(UndoAction::MovedBoard {
+            then.toast = Some(moved_to(copies, &card_name, board));
+            then.undo = Some(Box::new(UndoAction::MovedBoard {
                 card_id,
                 card_name,
                 from,
                 starred: mvp_at.filter(|_| unstars),
-            })));
+            }));
         }
+        let mut effects = Vec::new();
         if let Some(entry) = self.entry_mut(card_id) {
             entry.deck_card.board = board;
             if unstars {
@@ -1830,9 +1835,6 @@ impl State {
             request: Box::new(request),
             op: Op::MoveBoard,
         });
-        if record {
-            effects.push(Effect::Toast(Toast::quick(ToastKind::Info, toast)));
-        }
         effects
     }
 
@@ -2126,6 +2128,7 @@ impl State {
                     && deck_cards::mvp_count(&self.entries) >= deck_cards::MAX_MVPS;
                 let then = AfterMove {
                     toast: Some(message),
+                    undo: None,
                     restar: wants_star.filter(|_| !capped),
                     capped,
                 };
