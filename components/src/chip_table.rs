@@ -194,13 +194,15 @@ mod tests {
 
     #[test]
     fn a_row_is_a_chip_then_a_cell_per_column_over_a_shut_detail_row() {
-        let html = dioxus_ssr::render_element(rsx! {
-            ChipTable {
-                name: "Name",
-                columns: vec!["One", "Two"],
-                class: "extra",
-                rows: vec![row("a", true), row("b", false)],
-                reveal: |_| rsx! {},
+        let html = crate::test_render::render(move || {
+            rsx! {
+                ChipTable {
+                    name: "Name",
+                    columns: vec!["One", "Two"],
+                    class: "extra",
+                    rows: vec![row("a", true), row("b", false)],
+                    reveal: |_| rsx! {},
+                }
             }
         });
         assert!(
@@ -235,8 +237,10 @@ mod tests {
             };
             3
         ];
-        let html = dioxus_ssr::render_element(rsx! {
-            ChipTableGhost { name: "Name", columns: vec!["One"], rows }
+        let html = crate::test_render::render(move || {
+            rsx! {
+                ChipTableGhost { name: "Name", columns: vec!["One"], rows }
+            }
         });
         assert_eq!(html.matches("data-table-ghost-label").count(), 3, "{html}");
         assert!(!html.contains("Name") && !html.contains("One"), "{html}");

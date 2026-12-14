@@ -76,7 +76,7 @@ mod tests {
     use super::*;
 
     fn render(play_style: PlayStyle) -> String {
-        dioxus_ssr::render_element(page(play_style))
+        crate::test_render::render(move || page(play_style))
     }
 
     fn page(play_style: PlayStyle) -> Element {

@@ -67,13 +67,15 @@ mod tests {
     use super::*;
 
     fn render(scope: Scope) -> String {
-        dioxus_ssr::render_element(rsx! {
-            HomeCounts {
-                figures: Figures::ZERO,
-                scope,
-                href: Callback::new(|d: Destination| format!("{d:?}")),
-                on_go: move |_| {},
-                on_scope: move |_| {},
+        crate::test_render::render(move || {
+            rsx! {
+                HomeCounts {
+                    figures: Figures::ZERO,
+                    scope,
+                    href: Callback::new(|d: Destination| format!("{d:?}")),
+                    on_go: move |_| {},
+                    on_scope: move |_| {},
+                }
             }
         })
     }

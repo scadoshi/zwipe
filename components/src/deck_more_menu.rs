@@ -59,20 +59,24 @@ mod tests {
 
     #[test]
     fn the_menu_reads_share_buy_then_clone_import_export_then_clear_and_delete() {
-        let noop = Callback::new(|()| {});
-        let items = DeckMoreActions {
-            share: noop,
-            buy: noop,
-            clone: noop,
-            import: noop,
-            export: noop,
-            clear_skips: noop,
-            delete: noop,
-            profile_ready: true,
-            buy_ready: false,
-            export_ready: true,
-        }
-        .items();
+        let mut dom = VirtualDom::new(VNode::empty);
+        dom.rebuild_in_place();
+        let items = dom.in_scope(ScopeId::ROOT, || {
+            let noop = Callback::new(|()| {});
+            DeckMoreActions {
+                share: noop,
+                buy: noop,
+                clone: noop,
+                import: noop,
+                export: noop,
+                clear_skips: noop,
+                delete: noop,
+                profile_ready: true,
+                buy_ready: false,
+                export_ready: true,
+            }
+            .items()
+        });
         let read: Vec<(&str, bool, bool, bool)> = items
             .iter()
             .map(|i| (i.label, i.danger, i.break_before, i.disabled))

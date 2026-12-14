@@ -198,6 +198,8 @@ mod swipe_lean;
 pub mod swipe_stack;
 mod tag_selector;
 mod theme;
+#[cfg(test)]
+mod test_render;
 mod toast_screen;
 mod two_sided;
 

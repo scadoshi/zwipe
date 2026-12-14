@@ -1399,13 +1399,15 @@ mod tests {
     }
 
     fn render(hand: Hand) -> String {
-        dioxus_ssr::render_element(rsx! {
-            HomeHand {
-                hand,
-                href: Callback::new(|d: Destination| format!("{d:?}")),
-                on_go: move |_| {},
-                on_inspect: move |_| {},
-                on_flavor_expired: move |()| {},
+        crate::test_render::render(move || {
+            rsx! {
+                HomeHand {
+                    hand,
+                    href: Callback::new(|d: Destination| format!("{d:?}")),
+                    on_go: move |_| {},
+                    on_inspect: move |_| {},
+                    on_flavor_expired: move |()| {},
+                }
             }
         })
     }
@@ -1766,9 +1768,11 @@ mod tests {
             Area::LastDeck("Elves".to_owned()),
             Destination::Deck(Uuid::nil()),
         );
-        let html = dioxus_ssr::render_element(rsx! {
-            HandLiftLabel { card: deck.clone(), on_flavor_expired: move |()| {} }
-            HandLiftGo { card: deck, on_go: move |_| {} }
+        let html = crate::test_render::render(move || {
+            rsx! {
+                HandLiftLabel { card: deck.clone(), on_flavor_expired: move |()| {} }
+                HandLiftGo { card: deck, on_go: move |_| {} }
+            }
         });
         assert!(html.contains(home::LAST_DECK), "{html}");
         assert!(html.contains("home-hand-lift-name\">Elves<"), "{html}");

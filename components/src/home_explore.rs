@@ -59,11 +59,13 @@ mod tests {
     use super::*;
 
     fn render(explore: Explore) -> String {
-        dioxus_ssr::render_element(rsx! {
-            HomeExplore {
-                explore,
-                href: Callback::new(|d: Destination| format!("{d:?}")),
-                on_go: move |_| {},
+        crate::test_render::render(move || {
+            rsx! {
+                HomeExplore {
+                    explore,
+                    href: Callback::new(|d: Destination| format!("{d:?}")),
+                    on_go: move |_| {},
+                }
             }
         })
     }

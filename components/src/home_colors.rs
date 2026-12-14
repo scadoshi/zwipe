@@ -126,13 +126,15 @@ mod tests {
             cards: [6, 0, 0, 0, 13],
             colorless: 1,
         };
-        let html = dioxus_ssr::render_element(rsx! {
-            HomeColors {
-                play_style: PlayStyle::Colors { shares: counts.shares(), mostly: counts.mostly() },
-                href: Callback::new(|d: Destination| format!("{d:?}")),
-                on_go: move |_| {},
-                on_info: move |()| {},
-                on_retry: move |()| {},
+        let html = crate::test_render::render(move || {
+            rsx! {
+                HomeColors {
+                    play_style: PlayStyle::Colors { shares: counts.shares(), mostly: counts.mostly() },
+                    href: Callback::new(|d: Destination| format!("{d:?}")),
+                    on_go: move |_| {},
+                    on_info: move |()| {},
+                    on_retry: move |()| {},
+                }
             }
         });
         assert_eq!(html.matches("class=\"home-colors-seg").count(), 3, "{html}");
@@ -146,13 +148,15 @@ mod tests {
 
     #[test]
     fn the_loading_bar_ghosts_in_the_bars_place_with_no_words() {
-        let html = dioxus_ssr::render_element(rsx! {
-            HomeColors {
-                play_style: PlayStyle::Loading,
-                href: Callback::new(|d: Destination| format!("{d:?}")),
-                on_go: move |_| {},
-                on_info: move |()| {},
-                on_retry: move |()| {},
+        let html = crate::test_render::render(move || {
+            rsx! {
+                HomeColors {
+                    play_style: PlayStyle::Loading,
+                    href: Callback::new(|d: Destination| format!("{d:?}")),
+                    on_go: move |_| {},
+                    on_info: move |()| {},
+                    on_retry: move |()| {},
+                }
             }
         });
         let body = html
