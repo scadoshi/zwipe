@@ -1541,10 +1541,18 @@ nav .card-search-label.nav-icon svg {
 
 /* Swipe mode's back arrow rides in the nav right of the Z mark, as the web
    app's header carries it; at the fold it takes the mark's corner, and the
-   card search chip starts clear of it instead of the mark. */
+   card search chip starts clear of it instead of the mark. The hidden mark
+   keeps its box, so the nav holds its height and the store buttons their
+   places, and the arrow sits over it on the controls' line. */
 @media (max-width: 60rem) {
     nav:has(> .zite-nav-back) > .nav-brand:not(.zite-nav-back) {
-        display: none;
+        visibility: hidden;
+    }
+
+    nav > .zite-nav-back {
+        position: absolute;
+        top: calc(50% - 1.125rem);
+        left: var(--space-3);
     }
 
     nav:has(> .zite-nav-back) .card-search-nav {
