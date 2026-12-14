@@ -168,12 +168,13 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
         SWIPE_SPEED_PX_PER_MS,
     );
 
-    let (status, window, current) = {
+    let (status, window, current, has_history) = {
         let model = driver.model.read();
         (
             model.status(),
             model.window().to_vec(),
             model.current().cloned(),
+            model.has_history(),
         )
     };
 
@@ -277,6 +278,7 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
                     card_on_top: !no_card,
                     labeled: false,
                     on_undo: move |()| go_back(),
+                    can_undo: has_history,
                     div { class: "action-dock",
                         button {
                             class: "action-dock-btn",

@@ -331,6 +331,12 @@ impl State {
     pub fn index(&self) -> usize {
         self.stack.index()
     }
+
+    /// Whether there is a card to go back to, which Back one needs.
+    #[must_use]
+    pub fn has_history(&self) -> bool {
+        self.stack.has_history()
+    }
 }
 
 /// The search for one page of `slug`'s cards from `offset`: no tokens, by EDHREC rank, [`timing::PAGE_SIZE`] at a time.
