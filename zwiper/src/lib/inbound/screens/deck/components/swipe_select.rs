@@ -167,12 +167,16 @@ impl Driver {
                         }
                         Err(e) => Err(e),
                     };
-                    self.settle(
-                        ticket,
-                        reply,
-                        "add to commander maybeboard failed",
-                        "add_commander_maybeboard",
-                    );
+                    // A failure names the card and brings it back on top, which the model's
+                    // answer to the failure says, in place of the generic toast.
+                    match reply {
+                        Ok(()) => self.dispatch(Action::Landed { ticket }),
+                        Err(e) => {
+                            tracing::warn!("add to commander maybeboard failed: {e}");
+                            self.report("add_commander_maybeboard", &e);
+                            self.dispatch(Action::Failed { ticket });
+                        }
+                    }
                 });
             }
             Effect::RemoveMaybeboardCard { ticket, oracle_id } => {
@@ -209,6 +213,7 @@ impl Driver {
             Effect::Confirm(toast) => {
                 swipe_confirm::confirm(self.session, self.toast, self.said, toast);
             }
+            Effect::Quiet(toast) => swipe_confirm::quietly(self.session, self.said, &toast),
         }
     }
 

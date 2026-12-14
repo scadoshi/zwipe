@@ -156,7 +156,7 @@ fn suggested(pile: Vec<HttpCommanderSuggestion>) -> State {
 
 fn toast(effect: &Effect) -> &Toast {
     match effect {
-        Effect::Toast(toast) | Effect::Confirm(toast) => toast,
+        Effect::Toast(toast) | Effect::Confirm(toast) | Effect::Quiet(toast) => toast,
         other @ (Effect::OfferHint(_)
         | Effect::SearchCommanders { .. }
         | Effect::LoadMore { .. }
@@ -756,13 +756,25 @@ fn an_up_swipe_saves_and_toasts_once_it_lands() {
 }
 
 #[test]
-fn a_failed_save_raises_nothing_more() {
+fn a_failed_save_names_the_card_and_puts_it_back_on_top() {
     let mut state = loaded(&full_page());
     let effects = state.update(Action::Save);
     let [Effect::AddMaybeboardCard { ticket, .. }] = effects.as_slice() else {
         panic!("{effects:?}");
     };
-    assert_eq!(state.update(Action::Failed { ticket: *ticket }), Vec::new());
+    assert_eq!(
+        state.update(Action::Failed { ticket: *ticket }),
+        vec![
+            Effect::Toast(Toast::normal(ToastKind::Error, save_failed("Commander 0"))),
+            Effect::Quiet(Toast::quick(ToastKind::Error, NOT_SAVED)),
+        ]
+    );
+    assert_eq!(state.window()[0].scryfall_data.name, "Commander 0", "back on top");
+    assert_eq!(
+        state.update(Action::Undo),
+        vec![Effect::Toast(Toast::normal(ToastKind::Info, NOTHING_TO_UNDO))],
+        "the failed save is no longer a swipe to undo"
+    );
 }
 
 #[test]

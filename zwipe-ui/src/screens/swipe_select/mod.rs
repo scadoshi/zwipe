@@ -44,6 +44,9 @@ pub fn save_failed(card_name: &str) -> String {
     format!("Couldn't save {card_name}")
 }
 
+/// The error toast once a save to the commander maybeboard fails for a card no longer in the pile.
+pub const SAVE_FAILED: &str = "Couldn't save to the commander maybeboard";
+
 /// The overlay's title while it picks a card for a command zone slot, from the slot's noun
 /// ([`Mode::noun`]); [`TITLE`] for a noun it doesn't know.
 #[must_use]
@@ -311,6 +314,9 @@ pub enum Effect {
     /// confirmations setting says: this toast's words in the screen's chip,
     /// the toast itself, or nothing.
     Confirm(Toast),
+    /// Puts this toast's words in the screen's chip where the setting shows it, raising no toast,
+    /// for a confirmation another toast already explains.
+    Quiet(Toast),
 }
 
 /// Which of an action's effects raise a toast, for [`keep_one`].
@@ -329,7 +335,8 @@ fn toast_line(effect: &Effect) -> Option<Line<'_>> {
         | Effect::RemoveMaybeboardCard { .. }
         | Effect::Enter(_)
         | Effect::Pick(_)
-        | Effect::Navigate(_) => None,
+        | Effect::Navigate(_)
+        | Effect::Quiet(_) => None,
     }
 }
 
@@ -378,8 +385,8 @@ enum Pending {
     Search,
     /// A next page, the `pulls`th of this load more.
     More { pulls: usize },
-    /// An up swipe's save.
-    Save,
+    /// An up swipe's save of this oracle id.
+    Save(Uuid),
     /// An undone save's removal.
     Unsave,
 }
@@ -505,13 +512,14 @@ impl State {
                         self.maybe_note = maybeboard::pile_note(None);
                     }
                     Some(Pending::Search | Pending::More { .. }) => self.failed = true,
-                    _ => {}
+                    Some(Pending::Save(oracle_id)) => return self.save_failed(oracle_id),
+                    Some(Pending::Unsave) | None => {}
                 }
                 Vec::new()
             }
             Action::Retry => self.retry(),
             Action::Landed { ticket } => match self.take(ticket) {
-                Some(Pending::Save) => vec![Effect::Confirm(Toast::new(
+                Some(Pending::Save(_)) => vec![Effect::Confirm(Toast::new(
                     ToastKind::Success,
                     SAVED,
                     MAYBEBOARD_TOAST,
@@ -564,7 +572,7 @@ impl State {
             return Vec::new();
         };
         self.waiting
-            .retain(|(_, p)| matches!(p, Pending::Save | Pending::Unsave));
+            .retain(|(_, p)| matches!(p, Pending::Save(_) | Pending::Unsave));
         self.stack.reset();
         self.offset = 0;
         self.exhausted = false;
@@ -644,7 +652,7 @@ impl State {
                 self.suggestions.extend(page.suggestions);
                 self.stack.append(cards);
             }
-            Some(Pending::Save | Pending::Unsave) | None => {}
+            Some(Pending::Save(_) | Pending::Unsave) | None => {}
         }
         Vec::new()
     }
@@ -808,9 +816,31 @@ impl State {
             return effects;
         };
         self.stack.record(Swipe::Save(oracle_id));
-        let ticket = self.wait(Pending::Save);
+        let ticket = self.wait(Pending::Save(oracle_id));
         effects.push(Effect::AddMaybeboardCard { ticket, oracle_id });
         effects
+    }
+
+    /// Brings the card whose save of `oracle_id` the server turned down back on top for another
+    /// try, naming it in the error toast, with the chip saying it wasn't saved.
+    fn save_failed(&mut self, oracle_id: Uuid) -> Vec<Effect> {
+        let mut dropped: Option<Card> = None;
+        self.stack.retain_swiped(|swiped, swipe| {
+            let failed = dropped.is_none() && *swipe == Swipe::Save(oracle_id);
+            if failed {
+                dropped = Some(swiped.clone());
+            }
+            !failed
+        });
+        let Some(card) = dropped else {
+            return vec![Effect::Toast(Toast::normal(ToastKind::Error, SAVE_FAILED))];
+        };
+        let toast = Toast::normal(ToastKind::Error, save_failed(&card.scryfall_data.name));
+        self.stack.insert_current(card);
+        vec![
+            Effect::Toast(toast),
+            Effect::Quiet(Toast::quick(ToastKind::Error, NOT_SAVED)),
+        ]
     }
 
     /// Brings the last swiped card back from the side it left by, and reverses its save or
