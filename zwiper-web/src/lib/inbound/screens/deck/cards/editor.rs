@@ -10,8 +10,8 @@ use std::collections::{HashMap, HashSet};
 use chrono::{DateTime, Utc};
 use components::keys::{focus_by_id, use_undo_key};
 use components::{
-    DeckEditActions, DeckHoverKeys, DeckRowHost, PickedCopy, TOAST_QUICK, spawn_write,
-    use_deck_hover_keys, use_kept, use_mounted,
+    DeckEditActions, DeckHoverKeys, DeckRowHost, PickedCopy, TOAST_NORMAL, TOAST_QUICK,
+    spawn_write, use_deck_hover_keys, use_kept, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -422,7 +422,7 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
                 Write::Set(quantity) => {
                     let request = HttpPatchDeckCard::new(Some(quantity), None);
                     let reply = authed
-                        .try_run("change_quantity", |c, s| async move {
+                        .try_run_quiet("change_quantity", |c, s| async move {
                             c.update_deck_card(deck_id, card_id, &request, &s).await
                         })
                         .await;
@@ -431,6 +431,15 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
                         landed();
                         return;
                     }
+                    let name = entries
+                        .peek()
+                        .iter()
+                        .find(|e| e.deck_card.scryfall_data_id == card_id)
+                        .map_or_default(|e| e.card.scryfall_data.name.clone());
+                    toast.error(
+                        screens::deck_cards::copies_failed(&name),
+                        ToastOptions::default().duration(TOAST_NORMAL),
+                    );
                     put_back();
                     if let Some(logged) = still_logged {
                         logged.take(&mut undo.write(), deck_id, card_id);
@@ -565,8 +574,9 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
                     StarBy::Toggle => "toggle_mvp",
                     StarBy::Undo(..) | StarBy::Quiet => "undo",
                 };
+                let failed = screens::deck_cards::star_failed(&card_name, at.is_some());
                 let reply = authed
-                    .try_run(name, |c, s| async move {
+                    .try_run_quiet(name, |c, s| async move {
                         c.update_deck_card(deck_id, card_id, &request, &s).await
                     })
                     .await;
@@ -589,6 +599,7 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
                         StarBy::Quiet => {}
                     }
                 } else {
+                    toast.error(failed, ToastOptions::default().duration(TOAST_NORMAL));
                     if mounted.get() {
                         set_mvp(old);
                     }
@@ -625,6 +636,7 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
         );
         let was_starred = entry.deck_card.mvp_at;
         let unstars = target != Board::Deck;
+        let failed = screens::deck_cards::move_failed(&entry.card.scryfall_data.name, target);
         // A recorded move's undo entry, logged once the server takes the move, so a refused one
         // leaves nothing to undo.
         let recorded = record.then(|| UndoAction::MovedBoard {
@@ -647,7 +659,7 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
         spawn_write(async move {
             let request = HttpPatchDeckCard::new(None, Some(target.display_name().to_owned()));
             let reply = authed
-                .try_run("move_board", |c, s| async move {
+                .try_run_quiet("move_board", |c, s| async move {
                     c.update_deck_card(deck_id, card_id, &request, &s).await
                 })
                 .await;
@@ -675,6 +687,7 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
                         .await;
                 }
             } else {
+                toast.error(failed, ToastOptions::default().duration(TOAST_NORMAL));
                 if mounted.get() {
                     set_board(from, was_starred);
                 }
@@ -718,8 +731,9 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
                 FlagBy::Toggle => "toggle_flag",
                 FlagBy::Undo(..) => "undo",
             };
+            let failed = screens::deck_cards::flag_failed(&card_name, on);
             let reply = authed
-                .try_run(name, |c, s| async move {
+                .try_run_quiet(name, |c, s| async move {
                     c.update_deck_card(deck_id, card_id, &request, &s).await
                 })
                 .await;
@@ -741,6 +755,7 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
                     }
                 }
             } else {
+                toast.error(failed, ToastOptions::default().duration(TOAST_NORMAL));
                 if mounted.get() {
                     set(old);
                 }

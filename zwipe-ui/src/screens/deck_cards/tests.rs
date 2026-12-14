@@ -2998,3 +2998,16 @@ fn patches(effects: &[Effect]) -> Vec<&Effect> {
         .filter(|e| matches!(e, Effect::PatchCard { .. }))
         .collect()
 }
+
+#[test]
+fn a_refused_write_says_what_did_not_happen() {
+    assert_eq!(
+        move_failed("Sol Ring", Board::Maybeboard),
+        "Couldn't move Sol Ring to the maybeboard"
+    );
+    assert_eq!(star_failed("Sol Ring", true), "Couldn't star Sol Ring");
+    assert_eq!(star_failed("Sol Ring", false), "Couldn't unstar Sol Ring");
+    assert_eq!(flag_failed("Sol Ring", true), "Couldn't flag Sol Ring");
+    assert_eq!(flag_failed("Sol Ring", false), "Couldn't unflag Sol Ring");
+    assert_eq!(copies_failed("Sol Ring"), "Couldn't change Sol Ring's copies");
+}

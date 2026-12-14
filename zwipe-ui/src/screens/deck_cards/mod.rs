@@ -158,6 +158,39 @@ pub fn moved_to(copies: i32, card_name: &str, board: Board) -> String {
     format!("Moved {copies} {card_name} to the {to}")
 }
 
+/// The error after the server refuses a row's move to `board`: "Couldn't move Mountain to the
+/// maybeboard".
+#[must_use]
+pub fn move_failed(card_name: &str, board: Board) -> String {
+    let to = match board {
+        Board::Deck => "mainboard",
+        Board::Maybeboard => "maybeboard",
+        Board::Sideboard => "sideboard",
+    };
+    format!("Couldn't move {card_name} to the {to}")
+}
+
+/// The error after the server refuses a star (`on`) or its removal: "Couldn't star Sol Ring".
+#[must_use]
+pub fn star_failed(card_name: &str, on: bool) -> String {
+    let verb = if on { "star" } else { "unstar" };
+    format!("Couldn't {verb} {card_name}")
+}
+
+/// The error after the server refuses a flag (`on`) or its removal: "Couldn't flag Sol Ring".
+#[must_use]
+pub fn flag_failed(card_name: &str, on: bool) -> String {
+    let verb = if on { "flag" } else { "unflag" };
+    format!("Couldn't {verb} {card_name}")
+}
+
+/// The error after the server refuses a change to a row's copies: "Couldn't change Sol Ring's
+/// copies".
+#[must_use]
+pub fn copies_failed(card_name: &str) -> String {
+    format!("Couldn't change {card_name}'s copies")
+}
+
 /// A card group's header: `label` and its copy count, or the count alone for a color group, whose pips stand in for the label.
 #[must_use]
 pub fn group_title(label: &str, copies: i32) -> String {
