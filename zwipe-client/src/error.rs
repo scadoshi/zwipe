@@ -143,6 +143,20 @@ impl ClientError {
     }
 }
 
+impl ClientError {
+    /// [`to_user_message`](Self::to_user_message), or `specific` where that would only say
+    /// something went wrong: a caller that knows what failed ("Couldn't add Sol Ring") says so.
+    #[must_use]
+    pub fn user_message_or(&self, specific: &str) -> String {
+        let message = self.to_user_message();
+        if message == SOMETHING_WENT_WRONG {
+            specific.to_owned()
+        } else {
+            message
+        }
+    }
+}
+
 /// What a failure says when nothing more specific can be said.
 const SOMETHING_WENT_WRONG: &str = "Something went wrong, please try again";
 

@@ -31,6 +31,7 @@ use zwipe_core::http::contracts::deck_card::{HttpCreateDeckCard, HttpPatchDeckCa
 use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::generation::Ticket;
+use zwipe_ui::screens::deck_cards;
 use zwipe_ui::screens::remove_cards::{
     self, Action, BoardFilter, Destination, Effect, State, Status,
 };
@@ -210,12 +211,14 @@ impl Driver {
     /// Deletes the card from the deck.
     fn delete_card(self, ticket: Ticket, deck_id: Uuid, card_id: Uuid) {
         let authed = self.authed;
+        let failed = self.card_name(card_id).map(|name| remove_cards::remove_failed(&name));
         self.write(deck_id, card_id, async move {
             // A lost earlier try that removed it reads as removed.
             let deleted = authed
-                .run_write(
+                .run_write_named(
                     "remove_card",
                     WriteKey::remove_card(deck_id, card_id),
+                    failed.as_deref(),
                     |c, s| async move { c.delete_deck_card(deck_id, card_id, &s).await },
                 )
                 .await
@@ -227,15 +230,26 @@ impl Driver {
     /// Moves the card to the board `to`.
     fn move_card(self, ticket: Ticket, deck_id: Uuid, card_id: Uuid, to: Board) {
         let authed = self.authed;
+        let failed = self
+            .card_name(card_id)
+            .map(|name| deck_cards::move_failed(&name, to));
         self.write(deck_id, card_id, async move {
             let request = remove_cards::board_request(to);
             let moved = authed
-                .run("move_card", |c, s| async move {
+                .try_run_quiet("move_card", |c, s| async move {
                     c.update_deck_card(deck_id, card_id, &request, &s).await
                 })
                 .await;
-            landed_or_failed(ticket, moved.is_some())
+            if let Err(e) = &moved {
+                authed.toast_failed(e, failed.as_deref());
+            }
+            landed_or_failed(ticket, moved.is_ok())
         });
+    }
+
+    /// The name of the deck's card `card_id`, for an error toast that names it.
+    fn card_name(self, card_id: Uuid) -> Option<String> {
+        self.root.model.peek().card_name(card_id).map(str::to_owned)
     }
 
     /// Undoes a remove: creates the card again as `request` has it.

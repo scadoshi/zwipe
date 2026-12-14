@@ -1529,6 +1529,42 @@
     animation: swipe-confirm-in 0.2s ease-out both;
 }
 
+/* The word is a read-only value: a filled chip at the 26px chip height, tinted
+   with the color of what the swipe did, as the dock colors it. */
+.swipe-confirm-pair > .chip.swipe-confirm-word {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 1.625rem;
+    min-height: 0;
+    padding-block: 0;
+    box-sizing: border-box;
+    border-color: transparent;
+    background-color: color-mix(in srgb, var(--tone) 14%, var(--bg-primary));
+    color: var(--tone-ink, var(--tone));
+}
+
+.swipe-word-add {
+    --tone: var(--color-success);
+    --tone-ink: var(--ink-color-success, var(--color-success));
+}
+
+.swipe-word-remove,
+.swipe-word-failed {
+    --tone: var(--color-error);
+    --tone-ink: var(--ink-color-error, var(--color-error));
+}
+
+.swipe-word-maybe {
+    --tone: var(--color-maybe);
+    --tone-ink: var(--ink-color-maybe, var(--color-maybe));
+}
+
+.swipe-word-plain {
+    --tone: var(--text-primary);
+    --tone-ink: var(--text-primary);
+}
+
 @keyframes swipe-confirm-in {
     from {
         opacity: 0;

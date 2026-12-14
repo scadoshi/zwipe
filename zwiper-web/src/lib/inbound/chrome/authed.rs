@@ -197,12 +197,27 @@ impl Authed {
     where
         Fut: Future<Output = Result<T, ClientError>>,
     {
+        self.run_write_named(op, key, None, f).await
+    }
+
+    /// [`run_write`](Self::run_write), its error toast saying `failed` ("Couldn't remove Sol
+    /// Ring") where the error itself would only say something went wrong.
+    pub async fn run_write_named<T, Fut>(
+        &self,
+        op: &'static str,
+        key: WriteKey,
+        failed: Option<&str>,
+        f: impl FnOnce(ZwipeClient, Session) -> Fut,
+    ) -> Written<T>
+    where
+        Fut: Future<Output = Result<T, ClientError>>,
+    {
         let result = self.execute(op, Report::Quiet, f).await;
         match (self.settle(key, &result), result) {
             (Verdict::LandedEarlier, _) => Written::LandedEarlier,
             (Verdict::Done | Verdict::Failed, Ok(value)) => Written::Done(value),
             (Verdict::Done | Verdict::Failed, Err(e)) => {
-                self.toast_error(&e);
+                self.toast_failed(&e, failed);
                 Written::Failed
             }
         }
@@ -212,13 +227,16 @@ impl Authed {
     /// first try whose answer was lost: it reads the deck back, and the sent printing on the sent
     /// board there is the add landing, answered as [`Written::Done`] with the server's row and no
     /// error toast. Not there, or the read failing, keeps the network error, and the add stays
-    /// remembered as lost, so a repeat's 409 still reads as landed.
+    /// remembered as lost, so a repeat's 409 still reads as landed. The error toast says
+    /// `failed` ("Couldn't add Sol Ring") where the error itself would only say something went
+    /// wrong.
     pub async fn run_add<Fut>(
         &self,
         op: &'static str,
         key: WriteKey,
         deck_id: Uuid,
         sent: &HttpCreateDeckCard,
+        failed: &str,
         f: impl FnOnce(ZwipeClient, Session) -> Fut,
     ) -> Written<DeckCard>
     where
@@ -243,7 +261,7 @@ impl Authed {
                         return Written::Done(row);
                     }
                 }
-                self.toast_error(&e);
+                self.toast_failed(&e, Some(failed));
                 Written::Failed
             }
         }
@@ -285,7 +303,12 @@ impl Authed {
     /// Raises the error toast for `e`, unless one saying the same is up. It carries over to the
     /// next screen, as every failure does.
     fn toast_error(&self, e: &ClientError) {
-        let message = e.to_user_message();
+        self.toast_failed(e, None);
+    }
+
+    /// Toasts `e`, or `failed` where `e` would only say something went wrong.
+    pub fn toast_failed(&self, e: &ClientError, failed: Option<&str>) {
+        let message = failed.map_or_else(|| e.to_user_message(), |f| e.user_message_or(f));
         if admit_error_toast(&message) {
             self.toast.error(
                 components::carry_title(&message),

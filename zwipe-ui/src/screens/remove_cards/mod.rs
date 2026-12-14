@@ -60,6 +60,12 @@ pub const MOVED_TO_MAYBEBOARD: &str = "Moved to maybeboard";
 /// The quiet chip's word once the server turns a move down: the swipe's own word gives way to it.
 pub const NOT_MOVED: &str = "Not moved";
 
+/// The error toast once the server turns a remove of `card_name` down: "Couldn't remove Sol Ring".
+#[must_use]
+pub fn remove_failed(card_name: &str) -> String {
+    format!("Couldn't remove {card_name}")
+}
+
 /// The toast for an up swipe that moves a maybeboard card to the mainboard.
 pub use crate::screens::deck_cards::MOVED_TO_MAINBOARD;
 
@@ -982,13 +988,28 @@ impl State {
                         entry.deck_card.mvp_at = starred;
                     }
                 }
-                let mut dropped = false;
+                let mut dropped: Option<Card> = None;
                 self.stack.retain_history(|action| {
-                    let failed = !dropped
-                        && matches!(action, RemoveAction::MoveBoard { card, .. } if card.scryfall_data.id == card_id);
-                    dropped |= failed;
-                    !failed
+                    if dropped.is_none()
+                        && let RemoveAction::MoveBoard { card, .. } = action
+                        && card.scryfall_data.id == card_id
+                    {
+                        dropped = Some((**card).clone());
+                        return false;
+                    }
+                    true
                 });
+                // The card comes back on top, for another try, as a failed add's does, before
+                // the stack is brought in line with the rows, which then finds it there.
+                if let Some(card) = dropped
+                    && !self
+                        .stack
+                        .cards()
+                        .iter()
+                        .any(|c| c.scryfall_data.id == card_id)
+                {
+                    self.stack.insert_current(card);
+                }
                 vec![Effect::Quiet(Toast::quick(ToastKind::Error, NOT_MOVED))]
             }
             Some(Pending::Restar { .. }) => Vec::new(),
@@ -1691,6 +1712,24 @@ impl State {
     #[must_use]
     pub fn filter(&self) -> &CardQueryBuilder {
         &self.filter
+    }
+
+    /// The name of the card `card_id`: a row of the deck, or a card a swipe took off it whose
+    /// write is still out, for an error toast that names it.
+    #[must_use]
+    pub fn card_name(&self, card_id: Uuid) -> Option<&str> {
+        let swiped = self.stack.history().iter().rev().find_map(|action| match action {
+            RemoveAction::Remove { card, .. } | RemoveAction::MoveBoard { card, .. } => {
+                Some(&**card).filter(|c| c.scryfall_data.id == card_id)
+            }
+            RemoveAction::Keep => None,
+        });
+        self.entries
+            .iter()
+            .map(|e| &e.card)
+            .find(|c| c.scryfall_data.id == card_id)
+            .or(swiped)
+            .map(|c| c.scryfall_data.name.as_str())
     }
 
     /// The deck's entries as the screen's swipes have left them.

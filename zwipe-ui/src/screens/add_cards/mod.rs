@@ -75,6 +75,17 @@ pub const ADDED_TO_MAYBEBOARD: &str = "Added to maybeboard";
 /// The quiet chip's word once the server turns an add down: the swipe's own word gives way to it.
 pub const NOT_ADDED: &str = "Not added";
 
+/// The error toast once the server turns an add of `card_name` to `board` down: "Couldn't add
+/// Sol Ring", or "Couldn't add Sol Ring to the maybeboard".
+#[must_use]
+pub fn add_failed(card_name: &str, board: Board) -> String {
+    if board.is_maybeboard() {
+        format!("Couldn't add {card_name} to the maybeboard")
+    } else {
+        format!("Couldn't add {card_name}")
+    }
+}
+
 /// The toast once the server turns a skip down: the card left the stack, but it will come back.
 pub const SKIP_NOT_SAVED: &str = "Couldn't save the skip";
 

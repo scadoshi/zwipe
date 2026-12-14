@@ -14,11 +14,11 @@ use dioxus_primitives::toast::{ToastOptions, use_toast};
 use uuid::Uuid;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::card::Card;
-use zwipe_core::domain::deck::DeckEntry;
+use zwipe_core::domain::deck::{Board, DeckEntry};
 use zwipe_core::http::contracts::deck_card::HttpCreateDeckCard;
 use zwipe_ui::card::default_printing;
 use zwipe_ui::generation::Generation;
-use zwipe_ui::screens::deck_cards;
+use zwipe_ui::screens::{add_cards, deck_cards};
 use zwipe_ui::stores::undo::UndoAction;
 use zwipe_ui::timing::{QUICK_ADD_DEBOUNCE, QUICK_ADD_MIN_CHARS};
 use zwipe_ui::write_repeat::{self, WriteKey, Written};
@@ -124,12 +124,14 @@ pub(crate) fn QuickAdd(
             let id = card.scryfall_data.id;
             let request = HttpCreateDeckCard::new(&card.scryfall_data, 1, None);
             let sent = request.clone();
+            let failed = add_cards::add_failed(&card.scryfall_data.name, Board::Deck);
             let reply = authed
                 .run_add(
                     "quick_add_card",
                     WriteKey::add(deck_id, id),
                     deck_id,
                     &sent,
+                    &failed,
                     |c, s| async move { c.create_deck_card(deck_id, &request, &s).await },
                 )
                 .await;

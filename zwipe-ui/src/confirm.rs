@@ -38,10 +38,69 @@ pub fn chip_word(text: &str) -> &str {
     }
 }
 
+/// What a confirmation's word says the swipe did, which colors its chip as the dock colors
+/// the swipe: an add or pick green, a remove red, a set-aside blue, a skip, keep or undo plain,
+/// and a swipe that failed in the error color.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum WordTone {
+    /// Added, moved to the main deck, picked.
+    Add,
+    /// Removed.
+    Remove,
+    /// Set aside to the maybeboard.
+    Maybe,
+    /// Skipped, kept, undone, or a word this table does not know.
+    Plain,
+    /// The swipe did not go through.
+    Failed,
+}
+
+impl WordTone {
+    /// The tone of the chip word `word`, as [`chip_word`] gives it.
+    #[must_use]
+    pub fn of(word: &str) -> Self {
+        match word {
+            "Added" | "Main" | "Picked" => Self::Add,
+            "Removed" => Self::Remove,
+            "Maybe" => Self::Maybe,
+            add_cards::NOT_ADDED | remove_cards::NOT_MOVED => Self::Failed,
+            _ => Self::Plain,
+        }
+    }
+
+    /// The class the chip takes for this tone.
+    #[must_use]
+    pub fn class(self) -> &'static str {
+        match self {
+            Self::Add => "swipe-word-add",
+            Self::Remove => "swipe-word-remove",
+            Self::Maybe => "swipe-word-maybe",
+            Self::Plain => "swipe-word-plain",
+            Self::Failed => "swipe-word-failed",
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::toast::{Toast, ToastKind};
+
+    #[test]
+    fn each_word_takes_the_color_of_what_its_swipe_did() {
+        for (word, tone) in [
+            ("Added", WordTone::Add),
+            ("Picked", WordTone::Add),
+            ("Removed", WordTone::Remove),
+            ("Maybe", WordTone::Maybe),
+            ("Skipped", WordTone::Plain),
+            ("Undid", WordTone::Plain),
+            (add_cards::NOT_ADDED, WordTone::Failed),
+            (remove_cards::NOT_MOVED, WordTone::Failed),
+        ] {
+            assert_eq!(WordTone::of(word), tone, "{word}");
+        }
+    }
 
     #[test]
     fn each_confirmation_has_its_short_word() {

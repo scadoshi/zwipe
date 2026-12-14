@@ -380,9 +380,10 @@ impl Driver {
         };
         let key = WriteKey::add(deck_id, card.scryfall_data.id);
         let sent = request.clone();
+        let failed = add_cards::add_failed(&card.scryfall_data.name, board);
         self.write(None, async move {
             let added = authed
-                .run_add(op, key, deck_id, &sent, |c, s| async move {
+                .run_add(op, key, deck_id, &sent, &failed, |c, s| async move {
                     c.create_deck_card(deck_id, &request, &s).await
                 })
                 .await;

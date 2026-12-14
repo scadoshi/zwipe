@@ -1,7 +1,7 @@
 //! The swipe screens' last confirmation: `Last` and the last swipe's short word.
 
 use dioxus::prelude::*;
-use zwipe_ui::confirm::{LAST, WORD_WIDTH};
+use zwipe_ui::confirm::{LAST, WORD_WIDTH, WordTone};
 
 /// The last confirmation: a `Last` label chip, as From labels the source chip, then the word the
 /// last swipe `said` in the source chip's style. It takes no click and shows nothing until a
@@ -20,7 +20,11 @@ pub fn ConfirmWords(said: Option<(u32, String)>, #[props(default)] at_end: bool)
                 span { class: "chip-row-label", "{LAST}" }
                 // Each confirmation mounts a new word, so its fade plays again.
                 crate::Remount { id: "{count}",
-                    span { class: "chip selected swipe-confirm-word", style: "{width}", "{text}" }
+                    span {
+                        class: "chip swipe-confirm-word {WordTone::of(&text).class()}",
+                        style: "{width}",
+                        "{text}"
+                    }
                 }
             }
         } else {
@@ -28,7 +32,7 @@ pub fn ConfirmWords(said: Option<(u32, String)>, #[props(default)] at_end: bool)
             // without moving the row.
             span { class: "swipe-confirm-pair swipe-confirm-held", "aria-hidden": "true",
                 span { class: "chip-row-label", "{LAST}" }
-                span { class: "chip selected swipe-confirm-word", style: "{width}", "\u{a0}" }
+                span { class: "chip swipe-confirm-word swipe-word-plain", style: "{width}", "\u{a0}" }
             }
         }
     }
