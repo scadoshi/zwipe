@@ -752,10 +752,6 @@ body {
     color: var(--text-primary);
 }
 
-.web-dead-end-onward {
-    margin-top: var(--space-4);
-}
-
 /* ---- Image preview ----
 
    The open card is as large as zwipe.net's at every width: up to 28rem
