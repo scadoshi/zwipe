@@ -7997,7 +7997,7 @@ button.outcome-split:focus-visible {
     margin-left: -6px;
 }
 
-.deck-head-name-tail > :is(button, .more-menu) + :is(button, .more-menu) {
+.deck-head-name-tail > :is(button, .more-menu, .ghost-box) + :is(button, .more-menu, .ghost-box) {
     margin-left: 2px;
 }
 

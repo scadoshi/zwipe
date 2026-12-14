@@ -181,10 +181,13 @@ fn FeaturedGhost() -> Element {
             div { class: "deck-featured-row",
                 div { class: "deck-featured-card",
                     div { class: "deck-featured-image" }
-                    // Chip boxes at a loaded card's chips' height, filled as ghosts.
+                    // The loaded chips' own boxes in their colors, the commander's name over its
+                    // role.
                     div { class: "deck-featured-chips",
-                        span { class: "stat-chip deck-featured-ghost-chip", style: "width: 7rem;", "\u{a0}" }
-                        span { class: "stat-chip deck-featured-ghost-chip", style: "width: 4.5rem;", "\u{a0}" }
+                        span { class: "stat-chip featured-name deck-featured-name ghost-box", style: "width: 7rem;", "\u{a0}" }
+                        div { class: "featured-label deck-featured-label",
+                            span { class: "stat-chip deck-featured-role-zone ghost-box", style: "width: 4.5rem;", "\u{a0}" }
+                        }
                     }
                 }
             }

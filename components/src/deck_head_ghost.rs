@@ -31,16 +31,31 @@ pub fn GhostWords(chars: u16) -> Element {
     }
 }
 
-/// The phone head's name ghost, in characters: a typical deck name, which fits one line.
-const PHONE_TITLE_CHARS: u16 = 10;
+/// The phone head's name ghost, in characters: a typical deck name, a commander's, which leaves
+/// no room on its line for the `?` and dots after it, so they wrap under it as they load.
+const PHONE_TITLE_CHARS: u16 = 22;
+
+/// The wide head's name ghost, in characters.
+const WIDE_TITLE_CHARS: u16 = 24;
+
+/// The facts' chip ghosts as a commander deck in the building loads them: its count short of the
+/// format's size, the format, the commander's name, the price and the warnings, each a tone and
+/// a width in characters.
+const FACT_GHOSTS: [(&str, u16); 5] = [
+    ("stat-chip stat-chip-warning", 8),
+    ("stat-chip", 9),
+    ("stat-chip stat-chip-zone", 24),
+    ("stat-chip stat-chip-money", 7),
+    ("stat-chip stat-chip-warning", 10),
+];
 
 /// The featured cards' ghosts, each its name and role chips' widths: the commander and the MVP
 /// a commander deck shows, so on a phone they share the row at the size loaded cards take.
 const FEATURED_GHOSTS: [(u16, u16); 2] = [(15, 9), (13, 3)];
 
-/// The head: the deck name's words over the facts as tinted chips, the commander's at a
-/// commander name's width, then the featured cards with their name and role chips. The icons sit
-/// in the dock. On a `phone` the name is one line, as a typical deck name loads, and the featured
+/// The head: the deck name's words with its `?` and dots after them, over the facts as chips in
+/// their loaded colors, the commander's at a commander name's width, then the featured cards with
+/// their name and role chips. On a `phone` the name is a commander's length, and the featured
 /// cards are the strip's own ghost under the head, one card at the strip's height, which holds
 /// one row however many cards the deck features. Without `featured` there are no featured cards.
 /// `switch` sits between the head and the strip, where the loaded page puts its view switch.
@@ -50,16 +65,25 @@ pub fn DeckHeadGhost(
     #[props(default = true)] featured: bool,
     #[props(default)] switch: Option<Element>,
 ) -> Element {
-    let title_chars = if phone { PHONE_TITLE_CHARS } else { 24 };
+    let title_chars = if phone { PHONE_TITLE_CHARS } else { WIDE_TITLE_CHARS };
     rsx! {
         div { class: "deck-head",
             div { class: "deck-head-text",
                 div { class: "deck-head-title-row",
-                    div { class: "deck-head-title", GhostWords { chars: title_chars } }
+                    // The loaded name's own boxes: its words, then the `?` and dots as one unit
+                    // that wraps where the loaded tail would.
+                    div { class: "deck-head-name",
+                        div { class: "deck-head-title", GhostWords { chars: title_chars } }
+                        wbr {}
+                        div { class: "deck-head-name-tail",
+                            span { class: "info-button ghost-box", "?" }
+                            crate::MoreMenuGhost {}
+                        }
+                    }
                 }
                 div { class: "deck-head-meta",
-                    for (i, (tone, chars)) in [("p5", 8), ("p3", 9), ("p3", 24), ("money", 7)].into_iter().enumerate() {
-                        span { key: "{i}", class: "stat-chip stat-chip-{tone} ghost-box", GhostText { chars } }
+                    for (i, (class, chars)) in FACT_GHOSTS.into_iter().enumerate() {
+                        span { key: "{i}", class: "{class} ghost-box", GhostText { chars } }
                     }
                 }
             }

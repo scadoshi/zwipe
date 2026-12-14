@@ -1182,13 +1182,6 @@
     min-height: calc(2 * var(--chip-h) + var(--space-1));
 }
 
-/* The row's loading ghost: its chips at a loaded card's chips' size, in the
-   ghost fill. */
-.stat-chip.deck-featured-ghost-chip {
-    border-color: transparent;
-    background-color: var(--border-muted);
-}
-
 /* The strip's role line (`.featured-label`): its buttons take a chip's
    size, so the line is a chip tall either way. */
 .deck-featured-label {
