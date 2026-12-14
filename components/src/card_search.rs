@@ -343,8 +343,6 @@ pub fn CardSearchBar(
                 class: "{glass} card-search-label",
                 r#for: "{label_for}",
                 "aria-label": model::NAME,
-                // Focusable from a script only, so Escape can hand the cursor back to it.
-                tabindex: "-1",
                 Glass { class: glyph }
             }
             div {
@@ -509,10 +507,12 @@ if (nav) nav.classList.toggle('card-search-covers', covers);
 }
 
 /// Puts the focus on the glass beside the box with id `box_id` when the glass shows, so a box that
-/// Escape closes back to its icon leaves the keyboard's place on that icon.
+/// Escape closes back to its icon leaves the keyboard's place on that icon. The glass is focusable
+/// only while it holds that focus: a label that is focusable takes a tap's focus itself in
+/// WebKit, where the tap must reach the box to raise the keyboard.
 fn label_focus_js(box_id: &str) -> String {
     format!(
-        "(() => {{ const glass = document.getElementById('{box_id}')?.closest('.card-search')?.querySelector(':scope > .card-search-label'); if (glass && glass.offsetParent !== null) glass.focus({{ preventScroll: true }}); }})()"
+        "(() => {{ const glass = document.getElementById('{box_id}')?.closest('.card-search')?.querySelector(':scope > .card-search-label'); if (!glass || glass.offsetParent === null) return; glass.setAttribute('tabindex', '-1'); glass.addEventListener('blur', () => glass.removeAttribute('tabindex'), {{ once: true }}); glass.focus({{ preventScroll: true }}); }})()"
     )
 }
 
