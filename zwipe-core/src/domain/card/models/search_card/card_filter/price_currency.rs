@@ -53,13 +53,46 @@ impl PriceCurrency {
         &[Self::Usd, Self::Eur, Self::Tix]
     }
 
-    /// Formats an amount with this currency's symbol/suffix (2 decimals).
+    /// Formats an amount with this currency's symbol/suffix, 2 decimals and a comma between
+    /// thousands: `$1,779.24`.
     #[must_use]
     pub fn format_amount(&self, amount: f64) -> String {
+        let shown = grouped(amount);
         match self {
-            Self::Usd => format!("${amount:.2}"),
-            Self::Eur => format!("€{amount:.2}"),
-            Self::Tix => format!("{amount:.2} TIX"),
+            Self::Usd => format!("${shown}"),
+            Self::Eur => format!("€{shown}"),
+            Self::Tix => format!("{shown} TIX"),
         }
+    }
+}
+
+/// `amount` to 2 decimals with a comma between each group of three whole digits.
+fn grouped(amount: f64) -> String {
+    let fixed = format!("{amount:.2}");
+    let (whole, cents) = fixed.split_once('.').unwrap_or((fixed.as_str(), "00"));
+    let (sign, digits) = whole
+        .strip_prefix('-')
+        .map_or(("", whole), |digits| ("-", digits));
+    let mut reversed = String::with_capacity(digits.len().saturating_mul(2));
+    for (at, digit) in digits.chars().rev().enumerate() {
+        if at != 0 && at % 3 == 0 {
+            reversed.push(',');
+        }
+        reversed.push(digit);
+    }
+    let whole: String = reversed.chars().rev().collect();
+    format!("{sign}{whole}.{cents}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn amounts_group_their_thousands() {
+        assert_eq!(PriceCurrency::Usd.format_amount(1779.237), "$1,779.24");
+        assert_eq!(PriceCurrency::Eur.format_amount(9.1), "€9.10");
+        assert_eq!(PriceCurrency::Tix.format_amount(1_234_567.0), "1,234,567.00 TIX");
+        assert_eq!(PriceCurrency::Usd.format_amount(999.995), "$1,000.00");
     }
 }
