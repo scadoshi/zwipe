@@ -366,12 +366,19 @@ pub fn BarChart(
 }
 
 /// A column's fill: its action color, or the text color dimmed, as a skip's gray.
+///
+/// The color is the `background-color` longhand, never the `background` shorthand. Dioxus
+/// restyles a bar whose value changed by setting the new style and then putting back every old
+/// longhand that reads empty, and the longhands of a shorthand holding a `var()` always read
+/// empty, so putting them back wipes the color and the bar goes blank.
 fn column_fill(tone: Option<Tone>) -> String {
     match tone {
         Some(tone @ (Tone::Add | Tone::Remove | Tone::SetAside)) => {
-            format!("background:var(--color-{})", tone.attr())
+            format!("background-color:var(--color-{})", tone.attr())
         }
-        Some(Tone::Pass) | None => "background:var(--text-primary);opacity:0.65".to_owned(),
+        Some(Tone::Pass) | None => {
+            "background-color:var(--text-primary);opacity:0.65".to_owned()
+        }
     }
 }
 
@@ -586,7 +593,7 @@ pub fn ManaCurve(mana_curve_bars: [(usize, u32); 7], hint: Option<Element>) -> E
                         }
                         div {
                             class: "chart-bar chart-bar-up",
-                            style: format!("width:100%;height:{pct}%;background:var(--text-primary);opacity:0.65;border-radius:0.15rem 0.15rem 0 0;{}", bar_delay(index)),
+                            style: format!("width:100%;height:{pct}%;{};border-radius:0.15rem 0.15rem 0 0;{}", column_fill(None), bar_delay(index)),
                         }
                     }
                 }
@@ -785,7 +792,7 @@ mod tests {
         ] {
             assert_eq!(
                 column_fill(Some(tone)),
-                format!("background:var(--color-{color})")
+                format!("background-color:var(--color-{color})")
             );
         }
         assert_eq!(column_fill(Some(Tone::Pass)), column_fill(None));

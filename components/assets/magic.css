@@ -5849,6 +5849,42 @@ footer.site-footer .site-footer-note {
     animation: none;
 }
 
+/* When a chart's data changes, every bar, segment and marker eases from
+   where it was to where it goes, in the bars' entrance motion (orangui's
+   .chart-bar: 0.6s on the fleet chart's curve). The entrance plays on
+   transform and these on the length, so a bar mounted mid-change still
+   grows in. An empty color bar drops its edge as it shrinks to nothing. */
+.chart-bar,
+.home-week-bar,
+.fulfillment-notch,
+.outcome-removed-fill {
+    transition-property: width, height, left, border-width;
+    transition-duration: 0.6s;
+    transition-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.home-week-seg,
+.home-colors-seg,
+.outcome-seg {
+    transition: flex-grow 0.6s cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.color-bar-fill.empty {
+    border-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chart-bar,
+    .home-week-bar,
+    .fulfillment-notch,
+    .outcome-removed-fill,
+    .home-week-seg,
+    .home-colors-seg,
+    .outcome-seg {
+        transition: none;
+    }
+}
+
 /* A group that folds (GroupFold: a deck page band or stack, a decks list
    group in DeckGroups): its header, its arrow and its body. */
 

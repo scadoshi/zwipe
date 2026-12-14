@@ -46,23 +46,29 @@ pub(crate) fn pip_and_fill(color: Option<Color>) -> (String, String) {
 /// in the color's mana variable (a muted neutral for colorless) to the bar's
 /// share, and the count right-aligned at the end. A zero count draws its pip
 /// and count over an empty track.
+///
+/// Every row keeps its fill, an empty one at zero width with no edge, so a
+/// count that falls to zero or rises from it eases like any other change.
 #[component]
 pub fn ColorBars(bars: Vec<Bar>) -> Element {
     let rows = bars.into_iter().map(|bar| {
         let (pip, fill) = pip_and_fill(bar.color);
-        (pip, fill, bar.count, bar.pct)
+        let (class, width) = if bar.count > 0 {
+            ("color-bar-fill chart-bar", bar.pct)
+        } else {
+            ("color-bar-fill chart-bar empty", 0)
+        };
+        (pip, fill, bar.count, class, width)
     });
     rsx! {
         div { class: "color-bars",
-            for (index, (pip, fill, count, pct)) in rows.enumerate() {
+            for (index, (pip, fill, count, class, width)) in rows.enumerate() {
                 div { key: "{pip}", class: "color-bar-row",
                     i { class: "ms ms-{pip} ms-cost" }
                     div { class: "color-bar-track",
-                        if count > 0 {
-                            div {
-                                class: "color-bar-fill chart-bar",
-                                style: "width: {pct}%; background-color: {fill}; {crate::charts::bar_delay(index)}",
-                            }
+                        div {
+                            class,
+                            style: "width: {width}%; background-color: {fill}; {crate::charts::bar_delay(index)}",
                         }
                     }
                     span { class: "color-bar-count", "{count}" }
