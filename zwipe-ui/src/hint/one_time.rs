@@ -29,11 +29,11 @@ pub enum SwipeSelectMode {
 
 impl SwipeSelectMode {
     /// The overlay's title on its screen: the Commander maybeboard's swipe takes its list's
-    /// header, the suggested ranking its own, and a command-zone pick the overlay's.
+    /// header, the suggested ranking its own, and a command-zone pick says what it picks.
     #[must_use]
     pub fn title(self) -> &'static str {
         match self {
-            Self::Picking(_) => crate::screens::swipe_select::TITLE,
+            Self::Picking(noun) => crate::screens::swipe_select::pick_title(noun),
             Self::StartsDeck => crate::screens::commander_maybeboard::BOARD_TITLE,
             Self::Suggested { .. } => crate::screens::swipe_select::SUGGESTED_TITLE,
         }

@@ -35,6 +35,20 @@ pub const TITLE: &str = "Swipe select";
 /// The suggestions' full name, for the first-visit hint's title.
 pub const SUGGESTED_TITLE: &str = "Suggested commanders";
 
+/// The overlay's title while it picks a card for a command zone slot, from the slot's noun
+/// ([`Mode::noun`]); [`TITLE`] for a noun it doesn't know.
+#[must_use]
+pub fn pick_title(noun: &str) -> &'static str {
+    match noun {
+        "commander" => "Pick a commander",
+        "oathbreaker" => "Pick an oathbreaker",
+        "partner" => "Pick a partner",
+        "background" => "Pick a background",
+        "signature spell" => "Pick a signature spell",
+        _ => TITLE,
+    }
+}
+
 /// The overlay's title in [`Mode::Suggested`], short enough for a phone's header bar.
 pub const SUGGESTED_HEADER: &str = "Suggested";
 
@@ -938,13 +952,14 @@ impl State {
         self.mode == Some(Mode::Suggested)
     }
 
-    /// The overlay's title.
+    /// The overlay's title: what it picks for a slot, [`SUGGESTED_HEADER`] over the suggested
+    /// ranking, [`TITLE`] before a mode.
     #[must_use]
     pub fn title(&self) -> &'static str {
-        if self.is_suggested() {
-            SUGGESTED_HEADER
-        } else {
-            TITLE
+        match &self.mode {
+            Some(Mode::Suggested) => SUGGESTED_HEADER,
+            Some(mode) => pick_title(mode.noun()),
+            None => TITLE,
         }
     }
 
