@@ -844,7 +844,7 @@
     align-self: center;
     padding: 0 var(--space-1);
     font-size: 0.8rem;
-    color: var(--text-muted);
+    color: var(--ink-text-muted, var(--text-muted));
 }
 
 @media (prefers-reduced-motion: reduce) {
