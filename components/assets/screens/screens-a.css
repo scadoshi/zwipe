@@ -156,6 +156,18 @@ img.card-ghost {
     pointer-events: auto;
 }
 
+/* Under a mouse the top card shows it can be dragged: an open hand over it and
+   a closed one while it is held. */
+@media (hover: hover) and (pointer: fine) {
+    .swipe-stack-card.top > * {
+        cursor: grab;
+    }
+
+    .swipe-stack-card.top > *:active {
+        cursor: grabbing;
+    }
+}
+
 /* Where a card is swiped, a held finger is the start of a drag: no long-press
    image menu (iOS's Share / Save to Photos, which takes every touch after it
    until it closes) and no text selection. The swipe stack, the Printings
