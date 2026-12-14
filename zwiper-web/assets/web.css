@@ -2252,3 +2252,9 @@ body {
     }
 }
 
+
+/* The card page draws Flip and Meld under the card, so its docked details
+   leave theirs out: one of each on the page. */
+.web-card-page > .web-swipe-details .card-action-row > :is([data-action="flip"], [data-action="meld"]) {
+    display: none;
+}
