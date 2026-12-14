@@ -44,7 +44,7 @@ const WIDE_TITLE_CHARS: u16 = 24;
 const FACT_GHOSTS: [(&str, u16); 5] = [
     ("stat-chip stat-chip-warning", 12),
     ("stat-chip", 9),
-    ("stat-chip stat-chip-zone", 24),
+    ("stat-chip stat-chip-zone", 29),
     ("stat-chip stat-chip-money", 7),
     ("stat-chip stat-chip-warning", 10),
 ];
