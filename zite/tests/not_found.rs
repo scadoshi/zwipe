@@ -32,3 +32,17 @@ fn the_router_s_redirects_answer_as_301s() {
         assert!(REDIRECTS.contains(line), "{line}");
     }
 }
+
+#[test]
+fn every_set_page_answers_with_the_shell_and_a_200() {
+    const SET_FUNCTION: &str = include_str!("../functions/sets/[code].js");
+    const SITEMAP: &str = include_str!("../public/sitemap.xml");
+    assert!(
+        SET_FUNCTION.contains(r#"export { onRequest } from "../verify/[token].js";"#),
+        "a set's page is served the shell, as the per-token pages are"
+    );
+    assert!(
+        SITEMAP.contains("<loc>https://zwipe.net/sets/</loc>"),
+        "the prerendered Sets list is in the sitemap"
+    );
+}

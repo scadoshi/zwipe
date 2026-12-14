@@ -15,7 +15,8 @@ const WEB_BASE: &str = "https://zwipe.net";
 /// single source of truth so `public/sitemap.xml` can't drift from the routes
 /// the way a hand-edited file does. Dynamic routes (`/verify/:token`, `/confirm-email/:token`,
 /// `/reset/:token`) are excluded: robots.txt `Disallow`s them. So are `/download/ios` and
-/// `/download/android`, which only send the visitor on to the stores. Each path ends in `/`, the form the host serves
+/// `/download/android`, which only send the visitor on to the stores. So is each `/sets/:code`:
+/// the set list comes from the API, which the build doesn't call, and a Pages Function serves them the shell. Each path ends in `/`, the form the host serves
 /// a prerendered page at.
 /// `(path, changefreq, priority)`.
 const ROUTES: &[(&str, &str, &str)] = &[
@@ -25,6 +26,7 @@ const ROUTES: &[(&str, &str, &str)] = &[
     ("/about/changelog/", "weekly", "0.6"),
     ("/contribute/", "monthly", "0.6"),
     ("/community/", "monthly", "0.5"),
+    ("/sets/", "weekly", "0.6"),
     ("/privacy/", "yearly", "0.3"),
 ];
 
