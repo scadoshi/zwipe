@@ -10,7 +10,6 @@ use components::{
 };
 use dioxus::prelude::*;
 use zwipe_core::domain::auth::models::session::Session;
-use zwipe_core::domain::logo;
 use zwipe_core::domain::user::models::settings::GameColors;
 use zwipe_ui::deck_cards::cursor::MOVE_KEYS;
 use zwipe_ui::hint::HintTopic;
@@ -19,7 +18,6 @@ use crate::inbound::chrome::fresh_build::{NewBuildNotice, use_new_build_watch};
 use crate::inbound::chrome::leave_guard::{self, GuardedHistory, RouteOverlays};
 use crate::inbound::chrome::overlay_steps::StepMove;
 use crate::inbound::chrome::shortcuts_sheet::{ShortcutsSheet, use_shortcuts_root};
-use crate::inbound::chrome::splash;
 use crate::inbound::chrome::trail::TrailHistory;
 use crate::inbound::router::Route;
 use crate::inbound::screens::auth::login::LoginPrefill;
@@ -126,11 +124,8 @@ pub fn App() -> Element {
     // the shell's first-paint script marked it already.
     let font = components::use_persisted_font(FONT_KEY);
     use_context_provider(|| font);
-    // The splash plays once a tab session. While it plays the gate is
-    // closed until it starts to fade, and the entrances wait on it; a load
-    // that skips it opens the gate at once.
-    let splash = use_hook(splash::splash_plays_this_load);
-    use_context_provider(|| components::SplashGate(Signal::new(!splash)));
+    // No splash covers the first screen, so the entrances that wait on its gate start at once.
+    use_context_provider(|| components::SplashGate(Signal::new(true)));
     // The main menu's open state, above the router so it carries across
     // screens.
     use_context_provider(|| MenuOpen(Signal::new(false)));
@@ -169,7 +164,7 @@ pub fn App() -> Element {
         document::Script { {components::MEDIA_FRAME_JS} }
         document::Meta { name: "viewport", content: "width=device-width, initial-scale=1.0" }
 
-        ThemeShell { splash,
+        ThemeShell {
             if upgrade_required.required() {
                 UpdateRequired {}
             } else {
@@ -405,9 +400,8 @@ const FIND_KEYS_JS: &str = r#"window.addEventListener('keydown', (e) => {
 const ROOT_THEME_JS: &str = "(() => { const shell = document.querySelector('.app-shell'); if (!shell) return; const css = getComputedStyle(shell); const root = document.documentElement.style; root.setProperty('--page-edge', css.getPropertyValue('--bg-primary').trim()); })()";
 
 /// The themed element every screen sits in. A theme change wipes over it.
-/// `splash` opens it on the splash.
 #[component]
-fn ThemeShell(splash: bool, children: Element) -> Element {
+fn ThemeShell(children: Element) -> Element {
     let follow = components::use_theme_follow(use_context::<Signal<ThemeConfig>>(), ".app-shell");
     use_context_provider(|| follow);
     let class = follow.shown.read().css_class();
@@ -431,13 +425,6 @@ fn ThemeShell(splash: bool, children: Element) -> Element {
     );
     rsx! {
         div { class: "app-shell {class} {game_colors} {foil}",
-            // The opening: the mark, then a fade to the first screen while it
-            // mounts underneath.
-            if splash {
-                components::Splash {
-                    div { class: "logo", components::Decode { text: logo::ZWIPE } }
-                }
-            }
             {children}
         }
     }
