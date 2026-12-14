@@ -352,6 +352,23 @@ pub fn home_groups() -> Vec<SheetGroup> {
     })
 }
 
+/// A guide's keys: with a `gallery` of more than one screenshot, the arrows and `h` and `l` step
+/// it, and `j` and `k` scroll the page either way.
+#[must_use]
+pub fn guide_groups(gallery: bool) -> Vec<SheetGroup> {
+    const STEP: &str = "Previous or next screenshot";
+    let moves: Vec<SheetRow> = if gallery {
+        vec![(&["←", "→"], STEP), (&["h", "l"], STEP)]
+    } else {
+        Vec::new()
+    };
+    sheet_groups(ScreenKeys {
+        moves,
+        steps: true,
+        ..ScreenKeys::default()
+    })
+}
+
 /// The keys of a list of rows the cursor walks as laid out across its groups, two to a line on a
 /// wide window (the Sets page's sets, the deck list's decks), `labels` naming its moves, its ends
 /// and Enter.

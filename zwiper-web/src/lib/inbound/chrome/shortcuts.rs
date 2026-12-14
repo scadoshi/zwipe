@@ -107,6 +107,11 @@ pub enum ShortcutsScreen {
     BrowseSwipe,
     /// Home: the keys that move through its hand and lift a card, and `/` for the card search.
     Home,
+    /// A guide: its gallery's steps when it has more than one screenshot.
+    Guide {
+        /// Whether the guide shows a gallery its keys step.
+        gallery: bool,
+    },
 }
 
 /// What a card key does on a grid of cards (the card search's results, a set's cards), to the
@@ -218,6 +223,7 @@ pub fn sheet_groups(screen: &ShortcutsScreen) -> Vec<SheetGroup> {
         ShortcutsScreen::SetCards => shortcuts::set_cards_groups(),
         ShortcutsScreen::BrowseSwipe => shortcuts::browse_swipe_groups(),
         ShortcutsScreen::Home => shortcuts::home_groups(),
+        ShortcutsScreen::Guide { gallery } => shortcuts::guide_groups(*gallery),
     }
 }
 
@@ -260,7 +266,9 @@ pub fn claims_steps(screen: &ShortcutsScreen) -> bool {
         | ShortcutsScreen::Sets
         | ShortcutsScreen::DeckList
         | ShortcutsScreen::Home => true,
-        ShortcutsScreen::EditDeck | ShortcutsScreen::CardPage => false,
+        ShortcutsScreen::EditDeck | ShortcutsScreen::CardPage | ShortcutsScreen::Guide { .. } => {
+            false
+        }
     }
 }
 

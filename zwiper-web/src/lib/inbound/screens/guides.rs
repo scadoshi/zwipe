@@ -10,7 +10,10 @@ use dioxus::prelude::*;
 use zwipe_core::content::Surface;
 use zwipe_core::content::guides::find;
 use zwipe_core::domain::site::WEB_BASE;
+use zwipe_ui::guides;
 
+use crate::inbound::chrome::shortcuts::ShortcutsScreen;
+use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::router::Route;
 use crate::inbound::shell::ScreenFrame;
 
@@ -70,6 +73,8 @@ pub fn Guides() -> Element {
 #[component]
 pub fn GuidePage(slug: String) -> Element {
     let guide = find(&slug);
+    let gallery = guide.is_some_and(|g| guides::shots(g, Surface::Web).len() > 1);
+    use_offer_shortcuts(ShortcutsScreen::Guide { gallery });
     use_canonical(&canonical(&guide.map_or_else(
         || "/guides/".to_owned(),
         |g| format!("/guides/{}/", g.slug),
