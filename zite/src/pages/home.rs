@@ -97,46 +97,59 @@ fn Testimonials() -> Element {
     }
 }
 
-/// The first screen: the card sphere behind, and over it, in the pane the sign-in screens use,
-/// the mark, the one line that says what Zwipe is, the ways in and the counts. The sphere is
-/// contained to this screen's box, so the sections under it read on the page color.
+/// The first screen and the scroll that follows it. The card sphere animates in behind the ZWIPE
+/// mark, alone in the middle of the screen. As the page scrolls, the screen holds still while
+/// the sphere dissipates, the mark rises and the hero comes in under it: the one line that says
+/// what Zwipe is, Free and No ads, the ways in and the counts. The scroll drives all of it from
+/// the stylesheet; with reduced motion, or a browser without scroll-driven animation, the screen
+/// shows everything at once in normal flow. The sphere is contained to this screen, so the
+/// sections under it read on the page color.
 #[component]
 fn HomeSplash() -> Element {
     rsx! {
-        section { class: "home-splash auth-stage",
-            Opening {
-                div { class: "auth-pane home-splash-pane",
+        section { class: "home-intro",
+            div { class: "home-intro-stage",
+                div { class: "home-intro-sphere", Opening {} }
+                div { class: "home-intro-body",
                     // The page heading for crawlers and screen readers; the ASCII logo is the
                     // visual title, so this is visually hidden and the logo is hidden from
                     // screen readers.
                     h1 { class: "sr-only", "Zwipe, the Magic: The Gathering deck builder for phone and web" }
                     // Keyed on the replay count, so the brand link runs the decode again.
                     for run in [use_context::<Replay>().0()] {
-                        div { key: "logo{run}", class: "logo home-splash-logo", "aria-hidden": "true",
+                        div { key: "logo{run}", class: "logo home-intro-logo", "aria-hidden": "true",
                             Decode { text: LOGO_ASCII }
                         }
                     }
-                    p { class: "tagline",
-                        "The "
-                        a { href: "https://magic.wizards.com/en", "Magic: The Gathering" }
-                        " deck builder for phone and web"
-                    }
-                    div { class: "hero-chips",
-                        span { class: "hero-chip chip-value", "Free" }
-                        span { class: "hero-chip chip-value", "No ads" }
-                        LinkButton { href: "{APP_BASE}", "Web app" }
-                        for store in STORES {
-                            a {
-                                class: "link-btn store-square",
-                                href: store.href,
-                                "aria-label": store.label,
-                                svg { view_box: "0 0 24 24", "aria-hidden": "true",
-                                    path { d: store.path, fill: "currentColor" }
+                    div { class: "home-intro-hero",
+                        p { class: "tagline",
+                            "The "
+                            a { href: "https://magic.wizards.com/en", "Magic: The Gathering" }
+                            " deck builder for phone and web"
+                        }
+                        // Two groups that each stay whole, so a phone breaks the row between the
+                        // chips and the buttons.
+                        div { class: "hero-chips",
+                            div { class: "hero-chip-group",
+                                span { class: "hero-chip chip-value", "Free" }
+                                span { class: "hero-chip chip-value", "No ads" }
+                            }
+                            div { class: "hero-chip-group",
+                                LinkButton { href: "{APP_BASE}", "Web app" }
+                                for store in STORES {
+                                    a {
+                                        class: "link-btn store-square",
+                                        href: store.href,
+                                        "aria-label": store.label,
+                                        svg { view_box: "0 0 24 24", "aria-hidden": "true",
+                                            path { d: store.path, fill: "currentColor" }
+                                        }
+                                    }
                                 }
                             }
                         }
+                        CountsLine {}
                     }
-                    CountsLine {}
                 }
             }
         }

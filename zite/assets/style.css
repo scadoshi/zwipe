@@ -337,54 +337,174 @@ code {
 }
 
 /* ==================
-        splash
+        intro
  ==================== */
 
-/* Home's first screen: one window tall under the nav, the card sphere behind
-   and the pane centered over it. `contain: paint` makes this box the sphere's
-   containing block, so the fixed sphere fills the splash and stops at its
-   edge instead of following the page down. */
-.home-splash {
+/* Home's first screen: one window tall under the nav, up against it (the
+   kit's nav keeps a gap under it for pages that start with text). The sphere
+   sits in its own layer, whose `contain: paint` makes it the fixed sphere's
+   containing block, so the cards fill the screen and stop at its edge. */
+.home-intro {
     position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    margin-top: calc(-1 * var(--space-4));
+}
+
+.home-intro-stage {
+    position: relative;
+    display: grid;
+    place-items: center;
     min-height: calc(100svh - var(--nav-height, 4.25rem));
     box-sizing: border-box;
     padding: var(--space-5) var(--space-4);
-    contain: paint;
+    overflow: hidden;
     text-align: center;
 }
 
-/* The kit's sign-in pane, wide enough for the mark. */
-.home-splash > .opening > .home-splash-pane,
-.home-splash .home-splash-pane {
-    position: relative;
-    z-index: 1;
-    width: 100%;
-    max-width: 40rem;
-    box-sizing: border-box;
-    padding: var(--space-5);
-    background-color: var(--bg-primary);
-    border-radius: var(--panel-radius);
-    box-shadow: var(--shadow-md);
+.home-intro-sphere {
+    position: absolute;
+    inset: 0;
+    contain: paint;
+    pointer-events: none;
 }
 
-/* The mark: its 49 columns fit the pane's inner width at any window width,
-   and its box holds all of its 11 rows, the P's tail included, so nothing
-   under it is drawn over. */
-.home-splash-logo {
+/* The mark and the hero in one column over the cards, on a soft wash of the
+   page color that fades out toward the edges, so the text reads and the cards
+   still show around it. */
+.home-intro-body {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    justify-items: center;
+    gap: var(--space-4);
+    width: min(44rem, 100%);
+    padding: var(--space-5) var(--space-4);
+    box-sizing: border-box;
+    background: radial-gradient(ellipse at center, color-mix(in srgb, var(--bg-primary) 88%, transparent) 40%, transparent 72%);
+}
+
+/* The mark: its 49 columns fit any window, and its box holds all 11 rows,
+   the P's tail included, so nothing under it is drawn over. */
+.home-intro-logo {
     display: block;
     width: max-content;
-    margin: 0 auto var(--space-4);
-    font-size: clamp(0.4rem, calc((100vw - 6.5rem) / 30), 1.05rem);
+    margin: 0;
+    font-size: clamp(0.4rem, calc((100vw - 4rem) / 30), 1.05rem);
     line-height: 1;
 }
 
-.home-splash .tagline {
-    font-size: 0.95rem;
+.home-intro-hero {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-4);
+}
+
+.home-intro-hero .tagline {
+    font-size: 1.05rem;
+    line-height: 1.55;
     color: var(--text-primary);
     margin: 0;
+}
+
+.home-intro-hero .hero-chips {
+    margin: 0;
+}
+
+/* The scroll: the stage pins under the nav while the page scrolls the
+   intro's extra height. Over it the sphere dissipates (fades, blurs and grows
+   past the screen), the mark rises from the middle, and the hero comes in
+   under it, so the first view is the cards and the mark alone. Reduced
+   motion, or a browser without scroll timelines, keeps the stage above. */
+@supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+        .home-intro {
+            --intro-lift: 6.5rem;
+            height: calc(100svh - var(--nav-height, 4.25rem) + 110svh);
+            view-timeline: --intro block;
+        }
+
+        .home-intro-stage {
+            position: sticky;
+            top: var(--nav-height, 4.25rem);
+            height: calc(100svh - var(--nav-height, 4.25rem));
+            min-height: 0;
+        }
+
+        /* The hero takes no room at first, so the mark sits in the middle;
+           the column's lift as the hero comes in keeps the pair centered. */
+        .home-intro-body {
+            gap: 0;
+        }
+
+        .home-intro-hero {
+            position: absolute;
+            top: calc(100% - var(--space-5));
+            left: 0;
+            right: 0;
+            padding: var(--space-4) var(--space-4) 0;
+        }
+
+        .home-intro-sphere {
+            animation: intro-dissipate linear both;
+            animation-timeline: --intro;
+            animation-range: contain 0% contain 55%;
+        }
+
+        .home-intro-body {
+            animation: intro-lift linear both;
+            animation-timeline: --intro;
+            animation-range: contain 10% contain 60%;
+        }
+
+        .home-intro-hero {
+            animation: intro-reveal linear both;
+            animation-timeline: --intro;
+            animation-range: contain 20% contain 70%;
+        }
+    }
+}
+
+@media (max-width: 40rem) {
+    .home-intro {
+        --intro-lift: 8rem;
+    }
+}
+
+@keyframes intro-dissipate {
+    from {
+        opacity: 1;
+        filter: blur(0);
+        transform: none;
+    }
+
+    to {
+        opacity: 0;
+        filter: blur(12px);
+        transform: scale(1.15);
+    }
+}
+
+@keyframes intro-lift {
+    from {
+        transform: none;
+    }
+
+    to {
+        transform: translateY(calc(-1 * var(--intro-lift)));
+    }
+}
+
+@keyframes intro-reveal {
+    from {
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(2rem);
+    }
+
+    to {
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+    }
 }
 
 /* The counts as one plain line: the number in the text color, bold, before
@@ -783,6 +903,11 @@ h2.panel-title {
     flex-wrap: wrap;
     gap: var(--space-2);
     margin-top: var(--space-4);
+}
+
+.hero-chip-group {
+    display: flex;
+    gap: var(--space-2);
 }
 
 /* Home hero spec labels (Free / No ads); the store links beside them are
