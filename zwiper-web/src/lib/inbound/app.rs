@@ -359,10 +359,11 @@ document.addEventListener('keydown', (e) => {
     const focus = document.activeElement;
     const inField = focus && focus.closest('input, textarea, select, [contenteditable="true"]');
     if (e.key === 'Escape') {
-        if (inField && focus.closest('.bottom-sheet.show') && !(focus.value || '').trim()) return;
+        const matches = inField && focus.parentElement && focus.parentElement.querySelector(':scope > .match-pane');
+        if (inField && focus.closest('.bottom-sheet.show') && !(focus.value || '').trim() && !matches) return;
         e.preventDefault();
         if (inField) {
-            if (!focus.closest('.card-search') && !(focus.parentElement && focus.parentElement.querySelector(':scope > .match-pane'))) focus.blur();
+            if (!focus.closest('.card-search') && !matches) focus.blur();
             return;
         }
         setTimeout(() => dioxus.send(true), 0);

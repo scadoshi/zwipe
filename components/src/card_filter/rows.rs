@@ -2,6 +2,8 @@
 //! app's classes: labels with their mode chip and `×`, text and number
 //! boxes, chip rows, steppers and the searchable pickers.
 
+use std::sync::atomic::{AtomicU64, Ordering};
+
 use dioxus::prelude::*;
 use zwipe_ui::filter::chips as filter_chips;
 use zwipe_ui::filter::draft::FilterDraft;
@@ -710,6 +712,8 @@ fn Picker(
     sources: Sources,
     catalog: ReadSignal<Catalog>,
 ) -> Element {
+    // Names this picker's field, so a blur can tell its own box from another picker's.
+    let mark = use_hook(|| NEXT_PICKER.fetch_add(1, Ordering::Relaxed));
     let mut query = use_signal(String::new);
     let mut highlight = use_signal(|| 0usize);
     let mut open = use_signal(|| false);
@@ -790,13 +794,14 @@ fn Picker(
                 autocapitalize: "none",
                 autocorrect: "off",
                 spellcheck: "false",
+                "data-picker": "{mark}",
                 onfocus: move |_| open.set(true),
                 onclick: move |_| open.set(true),
                 // Tab from the box into its × or its matches keeps the list open; anywhere
                 // else spends it.
                 onblur: move |_| {
                     spawn(async move {
-                        if !focus_stays(PICKER_HOLD_JS).await {
+                        if !focus_stays(&picker_hold_js(mark)).await {
                             dismiss();
                         }
                     });
@@ -836,7 +841,7 @@ fn Picker(
                 MatchPane { class: "card-filter-results",
                     on_focus_out: move |()| {
                         spawn(async move {
-                            if !focus_stays(PICKER_HOLD_JS).await {
+                            if !focus_stays(&picker_hold_js(mark)).await {
                                 dismiss();
                             }
                         });
@@ -860,9 +865,16 @@ fn Picker(
     }
 }
 
-/// Whether the focus, once it has moved, is still in an open picker's field box: its field, its
-/// × or one of its matches.
-const PICKER_HOLD_JS: &str = "await new Promise((r) => setTimeout(r, 0)); const a = document.activeElement; return !!(a && a.closest('.input-clear-wrap:has(> .card-filter-results)'));";
+/// The next picker's mark, unique across the page.
+static NEXT_PICKER: AtomicU64 = AtomicU64::new(0);
+
+/// Whether the focus, once it has moved, is still in the field box of the picker marked `mark`:
+/// its field, its × or one of its matches, not another picker's.
+fn picker_hold_js(mark: u64) -> String {
+    format!(
+        "await new Promise((r) => setTimeout(r, 0)); const a = document.activeElement; const own = a && a.closest('.input-clear-wrap'); return !!(own && own.querySelector(':scope > input[data-picker=\"{mark}\"]'));"
+    )
+}
 
 /// Runs `js`, which answers whether the focus stays, and reads its answer; false when it fails.
 async fn focus_stays(js: &str) -> bool {
