@@ -1724,7 +1724,9 @@ nav > .zite-nav-back .app-nav-back-icon {
     min-height: var(--web-swipe-h);
 }
 
-.zite-swipe .web-swipe-stack .swipe-stack-card .flippable-card-wrapper.card-image img {
+/* Under the image ghost's own rules, which give the ghost the image's box,
+   as the web's image rule is. */
+:where(.zite-swipe) .web-swipe-stack .swipe-stack-card .flippable-card-wrapper.card-image img {
     align-self: center;
     width: auto;
     height: auto;
@@ -1844,7 +1846,6 @@ nav > .zite-nav-back .app-nav-back-icon {
         padding-top: 2.75rem;
     }
 
-    /* Under the image ghost's own rules, which give the ghost the image's box. */
     :where(.zite-swipe) .web-swipe-stack .swipe-stack-card .flippable-card-wrapper.card-image img {
         max-width: 100%;
         max-height: 100cqh;
