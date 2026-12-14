@@ -208,7 +208,13 @@ fn PickerDrawer(
     let unchanged = state.picker_unchanged();
     drop(state);
     let typed = query();
-    let view = catalog.view(&picked, &typed, focused().as_deref());
+    // Before a tap the bar shows the format already picked, so it never asks for one it has.
+    let shown = focused().or_else(|| {
+        (picker == Picker::Format)
+            .then(|| picked.first().cloned())
+            .flatten()
+    });
+    let view = catalog.view(&picked, &typed, shown.as_deref());
     let tags = match picker {
         Picker::Format => None,
         Picker::DeckTags => Some(TagPicker::DeckTags),
