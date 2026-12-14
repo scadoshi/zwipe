@@ -290,6 +290,7 @@ fn LabelRow(
     });
     rsx! {
         div { class: "label-row mt-2",
+            class: if reserve { "label-row-reserve" },
             label { class: "label-xs", "{shown}" }
             if let Some(field) = dictionary {
                 button {

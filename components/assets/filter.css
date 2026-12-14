@@ -450,6 +450,17 @@
   margin-bottom: 0;
 }
 
+/* A label that keeps its mode chip's and ×'s room takes the whole line, the
+   label at its start and that room at its end, so its chips start on the
+   line under it and the empty room reads as no hole. */
+.filter-group > .label-row.label-row-reserve {
+  flex: 0 0 100%;
+}
+
+.filter-group > .label-row-reserve > .label-xs {
+  margin-right: auto;
+}
+
 /* In a group the label sits on the left edge, so its × takes its room: a
    lone chip sharing the label's line starts after it, never under it. */
 .filter-group > .label-row > .clear-x {
