@@ -498,6 +498,17 @@ img.card-ghost {
     box-shadow: none;
 }
 
+/* A card that comes to the top lifts its shadow in over the promotion's
+   length, and one sent back under lets it go the same way. The reveal's
+   images keep their no-fade opacity. */
+.swipe-stack-card .flippable-card-wrapper.card-image img {
+    transition: opacity 250ms ease, box-shadow 0.2s ease-out;
+}
+
+.swipe-reveal > .swipe-stack > .swipe-stack-card .flippable-card-wrapper.card-image img {
+    transition: box-shadow 0.2s ease-out;
+}
+
 /* Printing carousel + single-printing view */
 .flippable-card-wrapper.carousel-card-image img {
     max-height: 45vh;
