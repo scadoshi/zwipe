@@ -2040,6 +2040,16 @@ body {
    phone column would leave wide empty margins. Home's hero scales with
    it as zite's does. Below 480px the phone layout stands as it is. */
 @media (min-width: 480px) and (max-width: 899px) {
+    /* A screen's title, a set's facts and its cards, and the guides keep
+       the same 1.5rem gutter as every other page here. */
+    .web-scroll-screen > .screen-title,
+    .web-scroll-screen > .web-set-facts,
+    .web-scroll-screen .web-card-list,
+    .web-scroll-screen .web-guides {
+        padding-left: var(--space-5);
+        padding-right: var(--space-5);
+    }
+
     /* The page columns held to the app's 40rem take the window's width. */
     .web-deck-list,
     .web-playstyle,
