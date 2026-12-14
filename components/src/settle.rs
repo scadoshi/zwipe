@@ -21,7 +21,8 @@
 //! - one that moved more than [`JUMP_PX`] slides from where it showed to
 //!   where it is, each move added on top of any still running, unless a tap
 //!   stack's push is easing it; outside any group, one that would travel
-//!   more than [`FAR_PX`] fades in at its new place instead;
+//!   more than [`FAR_PX`] cross-fades instead: a copy fades out where it was as it fades in at its
+//!   new place;
 //! - a new one fades in;
 //! - one that left fades out where it was, as a copy laid over the page.
 //!
@@ -50,8 +51,8 @@ pub const WATCH_MS: u32 = 900;
 pub const JUMP_PX: u32 = 40;
 
 /// The longest slide a thing outside any group takes, in pixels: one that would travel farther,
-/// such as a Decks list row crossing the grid as a filter drops the rows before it, fades in at
-/// its new place instead of sweeping across the rows leaving.
+/// such as a Decks list row crossing the grid as a filter drops the rows before it, cross-fades
+/// from where it was to its new place instead of sweeping across the rows leaving.
 pub const FAR_PX: u32 = 200;
 
 /// The entrances a keyed thing runs as it mounts, which a move in the page's tree starts over: a
@@ -190,6 +191,7 @@ const SETTLE_JS: &str = r"
     const now = snapshot(touched);
     const timing = { duration: MS, easing: ease() };
     const fresh = new Set();
+    const bases = new Map();
     for (const [key, cur] of now) {
       const old = prev.get(key);
       if (!old) {
@@ -206,7 +208,11 @@ const SETTLE_JS: &str = r"
       if (Math.hypot(dx, dy) < JUMP) continue;
       // A tap stack's push eases its own cards and stacks.
       if (cur.el.getAnimations().some((a) => a.id === 'stack-push')) continue;
+      // A far move cross-fades: a copy fades out where the thing showed as it fades in at its new
+      // place, so it never drops out of sight at once.
       if (!old.parent && !cur.parent && !key.includes('|f:') && Math.hypot(dx, dy) > FAR) {
+        if (!bases.has(old.scope)) bases.set(old.scope, old.scope.isConnected ? baseOf(old.scope) : null);
+        ghost(old, timing, bases.get(old.scope));
         cur.el.animate([{ opacity: 0 }, { opacity: 1 }], timing);
         continue;
       }
@@ -221,7 +227,6 @@ const SETTLE_JS: &str = r"
       gone.push(key);
     }
     const goneSet = new Set(gone);
-    const bases = new Map();
     // A gone thing whose keyed contents all still show moved apart, as a regroup moves every
     // card to a new group: its contents slide to their places, so it leaves no copy.
     const scattered = (key) => {
