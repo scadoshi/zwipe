@@ -55,6 +55,7 @@ pub fn DeckDrawerBody(drawer: DeckDrawer, #[props(default = true)] titled: bool)
                 DeckCharts {
                     type_bars: m.type_bars(),
                     category_bars: m.card_role_bars(),
+                    role_tags: m.card_role_tags.clone(),
                     type_hint: hint(StatTopic::TypeChart),
                     role_hint: hint(StatTopic::RoleChart),
                 }
