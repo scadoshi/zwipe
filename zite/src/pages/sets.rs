@@ -392,22 +392,26 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                 grid,
                 cursor_at: seen,
                 on_page_key: move |key: String| match shortcuts::card_key(&key) {
+                    _ if status == set_cards::Status::Unknown => {}
                     Some(CardKey::Filter) => filter_open.set(true),
                     Some(CardKey::FilterByName) => open_at_name(filter_open),
                     Some(CardKey::Details | CardKey::Flip) | None => {}
                 },
             }
-            div { class: "action-dock action-dock-right zite-set-dock",
-                DockFilter {
-                    label: "Filter",
-                    dot: filter::shows_dot(&applied),
-                    active: !applied.is_empty(),
-                    onclick: move |()| filter_open.set(true),
-                    on_reset: move |()| {
-                        filter.set(CardQueryBuilder::new());
-                        dispatch(set_cards::Action::Filter(Box::new(CardQueryBuilder::new())));
-                    },
-                    reset_label: "Reset filter",
+            // An unknown set has nothing to filter, so it has no dock.
+            if status != set_cards::Status::Unknown {
+                div { class: "action-dock action-dock-right zite-set-dock",
+                    DockFilter {
+                        label: "Filter",
+                        dot: filter::shows_dot(&applied),
+                        active: !applied.is_empty(),
+                        onclick: move |()| filter_open.set(true),
+                        on_reset: move |()| {
+                            filter.set(CardQueryBuilder::new());
+                            dispatch(set_cards::Action::Filter(Box::new(CardQueryBuilder::new())));
+                        },
+                        reset_label: "Reset filter",
+                    }
                 }
             }
         }
