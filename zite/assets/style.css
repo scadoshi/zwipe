@@ -1386,6 +1386,17 @@ nav .card-search-label.nav-icon svg {
     font-size: 0.875rem;
 }
 
+/* Guides, a guide and the changelog start a feed section's padding below
+   the nav, so every page's title sits at the same top as Privacy's and
+   About's. A guide's title drops its own nudge so it lands there too. */
+.page > :is(.guide-index-head, .changelog, .guide-content, .guide-with-gallery) {
+    padding-top: var(--space-5);
+}
+
+.page :is(.guide-title, .with-hint:has(> .guide-title)) {
+    margin-top: 0;
+}
+
 /* A guide with screenshots takes the page's width, its gallery beside the
    text. */
 .page:has(.guide-with-gallery) {
