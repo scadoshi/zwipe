@@ -406,8 +406,9 @@
 
 /* Every fold caret points down while shut and up while open, whichever end of
    its row it sits at, so one direction never means both. Pointing right would
-   read as a link to another page. */
-.card-row.expanded .card-row-arrow {
+   read as a link to another page. A fold chip inside an open row turns with
+   its own fold, not the row's. */
+.card-row.expanded .card-row-arrow:not(.chip-fold-arrow) {
     transform: rotate(90deg);
 }
 
