@@ -34,6 +34,9 @@ use crate::{Footer, Nav, Route};
 /// Scrolls the window back to its top.
 const TO_TOP_JS: &str = "window.scrollTo(0, 0);";
 
+/// Drops a bare trailing `?` from the address in place, keeping the history entry's state.
+const BARE_QUERY_JS: &str = "if (location.href.endsWith('?')) history.replaceState(history.state, '', location.href.slice(0, -1));";
+
 /// The Sets page's shortcuts: the web app's, the cursor over the sets, `f` for the Year popout and
 /// `/` for the card search.
 fn sets_shortcuts() -> ShortcutsList {
@@ -262,6 +265,14 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     use_effect(use_reactive!(|swiping| {
         if swiping {
             document::eval(TO_TOP_JS);
+        }
+    }));
+    // The grid's address drops the bare `?` the router prints for an unset `swipe`, on every
+    // way in: the Sets list, a set chip, and Back from swipe mode.
+    let shown_code = code.clone();
+    use_effect(use_reactive!(|(swiping, shown_code)| {
+        if !swiping && !shown_code.is_empty() {
+            document::eval(BARE_QUERY_JS);
         }
     }));
     // The catalog settling hands the model its set.
