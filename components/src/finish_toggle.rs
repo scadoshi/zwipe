@@ -1,6 +1,6 @@
-//! A Printings sheet's finish toggles, Foil and Etched: icon buttons in its dock that light in the
-//! theme's star color while on and pop as they turn on (`assets/badge-ease.js`), as Star and Flag
-//! do.
+//! A Printings sheet's finish toggles, Foil and Etched: icon buttons in its dock that take the lit
+//! toggle's accent fill, their mark in the theme's star color, while on, and pop as they turn on
+//! (`assets/badge-ease.js`), as Star and Flag do.
 
 use dioxus::prelude::*;
 use zwipe_core::domain::card::card_finish::CardFinish;
@@ -40,7 +40,7 @@ pub(crate) fn FinishToggle(
     rsx! {
         button {
             r#type: "button",
-            class: "action-dock-btn printing-finish",
+            class: if on { "action-dock-btn printing-finish action-dock-on" } else { "action-dock-btn printing-finish" },
             "data-action": action,
             "aria-label": label,
             "aria-pressed": on,
