@@ -1738,8 +1738,16 @@ button.set-chip:focus-visible {
     opacity: 0.9;
 }
 
+/* A chip tall, the standard height for a tappable chip, its corner 14/36 of
+   that height as the kit's controls round, so it never reads as a circle. */
 .otag-examples-btn {
-    padding: 0.1rem var(--space-2);
+    --control-h: var(--chip-h, 1.625rem);
+    --chip-radius: min(var(--panel-radius), calc(var(--control-h) * 14 / 36 * var(--corner-scale, 1)));
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: var(--control-h);
+    padding: 0 var(--space-3);
     border: 1px solid transparent;
     border-radius: var(--chip-radius);
     font-size: 0.72rem;
