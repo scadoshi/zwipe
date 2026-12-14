@@ -4996,6 +4996,22 @@ html.keyboard-up .swipe-dock-pair {
     min-width: 0;
 }
 
+/* On a split page the horizontal charts share one label column, as the
+   wide side column's do, so Types, Card roles and Oracle tags start their
+   bars at one edge. A word label wraps in it; a chip ends in an ellipsis. */
+.deck-page-split {
+    --chart-label-w: 7.5rem;
+}
+
+.deck-page-split .chart-row-label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.deck-page-split .chart-chip-label > * {
+    max-width: 100%;
+}
+
 /* A split page (DeckPage's `split`) is the deck's profile alone: the head,
    the stats and the foot. The host draws the cards in a layer over it.
 
