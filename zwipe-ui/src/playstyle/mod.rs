@@ -212,7 +212,8 @@ pub fn group_shared_tags(tags: &[HttpSharedTag]) -> SharedTags {
 pub struct SummaryValue {
     /// The colors drawn as pips in WUBRG order; empty for colorless.
     pub pips: Vec<Color>,
-    /// The deck count after the pips, a bare number: the row's label says what it counts.
+    /// The deck count after the pips with its unit, "6 decks", so it never reads as a card count
+    /// beside the Colors chart's.
     pub count: String,
 }
 
@@ -227,6 +228,15 @@ pub struct ProfileSummary {
     pub color: Option<SummaryValue>,
 }
 
+/// A deck count with its unit: "1 deck", "6 decks".
+fn decks_count(decks: u32) -> String {
+    if decks == 1 {
+        format!("{decks} deck")
+    } else {
+        format!("{decks} decks")
+    }
+}
+
 /// The Summary rows from the profile. The top color is the first WUBRG color the server sent, which is the one in the most decks; codes outside WUBRG are skipped.
 #[must_use]
 pub fn profile_summary(profile: &HttpBuilderProfile) -> ProfileSummary {
@@ -238,14 +248,14 @@ pub fn profile_summary(profile: &HttpBuilderProfile) -> ProfileSummary {
             .collect();
         SummaryValue {
             pips: colors::identity_of(&parsed),
-            count: top.decks.to_string(),
+            count: decks_count(top.decks),
         }
     });
     let color = profile.colors.iter().find_map(|c| {
         let color = Color::try_from(c.color.as_str()).ok()?;
         Some(SummaryValue {
             pips: vec![color],
-            count: c.decks.to_string(),
+            count: decks_count(c.decks),
         })
     });
     ProfileSummary {

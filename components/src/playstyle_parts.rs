@@ -71,7 +71,7 @@ fn spoken(identity: &[Color], show_name: bool) -> Option<String> {
 
 /// The Summary figures side by side on one line, wrapping when they run out of room, each label
 /// above its value: the deck count, then the top identity and the top color as pips with their
-/// bare deck counts.
+/// deck counts, "6 decks".
 #[component]
 pub fn SummaryRows(summary: ProfileSummary) -> Element {
     rsx! {
