@@ -13,7 +13,7 @@
 /// The menu's sections, the shape shared with zwiper-web; the routes they
 /// open are this app's, in [`route_of`] and [`section_of`].
 pub use components::MenuSection as Section;
-use components::{DialogAction, LogoutDialog, MenuFoot};
+use components::{DialogAction, LogoutDialog, MenuFoot, SupportDialog};
 use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
@@ -148,19 +148,16 @@ fn MenuEntry(label: &'static str, to: Router, current: bool, mut open: Signal<bo
     }
 }
 
-/// The menu's footer, the shared [`MenuFoot`], for the nav's `trailing` slot.
-/// The report opens the problem report email through the OS: a plain
-/// `mailto:` link does nothing in the webview, whose navigation handler
-/// rejects non-http(s) URLs. Log out asks first.
+/// The menu's footer, the shared [`MenuFoot`], for the nav's `trailing` slot. The `!`
+/// closes the menu and opens `help`, the [`HelpDialog`] the header mounts outside the menu.
+/// Log out asks first.
 #[component]
-pub fn MenuFooter(open: Signal<bool>) -> Element {
+pub fn MenuFooter(open: Signal<bool>, help: Signal<bool>) -> Element {
     let session: Signal<Option<Session>> = use_context();
     let client: Signal<ZwipeClient> = use_context();
     let route: Router = use_route();
     let nav = use_navigator();
     let mut confirm = use_signal(|| false);
-    let mailto = support::report_mailto(APP_VERSION, PLATFORM);
-    let report = use_callback(move |()| open_url::open(&mailto));
     let here = route.clone();
     rsx! {
         MenuFoot {
@@ -174,10 +171,11 @@ pub fn MenuFooter(open: Signal<bool>) -> Element {
                     nav.push(to);
                 }
             },
-            report: DialogAction::Confirm {
-                label: support::REPORT.into(),
-                danger: false,
-                on_confirm: report,
+            on_help: move |()| {
+                let mut open = open;
+                let mut help = help;
+                open.set(false);
+                help.set(true);
             },
             theme: rsx! {
                 MenuTheme {}
@@ -190,6 +188,25 @@ pub fn MenuFooter(open: Signal<bool>) -> Element {
                 let mut open = open;
                 open.set(false);
                 session.logout(client);
+            },
+        }
+    }
+}
+
+/// Help and feedback, the shared [`SupportDialog`]. The report opens the problem report
+/// email through the OS: a plain `mailto:` link does nothing in the webview, whose
+/// navigation handler rejects non-http(s) URLs.
+#[component]
+pub fn HelpDialog(open: Signal<bool>) -> Element {
+    let mailto = support::report_mailto(APP_VERSION, PLATFORM);
+    let report = use_callback(move |()| open_url::open(&mailto));
+    rsx! {
+        SupportDialog {
+            open,
+            report: DialogAction::Confirm {
+                label: support::REPORT.into(),
+                danger: false,
+                on_confirm: report,
             },
         }
     }

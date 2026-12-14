@@ -37,18 +37,18 @@ const UNSELECT_LINK_JS: &str = "(() => { const sel = window.getSelection(); cons
 /// Selects the whole link in the focused chip.
 const SELECT_LINK_JS: &str = "(() => { const chip = document.activeElement; if (!chip || !chip.matches('.share-url-chip')) return; const range = document.createRange(); range.selectNodeContents(chip); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range); })();";
 
-/// The Share dialog's actions while the deck is shared, in order: Stop sharing (`on_stop`) first,
-/// set apart from the rest by the kit's dialog sheet, then Close and Copy link (`on_copy`), where
-/// focus starts. Tab from Copy link never lands on the action that can't be undone.
+/// The Share dialog's actions while the deck is shared, in the order every dialog keeps: Close
+/// first, then Stop sharing (`on_stop`) and Copy link (`on_copy`), the one affirmative, where
+/// focus starts. Tab from Copy link wraps to Close, never to the action that can't be undone.
 #[must_use]
 pub fn shared_link_actions(on_copy: Callback<()>, on_stop: Callback<()>) -> Vec<DialogAction> {
     vec![
+        DialogAction::Dismiss(CLOSE.into()),
         DialogAction::Confirm {
             label: STOP_SHARE.into(),
             danger: true,
             on_confirm: on_stop,
         },
-        DialogAction::Dismiss(CLOSE.into()),
         DialogAction::Confirm {
             label: COPY_LINK.into(),
             danger: false,
@@ -106,12 +106,12 @@ mod tests {
     }
 
     #[test]
-    fn stop_sharing_leads_the_row_so_tab_from_copy_link_never_lands_on_it() {
+    fn close_leads_the_row_so_tab_from_copy_link_never_lands_on_stop_sharing() {
         assert_eq!(
             labels(),
             vec![
-                (STOP_SHARE.to_owned(), true),
                 (CLOSE.to_owned(), false),
+                (STOP_SHARE.to_owned(), true),
                 (COPY_LINK.to_owned(), false),
             ]
         );

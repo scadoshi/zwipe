@@ -337,7 +337,7 @@ pub use media::{
 };
 pub use media_frame::{MediaFrame, MediaSize};
 pub use meld::{MeldFetch, MeldSource, MeldToggle, use_meld};
-pub use menu_foot::MenuFoot;
+pub use menu_foot::{MenuFoot, SupportDialog};
 pub use menu_section::MenuSection;
 pub use mode_switch::ModeSwitch;
 pub use more_ghost_rows::MoreGhostRows;

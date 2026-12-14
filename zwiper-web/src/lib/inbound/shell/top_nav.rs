@@ -19,7 +19,7 @@ use crate::inbound::chrome::leave_guard::LeaveDialog;
 use crate::inbound::chrome::media::NAV_FULL_PX;
 use crate::inbound::router::Route;
 use crate::inbound::shell::deck_opener::DeckOpener;
-use crate::inbound::shell::menu_footer::MenuFooter;
+use crate::inbound::shell::menu_footer::{HelpDialog, MenuFooter};
 use crate::inbound::shell::menu_theme::{MenuThemeSheet, ThemeSheetOpen};
 use crate::inbound::shell::nav::{self, Back, MenuOpen, Section, label_of, route_of, section_of};
 
@@ -161,6 +161,8 @@ pub fn Shell() -> Element {
     let page = use_shown_title(own);
     use_screen_hint(page);
     let held = use_title_in_header_provider();
+    // Help and feedback lives outside the menu, so the menu closes behind it.
+    let help = use_signal(|| false);
     use_effect(|| {
         document::eval(NAV_HEIGHT_JS);
     });
@@ -169,6 +171,7 @@ pub fn Shell() -> Element {
         div { class: "web-shell",
             LeaveDialog {}
             MenuThemeSheet { open: themes }
+            HelpDialog { open: help }
             div { class: "web-app-nav",
                 NavBar {
                     open,
@@ -191,7 +194,7 @@ pub fn Shell() -> Element {
                         }
                     },
                     trailing: rsx! {
-                        MenuFooter { open, signed_in: true }
+                        MenuFooter { open, help, signed_in: true }
                     },
                     fold: NavFold::Drawer,
                 }
@@ -234,6 +237,7 @@ pub fn PublicNav() -> Element {
     let own: Signal<Option<PageTitle>> = use_context();
     let page = use_shown_title(own);
     let TitleInHeader(held) = use_context();
+    let help = use_signal(|| false);
     // Each link with whether it is lit: its own page, a guide under Guides,
     // a set under Sets.
     let links = public_links().map(|(to, label)| {
@@ -262,12 +266,13 @@ pub fn PublicNav() -> Element {
                     }
                 },
                 trailing: rsx! {
-                    MenuFooter { open, signed_in: false }
+                    MenuFooter { open, help, signed_in: false }
                 },
                 fold: NavFold::Drawer,
             }
         }
         MenuThemeSheet { open: themes }
+        HelpDialog { open: help }
     }
 }
 

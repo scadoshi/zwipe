@@ -1,8 +1,8 @@
 //! The web app's menu footer, the shared [`MenuFoot`](components::MenuFoot): in the bar on a wide window, at the
-//! foot of the drawer below the breakpoint. The report link fills the problem report email
-//! with the version and the platform.
+//! foot of the drawer below the breakpoint, and its Help and feedback dialog, whose report
+//! fills the problem report email with the version and the platform.
 
-use components::{DialogAction, LogoutDialog, MenuFoot};
+use components::{DialogAction, LogoutDialog, MenuFoot, SupportDialog};
 use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
@@ -18,9 +18,11 @@ use crate::inbound::shell::nav::{route_of, section_of};
 const PLATFORM: &str = "Web";
 
 /// The footer, for the nav's `trailing` slot. An icon navigates and leaves the menu to the
-/// next screen to close; on its own screen it closes the menu instead. Log out asks first.
+/// next screen to close; on its own screen it closes the menu instead. The `!` closes the
+/// menu and opens `help`, the [`HelpDialog`] the nav mounts outside the menu. Log out asks
+/// first.
 #[component]
-pub fn MenuFooter(open: Signal<bool>, signed_in: bool) -> Element {
+pub fn MenuFooter(open: Signal<bool>, help: Signal<bool>, signed_in: bool) -> Element {
     let route: Route = use_route();
     let navigator = use_navigator();
     let mut confirm = use_signal(|| false);
@@ -40,9 +42,11 @@ pub fn MenuFooter(open: Signal<bool>, signed_in: bool) -> Element {
                     navigator.push(to);
                 }
             },
-            report: DialogAction::Link {
-                label: support::REPORT.into(),
-                href: support::report_mailto(APP_VERSION, PLATFORM),
+            on_help: move |()| {
+                let mut open = open;
+                let mut help = help;
+                open.set(false);
+                help.set(true);
             },
             theme: rsx! {
                 MenuTheme {}
@@ -58,6 +62,28 @@ pub fn MenuFooter(open: Signal<bool>, signed_in: bool) -> Element {
                     logout::logout(session, client);
                 },
             }
+        }
+    }
+}
+
+/// Help and feedback, the shared [`SupportDialog`]. The report is the dialog's one
+/// affirmative, as on the phone app, and sends the browser to the problem report email.
+#[component]
+pub fn HelpDialog(open: Signal<bool>) -> Element {
+    let report = use_callback(move |()| {
+        let mailto = support::report_mailto(APP_VERSION, PLATFORM);
+        if let Ok(quoted) = serde_json::to_string(&mailto) {
+            document::eval(&format!("window.location.href = {quoted};"));
+        }
+    });
+    rsx! {
+        SupportDialog {
+            open,
+            report: DialogAction::Confirm {
+                label: support::REPORT.into(),
+                danger: false,
+                on_confirm: report,
+            },
         }
     }
 }

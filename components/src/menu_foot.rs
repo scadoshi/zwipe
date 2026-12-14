@@ -25,9 +25,9 @@ pub fn MenuFoot(
     signed_in: bool,
     /// Opens a section's screen.
     on_section: Callback<MenuSection>,
-    /// The help dialog's report action, which sends the problem report email the host's
-    /// way.
-    report: DialogAction,
+    /// Opens Help and feedback, the host's [`SupportDialog`], which the host mounts outside
+    /// the menu so it outlives the menu closing behind it.
+    on_help: Callback<()>,
     /// The theme pair, the host's, since each app saves a theme its own way.
     theme: Element,
     /// Asks to log out.
@@ -44,7 +44,12 @@ pub fn MenuFoot(
     rsx! {
         div { class: "nav-trailing-row",
             div { class: "nav-trailing-group",
-                SupportButton { report }
+                button {
+                    class: "btn-action nav-icon app-nav-support",
+                    "aria-label": support::BUTTON_LABEL,
+                    onclick: move |_| on_help.call(()),
+                    {support::GLYPH}
+                }
                 for (section, path) in icons {
                     button {
                         key: "{section.label()}",
@@ -68,17 +73,12 @@ pub fn MenuFoot(
     }
 }
 
-/// The `!` and its Help and feedback dialog: the problem report, then the Discord.
+/// The Help and feedback dialog the menu's `!` opens: Close, the problem report as the one
+/// affirmative, then the Discord. `report` sends the problem report email the host's way and
+/// should be a non-danger [`DialogAction::Confirm`], so it takes the accent on both apps.
 #[component]
-fn SupportButton(report: DialogAction) -> Element {
-    let mut open = use_signal(|| false);
+pub fn SupportDialog(open: Signal<bool>, report: DialogAction) -> Element {
     rsx! {
-        button {
-            class: "btn-action nav-icon app-nav-support",
-            "aria-label": support::BUTTON_LABEL,
-            onclick: move |_| open.set(true),
-            {support::GLYPH}
-        }
         AlertDialog {
             open,
             title: support::TITLE,
@@ -111,7 +111,7 @@ mod tests {
                     current: shape.current,
                     signed_in: shape.signed_in,
                     on_section: |_| {},
-                    report: DialogAction::Dismiss("Report".into()),
+                    on_help: |()| {},
                     theme: rsx! { button { class: "theme-pair" } },
                     on_log_out: |()| {},
                 }
