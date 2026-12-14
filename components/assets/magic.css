@@ -6507,7 +6507,9 @@ h3.group-heading {
     z-index: 5;
     display: flex;
     container: card-search / inline-size;
-    flex: 0 1000 calc(var(--card-search-glass, 2.2rem) + var(--space-2) + 120px);
+    /* Room for the whole "Card search" placeholder at the 16px a touch screen
+       sets it in. */
+    flex: 0 1000 calc(var(--card-search-glass, 2.2rem) + var(--space-2) + 144px);
     min-width: var(--card-search-glass, 2.2rem);
     /* The 36px of the box inside it and the nav's icon squares beside it. */
     height: 2.25rem;
