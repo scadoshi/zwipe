@@ -791,6 +791,10 @@ pub struct WeekTotals {
 
 /// What the week chart draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "a short-lived Copy value built once per render and handed to the chart; boxing the week would cost an allocation to save a few hundred bytes of stack"
+)]
 pub enum WeekView {
     /// Nobody is signed in, so no week is asked for and the chart is not drawn.
     SignedOut,
@@ -1670,7 +1674,7 @@ const REMEMBERED_LABEL_MOST: usize = 32;
 /// `None`, as one line for a client's store: the user's id, a bar, then the counts a space apart.
 #[must_use]
 pub fn places_line(user: Option<Uuid>, places: &[usize]) -> String {
-    let owner = user.map(|id| id.to_string()).unwrap_or_default();
+    let owner = user.map_or_else(String::new, |id| id.to_string());
     let counts: Vec<String> = places.iter().map(usize::to_string).collect();
     format!("{owner}|{}", counts.join(" "))
 }
@@ -1682,7 +1686,7 @@ pub fn places_line(user: Option<Uuid>, places: &[usize]) -> String {
 #[must_use]
 pub fn places_from_line(line: &str, user: Option<Uuid>) -> Option<Vec<usize>> {
     let (owner, counts) = line.split_once('|')?;
-    if owner != user.map(|id| id.to_string()).unwrap_or_default() {
+    if owner != user.map_or_else(String::new, |id| id.to_string()) {
         return None;
     }
     let places: Vec<usize> = counts
@@ -1782,6 +1786,10 @@ enum Slot<T> {
 
 impl<T> Slot<T> {
     /// What arrived, `None` while it is on its way.
+    #[expect(
+        clippy::option_option,
+        reason = "the outer None is still waiting and the inner None arrived with nothing, the same shape as the featured slot it is dealt beside"
+    )]
     fn settled(&self) -> Option<Option<&T>> {
         match self {
             Self::Waiting => None,
@@ -1871,6 +1879,10 @@ enum FlavorFetch {
 
 /// Home for one visit. Starts with nothing held and nothing out; send [`Action::Load`] with what the client holds.
 #[derive(Debug, Default, Clone, PartialEq)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each flag belongs to a different part of the page and they change independently"
+)]
 pub struct State {
     user: Option<Uuid>,
     scope: Scope,
@@ -1918,6 +1930,10 @@ impl State {
     ///
     /// A reply whose ticket a newer fetch of its kind has replaced changes nothing. One featured card fetch is out at a time, so a [`Action::CheckFlavor`] while one is out asks for nothing.
     #[must_use = "the client performs the effects"]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one flat reducer arm per action, each a ticket check and a hand-off; splitting it scatters the dispatch"
+    )]
     pub fn update(&mut self, action: Action) -> Vec<Effect> {
         match action {
             Action::Load(cached) => return self.load(*cached),
@@ -2148,25 +2164,22 @@ impl State {
         self.decks = decks;
         self.decks_failed = false;
         self.ghost = places;
-        match hand {
-            Some(held) => {
-                self.last_deck = Slot::Settled(held.last_deck);
-                self.suggested = Slot::Settled(held.suggested);
-                self.maybe = Slot::Settled(held.maybe);
-                self.newest_set = Slot::Settled(held.newest_set);
-                self.most_used = Slot::Settled(held.most_used);
-                self.last_added = Slot::Settled(held.last_added);
-                self.week = held.week;
-            }
-            None => {
-                self.last_deck = Slot::Waiting;
-                self.suggested = Slot::Waiting;
-                self.maybe = Slot::Waiting;
-                self.newest_set = Slot::Waiting;
-                self.most_used = Slot::Waiting;
-                self.last_added = Slot::Waiting;
-                self.week = None;
-            }
+        if let Some(held) = hand {
+            self.last_deck = Slot::Settled(held.last_deck);
+            self.suggested = Slot::Settled(held.suggested);
+            self.maybe = Slot::Settled(held.maybe);
+            self.newest_set = Slot::Settled(held.newest_set);
+            self.most_used = Slot::Settled(held.most_used);
+            self.last_added = Slot::Settled(held.last_added);
+            self.week = held.week;
+        } else {
+            self.last_deck = Slot::Waiting;
+            self.suggested = Slot::Waiting;
+            self.maybe = Slot::Waiting;
+            self.newest_set = Slot::Waiting;
+            self.most_used = Slot::Waiting;
+            self.last_added = Slot::Waiting;
+            self.week = None;
         }
         self.week_fresh = false;
         self.week_failed = false;
