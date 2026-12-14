@@ -200,16 +200,17 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
     next.focus();
     next.scrollIntoView({ block: 'nearest' });
   }, true);
-  // A body list that scrolls ends in the gap above its first row of chips that wouldn't show
-  // whole, so it never stops on half a row. Measured in the list's own frame, scrolled or not.
-  // Mid-morph the box is still growing, so the fit waits for the morph to end.
+  // A body list that scrolls ends halfway down its last row in view, so a row cut in half shows
+  // there is more; an end that fell in the gap between rows would read as the whole list.
+  // Measured in the list's own frame, scrolled or not. Mid-morph the box is still growing, so the
+  // fit waits for the morph to end.
   const fitRows = (pop, list) => {
     if (pop.classList.contains('popout-morphing')) { pop.fitLater = true; return; }
     pop.style.removeProperty('--popout-fit');
     if (!list || list.scrollHeight <= list.clientHeight + 1) return;
     const top = list.getBoundingClientRect().top - list.scrollTop, view = list.clientHeight;
-    const cut = [...list.querySelectorAll('.chip')].map((c) => c.getBoundingClientRect()).find((c) => c.bottom - top > view);
-    if (cut && cut.top - top < view) pop.style.setProperty('--popout-fit', (pop.offsetHeight - (view - (cut.top - top))) + 'px');
+    const mid = [...list.querySelectorAll('.chip')].map((c) => { const b = c.getBoundingClientRect(); return (b.top + b.bottom) / 2 - top; }).filter((m) => m <= view).reduce((a, m) => Math.max(a, m), 0);
+    if (mid > 0) pop.style.setProperty('--popout-fit', (pop.offsetHeight - (view - mid)) + 'px');
   };
   // Places the popout on its source; null once it isn't open. Fixed boxes inside a transformed
   // ancestor sit in that ancestor's frame, so the box is measured once placed and moved by however
