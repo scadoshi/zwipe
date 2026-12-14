@@ -142,7 +142,12 @@ fn HomeSplash() -> Element {
                     Gated { at_ms: LOGO_AT_MS,
                         // Keyed on the replay count, so the brand link runs the decode again.
                         for run in [use_context::<Replay>().0()] {
-                            div { key: "logo{run}", class: "logo home-intro-logo", "aria-hidden": "true",
+                            div {
+                                key: "logo{run}",
+                                class: "logo home-intro-logo",
+                                "aria-hidden": "true",
+                                // Served blank for the decode; drawn from here without script.
+                                "data-art": LOGO_ASCII,
                                 Decode { text: LOGO_ASCII }
                             }
                         }
@@ -182,8 +187,28 @@ fn HomeSplash() -> Element {
     }
 }
 
+/// Keyboard focus arriving in the demo from outside it scrolls the page to the demo's resting
+/// place, its top under the nav: the dissolve has finished there and the whole screen is in view,
+/// so the stops inside it don't each scroll the page. A click inside never scrolls.
+const DEMO_FOCUS_JS: &str = r"(() => {
+    const demo = document.querySelector('.home-demo');
+    if (!demo) return;
+    demo.addEventListener('focusin', (e) => {
+        if (e.relatedTarget && demo.contains(e.relatedTarget)) return;
+        if (!(e.target instanceof Element) || !e.target.matches(':focus-visible')) return;
+        const nav = document.querySelector('.nav-wrapper');
+        const top = demo.getBoundingClientRect().top + window.scrollY - (nav ? nav.offsetHeight : 0);
+        if (Math.abs(window.scrollY - top) < 2) return;
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top, behavior: still ? 'auto' : 'smooth' });
+    });
+})();";
+
 #[component]
 pub fn Home() -> Element {
+    use_effect(|| {
+        document::eval(DEMO_FOCUS_JS);
+    });
     rsx! {
         PageMeta {
             title: "Magic: The Gathering Deck Builder for Phone and Web",

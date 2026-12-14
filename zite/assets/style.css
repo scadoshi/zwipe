@@ -57,6 +57,17 @@ html {
     border-radius: 0.25rem;
 }
 
+/* The page's own scrollbar belongs to the root, which sits outside the
+   body's theme, so its thumb takes the border color the shell's script and
+   the theme picker copy up (`--page-thumb`). */
+html {
+    scrollbar-color: var(--page-thumb, var(--border-secondary)) transparent;
+}
+
+html::-webkit-scrollbar-thumb {
+    background-color: var(--page-thumb, var(--border-secondary));
+}
+
 html,
 body {
     color: var(--text-primary);
@@ -431,30 +442,32 @@ code {
     color: var(--text-primary);
 }
 
-/* The entrance and the dissolve. The line, the buttons and the counts wait
-   unseen until the page marks the intro as entering, then ease up one after
-   another, timed to follow the mark's decode. The scroll then drives the
-   dissolve from the stylesheet: the sphere blurs and grows away, the column
-   lifts and fades, and the demo eases in under it. Reduced motion shows it
-   all at once and never moves it. */
+/* The entrance and the dissolve. With script on (the shell marks the root
+   `js`), the line, the buttons and the counts wait unseen until the page
+   marks the intro as entering, then ease up one after another, timed to
+   follow the mark's decode. Without script, or once the shell has marked a
+   slow app `late`, they stand as served and never enter. The scroll then
+   drives the dissolve from the stylesheet: the sphere blurs and grows away,
+   the column lifts and fades, and the demo eases in under it. Reduced motion
+   shows it all at once and never moves it. */
 @media (prefers-reduced-motion: no-preference) {
-    .home-intro-hero > * {
+    :root.js:not(.late) .home-intro-hero > * {
         opacity: 0;
     }
 
-    .home-intro[data-enter] .home-intro-hero > * {
+    :root.js:not(.late) .home-intro[data-enter] .home-intro-hero > * {
         animation: intro-enter 0.6s cubic-bezier(0.25, 0.5, 0.25, 1) both;
     }
 
-    .home-intro[data-enter] .home-intro-hero > .tagline {
+    :root.js:not(.late) .home-intro[data-enter] .home-intro-hero > .tagline {
         animation-delay: 0.8s;
     }
 
-    .home-intro[data-enter] .home-intro-hero > .hero-chips {
+    :root.js:not(.late) .home-intro[data-enter] .home-intro-hero > .hero-chips {
         animation-delay: 1s;
     }
 
-    .home-intro[data-enter] .home-intro-hero > .home-counts-line {
+    :root.js:not(.late) .home-intro[data-enter] .home-intro-hero > .home-counts-line {
         animation-delay: 1.2s;
     }
 
@@ -932,6 +945,19 @@ h2.panel-title {
     position: relative;
     z-index: 1;
     background-color: var(--bg-primary);
+}
+
+/* A logo the app decodes is served blank, its art in `data-art`. Without
+   script the art is drawn over the blank, which holds the same box. */
+:root:not(.js) [data-art] {
+    position: relative;
+}
+
+:root:not(.js) [data-art]::before {
+    content: attr(data-art);
+    position: absolute;
+    inset: 0;
+    white-space: pre;
 }
 
 /* The site's nav carries the logo, so the opening's own stays out. */

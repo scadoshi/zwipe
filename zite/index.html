@@ -21,17 +21,27 @@
         <!-- Runs before first paint, after the prerendered page is parsed.
              Puts the body on the stored theme so the page never flashes the
              default, and marks the document `js` so the stylesheet can hold
-             the hero's entrance until the app has hydrated and runs it (the
-             app adds `hydrated`). Without script neither class lands and the
-             page shows its settled, prerendered self. -->
+             the hero's entrance until the app runs it (the app adds
+             `hydrated`). Without script neither class lands and the page
+             shows its settled, prerendered self, the logos drawn from their
+             `data-art`. -->
         <script>
             (function () {
                 var root = document.documentElement;
                 root.classList.add("js");
-                // The app marks hydrated itself; if the wasm is slow, blocked
-                // or broken, this does it instead, so the hero is never held
-                // for longer than three seconds.
-                setTimeout(function () { root.classList.add("hydrated"); }, 3000);
+                // The app marks hydrated itself. If the wasm is slow, blocked
+                // or broken, after three seconds this marks the page `late`:
+                // the hero shows as it stands, with no entrance once the app
+                // arrives, and each logo still blank gets its art written in.
+                setTimeout(function () {
+                    if (root.classList.contains("hydrated")) return;
+                    root.classList.add("hydrated", "late");
+                    document.querySelectorAll("[data-art]").forEach(function (el) {
+                        el.childNodes.forEach(function (n) {
+                            if (n.nodeType === 3 && n.data.length && !n.data.trim()) n.data = el.dataset.art;
+                        });
+                    });
+                }, 3000);
 
                 // Before the app is up, the figures roll and the mark shimmers,
                 // written into the text nodes the prerender gave them. The app
@@ -97,10 +107,14 @@
                         var dark = stored.is_dark || darkOnly.indexOf(name) !== -1;
                         document.body.className = "theme-" + name + "-" + (dark ? "dark" : "light");
                     }
-                    // The root wears the body's page color, so the scrollbar's gutter and an
-                    // overscroll show the theme rather than the default dark.
-                    var edge = getComputedStyle(document.body).getPropertyValue("--bg-primary").trim();
+                    // The root wears the body's page color and border color, so the
+                    // scrollbar's gutter, its thumb and an overscroll show the theme
+                    // rather than the default dark.
+                    var themed = getComputedStyle(document.body);
+                    var edge = themed.getPropertyValue("--bg-primary").trim();
                     if (edge) document.documentElement.style.setProperty("--page-edge", edge);
+                    var thumb = themed.getPropertyValue("--border-secondary").trim();
+                    if (thumb) document.documentElement.style.setProperty("--page-thumb", thumb);
                 } catch (e) {}
                 try {
                     // zite's pip_store: "classic", or the earlier "natural" a stored choice may
