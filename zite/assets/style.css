@@ -467,7 +467,11 @@ code {
             animation-range: 0 55svh;
         }
 
-        .home-demo {
+        /* On the screen and its foot, not the section: a transform on an
+           ancestor would hold the demo's sheets to the section's box
+           instead of the window. */
+        .home-demo-screen,
+        .home-demo-foot {
             animation: intro-reveal linear both;
             animation-timeline: scroll(root);
             animation-range: 20svh 80svh;
@@ -661,6 +665,18 @@ code {
     z-index: 4;
     display: flex;
     justify-content: flex-end;
+}
+
+/* The demo's sheets start under the site's header, dimmed or not, and keep
+   the web app's inset from the window's other edges. */
+.home-demo-layer {
+    --sheet-drawer-top: calc(var(--nav-height, 4.25rem) + var(--space-3));
+}
+
+@media (min-width: 60rem) {
+    .home-demo-layer .sheet-form-drawer > .sheet-backdrop:not(.sheet-dim-phone) + .bottom-sheet {
+        top: var(--sheet-drawer-top);
+    }
 }
 
 /* Play and Start over sit under the screen, centered. */
