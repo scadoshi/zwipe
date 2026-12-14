@@ -760,6 +760,7 @@ fn StepDock(steps: PrintingSteps) -> Element {
     let PrintingSteps { mut index, count } = steps;
     let last = count.saturating_sub(1);
     let at = index().min(last);
+    let widest = format!("{count} of {count}").len();
     rsx! {
         div { class: "action-dock printing-steps",
             button {
@@ -772,7 +773,12 @@ fn StepDock(steps: PrintingSteps) -> Element {
                 onkeydown: keep_enter_here,
                 DockIcon { path: ARROW_LEFT }
             }
-            span { class: "dock-count printing-place", "{at.saturating_add(1)} of {count}" }
+            // As wide as the widest place, so stepping never moves the buttons beside it.
+            span {
+                class: "dock-count printing-place",
+                style: "min-width: {widest}ch;",
+                "{at.saturating_add(1)} of {count}"
+            }
             button {
                 r#type: "button",
                 class: "action-dock-btn",

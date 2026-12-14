@@ -1449,6 +1449,7 @@ button.set-chip:focus-visible {
 .printing-steps > .dock-count {
     min-width: 6ch;
     text-align: center;
+    box-sizing: content-box;
 }
 
 /* The set as the printing's name: the symbol and the name in the text
