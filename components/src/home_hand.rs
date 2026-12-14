@@ -1172,10 +1172,14 @@ fn HandLink(
     ongo: EventHandler<Destination>,
     on_flavor_expired: EventHandler,
 ) -> Element {
-    let press = move || match after_press(held) {
+    let press = move |held: bool| match after_press(held) {
         Press::Hold => onhold.call(()),
         Press::Inspect => oninspect.call(()),
     };
+    // Whether the card was held when the pointer came down. A touch can take focus off the hand
+    // before its click arrives, which lets the card go, so the click goes by the press, not by
+    // the state it finds.
+    let mut held_at_press = use_signal(|| false);
     let mut failed = use_signal(|| false);
     let mut loaded = use_signal(|| false);
     let mut link: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
@@ -1191,6 +1195,7 @@ fn HandLink(
             onfocusout: move |_| pressed.set(false),
             onpointerdown: move |e: PointerEvent| {
                 pressed.set(true);
+                held_at_press.set(held);
                 if e.pointer_type() != "mouse"
                     && let Some(link) = link()
                 {
@@ -1210,11 +1215,12 @@ fn HandLink(
             // undoes the new selection.
             onclick: move |_| {
                 let link = link();
+                let was_held = held || held_at_press.replace(false);
                 spawn(async move {
                     if let Some(link) = link {
                         let _ = link.set_focus(true).await;
                     }
-                    press();
+                    press(was_held);
                 });
             },
             onkeydown: move |e: KeyboardEvent| {
@@ -1245,7 +1251,7 @@ fn HandLink(
                         return;
                     }
                     e.prevent_default();
-                    press();
+                    press(held);
                 },
                 // The item selects; the link only keeps the browser from following it.
                 onclick: move |e: MouseEvent| e.prevent_default(),
