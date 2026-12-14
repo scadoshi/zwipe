@@ -336,13 +336,14 @@ const onKey = (e) => {
     if (!stack.length || stack[stack.length - 1] !== '__ID__') return;
     if (!__KEYS__.includes(__KEY__)) return;
     // `?` opens the topmost open modal's hint; the page's only with no modal open. The page's
-    // own `?` beside its title, where it is on screen, takes the key as a click, so the hint
-    // lights it and opens under it; with none in view the hint opens centered.
+    // own `?` beside its title (a deck's sits in its name's last line), where it is on screen,
+    // takes the key as a click, so the hint lights it and opens under it; with none in view the
+    // hint opens centered.
     if (__KEY__ === __HINT_KEY__) {
         if (!__HINT_GUARD__) return;
         e.preventDefault();
         if (__MODAL_HINT__) return;
-        const shown = [...document.querySelectorAll('h1 ~ .info-button')].find((b) => {
+        const shown = [...document.querySelectorAll('h1 ~ .info-button, .deck-head-name-tail > .info-button')].find((b) => {
             if (b.offsetParent === null || b.closest('.bottom-sheet, .alert-dialog')) return false;
             const r = b.getBoundingClientRect();
             return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
