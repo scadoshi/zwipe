@@ -508,7 +508,7 @@ body {
     }
 
     /* The header holds still while its search is open. */
-    .web-shell > .web-app-nav:has(.card-search-nav:focus-within) {
+    .web-shell > .web-app-nav:has(.card-search-nav:has(.card-search-slot:focus-within)) {
         transform: none !important;
     }
 }

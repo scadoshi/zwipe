@@ -308,7 +308,7 @@ body {
 }
 
 /* The header holds still and unfaded while its search is open. */
-.screen > .app-nav:has(.card-search-nav:focus-within) {
+.screen > .app-nav:has(.card-search-nav:has(.card-search-slot:focus-within)) {
     transform: none !important;
     --header-fade: 1 !important;
 }
