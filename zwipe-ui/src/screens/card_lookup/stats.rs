@@ -72,7 +72,8 @@ pub fn widgets(stats: Option<&HttpCardStats>, leads: bool, rank: Option<i32>) ->
     });
     let decks = Widget {
         title: DECKS,
-        heads: &["Stat", "Decks"],
+        // "Value", since the rows mix deck counts with the EDHREC rank.
+        heads: &["Stat", "Value"],
         rows: [
             row("In decks", vec![count(stats, |s| s.in_decks)]),
             row("MVP in decks", vec![count(stats, |s| s.mvp_decks)]),
