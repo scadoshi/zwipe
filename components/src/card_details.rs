@@ -282,18 +282,38 @@ pub(crate) fn FactsChips(
     }
 }
 
+/// The keywords of the face whose rules text is `face_oracle`: those the text names, since a
+/// card lists its keywords once for all its faces. `None` keeps them all.
+fn face_keywords(keywords: Vec<String>, face_oracle: Option<&str>) -> Vec<String> {
+    let Some(oracle) = face_oracle else {
+        return keywords;
+    };
+    let oracle = oracle.to_lowercase();
+    keywords
+        .into_iter()
+        .filter(|k| oracle.contains(&k.to_lowercase()))
+        .collect()
+}
+
 /// The card's Keywords row, then its Card roles row with their oracle tags
 /// when `show_classification`, each a label chip and the tags as chips.
 #[component]
 fn TagRows(
     card: Card,
+    /// The rules text of the one face shown of several, whose keywords alone show; `None` shows
+    /// every keyword the card has.
+    #[props(default)]
+    face_oracle: Option<String>,
     show_classification: bool,
     describe_tag: Option<Callback<String, Option<String>>>,
     on_examples: Option<Callback<String>>,
 ) -> Element {
     // A screen that provides [`KeptChips`] gets each card's open role and tag back on Back.
     let kept = try_use_context::<KeptChips>().map(|c| c.slot(&card.scryfall_data.id.to_string()));
-    let keywords = card.scryfall_data.keywords.clone().unwrap_or_default();
+    let keywords = face_keywords(
+        card.scryfall_data.keywords.clone().unwrap_or_default(),
+        face_oracle.as_deref(),
+    );
     let profile = &card.card_profile;
     let has_roles = show_classification
         && !(profile.card_roles.is_empty() && profile.other_oracle_tags.is_empty());
@@ -401,6 +421,11 @@ pub fn CardDetails(
         .cloned();
     // Halves shown together carry their own stats.
     let stats = current_face.as_ref().and_then(|f| f.stats.clone());
+    // One face of several shows its own keywords only.
+    let face_oracle = current_face
+        .as_ref()
+        .filter(|_| face_count > 1)
+        .map(|f| f.oracle.clone());
 
     let show_flip_btn = face_count > 1;
 
@@ -421,7 +446,7 @@ pub fn CardDetails(
                 }
             }
             FactsChips { set_name: None, prices, stats }
-            TagRows { card, show_classification, describe_tag, on_examples }
+            TagRows { card, face_oracle, show_classification, describe_tag, on_examples }
             if footer.is_some() {
                 div { class: "card-details-host", {footer} }
             }
@@ -573,6 +598,11 @@ pub fn CardDetailsPanel(
         .map_or_default(|f| f.mana_cost.clone());
     // Halves shown together carry their own stats.
     let stats = current_face.as_ref().and_then(|f| f.stats.clone());
+    // One face of several shows its own keywords only.
+    let face_oracle = current_face
+        .as_ref()
+        .filter(|_| face_count > 1)
+        .map(|f| f.oracle.clone());
     let show_flip_btn = face_count > 1 && show_flip;
     let show_meld = meld.available();
     let class = match class {
@@ -669,7 +699,7 @@ pub fn CardDetailsPanel(
                 OracleText { text: face.oracle, class: "card-detail-oracle card-details-oracle".to_string() }
             }
             FactsChips { set_name: None, prices, stats }
-            TagRows { card, show_classification, describe_tag, on_examples }
+            TagRows { card, face_oracle, show_classification, describe_tag, on_examples }
             if let Some(end) = body_end {
                 div { class: "card-details-body-end", {end} }
             }
@@ -716,6 +746,7 @@ fn FlipButton(
             label: "Flip",
             path: FLIP,
             action: data_action::FLIP,
+            pressed: Some(current != 0),
             on_click: move |()| {
                 let next = current.saturating_add(1).checked_rem(face_count).unwrap_or(0);
                 face_idx.set(next);

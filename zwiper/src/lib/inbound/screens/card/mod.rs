@@ -8,12 +8,14 @@
 
 pub mod search;
 
+use std::collections::HashMap;
+
 use components::hint::ContentHintDialog;
 use components::icons::{DockIcon, EyeIcon, SEND, ShareIcon};
 use components::{
     CardColumn, CardImageGhost, CardPageDockGhost, CardResultsGrid, FlippableCardImage, LoadFailed,
     SEND_TO_ACTION, ScreenTitle, SendTo, SheenMotion, Toasts, prints_sideways, use_screen_hint,
-    use_toast,
+    share_face, use_shared_face, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -21,6 +23,7 @@ use uuid::Uuid;
 use zwipe_client::{ClientError, ZwipeClient};
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::card::scryfall_data::image_uris::ImageSize;
 use zwipe_ui::hint::card_page as hint_copy;
 use zwipe_ui::screens::add_cards;
@@ -170,6 +173,9 @@ fn CardScreen(open: Open) -> Element {
     let mut printings_open = use_signal(|| false);
     // The card's details drawer, which the eye in the dock opens, as on the swipe screens.
     let mut show_details = use_signal(|| false);
+    // The face the card shows, shared by its image and its details drawer, so the drawer opens on
+    // the face flipped to under the card and its Flip turns the image.
+    let faces: Signal<HashMap<Uuid, usize>> = use_signal(HashMap::new);
     let mut hint_open = use_signal(|| false);
     // Several cards' `?`, after the heading they draw.
     use_screen_hint(hint_open);
@@ -216,7 +222,7 @@ fn CardScreen(open: Open) -> Element {
                 CardColumn {
                     class: "screen-content content-enter card-page",
                     sideways: prints_sideways(&sd),
-                    FlippableCardImage { sd, size: ImageSize::Large, sheen: SheenMotion::Drift }
+                    CardPageImage { key: "{sd.id}", sd, faces }
                 }
                 div { class: "action-dock action-dock-right",
                     // Signed out there are no decks to send to, so the dock leaves Send to out.
@@ -245,6 +251,7 @@ fn CardScreen(open: Open) -> Element {
                 CardDetailsSheet {
                     open: show_details,
                     card: card.clone(),
+                    faces: Some(faces),
                     on_printings: move |()| printings_open.set(true),
                     on_examples: open_examples,
                 }
@@ -297,6 +304,22 @@ fn CardScreen(open: Open) -> Element {
         ContentHintDialog { open: hint_open, content: hint_copy::content(true, /* eye */ true) }
         if otag_examples_open() {
             OracleTagExamples { open: otag_examples_open, slug: otag_examples_slug() }
+        }
+    }
+}
+
+/// The card page's image, on the face `faces` holds for it, writing its flips back there.
+#[component]
+fn CardPageImage(sd: ScryfallData, faces: Signal<HashMap<Uuid, usize>>) -> Element {
+    let id = sd.id;
+    let face = use_shared_face(Some(faces), id);
+    rsx! {
+        FlippableCardImage {
+            sd,
+            size: ImageSize::Large,
+            sheen: SheenMotion::Drift,
+            face,
+            on_face_change: share_face(Some(faces), id),
         }
     }
 }
