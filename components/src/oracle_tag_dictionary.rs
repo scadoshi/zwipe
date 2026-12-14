@@ -93,6 +93,9 @@ pub fn OracleTagDictionary(
             && model.peek().query().trim().is_empty()
         {
             dispatch(Action::PickLetter(c));
+            document::eval(&format!(
+                "document.querySelector('.dict-letter-rail [data-letter=\"{c}\"]')?.scrollIntoView({{ inline: 'nearest', block: 'nearest' }});"
+            ));
         }
     });
 
@@ -108,6 +111,7 @@ pub fn OracleTagDictionary(
         model.read().body(tags)
     });
     let query = model.read().query().to_owned();
+    let list_key = format!("{}:{query}", model.read().letter());
 
     rsx! {
         // The newest key listener takes the page's keys, so the dictionary's is there only
@@ -142,10 +146,11 @@ pub fn OracleTagDictionary(
                                     on_clear: move |()| dispatch(Action::Search(String::new())),
                                 }
                             }
-                            div { class: "dict-letter-rail",
+                            LetterRail {
                                 for chip in rail {
                                     button {
                                         key: "{chip.letter}",
+                                        "data-letter": "{chip.letter}",
                                         class: if chip.picked { "chip selected" } else { "chip" },
                                         onclick: move |_| dispatch(Action::PickLetter(chip.letter)),
                                         "{chip.label}"
@@ -153,25 +158,29 @@ pub fn OracleTagDictionary(
                                 }
                             }
                         }
-                        div { class: "dict-list",
-                            match list {
-                                List::Empty(line) => rsx! {
-                                    div { class: "dict-empty",
-                                        span { class: "chip-note", "{line}" }
-                                    }
-                                },
-                                // A letter switch or a search changes every row's key, so the
-                                // rows mount again and their entrance plays.
-                                List::Rows(rows) => rsx! {
-                                    for tag in rows {
-                                        DictionaryRow {
-                                            key: "{tag.slug}",
-                                            tag,
-                                            on_examples: move |slug| dispatch(Action::OpenExamples(slug)),
-                                            on_use: move |slug| dispatch(Action::Use(slug)),
+                        // A fresh scroll box starts at the first result. Chromium can keep the
+                        // last fade when a shorter list stops scrolling in the same box.
+                        for list in [list] {
+                            TagList { key: "{list_key}",
+                                match list {
+                                    List::Empty(line) => rsx! {
+                                        div { class: "dict-empty",
+                                            span { class: "chip-note", "{line}" }
                                         }
-                                    }
-                                },
+                                    },
+                                    // A letter switch or a search changes every row's key, so the
+                                    // rows mount again and their entrance plays.
+                                    List::Rows(rows) => rsx! {
+                                        for tag in rows {
+                                            DictionaryRow {
+                                                key: "{tag.slug}",
+                                                tag,
+                                                on_examples: move |slug| dispatch(Action::OpenExamples(slug)),
+                                                on_use: move |slug| dispatch(Action::Use(slug)),
+                                            }
+                                        }
+                                    },
+                                }
                             }
                         }
                     },
@@ -233,6 +242,28 @@ fn DictionaryRow(
     }
 }
 
+/// A sideways swipe scrolls the letters without starting a drawer pull.
+#[component]
+fn LetterRail(children: Element) -> Element {
+    rsx! {
+        div {
+            class: "dict-letter-rail scroll-fade-x",
+            onpointerdown: move |event| event.stop_propagation(),
+            {children}
+        }
+    }
+}
+
+/// The fade fallback watches the first child for size changes as search results change.
+#[component]
+fn TagList(children: Element) -> Element {
+    rsx! {
+        div { class: "dict-list scroll-fade-y",
+            div { class: "dict-rows", {children} }
+        }
+    }
+}
+
 /// The dictionary while the catalog loads: the search box, a rail of empty letter chips and
 /// seven rows, each a name and its description in the loaded row's own elements.
 #[component]
@@ -243,13 +274,13 @@ fn DictionarySkeleton() -> Element {
                 span { class: "chip-row-label", "Search" }
                 div { class: "skeleton-bar dict-skeleton-search" }
             }
-            div { class: "dict-letter-rail",
+            LetterRail {
                 for i in 0..12 {
                     ChipGhost { key: "{i}", label: "M" }
                 }
             }
         }
-        div { class: "dict-list",
+        TagList {
             for (i, (name, desc)) in [(14, 70), (9, 52), (18, 88), (11, 61), (16, 47), (8, 79), (13, 58)].into_iter().enumerate() {
                 div { key: "{i}", class: "dict-row",
                     div { class: "dict-name", GhostText { chars: name } }
@@ -265,6 +296,13 @@ mod tests {
     use dioxus::dioxus_core::NoOpMutations;
 
     use super::*;
+
+    #[test]
+    fn the_dictionary_fades_the_letters_and_tags_on_their_own_axes() {
+        let html = dioxus_ssr::render_element(rsx! { DictionarySkeleton {} });
+        assert!(html.contains("dict-letter-rail scroll-fade-x"), "{html}");
+        assert!(html.contains("dict-list scroll-fade-y"), "{html}");
+    }
 
     /// The `--overlay-z` on the first element whose class starts with `class`.
     fn layer_of(html: &str, class: &str) -> Option<u32> {

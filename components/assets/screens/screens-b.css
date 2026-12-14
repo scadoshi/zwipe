@@ -774,12 +774,22 @@
     min-width: 0;
 }
 
-/* The letter rail wraps, so every letter shows at a glance, inside the
-   content's edges. */
 .dict-letter-rail {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
     gap: var(--space-1);
+    padding: var(--space-1);
+    margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) 0;
+    scroll-padding-inline: 1.5rem;
+    scrollbar-width: thin;
+}
+
+/* The rest of the drawer reserves sideways swipes for closing. */
+.bottom-sheet.drawer-every-width.dict-drawer .dict-letter-rail,
+.bottom-sheet.drawer-every-width.dict-drawer .dict-letter-rail * {
+    touch-action: pan-x;
 }
 
 .dict-letter-rail .chip {
@@ -798,9 +808,10 @@
     overflow-x: hidden;
     width: 100%;
     max-width: 40rem;
-    /* The entries run to the drawer's bottom edge and clip there with no
-       fade; the trailing padding scrolls the last one clear of the edge. */
     padding: var(--space-3) var(--space-4) calc(var(--content-pad-bottom, 0px) + env(safe-area-inset-bottom, 0px) + var(--space-4));
+}
+
+.dict-rows {
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
