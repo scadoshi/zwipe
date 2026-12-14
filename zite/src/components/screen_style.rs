@@ -1,0 +1,122 @@
+//! The app's screen rules on zwipe.net, scoped to the places that draw the app's screens: Home's
+//! demo and the Sets pages. zite loads none of the app's sheets site-wide, so the rest of the site
+//! never takes them.
+
+use std::sync::LazyLock;
+
+use components::{DECK_PAGE_CSS, FILTER_CSS, SCREENS_CSS};
+use dioxus::prelude::*;
+
+/// Where the screen rules apply: Home's demo screen and the layer its sheets open in, and a Sets
+/// page's screen and its layer.
+const SCOPE: &str = ".home-demo-screen, .home-demo-layer, .zite-screen, .zite-layer";
+
+/// The app's screen rules inside [`SCOPE`]: every `@keyframes` lifted out, since a scope cannot
+/// hold one, the font `@import` dropped (the site loads the mana font itself) and the rest inside
+/// the scope.
+static SCOPED_CSS: LazyLock<String> = LazyLock::new(|| scoped_css(SCREENS_CSS, SCOPE));
+
+/// The deck page's card rules (the Stacks grid the Sets pages' cards sit in, and the details
+/// drawer with no scrim), scoped to the Sets pages only.
+const SETS_SCOPE: &str = ".zite-screen, .zite-layer";
+
+/// [`DECK_PAGE_CSS`] inside [`SETS_SCOPE`].
+static DECK_PAGE_SCOPED: LazyLock<String> =
+    LazyLock::new(|| scoped_css(DECK_PAGE_CSS, SETS_SCOPE));
+
+/// `css` with its comments dropped, its `@keyframes` blocks first, its `@import`s gone and the
+/// rest inside `@scope (scope)`.
+fn scoped_css(css: &str, scope: &str) -> String {
+    let mut plain = String::with_capacity(css.len());
+    let mut rest = css;
+    while let Some(open) = rest.find("/*") {
+        plain.push_str(rest.get(..open).unwrap_or_default());
+        let after = rest.get(open..).unwrap_or_default();
+        rest = after
+            .find("*/")
+            .and_then(|close| after.get(close.saturating_add(2)..))
+            .unwrap_or_default();
+    }
+    plain.push_str(rest);
+
+    let mut keyframes = String::new();
+    let mut scoped = String::with_capacity(plain.len());
+    let mut rest = plain.as_str();
+    loop {
+        let next = [rest.find("@keyframes"), rest.find("@import")]
+            .into_iter()
+            .flatten()
+            .min();
+        let Some(at) = next else {
+            scoped.push_str(rest);
+            break;
+        };
+        scoped.push_str(rest.get(..at).unwrap_or_default());
+        let from = rest.get(at..).unwrap_or_default();
+        if from.starts_with("@import") {
+            rest = from
+                .find(';')
+                .and_then(|end| from.get(end.saturating_add(1)..))
+                .unwrap_or_default();
+            continue;
+        }
+        let end = block_end(from).unwrap_or(from.len());
+        keyframes.push_str(from.get(..end).unwrap_or_default());
+        keyframes.push('\n');
+        rest = from.get(end..).unwrap_or_default();
+    }
+    format!("{keyframes}\n@scope ({scope}) {{\n{scoped}\n}}\n")
+}
+
+/// The byte just past the brace that closes the first block in `css`.
+fn block_end(css: &str) -> Option<usize> {
+    let mut depth = 0usize;
+    for (at, ch) in css.char_indices() {
+        match ch {
+            '{' => depth = depth.saturating_add(1),
+            '}' => {
+                depth = depth.checked_sub(1)?;
+                if depth == 0 {
+                    return Some(at.saturating_add(1));
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// The scoped screen rules ([`SCOPED_CSS`]) and the card filter's, in a component of their own
+/// that never redraws, since a style element's content can't change once it is in.
+#[component]
+pub(crate) fn ScreenStyle() -> Element {
+    let css = SCOPED_CSS.as_str();
+    rsx! {
+        document::Style { {css} }
+        document::Style { {FILTER_CSS} }
+    }
+}
+
+/// The deck page's card rules on a Sets page ([`DECK_PAGE_SCOPED`]), after [`ScreenStyle`].
+#[component]
+pub(crate) fn DeckPageStyle() -> Element {
+    let css = DECK_PAGE_SCOPED.as_str();
+    rsx! {
+        document::Style { {css} }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keyframes_leave_the_scope_and_imports_go() {
+        let css = "@import url(x.css);\n/* a note */\n.a { color: red; }\n@keyframes spin { from { opacity: 0; } to { opacity: 1; } }\n.b { color: blue; }";
+        let out = scoped_css(css, ".s");
+        let scope_at = out.find("@scope (.s)").unwrap();
+        assert!(out.find("@keyframes spin").unwrap() < scope_at, "{out}");
+        assert!(!out.contains("@import") && !out.contains("a note"), "{out}");
+        assert!(out.get(scope_at..).unwrap().contains(".a { color: red; }"), "{out}");
+    }
+}

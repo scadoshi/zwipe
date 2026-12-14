@@ -10,6 +10,7 @@ mod ios;
 mod not_found;
 mod privacy;
 mod reset;
+mod sets;
 mod unsubscribe;
 mod verify;
 
@@ -28,5 +29,6 @@ pub(crate) use ios::Ios;
 pub(crate) use not_found::NotFound;
 pub(crate) use privacy::Privacy;
 pub(crate) use reset::Reset;
+pub(crate) use sets::{SetCards, Sets};
 pub(crate) use unsubscribe::Unsubscribe;
 pub(crate) use verify::Verify;

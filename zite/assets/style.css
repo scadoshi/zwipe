@@ -1448,3 +1448,171 @@ nav .card-search-label.nav-icon svg {
     width: 1.25rem;
     height: 1.25rem;
 }
+
+/* ==================
+        sets
+ ==================== */
+
+/* The Sets pages, the web app's signed-out Sets screens drawn by the app's
+   own components (their rules come scoped from components' screen sheet).
+   The screen starts 1rem under the nav and runs the page column, as the web
+   app's does. */
+.zite-screen {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding-top: var(--space-4);
+}
+
+.zite-screen .screen-title {
+    padding-inline: 0;
+}
+
+.zite-set-list {
+    width: 100%;
+}
+
+/* The back arrow in swipe mode sits before the set's name, where the web
+   app's header carries it. */
+.zite-set-head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+}
+
+.zite-set-head > .screen-title {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* A set's facts sit under its title, half the title's margin below it. */
+.zite-set-facts {
+    margin-top: calc(-1 * var(--space-3));
+}
+
+.zite-set-facts > .set-row-chips {
+    margin: 0;
+}
+
+/* The grid fits up to five cards at their widest, as the web app's does. */
+.zite-card-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    width: 100%;
+    max-width: calc(5 * 15rem + 4 * var(--space-4) + 2 * var(--space-4));
+    margin: 0 auto;
+    padding: var(--space-3) 0;
+    box-sizing: border-box;
+}
+
+.zite-card-message {
+    padding: var(--space-5) 0;
+    text-align: center;
+}
+
+/* The filter floats at the window's bottom right, as on the web app. */
+.zite-set-dock {
+    position: fixed;
+    right: var(--space-4);
+    bottom: var(--space-4);
+    z-index: 50;
+}
+
+/* Swipe mode: the card in the middle, its details docked at the right on a
+   wide window, the dock at the bottom right. */
+.zite-swipe {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    min-height: calc(100svh - var(--nav-height, 4.25rem) - 6rem);
+}
+
+.zite-swipe-main {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    width: min(30rem, 100%);
+    padding-top: var(--space-2);
+}
+
+.zite-swipe-main > .form-container {
+    width: 100%;
+}
+
+.zite-swipe .web-swipe-stack {
+    --web-swipe-h: min(68vh, 42rem);
+    --web-swipe-exit: 0.32s;
+    flex: 1 0 auto;
+    min-height: var(--web-swipe-h);
+}
+
+.zite-swipe .web-swipe-stack .swipe-stack-card .flippable-card-wrapper.card-image img {
+    align-self: center;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: calc(var(--web-swipe-h) - 3.25rem);
+}
+
+.zite-swipe .web-swipe-stack .swipe-stack-card.top > * {
+    touch-action: none;
+    cursor: grab;
+}
+
+.zite-swipe .web-swipe-stack .swipe-stack-card.swipe-stack-exiting:is(.card-stack-exit-left, .card-stack-exit-right, .card-stack-exit-up) {
+    animation-duration: var(--web-swipe-exit);
+}
+
+.zite-swipe .web-swipe-details {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    width: min(24rem, calc((100% - 30rem) / 2 - 1rem));
+    max-height: calc(100svh - var(--nav-height, 4.25rem) - 8rem);
+    overflow: hidden;
+}
+
+.zite-swipe .web-swipe-details > .card-details-panel {
+    border: 0;
+    background-color: var(--bg-primary);
+    box-shadow: none;
+}
+
+.zite-swipe .web-swipe-details .card-details-panel > .panel-body {
+    scrollbar-width: none;
+}
+
+.zite-swipe .swipe-bottom-row {
+    position: fixed;
+    right: var(--space-4);
+    bottom: var(--space-4);
+    z-index: 50;
+    display: flex;
+    justify-content: flex-end;
+}
+
+/* The sheets start under the site's header, as the demo's do. */
+.zite-layer {
+    --sheet-drawer-top: calc(var(--nav-height, 4.25rem) + var(--space-3));
+}
+
+@media (max-width: 56.24rem) {
+    .zite-swipe .web-swipe-stack {
+        --web-swipe-h: min(55vh, 32rem);
+    }
+
+    .zite-swipe .web-swipe-details {
+        display: none;
+    }
+
+    .zite-swipe .swipe-bottom-row {
+        left: var(--space-2);
+        right: var(--space-2);
+        justify-content: center;
+    }
+}

@@ -12,7 +12,7 @@ use dioxus::prelude::*;
 
 use crate::pages::{
     About, Android, Changelog, Community, ConfirmEmail, Contribute, GuidePage, Guides, Home, Ios,
-    NotFound, Privacy, Reset, Unsubscribe, Verify,
+    NotFound, Privacy, Reset, SetCards, Sets, Unsubscribe, Verify,
 };
 
 /// The site's pages by path, with redirects for retired paths.
@@ -43,6 +43,11 @@ pub(crate) enum Route {
     Android {},
     #[route("/download/ios/")]
     Ios {},
+    #[route("/sets/")]
+    Sets {},
+    // A set's cards; `?swipe=<card id>` is its swipe mode on that card.
+    #[route("/sets/:code?:swipe")]
+    SetCards { code: String, swipe: Option<String> },
     #[route("/privacy/")]
     Privacy {},
     #[route("/verify/:token")]

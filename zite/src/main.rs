@@ -9,6 +9,7 @@ use ::components::{
 use dioxus::prelude::*;
 
 mod api;
+mod catalog;
 mod components;
 mod pages;
 mod route;
@@ -200,6 +201,8 @@ fn App() -> Element {
     let mut overlay_back_stack = ::components::use_overlay_back_stack();
     use_context_provider(|| overlay_back_stack);
     // Dialogs draw at the root.
+    // The catalog lists and the set chips, which open a set's page here on zwipe.net.
+    catalog::use_site_catalog();
     let dialogs = ::components::use_dialog_host();
     use_context_provider(|| dialogs);
     use_effect(move || {
@@ -348,6 +351,9 @@ pub fn Nav() -> Element {
                 a { class: "nav-cta", href: "{APP_BASE}/login", "Log in" }
             },
             links: rsx! {
+                li {
+                    Link { to: Route::Sets {}, onclick: move |_| open.set(false), "Sets" }
+                }
                 li {
                     Link { to: Route::Guides {}, onclick: move |_| open.set(false), "Guides" }
                 }

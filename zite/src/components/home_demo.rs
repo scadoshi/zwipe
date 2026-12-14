@@ -25,8 +25,8 @@ use components::keys::{
 };
 use components::{
     ADD_LABELS, CardDetailsPanel, CardDetailsSheet, CardFilterPanel, CardGhost, CardStatsFolds,
-    CardStatsSource, DeckDrawerBody, DockEye, DockFilter, FILTER_CSS, FromRow, PileEnd,
-    SCREENS_CSS, ScreenHint, open_at_name, swipe_stack, use_details_eye, use_stat_hints, use_wide,
+    CardStatsSource, DeckDrawerBody, DockEye, DockFilter, FromRow, PileEnd, ScreenHint,
+    open_at_name, swipe_stack, use_details_eye, use_stat_hints, use_wide,
 };
 use dioxus::prelude::*;
 use serde::Deserialize;
@@ -53,6 +53,8 @@ use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::shortcuts::{self, FILTER_NAME_ROW, FLIP_ROW, IMAGE_ROW, IN_PRINTINGS, ScreenKeys, UNDO_COMBO};
 use zwipe_ui::stack::Direction;
 use zwipe_ui::stores::catalog::{Catalog, Kind};
+
+use crate::components::ScreenStyle;
 
 /// A demo deck: its commander and ten of its synergy cards, best first.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -243,74 +245,6 @@ while (true) {
 }
 ";
 
-/// The app's screen rules, which zite does not load, scoped to the demo's screen so nothing else
-/// on the site takes them: every `@keyframes` lifted out, since a scope cannot hold one, the
-/// font `@import` dropped (the site loads the mana font itself) and the rest inside
-/// `@scope (.home-demo-screen, .home-demo-layer)`, the screen and the layer its sheets open in.
-static DEMO_CSS: LazyLock<String> = LazyLock::new(|| scoped_css(SCREENS_CSS));
-
-/// `css` with its comments dropped, its `@keyframes` blocks first, its `@import`s gone and the
-/// rest inside the demo screen's scope.
-fn scoped_css(css: &str) -> String {
-    let mut plain = String::with_capacity(css.len());
-    let mut rest = css;
-    while let Some(open) = rest.find("/*") {
-        plain.push_str(rest.get(..open).unwrap_or_default());
-        let after = rest.get(open..).unwrap_or_default();
-        rest = after
-            .find("*/")
-            .and_then(|close| after.get(close.saturating_add(2)..))
-            .unwrap_or_default();
-    }
-    plain.push_str(rest);
-
-    let mut keyframes = String::new();
-    let mut scoped = String::with_capacity(plain.len());
-    let mut rest = plain.as_str();
-    loop {
-        let next = [rest.find("@keyframes"), rest.find("@import")]
-            .into_iter()
-            .flatten()
-            .min();
-        let Some(at) = next else {
-            scoped.push_str(rest);
-            break;
-        };
-        scoped.push_str(rest.get(..at).unwrap_or_default());
-        let from = rest.get(at..).unwrap_or_default();
-        if from.starts_with("@import") {
-            rest = from
-                .find(';')
-                .and_then(|end| from.get(end.saturating_add(1)..))
-                .unwrap_or_default();
-            continue;
-        }
-        let end = block_end(from).unwrap_or(from.len());
-        keyframes.push_str(from.get(..end).unwrap_or_default());
-        keyframes.push('\n');
-        rest = from.get(end..).unwrap_or_default();
-    }
-    format!("{keyframes}\n@scope (.home-demo-screen, .home-demo-layer) {{\n{scoped}\n}}\n")
-}
-
-/// The byte just past the brace that closes the first block in `css`.
-fn block_end(css: &str) -> Option<usize> {
-    let mut depth = 0usize;
-    for (at, ch) in css.char_indices() {
-        match ch {
-            '{' => depth = depth.saturating_add(1),
-            '}' => {
-                depth = depth.checked_sub(1)?;
-                if depth == 0 {
-                    return Some(at.saturating_add(1));
-                }
-            }
-            _ => {}
-        }
-    }
-    None
-}
-
 /// The demo, or nothing if the baked decks are missing.
 #[component]
 pub(crate) fn HomeDemo() -> Element {
@@ -364,7 +298,7 @@ pub(crate) fn HomeDemo() -> Element {
     let deck = deck.clone();
 
     rsx! {
-        DemoStyle {}
+        ScreenStyle {}
         section {
             class: "home-demo",
             "aria-label": "How swiping builds a deck",
@@ -407,17 +341,6 @@ pub(crate) fn HomeDemo() -> Element {
                 }
             }
         }
-    }
-}
-
-/// The demo screen's scoped rules ([`DEMO_CSS`]), in a component of their own that never redraws,
-/// since a style element's content can't change once it is in.
-#[component]
-fn DemoStyle() -> Element {
-    let css = DEMO_CSS.as_str();
-    rsx! {
-        document::Style { {css} }
-        document::Style { {FILTER_CSS} }
     }
 }
 
