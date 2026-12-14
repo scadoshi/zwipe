@@ -738,11 +738,13 @@ button {
 
 /* The gap before a screen title's ? is the title's own end padding, so a ?
    that wraps under a long title starts on the title's left edge. */
-.screen-title > .screen-title-text {
+.screen-title > .screen-title-text,
+.with-hint > h1 {
     padding-inline-end: var(--space-2);
 }
 
-.screen-title > .info-button {
+.screen-title > .info-button,
+.with-hint > .info-button {
     margin-left: 0;
 }
 
