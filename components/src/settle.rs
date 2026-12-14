@@ -20,7 +20,8 @@
 //! any group, and the things inside the groups the change touched. Then:
 //! - one that moved more than [`JUMP_PX`] slides from where it showed to
 //!   where it is, each move added on top of any still running, unless a tap
-//!   stack's push is easing it;
+//!   stack's push is easing it; outside any group, one that would travel
+//!   more than [`FAR_PX`] fades in at its new place instead;
 //! - a new one fades in;
 //! - one that left fades out where it was, as a copy laid over the page.
 //!
@@ -48,6 +49,15 @@ pub const WATCH_MS: u32 = 900;
 /// The smallest move that counts as a jump, in pixels.
 pub const JUMP_PX: u32 = 40;
 
+/// The longest slide a thing outside any group takes, in pixels: one that would travel farther,
+/// such as a Decks list row crossing the grid as a filter drops the rows before it, fades in at
+/// its new place instead of sweeping across the rows leaving.
+pub const FAR_PX: u32 = 200;
+
+/// The entrances a keyed thing runs as it mounts, which a move in the page's tree starts over: a
+/// thing that stays has them finished at once, and a gone thing's copy runs none.
+const ENTRANCES: &str = "row-enter, content-enter, content-enter-delayed, chip-in";
+
 /// Controls inside a [`TRIGGER`] row that never start a watch, since they
 /// fold rather than reorder: the deck page's fold-all button and the Decks
 /// list's Tags fold. A watch over a fold slides the rows under it from where
@@ -64,7 +74,9 @@ const SETTLE_JS: &str = r"
 (() => {
   if (window.__zwSettle) return;
   window.__zwSettle = true;
-  const MS = __MS__, WATCH = __WATCH__, JUMP = __JUMP__, KEYS = __KEYS__;
+  const MS = __MS__, WATCH = __WATCH__, JUMP = __JUMP__, FAR = __FAR__, KEYS = __KEYS__;
+  const ENTRANCES = new Set('__ENTRANCES__'.split(', '));
+  const ENTERING = [...ENTRANCES].map((n) => '.' + n).join(', ');
   const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ease = () => getComputedStyle(document.documentElement).getPropertyValue('--ease-enter').trim() || 'ease-out';
   const KEYED = '[data-row], [data-fold], [data-settle-key]';
@@ -156,8 +168,9 @@ const SETTLE_JS: &str = r"
     Object.assign(copy.style, {
       position: 'absolute', left: (old.rect.left - base.left) + 'px', top: (old.rect.top - base.top) + 'px',
       width: old.rect.width + 'px', height: old.rect.height + 'px', margin: '0',
-      pointerEvents: 'none', boxSizing: 'border-box', translate: 'none',
+      pointerEvents: 'none', boxSizing: 'border-box', translate: 'none', animation: 'none',
     });
+    for (const entering of copy.querySelectorAll(ENTERING)) entering.style.animation = 'none';
     old.scope.appendChild(copy);
     copy.animate([{ opacity: 1 }, { opacity: 0 }], timing)
       .finished.then(() => copy.remove(), () => copy.remove());
@@ -185,12 +198,18 @@ const SETTLE_JS: &str = r"
         cur.el.animate([{ opacity: 0 }, { opacity: 1 }], timing);
         continue;
       }
+      // A thing the page moved in its tree runs its entrance again, which blanks it a frame.
+      for (const a of cur.el.getAnimations()) if (ENTRANCES.has(a.animationName)) a.finish();
       const sameGroup = old.parent === cur.parent;
       const dx = sameGroup ? old.x - cur.x : old.ax - cur.ax;
       const dy = sameGroup ? old.y - cur.y : old.ay - cur.ay;
       if (Math.hypot(dx, dy) < JUMP) continue;
       // A tap stack's push eases its own cards and stacks.
       if (cur.el.getAnimations().some((a) => a.id === 'stack-push')) continue;
+      if (!old.parent && !cur.parent && !key.includes('|f:') && Math.hypot(dx, dy) > FAR) {
+        cur.el.animate([{ opacity: 0 }, { opacity: 1 }], timing);
+        continue;
+      }
       cur.el.animate([{ translate: dx + 'px ' + dy + 'px' }, { translate: '0px 0px' }], { ...timing, composite: 'add' });
     }
     // Only what was measured can have left: a thing in an untouched group
@@ -282,6 +301,8 @@ fn script() -> String {
         .replace("__MS__", &SETTLE_MS.to_string())
         .replace("__WATCH__", &WATCH_MS.to_string())
         .replace("__JUMP__", &JUMP_PX.to_string())
+        .replace("__FAR__", &FAR_PX.to_string())
+        .replace("__ENTRANCES__", ENTRANCES)
         .replace("__KEYS__", &format!("{KEYS:?}"))
         .replace("__SKIP__", NOT_TRIGGERS)
 }
@@ -322,10 +343,18 @@ mod tests {
     #[test]
     fn the_script_carries_its_numbers_and_the_marks() {
         let script = script();
-        for placeholder in ["__MS__", "__WATCH__", "__JUMP__", "__KEYS__", "__SKIP__"] {
+        for placeholder in [
+            "__MS__",
+            "__WATCH__",
+            "__JUMP__",
+            "__FAR__",
+            "__ENTRANCES__",
+            "__KEYS__",
+            "__SKIP__",
+        ] {
             assert!(!script.contains(placeholder), "{placeholder} is filled");
         }
-        assert!(script.contains("const MS = 250, WATCH = 900, JUMP = 40"));
+        assert!(script.contains("const MS = 250, WATCH = 900, JUMP = 40, FAR = 200"));
         assert!(script.contains(r#"KEYS = ["u", "U", "m", "s", "S", "-", "+"]"#));
         assert!(script.contains(&format!("[{TRIGGER}]")));
         assert!(script.contains(&format!("[{SCOPE}]")));
