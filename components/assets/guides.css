@@ -172,7 +172,7 @@
     margin-bottom: var(--panel-gap);
 }
 
-.guide-empty .chip {
+.guide-empty .btn-action {
     font-family: inherit;
 }
 

@@ -264,14 +264,14 @@ pub fn GuideIndex(
         if hits.is_empty() {
             div { class: "guide-empty",
                 p {
-                    if typed.is_empty() {
-                        "No guides match that tag."
-                    } else {
-                        "No guides match \u{201c}{typed}\u{201d}."
+                    match (selected(), typed.is_empty()) {
+                        (_, true) => rsx! { "No guides match that tag." },
+                        (Some(tag), false) => rsx! { "No {tag} guides match \u{201c}{typed}\u{201d}." },
+                        (None, false) => rsx! { "No guides match \u{201c}{typed}\u{201d}." },
                     }
                 }
                 button {
-                    class: "chip",
+                    class: "btn-action",
                     onclick: move |_| {
                         query.set(String::new());
                         selected.set(None);
