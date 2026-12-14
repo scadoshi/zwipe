@@ -653,9 +653,11 @@ fn welcome(ask_to_verify: bool) -> HintContent {
         ]),
         bullet(vec![
             icon_key(KeyIcon::Person),
-            text(" Account has your email and password, and "),
+            text(" Account has your email and password, "),
             icon_key(KeyIcon::Cog),
-            text(" Settings sets your theme and which cards show"),
+            text(" Settings sets which cards show, and "),
+            icon_key(KeyIcon::Palette),
+            text(" picks your theme"),
         ]),
     ];
     if ask_to_verify {
@@ -758,7 +760,7 @@ mod tests {
                 "Activity counts your swipes and Playstyle shows the colors your decks lean on",
                 "Recent decks shows your latest three. Create deck starts one; the Decks page in the nav has the full list",
                 "This week charts your swipes by day, and Explore has what's new",
-                "person Account has your email and password, and cog Settings sets your theme and which cards show",
+                "person Account has your email and password, cog Settings sets which cards show, and palette picks your theme",
                 "Verify your email in Account to lift the deck and card limits",
             ]
         );
