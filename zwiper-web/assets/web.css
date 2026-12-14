@@ -8,10 +8,9 @@
     /* The page column on a wide window, zwipe.net's 1400px (the page
        grammar below). The deck page and the card screens run wider. */
     --web-page-max: 87.5rem;
-    /* The header holds its contents to the page column, so the logo, a
-       page title and its content start on one edge; its line still runs
-       the window. */
-    --nav-max-width: var(--web-page-max);
+    /* The header runs the full window, logo at its left edge, as on
+       zwipe.net. */
+    --nav-max-width: none;
     /* Where a sticky column stops: the page's 1rem gap under the nav. */
     --web-sticky-top: var(--space-4);
     /* How tall a sticky column may be: the window less the nav, the gap
