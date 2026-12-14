@@ -483,6 +483,8 @@ button {
 
 .deck-form .land-value {
     min-width: 2rem;
+    /* Room on both sides, so "37 (default)" never crowds the − and +. */
+    padding-inline: var(--space-3);
     text-align: center;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
