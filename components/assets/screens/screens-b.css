@@ -697,6 +697,7 @@
 /* A deck is an action, so its chip is a button's height, and its ghost
    too. */
 .send-to-list .chip {
+    --control-h: var(--button-h);
     line-height: calc(var(--button-h, 2.25rem) - 2px);
     max-width: 100%;
     overflow: hidden;
