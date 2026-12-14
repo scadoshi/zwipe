@@ -3629,7 +3629,8 @@ html.keyboard-up .swipe-dock-pair {
    the room the hand's script measured beside its slot (--room-left,
    --room-right), so an outer card's chip stays inside the hand: the layer
    grows with the lifted card about its middle (--lift-grow), so the room
-   on each side counts for that much less in the layer's own lengths
+   on each side counts for that much less in the layer's own lengths, and a
+   parted one-row hand's --give moves the card that much nearer one side
    (--lift-left, --lift-right the bounds, --lift-room the width between
    them). Lengths are in the card's own width (cqi) or the chip's (%), so
    the move is a translate. The featured card's countdown rides beside its
@@ -3646,8 +3647,8 @@ html.keyboard-up .swipe-dock-pair {
     --chip-gap: 0.75rem;
     --pair-gap: var(--space-1);
     --pair-extra: 0px;
-    --lift-left: calc(50cqi - (50cqi + var(--room-left, 0px)) / var(--lift-grow));
-    --lift-right: calc(50cqi + (50cqi + var(--room-right, 0px)) / var(--lift-grow));
+    --lift-left: calc(50cqi - (50cqi + var(--room-left, 0px) + var(--give, 0px)) / var(--lift-grow));
+    --lift-right: calc(50cqi + (50cqi + var(--room-right, 0px) - var(--give, 0px)) / var(--lift-grow));
     --lift-room: calc((100cqi + var(--room-left, 0px) + var(--room-right, 0px)) / var(--lift-grow));
     position: absolute;
     inset: 0;

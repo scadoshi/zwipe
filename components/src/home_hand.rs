@@ -499,7 +499,10 @@ window.__zwipeHandHover.tell = (index) => dioxus.send(index);";
 /// A card changes its place in the stack (`data-over`, the front) only in a frame where its face
 /// and chip, as drawn in that frame and the one before, lie clear of every card it passes, so no
 /// face ever cuts through another. Each frame while a change waits, the script measures the drawn
-/// faces; one that never comes clear changes once everything has stopped.
+/// faces; one that never comes clear changes once everything has stopped. Going up the card comes
+/// to the front part way out, as soon as it is clear. Going back, a card that is clear where it
+/// stands takes its place in the stack as it sets off, since the way down is quick to leave the
+/// stretch where it is clear.
 ///
 /// A card asked back mid-way turns back from where it is. Another card waits only while a card
 /// going back is still in front, then starts up as that one finishes its way home. A card is held
@@ -580,7 +583,7 @@ const MOTION_JS: &str = r"if (!window.__zwipeHandMotion) {
     });
   };
   const state = (hand) => {
-    if (!states.has(hand)) states.set(hand, { cur: null, raf: 0, clear: new WeakMap() });
+    if (!states.has(hand)) states.set(hand, { cur: null, raf: 0, prev: null, at: 0 });
     return states.get(hand);
   };
   const order = (list, li, over) => (over ? list.length : 0) + list.indexOf(li);
@@ -591,34 +594,26 @@ const MOTION_JS: &str = r"if (!window.__zwipeHandMotion) {
     const a = quads[list.indexOf(li)], b = quads[k];
     return !a || !b || apart(a, b);
   });
-  const tick = (hand) => {
+  const tick = (hand, now) => {
     const m = state(hand);
     m.raf = 0;
     if (!hand.isConnected || hand.dataset.rows !== '1') return;
     if (wanted(hand) !== m.cur) update(hand);
-    const list = cards(hand);
-    const waiting = list.filter((li) => li.hasAttribute('data-over') !== (li.dataset.lift === 'out'));
-    if (!waiting.length) {
-      if (wanted(hand) !== m.cur) kick(hand);
-      return;
-    }
-    const root = rootPx(), quads = list.map((li) => drawn(li, root));
+    const list = cards(hand), root = rootPx(), quads = list.map((li) => drawn(li, root));
+    const prev = m.prev && m.prev.length === quads.length && now - m.at < 50 ? m.prev : quads;
+    m.prev = quads;
+    m.at = now;
     const moving = list.some((li) => li.querySelector(':scope > .home-hand-link, :scope > .home-hand-face')?.getAnimations().length);
+    const waiting = list.filter((li) => li.hasAttribute('data-over') !== (li.dataset.lift === 'out'));
     for (const li of waiting) {
       const over = li.dataset.lift === 'out';
-      const clear = passes(list, quads, li, over);
-      if ((clear && m.clear.get(li)) || !moving) {
-        li.toggleAttribute('data-over', over);
-        m.clear.delete(li);
-      } else {
-        m.clear.set(li, clear);
-      }
+      if (!moving || (passes(list, quads, li, over) && passes(list, prev, li, over))) li.toggleAttribute('data-over', over);
     }
-    kick(hand);
+    if (waiting.length || moving || wanted(hand) !== m.cur) kick(hand);
   };
   const kick = (hand) => {
     const m = state(hand);
-    if (!m.raf) m.raf = requestAnimationFrame(() => tick(hand));
+    if (!m.raf) m.raf = requestAnimationFrame((now) => tick(hand, now));
   };
   const home = (li) => {
     delete li.dataset.lift;
@@ -654,6 +649,8 @@ const MOTION_JS: &str = r"if (!window.__zwipeHandMotion) {
     }
     if (m.cur !== want) {
       if (m.cur) {
+        const root = rootPx(), quads = list.map((li) => drawn(li, root));
+        if (passes(list, quads, m.cur, false)) m.cur.removeAttribute('data-over');
         delete m.cur.dataset.lift;
         m.cur = null;
         part(hand, null);
