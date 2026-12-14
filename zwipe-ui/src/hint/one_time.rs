@@ -170,12 +170,8 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
             "Your decks",
             vec![
                 bullet(vec![text("Pick a deck to open it")]),
-                bullet(vec![
-                    key("Group"),
-                    text(" groups the list by format, color or tag, "),
-                    key("Show"),
-                    text(" narrows it by color or tag"),
-                ]),
+                bullet(vec![key("Group"), text(" groups the list by format, color or tag")]),
+                bullet(vec![text("The color chips and "), key("Tags"), text(" narrow it")]),
                 bullet(vec![
                     text("The "),
                     icon_key(KeyIcon::Plus),
@@ -878,10 +874,15 @@ mod tests {
         let decks = content_for(OneTimeHint::DeckList).unwrap();
         assert_eq!(
             decks.blocks[2].plain(),
+            "The color chips and Tags narrow it",
+            "the color row has no label, so the hint names its chips"
+        );
+        assert_eq!(
+            decks.blocks[3].plain(),
             "The plus at the bottom right starts a new deck"
         );
         assert_eq!(
-            decks.blocks[2].spans()[1],
+            decks.blocks[3].spans()[1],
             icon_key(KeyIcon::Plus),
             "the add button is an icon, so its key is the icon alone"
         );
