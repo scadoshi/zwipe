@@ -485,12 +485,21 @@
     display: contents;
 }
 
+/* It scrolls up and down only, with no bar drawn, as every drawer's body does
+   at a phone's width: a few pixels of a ring or shadow past its edge would
+   otherwise draw a sideways bar nobody can use. */
 .picker-body {
     display: flex;
     flex-direction: column;
     align-items: center;
     flex: 1 1 auto;
     min-height: 0;
+    overflow-x: hidden;
+    scrollbar-width: none;
+}
+
+.picker-body::-webkit-scrollbar {
+    display: none;
 }
 
 /* ---- Send to (components::SendToPopup) ----
