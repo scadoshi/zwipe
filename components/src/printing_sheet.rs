@@ -245,15 +245,16 @@ pub fn PrintingSheet(
     let count = all.len();
     let at = index();
     let visible = all.get(at).cloned();
-    let in_view =
-        (visible.as_ref()).map(|c| model::CopyView::of(&c.scryfall_data, picked().or(finish)));
+    // The copy's finish carries only where the printing it is on offered a choice.
+    let carried = picked().or_else(|| model::carried_finish(finish, &card.scryfall_data));
+    let in_view = (visible.as_ref()).map(|c| model::CopyView::of(&c.scryfall_data, carried));
     let shown_finish = in_view.map(|c| c.finish);
     let copy = in_view.filter(|_| picks_copy);
     let changed = count > 0 && (at != initial() || copy.is_some_and(|c| c.finish != opened_finish));
     // The middle card shines as the copy is: a foil printing picked nonfoil stays matte.
     let flow_finish = copy.map(|c| c.shine);
     // Every printing in the flow shines as a copy in the chosen finish where it is sold in it.
-    let flow_chosen = picked().or(finish).filter(|_| picks_copy);
+    let flow_chosen = carried.filter(|_| picks_copy);
     let choose = use_callback(move |f: CardFinish| picked.set(Some(f)));
     let printing_face = use_printing_face(&card, face, open, &all);
     let turns = printing_face.turn != FaceTurn::None;
@@ -717,7 +718,7 @@ pub fn PrintingDock(
                             FinishToggle {
                                 key: "{f}",
                                 finish: f,
-                                on: f == choice.finish && toggles.contains(&f),
+                                on: f == choice.finish,
                                 next: model::toggle_finish(choice.finish, f, &sold),
                                 on_choose: choice.on_choose,
                                 disabled: !toggles.contains(&f),

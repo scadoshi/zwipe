@@ -552,6 +552,23 @@ fn a_printing_shows_a_toggle_for_each_shiny_finish_it_can_switch_to() {
 }
 
 #[test]
+fn a_copy_carries_its_finish_only_from_a_printing_that_offered_a_choice() {
+    let all = finished_printings();
+    let both = &all[0].scryfall_data;
+    let foil_only = &all[1].scryfall_data;
+    assert_eq!(carried_finish(Some(CardFinish::Foil), both), Some(CardFinish::Foil));
+    assert_eq!(carried_finish(Some(CardFinish::Foil), foil_only), None);
+    let mut state = loaded_on(Mode::PickCopy(CardFinish::Foil), &all, 1);
+    assert_eq!(
+        state.shown_finish(0),
+        Some(CardFinish::Nonfoil),
+        "stepping off a foil-only copy shows the next printing's own default"
+    );
+    let _ = state.update(Action::ChooseFinish(CardFinish::Foil));
+    assert_eq!(state.shown_finish(0), Some(CardFinish::Foil), "a chip's choice carries");
+}
+
+#[test]
 fn the_sheet_keeps_every_toggle_any_printing_shows() {
     let all = finished_printings();
     assert_eq!(sheet_toggles(&all), [CardFinish::Foil], "only the first switches, to foil");

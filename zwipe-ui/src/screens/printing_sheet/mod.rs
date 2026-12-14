@@ -166,7 +166,8 @@ pub struct State {
     failed: Option<(Uuid, Uuid)>,
     loading: bool,
     initial: usize,
-    /// The finish chosen last in [`Mode::PickCopy`], the entry's until a chip changes it.
+    /// The finish a chip chose since the sheet opened, in [`Mode::PickCopy`]; until one does, the
+    /// entry's carries ([`carried_finish`]).
     chosen: Option<CardFinish>,
     generation: Generation,
 }
@@ -191,7 +192,7 @@ impl State {
             failed: None,
             loading: false,
             initial: 0,
-            chosen: mode.finish(),
+            chosen: None,
             generation: Generation::default(),
         }
     }
@@ -208,7 +209,7 @@ impl State {
                 mode,
             } => {
                 self.mode = mode;
-                self.chosen = mode.finish();
+                self.chosen = None;
                 self.open(printing_id, oracle_id)
             }
             Action::Loaded { ticket, printings } => self.loaded(ticket, printings),
@@ -355,7 +356,7 @@ impl State {
     #[must_use]
     pub fn copy_view(&self, at: usize) -> Option<CopyView> {
         let card = self.visible(at).filter(|_| self.picks_copy())?;
-        Some(CopyView::of(&card.scryfall_data, self.chosen))
+        Some(CopyView::of(&card.scryfall_data, self.carried()))
     }
 
     /// The finish every printing in the cover flow shines in where it is sold in it, as the copy
@@ -363,7 +364,16 @@ impl State {
     /// other modes, where each shines as its default copy.
     #[must_use]
     pub fn flow_finish(&self) -> Option<CardFinish> {
-        self.chosen.filter(|_| self.picks_copy())
+        self.carried().filter(|_| self.picks_copy())
+    }
+
+    /// The finish each printing shows where it is sold in it: a chip's, else the entry's where
+    /// the printing it opened on offered a choice ([`carried_finish`]).
+    fn carried(&self) -> Option<CardFinish> {
+        self.chosen.or_else(|| {
+            let opened = self.printings.get(self.initial)?;
+            carried_finish(self.mode.finish(), &opened.scryfall_data)
+        })
     }
 
     /// Whether the sheet has a Save button at all.
@@ -383,7 +393,7 @@ impl State {
     #[must_use]
     pub fn shown_finish(&self, at: usize) -> Option<CardFinish> {
         self.visible(at)
-            .map(|c| CopyView::of(&c.scryfall_data, self.chosen).finish)
+            .map(|c| CopyView::of(&c.scryfall_data, self.carried()).finish)
     }
 
     /// Whether Save fires with printing `at` showing: in [`Mode::Pick`], on a printing other than the one the sheet opened on.
@@ -424,6 +434,15 @@ pub fn finish_toggles(sold: &[CardFinish]) -> Vec<CardFinish> {
         .copied()
         .filter(|f| *f != CardFinish::Nonfoil)
         .collect()
+}
+
+/// The finish a copy in `finish` of the printing `opened` carries to the other printings as the
+/// sheet steps: its own where `opened` is sold in more than one finish, a finish someone chose.
+/// A printing sold in one finish chose nothing, so its copy carries none and each printing shows
+/// its own default copy.
+#[must_use]
+pub fn carried_finish(finish: Option<CardFinish>, opened: &ScryfallData) -> Option<CardFinish> {
+    finish.filter(|_| CardFinish::sold(opened).len() > 1)
 }
 
 /// The finish toggles a sheet stepping through `printings` keeps in its dock on every step: each
