@@ -5,7 +5,6 @@
 
 use dioxus::prelude::*;
 use uuid::Uuid;
-use zwipe_core::domain::card::oracle_tag;
 
 use crate::kept::use_kept_if;
 
@@ -87,7 +86,8 @@ pub fn RoleTags(
                                         document::eval(&reveal_into_view_js(&open_reveal_under(block)));
                                     }
                                 },
-                                {oracle_tag::display_name(&tag)}
+                                // Scryfall's oracle tags keep their slug.
+                                "{tag}"
                             }
                         }
                     }
