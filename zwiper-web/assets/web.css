@@ -2315,3 +2315,10 @@ body {
 .web-main:focus {
     outline: none;
 }
+
+/* A control the keyboard moves to scrolls clear of the floating dock: the
+   scroller's bottom padding is the dock's button and its gap on each side. */
+html,
+.web-scroll-screen {
+    scroll-padding-bottom: calc(var(--button-h, 2.25rem) + 2 * var(--corner-gap, 1rem));
+}
