@@ -6120,6 +6120,14 @@ footer.site-footer .site-footer-note {
    so it never shows over an empty column or the axis. */
 .chart-ride {
     animation: chart-ride 0.6s cubic-bezier(0.33, 1, 0.68, 1) backwards;
+    animation-delay: var(--column-start, 60ms);
+}
+
+/* The columns hold at nothing for a few frames before they rise: the frame
+   that mounts a chart is often a long one, and an entrance that starts on it
+   first paints already part grown. Their values wait with them. */
+.chart-bar.chart-bar-up {
+    animation-delay: var(--column-start, 60ms);
 }
 
 @keyframes chart-ride {
