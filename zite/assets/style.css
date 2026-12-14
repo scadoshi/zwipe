@@ -1659,6 +1659,23 @@ nav > .zite-nav-back .app-nav-back-icon {
     z-index: 50;
 }
 
+/* A set page ends its content a dock's height above the footer, and its
+   floating dock stops above the footer as it scrolls in (magic.css's footer
+   rise), so at the page's end the dock rests between the two and covers no
+   footer line, as on the web app. */
+.page.zite-sets:has(.zite-set-dock, .zite-swipe .swipe-bottom-row) {
+    padding-bottom: 5rem;
+}
+
+@supports (animation-timeline: view()) {
+    .zite-set-dock,
+    .zite-swipe .swipe-bottom-row {
+        animation: footer-rise linear both;
+        animation-timeline: --site-footer;
+        animation-range: entry 0px entry 100vh;
+    }
+}
+
 /* Swipe mode: the card in the middle, its details docked at the right on a
    wide window, the dock at the bottom right. */
 .zite-swipe {
