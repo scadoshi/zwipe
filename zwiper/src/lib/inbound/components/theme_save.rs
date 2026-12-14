@@ -99,8 +99,12 @@ pub fn saved(mut theme_config: Signal<ThemeConfig>, theme: Theme) {
 #[component]
 pub fn ThemeSaveSheet(open: Signal<bool>, on: EventHandler<Action>) -> Element {
     let theme_config: Signal<ThemeConfig> = use_context();
-    let is_dark = theme_config.read().is_dark;
-    let dark_only = theme_config.read().is_dark_only();
+    // The sheet and its mode switch follow the theme the shell shows, which the wipe moves
+    // inside its sweep, so they change with the page.
+    let shown: ReadSignal<ThemeConfig> = try_use_context::<components::ThemeFollow>()
+        .map_or_else(|| theme_config.into(), |follow| follow.shown.into());
+    let is_dark = shown.read().is_dark;
+    let dark_only = shown.read().is_dark_only();
     let toggle = use_callback(move |()| {
         let shown = theme_of(theme_config.peek().clone());
         on.call(Action::ToggleDarkMode { shown });
@@ -111,6 +115,7 @@ pub fn ThemeSaveSheet(open: Signal<bool>, on: EventHandler<Action>) -> Element {
         ThemeSheet {
             open,
             theme: theme_config,
+            shown,
             search: false,
             trailing: rsx! { ModeSwitch { is_dark, dark_only, on_toggle: toggle } },
             on_save: move |picked: ThemeConfig| {

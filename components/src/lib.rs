@@ -362,7 +362,7 @@ pub use orangui::{
     NavCtaIcon, NavFold, OpenFocus, OverlayBackStack, PageHeader, PageMeta, PaletteIcon, Panel,
     PasswordInput, RETIRED_THEMES, REVEAL_JS, Replay, SCROLL_FADE_JS, SITE_CSS, SheetDim,
     SheetFrame, SheetWide, SiteMeta, Skeleton, SkeletonBar, Splash, SplashGate, StatsStrip,
-    THEME_GROUPS, THEMES_CSS, TOAST_LONG, TOAST_NORMAL, TOAST_QUICK, TextInput, ThemeConfig,
+    THEME_GROUPS, THEMES_CSS, TOAST_LONG, TOAST_NORMAL, TOAST_QUICK, TextInput, ThemeConfig, ThemeFollow,
     ThemePicker, ThemeSheet, WEB_FONT_FILES, carry_title, font_first_paint_js, heat_span, icons,
     is_dark_only, open_on_newest_js, overlay_z, peak_indices, theme_classes, use_app_lifecycle,
     use_app_lifecycle_root, use_collapse_set, use_dialog_host, use_heat_pick, use_hold_countdown,

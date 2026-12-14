@@ -75,8 +75,12 @@ pub(crate) fn ThemesSheet(open: Signal<bool>) -> Element {
     let session: Signal<Option<Session>> = use_context();
     let authed = use_authed();
     let toggle = use_toggle_dark_mode();
-    let is_dark = theme.read().is_dark;
-    let dark_only = theme.read().is_dark_only();
+    // The sheet and its mode switch follow the theme the shell shows, which the wipe moves
+    // inside its sweep, so they change with the page.
+    let shown: ReadSignal<ThemeConfig> = try_use_context::<components::ThemeFollow>()
+        .map_or_else(|| theme.into(), |follow| follow.shown.into());
+    let is_dark = shown.read().is_dark;
+    let dark_only = shown.read().is_dark_only();
 
     let save = move |picked: ThemeConfig| {
         ThemeStore::browser().save(&picked);
@@ -108,6 +112,7 @@ pub(crate) fn ThemesSheet(open: Signal<bool>) -> Element {
                 ThemeSheet {
                     open,
                     theme,
+                    shown,
                     on_save: save,
                     trailing: rsx! { ModeSwitch { is_dark, dark_only, on_toggle: toggle } },
                 }
