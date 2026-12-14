@@ -122,9 +122,15 @@ pub(crate) fn BrowseSwipe(
         }
     });
 
+    // The focus moves into the pile as it opens, so a keyboard user's next Tab starts here and
+    // not at the page's top.
+    use_hook(|| {
+        document::eval(FOCUS_PILE_JS);
+    });
+
     rsx! {
         div { class: "zite-swipe",
-            div { class: "zite-swipe-main",
+            div { class: "zite-swipe-main", tabindex: "-1",
                 div { class: "form-container web-set-swipe",
                     SwipePile {
                         pile: view.pile,
@@ -228,6 +234,9 @@ fn BrowseSwipeKeys(
     use_page_keys_through(DETAILS_DRAWER_CLASS, &THROUGH_DRAWER_KEYS, on_key);
     rsx! {}
 }
+
+/// Focuses the swipe screen's main column once it draws, unless a control already has the focus.
+const FOCUS_PILE_JS: &str = "requestAnimationFrame(() => { const main = document.querySelector('.zite-swipe-main'); const at = document.activeElement; if (main && (!at || at === document.body)) main.focus({ preventScroll: true }); });";
 
 #[cfg(test)]
 mod tests {

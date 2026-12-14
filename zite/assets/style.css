@@ -1729,6 +1729,12 @@ nav > .zite-nav-back .app-nav-back-icon {
     padding-top: var(--space-4);
 }
 
+/* The swipe screen's column takes the focus as it opens, for the next Tab's
+   sake, and draws no ring for it. */
+.zite-swipe-main:focus {
+    outline: none;
+}
+
 .zite-swipe-main > .form-container {
     width: 100%;
 }
