@@ -471,6 +471,12 @@
   margin-bottom: 0;
 }
 
+/* In a group the label sits on the left edge, so its × takes its room: a
+   lone chip sharing the label's line starts after it, never under it. */
+.filter-group > .label-row > .clear-x {
+  margin-right: 0;
+}
+
 .filter-group > .stepper,
 .filter-group > .flex-row.flex-center,
 .filter-group > .input-number-single,
