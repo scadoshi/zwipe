@@ -215,8 +215,9 @@ pub fn DeckList() -> Element {
                 OneTimeHintDialog { open: decks_hint_open, hint: OneTimeHint::DeckList }
 
                 div { class: "screen-content",
-                // The decks settle into place on a sort, a regroup or a filter.
-                div { class: "flex-col deck-list-stack", "data-settle-scope": "",
+                // The decks settle into place on a sort, a regroup or a filter. The app's webview
+                // draws a leaving row's copy a frame late, so the new rows only fade in.
+                div { class: "flex-col deck-list-stack", "data-settle-scope": "", "data-settle-no-copies": "",
                     // Same wrapper as the deck cards and maybeboard screens,
                     // so the console starts at the same distance from the
                     // header on all three.

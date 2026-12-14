@@ -26,6 +26,9 @@
 //! - a new one fades in;
 //! - one that left fades out where it was, as a copy laid over the page.
 //!
+//! A scope that also carries [`NO_COPIES`] leaves no copies: what leaves it goes at once and a far
+//! move only fades in at its new place.
+//!
 //! A change with no click or key behind it, such as the OS back, starts a
 //! watch through [`watch`] before it changes anything.
 //!
@@ -39,6 +42,9 @@ pub const TRIGGER: &str = "data-settle";
 
 /// The attribute that marks a container whose keyed contents settle.
 pub const SCOPE: &str = "data-settle-scope";
+
+/// The attribute that keeps a [`SCOPE`] from laying copies of what leaves over the page.
+pub const NO_COPIES: &str = "data-settle-no-copies";
 
 /// How long one thing takes to settle, in milliseconds, in line with the folds.
 pub const SETTLE_MS: u32 = 250;
@@ -159,7 +165,7 @@ const SETTLE_JS: &str = r"
   // read once a check. The copy goes back into the scope it left, so it scrolls and stacks with the
   // page and never rises over the nav or a drawer.
   const ghost = (old, timing, base) => {
-    if (!base || !old.scope.isConnected) return;
+    if (!base || !old.scope.isConnected || old.scope.hasAttribute('data-settle-no-copies')) return;
     const copy = old.el.cloneNode(true);
     copy.setAttribute('data-settle-ghost', '');
     for (const keyed of [copy, ...copy.querySelectorAll(KEYED)]) {
@@ -364,6 +370,10 @@ mod tests {
         assert!(script.contains(r#"KEYS = ["u", "U", "m", "s", "S", "-", "+"]"#));
         assert!(script.contains(&format!("[{TRIGGER}]")));
         assert!(script.contains(&format!("[{SCOPE}]")));
+        assert!(
+            script.contains(&format!("old.scope.hasAttribute('{NO_COPIES}')")),
+            "a scope can opt out of copies"
+        );
         assert!(
             script.contains("window.__zwSettleWatch = watch;"),
             "the script hands its watch to settle::watch"
