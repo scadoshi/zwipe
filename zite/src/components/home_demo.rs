@@ -298,10 +298,9 @@ pub(crate) fn HomeDemo() -> Element {
         return rsx! {};
     };
     let deck = deck.clone();
-    let css = DEMO_CSS.as_str();
 
     rsx! {
-        document::Style { {css} }
+        DemoStyle {}
         section {
             class: "home-demo",
             "data-still": still().then_some("true"),
@@ -332,6 +331,16 @@ pub(crate) fn HomeDemo() -> Element {
                 }
             }
         }
+    }
+}
+
+/// The demo screen's scoped rules ([`DEMO_CSS`]), in a component of their own that never redraws,
+/// since a style element's content can't change once it is in.
+#[component]
+fn DemoStyle() -> Element {
+    let css = DEMO_CSS.as_str();
+    rsx! {
+        document::Style { {css} }
     }
 }
 
