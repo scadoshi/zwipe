@@ -319,10 +319,11 @@ pub(crate) fn HomeDemo() -> Element {
             "aria-label": "How swiping builds a deck",
             h2 { class: "home-demo-line", "Swipe to build" }
             // The screen shows the app; it takes no input, so the script's swipes are the only
-            // ones. Keyed on the run, so Replay puts the first card back on top.
+            // ones. Keyed on the run, so Replay puts the first card back on top, and on the still
+            // marker, so a reduced-motion page opens it at the end.
             div { class: "home-demo-frame", "inert": "true",
                 for run in client().then_some(run()) {
-                    DemoScreen { key: "{run}", deck: deck.clone(), still: still() }
+                    DemoScreen { key: "{run}-{still}", deck: deck.clone(), still: still() }
                 }
             }
             div { class: "home-demo-foot",
