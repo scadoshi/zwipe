@@ -390,10 +390,13 @@ pub fn CardRow(
                     // The color identity, the price, then the stat: P/T
                     // (always slashed, e.g. 4/5) for a creature, else a bare
                     // loyalty number for a planeswalker.
+                    // A colorless card has no pips, so the price starts on the text's edge.
                     div { class: "card-row-tags",
-                        span { class: "card-row-colors",
-                            for code in color_codes.iter() {
-                                i { key: "{code}", class: "ms ms-{code} ms-cost ms-shadow" }
+                        if !color_codes.is_empty() {
+                            span { class: "card-row-colors",
+                                for code in color_codes.iter() {
+                                    i { key: "{code}", class: "ms ms-{code} ms-cost ms-shadow" }
+                                }
                             }
                         }
                         if let Some(price) = price_display {
