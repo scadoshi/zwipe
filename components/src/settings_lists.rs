@@ -200,7 +200,9 @@ pub fn SettingsLists(
                 div { class: if hide || ghost { "settings-row" } else { "settings-row settings-row-muted" },
                     span { class: "settings-row-label",
                         GhostText { ghost, {config::EXCEPTIONS} }
-                        if !ghost {
+                        if ghost {
+                            span { class: "info-button ghost-box", "?" }
+                        } else {
                             InfoButton { onclick: move |_| on_exceptions_hint.call(()) }
                         }
                     }
