@@ -169,6 +169,16 @@ pub fn Shell() -> Element {
 
     rsx! {
         div { class: "web-shell",
+            // First in the tab order, shown only while focused: moves the focus past the nav.
+            a {
+                class: "skip-link",
+                href: "#content",
+                onclick: move |e: MouseEvent| {
+                    e.prevent_default();
+                    document::eval(SKIP_TO_CONTENT_JS);
+                },
+                "Skip to content"
+            }
             LeaveDialog {}
             MenuThemeSheet { open: themes }
             HelpDialog { open: help }
@@ -199,12 +209,16 @@ pub fn Shell() -> Element {
                     fold: NavFold::Drawer,
                 }
             }
-            main { class: "web-main",
+            main { class: "web-main", id: "content", tabindex: "-1",
                 Outlet::<Route> {}
             }
         }
     }
 }
+
+/// Puts the focus at the top of the page's content, so the next Tab goes to its first control.
+pub(super) const SKIP_TO_CONTENT_JS: &str =
+    "document.getElementById('content')?.focus({ preventScroll: true });";
 
 /// The nav entry for the guides, which every visitor can read.
 const GUIDES: &str = "Guides";

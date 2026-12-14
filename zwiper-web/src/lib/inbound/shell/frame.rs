@@ -44,8 +44,18 @@ pub fn PublicFrame() -> Element {
     use_title_in_header_provider();
     rsx! {
         div { class: "web-shell web-public",
+            // First in the tab order, shown only while focused: moves the focus past the nav.
+            a {
+                class: "skip-link",
+                href: "#content",
+                onclick: move |e: MouseEvent| {
+                    e.prevent_default();
+                    document::eval(super::top_nav::SKIP_TO_CONTENT_JS);
+                },
+                "Skip to content"
+            }
             PublicNav {}
-            main { class: "web-main",
+            main { class: "web-main", id: "content", tabindex: "-1",
                 Outlet::<Route> {}
             }
         }

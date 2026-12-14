@@ -2290,3 +2290,28 @@ body {
     text-align: center;
     color: var(--text-primary);
 }
+
+/* Off screen until a keyboard lands on it, then pinned top left over the
+   nav, as on zwipe.net. */
+.skip-link {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 1000;
+    padding: var(--space-2) var(--space-3);
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-primary);
+    border-radius: var(--chip-radius);
+    text-decoration: none;
+    transform: translateY(calc(-100% - 1rem));
+}
+
+.skip-link:focus {
+    transform: none;
+}
+
+/* The content takes the focus from the skip link with no ring of its own. */
+.web-main:focus {
+    outline: none;
+}
