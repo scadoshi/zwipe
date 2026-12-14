@@ -498,15 +498,21 @@ img.card-ghost {
     box-shadow: none;
 }
 
-/* A card that comes to the top lifts its shadow in over the promotion's
-   length, and one sent back under lets it go the same way. The reveal's
-   images keep their no-fade opacity. */
+/* A loaded image's ghost lies under it at the same size, so it casts none:
+   the image's own is the card's one shadow. */
+.swipe-stack-card .flippable-card-wrapper.card-image img.card-image-ghost.covered {
+    box-shadow: none;
+}
+
+/* A card that comes to the top takes its shadow at once, in the frame the
+   card it replaces flies off with its own, so the stack's edge never goes
+   without one. The reveal's images keep their no-fade opacity. */
 .swipe-stack-card .flippable-card-wrapper.card-image img {
-    transition: opacity 250ms ease, box-shadow 0.2s ease-out;
+    transition: opacity 250ms ease;
 }
 
 .swipe-reveal > .swipe-stack > .swipe-stack-card .flippable-card-wrapper.card-image img {
-    transition: box-shadow 0.2s ease-out;
+    transition: none;
 }
 
 /* Printing carousel + single-printing view */
