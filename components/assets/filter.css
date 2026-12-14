@@ -840,6 +840,12 @@
     box-shadow: var(--shadow-md);
 }
 
+/* A note under capped matches adds its own line to the pane's room, so it
+   never tips a full pane into scrolling. */
+.match-pane:has(> .match-btn ~ .match-note) {
+    max-height: calc(16rem + 1.5rem);
+}
+
 /* Where the on-screen keyboard leaves no room under the field, the pane
    opens above it (match_pane.rs places it). */
 .match-pane.match-pane-up {
