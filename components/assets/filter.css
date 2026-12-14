@@ -262,14 +262,24 @@
 
 /* A label whose mode chip and × come with a pick keeps their room from
    the start, hidden, so the first pick moves no chip in its group. */
-.label-row > :is(.label-chip-held, .clear-x-held) {
+.label-row > :is(.label-chip-held, .clear-x-held),
+.accordion-trigger > .section-clear-held {
     visibility: hidden;
+    opacity: 0;
     pointer-events: none;
 }
 
-/* A × fades in where its room was kept, as a section's does by its name. */
-.label-row > .clear-x:not(.clear-x-held),
+/* A × fades in where its room was kept, as a section's does by its name, and
+   fades out the same way: it stays in place, hidden, once nothing is picked. */
+.label-row > .clear-x,
 .accordion-trigger > .section-clear {
+    transition:
+        opacity var(--enter-duration, 0.2s) var(--ease-enter, ease-out),
+        visibility var(--enter-duration, 0.2s) var(--ease-enter, ease-out);
+}
+
+.label-row > .clear-x:not(.clear-x-held),
+.accordion-trigger > .section-clear:not(.section-clear-held) {
     animation: clear-x-in var(--enter-duration, 0.2s) var(--ease-enter, ease-out) backwards;
 }
 
@@ -287,6 +297,7 @@
     .label-row > .clear-x,
     .accordion-trigger > .section-clear {
         animation: none;
+        transition: none;
     }
 }
 

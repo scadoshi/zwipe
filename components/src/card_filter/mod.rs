@@ -284,6 +284,7 @@ pub fn CardFilterPanel(
                 {
                     let is_open = open_section() == Some(section);
                     let active = section.is_active(&draft.read().draft, show_format);
+                    let clear_class: &'static str = if active { "section-clear" } else { "section-clear section-clear-held" };
                     let info = if section == Section::RolesTags { oracle_tags_info.clone() } else { None };
                     rsx! {
                         div {
@@ -314,16 +315,18 @@ pub fn CardFilterPanel(
                                     polyline { points: "6 9 12 15 18 9" }
                                 }
                                 // Right after the name it clears. Its click and keys
-                                // stay with it, so it never toggles the section.
-                                if active {
-                                    crate::ClearX {
-                                        class: "section-clear",
-                                        label: format!("Clear {}", section.title().to_lowercase()),
-                                        onclick: move |()| {
+                                // stay with it, so it never toggles the section. It
+                                // stays in place, hidden while the section holds
+                                // nothing, so it fades both in and out.
+                                crate::ClearX {
+                                    class: clear_class,
+                                    label: format!("Clear {}", section.title().to_lowercase()),
+                                    onclick: move |()| {
+                                        if active {
                                             section.clear(&mut draft.write().draft, show_format);
                                             bump(epoch);
-                                        },
-                                    }
+                                        }
+                                    },
                                 }
                             }
                             div { class: "accordion-content", "data-open": "{is_open}",

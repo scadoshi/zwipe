@@ -270,6 +270,7 @@ fn LabelRow(
     let dictionary = on_dictionary.and_then(|_| sections::dictionary_for(row));
     let chip = mode.or(pick_chip);
     let folded = mode.is_none();
+    let clear_class: &'static str = if clear.is_some() { "" } else { "clear-x-held" };
     let mode_label = chip.map(|chip| {
         let d = draft.read();
         d.modes.label(&d.draft, chip)
@@ -304,16 +305,19 @@ fn LabelRow(
                     "{label}"
                 }
             }
-            if let Some(clear) = clear {
+            // A label that reserves the × keeps it in place, hidden while nothing is picked, so
+            // it fades both in and out.
+            if clear.is_some() || reserve {
                 ClearX {
                     label: format!("Clear {}", text.to_lowercase()),
+                    class: clear_class,
                     onclick: move |()| {
-                        clear.apply(&mut draft.write().draft);
-                        bump(epoch);
+                        if let Some(clear) = clear {
+                            clear.apply(&mut draft.write().draft);
+                            bump(epoch);
+                        }
                     },
                 }
-            } else if reserve {
-                span { class: "input-clear-btn clear-x clear-x-held", "aria-hidden": "true" }
             }
         }
     }
