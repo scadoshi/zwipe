@@ -1456,6 +1456,17 @@ body {
     .web-swipe-select-title {
         display: none;
     }
+
+    /* The overlay covers the nav, so its own header takes the top with no
+       room kept for the nav, and its Back and ? stand in for the nav's at
+       full strength. */
+    .web-shell .web-main > .swipe-select-screen.web-swipe-select {
+        padding-top: 0;
+    }
+
+    .swipe-select-screen.web-swipe-select > .page-header :is(.page-header-support, .page-header-corner) {
+        opacity: 1;
+    }
 }
 
 /* ---- The card's details on a wide window ----
