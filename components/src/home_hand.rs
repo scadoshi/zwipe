@@ -14,13 +14,15 @@
 //! a keyboard the card it is on ([`HOVER_JS`]): the card stays held while the pointer is on it,
 //! its chips, its button or the room between them, whatever other card lies under that path, and
 //! is put back once the pointer has left all of it. Under a mouse the held card leans toward the
-//! pointer with the deck page's card tilt and its shine. A tap holds a card too, as does a click,
-//! Enter or Space on a card nothing holds, at every width; Escape or a press anywhere else puts
-//! it back ([`AWAY_JS`]). In two rows a mouse only raises the card it is over and keyboard focus
-//! lifts nothing: the card keeps its place and its short label, comes over the faces after it and
-//! wears the focus ring, so every resting label still reads. A card held there also gathers the
-//! hand: it slides to the middle of the hand's lowest row, upright and a little larger, over a
-//! pile of the other cards, with its long label and the name or countdown centered above it.
+//! pointer with the deck page's card tilt and its shine. In one row the card comes out and goes
+//! back as a card is pulled from a real hand, never cutting through another ([`MOTION_JS`]).
+//! A tap holds a card too, as does a click, Enter or Space on a card nothing holds, at every
+//! width; Escape or a press anywhere else puts it back ([`AWAY_JS`]). In two rows a mouse only
+//! raises the card it is over and keyboard focus lifts nothing: the card keeps its place and its
+//! short label, comes over the faces after it and wears the focus ring, so every resting label
+//! still reads. A card held there also gathers the hand: it slides to the middle of the hand's
+//! lowest row, upright and a little larger, over a pile of the other cards, with its long label
+//! and the name or countdown centered above it.
 //!
 //! A click, a tap, Enter or Space on the held card inspects it: the hand lets go of it and tells
 //! its host, which lifts the card as it lifts any other ([`crate::CardLift`]) with the card's
@@ -471,6 +473,180 @@ const HOVER_JS: &str = r"if (!window.__zwipeHandHover) {
 window.__zwipeHandHover.li = null;
 window.__zwipeHandHover.tell = (index) => dioxus.send(index);";
 
+/// Moves a one-row hand's held card in and out of the hand the way a card is pulled from a real
+/// hand, installed once per page as `window.__zwipeHandMotion`, which takes in every hand it has
+/// not met, and run again as each hand mounts.
+///
+/// A card only ever changes its place in the stack while its face lies clear of every card it
+/// passes, so no face cuts through another. Going up, the card keeps its place and slides up along
+/// its own tilt (`data-lift="out"`) while the hand parts at it: the card and those before it move
+/// left, the ones after it right, each as `--give` on its item, by the least that clears the
+/// card's face and chip from every later card's (`GAP` px apart). The card before it moves with
+/// it, so the card never runs under that card's chip. A card near the hand's edge moves only as
+/// far as the hand has room and slides under or over its neighbors instead; where that is not
+/// enough, the later cards move on regardless. `RISE` ms on, the card comes to the front, upright
+/// and held (`data-lift="front"`), and the hand closes under it. Going back is the reverse: the
+/// card turns back to its tilt while still in front and the hand parts again
+/// (`data-lift="leaving"`), then `RISE` ms on it takes its old place in the stack and slides
+/// down as the hand closes. The hand is parted (`data-parting`) while either happens.
+///
+/// One card moves at a time. A card asked to go back before it reached the front goes straight
+/// home in its own place, and one asked back up while leaving goes back to the front. Another
+/// card waits for the moving one to drop into its place before it starts up. A card is held when
+/// it wears `lifted` or holds focus; a card being dragged is let go at once. Under
+/// `prefers-reduced-motion` the card switches between its place and the front with no slide, and
+/// in two rows nothing here moves. magic.css draws each state.
+const MOTION_JS: &str = r"if (!window.__zwipeHandMotion) {
+  const RISE = 110, SLACK = 20, GAP = 3, STEP = 2, EDGE = 2, OUT_REM = 1.5, CHIP_REM = 0.8;
+  const states = new WeakMap(), seen = new WeakSet();
+  const hands = document.getElementsByClassName('home-hand');
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const cards = (hand) => [...hand.children].filter((li) => li.classList.contains('home-hand-card'));
+  const wanted = (hand) => {
+    if (hand.dataset.rows !== '1') return null;
+    const li = hand.querySelector(':scope > .home-hand-card.lifted') || hand.querySelector(':scope > .home-hand-card:focus-within');
+    return li && !li.dataset.drag ? li : null;
+  };
+  const quad = (li, root, out) => {
+    const r = li.getBoundingClientRect(), w = r.width, h = r.height, chip = CHIP_REM * root;
+    const turn = (parseFloat(li.style.getPropertyValue('--turn')) || 0) * Math.PI / 180;
+    const drop = (parseFloat(li.style.getPropertyValue('--drop')) || 0) * root;
+    const rise = out ? drop + OUT_REM * root : 0;
+    const ox = r.left + w / 2, oy = r.bottom + drop, c = Math.cos(turn), s = Math.sin(turn);
+    return [[-w / 2, -rise], [w / 2, -rise], [w / 2, -h - rise - chip], [-w / 2, -h - rise - chip]]
+      .map(([x, y]) => [ox + x * c - y * s, oy + x * s + y * c]);
+  };
+  const moved = (q, dx) => q.map(([x, y]) => [x + dx, y]);
+  const apart = (a, b) => {
+    for (const p of [a, b]) for (let i = 0; i < p.length; i++) {
+      const [x1, y1] = p[i], [x2, y2] = p[(i + 1) % p.length];
+      const nx = y2 - y1, ny = x1 - x2, len = Math.hypot(nx, ny) || 1;
+      const span = (q) => { const d = q.map(([x, y]) => (x * nx + y * ny) / len); return [Math.min(...d), Math.max(...d)]; };
+      const [amin, amax] = span(a), [bmin, bmax] = span(b);
+      if (amax + GAP <= bmin || bmax + GAP <= amin) return true;
+    }
+    return false;
+  };
+  const parting = (hand, li) => {
+    const list = cards(hand), at = list.indexOf(li);
+    if (at < 0) return null;
+    const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const box = hand.getBoundingClientRect();
+    const rest = list.map((c) => quad(c, root, false)), out = quad(li, root, true);
+    const left = rest.map((q) => Math.max(0, Math.min(...q.map((p) => p[0])) - box.left - EDGE));
+    const right = rest.map((q) => Math.max(0, box.right - EDGE - Math.max(...q.map((p) => p[0]))));
+    left[at] = Math.min(left[at], Math.max(0, Math.min(...out.map((p) => p[0])) - box.left - EDGE));
+    const most = Math.min(left[at], at > 0 ? left[at - 1] : Infinity);
+    const width = li.getBoundingClientRect().width;
+    for (const bound of [true, false]) {
+      for (let s = 0; s <= 3 * width; s += STEP) {
+        const l = Math.min(s / 2, most), r = s - l;
+        const give = list.map((_, k) => k < at - 1 ? -Math.min(l, left[k]) : k <= at ? -l : bound ? Math.min(r, right[k]) : r);
+        if (list.every((_, k) => k <= at || apart(moved(out, give[at]), moved(rest[k], give[k])))) return give;
+      }
+    }
+    return null;
+  };
+  const part = (hand, li) => {
+    const give = li ? parting(hand, li) : null;
+    cards(hand).forEach((c, k) => {
+      const g = give ? give[k] : 0;
+      if (g) c.style.setProperty('--give', g.toFixed(1) + 'px');
+      else c.style.removeProperty('--give');
+    });
+    hand.toggleAttribute('data-parting', !!give);
+  };
+  const state = (hand) => {
+    if (!states.has(hand)) states.set(hand, { cur: null, phase: '', timer: 0 });
+    return states.get(hand);
+  };
+  const settle = (hand, m) => {
+    clearTimeout(m.timer);
+    if (m.cur) delete m.cur.dataset.lift;
+    m.cur = null;
+    m.phase = '';
+  };
+  const rise = (hand, m, li) => {
+    m.cur = li;
+    m.phase = 'out';
+    li.dataset.lift = 'out';
+    part(hand, li);
+    m.timer = setTimeout(() => {
+      if (m.cur !== li) return;
+      li.dataset.lift = 'front';
+      m.phase = 'front';
+      part(hand, null);
+      update(hand);
+    }, RISE + SLACK);
+  };
+  const update = (hand) => {
+    const m = state(hand);
+    const want = wanted(hand);
+    if (m.cur && (m.cur.parentElement !== hand || m.cur.dataset.drag)) {
+      settle(hand, m);
+      part(hand, null);
+    }
+    if (hand.dataset.rows !== '1' || still()) {
+      if (m.cur !== want) {
+        settle(hand, m);
+        if (want && hand.dataset.rows === '1') {
+          m.cur = want;
+          m.phase = 'front';
+          want.dataset.lift = 'front';
+        }
+      }
+      if (hand.hasAttribute('data-parting')) part(hand, null);
+      return;
+    }
+    if (m.phase === '') {
+      if (want) rise(hand, m, want);
+    } else if (m.phase === 'out') {
+      if (want === m.cur) return;
+      settle(hand, m);
+      if (want) rise(hand, m, want);
+      else part(hand, null);
+    } else if (m.phase === 'front') {
+      if (want === m.cur) return;
+      const li = m.cur;
+      li.dataset.lift = 'leaving';
+      m.phase = 'leaving';
+      part(hand, li);
+      m.timer = setTimeout(() => {
+        if (m.cur !== li) return;
+        settle(hand, m);
+        const next = wanted(hand);
+        if (next) rise(hand, m, next);
+        else part(hand, null);
+      }, RISE + SLACK);
+    } else if (m.phase === 'leaving' && want === m.cur) {
+      clearTimeout(m.timer);
+      m.cur.dataset.lift = 'front';
+      m.phase = 'front';
+      part(hand, null);
+    }
+  };
+  const watch = new MutationObserver((records) => {
+    const touched = new Set();
+    for (const r of records) {
+      const hand = r.target instanceof Element ? r.target.closest('ul.home-hand') : null;
+      if (hand) touched.add(hand);
+    }
+    for (const hand of touched) update(hand);
+  });
+  const all = () => { for (const hand of hands) if (seen.has(hand)) update(hand); };
+  document.addEventListener('focusin', all);
+  document.addEventListener('focusout', () => queueMicrotask(all));
+  window.__zwipeHandMotion = () => {
+    for (const hand of hands) {
+      if (seen.has(hand) || hand.tagName !== 'UL') continue;
+      seen.add(hand);
+      watch.observe(hand, { attributes: true, attributeFilter: ['class', 'data-rows', 'data-drag'], childList: true, subtree: true });
+      update(hand);
+    }
+  };
+}
+window.__zwipeHandMotion();";
+
 /// Lets go of the card a mouse or a keyboard holds without telling the hand, which has already
 /// let go of it. See [`HOVER_JS`].
 const UNHOVER_JS: &str = "if (window.__zwipeHandHover) window.__zwipeHandHover.li = null;";
@@ -751,6 +927,7 @@ pub fn HomeHand(
             "data-selected": held.map(|_| "true"),
             onmounted: move |_| {
                 document::eval(ROWS_JS);
+                document::eval(MOTION_JS);
             },
             onfocusout: move |_| pick.set(None),
             for (index, card) in cards.into_iter().enumerate() {

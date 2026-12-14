@@ -3394,15 +3394,16 @@ html.keyboard-up .swipe-dock-pair {
 
 /* Lifted: out of the hand, upright and over its neighbors and their chips,
    under a mouse, with keyboard focus in one row, or while selected. What
-   lifts is
-   what the li holds (the link, the chip's layer, the card back's face): it
-   undoes the pose, rises 1.5rem and grows 6%, and comes to the top at once.
+   lifts is what the li holds (the link, the chip's layer, the card back's
+   face): it undoes the pose, rises 1.5rem and grows 6%, and comes to the
+   top. In one row the hand's motion script brings it there
+   (data-lift="front", see below); in two rows it comes to the top at once.
    Every state draws the same list of transforms, so each one eases on its
    own. A lifted link takes the pointer too, so the card stays lifted where
    it now is. In two rows focus alone lifts nothing (see the two-row rules),
    so the focus selectors here leave that layout out, at no added weight. */
-.home-hand-card.lifted,
-:where(.home-hand:not([data-rows="2"])) .home-hand-card:focus-within {
+:where(.home-hand:not([data-rows="1"])) .home-hand-card.lifted,
+.home-hand-card[data-lift="front"] {
     --lift-turn: calc(-1 * var(--pose-turn));
     --lift-rise: calc(-1 * var(--pose-drop) - 1.5rem);
     --lift-scale: var(--lift-grow);
@@ -3417,12 +3418,12 @@ html.keyboard-up .swipe-dock-pair {
     pointer-events: auto;
 }
 
-/* A one-row hand that holds a card (data-selected: the card a mouse is
-   over, a keyboard is on or a tap selected, as home_hand.rs tells it) lifts
-   only that card, so the cards a pointer crosses on its way from the held
-   card to its button stay where they are. */
+/* A one-row hand lifts only the card it holds (the card a mouse is over, a
+   keyboard is on or a tap selected, as home_hand.rs tells it), so the cards
+   a pointer crosses on its way from the held card to its button stay where
+   they are. */
 @media (hover: hover) {
-    :where(.home-hand:not([data-rows="1"][data-selected])) .home-hand-card:hover {
+    :where(.home-hand:not([data-rows="1"])) .home-hand-card:hover {
         --lift-turn: calc(-1 * var(--pose-turn));
         --lift-rise: calc(-1 * var(--pose-drop) - 1.5rem);
         --lift-scale: var(--lift-grow);
@@ -3432,9 +3433,48 @@ html.keyboard-up .swipe-dock-pair {
         --full-delay: 140ms;
     }
 
-    :where(.home-hand:not([data-rows="1"][data-selected])) .home-hand-card:hover > .home-hand-link {
+    :where(.home-hand:not([data-rows="1"])) .home-hand-card:hover > .home-hand-link {
         pointer-events: auto;
     }
+}
+
+/* A one-row hand's held card comes out of the hand and goes back the way a
+   card is pulled from a real hand (MOTION_JS in home_hand.rs), so its face
+   never cuts through another's. Going up, it keeps its place in the stack
+   and slides up along its own tilt by its drop and 1.5rem
+   (data-lift="out") while the hand parts at it: each card moves across by
+   its --give, the cards before it left and the ones after it right, until
+   its face is clear of every card over it. 110ms on it comes to the front
+   (data-lift="front") and settles upright and held over 150ms as the hand
+   closes under it. Going back it turns to its tilt while still in front as
+   the hand parts again (data-lift="leaving"), then takes its place in the
+   stack and slides down over 150ms as the hand closes. Places in the stack
+   change at once, never eased. The held card's long words come in over the
+   settle, and its short ones as it goes back. */
+:where(.home-hand[data-rows="1"]) > .home-hand-card {
+    --lift-ms: 150ms;
+    --lift-z-time: 0s;
+    --hand-ease: var(--ease-enter);
+    --short-delay: 50ms;
+}
+
+:where(.home-hand[data-rows="1"][data-parting]) > .home-hand-card {
+    --lift-ms: 110ms;
+}
+
+.home-hand-card[data-lift="out"],
+.home-hand-card[data-lift="leaving"] {
+    --lift-rise: calc(-1 * var(--pose-drop) - 1.5rem);
+    --lift-ms: 110ms;
+}
+
+.home-hand-card[data-lift="leaving"] {
+    --lift-z: 4;
+}
+
+.home-hand-card[data-lift="front"] {
+    --lift-ms: 150ms;
+    --full-delay: 50ms;
 }
 
 /* Lowered, a card eases back over the same 240ms, a step under a newly
@@ -3442,19 +3482,21 @@ html.keyboard-up .swipe-dock-pair {
    hand only once it has landed. The first three transforms are a mouse's
    drag (home_hand.rs): how far the card has moved, and its lean about the
    point it was grabbed at, all nothing at rest. The first also carries the
-   two-row hand's gathering (--gather-x, --gather-y). */
+   two-row hand's gathering (--gather-x, --gather-y) and the one-row hand's
+   parting (--give). In one row the lowered card drops to its place at
+   once and the timings are the motion's above. */
 .home-hand-link,
 .home-hand-labels,
 .home-hand-card > .home-hand-face {
-    --lift-ease: cubic-bezier(0.2, 0.8, 0.3, 1);
+    --lift-ease: var(--hand-ease, cubic-bezier(0.2, 0.8, 0.3, 1));
     z-index: var(--lift-z, 0);
     transform-origin: 50% 100%;
-    transform: translate(calc(var(--drag-x, 0px) + var(--grab-x, 0px) + var(--gather-x, 0px)), calc(var(--drag-y, 0px) + var(--grab-y, 0px) + var(--gather-y, 0px)))
+    transform: translate(calc(var(--drag-x, 0px) + var(--grab-x, 0px) + var(--gather-x, 0px) + var(--give, 0px)), calc(var(--drag-y, 0px) + var(--grab-y, 0px) + var(--gather-y, 0px)))
         rotate(var(--drag-lean, 0deg)) translate(calc(-1 * var(--grab-x, 0px)), calc(-1 * var(--grab-y, 0px)))
         translateY(var(--pose-drop)) rotate(var(--pose-turn))
         rotate(var(--lift-turn, 0deg)) translateY(var(--lift-rise, 0rem)) scale(var(--lift-scale, 1));
     transition:
-        transform 240ms var(--lift-ease),
+        transform var(--lift-ms, 240ms) var(--lift-ease),
         z-index var(--lift-z-time, 240ms) linear(0.5, 0.5 100%, 1 100%);
 }
 
@@ -3650,9 +3692,9 @@ html.keyboard-up .swipe-dock-pair {
     pointer-events: auto;
     cursor: pointer;
     transition:
-        translate 240ms cubic-bezier(0.2, 0.8, 0.3, 1),
-        width 240ms cubic-bezier(0.2, 0.8, 0.3, 1),
-        height 240ms cubic-bezier(0.2, 0.8, 0.3, 1);
+        translate var(--lift-ms, 240ms) var(--hand-ease, cubic-bezier(0.2, 0.8, 0.3, 1)),
+        width var(--lift-ms, 240ms) var(--hand-ease, cubic-bezier(0.2, 0.8, 0.3, 1)),
+        height var(--lift-ms, 240ms) var(--hand-ease, cubic-bezier(0.2, 0.8, 0.3, 1));
 }
 
 .home-hand-chip-short {
@@ -3684,45 +3726,45 @@ html.keyboard-up .swipe-dock-pair {
     transition: opacity 100ms ease var(--full-delay, 0ms);
 }
 
-.home-hand-card.lifted .home-hand-chip,
-:where(.home-hand:not([data-rows="2"])) .home-hand-card:focus-within .home-hand-chip {
+:where(.home-hand:not([data-rows="1"])) .home-hand-card.lifted .home-hand-chip,
+.home-hand-card[data-lift="front"] .home-hand-chip {
     width: var(--full-w, auto);
     height: var(--full-h, auto);
     translate: var(--chip-lifted);
 }
 
-.home-hand-card.lifted .home-hand-chip-short,
-:where(.home-hand:not([data-rows="2"])) .home-hand-card:focus-within .home-hand-chip-short {
+:where(.home-hand:not([data-rows="1"])) .home-hand-card.lifted .home-hand-chip-short,
+.home-hand-card[data-lift="front"] .home-hand-chip-short {
     opacity: 0;
 }
 
-.home-hand-card.lifted .home-hand-chip-full,
-:where(.home-hand:not([data-rows="2"])) .home-hand-card:focus-within .home-hand-chip-full {
+:where(.home-hand:not([data-rows="1"])) .home-hand-card.lifted .home-hand-chip-full,
+.home-hand-card[data-lift="front"] .home-hand-chip-full {
     opacity: 1;
 }
 
-.home-hand-card.lifted .home-hand-countdown,
-:where(.home-hand:not([data-rows="2"])) .home-hand-card:focus-within .home-hand-countdown {
+:where(.home-hand:not([data-rows="1"])) .home-hand-card.lifted .home-hand-countdown,
+.home-hand-card[data-lift="front"] .home-hand-countdown {
     translate: var(--count-lifted);
     opacity: 1;
 }
 
 @media (hover: hover) {
-    :where(.home-hand:not([data-rows="1"][data-selected])) .home-hand-card:hover .home-hand-chip {
+    :where(.home-hand:not([data-rows="1"])) .home-hand-card:hover .home-hand-chip {
         width: var(--full-w, auto);
         height: var(--full-h, auto);
         translate: var(--chip-lifted);
     }
 
-    :where(.home-hand:not([data-rows="1"][data-selected])) .home-hand-card:hover .home-hand-chip-short {
+    :where(.home-hand:not([data-rows="1"])) .home-hand-card:hover .home-hand-chip-short {
         opacity: 0;
     }
 
-    :where(.home-hand:not([data-rows="1"][data-selected])) .home-hand-card:hover .home-hand-chip-full {
+    :where(.home-hand:not([data-rows="1"])) .home-hand-card:hover .home-hand-chip-full {
         opacity: 1;
     }
 
-    :where(.home-hand:not([data-rows="1"][data-selected])) .home-hand-card:hover .home-hand-countdown {
+    :where(.home-hand:not([data-rows="1"])) .home-hand-card:hover .home-hand-countdown {
         translate: var(--count-lifted);
         opacity: 1;
     }
@@ -3762,7 +3804,7 @@ html.keyboard-up .swipe-dock-pair {
     opacity: 0;
     pointer-events: none;
     transition:
-        translate 240ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        translate var(--lift-ms, 240ms) var(--hand-ease, cubic-bezier(0.2, 0.8, 0.3, 1)),
         opacity 100ms ease var(--full-delay, 0ms);
     font-variant-numeric: tabular-nums;
 }
@@ -3832,11 +3874,13 @@ html.keyboard-up .swipe-dock-pair {
     }
 }
 
-.home-hand[data-selected] > .home-hand-card.lifted > .home-hand-go {
+.home-hand:where(:not([data-rows="1"]))[data-selected] > .home-hand-card.lifted > .home-hand-go,
+.home-hand[data-selected] > .home-hand-card[data-lift="front"] > .home-hand-go {
     visibility: visible;
 }
 
-.home-hand[data-selected] > .home-hand-card.lifted > .home-hand-go > .btn-action {
+.home-hand:where(:not([data-rows="1"]))[data-selected] > .home-hand-card.lifted > .home-hand-go > .btn-action,
+.home-hand[data-selected] > .home-hand-card[data-lift="front"] > .home-hand-go > .btn-action {
     pointer-events: auto;
     animation: home-hand-go-in 140ms ease 120ms both;
 }
@@ -6203,7 +6247,8 @@ h3.group-heading {
     }
 
     .home-hand[data-selected] > .home-hand-card.lifted .home-hand-label-row,
-    .home-hand[data-selected] > .home-hand-card.lifted > .home-hand-go > .btn-action {
+    .home-hand[data-selected] > .home-hand-card.lifted > .home-hand-go > .btn-action,
+    .home-hand[data-selected] > .home-hand-card[data-lift="front"] > .home-hand-go > .btn-action {
         animation: none;
     }
 
