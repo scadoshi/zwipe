@@ -150,6 +150,8 @@ fn App() -> Element {
     // Not in main(): UIApplication does not exist until the app has launched,
     // so calling this earlier would silently do nothing.
     use_hook(zwiper::outbound::shake_to_edit::disable);
+    // No gray scroll edge effect under the status bar on a light theme.
+    use_hook(zwiper::outbound::edge_effect::hide_top);
     // Unclaimed link clicks open in the in-app browser, not Safari.
     components::use_in_app_links();
     // A card drawn without its image shrinks its text to fit its box.

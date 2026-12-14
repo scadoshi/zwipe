@@ -23,6 +23,8 @@ pub mod counts_store;
 pub mod crash_store;
 /// Small values kept across launches: the keyring on Apple and desktop, a file on Android.
 pub mod device_store;
+/// The web view's top scroll edge effect, hidden.
+pub mod edge_effect;
 /// The Font pick, kept across launches.
 pub mod font_store;
 /// The places of the hand Home last dealt, kept across launches.
