@@ -1237,25 +1237,30 @@ nav .card-search-label.nav-icon svg {
         --card-search-drop-top: 4rem;
     }
 
+    /* Served before the script knows it is the header's, it already stands
+       in the header's place, out of the row, so the nav is its folded height
+       from the first paint. */
     nav .card-search-nav:not(.card-search-header) {
+        position: absolute;
+        margin: 0;
         visibility: hidden;
     }
 
-    /* Folded, the glass is the persistent store icons' size, the toggle's
-       height (the kit's .nav-persistent .nav-cta-icon). */
+    /* Folded, the glass is the web app's header search: a square the
+       standard button height, with a 20px glyph. */
     nav .card-search-nav {
-        --card-search-glass: 1.7rem;
+        --card-search-glass: var(--button-h, 2.25rem);
     }
 
     nav .card-search-header .card-search-label {
-        width: 1.7rem;
-        height: 1.7rem;
-        font-size: 0.7rem;
+        width: var(--button-h, 2.25rem);
+        height: var(--button-h, 2.25rem);
+        font-size: 1rem;
     }
 
     /* The store icons and Log in start clear of the chip and its gap. */
     nav:has(> .card-search-nav) > .nav-persistent {
-        margin-left: calc(var(--space-6) + var(--space-3));
+        margin-left: calc(var(--button-h, 2.25rem) + var(--space-2));
     }
 }
 
