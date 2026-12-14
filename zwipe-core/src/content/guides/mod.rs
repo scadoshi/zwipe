@@ -442,23 +442,26 @@ pub static GUIDES: &[Guide] = &[
     Guide {
         slug: "organize-and-browse",
         title: "Group, filter, and sort your decks",
-        summary: "The deck list sorts your decks into sections with Group, narrows them with Show, and orders them with Sort.",
+        summary: "The deck list sorts your decks into sections with Group, narrows them by color and tag, and orders them with Sort.",
         tags: &["Deck building"],
         related: &["deck-card-list", "deck-tags", "filtering"],
         blocks: &[
-            Block::Lead("Group, Show, and Sort keep a long deck list easy to read."),
+            Block::Lead("Group, the color and tag chips, and Sort keep a long deck list easy to read."),
             Block::H2("Group"),
             Block::P(
                 "Group sections your decks by Format, Color, or Tag; a deck with several tags appears under each. None is one collapsible group headed All. Color makes a group per exact color combination, headed by its mana pips.",
             ),
             Block::Image {
                 file: "organize-and-browse/01-deck-list-by-tag.webp",
-                alt: "The deck list grouped by Tag, with the Show pips and tag chips above",
+                alt: "The deck list grouped by Tag, with the color and tag chips above",
                 caption: None,
             },
-            Block::H2("Show and Sort"),
+            Block::H2("Narrow and sort"),
             Block::P(
-                "Show narrows the list: color pips keep decks whose identity contains every pip you pick, tag chips match any tag, and All resets. Sort orders the decks by Name, Size, Format, Last changed, or Price, and its last chip flips the direction.",
+                "The color chips keep the decks whose identity holds every color you pick, and All clears them. Tags opens a row of your deck tags, and a deck stays if it has any tag you pick.",
+            ),
+            Block::P(
+                "Sort orders the decks by Name, Size, Format, Last changed, or Price. Ascending and Descending set the direction.",
             ),
             Block::H2("Collapse what you're done with"),
             Block::P("Select a group header to fold it. Collapses last for the visit."),
