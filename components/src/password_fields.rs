@@ -89,7 +89,11 @@ mod tests {
             .split_once("current_password")
             .and_then(|(_, rest)| rest.split_once("new_password"))
             .map(|(between, _)| between);
-        assert!(between.is_some_and(|b| !b.contains("<button")), "{html}");
+        assert!(
+            between.is_some_and(|b| b.matches("<button").count() == 1
+                && b.contains(r#"<button type="button" class="password-toggle-btn""#)),
+            "only the current password's own Show button: {html}"
+        );
         assert!(!html.contains(EMAIL_RESET_LINK), "{html}");
     }
 

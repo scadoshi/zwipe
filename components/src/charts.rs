@@ -802,7 +802,15 @@ mod tests {
                 format!("background-color:var(--color-{color})")
             );
         }
-        assert_eq!(column_fill(Some(Tone::Pass)), column_fill(None));
+        assert_eq!(
+            column_fill(None),
+            "background-color:var(--text-primary);opacity:0.65"
+        );
+        assert_eq!(
+            column_fill(Some(Tone::Pass)),
+            "background-color:var(--chart-pass-fill, var(--text-primary));opacity:var(--chart-pass-opacity, 0.65)",
+            "a skip is the same gray unless its theme draws it hollow"
+        );
     }
 
     #[test]

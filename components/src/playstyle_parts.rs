@@ -475,7 +475,7 @@ mod tests {
         dom.rebuild_in_place();
         let html = dioxus_ssr::render(&dom);
         assert!(
-            html.contains(r#"<table class="data-table tag-data-table">"#),
+            html.contains(r#"<table class="data-table tag-data-table" style="--name-chars: 15;">"#),
             "{html}"
         );
         for tone in ["p3", "p5", "p2"] {
@@ -528,7 +528,7 @@ mod tests {
         ];
         let html = render_roles(rows, BarColumns::All);
         assert!(
-            html.contains(r#"<table class="data-table tag-data-table">"#),
+            html.contains(r#"<table class="data-table tag-data-table" style="--name-chars: 7;">"#),
             "{html}"
         );
         for column in [
@@ -548,7 +548,9 @@ mod tests {
         }
         assert_eq!(html.matches(r#"<button class="chip""#).count(), 1, "{html}");
         assert!(
-            html.contains(r#"<span class="stat-chip stat-chip-muted">Removal</span>"#),
+            html.contains(
+                r#"<span class="stat-chip stat-chip-muted" title="Removal">Removal</span>"#
+            ),
             "a role with no tags takes no tap: {html}"
         );
         assert_eq!(html.matches(r#"colspan="4""#).count(), 2, "{html}");
@@ -590,7 +592,7 @@ mod tests {
         dom.rebuild_in_place();
         let html = dioxus_ssr::render(&dom);
         assert!(
-            html.contains(r#"<table class="data-table tag-data-table">"#),
+            html.contains(r#"<table class="data-table tag-data-table" style="--name-chars: 9;">"#),
             "{html}"
         );
         assert!(html.contains(model::TAG_COLUMN), "{html}");
@@ -633,7 +635,8 @@ mod tests {
         assert!(render(model::Section::Summary).contains("info-row-stacked"));
         let roles = render(model::Section::Roles);
         assert!(
-            roles.contains(r#"<table class="data-table tag-data-table">"#),
+            roles
+                .contains(r#"<table class="data-table tag-data-table" style="--name-chars: 14;">"#),
             "{roles}"
         );
         for tone in ["p3", "p5", "p2"] {

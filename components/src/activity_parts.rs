@@ -364,14 +364,22 @@ mod tests {
     }
 
     #[test]
-    fn a_rates_ghost_draws_the_loaded_show_row_and_a_tag_chart_s_rows() {
+    fn a_rates_ghost_draws_the_loaded_tag_table_s_rows_with_no_show_chips() {
         let html = render(|| rsx! { ActivityRatesGhost { section: model::Section::Tags } });
-        assert!(html.contains("chip-row activity-rate-chips"), "{html}");
-        assert_eq!(html.matches("chip selected ghost-box").count(), 1, "{html}");
+        assert!(
+            html.contains("data-table tag-data-table outcome-table"),
+            "{html}"
+        );
+        assert!(!html.contains("activity-rate-chips"), "{html}");
         assert_eq!(
-            html.matches("chart-track").count(),
+            html.matches("skeleton-bar outcome-split").count(),
             activity::TAG_ROWS,
-            "as many rows as the chart holds: {html}"
+            "as many rows as the table holds: {html}"
+        );
+        assert_eq!(
+            html.matches("skeleton-bar outcome-removed-bar").count(),
+            activity::TAG_ROWS,
+            "each row ghosts its removed bar: {html}"
         );
     }
 
@@ -387,14 +395,16 @@ mod tests {
 
     #[test]
     fn a_row_splits_one_bar_by_outcome_beside_its_removed_bar() {
-        let html = dioxus_ssr::render_element(rsx! {
-            OutcomeTable {
-                name: model::ROLE_COLUMN,
-                rows: vec![
-                    row("ramp", true, Split { added: 40, skipped: 60, maybed: 0 }, Some(25)),
-                    row("draw", false, Split { added: 0, skipped: 100, maybed: 0 }, None),
-                ],
-                reveal: |_| rsx! {},
+        let html = crate::test_render::render(move || {
+            rsx! {
+                OutcomeTable {
+                    name: model::ROLE_COLUMN,
+                    rows: vec![
+                        row("ramp", true, Split { added: 40, skipped: 60, maybed: 0 }, Some(25)),
+                        row("draw", false, Split { added: 0, skipped: 100, maybed: 0 }, None),
+                    ],
+                    reveal: |_| rsx! {},
+                }
             }
         });
         assert!(
@@ -429,7 +439,11 @@ mod tests {
             2,
             "{html}"
         );
-        assert!(!html.contains("title="), "{html}");
+        assert_eq!(
+            html.matches(r#"title=""#).count(),
+            2,
+            "only each row's name carries a title, never its bars: {html}"
+        );
         assert_eq!(html.matches("stat-chip-muted").count(), 1, "{html}");
     }
 

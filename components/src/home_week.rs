@@ -251,9 +251,9 @@ mod tests {
             "Monday to Wednesday: {row}"
         );
         for (day, words) in [
-            (0, "Mon: 4 added, 2 maybe, 1 removed, 9 skipped"),
-            (1, "Tue: no swipes"),
-            (2, "Wed: no swipes"),
+            (0, "4 added, 2 maybe, 1 removed, 9 skipped"),
+            (1, "no swipes"),
+            (2, "no swipes"),
         ] {
             let detail = format!(r#"data-day="{day}" aria-hidden="true">{words}</span>"#);
             assert!(row.contains(&detail), "{detail}: {row}");
@@ -304,7 +304,10 @@ mod tests {
     #[test]
     fn a_failed_week_is_one_quiet_line() {
         let html = render(&WeekView::Failed);
-        assert!(html.contains(home::WEEK_FAILED), "{html}");
+        assert!(
+            html.contains(&home::WEEK_FAILED.replace('\'', "&#39;")),
+            "{html}"
+        );
         assert!(!html.contains("home-week-body"), "{html}");
     }
 }
