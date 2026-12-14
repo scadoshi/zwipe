@@ -374,6 +374,10 @@
     white-space: nowrap;
 }
 
+.card-row-colors.ghost-box {
+    background-color: transparent;
+}
+
 .card-row-colors .ms {
     font-size: 0.95rem;
     margin-left: 2px;
