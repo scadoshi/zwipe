@@ -11,8 +11,9 @@ use dioxus::prelude::*;
 /// How far apart the matches ease in, in milliseconds.
 const STAGGER_MS: usize = 40;
 
-/// The keys on a focused match, and the pane's side of its field, installed once per page: ↓ and ↑ move to the next and previous
-/// match (↑ from the first goes back to the field), and Escape goes back to the field and hands it
+/// The keys on a focused match, and the pane's side of its field, installed once per page: ↓ in
+/// the field or on its × lands on the first match, ↓ and ↑ on a match move to the next and
+/// previous match (↑ from the first goes back to the field), and Escape goes back to the field and hands it
 /// the Escape, so the host's own Escape closes the pane; the field keeps the focus. Enter presses
 /// the focused match as any button's does. The listener runs on the window in the capture phase,
 /// ahead of the page's own keys, and the keys it answers go no further.
@@ -21,6 +22,19 @@ const KEYS_JS: &str = r"(() => {
   window.__zwipeMatchKeys = true;
   window.addEventListener('keydown', (e) => {
     const at = document.activeElement;
+    if (e.key === 'ArrowDown' && at instanceof Element && !at.matches('.match-btn') && at.matches('input, textarea, button') && !(e.ctrlKey || e.metaKey || e.altKey || e.shiftKey)) {
+      for (let up = at.parentElement, depth = 0; up && depth < 4; up = up.parentElement, depth += 1) {
+        const first = up.querySelector(':is(.match-pane, .card-search-results) > .match-btn');
+        if (!first) continue;
+        if (up.querySelectorAll('input, textarea').length !== 1 || !up.querySelector('input, textarea')) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        first.focus();
+        first.scrollIntoView({ block: 'nearest' });
+        return;
+      }
+      return;
+    }
     if (!(at instanceof Element) || !at.matches('.match-btn')) return;
     if (!['ArrowDown', 'ArrowUp', 'Escape'].includes(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
     const pane = at.parentElement;
