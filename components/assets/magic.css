@@ -1850,6 +1850,19 @@ button.set-chip:focus-visible {
     padding-top: var(--space-5);
 }
 
+/* In a drawer the body clips a gap clear of the title bar above it and the
+   foot below it, so scrolled rows never run flush under the name or into
+   the action row. At rest every row sits where it did. */
+.card-details-drawer .card-details-panel > .panel-body:first-child {
+    margin-top: 0;
+    padding-top: max(0px, calc(var(--space-5) - var(--panel-pad)));
+}
+
+.card-details-drawer .card-details-panel > .panel-body:not(:last-child) {
+    margin-bottom: 0;
+    padding-bottom: 0;
+}
+
 /* The foot stacks the host's content over the Flip and Image row at the
    panel's left, not as one button row. */
 .card-details-panel > .panel-actions {
