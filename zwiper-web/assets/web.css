@@ -1926,17 +1926,6 @@ body {
     }
 }
 
-/* From the breakpoint to the side column's, the deck's Cards layer runs the
-   window's width as a wider phone's does. */
-@media (min-width: 900px) and (max-width: 1199px) {
-    .web-deck-cards-controls,
-    .web-deck-cards-list {
-        max-width: none;
-        padding-left: var(--space-5);
-        padding-right: var(--space-5);
-    }
-}
-
 /* On a phone a shared deck's page, and its not-shared and failed notes, keep
    the 1rem side gutter the phone's other screens keep. */
 @media (max-width: 899px) {
@@ -2015,6 +2004,19 @@ body {
     box-sizing: border-box;
 }
 
+/* From the breakpoint to the side column's, the deck's Cards layer runs the
+   window's width inside the page gutter, so its head stands where the
+   Profile's does and holds still as the two switch. After the rule above,
+   which it overrides. */
+@media (min-width: 900px) and (max-width: 1199px) {
+    .web-deck-cards-controls,
+    .web-deck-cards-list {
+        max-width: none;
+        padding-left: var(--space-5);
+        padding-right: var(--space-5);
+    }
+}
+
 /* ---- Dialogs ----
 
    A confirm takes the kit's look. On a wide window a hint takes one reading
@@ -2056,6 +2058,13 @@ body {
     .web-deck-cards-controls,
     .web-deck-cards-list {
         max-width: none;
+        padding-left: var(--space-5);
+        padding-right: var(--space-5);
+    }
+
+    /* A deck's Profile keeps the same gutter as its Cards layer, so the
+       head holds still as the two switch. */
+    .web-page.deck-page-wide {
         padding-left: var(--space-5);
         padding-right: var(--space-5);
     }
