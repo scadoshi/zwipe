@@ -19,7 +19,7 @@ use components::{Toasts, use_overlay_back, use_toast};
 use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
-use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::{Card, oracle_tag};
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_ui::screens::oracle_tag_examples::{
     self as model, Action, Destination, Effect, State, Status,
@@ -121,6 +121,8 @@ impl Driver {
 /// Back button closes it.
 #[component]
 pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
+    // The header names the tag, as the web's does.
+    let title = format!("{} examples", oracle_tag::display_name(&slug));
     let layer = use_overlay_back(open);
     let driver = Driver {
         model: use_signal(State::new),
@@ -185,7 +187,7 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
             style: layer().map(|z| format!("--overlay-z: {z};")),
             ScreenHeader {
                 back: move |()| driver.dispatch(Action::Back),
-                title: model::TITLE,
+                title,
                 on_hint: move |()| examples_hint_open.set(true),
             }
 
