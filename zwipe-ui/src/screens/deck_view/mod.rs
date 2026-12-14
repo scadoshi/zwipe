@@ -273,6 +273,16 @@ pub enum Action {
     /// The deck as another screen edited it (its Cards over the Profile): it replaces the deck
     /// shown, with no fetch, when it is the same deck and the deck has loaded.
     DeckEdited(Box<Deck>),
+    /// The deck and commander card this view last showed, kept by the client while another
+    /// screen was up: sent as the view opens, before or after [`Action::Load`], it shows them at
+    /// once, profile included, while the Load's fetches are out, and their replies replace it.
+    /// Ignored for another deck than the one loading, or once anything of it has landed.
+    Seeded {
+        /// The deck as last shown, its profile with it.
+        deck: Box<Deck>,
+        /// The commander's card as last shown.
+        commander: Option<Box<Card>>,
+    },
     /// The commander's card arrived for the fetch holding `ticket`.
     CommanderLoaded {
         /// The ticket from the [`Effect::FetchCommander`] this answers.
@@ -722,6 +732,10 @@ impl State {
                 self.deck_edited(*deck);
                 Vec::new()
             }
+            Action::Seeded { deck, commander } => {
+                self.seeded(*deck, commander.map(|card| *card));
+                Vec::new()
+            }
             Action::CommanderLoaded { ticket, card } => {
                 if self.commander_waiting == Some(ticket) {
                     self.commander_waiting = None;
@@ -786,6 +800,34 @@ impl State {
         {
             return;
         }
+        let metrics =
+            (!deck.entries.is_empty() || !deck.command_zone_cards.is_empty()).then(|| {
+                DeckMetrics::from_entries_and_command_zone(&deck.entries, &deck.command_zone_cards)
+            });
+        self.warned |= !deck.warnings.is_empty();
+        self.deck.value = Fetched::Loaded(Loaded { deck, metrics });
+    }
+
+    fn seeded(&mut self, deck: Deck, commander: Option<Card>) {
+        let profile = deck.deck_profile.clone();
+        if self.deck_id.is_some_and(|id| id != profile.id)
+            || !matches!(self.profile.value, Fetched::Loading)
+            || !matches!(self.deck.value, Fetched::Loading)
+        {
+            return;
+        }
+        if !self.currency_seeded {
+            self.currency_seeded = true;
+            if let Some(currency) = profile.price_target_currency {
+                self.currency = currency;
+            }
+        }
+        self.deck_id = Some(profile.id);
+        self.share_token = profile.share_token;
+        if profile.commander_id.is_some() && self.commander.is_none() {
+            self.commander = commander;
+        }
+        self.profile.value = Fetched::Loaded(profile);
         let metrics =
             (!deck.entries.is_empty() || !deck.command_zone_cards.is_empty()).then(|| {
                 DeckMetrics::from_entries_and_command_zone(&deck.entries, &deck.command_zone_cards)

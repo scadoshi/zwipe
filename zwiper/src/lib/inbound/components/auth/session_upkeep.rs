@@ -35,6 +35,7 @@ use crate::inbound::screens::deck::card::components::filter_store::use_filter_st
 use crate::inbound::screens::deck::card::components::undo_log::use_undo_store;
 use crate::inbound::screens::deck::create::CreateDeckCommanderSeed;
 use crate::inbound::screens::deck::list::DeckSortMemory;
+use crate::inbound::screens::deck::view::ShownDeck;
 use crate::outbound::app_icon;
 use crate::outbound::count_scope_store::CountScope;
 use crate::outbound::session::Persist;
@@ -178,6 +179,10 @@ fn use_screen_state() {
     // leave (see filter_store.rs).
     let filter_store = use_filter_store();
     use_context_provider(|| filter_store);
+
+    // The deck the deck view last showed, so a return to it shows at once (see ShownDeck).
+    let shown_deck: Signal<Option<ShownDeck>> = use_signal(|| None);
+    use_context_provider(|| shown_deck);
 
     // The deck list's sort for the session (see DeckSortMemory).
     let deck_sort = DeckSortMemory(use_signal(Sort::default));

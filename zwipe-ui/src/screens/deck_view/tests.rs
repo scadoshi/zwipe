@@ -1168,3 +1168,62 @@ fn a_clone_saved_again_after_a_failure_keeps_its_id_until_the_name_changes() {
         "a copy that went through lets the next be a new one"
     );
 }
+
+#[test]
+fn a_seed_shows_the_deck_at_once_and_the_replies_replace_it() {
+    let (profile, built) = two_cards("Elves");
+    let (mut state, _, deck_ticket) = loading(&profile);
+    let _ = state.update(Action::Seeded {
+        deck: Box::new(built.clone()),
+        commander: None,
+    });
+    assert_eq!(state.profile(), Some(&profile), "the head shows from the seed");
+    assert_eq!(state.deck(), Some(&built));
+    assert!(!state.deck_loading());
+
+    let mut fresh = built;
+    fresh.entries.truncate(1);
+    let _ = state.update(Action::DeckLoaded {
+        ticket: deck_ticket,
+        deck: Box::new(fresh.clone()),
+    });
+    assert_eq!(state.deck(), Some(&fresh), "the fetch still lands over the seed");
+}
+
+#[test]
+fn a_seed_before_load_shows_at_once_and_load_still_fetches() {
+    let (profile, built) = two_cards("Elves");
+    let mut state = State::for_owner("scotty".to_owned());
+    let _ = state.update(Action::Seeded {
+        deck: Box::new(built.clone()),
+        commander: None,
+    });
+    assert_eq!(state.deck(), Some(&built));
+    let effects = state.update(Action::Load(profile.id));
+    assert!(
+        effects.iter().any(|e| matches!(e, Effect::FetchDeck { .. })),
+        "{effects:?}"
+    );
+    assert_eq!(state.deck(), Some(&built), "the seed shows until the reply");
+}
+
+#[test]
+fn a_seed_for_another_deck_or_after_a_reply_changes_nothing() {
+    let (profile, built) = two_cards("Elves");
+    let (_, other) = two_cards("Goblins");
+    let (mut state, _, _) = loading(&profile);
+    let _ = state.update(Action::Seeded {
+        deck: Box::new(other),
+        commander: None,
+    });
+    assert_eq!(state.deck(), None, "another deck's seed is dropped");
+
+    let mut state = loaded(&profile, built.clone());
+    let mut older = built.clone();
+    older.entries.truncate(1);
+    let _ = state.update(Action::Seeded {
+        deck: Box::new(older),
+        commander: None,
+    });
+    assert_eq!(state.deck(), Some(&built), "a landed deck outranks a seed");
+}

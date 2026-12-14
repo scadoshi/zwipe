@@ -17,6 +17,7 @@ use dioxus::router::Navigator;
 use uuid::Uuid;
 use zwipe_client::{ClientError, ZwipeClient};
 use zwipe_core::domain::auth::models::session::Session;
+use zwipe_core::domain::card::Card;
 use zwipe_core::domain::deck::Deck;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::deck::HttpCloneDeck;
@@ -52,6 +53,14 @@ use crate::inbound::router::Router;
 use crate::inbound::screens::deck::card::view::View as CardsScreen;
 use crate::inbound::screens::oracle_tag_examples::OracleTagExamples;
 use crate::outbound::open_url;
+
+/// The deck and commander card the deck view last showed, kept above the router so a return to
+/// the same deck, as from Edit deck, shows its head and chips at once while the refetch is out.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct ShownDeck {
+    deck: Deck,
+    commander: Option<Card>,
+}
 
 /// The deck view's model with the handles that perform its effects. Copy,
 /// so every handler and task holds its own.
@@ -537,8 +546,24 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
         .peek()
         .as_ref()
         .map_or_default(|s| s.user.username.to_string());
+    let mut shown_deck: Signal<Option<ShownDeck>> = use_context();
     let driver = Driver {
-        model: use_signal(|| State::for_owner(owner)),
+        // The deck as last shown shows at once when it is this one; Load refetches it.
+        model: use_signal(|| {
+            let mut state = State::for_owner(owner);
+            let seed = shown_deck
+                .peek()
+                .as_ref()
+                .filter(|shown| shown.deck.deck_profile.id == deck_id)
+                .cloned();
+            if let Some(ShownDeck { deck, commander }) = seed {
+                let _ = state.update(Action::Seeded {
+                    deck: Box::new(deck),
+                    commander: commander.map(Box::new),
+                });
+            }
+            state
+        }),
         navigator: use_navigator(),
         toast: use_toast(),
         authed: use_authed(Screen::Deck(DeckScreen::View)),
@@ -569,6 +594,21 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
             replay_entrances(".deck-profile-screen");
         }
     }));
+    // The deck as shown, kept for the next visit to it.
+    use_effect(move || {
+        let model = driver.model.read();
+        let Some(deck) = model.deck() else {
+            return;
+        };
+        let next = ShownDeck {
+            deck: deck.clone(),
+            commander: model.commander().cloned(),
+        };
+        drop(model);
+        if shown_deck.peek().as_ref() != Some(&next) {
+            shown_deck.set(Some(next));
+        }
+    });
     // The deck as loaded, for the Cards layer to open on.
     let held = use_signal(|| None::<Deck>);
     use_context_provider(|| HeldDeck(held));
