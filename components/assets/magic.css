@@ -7310,6 +7310,13 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     --seg-ink: var(--text-primary);
 }
 
+/* Totals' Skipped column is hollow there too. */
+:is(.theme-achromatopsia-dark, .theme-achromatopsia-light) .chart-bar-pass {
+    --chart-pass-fill: transparent;
+    --chart-pass-opacity: 1;
+    box-shadow: inset 0 0 0 2px var(--text-muted);
+}
+
 /* Three figures and a percent sign need 2rem with their padding; a
    narrower segment shows its color alone. */
 @container (max-width: 2rem) {

@@ -315,7 +315,7 @@ pub fn BarChart(
                                     span { style: "font-size:0.75rem;color:var(--text-primary);opacity:0.9;line-height:1;", "{number::with_separators(bar.count)}{count_suffix}" }
                                 }
                                 div {
-                                    class: "chart-bar chart-bar-up",
+                                    class: if bar.tone == Some(Tone::Pass) { "chart-bar chart-bar-up chart-bar-pass" } else { "chart-bar chart-bar-up" },
                                     style: format!("width:100%;height:{}%;{};border-radius:0.15rem 0.15rem 0 0;{}", bar.pct, column_fill(bar.tone), bar_delay(index)),
                                 }
                             }
@@ -377,9 +377,12 @@ fn column_fill(tone: Option<Tone>) -> String {
         Some(tone @ (Tone::Add | Tone::Remove | Tone::SetAside)) => {
             format!("background-color:var(--color-{})", tone.attr())
         }
-        Some(Tone::Pass) | None => {
-            "background-color:var(--text-primary);opacity:0.65".to_owned()
+        // A pass column reads its fill and opacity through variables, so a theme that can't tell
+        // it from the others by color (`chart-bar-pass` in magic.css) draws it hollow.
+        Some(Tone::Pass) => {
+            "background-color:var(--chart-pass-fill, var(--text-primary));opacity:var(--chart-pass-opacity, 0.65)".to_owned()
         }
+        None => "background-color:var(--text-primary);opacity:0.65".to_owned(),
     }
 }
 
