@@ -479,7 +479,12 @@ pub(crate) fn SwipeSelect(
     } else {
         SwipeSelectMode::Picking(noun)
     };
-    let title = hint_mode.title();
+    // The header takes the short name where the hint spells it out.
+    let title = if suggested {
+        zwipe_ui::screens::swipe_select::SUGGESTED_HEADER
+    } else {
+        hint_mode.title()
+    };
     let source = driver.model.read().source();
     let mut directions = vec![Direction::Left, Direction::Right, Direction::Down];
     if maybe_enabled {
