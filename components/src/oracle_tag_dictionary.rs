@@ -80,22 +80,19 @@ pub fn OracleTagDictionary(
         }
     });
 
-    use_modal_keys(
-        DICTIONARY,
-        Callback::new(move |key: String| {
-            if key == "/" {
-                focus_by_id(SEARCH_ID);
-                return;
-            }
-            let mut chars = key.chars();
-            if let (Some(c), None) = (chars.next(), chars.next())
-                && c.is_ascii_alphabetic()
-                && model.peek().query().trim().is_empty()
-            {
-                dispatch(Action::PickLetter(c.to_ascii_lowercase()));
-            }
-        }),
-    );
+    let on_key = use_callback(move |key: String| {
+        if key == "/" {
+            focus_by_id(SEARCH_ID);
+            return;
+        }
+        let mut chars = key.chars();
+        if let (Some(c), None) = (chars.next(), chars.next())
+            && c.is_ascii_alphabetic()
+            && model.peek().query().trim().is_empty()
+        {
+            dispatch(Action::PickLetter(c.to_ascii_lowercase()));
+        }
+    });
 
     // The rows are worked out only while the drawer shows them.
     let body = held().then(|| {
@@ -111,6 +108,11 @@ pub fn OracleTagDictionary(
     let query = model.read().query().to_owned();
 
     rsx! {
+        // The newest key listener takes the page's keys, so the dictionary's is there only
+        // while it is open: the page under a shut dictionary keeps its own.
+        if open() {
+            DictionaryKeys { on_key }
+        }
         DrawerSheet {
             layer: layer(),
             open,
@@ -175,6 +177,14 @@ pub fn OracleTagDictionary(
             }
         }
     }
+}
+
+/// The open dictionary's key listener, which hands each key to `on_key` while the dictionary is
+/// the topmost modal. It draws nothing.
+#[component]
+fn DictionaryKeys(on_key: Callback<String>) -> Element {
+    use_modal_keys(DICTIONARY, on_key);
+    rsx! {}
 }
 
 /// One tag: its display name, description (or `No description yet`), parent tags by display
