@@ -8,22 +8,25 @@ use crate::{Chip, ChipGhostItem};
 /// Both directions, in the order the chips show them.
 const DIRECTIONS: [SortDirection; 2] = [SortDirection::Ascending, SortDirection::Descending];
 
-/// A thin rule, then a chip for each direction with `direction` lit. A tap on the other one calls
+/// A thin rule, then a chip for each direction, kept on one line together, with `direction` lit. A tap on the other one calls
 /// `on_pick` with it; a tap on the lit one does nothing.
 #[component]
 pub fn SortDirectionChips(direction: SortDirection, on_pick: EventHandler<SortDirection>) -> Element {
     rsx! {
-        span { class: "chip-row-rule", "aria-hidden": "true" }
-        for option in DIRECTIONS {
-            Chip {
-                key: "{option}",
-                selected: direction == option,
-                onclick: move |_| {
-                    if direction != option {
-                        on_pick.call(option);
-                    }
-                },
-                "{option}"
+        // One unit, so a row that wraps takes the pair to the next line together.
+        span { class: "sort-direction",
+            span { class: "chip-row-rule", "aria-hidden": "true" }
+            for option in DIRECTIONS {
+                Chip {
+                    key: "{option}",
+                    selected: direction == option,
+                    onclick: move |_| {
+                        if direction != option {
+                            on_pick.call(option);
+                        }
+                    },
+                    "{option}"
+                }
             }
         }
     }

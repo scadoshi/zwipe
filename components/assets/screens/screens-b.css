@@ -64,6 +64,14 @@
     white-space: nowrap;
 }
 
+/* A sort row's rule and its two order chips, one unit that wraps whole. */
+.sort-direction {
+    display: inline-flex;
+    align-items: stretch;
+    gap: inherit;
+    flex-wrap: nowrap;
+}
+
 /* A thin upright rule in a chip row, setting the order chips apart from the
    sort keys before them. */
 .chip-row-rule {
