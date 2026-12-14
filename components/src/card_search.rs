@@ -222,6 +222,7 @@ pub fn CardSearchBar(
     let label_for = input_id.clone();
     let grow_id = format!("{input_id}-box");
     let box_id = grow_id.clone();
+    let esc_box_id = grow_id.clone();
 
     let field = rsx! {
         ClearWrap {
@@ -269,6 +270,7 @@ pub fn CardSearchBar(
                             }
                             if escape_lets_go(empty, header()) {
                                 let_go.call(());
+                                document::eval(&label_focus_js(&esc_box_id));
                                 document::eval(HAND_BACK_JS);
                             }
                             return;
@@ -341,6 +343,8 @@ pub fn CardSearchBar(
                 class: "{glass} card-search-label",
                 r#for: "{label_for}",
                 "aria-label": model::NAME,
+                // Focusable from a script only, so Escape can hand the cursor back to it.
+                tabindex: "-1",
                 Glass { class: glyph }
             }
             div {
@@ -501,6 +505,14 @@ if (first && last) {{
 box.style.setProperty('--card-search-grown', grown + 'px');
 if (nav) nav.classList.toggle('card-search-covers', covers);
 }})()"
+    )
+}
+
+/// Puts the focus on the glass beside the box with id `box_id` when the glass shows, so a box that
+/// Escape closes back to its icon leaves the keyboard's place on that icon.
+fn label_focus_js(box_id: &str) -> String {
+    format!(
+        "(() => {{ const glass = document.getElementById('{box_id}')?.closest('.card-search')?.querySelector(':scope > .card-search-label'); if (glass && glass.offsetParent !== null) glass.focus({{ preventScroll: true }}); }})()"
     )
 }
 
