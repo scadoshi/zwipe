@@ -253,7 +253,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                 bullet(vec![
                     text("Swipe "),
                     emph("up", Role::Maybe),
-                    text(" moves it between mainboard and maybeboard"),
+                    text(" moves it between mainboard and maybeboard; a sideboard card goes to the maybeboard"),
                 ]),
                 bullet(vec![
                     text("Swipe "),
