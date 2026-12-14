@@ -126,7 +126,13 @@ fn a_login_that_goes_through_hands_over_the_session_and_goes_home() {
 #[test]
 fn a_failed_login_frees_the_form_and_keeps_both_fields() {
     let (mut state, ticket) = sending();
-    assert_eq!(state.update(Action::Failed { ticket }), []);
+    assert_eq!(
+        state.update(Action::Failed {
+            ticket,
+            message: WRONG.to_owned()
+        }),
+        []
+    );
     assert!(!state.is_loading());
     assert_eq!(state.submit_label(), LOG_IN);
     let effects = state.update(Action::Submit);
@@ -139,7 +145,13 @@ fn a_failed_login_frees_the_form_and_keeps_both_fields() {
 #[test]
 fn a_late_reply_is_ignored() {
     let (mut state, first) = sending();
-    assert_eq!(state.update(Action::Failed { ticket: first }), []);
+    assert_eq!(
+        state.update(Action::Failed {
+            ticket: first,
+            message: WRONG.to_owned()
+        }),
+        []
+    );
     let effects = state.update(Action::Submit);
     let [Effect::SignIn { ticket: second, .. }] = effects.as_slice() else {
         panic!("Submit sends: {effects:?}");
@@ -153,7 +165,13 @@ fn a_late_reply_is_ignored() {
         [],
         "an earlier login's reply lands over the newer one"
     );
-    assert_eq!(state.update(Action::Failed { ticket: first }), []);
+    assert_eq!(
+        state.update(Action::Failed {
+            ticket: first,
+            message: WRONG.to_owned()
+        }),
+        []
+    );
     assert!(state.is_loading(), "the newer login is still out");
     let newer = session();
     assert_eq!(
@@ -270,4 +288,21 @@ fn log_in_waits_for_both_fields_to_hold_text() {
     assert!(!filled("scotty", "").is_filled());
     assert!(!filled("", "pw").is_filled());
     assert!(filled("scotty", "pw").is_filled());
+}
+
+/// A failed login's message, as the client hands it in.
+const WRONG: &str = "Invalid credentials";
+
+#[test]
+fn a_failed_login_says_why_at_the_form_until_a_field_changes() {
+    let (mut state, ticket) = sending();
+    let _ = state.update(Action::Failed {
+        ticket,
+        message: WRONG.to_owned(),
+    });
+    assert_eq!(state.error(), Some(WRONG));
+    let _ = state.update(Action::EditPassword(Password::new("hunter22".to_owned())));
+    assert_eq!(state.error(), Some(WRONG), "the same text leaves it");
+    let _ = state.update(Action::EditPassword(Password::new("hunter2".to_owned())));
+    assert_eq!(state.error(), None, "a change clears it");
 }

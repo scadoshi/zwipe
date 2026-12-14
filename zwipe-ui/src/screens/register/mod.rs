@@ -8,7 +8,7 @@ mod tests;
 use crate::account::{self, Password};
 use crate::check_email::SentLine;
 use crate::generation::{Generation, Ticket};
-use crate::toast::{Toast, ToastKind};
+use crate::toast::Toast;
 use crate::write_repeat::{self, FormAnswer, FormNote, FormRepeat};
 
 /// The screen's title.
@@ -91,7 +91,7 @@ pub enum Action {
         ticket: Ticket,
     },
     /// The registration holding `ticket` failed. The client has already logged it; the screen
-    /// raises the error toast.
+    /// says why under the form ([`State::failure`]).
     Failed {
         /// The ticket from the [`Effect::Register`] this answers.
         ticket: Ticket,
@@ -162,6 +162,8 @@ pub struct State {
     tickets: Generation,
     /// Whether an earlier registration's answer was lost.
     repeat: FormRepeat<Registration>,
+    /// Why the last registration failed, until a field changes or another one goes out.
+    failure: Option<String>,
     /// The email a registration that went through sent, once the form gives way to Check your
     /// email. The server answers the same whether or not the email has an account, so the line
     /// says the same either way.
@@ -182,18 +184,30 @@ impl State {
     pub fn update(&mut self, action: Action) -> Vec<Effect> {
         match action {
             Action::EditUsername(value) => {
+                if value != self.username {
+                    self.failure = None;
+                }
                 self.username = value;
                 Vec::new()
             }
             Action::EditEmail(value) => {
+                if value != self.email {
+                    self.failure = None;
+                }
                 self.email = value;
                 Vec::new()
             }
             Action::EditPassword(value) => {
+                if value != self.password {
+                    self.failure = None;
+                }
                 self.password = value;
                 Vec::new()
             }
             Action::EditConfirm(value) => {
+                if value != self.confirm {
+                    self.failure = None;
+                }
                 self.confirm = value;
                 Vec::new()
             }
@@ -223,9 +237,8 @@ impl State {
                     Some(FormNote::Landed) => write_repeat::REGISTER_LANDED.to_owned(),
                     None => message,
                 };
-                vec![Effect::Toast(
-                    Toast::normal(ToastKind::Error, &text).carried(),
-                )]
+                self.failure = Some(text);
+                Vec::new()
             }
             Action::Back if self.registered.is_some() => {
                 vec![Effect::Navigate(Destination::Login)]
@@ -261,6 +274,13 @@ impl State {
     #[must_use]
     pub fn sent_line(&self) -> Option<SentLine> {
         self.registered.as_deref().map(SentLine::verify)
+    }
+
+    /// Why the last registration failed, shown under the form beside the submit until a field
+    /// changes or another registration goes out.
+    #[must_use]
+    pub fn failure(&self) -> Option<&str> {
+        self.failure.as_deref()
     }
 
     /// Whether a registration is out. Both buttons are held meanwhile.
@@ -307,6 +327,7 @@ impl State {
             return Vec::new();
         }
         let ticket = self.tickets.next_ticket();
+        self.failure = None;
         let (username, email, password) = (
             self.username.clone(),
             self.email.trim().to_owned(),

@@ -84,10 +84,12 @@ pub enum Action {
         /// The session the server answered with.
         session: Box<Session>,
     },
-    /// The login holding `ticket` failed. The client has already logged it and raised its error toast.
+    /// The login holding `ticket` failed. The client has already logged it.
     Failed {
         /// The ticket from the [`Effect::SignIn`] this answers.
         ticket: Ticket,
+        /// Why, as the user reads it, shown under the form until a field changes.
+        message: String,
     },
     /// Presses Create account.
     CreateProfile,
@@ -128,6 +130,8 @@ pub struct State {
     password: Password,
     /// The login out, while one is.
     sending: Option<Ticket>,
+    /// Why the last login failed, until a field changes or another login goes out.
+    error: Option<String>,
     tickets: Generation,
 }
 
@@ -145,10 +149,16 @@ impl State {
     pub fn update(&mut self, action: Action) -> Vec<Effect> {
         match action {
             Action::EditIdentifier(value) => {
+                if value != self.identifier {
+                    self.error = None;
+                }
                 self.identifier = value;
                 Vec::new()
             }
             Action::EditPassword(value) => {
+                if value.read() != self.password.read() {
+                    self.error = None;
+                }
                 self.password = value;
                 Vec::new()
             }
@@ -169,8 +179,10 @@ impl State {
                     Effect::Navigate(Destination::Home),
                 ]
             }
-            Action::Failed { ticket } => {
-                self.settle(ticket);
+            Action::Failed { ticket, message } => {
+                if self.settle(ticket) {
+                    self.error = Some(message);
+                }
                 Vec::new()
             }
             Action::CreateProfile => self.leave(Destination::Register),
@@ -188,6 +200,13 @@ impl State {
     #[must_use]
     pub fn is_filled(&self) -> bool {
         !self.identifier.is_empty() && !self.password.is_empty()
+    }
+
+    /// Why the last login failed, shown under the password with both fields in error red, until
+    /// a field changes or another login goes out.
+    #[must_use]
+    pub fn error(&self) -> Option<&str> {
+        self.error.as_deref()
     }
 
     /// Whether a login is out. Every button is held meanwhile.
@@ -213,6 +232,7 @@ impl State {
             LoginGate::Send => {
                 let ticket = self.tickets.next_ticket();
                 self.sending = Some(ticket);
+                self.error = None;
                 vec![Effect::SignIn {
                     ticket,
                     identifier: self.identifier.clone(),

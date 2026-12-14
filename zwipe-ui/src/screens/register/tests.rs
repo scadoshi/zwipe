@@ -228,16 +228,17 @@ fn failed(ticket: Ticket, answer: FormAnswer, message: &str) -> Action {
     }
 }
 
-fn error_toast(text: &str) -> Effect {
-    Effect::Toast(Toast::normal(ToastKind::Error, text).carried())
-}
-
 #[test]
 fn a_failed_registration_says_why_and_frees_the_form() {
     let (mut state, ticket) = sending();
     assert_eq!(
         state.update(failed(ticket, FormAnswer::Other, "Server error")),
-        [error_toast("Server error")]
+        []
+    );
+    assert_eq!(
+        state.failure(),
+        Some("Server error"),
+        "said under the form, not in a toast"
     );
     assert!(!state.is_loading());
     assert!(matches!(
@@ -325,7 +326,12 @@ fn a_lost_registration_points_to_the_inbox_and_its_refused_retry_to_log_in() {
     let (mut state, ticket) = sending();
     assert_eq!(
         state.update(failed(ticket, FormAnswer::Network, "Connection error")),
-        [error_toast(write_repeat::REGISTER_LOST)]
+        []
+    );
+    assert_eq!(
+        state.failure(),
+        Some(write_repeat::REGISTER_LOST),
+        "said under the form, not in a toast"
     );
     let effects = state.update(Action::Submit);
     let [Effect::Register { ticket, .. }] = effects.as_slice() else {
@@ -337,7 +343,12 @@ fn a_lost_registration_points_to_the_inbox_and_its_refused_retry_to_log_in() {
             FormAnswer::RepeatRefused,
             "Username already taken"
         )),
-        [error_toast(write_repeat::REGISTER_LANDED)]
+        []
+    );
+    assert_eq!(
+        state.failure(),
+        Some(write_repeat::REGISTER_LANDED),
+        "said under the form, not in a toast"
     );
 }
 
@@ -350,7 +361,12 @@ fn a_taken_username_with_no_lost_try_says_so() {
             FormAnswer::RepeatRefused,
             "Username already taken"
         )),
-        [error_toast("Username already taken")]
+        []
+    );
+    assert_eq!(
+        state.failure(),
+        Some("Username already taken"),
+        "said under the form, not in a toast"
     );
 }
 
@@ -370,7 +386,12 @@ fn a_retry_under_another_username_is_its_own_refusal() {
             FormAnswer::RepeatRefused,
             "Username already taken"
         )),
-        [error_toast("Username already taken")]
+        []
+    );
+    assert_eq!(
+        state.failure(),
+        Some("Username already taken"),
+        "said under the form, not in a toast"
     );
 }
 
@@ -383,4 +404,13 @@ fn create_account_waits_for_all_four_fields_to_hold_text() {
         type_in(&mut state, field, "");
         assert!(!state.is_filled(), "{field:?} emptied");
     }
+}
+
+#[test]
+fn a_failure_clears_once_a_field_changes() {
+    let (mut state, ticket) = sending();
+    let _ = state.update(failed(ticket, FormAnswer::Other, "Server error"));
+    assert_eq!(state.failure(), Some("Server error"));
+    type_in(&mut state, Field::Username, "someone_else");
+    assert_eq!(state.failure(), None);
 }

@@ -47,10 +47,12 @@ pub enum Action {
         /// The ticket from the [`Effect::RequestReset`] this answers.
         ticket: Ticket,
     },
-    /// The request holding `ticket` failed. The client has already logged it and raised its error toast.
+    /// The request holding `ticket` failed. The client has already logged it.
     Failed {
         /// The ticket from the [`Effect::RequestReset`] this answers.
         ticket: Ticket,
+        /// Why, as the user reads it, shown under the email until it changes.
+        message: String,
     },
     /// Presses Back to log in, under the form or under Check your email.
     Back,
@@ -87,6 +89,8 @@ pub struct State {
     /// The address a request that went in sent, after which Check your email shows.
     sent: Option<String>,
     tickets: Generation,
+    /// Why the last request failed, until the email changes or another request goes out.
+    failure: Option<String>,
 }
 
 impl State {
@@ -103,6 +107,9 @@ impl State {
     pub fn update(&mut self, action: Action) -> Vec<Effect> {
         match action {
             Action::EditEmail(value) => {
+                if value != self.email {
+                    self.failure = None;
+                }
                 self.email = value;
                 Vec::new()
             }
@@ -114,8 +121,10 @@ impl State {
                 self.sent = Some(email.clone());
                 vec![Effect::Prefill(email)]
             }
-            Action::Failed { ticket } => {
-                self.settle(ticket);
+            Action::Failed { ticket, message } => {
+                if self.settle(ticket).is_some() {
+                    self.failure = Some(message);
+                }
                 Vec::new()
             }
             Action::Back if self.sent.is_some() => vec![Effect::Navigate(Destination::Login)],
@@ -131,6 +140,13 @@ impl State {
             return None;
         }
         account::reset_email_error(&self.email)
+    }
+
+    /// Why the last request failed, shown under the email until it changes or another request
+    /// goes out. It never holds Send reset link, so a retry is one press.
+    #[must_use]
+    pub fn failure(&self) -> Option<&str> {
+        self.failure.as_deref()
     }
 
     /// Whether the email's error line is showing, which holds Send reset link.
@@ -167,6 +183,7 @@ impl State {
             return Vec::new();
         }
         let ticket = self.tickets.next_ticket();
+        self.failure = None;
         self.out = Some((ticket, self.email.clone()));
         vec![Effect::RequestReset {
             ticket,

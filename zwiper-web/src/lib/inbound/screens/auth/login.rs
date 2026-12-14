@@ -3,10 +3,10 @@
 //! What the screen knows and does is `zwipe_ui::screens::login`; this file
 //! draws its state and performs its effects.
 
-use components::{AuthPress, LoginForm, TOAST_NORMAL, ThemeConfig};
+use components::{AuthPress, LoginForm, ThemeConfig};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
-use dioxus_primitives::toast::{ToastOptions, Toasts, use_toast};
+use dioxus_primitives::toast::{Toasts, use_toast};
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::user::models::settings::GameColors;
@@ -82,11 +82,10 @@ impl Driver {
                         },
                         Err(e) => {
                             tracing::warn!("login failed: {e}");
-                            self.toast.error(
-                                components::carry_title(&e.to_user_message()),
-                                ToastOptions::default().duration(TOAST_NORMAL),
-                            );
-                            Action::Failed { ticket }
+                            Action::Failed {
+                                ticket,
+                                message: e.to_user_message(),
+                            }
                         }
                     };
                     self.dispatch(reply);
@@ -164,6 +163,7 @@ pub fn Login() -> Element {
     let is_loading = model.is_loading();
     let is_filled = model.is_filled();
     let submit_label = model.submit_label();
+    let error = model.error().map(str::to_owned);
     drop(model);
 
     rsx! {
@@ -172,6 +172,7 @@ pub fn Login() -> Element {
                 LoginForm {
                     identifier: driver.identifier,
                     password: driver.password,
+                    error,
                     off: is_loading,
                     filled: is_filled,
                     submit_label,

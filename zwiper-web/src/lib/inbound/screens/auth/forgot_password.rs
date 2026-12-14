@@ -6,10 +6,9 @@
 //! screen knows and does is `zwipe_ui::screens::forgot_password`; this file
 //! draws its state and performs its effects.
 
-use components::{AuthPress, CheckEmail, ForgotForm, TOAST_NORMAL};
+use components::{AuthPress, CheckEmail, ForgotForm};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
-use dioxus_primitives::toast::{ToastOptions, Toasts, use_toast};
 use zwipe_client::ZwipeClient;
 use zwipe_core::http::contracts::auth::HttpRequestPasswordReset;
 use zwipe_ui::check_email;
@@ -30,7 +29,6 @@ struct Driver {
     model: Signal<State>,
     email: Signal<String>,
     navigator: Navigator,
-    toast: Toasts,
     client: Signal<ZwipeClient>,
     login_prefill: Signal<Option<String>>,
 }
@@ -57,11 +55,10 @@ impl Driver {
                         Ok(()) => Action::Sent { ticket },
                         Err(e) => {
                             tracing::warn!("password reset request failed: {e}");
-                            self.toast.error(
-                                components::carry_title(&e.to_user_message()),
-                                ToastOptions::default().duration(TOAST_NORMAL),
-                            );
-                            Action::Failed { ticket }
+                            Action::Failed {
+                                ticket,
+                                message: e.to_user_message(),
+                            }
                         }
                     };
                     self.dispatch(reply);
@@ -92,7 +89,6 @@ pub fn ForgotPassword() -> Element {
         model: use_signal(State::new),
         email: use_signal(String::new),
         navigator: use_navigator(),
-        toast: use_toast(),
         client: use_context(),
         login_prefill,
     };
@@ -106,7 +102,8 @@ pub fn ForgotPassword() -> Element {
     let is_loading = model.is_loading();
     let is_filled = model.is_filled();
     let submit_held = model.submit_held();
-    let email_error = model.error();
+    // The email's own line first; else why the last request failed.
+    let email_error = model.error().or_else(|| model.failure().map(str::to_owned));
     let sent_line = model.sent_line();
     drop(model);
     let title = if sent_line.is_some() {

@@ -104,11 +104,13 @@ pub fn CheckEmail(line: SentLine, on: EventHandler<AuthPress>) -> Element {
     }
 }
 
-/// Log in over `identifier` and `password`, `filled` once both hold text.
+/// Log in over `identifier` and `password`, `filled` once both hold text, with `error` (why the
+/// last login failed) under the password, beside the submit.
 #[component]
 pub fn LoginForm(
     identifier: Signal<String>,
     password: Signal<String>,
+    #[props(default)] error: Option<String>,
     off: bool,
     filled: bool,
     submit_label: &'static str,
@@ -138,6 +140,7 @@ pub fn LoginForm(
                 autocomplete: "current-password",
                 label: login::Field::Password.label(),
                 input_type: "password",
+                error: error.as_deref().map(sentence_case),
             }
         }
     }
@@ -152,6 +155,8 @@ pub struct RegisterErrors {
     pub email: Option<String>,
     /// Under the password.
     pub password: Option<String>,
+    /// Under the confirmation, beside the submit: why the last registration failed.
+    pub failure: Option<String>,
 }
 
 /// Create account over its four fields, `filled` once all hold text; the password's `?`
@@ -212,6 +217,7 @@ pub fn RegisterForm(
                 autocomplete: "new-password",
                 label: register::Field::ConfirmPassword.label(),
                 input_type: "password",
+                error: line(errors.failure),
             }
         }
     }
@@ -284,6 +290,30 @@ mod tests {
         assert!(
             submit.is_some() && submit < link,
             "links under the submit: {html}"
+        );
+    }
+
+    #[test]
+    fn a_failed_login_says_why_under_the_password_in_error_red() {
+        let html = render(|| {
+            rsx! {
+                LoginForm {
+                    identifier: Signal::new("scotty".to_owned()),
+                    password: Signal::new("wrong".to_owned()),
+                    error: Some("Invalid credentials".to_owned()),
+                    off: false,
+                    filled: true,
+                    submit_label: login::LOG_IN,
+                    on: |_| {},
+                }
+            }
+        });
+        assert!(html.contains("input-error"), "{html}");
+        let said = html.find(r#"class="message-error">Invalid credentials<"#);
+        let submit = html.find(">Log in<");
+        assert!(
+            said.is_some() && said < submit,
+            "the error sits above the submit: {html}"
         );
     }
 

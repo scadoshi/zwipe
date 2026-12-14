@@ -94,7 +94,18 @@ fn a_request_that_goes_in_prefills_login_and_shows_check_your_email() {
 fn a_failed_request_frees_the_send_and_keeps_the_form() {
     let mut state = typed("a@b.co");
     let ticket = send(&mut state);
-    assert_eq!(state.update(Action::Failed { ticket }), []);
+    assert_eq!(
+        state.update(Action::Failed {
+            ticket,
+            message: "Server error".to_owned()
+        }),
+        []
+    );
+    assert_eq!(
+        state.failure(),
+        Some("Server error"),
+        "said under the email"
+    );
     assert!(!state.is_loading());
     assert!(state.sent_line().is_none());
 }
@@ -119,7 +130,13 @@ fn a_send_while_one_is_out_does_nothing() {
 fn after_a_failure_only_the_new_request_s_reply_lands() {
     let mut state = typed("a@b.co");
     let first = send(&mut state);
-    assert_eq!(state.update(Action::Failed { ticket: first }), []);
+    assert_eq!(
+        state.update(Action::Failed {
+            ticket: first,
+            message: "Server error".to_owned()
+        }),
+        []
+    );
     assert!(!state.is_loading());
     let second = send(&mut state);
     assert_ne!(first, second);
@@ -139,7 +156,13 @@ fn after_a_failure_only_the_new_request_s_reply_lands() {
 fn a_late_reply_is_ignored() {
     let mut state = typed("a@b.co");
     let ticket = send(&mut state);
-    assert_eq!(state.update(Action::Failed { ticket }), []);
+    assert_eq!(
+        state.update(Action::Failed {
+            ticket,
+            message: "Server error".to_owned()
+        }),
+        []
+    );
     let before = state.clone();
     assert_eq!(state.update(Action::Sent { ticket }), []);
     assert_eq!(state, before, "a reply already settled lands again");
