@@ -453,19 +453,18 @@ pub(crate) fn DeckPageBody(
                         host,
                     }
                 }),
-                // The side column, one fold to a row: Warnings, the Profile, then the stats.
+                // The side column, one fold to a row: Warnings, then the stats with the Profile
+                // after Draw odds.
                 side: (!split).then(|| rsx! {
                     {warnings.clone()}
-                    {profile_fold.clone()}
-                    DeckStats { stats: stats.clone(), metrics: metrics.clone(), land_target, currency, folded, describe_tag, on_examples, loading: !loaded }
+                    DeckStats { stats: stats.clone(), metrics: metrics.clone(), land_target, currency, folded, describe_tag, on_examples, loading: !loaded, profile: profile_fold.clone() }
                 }),
-                // Below the breakpoint, the side column's order: Warnings, then the Profile and
-                // the stats two across where they fit.
+                // Below the breakpoint, the side column's order: Warnings, then the stats and the
+                // Profile two across where they fit.
                 profile: split.then(|| rsx! {
                     {warnings.clone()}
                     div { class: "deck-stats",
-                        {profile_fold.clone()}
-                        DeckStats { stats: stats.clone(), metrics: metrics.clone(), land_target, currency, folded, describe_tag, on_examples, loading: !loaded }
+                        DeckStats { stats: stats.clone(), metrics: metrics.clone(), land_target, currency, folded, describe_tag, on_examples, loading: !loaded, profile: profile_fold.clone() }
                     }
                 }),
             }

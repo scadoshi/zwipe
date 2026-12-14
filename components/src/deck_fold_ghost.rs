@@ -146,6 +146,14 @@ mod tests {
     use super::*;
     use crate::{DeckStats, first_folded};
 
+    /// Every chart fold shut, Budget left open.
+    fn charts_shut() -> HashSet<String> {
+        ["Mana", "Distributions", "Draw odds"]
+            .into_iter()
+            .map(String::from)
+            .collect()
+    }
+
     /// The stats while nothing has loaded, with `folded` shut.
     fn loading(folded: HashSet<String>) -> String {
         loading_with(folded, None)
@@ -172,7 +180,7 @@ mod tests {
 
     #[test]
     fn the_loading_stats_are_four_flat_heads_with_budget_open_over_its_rows() {
-        let html = loading(first_folded());
+        let html = loading(charts_shut());
         assert_eq!(
             html.matches(r#"class="deck-fold-head group-head""#).count(),
             4,
@@ -184,7 +192,7 @@ mod tests {
             "{html}"
         );
         assert!(
-            html.starts_with(r#"<div class="deck-fold" aria-hidden"#),
+            html.contains(r#"<div class="deck-fold" aria-hidden"#),
             "Budget open: {html}"
         );
         assert_eq!(
@@ -204,7 +212,7 @@ mod tests {
 
     #[test]
     fn a_shut_budget_loads_shut_and_a_loaded_deck_draws_no_ghosts() {
-        let mut shut = first_folded();
+        let mut shut = charts_shut();
         shut.insert("Budget".to_owned());
         let html = loading(shut);
         assert_eq!(
@@ -230,8 +238,8 @@ mod tests {
         });
         dom.rebuild_in_place();
         let html = dioxus_ssr::render(&dom);
-        // The folds' title bars, Mana's 4ch wide and Distributions' 13ch, after Budget's rows.
-        let at = |chars: u16| html.rfind(&format!("width: {chars}ch")).expect("the bar");
+        // The folds' title bars, Mana's 4ch wide and Distributions' 13ch.
+        let at = |chars: u16| html.find(&format!("width: {chars}ch")).expect("the bar");
         assert!(at(4) < at(13), "Mana, then Distributions: {html}");
     }
 

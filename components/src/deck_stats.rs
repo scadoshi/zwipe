@@ -337,20 +337,17 @@ pub fn draw_odds_hint() -> Option<Element> {
     try_use_context::<StatHints>().map(|hints| hints.0.call(StatTopic::DrawOdds))
 }
 
-/// The stat folds shut on a first visit: every one but Budget.
+/// The stat folds shut on a first visit: none, every panel opens expanded.
 #[must_use]
 pub fn first_folded() -> std::collections::HashSet<String> {
-    ["Tags", "Distributions", "Mana", "Draw odds"]
-        .into_iter()
-        .map(String::from)
-        .collect()
+    std::collections::HashSet::new()
 }
 
-/// A deck's stat folds under its Profile, in one order at every width and on every client:
-/// Budget (with its currency chips once there are cards), Tags, Mana, Distributions and Draw
-/// odds, each shown when it has something to show. `stats` and `metrics` are `None` until they
-/// load; while `loading`, what has not landed draws as ghosts in its place, open or shut as
-/// `folded` holds it.
+/// A deck's stat folds, in one order at every width and on every client: Mana, Distributions
+/// and Draw odds, then the host's `profile` fold, then Budget (with its currency chips once
+/// there are cards) and Tags, each shown when it has something to show. `stats` and `metrics`
+/// are `None` until they load; while `loading`, what has not landed draws as ghosts in its
+/// place, open or shut as `folded` holds it.
 #[component]
 pub fn DeckStats(
     stats: Option<StatsProfile>,
@@ -361,6 +358,9 @@ pub fn DeckStats(
     #[props(default)] describe_tag: Option<Callback<String, Option<String>>>,
     #[props(default)] on_examples: Option<Callback<String>>,
     #[props(default)] loading: bool,
+    /// The deck's Profile fold, which sits after Draw odds and before Budget.
+    #[props(default)]
+    profile: Option<Element>,
 ) -> Element {
     let charts = charted(metrics.as_ref());
     let has_cards = metrics.is_some();
@@ -377,6 +377,23 @@ pub fn DeckStats(
     });
     let ghosts = [("Mana", 4), ("Distributions", 13), ("Draw odds", 9)];
     rsx! {
+        {mana}
+        if let Some(m) = charts.clone() {
+            crate::DeckFold { fold_key: "Distributions", title: "Distributions", folded,
+                DistributionsBody { metrics: m, describe_tag, on_examples }
+            }
+        }
+        if let Some(m) = charts {
+            crate::DeckFold { fold_key: "Draw odds", title: "Draw odds", folded, accessory: draw_odds_hint(),
+                DrawOddsStepper { metrics: m }
+            }
+        }
+        if ghost {
+            for (key, chars) in ghosts {
+                crate::DeckFoldGhost { key: "{key}", chars, hint: key == "Draw odds", folded: shut(key) }
+            }
+        }
+        {profile}
         if ghost {
             crate::deck_fold_ghost::BudgetGhost { folded: shut("Budget") }
         }
@@ -396,22 +413,6 @@ pub fn DeckStats(
                 }
             }
         }
-        {mana}
-        if let Some(m) = charts.clone() {
-            crate::DeckFold { fold_key: "Distributions", title: "Distributions", folded,
-                DistributionsBody { metrics: m, describe_tag, on_examples }
-            }
-        }
-        if let Some(m) = charts {
-            crate::DeckFold { fold_key: "Draw odds", title: "Draw odds", folded, accessory: draw_odds_hint(),
-                DrawOddsStepper { metrics: m }
-            }
-        }
-        if ghost {
-            for (key, chars) in ghosts {
-                crate::DeckFoldGhost { key: "{key}", chars, hint: key == "Draw odds", folded: shut(key) }
-            }
-        }
     }
 }
 
@@ -420,14 +421,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_first_visit_opens_on_budget_alone() {
-        let shut = first_folded();
-        assert!(!shut.contains("Budget"));
-        assert!(
-            ["Tags", "Distributions", "Mana", "Draw odds"]
-                .iter()
-                .all(|k| shut.contains(*k))
-        );
+    fn a_first_visit_opens_every_panel() {
+        assert!(first_folded().is_empty());
     }
 
     /// The value is the kit's settings value, so a wrapped one keeps to the right edge.

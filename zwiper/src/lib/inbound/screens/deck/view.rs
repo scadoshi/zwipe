@@ -755,15 +755,17 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                         }
                                     }
                                 }
-                                DeckFold { fold_key: "Profile", title: "Profile", folded,
-                                    div { class: "deck-stat-body",
-                                        ProfileRows { info: DeckInfo::of_profile(&deck_profile, card_count, commander.map(|c| c.scryfall_data.name)) }
-                                    }
-                                }
                                 // Keyed by deck, so the charts' tabs and the draw odds start over on
-                                // another deck.
+                                // another deck. The Profile sits after Draw odds.
                                 components::Remount { id: "{deck_id}",
                                     DeckStats {
+                                        profile: rsx! {
+                                            DeckFold { fold_key: "Profile", title: "Profile", folded,
+                                                div { class: "deck-stat-body",
+                                                    ProfileRows { info: DeckInfo::of_profile(&deck_profile, card_count, commander.map(|c| c.scryfall_data.name)) }
+                                                }
+                                            }
+                                        },
                                         stats: Some(StatsProfile::from(&deck_profile)),
                                         metrics,
                                         land_target: deck_profile.land_target,
@@ -791,8 +793,15 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                         components::DeckViewSwitchGhost { shown: DeckView::Profile }
                                     },
                                 }
-                                components::DeckProfileGhost { folded: folded.read().contains("Profile") }
-                                DeckStats { stats: None, metrics: None, land_target: None, currency: shown_currency, folded, loading: true }
+                                DeckStats {
+                                    stats: None,
+                                    metrics: None,
+                                    land_target: None,
+                                    currency: shown_currency,
+                                    folded,
+                                    loading: true,
+                                    profile: rsx! { components::DeckProfileGhost { folded: folded.read().contains("Profile") } },
+                                }
                             }
                         }
                     }
