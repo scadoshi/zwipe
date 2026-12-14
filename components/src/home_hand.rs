@@ -277,7 +277,7 @@ window.__zwipeHandRows();";
 /// over its slot (`--drag-left`, `--drag-top`, `--drag-width`) marked `data-drag="held"`, and
 /// follows the pointer as `--drag-x` and `--drag-y`, held at the point it was grabbed
 /// (`--grab-x`, `--grab-y`, from the card's bottom center). The first frame measures how far the
-/// pickup itself moved the card (the hand parting or the lift finishing at once) and takes that
+/// card moved since the press (the hand parting or the lift finishing at once) and takes that
 /// back, so the point that was pressed stays under the pointer from the start, leaning with the pointer's sideways
 /// speed as `--drag-lean`, at most `MOST` degrees. Letting go, Escape, a cancel, leaving the
 /// window or the window losing focus sends it home: `data-drag="back"` while it travels back,
@@ -326,7 +326,6 @@ const DRAG_JS: &str = r"if (!window.__zwipeHandDrag) {
   };
   const pick = () => {
     const { li, link } = d, r = li.getBoundingClientRect(), s = link.style;
-    d.c0 = center(link);
     s.setProperty('--drag-left', r.left + 'px');
     s.setProperty('--drag-top', r.top + 'px');
     s.setProperty('--drag-width', r.width + 'px');
@@ -380,7 +379,7 @@ const DRAG_JS: &str = r"if (!window.__zwipeHandDrag) {
     const li = e.target instanceof Element ? e.target.closest('.home-hand-card') : null;
     const link = li?.querySelector(':scope > .home-hand-link');
     if (!link || li.dataset.drag) return;
-    d = { li, link, hand: li.parentElement, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: e.timeStamp, v: 0, lean: 0, held: false, raf: 0, still: still(), c0: null, fix: null };
+    d = { li, link, hand: li.parentElement, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: e.timeStamp, v: 0, lean: 0, held: false, raf: 0, still: still(), c0: center(link), fix: null };
   });
   document.addEventListener('pointermove', (e) => {
     if (!d || e.pointerId !== d.id) return;
