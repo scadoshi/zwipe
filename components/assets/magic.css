@@ -6119,15 +6119,20 @@ footer.site-footer .site-footer-note {
    (--ride-from, inline) and rises on the bar's curve, fading in from nothing,
    so it never shows over an empty column or the axis. */
 .chart-ride {
-    animation: chart-ride 0.6s cubic-bezier(0.33, 1, 0.68, 1) backwards;
-    animation-delay: var(--column-start, 60ms);
+    animation: chart-ride 0.6s var(--column-ease) backwards;
 }
 
-/* The columns hold at nothing for a few frames before they rise: the frame
-   that mounts a chart is often a long one, and an entrance that starts on it
-   first paints already part grown. Their values wait with them. */
+/* The columns rise from nothing on a curve that starts slow: the frame that
+   mounts a chart is often a long one, and an ease-out entrance first paints
+   a fifth grown or more after it, a pop. This curve is under 5% a tenth of
+   the way in and still settles softly. Their values ride with them. */
+.chart-bar.chart-bar-up,
+.chart-ride {
+    --column-ease: cubic-bezier(0.5, 0, 0.2, 1);
+}
+
 .chart-bar.chart-bar-up {
-    animation-delay: var(--column-start, 60ms);
+    animation-timing-function: var(--column-ease);
 }
 
 @keyframes chart-ride {
