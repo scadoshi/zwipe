@@ -168,7 +168,6 @@ impl TestApp {
             outreach_service: Arc::new(outreach_service),
             last_active_cache: Arc::new(DashMap::new()),
             featured_flavor: Arc::new(zwipe::inbound::http::cache::TtlSlot::new()),
-            min_client_version: Arc::from("0.0.0"),
             web_base_url: Arc::from("http://localhost"),
             swipe_cap: Arc::new(zwipe::inbound::http::swipe_cap::SwipeCap::new()),
             share_preview: Arc::new(zwipe::inbound::http::share_preview::SharePreview::new(

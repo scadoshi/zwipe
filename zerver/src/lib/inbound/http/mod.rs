@@ -186,8 +186,6 @@ pub struct HttpServerConfig<'a> {
     pub bind_address: &'a str,
     /// Origins permitted by CORS policy.
     pub allowed_origins: Vec<HeaderValue>,
-    /// Minimum app version allowed (force-update gate); `"0.0.0"` = open.
-    pub min_client_version: String,
     /// Public web base URL (e.g. `https://zwipe.net`); used for outbound
     /// User-Agent contact info.
     pub web_base_url: String,
@@ -217,8 +215,6 @@ pub struct AppState {
     /// The hour's featured flavor card, deadline-pinned to the top of the
     /// next UTC hour (see `handlers::card::featured_flavor`).
     pub featured_flavor: Arc<cache::TtlSlot<zwipe_core::domain::card::Card>>,
-    /// Minimum app version allowed (force-update gate); `"0.0.0"` = open.
-    pub min_client_version: Arc<str>,
     /// Public web base URL (e.g. `https://zwipe.net`); used for outbound
     /// User-Agent contact info.
     pub web_base_url: Arc<str>,
@@ -354,7 +350,6 @@ impl HttpServer {
             outreach_service: Arc::new(config.outreach_service),
             last_active_cache: Arc::new(DashMap::new()),
             featured_flavor: Arc::new(cache::TtlSlot::new()),
-            min_client_version: Arc::from(config.min_client_version.as_str()),
             web_base_url: Arc::from(config.web_base_url.as_str()),
             swipe_cap: Arc::new(swipe_cap::SwipeCap::new()),
             share_preview: Arc::new(share_preview::SharePreview::new(

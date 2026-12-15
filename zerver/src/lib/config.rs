@@ -7,7 +7,6 @@
 use anyhow::Context;
 use axum::http::HeaderValue;
 use chrono::Duration;
-use zwipe_core::version::Version;
 
 use crate::domain::auth::models::access_token::JwtSecret;
 use crate::domain::outreach::models::unsubscribe::UnsubscribeSecret;
@@ -46,12 +45,6 @@ const ZERVICE_DRY_RUN_KEY: &str = "ZERVICE_DRY_RUN";
 
 /// Default log directory on production servers.
 const LOG_DIR_DEFAULT: &str = "/var/log/zwipe";
-
-/// Environment variable key for the minimum supported client app version.
-const MIN_CLIENT_VERSION_KEY: &str = "MIN_CLIENT_VERSION";
-
-/// Default minimum client version. `0.0.0` means the gate is open.
-const MIN_CLIENT_VERSION_DEFAULT: &str = "0.0.0";
 
 /// Environment variable key for the access token lifetime in whole minutes.
 const ACCESS_TOKEN_MINUTES_KEY: &str = "ACCESS_TOKEN_MINUTES";
@@ -135,11 +128,6 @@ pub struct Config {
     /// Directory for rolling log files. Defaults to `/var/log/zwipe` if not set.
     pub log_dir: String,
 
-    /// Minimum app version allowed to talk to this server (force-update gate).
-    /// Defaults to `0.0.0` (gate open) if not set. Flipping the gate = edit
-    /// `.env` on the server + restart zerver; no code deploy.
-    pub min_client_version: String,
-
     /// How long a freshly minted access JWT stays valid. Defaults to 24 hours.
     /// Shortening it = edit `.env` on the server + restart zerver; no deploy.
     pub access_token_lifetime: Duration,
@@ -178,7 +166,6 @@ impl std::fmt::Debug for Config {
             .field("resend_api_key", &"REDACTED")
             .field("resend_from_email", &self.resend_from_email)
             .field("log_dir", &self.log_dir)
-            .field("min_client_version", &self.min_client_version)
             .field("access_token_lifetime", &self.access_token_lifetime)
             .field("refresh_reuse_window", &self.refresh_reuse_window)
             .field("web_base_url", &self.web_base_url)
@@ -211,13 +198,6 @@ impl Config {
         let resend_api_key = env_var_by_key(RESEND_API_KEY_KEY)?;
         let resend_from_email = env_var_by_key(RESEND_EMAIL_FROM_KEY)?;
         let log_dir = std::env::var(LOG_DIR_KEY).unwrap_or_else(|_| LOG_DIR_DEFAULT.to_string());
-        let min_client_version = std::env::var(MIN_CLIENT_VERSION_KEY)
-            .unwrap_or_else(|_| MIN_CLIENT_VERSION_DEFAULT.to_string());
-        if min_client_version.parse::<Version>().is_err() {
-            anyhow::bail!(
-                "invalid {MIN_CLIENT_VERSION_KEY}: {min_client_version:?} (expected x.y.z)"
-            );
-        }
         let access_token_minutes = match std::env::var(ACCESS_TOKEN_MINUTES_KEY) {
             Ok(raw) => match raw.trim().parse::<i64>() {
                 Ok(minutes) if (1..=ACCESS_TOKEN_MINUTES_MAX).contains(&minutes) => minutes,
@@ -253,7 +233,6 @@ impl Config {
             resend_api_key,
             resend_from_email,
             log_dir,
-            min_client_version,
             access_token_lifetime,
             refresh_reuse_window,
             web_base_url,

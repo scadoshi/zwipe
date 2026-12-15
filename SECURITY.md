@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Zwipe ships as a live service: a hosted backend plus mobile and web clients. Only the current release line is supported. Older client builds are expected to keep a minimum version floor (`MIN_CLIENT_VERSION`) and may be asked to update.
+Zwipe ships as a live service: a hosted backend plus mobile and web clients. Only the current release line is supported. Older client builds are expected to keep a minimum version floor (`MIN_CLIENT_VERSION` in `zwipe-core/src/version.rs`) and may be asked to update.
 
 | Component | Supported |
 |-----------|-----------|
