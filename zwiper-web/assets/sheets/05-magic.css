@@ -1029,6 +1029,13 @@ button.set-chip:focus-visible {
     font-weight: 700;
 }
 
+/* A read-only chip stating a plain fact is flat gray in the text color. Only a
+   chip marking something worth noticing (Previews on Sets) keeps a tint. */
+.stat-chip.stat-chip-muted {
+    --tone: var(--text-primary);
+    --tone-ink: var(--text-primary);
+}
+
 /* The facts are filled read-only chips with no edge. They tint over the
    page color, not the row's fill, so their inks read as made for. */
 .set-row-chips {
