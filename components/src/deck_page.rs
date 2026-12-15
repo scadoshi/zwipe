@@ -371,10 +371,10 @@ pub fn DeckHead(
                         {count_toward_size(facts.format, facts.cards)}
                     }
                     if let Some(format) = facts.format {
-                        span { class: "stat-chip", "{format.display_name()}" }
+                        span { class: "stat-chip stat-chip-muted", "{format.display_name()}" }
                     }
                     if let Some(power) = facts.power_level {
-                        span { class: "stat-chip", "{power.display_name()}" }
+                        span { class: "stat-chip stat-chip-muted", "{power.display_name()}" }
                     }
                     for name in facts.zone_names.iter() {
                         span { key: "{name}", class: "stat-chip stat-chip-zone", "{name}" }

@@ -76,7 +76,7 @@ pub fn DeckEntry(
                     }
                     div { class: "deck-row-chips",
                         if let Some(format) = profile.format {
-                            span { class: "stat-chip", "{format.display_name()}" }
+                            span { class: "stat-chip stat-chip-muted", "{format.display_name()}" }
                         }
                         for name in zone {
                             span { key: "{name}", class: "stat-chip stat-chip-zone", "{name}" }

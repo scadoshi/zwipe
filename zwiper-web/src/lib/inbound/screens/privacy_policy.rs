@@ -19,7 +19,7 @@ pub fn PrivacyPolicy() -> Element {
         ScreenFrame {
             title: "Privacy policy",
             title_tail: rsx! {
-                span { class: "stat-chip", "Last updated {PRIVACY_LAST_UPDATED}" }
+                span { class: "stat-chip stat-chip-muted", "Last updated {PRIVACY_LAST_UPDATED}" }
             },
             div { class: "screen-content content-enter",
                 div { class: "privacy-content",
