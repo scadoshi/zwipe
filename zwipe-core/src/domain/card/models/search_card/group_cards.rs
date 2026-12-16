@@ -200,7 +200,7 @@ fn identity_pips(card: &Card) -> Vec<Color> {
 }
 
 /// Groups cards by card role. Cards with multiple roles appear in each matching
-/// group (cloned); cards with no roles go into "uncategorized". Buckets are keyed
+/// group (cloned); cards with no roles go into "Uncategorized". Buckets are keyed
 /// by the card's role **slugs** (`card_profile.card_roles`), so a server-added
 /// role groups without a client release; labels come from [`role_label`](card_role::role_label).
 fn group_by_card_role(cards: Vec<Card>) -> Vec<CardGroup> {
@@ -228,7 +228,7 @@ fn group_by_card_role(cards: Vec<Card>) -> Vec<CardGroup> {
         .collect();
     if !uncategorized.is_empty() {
         groups.push(CardGroup {
-            label: "uncategorized".to_string(),
+            label: "Uncategorized".to_string(),
             pips: None,
             cards: uncategorized,
         });

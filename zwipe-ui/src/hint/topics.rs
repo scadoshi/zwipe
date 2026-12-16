@@ -387,7 +387,7 @@ impl HintTopic {
             )])],
             Self::TypeChart => vec![line(vec![text("Mainboard cards by type")])],
             Self::RoleChart => vec![line(vec![text(
-                "Mainboard cards by role, like ramp or removal. Cards with no role are left out. Select a role to see its tags",
+                "Mainboard cards by role, like ramp or removal, lands included. Cards with no role are left out. Select a role to see its tags",
             )])],
             Self::OracleTagChart => vec![line(vec![text(
                 "Mainboard cards by Oracle tag, the finer tags under each role. Select a tag for what it means",
