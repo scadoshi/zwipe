@@ -11,7 +11,7 @@ use std::collections::HashMap;
 
 use components::{
     CardDetailsPanel, CardDetailsPanelSkeleton, CardStatsFolds, CardStatsGhost, DeckDrawerBody,
-    DeckDrawerGhost, STATS_COLUMN_PX, StatsPlace, TOAST_NORMAL, share_face, use_min_width,
+    DeckDrawerGhost, PanelSide, STATS_COLUMN_PX, StatsPlace, SwipePanel, TOAST_NORMAL, share_face, use_min_width,
     use_shared_face, use_wide,
 };
 use dioxus::prelude::*;
@@ -52,7 +52,7 @@ fn confirm_out_loud(confirm: SwipeConfirm, said: Toast) {
 #[component]
 fn SwipeDeckDrawer(drawer: ReadSignal<Option<DeckDrawer>>) -> Element {
     rsx! {
-        div { class: "web-deck-drawer",
+        SwipePanel { side: PanelSide::Left,
             if let Some(drawer) = drawer() {
                 DeckDrawerBody { drawer }
             } else {
@@ -87,7 +87,7 @@ fn SwipeDetails(
 ) -> Element {
     let describe_tag = use_describe_tag();
     rsx! {
-        div { class: "web-swipe-details",
+        SwipePanel { side: PanelSide::Right,
             if let Some(card) = card {
                 SwipeDetailsPanel {
                     key: "{card.scryfall_data.id}",

@@ -28,8 +28,8 @@ use components::keys::{
 };
 use components::{
     ADD_LABELS, CardDetailsPanel, CardDetailsSheet, CardFilterPanel, CardGhost, CardStatsFolds,
-    CardStatsSource, DeckDrawerBody, DockEye, DockFilter, FromRow, PileEnd, ScreenHint,
-    PrintingSheet, open_at_name, swipe_stack, use_details_eye, use_stat_hints, use_wide,
+    CardStatsSource, DeckDrawerBody, DockEye, DockFilter, FromRow, PanelSide, PileEnd, ScreenHint,
+    PrintingSheet, SwipePanel, open_at_name, swipe_stack, use_details_eye, use_stat_hints, use_wide,
 };
 use dioxus::prelude::*;
 use serde::Deserialize;
@@ -803,7 +803,7 @@ fn DemoScreen(
             }
         }
         div { class: "home-demo-screen",
-            div { class: "web-deck-drawer",
+            SwipePanel { side: PanelSide::Left,
                 DeckDrawerBody { drawer }
             }
             div { class: "web-cards-swipe-main",
@@ -851,7 +851,7 @@ fn DemoScreen(
                     }
                 }
             }
-            div { class: "web-swipe-details",
+            SwipePanel { side: PanelSide::Right,
                 if let Some(card) = top.clone() {
                     CardDetailsPanel {
                         key: "{card.scryfall_data.id}",

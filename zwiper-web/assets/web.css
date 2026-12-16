@@ -1176,28 +1176,19 @@ body {
 
 /* ---- Swipe select ---- */
 
-/* Hidden while closed and click-through, as in the app; it cross-fades on
-   .show. On a wide window the card and its info sit left and the card's
-   details beside them. */
-.web-swipe-select-details {
-    display: none;
-}
-
+/* On a wide window the card stands in the middle and its details in the
+   swipe panel at the right. */
 @media (min-width: 900px) {
     .web-swipe-select-body {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr);
         align-items: start;
         gap: var(--space-5);
         max-width: var(--web-content-max);
         margin: 0 auto;
         width: 100%;
-        padding: var(--space-4) var(--space-5);
+        padding-block: var(--space-4);
         box-sizing: border-box;
-    }
-
-    .web-swipe-select-details {
-        display: block;
     }
 
     /* A skipped or picked card flies past the body's capped width to the
@@ -1407,33 +1398,10 @@ body {
     }
 }
 
-/* ---- The Deck drawer on a wide window ----
-
-   From 1280px, where it fits beside the card and the details, Add and
-   Remove's Deck drawer stands at the left as the details' mirror: on the
-   page's color, the same inset under the bar and from the
-   edge, the same width, running to the window's foot (no dock sits under it)
-   and scrolling inside itself. */
-@media (min-width: 1280px) {
-    .web-deck-drawer {
-        position: fixed;
-        top: calc(var(--web-dock-panel-top) - var(--space-2));
-        left: calc(1rem - var(--space-2));
-        z-index: 40;
-        width: calc(var(--web-dock-panel-width) + 2 * var(--space-2));
-        max-height: calc(100dvh - var(--web-dock-panel-top) - 1rem + var(--space-2));
-        padding: var(--panel-pad);
-        background-color: var(--bg-primary);
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        box-sizing: border-box;
-    }
-}
-
 /* From the stats column's 1280px the card keeps clear of a left column
-   (the card page's stats, Add's Deck drawer) as of the details. */
+   (the card page's stats, Add's deck panel) as of the details. */
 @media (min-width: 1280px) {
-    .web-main .web-cards-swipe.screen-content:has(> :is(.web-card-stats, .web-deck-drawer)) {
+    .web-main .web-cards-swipe.screen-content:has(> :is(.web-card-stats, .swipe-panel-left)) {
         padding-left: calc(var(--web-dock-panel-width) + 2rem);
     }
 }
@@ -1671,6 +1639,26 @@ body {
     .web-page.shared-deck-note {
         padding: 0 var(--space-4) var(--space-4);
         box-sizing: border-box;
+    }
+}
+
+/* Where each swipe screen's stack starts, under its title and From row,
+   for the swipe panels' fill height (the screens sheet's Swipe panels). */
+@media (min-width: 900px) {
+    .card-swipe:has(.web-set-swipe) {
+        --swipe-card-top: 11rem;
+    }
+
+    .web-swipe-select-body {
+        --swipe-card-top: 13.5rem;
+    }
+}
+
+/* Below 82rem the card centers in the room left of the details; from there
+   the deck page sheet keeps the same room at the left too. */
+@media (min-width: 900px) and (max-width: 81.99rem) {
+    .web-swipe-select-body {
+        padding-left: var(--space-5);
     }
 }
 

@@ -595,6 +595,7 @@ code {
    bottom right. The screen and the Play row under it fill one window under
    the nav, so the demo reads as the app at any height. */
 .home-demo {
+    --demo-frame-h: clamp(40rem, calc(100svh - var(--nav-height, 4.25rem) - var(--control-h, 2.5rem) - 2 * var(--space-2)), 56rem);
     position: relative;
     display: grid;
     justify-items: center;
@@ -607,14 +608,19 @@ code {
 .home-demo-frame {
     width: 100%;
     overflow-x: clip;
-    height: calc(100svh - var(--nav-height, 4.25rem) - var(--control-h, 2.5rem) - 2 * var(--space-2));
-    min-height: 40rem;
-    max-height: 56rem;
+    height: var(--demo-frame-h);
 }
 
 .home-demo-screen {
-    --web-swipe-h: min(68vh, 42rem);
-    --demo-side: min(24rem, calc((100% - 30rem) / 2 - 2rem));
+    /* The card fills the frame from under From to above the dock. */
+    --swipe-fill-h: calc(var(--demo-frame-h) - 7rem);
+    /* The swipe panels stand in the frame, from its top to the dock's room
+       at the right and to its foot at the left. */
+    --swipe-panel-position: absolute;
+    --swipe-panel-top: var(--swipe-panel-inset);
+    --swipe-panel-bottom: 4.25rem;
+    --swipe-panel-left-bottom: 0px;
+    --swipe-panel-inset: var(--space-2);
     position: relative;
     height: 100%;
     /* Clips a card thrown past the sides and top, and leaves the floating
@@ -622,27 +628,11 @@ code {
     clip-path: inset(0 0 -3rem 0);
 }
 
-.home-demo-screen .web-deck-drawer {
-    position: absolute;
-    top: var(--space-1);
-    bottom: 0;
-    left: var(--space-2);
-    z-index: 2;
-    width: calc(var(--demo-side) + 2 * var(--space-2));
-    padding: var(--panel-pad) var(--panel-pad) 0;
-    box-sizing: border-box;
-    /* Scrolls inside itself, as the web app's stats column does. */
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: none;
-    background-color: var(--bg-primary);
-}
-
-/* Over the side panels, so a card dragged or flying off passes over them,
-   and under the dock, as on the web app. */
+/* The card's column: between the panels on a wide window (their shared
+   lift rule takes it over them while a card is dragged, flies off or comes
+   back) and under the dock. */
 .home-demo-screen .web-cards-swipe-main {
     position: relative;
-    z-index: 3;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -675,38 +665,12 @@ code {
     animation-duration: var(--web-swipe-exit);
 }
 
-.home-demo-screen .web-swipe-details {
-    position: absolute;
-    top: var(--space-1);
-    right: var(--space-2);
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    width: calc(var(--demo-side) + 2 * var(--space-2));
-    max-height: calc(100% - 4.75rem);
-    padding: var(--space-2) var(--space-2) 0;
-    box-sizing: border-box;
-    overflow: hidden;
-}
-
-/* The details stand on the page itself, as on the web app: the page's
-   color, no edge, the body scrolling with no bar. */
-.home-demo-screen .web-swipe-details > .card-details-panel {
-    border: 0;
-    background-color: var(--bg-primary);
-    box-shadow: none;
-}
-
-.home-demo-screen .web-swipe-details .card-details-panel > .panel-body {
-    scrollbar-width: none;
-}
-
 .home-demo-screen .swipe-bottom-row {
     position: absolute;
     right: var(--space-2);
     bottom: var(--space-2);
     left: var(--space-4);
-    z-index: 4;
+    z-index: 50;
     display: flex;
     justify-content: flex-end;
 }
@@ -730,44 +694,39 @@ code {
     min-height: var(--control-h, 2.5rem);
 }
 
-/* Under 1280px there is no room for the drawer beside the card and the
-   details, so it goes, as the web app sends it behind the dock's Deck
-   button; under 900px the details go too and the card fills the width, as
-   on a phone. */
-@media (max-width: 79.99rem) {
-    .home-demo-screen {
-        --demo-side: min(24rem, calc(100% - 30rem - 4rem));
-    }
-
-    .home-demo-screen .web-deck-drawer {
-        display: none;
-    }
-
+/* On a wide window the card takes the room the swipe panels leave: between
+   them from 1280px, and at the left of the details below that, where the
+   deck's panel goes behind the dock's Deck button as on the web app. Under
+   900px the details go too and the card fills the width, as on a phone. */
+@media (min-width: 80rem) {
     .home-demo-screen .web-cards-swipe-main {
-        margin-left: max(var(--space-4), calc((100% - var(--demo-side) - 30rem) / 2 - 1rem));
+        width: auto;
+        margin: 0 calc(var(--swipe-panel-w) + 2rem);
+    }
+}
+
+@media (min-width: 56.25rem) and (max-width: 79.99rem) {
+    .home-demo-screen .web-cards-swipe-main {
+        width: auto;
+        margin: 0 calc(var(--swipe-panel-w) + 2rem) 0 var(--space-5);
     }
 
-    /* Play and Start over stay centered under the card, which leaves the
-       window's middle here. */
+    /* Play and Start over stay near the middle of the card, which leaves
+       the window's middle here. */
     .home-demo-foot {
-        --demo-side: min(24rem, calc(100% - 30rem - 4rem));
         justify-self: start;
-        width: min(30rem, 100%);
-        margin-left: max(var(--space-4), calc((100% - var(--demo-side) - 30rem) / 2 - 1rem));
+        width: calc(100% - 30rem - 2rem - var(--space-5));
+        margin-left: var(--space-5);
     }
 }
 
 @media (max-width: 56.24rem) {
-    .home-demo-frame {
-        max-height: 44rem;
+    .home-demo {
+        --demo-frame-h: clamp(40rem, calc(100svh - var(--nav-height, 4.25rem) - var(--control-h, 2.5rem) - 2 * var(--space-2)), 44rem);
     }
 
     .home-demo-screen {
         --web-swipe-h: min(55vh, 32rem);
-    }
-
-    .home-demo-screen .web-swipe-details {
-        display: none;
     }
 
     .home-demo-screen .web-cards-swipe-main {
@@ -1701,16 +1660,14 @@ nav > .zite-nav-back .app-nav-back-icon {
     }
 }
 
-/* Swipe mode: the card in the middle, its details docked at the right on a
-   wide window, the dock at the bottom right, on the web app's set swipe
-   lines. The docked panel is the web's: 24rem wide, 1rem in from the
-   window's right, from the sheets' top under the nav to the dock's room,
-   its side padding the reach for its folds' lift. */
+/* Swipe mode: the card in the middle, its details in the swipe panel at the
+   right on a wide window (the screens sheet's Swipe panels section), the
+   dock at the bottom right, on the web app's set swipe lines. The panel
+   stands as far under the nav as in from the side; the card fills the height from
+   under the title to the dock. */
 .zite-swipe {
-    --zite-dock-panel-width: min(24rem, calc(100vw - 2rem));
-    --zite-dock-panel-top: calc(var(--nav-height, 4.25rem) + var(--space-3));
-    --zite-dock-panel-bottom: 4.75rem;
-    --zite-dock-panel-reach: var(--space-2);
+    --swipe-panel-top: calc(var(--nav-height, 4.25rem) + var(--swipe-panel-inset, 1rem));
+    --swipe-card-top: 9rem;
     display: flex;
     flex: 1 0 auto;
     align-items: flex-start;
@@ -1728,13 +1685,20 @@ nav > .zite-nav-back .app-nav-back-icon {
     flex: 1 0 auto;
 }
 
-/* The card centers in the room the panel leaves at its left: the panel's
-   width, its 1rem inset and a 1rem gap, measured from the window's edge
-   (the page's gutter already keeps part of it). From 82rem the window
-   holds that room on both sides, so the card stands in its middle. */
-@media (min-width: 56.25rem) and (max-width: 81.99rem) {
+/* The card takes the room the panel leaves at its left: the panel's width,
+   its 1rem inset and a 1rem gap, measured from the window's edge (the page's
+   gutter already keeps part of it). From 1280px the same room stays clear at
+   the left too, so the card stands in the window's middle. */
+@media (min-width: 56.25rem) {
     .zite-swipe {
-        padding-right: calc(var(--zite-dock-panel-width) + 2rem - var(--zite-gutter));
+        padding-right: calc(var(--swipe-panel-w) + 2rem - var(--zite-gutter));
+    }
+
+}
+
+@media (min-width: 80rem) {
+    .zite-swipe {
+        padding-left: calc(var(--swipe-panel-w) + 2rem - var(--zite-gutter));
     }
 }
 
@@ -1743,7 +1707,7 @@ nav > .zite-nav-back .app-nav-back-icon {
     flex-direction: column;
     align-items: center;
     gap: var(--space-2);
-    width: min(30rem, 100%);
+    width: 100%;
     padding-top: var(--space-4);
 }
 
@@ -1758,7 +1722,6 @@ nav > .zite-nav-back .app-nav-back-icon {
 }
 
 .zite-swipe .web-swipe-stack {
-    --web-swipe-h: min(68vh, 42rem);
     --web-swipe-exit: 0.32s;
     flex: 1 0 auto;
     min-height: var(--web-swipe-h);
@@ -1781,63 +1744,6 @@ nav > .zite-nav-back .app-nav-back-icon {
 
 .zite-swipe .web-swipe-stack .swipe-stack-card.swipe-stack-exiting:is(.card-stack-exit-left, .card-stack-exit-right, .card-stack-exit-up) {
     animation-duration: var(--web-swipe-exit);
-}
-
-/* A card dragged or flying off passes over the panel and under the dock,
-   which stays pressable. */
-.zite-swipe-main:has([data-leaning], .swipe-stack-exiting) {
-    position: relative;
-    z-index: 45;
-}
-
-.zite-swipe .web-swipe-details {
-    position: fixed;
-    top: calc(var(--zite-dock-panel-top) - var(--zite-dock-panel-reach));
-    right: calc(1rem - var(--zite-dock-panel-reach));
-    z-index: 40;
-    display: flex;
-    flex-direction: column;
-    width: calc(var(--zite-dock-panel-width) + 2 * var(--zite-dock-panel-reach));
-    max-height: calc(100dvh - var(--zite-dock-panel-top) - var(--zite-dock-panel-bottom) + var(--zite-dock-panel-reach));
-    padding: var(--zite-dock-panel-reach) var(--zite-dock-panel-reach) 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    border-radius: var(--panel-radius);
-    box-sizing: border-box;
-}
-
-/* As the footer scrolls in, the panel ends above it by as much as the dock
-   rises, so it keeps clear of both. */
-@supports (animation-timeline: view()) {
-    .zite-swipe .web-swipe-details {
-        animation: zite-dock-panel-rise linear both;
-        animation-timeline: --site-footer;
-        animation-range: entry 0px entry 100vh;
-    }
-}
-
-@keyframes zite-dock-panel-rise {
-    from {
-        max-height: calc(100dvh - var(--zite-dock-panel-top) - var(--zite-dock-panel-bottom) + var(--zite-dock-panel-reach));
-    }
-
-    to {
-        max-height: calc(100dvh - var(--zite-dock-panel-top) - var(--zite-dock-panel-bottom) - 100vh + var(--zite-dock-panel-reach));
-    }
-}
-
-/* The panel keeps the side padding and corners the page's panel reset takes
-   away, so its text sits as far in as on the web app. */
-.zite-swipe .web-swipe-details > .card-details-panel {
-    padding-inline: var(--panel-pad);
-    border: 0;
-    border-radius: var(--panel-radius);
-    background-color: var(--bg-primary);
-    box-shadow: none;
-}
-
-.zite-swipe .web-swipe-details .card-details-panel > .panel-body {
-    scrollbar-width: none;
 }
 
 .zite-swipe .swipe-bottom-row {
@@ -1886,10 +1792,6 @@ nav > .zite-nav-back .app-nav-back-icon {
     :where(.zite-swipe) .web-swipe-stack .swipe-stack-card .flippable-card-wrapper.card-image img {
         max-width: 100%;
         max-height: 100cqh;
-    }
-
-    .zite-swipe .web-swipe-details {
-        display: none;
     }
 
     .zite-swipe .swipe-bottom-row {

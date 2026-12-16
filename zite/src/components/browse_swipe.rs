@@ -12,7 +12,7 @@ use components::swipe_stack::{
 };
 use components::{
     CardDetailsPanel, CardDetailsSheet, CardGhost, CardSkeleton, CardStatsFolds, DockButtonGhost,
-    DockEye, PrintingSheet, Remount, SwipePile, focus_card_search, use_details_eye, use_wide,
+    DockEye, PanelSide, PrintingSheet, Remount, SwipePanel, SwipePile, focus_card_search, use_details_eye, use_wide,
 };
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
@@ -161,7 +161,7 @@ pub(crate) fn BrowseSwipe(
                 }
             }
             if let Some(card) = current.clone().filter(|_| docked()) {
-                div { class: "web-swipe-details",
+                SwipePanel { side: PanelSide::Right,
                     Remount { id: "{card.scryfall_data.id}",
                         CardDetailsPanel {
                             card: card.clone(),

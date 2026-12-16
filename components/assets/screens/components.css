@@ -605,3 +605,226 @@
 .deck-drawer-curve-ghost > .skeleton-bar {
     flex: 1;
 }
+
+/* ---- Swipe panels (SwipePanel: Add, Remove, the commander and set swipes,
+   search swipe, zwipe.net's demo) ----
+
+   One build for every wide swipe screen's side panels: a tinted column at
+   each side of the card, the deck's at the left from the stats column's
+   1280px, the card's details at the right from 900px. Each pins its head
+   (the deck's title, its ? and targets; the card's name and cost) with no
+   rule; the rest scrolls under it, fading under the head and at the bottom
+   edge only while content is hidden past each. The card fills the height from
+   where its stack starts to the dock, and the panels take the width it
+   leaves, from 24rem (20rem with one panel) up to 30rem.
+
+   A host says only where its panels stand: --swipe-panel-position (fixed to
+   the window, or absolute in the demo's frame), --swipe-panel-top,
+   --swipe-panel-bottom (above the dock at the right) and
+   --swipe-panel-left-bottom, --swipe-panel-inset from the window's sides
+   (and from the nav, so the panels sit as far below it as in from the side),
+   and --swipe-card-top, where its stack starts (or --swipe-fill-h, the
+   stack's whole height, where the screen is not the window's height). */
+.swipe-panel {
+    display: none;
+}
+
+@media (min-width: 900px) {
+    :root,
+    :scope {
+        --swipe-panel-fade: 1.5rem;
+    }
+
+    /* The stack's height, the card's width at that height (its image less
+       the stack card's padding, at the card's 63:88, plus the image's and
+       the stack card's side gutters) and the panels' share of the rest.
+       zwipe.net's screens are scope roots (:scope), which a plain selector
+       in its scoped copy of this sheet never matches. */
+    :is(.card-swipe, .zite-swipe),
+    :scope {
+        --swipe-stack-h: max(20rem, var(--swipe-fill-h, calc(100dvh - var(--swipe-card-top, 8rem) - var(--swipe-dock-room, 3.75rem))));
+        --swipe-card-w: calc((var(--swipe-stack-h) - 3.25rem) * 63 / 88 + 4rem);
+        --swipe-panel-w: clamp(20rem, 100vw - var(--swipe-card-w) - 4rem, 30rem);
+    }
+
+    .swipe-panel-right {
+        display: flex;
+    }
+
+    /* The tint is mixed on the panel, under the theme's own colors. */
+    .swipe-panel {
+        --swipe-panel-tint: color-mix(in srgb, var(--text-primary) 5%, var(--bg-primary));
+        position: var(--swipe-panel-position, fixed);
+        top: var(--swipe-panel-top, calc(var(--web-nav-h, 4.7rem) + var(--swipe-panel-inset, 1rem)));
+        bottom: var(--swipe-panel-bottom, 4.75rem);
+        z-index: 40;
+        flex-direction: column;
+        width: var(--swipe-panel-w);
+        border-radius: var(--panel-radius);
+        background-color: var(--swipe-panel-tint);
+        box-sizing: border-box;
+        overflow: hidden;
+    }
+
+    .swipe-panel-left {
+        left: var(--swipe-panel-inset, 1rem);
+        bottom: var(--swipe-panel-left-bottom, 1rem);
+    }
+
+    .swipe-panel-right {
+        right: var(--swipe-panel-inset, 1rem);
+    }
+
+    /* The body scrolls with no bar. Its mask is one layer a fade taller than
+       the box, solid down to the fade: resting at the box's top it puts the
+       fade past the bottom edge, and the scroll's own timeline holds it a
+       fade higher, inside the edge, until the end of the scroll. A body that
+       fits has no timeline and so no fade. */
+    .swipe-panel-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        padding: 0 var(--panel-pad) var(--panel-pad);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
+        -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--swipe-panel-fade)), transparent);
+        mask-image: linear-gradient(to bottom, #000 calc(100% - var(--swipe-panel-fade)), transparent);
+        -webkit-mask-size: 100% calc(100% + var(--swipe-panel-fade));
+        mask-size: 100% calc(100% + var(--swipe-panel-fade));
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: 0 0;
+        mask-position: 0 0;
+    }
+
+    .swipe-panel-scroll::-webkit-scrollbar {
+        display: none;
+    }
+
+    /* The pinned head: the panel's tint behind it, so the body scrolls out
+       under it. */
+    .swipe-panel-scroll :is(.deck-drawer-head, .card-details-panel > .panel-head) {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        margin: 0 calc(-1 * var(--panel-pad)) var(--space-3);
+        padding: var(--panel-pad) var(--panel-pad) var(--space-3);
+        background-color: var(--swipe-panel-tint);
+    }
+
+    /* The fade hugging the head's bottom edge, over the body scrolled under
+       it. It stays hidden until the body leaves its top, and without a
+       scroll timeline it never shows. */
+    .swipe-panel-scroll :is(.deck-drawer-head, .card-details-panel > .panel-head)::after {
+        content: "";
+        position: absolute;
+        top: 100%;
+        right: 0;
+        left: 0;
+        height: var(--swipe-panel-fade);
+        background: linear-gradient(to bottom, var(--swipe-panel-tint), transparent);
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    /* The card's name sits one row gap above its first chips, as the
+       body's own top padding already spaces it. */
+    .swipe-panel-scroll .card-details-panel > .panel-head {
+        margin-bottom: 0;
+        padding-bottom: 0;
+    }
+
+    .swipe-panel-scroll .deck-drawer-head {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+    }
+
+    /* The card's details stand on the panel itself: no box of their own,
+       and everything under the head scrolls as one with the panel's body. */
+    .swipe-panel-scroll > .card-details-panel,
+    .swipe-panel-scroll > * > .card-details-panel {
+        min-height: auto;
+        padding: 0;
+        overflow: visible;
+        border: 0;
+        background-color: transparent;
+        box-shadow: none;
+    }
+
+    .swipe-panel-scroll .card-details-panel > .panel-body {
+        overflow: visible;
+    }
+
+    :is(.card-swipe, .zite-swipe) .web-swipe-stack,
+    :scope.home-demo-screen .web-swipe-stack {
+        --web-swipe-h: var(--swipe-stack-h);
+    }
+
+    /* The card's room beside the panels follows their width. */
+    :is(.card-swipe, .zite-swipe) {
+        --web-dock-panel-width: var(--swipe-panel-w);
+    }
+
+    /* A card dragged, flying off or coming back on Undo passes over the
+       panels (z 40) and under the docks (z 50), which stay pressable. */
+    :is(.web-cards-swipe-main, .web-swipe-select-card, .zite-swipe-main):has([data-leaning], .swipe-stack-exiting, .card-stack-enter-left, .card-stack-enter-right, .card-stack-enter-up) {
+        position: relative;
+        z-index: 45;
+    }
+}
+
+@supports (animation-timeline: scroll()) {
+    @media (min-width: 900px) {
+        .swipe-panel-scroll {
+            animation: swipe-panel-fade linear both;
+            animation-timeline: scroll(self block);
+        }
+
+        .swipe-panel-scroll :is(.deck-drawer-head, .card-details-panel > .panel-head)::after {
+            animation: swipe-panel-head-fade linear both;
+            animation-timeline: scroll(nearest block);
+            animation-range: 0px var(--swipe-panel-fade);
+        }
+    }
+}
+
+@keyframes swipe-panel-head-fade {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes swipe-panel-fade {
+    from {
+        -webkit-mask-position: 0 calc(-1 * var(--swipe-panel-fade));
+        mask-position: 0 calc(-1 * var(--swipe-panel-fade));
+    }
+
+    92% {
+        -webkit-mask-position: 0 calc(-1 * var(--swipe-panel-fade));
+        mask-position: 0 calc(-1 * var(--swipe-panel-fade));
+    }
+
+    to {
+        -webkit-mask-position: 0 0;
+        mask-position: 0 0;
+    }
+}
+
+/* From the stats column's width the deck's panel stands at the left too,
+   and both panels share the width the card leaves them. */
+@media (min-width: 1280px) {
+    :is(.card-swipe, .zite-swipe),
+    :scope {
+        --swipe-panel-w: clamp(24rem, (100vw - var(--swipe-card-w)) / 2 - 2rem, 30rem);
+    }
+
+    .swipe-panel-left {
+        display: flex;
+    }
+}

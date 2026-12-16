@@ -9,7 +9,7 @@ use components::swipe_stack::{
 };
 use components::{
     CardDetailsPanel, CardGhost, CardSkeleton, CardStatsFolds, DockButtonGhost, DockEye,
-    SEND_TO_ACTION, SendTo, SwipePile, focus_card_search, use_details_eye, use_wide,
+    PanelSide, SEND_TO_ACTION, SendTo, SwipePanel, SwipePile, focus_card_search, use_details_eye, use_wide,
 };
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
@@ -144,7 +144,7 @@ pub fn BrowseSwipe(
             // Past the last card the details keep their place unseen, so the page keeps its
             // layout around the pile's end without a skeleton that reads as still loading.
             if let Some(card) = current.clone().filter(|_| docked()) {
-                div { class: "web-swipe-details",
+                SwipePanel { side: PanelSide::Right,
                     components::Remount { id: "{card.scryfall_data.id}",
                         CardDetailsPanel {
                             card: card.clone(),
@@ -161,10 +161,7 @@ pub fn BrowseSwipe(
                     }
                 }
             } else if ended && docked() {
-                div {
-                    class: "web-swipe-details",
-                    style: "visibility: hidden;",
-                    "aria-hidden": "true",
+                SwipePanel { side: PanelSide::Right, hidden: true,
                     SwipeDetailsGhost { leads: false }
                 }
             }
