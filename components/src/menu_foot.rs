@@ -90,7 +90,7 @@ pub fn SupportDialog(open: Signal<bool>, report: DialogAction) -> Element {
                     href: DISCORD_URL.into(),
                 },
             ],
-            {support::BODY}
+            {support::body()}
         }
     }
 }

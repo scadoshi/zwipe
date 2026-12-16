@@ -9,8 +9,12 @@ use zwipe_core::domain::site::SUPPORT_EMAIL;
 /// The dialog's title.
 pub const TITLE: &str = "Help & feedback";
 
-/// The dialog's body.
-pub const BODY: &str = "Reach the team or join the community.";
+/// The dialog's body. It names the support address, so a phone with no mail app set up, where
+/// [`REPORT`] opens nothing, still shows where to write.
+#[must_use]
+pub fn body() -> String {
+    format!("Reach the team at {SUPPORT_EMAIL} or join the community.")
+}
 
 /// The glyph on the button that opens the dialog, mirroring the `?` hint button.
 pub const GLYPH: &str = "!";
@@ -64,7 +68,10 @@ mod tests {
     #[test]
     fn the_copy_matches_the_app() {
         assert_eq!(TITLE, "Help & feedback");
-        assert_eq!(BODY, "Reach the team or join the community.");
+        assert_eq!(
+            body(),
+            "Reach the team at support@zwipe.net or join the community."
+        );
         assert_eq!(GLYPH, "!");
         assert_eq!(BUTTON_LABEL, "Help and feedback");
         assert_eq!(CLOSE, "Close");
