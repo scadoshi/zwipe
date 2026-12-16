@@ -762,6 +762,13 @@ button {
     margin-left: var(--space-3);
 }
 
+/* A button after the title and its `?` (Decks' Create deck), the regular
+   gap from it, as Home's section heads space theirs. */
+.screen-title > .btn-action {
+    margin-left: var(--space-2);
+    vertical-align: middle;
+}
+
 /* A results list pads its own column, so its title starts on that edge
    with no pad of its own. */
 .card-page-list > .screen-title {
