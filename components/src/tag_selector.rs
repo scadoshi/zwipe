@@ -88,11 +88,15 @@ pub fn TagSelector(
                     "aria-pressed": choice.picked,
                     disabled: full && !choice.picked,
                     onclick: move |_| on_toggle.call(key.clone()),
-                    "{before}"
-                    if !hit.is_empty() {
-                        b { "{hit}" }
+                    // One inline box for the label: Firefox drops the text after a match at the
+                    // label's start when these text runs sit straight in the inline-flex chip.
+                    span {
+                        "{before}"
+                        if !hit.is_empty() {
+                            b { "{hit}" }
+                        }
+                        "{after}"
                     }
-                    "{after}"
                     // A pick in a searched list shows the × a tap takes it off by.
                     if searched && choice.picked {
                         span { class: "tag-chip-x", "aria-hidden": "true" }
