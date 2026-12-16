@@ -40,7 +40,25 @@ pub struct Config {
     pub rust_backtrace: String,
 }
 
+/// The port a local web app serves on (`dx serve`'s default), beside a local server.
+const LOCAL_WEB_APP_PORT: u16 = 8080;
+
 impl Config {
+    /// The web app beside a server that isn't zwipe.net's: the same scheme and host on
+    /// [`LOCAL_WEB_APP_PORT`], as a local or LAN dev setup runs them. `None` for the public server,
+    /// whose web app is app.zwipe.net.
+    #[must_use]
+    pub fn local_web_app(&self) -> Option<String> {
+        let host = self.backend_url.host_str()?;
+        if host == "zwipe.net" || host.ends_with(".zwipe.net") {
+            return None;
+        }
+        Some(format!(
+            "{}://{host}:{LOCAL_WEB_APP_PORT}",
+            self.backend_url.scheme()
+        ))
+    }
+
     /// Loads configuration from compile-time environment variables.
     ///
     /// # Errors
@@ -85,5 +103,16 @@ mod tests {
             .expect("a well-formed url parses");
         assert_eq!(config.backend_url.as_str(), "https://api.zwipe.net/");
         assert_eq!(config.rust_log, "info");
+        assert_eq!(config.local_web_app(), None);
+    }
+
+    #[test]
+    fn a_local_server_s_web_app_is_on_its_host() {
+        let config = Config::from_values("http://192.168.1.20:3000", "info", "0")
+            .expect("a well-formed url parses");
+        assert_eq!(
+            config.local_web_app().as_deref(),
+            Some("http://192.168.1.20:8080")
+        );
     }
 }

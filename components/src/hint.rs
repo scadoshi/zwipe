@@ -249,7 +249,8 @@ pub fn guide_for_swipe_select(mode: SwipeSelectMode) -> Vec<DialogAction> {
 }
 
 /// Where this build's guide links point: the web app's own guide pages in
-/// the browser build, app.zwipe.net's from the phone app.
+/// the browser build, app.zwipe.net's from the phone app (a local build's own web app,
+/// [`guide::open_phone_guides_on`]).
 const GUIDE_BASE: GuideBase = if cfg!(target_arch = "wasm32") {
     GuideBase::WebApp
 } else {

@@ -37,6 +37,10 @@ fn main() -> anyhow::Result<()> {
     // it (session_upkeep) and clears the file on a 2xx. Native-only.
     #[cfg(not(target_arch = "wasm32"))]
     zwiper::outbound::crash_store::install_panic_hook();
+    // A build against a local server opens the local web app's guides, not app.zwipe.net's.
+    if let Some(origin) = config.local_web_app() {
+        zwipe_ui::hint::guide::open_phone_guides_on(&origin);
+    }
     launch_app(config);
     Ok(())
 }

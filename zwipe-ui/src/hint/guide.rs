@@ -4,6 +4,8 @@
 //!
 //! Only screen hints link out: the one-time hint a screen opens with and the `?` in a screen's header (the format, deck tag and oracle tag pickers), while a panel's or field's `?` inside a screen shows no link even when its topic has a slug here.
 
+use std::sync::OnceLock;
+
 use zwipe_core::domain::user::hints::OneTimeHint;
 
 use super::{HintTopic, SwipeSelectMode};
@@ -20,12 +22,25 @@ pub enum GuideBase {
 /// Where the web app serves its guides, for a link from outside it; a slug goes on the end.
 pub const WEB_APP_GUIDES: &str = "https://app.zwipe.net/guides/";
 
+/// The web app the phone app's guide links open, when it isn't the public one.
+static PHONE_WEB_APP: OnceLock<String> = OnceLock::new();
+
+/// Points the phone app's guide links at the web app on `origin` (scheme, host and port, no
+/// trailing slash) instead of app.zwipe.net, so a build against a local server opens the local
+/// web app's guides. Set once at startup; a second call changes nothing.
+pub fn open_phone_guides_on(origin: &str) {
+    let _ = PHONE_WEB_APP.set(origin.trim_end_matches('/').to_owned());
+}
+
 /// The address of the guide named `slug`, as a link from `base` names it.
 #[must_use]
 pub fn url(base: GuideBase, slug: &str) -> String {
     match base {
         GuideBase::WebApp => format!("/guides/{slug}"),
-        GuideBase::Phone => format!("{WEB_APP_GUIDES}{slug}"),
+        GuideBase::Phone => match PHONE_WEB_APP.get() {
+            Some(origin) => format!("{origin}/guides/{slug}"),
+            None => format!("{WEB_APP_GUIDES}{slug}"),
+        },
     }
 }
 
