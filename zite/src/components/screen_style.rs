@@ -48,6 +48,15 @@ const SETS_SCOPE: &str = ".zite-screen, .zite-layer";
 static DECK_PAGE_SCOPED: LazyLock<String> =
     LazyLock::new(|| scoped_css(DECK_PAGE_CSS, SETS_SCOPE));
 
+/// Where Home's demo takes the deck page's rules: the layer its sheets open in, which holds a
+/// tag's examples from the demo's filter. The demo's own stack sits outside it and keeps the
+/// site's sizes.
+const DEMO_EXAMPLES_SCOPE: &str = ".home-demo-layer";
+
+/// [`DECK_PAGE_CSS`] inside [`DEMO_EXAMPLES_SCOPE`].
+static DEMO_EXAMPLES_SCOPED: LazyLock<String> =
+    LazyLock::new(|| scoped_css(DECK_PAGE_CSS, DEMO_EXAMPLES_SCOPE));
+
 /// `css` with its comments dropped, its `@keyframes` blocks first, its `@import`s gone and the
 /// rest inside `@scope (scope)`.
 fn scoped_css(css: &str, scope: &str) -> String {
@@ -128,6 +137,16 @@ pub(crate) fn ScreenStyle() -> Element {
 #[component]
 pub(crate) fn DeckPageStyle() -> Element {
     let css = DECK_PAGE_SCOPED.as_str();
+    rsx! {
+        document::Style { {css} }
+    }
+}
+
+/// The deck page's rules for a tag's examples over Home's demo ([`DEMO_EXAMPLES_SCOPED`]), after
+/// [`ScreenStyle`].
+#[component]
+pub(crate) fn DemoExamplesStyle() -> Element {
+    let css = DEMO_EXAMPLES_SCOPED.as_str();
     rsx! {
         document::Style { {css} }
     }

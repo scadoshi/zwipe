@@ -445,9 +445,11 @@ pub const GUIDES_CSS: &str = include_str!("../assets/guides.css");
 /// fades it in over its skeleton. A host runs it once per page.
 pub const MEDIA_FRAME_JS: &str = include_str!("../assets/media_frame.js");
 
-/// The deck page's cards on the two web sites: the wide page, the list's two columns from
-/// 75rem, the rows' rules and the Stacks view. Load it after [`MAGIC_CSS`] and the screen rules.
-/// The phone apps draw their stacks with their own rules and leave it out.
+/// The cards on the two web sites: the deck page's wide page, the list's two columns from
+/// 75rem, the rows' rules and the Stacks view, then the swipe stack's size, the large overlays
+/// (a tag's examples) and the card's details docked beside a swiped card on a wide window. Load
+/// it after [`MAGIC_CSS`] and the screen rules. The phone apps draw their stacks with their own
+/// rules and leave it out.
 pub const DECK_PAGE_CSS: &str = include_str!("../assets/deck_page.css");
 
 /// The Magic rules: oracle text, keyword chips, card rows, the flippable card

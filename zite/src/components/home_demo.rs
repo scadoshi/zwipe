@@ -57,7 +57,7 @@ use zwipe_ui::stack::Direction;
 use zwipe_ui::stores::catalog::Kind;
 
 use crate::catalog::{SiteCatalog, use_set_chips};
-use crate::components::{ScreenStyle, use_tag_browser};
+use crate::components::{DemoExamplesStyle, ScreenStyle, use_tag_browser};
 
 /// A demo deck: its commander and ten of its synergy cards, best first.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -337,6 +337,7 @@ pub(crate) fn HomeDemo() -> Element {
 
     rsx! {
         ScreenStyle {}
+        DemoExamplesStyle {}
         section {
             class: "home-demo",
             "aria-label": "How swiping builds a deck",
