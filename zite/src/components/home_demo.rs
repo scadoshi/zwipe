@@ -54,10 +54,10 @@ use zwipe_ui::screens::card_lookup::CardStats;
 use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::shortcuts::{self, FILTER_NAME_ROW, FLIP_ROW, IMAGE_ROW, IN_PRINTINGS, ScreenKeys, UNDO_COMBO};
 use zwipe_ui::stack::Direction;
-use zwipe_ui::stores::catalog::{Catalog, Kind};
+use zwipe_ui::stores::catalog::Kind;
 
 use crate::catalog::{SiteCatalog, use_set_chips};
-use crate::components::ScreenStyle;
+use crate::components::{ScreenStyle, use_tag_browser};
 
 /// A demo deck: its commander and ten of its synergy cards, best first.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -615,8 +615,10 @@ fn DemoScreen(
         kept.set(Some(run));
     });
     let mut filter_open = use_signal(|| false);
-    // No catalog to fetch, so the pickers' lists stay empty and the rest of the filter works.
-    let catalog = use_signal(Catalog::default);
+    // The pickers' lists and the oracle tag dictionary read the site's catalog, fetched as the
+    // filter asks.
+    let cache: SiteCatalog = use_context();
+    let tag_browser = use_tag_browser();
     let control = use_swipe_control();
     let lifted = use_signal(|| None);
     let mut say = move |word: &str| {
@@ -912,8 +914,9 @@ fn DemoScreen(
                     filter.set(applied);
                     entering.set(None);
                 },
-                catalog,
-                on_need: |_: &'static [Kind]| {},
+                catalog: cache.0,
+                on_need: move |kinds: &'static [Kind]| cache.ensure(kinds),
+                dictionary: tag_browser,
                 on_hint: move |()| filter_hint_open.set(true),
                 oracle_tags_info: rsx! {
                     HintButton { topic: HintTopic::FilterOracleTags }

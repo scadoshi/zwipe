@@ -29,7 +29,7 @@ use crate::catalog::{SiteCatalog, use_set_chips};
 use crate::components::browse_swipe::{BrowseSwipe, BrowseView};
 use crate::components::card_grid::{CardGridHost, CardGridKeys, use_card_grid};
 use crate::components::card_sources::use_card_stats_source;
-use crate::components::{DeckPageStyle, PageMeta, ScreenStyle};
+use crate::components::{DeckPageStyle, PageMeta, ScreenStyle, use_tag_browser};
 use crate::{EscBack, Footer, Hydrated, Nav, Route};
 
 /// The set page's title before it knows its set: the served page's, before the browser opens the
@@ -316,6 +316,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     use_global_keys(Some(on_hint));
     // The filter's `?` hints, as the web app's: one by the sheet's title, one in Roles and tags.
     let mut filter_hint_open = use_signal(|| false);
+    let tag_browser = use_tag_browser();
     let topic = use_signal(|| None::<HintTopic>);
     use_context_provider(|| topic);
     let state = driver.model.read();
@@ -459,6 +460,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                     },
                     catalog: cache.0,
                     on_need: move |kinds: &'static [Kind]| cache.ensure(kinds),
+                    dictionary: tag_browser,
                     on_hint: move |()| filter_hint_open.set(true),
                     oracle_tags_info: rsx! {
                         HintButton { topic: HintTopic::FilterOracleTags }
