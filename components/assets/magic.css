@@ -6923,7 +6923,7 @@ h3.group-heading {
     container: card-search / inline-size;
     /* Room for the whole "Card search" placeholder at the 16px a touch screen
        sets it in. */
-    flex: 0 1000 calc(var(--card-search-glass, 2.2rem) + var(--space-2) + 144px);
+    flex: 0 1000 var(--card-search-cap, calc(var(--card-search-glass, 2.2rem) + var(--space-2) + 144px));
     min-width: var(--card-search-glass, 2.2rem);
     /* The 36px of the box inside it and the nav's icon squares beside it. */
     height: 2.25rem;
@@ -6938,6 +6938,25 @@ h3.group-heading {
    wrap. */
 nav:has(> .card-search-nav) > .nav-panel {
     flex: 1 1 auto;
+}
+
+/* A host whose wide nav centers the box sets --card-search-center to block
+   there, with --card-search-left, where the box starts in the nav's content
+   with no spacer before it. A spacer before the box then puts the box's
+   middle on the nav's middle, at --card-search-cap wide. Where the links
+   need the room, the spacer gives it up first, down to nothing, and the box
+   rests beside the items before it again; only then does the box shrink. */
+nav:has(> .card-search-nav:not(.card-search-header))::after {
+    content: "";
+    display: var(--card-search-center, none);
+    flex: 0 100000000 calc(50% - var(--card-search-cap) / 2 - var(--card-search-left));
+    min-width: 0;
+    /* Gone, it leaves no gap of its own. */
+    margin-right: calc(-1 * var(--card-search-gap, 2rem));
+}
+
+nav:has(> .card-search-nav:not(.card-search-header)) > :is(.card-search-nav, .nav-panel) {
+    order: var(--card-search-order, 0);
 }
 
 /* The lone glass wears its neighbors' button classes (CardSearchBar), so it
@@ -6976,12 +6995,32 @@ nav:has(> .card-search-nav) > .nav-panel {
     left: 0;
     width: 100%;
     height: 100%;
-    transition: width 120ms ease-in;
+    transition:
+        width 120ms ease-in,
+        margin-left 120ms ease-in;
 }
 
 .card-search-slot:focus-within .card-search-field {
     width: var(--card-search-grown, 320px);
-    transition: width 180ms ease-out;
+    transition:
+        width 180ms ease-out,
+        margin-left 180ms ease-out;
+}
+
+/* A centered box grows to both sides, so its middle stays on the nav's
+   middle, its chips dropping from its new left end. One that grows over
+   the links grows only to the right. */
+nav:not(.card-search-covers) > .card-search-nav:not(.card-search-header) > .card-search-slot {
+    --card-search-grow-left: calc(var(--card-search-center-grow, 0) * (100% - var(--card-search-grown, 320px)) / 2);
+}
+
+.card-search-field,
+.card-search-drop {
+    margin-left: var(--card-search-grow-left, 0px);
+}
+
+.card-search-slot:not(:focus-within) .card-search-field {
+    margin-left: 0;
 }
 
 /* The ✕ sits inside the 36px bar, like every other field's ✕. */

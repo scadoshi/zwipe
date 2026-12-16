@@ -1192,6 +1192,25 @@ h2.panel-title {
     }
 }
 
+/* Above the fold the card search box rests in the middle of the nav, 15rem
+   wide, as the web app's does (magic.css's centered nav box). With no room
+   to spare it starts where the nav's left items end: the Z mark, then the
+   back square in swipe mode, each 2rem on, and the 1rem the box keeps from
+   the last of them. */
+@media (min-width: 60.0625rem) {
+    nav:has(> .card-search-nav) {
+        --card-search-center: block;
+        --card-search-order: 1;
+        --card-search-center-grow: 1;
+        --card-search-cap: 15rem;
+        --card-search-left: calc(3.375rem + 1rem);
+    }
+
+    nav:has(> .zite-nav-back):has(> .card-search-nav) {
+        --card-search-left: calc(3.375rem + 2rem + 2.25rem + 1rem);
+    }
+}
+
 /* ---- Card search ----
    The nav's chip and box above the nav's fold; below it, the header's card
    search (components' magic.css): the chip right of the Z mark, and open,
