@@ -464,6 +464,7 @@ pub(crate) fn SwipeSelect(
         (Vec::new(), None)
     };
     let has_cards = !window.is_empty();
+    let can_undo = state.can_undo();
     let printing_card = current_card.clone();
     let status = state.status();
     let empty_line = (status == Status::Empty).then(|| state.message()).flatten();
@@ -544,7 +545,7 @@ pub(crate) fn SwipeSelect(
             if open() {
                 ScreenHeader {
                     back: move |()| driver.dispatch(Action::Back),
-                    search: false,
+                    overlay: true,
                     title,
                     on_hint: move |()| hint_open.set(true),
                 }
@@ -616,6 +617,7 @@ pub(crate) fn SwipeSelect(
                         ghost,
                         labeled: false,
                         on_undo: move |()| driver.dispatch(Action::Undo),
+                        can_undo,
                         {dock}
                     }
                 }

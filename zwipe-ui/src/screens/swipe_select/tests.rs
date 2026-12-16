@@ -833,6 +833,16 @@ fn undo_with_nothing_swiped_says_so() {
 }
 
 #[test]
+fn undo_is_off_until_a_swipe_this_visit() {
+    let mut state = loaded(&full_page());
+    assert!(!state.can_undo());
+    let _ = state.update(Action::Skip);
+    assert!(state.can_undo());
+    let _ = state.update(Action::Undo);
+    assert!(!state.can_undo());
+}
+
+#[test]
 fn undo_brings_a_skipped_card_back_from_the_left() {
     let mut state = loaded(&full_page());
     let _ = state.update(Action::Skip);

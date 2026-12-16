@@ -18,10 +18,10 @@ use crate::inbound::router::Router;
 /// The header bar with the main menu.
 ///
 /// Pass `back` on a screen below a section: the left corner then shows a back
-/// arrow that calls it; without it the corner is empty. `search: false` leaves
-/// the card search's chip out, for a picker that opens as a screen over
-/// another, whose own header stays mounted under it: that header's drawer
-/// opens on a signal of its own, so the hamburger never opens both.
+/// arrow that calls it; without it the corner is empty. Pass `overlay` for a
+/// picker that opens as a screen over another, whose own header stays mounted
+/// under it: this header's drawer then opens on a signal of its own, so the
+/// hamburger never opens both. The card search's chip shows either way.
 ///
 /// `title` is the screen's section title, its one `h1`, centered in the bar
 /// with the `?` (`on_hint`) after it ([`HeaderTitle`]); the screen then puts
@@ -29,14 +29,14 @@ use crate::inbound::router::Router;
 #[component]
 pub fn ScreenHeader(
     back: Option<Callback<()>>,
-    #[props(default = true)] search: bool,
+    #[props(default)] overlay: bool,
     #[props(default, into)] title: Option<String>,
     #[props(default)] on_hint: Option<Callback<()>>,
 ) -> Element {
     let route: Router = use_route();
     let shared = use_context::<MenuOpen>().0;
     let own = use_signal(|| false);
-    let mut open = if search { shared } else { own };
+    let mut open = if overlay { own } else { shared };
     // Help and feedback lives outside the menu, so the menu closes behind it.
     let help = use_signal(|| false);
 
@@ -61,9 +61,7 @@ pub fn ScreenHeader(
                             },
                         }
                     }
-                    if search {
-                        HeaderSearch {}
-                    }
+                    HeaderSearch {}
                 },
                 persistent: title.map(|title| rsx! {
                     HeaderTitle { title, on_hint }

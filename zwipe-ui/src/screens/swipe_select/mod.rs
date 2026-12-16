@@ -1048,6 +1048,12 @@ impl State {
             .map(|s| &s.reasons)
     }
 
+    /// Whether a swipe from this visit is there to undo; the dock's down button is off without one.
+    #[must_use]
+    pub fn can_undo(&self) -> bool {
+        self.stack.index() > 0
+    }
+
     /// Decks the suggested reasons count against.
     #[must_use]
     pub fn deck_count(&self) -> u32 {
