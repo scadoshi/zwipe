@@ -232,8 +232,10 @@ a.skip-link.btn-action:active {
 }
 
 /* Every control's keyboard ring is the theme's second accent, which clears
-   3:1 on both the panel and the sink behind it in every theme. */
-:focus-visible {
+   3:1 on both the panel and the sink behind it in every theme. Controls
+   only, as the web app's: a container focused by script (a dialog opening,
+   tabindex -1) draws none. */
+:where(button, a[href], [role="button"], [tabindex]:not([tabindex="-1"]), summary, select, input[type="checkbox"], input[type="radio"]):focus-visible {
     outline: 2px solid var(--accent-secondary);
     outline-offset: 2px;
 }
