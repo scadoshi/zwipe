@@ -1450,14 +1450,6 @@ body .nav-wrapper {
     padding-top: 0;
 }
 
-/* About's own pages under its buttons: each link on its own dot, a gap
-   apart, so the two never read as one. */
-.about-bullets.about-pages {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-5);
-}
-
 /* How it's built: one topic per card, two to a row on a wide window, the
    pair as tall as each other, in the guide index's boxes. */
 .about-cards {

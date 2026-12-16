@@ -43,10 +43,7 @@ pub fn About() -> Element {
                 div { class: "about-links",
                     LinkButton { href: URL_SOURCE, "Source" }
                     LinkButton { href: "https://scottyfermo.com", "Built by Scotty" }
-                }
-                ul { class: "about-bullets about-pages",
-                    li { Link { to: Route::Privacy {}, "Privacy policy" } }
-                    li { Link { to: Route::Changelog {}, "Changelog" } }
+                    Link { to: Route::Changelog {}, class: "link-btn", "Changelog" }
                 }
             }
 
@@ -226,10 +223,11 @@ mod tests {
         assert_eq!(html.matches("<h1").count(), 1, "one h1: {html}");
     }
 
-    /// The Changelog lives at /about/changelog/, linked from the About page's intro after
-    /// Privacy policy and nowhere else on it: not the top nav, not the footer.
+    /// The Changelog lives at /about/changelog/, a button beside Source and Built by Scotty in the
+    /// About page's intro and nowhere else on it: not the top nav, not the footer. The intro links
+    /// no Privacy policy; the footer does.
     #[test]
-    fn about_links_changelog_beside_privacy_policy_and_nowhere_else() {
+    fn about_links_changelog_beside_its_outward_buttons_and_nowhere_else() {
         let html = page("/about/");
         let changelog = r#"href="/about/changelog/""#;
         assert_eq!(html.matches(changelog).count(), 1, "one link: {html}");
@@ -237,9 +235,15 @@ mod tests {
             .split(r#"<section class="feed-section">"#)
             .nth(1)
             .unwrap();
-        let privacy = header.find(r#"href="/privacy/""#).unwrap();
-        let link = header.find(changelog).unwrap();
-        assert!(link > privacy, "Changelog follows Privacy policy: {header}");
+        let links = header.split(r#"<div class="about-links">"#).nth(1).unwrap();
+        let links = links.split("</div>").next().unwrap();
+        assert!(
+            links.contains(r#"class="link-btn" href="/about/changelog/""#)
+                || links.contains(r#"href="/about/changelog/" class="link-btn""#),
+            "Changelog is a button in the row: {links}"
+        );
+        assert!(links.contains("Built by Scotty"), "{links}");
+        assert!(!header.contains(r#"href="/privacy/""#), "{header}");
         let (_, footer) = html.split_once("<footer").unwrap();
         for page in ["/privacy/", "/community/", "/contribute/"] {
             assert!(
