@@ -65,15 +65,26 @@ pub fn DeckDrawerBody(drawer: DeckDrawer, #[props(default = true)] titled: bool)
     }
 }
 
-/// The deck's targets as read-only chips.
+/// The deck's targets as read-only chips: the counts in the info blue, the price last, in the
+/// money green.
 #[component]
 fn DrawerTargets(targets: Vec<String>) -> Element {
+    let price = targets.len().saturating_sub(1);
     rsx! {
         div { class: "chip-row deck-drawer-targets",
-            for target in targets {
-                span { key: "{target}", class: "stat-chip", "{target}" }
+            for (i , target) in targets.into_iter().enumerate() {
+                span { key: "{target}", class: "stat-chip {target_tone(i == price)}", "{target}" }
             }
         }
+    }
+}
+
+/// A target chip's tone class: money for the price, info for a count.
+fn target_tone(is_price: bool) -> &'static str {
+    if is_price {
+        "stat-chip-money"
+    } else {
+        "stat-chip-info"
     }
 }
 
@@ -159,7 +170,7 @@ pub fn DeckDrawerGhost() -> Element {
                 div { class: "deck-drawer-title", GhostText { chars: 24 } }
                 div { class: "chip-row deck-drawer-targets",
                     for chars in [12u16, 10, 7] {
-                        span { key: "{chars}", class: "stat-chip ghost-box", GhostText { chars } }
+                        span { key: "{chars}", class: "stat-chip {target_tone(chars == 7)} ghost-box", GhostText { chars } }
                     }
                 }
             }
