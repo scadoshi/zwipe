@@ -2632,10 +2632,16 @@ impl State {
         })
     }
 
-    /// Whether [`NO_CARDS`] shows: Main is on, the deck has loaded and the main board shows nothing.
+    /// Whether [`NO_CARDS`] shows: the deck has loaded and either Main is on with the main board
+    /// showing nothing, or the boards and filter leave nothing to list at all.
     #[must_use]
     pub fn no_cards(&self, display: &Display) -> bool {
-        self.boards.main && self.loaded && display.groups.is_empty() && display.lands.is_empty()
+        let no_main = display.groups.is_empty() && display.lands.is_empty();
+        let nothing = no_main
+            && display.maybe.is_empty()
+            && display.side.is_empty()
+            && display.zone.is_empty();
+        self.loaded && ((self.boards.main && no_main) || nothing)
     }
 
     /// The Quick add input's text.

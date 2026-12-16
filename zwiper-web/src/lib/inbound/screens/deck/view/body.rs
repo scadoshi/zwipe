@@ -274,7 +274,7 @@ pub(crate) fn DeckPageBody(
     let dot = filter::shows_dot(&applied);
     let no_main = listing.groups.is_empty() && listing.lands.is_empty();
     let sections = deck_sections(listing, &meta, format);
-    let empty = loaded && shown_boards.main && sections.is_empty();
+    let empty = loaded && sections.is_empty();
     // The fold-all button: every band shut, or every one open again.
     let section_keys: Vec<String> = sections.iter().map(|(s, _)| s.key.clone()).collect();
     let all_folded = {
@@ -496,7 +496,7 @@ pub(crate) fn DeckPageBody(
                     group_buy,
                     dealing: dealing(),
                     loaded,
-                    empty: loaded && shown_boards.main && no_main,
+                    empty: (loaded && shown_boards.main && no_main) || empty,
                     actions,
                     host,
                     head: head_with(head_menu),

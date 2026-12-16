@@ -409,6 +409,10 @@ fn boards_keep_one_on_and_gray_out_when_empty() {
     let _ = state.update(Action::ToggleBoard(Board::Deck));
     assert!(!state.board_on(Board::Deck));
     assert!(!state.no_cards(&state.display(&blank())), "Main is off");
+    assert!(
+        state.no_cards(&Display::default()),
+        "Main is off and the boards on list nothing"
+    );
 }
 
 #[test]
