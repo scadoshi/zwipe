@@ -550,6 +550,18 @@ button {
     color: inherit;
 }
 
+/* A searched list's pick wears the same × as a field's pick, drawn in the
+   chip's ink; the whole chip takes the tap. */
+.tag-chip-x {
+    flex: 0 0 auto;
+    width: 0.5625rem;
+    height: 0.5625rem;
+    margin-left: 0.375rem;
+    background-image:
+        linear-gradient(45deg, transparent calc(50% - 1px), currentColor calc(50% - 1px), currentColor calc(50% + 1px), transparent calc(50% + 1px)),
+        linear-gradient(-45deg, transparent calc(50% - 1px), currentColor calc(50% - 1px), currentColor calc(50% + 1px), transparent calc(50% + 1px));
+}
+
 @media (hover: hover) {
     .tag-chip:hover {
         background: color-mix(in srgb, var(--text-primary) 18%, transparent);

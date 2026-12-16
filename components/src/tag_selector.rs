@@ -93,6 +93,10 @@ pub fn TagSelector(
                         b { "{hit}" }
                     }
                     "{after}"
+                    // A pick in a searched list shows the × a tap takes it off by.
+                    if searched && choice.picked {
+                        span { class: "tag-chip-x", "aria-hidden": "true" }
+                    }
                 }
             }
         }
@@ -191,6 +195,7 @@ mod tests {
         let burn = html.find(">burn<").expect("burn shows");
         assert!(rally < burn, "the pick leads: {html}");
         assert!(html.contains("tag-chip picked"), "{html}");
+        assert_eq!(html.matches("tag-chip-x").count(), 1, "the pick shows its ×: {html}");
         assert!(
             html.contains(r#"<label class="chip-row-label" for="t">Search</label>"#),
             "{html}"
