@@ -828,6 +828,12 @@
     height: calc(5rem + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px));
 }
 
+/* An inset picker's body scrolls on its own and keeps that room itself, so
+   it runs down to the drawer's edge. */
+.sheet-form-drawer > .bottom-sheet:not(.card-filter-sheet):has(> .sheet-dock) > .sheet-content:has(> .picker-body-inset)::after {
+    display: none;
+}
+
 /* The chip's hover title rides on a wrapper that adds no box. */
 .card-filter-chip {
     display: contents;

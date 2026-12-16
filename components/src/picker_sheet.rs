@@ -72,7 +72,7 @@ fn PickerBody(
         }
     }));
     rsx! {
-        div { class: if inset { "picker-body picker-body-inset" } else { "picker-body" }, {children} }
+        div { class: if inset { "picker-body picker-body-inset scroll-fade-y" } else { "picker-body scroll-fade-y" }, {children} }
     }
 }
 
@@ -187,8 +187,8 @@ mod tests {
             dom.rebuild_in_place();
             dioxus_ssr::render(&dom)
         };
-        assert!(render(true).contains(r#"class="picker-body picker-body-inset""#));
-        assert!(render(false).contains(r#"class="picker-body""#));
+        assert!(render(true).contains(r#"class="picker-body picker-body-inset scroll-fade-y""#));
+        assert!(render(false).contains(r#"class="picker-body scroll-fade-y""#));
     }
 
     #[component]

@@ -141,7 +141,7 @@ fn YearControls(
                             "\u{00d7}"
                         }
                     }
-                    div { class: "set-year-choices",
+                    div { class: "set-year-choices scroll-fade-y",
                         Chip {
                             selected: all_picked,
                             onclick: move |_| on_action.call(Action::AllYears),
