@@ -199,6 +199,17 @@
     display: none;
 }
 
+/* The examples body lays itself out as the app's screen body: a column that
+   fills the overlay and centers the card. It carries this itself, since
+   zwipe.net loads no base .screen-content rule. */
+.web-examples-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+}
+
 @media (max-width: 899px) {
     .examples-backdrop {
         display: none;
