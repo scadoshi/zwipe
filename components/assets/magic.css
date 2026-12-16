@@ -1395,7 +1395,7 @@ button.set-chip:focus-visible {
 
 /* Which printing shows under Printings' cover flow, laid out as a card's
    details: the set as its name, then the number and the artist as quiet
-   text, then the price chips. Left-aligned under the card on a phone. */
+   text, then the price chips. */
 .printing-info {
     display: flex;
     flex-direction: column;
@@ -1406,6 +1406,17 @@ button.set-chip:focus-visible {
 
 .printing-info > .card-details-facts {
     margin-top: 0;
+}
+
+/* In the Printings drawer the details sit centered under the centered
+   card. */
+.bottom-sheet .printing-info {
+    align-items: center;
+    text-align: center;
+}
+
+.bottom-sheet .printing-info > .card-details-facts {
+    justify-content: center;
 }
 
 /* The number, then the artist, a space-3 apart; a long name ends in an
@@ -1512,16 +1523,17 @@ button.set-chip:focus-visible {
     fill: currentColor;
 }
 
-/* In a sheet the row floats at its bottom right, where a sheet's dock sits,
-   and runs to the left edge where the steps open it. */
+/* In a sheet the row sits centered under the centered card. Floating, it
+   spans the sheet's bottom between the corner gaps. */
+.bottom-sheet .printing-actions {
+    justify-content: center;
+}
+
 .bottom-sheet .printing-actions.sheet-dock {
+    left: var(--corner-gap);
     right: var(--corner-gap);
     bottom: calc(var(--corner-gap) + var(--keyboard-inset, 0px));
     max-width: calc(100% - 2 * var(--corner-gap));
-}
-
-.bottom-sheet .printing-actions.sheet-dock:has(> .printing-steps) {
-    left: var(--corner-gap);
 }
 
 /* The details' ghost while the printings load, each line at about its
@@ -3263,7 +3275,19 @@ html.keyboard-up .swipe-dock-pair {
 
 :is(.web-printing-body, .printing-sheet-body) > .cover-flow .cover-flow-stage {
     aspect-ratio: auto;
-    height: calc((100cqi - 2 * var(--flow-side)) * 680 / 488 / 0.92);
+    height: calc((100cqi - 2 * var(--flow-side)) * 680 / 488 / 0.92 + var(--flow-shadow-room));
+}
+
+/* The stage clips its cards, so in the drawer it runs past the cards'
+   bottom far enough for their shadow to fade out inside it; the cards keep
+   their size and place in the rest of it. */
+:is(.web-printing-body, .printing-sheet-body) > .cover-flow {
+    --flow-shadow-room: 2.5rem;
+}
+
+:is(.web-printing-body, .printing-sheet-body) > .cover-flow .cover-flow-card {
+    top: calc((100% - var(--flow-shadow-room)) * 0.04);
+    height: calc((100% - var(--flow-shadow-room)) * 0.92);
 }
 
 @media (prefers-reduced-motion: reduce) {

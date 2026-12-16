@@ -254,9 +254,9 @@ pub(crate) fn PrintingSheet(
                 }
             }
 
-            // The docks float at the sheet's bottom: the steps at the left
-            // where there are several printings, then at the right the
-            // printing's finishes and Image, then Save where saving is
+            // The docks float centered at the sheet's bottom: the steps
+            // where there are several printings, then the printing's
+            // finishes and Image, then Save where saving is
             // possible at all, grayed until the carousel has moved off the
             // printing it opened on.
             if status == Status::Loading {

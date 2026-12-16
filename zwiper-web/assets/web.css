@@ -818,7 +818,7 @@ body {
 .web-printing-foot-row {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: center;
     gap: var(--space-3);
 }
 

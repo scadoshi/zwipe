@@ -429,8 +429,8 @@ pub fn PrintingSheet(
                     LoadFailed { message: model::LOAD_FAILED, on_retry: retry }
                 } else if loading || visible.is_some() {
                     CoverFlow { printings: shown, index, loading, face: shown_face, finish: flow_chosen }
-                    // The printing's details, then the row of docks: the steps at the left, the
-                    // rest at the right. Save is grayed until a different printing shows.
+                    // The printing's details, then the row of docks, both centered under the
+                    // card. Save is grayed until a different printing shows.
                     div { class: "web-printing-foot",
                         if let Some(card) = visible.as_ref().filter(|_| !loading) {
                             PrintingInfo { card: card.clone(), finish: shown_finish }
