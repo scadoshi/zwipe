@@ -612,16 +612,17 @@
    One build for every wide swipe screen's side panels: a tinted column at
    each side of the card, the deck's at the left from the stats column's
    1280px, the card's details at the right from 900px. Each pins its head
-   (the deck's title, its ? and targets; the card's name and cost) over a
-   full-bleed rule; the rest scrolls under it and fades at the bottom edge
-   only while content is hidden past it. The card fills the height from
+   (the deck's title, its ? and targets; the card's name and cost) with no
+   rule; the rest scrolls under it, fading under the head and at the bottom
+   edge only while content is hidden past each. The card fills the height from
    where its stack starts to the dock, and the panels take the width it
    leaves, from 24rem (20rem with one panel) up to 30rem.
 
    A host says only where its panels stand: --swipe-panel-position (fixed to
    the window, or absolute in the demo's frame), --swipe-panel-top,
    --swipe-panel-bottom (above the dock at the right) and
-   --swipe-panel-left-bottom, --swipe-panel-inset from the window's sides,
+   --swipe-panel-left-bottom, --swipe-panel-inset from the window's sides
+   (and from the nav, so the panels sit as far below it as in from the side),
    and --swipe-card-top, where its stack starts (or --swipe-fill-h, the
    stack's whole height, where the screen is not the window's height). */
 .swipe-panel {
@@ -654,7 +655,7 @@
     .swipe-panel {
         --swipe-panel-tint: color-mix(in srgb, var(--text-primary) 5%, var(--bg-primary));
         position: var(--swipe-panel-position, fixed);
-        top: var(--swipe-panel-top, var(--sheet-drawer-top, 5.4rem));
+        top: var(--swipe-panel-top, calc(var(--web-nav-h, 4.7rem) + var(--swipe-panel-inset, 1rem)));
         bottom: var(--swipe-panel-bottom, 4.75rem);
         z-index: 40;
         flex-direction: column;
@@ -701,15 +702,29 @@
     }
 
     /* The pinned head: the panel's tint behind it, so the body scrolls out
-       under it, and the rule across the panel's full width. */
+       under it. */
     .swipe-panel-scroll :is(.deck-drawer-head, .card-details-panel > .panel-head) {
         position: sticky;
         top: 0;
         z-index: 1;
         margin: 0 calc(-1 * var(--panel-pad)) var(--space-3);
         padding: var(--panel-pad) var(--panel-pad) var(--space-3);
-        border-bottom: 1px solid var(--border-primary);
         background-color: var(--swipe-panel-tint);
+    }
+
+    /* The fade hugging the head's bottom edge, over the body scrolled under
+       it. It stays hidden until the body leaves its top, and without a
+       scroll timeline it never shows. */
+    .swipe-panel-scroll :is(.deck-drawer-head, .card-details-panel > .panel-head)::after {
+        content: "";
+        position: absolute;
+        top: 100%;
+        right: 0;
+        left: 0;
+        height: var(--swipe-panel-fade);
+        background: linear-gradient(to bottom, var(--swipe-panel-tint), transparent);
+        opacity: 0;
+        pointer-events: none;
     }
 
     .swipe-panel-scroll .deck-drawer-head {
@@ -758,6 +773,22 @@
             animation: swipe-panel-fade linear both;
             animation-timeline: scroll(self block);
         }
+
+        .swipe-panel-scroll :is(.deck-drawer-head, .card-details-panel > .panel-head)::after {
+            animation: swipe-panel-head-fade linear both;
+            animation-timeline: scroll(nearest block);
+            animation-range: 0px var(--swipe-panel-fade);
+        }
+    }
+}
+
+@keyframes swipe-panel-head-fade {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
     }
 }
 

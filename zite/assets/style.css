@@ -617,7 +617,7 @@ code {
     /* The swipe panels stand in the frame, from its top to the dock's room
        at the right and to its foot at the left. */
     --swipe-panel-position: absolute;
-    --swipe-panel-top: var(--space-1);
+    --swipe-panel-top: var(--swipe-panel-inset);
     --swipe-panel-bottom: 4.25rem;
     --swipe-panel-left-bottom: 0px;
     --swipe-panel-inset: var(--space-2);
@@ -1663,10 +1663,10 @@ nav > .zite-nav-back .app-nav-back-icon {
 /* Swipe mode: the card in the middle, its details in the swipe panel at the
    right on a wide window (the screens sheet's Swipe panels section), the
    dock at the bottom right, on the web app's set swipe lines. The panel
-   starts at the sheets' top under the nav; the card fills the height from
+   stands as far under the nav as in from the side; the card fills the height from
    under the title to the dock. */
 .zite-swipe {
-    --swipe-panel-top: calc(var(--nav-height, 4.25rem) + var(--space-3));
+    --swipe-panel-top: calc(var(--nav-height, 4.25rem) + var(--swipe-panel-inset, 1rem));
     --swipe-card-top: 9rem;
     display: flex;
     flex: 1 0 auto;
