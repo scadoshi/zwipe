@@ -378,7 +378,7 @@ pub fn BarChart(
 /// empty, so putting them back wipes the color and the bar goes blank.
 fn column_fill(tone: Option<Tone>) -> String {
     match tone {
-        Some(tone @ (Tone::Add | Tone::Remove | Tone::SetAside)) => {
+        Some(tone @ (Tone::Add | Tone::Remove | Tone::SetAside | Tone::Skip | Tone::Undo)) => {
             format!("background-color:var(--color-{})", tone.attr())
         }
         // A pass column reads its fill and opacity through variables, so a theme that can't tell

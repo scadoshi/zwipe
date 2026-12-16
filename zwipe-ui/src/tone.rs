@@ -10,8 +10,12 @@ pub enum Tone {
     Remove,
     /// Setting aside: the maybe color, blue where the theme has one.
     SetAside,
-    /// Passing over or undoing: gray.
+    /// Passing over: gray. A Totals column, or a left swipe that keeps the card.
     Pass,
+    /// Skipping a card on the swipe dock: red.
+    Skip,
+    /// Undoing the last swipe on the swipe dock: purple.
+    Undo,
 }
 
 impl Tone {
@@ -23,6 +27,8 @@ impl Tone {
             Self::Remove => "error",
             Self::SetAside => "maybe",
             Self::Pass => "muted",
+            Self::Skip => "skip",
+            Self::Undo => "undo",
         }
     }
 }
