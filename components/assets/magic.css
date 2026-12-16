@@ -5072,9 +5072,13 @@ html.keyboard-up .swipe-dock-pair {
     /* The head sits over the main column only and the side column runs the
        page's whole height beside both, so what scrolls out of the side
        column leaves at the line under the nav, not partway down the page. */
+    /* The head's row keeps the head's height and the main column's row takes
+       what the taller side column adds, so a short card list stays pinned
+       under the head. */
     .deck-page:has(> .deck-columns) {
         display: grid;
         grid-template-columns: minmax(0, 1fr) 25rem;
+        grid-template-rows: auto 1fr;
         column-gap: var(--space-6);
         row-gap: var(--panel-gap);
         align-items: start;
