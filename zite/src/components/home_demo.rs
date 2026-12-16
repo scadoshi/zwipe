@@ -29,7 +29,7 @@ use components::keys::{
 use components::{
     ADD_LABELS, CardDetailsPanel, CardDetailsSheet, CardFilterPanel, CardGhost, CardStatsFolds,
     CardStatsSource, DeckDrawerBody, DockEye, DockFilter, FromRow, PileEnd, ScreenHint,
-    open_at_name, swipe_stack, use_details_eye, use_stat_hints, use_wide,
+    PrintingSheet, open_at_name, swipe_stack, use_details_eye, use_stat_hints, use_wide,
 };
 use dioxus::prelude::*;
 use serde::Deserialize;
@@ -54,11 +54,14 @@ use zwipe_ui::hint::{HintTopic, one_time};
 use zwipe_ui::screens::add_cards::{self, Source};
 use zwipe_ui::screens::card_lookup::CardStats;
 use zwipe_ui::filter::draft::SheetConfig;
-use zwipe_ui::shortcuts::{self, FILTER_NAME_ROW, FLIP_ROW, IMAGE_ROW, IN_PRINTINGS, ScreenKeys, UNDO_COMBO};
+use zwipe_ui::shortcuts::{
+    self, FILTER_NAME_ROW, FLIP_ROW, IMAGE_ROW, PRINTINGS_ROW, ScreenKeys, UNDO_COMBO,
+};
 use zwipe_ui::stack::Direction;
 use zwipe_ui::stores::catalog::Kind;
 
 use crate::catalog::{SiteCatalog, use_set_chips};
+use crate::components::card_sources::use_printings_source;
 use crate::components::{DemoExamplesStyle, ScreenStyle, use_tag_browser};
 
 /// A demo deck: its commander and ten of its synergy cards, best first.
@@ -489,8 +492,8 @@ fn seeded_filter(context: &AddContext) -> CardQueryBuilder {
     filter
 }
 
-/// The keys the shortcuts sheet lists on the demo: the web Add screen's, less Printings and Send
-/// to, which the demo has none of. Synergy's `s` and the up swipe only on Search, and `d` only
+/// The keys the shortcuts sheet lists on the demo: the web Add screen's, less Send to, which
+/// zwipe.net has no decks for. Synergy's `s` and the up swipe only on Search, and `d` only
 /// where the details are not already beside the card (`wide`).
 fn demo_shortcuts(on_search: bool, wide: bool) -> ShortcutsList {
     let labels = if on_search {
@@ -507,18 +510,17 @@ fn demo_shortcuts(on_search: bool, wide: bool) -> ShortcutsList {
     let details = (!wide).then_some((&["d"][..], "Card details"));
     let card = details
         .into_iter()
-        .chain([(&["i"][..], IMAGE_ROW), (&["v"][..], FLIP_ROW)]);
+        .chain([PRINTINGS_ROW, (&["i"][..], IMAGE_ROW), (&["v"][..], FLIP_ROW)]);
     let synergy = on_search.then_some((&["s"][..], "Synergy on or off"));
     let page = [(&["f"][..], "Filter"), FILTER_NAME_ROW, (&["r"][..], "Refresh")]
         .into_iter()
         .chain(synergy);
-    let mut groups = shortcuts::sheet_groups(ScreenKeys {
+    let groups = shortcuts::sheet_groups(ScreenKeys {
         swipe: swipe.into_iter().flatten().collect(),
         card: card.collect(),
         page: page.collect(),
         ..ScreenKeys::default()
     });
-    groups.retain(|group| group.title != IN_PRINTINGS);
     ShortcutsList {
         groups,
         note: None,
@@ -618,6 +620,9 @@ fn DemoScreen(
         kept.set(Some(run));
     });
     let mut filter_open = use_signal(|| false);
+    // The top card's printings, from `p`, fetched as the sheet asks.
+    use_printings_source();
+    let mut printing_open = use_signal(|| false);
     // The pickers' lists and the oracle tag dictionary read the site's catalog, fetched as the
     // filter asks.
     let cache: SiteCatalog = use_context();
@@ -739,14 +744,19 @@ fn DemoScreen(
                 eye.press();
             }
         }
+        Shortcut::Printings => {
+            if card_on_top.call(()) {
+                printing_open.set(true);
+            }
+        }
         Shortcut::Image => control.lift(),
         Shortcut::Flip => swipe_stack::flip_top_card(),
         Shortcut::Filter => filter_open.set(true),
         Shortcut::FilterByName => open_at_name(filter_open),
         Shortcut::Refresh => refresh.call(()),
         Shortcut::Synergy => toggle_synergy(),
-        // The swipes come through the swipe keys; the demo has no Printings or Send to.
-        Shortcut::Swipe(_) | Shortcut::Printings | Shortcut::SendTo => {}
+        // The swipes come through the swipe keys; zwipe.net has no decks to send to.
+        Shortcut::Swipe(_) | Shortcut::SendTo => {}
     });
 
     let at = source();
@@ -898,8 +908,9 @@ fn DemoScreen(
                 CardDetailsSheet {
                     on_image: move |_| control.lift(),
                     open: show_details,
-                    card,
+                    card: card.clone(),
                 }
+                PrintingSheet { card, open: printing_open }
             }
             CardFilterPanel {
                 open: filter_open,
