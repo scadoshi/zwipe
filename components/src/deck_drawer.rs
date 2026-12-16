@@ -33,18 +33,19 @@ pub fn DeckDrawerBody(drawer: DeckDrawer, #[props(default = true)] titled: bool)
     rsx! {
         div { class: "deck-drawer-body",
             if titled {
-                div { class: "with-hint",
-                    h1 { class: "deck-drawer-title",
-                        span { class: "deck-drawer-verb", "{verb.words()} " }
-                        "{name}"
+                // The head a swipe panel pins: the title, its `?` and the targets.
+                div { class: "deck-drawer-head",
+                    div { class: "with-hint",
+                        h1 { class: "deck-drawer-title",
+                            span { class: "deck-drawer-verb", "{verb.words()} " }
+                            "{name}"
+                        }
+                        ScreenHintButton {}
                     }
-                    ScreenHintButton {}
+                    DrawerTargets { targets: targets.clone() }
                 }
-            }
-            div { class: "chip-row deck-drawer-targets",
-                for target in targets {
-                    span { key: "{target}", class: "stat-chip", "{target}" }
-                }
+            } else {
+                DrawerTargets { targets: targets.clone() }
             }
             for row in zone.iter().cloned() {
                 ZoneRow { key: "{row.card.scryfall_data.id}", row }
@@ -59,6 +60,18 @@ pub fn DeckDrawerBody(drawer: DeckDrawer, #[props(default = true)] titled: bool)
                     type_hint: hint(StatTopic::TypeChart),
                     role_hint: hint(StatTopic::RoleChart),
                 }
+            }
+        }
+    }
+}
+
+/// The deck's targets as read-only chips.
+#[component]
+fn DrawerTargets(targets: Vec<String>) -> Element {
+    rsx! {
+        div { class: "chip-row deck-drawer-targets",
+            for target in targets {
+                span { key: "{target}", class: "stat-chip", "{target}" }
             }
         }
     }
@@ -142,10 +155,12 @@ fn ZoneRow(row: ZoneCard) -> Element {
 pub fn DeckDrawerGhost() -> Element {
     rsx! {
         Skeleton { label: "Loading the deck", class: "deck-drawer-body",
-            div { class: "deck-drawer-title", GhostText { chars: 24 } }
-            div { class: "chip-row deck-drawer-targets",
-                for chars in [12u16, 10, 7] {
-                    span { key: "{chars}", class: "stat-chip ghost-box", GhostText { chars } }
+            div { class: "deck-drawer-head",
+                div { class: "deck-drawer-title", GhostText { chars: 24 } }
+                div { class: "chip-row deck-drawer-targets",
+                    for chars in [12u16, 10, 7] {
+                        span { key: "{chars}", class: "stat-chip ghost-box", GhostText { chars } }
+                    }
                 }
             }
             div { class: "deck-drawer-zone",

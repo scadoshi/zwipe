@@ -316,14 +316,14 @@
         animation-name: web-swipe-body-in;
     }
 
-    :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > :not(.web-swipe-details, .web-examples-details, .web-card-stats, .web-deck-drawer) {
+    :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > :not(.web-swipe-details, .web-examples-details, .web-card-stats, .swipe-panel) {
         animation: content-enter 0.3s ease-out both;
     }
 
     /* The column's held entrance makes it the containing block of a fixed
        layer, so while its top card is lifted it has none, and the lift
        fills the window. */
-    :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > :not(.web-swipe-details, .web-examples-details, .web-card-stats, .web-deck-drawer):has(.image-preview-container) {
+    :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > :not(.web-swipe-details, .web-examples-details, .web-card-stats, .swipe-panel):has(.image-preview-container) {
         animation: none;
     }
 
@@ -355,8 +355,13 @@
     :is(.web-cards-swipe-main, .web-swipe-select-card, .web-examples-card) {
         justify-self: center;
         width: 100%;
-        max-width: 30rem;
         min-width: 0;
+    }
+
+    /* The examples' card keeps a swipe card's size; a swipe screen's card
+       takes the room its swipe panels leave. */
+    .web-examples-card {
+        max-width: 30rem;
     }
 
     /* A card dragged or flying off passes over the docked details (z 40)
@@ -379,7 +384,7 @@
 }
 
 @media (min-width: 900px) and (prefers-reduced-motion: reduce) {
-    :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > :not(.web-swipe-details, .web-examples-details, .web-card-stats, .web-deck-drawer) {
+    :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > :not(.web-swipe-details, .web-examples-details, .web-card-stats, .swipe-panel) {
         animation: none;
     }
 }

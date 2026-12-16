@@ -40,7 +40,7 @@ use components::swipe_stack::{
 };
 use components::{
     BackArrow, CardGhost, DockButtonGhost, DockEye, DockFilter, FromRow, LoadFailed, MeldSource,
-    PageHeader, PrintingsFace, ScreenTitle, TOAST_QUICK, open_on_shown_face, spawn_write_in_order,
+    PageHeader, PanelSide, PrintingsFace, ScreenTitle, SwipePanel, TOAST_QUICK, open_on_shown_face, spawn_write_in_order,
     turn_face, use_details_eye, use_kept, use_kept_open, use_mounted, use_overlay_back,
 };
 use dioxus::prelude::*;
@@ -1181,7 +1181,7 @@ fn SwipeSelectBody(
                 }
             }
             if let Some(card) = current.clone() {
-                div { class: "web-examples-details web-swipe-select-details",
+                SwipePanel { side: PanelSide::Right,
                     components::Remount { id: "{card.scryfall_data.id}",
                         SwipeDetailsPanel {
                             card,
@@ -1203,7 +1203,7 @@ fn SwipeSelectBody(
                     }
                 }
             } else if loading() || loading_more() {
-                div { class: "web-examples-details web-swipe-select-details",
+                SwipePanel { side: PanelSide::Right,
                     SwipeDetailsGhost { leads: mode.leads() }
                 }
             }
