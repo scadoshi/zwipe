@@ -433,14 +433,15 @@ fn section_id(section: Section) -> String {
     format!("filter-section-{section:?}")
 }
 
-/// Brings the filter's open section to the top of its sheet, as the app does, the frame after the
+/// Brings the filter's open section to the top of its sheet, as the app does, where the first
+/// section sits unscrolled, so it keeps the gap under the sheet's header; the frame after the
 /// tap draws it and before its rows show (they fade in from 80 ms, `filter.css`), so nothing ever
 /// moves under the pointer. One section opens at a time, and the one that closes for it shuts at
 /// once, so this is the tap's only layout change. The scroll is instant and runs once. A section
 /// near the sheet's end could not reach the top until its height had eased open, so the accordion
 /// takes a bottom pad of one sheet's height for the jump, trimmed once the ease ends (220 ms) to
 /// exactly the room the position still needs. With no section open the pad goes.
-pub const OPEN_SECTION_SCROLL_JS: &str = "(() => { const acc = document.getElementById('filter-accordion'); if (!acc) return; const box = (n) => { for (let p = n.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if (o === 'auto' || o === 'scroll') return p; } return document.scrollingElement; }; requestAnimationFrame(() => { const el = acc.querySelector('.accordion-item[data-open=\"true\"]'); if (!el) { acc.style.paddingBottom = ''; return; } const sc = box(acc); acc.style.paddingBottom = sc.clientHeight + 'px'; el.scrollIntoView({ behavior: 'instant', block: 'start' }); setTimeout(() => { const pad = parseFloat(acc.style.paddingBottom) || 0; const slack = sc.scrollHeight - sc.scrollTop - sc.clientHeight; acc.style.paddingBottom = Math.max(0, pad - slack) + 'px'; }, 220); }); })()";
+pub const OPEN_SECTION_SCROLL_JS: &str = "(() => { const acc = document.getElementById('filter-accordion'); if (!acc) return; const box = (n) => { for (let p = n.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if (o === 'auto' || o === 'scroll') return p; } return document.scrollingElement; }; requestAnimationFrame(() => { const el = acc.querySelector('.accordion-item[data-open=\"true\"]'); if (!el) { acc.style.paddingBottom = ''; return; } const sc = box(acc); const first = acc.querySelector('.accordion-item'); const top = sc === document.scrollingElement ? 0 : sc.getBoundingClientRect().top; el.style.scrollMarginTop = Math.max(0, first.getBoundingClientRect().top - top + sc.scrollTop) + 'px'; acc.style.paddingBottom = sc.clientHeight + 'px'; el.scrollIntoView({ behavior: 'instant', block: 'start' }); setTimeout(() => { const pad = parseFloat(acc.style.paddingBottom) || 0; const slack = sc.scrollHeight - sc.scrollTop - sc.clientHeight; acc.style.paddingBottom = Math.max(0, pad - slack) + 'px'; }, 220); }); })()";
 
 /// How long a section takes to ease shut, in milliseconds: the accordion's
 /// 300ms collapse.
