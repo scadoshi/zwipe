@@ -54,6 +54,30 @@ if (nav) {
 }
 ";
 
+/// Keeps `--scrollbar-w` on the root at the width a screen's scrollbar gutter
+/// takes, measured on a hidden scroller inside `.web-main` so it gets the
+/// screens' scrollbar styles, and again on every resize (the width changes
+/// with zoom, and the narrow layout has none). The nav sits outside the
+/// screens' scrollers and is inset by it, so the header ends where the
+/// content and footer do.
+const SCROLLBAR_WIDTH_JS: &str = r"
+const main = document.querySelector('.web-main');
+if (window.__zwipeScrollbarW) window.removeEventListener('resize', window.__zwipeScrollbarW);
+if (main) {
+    const probe = document.createElement('div');
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText = 'position:absolute;top:0;left:0;width:100px;height:1px;overflow-y:scroll;scrollbar-gutter:stable;visibility:hidden;pointer-events:none';
+    const set = () => {
+        main.appendChild(probe);
+        document.documentElement.style.setProperty('--scrollbar-w', (probe.offsetWidth - probe.clientWidth) + 'px');
+        probe.remove();
+    };
+    window.__zwipeScrollbarW = set;
+    window.addEventListener('resize', set);
+    set();
+}
+";
+
 /// The titles of the overlay screens open under the nav, oldest first: each covers the page, and
 /// the newest's back and `?` stand in for the page's own ([`shown_title`]). Kept apart from the
 /// page's title, so a page that sets its title late (a deck's name arriving) never takes the back
@@ -180,6 +204,7 @@ pub fn Shell() -> Element {
     let help = use_signal(|| false);
     use_effect(|| {
         document::eval(NAV_HEIGHT_JS);
+        document::eval(SCROLLBAR_WIDTH_JS);
     });
 
     rsx! {

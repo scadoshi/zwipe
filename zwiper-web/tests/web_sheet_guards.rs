@@ -112,22 +112,10 @@ const WEB_ROWS: &[Row] = &[
         "5c6f8b522 (697): a covered screen's footer never drives the footer lift",
     ),
     (
-        FOOTER_TIMELINE,
-        ".web-main::before",
-        Want::Has("top: 100vh;"),
-        "f5850d5ff: the footer's paint reaches the window's edge under the scroll bar",
-    ),
-    (
-        FOOTER_TIMELINE,
-        ".web-main::before",
-        Want::Has("background-color: var(--bg-primary);"),
-        "f5850d5ff: in the footer's fill",
-    ),
-    (
-        FOOTER_TIMELINE,
-        ".web-main::before",
-        Want::Has("animation-timeline: --site-footer;"),
-        "f5850d5ff: rising with the footer",
+        "",
+        ".web-shell > .web-app-nav",
+        Want::Has("margin-right: var(--scrollbar-w, 0px);"),
+        "S89: the header stops at the screens' scrollbar, where the content and footer end",
     ),
     (
         "@media (prefers-reduced-motion: reduce) {",
