@@ -26,10 +26,6 @@ use crate::toast::Toast;
 /// The line when the catalog has no set with the page's code.
 pub const UNKNOWN: &str = "No set with this code";
 
-/// The web dead end's line when the catalog has no set with the page's code, before its link to
-/// every set.
-pub const UNKNOWN_LINE: &str = "No set has this code. ";
-
 /// The page's title when the catalog has no set with its code.
 pub const UNKNOWN_TITLE: &str = "Set not found";
 

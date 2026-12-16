@@ -53,19 +53,16 @@ pub(crate) fn deck_missing(e: &ClientError) -> bool {
 const DECK_MISSING_TITLE: &str = "Deck not found";
 
 /// A dead end: `title` as the page's h1 and one `line` of copy under it on the title's left
-/// edge, every missing page's one look (a path, a deck, a card, a set, a guide). The nav over it
-/// is the way on; `children` follow the line when the page has a nearer one, a link to the list
-/// the missing thing would be in.
+/// edge. The nav over it is the way on, so it adds no button of its own.
 #[component]
 pub(crate) fn DeadEnd(
     title: &'static str,
     line: &'static str,
-    #[props(default)] children: Element,
 ) -> Element {
     rsx! {
         div { class: "web-dead-end content-enter",
             ScreenTitle { title }
-            p { class: "web-dead-end-line", "{line}" {children} }
+            p { class: "web-dead-end-line", "{line}" }
         }
     }
 }

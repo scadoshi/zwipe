@@ -43,7 +43,6 @@ use crate::inbound::chrome::shortcuts::{CardPageKey, ShortcutsScreen, card_page_
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::chrome::toast;
 use crate::inbound::router::Route;
-use crate::inbound::screens::not_found::DeadEnd;
 use crate::inbound::session::return_to;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
@@ -244,9 +243,9 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
     // window, so the page spends no row on a title there; narrower, the header bar carries it as
     // it does a section's title, the loading title holding its place until the name arrives.
     let one = matches!(status, Status::One | Status::Loading);
-    // A missing card draws its own dead end, h1 and all.
-    let titled = matches!(status, Status::Several | Status::NotFound) || (docked() && one);
-    let named = docked() || !one;
+    let titled = status == Status::Several || (docked() && one);
+    // A missing card's title names no card, so it moves to the header on a phone as a 404's does.
+    let named = (docked() || !one) && status != Status::NotFound;
 
     let body = match (status, card) {
         (Status::One, Some(card)) => {
@@ -356,10 +355,10 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
             }
         },
         (Status::NotFound, _) => rsx! {
+            // A missing page's dead end under the frame's "Card not found".
             div { class: "screen-content",
-                DeadEnd {
-                    title: card_lookup::NOT_FOUND_TITLE,
-                    line: message.unwrap_or(card_lookup::NOT_FOUND),
+                div { class: "web-dead-end content-enter",
+                    p { class: "web-dead-end-line", {message.unwrap_or(card_lookup::NOT_FOUND)} }
                 }
             }
         },

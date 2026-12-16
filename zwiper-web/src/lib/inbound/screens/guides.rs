@@ -17,7 +17,6 @@ use zwipe_ui::hint::guide_index;
 use crate::inbound::chrome::shortcuts::ShortcutsScreen;
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::router::Route;
-use crate::inbound::screens::not_found::DeadEnd;
 use crate::inbound::shell::ScreenFrame;
 
 /// A guide's page in the web app.
@@ -87,11 +86,11 @@ pub fn GuidePage(slug: String) -> Element {
     )));
     let Some(guide) = guide else {
         return rsx! {
-            ScreenFrame { title: "Guide not found", titled: true, named: true,
+            // A missing page's dead end, as a 404's.
+            ScreenFrame { title: "Guide not found",
                 div { class: "screen-content",
-                    DeadEnd { title: "Guide not found", line: "That guide doesn't exist. ",
-                        Link { to: Route::Guides {}, "Back to all guides" }
-                        "."
+                    div { class: "web-dead-end content-enter",
+                        p { class: "web-dead-end-line", "No guide has this address" }
                     }
                 }
             }

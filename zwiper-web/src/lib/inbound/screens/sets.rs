@@ -33,7 +33,6 @@ use crate::inbound::chrome::shortcuts::{self, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::chrome::toast;
 use crate::inbound::router::Route;
-use crate::inbound::screens::not_found::DeadEnd;
 use crate::inbound::session::return_to;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
@@ -386,14 +385,14 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         }
     };
 
-    // No set has the code: every missing page's dead end, with the way to the sets there are.
+    // No set has the code: a missing page's dead end under the frame's "Set not found", a title
+    // that names no set, so it moves to the header on a phone as a 404's does.
     let unknown = status == set_cards::Status::Unknown;
     let body = if unknown {
         rsx! {
             div { class: "screen-content",
-                DeadEnd { title: set_cards::UNKNOWN_TITLE, line: set_cards::UNKNOWN_LINE,
-                    Link { to: Route::Sets {}, "Browse every set" }
-                    "."
+                div { class: "web-dead-end content-enter",
+                    p { class: "web-dead-end-line", {set_cards::UNKNOWN} }
                 }
             }
         }
@@ -405,8 +404,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         // The set's name heads its page at every width.
         ScreenFrame {
             title,
-            named: true,
-            titled: unknown,
+            named: !unknown,
             on_back: swiping.then(|| Callback::new(move |()| driver.back_to_grid())),
             on_hint: move |()| hint_open.set(true),
             {body}
