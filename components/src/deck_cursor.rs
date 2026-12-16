@@ -336,13 +336,19 @@ const PREVIEW_OFF_JS: &str = "window.__zwipeCursorPreview = false;";
 /// row does. While a row is open none shows, as an open row shows none, so a move that opens the
 /// next row in its place leaves no image behind.
 pub fn use_card_list_cursor() {
+    use_cursor_preview();
+    use_deck_cursor(None, Walk::Lists);
+}
+
+/// Marks the screen, while it is up, as one whose cursor row shows its card in the screen's hover
+/// stack when the last input was a key, as hovering the row does.
+pub(crate) fn use_cursor_preview() {
     use_hook(|| {
         document::eval(PREVIEW_ON_JS);
     });
     use_drop(|| {
         document::eval(PREVIEW_OFF_JS);
     });
-    use_deck_cursor(None, Walk::Lists);
 }
 
 /// Keeps, for each screen of rows, the row the keyboard last put the focus on, and focuses it

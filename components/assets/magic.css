@@ -634,23 +634,18 @@
 }
 
 /* ---- HoverStack (components::HoverStackHost) ----
-   The hovered row's card, one at a time, pinned in the top left corner and
-   gliding to the right one (.pin-right) while the cursor works the
-   window's left half: a transform, so the move animates. Hidden below
-   1100px, where the corners hold no room beside the content. */
+   The hovered or keyboard-focused row's card, one at a time, pinned in the
+   top-right corner. Hidden once the nav folds into the hamburger (below
+   1240px, zwiper-web's NAV_FULL_PX), where the corner holds no room beside
+   the content. */
 
 .hover-stack {
     position: fixed;
     top: 5.5rem;
-    left: 1.5rem;
+    right: 1.5rem;
     width: 18rem;
     z-index: 50;
     pointer-events: none;
-    transition: transform 0.35s ease;
-}
-
-.hover-stack.pin-right {
-    transform: translateX(calc(100vw - 100% - 3rem));
 }
 
 /* A newcomer drops in from above. */
@@ -696,7 +691,7 @@
     }
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1239px) {
     .hover-stack {
         display: none;
     }

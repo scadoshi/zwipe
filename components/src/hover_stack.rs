@@ -1,16 +1,14 @@
-//! The hover preview a card list shows a mouse: one full-art card pinned to
-//! a top corner.
+//! The hover preview a card list shows a mouse or the keyboard's cursor: one
+//! full-art card pinned to the top-right corner.
 //!
 //! Hovering a collapsed [`CardRow`](crate::CardRow) shows the face it shows
 //! and holds it while the cursor stays on the row. Entering another row
 //! swaps the card at once; leaving the row fades it out over
 //! `PREVIEW_FADE_MS`, and a row that scrolls out from under a still cursor
-//! counts as left. While any row is open no row shows one. The card sits in the corner
-//! away from the cursor.
+//! counts as left. While any row is open no row shows one.
 //!
 //! A screen calls [`use_hover_stack`], mounts [`HoverStackHost`] outside
-//! any transformed ancestor and calls [`HoverStack::track`] from its page's
-//! `onmousemove`; its rows find the stack by context. The preview is
+//! any transformed ancestor; its rows find the stack by context. The preview is
 //! hover-only, so off the browser nothing in it is timed: a card that is
 //! let go drops at once.
 
@@ -97,23 +95,14 @@ fn remove(entry: &mut Option<HoverEntry>, id: u64) {
     }
 }
 
-/// Whether the card belongs in the right corner: while the cursor works
-/// the window's left half. `None` before the window's width is known.
-fn pins_right(x: f64, width: f64) -> Option<bool> {
-    (width > 0.0).then_some(x < width / 2.0)
-}
-
-/// A screen's hover preview: the one card previewed and the corner it
-/// pins to, which [`HoverStackHost`] draws outside the rows. The page's
-/// pointer moves go to [`track`](Self::track), and a row that starts to drag
+/// A screen's hover preview: the one card previewed, which [`HoverStackHost`]
+/// draws outside the rows. A row that starts to drag
 /// fades the preview through [`leave_held`](Self::leave_held).
 /// `Copy`; from [`use_hover_stack`].
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct HoverStack {
     entry: Signal<Option<HoverEntry>>,
     next_id: Signal<u64>,
-    on_right: Signal<bool>,
-    width: Signal<f64>,
     host: ScopeId,
 }
 
@@ -155,18 +144,6 @@ impl HoverStack {
         }
     }
 
-    /// Moves the card away from the cursor at window x `x`, writing only
-    /// on a change.
-    pub fn track(self, x: f64) {
-        let Some(right) = pins_right(x, *self.width.peek()) else {
-            return;
-        };
-        let mut on_right = self.on_right;
-        if *on_right.peek() != right {
-            on_right.set(right);
-        }
-    }
-
     /// A fresh id.
     fn take_id(self) -> u64 {
         let mut next_id = self.next_id;
@@ -198,33 +175,17 @@ impl HoverStack {
     }
 }
 
-/// Creates the screen's hover preview and provides it to its rows. On the
-/// browser it reads the window's width once, for [`HoverStack::track`], and
+/// Creates the screen's hover preview and provides it to its rows, and
 /// installs the scroll check that lets a card go when its row scrolls away.
 pub fn use_hover_stack() -> HoverStack {
-    let width = use_signal(|| 0.0_f64);
     let host = use_hook(dioxus::core::current_scope_id);
     let stack = HoverStack {
         entry: use_signal(|| None),
         next_id: use_signal(|| 0),
-        on_right: use_signal(|| false),
-        width,
         host,
     };
     use_hook(|| {
         document::eval(SCROLL_LEAVE_JS);
-    });
-    use_future(move || async move {
-        #[cfg(target_arch = "wasm32")]
-        {
-            let mut width = width;
-            let mut eval = document::eval("dioxus.send(window.innerWidth)");
-            if let Ok(w) = eval.recv::<f64>().await {
-                width.set(w);
-            }
-        }
-        #[cfg(not(target_arch = "wasm32"))]
-        let _ = width;
     });
     use_context_provider(|| stack)
 }
@@ -237,7 +198,7 @@ pub fn HoverStackHost(stack: HoverStack) -> Element {
         return rsx! {};
     };
     rsx! {
-        div { class: if (stack.on_right)() { "hover-stack pin-right" } else { "hover-stack" },
+        div { class: "hover-stack",
             // A fresh image per entry, never the last card's while the next one loads.
             crate::Remount { id: "{entry.id}",
                 div {
@@ -356,12 +317,5 @@ mod tests {
             sourced.iter().all(|id| made.contains(id)),
             "the second card's source goes on a new image, never the first card's: {edits:?}"
         );
-    }
-
-    #[test]
-    fn the_card_dodges_to_the_side_the_cursor_is_not_on() {
-        assert_eq!(pins_right(100.0, 1000.0), Some(true));
-        assert_eq!(pins_right(900.0, 1000.0), Some(false));
-        assert_eq!(pins_right(100.0, 0.0), None);
     }
 }

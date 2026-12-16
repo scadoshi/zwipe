@@ -113,7 +113,6 @@ pub fn Activity() -> Element {
             on_hint: move |()| hint_again.set(true),
             div {
                 class: "screen-content",
-                onmousemove: move |e| hover_stack.track(e.client_coordinates().x),
                 div { class: "flex-col web-activity web-page",
                     div { class: "web-hero",
                         MyCountsPanel { ready: !is_loading() }

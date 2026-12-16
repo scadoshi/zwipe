@@ -132,7 +132,6 @@ pub fn Commanders() -> Element {
             },
             div {
                 class: "screen-content",
-                onmousemove: move |e| hover_stack.track(e.client_coordinates().x),
                 div { class: "web-page web-commanders content-enter",
                     div { class: "web-columns",
                         MaybeboardPanel { board, filter, expanded_card }

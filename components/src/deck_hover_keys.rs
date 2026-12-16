@@ -119,6 +119,8 @@ pub fn use_deck_hover_keys(keys: DeckHoverKeys) {
     let send_to = try_use_context::<SendTo>();
     let flagged = try_use_context::<crate::Flagged>();
     deck_cursor::use_deck_cursor(details, Walk::Columns);
+    // The cursor's row shows its card as a hovered row does.
+    deck_cursor::use_cursor_preview();
     use_page_keys_through(
         STACK_DETAILS_CLASS,
         hover_keys::hover_keys(editable),

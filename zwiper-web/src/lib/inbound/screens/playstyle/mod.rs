@@ -89,7 +89,6 @@ pub fn Playstyle() -> Element {
             },
             div {
                 class: "screen-content",
-                onmousemove: move |e| hover_stack.track(e.client_coordinates().x),
                 if is_loading() {
                     PlaystyleSkeleton {}
                 } else if load_failed() {

@@ -426,7 +426,6 @@ pub(crate) fn DeckPageBody(
         div {
             class: if profile_covered { "content-enter web-page deck-page-wide deck-profile-page {UNDER_LAYER}" } else { "content-enter web-page deck-page-wide deck-profile-page" },
             "inert": profile_covered.then_some(""),
-            onmousemove: move |e| hover_stack.track(e.client_coordinates().x),
             DeckPage {
                 head: head_with(head_menu.clone().filter(|_| !profile_covered)),
                 split,
