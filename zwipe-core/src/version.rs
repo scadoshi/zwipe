@@ -21,6 +21,14 @@ pub struct Version {
     pub patch: u64,
 }
 
+/// The oldest app version zerver supports. Clients below it are told to
+/// update before they can sign in; `GET /api/client/min-version` serves it.
+///
+/// Raise it only once a store build at or above the new floor has shipped on
+/// both stores: it may never pass the changelog's `MOBILE_STORE_VERSION`.
+/// Raising it is a zerver deploy.
+pub const MIN_CLIENT_VERSION: Version = Version::new(1, 18, 16);
+
 impl Version {
     /// The version `major.minor.patch`.
     #[must_use]

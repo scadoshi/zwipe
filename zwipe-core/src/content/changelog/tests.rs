@@ -158,6 +158,17 @@ fn the_mobile_store_version_names_a_shipped_release() {
     );
 }
 
+/// The floor never passes what both stores offer, or every phone would be
+/// told to update to a build it can't get.
+#[test]
+fn the_client_floor_is_a_store_version_or_older() {
+    use crate::version::MIN_CLIENT_VERSION;
+    assert!(
+        MIN_CLIENT_VERSION <= MOBILE_STORE_VERSION,
+        "MIN_CLIENT_VERSION {MIN_CLIENT_VERSION} passes MOBILE_STORE_VERSION {MOBILE_STORE_VERSION}"
+    );
+}
+
 /// Every release const in `releases/` is listed in RELEASES, so a release
 /// added to a file but not to the list fails the build.
 #[test]

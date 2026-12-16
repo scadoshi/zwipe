@@ -126,7 +126,7 @@ for side in main cand; do
     cd "$WIRE_DIR"
     env JWT_SECRET="$(openssl rand -hex 32)" DATABASE_URL="$url" BIND_ADDRESS="127.0.0.1:$port" \
       ALLOWED_ORIGINS="http://wire-diff.localhost" RUST_LOG=info RUST_BACKTRACE=1 LOG_DIR="$WIRE_DIR/logs-$side" \
-      RESEND_API_KEY=local-wire-diff RESEND_EMAIL_FROM=support@zwipe.net MIN_CLIENT_VERSION=0.0.0 \
+      RESEND_API_KEY=local-wire-diff RESEND_EMAIL_FROM=support@zwipe.net \
       nohup "$WIRE_DIR/target-$side/debug/zerver" >"$WIRE_DIR/$side.out" 2>&1 &
     echo $! >"$WIRE_DIR/$side.pid"
   )

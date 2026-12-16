@@ -78,7 +78,7 @@ step "start zerver on :$ZERVER_PORT"
     BIND_ADDRESS="127.0.0.1:$ZERVER_PORT" \
     ALLOWED_ORIGINS="http://localhost:$WEB_PORT,http://127.0.0.1:$WEB_PORT" \
     RUST_LOG=info RUST_BACKTRACE=1 LOG_DIR="$RUN_DIR/logs" \
-    RESEND_API_KEY=local-verify RESEND_EMAIL_FROM=support@zwipe.net MIN_CLIENT_VERSION=0.0.0 \
+    RESEND_API_KEY=local-verify RESEND_EMAIL_FROM=support@zwipe.net \
     nohup "$ROOT/target/debug/zerver" >"$RUN_DIR/zerver.out" 2>&1 &
   echo $! >"$RUN_DIR/zerver.pid"
 )
