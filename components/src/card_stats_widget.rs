@@ -176,11 +176,26 @@ pub fn CardStatsList(
 /// figure a skeleton bar at its place.
 #[component]
 pub fn CardStatsWidget(widget: Widget, folded: Option<Signal<HashSet<String>>>) -> Element {
-    let Widget { title, heads, rows } = widget;
+    let Widget {
+        title,
+        heads,
+        rows,
+        empty,
+    } = widget;
     let loading = rows
         .iter()
         .any(|row| row.cells.iter().any(|cell| matches!(cell, Cell::Loading)));
     let (first, columns) = heads.split_first().map_or(("", &[][..]), |(f, c)| (*f, c));
+    // A column with no figure in any row (Rate before anything is dealt) is left out.
+    let shown: Vec<bool> = (0..columns.len())
+        .map(|i| {
+            loading
+                || rows
+                    .iter()
+                    .any(|row| !matches!(row.cells.get(i), Some(Cell::Blank) | None))
+        })
+        .collect();
+    let on = move |i: usize| shown.get(i).copied().unwrap_or(true);
     let text = move |text: &'static str| {
         if loading {
             ghost(text.chars().count())
@@ -188,12 +203,16 @@ pub fn CardStatsWidget(widget: Widget, folded: Option<Signal<HashSet<String>>>) 
             rsx! { "{text}" }
         }
     };
-    let table = rsx! {
+    let table = match empty.filter(|_| !loading) {
+        Some(line) => rsx! {
+            p { class: "card-stats-empty", {line} }
+        },
+        None => rsx! {
         table { class: "data-table",
             thead {
                 tr {
                     th { scope: "col", {text(first)} }
-                    for head in columns.iter() {
+                    for (_, head) in columns.iter().enumerate().filter(|(i, _)| on(*i)) {
                         th { key: "{head}", scope: "col", class: "data-table-num", {text(head)} }
                     }
                 }
@@ -202,7 +221,7 @@ pub fn CardStatsWidget(widget: Widget, folded: Option<Signal<HashSet<String>>>) 
                 for row in rows {
                     tr { key: "{row.label}",
                         th { scope: "row", {text(row.label)} }
-                        for cell in row.cells {
+                        for cell in row.cells.into_iter().enumerate().filter(|(i, _)| on(*i)).map(|(_, cell)| cell) {
                             td { class: "data-table-num",
                                 match cell {
                                     Cell::Loading => ghost(FIGURE_GHOST_CHARS),
@@ -215,6 +234,7 @@ pub fn CardStatsWidget(widget: Widget, folded: Option<Signal<HashSet<String>>>) 
                 }
             }
         }
+        },
     };
     match folded {
         Some(folded) => rsx! {

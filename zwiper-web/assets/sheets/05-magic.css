@@ -5121,6 +5121,14 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     background-color: color-mix(in srgb, var(--data-bar-tone) 14%, transparent);
 }
 
+/* A card stats panel with nothing counted yet says so in one muted line
+   instead of a table of zeros. */
+.card-stats-empty {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--ink-text-muted, var(--text-muted));
+}
+
 /* A loading table is all ghost: a skeleton bar on each cell's text line. */
 .data-table .data-table-ghost {
     display: inline-block;

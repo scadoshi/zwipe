@@ -7612,6 +7612,14 @@ button.outcome-split:focus-visible {
     margin: calc((0.75rem * 1.6 - 0.75rem) / 2) var(--space-4);
 }
 
+/* A card stats panel with nothing counted yet says so in one muted line
+   instead of a table of zeros. */
+.card-stats-empty {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--ink-text-muted, var(--text-muted));
+}
+
 /* A loading table is all ghost: a skeleton bar on each cell's text line. */
 .data-table .data-table-ghost {
     display: inline-block;
