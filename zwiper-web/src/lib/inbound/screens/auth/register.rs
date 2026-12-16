@@ -23,7 +23,7 @@ use crate::inbound::chrome::toast::raise;
 use crate::inbound::router::Route;
 use crate::inbound::screens::auth::login::LoginPrefill;
 use crate::inbound::screens::auth::pane::AuthPane;
-use crate::inbound::session::funnel;
+use crate::inbound::session::{funnel, return_to};
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
 
@@ -173,9 +173,15 @@ pub fn Register() -> Element {
         register::TITLE
     };
 
+    // A signed-out Send to lands here, its card page saved for the sign-in.
+    let from_send_to = use_hook(return_to::asks_for_send_to);
+
     rsx! {
         ScreenFrame { title: title.to_string(), titled: true,
             AuthPane { title: title.to_string(),
+                if sent_line.is_none() && from_send_to {
+                    p { class: "auth-line", "Send to needs an account." }
+                }
                 if let Some(line) = sent_line {
                     CheckEmail { line, on: move |_| driver.dispatch(Action::Back) }
                 } else {
