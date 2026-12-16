@@ -40,8 +40,10 @@ use zwipe_ui::screens::deck_view::MoreItem;
 use zwipe_ui::shortcuts::{self, CardKey, Editable};
 use zwipe_ui::{buy, filter};
 
+use crate::inbound::cards::card_keys::send_card;
 use crate::inbound::cards::card_row::{CardOverlays, use_card_overlays};
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen, use_otag_reveals};
+use crate::inbound::cards::send_to::{SendToHost, use_send_to};
 use crate::inbound::router::Route;
 use crate::inbound::screens::deck::export::SharedExportDrawer;
 use crate::inbound::screens::deck::view::body::DeckPageBody;
@@ -342,8 +344,11 @@ fn SharedDeckView(
         let listed = listing::list_rows(&display, &meta, tokens, &applied, boards(), show_zone());
         (listed, meta)
     }));
-    // `p`, `i`, `v` and `d` read the card under the cursor, else the open one; `f` opens the
-    // filter.
+    // `p`, Shift+P, `i`, `v` and `d` act on the card under the cursor, else the open one, as on
+    // every card; `f` opens the filter. Send to serves a reader signed out too, by way of Create
+    // account.
+    let send_to = use_send_to();
+    let navigator = use_navigator();
     use_deck_hover_keys(DeckHoverKeys {
         row_of: Callback::new(move |id: Uuid| {
             let held = listing_memo.peek();
@@ -375,6 +380,9 @@ fn SharedDeckView(
                 _ => {}
             },
         )),
+        on_send: Some(Callback::new(move |card: Card| {
+            send_card(send_to, navigator, card);
+        })),
     });
 
     let host = DeckRowHost {
@@ -573,6 +581,7 @@ fn SharedDeckView(
             },
             extra: rsx! {
                 SharedExportDrawer { deck: deck.clone(), open: export_open }
+                SendToHost { send_to }
             },
             // The Profile's filter, before the cart.
             profile_dock: rsx! {

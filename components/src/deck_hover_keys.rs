@@ -30,6 +30,13 @@ use crate::send_to::SendTo;
 /// row whose details are open, else an empty string.
 const KEY_CARD_JS: &str = "const drawer = document.querySelector('.bottom-sheet.show.__DRAWER__[data-card]'); const keyed = __KEYED__; const under = document.querySelectorAll('[data-row]:hover'); const row = document.querySelector('.web-deck-row.selected[data-row]'); const card = keyed || (under.length ? under[under.length - 1] : row); dioxus.send(drawer ? 'stack:' + drawer.getAttribute('data-card') : card ? (card.matches('.card-stack-slot, .deck-head-card-image, .deck-featured-card') ? 'stack:' : 'row:') + card.getAttribute('data-row') + (card.hasAttribute('data-group') ? '@' + card.getAttribute('data-group') : '') : '');";
 
+/// [`KEY_CARD_JS`] with the drawer's class and the cursor's card filled in.
+fn key_card_js() -> String {
+    KEY_CARD_JS
+        .replace("__DRAWER__", STACK_DETAILS_CLASS)
+        .replace("__KEYED__", &deck_cursor::keyed_js())
+}
+
 /// Clicks the line of the list row `__ROW__` picks, which opens or closes its details as a click
 /// on it does.
 const ROW_TOGGLE_JS: &str = "const line = document.querySelector('.web-deck-row__ROW__ .card-row-compact'); if (line) line.click();";
@@ -63,6 +70,9 @@ pub struct DeckHoverKeys {
     /// Every key the hover keys don't answer, as `KeyboardEvent.key`: only the newest page key
     /// listener hears the keys, so the page's own keys come through here.
     pub other_keys: Option<Callback<String>>,
+    /// Sends a card, on a page whose Send to also serves a reader signed out; `None` opens the
+    /// [`SendTo`] in context.
+    pub on_send: Option<Callback<Card>>,
 }
 
 /// Whether a deck with `actions` takes the keys that edit.
@@ -74,9 +84,11 @@ fn editable(actions: Option<&DeckEditActions>) -> Editable {
     }
 }
 
-/// Opens Send to for `card`, where the client provides it.
-fn send_card(send_to: Option<SendTo>, card: Card) {
-    if let Some(send_to) = send_to {
+/// Sends `card` through `on_send`, else opens the [`SendTo`] in context, where there is one.
+fn send_card(on_send: Option<Callback<Card>>, send_to: Option<SendTo>, card: Card) {
+    if let Some(on_send) = on_send {
+        on_send.call(card);
+    } else if let Some(send_to) = send_to {
         send_to.open_for(card);
     }
 }
@@ -100,11 +112,11 @@ pub fn use_deck_hover_keys(keys: DeckHoverKeys) {
         on_printing,
         on_image,
         other_keys,
+        on_send,
     } = keys;
     let editable = editable(actions.as_ref());
     let meld_source = try_use_context::<MeldSource>();
     let send_to = try_use_context::<SendTo>();
-    // The owner's flags, which Shift+F reads to toggle a card's.
     let flagged = try_use_context::<crate::Flagged>();
     deck_cursor::use_deck_cursor(details, Walk::Columns);
     use_page_keys_through(
@@ -118,11 +130,7 @@ pub fn use_deck_hover_keys(keys: DeckHoverKeys) {
                 return;
             };
             spawn(async move {
-                let mut found = document::eval(
-                    &KEY_CARD_JS
-                        .replace("__DRAWER__", STACK_DETAILS_CLASS)
-                        .replace("__KEYED__", &deck_cursor::keyed_js()),
-                );
+                let mut found = document::eval(&key_card_js());
                 let Ok(found) = found.recv::<String>().await else {
                     return;
                 };
@@ -137,7 +145,7 @@ pub fn use_deck_hover_keys(keys: DeckHoverKeys) {
                 let shown_face = faces.peek().get(&face_key).copied().unwrap_or(0);
                 match hover_keys::hover_action(hover, &row, board, shown_face) {
                     Some(HoverAction::Printings(card, slot)) => on_printing.call((*card, slot)),
-                    Some(HoverAction::SendTo(card)) => send_card(send_to, *card),
+                    Some(HoverAction::SendTo(card)) => send_card(on_send, send_to, *card),
                     Some(HoverAction::Move(card_id, target)) => {
                         if let Some(actions) = actions {
                             actions

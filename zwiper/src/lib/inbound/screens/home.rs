@@ -708,7 +708,7 @@ pub fn Home() -> Element {
                     on_hint: move |()| first_login_hint_open.set(true),
                     on_go: move |destination| driver.dispatch(Action::Go(destination)),
                     on_inspect: move |card: HandCard| {
-                        lifted.set(Some((card.card.clone(), 0)));
+                        lifted.set(Some((card.card.scryfall_data.clone(), 0)));
                         inspected.set(Some(card));
                     },
                     on_flavor_expired: check_flavor,

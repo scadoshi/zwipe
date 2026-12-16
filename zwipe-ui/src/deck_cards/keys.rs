@@ -2,8 +2,8 @@
 //! details, `m` and `s` move it to the maybeboard and the sideboard, Shift+S stars or unstars it,
 //! Shift+F flags or unflags it, and `-` and `+` (or `=`) step its quantity. Each does exactly what that card's own button
 //! does, and nothing where it has no such button. The card is the one under the cursor, else the
-//! one whose details are open. A read-only deck page ([`Editable::No`]) answers only `p`, `i`,
-//! `v` and `d`.
+//! one whose details are open. A read-only deck page ([`Editable::No`]) answers only the keys
+//! every card answers: `p`, Shift+P, `i`, `v` and `d`.
 
 use std::fmt::Write;
 
@@ -48,8 +48,9 @@ pub const HOVER_KEYS: [&str; 16] = [
     "p", "P", "i", "I", "v", "V", "d", "D", "m", "M", "s", "S", "F", "-", "+", "=",
 ];
 
-/// The keys [`hover_key`] answers on a read-only page: the ones that read.
-pub const READ_ONLY_HOVER_KEYS: [&str; 7] = ["p", "i", "I", "v", "V", "d", "D"];
+/// The keys [`hover_key`] answers on a read-only page: the ones every card answers
+/// ([`shortcuts::CARD_READ_KEYS`]).
+pub const READ_ONLY_HOVER_KEYS: [&str; 8] = shortcuts::CARD_READ_KEYS;
 
 /// The keys [`hover_key`] answers under `editable`.
 #[must_use]
@@ -97,7 +98,11 @@ pub fn hover_key(key: &str, editable: Editable) -> Option<HoverKey> {
         (Editable::Yes, _)
         | (
             Editable::No,
-            HoverKey::Printings | HoverKey::Image | HoverKey::Flip | HoverKey::Details,
+            HoverKey::Printings
+            | HoverKey::SendTo
+            | HoverKey::Image
+            | HoverKey::Flip
+            | HoverKey::Details,
         ) => Some(found),
         (Editable::No, _) => None,
     }
@@ -494,9 +499,13 @@ mod tests {
                 assert!(
                     matches!(
                         found,
-                        HoverKey::Printings | HoverKey::Image | HoverKey::Flip | HoverKey::Details
+                        HoverKey::Printings
+                            | HoverKey::SendTo
+                            | HoverKey::Image
+                            | HoverKey::Flip
+                            | HoverKey::Details
                     ),
-                    "{key} only reads"
+                    "{key} edits nothing"
                 );
             }
         }
@@ -539,10 +548,10 @@ mod send_to_tests {
         assert_eq!(hover_key("p", Editable::No), Some(HoverKey::Printings));
         assert_eq!(
             hover_key("P", Editable::No),
-            None,
-            "a read-only deck has no Send to"
+            Some(HoverKey::SendTo),
+            "a read-only deck's cards send as every card does"
         );
-        assert!(!READ_ONLY_HOVER_KEYS.contains(&"P"));
+        assert!(READ_ONLY_HOVER_KEYS.contains(&"P"));
         let main = row(RowKind::Main { mvp: false });
         assert_eq!(
             hover_action(HoverKey::SendTo, &main, Board::Deck, 0),

@@ -46,6 +46,42 @@ pub fn card_key(key: &str) -> Option<CardKey> {
     }
 }
 
+/// A key every card answers, wherever it shows, for the card the pointer hovers or the keys have
+/// moved to: the same five on every screen ([`card_read_key`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum CardReadKey {
+    /// `p`: the card's Printings.
+    Printings,
+    /// Shift+P: Send to, for the card; signed out, Create account and back.
+    SendTo,
+    /// `i`: the card's image, up close.
+    Image,
+    /// `v`: the card's other face, or a meld half's Meld.
+    Flip,
+    /// `d`: open or close the card's details.
+    Details,
+}
+
+/// Every key [`card_read_key`] answers, as `KeyboardEvent.key`, for a browser listener.
+pub const CARD_READ_KEYS: [&str; 8] = ["p", SEND_TO_KEY, "i", "I", "v", "V", "d", "D"];
+
+/// The [`CardReadKey`] `key` (a `KeyboardEvent.key`) stands for: `p` Printings, Shift+P Send to,
+/// `i` the image, and `v` and `d` as [`card_key`] reads them.
+#[must_use]
+pub fn card_read_key(key: &str) -> Option<CardReadKey> {
+    match card_key(key) {
+        Some(CardKey::Flip) => return Some(CardReadKey::Flip),
+        Some(CardKey::Details) => return Some(CardReadKey::Details),
+        Some(CardKey::Filter | CardKey::FilterByName) | None => {}
+    }
+    match key {
+        PRINTINGS_KEY => Some(CardReadKey::Printings),
+        SEND_TO_KEY => Some(CardReadKey::SendTo),
+        "i" | "I" => Some(CardReadKey::Image),
+        _ => None,
+    }
+}
+
 /// How the sheets write Ctrl+Z (Cmd+Z on a Mac), which undoes wherever `u` does except while
 /// typing in a field, where the field keeps its own undo.
 pub const UNDO_COMBO: &str = "Ctrl+Z";
@@ -332,7 +368,8 @@ pub fn deck_list_groups() -> Vec<SheetGroup> {
 }
 
 /// Home's groups: the hand's moves, Esc putting the held card back and Enter lifting it under
-/// Navigation, and `/` for the card search under Page. The hand keeps `j` and `k`.
+/// Navigation, the card keys every card answers under Card, and `/` for the card search under
+/// Page. The hand keeps `j` and `k`.
 #[must_use]
 pub fn home_groups() -> Vec<SheetGroup> {
     const ACROSS: &str = "Previous or next card";
@@ -346,6 +383,7 @@ pub fn home_groups() -> Vec<SheetGroup> {
             (&["Esc"], "Put the card back"),
         ],
         open: Some((&["Enter"], "Lift the card")),
+        card: card_read_rows_with_send_to(),
         page: vec![CARD_SEARCH_ROW],
         ..ScreenKeys::default()
     })
@@ -525,14 +563,11 @@ const DECK_ACTION_ROWS: [SheetRow; 3] = [
     (&["e"], "Edit deck"),
 ];
 
-/// The deck cards page's own rows, the read-only page's being only the keys that read, with no
-/// Quick add.
+/// The deck cards page's own rows, the read-only page's being only the keys every card answers,
+/// with no Quick add.
 #[must_use]
 pub fn deck_cards_rows(editable: Editable) -> Vec<SheetRow> {
-    let reads: Vec<SheetRow> = match editable {
-        Editable::Yes => card_read_rows_with_send_to(),
-        Editable::No => card_read_rows().to_vec(),
-    };
+    let reads: Vec<SheetRow> = card_read_rows_with_send_to();
     let moves: [SheetRow; 3] = [
         (&["↑", "↓", "←", "→"], "Move between cards"),
         (&["h", "j", "k", "l"], "Move between cards"),
@@ -880,7 +915,7 @@ mod tests {
     }
 
     #[test]
-    fn a_shared_deck_groups_only_the_keys_that_read() {
+    fn a_shared_deck_groups_only_the_keys_every_card_answers() {
         assert_eq!(
             outline(&deck_cards_groups(Editable::No)),
             vec![
@@ -888,7 +923,7 @@ mod tests {
                     "Navigation",
                     vec!["↑", "h", "Home", "↑", "gg", "Shift+G", "Enter"]
                 ),
-                ("Card", vec!["p", "i", "v", "d"]),
+                ("Card", vec!["p", "Shift+P", "i", "v", "d"]),
                 ("Page", vec!["f", "/", "t", "?", "Shift+H", "Esc"]),
                 ("In printings", vec!["←", "h", "v", "i"]),
                 ("In themes", vec!["↑", "h", "gg", "Enter"]),
@@ -931,7 +966,33 @@ mod tests {
     }
 
     #[test]
-    fn home_lists_the_hand_s_moves_its_esc_and_its_enter() {
+    fn every_card_answers_the_same_five_keys_and_lists_each_for_the_drawer() {
+        for byte in b' '..=b'~' {
+            let key = char::from(byte).to_string();
+            let read = card_read_key(&key);
+            assert_eq!(
+                read.is_some(),
+                CARD_READ_KEYS.contains(&key.as_str()),
+                "{key}"
+            );
+            assert_eq!(
+                read == Some(CardReadKey::Flip),
+                card_key(&key) == Some(CardKey::Flip),
+                "{key}"
+            );
+            assert_eq!(
+                read == Some(CardReadKey::Details),
+                card_key(&key) == Some(CardKey::Details),
+                "{key}"
+            );
+        }
+        assert_eq!(card_read_key("p"), Some(CardReadKey::Printings));
+        assert_eq!(card_read_key(SEND_TO_KEY), Some(CardReadKey::SendTo));
+        assert_eq!(card_read_key("I"), Some(CardReadKey::Image));
+    }
+
+    #[test]
+    fn home_lists_the_hand_s_moves_its_esc_its_enter_and_the_card_keys() {
         assert_eq!(
             outline(&home_groups()),
             vec![
@@ -939,7 +1000,9 @@ mod tests {
                     "Navigation",
                     vec!["←", "h", "↑", "k", "Esc", "gg", "Shift+G", "Enter"]
                 ),
+                ("Card", vec!["p", "Shift+P", "i", "v", "d"]),
                 ("Page", vec!["/", "t", "?", "Shift+H", "Esc"]),
+                ("In printings", vec!["←", "h", "v", "i"]),
                 ("In themes", vec!["↑", "h", "gg", "Enter"]),
             ]
         );
@@ -1155,7 +1218,7 @@ mod tests {
     }
 
     #[test]
-    fn a_read_only_deck_lists_only_the_keys_that_read() {
+    fn a_read_only_deck_lists_only_the_keys_every_card_answers() {
         let read_only: Vec<&str> = deck_cards_rows(Editable::No)
             .into_iter()
             .flat_map(|(keys, _)| keys.iter().copied())
@@ -1163,8 +1226,8 @@ mod tests {
         assert_eq!(
             read_only,
             [
-                "↑", "↓", "←", "→", "h", "j", "k", "l", "Home", "End", "Enter", "p", "i", "v", "d",
-                "f", "/"
+                "↑", "↓", "←", "→", "h", "j", "k", "l", "Home", "End", "Enter", "p", "Shift+P",
+                "i", "v", "d", "f", "/"
             ]
         );
         let editable = deck_cards_rows(Editable::Yes);

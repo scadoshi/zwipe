@@ -1229,6 +1229,7 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
                 None => {}
             }
         })),
+        on_send: None,
     });
     use_undo_key(Callback::new(move |()| apply_undo.call(())));
 

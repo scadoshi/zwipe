@@ -63,44 +63,6 @@ pub enum ShortcutsScreen {
     },
 }
 
-/// What a card key does on a grid of cards (the card search's results, a set's cards), to the
-/// cursor's card, else the hovered one, else the one whose details are open.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CardGridKey {
-    /// Opens the card's Printings sheet.
-    Printings,
-    /// Opens the card's Send to, or the login page for a visitor.
-    SendTo,
-    /// Opens or closes the card's details drawer.
-    Details,
-    /// Lifts the card up close.
-    Image,
-    /// Flips the card to its other face, or toggles a meld half's Meld.
-    Flip,
-}
-
-/// The card grid key `key` (a `KeyboardEvent.key`) stands for: `p` Printings and Shift+P Send to
-/// as on the card page, `i` the image as on the deck page, `d` and `v` as every screen reads them
-/// ([`card_key`]).
-#[must_use]
-pub fn card_grid_key(key: &str) -> Option<CardGridKey> {
-    match card_key(key) {
-        Some(CardKey::Details) => return Some(CardGridKey::Details),
-        Some(CardKey::Flip) => return Some(CardGridKey::Flip),
-        Some(CardKey::Filter | CardKey::FilterByName) | None => {}
-    }
-    if matches!(key, "i" | "I") {
-        return Some(CardGridKey::Image);
-    }
-    match card_page_key(key)? {
-        CardPageKey::Printings => Some(CardGridKey::Printings),
-        CardPageKey::SendTo => Some(CardGridKey::SendTo),
-        CardPageKey::Search => None,
-        CardPageKey::Flip => Some(CardGridKey::Flip),
-        CardPageKey::Image => Some(CardGridKey::Image),
-    }
-}
-
 /// What a key does on a card page showing one card.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CardPageKey {
@@ -225,7 +187,9 @@ pub fn claims_steps(screen: &ShortcutsScreen) -> bool {
 mod tests {
     use zwipe_ui::deck_cards::{cursor, keys as hover_keys};
     use components::swipe_stack::Swipe;
-    use zwipe_ui::shortcuts::{PRINTINGS_SHEET_ROWS, THEME_SHEET_ROWS};
+    use zwipe_ui::shortcuts::{
+        CARD_READ_KEYS, CardReadKey, PRINTINGS_SHEET_ROWS, THEME_SHEET_ROWS, card_read_key,
+    };
 
     use super::*;
 
@@ -256,19 +220,19 @@ mod tests {
     #[test]
     fn the_card_grids_answer_the_card_keys_their_sheets_list() {
         for (key, does) in [
-            ("p", CardGridKey::Printings),
-            ("P", CardGridKey::SendTo),
-            ("d", CardGridKey::Details),
-            ("D", CardGridKey::Details),
-            ("v", CardGridKey::Flip),
-            ("V", CardGridKey::Flip),
-            ("i", CardGridKey::Image),
-            ("I", CardGridKey::Image),
+            ("p", CardReadKey::Printings),
+            ("P", CardReadKey::SendTo),
+            ("d", CardReadKey::Details),
+            ("D", CardReadKey::Details),
+            ("v", CardReadKey::Flip),
+            ("V", CardReadKey::Flip),
+            ("i", CardReadKey::Image),
+            ("I", CardReadKey::Image),
         ] {
-            assert_eq!(card_grid_key(key), Some(does), "{key}");
+            assert_eq!(card_read_key(key), Some(does), "{key}");
         }
         for key in ["/", "f", "m", "s", "u", "H", "Enter"] {
-            assert_eq!(card_grid_key(key), None, "{key}");
+            assert_eq!(card_read_key(key), None, "{key}");
         }
         for (screen, page) in [
             (ShortcutsScreen::SearchResults, &["/"][..]),
@@ -294,8 +258,8 @@ mod tests {
         for byte in b' '..=b'~' {
             let key = char::from(byte).to_string();
             assert_eq!(
-                card_grid_key(&key).is_some(),
-                crate::inbound::cards::row_keys::ROW_KEYS.contains(&key.as_str()),
+                card_read_key(&key).is_some(),
+                CARD_READ_KEYS.contains(&key.as_str()),
                 "{key}: every card key reaches the page through the drawer"
             );
         }

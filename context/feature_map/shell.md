@@ -169,6 +169,7 @@ Routes: web `/`; app `Router::Home` (the app's default route). Purpose: the sign
 | home.key.rows | `↑` `↓` / `k` `j` | Row above or below; in one row, previous or next | web | - |
 | home.key.enter | `Enter` | Lifts the held card | web | - |
 | home.key.esc | `Esc` | Puts the keyboard's card back and takes focus out of the hand | web | - |
+| home.key.card | `p`, Shift+P, `i`, `v`, `d` | On the held hand card (hovered or reached by the keys), as on every card: Printings (to look), Send to (signed out: Create account, then back to the card's Send to), lift it as Enter does, flip, and its details in the side drawer | web | - |
 
 ## Account `account`
 

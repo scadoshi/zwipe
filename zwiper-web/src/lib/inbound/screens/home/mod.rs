@@ -25,14 +25,17 @@ use zwipe_ui::generation::Ticket;
 use zwipe_ui::hint::HintTopic;
 use zwipe_ui::home::Figures;
 use zwipe_ui::screens::home::{
-    self, Action, Age, Cached, CachedFigures, Destination, Effect, FlavorCard, HandCard, HeldHand,
-    SetCard, State,
+    self, Action, Age, Cached, CachedFigures, Destination, Effect, FlavorCard, Hand, HandCard,
+    HeldHand, SetCard, State,
 };
+use zwipe_ui::shortcuts::CardReadKey;
 use zwipe_ui::telemetry::vocabulary::Screen;
 
 use crate::domain::counts::CachedCounts;
 use crate::inbound::caches::{CachedDecks, CachedHand, CachedMyCounts, CachedPlayStyle};
+use crate::inbound::cards::card_grid::{CardGridHost, use_card_grid, use_card_keys};
 use crate::inbound::cards::image_preview::ImagePreview;
+use crate::inbound::cards::send_to::{SendToHost, use_send_to};
 use crate::inbound::catalog::CatalogCache;
 use crate::inbound::chrome::authed::{Authed, use_authed};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, open_and_record_hint};
@@ -664,6 +667,15 @@ pub fn Home() -> Element {
     let mut lifted: Signal<Option<(ScryfallData, usize)>> = use_signal(|| None);
     let mut inspected: Signal<Option<HandCard>> = use_signal(|| None);
     let check_flavor = move |()| driver.dispatch(Action::CheckFlavor { now: Utc::now() });
+    // The hand's cards answer the card keys as every card does: Printings, Send to, the other
+    // face and the details open over Home as over a card grid.
+    let hand_cards = use_memo(move || match driver.model.read().hand() {
+        Hand::Dealt { cards } => cards.into_iter().map(|c| c.card).collect(),
+        Hand::Loading | Hand::Remembered(_) => Vec::new(),
+    });
+    let send_to = use_send_to();
+    let grid = use_card_grid(hand_cards, send_to);
+    let card_keys = use_card_keys(&grid);
 
     rsx! {
         // Home draws its own h1, in its header line.
@@ -684,10 +696,14 @@ pub fn Home() -> Element {
                     on_hint: open_welcome,
                     on_go: move |destination| driver.dispatch(Action::Go(destination)),
                     on_inspect: move |card: HandCard| {
-                        lifted.set(Some((card.card.clone(), 0)));
+                        lifted.set(Some((card.card.scryfall_data.clone(), 0)));
                         inspected.set(Some(card));
                     },
                     on_flavor_expired: check_flavor,
+                    on_card_key: move |(pressed, card): (CardReadKey, HandCard)| {
+                        let face = grid.face_of(card.card.scryfall_data.id);
+                        card_keys.press(pressed, card.card, face);
+                    },
                     on_scope: move |scope| {
                         let now = Utc::now();
                         let mine_fresh = caches.mine_fresh(session.peek().as_ref(), now);
@@ -716,6 +732,8 @@ pub fn Home() -> Element {
                 }
             }),
         }
+        CardGridHost { grid }
+        SendToHost { send_to }
         OneTimeHintDialog { hint: OneTimeHint::FirstLogin, open: driver.hint_open }
     }
 }

@@ -12,7 +12,7 @@ use std::cmp::{Ordering, Reverse};
 use chrono::{DateTime, Datelike, Days, NaiveDate, TimeDelta, Utc};
 use uuid::Uuid;
 use zwipe_core::content::guides::GUIDES;
-use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
+use zwipe_core::domain::card::scryfall_data::ImageSize;
 use zwipe_core::domain::card::set_catalog::CatalogSet;
 use zwipe_core::domain::card::{Card, slug};
 use zwipe_core::domain::deck::deck_profile::DeckProfile;
@@ -743,8 +743,8 @@ pub struct HandCard {
     pub image: Option<String>,
     /// Where it goes.
     pub destination: Destination,
-    /// The card itself, which an inspected card is drawn from.
-    pub card: ScryfallData,
+    /// The card itself, which an inspected card is drawn from and the card keys act on.
+    pub card: Card,
 }
 
 impl HandCard {
@@ -756,7 +756,7 @@ impl HandCard {
             name: data.name.clone(),
             image: data.primary_image_url(ImageSize::Normal).map(str::to_owned),
             destination,
-            card: data.clone(),
+            card: card.clone(),
         }
     }
 

@@ -12,26 +12,23 @@ use std::collections::HashMap;
 use components::deck_cursor::{place_cursor, use_card_grid_cursor};
 use components::keys::use_page_keys_through;
 use components::{
-    DeckRowHost, DeckStackDrawer, MeldSource, MeldToggle, SendTo, StackDetails, next_card_face,
-    use_stack_details,
+    DeckRowHost, DeckStackDrawer, MeldSource, SendTo, StackDetails, use_stack_details,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
-use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_ui::deck_cards::keys::{RowInfo, RowKind};
 use zwipe_ui::deck_cards::spot::Spot;
 use zwipe_ui::deck_cards::stacks::Reveal;
+use zwipe_ui::shortcuts::{CARD_READ_KEYS, card_read_key};
 
+use crate::inbound::cards::card_keys::CardKeys;
 use crate::inbound::cards::card_row::{CardOverlays, CardOverlaysHost, use_card_overlays};
-use crate::inbound::cards::row_keys::{ROW_KEYS, keyed_card};
+use crate::inbound::cards::row_keys::keyed_card;
 use crate::inbound::cards::stack_view::use_stack_details_sync;
-use crate::inbound::chrome::shortcuts::{
-    CardGridKey, STACK_DETAILS_CLASS, ShortcutsScreen, card_grid_key,
-};
+use crate::inbound::chrome::shortcuts::{STACK_DETAILS_CLASS, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
-use crate::inbound::router::Route;
 
 /// A page's card grid: its cards, the face each shows, the open card's details, the lifted image
 /// and Printings, and the Send to its Shift+P opens. Copy; made by [`use_card_grid`].
@@ -54,6 +51,11 @@ impl CardGrid {
     pub fn faces(self) -> HashMap<Uuid, usize> {
         self.faces.read().clone()
     }
+
+    /// The face the card with Scryfall id `id` shows, without subscribing.
+    pub(crate) fn face_of(self, id: Uuid) -> usize {
+        self.faces.peek().get(&id).copied().unwrap_or(0)
+    }
 }
 
 /// The [`CardGrid`] over `cards`, sending through `send_to`. Mount [`CardGridKeys`] while the
@@ -73,6 +75,32 @@ pub fn use_card_grid(cards: Memo<Vec<Card>>, send_to: SendTo) -> CardGrid {
     }
 }
 
+/// Where the card keys land on `grid`: its Printings and lifted image, its faces, its details
+/// drawer and its Send to, for [`CardGridKeys`] and for a screen whose own cursor walks the cards.
+pub(crate) fn use_card_keys(grid: &CardGrid) -> CardKeys {
+    let CardGrid {
+        mut faces,
+        details,
+        overlays: CardOverlays {
+            mut preview,
+            mut printing,
+        },
+        send_to,
+        ..
+    } = *grid;
+    CardKeys {
+        printings: Callback::new(move |card| printing.set(Some(card))),
+        image: Callback::new(move |shown| preview.set(Some(shown))),
+        turn: Callback::new(move |(id, face)| {
+            faces.write().insert(id, face);
+        }),
+        details: Callback::new(move |id| details.click(Spot::new("", id))),
+        send_to: Some(send_to),
+        melds: try_use_context::<MeldSource>(),
+        navigator: use_navigator(),
+    }
+}
+
 /// The grid's keys while it shows: the cursor over it, which the details drawer follows, and the
 /// card keys, offered on Shift+H as `screen` lists them. The card keys reach the page through the
 /// drawer, as on the deck page; every other key goes to `on_page_key`. With `cursor_at` the cursor
@@ -84,16 +112,7 @@ pub fn CardGridKeys(
     on_page_key: Callback<String>,
     #[props(default)] cursor_at: Option<Uuid>,
 ) -> Element {
-    let CardGrid {
-        cards,
-        mut faces,
-        details,
-        overlays: CardOverlays {
-            mut preview,
-            mut printing,
-        },
-        send_to,
-    } = grid;
+    let CardGrid { cards, details, .. } = grid;
     use_card_grid_cursor(Some(details));
     use_hook(move || {
         if let Some(id) = cursor_at {
@@ -101,14 +120,12 @@ pub fn CardGridKeys(
         }
     });
     use_offer_shortcuts(screen);
-    let session: Signal<Option<Session>> = use_context();
-    let navigator = use_navigator();
-    let melds = try_use_context::<MeldSource>();
+    let keys = use_card_keys(&grid);
     use_page_keys_through(
         STACK_DETAILS_CLASS,
-        &ROW_KEYS,
+        &CARD_READ_KEYS,
         Callback::new(move |key: String| {
-            let Some(pressed) = card_grid_key(&key) else {
+            let Some(pressed) = card_read_key(&key) else {
                 on_page_key.call(key);
                 return;
             };
@@ -123,27 +140,8 @@ pub fn CardGridKeys(
                 let Some(card) = keyed_card(&cards).await.or(open) else {
                     return;
                 };
-                let id = card.scryfall_data.id;
-                let face = faces.peek().get(&id).copied().unwrap_or(0);
-                match pressed {
-                    CardGridKey::Details => details.click(Spot::new("", id)),
-                    CardGridKey::Printings => printing.set(Some(card)),
-                    CardGridKey::Image => preview.set(Some((card.scryfall_data, face))),
-                    CardGridKey::SendTo => {
-                        if session.peek().as_ref().is_some_and(|s| !s.is_expired()) {
-                            send_to.open_for(card);
-                        } else {
-                            navigator.push(Route::Login {});
-                        }
-                    }
-                    CardGridKey::Flip => {
-                        if let Some(next) = next_card_face(&card, face) {
-                            faces.write().insert(id, next);
-                        } else if card.scryfall_data.meld().is_some() {
-                            MeldToggle::of(&card.scryfall_data, melds).toggle();
-                        }
-                    }
-                }
+                let face = grid.face_of(card.scryfall_data.id);
+                keys.press(pressed, card, face);
             });
         }),
     );

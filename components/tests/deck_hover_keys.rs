@@ -38,6 +38,7 @@ fn keys(actions: Option<DeckEditActions>) -> DeckHoverKeys {
         on_printing: Callback::new(|_| {}),
         on_image: Callback::new(|_| {}),
         other_keys: None,
+        on_send: None,
     }
 }
 

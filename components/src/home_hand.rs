@@ -51,10 +51,12 @@ use zwipe_ui::screens::home::{
     gather_head, gather_rows, one_row_fit, one_row_strip, two_row_bounds, two_row_labels,
     two_row_place, two_row_top, two_row_turn_step,
 };
-use zwipe_ui::shortcuts::{HAND_KEYS, HandKey, hand_key};
+use zwipe_ui::shortcuts::{
+    CARD_READ_KEYS, CardReadKey, HAND_KEYS, HandKey, card_read_key, hand_key,
+};
 
 use crate::card_tilt::use_card_tilt;
-use crate::keys::use_scoped_keys;
+use crate::keys::{STACK_DETAILS_CLASS, use_page_keys_through, use_scoped_keys};
 use crate::sleep::sleep_ms;
 
 /// How often the featured card's countdown ticks, in milliseconds.
@@ -790,6 +792,10 @@ pub const HAND_REFOCUS: &str = "ul.home-hand > .home-hand-card[data-back] > .hom
 const LET_GO_JS: &str = "{ const li = document.activeElement?.closest('ul.home-hand > .home-hand-card'); \
      if (li) { window.__zwipeHandLast = li; document.activeElement.blur(); } }";
 
+/// Sends the place in the hand of the card the card keys act on: the card the pointer or the keys
+/// hold, else the one whose link has focus, else the deepest one under the pointer; `-1` for none.
+const KEYED_CARD_JS: &str = "const H = window.__zwipeHandHover; const focus = document.activeElement && document.activeElement.closest ? document.activeElement.closest('ul.home-hand > .home-hand-card') : null; const under = document.querySelectorAll('ul.home-hand > .home-hand-card:hover'); const li = (H && H.li && H.li.isConnected ? H.li : null) || focus || (under.length ? under[under.length - 1] : null); dioxus.send(li ? Array.prototype.indexOf.call(li.parentElement.children, li) : -1);";
+
 /// The name [`HAND_KEYS_JS`] reads `key` by.
 fn step_name(key: HandKey) -> &'static str {
     match key {
@@ -1009,7 +1015,9 @@ fn card_class(index: usize, held: bool) -> String {
 /// The hand for `hand`: its cards fanned, or card shapes while it loads. `href` gives each
 /// destination's address for its link, and `on_go` goes there. `on_inspect` takes the card to
 /// lift, with [`HandLiftLabel`] and [`HandLiftGo`] about the lift. `on_flavor_expired` fires once
-/// when the featured card's countdown reaches zero.
+/// when the featured card's countdown reaches zero. With `on_card_key`, the held card (by the
+/// pointer or the keys) answers the card keys every card does ([`CardReadKey`]): `i` lifts it as
+/// Enter does, and the rest go to `on_card_key` with the card.
 #[component]
 pub fn HomeHand(
     hand: Hand,
@@ -1017,6 +1025,7 @@ pub fn HomeHand(
     on_go: EventHandler<Destination>,
     on_inspect: EventHandler<HandCard>,
     on_flavor_expired: EventHandler,
+    #[props(default)] on_card_key: Option<EventHandler<(CardReadKey, HandCard)>>,
 ) -> Element {
     use_card_tilt();
     use_hook(|| {
@@ -1048,6 +1057,51 @@ pub fn HomeHand(
             }
         });
     });
+    // Lifts `card`. The hand lets go only once the lift is drawn over it, so the gathered or held
+    // card never falls back into the hand for a frame before it grows.
+    let lift = move |card: HandCard| {
+        on_inspect.call(card);
+        spawn(async move {
+            let _ = document::eval(LIFT_DRAWN_JS).recv::<bool>().await;
+            pick.set(None);
+            hover.set(None);
+            document::eval(UNHOVER_JS);
+        });
+    };
+    // The cards dealt, for the card keys to find the held one in.
+    let mut dealt: Signal<Vec<HandCard>> = use_signal(Vec::new);
+    let now_dealt = match &hand {
+        Hand::Dealt { cards } => cards.clone(),
+        Hand::Loading | Hand::Remembered(_) => Vec::new(),
+    };
+    use_effect(use_reactive!(|now_dealt| dealt.set(now_dealt)));
+    use_page_keys_through(
+        STACK_DETAILS_CLASS,
+        &CARD_READ_KEYS,
+        Callback::new(move |key: String| {
+            let (Some(on_card_key), Some(pressed)) = (on_card_key, card_read_key(&key)) else {
+                return;
+            };
+            spawn(async move {
+                let Ok(index) = document::eval(KEYED_CARD_JS).recv::<i64>().await else {
+                    return;
+                };
+                let Some(card) = usize::try_from(index)
+                    .ok()
+                    .and_then(|index| dealt.peek().get(index).cloned())
+                else {
+                    return;
+                };
+                match pressed {
+                    CardReadKey::Image => lift(card),
+                    CardReadKey::Printings
+                    | CardReadKey::SendTo
+                    | CardReadKey::Flip
+                    | CardReadKey::Details => on_card_key.call((pressed, card)),
+                }
+            });
+        }),
+    );
     let picked = live_pick(&hand, pick.read().as_ref());
     // A pick whose card the hand no longer deals is dropped, so a card dealt into its place later
     // never comes up held.
@@ -1119,18 +1173,7 @@ pub fn HomeHand(
                     },
                     oninspect: {
                         let card = card.clone();
-                        move |()| {
-                            on_inspect.call(card.clone());
-                            // The hand lets go only once the lift is drawn over it, so the
-                            // gathered or held card never falls back into the hand for a frame
-                            // before it grows.
-                            spawn(async move {
-                                let _ = document::eval(LIFT_DRAWN_JS).recv::<bool>().await;
-                                pick.set(None);
-                                hover.set(None);
-                                document::eval(UNHOVER_JS);
-                            });
-                        }
+                        move |()| lift(card.clone())
                     },
                     // A card a press holds goes back and keeps focus; one focus holds goes back
                     // as focus leaves the hand.
@@ -1417,7 +1460,7 @@ mod tests {
             name: "Atraxa".to_owned(),
             image: Some("https://cards.scryfall.io/normal/front/a.jpg".to_owned()),
             destination,
-            card: fixture.scryfall_data,
+            card: fixture,
         }
     }
 

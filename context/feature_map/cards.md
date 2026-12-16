@@ -112,7 +112,7 @@ Routes: web `/search?q=<text>&swipe=<card id>`; app `/search?q=<text>&swipe=1` (
 | search.key.ends | Home, End | First or last card | web | - |
 | search.key.enter | Enter | Opens the cursor's card in swipe mode | web | - |
 | search.key.p | `p` | Printings for the cursor's card, else the hovered one, else the open one | web | - |
-| search.key.shift-p | Shift+P | Send to for that card; signed out it goes to Login | web | - |
+| search.key.shift-p | Shift+P | Send to for that card; signed out it goes to Create account and back to the card's Send to | web | - |
 | search.key.d | `d` | Opens or closes its details drawer | web | - |
 | search.key.i | `i` | Lifts its image | web | - |
 | search.key.v | `v` | Flips it, or toggles a meld half's Meld | web | - |
@@ -167,7 +167,7 @@ Routes: web `/sets/:code?swipe=<card id>`; app `/sets/:code?swipe=1` (`Router::S
 | set.key.move | `↑ ↓ ← →` or `h j k l` | Moves the cursor between cards | web | - |
 | set.key.ends | Home, End | First or last card | web | - |
 | set.key.enter | Enter | Opens the cursor's card in swipe mode | web | - |
-| set.key.card | `p`, Shift+P, `d`, `i`, `v` | Printings, Send to (Login signed out), details, lift, flip for the cursor's card, else the hovered or open one | web | - |
+| set.key.card | `p`, Shift+P, `d`, `i`, `v` | Printings, Send to (signed out: Create account, then back to the card's Send to), details, lift, flip for the cursor's card, else the hovered or open one | web | - |
 | set.key.f | `f` | Opens the filter | web | - |
 | set.key.slash | `/` | Opens the filter at Name, field focused | web | - |
 | set.swipe.back | Header back arrow (swipe mode) | Back to the grid, cursor on the last card seen | both | - |
@@ -201,7 +201,7 @@ Routes: web `/card/:slug?open=send-to&printing=<id>` and `/card/:slug/:id?open=s
 | card.printings.save | Printings, Save | Shows the printing picked in the card's place and puts it in the address as `?printing=<id>`; nothing is saved to a deck | both | - |
 | card.tag.examples | Oracle tag, Examples | Opens the tag's example cards (`card.oracle-tags`) | both | - |
 | card.key.p | `p` | Opens Printings | web | - |
-| card.key.shift-p | Shift+P | Opens Send to; signed out it goes to Login and returns with Send to open | web | - |
+| card.key.shift-p | Shift+P | Opens Send to; signed out it goes to Create account and returns with Send to open | web | - |
 | card.key.v | `v` | Turns the card to its next face | web | - |
 | card.key.i | `i` | Lifts the card up close | web | - |
 | card.key.slash | `/` | Puts the cursor in the nav's card search | web | - |

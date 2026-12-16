@@ -239,7 +239,7 @@ Routes: web `/:owner/deck/:slug/:token` with `?view=profile` or `?view=cards`; n
 | shared-deck.warnings.unpriced | Show / Hide and the unpriced card chips | As `deck.warnings.unpriced` and `deck.warnings.unpriced-card` | web | - |
 | shared-deck.layer.back | Back arrow over the Cards layer | Leaves the deck, to the screen before or Home | phone | - |
 | shared-deck.key.move | `↑` `↓` `←` `→`, `h` `j` `k` `l`, `Home`, `End`, `Enter` | Move the cursor, reach the featured cards, open a card, as on the owner's page | web | - |
-| shared-deck.key.read | `p`, `i`, `v`, `d` | Printings (to look), image, flip, details for the cursor's or open card | web | - |
+| shared-deck.key.read | `p`, Shift+P, `i`, `v`, `d` | Printings (to look), Send to (signed out: Create account, then back to the card's Send to), image, flip, details for the cursor's or open card | web | - |
 | shared-deck.key.filter | `f`, `/` | Open the filter, or at its Name field | web | - |
 
 ## Commanders `commanders`
@@ -326,7 +326,7 @@ Routes: web `/playstyle`; app `Router::Playstyle` at `/playstyle`. Purpose: what
 - Whether the app's Commanders and Playstyle answer every control the web's do (Show more, the Art chips, the hover-free row actions) was read from module docs, not traced line by line. The app's Playstyle error copy may be "Couldn't load your suggestions" (`zwipe_ui::screens::playstyle::LOAD_FAILED`) rather than the web's "Couldn't load your playstyle".
 - Whether Esc on Create deck goes back once nothing is open. Edit offers the going-back shortcuts list; Create registers none.
 - The exact toast text for a board move from the deck page (only "Moved to mainboard" is a named constant) and for each Undo.
-- Whether a shared deck's open row shows a Send to button. `READ_ONLY_HOVER_KEYS` leaves out Shift+P, but the row's Send to depends on a `SendTo` context the shared page may still provide; for a signed-out visitor Send to elsewhere opens Login.
+- Whether a shared deck's open row shows a Send to button now that the page provides a `SendTo` (Shift+P sends from it since S87).
 - Whether an Archidekt import should carry `external`: the user only sends a link to zwipe's server, which fetches Archidekt itself. It is flagged `writes` only.
 - The app's deck page reaches Share, Clone, Import, Export, Clear skips and Delete through the same more options menu; whether its Share copies the link or opens the system share sheet was not traced past the shared model's "Share link copied" toast.
 - `deck.dock.undo` is flagged `writes` because undoing a change sends the reverse write; undo of a Replace import is cleared, not reversed.
