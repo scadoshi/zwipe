@@ -1523,9 +1523,10 @@ button.set-chip:focus-visible {
     fill: currentColor;
 }
 
-/* In a sheet the row sits centered under the centered card. Floating, it
-   spans the sheet's bottom between the corner gaps. */
-.bottom-sheet .printing-actions {
+/* In a drawer the row sits centered under the centered card. Floating, it
+   spans the sheet's bottom between the corner gaps. The wide flow's row
+   keeps the base rule's bottom-right corner, clear of the centered details. */
+.bottom-sheet:not(.web-flow-sheet) .printing-actions {
     justify-content: center;
 }
 
