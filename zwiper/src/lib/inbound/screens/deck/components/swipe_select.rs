@@ -372,7 +372,7 @@ pub(crate) fn SwipeSelect(
     let mut searched_counter = components::use_kept(&slot("searched"), || 0u32);
 
     let mut filters_overlay_open = use_signal(|| false);
-    let mut show_details = use_signal(|| false);
+    let show_details = use_signal(|| false);
     // The dock's Image button asks the stack to lift its top card.
     let lift_top = use_signal(|| false);
     // The face each card shows, the front where it has none: its stack image and its details
@@ -646,17 +646,14 @@ pub(crate) fn SwipeSelect(
                     }
                 }
 
-                // Pick a printing → swap the focused card and drop both sheets;
+                // Pick a printing → swap the focused card and close only Printings;
                 // swipe-right selects that printing (persisted as commander_id).
                 if let Some(card) = printing_card {
                     PrintingSheet {
                         card,
                         open: printing_open,
                         host_screen,
-                        on_save: move |new_card: Card| {
-                            driver.dispatch(Action::PickPrinting(Box::new(new_card)));
-                            show_details.set(false);
-                        },
+                        on_save: move |new_card: Card| driver.dispatch(Action::PickPrinting(Box::new(new_card))),
                     }
                 }
 

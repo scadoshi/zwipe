@@ -609,7 +609,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     // A load that failed offline goes again once the connection is back.
     use_back_online(Callback::new(move |()| driver.dispatch(Action::Retry)));
 
-    let mut show_details = use_signal(|| false);
+    let show_details = use_signal(|| false);
     let eye = use_details_eye(show_details);
     // The face each card shows, the front where it has none: its stack image,
     // its pane and its drawer show it, and Flip, the image's flip and `v`
@@ -931,10 +931,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                     open: printing_open,
                     // The top card shows the swap.
                     saved_message: None,
-                    on_save: move |picked: Card| {
-                        driver.dispatch(Action::SwapPrinting(Box::new(picked)));
-                        show_details.set(false);
-                    },
+                    on_save: move |picked: Card| driver.dispatch(Action::SwapPrinting(Box::new(picked))),
                 }
             }
         }

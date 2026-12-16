@@ -636,7 +636,7 @@ fn AddFor(deck_id: Uuid) -> Element {
     // Parked stacks per deck, so returning resumes mid-stack.
     let mut stack_cache: AddStackCache = use_context();
 
-    let mut show_details = use_signal(|| false);
+    let show_details = use_signal(|| false);
     // The dock's Image button asks the stack to lift its top card.
     let lift_top = use_signal(|| false);
     // The face each card shows, the front where it has none: its stack image and its details
@@ -1027,17 +1027,14 @@ fn AddFor(deck_id: Uuid) -> Element {
             }
 
             // After the details sheet so it draws over it. Pick a printing →
-            // re-skin the focused card and drop both sheets; swipe-right adds
+            // re-skin the focused card and close only Printings; swipe-right adds
             // that printing.
             if let Some(card) = printing_card {
                 PrintingSheet {
                     host_screen: screen::DECK_CARD_ADD,
                     card,
                     open: printing_open,
-                    on_save: move |new_card: Card| {
-                        driver.dispatch(Action::SwapPrinting(Box::new(new_card)));
-                        show_details.set(false);
-                    },
+                    on_save: move |new_card: Card| driver.dispatch(Action::SwapPrinting(Box::new(new_card))),
                     saved_message: add_cards::PRINTING_SWAPPED,
                 }
             }

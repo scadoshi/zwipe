@@ -1237,11 +1237,7 @@ fn SwipeSelectBody(
             PrintingSheet {
                 card,
                 open: printing_open,
-                on_save: move |picked: Card| {
-                    stack.write().replace_current(picked);
-                    let mut details = show_details;
-                    details.set(false);
-                },
+                on_save: move |picked: Card| stack.write().replace_current(picked),
             }
         }
         CardFilterPanel {
