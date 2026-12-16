@@ -1119,7 +1119,7 @@ pub struct FanPose {
     pub drop_rem: f64,
 }
 
-/// The pose of the card at `index` in a hand of `count`: the middle card upright, the cards out from it turning and dropping along an arc. A small hand steps [`FAN_STEP_DEG`] from card to card; a bigger one spreads the same arc thinner, so its outer cards never turn past [`FAN_MAX_TURN_DEG`] or drop past [`FAN_MAX_DROP_REM`]. A card past the hand stands upright.
+/// The pose of the card at `index` in a hand of `count`: the middle card upright, the cards out from it turning and dropping along an arc. A small hand steps `FAN_STEP_DEG` from card to card; a bigger one spreads the same arc thinner, so its outer cards never turn past `FAN_MAX_TURN_DEG` or drop past `FAN_MAX_DROP_REM`. A card past the hand stands upright.
 #[must_use]
 pub fn fan_pose(index: usize, count: usize) -> FanPose {
     let Some((index, count)) = i32::try_from(index)
