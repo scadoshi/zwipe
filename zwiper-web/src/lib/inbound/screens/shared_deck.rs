@@ -207,15 +207,16 @@ pub fn SharedDeck(owner: String, slug: String, token: String, view: Option<DeckV
             on_hint: (!not_shared).then_some(on_hint),
             on_back: not_shared.then_some(back_out),
             // The deck's head names it in its own h1 on a wide window and atop the Cards, its ghost
-            // holds that place while the deck loads, and the dead end names itself in its card's.
-            // Only a failed load shows the screen's title, over its retry.
-            titled: !failed,
-            named: true,
+            // holds that place while the deck loads. The dead end's title is the frame's, as Page
+            // not found's is: in the page on a wide window, in the header on a phone. A failed load
+            // shows the screen's title, over its retry.
+            titled: !failed && !not_shared,
+            named: !not_shared,
             div { class: "screen-content",
             match &*result.read() {
                 None => rsx! { SharedDeckView { deck: None, shown, on_view, on_leave: back_out, on_hint } },
                 Some(Err(e)) if e.is_dead_end() => rsx! {
-                    DeadEnd { title: NOT_SHARED_TITLE, line: NOT_SHARED_LINE }
+                    DeadEnd { line: NOT_SHARED_LINE }
                 },
                 Some(Err(_)) => rsx! {
                     div { class: "content-enter web-page shared-deck-note",

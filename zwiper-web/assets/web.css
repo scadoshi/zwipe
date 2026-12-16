@@ -716,21 +716,17 @@ body {
 
 /* ---- Not found: zite's dead end ---- */
 
-/* The screen content's own top padding plus this one put the title on the
-   line every page title shares. */
+/* The line under the frame's title, in the text pages' gutter and body
+   text. */
 .web-dead-end {
     align-self: stretch;
-    padding: calc(var(--space-5) - var(--space-4)) var(--space-4) 0;
+    padding: 0 var(--space-4);
     text-align: left;
-}
-
-.web-dead-end > .screen-title {
-    margin-top: 0;
 }
 
 .web-dead-end-line {
     margin: 0;
-    padding-inline: var(--space-4);
+    font-size: 0.875rem;
     line-height: 1.6;
     color: var(--text-primary);
 }
@@ -1778,6 +1774,10 @@ body {
         width: calc(100% - 3rem);
     }
 
+    .web-dead-end {
+        padding-inline: var(--space-5);
+    }
+
     /* The kit's lists keep to 40rem; on the page they run the column. */
     .web-main .settings-list:not(.bottom-sheet .settings-list) {
         max-width: none;
@@ -1823,11 +1823,12 @@ body {
 /* ---- Text pages ----
    The privacy policy, About's changelog, the guides and a dead end's line:
    on a wide window one shared reading column in the middle of the page, its
-   text left-aligned, under a title that keeps the page's left edge. */
+   text left-aligned, and the title on the column's left edge with it. */
 @media (min-width: 900px) {
     .privacy-content,
     .changelog-screen,
-    .web-guides {
+    .web-guides,
+    .web-dead-end {
         align-self: center;
         width: 100%;
         max-width: calc(var(--reading-max) + 2 * var(--space-5));
@@ -1835,20 +1836,8 @@ body {
         box-sizing: border-box;
     }
 
-    .web-dead-end {
-        align-self: center;
-        width: 100%;
-        max-width: var(--web-page-max);
-        padding-inline: calc(var(--space-5) - var(--space-4));
-        box-sizing: border-box;
-    }
-
-    /* The line sits in the shared reading column, centered on the page,
-       while the title keeps the page's left edge. */
-    .web-dead-end-line {
-        max-width: var(--reading-max);
-        margin-inline: auto;
-        padding-inline: 0;
+    .web-scroll-screen:has(> .screen-content > :is(.privacy-content, .changelog-screen, .web-dead-end)) > .screen-title {
+        max-width: calc(var(--reading-max) + 2 * var(--space-5));
     }
 
     /* The guides index is a grid of boxes, not a text page, and a guide with

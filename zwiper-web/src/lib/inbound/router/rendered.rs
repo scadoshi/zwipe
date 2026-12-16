@@ -363,15 +363,16 @@ async fn settings_holds_a_font_row_in_appearance_shapes_only_while_it_loads() {
 }
 
 #[tokio::test]
-async fn the_not_found_page_names_itself_once() {
+async fn the_not_found_page_says_where_it_ended_without_a_second_title() {
     let html = page(
         true,
         Route::NotFound {
             segments: vec!["nowhere".to_owned()],
         },
     );
-    assert_eq!(html.matches("<h1").count(), 1, "{html}");
-    assert!(html.contains("<h1 class=\"screen-title-text\">Page not found</h1>"));
+    // A phone's header carries the title, so the page itself holds no h1 beside it.
+    assert!(html.matches("<h1").count() <= 1, "{html}");
+    assert!(html.contains("Nothing lives at this address."), "{html}");
 }
 
 #[tokio::test]
@@ -383,6 +384,9 @@ async fn a_phone_s_header_carries_a_section_s_title_and_its_page_holds_no_title_
         Route::Config {},
         Route::Guides {},
         Route::Sets {},
+        Route::NotFound {
+            segments: vec!["nowhere".to_owned()],
+        },
     ];
     for (path, html) in pages(true, routes) {
         assert!(

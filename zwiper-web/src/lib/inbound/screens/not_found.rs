@@ -3,7 +3,6 @@
 //! link that no longer opens a deck ends the same way in its own words, and
 //! so does a deck route whose deck the server doesn't have.
 
-use components::ScreenTitle;
 use dioxus::prelude::*;
 use zwipe_client::ClientError;
 
@@ -14,11 +13,9 @@ use crate::inbound::shell::ScreenFrame;
 pub fn NotFound(segments: Vec<String>) -> Element {
     let _ = segments;
     rsx! {
-        // The dead end names the page in its own h1.
-        ScreenFrame { title: "Page not found", titled: true, named: true,
+        ScreenFrame { title: "Page not found",
             div { class: "screen-content",
                 DeadEnd {
-                    title: "Page not found",
                     line: "Nothing lives at this address. It may have moved with a site update, or the link may be incomplete.",
                 }
             }
@@ -31,10 +28,9 @@ pub fn NotFound(segments: Vec<String>) -> Element {
 #[component]
 pub(crate) fn DeckMissing() -> Element {
     rsx! {
-        ScreenFrame { title: DECK_MISSING_TITLE, titled: true, named: true,
+        ScreenFrame { title: DECK_MISSING_TITLE,
             div { class: "screen-content",
                 DeadEnd {
-                    title: DECK_MISSING_TITLE,
                     line: "There's no deck at this address. It may have been deleted, or the link may be incomplete.",
                 }
             }
@@ -52,16 +48,13 @@ pub(crate) fn deck_missing(e: &ClientError) -> bool {
 /// The missing deck's title.
 const DECK_MISSING_TITLE: &str = "Deck not found";
 
-/// A dead end: `title` as the page's h1 and one `line` of copy under it on the title's left
-/// edge. The nav over it is the way on, so it adds no button of its own.
+/// A dead end's one `line` of copy, under the title its [`ScreenFrame`] draws (in the page on a
+/// wide window, in the header on a phone) and on the title's left edge. The nav over it is the
+/// way on, so it adds no button of its own.
 #[component]
-pub(crate) fn DeadEnd(
-    title: &'static str,
-    line: &'static str,
-) -> Element {
+pub(crate) fn DeadEnd(line: &'static str) -> Element {
     rsx! {
         div { class: "web-dead-end content-enter",
-            ScreenTitle { title }
             p { class: "web-dead-end-line", "{line}" }
         }
     }
