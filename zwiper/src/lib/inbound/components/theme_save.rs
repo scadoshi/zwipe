@@ -111,12 +111,10 @@ pub fn ThemeSaveSheet(open: Signal<bool>, on: EventHandler<Action>) -> Element {
     });
 
     rsx! {
-        // The native app's sheet is the rows alone; the sites and the web app keep the search.
         ThemeSheet {
             open,
             theme: theme_config,
             shown,
-            search: false,
             trailing: rsx! { ModeSwitch { is_dark, dark_only, on_toggle: toggle } },
             on_save: move |picked: ThemeConfig| {
                 on.call(Action::KeepTheme(theme_of(picked)));
@@ -130,7 +128,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_app_s_theme_sheet_has_no_search() {
+    fn the_app_s_theme_sheet_has_the_search() {
         fn app() -> Element {
             use_context_provider(|| Signal::new(ThemeConfig::default()));
             let open = use_signal(|| true);
@@ -140,7 +138,7 @@ mod tests {
         dom.rebuild_in_place();
         let html = dioxus_ssr::render(&dom);
         assert!(html.contains("pref-row"), "the rows: {html}");
-        assert!(!html.contains("theme-search"), "no search field: {html}");
+        assert!(html.contains("theme-search"), "the search field, as on the web: {html}");
         let title = html.find("sheet-title").expect("the header's title");
         let light = html
             .find(r#"aria-label="Light""#)
