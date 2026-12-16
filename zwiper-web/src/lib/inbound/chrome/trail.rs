@@ -143,12 +143,18 @@ impl TrailHistory {
     }
 }
 
-/// `route` without the bare `?` the router writes for a route whose query
-/// holds nothing, such as a deck's Profile (`/decks/<id>`).
-fn tidy(route: String) -> String {
-    match route.strip_suffix('?') {
-        Some(bare) => bare.to_owned(),
-        None => route,
+/// `route` without the empty query pieces the router writes for query fields
+/// that hold nothing: the bare `?` of a deck's Profile (`/decks/<id>?`) and
+/// the stray `&` of a card page asking for Send to (`?open=send-to&`).
+pub(crate) fn tidy(route: String) -> String {
+    let Some((path, query)) = route.split_once('?') else {
+        return route;
+    };
+    let pairs: Vec<&str> = query.split('&').filter(|pair| !pair.is_empty()).collect();
+    if pairs.is_empty() {
+        path.to_owned()
+    } else {
+        format!("{path}?{}", pairs.join("&"))
     }
 }
 
@@ -229,6 +235,22 @@ mod tests {
             "/decks/1?view=cards"
         );
         assert_eq!(tidy("/decks".to_owned()), "/decks");
+    }
+
+    #[test]
+    fn empty_query_fields_leave_no_stray_ampersand() {
+        assert_eq!(
+            tidy("/card/sol-ring?open=send-to&".to_owned()),
+            "/card/sol-ring?open=send-to"
+        );
+        assert_eq!(
+            tidy("/card/sol-ring?&printing=1".to_owned()),
+            "/card/sol-ring?printing=1"
+        );
+        assert_eq!(
+            tidy("/card/sol-ring?open=send-to&printing=1".to_owned()),
+            "/card/sol-ring?open=send-to&printing=1"
+        );
     }
 
     #[test]

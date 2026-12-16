@@ -7,6 +7,10 @@
 
 use std::str::FromStr;
 
+#[cfg(target_arch = "wasm32")]
+use crate::inbound::chrome::trail;
+use zwipe_ui::screens::card_lookup::Ask;
+
 use crate::inbound::router::Route;
 
 /// The `sessionStorage` key the path lives under.
@@ -64,7 +68,7 @@ pub fn remember(route: &Route) {
         let Some(store) = web_sys::window().and_then(|w| w.session_storage().ok().flatten()) else {
             return;
         };
-        if store.set_item(RETURN_TO_KEY, &route.to_string()).is_err() {
+        if store.set_item(RETURN_TO_KEY, &trail::tidy(route.to_string())).is_err() {
             tracing::debug!("could not save the sign-in return path");
         }
     }
@@ -72,6 +76,37 @@ pub fn remember(route: &Route) {
     {
         let _ = route;
     }
+}
+
+/// Whether the saved route is a card page asking for Send to, which a
+/// signed-out Send to leaves before it goes to Create account. Leaves the
+/// route in place for the sign-in. Off the browser it is never.
+#[must_use]
+pub fn asks_for_send_to() -> bool {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let path = web_sys::window()
+            .and_then(|w| w.session_storage().ok().flatten())
+            .and_then(|store| store.get_item(RETURN_TO_KEY).ok().flatten());
+        path.and_then(|path| return_route(&path)).is_some_and(|route| sends_to(&route))
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        false
+    }
+}
+
+/// Whether `route` is a card page with its Send to asked for.
+#[cfg_attr(
+    all(not(target_arch = "wasm32"), not(test)),
+    expect(dead_code, reason = "read only in the browser build and the tests")
+)]
+fn sends_to(route: &Route) -> bool {
+    matches!(
+        route,
+        Route::CardNamed { open: Some(Ask::SendTo), .. }
+            | Route::CardPrinting { open: Some(Ask::SendTo), .. }
+    )
 }
 
 /// The saved route, removed from storage, when it is still one
@@ -132,6 +167,14 @@ mod tests {
                 view: None,
             })
         );
+    }
+
+    #[test]
+    fn a_card_page_asking_for_send_to_is_known_as_one() {
+        let asked = return_route("/card/sol-ring?open=send-to");
+        assert!(asked.as_ref().is_some_and(sends_to), "{asked:?}");
+        let plain = return_route("/card/sol-ring");
+        assert!(!plain.as_ref().is_some_and(sends_to), "{plain:?}");
     }
 
     #[test]
