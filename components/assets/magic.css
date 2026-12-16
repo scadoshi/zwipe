@@ -7708,14 +7708,45 @@ button.outcome-split:focus-visible {
     }
 }
 
+/* The swipe dock's own colors for Skip and Undo, from the theme's palette:
+   Skip in the theme's error red, Undo in its purple, the accent where the
+   theme has none. The defaults sit at no specificity, on the element that
+   carries the theme class, so they follow that theme. */
+:where(:root, [class*="theme-"][class*="-dark"], [class*="theme-"][class*="-light"]) {
+    --color-skip: var(--color-error);
+    --on-color-skip: var(--on-color-error);
+    --color-undo: var(--color-example, var(--hue-purple, var(--palette-4)));
+    --on-color-undo: var(--bg-primary);
+}
+
+/* A theme with no purple, whose accent would repeat Add, Up or Skip, gives
+   Undo another of its own hues that none of the three uses. */
+:is(.theme-matte-black-dark, .theme-miasma-dark, .theme-deuteranopia-dark, .theme-deuteranopia-light) {
+    --color-undo: var(--hue-yellow, var(--color-warning));
+}
+
+:is(.theme-protanopia-dark, .theme-protanopia-light, .theme-tritanopia-dark, .theme-tritanopia-light) {
+    --color-undo: var(--hue-orange, var(--color-warning));
+}
+
+/* Themes where the page color reads under 4.5:1 on Undo's fill take black
+   or white ink on it, whichever reads. */
+:is(.theme-ayu-light, .theme-everforest-light, .theme-nord-dark, .theme-osaka-jade-light, .theme-rose-pine-light, .theme-solarized-dark, .theme-solarized-light, .theme-deuteranopia-light, .theme-protanopia-light) {
+    --on-color-undo: #000000;
+}
+
+.theme-tritanopia-light {
+    --on-color-undo: #ffffff;
+}
+
 /* Swipe feedback: while a card is dragged, the button for its way is tinted,
    never filled: its action's color mixed into the button's gray up to a cap at
    which the text still reads at 4.5:1 on every theme, and a 2px ring in the
-   text color that closes as the drag nears a swipe (--sw-d, 0 to 1). Skip,
-   Keep and Undo take the ring only. When the swipe plays, a colored action's
-   button flashes full in its color with its on-color ink, a gray one holds its
-   ring; then it fades back. With reduced motion it lights by the drag alone.
-   Nothing is drawn on the card. */
+   text color that closes as the drag nears a swipe (--sw-d, 0 to 1). Keep
+   takes the ring only. When the swipe plays, a colored action's button
+   flashes full in its color with its on-color ink (Add green, Up blue, Skip
+   red, Undo purple), a gray one holds its ring; then it fades back. With
+   reduced motion it lights by the drag alone. Nothing is drawn on the card. */
 .swipe-dock-btn {
     --swipe-tone: var(--text-primary);
     --swipe-cap: 0%;
@@ -7727,7 +7758,7 @@ button.outcome-split:focus-visible {
 
 /* A colored action's tint trades the button's gray for its color as the drag
    goes, ending at the cap over the page color. */
-.swipe-dock-btn:is([data-tone="success"], [data-tone="maybe"], [data-tone="error"]) {
+.swipe-dock-btn:is([data-tone="success"], [data-tone="maybe"], [data-tone="error"], [data-tone="skip"], [data-tone="undo"]) {
     --swipe-cap: 10%;
     --swipe-gray: calc((1 - var(--sw-d, 1)) * 12%);
 }
@@ -7738,8 +7769,8 @@ button.outcome-split:focus-visible {
 }
 
 .swipe-dock-btn[data-tone="maybe"] {
-    --swipe-tone: var(--color-maybe);
-    --swipe-flash-ink: var(--on-color-maybe);
+    --swipe-tone: var(--color-maybe, var(--hue-blue, var(--palette-1)));
+    --swipe-flash-ink: var(--on-color-maybe, var(--bg-primary));
 }
 
 .swipe-dock-btn[data-tone="error"] {
@@ -7747,7 +7778,17 @@ button.outcome-split:focus-visible {
     --swipe-flash-ink: var(--on-color-error);
 }
 
-.swipe-dock-btn:is([data-tone="success"], [data-tone="maybe"], [data-tone="error"]) {
+.swipe-dock-btn[data-tone="skip"] {
+    --swipe-tone: var(--color-skip);
+    --swipe-flash-ink: var(--on-color-skip);
+}
+
+.swipe-dock-btn[data-tone="undo"] {
+    --swipe-tone: var(--color-undo);
+    --swipe-flash-ink: var(--on-color-undo);
+}
+
+.swipe-dock-btn:is([data-tone="success"], [data-tone="maybe"], [data-tone="error"], [data-tone="skip"], [data-tone="undo"]) {
     --swipe-flash-bg: var(--swipe-tone);
 }
 

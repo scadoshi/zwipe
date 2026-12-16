@@ -160,7 +160,7 @@ mod tests {
         assert_eq!(html.matches("swipe-lit").count(), 1);
         assert!(!html.contains("swipe-dock-label"));
         let html = arrows(None, Some((Swipe::Left, true)));
-        assert!(html.contains("swipe-dock-btn swipe-fire-b\" data-tone=\"muted\""));
+        assert!(html.contains("swipe-dock-btn swipe-fire-b\" data-tone=\"skip\""));
         assert!(
             !html.contains("aria-keyshortcuts"),
             "no keys on an arrows-only dock"

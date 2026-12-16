@@ -5,13 +5,17 @@ pub use zwipe_ui::tone::Tone;
 
 use crate::swipe_stack::Swipe;
 
-/// The color `swipe`'s button lights in, where the right swipe does `right`.
+/// The color `swipe`'s button lights in, where the right swipe does `right`. The left swipe
+/// skips in red, except where the right swipe removes: there the left swipe keeps the card, and
+/// red already means Remove.
 #[must_use]
 pub(crate) fn tone_of(swipe: Swipe, right: Tone) -> Tone {
     match swipe {
         Swipe::Right => right,
         Swipe::Up => Tone::SetAside,
-        Swipe::Left | Swipe::Down => Tone::Pass,
+        Swipe::Left if right == Tone::Remove => Tone::Pass,
+        Swipe::Left => Tone::Skip,
+        Swipe::Down => Tone::Undo,
     }
 }
 
@@ -105,7 +109,10 @@ mod tests {
         assert_eq!(tone(ADD_LABELS, Swipe::Right), Tone::Add);
         assert_eq!(tone(REMOVE_LABELS, Swipe::Right).attr(), "error");
         assert_eq!(tone(REMOVE_LABELS, Swipe::Up), Tone::SetAside);
-        assert_eq!(tone(ADD_LABELS, Swipe::Left).attr(), "muted");
-        assert_eq!(tone(SELECT_LABELS, Swipe::Down), Tone::Pass);
+        assert_eq!(tone(ADD_LABELS, Swipe::Left).attr(), "skip");
+        assert_eq!(tone(SELECT_LABELS, Swipe::Left), Tone::Skip);
+        assert_eq!(tone(REMOVE_LABELS, Swipe::Left).attr(), "muted");
+        assert_eq!(tone(ADD_LABELS, Swipe::Down).attr(), "undo");
+        assert_eq!(tone(REMOVE_LABELS, Swipe::Down), Tone::Undo);
     }
 }

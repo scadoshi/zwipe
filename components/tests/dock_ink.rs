@@ -1,6 +1,7 @@
 //! A dock button lit by a drag keeps its text readable in every theme: the text reads at 4.5:1 on
 //! the tint at every share of the drag, the ring drawn in the text color reads at 3:1 against
-//! the tint and the page, and each colored action's flash reads at 4.5:1 with its on-color ink.
+//! the tint and the page, and each colored action's flash (Add, Up, Skip, Remove, Undo) reads at
+//! 4.5:1 with its on-color ink.
 
 #![expect(
     clippy::string_slice,
@@ -104,9 +105,55 @@ fn cap() -> f64 {
     value.trim().parse::<f64>().expect("a percent") / 100.0
 }
 
+/// The themes the stylesheet sets `prop` for, with the value it sets.
+fn theme_overrides(prop: &str) -> Vec<(String, String)> {
+    let needle = format!("{prop}: ");
+    let mut out = Vec::new();
+    let mut rest = MAGIC;
+    while let Some(at) = rest.find(&needle) {
+        let open = rest[..at].rfind('{').expect("a rule");
+        let selector = &rest[rest[..open].rfind('}').map_or(0, |end| end + 1)..open];
+        let value = rest[at + needle.len()..]
+            .split(';')
+            .next()
+            .expect("a value")
+            .trim();
+        for name in selector.split(['(', ',', ')']).map(str::trim) {
+            if name.starts_with(".theme-") {
+                out.push((name.to_owned(), value.to_owned()));
+            }
+        }
+        rest = &rest[at + 1..];
+    }
+    out
+}
+
+/// The variables a `var()` chain names, in its fallback order.
+fn chain(value: &str) -> Vec<&str> {
+    value
+        .split("var(--")
+        .skip(1)
+        .filter_map(|part| part.split([',', ')']).next())
+        .collect()
+}
+
+/// Whether two colors read from the stylesheet are the same hex.
+fn same(a: [f64; 3], b: [f64; 3]) -> bool {
+    a.iter().zip(b).all(|(x, y)| (x - y).abs() < 0.5 / 255.0)
+}
+
+/// The themes drawn in grays alone, where no action can take a color of its own.
+const GRAYSCALE: [&str; 3] = [
+    ".theme-vantablack-dark",
+    ".theme-achromatopsia-dark",
+    ".theme-achromatopsia-light",
+];
+
 #[test]
 fn a_lit_button_keeps_its_text_and_ring_readable_in_every_theme() {
-    let tones = ["success", "warning", "error"];
+    let tones = ["success", "maybe", "skip", "error", "undo"];
+    let undo_fills = theme_overrides("--color-undo");
+    let undo_inks = theme_overrides("--on-color-undo");
     let blocks = blocks();
     let mut read: Vec<&str> = blocks
         .iter()
@@ -118,17 +165,42 @@ fn a_lit_button_keeps_its_text_and_ring_readable_in_every_theme() {
     assert_eq!(read, themes, "every theme block, beside the :root default");
     let mut bad = Vec::new();
     for (name, colors) in &blocks {
-        let color = |var: &str| {
-            colors
-                .iter()
-                .find(|(v, _)| v == var)
-                .map_or_else(|| panic!("{name} sets --{var}"), |(_, c)| *c)
+        let named = |var: &str| colors.iter().find(|(v, _)| v == var).map(|(_, c)| *c);
+        let color = |var: &str| named(var).unwrap_or_else(|| panic!("{name} sets --{var}"));
+        // The first of `vars` the theme names, as the kit's and the stylesheet's fallbacks pick.
+        let first = |vars: &[&str]| {
+            vars.iter()
+                .find_map(|var| named(var))
+                .unwrap_or_else(|| panic!("{name} sets one of {vars:?}"))
         };
         let ink = color("text-primary");
         let page = color("bg-primary");
         let rest = mix(ink, page, GRAY);
         for tone in tones {
-            let hue = color(&format!("color-{tone}"));
+            let (hue, on) = match tone {
+                "maybe" => (
+                    first(&["color-maybe", "hue-blue", "hue-aqua", "accent-primary"]),
+                    named("on-color-maybe").unwrap_or(page),
+                ),
+                "skip" => (color("color-error"), color("on-color-error")),
+                "undo" => (
+                    undo_fills
+                        .iter()
+                        .find(|(theme, _)| theme == name)
+                        .map_or_else(
+                            || first(&["color-example", "hue-purple", "accent-primary"]),
+                            |(_, fill)| first(&chain(fill)),
+                        ),
+                    undo_inks
+                        .iter()
+                        .find(|(theme, _)| theme == name)
+                        .map_or(page, |(_, ink)| hex(ink).expect("a hex ink")),
+                ),
+                _ => (
+                    color(&format!("color-{tone}")),
+                    color(&format!("on-color-{tone}")),
+                ),
+            };
             // The drag's share in twentieths: the gray gives way as the color comes in.
             for step in 0..=20_u8 {
                 let share = f64::from(step) / 20.0;
@@ -143,9 +215,30 @@ fn a_lit_button_keeps_its_text_and_ring_readable_in_every_theme() {
                     bad.push(format!("{name} {tone} ring at {share}: {ring:.2}"));
                 }
             }
-            let flash = contrast(color(&format!("on-color-{tone}")), hue);
+            let flash = contrast(on, hue);
             if flash < 4.5 {
                 bad.push(format!("{name} {tone} flash: {flash:.2}"));
+            }
+        }
+        let undo = undo_fills
+            .iter()
+            .find(|(theme, _)| theme == name)
+            .map_or_else(
+                || first(&["color-example", "hue-purple", "accent-primary"]),
+                |(_, fill)| first(&chain(fill)),
+            );
+        let others = [
+            ("Add", color("color-success")),
+            (
+                "Up",
+                first(&["color-maybe", "hue-blue", "hue-aqua", "accent-primary"]),
+            ),
+            ("Skip", color("color-error")),
+        ];
+        for (action, other) in others {
+            // :root is the bare default under every theme class, which names no hues.
+            if same(undo, other) && name != ":root" && !GRAYSCALE.contains(&name.as_str()) {
+                bad.push(format!("{name} Undo repeats {action}'s color"));
             }
         }
         if contrast(ink, rest) < 3.0 {
