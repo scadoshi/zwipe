@@ -426,7 +426,7 @@ body {
 }
 
 /* The nav sits outside the screens' scrollers, so it stops short of the
-   window by their scrollbar gutter (`--scrollbar-w`, which top_nav.rs
+   window by their scrollbar gutter (`--scrollbar-w`, which app.rs
    measures): header, content and footer end at one right edge. */
 .web-shell > .web-app-nav {
     flex: none;

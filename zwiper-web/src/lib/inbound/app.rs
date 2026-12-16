@@ -39,6 +39,25 @@ const MANIFEST: Asset = asset!("/assets/site.webmanifest");
 /// The header's scroll follow at phone width: the web's own copy of the
 /// app's `header_hide.js`, keyed to the shell's header and scroller.
 const HEADER_HIDE_JS: &str = include_str!("../../../assets/header_hide.js");
+/// Keeps `--scrollbar-w` on the root at the width a screen's scrollbar gutter
+/// takes, measured on a hidden scroller in the body so it gets the screens'
+/// scrollbar styles, and again on every resize (zoom changes it, and the
+/// narrow layout has none). The nav sits outside the screens' scrollers and
+/// is inset by it, so the header ends where the content and footer do.
+const SCROLLBAR_WIDTH_JS: &str = r"
+(() => {
+    const set = () => {
+        const probe = document.createElement('div');
+        probe.setAttribute('aria-hidden', 'true');
+        probe.style.cssText = 'position:fixed;top:0;left:0;width:100px;height:1px;overflow-y:scroll;scrollbar-gutter:stable;visibility:hidden;pointer-events:none';
+        document.body.appendChild(probe);
+        document.documentElement.style.setProperty('--scrollbar-w', (probe.offsetWidth - probe.clientWidth) + 'px');
+        probe.remove();
+    };
+    window.addEventListener('resize', set);
+    if (document.body) set(); else document.addEventListener('DOMContentLoaded', set);
+})();
+";
 /// Keyboard mode: a card cursor key hides the pointer and lets it through the cards until the
 /// mouse moves, with its key list and text fields filled in by [`keyboard_pointer_js`].
 const KEYBOARD_POINTER_JS: &str = include_str!("../../../assets/keyboard_pointer.js");
@@ -156,6 +175,7 @@ pub fn App() -> Element {
         document::Link { rel: "manifest", href: MANIFEST }
         document::Script { {components::SCROLL_FADE_JS} }
         document::Script { {HEADER_HIDE_JS} }
+        document::Script { {SCROLLBAR_WIDTH_JS} }
         document::Script { {keyboard_pointer_js()} }
         document::Script { {components::KEYBOARD_JS} }
         // Enter runs the open sheet's main action.
