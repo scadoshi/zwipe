@@ -1,7 +1,7 @@
 //! A dock button lit by a drag keeps its text readable in every theme: the text reads at 4.5:1 on
-//! the tint at every share of the drag, the ring drawn in the text color reads at 3:1 against
-//! the tint and the page, and each colored action's flash (Add, Up, Skip, Remove, Undo) reads at
-//! 4.5:1 with its on-color ink.
+//! the tint at every share of the drag, a gray action's pressed look keeps its text at 4.5:1, and
+//! each colored action's flash (Add, Up, Skip, Remove, Undo), pressed, reads at 4.5:1 with its
+//! on-color ink. No ring is drawn on a lit or firing button.
 
 #![expect(
     clippy::string_slice,
@@ -20,9 +20,14 @@ const MAGIC: &str = include_str!("../assets/magic.css");
 /// `color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary))`.
 const GRAY: f64 = 0.12;
 
+/// The kit's `--control-press-brightness`, the standard pressed look, in dark themes and in light
+/// ones.
+const PRESS_DARK: f64 = 0.88;
+const PRESS_LIGHT: f64 = 0.9;
+
 /// The six light themes drawn in their exact official colors, text included. Their low contrast
 /// is accepted to stay true to each theme, so the text floor on the tint leaves them alone; their
-/// rings and flashes are still held.
+/// flashes are still held.
 const OFFICIAL_LIGHT: [&str; 6] = [
     ".theme-everforest-light",
     ".theme-catppuccin-light",
@@ -75,6 +80,20 @@ fn hex(value: &str) -> Option<[f64; 3]> {
 
 fn mix(a: [f64; 3], b: [f64; 3], share_of_a: f64) -> [f64; 3] {
     [0, 1, 2].map(|i| a[i] * share_of_a + b[i] * (1.0 - share_of_a))
+}
+
+/// The pressed look's brightness in the theme `name`.
+fn press_of(name: &str) -> f64 {
+    if name.contains("-light") {
+        PRESS_LIGHT
+    } else {
+        PRESS_DARK
+    }
+}
+
+/// A color under `filter: brightness(by)`, which scales each sRGB channel.
+fn pressed(c: [f64; 3], by: f64) -> [f64; 3] {
+    c.map(|v| (v * by).min(1.0))
 }
 
 fn contrast(a: [f64; 3], b: [f64; 3]) -> f64 {
@@ -150,7 +169,7 @@ const GRAYSCALE: [&str; 3] = [
 ];
 
 #[test]
-fn a_lit_button_keeps_its_text_and_ring_readable_in_every_theme() {
+fn a_lit_or_pressed_button_keeps_its_text_readable_in_every_theme() {
     let tones = ["success", "maybe", "skip", "error", "undo"];
     let undo_fills = theme_overrides("--color-undo");
     let undo_inks = theme_overrides("--on-color-undo");
@@ -176,6 +195,7 @@ fn a_lit_button_keeps_its_text_and_ring_readable_in_every_theme() {
         let ink = color("text-primary");
         let page = color("bg-primary");
         let rest = mix(ink, page, GRAY);
+        let press = press_of(name);
         for tone in tones {
             let (hue, on) = match tone {
                 "maybe" => (
@@ -210,14 +230,15 @@ fn a_lit_button_keeps_its_text_and_ring_readable_in_every_theme() {
                 if ratio < 4.5 && !OFFICIAL_LIGHT.contains(&name.as_str()) {
                     bad.push(format!("{name} {tone} text at {share}: {ratio:.2}"));
                 }
-                let ring = contrast(ink, tint).min(contrast(ink, page));
-                if ring < 3.0 {
-                    bad.push(format!("{name} {tone} ring at {share}: {ring:.2}"));
-                }
             }
-            let flash = contrast(on, hue);
-            if flash < 4.5 {
-                bad.push(format!("{name} {tone} flash: {flash:.2}"));
+            // Pressed, the fill moves a fifth of the way to the ink turned inside out; a browser
+            // without relative colors keeps the plain fill.
+            let away = mix(hue, on.map(|v| 1.0 - v), 0.8);
+            for (look, fill) in [("flash", hue), ("pressed flash", away)] {
+                let ratio = contrast(on, fill);
+                if ratio < 4.5 {
+                    bad.push(format!("{name} {tone} {look}: {ratio:.2}"));
+                }
             }
         }
         let undo = undo_fills
@@ -241,8 +262,9 @@ fn a_lit_button_keeps_its_text_and_ring_readable_in_every_theme() {
                 bad.push(format!("{name} Undo repeats {action}'s color"));
             }
         }
-        if contrast(ink, rest) < 3.0 {
-            bad.push(format!("{name} gray ring: {:.2}", contrast(ink, rest)));
+        let gray = contrast(pressed(ink, press), pressed(rest, press));
+        if gray < 4.5 && !OFFICIAL_LIGHT.contains(&name.as_str()) {
+            bad.push(format!("{name} gray pressed text: {gray:.2}"));
         }
     }
     assert!(
@@ -250,4 +272,31 @@ fn a_lit_button_keeps_its_text_and_ring_readable_in_every_theme() {
         "a gray action's tint reads a tone, or its lit button draws no fill"
     );
     assert!(bad.is_empty(), "{bad:#?}");
+}
+
+#[test]
+fn a_lit_or_firing_button_draws_no_ring_and_fires_with_the_standard_press() {
+    assert!(
+        MAGIC.contains("--swipe-press-filter: brightness(var(--control-press-brightness));"),
+        "a gray action presses with the kit's darkening"
+    );
+    for ring in [
+        ".swipe-lit::after",
+        "swipe-fire-b)::after",
+        "swipe-ring-out",
+    ] {
+        assert!(!MAGIC.contains(ring), "{ring}: the dock draws no ring");
+    }
+    for name in ["@keyframes swipe-fire-a", "@keyframes swipe-fire-b"] {
+        let at = MAGIC.find(name).unwrap_or_else(|| panic!("{name}"));
+        let body = &MAGIC[at..at + MAGIC[at..].find("\n}").expect("its rule closes")];
+        assert!(
+            body.contains("filter: var(--swipe-press-filter)") && body.contains("box-shadow: none"),
+            "{name} presses the button the standard way"
+        );
+        assert!(
+            !body.contains("scale"),
+            "{name}: a pressed button never moves or grows"
+        );
+    }
 }

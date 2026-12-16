@@ -7945,13 +7945,14 @@ button.outcome-split:focus-visible {
 }
 
 /* Swipe feedback: while a card is dragged, the button for its way is tinted,
-   never filled: its action's color mixed into the button's gray up to a cap at
-   which the text still reads at 4.5:1 on every theme, and a 2px ring in the
-   text color that closes as the drag nears a swipe (--sw-d, 0 to 1). Keep
-   takes the ring only. When the swipe plays, a colored action's button
-   flashes full in its color with its on-color ink (Add green, Up blue, Skip
-   red, Undo purple), a gray one holds its ring; then it fades back. With
-   reduced motion it lights by the drag alone. Nothing is drawn on the card. */
+   never filled: its action's color mixed into the button's gray as the drag
+   nears a swipe (--sw-d, 0 to 1), up to a cap at which the text still reads
+   at 4.5:1 on every theme. A gray action (Keep) has no color to mix, so it
+   takes the standard pressed look instead. When the swipe plays, the button
+   is pressed the standard way, darker with no shadow, and a colored action's
+   button flashes full in its color with its on-color ink (Add green, Up
+   blue, Skip red, Undo purple); then it fades back. With reduced motion it
+   lights by the drag alone. Nothing is drawn on the card. */
 .swipe-dock-btn {
     --swipe-tone: var(--text-primary);
     --swipe-cap: 0%;
@@ -7959,6 +7960,7 @@ button.outcome-split:focus-visible {
     --swipe-tint: color-mix(in srgb, var(--swipe-tone) calc(var(--sw-d, 1) * var(--swipe-cap)), color-mix(in srgb, var(--text-primary) var(--swipe-gray), var(--bg-primary)));
     --swipe-flash-bg: var(--swipe-tint);
     --swipe-flash-ink: var(--text-primary);
+    --swipe-press-filter: brightness(var(--control-press-brightness));
 }
 
 /* A colored action's tint trades the button's gray for its color as the drag
@@ -7995,27 +7997,25 @@ button.outcome-split:focus-visible {
 
 .swipe-dock-btn:is([data-tone="success"], [data-tone="maybe"], [data-tone="error"], [data-tone="skip"], [data-tone="undo"]) {
     --swipe-flash-bg: var(--swipe-tone);
+    --swipe-press-filter: none;
+}
+
+/* A colored fill pressed moves away from its ink, toward the ink turned
+   inside out, as the kit's pressed selected chip does; darkening it would
+   pull its ink under 4.5:1. A browser without relative colors keeps the
+   fill. */
+@supports (color: rgb(from red calc(255 - r) g b)) {
+    .swipe-dock-btn:is([data-tone="success"], [data-tone="maybe"], [data-tone="error"], [data-tone="skip"], [data-tone="undo"]) {
+        --swipe-flash-bg: color-mix(in srgb, var(--swipe-tone) 80%, rgb(from var(--swipe-flash-ink) calc(255 - r) calc(255 - g) calc(255 - b)));
+    }
 }
 
 .swipe-dock-btn.swipe-lit {
     background: var(--swipe-tint);
 }
 
-.swipe-dock-btn.swipe-lit::after,
-.swipe-dock-btn:is(.swipe-fire-a, .swipe-fire-b)::after {
-    content: "";
-    position: absolute;
-    /* The ring keeps to its button, not the larger tap box a coarse pointer gives ::after. */
-    inset: 0;
-    width: auto;
-    height: auto;
-    transform: none;
-    border: 2px solid var(--text-primary);
-    border-radius: inherit;
-    corner-shape: inherit;
-    pointer-events: none;
-    -webkit-mask: conic-gradient(#000 calc(var(--sw-d, 1) * 360deg), transparent 0);
-    mask: conic-gradient(#000 calc(var(--sw-d, 1) * 360deg), transparent 0);
+.swipe-dock-btn.swipe-lit:not([data-tone="success"], [data-tone="maybe"], [data-tone="error"], [data-tone="skip"], [data-tone="undo"]) {
+    filter: brightness(var(--control-press-brightness));
 }
 
 .swipe-dock-btn.swipe-fire-a {
@@ -8026,32 +8026,19 @@ button.outcome-split:focus-visible {
     animation: swipe-fire-b 0.3s ease-out forwards;
 }
 
-.swipe-dock-btn:is(.swipe-fire-a, .swipe-fire-b):not(.swipe-lit)::after {
-    animation: swipe-ring-out 0.3s ease-out forwards;
-}
-
 /* Two names for one flash, so a second fire of the same button plays it again. */
 @keyframes swipe-fire-a {
-    from, 35% { background: var(--swipe-flash-bg); color: var(--swipe-flash-ink); scale: 0.94; }
+    from, 35% { background: var(--swipe-flash-bg); color: var(--swipe-flash-ink); filter: var(--swipe-press-filter); box-shadow: none; }
 }
 
 @keyframes swipe-fire-b {
-    from, 35% { background: var(--swipe-flash-bg); color: var(--swipe-flash-ink); scale: 0.94; }
-}
-
-@keyframes swipe-ring-out {
-    from, 35% { opacity: 1; }
-    to { opacity: 0; }
+    from, 35% { background: var(--swipe-flash-bg); color: var(--swipe-flash-ink); filter: var(--swipe-press-filter); box-shadow: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .swipe-dock-btn.swipe-fire-a,
     .swipe-dock-btn.swipe-fire-b {
         animation: none;
-    }
-
-    .swipe-dock-btn:is(.swipe-fire-a, .swipe-fire-b):not(.swipe-lit)::after {
-        display: none;
     }
 }
 
