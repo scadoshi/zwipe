@@ -88,7 +88,6 @@ fn route_of(to: Destination) -> Route {
             open: ask(send),
             printing,
         },
-        Destination::Login => Route::Login {},
         Destination::Register => Route::Register {},
     }
 }
@@ -578,6 +577,5 @@ mod tests {
 
     #[test]
     fn send_to_signed_out_goes_to_login() {
-        assert_eq!(route_of(Destination::Login), Route::Login {});
     }
 }

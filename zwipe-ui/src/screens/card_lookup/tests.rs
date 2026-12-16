@@ -348,7 +348,7 @@ fn a_late_reply_is_ignored() {
 }
 
 #[test]
-fn send_to_signed_out_goes_to_login_and_back_to_the_card() {
+fn send_to_signed_out_goes_to_register_and_back_to_the_card() {
     let (mut state, ticket, _) = by_name("bind", false, false);
     let _ = state.update(Action::Named {
         ticket,
@@ -362,7 +362,7 @@ fn send_to_signed_out_goes_to_login_and_back_to_the_card() {
                 send: true,
                 printing: None,
             }),
-            Effect::Navigate(Destination::Login),
+            Effect::Navigate(Destination::Register),
         ]
     );
 
@@ -382,7 +382,7 @@ fn send_to_signed_out_goes_to_login_and_back_to_the_card() {
                 send: true,
                 printing: None,
             }),
-            Effect::Navigate(Destination::Login),
+            Effect::Navigate(Destination::Register),
         ]
     );
 }

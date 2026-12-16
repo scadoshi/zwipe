@@ -6,7 +6,7 @@
 //! playable card's name stays out of the count, and a card whose full name it is wins over cards
 //! it only names the front face of. A printing link loads by its id alone, and a
 //! stale slug in it is swapped for the card's own. Create account, the dock's signed-out button,
-//! goes to Register and back to the card. Send to signed out goes to Login and comes
+//! goes to Register and back to the card. Send to signed out goes there too and comes
 //! back to the card with the sheet asked for; the screen opens it once and drops the ask from
 //! the route, so Back or a reload never opens it again; on a list, the ask goes with the card
 //! picked from it. Share copies the card's link: the name's
@@ -141,9 +141,7 @@ pub enum Destination {
         /// The Scryfall id of the printing picked over the card, if any.
         printing: Option<Uuid>,
     },
-    /// Login, for Send to signed out.
-    Login,
-    /// Create account, from the dock signed out.
+    /// Create account, from the dock or Send to signed out.
     Register,
 }
 
@@ -252,7 +250,7 @@ pub enum Effect {
     Replace(Destination),
     /// Moves to this route.
     Navigate(Destination),
-    /// Saves this route for Login to return to after a sign-in.
+    /// Saves this route for the sign-in that follows to return to.
     RememberReturn(Destination),
     /// Opens Send to for `card`.
     OpenSendTo {
@@ -409,7 +407,7 @@ impl State {
                 };
                 vec![
                     Effect::RememberReturn(back),
-                    Effect::Navigate(Destination::Login),
+                    Effect::Navigate(Destination::Register),
                 ]
             }
             Action::CreateAccount => self

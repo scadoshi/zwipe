@@ -61,7 +61,6 @@ fn route_of(to: Destination) -> Router {
             slug: slug.to_string(),
         },
         Destination::Printing { slug, id, .. } => Router::CardPrinting { slug, id },
-        Destination::Login => Router::Login {},
         Destination::Register => Router::Register {},
     }
 }
