@@ -7949,10 +7949,11 @@ button.outcome-split:focus-visible {
    the ball's middle and looks through it at the far wall, where the cards lie
    in rows, each on the ball by its own yaw and pitch and facing the middle.
    The ball sways slowly about the eye. The page color laid over it keeps text
-   legible. The layer's own style gives the ball's measures. */
+   legible. The layer's own style gives the ball's measures. It stops at the
+   web's scrollbar gutter (`--scrollbar-w`), where the page's bands end. */
 .opening-sphere {
     position: fixed;
-    inset: 0;
+    inset: 0 var(--scrollbar-w, 0px) 0 0;
     z-index: 0;
     overflow: hidden;
     pointer-events: none;
