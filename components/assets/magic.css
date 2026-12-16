@@ -5744,8 +5744,11 @@ html.keyboard-up .swipe-dock-pair {
         timeline-scope: --site-footer;
     }
 
+    /* The timeline ignores the scroller's scroll padding, so the dock
+       starts rising the moment the footer's top edge enters the window. */
     footer.site-footer {
         view-timeline: --site-footer block;
+        view-timeline-inset: 0;
     }
 }
 
