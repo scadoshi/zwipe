@@ -3393,7 +3393,8 @@ html.keyboard-up .swipe-dock-pair {
    The header line, the hand, then Recent decks beside Explore. Sections are
    a heading and space, never boxes. The page runs the page column every
    signed-in page runs, its title on the column's left edge with the rest
-   of the page, and starts as far under the nav as a screen's title does. */
+   of the page, and starts where every screen's content starts, with no
+   top padding of its own. */
 .home-page {
     display: flex;
     flex-direction: column;
@@ -3401,7 +3402,7 @@ html.keyboard-up .swipe-dock-pair {
     width: 100%;
     max-width: var(--web-page-max, none);
     margin: 0 auto;
-    padding: calc(var(--space-5) - var(--space-4)) var(--space-4) var(--space-4);
+    padding: 0 var(--space-4) var(--space-4);
     box-sizing: border-box;
     text-align: left;
 }
