@@ -727,6 +727,13 @@
         pointer-events: none;
     }
 
+    /* The card's name sits one row gap above its first chips, as the
+       body's own top padding already spaces it. */
+    .swipe-panel-scroll .card-details-panel > .panel-head {
+        margin-bottom: 0;
+        padding-bottom: 0;
+    }
+
     .swipe-panel-scroll .deck-drawer-head {
         display: flex;
         flex-direction: column;
