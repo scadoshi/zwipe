@@ -41,8 +41,13 @@ pub fn cursor_guard_js(sheet_class: &str) -> String {
     browser_guard(Modifiers::Refused, &overlays)
 }
 
-/// Open overlays that keep the screen's keys to themselves: a dialog, and a sheet or drawer.
-pub const OVERLAY_SELECTORS: [&str; 2] = [".alert-dialog[data-state=\"open\"]", OPEN_SHEET];
+/// Open overlays that keep the screen's keys to themselves: a dialog, a sheet or drawer, and a
+/// popout, so a key never opens a second overlay beside one (Escape closes it first).
+pub const OVERLAY_SELECTORS: [&str; 3] = [
+    ".alert-dialog[data-state=\"open\"]",
+    OPEN_SHEET,
+    OPEN_POPOUT,
+];
 
 /// The Oracle tags dictionary's drawer. It opens over the sheet that asked for it (the filter, the
 /// deck form's Oracle tags picker), so its keys go through [`top_modal_guard_js`].
@@ -158,12 +163,13 @@ pub fn hint_guard_js() -> String {
 
 /// A script that presses the `?` of the topmost open modal or sheet ([`MODAL_SELECTORS`], the
 /// last open one in the page) and sends whether one was open: `true` when a modal took the key,
-/// even one with no hint, so the screen's hint opens only with no modal open.
+/// even one with no hint, so the screen's hint opens only with no modal open. An open popout
+/// takes the key too and opens nothing, so the hint never stacks on it.
 #[must_use]
 pub fn modal_hint_js() -> String {
     let modals = MODAL_SELECTORS.join(", ");
     format!(
-        "(() => {{ const open = [...document.querySelectorAll('{modals}')]; const top = open[open.length - 1]; if (!top) return false; const hint = top.querySelector('{MODAL_HINT_BUTTON}'); if (hint) hint.click(); return true; }})()"
+        "(() => {{ if (document.querySelector('{OPEN_POPOUT}')) return true; const open = [...document.querySelectorAll('{modals}')]; const top = open[open.length - 1]; if (!top) return false; const hint = top.querySelector('{MODAL_HINT_BUTTON}'); if (hint) hint.click(); return true; }})()"
     )
 }
 
