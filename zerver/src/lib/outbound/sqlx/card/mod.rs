@@ -1415,6 +1415,112 @@ fn push_criteria_conditions(
     }
 }
 
+/// Flattens decks into parallel (deck index, oracle id) arrays, one pair per
+/// card, since a `uuid[][]` does not bind.
+fn deck_card_pairs(
+    decks: &[Vec<uuid::Uuid>],
+) -> Result<(Vec<i32>, Vec<uuid::Uuid>), SearchCardsError> {
+    let mut deck_indices: Vec<i32> = Vec::new();
+    let mut oracle_ids: Vec<uuid::Uuid> = Vec::new();
+    for (index, deck) in decks.iter().enumerate() {
+        let index = i32::try_from(index)
+            .context("deck index")
+            .map_err(SearchScryfallDataError::Database)?;
+        deck_indices.extend(std::iter::repeat_n(index, deck.len()));
+        oracle_ids.extend_from_slice(deck);
+    }
+    Ok((deck_indices, oracle_ids))
+}
+
+/// The statement behind `deck_tag_profiles`, built around the shared role
+/// membership CTEs.
+fn deck_tag_profiles_sql() -> String {
+    // Lift weighting, the steps in zwipe_core::domain::deck::tag_profile
+    // run for every deck in one statement. The decks bind as two parallel
+    // arrays, one (deck index, oracle id) pair per card, since a
+    // uuid[][] does not bind. Only tags under a card role (the shared
+    // membership CTEs, the same lookup tag_roles reads) and outside the
+    // excluded prefix count. A deck's tagged cards and the corpus's
+    // tagged cards both count cards with any oracle tag. The lift test
+    // compares the cross products, which are exact in float8 for these
+    // counts, so it agrees with lift_weight. The corpus counts do not
+    // depend on the deck, so they are counted once; the per-deck rank and
+    // the normalizing sum are window functions partitioned by deck. Each
+    // kept tag's card count rides along as a second object. A third
+    // counts, per role, the deck's distinct cards carrying any kept tag
+    // filed under it; a tag under several roles files under the first by
+    // name, as tag_roles does, so the counts line up with the roles the
+    // domain sums. A deck whose cards carry no usable tags produces no
+    // row and stays None.
+    format!(
+        "WITH RECURSIVE {},
+             profile_cards AS (
+                 SELECT DISTINCT deck, oracle_id
+                 FROM unnest($7::int4[], $8::uuid[]) AS c(deck, oracle_id)
+             ),
+             deck_tagged AS (
+                 SELECT p.deck, count(*)::float8 AS n
+                 FROM profile_cards p
+                 WHERE EXISTS (SELECT 1 FROM card_oracle_tags t WHERE t.oracle_id = p.oracle_id)
+                 GROUP BY p.deck
+             ),
+             tf AS (
+                 SELECT p.deck, t.oracle_tag, count(*)::float8 AS n
+                 FROM card_oracle_tags t JOIN profile_cards p USING (oracle_id)
+                 WHERE t.oracle_tag NOT LIKE $10
+                   AND t.oracle_tag IN (SELECT slug FROM membership)
+                 GROUP BY p.deck, t.oracle_tag
+             ),
+             df AS (
+                 SELECT oracle_tag, count(*)::float8 AS n FROM card_oracle_tags
+                 WHERE oracle_tag IN (SELECT oracle_tag FROM tf)
+                 GROUP BY oracle_tag
+             ),
+             total AS (SELECT count(DISTINCT oracle_id)::float8 AS n FROM card_oracle_tags),
+             weighted AS (
+                 SELECT tf.deck, tf.oracle_tag, tf.n AS cards,
+                        tf.n * ln((tf.n / dt.n) / (df.n / total.n)) AS w
+                 FROM tf
+                 JOIN df USING (oracle_tag)
+                 JOIN deck_tagged dt USING (deck)
+                 CROSS JOIN total
+                 WHERE tf.n * total.n > df.n * dt.n
+             ),
+             ranked AS (
+                 SELECT deck, oracle_tag, cards, w,
+                        row_number() OVER (PARTITION BY deck ORDER BY w DESC, oracle_tag) AS rn
+                 FROM weighted
+             ),
+             normalized AS (
+                 SELECT deck, oracle_tag, cards, w / sum(w) OVER (PARTITION BY deck) AS w
+                 FROM ranked WHERE rn <= $9
+             ),
+             tag_role AS (
+                 SELECT slug, min(role) AS role FROM membership
+                 WHERE slug IN (SELECT oracle_tag FROM normalized)
+                 GROUP BY slug
+             ),
+             role_cards AS (
+                 SELECT n.deck, tr.role, count(DISTINCT p.oracle_id)::int4 AS cards
+                 FROM normalized n
+                 JOIN tag_role tr ON tr.slug = n.oracle_tag
+                 JOIN profile_cards p ON p.deck = n.deck
+                 JOIN card_oracle_tags t
+                   ON t.oracle_id = p.oracle_id AND t.oracle_tag = n.oracle_tag
+                 GROUP BY n.deck, tr.role
+             )
+             SELECT deck, jsonb_object_agg(oracle_tag, w),
+                    jsonb_object_agg(oracle_tag, cards::int4),
+                    coalesce(
+                        (SELECT jsonb_object_agg(rc.role, rc.cards)
+                         FROM role_cards rc WHERE rc.deck = normalized.deck),
+                        '{{}}'::jsonb
+                    )
+             FROM normalized GROUP BY deck",
+        oracle_tag_groups::role_membership_ctes(1)
+    )
+}
+
 impl CardRepository for MyPostgres {
     // == create ==
     async fn upsert(&self, scryfall_data: &ScryfallData) -> Result<Card, CreateCardError> {
@@ -2966,103 +3072,12 @@ impl CardRepository for MyPostgres {
             Json<HashMap<String, u32>>,
         );
 
-        // Lift weighting, the steps in zwipe_core::domain::deck::tag_profile
-        // run for every deck in one statement. The decks bind as two parallel
-        // arrays, one (deck index, oracle id) pair per card, since a
-        // uuid[][] does not bind. Only tags under a card role (the shared
-        // membership CTEs, the same lookup tag_roles reads) and outside the
-        // excluded prefix count. A deck's tagged cards and the corpus's
-        // tagged cards both count cards with any oracle tag. The lift test
-        // compares the cross products, which are exact in float8 for these
-        // counts, so it agrees with lift_weight. The corpus counts do not
-        // depend on the deck, so they are counted once; the per-deck rank and
-        // the normalizing sum are window functions partitioned by deck. Each
-        // kept tag's card count rides along as a second object. A third
-        // counts, per role, the deck's distinct cards carrying any kept tag
-        // filed under it; a tag under several roles files under the first by
-        // name, as tag_roles does, so the counts line up with the roles the
-        // domain sums. A deck whose cards carry no usable tags produces no
-        // row and stays None.
-        let mut deck_indices: Vec<i32> = Vec::new();
-        let mut oracle_ids: Vec<uuid::Uuid> = Vec::new();
-        for (index, deck) in decks.iter().enumerate() {
-            let index = i32::try_from(index)
-                .context("deck index")
-                .map_err(SearchScryfallDataError::Database)?;
-            deck_indices.extend(std::iter::repeat_n(index, deck.len()));
-            oracle_ids.extend_from_slice(deck);
-        }
+        let (deck_indices, oracle_ids) = deck_card_pairs(decks)?;
         let excluded = format!("{PROFILE_EXCLUDED_TAG_PREFIX}%");
         // The SQL text is literals plus parameter numbers; the data is all
         // bound.
         let binds = RoleMembershipBinds::new();
-        let sql = format!(
-            "WITH RECURSIVE {},
-             profile_cards AS (
-                 SELECT DISTINCT deck, oracle_id
-                 FROM unnest($7::int4[], $8::uuid[]) AS c(deck, oracle_id)
-             ),
-             deck_tagged AS (
-                 SELECT p.deck, count(*)::float8 AS n
-                 FROM profile_cards p
-                 WHERE EXISTS (SELECT 1 FROM card_oracle_tags t WHERE t.oracle_id = p.oracle_id)
-                 GROUP BY p.deck
-             ),
-             tf AS (
-                 SELECT p.deck, t.oracle_tag, count(*)::float8 AS n
-                 FROM card_oracle_tags t JOIN profile_cards p USING (oracle_id)
-                 WHERE t.oracle_tag NOT LIKE $10
-                   AND t.oracle_tag IN (SELECT slug FROM membership)
-                 GROUP BY p.deck, t.oracle_tag
-             ),
-             df AS (
-                 SELECT oracle_tag, count(*)::float8 AS n FROM card_oracle_tags
-                 WHERE oracle_tag IN (SELECT oracle_tag FROM tf)
-                 GROUP BY oracle_tag
-             ),
-             total AS (SELECT count(DISTINCT oracle_id)::float8 AS n FROM card_oracle_tags),
-             weighted AS (
-                 SELECT tf.deck, tf.oracle_tag, tf.n AS cards,
-                        tf.n * ln((tf.n / dt.n) / (df.n / total.n)) AS w
-                 FROM tf
-                 JOIN df USING (oracle_tag)
-                 JOIN deck_tagged dt USING (deck)
-                 CROSS JOIN total
-                 WHERE tf.n * total.n > df.n * dt.n
-             ),
-             ranked AS (
-                 SELECT deck, oracle_tag, cards, w,
-                        row_number() OVER (PARTITION BY deck ORDER BY w DESC, oracle_tag) AS rn
-                 FROM weighted
-             ),
-             normalized AS (
-                 SELECT deck, oracle_tag, cards, w / sum(w) OVER (PARTITION BY deck) AS w
-                 FROM ranked WHERE rn <= $9
-             ),
-             tag_role AS (
-                 SELECT slug, min(role) AS role FROM membership
-                 WHERE slug IN (SELECT oracle_tag FROM normalized)
-                 GROUP BY slug
-             ),
-             role_cards AS (
-                 SELECT n.deck, tr.role, count(DISTINCT p.oracle_id)::int4 AS cards
-                 FROM normalized n
-                 JOIN tag_role tr ON tr.slug = n.oracle_tag
-                 JOIN profile_cards p ON p.deck = n.deck
-                 JOIN card_oracle_tags t
-                   ON t.oracle_id = p.oracle_id AND t.oracle_tag = n.oracle_tag
-                 GROUP BY n.deck, tr.role
-             )
-             SELECT deck, jsonb_object_agg(oracle_tag, w),
-                    jsonb_object_agg(oracle_tag, cards::int4),
-                    coalesce(
-                        (SELECT jsonb_object_agg(rc.role, rc.cards)
-                         FROM role_cards rc WHERE rc.deck = normalized.deck),
-                        '{{}}'::jsonb
-                    )
-             FROM normalized GROUP BY deck",
-            oracle_tag_groups::role_membership_ctes(1)
-        );
+        let sql = deck_tag_profiles_sql();
         let rows: Vec<ProfileRow> = binds
             .bind(sqlx::query(sqlx::AssertSqlSafe(sql)))
             .bind(&deck_indices)
