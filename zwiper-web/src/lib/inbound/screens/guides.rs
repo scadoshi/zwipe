@@ -6,7 +6,7 @@
 //! zwipe.net twin as canonical, so search engines credit zwipe.net.
 
 use components::hint::ContentHintDialog;
-use components::{GuideArticle, GuideIndex, GuideMissing};
+use components::{GuideArticle, GuideIndex};
 use dioxus::prelude::*;
 use zwipe_core::content::Surface;
 use zwipe_core::content::guides::find;
@@ -17,6 +17,7 @@ use zwipe_ui::hint::guide_index;
 use crate::inbound::chrome::shortcuts::ShortcutsScreen;
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::router::Route;
+use crate::inbound::screens::not_found::DeadEnd;
 use crate::inbound::shell::ScreenFrame;
 
 /// A guide's page in the web app.
@@ -87,8 +88,11 @@ pub fn GuidePage(slug: String) -> Element {
     let Some(guide) = guide else {
         return rsx! {
             ScreenFrame { title: "Guide not found", titled: true, named: true,
-                div { class: "screen-content content-enter",
-                    div { class: "web-guides", GuideMissing { index: Route::Guides {}.to_string() } }
+                div { class: "screen-content",
+                    DeadEnd { title: "Guide not found", line: "That guide doesn't exist. ",
+                        Link { to: Route::Guides {}, "Back to all guides" }
+                        "."
+                    }
                 }
             }
         };

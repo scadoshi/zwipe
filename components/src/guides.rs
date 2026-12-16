@@ -1,8 +1,8 @@
 //! The guide pages zwipe.net and the web app both draw: [`GuideIndex`] (the
-//! search, the tag chips and a row per guide), [`GuideArticle`] (the
-//! article, its "In the app" gallery and its related guides) and
-//! [`GuideMissing`]. The guides are [`zwipe_core::content::guides`] and what
-//! they show is [`zwipe_ui::guides`]. Each host passes `href`, a guide's
+//! search, the tag chips and a row per guide) and [`GuideArticle`] (the
+//! article, its "In the app" gallery and its related guides). The guides
+//! are [`zwipe_core::content::guides`] and what they show is
+//! [`zwipe_ui::guides`]. Each host passes `href`, a guide's
 //! path on its own site, so a guide link stays on the site it was clicked
 //! on; the screenshots load from zwipe.net on both. The pages are flat, on the page color: no
 //! panels, and a list's rows set off by rules.
@@ -369,22 +369,6 @@ pub fn GuideArticle(
                         Link { to: href(rg.slug), class: "guide-related-link", "{rg.title}" }
                     }
                 }
-            }
-        }
-    }
-}
-
-/// The page for a slug no guide has, linking back to `index`, the host's
-/// guides index.
-#[component]
-pub fn GuideMissing(index: String) -> Element {
-    rsx! {
-        div { class: "section",
-            h1 { class: "guide-title", "Guide not found" }
-            p { class: "guide-p",
-                "That guide doesn't exist. "
-                Link { to: index, "Back to all guides" }
-                "."
             }
         }
     }

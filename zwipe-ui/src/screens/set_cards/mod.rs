@@ -26,6 +26,13 @@ use crate::toast::Toast;
 /// The line when the catalog has no set with the page's code.
 pub const UNKNOWN: &str = "No set with this code";
 
+/// The web dead end's line when the catalog has no set with the page's code, before its link to
+/// every set.
+pub const UNKNOWN_LINE: &str = "No set has this code. ";
+
+/// The page's title when the catalog has no set with its code.
+pub const UNKNOWN_TITLE: &str = "Set not found";
+
 /// The line when the set's cards could not load, beside Retry.
 pub const LOAD_FAILED: &str = "Couldn't load this set";
 
@@ -374,12 +381,15 @@ impl State {
         self.set.as_ref()
     }
 
-    /// The page's title: the set's name, else its code uppercase.
+    /// The page's title: the set's name, [`UNKNOWN_TITLE`] when the catalog has no such set, else
+    /// its code uppercase while the catalog loads.
     #[must_use]
     pub fn title(&self) -> String {
-        self.set
-            .as_ref()
-            .map_or_else(|| self.code.to_uppercase(), |set| set.name.clone())
+        match &self.set {
+            Some(set) => set.name.clone(),
+            None if self.status == Status::Unknown => UNKNOWN_TITLE.to_owned(),
+            None => self.code.to_uppercase(),
+        }
     }
 
     /// The set's facts as its row on the Sets page shows them, once the catalog has the set. Under

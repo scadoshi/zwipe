@@ -92,7 +92,7 @@ fn the_screen_is_titled_by_its_card_or_the_name_its_cards_share() {
         ticket,
         cards: vec![],
     });
-    assert_eq!(state.screen_title(), SCREEN_TITLE);
+    assert_eq!(state.screen_title(), NOT_FOUND_TITLE);
 }
 
 #[test]

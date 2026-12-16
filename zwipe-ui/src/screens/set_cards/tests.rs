@@ -96,7 +96,7 @@ fn an_unknown_code_says_so() {
     assert!(state.update(Action::Set(None)).is_empty());
     assert_eq!(state.status(), Status::Unknown);
     assert_eq!(state.message(), Some(UNKNOWN));
-    assert_eq!(state.title(), "ZZZ");
+    assert_eq!(state.title(), UNKNOWN_TITLE);
 }
 
 #[test]

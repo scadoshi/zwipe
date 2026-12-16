@@ -275,9 +275,8 @@ fn CardScreen(open: Open) -> Element {
         (Status::NotFound, _) => rsx! {
             div { class: "screen-content card-page-list",
                 {heading}
-                p { class: "card-page-message",
-                    span { class: "chip-note", {message.unwrap_or(card_lookup::NOT_FOUND)} }
-                }
+                // A line under the "Card not found" heading, as the set page's missing set reads.
+                p { class: "card-page-message set-note", {message.unwrap_or(card_lookup::NOT_FOUND)} }
             }
         },
         (Status::Failed, _) => rsx! {

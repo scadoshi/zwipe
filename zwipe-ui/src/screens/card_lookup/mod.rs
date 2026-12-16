@@ -40,6 +40,9 @@ use crate::toast::{Toast, ToastKind};
 /// The line when no card has the name.
 pub const NOT_FOUND: &str = "No card by that name";
 
+/// The page's title when no card has the name.
+pub const NOT_FOUND_TITLE: &str = "Card not found";
+
 /// The toast once the card's link is copied.
 pub const LINK_COPIED: &str = "Share link copied";
 
@@ -722,7 +725,8 @@ impl State {
                     Open::Named { slug } | Open::Printing { slug, .. } => name_from_slug(slug),
                 })
                 .unwrap_or_else(|| SCREEN_TITLE.to_owned()),
-            Shown::NotFound | Shown::Failed => SCREEN_TITLE.to_owned(),
+            Shown::NotFound => NOT_FOUND_TITLE.to_owned(),
+            Shown::Failed => SCREEN_TITLE.to_owned(),
         }
     }
 

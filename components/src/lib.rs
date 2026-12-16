@@ -312,7 +312,7 @@ pub use fold::{FOLD_AT, Fold, SEE_LESS, SEE_MORE, SeeMore, fold_split};
 pub use from_row::{FromRow, FromSource};
 pub use ghost_card::{CardGhost, CardImageGhost, CardPageDockGhost, CardRowGhost, GhostCard};
 pub use group_buy::{GroupBuy, GroupBuyDialog, use_group_buy};
-pub use guides::{GuideArticle, GuideIndex, GuideMissing};
+pub use guides::{GuideArticle, GuideIndex};
 pub use heat_cells_ghost::HeatCellsGhost;
 pub use held_confirm_dialog::HeldConfirmDialog;
 pub use home_colors::{ColorsEmpty, HomeColors};
