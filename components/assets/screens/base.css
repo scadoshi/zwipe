@@ -443,11 +443,13 @@ button {
 }
 
 /* On a wide screen a field's label sits beside it in one column down the
-   form's left, so the form is short; a phone keeps labels on top. */
+   form's left, so the form is short; a phone keeps labels on top. The column
+   holds the longest label row, Oracle tags with a two-digit count, with room
+   for the × that hangs past its end, so the × never reaches the box. */
 @media (min-width: 900px) {
     .deck-form .form-field {
         display: grid;
-        grid-template-columns: minmax(13rem, max-content) minmax(0, 1fr);
+        grid-template-columns: minmax(16rem, max-content) minmax(0, 1fr);
         column-gap: 1rem;
         align-items: center;
     }
@@ -531,12 +533,13 @@ button {
     color: var(--on-accent-primary, var(--bg-primary));
 }
 
-/* A pick's own ×, plain in the chip's ink. */
+/* A pick's own ×, plain in the chip's ink: no fill, but the kit's drawn
+   strokes (its background image) stay. */
 .tag-chip > .input-clear-btn.clear-x {
     --x-size: 0.5625rem;
     width: auto;
     margin: 0 0 0 0.375rem;
-    background: none;
+    background-color: transparent;
     box-shadow: none;
     color: inherit;
 }
