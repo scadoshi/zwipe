@@ -474,8 +474,8 @@ body {
         --card-search-drop-top: var(--web-nav-h, var(--app-nav-h));
     }
 
-    .web-app-nav .card-search-nav .input-clear-btn {
-        --clear-size: 2.25rem;
+    .web-app-nav .card-search-nav .input-clear-wrap {
+        --clear-size: calc(2.25rem - 2 * var(--clear-inset));
     }
 
     .web-app-nav .card-search-nav:not(.card-search-header) {
@@ -1559,15 +1559,6 @@ body {
 
     .deck-main > .deck-controls > .chip-row {
         flex: 0 1 auto;
-    }
-
-    /* Sharing a line, an empty Quick add gives up the room it keeps for its
-       clear button, or that room reads as a hole before the next group. The
-       field gives it back from its own width once there is text, so the
-       groups beside it never move. */
-    .deck-main > .deck-controls .input-clear-wrap:not(.has-text):is(:has(> #quick-add), .quick-add-ghost) > .input-clear-btn {
-        width: 0;
-        margin-left: 0;
     }
 }
 

@@ -192,12 +192,10 @@
     margin-bottom: var(--space-1);
 }
 
-/* Quick add keeps its field's width steady: the × keeps its room while the
-   field is empty and only fades in, so the first letter moves nothing. Its
-   ghost keeps the same room. */
+/* Quick add holds its width when its × appears: the × sits inside the
+   field in its own square, as every clear wrap's does. Its ghost the same. */
 .input-clear-wrap:is(:has(> #quick-add, > #commander-maybeboard-search), .quick-add-ghost) > .input-clear-btn {
     width: var(--clear-size);
-    margin-left: var(--space-2);
 }
 
 /* Quick add's ghost field is the field's shape in the ghost tint, with no

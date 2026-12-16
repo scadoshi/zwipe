@@ -73,7 +73,7 @@ pub fn QuickAddGhost() -> Element {
             div { class: "chip-row",
                 span { class: "chip-row-label ghost-box", {QUICK_ADD} }
                 // An empty field ghosts empty; the space keeps a typed field's height. The hidden
-                // clear holds the room the loaded field keeps for its ×.
+                // clear matches the loaded field's markup.
                 div { class: "input-clear-wrap quick-add-ghost",
                     div { class: "input input-compact ghost-box", style: "line-height: normal;", "\u{a0}" }
                     span { class: "input-clear-btn", "aria-hidden": "true" }
