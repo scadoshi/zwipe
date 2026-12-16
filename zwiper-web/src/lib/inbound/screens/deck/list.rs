@@ -1,6 +1,7 @@
 //! Decks: every deck the user has, with Group by, Sort, the color row and its tags,
-//! collapsible groups (the rows alone under Group by None), and Create as the dock's `+` behind
-//! its gate. On a keyboard the arrows and `h` `j` `k` `l` walk the decks as laid out, across the
+//! collapsible groups (the rows alone under Group by None), and Create deck behind its gate:
+//! after the title's `?` where the page draws the title, the head over the list where the top
+//! bar carries it. On a keyboard the arrows and `h` `j` `k` `l` walk the decks as laid out, across the
 //! groups, and Enter opens one (the shared row cursor).
 //!
 //! The deck tags fold behind the `Tags` chip as in the app, at every width. On
@@ -9,8 +10,10 @@
 use std::collections::HashSet;
 
 use components::deck_cursor::use_row_list_cursor;
-use components::icons::{DockIcon, PLUS};
-use components::{DeckGroups, DeckListControls, LoadFailed, TOAST_LONG};
+use components::{
+    CreateDeckButton, CreateDeckHead, DeckGroups, DeckListControls, LoadFailed, TOAST_LONG,
+    use_title_in_header,
+};
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
 use zwipe_client::{ClientError, ZwipeClient};
@@ -43,6 +46,7 @@ pub fn DeckList() -> Element {
     let toast = use_toast();
     let authed = use_authed();
     let hint_open = use_signal(|| false);
+    let title_in_header = use_title_in_header();
     let mut hint_fired = use_signal(|| false);
 
     let mut group_by = use_signal(GroupBy::default);
@@ -142,9 +146,15 @@ pub fn DeckList() -> Element {
                 let mut hint_open = hint_open;
                 hint_open.set(true);
             },
+            title_tail: rsx! {
+                CreateDeckButton { loading, on_create: move |()| on_create(()) }
+            },
             div { class: "screen-content",
                 // The decks settle into place on a sort, a regroup or a filter.
                 div { class: "flex-col web-deck-list deck-list-stack", "data-settle-scope": "", "data-cursor-grid": "",
+                    if title_in_header {
+                        CreateDeckHead { loading, on_create: move |()| on_create(()) }
+                    }
                     if loading {
                         components::DeckListControlsGhost { group_by: group_by(), sort: sort() }
                     } else if show_rows {
@@ -209,16 +219,6 @@ pub fn DeckList() -> Element {
                             },
                         }
                     }
-                }
-            }
-            // Create as the action dock's +, pinned bottom right.
-            div { class: "action-dock action-dock-right",
-                button {
-                    class: if loading { "action-dock-btn ghost-box" } else { "action-dock-btn" },
-                    "aria-label": "Create",
-                    disabled: loading,
-                    onclick: move |_| on_create(()),
-                    DockIcon { path: PLUS }
                 }
             }
         }
