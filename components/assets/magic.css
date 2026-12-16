@@ -2326,6 +2326,20 @@ button.set-chip:focus-visible {
     transition: opacity 0.25s ease;
 }
 
+/* A matte double-faced thumb has no frame: its two-sided box stands in the
+   row, so the box takes over the margin that swallows the row's gap, as the
+   frame does, and every row's name keeps one left edge with art hidden. */
+.card-row-compact > .two-sided:has(.art-hidden) {
+    margin-right: calc(-1 * var(--space-2));
+    transition:
+        transform 600ms cubic-bezier(0.45, 0, 0.2, 1),
+        margin-right 0.25s ease;
+}
+
+.two-sided .card-row-art.art-hidden {
+    margin-right: 0;
+}
+
 .card-row-art-frame:has(.art-hidden) > .card-sheen {
     opacity: 0;
 }
