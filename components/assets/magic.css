@@ -395,6 +395,7 @@
         width 0.25s ease,
         height 0.25s ease,
         opacity 0.25s ease,
+        margin-left 0.25s ease,
         margin-right 0.25s ease;
 }
 
@@ -2457,9 +2458,6 @@ button.set-chip:focus-visible {
    frame does, and every row's name keeps one left edge with art hidden. */
 .card-row-compact > .two-sided:has(.art-hidden) {
     margin-right: calc(-1 * var(--space-2));
-    transition:
-        transform 600ms cubic-bezier(0.45, 0, 0.2, 1),
-        margin-right 0.25s ease;
 }
 
 .two-sided .card-row-art.art-hidden {
@@ -2468,6 +2466,39 @@ button.set-chip:focus-visible {
 
 .card-row-art-frame:has(.art-hidden) > .card-sheen {
     opacity: 0;
+}
+
+/* The thumb (or its ghost or proxy) tucks into the row's top-left corner, as
+   far from the left edge as from the top, so its corner, the row's less that
+   inset, nests in the row's curve. Hidden, it gives the room back, so the
+   name keeps the row's text inset. */
+.card-row-compact > :first-child:not(.card-row-body) {
+    align-self: flex-start;
+    margin-left: calc(var(--space-2) - var(--space-4));
+}
+
+.card-row-compact > :first-child:is(.art-hidden, :has(.art-hidden)) {
+    margin-left: 0;
+}
+
+.card-row-art-frame {
+    transition:
+        margin-left 0.25s ease,
+        margin-right 0.25s ease;
+}
+
+.card-row-compact > .two-sided {
+    transition:
+        transform 600ms cubic-bezier(0.45, 0, 0.2, 1),
+        margin-left 0.25s ease,
+        margin-right 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card-row-art-frame,
+    .card-row-compact > .two-sided {
+        transition: none;
+    }
 }
 
 /* A stack card clips to its own corners. */
