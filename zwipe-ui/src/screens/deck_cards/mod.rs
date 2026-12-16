@@ -100,9 +100,6 @@ pub const RESET_FILTER: &str = "Reset filter";
 /// The toast once a loaded deck shows under a remembered filter.
 pub const FILTER_ACTIVE: &str = "Filter is active";
 
-/// The toast after Reset filter.
-pub const FILTER_RESET: &str = "Filter reset";
-
 /// The toast when a quantity tap takes a card below one copy.
 pub const CARD_REMOVED: &str = "Card removed";
 
@@ -1120,7 +1117,6 @@ impl State {
                     Effect::ClearFilter,
                     Effect::Collapse,
                     Effect::Refilter,
-                    Effect::Toast(Toast::quick(ToastKind::Info, FILTER_RESET)),
                 ]
             }
             Action::Back => vec![Effect::Navigate(Destination::Previous)],

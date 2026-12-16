@@ -471,7 +471,7 @@ fn the_groups_follow_the_applied_filter_and_the_boards_the_live_one() {
 }
 
 #[test]
-fn reset_filter_clears_collapses_and_toasts() {
+fn reset_filter_clears_and_collapses_with_no_toast() {
     let (mut state, _) = loaded();
     let _ = state.update(Action::Filter(Box::new(
         CardQueryBuilder::with_name_contains("zzz"),
@@ -483,13 +483,8 @@ fn reset_filter_clears_collapses_and_toasts() {
             Effect::ClearFilter,
             Effect::Collapse,
             Effect::Refilter,
-            Effect::Toast(_)
         ]
     ));
-    assert_eq!(
-        toasts(&effects),
-        [(ToastKind::Info, FILTER_RESET.to_owned())]
-    );
     assert_eq!(state.display(&blank()).lands.len(), 1);
 }
 
@@ -1685,7 +1680,6 @@ fn the_copy_matches_the_app() {
         ("Back", "Add", "Remove", "Filter", "Undo", "Reset filter")
     );
     assert_eq!(FILTER_ACTIVE, "Filter is active");
-    assert_eq!(FILTER_RESET, "Filter reset");
     assert_eq!(CARD_REMOVED, "Card removed");
     assert_eq!(ALREADY_CHANGED, "Already changed");
     assert_eq!(MVP, "MVP");

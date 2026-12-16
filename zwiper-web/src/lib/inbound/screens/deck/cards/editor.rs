@@ -1143,10 +1143,6 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
     let reset_filter = use_callback(move |()| {
         filter.set(CardQueryBuilder::default());
         selected.set(None);
-        toast.info(
-            "Filter reset".to_string(),
-            ToastOptions::default().duration(TOAST_QUICK),
-        );
     });
 
     // == the rows as they list, top to bottom ==
