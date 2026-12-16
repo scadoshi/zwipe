@@ -14,7 +14,7 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::oracle_tag;
 use zwipe_core::domain::user::models::hints::OneTimeHint;
 use zwipe_ui::hint::one_time;
-use zwipe_ui::shortcuts::{self, CardKey};
+use zwipe_ui::shortcuts::{self, CardReadKey};
 use zwipe_ui::stack::{CardStack, Direction, StackAction};
 use zwipe_ui::timing::{EXAMPLES_MAX_CARDS, LOAD_MORE_AT, PAGE_SIZE};
 
@@ -164,24 +164,27 @@ pub fn OracleTagExamples(
         claims_steps: true,
         note: None,
     });
-    // `v` flips the top card or shows its meld, `d` opens or closes its details, `i` lifts it and
-    // Shift+P sends it, as on every swipe screen.
+    // The card keys every card answers ([`shortcuts::card_read_key`]), for the top card: `p` its
+    // Printings, Shift+P Send to, `i` the lift, `v` the other face or its meld and `d` its
+    // details, as on every swipe screen.
     let send_to = try_use_context::<crate::SendTo>();
     use_page_keys(Callback::new(move |key: String| {
-        if key == shortcuts::SEND_TO_KEY {
-            if let (Some(send_to), Some(card)) = (send_to, stack.peek().current().cloned()) {
-                send_to.open_for(card);
+        let Some(pressed) = shortcuts::card_read_key(&key) else {
+            return;
+        };
+        let Some(card) = stack.peek().current().cloned() else {
+            return;
+        };
+        match pressed {
+            CardReadKey::Printings => printing_open.set(true),
+            CardReadKey::SendTo => {
+                if let Some(send_to) = send_to {
+                    send_to.open_for(card);
+                }
             }
-            return;
-        }
-        if matches!(key.as_str(), "i" | "I") {
-            control.lift();
-            return;
-        }
-        match shortcuts::card_key(&key) {
-            Some(CardKey::Flip) => swipe_stack::flip_top_card(),
-            Some(CardKey::Details) if stack.peek().current().is_some() => eye.press(),
-            _ => {}
+            CardReadKey::Image => control.lift(),
+            CardReadKey::Flip => swipe_stack::flip_top_card(),
+            CardReadKey::Details => eye.press(),
         }
     }));
     use_browse_keys(

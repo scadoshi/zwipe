@@ -670,7 +670,7 @@ pub fn examples_groups() -> Vec<SheetGroup> {
     let [next, back, details, flip] = examples_rows();
     sheet_groups(ScreenKeys {
         swipe: vec![next, back],
-        card: vec![details, (&["i"], IMAGE_ROW), flip, SEND_TO_ROW],
+        card: vec![PRINTINGS_ROW, SEND_TO_ROW, (&["i"], IMAGE_ROW), flip, details],
         ..ScreenKeys::default()
     })
 }
@@ -1124,7 +1124,7 @@ mod tests {
             Some(vec![
                 ("Swipe", vec!["←", "↓"]),
                 ("Navigation", vec!["gg", "Shift+G"]),
-                ("Card", vec!["d", "i", "v", "Shift+P"]),
+                ("Card", vec!["p", "Shift+P", "i", "v", "d"]),
             ])
         );
         assert_eq!(
