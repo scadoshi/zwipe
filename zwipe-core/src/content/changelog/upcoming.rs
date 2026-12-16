@@ -61,6 +61,7 @@ pub const UPCOMING: &[Release] = &[
             "Card stacks on the deck page lean toward your cursor as you move over them",
             "The deck page featured cards lean toward the cursor on hover, the same as the stacks",
             "Swipes are always Dynamic, so the Swipe style setting is gone from Config",
+            "Warnings says when your commander is also in the main list, and Fix removes the extra copy",
         ],
     },
 ];

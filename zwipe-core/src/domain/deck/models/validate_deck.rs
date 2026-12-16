@@ -74,6 +74,7 @@ pub fn validate_deck(
     check_copy_limits(format, &active_entries, &mut warnings);
     check_color_identity(format, &active_entries, command_zone, &mut warnings);
     check_commander_eligibility(format, deck_profile, command_zone, &mut warnings);
+    check_commander_in_main_list(format, &active_entries, command_zone, &mut warnings);
     check_partner_validity(format, deck_profile, command_zone, &mut warnings);
     check_background_validity(format, deck_profile, command_zone, &mut warnings);
     check_signature_spell_validity(format, deck_profile, command_zone, &mut warnings);
@@ -372,6 +373,40 @@ fn check_commander_eligibility(
             ),
             card.scryfall_data.id,
             WarningAction::ClearCommander,
+        ));
+    }
+}
+
+/// Warns when a commander or partner also sits in the main list. The deck allows it (the user
+/// may be mid-swap), but it puts the card in the deck twice. The warning names the main-list copy,
+/// so its fix removes that copy and leaves the command zone alone.
+fn check_commander_in_main_list(
+    format: Format,
+    active_entries: &[DeckEntry],
+    command_zone: &DeckCommandZone<'_>,
+    warnings: &mut Vec<DeckWarning>,
+) {
+    if !format.has_commander() {
+        return;
+    }
+    let leaders = [command_zone.commander, command_zone.partner_commander];
+    for leader in leaders.into_iter().flatten() {
+        let Some(oracle_id) = leader.scryfall_data.oracle_id else {
+            continue;
+        };
+        let Some(entry) = active_entries
+            .iter()
+            .find(|e| e.card.scryfall_data.oracle_id == Some(oracle_id))
+        else {
+            continue;
+        };
+        warnings.push(DeckWarning::with_action(
+            format!(
+                "{} is in the deck twice, as a commander and in the main list",
+                leader.scryfall_data.name
+            ),
+            entry.card.scryfall_data.id,
+            WarningAction::Remove,
         ));
     }
 }
@@ -1046,6 +1081,83 @@ mod tests {
                     .contains("outside your commander's color identity")),
                 "blue card should be allowed via partner's color identity"
             );
+        }
+    }
+    mod commander_in_main_list {
+        use super::*;
+        use crate::domain::deck::{Board, DeckCard, Quantity};
+        use crate::test_utils::make_card;
+
+        fn entry(card: &Card, board: Board) -> DeckEntry {
+            let deck_card = DeckCard {
+                deck_id: uuid::Uuid::new_v4(),
+                scryfall_data_id: card.scryfall_data.id,
+                oracle_id: card.scryfall_data.oracle_id.unwrap_or_default(),
+                quantity: Quantity::new(1).unwrap(),
+                board,
+                mvp_at: None,
+                flagged: false,
+                finish: crate::domain::card::card_finish::CardFinish::Nonfoil,
+            };
+            DeckEntry {
+                card: card.clone(),
+                deck_card,
+            }
+        }
+
+        fn twice(warnings: &[DeckWarning]) -> Vec<&DeckWarning> {
+            warnings.iter().filter(|w| w.contains("twice")).collect()
+        }
+
+        #[test]
+        fn a_commander_also_in_the_main_list_warns_with_a_remove_fix() {
+            let commander = make_card("Atraxa");
+            let mut profile = test_profile(Some(Format::Commander));
+            profile.commander_id = Some(commander.scryfall_data.id);
+            let zone = DeckCommandZone {
+                commander: Some(&commander),
+                ..empty_command_zone()
+            };
+            let warnings = validate_deck(&profile, &[entry(&commander, Board::Deck)], &zone);
+            let found = twice(&warnings);
+            assert_eq!(found.len(), 1, "{warnings:?}");
+            let warning = found.first().unwrap();
+            assert_eq!(
+                &***warning,
+                "Atraxa is in the deck twice, as a commander and in the main list"
+            );
+            assert_eq!(warning.scryfall_data_id(), Some(commander.scryfall_data.id));
+            assert_eq!(warning.action(), Some(&WarningAction::Remove));
+        }
+
+        #[test]
+        fn a_commander_on_the_maybeboard_or_in_a_non_commander_format_does_not() {
+            let commander = make_card("Atraxa");
+            let zone = DeckCommandZone {
+                commander: Some(&commander),
+                ..empty_command_zone()
+            };
+            let mut profile = test_profile(Some(Format::Commander));
+            profile.commander_id = Some(commander.scryfall_data.id);
+            let warnings = validate_deck(&profile, &[entry(&commander, Board::Maybeboard)], &zone);
+            assert!(twice(&warnings).is_empty(), "{warnings:?}");
+
+            let profile = test_profile(Some(Format::Standard));
+            let warnings = validate_deck(&profile, &[entry(&commander, Board::Deck)], &zone);
+            assert!(twice(&warnings).is_empty(), "{warnings:?}");
+        }
+
+        #[test]
+        fn an_old_client_reads_the_warning() {
+            let commander = make_card("Atraxa");
+            let warning = DeckWarning::with_action(
+                "atraxa is in the deck twice, as a commander and in the main list",
+                commander.scryfall_data.id,
+                WarningAction::Remove,
+            );
+            let json = serde_json::to_value(&warning).unwrap();
+            assert_eq!(json["action"], serde_json::json!("Remove"), "{json}");
+            assert!(json["message"].is_string(), "{json}");
         }
     }
 }
