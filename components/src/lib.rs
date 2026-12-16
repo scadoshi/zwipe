@@ -202,6 +202,8 @@ mod tag_selector;
 mod theme;
 #[cfg(test)]
 mod test_render;
+#[cfg(feature = "toast")]
+mod toast_bridge;
 mod toast_screen;
 mod two_sided;
 
@@ -379,6 +381,8 @@ pub use orangui::{
 pub use orangui::{OpenUrlError, open_url, use_in_app_links};
 #[cfg(feature = "toast")]
 pub use orangui::{TOAST_CSS, ToastOptions, ToastStack, Toasts, use_toast};
+#[cfg(feature = "toast")]
+pub use toast_bridge::raise_toast;
 pub use password_fields::{PasswordFields, ResetLinkButton};
 pub use pick_row::PickRow;
 pub use picker_search::use_picker_search;

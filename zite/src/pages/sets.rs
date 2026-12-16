@@ -5,6 +5,7 @@
 //! nothing is written, and there is no Send to.
 
 use components::deck_cursor::use_row_list_cursor;
+use components::{raise_toast, use_toast};
 use components::hint::{ContentHintDialog, HintButton, HintHost, guide_for_one_time};
 use components::keys::{ShortcutsList, use_global_keys, use_offer_shortcuts, use_page_keys};
 use components::{
@@ -15,6 +16,7 @@ use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::user::hints::OneTimeHint;
+use zwipe_ui::toast::Toast;
 use zwipe_ui::filter;
 use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::hint::{HintTopic, one_time, set_page as set_hint};
@@ -317,6 +319,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     // The filter's `?` hints, as the web app's: one by the sheet's title, one in Roles and tags.
     let mut filter_hint_open = use_signal(|| false);
     let tag_browser = use_tag_browser();
+    let toast = use_toast();
     let topic = use_signal(|| None::<HintTopic>);
     use_context_provider(|| topic);
     let state = driver.model.read();
@@ -461,6 +464,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                     catalog: cache.0,
                     on_need: move |kinds: &'static [Kind]| cache.ensure(kinds),
                     dictionary: tag_browser,
+                    on_toast: move |t: Toast| raise_toast(toast, &t),
                     on_hint: move |()| filter_hint_open.set(true),
                     oracle_tags_info: rsx! {
                         HintButton { topic: HintTopic::FilterOracleTags }

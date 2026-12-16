@@ -20,6 +20,7 @@ use components::icons::{BoltIcon, DockIcon, REFRESH};
 use components::swipe_stack::{
     Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
+use components::{raise_toast, use_toast};
 use components::hint::{ContentHintDialog, HintButton, HintHost, guide_for_one_time};
 use components::keys::{
     Shortcut, ShortcutsList, swipe_screen_shortcut, use_global_keys, use_offer_shortcuts,
@@ -43,6 +44,7 @@ use zwipe_core::domain::deck::deck_metrics;
 use zwipe_core::domain::deck::{Board, DeckCard, DeckEntry, DeckMetrics, Format, Quantity};
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::card::{HttpCardStats, HttpCardSwipes, HttpCommanderPicks};
+use zwipe_ui::toast::Toast;
 use zwipe_ui::confirm;
 use zwipe_ui::deck::drawer::{DeckDrawer, Totals, Verb, ZoneCard};
 use zwipe_ui::deck_signals::DeckFill;
@@ -620,6 +622,7 @@ fn DemoScreen(
     // filter asks.
     let cache: SiteCatalog = use_context();
     let tag_browser = use_tag_browser();
+    let toast = use_toast();
     let control = use_swipe_control();
     let lifted = use_signal(|| None);
     let mut say = move |word: &str| {
@@ -918,6 +921,7 @@ fn DemoScreen(
                 catalog: cache.0,
                 on_need: move |kinds: &'static [Kind]| cache.ensure(kinds),
                 dictionary: tag_browser,
+                on_toast: move |t: Toast| raise_toast(toast, &t),
                 on_hint: move |()| filter_hint_open.set(true),
                 oracle_tags_info: rsx! {
                     HintButton { topic: HintTopic::FilterOracleTags }

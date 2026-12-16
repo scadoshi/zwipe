@@ -19,7 +19,7 @@ server = ["dioxus/server", "dep:tokio"]
 [dependencies]
 zwipe-core = { path = "../zwipe-core" }
 zwipe-client = { path = "../zwipe-client" }
-components = { path = "../components" }
+components = { path = "../components", features = ["toast"] }
 # The guides name icons as zwipe-ui's hint model does, so one list serves both.
 zwipe-ui = { path = "../zwipe-ui" }
 dioxus = { version = "0.7.9", features = ["router", "fullstack"] }

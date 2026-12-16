@@ -199,12 +199,28 @@ async fn static_routes() -> ServerFnResult<Vec<String>> {
 }
 
 /// Sends `true` on every Escape, for the root to close the top sheet, or with none open to run
-/// [`EscBack`]. While
-/// a kit dialog or a hint is open its own listener takes Escape, so this one
-/// steps aside and the sheet or page under it stays. It listens in the capture
-/// phase, ahead of the kit's, which closes a hint before a later listener
-/// could see it open.
-const ESCAPE_JS: &str = "document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('.alert-dialog[data-state=\"open\"], .hint-popover[data-state=\"open\"]')) dioxus.send(true); }, true);";
+/// [`EscBack`], as the web app's root does. While a kit dialog or a hint is open its own listener
+/// takes Escape, so this one steps aside and the sheet or page under it stays. In a field inside
+/// a sheet the kit's sheet takes it. Anywhere else Escape is marked taken, so the kit's sheet
+/// doesn't close the same layer again and only the top one goes. It listens in the capture phase,
+/// ahead of the kit's, which closes a hint before a later listener could see it open, and sends
+/// once the key's dispatch is over.
+const ESCAPE_JS: &str = r#"document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (document.querySelector('.alert-dialog[data-state="open"], .hint-popover[data-state="open"]')) {
+        e.preventDefault();
+        return;
+    }
+    const focus = document.activeElement;
+    const inField = focus && focus.closest('input, textarea, select, [contenteditable="true"]');
+    if (inField && focus.closest('.bottom-sheet.show')) return;
+    e.preventDefault();
+    if (inField) {
+        focus.blur();
+        return;
+    }
+    setTimeout(() => dioxus.send(true), 0);
+}, true);"#;
 
 /// The phone menu's keys. Sends `true` on every Escape, for the nav to close
 /// the menu. While the menu is open, Tab and Shift+Tab cycle through its
@@ -302,6 +318,7 @@ fn App() -> Element {
         });
     });
 
+    let toast_life = ::components::TOAST_NORMAL;
     rsx! {
         document::Meta { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" }
         // Tells Dark Reader to leave the site alone: theming is first-class
@@ -323,6 +340,7 @@ fn App() -> Element {
         document::Style { {COMPONENTS_CSS} }
         // The kit's dialogs, without the app shell.
         document::Style { {::components::DIALOG_CSS} }
+        document::Style { {::components::TOAST_CSS} }
         document::Style { {MAGIC_CSS} }
         // After style.css and before SITE_CSS, where the guide rules sit.
         document::Style { {::components::GUIDES_CSS} }
@@ -337,9 +355,12 @@ fn App() -> Element {
         document::Script { {SCROLL_FADE_JS} }
         // A framed screenshot or video fades in once it can paint.
         document::Script { {::components::MEDIA_FRAME_JS} }
-        Router::<Route> {}
-        ::components::keys::ShortcutsSheet { open: shortcuts_open }
-        ::components::DialogHostView {}
+        // The filter's and the dictionary's toasts, as the web app shows them.
+        ::components::ToastStack { default_duration: toast_life,
+            Router::<Route> {}
+            ::components::keys::ShortcutsSheet { open: shortcuts_open }
+            ::components::DialogHostView {}
+        }
     }
 }
 
