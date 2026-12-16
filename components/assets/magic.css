@@ -2240,7 +2240,8 @@ button.set-chip:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .two-sided {
+    .two-sided,
+    .card-row-compact > .two-sided:has(.art-hidden) {
         transition: none;
     }
 }
