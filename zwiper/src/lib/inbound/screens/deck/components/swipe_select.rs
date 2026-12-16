@@ -481,10 +481,13 @@ pub(crate) fn SwipeSelect(
     // opener, and its examples overlay draws over this screen and the sheet.
     let describe_tag = use_describe_tag();
     let on_examples = try_use_context::<OtagExamplesOpen>().map(|e| e.0);
+    let source = driver.model.read().source();
     let hint_mode = if suggested {
         SwipeSelectMode::Suggested { has_filter: true }
     } else if starts_deck {
-        SwipeSelectMode::StartsDeck
+        SwipeSelectMode::StartsDeck {
+            from_maybe: source == Some(add_cards::Source::Maybeboard),
+        }
     } else {
         SwipeSelectMode::Picking(noun)
     };
@@ -494,7 +497,6 @@ pub(crate) fn SwipeSelect(
     } else {
         hint_mode.title()
     };
-    let source = driver.model.read().source();
     let mut directions = vec![Direction::Left, Direction::Right, Direction::Down];
     if maybe_enabled {
         directions.push(Direction::Up);

@@ -370,17 +370,17 @@ fn from_door(mode: SwipeMode, starts_deck: bool) -> Option<Door> {
 fn header_title(mode: SwipeSelectMode) -> &'static str {
     match mode {
         SwipeSelectMode::Suggested { .. } => SUGGESTED_HEADER,
-        SwipeSelectMode::StartsDeck | SwipeSelectMode::Picking(_) => mode.title(),
+        SwipeSelectMode::StartsDeck { .. } | SwipeSelectMode::Picking(_) => mode.title(),
     }
 }
 
 /// What the overlay is for, which names it and picks its hint: the suggested ranking, the
-/// Commander maybeboard's swipe (`starts_deck`, where a pick starts a deck), or a command-zone
-/// pick.
-fn overlay_mode(mode: SwipeMode, starts_deck: bool) -> SwipeSelectMode {
+/// Commanders screen's swipe (`starts_deck`, where a pick starts a deck, titled by its From
+/// chip's source, the maybeboard when `from_maybe`), or a command-zone pick.
+fn overlay_mode(mode: SwipeMode, starts_deck: bool, from_maybe: bool) -> SwipeSelectMode {
     match mode {
         SwipeMode::Commanders(Door::Suggested) => SwipeSelectMode::Suggested { has_filter: true },
-        _ if starts_deck => SwipeSelectMode::StartsDeck,
+        _ if starts_deck => SwipeSelectMode::StartsDeck { from_maybe },
         SwipeMode::Commander(_)
         | SwipeMode::Commanders(Door::DeckCreation(_))
         | SwipeMode::Partner
@@ -721,14 +721,18 @@ pub fn SwipeSelect(
         refreshes.set(next);
     });
 
-    let hint_mode = overlay_mode(mode, starts_deck);
+    let hint_mode = overlay_mode(mode, starts_deck, source() == Source::Maybeboard);
     let title = header_title(hint_mode);
     // On a wide window the overlay sits under the nav, whose back arrow
     // closes it; its title and ? open the body.
     let mut hint_from_nav = hint_open;
+    let nav_title = use_memo(move || {
+        let from_maybe = source() == Source::Maybeboard;
+        header_title(overlay_mode(mode, starts_deck, from_maybe)).to_owned()
+    });
     use_overlay_nav(
         open,
-        title.to_owned(),
+        nav_title,
         Callback::new(move |()| hint_from_nav.set(true)),
         Callback::new(move |()| on_close.call(())),
     );
@@ -1341,15 +1345,20 @@ mod tests {
     }
 
     #[test]
-    fn every_swipe_names_itself_and_the_maybeboard_s_by_its_list() {
+    fn every_swipe_names_itself_and_the_commanders_swipe_by_its_from_chip() {
         let commander = SwipeMode::Commander(Format::Commander);
         assert_eq!(
-            header_title(overlay_mode(commander, true)),
-            "Maybeboard",
-            "the Commanders screen's Maybeboard Swipe"
+            header_title(overlay_mode(commander, true, false)),
+            "Commanders",
+            "the Commanders screen's Swipe from Search"
         );
         assert_eq!(
-            header_title(overlay_mode(commander, false)),
+            header_title(overlay_mode(commander, true, true)),
+            "Maybeboard",
+            "the Commanders screen's Swipe from Maybe"
+        );
+        assert_eq!(
+            header_title(overlay_mode(commander, false, false)),
             "Pick a commander"
         );
         for (picking, title) in [
@@ -1362,13 +1371,14 @@ mod tests {
             (SwipeMode::SignatureSpell, "Pick a signature spell"),
         ] {
             assert_eq!(
-                header_title(overlay_mode(picking, false)),
+                header_title(overlay_mode(picking, false, false)),
                 title,
                 "{picking:?}"
             );
         }
+        let suggested = SwipeMode::Commanders(Door::Suggested);
         assert_eq!(
-            header_title(overlay_mode(SwipeMode::Commanders(Door::Suggested), false)),
+            header_title(overlay_mode(suggested, false, false)),
             "Suggested"
         );
     }

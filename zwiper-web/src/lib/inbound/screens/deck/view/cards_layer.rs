@@ -132,7 +132,7 @@ pub(crate) fn DeckCardsLayer(
     // Its deck's route entry is its history entry, so the overlay stack adds none.
     use_route_overlay();
     // The nav over the layer names the Cards, opens their hint and its back arrow leaves the deck.
-    use_overlay_nav(open, TITLE.to_owned(), on_hint, on_close);
+    use_overlay_nav(open, use_memo(|| TITLE.to_owned()), on_hint, on_close);
     let pointer = use_pointer();
     let touch = !pointer();
     let stacks_on = view() == CardsView::Stacks;

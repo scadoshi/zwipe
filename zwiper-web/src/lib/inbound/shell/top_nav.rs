@@ -62,35 +62,50 @@ if (nav) {
 pub(super) struct OverlayTitles(pub(super) Signal<Vec<PageTitle>>);
 
 /// While `open`, an overlay screen that covers the page under the nav,
-/// known by `title`, takes the screen's `?` (`on_hint`, through
+/// known by `title` (which may change while open), takes the screen's `?` (`on_hint`, through
 /// [`ScreenHint`]), and the nav's back square calls `on_back`. Closing it
 /// gives the page's own back.
 pub fn use_overlay_nav(
     open: Signal<bool>,
-    title: String,
+    title: Memo<String>,
     on_hint: Callback<()>,
     on_back: Callback<()>,
 ) {
     let titles = try_use_context::<OverlayTitles>();
-    let mine = title.clone();
+    // The title this overlay holds in the list, so a new title replaces it in place.
+    let mut held = use_signal(|| None::<String>);
     use_effect(move || {
         let Some(OverlayTitles(mut titles)) = titles else {
             return;
         };
-        let held = titles.peek().iter().any(|t| t.title == title);
-        if open() && !held {
-            titles.write().push(PageTitle {
-                title: title.clone(),
+        let want = open().then(|| title.read().clone());
+        let had = held.peek().clone();
+        if want == had {
+            return;
+        }
+        let mut list = titles.write();
+        let at = had
+            .as_ref()
+            .and_then(|old| list.iter().position(|t| &t.title == old));
+        match (&want, at) {
+            (Some(new), Some(at)) => {
+                if let Some(entry) = list.get_mut(at) {
+                    entry.title.clone_from(new);
+                }
+            }
+            (Some(new), None) => list.push(PageTitle {
+                title: new.clone(),
                 section: false,
                 on_hint: Some(on_hint),
                 on_back: Some(on_back),
-            });
-        } else if !open() && held {
-            titles.write().retain(|t| t.title != title);
+            }),
+            (None, _) => list.retain(|t| Some(&t.title) != had.as_ref()),
         }
+        drop(list);
+        held.set(want);
     });
     use_drop(move || {
-        if let Some(OverlayTitles(mut titles)) = titles {
+        if let (Some(OverlayTitles(mut titles)), Some(mine)) = (titles, held.peek().clone()) {
             titles.write().retain(|t| t.title != mine);
         }
     });

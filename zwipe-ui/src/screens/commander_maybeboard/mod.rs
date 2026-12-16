@@ -25,11 +25,11 @@ use crate::toast::{Toast, ToastKind};
 use crate::{deck, timing};
 
 /// The Commanders screen's title, the screen that holds the maybeboard and the suggested
-/// commanders.
+/// commanders, and the title of its swipe while From deals Search.
 pub const SCREEN_TITLE: &str = "Commanders";
 
-/// The maybeboard list's header on the Commanders screen, and the title of its swipe and the
-/// swipe's hint.
+/// The maybeboard list's header on the Commanders screen, and the title of its swipe while
+/// From deals the maybeboard.
 pub const BOARD_TITLE: &str = "Maybeboard";
 
 /// The Quick add row's label.

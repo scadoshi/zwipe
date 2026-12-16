@@ -17,9 +17,12 @@ pub enum SwipeSelectMode {
     /// [`crate::deck::form::Slot::noun`]: `commander`, `oathbreaker`,
     /// `partner`, `background` or `signature spell`.
     Picking(&'static str),
-    /// Swiping through commanders from the Commander maybeboard, where a pick
+    /// Swiping through commanders from the Commanders screen, where a pick
     /// starts a new deck with it.
-    StartsDeck,
+    StartsDeck {
+        /// Whether its From chip deals the maybeboard rather than Search.
+        from_maybe: bool,
+    },
     /// Swiping through Playstyle's suggested commanders.
     Suggested {
         /// Whether the overlay has a filter, which adds a line about it.
@@ -28,13 +31,19 @@ pub enum SwipeSelectMode {
 }
 
 impl SwipeSelectMode {
-    /// The overlay's title on its screen: the Commander maybeboard's swipe takes its list's
-    /// header, the suggested ranking its own, and a command-zone pick says what it picks.
+    /// The overlay's title on its screen: the Commanders screen's swipe names the source its
+    /// From chip deals (the screen's title for Search, the maybeboard's header for Maybe), the
+    /// suggested ranking takes its own, and a command-zone pick says what it picks.
     #[must_use]
     pub fn title(self) -> &'static str {
         match self {
             Self::Picking(noun) => crate::screens::swipe_select::pick_title(noun),
-            Self::StartsDeck => crate::screens::commander_maybeboard::BOARD_TITLE,
+            Self::StartsDeck { from_maybe: true } => {
+                crate::screens::commander_maybeboard::BOARD_TITLE
+            }
+            Self::StartsDeck { from_maybe: false } => {
+                crate::screens::commander_maybeboard::SCREEN_TITLE
+            }
             Self::Suggested { .. } => crate::screens::swipe_select::SUGGESTED_TITLE,
         }
     }
@@ -497,7 +506,7 @@ pub fn swipe_select(mode: SwipeSelectMode, layout: DeckLayout) -> HintContent {
                 text(" skips it for a week"),
             ]),
         ],
-        SwipeSelectMode::StartsDeck => vec![
+        SwipeSelectMode::StartsDeck { .. } => vec![
             bullet(vec![
                 text("Swipe "),
                 emph("left", Role::Plain),
@@ -529,7 +538,7 @@ pub fn swipe_select(mode: SwipeSelectMode, layout: DeckLayout) -> HintContent {
     let no_commanders = [Slot::Background, Slot::SignatureSpell].map(|slot| slot.noun(None));
     let up_listed = match mode {
         SwipeSelectMode::Picking(noun) => no_commanders.contains(&noun),
-        SwipeSelectMode::StartsDeck => true,
+        SwipeSelectMode::StartsDeck { .. } => true,
         SwipeSelectMode::Suggested { .. } => false,
     };
     if !up_listed {
@@ -561,7 +570,7 @@ pub fn swipe_select(mode: SwipeSelectMode, layout: DeckLayout) -> HintContent {
             }
             "Suggested commanders"
         }
-        SwipeSelectMode::Picking(_) | SwipeSelectMode::StartsDeck => {
+        SwipeSelectMode::Picking(_) | SwipeSelectMode::StartsDeck { .. } => {
             blocks.push(line(vec![
                 text("Most-played first. "),
                 icon_key(KeyIcon::Funnel),
@@ -683,8 +692,15 @@ mod tests {
     use crate::deck::form::Slot;
 
     #[test]
-    fn the_maybeboard_s_swipe_is_titled_maybeboard() {
-        assert_eq!(SwipeSelectMode::StartsDeck.title(), "Maybeboard");
+    fn the_commanders_swipe_is_titled_by_its_from_chip() {
+        assert_eq!(
+            SwipeSelectMode::StartsDeck { from_maybe: false }.title(),
+            "Commanders"
+        );
+        assert_eq!(
+            SwipeSelectMode::StartsDeck { from_maybe: true }.title(),
+            "Maybeboard"
+        );
         assert_eq!(
             SwipeSelectMode::Picking("partner").title(),
             "Pick a partner"
@@ -769,7 +785,10 @@ mod tests {
 
     #[test]
     fn from_the_maybeboard_left_skips_up_saves_and_right_starts_a_deck() {
-        let hint = swipe_select(SwipeSelectMode::StartsDeck, DeckLayout::Narrow);
+        let hint = swipe_select(
+            SwipeSelectMode::StartsDeck { from_maybe: true },
+            DeckLayout::Narrow,
+        );
         assert_eq!(hint.title, "Maybeboard", "the swipe's own title");
         let lines: Vec<String> = hint.blocks.iter().take(4).map(Block::plain).collect();
         assert_eq!(
