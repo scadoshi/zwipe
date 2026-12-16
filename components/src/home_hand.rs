@@ -1502,6 +1502,34 @@ mod tests {
     }
 
     #[test]
+    fn a_card_turned_to_its_back_shows_the_back_s_image() {
+        let mut hand_card = card(Area::Suggested, Destination::Commanders);
+        let mut data = serde_json::to_value(&hand_card.card).expect("the card serializes");
+        let sd = data.get_mut("scryfall_data").expect("its data");
+        let front = sd["image_uris"].clone();
+        let mut back = front.clone();
+        back["normal"] = serde_json::json!("https://cards.scryfall.io/normal/back/b.jpg");
+        sd["image_uris"] = serde_json::Value::Null;
+        sd["layout"] = serde_json::json!("transform");
+        sd["card_faces"] = serde_json::json!([
+            { "object": "card_face", "name": "Delver of Secrets", "mana_cost": "{U}",
+              "type_line": "Creature", "oracle_text": "", "image_uris": front },
+            { "object": "card_face", "name": "Insectile Aberration", "mana_cost": "",
+              "type_line": "Creature", "oracle_text": "", "image_uris": back }
+        ]);
+        hand_card.card = serde_json::from_value(data).expect("the two-faced card parses");
+        let id = hand_card.card.scryfall_data.id;
+
+        let turned = on_shown_face(hand_card.clone(), &HashMap::from([(id, 1)]));
+        assert_eq!(
+            turned.image.as_deref(),
+            Some("https://cards.scryfall.io/normal/back/b.jpg")
+        );
+        let front = on_shown_face(hand_card.clone(), &HashMap::new());
+        assert_eq!(front.image, hand_card.image, "a card not turned keeps its front");
+    }
+
+    #[test]
     fn each_card_is_a_named_link_with_its_area_chip() {
         let html = render(Hand::Dealt {
             cards: vec![
