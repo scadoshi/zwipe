@@ -44,7 +44,7 @@ pub fn return_route(path: &str) -> Option<Route> {
         | Route::Search { .. }
         | Route::Sets {}
         | Route::SetCards { .. }
-        | Route::Guides {}
+        | Route::Guides { .. }
         | Route::GuidePage { .. }
         | Route::Account {}
         | Route::Config {}

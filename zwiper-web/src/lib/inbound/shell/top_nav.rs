@@ -215,7 +215,7 @@ pub fn Shell() -> Element {
                             }
                         }
                         li {
-                            NavLink { to: Route::Guides {}, label: GUIDES, current: is_guides(&route), open }
+                            NavLink { to: Route::Guides { tag: None, q: None }, label: GUIDES, current: is_guides(&route), open }
                         }
                     },
                     trailing: rsx! {
@@ -240,7 +240,7 @@ const GUIDES: &str = "Guides";
 
 /// Whether `route` is the guides or one guide, where the Guides entry lights.
 const fn is_guides(route: &Route) -> bool {
-    matches!(route, Route::Guides {} | Route::GuidePage { .. })
+    matches!(route, Route::Guides { .. } | Route::GuidePage { .. })
 }
 
 /// The signed-out menu: `Sets`, `Guides` and `Log in`, the one account
@@ -249,7 +249,7 @@ const fn is_guides(route: &Route) -> bool {
 fn public_links() -> [(Route, &'static str); 3] {
     [
         (route_of(Section::Sets), label_of(Section::Sets)),
-        (Route::Guides {}, GUIDES),
+        (Route::Guides { tag: None, q: None }, GUIDES),
         (Route::Login {}, "Log in"),
     ]
 }
@@ -501,7 +501,7 @@ mod tests {
         }
         fn entry(lit: Lit) -> Element {
             let open = use_signal(|| true);
-            rsx! { NavLink { to: Route::Guides {}, label: GUIDES, current: lit.current, open } }
+            rsx! { NavLink { to: Route::Guides { tag: None, q: None }, label: GUIDES, current: lit.current, open } }
         }
         let render = |current| {
             let mut dom = VirtualDom::new_with_props(entry, Lit { current });
@@ -510,7 +510,7 @@ mod tests {
         };
         let lit = render(true);
         assert!(
-            lit.contains("href=\"/guides\"") && lit.contains("aria-current=\"page\""),
+            lit.contains("href=\"/guides") && lit.contains("aria-current=\"page\""),
             "a lit entry links its section and is marked the current page whatever route is on view: {lit}"
         );
         let dark = render(false);

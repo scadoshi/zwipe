@@ -47,14 +47,14 @@ impl Back {
             | Route::Account {}
             | Route::Config {}
             | Route::About {}
-            | Route::Guides {}
+            | Route::Guides { .. }
             | Route::CardNamed { .. }
             | Route::CardPrinting { .. }
             | Route::Search { .. }
             | Route::Sets {}
             | Route::SetCards { .. }
             | Route::NotFound { .. } => Some(Back::Previous),
-            Route::GuidePage { .. } => Some(Back::To(Route::Guides {})),
+            Route::GuidePage { .. } => Some(Back::To(Route::Guides { tag: None, q: None })),
             Route::CreateDeck {} => Some(Back::To(Route::DeckList {})),
             Route::ViewDeck { deck_id, .. } => Some(Back::Opener(*deck_id)),
             // Edit opens from the deck's Profile, and goes back to it.
@@ -137,7 +137,7 @@ pub const fn section_of(route: &Route) -> Option<Section> {
         | Route::CardNamed { .. }
         | Route::CardPrinting { .. }
         | Route::Search { .. }
-        | Route::Guides {}
+        | Route::Guides { .. }
         | Route::GuidePage { .. }
         | Route::NotFound { .. } => None,
     }

@@ -100,9 +100,10 @@ pub enum Route {
         /// One set's cards in collector number order; with `?swipe=1`, swiped through one at a time.
         #[route("/sets/:code?:swipe")]
         SetCards { code: String, swipe: Option<String> },
-        /// The guides, the pages zwipe.net draws.
-        #[route("/guides")]
-        Guides {},
+        /// The guides, the pages zwipe.net draws, narrowed to `tag` and the search `q`, so a
+        /// reload or a shared link keeps the filter.
+        #[route("/guides?:tag&:q")]
+        Guides { tag: Option<String>, q: Option<String> },
         /// One guide.
         #[route("/guides/:slug")]
         GuidePage { slug: String },
@@ -205,6 +206,14 @@ mod tests {
         let d = "01234567-89ab-cdef-0123-456789abcdef";
         let deck_id = id();
         let routes = [
+            (
+                Route::Guides {
+                    tag: Some("Swiping".to_owned()),
+                    q: Some("deck".to_owned()),
+                },
+                "/guides?tag=Swiping&q=deck".to_string(),
+            ),
+            (Route::Guides { tag: None, q: None }, "/guides".to_string()),
             (Route::Login {}, "/login".to_string()),
             (Route::Register {}, "/register".to_string()),
             (Route::ForgotPassword {}, "/forgot-password".to_string()),

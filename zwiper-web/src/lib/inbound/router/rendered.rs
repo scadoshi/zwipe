@@ -382,7 +382,7 @@ async fn a_phone_s_header_carries_a_section_s_title_and_its_page_holds_no_title_
         Route::Home {},
         Route::DeckList {},
         Route::Config {},
-        Route::Guides {},
+        Route::Guides { tag: None, q: None },
         Route::Sets {},
         Route::NotFound {
             segments: vec!["nowhere".to_owned()],

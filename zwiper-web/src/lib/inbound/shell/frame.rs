@@ -113,7 +113,7 @@ fn is_open(route: &Route) -> bool {
         | Route::Search { .. }
         | Route::Sets {}
         | Route::SetCards { .. }
-        | Route::Guides {}
+        | Route::Guides { .. }
         | Route::GuidePage { .. }
         | Route::NotFound { .. } => true,
         // The auth screens sit in their own frame; the rest need a session.
@@ -277,7 +277,7 @@ mod tests {
                 q: "sol".to_owned(),
                 swipe: None,
             },
-            Route::Guides {},
+            Route::Guides { tag: None, q: None },
             Route::GuidePage {
                 slug: "first-deck".to_owned(),
             },

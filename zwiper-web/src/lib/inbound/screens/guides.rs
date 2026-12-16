@@ -27,6 +27,12 @@ fn guide_href(slug: &'static str) -> String {
     .to_string()
 }
 
+/// The guides index's address with no filter, the bare path a filter's query is appended to.
+fn guides_index() -> String {
+    let index = Route::Guides { tag: None, q: None }.to_string();
+    index.trim_end_matches('?').to_owned()
+}
+
 /// The zwipe.net address of the page at `path` (`/guides/` and the like),
 /// the canonical copy.
 fn canonical(path: &str) -> String {
@@ -58,9 +64,11 @@ fn set_canonical_js(href: &str) -> String {
 const DROP_CANONICAL_JS: &str =
     "document.head.querySelectorAll('link[rel=canonical]').forEach((link) => link.remove());";
 
-/// The guides index.
+/// The guides index. The route keeps its `tag` and `q` in the address, where the index reads
+/// its filter from, so they need no reading here.
 #[component]
-pub fn Guides() -> Element {
+pub fn Guides(tag: Option<String>, q: Option<String>) -> Element {
+    drop((tag, q));
     use_canonical(&canonical("/guides/"));
     let mut hint_open = use_signal(|| false);
     rsx! {
@@ -103,7 +111,7 @@ pub fn GuidePage(slug: String) -> Element {
                     GuideArticle {
                         guide,
                         href: guide_href,
-                        index: Route::Guides {}.to_string(),
+                        index: guides_index(),
                         surface: Surface::Web,
                     }
                 }
@@ -123,6 +131,7 @@ mod tests {
             format!("{WEB_BASE}/guides/filtering/")
         );
         assert_eq!(guide_href("filtering"), "/guides/filtering");
+        assert_eq!(guides_index(), "/guides");
         let js = set_canonical_js(&canonical("/guides/filtering/"));
         assert!(js.contains("querySelector('link[rel=canonical]')"), "{js}");
         assert!(
