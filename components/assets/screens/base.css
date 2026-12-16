@@ -54,6 +54,12 @@ button {
         height: max(100%, 44px);
         transform: translate(-50%, -50%);
     }
+
+    /* A field's hidden clear takes no tap, so its area never reaches past
+       the field and widens what scrolls around it. */
+    .input-clear-wrap:not(.has-text) > .input-clear-btn::after {
+        content: none;
+    }
 }
 
 /* ==================

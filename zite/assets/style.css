@@ -1209,6 +1209,12 @@ h2.panel-title {
         transform: translate(-50%, -50%);
     }
 
+    /* A field's hidden clear takes no tap, so its area never reaches past
+       the field and widens what scrolls around it. */
+    .input-clear-wrap:not(.has-text) > .input-clear-btn::after {
+        content: none;
+    }
+
     /* The toast clips what leaves it, so its close takes the 44px corner
        inside it, from the toast's top right edge. */
     .banner .banner-dismiss::after {
