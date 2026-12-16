@@ -92,7 +92,6 @@ impl Driver {
             | Effect::GameColorsSaved(_)
             | Effect::SwipeConfirmationsSaved(_)
             | Effect::FoilEffectSaved(_)
-            | Effect::SwipeStyleSaved(_)
             | Effect::Navigate(_) => {}
         }
     }

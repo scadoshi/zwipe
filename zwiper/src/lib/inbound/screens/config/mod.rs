@@ -139,7 +139,6 @@ impl Driver {
                 keep_in_session(session, |s| s.swipe_confirmations = value);
             }
             Effect::FoilEffectSaved(value) => keep_in_session(session, |s| s.foil_effect = value),
-            Effect::SwipeStyleSaved(value) => keep_in_session(session, |s| s.swipe_style = value),
             Effect::Navigate(Destination::Previous) => navigator.go_back(),
             Effect::Toast(raised) => ui_toast::raise(toast, raised),
         }
@@ -225,7 +224,6 @@ pub fn Config() -> Element {
     let shown = Shown {
         game_colors: game_colors(),
         foil: state.foil_effect(),
-        swipe_style: state.swipe_style(),
         confirmations: state.swipe_confirmations(),
         hide_universes_beyond: state.hides_universes_beyond(),
         // Served, not compiled: a new crossover release becomes selectable

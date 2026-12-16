@@ -1,5 +1,5 @@
 //! The account's settings fetched and applied: the game colors, the swipe
-//! confirmations, the foil effect and the swipe style as they are, and the theme by
+//! confirmations and the foil effect as they are, and the theme by
 //! [`zwipe_ui::theme_sync::reconcile`], so the latest choice wins between
 //! this device and the server. Home runs it as it loads, and the root
 //! each time the app comes back to the foreground, so a theme chosen on
@@ -112,15 +112,13 @@ pub fn sync_settings(
 }
 
 /// Copies into `held` the fetched choices the app reads from the stored
-/// session (swipe confirmations, the foil effect and the swipe style), so a
+/// session (swipe confirmations and the foil effect), so a
 /// choice made on another device takes effect here. Whether any changed.
 fn take_session_reads(held: &mut UserSettings, fetched: &UserSettings) -> bool {
     let changed = held.swipe_confirmations != fetched.swipe_confirmations
-        || held.foil_effect != fetched.foil_effect
-        || held.swipe_style != fetched.swipe_style;
+        || held.foil_effect != fetched.foil_effect;
     held.swipe_confirmations = fetched.swipe_confirmations;
     held.foil_effect = fetched.foil_effect;
-    held.swipe_style = fetched.swipe_style;
     changed
 }
 
@@ -129,15 +127,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_swipe_style_chosen_elsewhere_reaches_the_session() {
+    fn a_foil_effect_chosen_elsewhere_reaches_the_session() {
         let mut held = UserSettings::default();
         let fetched = UserSettings {
-            swipe_style: held.swipe_style.toggled(),
             foil_effect: held.foil_effect.toggled(),
             ..UserSettings::default()
         };
         assert!(take_session_reads(&mut held, &fetched));
-        assert_eq!(held.swipe_style, fetched.swipe_style);
         assert_eq!(held.foil_effect, fetched.foil_effect);
     }
 

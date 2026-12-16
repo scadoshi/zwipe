@@ -9,7 +9,7 @@
 use dioxus::prelude::*;
 use orangui::{Font, FontChoice};
 use zwipe_core::domain::card::scryfall_data::universe;
-use zwipe_core::domain::user::settings::{FoilEffect, GameColors, SwipeConfirmations, SwipeStyle};
+use zwipe_core::domain::user::settings::{FoilEffect, GameColors, SwipeConfirmations};
 use zwipe_ui::hint::HintTopic;
 use zwipe_ui::screens::config;
 use zwipe_ui::settings::SettingChange;
@@ -35,8 +35,6 @@ pub struct Shown {
     pub game_colors: GameColors,
     /// Whether a lifted foil card draws as foil.
     pub foil: FoilEffect,
-    /// How a swipe stack's top card moves.
-    pub swipe_style: SwipeStyle,
     /// How a swipe is confirmed.
     pub confirmations: SwipeConfirmations,
     /// Whether Universes Beyond cards are hidden.
@@ -105,17 +103,6 @@ fn rows(shown: &Shown) -> [Vec<Row>; 2] {
             },
         ],
         vec![
-            Row {
-                label: config::SWIPE_STYLE,
-                topic: HintTopic::SwipeStyle,
-                picked: SettingChange::SwipeStyle(shown.swipe_style),
-                options: options(
-                    &SwipeStyle::ALL,
-                    config::swipe_style_label,
-                    SettingChange::SwipeStyle,
-                ),
-                waits: true,
-            },
             Row {
                 label: config::SWIPE_CONFIRMATIONS,
                 topic: HintTopic::SwipeConfirmations,
@@ -331,7 +318,6 @@ mod tests {
         Shown {
             game_colors: GameColors::Classic,
             foil: FoilEffect::On,
-            swipe_style: SwipeStyle::Dynamic,
             confirmations: SwipeConfirmations::Toasts,
             hide_universes_beyond: true,
             exceptions: vec![
@@ -374,7 +360,7 @@ mod tests {
     #[test]
     fn every_value_shows_as_a_chip_with_the_saved_one_filled() {
         let html = render(Loaded::Yes);
-        for picked in ["Classic", "On", "Dynamic", "Toasts", "Hide"] {
+        for picked in ["Classic", "On", "Toasts", "Hide"] {
             assert!(
                 html.contains(&format!(r#"class="chip selected">{picked}<"#)),
                 "{picked}: {html}"
@@ -392,6 +378,10 @@ mod tests {
             "a picked exception is lit: {html}"
         );
         assert!(!html.contains("Theme<"), "no theme row: {html}");
+        assert!(
+            !html.contains("Swipe style"),
+            "swipes are always Dynamic: {html}"
+        );
     }
 
     #[test]
@@ -423,7 +413,7 @@ mod tests {
         let franchises = universe::selectable_franchises().count();
         assert_eq!(
             html.matches("chip ghost-box").count(),
-            13 + franchises,
+            11 + franchises,
             "the settings' chips and one for every franchise: {html}"
         );
         assert!(
@@ -448,7 +438,7 @@ mod tests {
         }
 
         let html = render(Loaded::Failed);
-        assert_eq!(html.matches("chip disabled").count(), 9, "{html}");
+        assert_eq!(html.matches("chip disabled").count(), 7, "{html}");
         assert!(html.contains(r#"class="chip selected">Classic<"#), "{html}");
     }
 

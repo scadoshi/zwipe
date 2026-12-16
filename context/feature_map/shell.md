@@ -228,8 +228,6 @@ Routes: web `/settings` (old `/config` redirects); app `Router::Config` (`/confi
 | settings.app-icon.row | App icon drawer row (Matches theme, or a theme) | Picks the icon in the drawer | app | - |
 | settings.app-icon.save | Save (App icon drawer) | Sets the home screen icon on the device | app | - |
 | settings.app-icon.hint | `?` beside App icon | Explains the row | app | - |
-| settings.swipe-style | Swipe style: Dynamic / Classic | How a swipe stack's top card moves | both | writes |
-| settings.swipe-style.hint | `?` beside Swipe style | Explains the row | both | - |
 | settings.confirmations | Swipe confirmations: Chip / Toasts / Off | How a swipe is confirmed | both | writes |
 | settings.confirmations.hint | `?` beside Swipe confirmations | Explains the row | both | - |
 | settings.ub | Universes Beyond: Show / Hide | Whether Universes Beyond cards show | both | writes |

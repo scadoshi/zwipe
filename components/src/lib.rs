@@ -298,9 +298,7 @@ pub use deck_warning_row::{DeckUnpricedRow, DeckWarningFix, DeckWarningRow, Warn
 pub use details_eye::{DetailsEye, DockEye, use_details_eye};
 pub use dock_count::{DockButtonGhost, DockCountGhost};
 pub use drawer_sheet::{DrawerEdge, DrawerSheet, use_content_held};
-pub use dynamic_swipe::{
-    DynamicSwipe, ExitLook, Gesture, SwipeStyleSetting, Throw, use_dynamic_swipe,
-};
+pub use dynamic_swipe::{DynamicSwipe, ExitLook, Gesture, Throw, use_dynamic_swipe};
 pub use entry_ease::{ENTRY_MS, Entry, EntryEase, EntryPhase, keyed_by_text, use_entries};
 pub use export_drawer::{EXPORT_TEXT_ID, ExportDrawer};
 pub use flagged::{Flagged, is_flagged};

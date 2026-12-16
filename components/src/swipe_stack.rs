@@ -356,7 +356,7 @@ impl Drag {
 /// writes elsewhere turns the image. A double tap on the top card lifts it
 /// ([`CardLift`](crate::CardLift)) to fill most of the screen; a tap never
 /// moves the card far enough to swipe, and nothing waits on a single tap,
-/// which does nothing. With the Dynamic swipe style the top card takes the
+/// which does nothing. The top card takes the
 /// dynamic swipe ([`use_dynamic_swipe`](crate::use_dynamic_swipe)) unless
 /// motion is reduced: it moves and turns with the finger and flies off as
 /// thrown, and keys and buttons throw it from rest.

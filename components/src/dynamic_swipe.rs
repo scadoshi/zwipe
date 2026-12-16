@@ -26,7 +26,6 @@
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use dioxus::prelude::*;
-use zwipe_core::domain::user::settings::SwipeStyle;
 use zwipe_ui::stack::Direction;
 
 use crate::swipe_stack::Swipe;
@@ -398,28 +397,13 @@ impl DynamicSwipe {
     }
 }
 
-/// The user's swipe style, which each client provides once above its screens from its own
-/// session. The card motion that follows the style (swipe stacks, focus strips) reads it; with
-/// none provided it is [`SwipeStyle::Dynamic`].
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct SwipeStyleSetting(pub Memo<SwipeStyle>);
-
-/// The provided swipe style ([`SwipeStyleSetting`]), read again on each render; with none
-/// provided, the default, [`SwipeStyle::Dynamic`].
-pub(crate) fn use_swipe_style() -> SwipeStyle {
-    try_use_context::<SwipeStyleSetting>()
-        .map_or_else(SwipeStyle::default, |SwipeStyleSetting(style)| style())
-}
-
 /// The next host's number, one per stack, so each stack hears its own gestures.
 static NEXT_HOST: AtomicU32 = AtomicU32::new(1);
 
-/// Turns dynamic on for a stack when the signed-in user's swipe style is
-/// [`SwipeStyle::Dynamic`] (signed out, the default, Dynamic) and motion is not reduced, calling
-/// `on_gesture` with what each gesture on its top card comes to. Call it every render.
+/// Turns dynamic on for a stack unless motion is reduced, calling `on_gesture` with what each
+/// gesture on its top card comes to. Call it every render.
 pub fn use_dynamic_swipe(on_gesture: Callback<Gesture>) -> DynamicSwipe {
     crate::use_card_motion();
-    let style = use_swipe_style();
     let reduced = crate::media::use_media("(prefers-reduced-motion: reduce)".to_owned());
     let host = use_hook(|| NEXT_HOST.fetch_add(1, Ordering::Relaxed));
     use_hook(move || {
@@ -443,7 +427,7 @@ pub fn use_dynamic_swipe(on_gesture: Callback<Gesture>) -> DynamicSwipe {
         ));
     });
     DynamicSwipe {
-        on: style == SwipeStyle::Dynamic && !reduced(),
+        on: !reduced(),
         host,
     }
 }

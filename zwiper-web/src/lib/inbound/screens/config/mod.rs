@@ -123,7 +123,6 @@ pub fn Config() -> Element {
     let mut fetch = use_signal(|| config::Status::Loading);
     let mut swipe_confirmations = use_signal(|| from_session(session, |s| s.swipe_confirmations));
     let mut foil_effect = use_signal(|| from_session(session, |s| s.foil_effect));
-    let mut swipe_style = use_signal(|| from_session(session, |s| s.swipe_style));
 
     let load = use_callback(move |()| {
         fetch.set(config::Status::Loading);
@@ -145,7 +144,6 @@ pub fn Config() -> Element {
             game_colors.set(loaded.game_colors);
             swipe_confirmations.set(loaded.swipe_confirmations);
             foil_effect.set(loaded.foil_effect);
-            swipe_style.set(loaded.swipe_style);
         });
     });
     use_hook(move || load.call(()));
@@ -170,13 +168,6 @@ pub fn Config() -> Element {
             next,
             SettingChange::FoilEffect,
             |s| s.foil_effect,
-            Mirror::Session,
-        ),
-        SettingChange::SwipeStyle(next) => toggler.flip(
-            swipe_style,
-            next,
-            SettingChange::SwipeStyle,
-            |s| s.swipe_style,
             Mirror::Session,
         ),
         SettingChange::SwipeConfirmations(next) => toggler.flip(
@@ -234,7 +225,6 @@ pub fn Config() -> Element {
     let shown = Shown {
         game_colors: game_colors(),
         foil: foil_effect(),
-        swipe_style: swipe_style(),
         confirmations: swipe_confirmations(),
         hide_universes_beyond: ub_hide(),
         exceptions,

@@ -127,13 +127,6 @@ fn ThemeWrapper(children: Element) -> Element {
     let game_colors = components::game_colors_class(use_context::<Signal<GameColors>>()());
     let font = use_context::<Signal<Font>>()().class();
     let session = try_use_context::<Signal<Option<Session>>>();
-    // The swipe style the card motion follows, from the session; signed out, the default.
-    let swipe_style = use_memo(move || {
-        session
-            .and_then(|s| s.read().as_ref().map(|s| s.settings.swipe_style))
-            .unwrap_or_default()
-    });
-    use_context_provider(|| components::SwipeStyleSetting(swipe_style));
     let foil = components::foil_effect_class(
         session
             .and_then(|s| s.read().as_ref().map(|s| s.settings.foil_effect))

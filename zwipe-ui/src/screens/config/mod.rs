@@ -10,7 +10,7 @@ mod tests;
 use orangui_core::theme;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::domain::user::settings::{
-    FoilEffect, GameColors, SwipeConfirmations, SwipeStyle, UserSettings,
+    FoilEffect, GameColors, SwipeConfirmations, UserSettings,
 };
 
 use crate::generation::{Generation, Ticket};
@@ -75,18 +75,6 @@ pub fn foil_effect_label(value: FoilEffect) -> &'static str {
     match value {
         FoilEffect::On => "On",
         FoilEffect::Off => "Off",
-    }
-}
-
-/// The Swipe style row's label: how a swipe stack's top card moves.
-pub const SWIPE_STYLE: &str = "Swipe style";
-
-/// The Swipe style button's text for `value`.
-#[must_use]
-pub fn swipe_style_label(value: SwipeStyle) -> &'static str {
-    match value {
-        SwipeStyle::Dynamic => "Dynamic",
-        SwipeStyle::Classic => "Classic",
     }
 }
 
@@ -181,7 +169,7 @@ pub enum Action {
         /// The style picked.
         picked: GameColors,
     },
-    /// Picks a value of Swipe confirmations, Foil effect, Swipe style or Universes Beyond. Does nothing until the settings load, or for the value already shown.
+    /// Picks a value of Swipe confirmations, Foil effect or Universes Beyond. Does nothing until the settings load, or for the value already shown.
     Pick(SettingChange),
     /// Taps the Exceptions row's chip for the franchise with this slug: picks or unpicks it at once and saves the whole list. Does nothing unless the settings loaded and Universes Beyond is hidden.
     ToggleException(String),
@@ -227,8 +215,6 @@ pub enum Effect {
     SwipeConfirmationsSaved(SwipeConfirmations),
     /// The server took this foil effect value: keep it where lifted cards read it.
     FoilEffectSaved(FoilEffect),
-    /// The server took this swipe style: keep it where the swipe stacks read it.
-    SwipeStyleSaved(SwipeStyle),
     /// Opens this sheet.
     OpenSheet(Sheet),
     /// Closes this sheet.
@@ -271,7 +257,6 @@ pub struct State {
     load: Load,
     swipe_confirmations: SwipeConfirmations,
     foil_effect: FoilEffect,
-    swipe_style: SwipeStyle,
     hide_universes_beyond: bool,
     exceptions: ExceptionPicks,
     hint: HintOffer,
@@ -357,12 +342,6 @@ impl State {
         self.foil_effect
     }
 
-    /// What the Swipe style button shows.
-    #[must_use]
-    pub fn swipe_style(&self) -> SwipeStyle {
-        self.swipe_style
-    }
-
     /// Whether Universes Beyond cards are hidden, as the button shows it.
     #[must_use]
     pub fn hides_universes_beyond(&self) -> bool {
@@ -419,7 +398,6 @@ impl State {
         self.load = Load::Loaded;
         self.swipe_confirmations = settings.swipe_confirmations;
         self.foil_effect = settings.foil_effect;
-        self.swipe_style = settings.swipe_style;
         self.hide_universes_beyond = settings.exclude_universes_beyond;
         self.exceptions.load(settings.universes_beyond_exceptions);
         vec![Effect::ShowGameColors(settings.game_colors)]
@@ -459,7 +437,6 @@ impl State {
                 SettingChange::SwipeConfirmations(self.swipe_confirmations)
             }
             SettingChange::FoilEffect(_) => SettingChange::FoilEffect(self.foil_effect),
-            SettingChange::SwipeStyle(_) => SettingChange::SwipeStyle(self.swipe_style),
             SettingChange::HideUniversesBeyond(_) => {
                 SettingChange::HideUniversesBeyond(self.hide_universes_beyond)
             }
@@ -567,10 +544,6 @@ impl State {
             SettingChange::FoilEffect(value) => {
                 self.foil_effect = value;
                 saved.then_some(Effect::FoilEffectSaved(value))
-            }
-            SettingChange::SwipeStyle(value) => {
-                self.swipe_style = value;
-                saved.then_some(Effect::SwipeStyleSaved(value))
             }
             SettingChange::HideUniversesBeyond(hide) => {
                 self.hide_universes_beyond = hide;
