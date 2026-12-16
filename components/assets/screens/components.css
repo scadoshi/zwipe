@@ -734,6 +734,12 @@
         padding-bottom: 0;
     }
 
+    /* The deck's title reads at the card name's size across the screen,
+       so both panel heads carry the same weight. */
+    .swipe-panel-scroll .deck-drawer-title {
+        font-size: 1.1rem;
+    }
+
     .swipe-panel-scroll .deck-drawer-head {
         display: flex;
         flex-direction: column;
