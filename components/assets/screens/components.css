@@ -744,9 +744,9 @@
         --web-dock-panel-width: var(--swipe-panel-w);
     }
 
-    /* A card dragged or flying off passes over the panels (z 40) and under
-       the docks (z 50), which stay pressable. */
-    :is(.web-cards-swipe-main, .web-swipe-select-card, .zite-swipe-main):has([data-leaning], .swipe-stack-exiting) {
+    /* A card dragged, flying off or coming back on Undo passes over the
+       panels (z 40) and under the docks (z 50), which stay pressable. */
+    :is(.web-cards-swipe-main, .web-swipe-select-card, .zite-swipe-main):has([data-leaning], .swipe-stack-exiting, .card-stack-enter-left, .card-stack-enter-right, .card-stack-enter-up) {
         position: relative;
         z-index: 45;
     }
