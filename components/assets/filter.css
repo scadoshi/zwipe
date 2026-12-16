@@ -542,6 +542,71 @@
   margin-left: calc(-1 * var(--space-2));
 }
 
+/* A row's controls sit inside its field's right end, as the field's own ×
+   does, so every row's field runs to the drawer's edge: from the right, the
+   field's ×, the label's × (clears the picks), the mode chip (Any or All)
+   and Browse, each 26px, the regular gap apart. Each one's room is a
+   variable that is zero while it is hidden, so the rest close up, and the
+   field's text stops short of all of them. */
+.filter-sub {
+  --tool-gap: var(--space-1);
+  --tool-inset: 0.3125rem;
+  --tool-field-x: 0px;
+  --tool-picks-x: 0px;
+  --tool-mode: 0px;
+  --tool-browse: 0px;
+}
+
+.filter-sub:has(> .input-clear-wrap.has-text) {
+  --tool-field-x: calc(1.625rem + var(--tool-gap));
+}
+
+.filter-sub:has(> .label-row > .clear-x:not(.clear-x-held)) {
+  --tool-picks-x: calc(1.625rem + var(--tool-gap));
+}
+
+.filter-sub:has(> .label-row > .chip-xs:not(.label-chip-folded, .label-chip-held)) {
+  --tool-mode: calc(2.75rem + var(--tool-gap));
+}
+
+.filter-sub:has(> .label-row > .btn-action) {
+  --tool-browse: calc(4.5rem + var(--tool-gap));
+}
+
+.card-filter-accordion .filter-sub > .label-row > :is(.chip-xs, .btn-action, .clear-x) {
+  position: absolute;
+  top: var(--tool-inset);
+  box-sizing: border-box;
+  height: 1.625rem;
+  min-height: 0;
+  margin: 0;
+  line-height: 1;
+}
+
+.card-filter-accordion .filter-sub > .label-row > .clear-x {
+  --clear-size: 1.625rem;
+  right: calc(var(--tool-inset) + var(--tool-field-x));
+  width: 1.625rem;
+}
+
+.card-filter-accordion .filter-sub > .label-row > .chip-xs {
+  right: calc(var(--tool-inset) + var(--tool-field-x) + var(--tool-picks-x));
+  width: 2.75rem;
+  max-width: none;
+  padding-inline: 0;
+  text-align: center;
+}
+
+.card-filter-accordion .filter-sub > .label-row > .btn-action {
+  right: calc(var(--tool-inset) + var(--tool-field-x) + var(--tool-picks-x) + var(--tool-mode));
+  width: 4.5rem;
+  padding-inline: 0;
+}
+
+.card-filter-accordion .filter-sub:has(> .label-row > :is(.chip-xs:not(.label-chip-folded, .label-chip-held), .btn-action, .clear-x:not(.clear-x-held))) > .input-clear-wrap > :first-child {
+  padding-right: calc(var(--tool-inset) + var(--tool-field-x) + var(--tool-picks-x) + var(--tool-mode) + var(--tool-browse));
+}
+
 .filter-group:has(> .filter-pair-head) {
   min-height: 0;
   margin-top: var(--space-2);
