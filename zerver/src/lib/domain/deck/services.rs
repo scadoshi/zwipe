@@ -24,11 +24,13 @@ use zwipe_core::domain::deck::requests::skip_deck_card::SkipDeckCard;
 use zwipe_core::domain::deck::requests::update_deck_card::UpdateDeckCard;
 use zwipe_core::domain::deck::requests::update_deck_profile::UpdateDeckProfile;
 use zwipe_core::domain::deck::{Board, Deck, DeckCard, DeckEntry, ImportMode, Quantity};
+use zwipe_core::http::contracts::card::UniversesBeyond;
 use zwipe_core::http::contracts::suggestions::{RankedBy, STAPLE_MIN_DECKS};
 
 use crate::domain::card::models::synergy::SynergyPayload;
 use crate::domain::card::ports::{CardRepository, DeckServeContext};
 use crate::domain::card::requests::get_scryfall_data::ScryfallDataIds;
+use crate::domain::card::services::universes_beyond_setting;
 use crate::domain::deck::models::deck::activity::{self, Activity, HardPass};
 use crate::domain::deck::models::deck::clear_deck_suppressions::ClearDeckSuppressionsError;
 use crate::domain::deck::models::deck::clone_deck::CloneDeckError;
@@ -172,6 +174,19 @@ where
                 })
             })
             .collect())
+    }
+
+    /// The set names a user's Universes Beyond exceptions let through when their setting hides
+    /// those cards, or `None` when it doesn't (or the read fails), for the commander suggestions
+    /// and deal, which are swipe suggestions.
+    async fn universes_beyond_exceptions(&self, user_id: Uuid) -> Option<Vec<String>> {
+        let (exclude, exceptions) = universes_beyond_setting(
+            &self.card_repo,
+            Some(user_id),
+            UniversesBeyond::FollowSetting,
+        )
+        .await;
+        exclude.then_some(exceptions)
     }
 
     /// Each of `decks`' tag profile, the first [`MAX_PROFILED_DECKS`] profiled and the rest
@@ -439,6 +454,7 @@ where
         &self,
         request: &GetDeckProfile,
         filter: &CardQuery,
+        universes_beyond: UniversesBeyond,
     ) -> Result<DeckCardServe, SearchDeckCardsError> {
         let deck_profile = self.deck_repo.fetch_deck_profile(request).await?;
         if request.user_id != deck_profile.user_id {
@@ -552,14 +568,11 @@ where
             .await
             .unwrap_or_default();
 
-        // Universes Beyond setting: served from the user's stored setting
-        // so every client gets it without a wire change. A failed read
-        // degrades to serving everything rather than failing the search.
-        let (exclude_universes_beyond, universes_beyond_exception_set_names) = self
-            .card_repo
-            .fetch_universes_beyond_settings(request.user_id)
-            .await
-            .unwrap_or_default();
+        // Universes Beyond setting: Add's pile follows the user's stored setting; Quick add asks
+        // to show every card.
+        let (exclude_universes_beyond, universes_beyond_exception_set_names) =
+            universes_beyond_setting(&self.card_repo, Some(request.user_id), universes_beyond)
+                .await;
 
         let context = DeckServeContext {
             deck_id: Some(deck_profile.id),
@@ -791,11 +804,20 @@ where
                 .map_err(|e| CommanderSuggestionsError::Database(e.into()))?,
         );
 
+        // Suggestions are swipe suggestions, so the Universes Beyond setting applies.
+        let universes_beyond_exceptions = self.universes_beyond_exceptions(user_id).await;
+
         // The whole pool is scored and capped before the limit applies, so a
         // short list still has candidates of other identities to move up.
         let scored = self
             .card_repo
-            .score_commander_suggestions(user_id, &deck_profiles, &exclude_oracle_ids, SCORED_POOL)
+            .score_commander_suggestions(
+                user_id,
+                &deck_profiles,
+                &exclude_oracle_ids,
+                universes_beyond_exceptions.as_deref(),
+                SCORED_POOL,
+            )
             .await?;
         let mut scored =
             commander_suggestions::cap_color_identities(scored, MAX_PER_COLOR_IDENTITY);
@@ -855,6 +877,7 @@ where
             decks: deck_profiles_json(&decks, &profiles),
             maybeboard,
             exclude,
+            universes_beyond_exceptions: self.universes_beyond_exceptions(user_id).await,
         };
         let scored = self.card_repo.score_commander_deal(&deal, &signal).await?;
         let suggestions = self

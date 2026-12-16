@@ -218,6 +218,41 @@ pub struct HttpCommanderPicks {
     pub selected: u64,
 }
 
+/// Whether a card search leaves out Universes Beyond cards for a user whose setting hides them.
+///
+/// The setting applies only to swipe suggestions, so a client sends [`Show`](Self::Show) on a
+/// plain search: the card search, the lookup, typed pickers and Quick add. Left out, the server
+/// follows the setting on every search, as it did for every build before this existed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UniversesBeyond {
+    /// Leave out the cards the user's setting hides: swipe suggestions, and any older client.
+    #[default]
+    FollowSetting,
+    /// Serve every card, whatever the setting says.
+    Show,
+}
+
+impl UniversesBeyond {
+    /// The query string that asks for this, or `None` for the default, which sends nothing.
+    #[must_use]
+    pub fn query(self) -> Option<String> {
+        match self {
+            Self::FollowSetting => None,
+            Self::Show => Some("universes_beyond=show".to_owned()),
+        }
+    }
+}
+
+/// The query string of card search, lookup, deck search and commander search:
+/// `?universes_beyond=show`, or nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct HttpUniversesBeyondQuery {
+    /// Whether the search follows the user's Universes Beyond setting.
+    #[serde(default)]
+    pub universes_beyond: UniversesBeyond,
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;
@@ -386,5 +421,19 @@ mod tests {
         let back: HttpCardStats =
             serde_json::from_value(serde_json::to_value(stats).unwrap()).unwrap();
         assert_eq!(back, stats);
+    }
+
+    #[test]
+    fn universes_beyond_reads_absent_as_the_setting_and_writes_show() {
+        let absent: HttpUniversesBeyondQuery = serde_json::from_str("{}").unwrap();
+        assert_eq!(absent.universes_beyond, UniversesBeyond::FollowSetting);
+        let show: HttpUniversesBeyondQuery =
+            serde_json::from_str(r#"{"universes_beyond":"show"}"#).unwrap();
+        assert_eq!(show.universes_beyond, UniversesBeyond::Show);
+        assert_eq!(
+            UniversesBeyond::Show.query().as_deref(),
+            Some("universes_beyond=show")
+        );
+        assert_eq!(UniversesBeyond::FollowSetting.query(), None);
     }
 }

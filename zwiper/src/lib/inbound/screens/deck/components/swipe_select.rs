@@ -33,6 +33,7 @@ use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::card_filter::query::CardQuery;
+use zwipe_core::http::contracts::card::UniversesBeyond;
 use zwipe_core::http::contracts::suggestions::HttpCommanderDeal;
 use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::generation::Ticket;
@@ -230,7 +231,9 @@ impl Driver {
         };
         let client = self.client;
         spawn(async move {
-            let reply = client().search_commanders(&query, &session).await;
+            let reply = client()
+                .search_commanders(&query, UniversesBeyond::FollowSetting, &session)
+                .await;
             self.dispatch(match reply {
                 Ok(cards) => Action::Found { ticket, cards },
                 Err(e) => {

@@ -359,7 +359,7 @@ async fn scoring_matches_the_reference_statement(pool: sqlx::PgPool) {
     // The repository method returns the statement's ranking and slugs.
     let repo = Postgres::from_pool(pool.clone());
     let scored = repo
-        .score_commander_suggestions(user_id, &decks, &exclude, ROW_LIMIT)
+        .score_commander_suggestions(user_id, &decks, &exclude, None, ROW_LIMIT)
         .await
         .unwrap();
     let repo_rows: Vec<(Uuid, Vec<String>)> = scored

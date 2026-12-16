@@ -1,11 +1,12 @@
 //! Deck-aware card search handler (exclusion + synergy ordering).
 
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use uuid::Uuid;
 use zwipe_core::domain::card::search_card::card_filter::CardQuery;
 use zwipe_core::domain::deck::requests::get_deck_profile::GetDeckProfile;
+use zwipe_core::http::contracts::card::HttpUniversesBeyondQuery;
 use zwipe_core::http::contracts::deck::HttpDeckCardSearch;
 
 use crate::domain::deck::models::deck::search_deck_cards::SearchDeckCardsError;
@@ -30,6 +31,8 @@ impl From<SearchDeckCardsError> for ApiError {
 /// slots) are excluded, and results default to synergy ordering when no
 /// explicit `order_by` is set. `offset` is ignored: every page is the top of
 /// what is left, since swiped cards leave the pool before the next request.
+/// The user's Universes Beyond setting applies unless the query string says
+/// `universes_beyond=show`.
 ///
 /// # Errors
 ///
@@ -39,13 +42,14 @@ pub async fn search_deck_cards(
     user: AuthenticatedUser,
     State(state): State<AppState>,
     Path(deck_id): Path<Uuid>,
+    Query(query): Query<HttpUniversesBeyondQuery>,
     Json(filter): Json<CardQuery>,
 ) -> Result<(StatusCode, Json<HttpDeckCardSearch>), ApiError> {
     let request = GetDeckProfile::new(user.id, deck_id);
 
     state
         .deck_service
-        .search_deck_cards(&request, &filter)
+        .search_deck_cards(&request, &filter, query.universes_beyond)
         .await
         .map_err(ApiError::from)
         .map(|serve| {

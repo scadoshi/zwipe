@@ -298,7 +298,9 @@ impl HintTopic {
             Self::UniversesBeyond => vec![
                 bullet(vec![
                     key("Hide"),
-                    text(" keeps crossover cards out of searches and commander picks"),
+                    text(
+                        " keeps crossover cards out of swipe suggestions: Add, Commanders and Pick a commander. Search, sets, decks and card pages still show them",
+                    ),
                 ]),
                 bullet(vec![
                     key("Exceptions"),

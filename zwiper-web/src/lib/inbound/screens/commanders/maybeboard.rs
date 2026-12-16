@@ -21,6 +21,7 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::cards::Cards;
 use zwipe_core::domain::deck::format::Format;
+use zwipe_core::http::contracts::card::UniversesBeyond;
 use zwipe_ui::commander::maybeboard::{Sort, Step};
 use zwipe_ui::commander::more_page::{MoreItem, MorePage};
 use zwipe_ui::commander::quick_add::QuickAdd;
@@ -352,7 +353,8 @@ pub(super) fn MaybeboardPanel(
             usage.peek().record_search();
             let found = authed
                 .run_quiet("maybeboard_search", |c, s| async move {
-                    c.search_commanders(&filter, &s).await
+                    c.search_commanders(&filter, UniversesBeyond::Show, &s)
+                        .await
                 })
                 .await;
             match found {

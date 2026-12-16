@@ -37,6 +37,7 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::card_filter::query::CardQuery;
 use zwipe_core::domain::deck::Board;
+use zwipe_core::http::contracts::card::UniversesBeyond;
 use zwipe_ui::filter::draft::{ResetRule, SheetConfig};
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::add_cards::{self, Action, Destination, Effect, Pile, Source, State};
@@ -316,7 +317,8 @@ impl Driver {
         spawn(async move {
             telemetry::flush_once(usage, session, client).await;
             let call = |c: ZwipeClient, s: Session| async move {
-                c.search_deck_cards(deck_id, &query, &s).await
+                c.search_deck_cards(deck_id, &query, UniversesBeyond::FollowSetting, &s)
+                    .await
             };
             let reply = if quiet {
                 authed.try_run_quiet("search_cards", call).await
@@ -336,7 +338,8 @@ impl Driver {
         spawn(async move {
             let reply = authed
                 .try_run("load_more", |c, s| async move {
-                    c.search_deck_cards(deck_id, &query, &s).await
+                    c.search_deck_cards(deck_id, &query, UniversesBeyond::FollowSetting, &s)
+                        .await
                 })
                 .await;
             self.dispatch(match reply {

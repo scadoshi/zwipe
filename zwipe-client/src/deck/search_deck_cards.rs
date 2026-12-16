@@ -9,6 +9,7 @@ use std::time::Duration;
 use uuid::Uuid;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::search_card::card_filter::CardQuery;
+use zwipe_core::http::contracts::card::UniversesBeyond;
 use zwipe_core::http::contracts::deck::HttpDeckCardSearch;
 use zwipe_core::http::endpoints::deck::SearchDeckCards;
 
@@ -18,7 +19,8 @@ impl ZwipeClient {
     /// Deck-aware card search: the page of cards, whether synergy applied
     /// (false while the commander's cache is still warming, so the server
     /// served the full pool), and where related cards begin when the synergy
-    /// pool ran out. Gives up after [`SEARCH_TIMEOUT`].
+    /// pool ran out. Gives up after [`SEARCH_TIMEOUT`]. Add's pile passes
+    /// [`UniversesBeyond::FollowSetting`]; Quick add, a typed search, passes [`UniversesBeyond::Show`].
     ///
     /// # Errors
     ///
@@ -28,10 +30,11 @@ impl ZwipeClient {
         &self,
         deck_id: Uuid,
         card_filter: &CardQuery,
+        universes_beyond: UniversesBeyond,
         session: &Session,
     ) -> Result<HttpDeckCardSearch, ClientError> {
         self.call_within(
-            SearchDeckCards(deck_id, card_filter.clone()),
+            SearchDeckCards(deck_id, card_filter.clone(), universes_beyond),
             Some(session),
             SEARCH_TIMEOUT,
         )

@@ -52,6 +52,7 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::CardQuery;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::deck::format::Format;
+use zwipe_core::http::contracts::card::UniversesBeyond;
 use zwipe_core::http::contracts::suggestions::HttpCommanderSuggestion;
 use zwipe_ui::commander::deal::{self, Door};
 use zwipe_ui::commander::maybeboard;
@@ -545,7 +546,8 @@ pub fn SwipeSelect(
                 }
                 let reply = authed
                     .run_quiet("swipe_select_more", |c, s| async move {
-                        c.search_commanders(&filter, &s).await
+                        c.search_commanders(&filter, UniversesBeyond::FollowSetting, &s)
+                            .await
                     })
                     .await;
                 if !loads.peek().is_current(ticket) {
@@ -679,7 +681,8 @@ pub fn SwipeSelect(
         spawn(async move {
             let reply = authed
                 .run_quiet("swipe_select_search", |c, s| async move {
-                    c.search_commanders(&filter, &s).await
+                    c.search_commanders(&filter, UniversesBeyond::FollowSetting, &s)
+                        .await
                 })
                 .await;
             if !loads.peek().is_current(ticket) {

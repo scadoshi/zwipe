@@ -16,7 +16,7 @@ use zwipe_core::domain::card::scryfall_data::prices::Prices;
 use zwipe_core::domain::card::search_card::card_filter::CardQuery;
 use zwipe_core::domain::card::set_catalog::CatalogSet;
 use zwipe_core::domain::card::slug::CardSlug;
-use zwipe_core::http::contracts::card::HttpCardLookup;
+use zwipe_core::http::contracts::card::{HttpCardLookup, UniversesBeyond};
 
 use crate::domain::card::models::printing_removal::{
     Printing, References, RemovalCounts, RemovalMode, RemovalPlan, RemovalReport, Survivors,
@@ -407,10 +407,12 @@ pub trait CardRepository: Clone + Send + Sync + 'static {
     /// per day (deck-independent), with token/emblem printings excluded so a
     /// same-named token is never offered as a commander. An explicit sort in
     /// `request` still wins.
+    /// `universes_beyond` says whether the user's Universes Beyond setting applies.
     fn search_commanders(
         &self,
         request: &CardQuery,
         user_id: uuid::Uuid,
+        universes_beyond: UniversesBeyond,
     ) -> impl Future<Output = Result<Vec<Card>, SearchCardsError>> + Send;
 
     /// Fetches the cached synergy payload for a commander by **printing** id
@@ -460,6 +462,7 @@ pub trait CardRepository: Clone + Send + Sync + 'static {
         user_id: uuid::Uuid,
         decks: &serde_json::Value,
         exclude_oracle_ids: &[uuid::Uuid],
+        universes_beyond_exceptions: Option<&[String]>,
         limit: i64,
     ) -> impl Future<Output = Result<Vec<ScoredCommander>, CommanderSuggestionsError>> + Send;
 
@@ -663,14 +666,14 @@ pub trait CardService: Clone + Send + Sync + 'static {
         slug: &CardSlug,
     ) -> impl Future<Output = Result<Vec<Card>, GetCardError>> + Send;
 
-    /// Searches for complete cards matching filter criteria. Applies the
-    /// user's Universes Beyond setting, same as the deck-aware serve and
-    /// commander select (the plain search backs the deck form's typed
-    /// commander/partner pickers).
+    /// Searches for complete cards matching filter criteria. Applies the user's Universes Beyond
+    /// setting unless `universes_beyond` says to show every card, as current clients do on this
+    /// plain search; older clients send nothing and keep the setting applied.
     fn search_cards(
         &self,
         request: &CardQuery,
         user_id: uuid::Uuid,
+        universes_beyond: UniversesBeyond,
     ) -> impl Future<Output = Result<Vec<Card>, SearchCardsError>> + Send;
 
     /// One page of an oracle tag's example cards for a reader with no account: the search
@@ -689,11 +692,13 @@ pub trait CardService: Clone + Send + Sync + 'static {
     ) -> impl Future<Output = Result<Vec<Card>, SearchSetCardsError>> + Send;
 
     /// Searches for commanders:
-    /// popularity-ordered, banded + wildcarded per user per day, token-free.
+    /// popularity-ordered, banded + wildcarded per user per day, token-free. The user's Universes
+    /// Beyond setting applies unless `universes_beyond` says to show every card (a typed search).
     fn search_commanders(
         &self,
         request: &CardQuery,
         user_id: uuid::Uuid,
+        universes_beyond: UniversesBeyond,
     ) -> impl Future<Output = Result<Vec<Card>, SearchCardsError>> + Send;
 
     /// Retrieves all distinct artist names from card database.
@@ -773,10 +778,12 @@ pub trait CardService: Clone + Send + Sync + 'static {
     /// Runs a card lookup: a query the server builds from the lookup's name and chips, read as
     /// the filter's chips are, answering at most
     /// [`LOOKUP_LIMIT`](zwipe_core::domain::card::models::lookup::LOOKUP_LIMIT) cards, one per card. With
-    /// `user_id` the user's Universes Beyond setting applies; without one nothing is excluded.
+    /// `user_id` the user's Universes Beyond setting applies, unless `universes_beyond` says to
+    /// show every card; without one nothing is excluded.
     fn lookup_cards(
         &self,
         lookup: &HttpCardLookup,
         user_id: Option<uuid::Uuid>,
+        universes_beyond: UniversesBeyond,
     ) -> impl Future<Output = Result<Vec<Card>, LookupCardsError>> + Send;
 }

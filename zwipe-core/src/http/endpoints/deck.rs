@@ -11,6 +11,7 @@ use crate::domain::deck::models::deck_card::DeckCard;
 use crate::domain::deck::models::deck_profile::DeckProfile;
 use crate::domain::deck::models::deck_tag::DeckTagView;
 use crate::domain::deck::requests::import_deck_cards::ImportDeckCardsResult;
+use crate::http::contracts::card::UniversesBeyond;
 use crate::http::contracts::deck::{
     HttpClearedSuppressions, HttpCloneDeck, HttpClonedDeck, HttpCreateDeckProfile,
     HttpDeckCardSearch, HttpDeckShareToken, HttpImportArchidektDeck, HttpSharedDeck,
@@ -122,15 +123,19 @@ impl Endpoint for CloneDeck {
 }
 
 /// Deck-aware card search. Scoped to a deck, so cards already in it are
-/// excluded and results default to synergy ordering.
+/// excluded and results default to synergy ordering. The third field says
+/// whether the user's Universes Beyond setting applies.
 #[derive(Debug)]
-pub struct SearchDeckCards(pub Uuid, pub CardQuery);
+pub struct SearchDeckCards(pub Uuid, pub CardQuery, pub UniversesBeyond);
 impl Endpoint for SearchDeckCards {
     const METHOD: Method = Method::Post;
     type Request = CardQuery;
     type Response = HttpDeckCardSearch;
     fn path(&self) -> Cow<'static, str> {
         Cow::Owned(paths::search_deck_cards_route(self.0))
+    }
+    fn query(&self) -> Option<String> {
+        self.2.query()
     }
     fn body(&self) -> Option<&Self::Request> {
         Some(&self.1)

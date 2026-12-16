@@ -23,6 +23,7 @@ use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilde
 use zwipe_core::domain::card::search_card::card_filter::query::CardQuery;
 use zwipe_core::domain::deck::Board;
 use zwipe_core::domain::user::hints::OneTimeHint;
+use zwipe_core::http::contracts::card::UniversesBeyond;
 use zwipe_ui::filter::draft::{ResetRule, SheetConfig};
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::add_cards::{
@@ -292,7 +293,8 @@ impl Driver {
             flush_loop::flush_once(&usage_buffer(), &client, &session).await;
             let reply = authed
                 .try_run("search_cards", |c, s| async move {
-                    c.search_deck_cards(deck_id, &query, &s).await
+                    c.search_deck_cards(deck_id, &query, UniversesBeyond::FollowSetting, &s)
+                        .await
                 })
                 .await;
             self.dispatch(match reply {
@@ -308,7 +310,8 @@ impl Driver {
         spawn(async move {
             let reply = authed
                 .try_run("load_more", |c, s| async move {
-                    c.search_deck_cards(deck_id, &query, &s).await
+                    c.search_deck_cards(deck_id, &query, UniversesBeyond::FollowSetting, &s)
+                        .await
                 })
                 .await;
             self.dispatch(match reply {

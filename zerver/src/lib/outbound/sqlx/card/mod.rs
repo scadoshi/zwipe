@@ -32,6 +32,7 @@ use zwipe_core::domain::card::slug::CardSlug;
 use zwipe_core::domain::deck::Format;
 use zwipe_core::domain::deck::requests::import_deck_cards;
 use zwipe_core::domain::deck::tag_profile::{PROFILE_EXCLUDED_TAG_PREFIX, PROFILE_TAG_LIMIT};
+use zwipe_core::http::contracts::card::UniversesBeyond;
 
 use crate::domain::card::models::helpers::SleeveCardProfile;
 use crate::domain::card::models::printing_removal::{
@@ -50,6 +51,7 @@ use crate::domain::card::requests::get_card_profile::GetCardProfileError;
 use crate::domain::card::requests::get_scryfall_data::{
     GetScryfallData, GetScryfallDataError, ScryfallDataIds, SearchScryfallDataError,
 };
+use crate::domain::card::services::universes_beyond_setting;
 use crate::domain::deck::models::deck::commander_deal::{CommanderDeal, DealSignal};
 use crate::domain::deck::models::deck::commander_suggestions::{
     CommanderSuggestionsError, DeckTagProfile, MAX_PER_COLOR_IDENTITY, ScoredCommander,
@@ -359,8 +361,34 @@ fn deal_candidates(
         );
         sep.push_bind_unseparated(DISMISSAL_TTL_DAYS);
         sep.push_unseparated("))");
+        if let Some(exceptions) = &signal.universes_beyond_exceptions {
+            push_universes_beyond_condition(&mut sep, "latest_cards.", exceptions.clone());
+        }
     }
     qb
+}
+
+/// Universes Beyond setting: serve a card only when its pick is in-universe (the view's pick
+/// preference makes that a card-level truth: an OOU pick means no in-universe printing exists) or
+/// it has a printing in a whitelisted franchise, `exception_set_names`. An empty whitelist overlaps
+/// nothing and the OR term is inert. `table` qualifies the `latest_cards` columns (`latest_cards.`)
+/// where a join could make them ambiguous, or is empty.
+fn push_universes_beyond_condition(
+    sep: &mut Separated<'_, Postgres, &'static str>,
+    table: &str,
+    exception_set_names: Vec<String>,
+) {
+    let ub_codes: Vec<String> =
+        zwipe_core::domain::card::models::scryfall_data::universe::all_set_codes()
+            .map(str::to_string)
+            .collect();
+    sep.push(format!(
+        "(NOT (COALESCE({table}security_stamp, '') = 'triangle' OR {table}set = ANY("
+    ));
+    sep.push_bind_unseparated(ub_codes);
+    sep.push_unseparated(format!(")) OR {table}printing_set_names && "));
+    sep.push_bind_unseparated(exception_set_names);
+    sep.push_unseparated(")");
 }
 
 /// The deal statement's CTEs after `candidates`: each candidate's tags, its best deck and the
@@ -2108,21 +2136,8 @@ impl CardRepository for MyPostgres {
             sep.push_unseparated(" ->> LOWER(name)) IS NOT NULL");
         }
 
-        // Universes Beyond setting: serve a card only when its pick is
-        // in-universe (the view's pick preference makes that a card-level
-        // truth: an OOU pick means no in-universe printing exists) or it has
-        // a printing in a whitelisted franchise. An empty whitelist overlaps
-        // nothing and the OR term is inert.
         if exclude_universes_beyond {
-            let ub_codes: Vec<String> =
-                zwipe_core::domain::card::models::scryfall_data::universe::all_set_codes()
-                    .map(str::to_string)
-                    .collect();
-            sep.push("(NOT (COALESCE(security_stamp, '') = 'triangle' OR set = ANY(");
-            sep.push_bind_unseparated(ub_codes);
-            sep.push_unseparated(")) OR printing_set_names && ");
-            sep.push_bind_unseparated(universes_beyond_exception_set_names);
-            sep.push_unseparated(")");
+            push_universes_beyond_condition(&mut sep, "", universes_beyond_exception_set_names);
         }
 
         // Filter out NULLs for sorted field
@@ -2967,14 +2982,11 @@ impl CardRepository for MyPostgres {
         &self,
         request: &CardQuery,
         user_id: uuid::Uuid,
+        universes_beyond: UniversesBeyond,
     ) -> Result<Vec<Card>, SearchCardsError> {
         let seed = format!("{user_id}:{}", Utc::now().date_naive());
-        // Same degrade-to-everything read as the deck-aware serve: the UB
-        // setting should never fail commander select.
-        let (exclude_universes_beyond, universes_beyond_exception_set_names) = self
-            .fetch_universes_beyond_settings(user_id)
-            .await
-            .unwrap_or_default();
+        let (exclude_universes_beyond, universes_beyond_exception_set_names) =
+            universes_beyond_setting(self, Some(user_id), universes_beyond).await;
         let scryfall_data = self
             .search_scryfall_data_deck_aware(
                 request,
@@ -3109,8 +3121,13 @@ impl CardRepository for MyPostgres {
         user_id: uuid::Uuid,
         decks: &serde_json::Value,
         exclude_oracle_ids: &[uuid::Uuid],
+        universes_beyond_exceptions: Option<&[String]>,
         limit: i64,
     ) -> Result<Vec<ScoredCommander>, CommanderSuggestionsError> {
+        let ub_codes: Vec<String> =
+            zwipe_core::domain::card::models::scryfall_data::universe::all_set_codes()
+                .map(str::to_string)
+                .collect();
         // The statement and its scoring rules are documented on
         // SCORE_COMMANDER_SUGGESTIONS_SQL.
         let rows: Vec<(uuid::Uuid, Vec<String>, f64, Vec<String>)> =
@@ -3122,6 +3139,8 @@ impl CardRepository for MyPostgres {
                 .bind(SUGGESTION_TAG_LIMIT)
                 .bind(W_COLOR_AFFINITY)
                 .bind(limit)
+                .bind(universes_beyond_exceptions)
+                .bind(ub_codes)
                 .map(|row: sqlx::postgres::PgRow| (row.get(0), row.get(1), row.get(2), row.get(3)))
                 .fetch_all(&self.pool)
                 .await

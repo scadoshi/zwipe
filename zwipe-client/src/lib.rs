@@ -438,7 +438,12 @@ mod tests {
 
         let started = tokio::time::Instant::now();
         let result = client
-            .search_deck_cards(uuid::Uuid::nil(), &query, &session)
+            .search_deck_cards(
+                uuid::Uuid::nil(),
+                &query,
+                zwipe_core::http::contracts::card::UniversesBeyond::FollowSetting,
+                &session,
+            )
             .await;
 
         assert!(

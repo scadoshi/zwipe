@@ -23,6 +23,7 @@ use zwipe_core::domain::card::search_card::group_cards::GroupByOption;
 use zwipe_core::domain::deck::models::deck_metrics::DeckMetrics;
 use zwipe_core::domain::deck::{Board, Deck};
 use zwipe_core::domain::user::hints::OneTimeHint;
+use zwipe_core::http::contracts::card::UniversesBeyond;
 use zwipe_core::http::contracts::deck_card::HttpPatchDeckCard;
 use zwipe_ui::deck::command_zone::Slot;
 use zwipe_ui::deck::view::DeckView;
@@ -273,7 +274,10 @@ impl Driver {
                         .run_quiet_at(
                             component::QUICK_ADD,
                             "quick_add_search",
-                            |c, s| async move { c.search_deck_cards(deck_id, &query, &s).await },
+                            |c, s| async move {
+                                c.search_deck_cards(deck_id, &query, UniversesBeyond::Show, &s)
+                                    .await
+                            },
                         )
                         .await;
                     self.dispatch(match page {

@@ -555,6 +555,87 @@
    }
   },
   {
+   "name": "commander suggestions, Universes Beyond hidden",
+   "method": "GET",
+   "route": "/api/commander/suggestions",
+   "path": "/api/commander/suggestions",
+   "as": "tester"
+  },
+  {
+   "name": "commander deal, Universes Beyond hidden",
+   "method": "POST",
+   "route": "/api/commander/deal",
+   "path": "/api/commander/deal",
+   "as": "tester",
+   "body": {
+    "limit": 10
+   }
+  },
+  {
+   "name": "search cards, Universes Beyond hidden",
+   "method": "POST",
+   "route": "/api/card/search",
+   "path": "/api/card/search",
+   "as": "tester",
+   "body": {
+    "name_contains": "the"
+   },
+   "sort": [
+    {
+     "path": "",
+     "by": "/scryfall_data/id"
+    }
+   ]
+  },
+  {
+   "name": "search cards, Universes Beyond shown as current clients ask",
+   "method": "POST",
+   "route": "/api/card/search",
+   "path": "/api/card/search",
+   "query": "?universes_beyond=show",
+   "as": "tester",
+   "body": {
+    "name_contains": "the"
+   },
+   "sort": [
+    {
+     "path": "",
+     "by": "/scryfall_data/id"
+    }
+   ]
+  },
+  {
+   "name": "card lookup, Universes Beyond shown as current clients ask",
+   "method": "POST",
+   "route": "/api/card/lookup",
+   "path": "/api/card/lookup",
+   "query": "?universes_beyond=show",
+   "as": "tester",
+   "body": {
+    "name": "the"
+   }
+  },
+  {
+   "name": "search commanders, Universes Beyond shown as a typed search asks",
+   "method": "POST",
+   "route": "/api/card/search/commanders",
+   "path": "/api/card/search/commanders",
+   "query": "?universes_beyond=show",
+   "as": "tester",
+   "body": {
+    "name_contains": "the"
+   }
+  },
+  {
+   "name": "search deck cards, Universes Beyond shown as Quick add asks",
+   "method": "POST",
+   "route": "/api/deck/{deck_id}/card/search",
+   "path": "/api/deck/{{deck}}/card/search",
+   "query": "?universes_beyond=show",
+   "as": "tester",
+   "body": {}
+  },
+  {
    "name": "hint shown",
    "method": "PATCH",
    "route": "/api/user/hint",

@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
-use zwipe_core::http::contracts::card::HttpCardLookup;
+use zwipe_core::http::contracts::card::{HttpCardLookup, UniversesBeyond};
 use zwipe_core::http::endpoints::card::LookupCards;
 
 use crate::call::{decode, retry_after};
@@ -27,8 +27,8 @@ pub enum LookupError {
 
 impl ZwipeClient {
     /// Looks up the cards `lookup` names, at most the server's limit, one printing each. With a
-    /// `session` it sends its token, so the user's Universes Beyond setting applies; without one
-    /// it looks up signed out. A token the server refuses (401) asks once more signed out, so a
+    /// `session` it sends its token; without one it looks up signed out. Either way it serves
+    /// Universes Beyond cards, since the user's setting applies only to swipe suggestions. A token the server refuses (401) asks once more signed out, so a
     /// token that expired since the caller freshened it still finds cards.
     ///
     /// # Errors
@@ -42,10 +42,20 @@ impl ZwipeClient {
         session: Option<&Session>,
     ) -> Result<Vec<Card>, LookupError> {
         let mut response = self
-            .send(&LookupCards(lookup.clone()), session, None)
+            .send(
+                &LookupCards(lookup.clone(), UniversesBeyond::Show),
+                session,
+                None,
+            )
             .await?;
         if session.is_some() && response.status() == reqwest::StatusCode::UNAUTHORIZED {
-            response = self.send(&LookupCards(lookup.clone()), None, None).await?;
+            response = self
+                .send(
+                    &LookupCards(lookup.clone(), UniversesBeyond::Show),
+                    None,
+                    None,
+                )
+                .await?;
         }
         if response.status() == reqwest::StatusCode::TOO_MANY_REQUESTS {
             return Err(LookupError::RateLimited {
@@ -124,7 +134,10 @@ mod tests {
             .unwrap();
         assert_eq!(cards, Vec::<Card>::new());
         let request = server.await.unwrap();
-        assert!(request.starts_with("POST /api/card/lookup "), "{request}");
+        assert!(
+            request.starts_with("POST /api/card/lookup?universes_beyond=show "),
+            "{request}"
+        );
         assert!(
             request
                 .to_ascii_lowercase()
@@ -140,7 +153,10 @@ mod tests {
         let cards = client.lookup_cards(&bolt(), None).await.unwrap();
         assert_eq!(cards, Vec::<Card>::new());
         let request = server.await.unwrap();
-        assert!(request.starts_with("POST /api/card/lookup "), "{request}");
+        assert!(
+            request.starts_with("POST /api/card/lookup?universes_beyond=show "),
+            "{request}"
+        );
         assert!(
             !request.to_ascii_lowercase().contains("authorization:"),
             "{request}"

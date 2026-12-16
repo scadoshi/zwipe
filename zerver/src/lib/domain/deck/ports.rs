@@ -24,6 +24,7 @@ use zwipe_core::domain::deck::requests::skip_deck_card::SkipDeckCard;
 use zwipe_core::domain::deck::requests::update_deck_card::UpdateDeckCard;
 use zwipe_core::domain::deck::requests::update_deck_profile::UpdateDeckProfile;
 use zwipe_core::domain::deck::{Deck, DeckCard};
+use zwipe_core::http::contracts::card::UniversesBeyond;
 
 use crate::domain::deck::models::deck::activity::{Activity, ActivityCounts};
 use crate::domain::deck::models::deck::clear_deck_suppressions::ClearDeckSuppressionsError;
@@ -356,10 +357,14 @@ pub trait DeckService: Clone + Send + Sync + 'static {
     /// Returns `(cards, synergy_warming)` where `synergy_warming` is true when
     /// the filter requested synergy but the commander's cache wasn't available
     /// (cold), so the search fell back to the full pool.
+    ///
+    /// The user's Universes Beyond setting applies unless `universes_beyond` says to show every
+    /// card, as Quick add's typed search does.
     fn search_deck_cards(
         &self,
         request: &GetDeckProfile,
         filter: &CardQuery,
+        universes_beyond: UniversesBeyond,
     ) -> impl Future<Output = Result<DeckCardServe, SearchDeckCardsError>> + Send;
 
     /// Retrieves all token cards produced by the cards in a deck.

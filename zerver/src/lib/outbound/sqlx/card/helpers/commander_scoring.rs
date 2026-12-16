@@ -23,6 +23,9 @@
 /// 5. `int8`: shared tags kept per candidate
 /// 6. `float8`: the color term's weight
 /// 7. `int8`: the row limit
+/// 8. `text[]`: when the user hides Universes Beyond cards, the set names their exceptions let
+///    through; `NULL` serves every card
+/// 9. `text[]`: the Universes Beyond set codes
 ///
 /// Columns: `oracle_id uuid`, `color_identity text[]`, `score float8`,
 /// `tags text[]`.
@@ -47,6 +50,9 @@ pub const SCORE_COMMANDER_SUGGESTIONS_SQL: &str = "WITH
          WHERE lc.layout <> 'token'
            AND lc.legalities->>'commander' = 'legal'
            AND NOT (p.oracle_id = ANY($2::uuid[]))
+           AND ($8::text[] IS NULL
+                OR NOT (COALESCE(lc.security_stamp, '') = 'triangle' OR lc.set = ANY($9::text[]))
+                OR lc.printing_set_names && $8::text[])
            AND NOT EXISTS (
                SELECT 1 FROM user_commander_dismissals d
                WHERE d.user_id = $3 AND d.oracle_id = p.oracle_id

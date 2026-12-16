@@ -31,6 +31,7 @@ use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::deck::format::Format;
 use zwipe_core::domain::user::hints::OneTimeHint;
+use zwipe_core::http::contracts::card::UniversesBeyond;
 use zwipe_ui::commander::more_page::{MoreItem, MorePage};
 use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::generation::Ticket;
@@ -187,7 +188,7 @@ impl Driver {
                     // stay stale.
                     let found = authed
                         .run_quiet("maybeboard_search", |c, s| async move {
-                            c.search_commanders(&query, &s).await
+                            c.search_commanders(&query, UniversesBeyond::Show, &s).await
                         })
                         .await;
                     self.dispatch(match found {

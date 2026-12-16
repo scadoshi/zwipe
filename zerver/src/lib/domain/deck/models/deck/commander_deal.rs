@@ -78,6 +78,9 @@ pub struct DealSignal {
     /// Every oracle id to leave out: the commanders the user leads, the maybeboard unless kept,
     /// and the request's own.
     pub exclude: Vec<Uuid>,
+    /// `Some` when the user's setting hides Universes Beyond cards: the set names their exceptions
+    /// let through. `None` serves every card.
+    pub universes_beyond_exceptions: Option<Vec<String>>,
 }
 
 /// One page of the deal, best fit first, and what the ranking is built from.

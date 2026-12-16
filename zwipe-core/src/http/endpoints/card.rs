@@ -12,7 +12,7 @@ use crate::domain::card::scryfall_data::universe::UbFranchiseView;
 use crate::domain::card::search_card::card_filter::CardQuery;
 use crate::domain::card::set_catalog::CatalogSet;
 use crate::domain::card::slug::CardSlug;
-use crate::http::contracts::card::{HttpCardLookup, HttpCardStats};
+use crate::http::contracts::card::{HttpCardLookup, HttpCardStats, UniversesBeyond};
 use crate::http::endpoint::{Endpoint, Method};
 use crate::http::paths;
 use crate::http::paths::{
@@ -159,15 +159,19 @@ impl Endpoint for GetOracleTagExamples {
 }
 
 /// Filtered card search. The filter is pre-serialized so this type stays free
-/// of the query builder's generics.
+/// of the query builder's generics. The second field says whether the user's
+/// Universes Beyond setting applies.
 #[derive(Debug)]
-pub struct SearchCards(pub CardQuery);
+pub struct SearchCards(pub CardQuery, pub UniversesBeyond);
 impl Endpoint for SearchCards {
     const METHOD: Method = Method::Post;
     type Request = CardQuery;
     type Response = Vec<Card>;
     fn path(&self) -> Cow<'static, str> {
         Cow::Borrowed(SEARCH_CARDS_ROUTE)
+    }
+    fn query(&self) -> Option<String> {
+        self.1.query()
     }
     fn body(&self) -> Option<&Self::Request> {
         Some(&self.0)
@@ -196,9 +200,9 @@ impl Endpoint for SearchSetCards {
 }
 
 /// The card lookup: a narrow search a signed-out caller may make. A token, when sent, applies the
-/// user's Universes Beyond setting.
+/// user's Universes Beyond setting unless the second field says [`UniversesBeyond::Show`].
 #[derive(Debug)]
-pub struct LookupCards(pub HttpCardLookup);
+pub struct LookupCards(pub HttpCardLookup, pub UniversesBeyond);
 impl Endpoint for LookupCards {
     const METHOD: Method = Method::Post;
     const AUTH: bool = false;
@@ -208,6 +212,9 @@ impl Endpoint for LookupCards {
     fn path(&self) -> Cow<'static, str> {
         Cow::Borrowed(CARD_LOOKUP_ROUTE)
     }
+    fn query(&self) -> Option<String> {
+        self.1.query()
+    }
     fn body(&self) -> Option<&Self::Request> {
         Some(&self.0)
     }
@@ -215,13 +222,16 @@ impl Endpoint for LookupCards {
 
 /// Filtered search restricted to commander-eligible cards.
 #[derive(Debug)]
-pub struct SearchCommanders(pub CardQuery);
+pub struct SearchCommanders(pub CardQuery, pub UniversesBeyond);
 impl Endpoint for SearchCommanders {
     const METHOD: Method = Method::Post;
     type Request = CardQuery;
     type Response = Vec<Card>;
     fn path(&self) -> Cow<'static, str> {
         Cow::Borrowed(SEARCH_COMMANDERS_ROUTE)
+    }
+    fn query(&self) -> Option<String> {
+        self.1.query()
     }
     fn body(&self) -> Option<&Self::Request> {
         Some(&self.0)

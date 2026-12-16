@@ -8,12 +8,14 @@
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::CardQuery;
+use zwipe_core::http::contracts::card::UniversesBeyond;
 use zwipe_core::http::endpoints::card::SearchCommanders;
 
 use crate::{ClientError, ZwipeClient};
 
 impl ZwipeClient {
-    /// Searches commander candidates.
+    /// Searches commander candidates. A swipe (Commanders, Pick a commander) passes
+    /// [`UniversesBeyond::FollowSetting`]; a typed search passes [`UniversesBeyond::Show`].
     ///
     /// # Errors
     ///
@@ -22,9 +24,13 @@ impl ZwipeClient {
     pub async fn search_commanders(
         &self,
         card_filter: &CardQuery,
+        universes_beyond: UniversesBeyond,
         session: &Session,
     ) -> Result<Vec<Card>, ClientError> {
-        self.call(SearchCommanders(card_filter.clone()), Some(session))
-            .await
+        self.call(
+            SearchCommanders(card_filter.clone(), universes_beyond),
+            Some(session),
+        )
+        .await
     }
 }

@@ -15,6 +15,7 @@ use uuid::Uuid;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::deck::{Board, DeckEntry};
+use zwipe_core::http::contracts::card::UniversesBeyond;
 use zwipe_core::http::contracts::deck_card::HttpCreateDeckCard;
 use zwipe_ui::card::default_printing;
 use zwipe_ui::generation::Generation;
@@ -83,7 +84,8 @@ pub(crate) fn QuickAdd(
             usage.peek().record_search();
             let reply = authed
                 .run_quiet("quick_add_search", |c, s| async move {
-                    c.search_deck_cards(deck_id, &filter, &s).await
+                    c.search_deck_cards(deck_id, &filter, UniversesBeyond::Show, &s)
+                        .await
                 })
                 .await;
             if !searches.peek().is_current(ticket) {

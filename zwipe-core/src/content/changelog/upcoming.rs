@@ -62,6 +62,8 @@ pub const UPCOMING: &[Release] = &[
             "The deck page featured cards lean toward the cursor on hover, the same as the stacks",
             "Swipes are always Dynamic, so the Swipe style setting is gone from Config",
             "Warnings says when your commander is also in the main list, and Fix removes the extra copy",
+            "Hide Universes Beyond only hides cards from swipe suggestions, so search, sets, decks and card pages show every card",
+            "Commander suggestions on Home and Playstyle follow Hide Universes Beyond",
         ],
     },
 ];

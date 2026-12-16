@@ -15,7 +15,7 @@ use zwipe_core::domain::card::search_card::card_filter::card_sort_key::CardSortK
 use zwipe_core::domain::card::search_card::card_filter::error::InvalidCardCriteria;
 use zwipe_core::domain::card::set_catalog::CatalogSet;
 use zwipe_core::domain::card::slug::CardSlug;
-use zwipe_core::http::contracts::card::HttpCardLookup;
+use zwipe_core::http::contracts::card::{HttpCardLookup, UniversesBeyond};
 
 use crate::domain::card::models::printing_removal::{self, RemovalMode, RemovalReport};
 use crate::domain::card::models::scryfall_pull::{self, CatalogCounts, ScryfallLoad};
@@ -322,17 +322,10 @@ impl<R: CardRepository> CardService for Service<R> {
         &self,
         request: &CardQuery,
         user_id: uuid::Uuid,
+        universes_beyond: UniversesBeyond,
     ) -> Result<Vec<Card>, SearchCardsError> {
-        // The Universes Beyond setting applies here too: this path backs
-        // the deck form's typed commander/partner pickers, and typed-name
-        // intent does not override a "never serve crossover cards" setting
-        // (unlike suppressions, which typed Quick add deliberately bypasses).
-        // A failed read degrades to serving everything.
-        let (exclude_universes_beyond, universes_beyond_exception_set_names) = self
-            .repo
-            .fetch_universes_beyond_settings(user_id)
-            .await
-            .unwrap_or_default();
+        let (exclude_universes_beyond, universes_beyond_exception_set_names) =
+            universes_beyond_setting(&self.repo, Some(user_id), universes_beyond).await;
         self.repo
             .search_cards_deck_aware(
                 request,
@@ -372,8 +365,11 @@ impl<R: CardRepository> CardService for Service<R> {
         &self,
         request: &CardQuery,
         user_id: uuid::Uuid,
+        universes_beyond: UniversesBeyond,
     ) -> Result<Vec<Card>, SearchCardsError> {
-        self.repo.search_commanders(request, user_id).await
+        self.repo
+            .search_commanders(request, user_id, universes_beyond)
+            .await
     }
 
     async fn fetch_artists(&self) -> Result<Vec<String>, CatalogReadError> {
@@ -445,17 +441,11 @@ impl<R: CardRepository> CardService for Service<R> {
         &self,
         lookup: &HttpCardLookup,
         user_id: Option<Uuid>,
+        universes_beyond: UniversesBeyond,
     ) -> Result<Vec<Card>, LookupCardsError> {
         let query = lookup_query(lookup)?;
-        // Signed out, nothing is excluded; a failed settings read degrades to the same.
-        let (exclude_universes_beyond, universes_beyond_exception_set_names) = match user_id {
-            Some(user_id) => self
-                .repo
-                .fetch_universes_beyond_settings(user_id)
-                .await
-                .unwrap_or_default(),
-            None => Default::default(),
-        };
+        let (exclude_universes_beyond, universes_beyond_exception_set_names) =
+            universes_beyond_setting(&self.repo, user_id, universes_beyond).await;
         Ok(self
             .repo
             .search_cards_deck_aware(
@@ -467,6 +457,23 @@ impl<R: CardRepository> CardService for Service<R> {
                 },
             )
             .await?)
+    }
+}
+
+/// The Universes Beyond filter a search applies: whether to exclude, and the set names the user's
+/// exceptions let through. Nothing is excluded signed out, when the caller asks to show every
+/// card, or when the settings read fails, so the setting never fails a search.
+pub(crate) async fn universes_beyond_setting<R: CardRepository>(
+    repo: &R,
+    user_id: Option<Uuid>,
+    universes_beyond: UniversesBeyond,
+) -> (bool, Vec<String>) {
+    match (user_id, universes_beyond) {
+        (Some(user_id), UniversesBeyond::FollowSetting) => repo
+            .fetch_universes_beyond_settings(user_id)
+            .await
+            .unwrap_or_default(),
+        (None, _) | (_, UniversesBeyond::Show) => Default::default(),
     }
 }
 
