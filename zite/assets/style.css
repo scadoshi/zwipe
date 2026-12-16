@@ -146,9 +146,8 @@ a:not([class]) {
         color: color-mix(in srgb, var(--palette-1) 30%, var(--text-primary));
     }
 
-    /* Chip hover lives here rather than in the shared components.css so the
-       app never inherits it: WebView hover styles can stick after a tap. */
-    .chip:not(.disabled):not(.selected):hover,
+    /* The card search's chips take the accent on hover. Other chips hover
+       as the kit's do, the same as in the web app. */
     .card-search-chip:hover {
         border-color: var(--accent-primary);
         color: var(--ink-accent-primary, var(--accent-primary));
