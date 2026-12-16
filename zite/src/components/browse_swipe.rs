@@ -26,8 +26,9 @@ use crate::components::card_sources::use_printings_source;
 /// The class of the card's details drawer, which [`THROUGH_DRAWER_KEYS`] pass through.
 const DETAILS_DRAWER_CLASS: &str = "card-details-drawer";
 
-/// The keys swipe mode hears through its open details drawer: `v`, which turns the card.
-const THROUGH_DRAWER_KEYS: [&str; 2] = ["v", "V"];
+/// The keys swipe mode hears through its open details drawer: the card keys the demo has (`p`,
+/// `i`, `v`, `d`; no Send to), as with the drawer shut.
+const THROUGH_DRAWER_KEYS: [&str; 7] = ["p", "i", "I", "v", "V", "d", "D"];
 
 /// What a browse pile shows: the model's answers, read once a render.
 #[derive(Debug, Clone, PartialEq)]

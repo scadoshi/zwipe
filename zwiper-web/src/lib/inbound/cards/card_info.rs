@@ -3,15 +3,17 @@
 use components::{CardDetailsSheet as SharedDetailsSheet, CardStatsFolds, OpenFocus};
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
+use zwipe_ui::shortcuts;
 
 use crate::inbound::cards::otag::use_describe_tag;
 
-/// The class every card details drawer carries: the one sheet a swipe screen's `v` reaches the
-/// screen through ([`THROUGH_DRAWER_KEYS`]).
+/// The class every card details drawer carries: the one sheet a swipe screen's card keys reach
+/// the screen through ([`THROUGH_DRAWER_KEYS`]).
 pub(crate) const DETAILS_DRAWER_CLASS: &str = "card-details-drawer";
 
-/// The keys a swipe screen hears through its open details drawer: `v`, which turns the card.
-pub(crate) const THROUGH_DRAWER_KEYS: [&str; 2] = ["v", "V"];
+/// The keys a swipe screen hears through its open details drawer: every card key, so `p`, Shift+P,
+/// `i`, `v` and `d` act on the card the drawer shows as they do with it shut.
+pub(crate) const THROUGH_DRAWER_KEYS: [&str; 8] = shortcuts::CARD_READ_KEYS;
 
 /// The card's details as a drawer from the right edge, at every width,
 /// behind the eye button: the card's name and mana cost in the drawer's

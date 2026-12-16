@@ -86,7 +86,7 @@ use crate::inbound::telemetry;
 
 /// The open sheet whose keys still reach the screen, and those keys: `v` through the details
 /// drawer turns the card, as on deck Add.
-const SWIPE_KEYS_THROUGH: (&str, &[&str; 2]) = (DETAILS_DRAWER_CLASS, &THROUGH_DRAWER_KEYS);
+const SWIPE_KEYS_THROUGH: (&str, &[&str; 8]) = (DETAILS_DRAWER_CLASS, &THROUGH_DRAWER_KEYS);
 
 /// Pages of commanders the search keeps pulling when the host's exclusions
 /// empty a page, before it waits for the next swipe.
@@ -1572,17 +1572,25 @@ mod tests {
     }
 
     #[test]
-    fn v_reaches_the_screen_through_its_open_details_drawer() {
+    fn every_card_key_reaches_the_screen_through_its_open_details_drawer() {
         use crate::inbound::cards::card_info::{DETAILS_DRAWER_CLASS, THROUGH_DRAWER_KEYS};
         assert_eq!(
             DETAILS_DRAWER_CLASS, "card-details-drawer",
             "the drawer's own class"
         );
-        for key in THROUGH_DRAWER_KEYS {
+        assert_eq!(THROUGH_DRAWER_KEYS, zwipe_ui::shortcuts::CARD_READ_KEYS);
+        for (key, does) in [
+            ("p", Shortcut::Printings),
+            (zwipe_ui::shortcuts::SEND_TO_KEY, Shortcut::SendTo),
+            ("i", Shortcut::Image),
+            ("v", Shortcut::Flip),
+            ("d", Shortcut::Details),
+        ] {
+            assert!(THROUGH_DRAWER_KEYS.contains(&key), "{key}");
             assert_eq!(
                 shortcuts::swipe_screen_shortcut(key),
-                Some(Shortcut::Flip),
-                "{key} turns the card from the drawer"
+                Some(does),
+                "{key} acts on the card from the drawer"
             );
         }
         assert_eq!(

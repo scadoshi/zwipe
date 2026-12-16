@@ -10,7 +10,7 @@
 use std::future::Future;
 
 use components::icons::{DockIcon, REFRESH};
-use components::keys::{use_page_keys, use_undo_key};
+use components::keys::{use_page_keys_through, use_undo_key};
 use components::swipe_stack::{
     self, Swipe, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
@@ -45,7 +45,9 @@ use zwipe_ui::write_repeat::WriteKey;
 use super::{SwipeDeckDrawer, SwipeDetails, confirm_out_loud, use_deck_drawer_place};
 use crate::inbound::card_filter::CardFilterPanel;
 use crate::inbound::card_stores::CardStores;
-use crate::inbound::cards::card_info::CardDetailsSheet;
+use crate::inbound::cards::card_info::{
+    CardDetailsSheet, DETAILS_DRAWER_CLASS, THROUGH_DRAWER_KEYS,
+};
 use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::swipe_confirm::{SwipeConfirm, use_swipe_confirm};
 use crate::inbound::chrome::authed::{Authed, use_authed};
@@ -488,33 +490,38 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
     use_undo_key(Callback::new(move |()| undo()));
     let send_to = try_use_context::<components::SendTo>();
     // The swipe screen's letter keys, each the same action as its dock
-    // button; Remove has no Synergy, so `s` does nothing here.
-    use_page_keys(Callback::new(
-        move |key: String| match shortcuts::swipe_screen_shortcut(&key) {
-            Some(Shortcut::Printings) => {
-                if card_on_top() {
-                    printing_open.set(true);
+    // button; Remove has no Synergy, so `s` does nothing here. The card keys also reach it
+    // from the open details drawer.
+    use_page_keys_through(
+        DETAILS_DRAWER_CLASS,
+        &THROUGH_DRAWER_KEYS,
+        Callback::new(
+            move |key: String| match shortcuts::swipe_screen_shortcut(&key) {
+                Some(Shortcut::Printings) => {
+                    if card_on_top() {
+                        printing_open.set(true);
+                    }
                 }
-            }
-            Some(Shortcut::SendTo) => {
-                let top = model.peek().current().cloned();
-                if let (Some(send_to), Some(card)) = (send_to, top) {
-                    send_to.open_for(card);
+                Some(Shortcut::SendTo) => {
+                    let top = model.peek().current().cloned();
+                    if let (Some(send_to), Some(card)) = (send_to, top) {
+                        send_to.open_for(card);
+                    }
                 }
-            }
-            Some(Shortcut::Details) => {
-                if card_on_top() {
-                    eye.press();
+                Some(Shortcut::Details) => {
+                    if card_on_top() {
+                        eye.press();
+                    }
                 }
-            }
-            Some(Shortcut::Image) => control.lift(),
-            Some(Shortcut::Flip) => swipe_stack::flip_top_card(),
-            Some(Shortcut::Filter) => filter_open.set(true),
-            Some(Shortcut::FilterByName) => components::open_at_name(filter_open),
-            Some(Shortcut::Refresh) => refresh(),
-            Some(Shortcut::Synergy | Shortcut::Swipe(_)) | None => {}
-        },
-    ));
+                Some(Shortcut::Image) => control.lift(),
+                Some(Shortcut::Flip) => swipe_stack::flip_top_card(),
+                Some(Shortcut::Filter) => filter_open.set(true),
+                Some(Shortcut::FilterByName) => components::open_at_name(filter_open),
+                Some(Shortcut::Refresh) => refresh(),
+                Some(Shortcut::Synergy | Shortcut::Swipe(_)) | None => {}
+            },
+        ),
+    );
 
     // A committed swipe: telemetry first, then the model.
     let on_swipe = move |(swipe, card): (Swipe, Card)| {
