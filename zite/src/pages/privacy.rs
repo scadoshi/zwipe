@@ -28,7 +28,7 @@ pub fn Privacy() -> Element {
         main { id: "content", class: "page content-enter",
             Feed { FeedSection {
                 h1 { "Privacy policy" }
-                p { class: "feed-eyebrow", "Last updated {PRIVACY_LAST_UPDATED}" }
+                p { span { class: "stat-chip stat-chip-info", "Last updated {PRIVACY_LAST_UPDATED}" } }
                 div { dangerous_inner_html: PRIVACY_INTRO_HTML }
             }
             for section in privacy_sections() {

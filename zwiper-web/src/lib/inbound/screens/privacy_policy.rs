@@ -19,13 +19,13 @@ pub fn PrivacyPolicy() -> Element {
         ScreenFrame {
             title: "Privacy policy",
             title_tail: rsx! {
-                span { class: "stat-chip stat-chip-muted", "Last updated {PRIVACY_LAST_UPDATED}" }
+                span { class: "stat-chip stat-chip-info", "Last updated {PRIVACY_LAST_UPDATED}" }
             },
             div { class: "screen-content content-enter",
                 div { class: "privacy-content",
                     div { class: "privacy-section",
                         // Where the header carries the title, the date leads the text.
-                        span { class: "stat-chip stat-chip-muted privacy-updated", "Last updated {PRIVACY_LAST_UPDATED}" }
+                        span { class: "stat-chip stat-chip-info privacy-updated", "Last updated {PRIVACY_LAST_UPDATED}" }
                         div { dangerous_inner_html: PRIVACY_INTRO_HTML }
                     }
                     for section in sections {
