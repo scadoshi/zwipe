@@ -368,11 +368,12 @@
 }
 
 /* Once the window holds the card with the panel's room on both sides, the
-   card stands in the middle of the window, under the nav's own middle. */
+   card stands in the middle of the window, under the nav's own middle. The
+   examples' modal is narrower than the window, so its card keeps the whole
+   room left of the panel and stays as large as a swipe screen's. */
 @media (min-width: 82rem) {
     .web-main .web-cards-swipe.screen-content,
-    .web-swipe-select-body,
-    .web-examples-body {
+    .web-swipe-select-body {
         padding-left: calc(var(--web-dock-panel-width) + 2rem);
     }
 }
