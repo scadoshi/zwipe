@@ -1,9 +1,9 @@
 //! About screen: the app's links and credits, then the full release history
 //! with the app's version beside its title.
 //!
-//! A feed on the page color: the Website and Privacy policy rows, then the
-//! Credits section with the Scryfall credit and the Fan Content notice from
-//! `zwipe_core::legal`, then the shared [`components::Changelog`] that
+//! A feed on the page color: the Credits section with the Scryfall credit and
+//! the Fan Content notice from `zwipe_core::legal`, the zwipe.net and Privacy
+//! policy buttons side by side under it, then the shared [`components::Changelog`] that
 //! zwipe.net and the web app draw too, five releases at a time behind "Show
 //! more". The title's `?` explains the version.
 //!
@@ -16,7 +16,6 @@
 //! What the screen knows and does is `zwipe_ui::screens::about`; this file
 //! draws its state and performs its effects.
 
-use components::hint::HintButton;
 use components::{Button, ButtonVariant, Changelog as ChangelogView, icons};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -101,36 +100,23 @@ pub fn About() -> Element {
             div { class: "screen-content content-enter",
                 div { class: "settings-feed",
                     section {
-                        div { class: "settings-row",
-                            span { class: "settings-row-label",
-                                {Row::Website.label()}
-                                HintButton { topic: HintTopic::Website }
-                            }
-                            div { class: "settings-row-value",
-                                Button {
-                                    variant: ButtonVariant::Action,
-                                    onclick: move |_| driver.dispatch(Action::Website),
-                                    {about::WEBSITE_LINK}
-                                    icons::ExternalArrow {}
-                                }
-                            }
-                        }
-                        div { class: "settings-row",
-                            span { class: "settings-row-label", {Row::PrivacyPolicy.label()} }
-                            div { class: "settings-row-value",
-                                Button {
-                                    variant: ButtonVariant::Action,
-                                    onclick: move |_| driver.dispatch(Action::PrivacyPolicy),
-                                    {about::VIEW}
-                                }
-                            }
-                        }
-                    }
-                    section {
                         h2 { {about::CREDITS} }
                         div { class: "about-credits",
                             p { dangerous_inner_html: SCRYFALL_CREDIT_HTML }
                             p { dangerous_inner_html: FAN_CONTENT_HTML }
+                        }
+                        div { class: "flex flex-wrap gap-2",
+                            Button {
+                                variant: ButtonVariant::Action,
+                                onclick: move |_| driver.dispatch(Action::Website),
+                                {about::WEBSITE_LINK}
+                                icons::ExternalArrow {}
+                            }
+                            Button {
+                                variant: ButtonVariant::Action,
+                                onclick: move |_| driver.dispatch(Action::PrivacyPolicy),
+                                {Row::PrivacyPolicy.label()}
+                            }
                         }
                     }
                     ChangelogView {
