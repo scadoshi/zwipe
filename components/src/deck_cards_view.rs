@@ -15,7 +15,6 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::{Board, Format};
-use zwipe_ui::buy::group_cards;
 use zwipe_ui::deck::form::Slot;
 use zwipe_ui::deck_cards::columns::{Side, Span};
 use zwipe_ui::deck_cards::keys::{RowInfo, RowKind, card_label};
@@ -26,7 +25,7 @@ use zwipe_ui::deck_cards::{Group, columns};
 
 use crate::keys::STACK_DETAILS_CLASS;
 use crate::{
-    CardDetailsSheet, CardEdit, CardRow, CardStack, CardStatsFolds, CartButton, Chip, DeckBand,
+    CardDetailsSheet, CardEdit, CardRow, CardStack, CardStatsFolds, Chip, DeckBand,
     DeckGroupSection, DeckSection, DrawerEdge, GroupBuy, StackCard, TailPlace, group_tail,
     use_kept,
 };
@@ -503,13 +502,7 @@ pub fn DeckCardsView(
         rsx! {
             DeckBand {
                 key: "{section.key}",
-                accessory: (!group_cards(&rows).is_empty()).then(|| {
-                    let header = section.title.clone();
-                    let for_buy = rows.clone();
-                    rsx! {
-                        CartButton { onclick: move |_| group_buy.offer(&header, &for_buy) }
-                    }
-                }),
+                accessory: group_tail(TailPlace::List, section.title.clone(), rows.clone(), currency, group_buy),
                 section,
                 folded: collapsed,
                 for row in rows {
