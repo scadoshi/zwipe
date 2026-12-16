@@ -112,14 +112,15 @@ body {
     margin-top: 0;
 }
 
-a {
+/* Page links only: the menu drawer's rows keep the kit's own color. */
+a:not(.menu-rows a) {
     color: var(--ink-palette-1, var(--palette-1));
     text-decoration: none;
 }
 
 /* A text link, which has no class: the accent marks it, with no underline,
    and it takes the kit's hover and focus. */
-a:not([class]) {
+a:not([class], .menu-rows a) {
     color: var(--ink-accent-primary, var(--accent-primary));
 }
 
@@ -318,7 +319,8 @@ ul {
     margin-bottom: var(--space-3);
 }
 
-ul li {
+/* A page's list items; the menu drawer's rows keep the kit's gap. */
+ul li:not(.menu-rows li) {
     margin-bottom: var(--space-2);
 }
 

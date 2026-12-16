@@ -3,7 +3,7 @@
 
 use ::components::{
     BRAND_RESET_JS, COMPONENTS_CSS, Decode, FONTS_CSS, MAGIC_CSS, NAV_GLIDE_JS, NavBar, NavCtaIcon,
-    REVEAL_JS, Replay, SCROLL_FADE_JS, SITE_CSS, THEMES_CSS, ThemeConfig, ThemePicker,
+    NavFold, REVEAL_JS, Replay, SCROLL_FADE_JS, SITE_CSS, THEMES_CSS, ThemeConfig, ThemePicker,
     use_theme_wipe,
 };
 use dioxus::prelude::*;
@@ -222,18 +222,6 @@ const ESCAPE_JS: &str = r#"document.addEventListener('keydown', (e) => {
     setTimeout(() => dioxus.send(true), 0);
 }, true);"#;
 
-/// The phone menu's keys. Sends `true` on every Escape, for the nav to close
-/// the menu. While the menu is open, Tab and Shift+Tab cycle through its
-/// toggle and its shown items (not a shut sheet's), skipping any that can't
-/// take focus, as the web app's menu does, so focus never lands on the page
-/// hidden under it. An open sheet or dialog keeps its own Escape and Tab, so
-/// Escape on the theme sheet closes only the sheet. Every page mounts its own
-/// nav, so the listener removes the one before it.
-const MENU_KEYS_JS: &str = r#"window.__zwipeMenuEscapeOff?.(); const onKey = (e) => { if (document.querySelector('.alert-dialog[data-state="open"], .bottom-sheet.show')) return; if (e.key === 'Escape') { dioxus.send(true); return; } if (e.key !== 'Tab' || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey) return; const panel = document.querySelector('.nav-panel-open'); const toggle = document.querySelector('.nav-toggle'); if (!panel || !toggle) return; const items = [toggle, ...panel.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter((el) => !el.closest('[inert], .bottom-sheet:not(.show)') && el.checkVisibility({ visibilityProperty: true })); const at = items.indexOf(document.activeElement); e.preventDefault(); const step = e.shiftKey ? items.length - 1 : 1; let i = at < 0 ? (e.shiftKey ? items.length - 1 : 0) : (at + step) % items.length; for (let n = 0; n < items.length; n += 1) { items[i].focus(); if (document.activeElement === items[i]) return; i = (i + step) % items.length; } }; document.addEventListener('keydown', onKey); window.__zwipeMenuEscapeOff = () => document.removeEventListener('keydown', onKey);"#;
-
-/// Puts focus back on the phone menu's toggle once Escape closes the menu.
-const MENU_TOGGLE_FOCUS_JS: &str = "document.querySelector('.nav-toggle')?.focus();";
-
 #[component]
 fn App() -> Element {
     // The picked theme, remembered in localStorage. It starts at the default
@@ -374,17 +362,6 @@ fn App() -> Element {
 pub fn Nav(#[props(default)] back: Option<Callback<()>>) -> Element {
     let (theme, shown) = use_theme_wipe(use_context::<Signal<ThemeConfig>>(), "body");
     let mut open = use_signal(|| false);
-    // Escape closes the phone menu and gives focus back to its toggle; Tab
-    // stays inside it while it is open.
-    use_future(move || async move {
-        let mut keys = document::eval(MENU_KEYS_JS);
-        while keys.recv::<bool>().await.is_ok() {
-            if *open.peek() {
-                open.set(false);
-                let _ = document::eval(MENU_TOGGLE_FOCUS_JS).await;
-            }
-        }
-    });
     let mut replay = use_context::<Replay>().0;
     let mut hovering = use_signal(|| false);
     rsx! {
@@ -471,6 +448,7 @@ pub fn Nav(#[props(default)] back: Option<Callback<()>>) -> Element {
                     ThemePicker { theme, shown }
                 }
             },
+            fold: NavFold::Drawer,
         }
     }
 }
@@ -491,25 +469,6 @@ pub fn Footer() -> Element {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_open_phone_menu_keeps_tab_inside_it() {
-        assert!(MENU_KEYS_JS.contains("e.key !== 'Tab'"), "{MENU_KEYS_JS}");
-        assert!(
-            MENU_KEYS_JS.contains("document.querySelector('.nav-panel-open')"),
-            "only while the menu is open: {MENU_KEYS_JS}"
-        );
-        assert!(
-            MENU_KEYS_JS.contains("const items = [toggle, ...panel.querySelectorAll("),
-            "the toggle leads the cycle: {MENU_KEYS_JS}"
-        );
-        let sheet_check = MENU_KEYS_JS.find(".bottom-sheet.show");
-        let escape = MENU_KEYS_JS.find("e.key === 'Escape'");
-        assert!(
-            sheet_check.is_some() && sheet_check < escape,
-            "an open sheet keeps its own Escape and Tab: {MENU_KEYS_JS}"
-        );
-    }
 
     #[test]
     fn the_not_found_page_is_prerendered_for_404_html() {
