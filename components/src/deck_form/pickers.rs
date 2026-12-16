@@ -10,7 +10,7 @@ use zwipe_ui::screens::deck_form::{Action, State};
 
 use crate::hint::{ContentHintDialog, guide_for_screen};
 use crate::{
-    AlertDialog, ClearX, DialogAction, PickerSheet, TagChoice, TagSearch, TagSelector,
+    AlertDialog, DialogAction, PickerSheet, TagChoice, TagSearch, TagSelector,
     use_overlay_back_action, use_picker_search,
 };
 
@@ -274,13 +274,17 @@ fn PickerDrawer(
                     if let Some(cap) = cap {
                         span { class: "field-count", "{picked.len()}/{cap}" }
                     }
+                    // A worded Clear, so it never reads as a second close or the search's ×.
                     if let Some(tags) = tags.filter(|_| !picked.is_empty()) {
-                        ClearX {
-                            label: format!("Clear {}", picker.title().to_lowercase()),
-                            onclick: move |()| {
+                        button {
+                            r#type: "button",
+                            class: "btn-action",
+                            "aria-label": format!("Clear {}", picker.title().to_lowercase()),
+                            onclick: move |_| {
                                 focused.set(None);
                                 on_action.call(Action::ClearTags(tags));
                             },
+                            "Clear"
                         }
                     }
                 }
