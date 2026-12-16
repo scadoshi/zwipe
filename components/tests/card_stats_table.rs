@@ -24,6 +24,7 @@ fn widget(cells: Vec<Cell>) -> Widget {
             label: "Add",
             cells,
         }],
+        empty: None,
     }
 }
 

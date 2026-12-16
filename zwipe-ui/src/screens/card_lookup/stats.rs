@@ -42,6 +42,8 @@ pub struct Widget {
     pub heads: &'static [&'static str],
     /// The table's rows, in the order they show.
     pub rows: Vec<Row>,
+    /// The line that stands in for the table once the stats are in and every count is zero.
+    pub empty: Option<&'static str>,
 }
 
 /// The decks a card is in.
@@ -50,6 +52,13 @@ pub const DECKS: &str = "Decks";
 pub const SWIPES: &str = "Swipes";
 /// The card as a commander.
 pub const AS_COMMANDER: &str = "As a commander";
+
+/// Decks' line for a card in no deck and with no EDHREC rank.
+pub const NO_DECKS: &str = "Not in a deck yet";
+/// Swipes' line for a card no swipe has dealt.
+pub const NO_SWIPES: &str = "Not dealt in a swipe yet";
+/// As a commander's line for a card that leads no deck and no pick has dealt.
+pub const NO_COMMANDER_PICKS: &str = "Not leading a deck or dealt as a pick yet";
 
 /// The line in the widgets' place when the card's stats failed to load.
 pub const LOAD_FAILED: &str = "Couldn't load the card's stats";
@@ -79,8 +88,11 @@ pub fn widgets(stats: Option<&HttpCardStats>, leads: bool, rank: Option<i32>) ->
             row("MVP in decks", vec![count(stats, |s| s.mvp_decks)]),
         ]
         .into_iter()
-        .chain(rank)
+        .chain(rank.clone())
         .collect(),
+        empty: (rank.is_none()
+            && stats.is_some_and(|s| s.in_decks == Some(0) && s.mvp_decks == Some(0)))
+        .then_some(NO_DECKS),
     };
     let swipes = stats.map(|s| s.swipes.unwrap_or_default());
     let swipe = |label, kind: fn(&HttpCardSwipes) -> (u64, u64)| {
@@ -96,6 +108,7 @@ pub fn widgets(stats: Option<&HttpCardStats>, leads: bool, rank: Option<i32>) ->
             swipe("Maybe", |s| (s.maybed, s.shown)),
             swipe("Remove", |s| (s.removed, s.added)),
         ],
+        empty: swipes.is_some_and(|s| s.shown == 0).then_some(NO_SWIPES),
     };
     let picks = stats.map(|s| s.commander_picks.unwrap_or_default());
     let commander = Widget {
@@ -111,6 +124,9 @@ pub fn widgets(stats: Option<&HttpCardStats>, leads: bool, rank: Option<i32>) ->
                 share(picks.map(|p: HttpCommanderPicks| (p.selected, p.shown))),
             ),
         ],
+        empty: (stats.is_some_and(|s| s.decks_led == Some(0))
+            && picks.is_some_and(|p| p.shown == 0))
+        .then_some(NO_COMMANDER_PICKS),
     };
     [decks, swipes_widget]
         .into_iter()
@@ -292,6 +308,19 @@ mod tests {
         assert_eq!(cells(&w, "Add"), [figure("0"), Cell::Blank]);
         assert_eq!(cells(&w, "Dealt"), [figure("0"), Cell::Blank]);
         assert_eq!(cells(&w, "In decks"), [figure("0")]);
+        let empties: Vec<Option<&str>> = w.iter().map(|w| w.empty).collect();
+        assert_eq!(
+            empties,
+            [None, Some(NO_SWIPES), Some(NO_COMMANDER_PICKS)],
+            "the rank keeps Decks' table"
+        );
+        let w = widgets(Some(&untouched), true, None);
+        assert_eq!(w.first().and_then(|w| w.empty), Some(NO_DECKS));
+        let w = widgets(None, true, None);
+        assert!(
+            w.iter().all(|w| w.empty.is_none()),
+            "loading shows the ghost table"
+        );
     }
 
     #[test]
