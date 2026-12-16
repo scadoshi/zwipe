@@ -509,9 +509,9 @@
   letter-spacing: 0.04em;
 }
 
-/* Contains and Doesn't contain differ in length, so their labels take one
-   width and their fields line up. */
-.card-filter-accordion .filter-sub-even .label-xs {
+/* Every row label under a pair heading takes one width (Doesn't contain,
+   the longest), so a section's fields start on one left edge. */
+.card-filter-accordion .filter-sub .label-xs {
   min-width: 8.5rem;
 }
 
