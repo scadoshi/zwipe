@@ -1736,13 +1736,6 @@ body {
         min-width: 0;
     }
 
-    /* A card dragged or flying off passes over the side panels (z 40) and
-       under the docks (z 50), which stay pressable. */
-    .web-cards-swipe-main:has([data-leaning], .swipe-stack-exiting) {
-        position: relative;
-        z-index: 45;
-    }
-
     .web-swipe-details {
         display: block;
     }

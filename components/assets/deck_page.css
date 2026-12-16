@@ -358,6 +358,13 @@
         max-width: 30rem;
         min-width: 0;
     }
+
+    /* A card dragged or flying off passes over the docked details (z 40)
+       and under the docks (z 50), which stay pressable. */
+    :is(.web-cards-swipe-main, .web-swipe-select-card, .web-examples-card):has([data-leaning], .swipe-stack-exiting) {
+        position: relative;
+        z-index: 45;
+    }
 }
 
 /* Once the window holds the card with the panel's room on both sides, the
