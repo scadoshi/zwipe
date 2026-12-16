@@ -3408,10 +3408,17 @@ html.keyboard-up .swipe-dock-pair {
     text-align: left;
 }
 
+/* Where the title is on the page (the wide web), it sits a section's gap
+   under the nav like every screen's title, which the screen's content
+   padding leaves short. */
+.home-page:has(> .home-head > .screen-title) {
+    padding-top: calc(var(--space-5) - var(--space-4));
+}
+
 /* The header line: the title and its ?, the counts group, then the
    Playstyle group taking the rest of the width. The two groups sit top to
    top, so their heading rows and the rows under them line up; the title
-   stays centered on the line. It wraps in that order; under 600px the
+   sits at the top like every page's title. It wraps in that order; under 600px the
    title, the counts group and the Playstyle group each take a line. */
 .home-head {
     display: flex;
@@ -3422,7 +3429,7 @@ html.keyboard-up .swipe-dock-pair {
 
 .home-head > .screen-title {
     flex: none;
-    align-self: center;
+    align-self: flex-start;
     margin: 0;
     padding: 0;
 }
