@@ -39,11 +39,14 @@
 //! its slot without selecting it ([`DRAG_JS`]). A hand of more than [`TWO_ROW_HAND`] cards shows
 //! only its first [`TWO_ROW_HAND`] in two rows. The look is the `.home-hand*` rules in `magic.css`.
 
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use chrono::{DateTime, Utc};
 use dioxus::prelude::*;
 use orangui::{Button, ButtonVariant};
+use uuid::Uuid;
+use zwipe_core::domain::card::scryfall_data::ImageSize;
 use zwipe_ui::screens::home::{
     self, Area, CHIP_CHAR_EM, CHIP_FONT_REM, Destination, FanPose, Hand, HandCard,
     ONE_ROW_MOST_REM, RemPx, TWO_ROW_BLEED_REM, TWO_ROW_CHIP_FONT_REM, TWO_ROW_FLOOR_REM,
@@ -1017,7 +1020,8 @@ fn card_class(index: usize, held: bool) -> String {
 /// lift, with [`HandLiftLabel`] and [`HandLiftGo`] about the lift. `on_flavor_expired` fires once
 /// when the featured card's countdown reaches zero. With `on_card_key`, the held card (by the
 /// pointer or the keys) answers the card keys every card does ([`CardReadKey`]): `i` lifts it as
-/// Enter does, and the rest go to `on_card_key` with the card.
+/// Enter does, and the rest go to `on_card_key` with the card. `faces` holds the face each card
+/// shows by Scryfall id, which `v` turns; a card missing from it shows its front.
 #[component]
 pub fn HomeHand(
     hand: Hand,
@@ -1026,6 +1030,7 @@ pub fn HomeHand(
     on_inspect: EventHandler<HandCard>,
     on_flavor_expired: EventHandler,
     #[props(default)] on_card_key: Option<EventHandler<(CardReadKey, HandCard)>>,
+    #[props(default)] faces: HashMap<Uuid, usize>,
 ) -> Element {
     use_card_tilt();
     use_hook(|| {
@@ -1147,6 +1152,10 @@ pub fn HomeHand(
             }
         };
     };
+    let cards: Vec<HandCard> = cards
+        .into_iter()
+        .map(|card| on_shown_face(card, &faces))
+        .collect();
     let held = picked.or_else(|| hover().filter(|index| *index < cards.len()));
     rsx! {
         ul {
@@ -1194,6 +1203,20 @@ pub fn HomeHand(
             }
         }
     }
+}
+
+/// `card` drawn on the face `faces` holds for it: that face's image in place of the front's.
+fn on_shown_face(mut card: HandCard, faces: &HashMap<Uuid, usize>) -> HandCard {
+    let face = faces.get(&card.card.scryfall_data.id).copied().unwrap_or(0);
+    if face > 0
+        && let Some(url) = card
+            .card
+            .scryfall_data
+            .shown_face_image_url(face, ImageSize::Normal)
+    {
+        card.image = Some(url.to_owned());
+    }
+    card
 }
 
 /// One card in the hand: a list item holding a link named for what the card is and its card, deck

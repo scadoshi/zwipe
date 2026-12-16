@@ -700,6 +700,7 @@ pub fn Home() -> Element {
                         inspected.set(Some(card));
                     },
                     on_flavor_expired: check_flavor,
+                    faces: grid.faces(),
                     on_card_key: move |(pressed, card): (CardReadKey, HandCard)| {
                         let face = grid.face_of(card.card.scryfall_data.id);
                         card_keys.press(pressed, card.card, face);
