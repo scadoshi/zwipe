@@ -272,12 +272,12 @@ a.skip-link.btn-action:active {
     }
 }
 
+/* A page's title, the web app's: 21px bold, set tight. */
 h1 {
     font-size: 1.3125rem;
-    /* 400, deliberately: only the 400/700 mono faces are loaded, so lighter
-       weights silently fall back here anyway. */
-    font-weight: 400;
-    letter-spacing: 0.08em;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: 0;
     margin-bottom: var(--space-3);
 }
 
@@ -308,13 +308,13 @@ code {
 
 p {
     color: var(--text-subtle);
-    font-size: 0.9rem;
+    font-size: 0.875rem;
     margin-bottom: var(--space-3);
 }
 
 ul {
     color: var(--text-subtle);
-    font-size: 0.9rem;
+    font-size: 0.875rem;
     padding-left: var(--space-5);
     margin-bottom: var(--space-3);
 }
@@ -852,9 +852,11 @@ h2.panel-title {
 }
 
 /* A message with no form reads in the site's reading column, as its text
-   pages do, with its button at its own width. */
+   pages do, with its button at its own width, and its title lands where
+   every page's does. */
 .outcome:not(:has(form)) {
     max-width: none;
+    margin-top: 0;
 }
 
 .outcome:not(:has(form)) .feed {
@@ -1262,6 +1264,13 @@ nav .card-search-label.nav-icon svg {
     margin-inline: auto;
 }
 
+/* The header's line is the top of the page: the first title sits a feed
+   section's padding under it, as every web app page's does. The body prefix
+   outranks the kit's 1rem, inlined after this sheet. */
+body .nav-wrapper {
+    margin-bottom: 0;
+}
+
 /* Headings the kit's feed leaves at the browser's size: a section's h3. */
 .feed h3 {
     margin: 0 0 var(--space-2);
@@ -1380,8 +1389,8 @@ nav .card-search-label.nav-icon svg {
 }
 
 /* A guide with screenshots takes the page's width, its gallery beside the
-   text. */
-.page:has(.guide-with-gallery) {
+   text, and so does the guides index, a list page as on the web app. */
+.page:has(.guide-with-gallery, .guide-index-head) {
     max-width: var(--zite-page-max);
 }
 
