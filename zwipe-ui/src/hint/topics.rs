@@ -405,6 +405,9 @@ impl HintTopic {
                     "A check means your sources keep up with your spells",
                 )]),
                 bullet(vec![text(
+                    "With a commander, only its colors get a row; Warnings lists cards outside them",
+                )]),
+                bullet(vec![text(
                     "Whether you have enough lands overall is the land warning's job",
                 )]),
             ],
