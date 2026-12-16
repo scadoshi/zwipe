@@ -819,51 +819,32 @@ async fn foil_effect_setting_round_trips(pool: sqlx::PgPool) {
 }
 
 #[sqlx::test]
-async fn swipe_style_setting_round_trips(pool: sqlx::PgPool) {
+async fn a_retired_swipe_style_is_accepted_and_ignored(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
     let (token, _) = app.register("swipestyleuser").await;
 
-    // Default: dynamic.
+    // The shape a 1.34 or 1.35 web client sends.
+    let (status, updated) = app
+        .patch(
+            SETTINGS_ROUTE,
+            json!({ "swipe_style": "classic", "foil_effect": "off" }),
+            Some(&token),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "retired field: {updated}");
+    assert_eq!(updated["foil_effect"], "off");
+    assert!(updated.get("swipe_style").is_none(), "reply: {updated}");
+
     let (status, settings) = app.get(SETTINGS_ROUTE, Some(&token)).await;
     assert_eq!(status, StatusCode::OK, "get settings: {settings}");
-    assert_eq!(settings["swipe_style"], "dynamic");
+    assert!(settings.get("swipe_style").is_none(), "reply: {settings}");
 
-    let (status, updated) = app
-        .patch(
-            SETTINGS_ROUTE,
-            json!({ "swipe_style": "classic" }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::OK, "update classic: {updated}");
-    assert_eq!(updated["swipe_style"], "classic");
-
-    // A payload from a client before the field leaves it alone.
-    let (status, updated) = app
-        .patch(
-            SETTINGS_ROUTE,
-            json!({ "foil_effect": "off" }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::OK, "older payload: {updated}");
-    assert_eq!(updated["swipe_style"], "classic");
-
+    // The column stays and keeps its default for the new row.
     let stored: String = sqlx::query_scalar("SELECT swipe_style FROM user_settings")
         .fetch_one(&pool)
         .await
         .unwrap();
-    assert_eq!(stored, "classic");
-
-    // A value that does not exist is rejected.
-    let (status, body) = app
-        .patch(
-            SETTINGS_ROUTE,
-            json!({ "swipe_style": "bogus" }),
-            Some(&token),
-        )
-        .await;
-    assert!(status.is_client_error(), "unknown value: {status} {body}");
+    assert_eq!(stored, "dynamic");
 }
 
 #[sqlx::test]

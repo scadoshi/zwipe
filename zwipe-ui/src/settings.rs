@@ -128,7 +128,6 @@ impl From<SettingChange> for HttpUpdateSettings {
             game_colors: None,
             swipe_confirmations: None,
             foil_effect: None,
-            swipe_style: None,
         };
         match change {
             SettingChange::Theme { theme, dark_mode }
@@ -295,7 +294,6 @@ mod tests {
             game_colors: GameColors::Themed,
             swipe_confirmations: SwipeConfirmations::Chip,
             foil_effect: FoilEffect::On,
-            swipe_style: zwipe_core::domain::user::settings::SwipeStyle::Dynamic,
         }
     }
 

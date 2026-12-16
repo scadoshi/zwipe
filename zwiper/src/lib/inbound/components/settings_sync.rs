@@ -98,7 +98,6 @@ pub fn sync_settings(
                     game_colors: None,
                     swipe_confirmations: None,
                     foil_effect: None,
-                    swipe_style: None,
                 };
                 match http.update_settings(request, &current).await {
                     Ok(saved) => {

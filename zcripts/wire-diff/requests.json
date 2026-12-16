@@ -545,6 +545,16 @@
    }
   },
   {
+   "name": "settings patch, retired swipe_style",
+   "method": "PATCH",
+   "route": "/api/user/settings",
+   "path": "/api/user/settings",
+   "as": "tester",
+   "body": {
+    "swipe_style": "classic"
+   }
+  },
+  {
    "name": "hint shown",
    "method": "PATCH",
    "route": "/api/user/hint",

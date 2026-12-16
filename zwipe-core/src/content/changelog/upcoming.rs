@@ -60,6 +60,7 @@ pub const UPCOMING: &[Release] = &[
             "Select a search result to swipe through the results from that card",
             "Card stacks on the deck page lean toward your cursor as you move over them",
             "The deck page featured cards lean toward the cursor on hover, the same as the stacks",
+            "Swipes are always Dynamic, so the Swipe style setting is gone from Config",
         ],
     },
 ];

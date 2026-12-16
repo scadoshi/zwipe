@@ -159,7 +159,6 @@ fn empty_update() -> HttpUpdateSettings {
         game_colors: None,
         swipe_confirmations: None,
         foil_effect: None,
-        swipe_style: None,
     }
 }
 

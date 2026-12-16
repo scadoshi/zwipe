@@ -22,7 +22,6 @@ fn account() -> UserSettings {
         game_colors: GameColors::Themed,
         swipe_confirmations: SwipeConfirmations::Chip,
         foil_effect: FoilEffect::On,
-        swipe_style: zwipe_core::domain::user::settings::SwipeStyle::Dynamic,
     }
 }
 

@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use serde_with::{DisplayFromStr, serde_as};
 
-use crate::domain::user::settings::{FoilEffect, GameColors, SwipeConfirmations, SwipeStyle};
+use crate::domain::user::settings::{FoilEffect, GameColors, SwipeConfirmations};
 
 /// HTTP request body for updating settings.
 ///
@@ -40,10 +40,6 @@ pub struct HttpUpdateSettings {
     /// from clients that predate the field.
     #[serde(default)]
     pub foil_effect: Option<FoilEffect>,
-    /// Swipe style, or absent to leave unchanged. serde defaults keep payloads
-    /// from clients that predate the field.
-    #[serde(default)]
-    pub swipe_style: Option<SwipeStyle>,
 }
 
 /// HTTP request body for marking a one-time UI hint as shown.
@@ -100,7 +96,6 @@ mod tests {
             game_colors: Some(GameColors::Classic),
             swipe_confirmations: None,
             foil_effect: None,
-            swipe_style: None,
         };
         let body = serde_json::to_value(&request).unwrap();
         assert_eq!(body["pip_style"], "classic");
@@ -115,5 +110,12 @@ mod tests {
     fn an_absent_or_null_game_colors_leaves_it_unchanged() {
         assert_eq!(game_colors("{}").unwrap(), None);
         assert_eq!(game_colors(r#"{"pip_style":null}"#).unwrap(), None);
+    }
+
+    #[test]
+    fn a_request_with_the_retired_swipe_style_still_parses() {
+        let request: HttpUpdateSettings =
+            serde_json::from_str(r#"{"theme":"gruvbox","swipe_style":"classic"}"#).unwrap();
+        assert_eq!(request.theme.as_deref(), Some("gruvbox"));
     }
 }
