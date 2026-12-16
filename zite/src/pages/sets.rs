@@ -448,7 +448,10 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                 {body}
             }
         }
-        Footer {}
+        // Swipe mode fills the window with its dock at the bottom, so it has no footer.
+        if !swiping {
+            Footer {}
+        }
         div { class: "zite-layer",
             if !swiping {
                 CardGridHost { grid }

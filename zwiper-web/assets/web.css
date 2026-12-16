@@ -206,10 +206,10 @@ body {
     padding-bottom: 5rem;
 }
 
-@media (max-width: 899px) {
-    .web-scroll-screen:has(> .swipe-bottom-row) > .web-site-footer {
-        display: none;
-    }
+/* A swipe screen fills the window with its dock at the bottom and never
+   scrolls into the footer, at every width. */
+.web-scroll-screen:has(> .screen-content.card-swipe) > .web-site-footer {
+    display: none;
 }
 
 /* The floating controls a scroll screen holds stop above the footer as it
@@ -1719,12 +1719,6 @@ body {
         padding: var(--space-4) var(--space-5);
         box-sizing: border-box;
         overflow-y: auto;
-    }
-
-    /* The swipe area fills the window, so the page's footer starts below
-       the fold and the docks float over the swipe area as before. */
-    .web-scroll-screen > .web-cards-swipe.screen-content {
-        min-height: 100%;
     }
 
     .web-cards-swipe-main {
