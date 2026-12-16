@@ -105,17 +105,22 @@ fn cap() -> f64 {
     value.trim().parse::<f64>().expect("a percent") / 100.0
 }
 
-/// The themes the stylesheet gives Undo's fill a set ink, with that ink.
-fn undo_inks() -> Vec<(String, [f64; 3])> {
+/// The themes the stylesheet sets `prop` for, with the value it sets.
+fn theme_overrides(prop: &str) -> Vec<(String, String)> {
+    let needle = format!("{prop}: ");
     let mut out = Vec::new();
     let mut rest = MAGIC;
-    while let Some(at) = rest.find("--on-color-undo: #") {
+    while let Some(at) = rest.find(&needle) {
         let open = rest[..at].rfind('{').expect("a rule");
         let selector = &rest[rest[..open].rfind('}').map_or(0, |end| end + 1)..open];
-        let ink = hex(&rest[at + "--on-color-undo: ".len()..][..7]).expect("a hex ink");
+        let value = rest[at + needle.len()..]
+            .split(';')
+            .next()
+            .expect("a value")
+            .trim();
         for name in selector.split(['(', ',', ')']).map(str::trim) {
             if name.starts_with(".theme-") {
-                out.push((name.to_owned(), ink));
+                out.push((name.to_owned(), value.to_owned()));
             }
         }
         rest = &rest[at + 1..];
@@ -123,10 +128,32 @@ fn undo_inks() -> Vec<(String, [f64; 3])> {
     out
 }
 
+/// The variables a `var()` chain names, in its fallback order.
+fn chain(value: &str) -> Vec<&str> {
+    value
+        .split("var(--")
+        .skip(1)
+        .filter_map(|part| part.split([',', ')']).next())
+        .collect()
+}
+
+/// Whether two colors read from the stylesheet are the same hex.
+fn same(a: [f64; 3], b: [f64; 3]) -> bool {
+    a.iter().zip(b).all(|(x, y)| (x - y).abs() < 0.5 / 255.0)
+}
+
+/// The themes drawn in grays alone, where no action can take a color of its own.
+const GRAYSCALE: [&str; 3] = [
+    ".theme-vantablack-dark",
+    ".theme-achromatopsia-dark",
+    ".theme-achromatopsia-light",
+];
+
 #[test]
 fn a_lit_button_keeps_its_text_and_ring_readable_in_every_theme() {
     let tones = ["success", "maybe", "skip", "error", "undo"];
-    let undo_inks = undo_inks();
+    let undo_fills = theme_overrides("--color-undo");
+    let undo_inks = theme_overrides("--on-color-undo");
     let blocks = blocks();
     let mut read: Vec<&str> = blocks
         .iter()
@@ -157,11 +184,17 @@ fn a_lit_button_keeps_its_text_and_ring_readable_in_every_theme() {
                 ),
                 "skip" => (color("color-error"), color("on-color-error")),
                 "undo" => (
-                    first(&["color-example", "hue-purple", "accent-primary"]),
+                    undo_fills
+                        .iter()
+                        .find(|(theme, _)| theme == name)
+                        .map_or_else(
+                            || first(&["color-example", "hue-purple", "accent-primary"]),
+                            |(_, fill)| first(&chain(fill)),
+                        ),
                     undo_inks
                         .iter()
                         .find(|(theme, _)| theme == name)
-                        .map_or(page, |(_, ink)| *ink),
+                        .map_or(page, |(_, ink)| hex(ink).expect("a hex ink")),
                 ),
                 _ => (
                     color(&format!("color-{tone}")),
@@ -185,6 +218,27 @@ fn a_lit_button_keeps_its_text_and_ring_readable_in_every_theme() {
             let flash = contrast(on, hue);
             if flash < 4.5 {
                 bad.push(format!("{name} {tone} flash: {flash:.2}"));
+            }
+        }
+        let undo = undo_fills
+            .iter()
+            .find(|(theme, _)| theme == name)
+            .map_or_else(
+                || first(&["color-example", "hue-purple", "accent-primary"]),
+                |(_, fill)| first(&chain(fill)),
+            );
+        let others = [
+            ("Add", color("color-success")),
+            (
+                "Up",
+                first(&["color-maybe", "hue-blue", "hue-aqua", "accent-primary"]),
+            ),
+            ("Skip", color("color-error")),
+        ];
+        for (action, other) in others {
+            // :root is the bare default under every theme class, which names no hues.
+            if same(undo, other) && name != ":root" && !GRAYSCALE.contains(&name.as_str()) {
+                bad.push(format!("{name} Undo repeats {action}'s color"));
             }
         }
         if contrast(ink, rest) < 3.0 {

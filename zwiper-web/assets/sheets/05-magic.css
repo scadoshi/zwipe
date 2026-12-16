@@ -5286,13 +5286,23 @@ nav:has(> .card-search-header:focus-within) > :not(.card-search-nav, .nav-panel)
     --on-color-undo: var(--bg-primary);
 }
 
-/* Themes where the page color reads under 4.5:1 on their purple take black
-   or white ink on Undo's fill, whichever reads. */
-:is(.theme-ayu-light, .theme-everforest-light, .theme-miasma-dark, .theme-nord-dark, .theme-osaka-jade-light, .theme-rose-pine-light, .theme-solarized-dark, .theme-solarized-light) {
+/* A theme with no purple, whose accent would repeat Add, Up or Skip, gives
+   Undo another of its own hues that none of the three uses. */
+:is(.theme-matte-black-dark, .theme-miasma-dark, .theme-deuteranopia-dark, .theme-deuteranopia-light) {
+    --color-undo: var(--hue-yellow, var(--color-warning));
+}
+
+:is(.theme-protanopia-dark, .theme-protanopia-light, .theme-tritanopia-dark, .theme-tritanopia-light) {
+    --color-undo: var(--hue-orange, var(--color-warning));
+}
+
+/* Themes where the page color reads under 4.5:1 on Undo's fill take black
+   or white ink on it, whichever reads. */
+:is(.theme-ayu-light, .theme-everforest-light, .theme-nord-dark, .theme-osaka-jade-light, .theme-rose-pine-light, .theme-solarized-dark, .theme-solarized-light, .theme-deuteranopia-light, .theme-protanopia-light) {
     --on-color-undo: #000000;
 }
 
-.theme-protanopia-light {
+.theme-tritanopia-light {
     --on-color-undo: #ffffff;
 }
 
