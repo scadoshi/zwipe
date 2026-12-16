@@ -8,6 +8,7 @@ use components::keys::use_page_keys;
 use components::results_place::{self, use_results_scroll};
 use components::{
     DockFilter, SendTo, SetCardsGrid, SetFacts, SetList, focus_card_search, use_kept,
+    use_set_page_chips,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -232,6 +233,12 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     };
     let dispatch = move |action: set_cards::Action| driver.dispatch(action);
     let swiping = swipe.is_some();
+    // A chip of this set on a card here goes back to the set's page, as the header's Back does.
+    use_set_page_chips(
+        swiping,
+        use_callback(move |()| driver.model.peek().code().to_owned()),
+        use_callback(move |()| driver.back_to_grid()),
+    );
 
     // Back to the page finds the cards it kept, scrolled where they were; another set starts fresh.
     let mut scroll = use_kept("set-cards scroll", || 0.0_f64);

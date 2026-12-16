@@ -5,7 +5,8 @@
 use components::hint::ContentHintDialog;
 use components::results_place::{self, use_results_scroll};
 use components::{
-    DockFilter, ScreenTitle, SendTo, SetCardsGrid, SetFacts, SetList, Toasts, use_kept, use_toast,
+    DockFilter, ScreenTitle, SendTo, SetCardsGrid, SetFacts, SetList, Toasts, use_kept,
+    use_set_page_chips, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -24,7 +25,7 @@ use crate::inbound::components::card_filter::CardFilterPanel;
 use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::hint_dialog::{self, OneTimeHintDialog};
 use crate::inbound::components::interactions::swipe::direction::Direction;
-use crate::inbound::components::navigation::return_to;
+use crate::inbound::components::navigation::{back_handler, return_to};
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::ui_toast;
 use crate::inbound::router::Router;
@@ -174,6 +175,15 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     };
     let dispatch = move |action: set_cards::Action| driver.dispatch(action);
     let swiping = swipe.is_some();
+    // A chip of this set on a card here goes back to the set's page, as the header's Back does.
+    use_set_page_chips(
+        swiping,
+        use_callback(move |()| driver.model.peek().code().to_owned()),
+        use_callback(move |()| {
+            let code = driver.model.peek().code().to_owned();
+            back_handler::back_or(navigator, Router::SetCards { code, swipe: None });
+        }),
+    );
 
     // Back to the page finds the cards it kept, scrolled where they were; another set starts fresh.
     let mut scroll = use_kept("set-cards scroll", || 0.0_f64);

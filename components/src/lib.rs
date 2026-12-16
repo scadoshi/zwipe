@@ -420,7 +420,9 @@ pub use screen_title::{
 };
 pub use send_to::{SEND_TO_ACTION, SendTo, SendToButton, SendToPopup};
 pub use set_cards::{PileEnd, SetCardsGrid, SwipePile};
-pub use set_chip::{SETS_GLYPH, SetChip, SetChips, SetLabel, SetSymbol, SetsGlyph};
+pub use set_chip::{
+    SETS_GLYPH, SetChip, SetChips, SetLabel, SetSymbol, SetsGlyph, use_set_page_chips,
+};
 pub use set_list::{SetFacts, SetList};
 pub use settings_lists::{Exception, Loaded, SettingRow, SettingsLists, Shown};
 pub use settle::use_settle;

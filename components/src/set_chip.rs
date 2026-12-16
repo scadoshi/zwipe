@@ -14,6 +14,25 @@ pub struct SetChips {
     pub open: Callback<String>,
 }
 
+/// Provides the set chips under a set's own page. A chip of the page's set (`own`, the set's code)
+/// goes back to the page: `back` while the page swipes its cards, nothing on the page itself, so
+/// the chip never stacks the set's page on itself. Any other set opens as the chips above do.
+pub fn use_set_page_chips(swiping: bool, own: Callback<(), String>, back: Callback<()>) {
+    let chips = use_context::<SetChips>();
+    let mut swiping_now = use_signal(|| swiping);
+    use_effect(use_reactive!(|swiping| swiping_now.set(swiping)));
+    use_context_provider(move || SetChips {
+        catalog: chips.catalog,
+        open: Callback::new(move |code: String| {
+            if !own.call(()).eq_ignore_ascii_case(&code) {
+                chips.open.call(code);
+            } else if *swiping_now.peek() {
+                back.call(());
+            }
+        }),
+    });
+}
+
 /// The stacked-cards glyph that stands for Sets: three cards fanned behind one another. A generic mark, drawn in the text color like the search glass.
 pub const SETS_GLYPH: [&str; 3] = [
     "M8 3h11a2 2 0 0 1 2 2v12",

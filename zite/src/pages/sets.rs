@@ -10,7 +10,7 @@ use components::hint::{ContentHintDialog, HintButton, HintHost, guide_for_one_ti
 use components::keys::{ShortcutsList, use_global_keys, use_offer_shortcuts, use_page_keys};
 use components::{
     CardFilterPanel, DockFilter, GhostText, InfoButton, ScreenTitle, SetCardsGrid, SetFacts,
-    SetList, focus_card_search, open_at_name,
+    SetList, focus_card_search, open_at_name, use_set_page_chips,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -262,6 +262,12 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     // the grid's, and the browser's first render has to match it to hydrate.
     let hydrated = use_context::<Hydrated>().0;
     let swiping = swipe.is_some() && hydrated();
+    // A chip of this set on a card here goes back to the set's page, as the header's Back does.
+    use_set_page_chips(
+        swiping,
+        use_callback(move |()| driver.model.peek().code().to_owned()),
+        use_callback(move |()| driver.back_to_grid()),
+    );
 
     // Another set starts fresh. The browser asks; the server's render draws the ghost.
     use_effect(use_reactive!(|code| {
