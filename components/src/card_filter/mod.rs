@@ -276,6 +276,8 @@ pub fn CardFilterPanel(
 
     // A number still settling counts as an edit, so Apply is live to flush it.
     let unchanged = draft.read().unchanged() && !pending.is_waiting();
+    // Reset is off while it has nothing to undo, so it never looks dead to a press.
+    let at_default = draft.read().at_default() && !pending.is_waiting();
     let show_format = config.show_format;
     let sources = config.sources;
     let body = rsx! {
@@ -383,7 +385,7 @@ pub fn CardFilterPanel(
     };
     // Reset and Apply float at the panel's bottom right, as in the app.
     let dock = rsx! {
-        DockAction { label: RESET, icon: ERASER, onclick: move |()| reset() }
+        DockAction { label: RESET, icon: ERASER, disabled: at_default, onclick: move |()| reset() }
         DockAction {
             label: APPLY,
             icon: CHECK,

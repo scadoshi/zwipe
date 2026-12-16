@@ -203,6 +203,14 @@ impl FilterDraft {
         }
     }
 
+    /// Whether Reset has nothing to do: the draft already is the host's default, which disables
+    /// Reset.
+    #[must_use]
+    pub fn at_default(&self) -> bool {
+        let mut probe = self.draft.clone();
+        reset_rule(&self.config.reset, &mut probe).is_err()
+    }
+
     /// Takes a tag the oracle tag dictionary's Use picked for `field`'s
     /// list into the draft.
     pub fn adopt_oracle_tag(&mut self, field: PickerField, slug: &str) -> Toast {
@@ -413,11 +421,13 @@ mod tests {
         filter.set_name_contains("bolt".to_owned());
         filter.set_price_currency(PriceCurrency::Eur);
         let mut draft = FilterDraft::new(&filter, SheetConfig::default());
+        assert!(!draft.at_default(), "a name to clear leaves Reset on");
         assert_eq!(draft.reset().text, "Filter reset");
         let mut want = CardQueryBuilder::default();
         want.set_price_currency(PriceCurrency::Eur);
         assert_eq!(draft.draft, want, "the currency stays");
 
+        assert!(draft.at_default(), "Reset is off once it has nothing to do");
         assert_eq!(draft.reset().text, "Filter already at default");
         assert_eq!(draft.draft, want, "a second reset changes nothing");
         let ApplyOutcome::Applied { toast, .. } = draft.apply() else {
