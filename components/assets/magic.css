@@ -4608,9 +4608,12 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 /* Home's decks keep to one column: theirs is a third of the page, where
-   the Decks list's own wide pairing would halve each row. */
+   the Decks list's own wide pairing would halve each row. As on the Decks
+   list, each row's own row gap is all that parts it from the next, so the
+   decks stack as Explore's entries do. */
 .home-recent .deck-group > .deck-fold-body > .deck-fold-inner {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0;
 }
 
 /* The chart fills its column. */
