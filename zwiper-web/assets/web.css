@@ -812,11 +812,11 @@ body {
     /* The card search box rests in the middle of the bar, 15rem wide
        (magic.css's centered nav box). With no room to spare it starts where
        the bar's left items end: the Z mark, the 2rem gap, the back square,
-       and the 1rem the box keeps from it. */
+       and the 1rem the box keeps from it. Focused, it grows to the right
+       only, so its left edge holds still beside the back square. */
     .web-app-nav nav {
         --card-search-center: block;
         --card-search-order: 1;
-        --card-search-center-grow: 1;
         --card-search-cap: 15rem;
         --card-search-left: calc(3.375rem + 2rem + 2.25rem + 1rem);
     }
