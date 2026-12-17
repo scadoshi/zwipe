@@ -445,6 +445,13 @@ button {
     margin-bottom: 0.5rem;
 }
 
+/* A label row's × takes its own room on the label line here, since the field starts right
+   after the row: the filter's × that hangs past its row would sit on the field's border. */
+.deck-form .label-row > .clear-x {
+    flex: 0 0 var(--clear-size);
+    margin-right: 0;
+}
+
 .deck-form .field-count {
     color: var(--text-primary);
     font-variant-numeric: tabular-nums;
