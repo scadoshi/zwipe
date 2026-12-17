@@ -1,4 +1,4 @@
-use components::{Decode, LinkButton, Opening, Replay, SplashGate};
+use components::{Decode, LinkButton, NavCtaIcon, Opening, Replay, SplashGate};
 use dioxus::prelude::*;
 
 use crate::components::{CountsLine, HomeDemo, PageMeta};
@@ -165,17 +165,15 @@ fn HomeSplash() -> Element {
                                 span { class: "hero-chip stat-chip stat-chip-muted", "Free" }
                                 span { class: "hero-chip stat-chip stat-chip-muted", "No ads" }
                             }
-                            // The header's order and Log in: the stores, then a plain link into
+                            // The header's store squares and Log in, in its order: the stores, then a plain link into
                             // the web app, which leaves the site but not Zwipe, so no arrow.
                             div { class: "hero-chip-group",
                                 for store in STORES {
-                                    a {
-                                        class: "link-btn store-square",
+                                    NavCtaIcon {
+                                        key: "{store.label}",
                                         href: store.href,
-                                        "aria-label": store.label,
-                                        svg { view_box: "0 0 24 24", "aria-hidden": "true",
-                                            path { d: store.path, fill: "currentColor" }
-                                        }
+                                        label: store.label,
+                                        path: store.path,
                                     }
                                 }
                                 a { class: "nav-cta", href: "{APP_BASE}/login", "Log in" }
