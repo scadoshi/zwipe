@@ -435,6 +435,9 @@ async fn run_current(
         .bind(TAG_LIMIT)
         .bind(COLOR_WEIGHT)
         .bind(ROW_LIMIT)
+        // No Universes Beyond exceptions: the statement filters nothing, as the repository call above.
+        .bind(None::<Vec<String>>)
+        .bind(Vec::<String>::new())
         .fetch_all(pool)
         .await
         .unwrap()
