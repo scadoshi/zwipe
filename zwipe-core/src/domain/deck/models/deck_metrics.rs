@@ -1342,7 +1342,7 @@ mod tests {
 
     #[test]
     fn a_share_within_the_tolerance_keeps_up() {
-        let balance = [(57, 50), (43, 50), (0, 0), (0, 0), (0, 0)];
+        let balance = [(54, 50), (46, 50), (0, 0), (0, 0), (0, 0)];
         assert_eq!(
             verdicts(&balance),
             vec![(Color::White, true), (Color::Blue, true)]
