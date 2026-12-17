@@ -19,9 +19,14 @@ use crate::{
 const DECK_CHART: &str = "M4 20h16M7 16v-4M12 16V6M17 16v-7";
 
 /// The drawer's body for `drawer`. `titled` puts the title in as the page's h1, where the drawer
-/// stands beside the card; over the page the sheet's own title bar carries it.
+/// stands beside the card; over the page the sheet's own title bar carries it. A page with an h1
+/// of its own, such as a demo embedded in it, clears `page_title` and the title is an h2.
 #[component]
-pub fn DeckDrawerBody(drawer: DeckDrawer, #[props(default = true)] titled: bool) -> Element {
+pub fn DeckDrawerBody(
+    drawer: DeckDrawer,
+    #[props(default = true)] titled: bool,
+    #[props(default = true)] page_title: bool,
+) -> Element {
     let charts = charted(Some(&drawer.metrics));
     let DeckDrawer {
         verb,
@@ -36,9 +41,16 @@ pub fn DeckDrawerBody(drawer: DeckDrawer, #[props(default = true)] titled: bool)
                 // The head a swipe panel pins: the title, its `?` and the targets.
                 div { class: "deck-drawer-head",
                     div { class: "with-hint",
-                        h1 { class: "deck-drawer-title",
-                            span { class: "deck-drawer-verb", "{verb.words()} " }
-                            "{name}"
+                        if page_title {
+                            h1 { class: "deck-drawer-title",
+                                span { class: "deck-drawer-verb", "{verb.words()} " }
+                                "{name}"
+                            }
+                        } else {
+                            h2 { class: "deck-drawer-title",
+                                span { class: "deck-drawer-verb", "{verb.words()} " }
+                                "{name}"
+                            }
                         }
                         ScreenHintButton {}
                     }

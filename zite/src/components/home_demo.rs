@@ -840,7 +840,7 @@ fn DemoScreen(
         }
         div { class: "home-demo-screen",
             SwipePanel { side: PanelSide::Left,
-                DeckDrawerBody { drawer }
+                DeckDrawerBody { drawer, page_title: false }
             }
             div { class: "web-cards-swipe-main",
                 div { class: "form-container",
