@@ -73,7 +73,9 @@ impl HintTopic {
             | Self::SuggestionStaples => Some("playstyle"),
             Self::SuggestionList => Some("commander-suggestions"),
             Self::TagRates | Self::HardPasses => Some("activity"),
-            Self::Password
+            Self::Username
+            | Self::Password
+            | Self::AccountPassword
             | Self::Email
             | Self::Verification
             | Self::Theme

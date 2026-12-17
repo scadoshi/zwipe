@@ -11,8 +11,12 @@ use super::{Block, HintContent, KeyIcon, Role, bullet, emph, icon_key, key, line
 /// A `?` beside a row, a field label or a chart.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum HintTopic {
+    /// The Account screen's username row.
+    Username,
     /// The password field's rules.
     Password,
+    /// The Account screen's password row.
+    AccountPassword,
     /// The email row.
     Email,
     /// The email verification row.
@@ -103,8 +107,10 @@ pub enum HintTopic {
 
 impl HintTopic {
     /// Every topic, in the app's order.
-    pub const ALL: [Self; 43] = [
+    pub const ALL: [Self; 45] = [
+        Self::Username,
         Self::Password,
+        Self::AccountPassword,
         Self::Email,
         Self::Verification,
         Self::Theme,
@@ -153,7 +159,8 @@ impl HintTopic {
     #[must_use]
     pub fn title(self) -> &'static str {
         match self {
-            Self::Password => "Password",
+            Self::Username => "Username",
+            Self::Password | Self::AccountPassword => "Password",
             Self::Email => "Email",
             Self::Verification => "Verification",
             Self::Theme => "Theme",
@@ -244,6 +251,12 @@ impl HintTopic {
                 archetypes(),
                 bullet(vec![text("Edit the deck to change them")]),
             ],
+            Self::Username => vec![line(vec![text(
+                "Your name in Zwipe. Log in with it or your email",
+            )])],
+            Self::AccountPassword => vec![line(vec![text(
+                "What you log in with, along with your username or email",
+            )])],
             Self::Email => vec![line(vec![text(
                 "Where password resets and verification go",
             )])],

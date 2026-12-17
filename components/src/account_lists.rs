@@ -44,9 +44,11 @@ pub fn AccountLists(
         div { class: "settings-feed",
             // Under the page's own "Account" title, the first list needs no heading.
             section {
-                PlainRow { label: Row::Username.label(),
-                    span { {shown.username} }
-                    {pencil(model::CHANGE_USERNAME, on_username)}
+                SettingRow { label: Row::Username.label(), topic: HintTopic::Username,
+                    div { class: "settings-row-value",
+                        span { {shown.username} }
+                        {pencil(model::CHANGE_USERNAME, on_username)}
+                    }
                 }
                 SettingRow { label: Row::Email.label(), topic: HintTopic::Email,
                     div { class: "settings-row-value account-email",
@@ -73,9 +75,11 @@ pub fn AccountLists(
                         div { class: "settings-row-value", {verification_actions} }
                     }
                 }
-                PlainRow { label: Row::Password.label(),
-                    span { {model::PASSWORD_MASK} }
-                    {pencil(model::CHANGE_PASSWORD, on_password)}
+                SettingRow { label: Row::Password.label(), topic: HintTopic::AccountPassword,
+                    div { class: "settings-row-value",
+                        span { {model::PASSWORD_MASK} }
+                        {pencil(model::CHANGE_PASSWORD, on_password)}
+                    }
                 }
             }
             section {
