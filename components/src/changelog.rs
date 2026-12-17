@@ -127,6 +127,20 @@ fn chip_rows(listed: &[Listed<'_>], selection: &Filter) -> Vec<Vec<Chip>> {
     rows
 }
 
+/// The release a link from another screen (Home's What's new) asked the next [`Changelog`] to
+/// open at, as an [`anchor_id`]. The changelog takes it on mount, so it opens there once.
+static OPEN_AT: GlobalSignal<Option<String>> = Signal::global(|| None);
+
+/// Polls a few frames for the release `__ID__` names, since the chips' pick redraws the list
+/// after the first render, then scrolls it to the top of the view.
+const SCROLL_TO_RELEASE_JS: &str = "(function seek(tries) { const el = document.getElementById('__ID__'); if (el) { el.scrollIntoView({ block: 'start' }); } else if (tries > 0) { requestAnimationFrame(() => seek(tries - 1)); } })(30);";
+
+/// Asks the next [`Changelog`] to open at `version`'s release: its chips select down to that
+/// release and it scrolls into view.
+pub(crate) fn open_changelog_at(version: &str) {
+    *OPEN_AT.write() = Some(anchor_id(version));
+}
+
 /// The element id of a release's section: `v` and the version with its dots as
 /// dashes, `v1-12-1` for 1.12.1, so it needs no escaping in a CSS selector.
 pub(crate) fn anchor_id(version: &str) -> String {
@@ -173,6 +187,17 @@ pub fn Changelog(
     title_h1: bool,
 ) -> Element {
     let selection = use_signal(|| Filter::Latest);
+    // A release another screen asked for, taken once so a later visit opens at the top.
+    let open_at = use_hook(|| OPEN_AT.write().take());
+    use_effect({
+        let open_at = open_at.clone();
+        move || {
+            if let Some(id) = open_at.as_deref() {
+                document::eval(&SCROLL_TO_RELEASE_JS.replace("__ID__", id));
+            }
+        }
+    });
+    let anchor = anchor.or(open_at);
     // Every release starts open; a header or Collapse all shuts them.
     let collapse = use_collapse_set();
     let revealed: Revealed = use_signal(|| None);
@@ -582,7 +607,10 @@ mod tests {
     fn collapse_all_covers_only_the_releases_on_screen() {
         let data = two_years();
         let cap = page_cap(Some(2), None, &year("2026"));
-        assert_eq!(collapse_keys(&data, &year("2026"), cap), ["1.14.2", "1.14.1"]);
+        assert_eq!(
+            collapse_keys(&data, &year("2026"), cap),
+            ["1.14.2", "1.14.1"]
+        );
     }
 
     #[test]
