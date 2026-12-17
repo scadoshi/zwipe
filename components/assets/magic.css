@@ -1324,8 +1324,12 @@ button.set-chip:focus-visible {
     overflow-y: auto;
     overscroll-behavior: contain;
     /* The years scroll right down to the popout's edge, their last row
-       ending on the popout's padding. */
-    padding-bottom: var(--space-5);
+       ending on the popout's padding. The top and sides leave room for a
+       chip's whole focus ring (2px offset plus 2px line), which the scroll
+       box would cut, and the negative margin keeps the chips lined up with
+       the head. */
+    padding: 0.25rem 0.25rem var(--space-5);
+    margin: -0.25rem -0.25rem 0;
 }
 
 .set-year-choices > .chip {
