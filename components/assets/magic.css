@@ -8110,10 +8110,10 @@ button.outcome-split:focus-visible {
         display: none;
     }
 
-    /* The arrows take the dock buttons' own width, so the two stacked rows
+    /* The arrows take the dock buttons' own size, so the two stacked rows
        share one button size and their columns line up at the right. */
     .action-dock-btn.swipe-dock-btn {
-        width: 2.1rem;
+        width: var(--dock-button-size, var(--button-h));
         padding: 0;
     }
 
