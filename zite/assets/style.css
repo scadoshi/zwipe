@@ -1330,8 +1330,10 @@ nav .card-search-label.nav-icon svg {
     /* A titled page's title is centered on the bar, as the web app's is,
        with the shared HeaderTitle rules. The slot reaches left past the
        mark by what the mark is wider than the toggle, so it is even about
-       the bar's middle; its side columns are at least that wide, so the
-       title's own pad still clears the search. The store pair and Log in
+       the bar's middle. The side columns can close to nothing and stand
+       flush with the title, whose own pad clears the search as the web
+       app's does, so a title such as Privacy policy fits whole on a phone.
+       The store pair and Log in
        sit in the right column on one row the bar's height; whatever doesn't
        fit wraps to a second row the bar clips, Log in first and then the
        pair. A clip, not a scroller, so focus never scrolls a clipped link
@@ -1340,10 +1342,8 @@ nav .card-search-label.nav-icon svg {
     .nav-wrapper nav > .nav-persistent:has(> .header-title) {
         --title-even: calc(3.375rem - var(--nav-square));
         display: grid;
-        grid-template-columns:
-            minmax(var(--title-even), 1fr)
-            minmax(0, max-content)
-            minmax(var(--title-even), 1fr);
+        grid-template-columns: minmax(0, 1fr) minmax(0, max-content) minmax(0, 1fr);
+        column-gap: 0;
         align-items: center;
         margin-left: calc(-1 * var(--title-even));
         pointer-events: none;
