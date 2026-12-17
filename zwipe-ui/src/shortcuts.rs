@@ -340,11 +340,12 @@ pub const ESC_BACK_ROW: SheetRow = (&["Esc"], "Close the open sheet, or go back"
 pub const SUBMIT_ROW: SheetRow = (&["Enter"], "Submit the form");
 
 /// The groups of a screen with no keys of its own where Esc goes back once nothing is open (Edit
-/// deck): its form's Enter ([`SUBMIT_ROW`]), the steps, and [`ESC_BACK_ROW`].
+/// deck): `/` for the card search, its form's Enter ([`SUBMIT_ROW`]), the steps, and
+/// [`ESC_BACK_ROW`].
 #[must_use]
 pub fn going_back_groups() -> Vec<SheetGroup> {
     sheet_groups(ScreenKeys {
-        page: vec![SUBMIT_ROW],
+        page: vec![CARD_SEARCH_ROW, SUBMIT_ROW],
         steps: true,
         goes_back: true,
         ..ScreenKeys::default()
@@ -421,7 +422,7 @@ pub fn home_groups() -> Vec<SheetGroup> {
 }
 
 /// A guide's keys: with a `gallery` of more than one screenshot, the arrows and `h` and `l` step
-/// it, and `j` and `k` scroll the page either way.
+/// it, `j` and `k` scroll the page either way, and `/` puts the cursor in the card search.
 #[must_use]
 pub fn guide_groups(gallery: bool) -> Vec<SheetGroup> {
     const STEP: &str = "Previous or next screenshot";
@@ -432,6 +433,7 @@ pub fn guide_groups(gallery: bool) -> Vec<SheetGroup> {
     };
     sheet_groups(ScreenKeys {
         moves,
+        page: vec![CARD_SEARCH_ROW],
         steps: true,
         ..ScreenKeys::default()
     })
@@ -708,10 +710,13 @@ pub fn examples_groups() -> Vec<SheetGroup> {
 
 /// A screen of card rows with no editing (the Commander maybeboard, Activity, Playstyle), its
 /// lists laid out as `layout`: the cursor's moves and Enter under Navigation, the keys that read
-/// a card under Card. The cursor keeps `j` and `k`.
+/// a card under Card, and `/` for the card search under Page. The cursor keeps `j` and `k`.
 #[must_use]
 pub fn card_rows_groups(layout: ListLayout) -> Vec<SheetGroup> {
-    sheet_groups(card_rows_keys(layout))
+    sheet_groups(ScreenKeys {
+        page: vec![CARD_SEARCH_ROW],
+        ..card_rows_keys(layout)
+    })
 }
 
 /// The web's Commanders screen's groups: two lists of card rows side by side

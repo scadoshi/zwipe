@@ -13,7 +13,7 @@ use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_ui::deck_cards::spot::Spot;
-use zwipe_ui::shortcuts::{CARD_READ_KEYS, CardReadKey, ListLayout, card_read_key};
+use zwipe_ui::shortcuts::{CARD_READ_KEYS, CARD_SEARCH_KEY, CardReadKey, ListLayout, card_read_key};
 
 use crate::inbound::cards::card_keys::CardKeys;
 use crate::inbound::cards::card_row::CardOverlays;
@@ -101,8 +101,11 @@ pub(crate) fn use_card_row_keys_and(
         &CARD_READ_KEYS,
         Callback::new(move |key: String| {
             let Some(pressed) = card_read_key(&key) else {
-                if let Some(screen_keys) = screen_keys {
-                    screen_keys.call(key);
+                match screen_keys {
+                    Some(screen_keys) => screen_keys.call(key),
+                    // This registration takes the keys from the bar's own `/` under it.
+                    None if key == CARD_SEARCH_KEY => components::focus_card_search(),
+                    None => {}
                 }
                 return;
             };
