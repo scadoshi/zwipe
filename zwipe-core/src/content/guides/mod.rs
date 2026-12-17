@@ -274,11 +274,11 @@ pub static GUIDES: &[Guide] = &[
             },
             Block::H2("Skips are remembered"),
             Block::P(
-                "A left swipe keeps the card out of this deck's pile for a week. `Clear skips`, under the [[more]] beside the deck's name, brings skipped cards back sooner. See Swipe memory.",
+                "A left swipe keeps the card out of this deck's pile for a week. `Clear skips`, under the [[more]] beside the deck's name, brings skipped cards back sooner. See [[guide:swipe-memory]].",
             ),
             Block::H2("Synergy"),
             Block::P(
-                "On a commander deck, the [[bolt]] in the dock turns Synergy on and the stack starts with cards that fit your commander, best fits first. Off, you browse every legal card. See Synergy-ranked cards.",
+                "On a commander deck, the [[bolt]] in the dock turns Synergy on and the stack starts with cards that fit your commander, best fits first. Off, you browse every legal card. See [[guide:synergy]].",
             ),
             Block::Note(
                 "If synergy is still warming up, Zwipe shows the full pool and says so.",
@@ -432,7 +432,7 @@ pub static GUIDES: &[Guide] = &[
             Block::Note("The built-in defaults never light the dot."),
             Block::H2("Card roles"),
             Block::P(
-                "A card can hold several roles (`Lightning Bolt` is `Burn` and `Removal`). Zwipe assigns them from the card's Oracle tags; you pick the roles you want. See Read a card at a glance.",
+                "A card can hold several roles (`Lightning Bolt` is `Burn` and `Removal`). Zwipe assigns them from the card's Oracle tags; you pick the roles you want. See [[guide:card-roles]].",
             ),
         ],
     },
@@ -463,7 +463,7 @@ pub static GUIDES: &[Guide] = &[
             Block::H2("Collapse what you're done with"),
             Block::P("Select a group header to fold it. Collapses last for the visit."),
             Block::Note(
-                "A deck's own card list has its own controls. See Work a deck's card list.",
+                "A deck's own card list has its own controls. See [[guide:deck-card-list]].",
             ),
         ],
     },
@@ -490,7 +490,7 @@ pub static GUIDES: &[Guide] = &[
                 "Show toggles Tokens, the Command zone, and Art, and Flagged narrows the list to the cards you flagged.",
             ]),
             Block::P(
-                "The [[funnel]] in the dock filters the list like the swipe screens' filter. See Filter the card pool.",
+                "The [[funnel]] in the dock filters the list like the swipe screens' filter. See [[guide:filtering]].",
             ),
             Block::H2("Collapse what you're done with"),
             Block::P(
@@ -506,7 +506,7 @@ pub static GUIDES: &[Guide] = &[
             Block::Bullets(&[
                 "[[image]] lifts the card up close: drag it to turn it, flick it to toss it, press the dimmed screen to set it down.",
                 "[[send]] sends it to another of your decks, on the board you pick.",
-                "[[star]] makes it one of the deck's three MVPs. See Star your deck's MVPs.",
+                "[[star]] makes it one of the deck's three MVPs. See [[guide:deck-mvps]].",
                 "[[flag]] flags it, for the Flagged chip to find later.",
                 "[[minus]] and [[plus]] change how many you run.",
                 "`Printings` swaps the printing. For a printing that comes in more than one finish, chips under it pick `Nonfoil`, `Foil`, or `Etched`, and the card's prices follow the finish.",
@@ -572,7 +572,7 @@ pub static GUIDES: &[Guide] = &[
                 caption: None,
             },
             Block::P(
-                "When several cards share a name, the page shows them all, each opening its own page. The button with the set's name and code opens the set's page. See Browse Magic sets.",
+                "When several cards share a name, the page shows them all, each opening its own page. The button with the set's name and code opens the set's page. See [[guide:sets]].",
             ),
             Block::H2("Printings, Send to, and Share"),
             Block::Bullets(&[
@@ -604,7 +604,7 @@ pub static GUIDES: &[Guide] = &[
             },
             Block::H2("A set's page"),
             Block::P(
-                "A set's page shows its cards in collector number order. The [[funnel]] filters and sorts them like any card list, and selecting a card opens its card page. See Filter the card pool.",
+                "A set's page shows its cards in collector number order. The [[funnel]] filters and sorts them like any card list, and selecting a card opens its card page. See [[guide:filtering]].",
             ),
             Block::Image {
                 file: "sets/02-set-page.webp",
@@ -628,7 +628,7 @@ pub static GUIDES: &[Guide] = &[
                 caption: None,
             },
             Block::P(
-                "Press the card twice to lift it up close, as on the swipe screens. See Build a deck by swiping.",
+                "Press the card twice to lift it up close, as on the swipe screens. See [[guide:swipe-to-build]].",
             ),
             Block::H2("From a card"),
             Block::P(
@@ -668,7 +668,7 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::H2("Oracle tags sharpen the order"),
             Block::P(
-                "Oracle tags selected on the deck shape the order too. See Sharpen suggestions with Oracle tags.",
+                "Oracle tags selected on the deck shape the order too. See [[guide:oracle-tags]].",
             ),
         ],
     },
@@ -817,7 +817,7 @@ pub static GUIDES: &[Guide] = &[
                 "On the Home screen, press Playstyle on the Colors panel. It's also in the menu.",
                 "Your colors, card roles and Oracle tags come first.",
                 "Staples lists the cards in the most of your decks: each row shows the share of decks that run it, and an expanded row the count, like 4 of 6. Basic lands are left out. Type and Color chips narrow it, and it has a `?` too.",
-                "Suggested commanders are on the Commanders screen. See Suggested commanders.",
+                "Suggested commanders are on the Commanders screen. See [[guide:commander-suggestions]].",
             ]),
             Block::H2("What your decks say"),
             Block::P(
@@ -891,7 +891,7 @@ pub static GUIDES: &[Guide] = &[
             Block::H2("What you can do with one"),
             Block::Bullets(&[
                 "`Create deck` starts a new deck with it as your commander.",
-                "`Maybeboard` saves it to your commander maybeboard. See Save commanders for later.",
+                "`Maybeboard` saves it to your commander maybeboard. See [[guide:commander-maybeboard]].",
                 "`Remove` hides it for a week and pulls the next one up.",
             ]),
             Block::H2("Swipe the ranking"),
@@ -1035,7 +1035,7 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::H2("Tags seed Oracle tags"),
             Block::P(
-                "Picking a deck tag auto-selects the Oracle tags that define that archetype; Aggro pulls in haste and burn. Those Oracle tags sharpen the cards Zwipe suggests. See Sharpen suggestions with Oracle tags.",
+                "Picking a deck tag auto-selects the Oracle tags that define that archetype; Aggro pulls in haste and burn. Those Oracle tags sharpen the cards Zwipe suggests. See [[guide:oracle-tags]].",
             ),
         ],
     },
@@ -1067,11 +1067,11 @@ pub static GUIDES: &[Guide] = &[
                 caption: None,
             },
             Block::Note(
-                "Press Dictionary in the picker to look a tag up. See Browse the Oracle tags dictionary.",
+                "Press Dictionary in the picker to look a tag up. See [[guide:oracle-tag-dictionary]].",
             ),
             Block::H2("What they do"),
             Block::P(
-                "Selected tags sharpen which cards Zwipe suggests while you swipe, and on a commander deck they shape the synergy order. See Synergy-ranked cards.",
+                "Selected tags sharpen which cards Zwipe suggests while you swipe, and on a commander deck they shape the synergy order. See [[guide:synergy]].",
             ),
             Block::Image {
                 file: "oracle-tags/02-tags-section.webp",
@@ -1079,7 +1079,7 @@ pub static GUIDES: &[Guide] = &[
                 caption: None,
             },
             Block::Note(
-                "Deck tags are the quick start, Oracle tags the fine-tune. See Deck tags, card roles, and Oracle tags: how they fit.",
+                "Deck tags are the quick start, Oracle tags the fine-tune. See [[guide:tags-roles-and-oracle-tags]].",
             ),
         ],
     },
@@ -1119,7 +1119,7 @@ pub static GUIDES: &[Guide] = &[
             Block::P(
                 "Each row lists the tag's name, description, and parent tags, then two buttons: Examples shows cards that carry the tag, and Use adopts it into the deck or filter you came from. A tag added since the last pass may read \"No description yet.\"",
             ),
-            Block::Note("See Sharpen suggestions with Oracle tags for picking tags on a deck."),
+            Block::Note("See [[guide:oracle-tags]] for picking tags on a deck."),
         ],
     },
     Guide {
@@ -1188,7 +1188,7 @@ pub static GUIDES: &[Guide] = &[
                 "You configure\n  Deck tags\n     │ seed\n     ▼\n  Oracle tags  (refine freely)\n     │ match\n     ▼\nZwipe serves\n  cards that fit your deck",
             ),
             Block::Note(
-                "See Tag decks by archetype, Sharpen suggestions with Oracle tags, and Read a card at a glance.",
+                "See [[guide:deck-tags]], [[guide:oracle-tags]], and [[guide:card-roles]].",
             ),
         ],
     },

@@ -13,7 +13,7 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 use orangui::{GalleryFooter, GalleryFrame, HintKey};
 use zwipe_core::content::Surface;
-use zwipe_core::content::guides::{Block, Guide, image_size, image_url};
+use zwipe_core::content::guides::{self as guide_content, Block, Guide, image_size, image_url};
 use zwipe_ui::guides::{self, GALLERY_KEYS, IndexFilter, Inline, Shot};
 use zwipe_ui::hint::KeyIcon;
 
@@ -29,10 +29,12 @@ const DEAL_STAGGER_MS: usize = 35;
 /// long list doesn't trail on for a second.
 const DEAL_STAGGER_CAP: usize = 8;
 
-/// A guide line: `backtick` keywords as highlighted spans and `[[icon]]`
+/// A guide line: `backtick` keywords as highlighted spans, `[[icon]]`
 /// tokens as the icon button's own icon in a hint key, so a guide never
-/// describes an icon in words. An unknown icon shows its token.
-fn inline(text: &str) -> Element {
+/// describes an icon in words, and `[[guide:slug]]` tokens as an inline link
+/// to that guide, at `href` of its slug, under its title. An unknown icon or
+/// guide shows its token.
+fn inline(text: &str, href: Callback<&'static str, String>) -> Element {
     let runs = guides::tokens(text);
     rsx! {
         for run in runs {
@@ -43,28 +45,32 @@ fn inline(text: &str) -> Element {
                     Some(icon) => rsx! { HintKey { KeyGlyph { icon } } },
                     None => rsx! { "[[{name}]]" },
                 },
+                Inline::Guide(slug) => match guide_content::find(slug) {
+                    Some(g) => rsx! { Link { to: href(g.slug), "{g.title}" } },
+                    None => rsx! { "[[guide:{slug}]]" },
+                },
             }
         }
     }
 }
 
-/// One block of an article's text.
-fn text_block(block: &'static Block) -> Element {
+/// One block of an article's text, its guide links at `href` of their slugs.
+fn text_block(block: &'static Block, href: Callback<&'static str, String>) -> Element {
     match block {
-        Block::Lead(t) => rsx! { p { class: "guide-lead", {inline(t)} } },
+        Block::Lead(t) => rsx! { p { class: "guide-lead", {inline(t, href)} } },
         Block::H2(t) => rsx! { h2 { class: "guide-h2", id: guides::heading_anchor(t), "{t}" } },
-        Block::P(t) => rsx! { p { class: "guide-p", {inline(t)} } },
+        Block::P(t) => rsx! { p { class: "guide-p", {inline(t, href)} } },
         Block::Steps(items) => rsx! {
             ol { class: "guide-steps",
                 for it in items.iter() {
-                    li { {inline(it)} }
+                    li { {inline(it, href)} }
                 }
             }
         },
         Block::Bullets(items) => rsx! {
             ul { class: "guide-bullets",
                 for it in items.iter() {
-                    li { {inline(it)} }
+                    li { {inline(it, href)} }
                 }
             }
         },
@@ -79,7 +85,7 @@ fn text_block(block: &'static Block) -> Element {
                 }
             }
         },
-        Block::Note(t) => rsx! { aside { class: "guide-note", {inline(t)} } },
+        Block::Note(t) => rsx! { aside { class: "guide-note", {inline(t, href)} } },
         Block::Diagram(t) => rsx! {
             div { class: "guide-diagram",
                 pre { class: "scroll-fade-x", "{t}" }
@@ -345,7 +351,7 @@ pub fn GuideArticle(
             }
             {tag_links(guide, "guide-title-tags", &index)}
             for block in guide.blocks_on(surface) {
-                {text_block(block)}
+                {text_block(block, href)}
             }
         }
     };

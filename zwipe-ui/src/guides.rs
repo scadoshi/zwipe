@@ -1,14 +1,15 @@
 //! What the guide pages show, shared by zwipe.net and the web app: a guide
-//! line's runs (text, `backtick` keywords and `[[icon]]` tokens), the
+//! line's runs (text, `backtick` keywords, `[[icon]]` tokens and
+//! `[[guide:slug]]` links), the
 //! index's search and tag filter, the tag colors, the section anchors and
 //! the screenshots a guide's gallery shows. The guides themselves are
 //! [`zwipe_core::content::guides`]; components draws them.
 
-use zwipe_core::content::Surface;
+use zwipe_core::content::{self, Surface};
 use zwipe_core::content::guides::{Block, GUIDES, Guide};
 
-/// One run of a guide line: plain text, a `backtick` keyword, or an
-/// `[[icon]]` naming an icon button.
+/// One run of a guide line: plain text, a `backtick` keyword, an `[[icon]]`
+/// naming an icon button, or a `[[guide:slug]]` naming another guide.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Inline<'line> {
     /// Text drawn as is.
@@ -20,10 +21,17 @@ pub enum Inline<'line> {
     /// lists them, drawn as the button's own icon in a hint key. A name no
     /// icon has renders as the literal token so a typo shows.
     Icon(&'line str),
+    /// Another guide, by its slug, drawn as a link to it under its title. A
+    /// slug no guide has renders as the literal token so a typo shows.
+    Guide(&'line str),
 }
 
-/// Splits a guide line into its runs: `backtick` pairs are keywords and
-/// `[[name]]` is an icon; an unclosed `[[` stays text.
+/// What opens a `[[guide:slug]]` token.
+const GUIDE_TOKEN: &str = "guide:";
+
+/// Splits a guide line into its runs: `backtick` pairs are keywords,
+/// `[[guide:slug]]` is a link to that guide and any other `[[name]]` is an
+/// icon; an unclosed `[[` stays text.
 #[must_use]
 pub fn tokens(text: &str) -> Vec<Inline<'_>> {
     let mut runs = Vec::new();
@@ -40,7 +48,10 @@ pub fn tokens(text: &str) -> Vec<Inline<'_>> {
             if !before.is_empty() {
                 runs.push(Inline::Text(before));
             }
-            runs.push(Inline::Icon(name));
+            runs.push(match name.strip_prefix(GUIDE_TOKEN) {
+                Some(slug) => Inline::Guide(slug),
+                None => Inline::Icon(name),
+            });
             rest = tail;
         }
         if !rest.is_empty() {
@@ -51,13 +62,14 @@ pub fn tokens(text: &str) -> Vec<Inline<'_>> {
 }
 
 /// A guide line's words alone: keywords without their backticks, icon
-/// tokens dropped.
+/// tokens dropped and guide links as the guide's title.
 #[must_use]
 pub fn prose(text: &str) -> String {
     tokens(text)
         .into_iter()
         .filter_map(|run| match run {
             Inline::Text(s) | Inline::Keyword(s) => Some(s),
+            Inline::Guide(slug) => Some(content::guides::find(slug).map_or(slug, |g| g.title)),
             Inline::Icon(_) => None,
         })
         .collect()
@@ -414,6 +426,41 @@ mod tests {
                         KeyIcon::from_name(name).is_some(),
                         "unknown icon [[{name}]] in {line:?}"
                     );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_guide_token_is_a_link_and_reads_as_the_guides_title() {
+        assert_eq!(
+            tokens("See [[guide:swipe-memory]]."),
+            vec![
+                Inline::Text("See "),
+                Inline::Guide("swipe-memory"),
+                Inline::Text("."),
+            ]
+        );
+        let title = find("swipe-memory").expect("the swipe memory guide ships").title;
+        assert_eq!(prose("See [[guide:swipe-memory]]."), format!("See {title}."));
+    }
+
+    #[test]
+    fn every_guide_token_in_the_guides_names_a_real_guide() {
+        for g in GUIDES {
+            for b in g.all_blocks() {
+                let lines: Vec<&str> = match b {
+                    Block::Lead(t) | Block::H2(t) | Block::P(t) | Block::Note(t) => vec![t],
+                    Block::Steps(items) | Block::Bullets(items) => items.to_vec(),
+                    Block::Swipe(rows) => rows.iter().map(|(_, m)| *m).collect(),
+                    Block::Diagram(_) | Block::Image { .. } | Block::Only(..) => Vec::new(),
+                };
+                for line in lines {
+                    for run in tokens(line) {
+                        if let Inline::Guide(slug) = run {
+                            assert!(find(slug).is_some(), "unknown guide [[guide:{slug}]] in {line:?}");
+                        }
+                    }
                 }
             }
         }
