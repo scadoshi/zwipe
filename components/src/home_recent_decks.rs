@@ -27,7 +27,13 @@ pub fn HomeRecentDecks(
     rsx! {
         section { class: "home-recent",
             div { class: "home-section-head",
-                h2 { {home::RECENT_DECKS} }
+                h2 {
+                    if loading {
+                        span { class: "ghost-box", "aria-hidden": "true", {home::RECENT_DECKS} }
+                    } else {
+                        {home::RECENT_DECKS}
+                    }
+                }
                 if loading {
                     span { class: "btn-action ghost-box", "aria-hidden": "true", {home::NEW_DECK} }
                 } else {

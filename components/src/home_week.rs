@@ -15,6 +15,7 @@ const DAYS: usize = 7;
 /// failed with none held, or nothing at all signed out.
 #[component]
 pub fn HomeWeek(week: WeekView) -> Element {
+    let loading = matches!(week, WeekView::Loading);
     let body = match week {
         WeekView::SignedOut => return rsx! {},
         WeekView::Loaded(totals) => chart(&totals),
@@ -28,7 +29,14 @@ pub fn HomeWeek(week: WeekView) -> Element {
     rsx! {
         section { class: "home-week",
             div { class: "home-section-head",
-                h2 { {home::THIS_WEEK} }
+                h2 {
+                    // While the week loads its heading ghosts with the chart.
+                    if loading {
+                        span { class: "ghost-box", "aria-hidden": "true", {home::THIS_WEEK} }
+                    } else {
+                        {home::THIS_WEEK}
+                    }
+                }
             }
             {body}
         }
@@ -295,6 +303,12 @@ mod tests {
             "{html}"
         );
         assert!(html.contains("home-week-line-ghost"), "{html}");
+        assert!(
+            html.contains(
+                r#"<h2><span class="ghost-box" aria-hidden="true">This week</span></h2>"#
+            ),
+            "the heading ghosts too: {html}"
+        );
         assert!(!html.contains("swipe"), "{html}");
         assert!(!html.contains("home-week-detail"), "{html}");
         for letter in ["M", "W", "F"] {
