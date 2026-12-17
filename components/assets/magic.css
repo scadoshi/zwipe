@@ -1045,12 +1045,19 @@ i.ms.ms-cost.ms-gp {
     background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
 }
 
-/* The set, the type line and power and toughness state plain facts: flat
-   gray in the text color, as every read-only fact chip is. Prices keep the
-   money green and rarity its own color. */
-.detail-chip:is(.detail-chip-set, .detail-chip-type, .detail-chip-pt) {
+/* The set and power and toughness state plain facts: flat gray in the text
+   color, as every read-only fact chip is. Prices keep the money green and
+   rarity its own color. */
+.detail-chip:is(.detail-chip-set, .detail-chip-pt) {
     color: var(--text-primary);
     background-color: color-mix(in srgb, var(--text-primary) 12%, var(--tone-base, transparent));
+}
+
+/* The type line carries the info role: the theme's blue, or its accent
+   where it has none, as the kit's .stat-chip-info. */
+.detail-chip.detail-chip-type {
+    color: var(--ink-hue-blue, var(--hue-blue, var(--ink-accent-primary, var(--accent-primary))));
+    background-color: color-mix(in srgb, var(--hue-blue, var(--accent-primary)) 12%, var(--tone-base, transparent));
 }
 
 /* Rarity is game color, like a mana pip: the theme's own hue for each rarity,
@@ -2613,12 +2620,14 @@ button.set-chip:focus-visible {
     vertical-align: middle;
 }
 
-.card-proxy-rule {
-    align-self: stretch;
-    height: 0;
-    margin: 0 -6cqw;
-    border: none;
-    border-top: 1px solid var(--border-secondary);
+/* The text card draws no rule under its title: the gap below the head
+   separates it. It shows the name, cost, type line, rarity, rules text and
+   power and toughness (or loyalty or defense); the set, prices, keywords and
+   card roles live in card details. */
+.card-proxy-rule,
+.card-proxy .card-proxy-row,
+.card-proxy .card-details-facts > :not(.detail-chip-pt) {
+    display: none;
 }
 
 /* The card details panel's chip rows at the card's scale. The panel's 14px
