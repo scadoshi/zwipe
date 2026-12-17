@@ -765,6 +765,27 @@ pub fn View(deck_id: Uuid) -> Element {
         }
     });
 
+    // The deck route's held deck can change under this screen: the Profile's fetch lands after the
+    // screen was seeded from the deck as last shown, or an import or a swipe screen changed the
+    // deck. The screen takes it, as a load that held it would, so the stale deck it drew is not
+    // written back over the new one.
+    use_effect(move || {
+        let Some(HeldDeck(held)) = held else {
+            return;
+        };
+        let Some(deck) = held.read().clone().filter(|deck| deck.deck_profile.id == deck_id) else {
+            return;
+        };
+        let filter = Box::new(filter_builder.peek().clone());
+        let (taken, _) = seeded_state(deck_id, &deck, filter.clone());
+        if !driver.model.peek().is_loaded() || taken.deck() == driver.model.peek().deck() {
+            return;
+        }
+        let place = driver.model.peek().place();
+        driver.dispatch(Action::Load { deck_id, filter });
+        driver.dispatch(Action::Return(Box::new(place)));
+    });
+
     use_effect(move || {
         let filter = Box::new(filter_builder.peek().clone());
         match pending.clone() {
