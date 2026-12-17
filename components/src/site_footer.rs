@@ -1,6 +1,7 @@
 //! zwipe.net's footer, which the web app draws too.
 
 use dioxus::prelude::*;
+use orangui::icons::ExternalArrow;
 
 /// The year the footer's copyright names.
 const COPYRIGHT_YEAR: u16 = 2026;
@@ -8,7 +9,9 @@ const COPYRIGHT_YEAR: u16 = 2026;
 /// The footer: the copyright and `children` (the host's links, plain
 /// text) in one centered row, then the Scryfall credit and the
 /// Fan Content notice as one note across the footer's width. `class` adds
-/// the host's own classes to the footer.
+/// the host's own classes to the footer. The note's links leave the site, so
+/// each opens in a new tab and ends in the arrow; a host's own leaving link
+/// does the same through [`FooterExternal`].
 #[component]
 pub fn SiteFooter(#[props(default)] class: Option<String>, children: Element) -> Element {
     let class = class.map_or_else(
@@ -23,9 +26,9 @@ pub fn SiteFooter(#[props(default)] class: Option<String>, children: Element) ->
             }
             p { class: "site-footer-note",
                 "Card data and images from "
-                a { href: "https://scryfall.com", "Scryfall" }
+                FooterExternal { href: "https://scryfall.com", "Scryfall" }
                 ". Zwipe is unofficial Fan Content permitted under the "
-                a {
+                FooterExternal {
                     href: "https://company.wizards.com/en/legal/fancontentpolicy",
                     "Fan Content Policy"
                 }
@@ -33,5 +36,13 @@ pub fn SiteFooter(#[props(default)] class: Option<String>, children: Element) ->
                 "of Wizards of the Coast. ©Wizards of the Coast LLC."
             }
         }
+    }
+}
+
+/// A footer link that leaves the site: it opens in a new tab and ends in the arrow.
+#[component]
+pub fn FooterExternal(href: String, children: Element) -> Element {
+    rsx! {
+        a { href, target: "_blank", rel: "noopener noreferrer", {children} ExternalArrow {} }
     }
 }

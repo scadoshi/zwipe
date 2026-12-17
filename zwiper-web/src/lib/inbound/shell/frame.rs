@@ -1,7 +1,7 @@
 //! The frames screens draw in.
 
 use components::screen_return::{UNDER_LAYER, replay_entrances, use_screen_returns};
-use components::{Opening, ScreenTitle, SiteFooter, use_title_in_header};
+use components::{FooterExternal, Opening, ScreenTitle, SiteFooter, use_title_in_header};
 use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
@@ -218,8 +218,8 @@ pub(crate) fn WebFooter() -> Element {
     rsx! {
         SiteFooter { class: "web-site-footer".to_owned(),
             Link { to: Route::PrivacyPolicy {}, "Privacy policy" }
-            a { href: COMMUNITY_URL, "Community" }
-            a { href: CONTRIBUTE_URL, "Contribute" }
+            FooterExternal { href: COMMUNITY_URL, "Community" }
+            FooterExternal { href: CONTRIBUTE_URL, "Contribute" }
         }
     }
 }
