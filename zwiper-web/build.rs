@@ -2,16 +2,27 @@
 //! `.env`, failing the build on a malformed one. Unset, the build keeps the
 //! site default in `config.rs`. Also bakes in `ZWIPER_BUILD`, the commit the
 //! deploy builds and writes to `/version.json`, which the fresh-build check
-//! compares against; unset, the check never runs.
+//! compares against; unset, the check never runs. Copies zwipe.net's guide
+//! screenshots into `public/guide-images/`, so the web app serves its own.
 
 #![expect(
     clippy::panic,
     reason = "a build script fails the build by panicking on a bad variable"
 )]
 
+use std::fs;
+use std::path::Path;
+
 const BACKEND_URL_KEY: &str = "BACKEND_URL";
 
 const BUILD_KEY: &str = "ZWIPER_BUILD";
+
+/// zwipe.net's guide screenshots, the one copy in the repo.
+const GUIDE_IMAGES_FROM: &str = "../zite/public/guide-images";
+
+/// Where the web app serves them: dx ships `public/` as is. Gitignored. A
+/// symlink here is skipped by dx, so the files are copied.
+const GUIDE_IMAGES_TO: &str = "public/guide-images";
 
 fn main() {
     // No .env is fine: the variable may come from the process env, or not at all.
@@ -46,7 +57,33 @@ fn main() {
         println!("cargo:rustc-env={BUILD_KEY}={build}");
     }
 
+    copy_changed(Path::new(GUIDE_IMAGES_FROM), Path::new(GUIDE_IMAGES_TO));
+
+    println!("cargo:rerun-if-changed={GUIDE_IMAGES_FROM}");
     println!("cargo:rerun-if-changed=.env");
     println!("cargo:rerun-if-env-changed={BUILD_KEY}");
     println!("cargo:rerun-if-env-changed={BACKEND_URL_KEY}");
+}
+
+/// Copies every file under `from` into `to`, keeping the folders, and writes
+/// only a file whose bytes differ, so an unchanged copy never wakes dx's
+/// watcher.
+fn copy_changed(from: &Path, to: &Path) {
+    let entries = fs::read_dir(from).unwrap_or_else(|e| panic!("reading {}: {e}", from.display()));
+    fs::create_dir_all(to).unwrap_or_else(|e| panic!("creating {}: {e}", to.display()));
+    for entry in entries {
+        let entry = entry.unwrap_or_else(|e| panic!("reading {}: {e}", from.display()));
+        let source = entry.path();
+        let target = to.join(entry.file_name());
+        if source.is_dir() {
+            copy_changed(&source, &target);
+            continue;
+        }
+        let bytes =
+            fs::read(&source).unwrap_or_else(|e| panic!("reading {}: {e}", source.display()));
+        if fs::read(&target).ok().as_deref() != Some(bytes.as_slice()) {
+            fs::write(&target, &bytes)
+                .unwrap_or_else(|e| panic!("writing {}: {e}", target.display()));
+        }
+    }
 }

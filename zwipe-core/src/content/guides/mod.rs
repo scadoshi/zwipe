@@ -4,8 +4,9 @@
 //! (a name zwipe-ui's hint `KeyIcon` knows), so no line describes an icon in words. Never
 //! describe where synergy data comes from, only what it does for the user.
 //!
-//! The screenshots are files served once, by zwipe.net ([`image_url`]); [`image_size`] gives each
-//! one's size so a page holds its place while it loads.
+//! The screenshots are files under `zite/public/guide-images/`, and each site serves its own copy
+//! at [`image_path`]: zwipe.net from that folder, the web app from the copy its build script
+//! makes. [`image_size`] gives each one's size so a page holds its place while it loads.
 
 use crate::content::Surface;
 
@@ -41,12 +42,19 @@ pub fn image_size(file: &str) -> Pixels {
     }
 }
 
-/// Where a guide screenshot is served: once, by zwipe.net, under `/guide-images/`, so zwipe.net
-/// and the web app load the same file. A changed screenshot takes a new file name, since the
-/// address carries no hash.
+/// The path a guide screenshot is served at on whichever site draws the guide, under
+/// `/guide-images/`: zwipe.net and the web app each serve their own copy, so a page never loads an
+/// image from the other site. A changed screenshot takes a new file name, since the path carries
+/// no hash.
+#[must_use]
+pub fn image_path(file: &str) -> String {
+    format!("/guide-images/{file}")
+}
+
+/// A guide screenshot's full address on zwipe.net, for a link that leaves the site.
 #[must_use]
 pub fn image_url(file: &str) -> String {
-    format!("{}/guide-images/{file}", crate::domain::site::WEB_BASE)
+    format!("{}{}", crate::domain::site::WEB_BASE, image_path(file))
 }
 
 /// The files `guide`'s screenshots name, in order, every surface's included: zwipe.net serves
@@ -443,7 +451,9 @@ pub static GUIDES: &[Guide] = &[
         tags: &["Deck building"],
         related: &["deck-card-list", "deck-tags", "filtering"],
         blocks: &[
-            Block::Lead("Group, the color and tag chips, and Sort keep a long deck list easy to read."),
+            Block::Lead(
+                "Group, the color and tag chips, and Sort keep a long deck list easy to read.",
+            ),
             Block::H2("Group"),
             Block::P(
                 "Group sections your decks by Format, Color, or Tag; a deck with several tags appears under each. None is one collapsible group headed All. Color makes a group per exact color combination, headed by its mana pips.",

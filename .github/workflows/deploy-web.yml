@@ -15,6 +15,7 @@ on:
     branches: [main]
     paths:
       - 'zwiper-web/**'
+      - 'zite/public/guide-images/**'
       - 'zwipe-core/**'
       - 'zwipe-client/**'
       - 'zwipe-ui/**'

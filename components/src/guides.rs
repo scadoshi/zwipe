@@ -4,7 +4,7 @@
 //! are [`zwipe_core::content::guides`] and what they show is
 //! [`zwipe_ui::guides`]. Each host passes `href`, a guide's
 //! path on its own site, so a guide link stays on the site it was clicked
-//! on; the screenshots load from zwipe.net on both. The pages are flat, on the page color: no
+//! on; each site serves the screenshots itself. The pages are flat, on the page color: no
 //! panels, and a list's rows set off by rules.
 
 use std::cell::Cell;
@@ -13,7 +13,7 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 use orangui::{GalleryFooter, GalleryFrame, HintKey};
 use zwipe_core::content::Surface;
-use zwipe_core::content::guides::{self as guide_content, Block, Guide, image_size, image_url};
+use zwipe_core::content::guides::{self as guide_content, Block, Guide, image_path, image_size};
 use zwipe_ui::guides::{self, GALLERY_KEYS, IndexFilter, Inline, Shot};
 use zwipe_ui::hint::KeyIcon;
 
@@ -125,14 +125,14 @@ fn GuideGallery(shots: Vec<Shot>) -> Element {
     let Some(&Shot { file, alt, caption }) = shots.get(i) else {
         return rsx! {};
     };
-    let src = image_url(file);
+    let src = image_path(file);
     rsx! {
         GalleryFrame { index, total, noun: "screenshot", class: "guide-gallery-body",
             div { class: "media-stack",
                 if let Some((b, Shot { file: b_file, alt: b_alt, .. })) = before {
                     MediaFrame { key: "{b}", size: image_size(b_file).into(), class: "media-leaving",
                         img {
-                            src: "{image_url(b_file)}",
+                            src: "{image_path(b_file)}",
                             alt: "{b_alt}",
                             "aria-hidden": "true",
                             draggable: false,
@@ -487,7 +487,7 @@ mod tests {
     }
 
     #[test]
-    fn an_article_links_its_related_guides_through_the_host_and_its_shots_from_zwipe_net() {
+    fn an_article_links_its_related_guides_through_the_host_and_its_shots_from_its_own_site() {
         let guide = zwipe_core::content::guides::GUIDES
             .iter()
             .find(|g| !g.related.is_empty() && !guides::shots(g, Surface::App).is_empty())
@@ -495,7 +495,11 @@ mod tests {
         let page = html(Page::Article(guide));
         assert!(page.contains("guide-with-gallery"), "{page}");
         assert!(!page.contains("panel-card"), "the article is flat: {page}");
-        assert!(page.contains(&image_url("")), "{page}");
+        assert!(page.contains(r#"src="/guide-images/"#), "{page}");
+        assert!(
+            !page.contains(&guide_content::image_url("")),
+            "no shot loads from zwipe.net: {page}"
+        );
         assert!(page.contains(r#"href="/base/"#), "{page}");
         assert!(page.contains("<h1"), "{page}");
         let tag = guide.tags.first().unwrap();

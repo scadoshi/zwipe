@@ -25,3 +25,6 @@ __pycache__/
 # The workspace-root .sqlx/ is the only offline query data; a crate-local copy
 # shadows it.
 /*/.sqlx/
+
+# The web app's copy of zwipe.net's guide screenshots, made by zwiper-web/build.rs
+zwiper-web/public/guide-images/
