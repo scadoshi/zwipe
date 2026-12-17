@@ -411,6 +411,25 @@ button {
     margin-top: 1rem;
 }
 
+/* The deck form's save checkmark stays mounted, so it eases in once there is something to save
+   and out when there is nothing again. */
+.deck-form-dock {
+    transition:
+        opacity var(--enter-duration, 0.2s) var(--ease-enter, ease-out),
+        visibility var(--enter-duration, 0.2s) var(--ease-enter, ease-out);
+}
+
+.deck-form-dock.idle {
+    opacity: 0;
+    visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .deck-form-dock {
+        transition: none;
+    }
+}
+
 /* The kit's bottom margin on a field's box would stack on these gaps wherever a collapsible stands
    between two fields, since a grid neither passes a margin through nor folds one into its own. */
 .deck-form .form-field > .input-clear-wrap {

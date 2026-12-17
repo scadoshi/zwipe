@@ -414,17 +414,17 @@ pub(crate) fn DeckForm(open: Open) -> Element {
                 }
             }
 
-            // Save as the action dock's checkmark, pinned bottom right, while
-            // there is something to save; dimmed while the save is out, the
-            // name is empty or the name's error line shows.
-            if let Some(label) = save_label {
-                div { class: "action-dock action-dock-right",
-                    DockAction {
-                        label,
-                        icon: icons::CHECK,
-                        disabled: saving || submit_held,
-                        onclick: move |()| driver.dispatch(Action::Save),
-                    }
+            // Save as the action dock's checkmark, pinned bottom right. It stays mounted and
+            // eases in while there is something to save, out when there is nothing again;
+            // dimmed while the save is out, the name is empty or the name's error line shows.
+            div {
+                class: if save_label.is_some() { "action-dock action-dock-right deck-form-dock" } else { "action-dock action-dock-right deck-form-dock idle" },
+                "inert": save_label.is_none().then_some(""),
+                DockAction {
+                    label: save_label.unwrap_or(model::SAVE),
+                    icon: icons::CHECK,
+                    disabled: saving || submit_held || save_label.is_none(),
+                    onclick: move |()| driver.dispatch(Action::Save),
                 }
             }
             }

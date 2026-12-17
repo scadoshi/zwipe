@@ -396,15 +396,17 @@ fn DeckForm(open: Open) -> Element {
                     Status::Loading => rsx! { DeckFormSkeleton {} },
                 }
             }
-            if let Some(label) = save_label {
-                div { class: "action-dock action-dock-right",
-                    button {
-                        class: "action-dock-btn",
-                        "aria-label": label,
-                        disabled: held,
-                        onclick: move |_| driver.dispatch(Action::Save),
-                        DockIcon { path: CHECK }
-                    }
+            // Stays mounted, so the checkmark eases in once there is something to save and out
+            // when there is nothing again.
+            div {
+                class: if save_label.is_some() { "action-dock action-dock-right deck-form-dock" } else { "action-dock action-dock-right deck-form-dock idle" },
+                "inert": save_label.is_none().then_some(""),
+                button {
+                    class: "action-dock-btn",
+                    "aria-label": save_label.unwrap_or(model::SAVE),
+                    disabled: held || save_label.is_none(),
+                    onclick: move |_| driver.dispatch(Action::Save),
+                    DockIcon { path: CHECK }
                 }
             }
         }
