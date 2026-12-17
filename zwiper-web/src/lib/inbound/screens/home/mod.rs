@@ -705,6 +705,8 @@ pub fn Home() -> Element {
                         let face = grid.face_of(card.card.scryfall_data.id);
                         card_keys.press(pressed, card.card, face);
                     },
+                    // The details drawer open over the hand follows the card the keys move to.
+                    on_step: move |card: HandCard| grid.follow(card.card.scryfall_data.id),
                     on_scope: move |scope| {
                         let now = Utc::now();
                         let mine_fresh = caches.mine_fresh(session.peek().as_ref(), now);

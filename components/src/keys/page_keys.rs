@@ -134,6 +134,35 @@ pub fn use_scoped_keys(
     keys: &'static [&'static str],
     on_key: Callback<String>,
 ) {
+    use_scoped_keys_under_guard(scope.to_string(), keys, guard::guard_js(), on_key);
+}
+
+/// [`use_scoped_keys`], except that while the open sheet is the one with `sheet_class`, `keys`
+/// still reach `on_key` ([`guard::guard_js_through`]), focus in that sheet included, as a card
+/// list's keys pass through its details drawer. Any other sheet or a dialog keeps every key.
+pub fn use_scoped_keys_through(
+    scope: &'static str,
+    sheet_class: &'static str,
+    keys: &'static [&'static str],
+    on_key: Callback<String>,
+) {
+    let scope = format!("{scope}, .bottom-sheet.{sheet_class}");
+    use_scoped_keys_under_guard(
+        scope,
+        keys,
+        guard::guard_js_through(sheet_class, keys),
+        on_key,
+    );
+}
+
+/// Registers `on_key` for `keys` pressed while focus sits in `scope` or on nothing and `guard` (a
+/// browser expression) holds.
+fn use_scoped_keys_under_guard(
+    scope: String,
+    keys: &'static [&'static str],
+    guard: String,
+    on_key: Callback<String>,
+) {
     let id = use_hook(Uuid::new_v4);
     use_hook(move || {
         let names = keys
@@ -141,7 +170,7 @@ pub fn use_scoped_keys(
             .map(|key| format!("'{key}'"))
             .collect::<Vec<_>>()
             .join(", ");
-        let script = scoped_keys_js(id, &names, scope, &guard::guard_js());
+        let script = scoped_keys_js(id, &names, &scope, &guard);
         spawn(async move {
             let mut presses = document::eval(&script);
             while let Ok(key) = presses.recv::<String>().await {

@@ -24,7 +24,7 @@ use crate::{
 /// title in the bar. `on_hint` is the title's "?". `href` gives a destination's address for each link
 /// and `on_go` goes there; `on_scope` picks the counts' scope, `on_retry_decks` and
 /// `on_retry_play_style` fetch a failed part again, `on_colors_info` opens the colors bar's
-/// hint, `on_inspect` takes the hand card to lift and `on_card_key` the hand's card keys ([`HomeHand`]) with `faces` the face each hand card shows, and `on_flavor_expired` fires
+/// hint, `on_inspect` takes the hand card to lift and `on_card_key` the hand's card keys ([`HomeHand`]) with `faces` the face each hand card shows and `on_step` the card a hand key moved to, and `on_flavor_expired` fires
 /// once when the featured card's countdown reaches zero.
 #[component]
 pub fn HomePage(
@@ -46,6 +46,7 @@ pub fn HomePage(
     on_flavor_expired: EventHandler,
     #[props(default)] on_card_key: Option<EventHandler<(CardReadKey, HandCard)>>,
     #[props(default)] faces: HashMap<Uuid, usize>,
+    #[props(default)] on_step: Option<EventHandler<HandCard>>,
 ) -> Element {
     let in_header = use_title_in_header();
     rsx! {
@@ -63,7 +64,7 @@ pub fn HomePage(
                     on_retry: on_retry_play_style,
                 }
             }
-            HomeHand { hand, href, on_go, on_inspect, on_flavor_expired, on_card_key, faces }
+            HomeHand { hand, href, on_go, on_inspect, on_flavor_expired, on_card_key, faces, on_step }
             div { class: "home-split",
                 div { class: "home-split-main",
                     HomeRecentDecks { decks, href, on_go, on_retry: on_retry_decks }

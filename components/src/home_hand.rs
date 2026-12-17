@@ -59,7 +59,7 @@ use zwipe_ui::shortcuts::{
 };
 
 use crate::card_tilt::use_card_tilt;
-use crate::keys::{STACK_DETAILS_CLASS, use_page_keys_through, use_scoped_keys};
+use crate::keys::{STACK_DETAILS_CLASS, use_page_keys_through, use_scoped_keys_through};
 use crate::sleep::sleep_ms;
 
 /// How often the featured card's countdown ticks, in milliseconds.
@@ -739,7 +739,8 @@ window.__zwipeHandMotion();";
 /// `next` walk the hand's shown cards in order and stop at its ends. In two rows `up` and `down`
 /// go to the other row's card at the same share of the way along, and stop at the top and bottom
 /// rows; in one row they are `previous` and `next`. Nothing moves while a card is lifted over the
-/// page or dragged.
+/// page or dragged. It returns the place among the hand's children of the card it moved to, `-1`
+/// where nothing moved.
 ///
 /// It also marks the card Enter or Space was pressed on (`data-back`), so focus comes back to it
 /// once the lift that opened sets down ([`HAND_REFOCUS`]). A press anywhere, or focus reaching a
@@ -780,7 +781,9 @@ const HAND_KEYS_JS: &str = r"if (!window.__zwipeHandKeys) {
     } else {
       to = Math.max(0, Math.min(list.length - 1, from + (step === 'previous' || step === 'up' ? -1 : 1)));
     }
-    if (to !== from || back >= 0) list[to].querySelector(':scope > .home-hand-link')?.focus();
+    if (to === from && back < 0) return -1;
+    list[to].querySelector(':scope > .home-hand-link')?.focus();
+    return [...hand.children].indexOf(list[to]);
   };
 }";
 
@@ -1021,7 +1024,8 @@ fn card_class(index: usize, held: bool) -> String {
 /// when the featured card's countdown reaches zero. With `on_card_key`, the held card (by the
 /// pointer or the keys) answers the card keys every card does ([`CardReadKey`]): `i` lifts it as
 /// Enter does, and the rest go to `on_card_key` with the card. `faces` holds the face each card
-/// shows by Scryfall id, which `v` turns; a card missing from it shows its front.
+/// shows by Scryfall id, which `v` turns; a card missing from it shows its front. `on_step` takes
+/// the card a hand key moved to, for a details drawer open over the hand to follow.
 #[component]
 pub fn HomeHand(
     hand: Hand,
@@ -1031,6 +1035,7 @@ pub fn HomeHand(
     on_flavor_expired: EventHandler,
     #[props(default)] on_card_key: Option<EventHandler<(CardReadKey, HandCard)>>,
     #[props(default)] faces: HashMap<Uuid, usize>,
+    #[props(default)] on_step: Option<EventHandler<HandCard>>,
 ) -> Element {
     use_card_tilt();
     use_hook(|| {
@@ -1038,15 +1043,34 @@ pub fn HomeHand(
         document::eval(AWAY_JS);
         document::eval(HAND_KEYS_JS);
     });
-    // Anywhere on the page, since the keys are the hand's alone while it shows; a field, a sheet
-    // or a dialog keeps them.
-    use_scoped_keys(
+    // The cards dealt, for the card keys to find the held one in.
+    let mut dealt: Signal<Vec<HandCard>> = use_signal(Vec::new);
+    // Anywhere on the page, since the keys are the hand's alone while it shows, and through the
+    // card's details drawer, which follows the card they move to; a field, any other sheet or a
+    // dialog keeps them.
+    use_scoped_keys_through(
         "body",
+        STACK_DETAILS_CLASS,
         &HAND_KEYS,
-        Callback::new(|key: String| {
-            if let Some(key) = hand_key(&key) {
-                document::eval(&format!("window.__zwipeHandKeys?.('{}');", step_name(key)));
-            }
+        Callback::new(move |key: String| {
+            let Some(key) = hand_key(&key) else {
+                return;
+            };
+            let step = format!(
+                "return window.__zwipeHandKeys?.('{}') ?? -1;",
+                step_name(key)
+            );
+            spawn(async move {
+                let Ok(index) = document::eval(&step).join::<i64>().await else {
+                    return;
+                };
+                let moved_to = usize::try_from(index)
+                    .ok()
+                    .and_then(|index| dealt.peek().get(index).cloned());
+                if let (Some(on_step), Some(card)) = (on_step, moved_to) {
+                    on_step.call(card);
+                }
+            });
         }),
     );
     // The card a press holds. It stays lifted and shows its button, and in two rows gathers the
@@ -1073,8 +1097,6 @@ pub fn HomeHand(
             document::eval(UNHOVER_JS);
         });
     };
-    // The cards dealt, for the card keys to find the held one in.
-    let mut dealt: Signal<Vec<HandCard>> = use_signal(Vec::new);
     let now_dealt = match &hand {
         Hand::Dealt { cards } => cards.clone(),
         Hand::Loading | Hand::Remembered(_) => Vec::new(),

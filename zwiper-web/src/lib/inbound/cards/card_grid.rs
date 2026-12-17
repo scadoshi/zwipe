@@ -56,6 +56,20 @@ impl CardGrid {
     pub(crate) fn face_of(self, id: Uuid) -> usize {
         self.faces.peek().get(&id).copied().unwrap_or(0)
     }
+
+    /// While a card's details are open, swaps them to card `id`, as the details follow a cursor
+    /// that moved to it. Closed details stay closed.
+    pub(crate) fn follow(self, id: Uuid) {
+        let StackDetails {
+            reveal,
+            details_open,
+            ..
+        } = self.details;
+        let open = reveal.peek().open().filter(|_| *details_open.peek());
+        if open.is_some_and(|open| open != id) {
+            self.details.click(Spot::new("", id));
+        }
+    }
 }
 
 /// The [`CardGrid`] over `cards`, sending through `send_to`. Mount [`CardGridKeys`] while the
