@@ -269,11 +269,32 @@ button {
     padding: 0 var(--control-pad-x-sm, 0.375rem);
 }
 
-/* The count's ghost: a bar as wide as `00/100` in the count's own figures. */
+/* The count's ghost: the count button's own box, a dock button's height and
+   corner in the ghost tint, as wide as `00/100` in the count's figures, so
+   the dock keeps its shape when the count lands. Its bar only holds the
+   width. */
+.dock-count.dock-count-ghost {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: var(--dock-button-size, var(--button-h));
+    padding: 0 var(--control-pad-x-sm, 0.375rem);
+    border-radius: var(--chip-radius);
+    background-color: color-mix(in srgb, var(--text-primary) 10%, transparent);
+    animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
 .dock-count-ghost > .skeleton-bar {
     display: inline-block;
     width: 6ch;
-    vertical-align: middle;
+    height: 1px;
+    visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dock-count.dock-count-ghost {
+        animation: none;
+    }
 }
 
 /* A word button in an action dock (the deck page's Cards), past the rule
