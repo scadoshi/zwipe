@@ -513,6 +513,41 @@
     resize: vertical;
 }
 
+/* A decklist too long for its box fades its lines into the edge they are
+   leaving, as every scrolling box does (the kit's .scroll-fade-y), while its
+   outline stays whole: the fade masks the box's inside, its padding box, and
+   the ring between the padding box and the border box is added back. */
+.import-text,
+.export-text {
+    -webkit-mask-image:
+        linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent),
+        linear-gradient(#000 0 0),
+        linear-gradient(#000 0 0);
+    mask-image:
+        linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent),
+        linear-gradient(#000 0 0),
+        linear-gradient(#000 0 0);
+    -webkit-mask-origin: padding-box, padding-box, border-box;
+    mask-origin: padding-box, padding-box, border-box;
+    -webkit-mask-clip: padding-box, padding-box, border-box;
+    mask-clip: padding-box, padding-box, border-box;
+    -webkit-mask-composite: source-over, xor;
+    mask-composite: add, exclude;
+}
+
+@supports (animation-timeline: scroll()) {
+    .import-text,
+    .export-text {
+        animation:
+            scroll-fade-top linear both,
+            scroll-fade-bottom linear both;
+        animation-timeline: scroll(self block), scroll(self block);
+        animation-range:
+            0px 1.5rem,
+            calc(100% - 1.5rem) 100%;
+    }
+}
+
 /* The decklist box takes the drawer's height down to the room the drawer
    keeps for its dock, so a long list reads in one view instead of
    scrolling inside a short box over an empty drawer. Its ghost holds the
