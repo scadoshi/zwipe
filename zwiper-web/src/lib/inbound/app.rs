@@ -278,9 +278,9 @@ fn hint_focus_js() -> String {
 /// Where focus goes around every other dialog (a hint has its own,
 /// [`HINT_FOCUS_JS`], and the leave guard's its own Stay), installed once. As one opens it takes focus on its
 /// first field (Clone's name, its text selected), else its primary action (a non-danger
-/// confirm, such as Share's Create link), else its first link (Buy's
-/// stores), else its Cancel, so a danger dialog never starts on its danger
-/// button. As it closes, once it has faded out of the page, focus returns
+/// confirm, such as Share's Create link), else its Cancel or Close, else its first link, so a
+/// danger dialog never starts on its danger button and a dialog of outbound links (Buy's
+/// stores) never starts on one. As it closes, once it has faded out of the page, focus returns
 /// to the element it was opened from, while that is still in the page and
 /// nothing else took focus.
 const DIALOG_FOCUS_JS: &str = r#"
@@ -290,7 +290,7 @@ if (!window.__zwipeDialogFocus) {
     let opener = null;
     document.addEventListener('pointerdown', (e) => { pressed = e.target; }, true);
     const TEXT = 'input:not([type]), input[type="text"], input[type="search"], textarea';
-    const FIRST = ['input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled])', '.alert-dialog-actions .alert-dialog-action:not([disabled])', '.alert-dialog-actions a[href]', '.alert-dialog-actions .alert-dialog-cancel:not([disabled])'];
+    const FIRST = ['input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled])', '.alert-dialog-actions .alert-dialog-action:not([disabled])', '.alert-dialog-actions button.alert-dialog-cancel:not([disabled])', '.alert-dialog-actions a[href]'];
     new MutationObserver(() => {
         const open = document.querySelector('.alert-dialog[data-state="open"]');
         if (open && !open.matches('.leave-dialog') && !open.querySelector('.hint-body, .hint-line, .hint-bullets')) {
