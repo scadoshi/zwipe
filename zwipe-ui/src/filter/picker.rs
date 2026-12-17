@@ -224,11 +224,26 @@ impl PickerField {
         source
             .unwrap_or_default()
             .iter()
-            .filter(|v| v.to_lowercase().contains(&query) && !taken.contains(v))
+            .filter(|v| is_pickable(kind, v) && v.to_lowercase().contains(&query) && !taken.contains(v))
             .take(cap)
             .cloned()
             .collect()
     }
+}
+
+/// Words the type-line catalog carries from odd printed type lines: not card types.
+const TYPE_NOISE: [&str; 2] = ["a", "in"];
+
+/// Whether `value` is a real pick for the `kind` list: one that starts on a letter or digit, and for card types is no stop word or stray article the catalog picked up from a type line.
+fn is_pickable(kind: Kind, value: &str) -> bool {
+    if !value.chars().next().is_some_and(char::is_alphanumeric) {
+        return false;
+    }
+    if kind != Kind::CardTypes {
+        return true;
+    }
+    let lower = value.to_lowercase();
+    !TYPE_NOISE.contains(&lower.as_str()) && !TYPE_STOP_WORDS.contains(&lower.as_str())
 }
 
 /// The card roles, none until the catalog loads.
@@ -308,7 +323,7 @@ pub fn extract_type_words(cards: &[Card]) -> Vec<String> {
         .flat_map(str::split_whitespace)
         .map(|w| w.trim_matches(|c: char| matches!(c, ':' | '-' | '?' | ',' | ' ')))
         .map(str::to_lowercase)
-        .filter(|w| !w.is_empty() && !TYPE_STOP_WORDS.contains(&w.as_str()))
+        .filter(|w| is_pickable(Kind::CardTypes, w))
         .collect();
     words.sort();
     words.dedup();
@@ -434,6 +449,33 @@ mod tests {
         );
         keywords.toggle(&mut b, &modes, "haste");
         assert!(b.is_empty(), "a second toggle unpicks");
+    }
+
+    #[test]
+    fn catalog_noise_is_never_offered_as_a_pick() {
+        let mut catalog = Catalog::default();
+        catalog.card_types.settle(
+            Some(strings(&["\u{2014}", "a", "Abian", "in", "You'll", "Ox"])),
+            chrono::Utc::now(),
+        );
+        catalog
+            .artists
+            .settle(Some(strings(&["", "Ann Artist"])), chrono::Utc::now());
+        let b = CardQueryBuilder::default();
+        let types = PickerField::Include(MatchGroup::TypeLine);
+        assert_eq!(
+            types.results(&b, "a", &Sources::Catalog, &catalog),
+            strings(&["Abian"])
+        );
+        assert_eq!(
+            types.results(&b, "o", &Sources::Catalog, &catalog),
+            strings(&["Ox"])
+        );
+        let artist = PickerField::Side(SideGroup::Artist);
+        assert_eq!(
+            artist.results(&b, "a", &Sources::Catalog, &catalog),
+            strings(&["Ann Artist"])
+        );
     }
 
     #[test]
