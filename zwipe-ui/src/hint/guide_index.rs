@@ -11,7 +11,7 @@ pub fn content() -> HintContent {
     HintContent {
         title: TITLE.to_owned(),
         blocks: vec![
-            bullet(vec![text("How each part of zwipe works, one guide to a topic")]),
+            bullet(vec![text("How each part of Zwipe works, one guide to a topic")]),
             bullet(vec![text("Pick a guide to read it")]),
         ],
     }
@@ -27,7 +27,7 @@ mod tests {
         assert_eq!(hint.title, "Guides");
         assert_eq!(
             hint.plain(),
-            "How each part of zwipe works, one guide to a topic\nPick a guide to read it"
+            "How each part of Zwipe works, one guide to a topic\nPick a guide to read it"
         );
     }
 }
