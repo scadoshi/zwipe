@@ -2634,8 +2634,7 @@ button.set-chip:focus-visible {
    text is the card's 1em, so each size below is the panel's in fourteenths
    of it: a row's 8px gap, a chip's 12px text. */
 .card-proxy .card-details-keys,
-.card-proxy .card-details-facts,
-.card-proxy .card-proxy-row {
+.card-proxy .card-details-facts {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
