@@ -95,8 +95,8 @@ static EVERY_CARD: LazyLock<Vec<Card>> = LazyLock::new(|| {
         .collect()
 });
 
-/// The Stop icon for Play while it runs: a square, drawn in the kit's icons' stroke.
-const STOP: &str = "M6 6h12v12H6z";
+/// The Pause icon for Play while it runs: two bars, drawn in the kit's icons' stroke.
+const PAUSE: &str = "M8 5v14M16 5v14";
 
 /// The demos the home page picks from. The other decks in `home_demo.json` wait for their turn;
 /// a name added here joins the random pick.
@@ -239,21 +239,24 @@ const drag = async (way, mine) => {
   letGo = null;
   fire('pointerup', x, y);
 };
+let step = 0;
 const play = async (mine) => {
   await frame();
   await frame();
   await sleep(LEAD);
-  for (const way of SW) {
+  for (; step < SW.length; step += 1) {
     await shown();
     if (mine !== run) return;
-    await drag(way, mine);
+    await drag(SW[step], mine);
+    if (mine !== run) return;
     await sleep(GAP);
   }
-  if (mine === run) { playing = false; dioxus.send('done'); }
+  if (mine === run) { step = 0; playing = false; dioxus.send('done'); }
 };
 while (true) {
   const said = await dioxus.recv();
-  if (said === 'play') { run += 1; playing = true; play(run); }
+  if (said === 'play') { step = 0; run += 1; playing = true; play(run); }
+  else if (said === 'resume') { run += 1; playing = true; play(run); }
   else if (said === 'stop') { stop(); }
 }
 ";
@@ -288,6 +291,8 @@ pub(crate) fn HomeDemo() -> Element {
     let resumed = kept.peek().as_ref().map(|run| run.deck_at);
     let mut deck_at = use_signal(move || resumed.unwrap_or(0));
     let mut playing = use_signal(|| false);
+    // A run paused partway: Play resumes it; Start over or the run's end clears it.
+    let mut paused = use_signal(|| false);
     let mut keys = use_signal(|| false);
     // Bumped to deal the cards again: the screen is keyed on it.
     let mut run = use_signal(|| 0u32);
@@ -320,7 +325,15 @@ pub(crate) fn HomeDemo() -> Element {
         }
         while let Ok(said) = demo.recv::<String>().await {
             match said.as_str() {
-                "done" | "stopped" => playing.set(false),
+                "done" => {
+                    playing.set(false);
+                    paused.set(false);
+                }
+                // The visitor took over partway (a press or a key): Play picks the run up again.
+                "stopped" => {
+                    playing.set(false);
+                    paused.set(true);
+                }
                 "keys-on" => keys.set(true),
                 "keys-off" => keys.set(false),
                 _ => {}
@@ -336,6 +349,7 @@ pub(crate) fn HomeDemo() -> Element {
     let mut deal = move || {
         let mut swiped = swiped;
         swiped.set(false);
+        paused.set(false);
         kept.set(None);
         run.with_mut(|n| *n = n.wrapping_add(1));
     };
@@ -369,19 +383,23 @@ pub(crate) fn HomeDemo() -> Element {
                     class: "btn-action btn-icon home-demo-play",
                     r#type: "button",
                     "aria-pressed": "{playing()}",
-                    "aria-label": if playing() { "Stop" } else { "Play" },
-                    title: if playing() { "Stop" } else { "Play" },
+                    "aria-label": if playing() { "Pause" } else { "Play" },
+                    title: if playing() { "Pause" } else { "Play" },
                     onclick: move |_| {
                         if playing() {
                             playing.set(false);
+                            paused.set(true);
                             tell("stop");
+                        } else if paused() {
+                            playing.set(true);
+                            tell("resume");
                         } else {
                             deal();
                             playing.set(true);
                             tell("play");
                         }
                     },
-                    DockIcon { path: if playing() { STOP } else { PLAY } }
+                    DockIcon { path: if playing() { PAUSE } else { PLAY } }
                 }
                 if swiped() && !playing() {
                     button {
