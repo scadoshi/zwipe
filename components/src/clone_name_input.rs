@@ -7,8 +7,11 @@ use zwipe_ui::screens::deck_view;
 
 /// Scrolls the clone name box to its text's end unless it has focus, and again each time it loses
 /// focus, so the waiting box always reads the name's end, " (clone)" included. The box clips
-/// rather than ending in an ellipsis (its CSS), which would cover that end.
-const SHOW_END_JS: &str = "requestAnimationFrame(() => { const box = document.getElementById('clone_name'); if (!box) return; const end = () => { box.scrollLeft = box.scrollWidth; }; if (!box.dataset.showsEnd) { box.dataset.showsEnd = '1'; box.addEventListener('blur', () => requestAnimationFrame(end)); } if (document.activeElement !== box) end(); });";
+/// rather than ending in an ellipsis (its CSS), which would cover that end. Its left edge rests on
+/// the first word whose rest of the name fits, so the box never opens on half a word or a comma;
+/// one last word longer than the box rests on the very end. A box can't scroll past its end, so a
+/// rest the scroll can't reach is the text's indent instead, which focus takes off.
+const SHOW_END_JS: &str = "requestAnimationFrame(() => { const box = document.getElementById('clone_name'); if (!box) return; const end = () => { const s = getComputedStyle(box), ctx = (window.__zwipeMeasure ||= document.createElement('canvas').getContext('2d')); box.style.textIndent = ''; ctx.font = s.font; ctx.letterSpacing = s.letterSpacing; const text = box.value, room = box.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight); const width = (t) => ctx.measureText(t).width; let x = null; for (let i = 0; i < text.length; i++) { if (i > 0 && !(text[i - 1] === ' ' && text[i] !== ' ')) continue; if (width(text.slice(i)) <= room) { x = i === 0 ? 0 : width(text.slice(0, i)); break; } } if (x === null || x <= box.scrollWidth - box.clientWidth) { box.scrollLeft = x === null ? box.scrollWidth : x; } else { box.scrollLeft = 0; box.style.textIndent = -x + 'px'; } }; if (!box.dataset.showsEnd) { box.dataset.showsEnd = '1'; box.addEventListener('blur', () => requestAnimationFrame(end)); box.addEventListener('focus', () => { box.style.textIndent = ''; }); } if (document.activeElement !== box) end(); });";
 
 /// The clone dialog's new name field under its label, with its line under it: the name judged as
 /// Create judges one, or that the user already has a deck called `taken`. Its own component so it
