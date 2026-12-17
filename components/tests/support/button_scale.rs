@@ -118,7 +118,7 @@ fn without_filters(compound: &str) -> String {
 
 /// The class names of a selector's subject, its last compound with the filters out; none for a
 /// pseudo-element.
-fn subject_classes(selector: &str) -> Vec<String> {
+pub(crate) fn subject_classes(selector: &str) -> Vec<String> {
     let spaced = selector.replace(['>', '+', '~'], " ");
     let compounds = split_top(&spaced, char::is_whitespace);
     let Some(last) = compounds.iter().rev().find(|c| !c.trim().is_empty()) else {

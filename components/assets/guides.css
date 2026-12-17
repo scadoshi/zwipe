@@ -157,11 +157,6 @@
     line-height: 1.25;
 }
 
-.guide-index-head .tagline {
-    color: var(--ink-text-muted, var(--text-muted));
-    font-size: 0.9rem;
-}
-
 :is(.guide-content, .guide-related).section {
     margin-bottom: var(--panel-gap);
 }
@@ -279,8 +274,8 @@
     line-height: 1.55;
 }
 
-/* "Related guides" at the foot of a guide, under its rule: a link per
-   sibling guide. */
+/* "Related guides" at the foot of a guide, set off by its spacing alone: a
+   link per sibling guide. */
 .guide-related {
     position: relative;
     padding-top: var(--space-5);
@@ -323,6 +318,16 @@
     color: var(--text-primary);
     line-height: 1.6;
     margin-bottom: var(--space-2);
+}
+
+/* A guide's title and paragraphs keep these margins over a host's own h1
+   and p rules, so the page is the same on the web app and zwipe.net. */
+h1.guide-title {
+    margin-bottom: var(--space-1);
+}
+
+.guide-content .guide-p {
+    margin: 0;
 }
 
 .guide-content .guide-p,
@@ -468,42 +473,44 @@
 
 /* ---- The index as two filter rows over a grid of guide boxes ---- */
 
-/* Search on one row and the tags on the next, each under its own label, as
-   the Decks page stacks Group over Sort. */
+/* Search and Tag share a line on a wide screen: the search row is one guide
+   column wide, and the Tag label and its chips follow it at the grid's own
+   gap, so the label lines up with the second column. Below the grid's two
+   columns the search takes the whole line and the tags drop under it. */
 .guide-filter.guide-filter-rows {
-    flex-direction: column;
-    flex-wrap: nowrap;
-    align-items: stretch;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-2);
 }
 
 .guide-filter-rows > .chip-row {
+    flex: 1 1 100%;
+    min-width: 0;
     margin-bottom: 0;
 }
 
-/* The search runs the whole row while the tags sit under it. */
+.guide-filter-rows > .chip-row:first-child {
+    flex-wrap: nowrap;
+}
+
 .guide-filter-rows .input-clear-wrap {
-    flex: 1 1 12rem;
+    flex: 1 1 auto;
     width: auto;
+    min-width: 0;
     max-width: none;
     margin-bottom: 0;
 }
 
-/* The label stays at the head while the chips wrap beside it, so a second
-   line of chips starts under the first chip and not under the label. */
-.guide-filter-tags {
-    flex-wrap: nowrap;
-    align-items: baseline;
-}
+@media (min-width: 60rem) {
+    .guide-filter-rows > .chip-row:first-child {
+        flex: 0 0 calc((100% - var(--space-2)) / 2);
+    }
 
-.guide-filter-tags > .chip-row-label {
-    flex: none;
-}
-
-.guide-filter-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    min-width: 0;
+    /* The first line of chips sits on the search box's center line. */
+    .guide-filter-rows > .guide-filter-tags {
+        flex: 1 1 0;
+        padding-top: calc((var(--field-h) - var(--chip-h)) / 2);
+    }
 }
 
 /* Each guide is a box like a deck's row, two to a line on a wide screen and
@@ -526,10 +533,6 @@
     border-radius: var(--panel-radius);
     background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
     transition: background-color 200ms cubic-bezier(0.2, 0.8, 0.3, 1);
-}
-
-.guide-list > .guide-card + .guide-card::before {
-    content: none;
 }
 
 @media (hover: hover) {
