@@ -1,4 +1,4 @@
-use ::components::{Feed, FeedSection, LinkButton};
+use ::components::{ExternalLink, Feed, FeedSection, LinkButton, icons};
 use dioxus::prelude::*;
 
 use crate::components::PageMeta;
@@ -70,13 +70,13 @@ pub fn About() -> Element {
                     AboutCard { title: "Card data and search",
                         li {
                             "120k+ printings synced nightly from "
-                            a { href: URL_SCRYFALL, "Scryfall" }
+                            ExternalLink { href: URL_SCRYFALL, "Scryfall" }
                         }
                         li { "Batched upserts that write only the rows that changed" }
                         li { "A materialized view folds them into ~39k unique cards for search" }
                         li {
                             "Card roles are worked out at sync and stored on the row, so a role filter is one indexed column ("
-                            a { href: URL_CARD_ROLE, "card_role" }
+                            ExternalLink { href: URL_CARD_ROLE, "card_role" }
                             ")"
                         }
                     }
@@ -107,7 +107,7 @@ pub fn About() -> Element {
                     }
                     AboutCard { title: "The UI kit",
                         li {
-                            a { href: URL_ORANGUI, "orangui" }
+                            ExternalLink { href: URL_ORANGUI, "orangui" }
                             ", my own Dioxus kit: themes, panels, nav, charts"
                         }
                         li { "Shared with scottyfermo.com and two other apps of mine" }
@@ -115,7 +115,14 @@ pub fn About() -> Element {
                     AboutCard { title: "Open source",
                         for (name, what) in CRATES {
                             li { key: "{name}",
-                                a { class: "crate-name", href: "{URL_SOURCE}/tree/main/{name}", "{name}" }
+                                a {
+                                    class: "crate-name",
+                                    href: "{URL_SOURCE}/tree/main/{name}",
+                                    target: "_blank",
+                                    rel: "noopener noreferrer",
+                                    "{name}"
+                                    icons::ExternalArrow {}
+                                }
                                 ", {what}"
                             }
                         }

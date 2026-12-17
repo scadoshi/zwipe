@@ -1,4 +1,4 @@
-use components::{Decode, LinkButton, NavCtaIcon, Opening, Replay, SplashGate};
+use components::{Decode, ExternalLink, LinkButton, NavCtaIcon, Opening, Replay, SplashGate};
 use dioxus::prelude::*;
 
 use crate::components::{CountsLine, HomeDemo, PageMeta};
@@ -155,7 +155,7 @@ fn HomeSplash() -> Element {
                     div { class: "home-intro-hero",
                         p { class: "tagline",
                             "The "
-                            a { href: "https://magic.wizards.com/en", "Magic: The Gathering" }
+                            ExternalLink { href: "https://magic.wizards.com/en", "Magic: The Gathering" }
                             " deck builder for phone and web"
                         }
                         // Two groups that each stay whole, so a phone breaks the row between the

@@ -11,7 +11,7 @@ const COPYRIGHT_YEAR: u16 = 2026;
 /// Fan Content notice as one note across the footer's width. `class` adds
 /// the host's own classes to the footer. The note's links leave the site, so
 /// each opens in a new tab and ends in the arrow; a host's own leaving link
-/// does the same through [`FooterExternal`].
+/// does the same through [`ExternalLink`].
 #[component]
 pub fn SiteFooter(#[props(default)] class: Option<String>, children: Element) -> Element {
     let class = class.map_or_else(
@@ -26,9 +26,9 @@ pub fn SiteFooter(#[props(default)] class: Option<String>, children: Element) ->
             }
             p { class: "site-footer-note",
                 "Card data and images from "
-                FooterExternal { href: "https://scryfall.com", "Scryfall" }
+                ExternalLink { href: "https://scryfall.com", "Scryfall" }
                 ". Zwipe is unofficial Fan Content permitted under the "
-                FooterExternal {
+                ExternalLink {
                     href: "https://company.wizards.com/en/legal/fancontentpolicy",
                     "Fan Content Policy"
                 }
@@ -39,9 +39,10 @@ pub fn SiteFooter(#[props(default)] class: Option<String>, children: Element) ->
     }
 }
 
-/// A footer link that leaves the site: it opens in a new tab and ends in the arrow.
+/// A link that leaves the site, in the footer or in a page's text: it opens
+/// in a new tab and ends in the arrow.
 #[component]
-pub fn FooterExternal(href: String, children: Element) -> Element {
+pub fn ExternalLink(href: String, children: Element) -> Element {
     rsx! {
         a { href, target: "_blank", rel: "noopener noreferrer", {children} ExternalArrow {} }
     }
