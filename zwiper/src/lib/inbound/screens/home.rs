@@ -18,6 +18,7 @@ use web_time::Instant;
 use zwipe_client::ZwipeClient;
 use zwipe_client::call::Dated;
 use zwipe_core::domain::auth::models::session::Session;
+use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::domain::user::settings::GameColors;
@@ -26,8 +27,8 @@ use zwipe_ui::generation::Ticket;
 use zwipe_ui::hint::HintTopic;
 use zwipe_ui::home::{Figures, Scope};
 use zwipe_ui::screens::home::{
-    self, Action, Age, Cached, CachedFigures, Destination, Effect, HandCard, HeldHand, SetCard,
-    State,
+    self, Action, Age, Cached, CachedFigures, Destination, Effect, Hand, HandCard, HeldHand,
+    SetCard, State,
 };
 
 use crate::inbound::components::auth::authed::{Authed, use_authed};
@@ -42,6 +43,7 @@ use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::telemetry::vocabulary::Screen;
 use crate::inbound::components::{settings_sync, ui_toast};
 use crate::inbound::router::Router;
+use crate::inbound::screens::deck::card::components::card_info::CardDetailsSheet;
 use crate::inbound::screens::deck::card::components::image_preview::ImagePreview;
 use crate::outbound::count_scope_store::CountScope;
 use crate::outbound::counts_store::PersistCounts;
@@ -691,6 +693,24 @@ pub fn Home() -> Element {
     let lift_dismissing = use_signal(|| false);
     let mut inspected: Signal<Option<HandCard>> = use_signal(|| None);
     let check_flavor = move |()| driver.dispatch(Action::CheckFlavor { now: Utc::now() });
+    // The card whose details drawer shows over Home, kept while it slides shut.
+    let mut details: Signal<Option<Card>> = use_signal(|| None);
+    let mut details_open = use_signal(|| false);
+    // The featured card's Card details opens its details over Home; every other card's button
+    // goes to its page.
+    let mut go = move |destination: Destination| {
+        let Destination::Card { id, .. } = destination else {
+            driver.dispatch(Action::Go(destination));
+            return;
+        };
+        let Hand::Dealt { cards } = driver.model.peek().hand() else {
+            return;
+        };
+        if let Some(held) = cards.into_iter().find(|c| c.card.scryfall_data.id == id) {
+            details.set(Some(held.card));
+            details_open.set(true);
+        }
+    };
 
     rsx! {
         div { class: "screen",
@@ -706,7 +726,7 @@ pub fn Home() -> Element {
                     week,
                     href: Callback::new(href),
                     on_hint: move |()| first_login_hint_open.set(true),
-                    on_go: move |destination| driver.dispatch(Action::Go(destination)),
+                    on_go: go,
                     on_inspect: move |card: HandCard| {
                         lifted.set(Some((card.card.scryfall_data.clone(), 0)));
                         inspected.set(Some(card));
@@ -733,10 +753,13 @@ pub fn Home() -> Element {
                         card,
                         on_go: move |destination| {
                             lifted.set(None);
-                            driver.dispatch(Action::Go(destination));
+                            go(destination);
                         },
                     }
                 }),
+            }
+            if let Some(card) = details() {
+                CardDetailsSheet { open: details_open, card }
             }
             OneTimeHintDialog { open: first_login_hint_open, hint: OneTimeHint::FirstLogin }
         }

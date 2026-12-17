@@ -70,6 +70,20 @@ impl CardGrid {
             self.details.click(Spot::new("", id));
         }
     }
+
+    /// Opens card `id`'s details, or leaves them be where they already show it, as a button
+    /// that names the details opens them and never closes them.
+    pub(crate) fn open_details(self, id: Uuid) {
+        let StackDetails {
+            reveal,
+            details_open,
+            ..
+        } = self.details;
+        let showing = reveal.peek().open().filter(|_| *details_open.peek());
+        if showing != Some(id) {
+            self.details.click(Spot::new("", id));
+        }
+    }
 }
 
 /// The [`CardGrid`] over `cards`, sending through `send_to`. Mount [`CardGridKeys`] while the

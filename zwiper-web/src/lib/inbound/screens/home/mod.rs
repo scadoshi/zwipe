@@ -676,6 +676,15 @@ pub fn Home() -> Element {
     let send_to = use_send_to();
     let grid = use_card_grid(hand_cards, send_to);
     let card_keys = use_card_keys(&grid);
+    // The featured card's Card details opens its details over Home, as `d` does; every other
+    // card's button goes to its page.
+    let go = move |destination: Destination| {
+        if let Destination::Card { id, .. } = destination {
+            grid.open_details(id);
+        } else {
+            driver.dispatch(Action::Go(destination));
+        }
+    };
 
     rsx! {
         // Home draws its own h1, in its header line.
@@ -694,7 +703,7 @@ pub fn Home() -> Element {
                     week,
                     href: Callback::new(|destination: Destination| route(destination).to_string()),
                     on_hint: open_welcome,
-                    on_go: move |destination| driver.dispatch(Action::Go(destination)),
+                    on_go: go,
                     on_inspect: move |card: HandCard| {
                         lifted.set(Some((card.card.scryfall_data.clone(), 0)));
                         inspected.set(Some(card));
@@ -730,7 +739,7 @@ pub fn Home() -> Element {
                     card,
                     on_go: move |destination| {
                         lifted.set(None);
-                        driver.dispatch(Action::Go(destination));
+                        go(destination);
                     },
                 }
             }),
