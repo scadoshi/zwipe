@@ -627,9 +627,17 @@ code {
     --swipe-panel-inset: var(--space-2);
     position: relative;
     height: 100%;
-    /* Clips a card thrown past the sides and top, and leaves the floating
-       dock's shadow room to fade out under the screen's bottom edge. */
+    /* Leaves the floating dock's shadow room to fade out under the screen's
+       bottom edge. */
     clip-path: inset(0 0 -3rem 0);
+}
+
+/* A card dragged, flying off or coming back on Undo is the top layer: the
+   screen lets go of its clip and rises over the hero and the header, so
+   the card is cut off only by the window. */
+.home-demo-screen:has(.web-swipe-stack:is([data-leaning], .dyn-spring), .web-swipe-stack > .swipe-stack-card:is([data-held], [data-flung], .swipe-stack-exiting, .card-stack-enter-left, .card-stack-enter-right, .card-stack-enter-up)) {
+    z-index: 150;
+    clip-path: none;
 }
 
 /* The card's column: between the panels on a wide window (their shared

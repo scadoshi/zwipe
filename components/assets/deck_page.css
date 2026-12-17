@@ -332,9 +332,9 @@
     }
 
     /* The column's held entrance makes it the containing block of a fixed
-       layer, so while its top card is lifted it has none, and the lift
-       fills the window. */
-    :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > :not(.web-swipe-details, .web-examples-details, .web-card-stats, .swipe-panel):has(.image-preview-container) {
+       layer, so while its top card is lifted, dragged or flying it has
+       none, and the lift fills the window and the card leaves the column. */
+    :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > :not(.web-swipe-details, .web-examples-details, .web-card-stats, .swipe-panel):has(.image-preview-container, .web-swipe-stack:is([data-leaning], .dyn-spring), .web-swipe-stack > .swipe-stack-card:is([data-held], [data-flung], .swipe-stack-exiting, .card-stack-enter-left, .card-stack-enter-right, .card-stack-enter-up)) {
         animation: none;
     }
 
@@ -375,11 +375,17 @@
         max-width: 30rem;
     }
 
-    /* A card dragged or flying off passes over the docked details (z 40)
-       and under the docks (z 50), which stay pressable. */
-    :is(.web-cards-swipe-main, .web-swipe-select-card, .web-examples-card):has([data-leaning], .swipe-stack-exiting) {
+    /* A card dragged, flying off or coming back on Undo passes over the
+       docked details (z 40), the docks (z 50) and the header (z 101). */
+    :is(.web-cards-swipe-main, .web-swipe-select-card, .web-examples-card):has(.web-swipe-stack:is([data-leaning], .dyn-spring), .web-swipe-stack > .swipe-stack-card:is([data-held], [data-flung], .swipe-stack-exiting, .card-stack-enter-left, .card-stack-enter-right, .card-stack-enter-up)) {
         position: relative;
-        z-index: 45;
+        z-index: 150;
+    }
+
+    /* The large modal's clip would cut it off at the modal's edge, so it
+       lets go while a card moves; the card stays in the window. */
+    .screen.web-large-modal:has(.web-swipe-stack:is([data-leaning], .dyn-spring), .web-swipe-stack > .swipe-stack-card:is([data-held], [data-flung], .swipe-stack-exiting, .card-stack-enter-left, .card-stack-enter-right, .card-stack-enter-up)) {
+        overflow: visible;
     }
 }
 
