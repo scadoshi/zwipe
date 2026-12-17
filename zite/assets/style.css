@@ -1432,6 +1432,21 @@ nav .card-search-label.nav-icon svg {
     letter-spacing: normal;
 }
 
+/* Log in is a nav link, so it reads in the text color as the web app's
+   does, in the bar, the drawer and the hero; the kit draws a text CTA in
+   its yellow, which here would mark it as needing attention. The prefix
+   outranks the kit's `.nav-links > li > a.nav-cta` and its hover. */
+html body a.nav-cta:not(.nav-cta-icon),
+html body a.nav-cta:not(.nav-cta-icon):visited {
+    color: var(--text-primary);
+}
+
+@media (hover: hover) {
+    html body a.nav-cta:not(.nav-cta-icon):hover {
+        color: var(--text-primary);
+    }
+}
+
 /* ==================
         about, as a feed
  ==================== */
