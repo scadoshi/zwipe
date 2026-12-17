@@ -30,10 +30,10 @@ pub fn About() -> Element {
             description: "Who makes Zwipe and how it's built: an open-source, full-stack Rust deck builder for phone and web.",
             path: "/about/",
         }
-        Nav {}
+        Nav { title: "Zwipe" }
         main { id: "content", class: "page content-enter", Feed {
             FeedSection {
-                h1 { "Zwipe" }
+                h1 { class: "page-title", "Zwipe" }
                 p {
                     "Zwipe is a Magic: The Gathering deck builder for phone and web. You swipe through cards to build a deck. It's free with no ads, and nothing that's free today will ever become paid."
                 }

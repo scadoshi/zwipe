@@ -61,11 +61,23 @@ pub fn use_title_in_header() -> bool {
 /// A section's title in the header bar: the screen's one `h1`, centered between the bar's left
 /// buttons and its menu, with the screen's `?` (`on_hint`) right after it. A long title ends in
 /// an ellipsis and never pushes the buttons; the `?` always shows. Not a link.
+///
+/// `mirrors_page` is for a page that keeps its own `h1` in its markup at every width and only
+/// hides it from view while the bar shows the title (zwipe.net's prerendered pages): the bar's
+/// copy is then plain text kept from screen readers, so the page still has one heading.
 #[component]
-pub fn HeaderTitle(title: String, #[props(default)] on_hint: Option<Callback<()>>) -> Element {
+pub fn HeaderTitle(
+    title: String,
+    #[props(default)] on_hint: Option<Callback<()>>,
+    #[props(default)] mirrors_page: bool,
+) -> Element {
     rsx! {
         div { class: "header-title",
-            h1 { class: "header-title-text", "{title}" }
+            if mirrors_page {
+                p { class: "header-title-text", "aria-hidden": "true", "{title}" }
+            } else {
+                h1 { class: "header-title-text", "{title}" }
+            }
             if let Some(open) = on_hint {
                 InfoButton { onclick: move |_| open.call(()) }
             }

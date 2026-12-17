@@ -44,7 +44,7 @@ pub fn Guides() -> Element {
             description: "How-to guides for the Zwipe Magic: The Gathering deck builder: swiping, filtering, budgeting, commanders, stats, and more.",
             path: "/guides/",
         }
-        Nav {}
+        Nav { title: "Guides" }
         main { id: "content", class: "page content-enter",
             GuideIndex { href: guide_href }
         }
@@ -61,7 +61,7 @@ pub fn GuidePage(slug: String) -> Element {
                 description: "That guide doesn't exist. Browse all Zwipe guides.",
                 path: "/guides/",
             }
-            Nav {}
+            Nav { title: "Guide not found" }
             main { id: "content", class: "page content-enter",
                 Outcome { title: "Guide not found",
                     p {

@@ -17,11 +17,11 @@ pub fn Contribute() -> Element {
             description: "Support Zwipe via Stripe, Buy Me a Coffee, or GitHub Sponsors. It goes to server costs and development.",
             path: "/contribute/",
         }
-        Nav {}
+        Nav { title: "Contribute" }
         main { id: "content", class: "page content-enter",
             Feed {
                 FeedSection {
-                    h1 { "Contribute" }
+                    h1 { class: "page-title", "Contribute" }
                     p {
                         "Zwipe is made by one person. If you're enjoying it, support goes straight
                         to server costs and keeps development moving."

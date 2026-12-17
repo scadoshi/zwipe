@@ -24,10 +24,10 @@ pub fn Privacy() -> Element {
             description: "Zwipe privacy policy: what data is collected, how it's used, and your rights.",
             path: "/privacy/",
         }
-        Nav {}
+        Nav { title: "Privacy policy" }
         main { id: "content", class: "page content-enter",
             Feed { FeedSection {
-                h1 { "Privacy policy" }
+                h1 { class: "page-title", "Privacy policy" }
                 p { span { class: "stat-chip stat-chip-info", "Last updated {PRIVACY_LAST_UPDATED}" } }
                 div { dangerous_inner_html: PRIVACY_INTRO_HTML }
             }

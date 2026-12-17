@@ -1273,6 +1273,107 @@ nav .card-search-label.nav-icon svg {
     nav:has(> .card-search-nav) > .nav-persistent {
         margin-left: calc(var(--button-h, 2.25rem) + var(--space-2));
     }
+
+    /* A titled page's title sits in the bar beside the search, then the
+       store pair and Log in, on one row the bar's height. Whatever doesn't
+       fit wraps to a second row the bar clips, Log in first and then the
+       pair, so the title always fits; alone it ends in an ellipsis. A clip,
+       not a scroller, so focus never scrolls a clipped link into view. The
+       padding keeps the squares' shadows and focus rings inside the clip,
+       and the row gap keeps the second row out of the padding. */
+    .nav-wrapper nav > .nav-persistent:has(> .header-title) {
+        flex-wrap: wrap;
+        align-content: flex-start;
+        row-gap: 3rem;
+        box-sizing: border-box;
+        height: calc(var(--nav-square) + 2 * var(--space-2));
+        padding: var(--space-2);
+        margin-block: calc(-1 * var(--space-2));
+        margin-right: calc(-1 * var(--space-2));
+        overflow: clip;
+    }
+
+    nav:has(> .card-search-nav) > .nav-persistent:has(> .header-title) {
+        margin-left: calc(var(--button-h, 2.25rem));
+    }
+
+    /* Beside the mark, not centered on the bar as the web app's lone title
+       is: it takes the row's spare room and leaves the pair at the end. */
+    .nav-persistent > .header-title {
+        flex: 1 1 auto;
+        min-height: var(--nav-square);
+        justify-content: flex-start;
+        margin-right: var(--space-2);
+        padding-inline: 0;
+    }
+
+    /* The bar shows the title, so the page's own heading leaves the view.
+       It stays in the page as its one h1, for readers and crawlers; the
+       bar's copy is hidden from them, and the Sets title's ? is the bar's. */
+    .nav-wrapper:has(.header-title)
+        ~ main
+        :is(.page-title, .guide-index-head > h1, h1.changelog-title, .zite-screen > .screen-title) {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    .nav-wrapper:has(.header-title) ~ main .zite-screen > .screen-title > .info-button {
+        display: none;
+    }
+
+    /* A Sets screen's content keeps the gap its title held under the bar. */
+    .nav-wrapper:has(.header-title) ~ main .zite-screen > .screen-title + * {
+        margin-top: var(--space-5);
+    }
+
+    /* The drawer holds the store pair and Log in at every folded width,
+       whatever the bar keeps: the pair as its squares on one row at the
+       rows' text inset, Log in as a row. */
+    .menu-rows > ul > li.nav-cta-item {
+        display: flex;
+    }
+
+    .menu-rows > ul > li.nav-stores {
+        flex-direction: row;
+        gap: var(--space-2);
+        padding-inline: var(--space-4);
+    }
+
+    /* Log in reads as a row, in its call-to-action color. */
+    .menu-rows > ul > li > a.nav-cta:not(.nav-cta-icon) {
+        height: 48px;
+        padding: 0 var(--space-4);
+        font-size: inherit;
+        letter-spacing: inherit;
+    }
+
+    .menu-rows > ul > li.nav-stores > a {
+        width: var(--nav-square);
+        height: var(--nav-square);
+        padding: 0;
+        justify-content: center;
+        background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    }
+}
+
+/* The store pair stays together in the bar: two squares at the slot's own
+   gap beside the toggle, and 2px apart in a wide bar, closer than the
+   links, so they read as one pair. */
+.nav-stores {
+    display: flex;
+    gap: inherit;
+}
+
+.nav-links > li.nav-stores {
+    display: flex;
+    gap: 2px;
 }
 
 /* ==================

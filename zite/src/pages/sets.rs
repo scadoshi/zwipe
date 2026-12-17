@@ -107,7 +107,7 @@ pub fn Sets() -> Element {
             path: "/sets/",
         }
         ScreenStyle {}
-        Nav {}
+        Nav { title: set_list::TITLE.to_owned(), on_hint }
         main { id: "content", class: "page zite-sets content-enter",
             div { class: "zite-screen",
                 ScreenTitle { title: set_list::TITLE.to_owned(), on_hint }

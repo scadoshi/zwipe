@@ -18,7 +18,7 @@ pub(crate) use open_app::{OpenApp, OpenAppGhost};
 pub(crate) use oracle_tags::use_tag_browser;
 pub(crate) use outcome::{Outcome, OutcomeGhost, OutcomeStage};
 pub(crate) use page_meta::PageMeta;
-pub(crate) use screen_style::{DeckPageStyle, DemoExamplesStyle, ScreenStyle};
+pub(crate) use screen_style::{DeckPageStyle, DemoExamplesStyle, HeaderTitleStyle, ScreenStyle};
 
 /// Browser `setTimeout` as a future. No-op off wasm (the server render never
 /// runs the dismiss timers).

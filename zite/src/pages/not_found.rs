@@ -23,7 +23,7 @@ pub fn NotFound(segments: Vec<String>) -> Element {
         }
         // Keep dead paths out of search results.
         document::Meta { name: "robots", content: "noindex" }
-        Nav {}
+        Nav { title: "Page not found" }
         main { id: "content", class: "page content-enter",
             Outcome { title: "Page not found",
                 p {

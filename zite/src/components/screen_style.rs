@@ -32,12 +32,32 @@ static KIT_INPUTS_CSS: LazyLock<String> = LazyLock::new(|| kit_inputs_css(APP_CS
 /// The Inputs section of the kit's `css`, nested under `:where(scope)`; empty when the section's
 /// markers are missing.
 fn kit_inputs_css(css: &str, scope: &str) -> String {
-    let section = css
-        .find(KIT_INPUTS_START)
-        .and_then(|start| css.get(start..))
-        .and_then(|from| from.find(KIT_INPUTS_END).and_then(|end| from.get(..end)))
-        .unwrap_or_default();
+    let section = section(css, KIT_INPUTS_START, KIT_INPUTS_END);
     format!(":where({scope}) {{\n{section}\n}}\n")
+}
+
+/// The part of `css` from `start` up to `end`; empty when either marker is missing.
+fn section<'css>(css: &'css str, start: &str, end: &str) -> &'css str {
+    css.find(start)
+        .and_then(|at| css.get(at..))
+        .and_then(|from| from.find(end).and_then(|stop| from.get(..stop)))
+        .unwrap_or_default()
+}
+
+/// Where the header bar's section title rules ([`HeaderTitle`](fn@components::HeaderTitle)) start
+/// and end in [`SCREENS_CSS`].
+const HEADER_TITLE_START: &str = "/* A section's title in the header bar (HeaderTitle)";
+/// See [`HEADER_TITLE_START`].
+const HEADER_TITLE_END: &str = "/* The card page (CardColumn)";
+
+/// The web app's header title rules, which zite's nav draws its titled pages' titles with at the
+/// fold, unscoped since the nav sits outside every screen.
+#[component]
+pub(crate) fn HeaderTitleStyle() -> Element {
+    let css = section(SCREENS_CSS, HEADER_TITLE_START, HEADER_TITLE_END);
+    rsx! {
+        document::Style { {css} }
+    }
 }
 
 /// The deck page's card rules (the Stacks grid the Sets pages' cards sit in, and the details
@@ -155,6 +175,13 @@ pub(crate) fn DemoExamplesStyle() -> Element {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_header_title_rules_are_found_in_the_screen_rules() {
+        let css = section(SCREENS_CSS, HEADER_TITLE_START, HEADER_TITLE_END);
+        assert!(css.contains(".header-title-text {"), "{css}");
+        assert!(!css.contains(".card-page"), "{css}");
+    }
 
     #[test]
     fn keyframes_leave_the_scope_and_imports_go() {

@@ -19,7 +19,7 @@ use route::Route;
 // them from crate root. Debug builds resolve the URLs to the local dev servers.
 pub use zwipe_core::domain::site::{API_BASE, APP_BASE, DISCORD_URL, SUPPORT_EMAIL, WEB_BASE};
 
-use crate::components::{NavCardSearch, use_demo_keep};
+use crate::components::{HeaderTitleStyle, NavCardSearch, use_demo_keep};
 
 const STYLE: Asset = asset!("/assets/style.css");
 const FAVICON: Asset = asset!("/assets/favicon.ico");
@@ -333,6 +333,8 @@ fn App() -> Element {
         // After style.css and before SITE_CSS, where the guide rules sit.
         document::Style { {::components::GUIDES_CSS} }
         document::Style { {SITE_CSS} }
+        // The nav's title at the fold, drawn as the web app's header draws it.
+        HeaderTitleStyle {}
         document::Stylesheet { href: STYLE }
         // Scroll reveal for panels below the fold; everything it does is
         // progressive.
@@ -358,8 +360,17 @@ fn App() -> Element {
 ///
 /// `back` puts the back arrow right of the Z mark, as the web app's header carries it; at the
 /// nav's fold the arrow takes the mark's corner.
+///
+/// `title` is a titled page's own title, with its `?` (`on_hint`): at the nav's fold it shows in
+/// the bar beside the mark ([`HeaderTitle`](fn@::components::HeaderTitle)) and the page's own
+/// heading leaves the view but stays the page's one `h1` for readers and crawlers. Log in, then the store buttons, leave the bar where the title needs their room;
+/// the drawer holds both at every folded width.
 #[component]
-pub fn Nav(#[props(default)] back: Option<Callback<()>>) -> Element {
+pub fn Nav(
+    #[props(default)] back: Option<Callback<()>>,
+    #[props(default)] title: Option<String>,
+    #[props(default)] on_hint: Option<Callback<()>>,
+) -> Element {
     let (theme, shown) = use_theme_wipe(use_context::<Signal<ThemeConfig>>(), "body");
     let mut open = use_signal(|| false);
     let mut replay = use_context::<Replay>().0;
@@ -403,13 +414,20 @@ pub fn Nav(#[props(default)] back: Option<Callback<()>>) -> Element {
                 }
                 NavCardSearch {}
             },
+            // One row the bar's height: the title, then the store pair, then Log in. What doesn't
+            // fit wraps to a second row, which the bar clips, so Log in leaves first.
             persistent: rsx! {
-                for cta in STORES {
-                    NavCtaIcon {
-                        key: "{cta.label}",
-                        href: cta.href,
-                        label: cta.label,
-                        path: cta.path,
+                if let Some(title) = title {
+                    ::components::HeaderTitle { title, on_hint, mirrors_page: true }
+                }
+                div { class: "nav-stores",
+                    for cta in STORES {
+                        NavCtaIcon {
+                            key: "{cta.label}",
+                            href: cta.href,
+                            label: cta.label,
+                            path: cta.path,
+                        }
                     }
                 }
                 a { class: "nav-cta", href: "{APP_BASE}/login", "Log in" }
@@ -427,11 +445,11 @@ pub fn Nav(#[props(default)] back: Option<Callback<()>>) -> Element {
                 li {
                     Link { to: Route::Community {}, onclick: move |_| open.set(false), "Community" }
                 }
-                // The store pills hide in the collapsed panel on mobile,
-                // where the persistent copies beside the toggle cover them.
-                for cta in STORES {
-                    li { key: "{cta.label}", class: "nav-cta-item",
+                // The store pair, one row in the drawer.
+                li { class: "nav-cta-item nav-stores",
+                    for cta in STORES {
                         NavCtaIcon {
+                            key: "{cta.label}",
                             href: cta.href,
                             label: cta.label,
                             path: cta.path,

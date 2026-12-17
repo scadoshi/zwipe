@@ -20,7 +20,7 @@ pub(crate) fn Outcome(
         div { class: "outcome",
             Feed {
                 FeedSection {
-                    h1 { "{title}" }
+                    h1 { class: "page-title", "{title}" }
                     {children}
                     if let Some(actions) = actions {
                         div { class: "outcome-actions", {actions} }

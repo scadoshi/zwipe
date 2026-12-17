@@ -12,11 +12,11 @@ pub fn Community() -> Element {
             description: "Get help with Zwipe, report bugs, suggest features, and follow updates on Discord or by email.",
             path: "/community/",
         }
-        Nav {}
+        Nav { title: "Community" }
         main { id: "content", class: "page content-enter",
             Feed {
                 FeedSection {
-                    h1 { "Community" }
+                    h1 { class: "page-title", "Community" }
                     p { "Get help, report bugs, suggest features, and follow updates." }
                 }
                 FeedChannel {
