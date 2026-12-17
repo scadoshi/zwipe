@@ -563,7 +563,7 @@ pub static GUIDES: &[Guide] = &[
             Block::Bullets(&[
                 "Type part of a name. The first 10 matches show as chips under the box; select one to open its card.",
                 "Punctuation between words counts as a space, so `fire ice` finds Fire // Ice.",
-                "Enter opens the card when only one matches. With several it opens Search results, a page of every match under what you typed, each opening its card.",
+                "Enter opens the card when only one matches. With several it opens Search, a page of every match under what you typed, each opening its card.",
                 "The ✕ empties the box.",
             ]),
             Block::Note("On zwipe.net a pick opens the card on app.zwipe.net."),
@@ -1393,7 +1393,7 @@ pub static GUIDES: &[Guide] = &[
                 "On your own deck: `m` moves it to the maybeboard, `s` to the sideboard, Shift+S stars it, Shift+F flags it, and `-` and `+` change the count.",
                 "`u` or Ctrl+Z undoes, `f` filters, `/` filters by name, `q` opens Quick add, and `a`, `r`, and `e` open Add, Remove, and Edit deck.",
             ]),
-            Block::H2("Search results"),
+            Block::H2("Search"),
             Block::Bullets(&[
                 "The arrow keys, or `h`, `j`, `k`, and `l`, move between the cards as they're laid out; Home and End jump to the first or last. Enter opens the card.",
                 "On the card under the cursor: `p` Printings, Shift+P Send to, `i` its image, `v` flip, `d` details.",

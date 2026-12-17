@@ -41,7 +41,7 @@ pub const RATE_LIMITED: &str = "Too many searches, try again in a moment";
 /// The line when the lookup failed, beside Retry.
 pub const FAILED: &str = "Couldn't search";
 /// The page's title for a text, in the header, the nav and the tab.
-pub const SCREEN_TITLE: &str = "Search results";
+pub const SCREEN_TITLE: &str = "Search";
 /// The page's title with no text, which has no results to claim.
 pub const NO_QUERY_TITLE: &str = "Card search";
 /// The line with no text, asking for one.

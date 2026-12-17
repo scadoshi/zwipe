@@ -4,7 +4,7 @@
 use super::{HintContent, KeyIcon, icon_key, line, text};
 
 /// The results page's title in its hint.
-pub const TITLE: &str = "Search results";
+pub const TITLE: &str = "Search";
 
 /// The results page's hint: every card the search matches, each opening its own page.
 #[must_use]
@@ -33,7 +33,7 @@ mod tests {
     #[test]
     fn the_hint_says_what_the_page_lists_and_where_a_card_leads() {
         let hint = content();
-        assert_eq!(hint.title, "Search results");
+        assert_eq!(hint.title, "Search");
         assert_eq!(
             hint.plain(),
             "Every card that matches your search.\nSelect one to swipe through the results from it, with its details and stats.\narrow-left goes to the next card, arrow-down back one."

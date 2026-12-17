@@ -96,7 +96,7 @@ Routes: web `/decks/:deck_id/remove`; app `/deck/card/remove/:deck_id` (`Router:
 | remove.key.r | `r` | Refresh | web | - |
 | remove.key.esc | Esc | Closes the open sheet, else goes back | web | - |
 
-## Search results `search`
+## Search `search`
 
 Routes: web `/search?q=<text>&swipe=<card id>`; app `/search?q=<text>&swipe=1` (`Router::Search`). Signed in or out. Reached from the nav's card search (see `shell.md`) with Enter when several cards match; a text only one card matches opens that card's page in place. Purpose: every card the card search matches, as a grid, with a swipe mode to go through them one at a time. States: loading (a ghost grid with a ghost summary line), empty ("Search for a card by name" with no text; "No cards match"), error ("Couldn't search" or "Too many searches, try again in a moment", each with Retry; in swipe mode a failed next page says "Couldn't load more results" with Retry). Swipe mode past the last card shows "No cards left. Swipe down to go back." Back from a card finds the results, every page loaded, scrolled where they were.
 
