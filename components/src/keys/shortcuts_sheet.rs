@@ -193,6 +193,11 @@ pub fn use_global_keys(on_hint: Option<Callback<()>>) {
             .replace("__HINT_KEY__", &format!("'{}'", shortcuts::HINT_KEY))
             .replace("__HINT_GUARD__", &guard::hint_guard_js())
             .replace("__MODAL_HINT__", &guard::modal_hint_js())
+            .replace(
+                "__SHORTCUTS_KEY__",
+                &format!("'{}'", shortcuts::SHORTCUTS_KEY),
+            )
+            .replace("__LAYER_SHORTCUTS__", &guard::layer_shortcuts_js())
             .replace("__GUARD__", &guard::guard_js());
         spawn(async move {
             let mut keys = document::eval(&script);
@@ -361,6 +366,14 @@ const onKey = (e) => {
             return;
         }
         dioxus.send(__KEY__);
+        return;
+    }
+    // Shift+H lists the topmost layer's keys: the shortcuts sheet where that layer's keys are
+    // listed (the page's with none open), else the layer's own hint.
+    if (__KEY__ === __SHORTCUTS_KEY__) {
+        if (!__HINT_GUARD__) return;
+        e.preventDefault();
+        if (__LAYER_SHORTCUTS__) dioxus.send(__KEY__);
         return;
     }
     if (!__GUARD__) return;

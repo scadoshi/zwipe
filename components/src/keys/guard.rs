@@ -173,6 +173,33 @@ pub fn modal_hint_js() -> String {
     )
 }
 
+/// The open layers whose keys the shortcuts sheet lists, so Shift+H over one opens the sheet:
+/// Printings (drawer and cover flow, which offer their own keys), the details drawers the page's
+/// card keys pass through, the theme sheet (which offers its own keys), the Oracle tag examples
+/// ([`KEYED_MODAL`]) and the shortcuts sheet itself.
+pub(crate) const SHORTCUT_LAYERS: [&str; 7] = [
+    ".web-printing-sheet",
+    ".web-flow-sheet",
+    ".deck-stack-details",
+    ".card-details-drawer",
+    ".web-theme-sheet .bottom-sheet",
+    KEYED_MODAL,
+    ".shortcuts-layer .bottom-sheet",
+];
+
+/// A script for Shift+H that sends whether the shortcuts sheet should open: `true` with no modal
+/// open, or with the topmost open one ([`MODAL_SELECTORS`]) a [`SHORTCUT_LAYERS`] layer. Any other
+/// topmost layer answers with its own hint instead, pressed as its `?` button is, and the page's
+/// sheet never opens over it. An open popout keeps the key.
+#[must_use]
+pub(crate) fn layer_shortcuts_js() -> String {
+    let modals = MODAL_SELECTORS.join(", ");
+    let layers = SHORTCUT_LAYERS.join(", ");
+    format!(
+        "(() => {{ if (document.querySelector('{OPEN_POPOUT}')) return false; const open = [...document.querySelectorAll('{modals}')]; const top = open[open.length - 1]; if (!top || top.matches('{layers}')) return true; const hint = top.querySelector('{MODAL_HINT_BUTTON}'); if (hint) hint.click(); return false; }})()"
+    )
+}
+
 /// The browser guard's expression under `modifiers`, with `overlays` the check that no overlay
 /// keeps the key.
 fn browser_guard(modifiers: Modifiers, overlays: &str) -> String {

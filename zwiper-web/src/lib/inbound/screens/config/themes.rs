@@ -4,12 +4,14 @@
 //! out, a pick is kept on this device (the root stores every theme change)
 //! and a profile's theme takes over at login.
 
+use components::keys::{self, ShortcutsList};
 use components::{ModeSwitch, SheetFrame, SheetWide, ThemeConfig, ThemeSheet};
 use dioxus::prelude::*;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::http::contracts::user::HttpUpdateSettings;
 use zwipe_ui::generation::Generation;
 use zwipe_ui::settings::{self, SettingChange};
+use zwipe_ui::shortcuts;
 
 use crate::inbound::chrome::authed::use_authed;
 use crate::outbound::theme_store::ThemeStore;
@@ -107,6 +109,9 @@ pub(crate) fn ThemesSheet(open: Signal<bool>) -> Element {
     };
 
     rsx! {
+        if open() {
+            ThemesShortcuts {}
+        }
         div { class: "web-theme-sheet",
             SheetFrame { wide: SheetWide::Drawer,
                 ThemeSheet {
@@ -119,6 +124,18 @@ pub(crate) fn ThemesSheet(open: Signal<bool>) -> Element {
             }
         }
     }
+}
+
+/// Offers the theme sheet's own keys to the shortcuts sheet while it is mounted, so Shift+H over
+/// an open theme sheet lists them rather than the page's.
+#[component]
+fn ThemesShortcuts() -> Element {
+    keys::use_offer_shortcuts(ShortcutsList {
+        groups: shortcuts::themes_groups(),
+        note: None,
+        claims_steps: false,
+    });
+    rsx! {}
 }
 
 /// Whether a live session is on, so a theme pick saves to the profile.
