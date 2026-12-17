@@ -27,6 +27,7 @@ use zwipe_core::http::contracts::deck_card::{HttpCreateDeckCard, HttpPatchDeckCa
 use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::generation::Ticket;
+use zwipe_ui::screens::printing_sheet::PrintingsMode;
 use zwipe_ui::screens::remove_cards::parked::RemoveParking;
 use zwipe_ui::screens::remove_cards::{
     self, Action, BoardFilter, Destination, Effect, State, Status, UndoClaim,
@@ -732,6 +733,7 @@ fn RemoveFor(deck_id: Uuid) -> Element {
                 }
                 PrintingSheet {
                     host_screen: screen::DECK_CARD_REMOVE,
+                    mode: PrintingsMode::View,
                     card,
                     open: printing_open,
                 }

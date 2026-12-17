@@ -26,8 +26,45 @@ pub fn label(card_name: &str) -> String {
 /// The toast after Save when the host names none of its own.
 pub const SAVED: &str = "Printing saved";
 
+/// The toast after Save where the pick only carries into a later save ([`PrintingsMode::Pick`]).
+pub const PICKED: &str = "Printing picked";
+
 /// The toast on leaving with another printing showing but not saved.
 pub const UNCHANGED: &str = "Printing unchanged";
+
+/// What confirming a printing does where a host opens the sheet, so the sheet never claims a save
+/// that doesn't happen. Every host names one; the sheet's confirm, Enter and toasts follow it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PrintingsMode {
+    /// Nothing keeps a pick: no Save, Enter does nothing, and nothing toasts.
+    View,
+    /// The pick carries into a later save (a swipe pile, a commander pick, a card page's link):
+    /// Save toasts [`PICKED`].
+    Pick,
+    /// The pick is written at once (a deck's own card): Save toasts [`SAVED`].
+    Save,
+}
+
+impl PrintingsMode {
+    /// Whether the sheet offers Save at all.
+    #[must_use]
+    pub const fn confirms(self) -> bool {
+        match self {
+            Self::View => false,
+            Self::Pick | Self::Save => true,
+        }
+    }
+
+    /// The toast after Save: `None` in [`PrintingsMode::View`], which has no Save.
+    #[must_use]
+    pub const fn confirmed(self) -> Option<&'static str> {
+        match self {
+            Self::View => None,
+            Self::Pick => Some(PICKED),
+            Self::Save => Some(SAVED),
+        }
+    }
+}
 
 /// The button that closes the sheet.
 pub const BACK: &str = "Back";

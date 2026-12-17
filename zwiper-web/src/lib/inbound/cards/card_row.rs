@@ -11,6 +11,7 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::Board;
+use zwipe_ui::screens::printing_sheet::PrintingsMode;
 
 use crate::inbound::cards::image_preview::ImagePreview;
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen};
@@ -51,16 +52,13 @@ pub fn use_kept_card_overlays(slot: &str) -> CardOverlays {
     use_context_provider(|| overlays)
 }
 
-/// The image preview and printing sheet the screen's rows open. A picked
-/// printing goes to `on_printing_save`, which swaps it into the screen's
-/// list; without one the sheet only browses the printings. The sheet opens
-/// on the face its card shows in `faces`, else in the screen's
-/// [`RowFaces`], else on the front.
+/// The image preview and printing sheet the screen's rows open. A row's
+/// pick keeps nothing, so the sheet only browses the printings
+/// ([`PrintingsMode::View`]). It opens on the face its card shows in
+/// `faces`, else in the screen's [`RowFaces`], else on the front.
 #[component]
 pub fn CardOverlaysHost(
     overlays: CardOverlays,
-    #[props(default)] on_printing_save: Option<EventHandler<Card>>,
-    #[props(default = "Printing saved")] saved_message: &'static str,
     #[props(default)] faces: Option<Signal<HashMap<Uuid, usize>>>,
 ) -> Element {
     let CardOverlays {
@@ -84,8 +82,7 @@ pub fn CardOverlaysHost(
                 face: Some(faces.and_then(|f| f.peek().get(&card.scryfall_data.id).copied()).unwrap_or(0)),
                 card,
                 open,
-                on_save: on_printing_save,
-                saved_message: Some(saved_message),
+                mode: PrintingsMode::View,
             }
         }
     }

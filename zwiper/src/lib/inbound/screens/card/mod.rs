@@ -26,8 +26,8 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::card::scryfall_data::image_uris::ImageSize;
 use zwipe_ui::hint::card_page as hint_copy;
-use zwipe_ui::screens::add_cards;
 use zwipe_ui::screens::card_lookup::{self, Action, Destination, Effect, Open, State, Status};
+use zwipe_ui::screens::printing_sheet::PrintingsMode;
 
 use crate::inbound::components::navigation::return_to;
 use crate::inbound::components::screen_header::ScreenHeader;
@@ -259,7 +259,8 @@ fn CardScreen(open: Open) -> Element {
                     open: printings_open,
                     host_screen: screen::CARD,
                     on_save: move |picked: Card| dispatch(Action::PickPrinting(Box::new(picked))),
-                    saved_message: add_cards::PRINTING_SWAPPED,
+                    // The pick only changes the screen's printing.
+                    mode: PrintingsMode::Pick,
                 }
             }
         }

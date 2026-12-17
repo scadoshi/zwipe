@@ -41,6 +41,7 @@ use zwipe_core::http::contracts::card::UniversesBeyond;
 use zwipe_ui::filter::draft::{ResetRule, SheetConfig};
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::add_cards::{self, Action, Destination, Effect, Pile, Source, State};
+use zwipe_ui::screens::printing_sheet::PrintingsMode;
 use zwipe_ui::stack;
 use zwipe_ui::stores::filters::FilterScope;
 use zwipe_ui::stores::undo;
@@ -932,8 +933,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                     key: "{card.scryfall_data.id}",
                     card,
                     open: printing_open,
-                    // The top card shows the swap.
-                    saved_message: None,
+                    mode: PrintingsMode::Pick,
                     on_save: move |picked: Card| driver.dispatch(Action::SwapPrinting(Box::new(picked))),
                 }
             }

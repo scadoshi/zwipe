@@ -24,6 +24,7 @@ use zwipe_ui::deck::view::{DeckView, StatsProfile};
 use zwipe_ui::deck_cards::stacks::Reveal;
 use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::screens::deck_view::{self, EDIT};
+use zwipe_ui::screens::printing_sheet::PrintingsMode;
 use zwipe_ui::{buy, deck_cards};
 
 use super::body::DeckPageBody;
@@ -383,6 +384,7 @@ pub fn DeckWidePage(
                         finish: printing_copy,
                         card,
                         open: printing_open,
+                        mode: PrintingsMode::Save,
                         on_save: printing_copy.is_none().then(|| EventHandler::new(move |picked: Card| save_printing.call(PickedCopy { finish: CardFinish::default_for(&picked.scryfall_data), card: picked }))),
                         on_save_copy: printing_copy.map(|_| EventHandler::new(move |picked: PickedCopy| save_printing.call(picked))),
                     }

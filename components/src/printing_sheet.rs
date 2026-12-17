@@ -37,7 +37,7 @@ use crate::card_details::FactsChips;
 use crate::dock_count::DockButtonGhost;
 use crate::finish_toggle::FinishToggle;
 use crate::icons::{ARROW_LEFT, ARROW_RIGHT, CHECK, DockIcon};
-use crate::keys::use_sheet_focus_handing_back;
+use crate::keys::{ShortcutsList, use_offer_shortcuts, use_sheet_focus_handing_back};
 use crate::media::{KIT_MODAL_PX, use_min_width};
 use crate::printing_face::{
     FaceTurn, PrintingFace, PrintingFaceButton, use_opening_face, use_printing_face,
@@ -362,8 +362,14 @@ pub fn PrintingSheet(
     });
 
     let name = card.scryfall_data.name;
+    let shortcuts = rsx! {
+        if open() {
+            PrintingsShortcuts { confirms: !read_only }
+        }
+    };
     if flow() {
         return rsx! {
+            {shortcuts}
             CoverFlowSheet {
                 name,
                 open,
@@ -392,6 +398,7 @@ pub fn PrintingSheet(
         document::eval(KEEP_FOCUS_JS);
     });
     rsx! {
+        {shortcuts}
         // The drawer draws at its own layer, above a details drawer already open under it. The
         // body takes the arrow keys and Enter.
         DrawerSheet {
@@ -412,9 +419,14 @@ pub fn PrintingSheet(
                         e.prevent_default();
                         step(Step::Forward);
                     }
-                    // Only the ✓ button saves: Enter on the body does nothing, so a press
-                    // that lands here after a step button disables never picks.
-                    Some(FlowKey::Select) => e.prevent_default(),
+                    // Enter saves as the ✓ button does. A held Enter that lands here after a
+                    // step button it was pressing disables only repeats, and never picks.
+                    Some(FlowKey::Select) => {
+                        e.prevent_default();
+                        if !e.data().is_auto_repeating() {
+                            save.call(());
+                        }
+                    }
                     Some(FlowKey::Flip) => {
                         e.prevent_default();
                         printing_face.turn();
@@ -554,8 +566,13 @@ fn CoverFlowSheet(
                                 e.prevent_default();
                                 step(Step::Forward);
                             }
-                            // Only the ✓ button saves, as in the drawer.
-                            Some(FlowKey::Select) => e.prevent_default(),
+                            // Enter saves as the ✓ button does, as in the drawer.
+                            Some(FlowKey::Select) => {
+                                e.prevent_default();
+                                if !e.data().is_auto_repeating() {
+                                    on_select.call(());
+                                }
+                            }
                             Some(FlowKey::Flip) => {
                                 e.prevent_default();
                                 printing_face.turn();
@@ -606,6 +623,19 @@ fn CoverFlowSheet(
             }
         }
     }
+}
+
+/// Offers the Printings sheet's own keys to the shortcuts sheet while it is mounted, so Shift+H
+/// over an open Printings lists them rather than the page's: Enter only where it saves
+/// (`confirms`).
+#[component]
+fn PrintingsShortcuts(confirms: bool) -> Element {
+    use_offer_shortcuts(ShortcutsList {
+        groups: shortcuts::printings_groups(confirms),
+        note: None,
+        claims_steps: false,
+    });
+    rsx! {}
 }
 
 /// Which printing `card` is and what it costs, laid out as a card's details: its set's symbol,
@@ -875,15 +905,17 @@ pub fn PrintingInfoGhost() -> Element {
 }
 
 /// The cover-flow action a keydown stands for ([`shortcuts::flow_key`]); a combo with Ctrl, Alt
-/// or Meta is the browser's.
+/// or Meta is the browser's, and Shift+H the shortcuts sheet's.
 fn flow_press(e: &Event<KeyboardData>) -> Option<FlowKey> {
     let combo = e
         .modifiers()
         .intersects(Modifiers::CONTROL | Modifiers::ALT | Modifiers::META);
-    if combo {
+    let key = e.key().to_string();
+    // Shift+H lists the sheet's keys ([`shortcuts::global_key`]); a Caps Lock `H` still steps.
+    if combo || (key == shortcuts::SHORTCUTS_KEY && e.modifiers().contains(Modifiers::SHIFT)) {
         return None;
     }
-    shortcuts::flow_key(&e.key().to_string())
+    shortcuts::flow_key(&key)
 }
 
 #[cfg(test)]

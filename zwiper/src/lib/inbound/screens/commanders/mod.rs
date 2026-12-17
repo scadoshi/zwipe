@@ -38,6 +38,7 @@ use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::commander_maybeboard::{
     self as model, Action, Destination, Effect, State, Status,
 };
+use zwipe_ui::screens::printing_sheet::PrintingsMode;
 use zwipe_ui::screens::suggested_commanders;
 
 use self::suggested::SuggestedSection;
@@ -331,7 +332,7 @@ pub fn Commanders() -> Element {
     let mut filter_builder = use_signal(CardQueryBuilder::new);
     let mut filter_reset_counter = use_signal(|| 0u32);
     // The Suggested list's model, which a picked printing swaps into too.
-    let mut suggested = use_signal(suggested_commanders::State::new);
+    let suggested = use_signal(suggested_commanders::State::new);
     let mut filters_overlay_open = use_signal(|| false);
     let mut show_clear_dialog = use_signal(|| false);
 
@@ -574,21 +575,13 @@ pub fn Commanders() -> Element {
                 on_close: move |()| suggested_swipe_open.set(false),
             }
 
-            // Pick a printing → swap that row's card in place and keep the
-            // row expanded under its new scryfall id.
+            // A row's printings are only to look: nothing keeps a pick.
             if let Some(card) = printing_card() {
                 PrintingSheet {
                     card,
                     open: printing_open,
                     host_screen: screen::COMMANDER_MAYBEBOARD,
-                    on_save: move |new_card: Card| {
-                        if new_card.scryfall_data.oracle_id.is_some() {
-                            let mut expanded = expanded_card;
-                            expanded.set(Some(new_card.scryfall_data.id));
-                        }
-                        suggested.write().swap_printing(&new_card);
-                        driver.dispatch(Action::PickPrinting(Box::new(new_card)));
-                    },
+                    mode: PrintingsMode::View,
                 }
             }
 

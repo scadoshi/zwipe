@@ -34,6 +34,7 @@ use zwipe_ui::playstyle::{self, BarColumns, ProfileRow, ProfileSummary, StapleCo
 use zwipe_ui::screens::playstyle::{
     self as model, Action, Destination, Effect, Section, State, Status,
 };
+use zwipe_ui::screens::printing_sheet::PrintingsMode;
 
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::catalog_cache::CatalogCache;
@@ -499,10 +500,6 @@ pub fn Playstyle() -> Element {
     let staple_type = state.staple_type();
     let staple_color = state.staple_color();
     let decks = state.decks().to_vec();
-    let picks_printing = printing_card
-        .read()
-        .as_ref()
-        .is_some_and(|card| state.picks_printing(card));
     drop(state);
 
     rsx! {
@@ -582,18 +579,10 @@ pub fn Playstyle() -> Element {
                 }
             }
 
-            // A suggestion's printing swaps into its row, so Create deck carries
-            // it, and the row stays expanded under the new scryfall id. A
-            // staple's printings are only to look.
+            // A row's printings are only to look: nothing keeps a pick.
             if let Some(card) = printing_card() {
                 PrintingSheet {
-                    on_save: picks_printing.then_some(EventHandler::new(move |new_card: Card| {
-                        if new_card.scryfall_data.oracle_id.is_some() {
-                            let mut expanded = expanded_card;
-                            expanded.set(Some(new_card.scryfall_data.id));
-                        }
-                        driver.dispatch(Action::PickPrinting(Box::new(new_card)));
-                    })),
+                    mode: PrintingsMode::View,
                     card,
                     open: printing_open,
                     host_screen: screen::SUGGESTED_COMMANDERS,

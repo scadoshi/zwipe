@@ -30,6 +30,7 @@ use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::card::scryfall_data::image_uris::ImageSize;
 use zwipe_ui::hint::card_page as hint_copy;
 use zwipe_ui::screens::card_lookup::{self, Action, Ask, Destination, Effect, Open, State, Status};
+use zwipe_ui::screens::printing_sheet::PrintingsMode;
 use zwipe_ui::telemetry::vocabulary::Screen;
 
 use crate::inbound::cards::card_info::CardDetailsSheet;
@@ -344,8 +345,8 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
                     card,
                     open: printings_open,
                     on_save: move |picked: Card| dispatch(Action::PickPrinting(Box::new(picked))),
-                    // The card on the page shows the swap.
-                    saved_message: None,
+                    // The pick only changes the page's link.
+                    mode: PrintingsMode::Pick,
                 }
             }
         }

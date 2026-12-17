@@ -13,6 +13,7 @@ use components::{
 };
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
+use zwipe_ui::screens::printing_sheet::PrintingsMode;
 use zwipe_ui::stack;
 use zwipe_ui::stack::browse::{self, Pile};
 
@@ -200,7 +201,7 @@ pub fn BrowseSwipe(
                     on_printings: move |()| printing_open.set(true),
                 }
             }
-            PrintingSheet { card, open: printing_open }
+            PrintingSheet { card, open: printing_open, mode: PrintingsMode::View }
         }
     }
 }

@@ -23,6 +23,7 @@ use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_ui::screens::activity::{
     self as model, Action, Destination, Effect, Section, State, Status,
 };
+use zwipe_ui::screens::printing_sheet::PrintingsMode;
 
 use self::sections::{ActivitySections, ActivityYear, HardPassesPanel};
 use crate::inbound::components::auth::authed::{Authed, use_authed};
@@ -224,6 +225,7 @@ pub fn Activity() -> Element {
                     card,
                     open: printing_open,
                     host_screen: screen::ACTIVITY,
+                    mode: PrintingsMode::View,
                 }
             }
 

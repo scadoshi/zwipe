@@ -62,6 +62,7 @@ use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::generation::Generation;
 use zwipe_ui::hint::SwipeSelectMode;
 use zwipe_ui::screens::add_cards::Source;
+use zwipe_ui::screens::printing_sheet::PrintingsMode;
 use zwipe_ui::screens::swipe_select::{
     LOAD_FAILED, NOT_SAVED, SUGGESTED_HEADER, empty_pile_line, filter_lit, save_failed,
 };
@@ -1240,6 +1241,7 @@ fn SwipeSelectBody(
             PrintingSheet {
                 card,
                 open: printing_open,
+                mode: PrintingsMode::Pick,
                 on_save: move |picked: Card| stack.write().replace_current(picked),
             }
         }

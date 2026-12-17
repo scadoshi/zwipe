@@ -63,11 +63,11 @@ pub fn Commanders() -> Element {
     let examples = use_otag_reveals("commanders");
     let overlays = use_card_overlays();
     let hover_stack = use_hover_stack();
-    let mut expanded_card: Signal<Option<Uuid>> = use_signal(|| None);
+    let expanded_card: Signal<Option<Uuid>> = use_signal(|| None);
     use_row_faces();
 
     // The saved commanders, which the Maybeboard list loads and edits, and the suggestions.
-    let mut saved: Signal<Vec<Card>> = use_signal(Vec::new);
+    let saved: Signal<Vec<Card>> = use_signal(Vec::new);
     let board = use_board(saved);
     let suggestions = use_suggestions(filter);
 
@@ -94,35 +94,6 @@ pub fn Commanders() -> Element {
     // the two lists, each marked as a cursor list.
     use_card_list_cursor();
 
-    // A saved commander's printing swap is display only: the maybeboard is keyed by oracle, and
-    // a refetch returns the preferred printing. A suggestion's carries into Create deck. Either
-    // way a Create deck after the swap starts with the picked printing; a card on neither list
-    // only browses its printings.
-    let picks = overlays.printing.read().as_ref().is_some_and(|card| {
-        let oracle = card.scryfall_data.oracle_id;
-        oracle.is_some()
-            && saved
-                .read()
-                .iter()
-                .any(|c| c.scryfall_data.oracle_id == oracle)
-            || suggestions.picks_printing(card)
-    });
-    let on_printing_save = move |picked: Card| {
-        let target = picked.scryfall_data.oracle_id;
-        if target.is_none() {
-            return;
-        }
-        expanded_card.set(Some(picked.scryfall_data.id));
-        if let Some(slot) = saved
-            .write()
-            .iter_mut()
-            .find(|c| c.scryfall_data.oracle_id == target)
-        {
-            *slot = picked.clone();
-        }
-        suggestions.swap_printing(&picked);
-    };
-
     rsx! {
         ScreenFrame {
             title: TITLE,
@@ -145,10 +116,7 @@ pub fn Commanders() -> Element {
         OneTimeHintDialog { hint: OneTimeHint::Commanders, open: hint_open }
         FilterSheet { filter, filter_open }
         HoverStackHost { stack: hover_stack }
-        CardOverlaysHost {
-            overlays,
-            on_printing_save: picks.then_some(EventHandler::new(on_printing_save)),
-        }
+        CardOverlaysHost { overlays }
         OtagExamplesHost { examples }
         // Each list's overlays sit outside the page: its entrance animation would make it their
         // containing block.

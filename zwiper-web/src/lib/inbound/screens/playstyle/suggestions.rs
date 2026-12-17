@@ -24,7 +24,6 @@ use zwipe_ui::commander::deal::Door;
 use zwipe_ui::commander::more_ghosts::MoreItem;
 use zwipe_ui::generation::Generation;
 use zwipe_ui::hint::HintTopic;
-use zwipe_ui::screens::playstyle as suggested_model;
 use zwipe_ui::screens::suggested_commanders::{self as suggested, Action, Effect, Page, State};
 
 use super::rows::SuggestionRow;
@@ -83,17 +82,6 @@ impl Suggestions {
     /// The rows' cards, in order.
     pub(crate) fn cards(self) -> Vec<Card> {
         self.model.read().cards()
-    }
-
-    /// Whether a row's commander takes a picked printing of `card`.
-    pub(crate) fn picks_printing(self, card: &Card) -> bool {
-        suggested_model::picks_printing(self.model.read().entries(), card)
-    }
-
-    /// Swaps `picked` into its commander's row.
-    pub(crate) fn swap_printing(self, picked: &Card) {
-        let mut model = self.model;
-        model.write().swap_printing(picked);
     }
 }
 

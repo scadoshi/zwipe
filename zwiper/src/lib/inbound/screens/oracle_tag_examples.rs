@@ -24,6 +24,7 @@ use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_ui::screens::oracle_tag_examples::{
     self as model, Action, Destination, Effect, State, Status,
 };
+use zwipe_ui::screens::printing_sheet::PrintingsMode;
 use zwipe_ui::stack;
 
 use crate::inbound::components::auth::authed::{Authed, use_authed};
@@ -309,6 +310,7 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
                 }
                 PrintingSheet {
                     host_screen: screen::ORACLE_TAG_EXAMPLES,
+                    mode: PrintingsMode::View,
                     card,
                     open: printing_open,
                 }

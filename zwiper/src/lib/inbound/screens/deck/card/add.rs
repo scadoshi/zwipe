@@ -29,6 +29,7 @@ use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::add_cards::{
     self, Action, Destination, Effect, Pile, Source, State, UndoClaim,
 };
+use zwipe_ui::screens::printing_sheet::PrintingsMode;
 use zwipe_ui::stack;
 use zwipe_ui::stores::{parked, undo};
 use zwipe_ui::timing::PILE_REVEAL_FALLBACK;
@@ -1038,7 +1039,7 @@ fn AddFor(deck_id: Uuid) -> Element {
                     card,
                     open: printing_open,
                     on_save: move |new_card: Card| driver.dispatch(Action::SwapPrinting(Box::new(new_card))),
-                    saved_message: add_cards::PRINTING_SWAPPED,
+                    mode: PrintingsMode::Pick,
                 }
             }
 

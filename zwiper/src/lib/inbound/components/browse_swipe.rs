@@ -5,6 +5,7 @@ use components::swipe_stack::{Swipe, SwipeDock, use_swipe_control};
 use components::{DockButtonGhost, SEND_TO_ACTION, SendTo, SwipePile};
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
+use zwipe_ui::screens::printing_sheet::PrintingsMode;
 use zwipe_ui::stack::browse::{self, Pile};
 
 use crate::inbound::components::interactions::swipe::SwipeStack;
@@ -141,7 +142,7 @@ pub fn BrowseSwipe(
                 card: card.clone(),
                 on_printings: move |()| printing_open.set(true),
             }
-            PrintingSheet { host_screen: screen::CARD, card, open: printing_open }
+            PrintingSheet { host_screen: screen::CARD, card, open: printing_open, mode: PrintingsMode::View }
         }
     }
 }

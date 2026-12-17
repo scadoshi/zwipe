@@ -14,7 +14,9 @@ use zwipe_client::ZwipeClient;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
-use zwipe_ui::screens::printing_sheet::{self as model, Action, Effect, Mode, State, Status};
+use zwipe_ui::screens::printing_sheet::{
+    self as model, Action, Effect, Mode, PrintingsMode, State, Status,
+};
 
 use super::flippable_card_image::FlippableCardImage;
 use super::image_preview::ImagePreview;
@@ -105,10 +107,11 @@ impl Driver {
 pub(crate) fn PrintingSheet(
     card: Card,
     open: Signal<bool>,
-    /// Takes the picked printing. Without one the sheet only browses: no
-    /// Save and no toast, as where nothing would keep the pick (Remove cards,
-    /// whose delete is keyed on the printing already on the deck, a staple,
-    /// Activity, Examples).
+    /// What a pick does here ([`PrintingsMode`]): in [`PrintingsMode::View`] the sheet only
+    /// browses, with no Save and no toast, whatever handlers it is given; otherwise Save toasts
+    /// the mode's word.
+    mode: PrintingsMode,
+    /// Takes the picked printing.
     #[props(default)]
     on_save: Option<EventHandler<Card>>,
     /// Takes the picked copy in place of `on_save`, for a deck entry: the sheet then offers the
@@ -120,16 +123,14 @@ pub(crate) fn PrintingSheet(
     /// this sheet serves several screens, and the report's aggregation axis is
     /// always the host, never the component.
     host_screen: &'static str,
-    /// Confirmation shown after Save. Host-specific because only some hosts
-    /// persist: the deck view sends a `PATCH` for the deck card, while the add screen just
-    /// re-skins the card still sitting in the swipe stack, where "saved" would
-    /// claim a deck change that never happened.
-    #[props(default = model::SAVED)]
-    saved_message: &'static str,
 ) -> Element {
     // Every printing opens on the face the row or details drawer that opened
     // it shows; the Flip or Meld button in Save's dock turns them all together.
     let face = use_opening_face(None, open);
+    let on_save = on_save.filter(|_| mode.confirms());
+    let on_save_copy = on_save_copy.filter(|_| mode.confirms());
+    // A View sheet never saves, so its message is never shown.
+    let saved_message = mode.confirmed().unwrap_or(model::SAVED);
     let mode = if on_save_copy.is_some() {
         Mode::PickCopy(CardFinish::or_default_for(finish, &card.scryfall_data))
     } else if on_save.is_some() {

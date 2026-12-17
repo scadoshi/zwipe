@@ -39,6 +39,7 @@ use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::hint::{SwipeSelectMode, one_time};
 use zwipe_ui::screens::add_cards;
+use zwipe_ui::screens::printing_sheet::PrintingsMode;
 pub(crate) use zwipe_ui::screens::swipe_select::Mode as SwipeMode;
 use zwipe_ui::screens::swipe_select::{self as model, Action, Destination, Effect, State, Status};
 use zwipe_ui::stack;
@@ -658,6 +659,7 @@ pub(crate) fn SwipeSelect(
                         card,
                         open: printing_open,
                         host_screen,
+                        mode: PrintingsMode::Pick,
                         on_save: move |new_card: Card| driver.dispatch(Action::PickPrinting(Box::new(new_card))),
                     }
                 }

@@ -195,6 +195,34 @@ pub const PRINTINGS_SHEET_ROWS: [SheetRow; 4] = [
     (&["i"], IMAGE_ROW),
 ];
 
+/// The Printings sheet's Enter row, where the sheet saves ([`PRINTINGS_SHEET_ROWS`] beside it).
+pub const PRINTINGS_ENTER_ROW: SheetRow = (&["Enter"], "Pick the printing shown");
+
+/// The groups the shortcuts sheet lists while the Printings sheet is the top layer: its own rows,
+/// Enter where it saves (`confirms`), then Esc closing it.
+#[must_use]
+pub fn printings_groups(confirms: bool) -> Vec<SheetGroup> {
+    let enter: &[SheetRow] = if confirms {
+        &[PRINTINGS_ENTER_ROW]
+    } else {
+        &[]
+    };
+    let rows = PRINTINGS_SHEET_ROWS
+        .iter()
+        .chain(enter)
+        .copied()
+        .chain([page_keys::CLOSE_ROW]);
+    vec![SheetGroup::new(IN_PRINTINGS, rows)]
+}
+
+/// The groups the shortcuts sheet lists while the theme sheet is the top layer: its own rows,
+/// then Esc closing it.
+#[must_use]
+pub fn themes_groups() -> Vec<SheetGroup> {
+    let rows = THEME_SHEET_ROWS.into_iter().chain([page_keys::CLOSE_ROW]);
+    vec![SheetGroup::new(page_keys::IN_THEMES, rows)]
+}
+
 /// What a key does on any page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum GlobalKey {
@@ -209,8 +237,11 @@ pub enum GlobalKey {
 /// The key that opens a hint: the topmost open modal's, else the page's.
 pub const HINT_KEY: &str = "?";
 
+/// The key that opens the shortcuts sheet: Shift+H.
+pub const SHORTCUTS_KEY: &str = "H";
+
 /// The keys that work everywhere ([`global_key`]).
-pub const GLOBAL_KEYS: [&str; 3] = [HINT_KEY, "H", "t"];
+pub const GLOBAL_KEYS: [&str; 3] = [HINT_KEY, SHORTCUTS_KEY, "t"];
 
 /// The global action `key` stands for: `?` the page's hint, Shift+H (`H`) the shortcuts sheet,
 /// `t` the theme sheet (lowercase only, as Shift+T is no key).

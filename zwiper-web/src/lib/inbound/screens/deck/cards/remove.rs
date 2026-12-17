@@ -32,6 +32,7 @@ use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::deck_cards;
+use zwipe_ui::screens::printing_sheet::PrintingsMode;
 use zwipe_ui::screens::remove_cards::{
     self, Action, BoardFilter, Destination, Effect, State, Status,
 };
@@ -656,6 +657,7 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
             PrintingSheet {
                 card,
                 open: printing_open,
+                mode: PrintingsMode::View,
             }
         }
         CardFilterPanel {

@@ -41,6 +41,7 @@ use zwipe_ui::screens::deck_cards::{
     self, Action, Destination, Effect, Op, Place, StackGroup, State,
 };
 use zwipe_ui::screens::deck_view::{self, MoreItem};
+use zwipe_ui::screens::printing_sheet::PrintingsMode;
 use zwipe_ui::send_to::{self, SendUndo};
 use zwipe_ui::write_repeat::{self, WriteKey, Written};
 
@@ -1689,6 +1690,7 @@ pub fn View(deck_id: Uuid) -> Element {
                 // printing alone.
                 PrintingSheet {
                     host_screen: screen::DECK_CARD_VIEW,
+                    mode: PrintingsMode::Save,
                     card,
                     open: printing_sheet_open,
                     finish: printing_finish,

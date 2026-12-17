@@ -15,18 +15,20 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_ui::card::finish::Finish;
+use zwipe_ui::screens::printing_sheet::{PrintingsMode, UNCHANGED};
 use zwipe_ui::telemetry::vocabulary::component;
 
 use crate::inbound::cards::image_preview::ImagePreview;
 use crate::inbound::chrome::authed::use_authed;
 
-/// The printings of `card`, opening on the one shown, fetched for the signed-in session. With an
-/// `on_save`, the sheet picks: Select or Enter hands it the showing printing and toasts
-/// `saved_message`, if any (none where the screen shows the swap itself), and leaving with a different printing showing toasts `Printing unchanged`.
-/// Without one it only browses: no Select, Enter does nothing, and nothing toasts. The printings
-/// open on `face`, the face `card`'s row shows, or without one on the face its details drawer
-/// handed over. With an `on_save_copy` in place of `on_save` it picks a deck entry's copy, with
-/// the finishes too, opening on `finish`.
+/// The printings of `card`, opening on the one shown, fetched for the signed-in session. `mode`
+/// says what a pick does there ([`PrintingsMode`]). In [`PrintingsMode::View`] the sheet only
+/// browses: no Save, Enter does nothing, nothing toasts, and any handler is ignored. Otherwise
+/// Save or Enter hands `on_save` the showing printing and toasts the mode's word, and leaving with
+/// a different printing showing toasts `Printing unchanged`. The printings open on `face`, the face
+/// `card`'s row shows, or without one on the face its details drawer handed over. With an
+/// `on_save_copy` in place of `on_save` it picks a deck entry's copy, with the finishes too,
+/// opening on `finish`.
 #[component]
 pub fn PrintingSheet(
     card: Card,
@@ -34,19 +36,20 @@ pub fn PrintingSheet(
     #[props(default)] on_save: Option<EventHandler<Card>>,
     #[props(default)] on_save_copy: Option<EventHandler<PickedCopy>>,
     #[props(default)] finish: Option<CardFinish>,
-    #[props(default = Some("Printing saved"))] saved_message: Option<&'static str>,
+    mode: PrintingsMode,
     #[props(default)] face: Option<usize>,
 ) -> Element {
     use_printings_source();
     let toast = use_toast();
-    let on_save = on_save.map(|on_save| toasting(on_save, toast, saved_message));
-    let on_save_copy =
-        on_save_copy.map(|on_save_copy| toasting(on_save_copy, toast, saved_message));
-    let on_unchanged = toasting(
-        EventHandler::new(|()| {}),
-        toast,
-        Some("Printing unchanged"),
-    );
+    let confirms = mode.confirms();
+    let saved = mode.confirmed();
+    let on_save = on_save
+        .filter(|_| confirms)
+        .map(|on_save| toasting(on_save, toast, saved));
+    let on_save_copy = on_save_copy
+        .filter(|_| confirms)
+        .map(|on_save_copy| toasting(on_save_copy, toast, saved));
+    let on_unchanged = toasting(EventHandler::new(|()| {}), toast, Some(UNCHANGED));
     // The printing in view lifted up close from the sheet's Image button or `i`; the sheet stays
     // on it, and takes the keys again once the card is down.
     let mut lifted: Signal<Option<(ScryfallData, usize)>> = use_signal(|| None);
