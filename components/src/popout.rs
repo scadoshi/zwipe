@@ -325,12 +325,22 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
     }
     const end = () => {
       if (done) return; done = true;
+      // Content that landed mid-growth (Send to's decks) waited for this end; the box eases from
+      // the size it grew to into the size and place it takes with them, rather than jumping.
+      const grown = opening && pop.fitLater ? { top: pop.getBoundingClientRect().top, height: parseFloat(full.height) } : null;
       [box, show, hide].forEach((a) => a.cancel());
       copy.remove();
       body.style.width = ''; body.style.height = '';
       pop.classList.remove('popout-morphing');
       if (opening) place(S, pop, false);
       if (pop.fitLater) { pop.fitLater = false; fitRows(pop, pop.querySelector(S.body + ' > .panel-body')); }
+      if (grown && !reduced()) {
+        const now = pop.getBoundingClientRect();
+        const dy = pop.classList.contains('popout-up') ? grown.top + grown.height - now.bottom : grown.top - now.top;
+        if (Math.abs(dy) > 0.5 || Math.abs(now.height - grown.height) > 0.5) {
+          pop.animate([{ transform: 'translateY(' + dy + 'px)', height: grown.height + 'px' }, { transform: 'none', height: now.height + 'px' }], { duration: OUT_MS, easing: EASE });
+        }
+      }
       if (!opening) {
         pop.classList.remove('popout-closing', 'popout-placed');
         if (S.source) land(S.source);
@@ -381,7 +391,12 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
     // Mid-morph the box's size is the animation's, not its own, so a scroll or resize then would
     // place it by a width it is only passing through; the morph's end places it instead.
     const follow = (e) => { if (pop.classList.contains('popout-morphing')) return; if (!place(S, pop, e.type === 'resize')) { removeEventListener('resize', follow); removeEventListener('scroll', follow, true); if (S.follow === follow) S.follow = null; } };
-    if (pop.classList.contains('popout-placed') && !pop.classList.contains('popout-closing')) { place(S, pop, true); return; }
+    if (pop.classList.contains('popout-placed') && !pop.classList.contains('popout-closing')) {
+      // Run again mid-growth (its list landing), it waits for the morph's end to place and fit.
+      if (pop.classList.contains('popout-morphing')) { pop.fitLater = true; return; }
+      place(S, pop, true);
+      return;
+    }
     if (S.end) S.end();
     const pressed = S.anchor;
     let button = pressed.el && performance.now() - pressed.at < 2000 && onScreen(pressed.el) ? pressed.el : null;
