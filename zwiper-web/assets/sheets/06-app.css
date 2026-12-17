@@ -679,7 +679,9 @@ textarea.input {
 .alert-dialog {
     position: fixed;
     z-index: 1001;
-    top: 50%;
+    /* Centered in what the on-screen keyboard leaves, so a field in the dialog never sends
+       its buttons under the keys (keyboard-inset.js sets --keyboard-inset; 0 without one). */
+    top: calc(50% - var(--keyboard-inset, 0px) / 2);
     left: 50%;
     translate: -50% -50%;
     display: flex;
