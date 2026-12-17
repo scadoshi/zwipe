@@ -623,6 +623,8 @@ pub fn CardDetailsPanel(
     let cost = (!cost.is_empty()).then(|| rsx! {
         OracleText { text: cost, class: "card-details-cost".to_string() }
     });
+    // The space before the cost is a word space in the title, as the page heading and the sheet titles draw it.
+    let title_cost = cost.clone().map(|cost| rsx! { " " {cost} });
     let title_bar = (page_heading && !headless).then(|| rsx! {
         div { class: "with-hint",
             h1 { class: "panel-title", "{name}" " " {cost.clone()} }
@@ -632,7 +634,7 @@ pub fn CardDetailsPanel(
     rsx! {
         Panel {
             title: (!headless).then_some(name),
-            title_trailing: (!headless).then_some(cost).flatten(),
+            title_trailing: (!headless).then_some(title_cost).flatten(),
             title_bar,
             class,
             actions: rsx! {
