@@ -481,7 +481,10 @@ pub fn Nav(
                 }
             },
             trailing: rsx! {
-                // The drawer's foot row: the store pair and Log in before the theme button.
+                div { class: "theme-controls",
+                    ThemePicker { theme, shown }
+                }
+                // The drawer's foot row: the theme button first, then the store pair and Log in.
                 div { class: "nav-drawer-ctas",
                     for cta in STORES {
                         NavCtaIcon {
@@ -493,9 +496,6 @@ pub fn Nav(
                         }
                     }
                     a { class: "nav-cta", href: "{APP_BASE}/login", onclick: move |_| open.set(false), "Log in" }
-                }
-                div { class: "theme-controls",
-                    ThemePicker { theme, shown }
                 }
             },
             fold: NavFold::Drawer,
