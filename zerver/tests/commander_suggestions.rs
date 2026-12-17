@@ -387,8 +387,8 @@ async fn shared_tags_rank_first_with_reasons_and_exclusions(pool: sqlx::PgPool) 
     assert_eq!(
         profile["roles"],
         json!([
-            { "role": "aggression", "decks": 1 },
-            { "role": "sacrifice", "decks": 1 },
+            { "role": "aggression", "decks": 1, "cards": 3, "score": 0.75 },
+            { "role": "sacrifice", "decks": 1, "cards": 1, "score": 0.25 },
         ])
     );
     let (tags, scores) = split_scores(profile);
@@ -584,7 +584,7 @@ async fn color_identity_matches_as_a_set_not_an_average(pool: sqlx::PgPool) {
     }
     assert_eq!(
         profile["roles"],
-        json!([{ "role": "tokens", "decks": 3 }]),
+        json!([{ "role": "tokens", "decks": 3, "cards": 3, "score": 3.0 }]),
         "the tag's role counts each deck once"
     );
 }
