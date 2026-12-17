@@ -3,8 +3,8 @@
 //! back on failure, and the Exceptions row's picks, which save one list at a
 //! time.
 //!
-//! Five Config buttons are optimistic toggles: Dark/Light, game colors, foil effect,
-//! swipe confirmations and Universes Beyond. Each shows its new value at once and sends it. Every
+//! Four Config buttons are optimistic toggles: Dark/Light, game colors, foil effect
+//! and Universes Beyond. Each shows its new value at once and sends it. Every
 //! tap takes a [`Ticket`] from that toggle's own [`Generation`]; when the
 //! reply lands, [`settle`] says what the toggle shows, or that a newer tap
 //! has overtaken it. The Themes sheet saves without the guard and changes
@@ -13,9 +13,7 @@
 
 use std::mem;
 
-use zwipe_core::domain::user::settings::{
-    FoilEffect, GameColors, SwipeConfirmations, UserSettings,
-};
+use zwipe_core::domain::user::settings::{FoilEffect, GameColors, UserSettings};
 use zwipe_core::domain::user::theme::ChosenTheme;
 use zwipe_core::http::contracts::user::HttpUpdateSettings;
 
@@ -41,8 +39,6 @@ pub enum SettingChange {
     },
     /// The Game colors button.
     GameColors(GameColors),
-    /// The Swipe confirmations button.
-    SwipeConfirmations(SwipeConfirmations),
     /// The Foil effect button.
     FoilEffect(FoilEffect),
     /// The Universes Beyond button: `true` hides them.
@@ -60,7 +56,6 @@ impl SettingChange {
                 settings.theme = ChosenTheme::from_fields(theme, *dark_mode);
             }
             Self::GameColors(style) => settings.game_colors = *style,
-            Self::SwipeConfirmations(value) => settings.swipe_confirmations = *value,
             Self::FoilEffect(value) => settings.foil_effect = *value,
             Self::HideUniversesBeyond(hide) => settings.exclude_universes_beyond = *hide,
             Self::Exceptions(slugs) => settings.universes_beyond_exceptions.clone_from(slugs),
@@ -92,7 +87,6 @@ impl SettingChange {
                 dark_mode: settings.theme.is_dark(),
             },
             Self::GameColors(_) => Self::GameColors(settings.game_colors),
-            Self::SwipeConfirmations(_) => Self::SwipeConfirmations(settings.swipe_confirmations),
             Self::FoilEffect(_) => Self::FoilEffect(settings.foil_effect),
             Self::HideUniversesBeyond(_) => {
                 Self::HideUniversesBeyond(settings.exclude_universes_beyond)
@@ -108,7 +102,6 @@ impl SettingChange {
         match self {
             Self::DarkMode { .. } => Some(Toggle::DarkMode),
             Self::GameColors(_) => Some(Toggle::GameColors),
-            Self::SwipeConfirmations(_) => Some(Toggle::SwipeConfirmations),
             Self::FoilEffect(_) => Some(Toggle::FoilEffect),
             Self::HideUniversesBeyond(_) => Some(Toggle::UniversesBeyond),
             Self::Theme { .. } | Self::Exceptions(_) => None,
@@ -136,7 +129,6 @@ impl From<SettingChange> for HttpUpdateSettings {
                 request.dark_mode = Some(dark_mode);
             }
             SettingChange::GameColors(style) => request.game_colors = Some(style),
-            SettingChange::SwipeConfirmations(value) => request.swipe_confirmations = Some(value),
             SettingChange::FoilEffect(value) => request.foil_effect = Some(value),
             SettingChange::HideUniversesBeyond(hide) => {
                 request.exclude_universes_beyond = Some(hide);
@@ -156,8 +148,6 @@ pub enum Toggle {
     DarkMode,
     /// The Game colors button.
     GameColors,
-    /// The Swipe confirmations button.
-    SwipeConfirmations,
     /// The Foil effect button.
     FoilEffect,
     /// The Universes Beyond Show/Hide button.
@@ -170,7 +160,6 @@ pub enum Toggle {
 pub struct Toggles {
     dark_mode: Generation,
     game_colors: Generation,
-    swipe_confirmations: Generation,
     foil_effect: Generation,
     universes_beyond: Generation,
 }
@@ -182,7 +171,6 @@ impl Toggles {
         match toggle {
             Toggle::DarkMode => self.dark_mode,
             Toggle::GameColors => self.game_colors,
-            Toggle::SwipeConfirmations => self.swipe_confirmations,
             Toggle::FoilEffect => self.foil_effect,
             Toggle::UniversesBeyond => self.universes_beyond,
         }
@@ -193,7 +181,6 @@ impl Toggles {
         match toggle {
             Toggle::DarkMode => self.dark_mode.next_ticket(),
             Toggle::GameColors => self.game_colors.next_ticket(),
-            Toggle::SwipeConfirmations => self.swipe_confirmations.next_ticket(),
             Toggle::FoilEffect => self.foil_effect.next_ticket(),
             Toggle::UniversesBeyond => self.universes_beyond.next_ticket(),
         }
@@ -283,6 +270,7 @@ impl ExceptionPicks {
 
 #[cfg(test)]
 mod tests {
+    use zwipe_core::domain::user::settings::SwipeConfirmations;
 
     use super::*;
 

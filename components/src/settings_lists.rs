@@ -9,7 +9,7 @@
 use dioxus::prelude::*;
 use orangui::{Font, FontChoice};
 use zwipe_core::domain::card::scryfall_data::universe;
-use zwipe_core::domain::user::settings::{FoilEffect, GameColors, SwipeConfirmations};
+use zwipe_core::domain::user::settings::{FoilEffect, GameColors};
 use zwipe_ui::hint::HintTopic;
 use zwipe_ui::screens::config;
 use zwipe_ui::settings::SettingChange;
@@ -35,8 +35,6 @@ pub struct Shown {
     pub game_colors: GameColors,
     /// Whether a lifted foil card draws as foil.
     pub foil: FoilEffect,
-    /// How a swipe is confirmed.
-    pub confirmations: SwipeConfirmations,
     /// Whether Universes Beyond cards are hidden.
     pub hide_universes_beyond: bool,
     /// Every franchise the server offers, in its order. Empty until that list arrives, and the
@@ -102,26 +100,13 @@ fn rows(shown: &Shown) -> [Vec<Row>; 2] {
                 waits: true,
             },
         ],
-        vec![
-            Row {
-                label: config::SWIPE_CONFIRMATIONS,
-                topic: HintTopic::SwipeConfirmations,
-                picked: SettingChange::SwipeConfirmations(shown.confirmations),
-                options: options(
-                    &SwipeConfirmations::ALL,
-                    config::swipe_confirmations_label,
-                    SettingChange::SwipeConfirmations,
-                ),
-                waits: true,
-            },
-            Row {
-                label: config::UNIVERSES_BEYOND,
-                topic: HintTopic::UniversesBeyond,
-                picked: SettingChange::HideUniversesBeyond(shown.hide_universes_beyond),
-                options: options(&[false, true], hide, SettingChange::HideUniversesBeyond),
-                waits: true,
-            },
-        ],
+        vec![Row {
+            label: config::UNIVERSES_BEYOND,
+            topic: HintTopic::UniversesBeyond,
+            picked: SettingChange::HideUniversesBeyond(shown.hide_universes_beyond),
+            options: options(&[false, true], hide, SettingChange::HideUniversesBeyond),
+            waits: true,
+        }],
     ]
 }
 
@@ -318,7 +303,6 @@ mod tests {
         Shown {
             game_colors: GameColors::Classic,
             foil: FoilEffect::On,
-            confirmations: SwipeConfirmations::Toasts,
             hide_universes_beyond: true,
             exceptions: vec![
                 exception("doctor-who", "Doctor Who", true),
@@ -360,13 +344,13 @@ mod tests {
     #[test]
     fn every_value_shows_as_a_chip_with_the_saved_one_filled() {
         let html = render(Loaded::Yes);
-        for picked in ["Classic", "On", "Toasts", "Hide"] {
+        for picked in ["Classic", "On", "Hide"] {
             assert!(
                 html.contains(&format!(r#"class="chip selected">{picked}<"#)),
                 "{picked}: {html}"
             );
         }
-        for other in ["Themed", "Off", "Chip", "Show", "Fallout"] {
+        for other in ["Themed", "Off", "Show", "Fallout"] {
             assert!(
                 html.contains(&format!(r#"class="chip">{other}<"#)),
                 "{other}: {html}"
@@ -381,6 +365,10 @@ mod tests {
         assert!(
             !html.contains("Swipe style"),
             "swipes are always Dynamic: {html}"
+        );
+        assert!(
+            !html.contains("Swipe confirmations"),
+            "swipes always show the chip: {html}"
         );
     }
 
@@ -413,7 +401,7 @@ mod tests {
         let franchises = universe::selectable_franchises().count();
         assert_eq!(
             html.matches("chip ghost-box").count(),
-            11 + franchises,
+            8 + franchises,
             "the settings' chips and one for every franchise: {html}"
         );
         assert!(
@@ -438,7 +426,7 @@ mod tests {
         }
 
         let html = render(Loaded::Failed);
-        assert_eq!(html.matches("chip disabled").count(), 7, "{html}");
+        assert_eq!(html.matches("chip disabled").count(), 4, "{html}");
         assert!(html.contains(r#"class="chip selected">Classic<"#), "{html}");
     }
 

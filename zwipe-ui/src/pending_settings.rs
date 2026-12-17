@@ -26,7 +26,6 @@ pub struct PendingSettings {
 enum Setting {
     Theme,
     GameColors,
-    SwipeConfirmations,
     FoilEffect,
     HideUniversesBeyond,
     Exceptions,
@@ -39,7 +38,6 @@ fn normalized(change: SettingChange) -> SettingChange {
         SettingChange::DarkMode { theme, dark_mode } => SettingChange::Theme { theme, dark_mode },
         other @ (SettingChange::Theme { .. }
         | SettingChange::GameColors(_)
-        | SettingChange::SwipeConfirmations(_)
         | SettingChange::FoilEffect(_)
         | SettingChange::HideUniversesBeyond(_)
         | SettingChange::Exceptions(_)) => other,
@@ -50,7 +48,6 @@ fn setting(change: &SettingChange) -> Setting {
     match change {
         SettingChange::Theme { .. } | SettingChange::DarkMode { .. } => Setting::Theme,
         SettingChange::GameColors(_) => Setting::GameColors,
-        SettingChange::SwipeConfirmations(_) => Setting::SwipeConfirmations,
         SettingChange::FoilEffect(_) => Setting::FoilEffect,
         SettingChange::HideUniversesBeyond(_) => Setting::HideUniversesBeyond,
         SettingChange::Exceptions(_) => Setting::Exceptions,
@@ -103,7 +100,6 @@ impl PendingSettings {
             update.theme = one.theme.or(update.theme);
             update.dark_mode = one.dark_mode.or(update.dark_mode);
             update.game_colors = one.game_colors.or(update.game_colors);
-            update.swipe_confirmations = one.swipe_confirmations.or(update.swipe_confirmations);
             update.foil_effect = one.foil_effect.or(update.foil_effect);
             update.exclude_universes_beyond = one
                 .exclude_universes_beyond
@@ -125,9 +121,6 @@ impl PendingSettings {
         }
         if let Some(style) = update.game_colors {
             changes.push(SettingChange::GameColors(style));
-        }
-        if let Some(value) = update.swipe_confirmations {
-            changes.push(SettingChange::SwipeConfirmations(value));
         }
         if let Some(value) = update.foil_effect {
             changes.push(SettingChange::FoilEffect(value));
@@ -164,7 +157,7 @@ fn empty_update() -> HttpUpdateSettings {
 
 #[cfg(test)]
 mod tests {
-    use zwipe_core::domain::user::models::settings::{GameColors, SwipeConfirmations};
+    use zwipe_core::domain::user::models::settings::{FoilEffect, GameColors};
     use zwipe_core::domain::user::theme::ChosenTheme;
 
     use super::*;
@@ -216,11 +209,8 @@ mod tests {
         let (a, b) = (Uuid::new_v4(), Uuid::new_v4());
         let theirs = PendingSettings::record(None, a, dark(true));
         assert_eq!(theirs.clone().of(b), None);
-        let mine = PendingSettings::record(
-            Some(theirs),
-            b,
-            SettingChange::SwipeConfirmations(SwipeConfirmations::Off),
-        );
+        let mine =
+            PendingSettings::record(Some(theirs), b, SettingChange::FoilEffect(FoilEffect::Off));
         assert_eq!(mine.update().dark_mode, None);
         assert_eq!(mine.clone().of(b), Some(mine));
     }

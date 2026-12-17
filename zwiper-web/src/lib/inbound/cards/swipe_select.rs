@@ -68,7 +68,7 @@ use zwipe_ui::screens::swipe_select::{
 };
 use zwipe_ui::stack::{CardStack, Direction, NO_CARDS_LEFT, StackAction};
 use zwipe_ui::telemetry::vocabulary::component;
-use zwipe_ui::timing::{LOAD_MORE_AT, MAYBEBOARD_TOAST, PAGE_SIZE};
+use zwipe_ui::timing::{LOAD_MORE_AT, PAGE_SIZE};
 
 use crate::inbound::card_filter::CardFilterPanel;
 use crate::inbound::card_stores::CardStores;
@@ -903,7 +903,7 @@ fn SwipeSelectBody(
                         stores.maybeboard_written();
                     }
                     if removed && mounted.get() {
-                        confirm.info("Removed from your commander maybeboard");
+                        confirm.say("Removed from your commander maybeboard");
                     }
                 });
             }
@@ -915,10 +915,10 @@ fn SwipeSelectBody(
                         })
                         .await;
                 });
-                confirm.info("Undid skip");
+                confirm.say("Undid skip");
             }
             SelectSwipe::Skip | SelectSwipe::UnsavedUp => {
-                confirm.info("Undid skip");
+                confirm.say("Undid skip");
             }
         }
     });
@@ -997,11 +997,10 @@ fn SwipeSelectBody(
                 _ => SelectSwipe::Skip,
             };
             stack.write().record(action);
-            if advance() {
-                confirm.quietly("Skipped");
+            let last = advance();
+            confirm.say("Skipped");
+            if last {
                 ran_out();
-            } else {
-                confirm.info("Skipped");
             }
         }
         Swipe::Right => {
@@ -1009,7 +1008,7 @@ fn SwipeSelectBody(
             if let Some(first) = label.get_mut(..1) {
                 first.make_ascii_uppercase();
             }
-            confirm.success(format!("{label} selected"));
+            confirm.say(&format!("{label} selected"));
             on_select.call(card);
         }
         Swipe::Up => {
@@ -1051,17 +1050,13 @@ fn SwipeSelectBody(
                     }
                     drop(s);
                     toast.error(save_failed(&card.scryfall_data.name), ToastOptions::default());
-                    confirm.quietly_as(NOT_SAVED, None);
+                    confirm.say(NOT_SAVED);
                 }
                 if saved && let Some(stores) = stores {
                     stores.maybeboard_written();
                 }
                 if saved && mounted.get() {
-                    if last {
-                        confirm.quietly("Added to your commander maybeboard");
-                    } else {
-                        confirm.success_for("Added to your commander maybeboard", MAYBEBOARD_TOAST);
-                    }
+                    confirm.say("Added to your commander maybeboard");
                 }
             });
         }

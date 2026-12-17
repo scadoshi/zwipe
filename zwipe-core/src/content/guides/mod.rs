@@ -304,9 +304,6 @@ pub static GUIDES: &[Guide] = &[
             Block::Note(
                 "At the end of the stack, swipe down on the empty card to step back through your last swipes.",
             ),
-            Block::Note(
-                "Swipe confirmations in Settings sets how a swipe is confirmed: `Chip` shows it in a small chip above the stack, `Toasts` pops up a message, `Off` says nothing.",
-            ),
         ],
     },
     Guide {

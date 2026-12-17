@@ -84,7 +84,7 @@ struct Driver {
     deck_cards_for_filter: Signal<Vec<Card>>,
     /// Bumped to rerun the filter; the filter sheet's sections reset on it.
     filter_reset_counter: Signal<u32>,
-    /// The swipe confirmations chip's words.
+    /// The swipe confirmation chip's words.
     said: Said,
 }
 
@@ -210,8 +210,7 @@ impl Driver {
                 navigator.replace(Router::DeckList {});
             }
             Effect::Toast(raised) => ui_toast::raise(toast, raised),
-            Effect::Confirm(said) => swipe_confirm::confirm(self.session, toast, self.said, said),
-            Effect::Quiet(said) => swipe_confirm::quietly(self.session, self.said, &said),
+            Effect::Confirm(said) | Effect::Quiet(said) => swipe_confirm::confirm(self.said, &said),
         }
     }
 

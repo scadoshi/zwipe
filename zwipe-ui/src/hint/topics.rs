@@ -25,8 +25,6 @@ pub enum HintTopic {
     FoilEffect,
     /// The typeface the app's words are set in.
     Font,
-    /// What the swipe screens say after a swipe.
-    SwipeConfirmations,
     /// The app icon picker, which only the app has.
     AppIcon,
     /// The Universes Beyond setting.
@@ -105,7 +103,7 @@ pub enum HintTopic {
 
 impl HintTopic {
     /// Every topic, in the app's order.
-    pub const ALL: [Self; 44] = [
+    pub const ALL: [Self; 43] = [
         Self::Password,
         Self::Email,
         Self::Verification,
@@ -113,7 +111,6 @@ impl HintTopic {
         Self::GameColors,
         Self::FoilEffect,
         Self::Font,
-        Self::SwipeConfirmations,
         Self::AppIcon,
         Self::UniversesBeyond,
         Self::Website,
@@ -163,7 +160,6 @@ impl HintTopic {
             Self::GameColors => "Game colors",
             Self::FoilEffect => "Foil effect",
             Self::Font => "Font",
-            Self::SwipeConfirmations => "Swipe confirmations",
             Self::AppIcon => "App icon",
             Self::UniversesBeyond => "Universes Beyond",
             Self::Website => "Website",
@@ -256,17 +252,6 @@ impl HintTopic {
                 key("Resend"),
                 text(" if it never came"),
             ])],
-            Self::SwipeConfirmations => vec![
-                bullet(vec![
-                    key("Chip"),
-                    text(" shows your last swipe in a small chip above the stack"),
-                ]),
-                bullet(vec![
-                    key("Toasts"),
-                    text(" pops up a message for each swipe"),
-                ]),
-                bullet(vec![key("Off"), text(" says nothing")]),
-            ],
             Self::FoilEffect => vec![
                 bullet(vec![
                     key("On"),

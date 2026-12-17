@@ -95,7 +95,7 @@ struct Driver {
     /// The same for the maybeboard pile.
     maybeboard_entering: Signal<Option<Direction>>,
     hint_open: Signal<bool>,
-    /// The swipe confirmations chip's words.
+    /// The swipe confirmation chip's words.
     said: Said,
 }
 
@@ -231,8 +231,7 @@ impl Driver {
                 navigator.replace(Router::DeckList {});
             }
             Effect::Toast(raised) => ui_toast::raise(toast, raised),
-            Effect::Confirm(said) => swipe_confirm::confirm(session, toast, self.said, said),
-            Effect::Quiet(said) => swipe_confirm::quietly(session, self.said, &said),
+            Effect::Confirm(said) | Effect::Quiet(said) => swipe_confirm::confirm(self.said, &said),
         }
     }
 

@@ -133,11 +133,8 @@ impl Driver {
                 // The stored session keeps the saved style so the next launch opens with it.
                 keep_in_session(session, |s| s.game_colors = style);
             }
-            // The stored session keeps each, where the swipe screens, the app shell's lifted
-            // cards and the swipe stacks read them.
-            Effect::SwipeConfirmationsSaved(value) => {
-                keep_in_session(session, |s| s.swipe_confirmations = value);
-            }
+            // The stored session keeps it, where the app shell's lifted cards and the swipe
+            // stacks read it.
             Effect::FoilEffectSaved(value) => keep_in_session(session, |s| s.foil_effect = value),
             Effect::Navigate(Destination::Previous) => navigator.go_back(),
             Effect::Toast(raised) => ui_toast::raise(toast, raised),
@@ -224,7 +221,6 @@ pub fn Config() -> Element {
     let shown = Shown {
         game_colors: game_colors(),
         foil: state.foil_effect(),
-        confirmations: state.swipe_confirmations(),
         hide_universes_beyond: state.hides_universes_beyond(),
         // Served, not compiled: a new crossover release becomes selectable
         // on a deploy. Already sorted by the server.

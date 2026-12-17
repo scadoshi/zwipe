@@ -9,9 +9,7 @@ mod tests;
 
 use orangui_core::theme;
 use zwipe_core::domain::user::hints::OneTimeHint;
-use zwipe_core::domain::user::settings::{
-    FoilEffect, GameColors, SwipeConfirmations, UserSettings,
-};
+use zwipe_core::domain::user::settings::{FoilEffect, GameColors, UserSettings};
 
 use crate::generation::{Generation, Ticket};
 use crate::settings::{self, ExceptionPicks, SettingChange, Toggle, Toggles};
@@ -49,19 +47,6 @@ pub const HIDE: &str = "Hide";
 
 /// The Universes Beyond button while they show.
 pub const SHOW: &str = "Show";
-
-/// The Swipe confirmations row's label.
-pub const SWIPE_CONFIRMATIONS: &str = "Swipe confirmations";
-
-/// The Swipe confirmations button's text for `value`.
-#[must_use]
-pub fn swipe_confirmations_label(value: SwipeConfirmations) -> &'static str {
-    match value {
-        SwipeConfirmations::Chip => "Chip",
-        SwipeConfirmations::Toasts => "Toasts",
-        SwipeConfirmations::Off => "Off",
-    }
-}
 
 /// The Font row's label: the typeface the app's words are set in, kept on the device.
 pub const FONT: &str = "Font";
@@ -169,7 +154,7 @@ pub enum Action {
         /// The style picked.
         picked: GameColors,
     },
-    /// Picks a value of Swipe confirmations, Foil effect or Universes Beyond. Does nothing until the settings load, or for the value already shown.
+    /// Picks a value of Foil effect or Universes Beyond. Does nothing until the settings load, or for the value already shown.
     Pick(SettingChange),
     /// Taps the Exceptions row's chip for the franchise with this slug: picks or unpicks it at once and saves the whole list. Does nothing unless the settings loaded and Universes Beyond is hidden.
     ToggleException(String),
@@ -211,8 +196,6 @@ pub enum Effect {
     ThemeSaved(Theme),
     /// The server holds this game colors value: draw in it and keep it with the stored session, so the next launch opens with it.
     GameColorsSaved(GameColors),
-    /// The server took this swipe confirmations value: keep it where the swipe screens read it.
-    SwipeConfirmationsSaved(SwipeConfirmations),
     /// The server took this foil effect value: keep it where lifted cards read it.
     FoilEffectSaved(FoilEffect),
     /// Opens this sheet.
@@ -255,7 +238,6 @@ struct Waiting {
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct State {
     load: Load,
-    swipe_confirmations: SwipeConfirmations,
     foil_effect: FoilEffect,
     hide_universes_beyond: bool,
     exceptions: ExceptionPicks,
@@ -330,12 +312,6 @@ impl State {
         self.load == Load::Loaded
     }
 
-    /// What the Swipe confirmations button shows.
-    #[must_use]
-    pub fn swipe_confirmations(&self) -> SwipeConfirmations {
-        self.swipe_confirmations
-    }
-
     /// What the Foil effect button shows.
     #[must_use]
     pub fn foil_effect(&self) -> FoilEffect {
@@ -396,7 +372,6 @@ impl State {
             return Vec::new();
         }
         self.load = Load::Loaded;
-        self.swipe_confirmations = settings.swipe_confirmations;
         self.foil_effect = settings.foil_effect;
         self.hide_universes_beyond = settings.exclude_universes_beyond;
         self.exceptions.load(settings.universes_beyond_exceptions);
@@ -433,9 +408,6 @@ impl State {
             return Vec::new();
         }
         let shown = match change {
-            SettingChange::SwipeConfirmations(_) => {
-                SettingChange::SwipeConfirmations(self.swipe_confirmations)
-            }
             SettingChange::FoilEffect(_) => SettingChange::FoilEffect(self.foil_effect),
             SettingChange::HideUniversesBeyond(_) => {
                 SettingChange::HideUniversesBeyond(self.hide_universes_beyond)
@@ -537,10 +509,6 @@ impl State {
             } else {
                 Effect::ShowGameColors(style)
             }),
-            SettingChange::SwipeConfirmations(value) => {
-                self.swipe_confirmations = value;
-                saved.then_some(Effect::SwipeConfirmationsSaved(value))
-            }
             SettingChange::FoilEffect(value) => {
                 self.foil_effect = value;
                 saved.then_some(Effect::FoilEffectSaved(value))

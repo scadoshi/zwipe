@@ -229,8 +229,6 @@ Routes: web `/settings` (old `/config` redirects); app `Router::Config` (`/confi
 | settings.app-icon.row | App icon drawer row (Matches theme, or a theme) | Picks the icon in the drawer | app | - |
 | settings.app-icon.save | Save (App icon drawer) | Sets the home screen icon on the device | app | - |
 | settings.app-icon.hint | `?` beside App icon | Explains the row | app | - |
-| settings.confirmations | Swipe confirmations: Chip / Toasts / Off | How a swipe is confirmed | both | writes |
-| settings.confirmations.hint | `?` beside Swipe confirmations | Explains the row | both | - |
 | settings.ub | Universes Beyond: Show / Hide | Whether Universes Beyond cards show | both | writes |
 | settings.ub.hint | `?` beside Universes Beyond | Explains the row | both | - |
 | settings.ub.exceptions | Exceptions: a chip per franchise | Picks or unpicks a franchise whose cards still show while Universes Beyond is hidden; grayed and inert while it shows | both | writes |

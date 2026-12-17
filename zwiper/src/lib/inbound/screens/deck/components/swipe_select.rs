@@ -79,7 +79,7 @@ struct Driver {
     host_screen: &'static str,
     on_select: EventHandler<Card>,
     on_close: EventHandler<()>,
-    /// The swipe confirmations chip's words.
+    /// The swipe confirmation chip's words.
     said: Said,
 }
 
@@ -192,10 +192,9 @@ impl Driver {
             Effect::Pick(card) => self.on_select.call(*card),
             Effect::Navigate(Destination::Previous) => self.on_close.call(()),
             Effect::Toast(toast) => ui_toast::raise(self.toast, toast),
-            Effect::Confirm(toast) => {
-                swipe_confirm::confirm(self.session, self.toast, self.said, toast);
+            Effect::Confirm(toast) | Effect::Quiet(toast) => {
+                swipe_confirm::confirm(self.said, &toast);
             }
-            Effect::Quiet(toast) => swipe_confirm::quietly(self.session, self.said, &toast),
         }
     }
 

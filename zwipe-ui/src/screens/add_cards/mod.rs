@@ -505,12 +505,10 @@ pub enum Effect {
     Replace(Destination),
     /// Raises this toast.
     Toast(Toast),
-    /// Confirms what a swipe or its undo just did, as the user's swipe
-    /// confirmations setting says: this toast's words in the screen's chip,
-    /// the toast itself, or nothing.
+    /// Confirms what a swipe or its undo just did: this toast's words in the screen's chip.
     Confirm(Toast),
     /// A confirmation whose toast gave way to another one the same action raised: its words go
-    /// in the screen's chip when the setting shows the chip, and no toast is raised.
+    /// in the screen's chip.
     Quiet(Toast),
 }
 

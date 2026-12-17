@@ -90,7 +90,6 @@ impl Driver {
             | Effect::FetchSettings(_)
             | Effect::ShowGameColors(_)
             | Effect::GameColorsSaved(_)
-            | Effect::SwipeConfirmationsSaved(_)
             | Effect::FoilEffectSaved(_)
             | Effect::Navigate(_) => {}
         }

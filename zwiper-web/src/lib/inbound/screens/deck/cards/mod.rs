@@ -38,13 +38,13 @@ fn signal_toast(toast: Toasts, signal: Option<(Level, String)>) {
     }
 }
 
-/// Confirms a swipe as the user's setting says, in the tone of its toast's kind.
-fn confirm_out_loud(confirm: SwipeConfirm, said: Toast) {
-    match (said.kind, said.chip) {
-        (ToastKind::Success, Some(chip)) => confirm.success_as(said.text, chip),
-        (ToastKind::Success, None) => confirm.success(said.text),
-        (ToastKind::Info | ToastKind::Warning | ToastKind::Error, _) => confirm.info(said.text),
-    }
+/// Confirms a swipe in the chip. Only a success toast's own chip word stands in for its text's.
+fn confirm_out_loud(confirm: SwipeConfirm, said: &Toast) {
+    let chip = match said.kind {
+        ToastKind::Success => said.chip,
+        ToastKind::Info | ToastKind::Warning | ToastKind::Error => None,
+    };
+    confirm.say_as(&said.text, chip);
 }
 
 /// The Deck drawer at the left, where it fits beside the card and its details: the deck's

@@ -110,13 +110,11 @@ pub fn sync_settings(
     });
 }
 
-/// Copies into `held` the fetched choices the app reads from the stored
-/// session (swipe confirmations and the foil effect), so a
-/// choice made on another device takes effect here. Whether any changed.
+/// Copies into `held` the fetched choice the app reads from the stored
+/// session (the foil effect), so a choice made on another device takes
+/// effect here. Whether it changed.
 fn take_session_reads(held: &mut UserSettings, fetched: &UserSettings) -> bool {
-    let changed = held.swipe_confirmations != fetched.swipe_confirmations
-        || held.foil_effect != fetched.foil_effect;
-    held.swipe_confirmations = fetched.swipe_confirmations;
+    let changed = held.foil_effect != fetched.foil_effect;
     held.foil_effect = fetched.foil_effect;
     changed
 }
