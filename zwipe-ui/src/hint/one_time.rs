@@ -184,9 +184,15 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
         OneTimeHint::Profile => content(
             "Your account",
             vec![
-                bullet(vec![text("A row's "), key("?"), text(" says what it does")]),
                 bullet(vec![
-                    key("Danger zone"),
+                    text("A row's "),
+                    key("?"),
+                    text(" says what it does and "),
+                    icon_key(KeyIcon::Edit),
+                    text(" changes it"),
+                ]),
+                bullet(vec![
+                    emph("Danger zone", Role::Primary),
                     text(" at the bottom deletes your account"),
                 ]),
             ],
