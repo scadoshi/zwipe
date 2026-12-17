@@ -5,7 +5,8 @@
 //! and runs it with its `open` signal.
 //!
 //! The script finds its source by the button's `data-action`: the one last pressed, else the last
-//! on screen. A source inside a dock (Send to's action dock) opens the whole dock. The popout lines
+//! on screen. A growing popout opened by a key with no button pressed opens beside the card row
+//! the focus or the pointer is on, when there is one, without growing out of it. A source inside a dock (Send to's action dock) opens the whole dock. The popout lines
 //! up with the source's right edge ([`Align::End`]) or its left ([`Align::Start`]), opens downward
 //! unless only the room above fits it, and follows the source through scrolls and resizes. An
 //! ancestor that holds fixed boxes (a transform) is measured out, so the popout lands on its source
@@ -240,6 +241,13 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
         top = Math.max(EDGE, Math.min(from.top, vh - EDGE - natural));
         room = vh - top - EDGE;
       }
+    } else if (S.spot && onScreen(S.spot)) {
+      // Beside a row it was opened for, on its right where it fits, else its left, from the row's
+      // top and moved up as far as its whole height needs. It doesn't grow out of the row.
+      const s = S.spot.getBoundingClientRect();
+      left = s.right + GAP + w <= vw - EDGE ? s.right + GAP : s.left - GAP - w;
+      top = Math.max(EDGE, Math.min(s.top, vh - EDGE - natural));
+      room = vh - top - EDGE;
     } else {
       left = (vw - w) / 2; top = Math.round(vh / 5); room = vh - top - EDGE;
     }
@@ -400,9 +408,16 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
     if (S.end) S.end();
     const pressed = S.anchor;
     let button = pressed.el && performance.now() - pressed.at < 2000 && onScreen(pressed.el) ? pressed.el : null;
-    if (!button) { const shown = [...document.querySelectorAll('[data-action="' + S.action + '"]')].filter(onScreen); button = shown[shown.length - 1] || null; }
+    // Opened by a key with no button pressed, a growing popout acts on the card row the focus
+    // or the pointer is on, so it opens beside that row instead of at a button elsewhere.
+    // A row drawn by its contents alone has no box, so the row it sits in stands for it.
+    let focused = document.activeElement && document.activeElement.closest ? document.activeElement.closest('[data-row]') : null;
+    while (focused && !onScreen(focused)) focused = focused.parentElement && focused.parentElement.closest('[data-row]');
+    const spot = button || S.drop ? null : [focused, ...[...document.querySelectorAll('[data-row]:hover')].reverse()].find(onScreen) || null;
+    if (!button && !spot) { const shown = [...document.querySelectorAll('[data-action="' + S.action + '"]')].filter(onScreen); button = shown[shown.length - 1] || null; }
     S.source = button ? ((S.dock && button.closest(S.dock)) || button) : null;
-    S.button = button;
+    S.spot = spot;
+    S.button = button || spot;
     if (S.follow) { removeEventListener('resize', S.follow); removeEventListener('scroll', S.follow, true); }
     S.follow = follow;
     addEventListener('resize', follow);
