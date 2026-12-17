@@ -199,7 +199,7 @@ pub fn MyCountsPanel(ready: bool) -> Element {
                         if live {
                             span { class: "stat-chip", "Live" }
                         }
-                        span { class: "stat-chip", "{CountScope::JustMe.label()}" }
+                        span { class: "stat-chip stat-chip-muted", "{CountScope::JustMe.label()}" }
                     },
                 }
             } else {

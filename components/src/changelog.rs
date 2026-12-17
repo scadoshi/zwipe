@@ -185,7 +185,7 @@ pub fn Changelog(
                     h2 { class: "changelog-title", {TITLE} }
                 }
                 if let Some(version) = version {
-                    span { class: "stat-chip", "{version}" }
+                    span { class: "stat-chip stat-chip-info", "{version}" }
                 }
                 ChangelogCollapseAll {
                     data: data.clone(),

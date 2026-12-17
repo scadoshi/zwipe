@@ -133,7 +133,7 @@ fn skipped_under(commanders: Vec<String>) -> Element {
             div { class: "keyword-chips",
                 span { class: "chip-row-label", "Skipped under" }
                 for name in commanders {
-                    span { key: "{name}", class: "stat-chip", "{name}" }
+                    span { key: "{name}", class: "stat-chip stat-chip-muted", "{name}" }
                 }
             }
         }

@@ -85,7 +85,7 @@ pub fn MyCountsPanel(ready: bool) -> Element {
                         if live {
                             span { class: "stat-chip", "Live" }
                         }
-                        span { class: "stat-chip", "{Scope::OnlyMe.label()}" }
+                        span { class: "stat-chip stat-chip-muted", "{Scope::OnlyMe.label()}" }
                     },
                 }
             } else {

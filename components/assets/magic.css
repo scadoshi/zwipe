@@ -1293,8 +1293,10 @@ button.set-chip:focus-visible {
 }
 
 /* A read-only chip stating a plain fact is flat gray in the text color. Only a
-   chip marking something worth noticing (Previews on Sets) keeps a tint. */
-.stat-chip.stat-chip-muted {
+   chip marking something worth noticing (Previews on Sets) keeps a tint. The
+   heat map's readout counts are plain facts too. */
+.stat-chip.stat-chip-muted,
+.tag.heat-readout-tag {
     --tone: var(--text-primary);
     --tone-ink: var(--text-primary);
 }
