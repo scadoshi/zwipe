@@ -3885,7 +3885,7 @@ html.keyboard-up .swipe-dock-pair {
 .home-hand {
     --lift-grow: 1.06;
     --label-font: 0.75rem;
-    --chip-pad: var(--space-2);
+    --chip-pad: var(--control-pad-x-sm);
     --chip-half: calc(var(--label-font) * 0.7 + var(--space-1) + 1px);
     --lean: sin(var(--fan-step));
     --over: calc(var(--over-a, 0) * var(--label-font));
