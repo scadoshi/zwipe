@@ -1226,12 +1226,12 @@ h2.panel-title {
    wide, as the web app's does (magic.css's centered nav box). With no room
    to spare it starts where the nav's left items end: the Z mark, then the
    back square in swipe mode, each 2rem on, and the 1rem the box keeps from
-   the last of them. */
+   the last of them. Focused, it grows to the right only, so its left edge
+   holds still. */
 @media (min-width: 60.0625rem) {
     nav:has(> .card-search-nav) {
         --card-search-center: block;
         --card-search-order: 1;
-        --card-search-center-grow: 1;
         --card-search-cap: 15rem;
         --card-search-left: calc(3.375rem + 1rem);
     }
