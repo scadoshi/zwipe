@@ -424,11 +424,12 @@ h1.guide-title {
     top: calc(var(--nav-height, 5rem) + 1rem);
 }
 
-/* Guide captures are shorter than the home demo reel; size the body to the
-   image instead of reserving the home gallery's 70vh. The column prefix
-   outranks site.css's 70vh, which loads after this sheet. */
+/* Guide captures are shorter than the home demo reel; the body hugs the
+   image instead of reserving the home gallery's 70vh or any floor of its
+   own (a landscape capture sat in empty space above and below). The column
+   prefix outranks site.css's 70vh, which loads after this sheet. */
 .guide-gallery-col .guide-gallery-body {
-    min-height: 24rem;
+    min-height: 0;
 }
 
 .guide-gallery-col .media-frame {
