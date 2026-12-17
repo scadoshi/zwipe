@@ -17,21 +17,15 @@ pub fn Community() -> Element {
             Feed {
                 FeedSection {
                     h1 { class: "page-title", "Community" }
-                    p { "Get help, report bugs, suggest features, and follow updates." }
                 }
                 FeedChannel {
-                    eyebrow: "Chat",
                     title: "Discord",
                     summary: "Talk decks with other players and follow what's shipping.",
                     href: DISCORD_URL,
                     action: "Join the Discord",
                 }
-                FeedSection { eyebrow: "Support", title: "Email",
-                    p {
-                        "For account problems or anything private, email "
-                        a { href: "mailto:{SUPPORT_EMAIL}", "{SUPPORT_EMAIL}" }
-                        "."
-                    }
+                FeedSection { title: "Email",
+                    p { "For account problems or anything private." }
                     a { class: "link-btn", href: "mailto:{SUPPORT_EMAIL}", "Email support" }
                 }
             }

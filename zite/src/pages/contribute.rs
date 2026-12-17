@@ -28,21 +28,18 @@ pub fn Contribute() -> Element {
                     }
                 }
                 Channel {
-                    eyebrow: "One-time",
                     title: "Stripe",
                     summary: "Pay what you want. No account required.",
                     href: STRIPE_URL,
                     place: "with Stripe",
                 }
                 Channel {
-                    eyebrow: "One-time",
                     title: "Buy Me a Coffee",
                     summary: "Quick one-off support through Buy Me a Coffee.",
                     href: BMC_URL,
                     place: "on Buy Me a Coffee",
                 }
                 Channel {
-                    eyebrow: "Recurring",
                     title: "GitHub Sponsors",
                     summary: "Recurring monthly support via GitHub Sponsors.",
                     href: GITHUB_SPONSORS_URL,
@@ -59,14 +56,13 @@ pub fn Contribute() -> Element {
 /// the three buttons don't all read "Contribute".
 #[component]
 fn Channel(
-    eyebrow: &'static str,
     title: &'static str,
     summary: &'static str,
     href: &'static str,
     place: &'static str,
 ) -> Element {
     rsx! {
-        FeedSection { eyebrow: eyebrow.to_owned(), title: title.to_owned(),
+        FeedSection { title: title.to_owned(),
             p { "{summary}" }
             LinkButton { href,
                 "Contribute"
@@ -85,7 +81,6 @@ mod tests {
         let mut dom = VirtualDom::new(|| {
             rsx! {
                 Channel {
-                    eyebrow: "One-time",
                     title: "Stripe",
                     summary: "Pay what you want.",
                     href: STRIPE_URL,
