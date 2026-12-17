@@ -65,6 +65,8 @@ pub(super) fn SectionRows(
     let mut head_shown: Option<&'static str> = None;
     // A picker label's clear, held for the picker under it.
     let mut held: Option<(Clear, &'static str)> = None;
+    // Whether the group being filled stacks its rows.
+    let mut stacked = false;
     let mut i = 0usize;
     while let Some(mut row) = rows.get(i).copied() {
         let pair = match row {
@@ -81,26 +83,22 @@ pub(super) fn SectionRows(
             }
             head_shown = head;
             let class = pair.map_or("filter-group", |(.., class)| class);
-            // Roles and tags stack each row: the label with its controls, then the field
-            // across the drawer, then the picks.
-            let class = if section == Section::RolesTags && class == "filter-group filter-sub" {
-                "filter-group filter-sub filter-sub-stacked"
-            } else {
-                class
-            };
+            stacked = class == STACKED;
             groups.push((class, Vec::new()));
         }
         let Some((_, out)) = groups.last_mut() else { break };
         let next = rows.get(i.saturating_add(1)).copied();
         let picks_clear = held.take().filter(|_| matches!(row, Row::Picker(_)));
-        // A text box clears from the × beside it and a picker from the × after
-        // its picks; neither label keeps one of its own. Any other label that
-        // can show a mode chip or a × keeps their room from the start.
+        // A text box clears from the × beside it and a lone picker from the ×
+        // after its picks; neither label keeps one of its own. A stacked
+        // label keeps its picks' × on its own line. Any other label that can
+        // show a mode chip or a × keeps their room from the start.
         let reserve = matches!(row, Row::Label { controls: true, .. })
+            && !stacked
             && !matches!(next, Some(Row::Text(_) | Row::Picker(_)));
         match (&mut row, next) {
             (Row::Label { clear, .. }, Some(Row::Text(_))) => *clear = None,
-            (Row::Label { clear, text, .. }, Some(Row::Picker(_))) => {
+            (Row::Label { clear, text, .. }, Some(Row::Picker(_))) if !stacked => {
                 held = clear.take().map(|clear| (clear, *text));
             }
             _ => {}
@@ -133,7 +131,7 @@ pub(super) fn SectionRows(
                 key: "{key}",
                 row,
                 label_as: pair.map(|(_, shown, _)| shown),
-                stacked: section == Section::RolesTags,
+                stacked,
                 picks_clear,
                 reserve,
                 draft,
@@ -146,8 +144,9 @@ pub(super) fn SectionRows(
         });
         // A paired row draws its label, its field (a text box or a picker),
         // then the label's mode chip and ×; the field goes first in the page
-        // so Tab follows that line.
-        if pair.is_none()
+        // so Tab follows that line. A stacked row reads top down as drawn.
+        if !stacked
+            && pair.is_none()
             && matches!(row, Row::Text(_) | Row::Picker(_))
             && i.checked_sub(1).and_then(|p| rows.get(p)).copied().and_then(|r| match r {
                 Row::Label { text, .. } => pair_label(text),
@@ -173,14 +172,19 @@ pub(super) fn SectionRows(
     }
 }
 
+/// The class of an include or exclude group: its label line holds the label
+/// and its controls, its chips or field take the lines under it, and a
+/// picker's picks go under the field.
+const STACKED: &str = "filter-group filter-sub filter-sub-stacked";
+
 /// The endings a pair of labels differs by, with the words each shows under
-/// the pair's shared heading and its group's class. A `Contains` pair's two
-/// labels differ in length, so its group holds them to one width.
+/// the pair's shared heading and its group's class. A text pair's label sits
+/// beside its field, both labels one width; every other pair stacks.
 const PAIR_ENDS: [(&str, &str, &str); 4] = [
-    (" contains", "Contains", "filter-group filter-sub filter-sub-even"),
-    (" doesn't contain", "Doesn't contain", "filter-group filter-sub filter-sub-even"),
-    (" include", "Include", "filter-group filter-sub"),
-    (" exclude", "Exclude", "filter-group filter-sub"),
+    (" contains", "Includes", "filter-group filter-sub filter-sub-even"),
+    (" doesn't contain", "Excludes", "filter-group filter-sub filter-sub-even"),
+    (" include", "Includes", STACKED),
+    (" exclude", "Excludes", STACKED),
 ];
 
 /// A paired label's heading, the words it shows under it and its group's
@@ -984,18 +988,81 @@ mod tests {
         }
     }
 
-    /// A picker row's clear comes after its last pick, not beside its label,
-    /// and a closed picker draws no results.
+    /// A picker row's clear sits on its label line, after Any and All and
+    /// before the field, and a closed picker draws no results.
     #[test]
-    fn a_picker_clears_from_the_end_of_its_picks() {
+    fn a_picker_clears_from_its_label_line() {
         let mut dom = VirtualDom::new(roles_section);
         dom.rebuild_in_place();
         let html = dioxus_ssr::render(&dom);
         assert_eq!(html.matches("clear-x").count(), 1, "{html}");
-        let chip = html.find("chip-remove").unwrap_or(usize::MAX);
+        let all = html.find(">All<").unwrap_or(usize::MAX);
         let clear = html.find("clear-x").unwrap_or(0);
-        assert!(chip < clear, "{html}");
+        let field = html.find("match-field").unwrap_or(0);
+        assert!(all < clear && clear < field, "{html}");
         assert!(!html.contains("card-filter-results"), "{html}");
+    }
+
+    /// Every section with something picked in each include row, so every
+    /// Any and All chip shows.
+    fn every_section_picked() -> Element {
+        PendingNumber::provide();
+        let mut b = CardQueryBuilder::default();
+        let modes = Modes::default();
+        for (group, value) in [
+            (MatchGroup::OracleWords, "draw"),
+            (MatchGroup::Keywords, "flying"),
+            (MatchGroup::TypeLine, "dragon"),
+            (MatchGroup::Roles, "ramp"),
+            (MatchGroup::Tags, "ramp"),
+        ] {
+            PickerField::Include(group).pick(&mut b, &modes, value);
+        }
+        filter_chips::tap(ChipSet::BasicIncludes, &mut b, &modes, "Creature");
+        filter_chips::tap(ChipSet::ProducedIncludes, &mut b, &modes, "W");
+        let draft = use_signal(|| FilterDraft::new(&b, SheetConfig::default()));
+        let epoch = use_signal(|| 0u32);
+        let catalog = use_signal(Catalog::default);
+        rsx! {
+            for section in Section::ALL {
+                SectionRows {
+                    key: "{section:?}",
+                    section,
+                    show_format: true,
+                    draft,
+                    epoch,
+                    sources: Sources::Catalog,
+                    catalog,
+                    on_toast: None,
+                    on_dictionary: None,
+                }
+            }
+        }
+    }
+
+    /// Any and All never sit in or over a field or a chip row: a row that
+    /// shows them stacks, the label line over its field or chips. The web
+    /// and the app both draw these rows.
+    #[test]
+    fn any_and_all_stand_on_the_label_line() {
+        let mut dom = VirtualDom::new(every_section_picked);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        let groups: Vec<&str> = html.split("<div class=\"filter-group").skip(1).collect();
+        let with_mode: Vec<&&str> = groups
+            .iter()
+            .filter(|g| g.contains(">Any<") || g.contains(">All<"))
+            .collect();
+        // A pair's row (under a shared heading) that shows Any or All stacks.
+        // A lone row's label line already stands over its chips.
+        for group in &with_mode {
+            assert!(
+                !group.starts_with(" filter-sub") || group.starts_with(" filter-sub filter-sub-stacked\""),
+                "{group}"
+            );
+        }
+        let stacked = with_mode.iter().filter(|g| g.starts_with(" filter-sub filter-sub-stacked")).count();
+        assert_eq!(stacked, 7, "{html}");
     }
 
     fn number_boxes() -> Element {

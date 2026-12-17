@@ -513,6 +513,28 @@ fn text_pair(b: &CardQueryBuilder, contains: TextField, not: TextField) -> Vec<R
     ]
 }
 
+/// An include row and an exclude row for `group`, each under its label: the
+/// one shape every include and exclude pair takes, chips or pickers. The
+/// include label's Any or All and its clear show once something is picked.
+fn match_pair(
+    b: &CardQueryBuilder,
+    group: MatchGroup,
+    (include, exclude): (&'static str, &'static str),
+    (include_row, exclude_row): (Row, Row),
+) -> [Row; 4] {
+    [
+        label_when_set(
+            b,
+            include,
+            ModeChip::Match(group),
+            Clear::Includes(group),
+        ),
+        include_row,
+        label(b, exclude, None, Clear::Excludes(group)),
+        exclude_row,
+    ]
+}
+
 /// An include picker and an exclude picker for `group`, each under its label.
 fn include_exclude(
     b: &CardQueryBuilder,
@@ -520,17 +542,15 @@ fn include_exclude(
     include: &'static str,
     exclude: &'static str,
 ) -> [Row; 4] {
-    [
-        label(
-            b,
-            include,
-            Some(ModeChip::Match(group)),
-            Clear::Includes(group),
+    match_pair(
+        b,
+        group,
+        (include, exclude),
+        (
+            Row::Picker(PickerField::Include(group)),
+            Row::Picker(PickerField::Exclude(group)),
         ),
-        Row::Picker(PickerField::Include(group)),
-        label(b, exclude, None, Clear::Excludes(group)),
-        Row::Picker(PickerField::Exclude(group)),
-    ]
+    )
 }
 
 /// The Oracle text rows: the text pair, then Oracle word and keyword pickers.
@@ -553,22 +573,15 @@ fn oracle_text_rows(b: &CardQueryBuilder) -> Vec<Row> {
 
 /// The Types rows: basic type chips, then type line pickers.
 fn types_rows(b: &CardQueryBuilder) -> Vec<Row> {
-    let mut rows = vec![
-        label_when_set(
-            b,
-            "Basic types include",
-            ModeChip::Match(MatchGroup::BasicTypes),
-            Clear::Includes(MatchGroup::BasicTypes),
+    let mut rows = Vec::from(match_pair(
+        b,
+        MatchGroup::BasicTypes,
+        ("Basic types include", "Basic types exclude"),
+        (
+            Row::Chips(ChipSet::BasicIncludes),
+            Row::Chips(ChipSet::BasicExcludes),
         ),
-        Row::Chips(ChipSet::BasicIncludes),
-        label(
-            b,
-            "Basic types exclude",
-            None,
-            Clear::Excludes(MatchGroup::BasicTypes),
-        ),
-        Row::Chips(ChipSet::BasicExcludes),
-    ];
+    ));
     rows.extend(include_exclude(
         b,
         MatchGroup::TypeLine,
@@ -601,21 +614,16 @@ fn mana_rows(b: &CardQueryBuilder, modes: &Modes) -> Vec<Row> {
             Clear::Range(RangeGroup::ColorIdentity),
         ),
         Row::Chips(ChipSet::Colors),
-        label(
-            b,
-            "Produces include",
-            Some(ModeChip::Match(MatchGroup::Produced)),
-            Clear::Includes(MatchGroup::Produced),
-        ),
-        Row::Chips(ChipSet::ProducedIncludes),
-        label(
-            b,
-            "Produces exclude",
-            None,
-            Clear::Excludes(MatchGroup::Produced),
-        ),
-        Row::Chips(ChipSet::ProducedExcludes),
     ]);
+    rows.extend(match_pair(
+        b,
+        MatchGroup::Produced,
+        ("Produces include", "Produces exclude"),
+        (
+            Row::Chips(ChipSet::ProducedIncludes),
+            Row::Chips(ChipSet::ProducedExcludes),
+        ),
+    ));
     rows
 }
 
@@ -639,22 +647,7 @@ fn combat_rows(b: &CardQueryBuilder, modes: &Modes) -> Vec<Row> {
 
 /// The Card roles rows: include and exclude pickers.
 fn card_roles_rows(b: &CardQueryBuilder) -> Vec<Row> {
-    vec![
-        label_when_set(
-            b,
-            "Card roles include",
-            ModeChip::Match(MatchGroup::Roles),
-            Clear::Includes(MatchGroup::Roles),
-        ),
-        Row::Picker(PickerField::Include(MatchGroup::Roles)),
-        label(
-            b,
-            "Card roles exclude",
-            None,
-            Clear::Excludes(MatchGroup::Roles),
-        ),
-        Row::Picker(PickerField::Exclude(MatchGroup::Roles)),
-    ]
+    include_exclude(b, MatchGroup::Roles, "Card roles include", "Card roles exclude").into()
 }
 
 /// The Oracle tags include label.
@@ -683,17 +676,7 @@ pub fn dictionary_for(row: Row) -> Option<PickerField> {
 
 /// The Oracle tags rows: include and exclude pickers, each label with its Dictionary chip.
 fn oracle_tags_rows(b: &CardQueryBuilder) -> Vec<Row> {
-    vec![
-        label_when_set(
-            b,
-            TAGS_INCLUDE,
-            ModeChip::Match(MatchGroup::Tags),
-            Clear::Includes(MatchGroup::Tags),
-        ),
-        Row::Picker(PickerField::Include(MatchGroup::Tags)),
-        label(b, TAGS_EXCLUDE, None, Clear::Excludes(MatchGroup::Tags)),
-        Row::Picker(PickerField::Exclude(MatchGroup::Tags)),
-    ]
+    include_exclude(b, MatchGroup::Tags, TAGS_INCLUDE, TAGS_EXCLUDE).into()
 }
 
 /// The Config rows: a labeled yes, no or any chip row per toggle.
@@ -933,12 +916,12 @@ mod tests {
             rows[4],
             Row::Label {
                 text: "Type line include",
-                mode: Some(ModeChip::Match(MatchGroup::TypeLine)),
-                pick_chip: None,
+                mode: None,
+                pick_chip: Some(ModeChip::Match(MatchGroup::TypeLine)),
                 clear: None,
                 controls: true,
             },
-            "type line always shows its chip"
+            "type line, like every include row, shows Any and All once something is picked"
         );
         b.set_card_type_contains_any(vec![
             zwipe_core::domain::card::search_card::card_type::CardType::Land,

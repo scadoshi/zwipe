@@ -306,10 +306,10 @@ Routes: none; the side drawer from a dock's funnel, `f` or `/`, on Add, Remove a
 | card.filter.hint | `?` in the title bar | Opens the filter hint | both | - |
 | card.filter.section | Section headers: Text, Types, Mana and stats, Roles and tags, Printing, Sort, Config | Open or close each section | both | - |
 | card.filter.section-clear | A section's clear button | Unsets everything in that section; shows while it has something set | both | - |
-| card.filter.text | Name, Oracle text, Flavor text fields (contains and doesn't contain) | Match text in each | both | - |
+| card.filter.text | Name, Oracle text, Flavor text fields (Includes and Excludes) | Match text in each | both | - |
 | card.filter.mode | Mode chips: Any or All, Exact or Range, Include or Exclude | Switch how a row matches, moving its values over | both | - |
 | card.filter.chips | Chip rows: basic types, color identity, mana produced, rarity, format, legal in, currency, sort key and order | Toggle each choice. Format rows show on Add and Remove only | both | - |
-| card.filter.picker | Typeahead and Browse on picker rows (types, artist, set, card roles, Oracle tags) | Search a list and pick values; picked chips have a × to take them off | both | - |
+| card.filter.picker | Typeahead and Browse on picker rows (types, artist, set, card roles, Oracle tags) | Search a list and pick values; picked chips have a × to take them off, and an Includes or Excludes label line has a × that clears its picks | both | - |
 | card.filter.oracle-info | Oracle tags info button | Explains Oracle tags | both | - |
 | card.filter.dictionary | Oracle tags Browse | Opens the Oracle tags dictionary (`card.oracle-tags`) | both | - |
 | card.filter.number | Mana value, power, toughness, price boxes and steppers | Set an exact value or a range | both | - |

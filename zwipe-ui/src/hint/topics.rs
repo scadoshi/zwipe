@@ -311,7 +311,7 @@ impl HintTopic {
             Self::FilterOracleTags => vec![
                 bullet(vec![
                     text("Under "),
-                    key("Oracle tags include"),
+                    key("Includes"),
                     text(", cards with "),
                     emph("any", Role::Success),
                     text(" of your picks stay in. Switch the chip to "),
@@ -320,7 +320,7 @@ impl HintTopic {
                 ]),
                 bullet(vec![
                     text("Under "),
-                    key("Oracle tags exclude"),
+                    key("Excludes"),
                     text(", cards with "),
                     emph("any", Role::Error),
                     text(" of your picks are left out"),

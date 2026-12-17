@@ -636,6 +636,27 @@
   flex: 0 0 100%;
 }
 
+/* A stacked field's × stands outside the box, at its right, once there is
+   text: the field gives up the ×'s room and the gap, so the pair still ends
+   at the row's right edge. */
+.card-filter-accordion .filter-sub-stacked > .input-clear-wrap.has-text {
+  grid-template-columns: minmax(0, 1fr) var(--control-sm, 1.625rem);
+  column-gap: var(--space-2);
+}
+
+.card-filter-accordion .filter-sub-stacked > .input-clear-wrap.has-text > :first-child {
+  padding-right: var(--space-2);
+}
+
+.card-filter-accordion .filter-sub-stacked > .input-clear-wrap > .input-clear-btn {
+  --clear-size: var(--control-sm, 1.625rem);
+  margin: 0;
+}
+
+.card-filter-accordion .filter-sub-stacked > .input-clear-wrap.has-text > .input-clear-btn {
+  grid-area: 1 / 2;
+}
+
 /* Relative, not static, so each control's touch box stays around it
    instead of spreading over the whole row. */
 .card-filter-accordion .filter-sub.filter-sub-stacked > .label-row > :is(.chip-xs, .btn-action, .clear-x) {

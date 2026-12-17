@@ -387,7 +387,7 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::H2("What you can filter on"),
             Block::Bullets(&[
-                "`Text`: `Name` and `Flavor text`, contains or doesn't contain, and `Oracle text`: rules text, oracle words, or keyword abilities, included or excluded.",
+                "`Text`: `Name`, `Oracle text` and `Flavor text`, each with `Includes` and `Excludes`, plus oracle words and keyword abilities, also `Includes` or `Excludes`.",
                 "`Types`: the basic card types, or any type-line word like `legendary` or `dragon`, plus the formats behind `Is commander in` and `Is legal in`.",
                 "`Mana and stats`: mana value, color identity (`Exact`, or a `Range` within a set of colors), colors produced, and power and toughness, `exact` or a `range`.",
                 "`Roles and tags`: 27 `Card roles` like `Ramp`, `Removal`, `Draw`, `Wipe`, and thousands of functional `Oracle tags` (spot removal, ramp, reanimation); include or exclude, with a curated set up front and search for the rest.",
