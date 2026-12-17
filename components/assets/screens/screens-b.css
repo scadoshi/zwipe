@@ -1585,7 +1585,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 1.625rem;
+    height: var(--control-sm, 1.625rem);
     min-height: 0;
     padding-block: 0;
     box-sizing: border-box;

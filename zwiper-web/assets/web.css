@@ -481,7 +481,7 @@ body {
     }
 
     .web-app-nav .card-search-nav .input-clear-wrap {
-        --clear-size: calc(2.25rem - 2 * var(--clear-inset));
+        --clear-size: var(--control-sm, 1.625rem);
     }
 
     .web-app-nav .card-search-nav:not(.card-search-header) {

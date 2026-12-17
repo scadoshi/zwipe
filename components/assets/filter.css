@@ -223,6 +223,12 @@
     align-self: center;
 }
 
+/* Inside a filter section a clear is the scale's sm step, as the
+   section's ? and eraser are. */
+.card-filter-accordion :not(.tag-chip) > .input-clear-btn.clear-x {
+    --clear-size: var(--control-sm, 1.625rem);
+}
+
 .clear-x:focus-visible {
     outline: 2px solid var(--accent-primary);
     outline-offset: 2px;
@@ -406,10 +412,10 @@
 }
 
 /* A section's chips and fields sit left under their label, on the section
-   name's own edge. */
+   name's own edge: past the row's padding, the 20px caret and the row's gap. */
 .card-filter-accordion .accordion-content .flex-col {
   width: auto;
-  margin-inline: var(--space-4);
+  margin-inline: calc(var(--space-4) + 1.25rem + var(--space-2)) var(--space-4);
 }
 
 .card-filter-accordion .flex-center,
@@ -532,7 +538,7 @@
 }
 
 .filter-group.filter-sub > .flex-wrap:not(.flex-center) > .clear-x {
-  --clear-size: 1.625rem;
+  --clear-size: var(--control-sm, 1.625rem);
 }
 
 .filter-group.filter-sub > .input-clear-wrap {
@@ -585,14 +591,14 @@
   position: absolute;
   top: var(--tool-inset);
   box-sizing: border-box;
-  height: 1.625rem;
+  height: var(--control-sm, 1.625rem);
   min-height: 0;
   margin: 0;
   line-height: 1;
 }
 
 .card-filter-accordion .filter-sub > .label-row > .clear-x {
-  --clear-size: 1.625rem;
+  --clear-size: var(--control-sm, 1.625rem);
   right: calc(var(--tool-inset) + var(--tool-field-x));
   width: 1.625rem;
 }

@@ -359,6 +359,9 @@ pub fn CardFilterPanel(
                                             if active {
                                                 section.clear(&mut draft.write().draft, show_format);
                                                 bump(epoch);
+                                                // The eraser hides once the section is empty, so
+                                                // focus moves to the section's row.
+                                                document::eval(&FOCUS_ROW_JS.replace("__ID__", &section_id(section)));
                                             }
                                         },
                                     }
@@ -440,6 +443,10 @@ fn stop_press_keys(e: &Event<KeyboardData>) {
 /// Clicks the `?` in section `__ID__`'s header when the point (`__X__`, `__Y__`) falls on it, and
 /// says whether it did.
 const KEY_HIT_JS: &str = "const k = document.querySelector('#__ID__ .accordion-trigger-key'); const b = k && k.querySelector('button'); if (!b) return false; const r = b.getBoundingClientRect(); const x = __X__, y = __Y__; if (x < r.left || x > r.right || y < r.top || y > r.bottom) return false; b.click(); return true;";
+
+/// Focuses section `__ID__`'s row without scrolling the drawer.
+const FOCUS_ROW_JS: &str =
+    "document.querySelector('#__ID__ .accordion-trigger')?.focus({ preventScroll: true });";
 
 /// The element id of a section's accordion item.
 fn section_id(section: Section) -> String {
