@@ -8,6 +8,9 @@
 
 use dioxus::prelude::*;
 
+/// The keyframes a `match-pane-leaving` pane runs as it eases away, whose end it reports.
+const PANE_OUT_ANIMATION: &str = "match-pane-out";
+
 /// How far apart the matches ease in, in milliseconds.
 const STAGGER_MS: usize = 40;
 
@@ -78,13 +81,16 @@ const KEYS_JS: &str = r"(() => {
 })();";
 
 /// The pane the matches float in. `class` names the host's place for it; `on_focus_out` hears
-/// the focus leave a match in it, for a host that closes the pane once the focus is gone. The
+/// the focus leave a match in it, for a host that closes the pane once the focus is gone;
+/// `on_left` hears the pane's ease away end, for a host that eases it out
+/// (`match-pane-leaving`) before it drops it. The
 /// pane holds the place, the corners and the shadow and clips to its corners; the list inside it
 /// scrolls, its scrollbar inset from the corners, and fades at an edge with more past it.
 #[component]
 pub fn MatchPane(
     #[props(default)] class: &'static str,
     #[props(default)] on_focus_out: Option<EventHandler<()>>,
+    #[props(default)] on_left: Option<EventHandler<()>>,
     children: Element,
 ) -> Element {
     use_hook(|| {
@@ -96,6 +102,13 @@ pub fn MatchPane(
             onmousedown: move |e| e.prevent_default(),
             onfocusout: move |_| {
                 if let Some(handler) = on_focus_out {
+                    handler.call(());
+                }
+            },
+            onanimationend: move |e| {
+                if e.animation_name() == PANE_OUT_ANIMATION
+                    && let Some(handler) = on_left
+                {
                     handler.call(());
                 }
             },

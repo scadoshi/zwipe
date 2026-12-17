@@ -51,20 +51,7 @@ const SHEETS: [(&str, &str); 15] = [
 
 /// Known exceptions: sheet, selector, property, and why. Each must still break the rule, so a
 /// fixed one fails until it leaves this list.
-const ALLOWED: [(&str, &str, &str, &str); 2] = [
-    (
-        "filter.css",
-        ".card-filter-accordion .filter-sub > .label-row > :is(.chip-xs, .btn-action, .clear-x)",
-        "position",
-        "the Filter row layout (S163) is rebuilding these rows with the × outside; until it lands a label's picks × rides over its field",
-    ),
-    (
-        "filter.css",
-        ".card-filter-accordion .filter-sub:has(> .label-row > :is(.chip-xs:not(.label-chip-folded, .label-chip-held), .btn-action, .clear-x:not(.clear-x-held))) > .input-clear-wrap > :first-child",
-        "padding-right",
-        "the same Filter rows make room in the field for that ×, until S163 lands",
-    ),
-];
+const ALLOWED: [(&str, &str, &str, &str); 0] = [];
 
 #[test]
 fn every_field_clear_sits_outside_its_box() {

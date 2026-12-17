@@ -25,6 +25,15 @@
     padding-right: max(0px, calc(var(--panel-pad) - var(--drawer-handle-clear)));
 }
 
+/* On a wide window the Filter drawer is wider than the other form drawers,
+   so each row's label line, picks and field have room side by side. Below
+   the breakpoint it is the kit's sheet, as they are. */
+@media (min-width: 60rem) {
+    .sheet-form-drawer > .bottom-sheet.card-filter-sheet {
+        width: min(34rem, calc(100vw - 2rem));
+    }
+}
+
 /* Below the kit's breakpoint the drawer (DrawerSheet) is the kit's sheet:
    full height, inset from the top, the bottom and its edge, sliding in
    from that edge. */
@@ -397,8 +406,15 @@
   font-weight: 700;
 }
 
-/* A label inside a section sits left in the text color, under the section
-   name it belongs to. */
+/* In the Filter a section's caret stands on the rows' own edge: the
+   header's hover fill reaches past it into the drawer's padding instead. */
+.card-filter-accordion .accordion-trigger {
+  width: calc(100% + 2 * var(--space-2));
+  margin-inline: calc(-1 * var(--space-2));
+  padding-inline: var(--space-2);
+}
+
+/* A label inside a section sits left in the text color. */
 .card-filter-accordion .label-row {
   justify-content: flex-start;
 }
@@ -408,11 +424,12 @@
   text-align: left;
 }
 
-/* A section's chips and fields sit left under their label, on the section
-   name's own edge: past the row's padding, the 20px caret and the row's gap. */
+/* A section's rows start at the drawer's own padding, as its header's
+   caret does: no level is indented, and the labels' weight carries the
+   hierarchy. */
 .card-filter-accordion .accordion-content .flex-col {
   width: auto;
-  margin-inline: calc(var(--space-4) + 1.25rem + var(--space-2)) var(--space-4);
+  margin-inline: 0;
 }
 
 .card-filter-accordion .flex-center,
@@ -424,166 +441,59 @@
   margin-inline: 0;
 }
 
-/* A label and the rows it names are one group. A small control or a text
-   field shares the label's line, right after it, when it fits: Mana value's
-   box, a stepper, a lone chip, a min and max, a search field. Chip groups
-   take a line of their own under the label. */
+/* Every labeled row stacks, top to bottom: its label line, its picks, then
+   its field or chips, each line the regular gap under the last. The picks'
+   box keeps that gap inside it (`.picks-ease`), so a row with nothing
+   picked adds nothing. A short control (a number box, a stepper, a min and
+   max, a row of three chips) keeps its own width at the line's start. */
 .filter-group {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 2.25rem;
+  flex-direction: column;
+  align-items: stretch;
+  min-height: 0;
 }
 
-.filter-group > * {
-  flex: 0 0 100%;
+.card-filter-accordion .filter-group > * {
   min-width: 0;
   margin: 0;
 }
 
+.card-filter-accordion .filter-group > * + :not(.picks-ease) {
+  margin-top: var(--space-2);
+}
+
+.filter-group > :is(.stepper, .flex-row, .input-number-single, .chip-row, .card-filter-choice) {
+  align-self: flex-start;
+}
+
+/* The label line: the label, then the book that opens the tag dictionary,
+   then the row's mode chip as both its words, then the picks' ×, each the
+   regular gap after the last. All of them are the sm step, 26px tall, and
+   always there, so a row reads the same before anything is picked; only
+   the × fades in once there are picks, at the line's end, where it moves
+   nothing. */
 .filter-group > .label-row,
 .filter-group > .label-row.mt-2 {
-  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   width: auto;
   margin: 0;
-  /* The line keeps the ×'s height while nothing is picked, so the first
-     pick brings it in without dropping the chips under the label. */
-  min-height: var(--button-h, 2.25rem);
+  min-height: var(--control-sm, 1.625rem);
 }
 
 .filter-group > .label-row .label-xs {
   margin-bottom: 0;
 }
 
-/* A label that keeps its mode chip's and ×'s room takes the whole line, the
-   label at its start and that room at its end, so its chips start on the
-   line under it and the empty room reads as no hole. */
-.filter-group > .label-row.label-row-reserve {
-  flex: 0 0 100%;
-}
-
-/* Under a pair heading the label's row is its chips' row, so nothing pins
-   to its end: the first chip follows the label at the row's gap. */
-.filter-group:not(.filter-sub) > .label-row-reserve > .label-xs {
-  margin-right: auto;
-}
-
-/* In a group the label sits on the left edge, so its × takes its room: a
-   lone chip sharing the label's line starts after it, never under it. */
-.filter-group > .label-row > .clear-x {
-  flex-shrink: 0;
-  margin-right: 0;
-}
-
-.filter-group > .stepper,
-.filter-group > .flex-row.flex-center,
-.filter-group > .input-number-single,
-.filter-group > .flex-center:has(> .card-filter-chip:only-child) {
-  flex: 0 0 auto;
-  justify-content: flex-start;
-}
-
-/* A pair of rows shares one bold heading; each row under it is a short
-   muted label, its field and then its mode chip, on one line. The labels
-   are one width so the fields line up. */
-.filter-pair-head {
-  color: var(--text-primary);
-  font-size: 0.875rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-}
-
-/* The stack supplies half the usual field spacing. */
-.filter-sub + .filter-sub {
-  margin-top: var(--space-2);
-}
-
-.filter-sub {
-  padding-left: var(--space-4);
-}
-
-.filter-sub > .label-row {
-  display: contents;
-}
-
-/* A row's field starts right after its own label at the row's gap, so the
-   fields' left edges follow their labels' lengths. */
+/* Under a pair's shared heading each row's label is muted, so the heading
+   carries the pair. */
 .card-filter-accordion .filter-sub .label-xs {
   color: var(--ink-text-muted, var(--text-muted));
 }
 
-.filter-sub > .input-clear-wrap {
-  order: 1;
-}
-
-.filter-sub > .label-row > :not(.label-xs) {
-  order: 2;
-}
-
-/* A picker's picked chips take a line of their own under the row. They
-   center on their line rather than stretch, so a chip that shares a line
-   with the picks' × stays chip tall, and that × is a chip tall too. */
-.filter-group.filter-sub > .flex-wrap:not(.flex-center) {
-  display: flex;
-  flex: 0 0 100%;
-  align-items: center;
-  order: 3;
-}
-
-.filter-group.filter-sub > .flex-wrap:not(.flex-center) > .clear-x {
-  --clear-size: var(--control-sm, 1.625rem);
-}
-
-.filter-group.filter-sub > .input-clear-wrap {
-  flex: 1 1 5rem;
-}
-
-/* A row's label, field and chip center on one line: the field gives up its
-   bottom margin, and a folded chip gives back the whole gap beside it. */
-.card-filter-accordion .filter-group > .input-clear-wrap {
-  margin: 0;
-}
-
-.filter-group .label-chip-folded {
-  margin-left: calc(-1 * var(--space-2));
-}
-
-/* A row's controls sit inside its field's right end, as the field's own ×
-   does, so every row's field runs to the drawer's edge: from the right, the
-   field's ×, the label's × (clears the picks), the mode chip (Any or All)
-   and the book that opens the tag dictionary, 26px tall, the regular gap
-   apart. Each one's room is a
-   variable that is zero while it is hidden, so the rest close up, and the
-   field's text stops short of all of them. */
-.filter-sub {
-  --tool-gap: var(--space-1);
-  --tool-inset: 0.3125rem;
-  --tool-field-x: 0px;
-  --tool-picks-x: 0px;
-  --tool-mode: 0px;
-  --tool-browse: 0px;
-}
-
-.filter-sub:has(> .input-clear-wrap.has-text) {
-  --tool-field-x: calc(1.625rem + var(--tool-gap));
-}
-
-.filter-sub:has(> .label-row > .clear-x:not(.clear-x-held)) {
-  --tool-picks-x: calc(1.625rem + var(--tool-gap));
-}
-
-.filter-sub:has(> .label-row > .chip-xs:not(.label-chip-folded, .label-chip-held)) {
-  --tool-mode: calc(2.25rem + var(--tool-gap));
-}
-
-.filter-sub:has(> .label-row > .btn-action) {
-  --tool-browse: calc(1.625rem + var(--tool-gap));
-}
-
-.card-filter-accordion .filter-sub > .label-row > :is(.chip-xs, .btn-action, .clear-x) {
-  position: absolute;
-  top: var(--tool-inset);
+.card-filter-accordion .filter-group > .label-row > :is(.btn-action, .clear-x),
+.card-filter-accordion .filter-group > .label-row > .mode-pair > .chip-xs {
+  position: relative;
   box-sizing: border-box;
   height: var(--control-sm, 1.625rem);
   min-height: 0;
@@ -591,120 +501,85 @@
   line-height: 1;
 }
 
-.card-filter-accordion .filter-sub > .label-row > .clear-x {
+.card-filter-accordion .filter-group > .label-row > .clear-x {
   --clear-size: var(--control-sm, 1.625rem);
-  right: calc(var(--tool-inset) + var(--tool-field-x));
-  width: 1.625rem;
+  width: var(--clear-size);
 }
 
-.card-filter-accordion .filter-sub > .label-row > .chip-xs {
-  right: calc(var(--tool-inset) + var(--tool-field-x) + var(--tool-picks-x));
-  width: 2.25rem;
-  max-width: none;
-  padding-inline: 0;
-  text-align: center;
-}
-
-/* Roles and tags stack each row: the label with its book and its Any and
-   All chips on one line, the field across the drawer under it, and the
-   picks under that. The field holds only its own ×. */
-.card-filter-accordion .filter-sub-stacked {
-  --tool-mode: 0px;
-  --tool-browse: 0px;
-  --tool-picks-x: 0px;
-}
-
-.card-filter-accordion .filter-sub-stacked > .label-row {
-  display: flex;
-  flex: 0 0 100%;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-}
-
-.card-filter-accordion .filter-sub-stacked > .input-clear-wrap {
-  flex: 0 0 100%;
-}
-
-/* A stacked field's × stands outside the box, at its right, once there is
-   text: the field gives up the ×'s room and the gap, so the pair still ends
-   at the row's right edge. */
-.card-filter-accordion .filter-sub-stacked > .input-clear-wrap.has-text {
-  grid-template-columns: minmax(0, 1fr) var(--control-sm, 1.625rem);
-  column-gap: var(--space-2);
-}
-
-.card-filter-accordion .filter-sub-stacked > .input-clear-wrap.has-text > :first-child {
-  padding-right: var(--space-2);
-}
-
-.card-filter-accordion .filter-sub-stacked > .input-clear-wrap > .input-clear-btn {
-  --clear-size: var(--control-sm, 1.625rem);
-  margin: 0;
-}
-
-.card-filter-accordion .filter-sub-stacked > .input-clear-wrap.has-text > .input-clear-btn {
-  grid-area: 1 / 2;
-}
-
-/* Relative, not static, so each control's touch box stays around it
-   instead of spreading over the whole row. */
-.card-filter-accordion .filter-sub.filter-sub-stacked > .label-row > :is(.chip-xs, .btn-action, .clear-x) {
-  position: relative;
-  inset: auto;
-}
-
-.card-filter-accordion .filter-sub-stacked > .label-row > .mode-pair {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.card-filter-accordion .filter-sub-stacked > .label-row > .mode-pair > .chip-xs {
-  position: relative;
-  box-sizing: border-box;
-  width: 2.25rem;
-  height: 1.625rem;
-  min-height: 0;
-  margin: 0;
-  padding-inline: 0;
-  line-height: 1;
-  text-align: center;
-}
-
-.card-filter-accordion .filter-sub > .label-row > .btn-action {
-  right: calc(var(--tool-inset) + var(--tool-field-x) + var(--tool-picks-x) + var(--tool-mode));
-  width: 1.625rem;
+.card-filter-accordion .filter-group > .label-row > .btn-action {
+  width: var(--control-sm, 1.625rem);
   padding-inline: 0;
   font-size: 0.875rem;
 }
 
-.card-filter-accordion .filter-sub:has(> .label-row > :is(.chip-xs:not(.label-chip-folded, .label-chip-held), .btn-action, .clear-x:not(.clear-x-held))) > .input-clear-wrap > :first-child {
-  padding-right: calc(var(--tool-inset) + var(--tool-field-x) + var(--tool-picks-x) + var(--tool-mode) + var(--tool-browse));
+.card-filter-accordion .filter-group > .label-row > .mode-pair {
+  display: flex;
+  gap: var(--space-2);
 }
 
-.filter-group:has(> .filter-pair-head) {
-  min-height: 0;
+.card-filter-accordion .filter-group > .label-row > .mode-pair > .chip-xs {
+  min-width: 2.25rem;
+  padding-inline: 6px;
+  text-align: center;
+}
+
+/* A pair of rows shares one bold heading over its two rows. */
+.filter-pair-head {
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+/* Rows sit a field's spacing apart, 1rem with the list's own gap; a pair's
+   heading sits as tight over its first row as a label over its field. */
+.card-filter-accordion .filter-group + .filter-group:not(.filter-sub),
+.card-filter-accordion .filter-sub + .filter-sub {
   margin-top: var(--space-2);
 }
 
-/* Word chips flow on from their label and wrap under it, as a page's Sort
-   chips do. Mana pips stay together: on the label's line when the whole
-   row of them fits, else on the next. */
-.filter-group > .flex-wrap:not(:has(.ms)) {
-  display: contents;
+/* A picker's picks sit over its field. Their box (`.picks-ease`) eases its
+   height as picks come and go (rows.rs), the gap above the chips inside
+   it, so an empty box adds nothing to the row. */
+.filter-group > .picks-ease > .flex-wrap {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding-top: var(--space-2);
 }
 
-/* Price's three currencies stay together too, and so do a Config row's
-   Yes, No and Any: on the label's line when all three fit, else under it. */
-.filter-group > .flex-wrap:has(.ms),
-.filter-group > .chip-row,
-.filter-group > .flex-wrap.card-filter-choice {
-  flex: 0 1 auto;
+/* A pick that comes grows in where it lands and one that goes shrinks out
+   where it sat, while the box eases to its new height. */
+.picks-ease .chip.pick-entering {
+  animation: pick-in 200ms var(--ease-enter, ease-out) backwards;
+}
+
+.picks-ease .chip.pick-leaving {
+  animation: pick-out 200ms var(--ease-enter, ease-out) forwards;
+  pointer-events: none;
+}
+
+@keyframes pick-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes pick-out {
+  to {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+/* Chips flow from the line's start and wrap under it. */
+.filter-group > .flex-wrap {
+  display: flex;
   justify-content: flex-start;
 }
 
 .filter-group > .flex-wrap.card-filter-choice {
-  display: flex;
   flex-wrap: nowrap;
   gap: var(--space-2);
 }
@@ -713,11 +588,13 @@
   margin: 0;
 }
 
-/* A text field takes the rest of the label's line, or the next line whole
-   when under 9rem is left. */
-.filter-group > .input-clear-wrap {
-  flex: 1 1 9rem;
+/* A field runs the row's width, its × outside it at its right (the kit's
+   clear wrap). Its matches hang from it, right under the box, over the
+   rows that follow. */
+.card-filter-accordion .filter-group > .input-clear-wrap {
+  position: relative;
 }
+
 
 .accordion-content {
   display: grid;
@@ -944,23 +821,6 @@
     z-index: 2;
 }
 
-/* In a filter row the pane spans the row, from under the label to the
-   drawer's edge, so a long list is not squeezed to the field's width. */
-.filter-group {
-    position: relative;
-}
-
-.filter-group > .input-clear-wrap {
-    position: static;
-}
-
-/* A stacked row's field spans the row, so its pane hangs from the field
-   itself: right under the box, over the picks under it however many there
-   are. */
-.filter-group.filter-sub > .input-clear-wrap {
-    position: relative;
-}
-
 /* ---- Reduced motion ----
    Under prefers-reduced-motion: reduce, this sheet's folds open and shut at
    once and nothing pulses, slides or drops in. An animation the code waits
@@ -970,12 +830,20 @@
     .accordion-expand-icon {
         transition: none;
     }
-}
 
-/* A paired row of mana pips is too wide for its label's line, so its mode
-   chip stays beside the label and the pips take the line under. */
-.filter-group.filter-sub:has(.ms) > :not(.label-row) {
-  order: 3;
+    .picks-ease .chip.pick-entering {
+        animation: none;
+    }
+
+    .picks-ease .chip.pick-leaving {
+        animation: none;
+        opacity: 0;
+    }
+
+    /* The code waits on the pane's end, so it still comes, at once. */
+    .match-pane.match-pane-leaving {
+        animation-duration: 1ms;
+    }
 }
 
 /* ---- Name matches (match_pane.rs) ----
@@ -1027,6 +895,20 @@
 .match-pane.match-pane-up {
     top: auto;
     bottom: calc(100% + var(--space-1));
+}
+
+/* A pane its host closes eases away, as a drawer closes, before it goes
+   (match_pane.rs hears the end). */
+.match-pane.match-pane-leaving {
+    animation: match-pane-out 180ms var(--ease-enter, ease-out) forwards;
+    pointer-events: none;
+}
+
+@keyframes match-pane-out {
+    to {
+        opacity: 0;
+        transform: translateY(calc(-1 * var(--space-1)));
+    }
 }
 
 /* The entrance fills backwards only, so once in, a button lets go of its
