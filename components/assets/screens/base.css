@@ -186,12 +186,6 @@ button {
     background: transparent;
 }
 
-/* A dock's icon buttons sit a little narrower than they are tall, so the
-   bar's icons stay close together. */
-.action-dock-btn {
-    width: 2.1rem;
-}
-
 /* A swipe screen's bottom row: the action dock on the right. The row floats where a dock would, its dock the kit's dock gap from the right
    and bottom edges as a lone dock sits, and lifts over the keyboard the same
    way. */

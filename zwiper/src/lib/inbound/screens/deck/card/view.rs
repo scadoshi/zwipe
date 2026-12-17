@@ -1605,8 +1605,8 @@ pub fn View(deck_id: Uuid) -> Element {
             }
 
             // The screen's actions as one floating icon bar at the bottom right:
-            // edit, add and remove, then the filter (with its reset while a
-            // filter is on) and undo, the deck's build loop as on the Profile.
+            // edit as a group of its own, then the build loop: add and remove,
+            // the filter (with its reset while a filter is on) and undo.
             div { class: "action-dock action-dock-right",
                 DockAction {
                     label: deck_view::EDIT,
@@ -1615,6 +1615,7 @@ pub fn View(deck_id: Uuid) -> Element {
                         navigator.push(Router::EditDeck { deck_id });
                     },
                 }
+                span { class: "action-dock-divider", "aria-hidden": "true" }
                 DockAction {
                     label: deck_cards::ADD,
                     icon: icons::PLUS,
