@@ -1,8 +1,8 @@
 //! Decks: every deck the user has, with Group by, Sort, the color row and its tags,
 //! collapsible groups (the rows alone under Group by None), and Create deck behind its gate:
-//! after the title's `?` where the page draws the title, the head over the list where the top
-//! bar carries it. On a keyboard the arrows and `h` `j` `k` `l` walk the decks as laid out, across the
-//! groups, and Enter opens one (the shared row cursor).
+//! a Create deck button after the title's `?` where the page draws the title, the dock's `+`
+//! where the top bar carries it. On a keyboard the arrows and `h` `j` `k` `l` walk the decks as
+//! laid out, across the groups, and Enter opens one (the shared row cursor).
 //!
 //! The deck tags fold behind the `Tags` chip as in the app, at every width. On
 //! a wide window each group lays its rows out two to a line with larger art.
@@ -10,9 +10,9 @@
 use std::collections::HashSet;
 
 use components::deck_cursor::use_row_list_cursor;
+use components::icons::{DockIcon, PLUS};
 use components::{
-    CreateDeckButton, CreateDeckHead, DeckGroups, DeckListControls, LoadFailed, TOAST_LONG,
-    use_title_in_header,
+    CreateDeckButton, DeckGroups, DeckListControls, LoadFailed, TOAST_LONG, use_title_in_header,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -24,7 +24,9 @@ use zwipe_ui::screens::deck_list::{self, Action};
 use zwipe_ui::telemetry::vocabulary::{DeckScreen, Screen};
 
 use crate::inbound::chrome::authed::use_authed;
-use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, open_and_record_hint};
+use crate::inbound::chrome::one_time_hint::{
+    DeckListHintDialog, OneTimeHint, open_and_record_hint,
+};
 use crate::inbound::chrome::shortcuts::ShortcutsScreen;
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::router::Route;
@@ -152,9 +154,6 @@ pub fn DeckList() -> Element {
             div { class: "screen-content",
                 // The decks settle into place on a sort, a regroup or a filter.
                 div { class: "flex-col web-deck-list deck-list-stack", "data-settle-scope": "", "data-cursor-grid": "",
-                    if title_in_header {
-                        CreateDeckHead { loading, on_create: move |()| on_create(()) }
-                    }
                     if loading {
                         components::DeckListControlsGhost { group_by: group_by(), sort: sort() }
                     } else if show_rows {
@@ -221,8 +220,21 @@ pub fn DeckList() -> Element {
                     }
                 }
             }
+            // Where the top bar carries the title, and with it no Create deck button, Create is
+            // the action dock's +, pinned bottom right.
+            if title_in_header {
+                div { class: "action-dock action-dock-right",
+                    button {
+                        class: if loading { "action-dock-btn ghost-box" } else { "action-dock-btn" },
+                        "aria-label": deck_list::CREATE,
+                        disabled: loading,
+                        onclick: move |_| on_create(()),
+                        DockIcon { path: PLUS }
+                    }
+                }
+            }
         }
-        OneTimeHintDialog { hint: OneTimeHint::DeckList, open: hint_open }
+        DeckListHintDialog { open: hint_open, title_on_page: !title_in_header }
     }
 }
 

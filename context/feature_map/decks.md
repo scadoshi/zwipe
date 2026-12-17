@@ -6,7 +6,7 @@ The deck page has its own breakpoint: from 1200px the web lays the cards out bes
 
 ## Decks `decks`
 
-Routes: web `/decks`; app `Router::DeckList` at `/deck`. Purpose: every deck the user has, grouped, sorted and narrowed by color and tag, with the way into Create deck. States: loading (the control rows as ghosts, ghost deck rows, the Create deck button a ghost), empty ("No decks yet", "Start one and swipe cards into it, or import a decklist." and a Create deck button), error ("Couldn't load decks" with Retry), no match ("No decks match" with Clear filters).
+Routes: web `/decks`; app `Router::DeckList` at `/deck`. Purpose: every deck the user has, grouped, sorted and narrowed by color and tag, with the way into Create deck. States: loading (the control rows as ghosts, ghost deck rows, the Create deck button or the dock's `+` a ghost), empty ("No decks yet", "Start one and swipe cards into it, or import a decklist." and a Create deck button), error ("Couldn't load decks" with Retry), no match ("No decks match" with Clear filters).
 
 | id | control | does | where | flag |
 |---|---|---|---|---|
@@ -23,7 +23,8 @@ Routes: web `/decks`; app `Router::DeckList` at `/deck`. Purpose: every deck the
 | decks.empty.create | Create deck button (empty list) | Opens Create deck, or toasts "Verify your email to create more than one deck" for an unverified account that already has a deck | both | - |
 | decks.no-match.clear | Clear filters button | Clears the color and tag picks | both | - |
 | decks.error.retry | Retry button | Loads the decks again | both | - |
-| decks.create | Create deck button: after the title's `?` where the page draws the title (wide web), the head over Group and Sort where the top bar carries it (phone web, the app) | Same as `decks.empty.create` | both | - |
+| decks.create | Create deck button after the title's `?`, where the page draws the title (wide web) | Same as `decks.empty.create` | web | - |
+| decks.dock.create | `+` in the dock (Create), where the top bar carries the title (phone web, the app); rides above the footer on the web | Same as `decks.empty.create` | both | - |
 | decks.key.move | `↑` `↓` `←` `→` and `h` `j` `k` `l` | Move a cursor across the decks as laid out, across groups (two decks to a line on a wide window) | web | - |
 | decks.key.ends | `Home`, `End` | First or last deck | web | - |
 | decks.key.open | `Enter` | Opens the deck under the cursor | web | - |

@@ -771,11 +771,22 @@ button {
     margin-left: var(--space-3);
 }
 
-/* A button after the title and its `?` (Decks' Create deck), the regular
-   gap from it, as Home's section heads space theirs. */
+/* A title with a button after it and its `?` (Decks' Create deck) lays the
+   three out as one row centered on the title, so the title, the ? and the
+   button share one middle. */
+.screen-title:has(> .btn-action) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+/* The button keeps the regular button's text and height, never the
+   title's, the regular gap from the ?, as Home's section heads space
+   theirs. */
 .screen-title > .btn-action {
+    height: var(--button-h);
     margin-left: var(--space-2);
-    vertical-align: middle;
+    font-size: 0.8rem;
 }
 
 /* A results list pads its own column, so its title starts on that edge

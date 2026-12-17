@@ -96,6 +96,19 @@ pub fn FirstDeckHintDialog(open: Signal<bool>, wide: bool) -> Element {
     }
 }
 
+/// The Decks hint for where Create lives: the Create deck button beside the title while the page
+/// draws it (`title_on_page`), the dock's `+` otherwise.
+#[component]
+pub fn DeckListHintDialog(open: Signal<bool>, title_on_page: bool) -> Element {
+    rsx! {
+        ContentHintDialog {
+            open,
+            content: one_time::deck_list(one_time::DeckLayout::at(title_on_page)),
+            actions: guide_for_one_time(OneTimeHint::DeckList),
+        }
+    }
+}
+
 /// The `swipe_select` hint for the overlay's `mode`.
 #[component]
 pub fn SwipeSelectHint(open: Signal<bool>, mode: SwipeSelectMode) -> Element {

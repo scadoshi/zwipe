@@ -14,7 +14,8 @@
 
 use std::collections::HashSet;
 
-use components::{CreateDeckHead, DeckGroups, DeckListControls, LoadFailed, use_settle};
+use components::icons::{self};
+use components::{DeckGroups, DeckListControls, DockAction, LoadFailed, use_settle};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use dioxus_primitives::toast::{Toasts, use_toast};
@@ -227,7 +228,6 @@ pub fn DeckList() -> Element {
                     // with no matching decks just yields "No decks match",
                     // never a selected chip that vanishes), and the
                     // deck-derived tags fold behind the Tags chip.
-                    CreateDeckHead { loading, on_create: move |()| create(()) }
                     if loading {
                         components::DeckListControlsGhost { group_by, sort }
                     } else if show_rows {
@@ -263,6 +263,16 @@ pub fn DeckList() -> Element {
                 }
             }
 
+            // Create as the action dock's +, pinned bottom right.
+            div { class: "action-dock action-dock-right",
+                DockAction {
+                    label: deck_list::CREATE,
+                    icon: icons::PLUS,
+                    disabled: loading,
+                    class: if loading { "ghost-box" } else { "" },
+                    onclick: move |()| create(()),
+                }
+            }
             }
     }
 }

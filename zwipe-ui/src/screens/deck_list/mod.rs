@@ -47,6 +47,9 @@ pub const CREATE_DECK: &str = "Create deck";
 /// The line above the groups when Show lets no deck through.
 pub const NO_MATCH: &str = "No decks match";
 
+/// The dock's `+` that starts a deck, as its accessible name.
+pub const CREATE: &str = "Create";
+
 /// Where an action sends the user. The client maps each to its own route.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Destination {

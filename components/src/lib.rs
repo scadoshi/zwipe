@@ -285,7 +285,7 @@ pub use deck_group::DeckGroupSection;
 pub use deck_head_ghost::{DeckHeadGhost, FeaturedRowGhost, GhostWords};
 pub use deck_hover_keys::{DeckHoverKeys, use_deck_hover_keys};
 pub use deck_list_controls::DeckListControls;
-pub use deck_list_create::{CreateDeckButton, CreateDeckHead};
+pub use deck_list_create::CreateDeckButton;
 pub use deck_list_empty::DeckListEmpty;
 pub use deck_list_ghost::{DeckListControlsGhost, DeckListGhost, DeckRowsGhost};
 pub use deck_more_menu::DeckMoreActions;

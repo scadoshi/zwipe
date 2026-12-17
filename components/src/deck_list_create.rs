@@ -1,6 +1,6 @@
-//! Decks' Create deck: the button beside the page's title on a wide window, and on its own as
-//! the section head over the list where the title sits in the top bar, both as Home's Recent
-//! decks heads its Create deck (`.home-section-head`).
+//! Decks' Create deck button, after the page title's `?` where the page draws the title, as
+//! Home's Recent decks heads its Create deck (`.home-section-head`). Where the top bar carries
+//! the title, Decks starts a deck from the dock's `+` instead.
 
 use dioxus::prelude::*;
 use orangui::{Button, ButtonVariant};
@@ -18,23 +18,13 @@ pub fn CreateDeckButton(loading: bool, on_create: EventHandler) -> Element {
     }
 }
 
-/// [`CreateDeckButton`] as the head over the list, for a layout whose title is not on the page.
-#[component]
-pub fn CreateDeckHead(loading: bool, on_create: EventHandler) -> Element {
-    rsx! {
-        div { class: "home-section-head deck-list-create",
-            CreateDeckButton { loading, on_create }
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn render(loading: bool) -> String {
         let mut dom = VirtualDom::new_with_props(
-            |loading: bool| rsx! { CreateDeckHead { loading, on_create: |()| {} } },
+            |loading: bool| rsx! { CreateDeckButton { loading, on_create: |()| {} } },
             loading,
         );
         dom.rebuild_in_place();
@@ -42,9 +32,8 @@ mod tests {
     }
 
     #[test]
-    fn the_head_holds_create_deck_as_home_heads_its_recent_decks() {
+    fn the_button_reads_create_deck() {
         let html = render(false);
-        assert!(html.contains(r#"class="home-section-head deck-list-create""#), "{html}");
         assert!(html.contains("Create deck</button>"), "{html}");
     }
 

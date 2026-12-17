@@ -373,6 +373,7 @@ fn the_copy_matches_the_app() {
             "No decks match"
         ]
     );
+    assert_eq!(CREATE, "Create");
 }
 
 #[test]

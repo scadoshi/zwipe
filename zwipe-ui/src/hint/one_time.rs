@@ -71,8 +71,9 @@ fn building_a_deck() -> Vec<Block> {
     ]
 }
 
-/// Which layout a hint describes: the deck page's docks, or whether the swipe screens show a
-/// card's details beside it (wide) or behind the eye (narrow).
+/// Which layout a hint describes: the deck page's docks, whether Decks draws its title with a
+/// Create deck button beside it (wide) or leaves Create to the dock's `+` (narrow), or whether
+/// the swipe screens show a card's details beside it (wide) or behind the eye (narrow).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum DeckLayout {
     /// The app, and the web below its breakpoint: the dock holds the pencil,
@@ -89,6 +90,29 @@ impl DeckLayout {
     pub const fn at(wide: bool) -> Self {
         if wide { Self::Wide } else { Self::Narrow }
     }
+}
+
+/// The Decks hint for its `layout`: the wide page starts a deck with the Create deck button
+/// beside its title, the app and the narrow web with the dock's `+`.
+#[must_use]
+pub fn deck_list(layout: DeckLayout) -> HintContent {
+    let create = match layout {
+        DeckLayout::Wide => vec![key("Create deck"), text(" starts a new deck")],
+        DeckLayout::Narrow => vec![
+            text("The "),
+            icon_key(KeyIcon::Plus),
+            text(" at the bottom right starts a new deck"),
+        ],
+    };
+    content(
+        "Your decks",
+        vec![
+            bullet(vec![text("Pick a deck to open it")]),
+            bullet(vec![key("Group"), text(" groups the list by format, color or tag")]),
+            bullet(vec![text("The color chips and "), key("Tags"), text(" narrow it")]),
+            bullet(create),
+        ],
+    )
 }
 
 /// The first-deck hint for the deck page's `layout`.
@@ -175,15 +199,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                 "Tap a franchise to keep showing its cards while the rest of Universes Beyond is hidden",
             )])],
         ),
-        OneTimeHint::DeckList => content(
-            "Your decks",
-            vec![
-                bullet(vec![text("Pick a deck to open it")]),
-                bullet(vec![key("Group"), text(" groups the list by format, color or tag")]),
-                bullet(vec![text("The color chips and "), key("Tags"), text(" narrow it")]),
-                bullet(vec![key("Create deck"), text(" starts a new deck")]),
-            ],
-        ),
+        OneTimeHint::DeckList => deck_list(DeckLayout::Narrow),
         OneTimeHint::FirstDeck => first_deck(DeckLayout::Narrow),
         OneTimeHint::DeckCards => content(
             "Browsing your deck",
@@ -892,9 +908,19 @@ mod tests {
             "The color chips and Tags narrow it",
             "the color row has no label, so the hint names its chips"
         );
-        assert_eq!(decks.blocks[3].plain(), "Create deck starts a new deck");
         assert_eq!(
-            decks.blocks[3].spans()[0],
+            decks.blocks[3].plain(),
+            "The plus at the bottom right starts a new deck"
+        );
+        assert_eq!(
+            decks.blocks[3].spans()[1],
+            icon_key(KeyIcon::Plus),
+            "the add button is an icon, so its key is the icon alone"
+        );
+        let wide = deck_list(DeckLayout::Wide);
+        assert_eq!(wide.blocks[3].plain(), "Create deck starts a new deck");
+        assert_eq!(
+            wide.blocks[3].spans()[0],
             key("Create deck"),
             "a text button keeps its word"
         );
