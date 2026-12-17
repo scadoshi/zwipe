@@ -60,7 +60,7 @@ pub fn use_my_counts(scope: Signal<Scope>) -> (Option<HttpLifetimeCounters>, boo
 }
 
 /// Activity's header: the user's own counters as Home's counts line, unboxed,
-/// tagged `Live` once shown and `Only me` after them. The strip is a ghost until
+/// with a plain note under it, `Only me, live` once shown. The strip is a ghost until
 /// `ready`, so the figures land with the rest of the screen; they are fetched
 /// meanwhile all the same.
 #[component]
@@ -81,16 +81,13 @@ pub fn MyCountsPanel(ready: bool) -> Element {
                 CountsStrip {
                     figures: strip_figures(figures),
                     source: rsx! {
-                        if live {
-                            span { class: "stat-chip", "Live" }
-                        }
-                        span { class: "stat-chip stat-chip-muted", "{Scope::OnlyMe.label()}" }
+                        span { class: "stats-note", {Scope::OnlyMe.source_note(live)} }
                     },
                 }
             } else {
                 StatsStripGhost {
                     labels: strip_figures(None).into_iter().map(|(_, label)| label).collect::<Vec<_>>(),
-                    chips: vec!["Live", Scope::OnlyMe.label()],
+                    note: Scope::OnlyMe.source_note(true),
                 }
             }
         }

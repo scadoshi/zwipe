@@ -3760,6 +3760,13 @@ html.keyboard-up .swipe-dock-pair {
     gap: var(--space-2);
 }
 
+/* Whose the counts are, in plain muted words: neither part is a choice, so
+   nothing about it looks pressable. */
+.stats-note {
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
+}
+
 /* The You and All toggles stand the one chip height every choice chip has. */
 .home-scope .chip {
     min-height: var(--chip-h);

@@ -53,7 +53,7 @@ pub(crate) fn ActivitySections(model: Signal<State>) -> Element {
     rsx! {
         if shows_totals {
             div { class: "row-enter",
-                BarChart { label: model::TOTALS, bars: totals, label_case: LabelCase::AsIs }
+                BarChart { bars: totals, label_case: LabelCase::AsIs }
             }
         }
         PlainSection {

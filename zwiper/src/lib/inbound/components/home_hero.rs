@@ -172,8 +172,8 @@ fn my_figures(metrics: Option<&HttpLifetimeCounters>) -> Vec<(Option<u64>, &'sta
 }
 
 /// The Activity screen's header: the user's own counters as Home's counts
-/// line, unboxed, tagged "Live" once they come from this launch and "Only
-/// me" after them. Shares Home's cached copy, so coming from Home's "Only me"
+/// line, unboxed, with a plain note under it, "Only me, live" once they come
+/// from this launch. Shares Home's cached copy, so coming from Home's "Only me"
 /// has them at once. The strip is a ghost until `ready`, which the screen
 /// sets when the rest of it lands, so the counts land together with it;
 /// they are fetched meanwhile all the same.
@@ -195,16 +195,13 @@ pub fn MyCountsPanel(ready: bool) -> Element {
                 CountsStrip {
                     figures: strip,
                     source: rsx! {
-                        if live {
-                            span { class: "stat-chip", "Live" }
-                        }
-                        span { class: "stat-chip stat-chip-muted", "{CountScope::JustMe.label()}" }
+                        span { class: "stats-note", {zwipe_ui::home::Scope::OnlyMe.source_note(live)} }
                     },
                 }
             } else {
                 StatsStripGhost {
                     labels: strip.iter().map(|(_, label)| *label).collect::<Vec<_>>(),
-                    chips: vec!["Live", CountScope::JustMe.label()],
+                    note: zwipe_ui::home::Scope::OnlyMe.source_note(true),
                 }
             }
         }

@@ -23,7 +23,7 @@ pub fn ActivityTotals(outcomes: HttpSwipeOutcomes) -> Element {
     rsx! {
         if activity::has_outcomes(&outcomes) {
             div { class: "row-enter",
-                BarChart { label: zwipe_ui::screens::activity::TOTALS, bars: activity::outcome_bars(&outcomes), label_case: LabelCase::AsIs }
+                BarChart { bars: activity::outcome_bars(&outcomes), label_case: LabelCase::AsIs }
             }
         }
     }

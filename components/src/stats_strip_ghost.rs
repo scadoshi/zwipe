@@ -1,12 +1,12 @@
 //! A [`crate::StatsStrip`] while its figures load: each figure and its label a ghost bar in the
-//! element that holds it, and the source chips in their own boxes with their words drawn
-//! invisible, so the strip lands at its size with no number shown before the real ones.
+//! element that holds it, and the note under them a ghost bar as long as its words, so the
+//! strip lands at its size with no number shown before the real ones.
 
 use dioxus::prelude::*;
 
-/// The strip's ghost: a figure per label in `labels`, then a chip per words in `chips`.
+/// The strip's ghost: a figure per label in `labels`, then a bar as long as `note`.
 #[component]
-pub fn StatsStripGhost(labels: Vec<&'static str>, chips: Vec<&'static str>) -> Element {
+pub fn StatsStripGhost(labels: Vec<&'static str>, note: String) -> Element {
     rsx! {
         div { class: "stats-figures", "aria-hidden": "true",
             section { class: "stats-strip",
@@ -22,8 +22,8 @@ pub fn StatsStripGhost(labels: Vec<&'static str>, chips: Vec<&'static str>) -> E
                 }
             }
             div { class: "stats-source",
-                for words in chips {
-                    span { key: "{words}", class: "stat-chip ghost-box", {words} }
+                span { class: "stats-note",
+                    span { class: "skeleton-bar ghost-text", style: "width: {note.chars().count()}ch;" }
                 }
             }
         }

@@ -133,6 +133,17 @@ impl Scope {
         }
     }
 
+    /// The plain line under Activity's counts: whose they are, and `live` once they come from
+    /// this launch. Plain text, not chips, since neither part is a choice.
+    #[must_use]
+    pub fn source_note(self, live: bool) -> String {
+        if live {
+            format!("{}, live", self.label())
+        } else {
+            self.label().to_owned()
+        }
+    }
+
     /// The scope's choice in Home's You | All pair.
     #[must_use]
     pub fn choice(self) -> &'static str {

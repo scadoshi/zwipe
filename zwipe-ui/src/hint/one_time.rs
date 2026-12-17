@@ -432,9 +432,11 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
         OneTimeHint::Activity => content(
             "Activity",
             vec![
+                bullet(vec![text(
+                    "The counts at the top are your own decks, searches and swipes since you joined, live once they load",
+                )]),
                 bullet(vec![
-                    key("Totals"),
-                    text(" is what the cards dealt to your decks came to: "),
+                    text("The bars under them are what the cards dealt to your decks came to: "),
                     key("Added"),
                     text(" and "),
                     key("Maybeboard"),
@@ -458,7 +460,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                 ]),
                 bullet(vec![
                     key("Last year"),
-                    text(" is your swipes and searches each day, a darker square for a busier day"),
+                    text(" is your swipes and searches each day, a stronger color for a busier day"),
                 ]),
                 bullet(vec![text(
                     "A lit square is one of your biggest days. Select a square to see its counts",
