@@ -68,6 +68,16 @@ pub(super) fn SlotField(
     let topic = state.hint(slot);
     drop(state);
     let mut lit = use_signal(|| 0_usize);
+    // The matches show while the field or its pane holds the focus; leaving both closes them,
+    // and focusing or typing opens them again.
+    let mut pane_open = use_signal(|| true);
+    let close_unless_held = move || {
+        spawn(async move {
+            if !focus_held(slot).await {
+                pane_open.set(false);
+            }
+        });
+    };
     let found = match &results {
         Some(Results::Found(cards)) => cards.len(),
         Some(Results::Searching | Results::Empty) | None => 0,
@@ -97,12 +107,16 @@ pub(super) fn SlotField(
                         autocapitalize: "none",
                         autocorrect: "off",
                         spellcheck: "false",
+                        onfocus: move |_| pane_open.set(true),
+                        onblur: move |_| close_unless_held(),
                         onclick: move |_| {
+                            pane_open.set(true);
                             if tap_clears {
                                 on_action.call(Action::TapInput(slot));
                             }
                         },
                         oninput: move |event| {
+                            pane_open.set(true);
                             lit.set(0);
                             on_action.call(Action::Type { slot, text: event.value() });
                         },
@@ -123,10 +137,11 @@ pub(super) fn SlotField(
                         },
                     }
                 }
-                if let Some(results) = results {
+                if let Some(results) = results.filter(|_| pane_open()) {
                     // The matches pop out under the field, over the fields below, which hold still.
                     div { class: "match-anchor",
                         MatchPane {
+                            on_focus_out: move |()| close_unless_held(),
                             match results {
                                 Results::Searching => rsx! {
                                     ResultChipsGhost { class: "btn-action match-btn", status: model::SEARCHING }
@@ -152,6 +167,15 @@ pub(super) fn SlotField(
             }
         }
     }
+}
+
+/// Whether the focus, once it settles, is still on `slot`'s field, its × or one of its matches.
+async fn focus_held(slot: Slot) -> bool {
+    let id = input_id(slot);
+    let js = format!(
+        "await new Promise((r) => setTimeout(r, 0)); const a = document.activeElement; const own = a && a.closest('.form-field'); return !!(own && own.querySelector('#{id}'));"
+    );
+    document::eval(&js).join::<bool>().await.unwrap_or(false)
 }
 
 #[cfg(test)]
