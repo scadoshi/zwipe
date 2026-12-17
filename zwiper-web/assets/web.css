@@ -465,8 +465,8 @@ body {
     }
 
     /* Folded, the card search is the header's (magic.css's header card
-       search): its chip right of the back arrow, or in the left corner where
-       a screen has none, and open, the box from the corner to the header's
+       search): its chip right of the back arrow, or of the arrow's held slot
+       on a screen with none, so it never moves between screens, and open, the box from the corner to the header's
        right padding, the chips dropping from the header's foot. It stays out
        of sight until it knows it is the header's, so a wide box never
        flashes in the header. */
@@ -486,11 +486,6 @@ body {
 
     .web-app-nav .card-search-nav:not(.card-search-header) {
         visibility: hidden;
-    }
-
-    .web-app-nav nav:has(> .nav-back-held) > .card-search-nav {
-        left: var(--space-3);
-        --card-search-open-shift: 0px;
     }
 
     /* The header holds still while its search is open. */
