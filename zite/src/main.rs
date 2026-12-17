@@ -466,28 +466,14 @@ pub fn Nav(
                 li {
                     Link { to: Route::Community {}, onclick: move |_| open.set(false), "Community" }
                 }
-                // The store pair and Log in, in a wide bar's links only; the drawer has its own in
-                // its foot row.
-                li { class: "nav-cta-item nav-stores",
-                    for cta in STORES {
-                        NavCtaIcon {
-                            key: "{cta.label}",
-                            href: cta.href,
-                            label: cta.label,
-                            path: cta.path,
-                        }
-                    }
-                }
-                li { class: "nav-cta-item",
-                    a { class: "nav-cta", href: "{APP_BASE}/login", "Log in" }
-                }
             },
             trailing: rsx! {
                 div { class: "theme-controls",
                     ThemePicker { theme, shown }
                 }
-                // The drawer's foot row: the theme button first, then the store pair and Log in.
-                div { class: "nav-drawer-ctas",
+                // Theme, then the store pair and Log in, one group at a wide bar's right end and
+                // at the foot of the drawer.
+                div { class: "nav-ctas",
                     for cta in STORES {
                         NavCtaIcon {
                             key: "{cta.label}",

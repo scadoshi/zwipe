@@ -1403,26 +1403,22 @@ nav .card-search-label.nav-icon svg {
     display: contents;
 }
 
-/* The drawer's foot row: the theme button at the left, Apple, Google Play
-   and Log in grouped at the right,
-   at every folded width, whatever the bar keeps. Only the drawer shows it;
-   a wide bar has its own copies among the links. */
-.nav-drawer-ctas {
-    display: none;
-}
-
-.menu-icons:has(> .nav-drawer-ctas) {
-    gap: var(--space-2);
-}
-
-.menu-icons > .nav-drawer-ctas {
+/* Theme, Apple, Google Play and Log in, in that order, one group the bar's
+   gap apart: at a wide bar's right end and at the right of the drawer's
+   foot row, at every folded width, whatever the bar keeps. */
+.nav-trailing:has(> .nav-ctas),
+.nav-ctas {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    margin-left: auto;
+    gap: var(--nav-gap, var(--space-2));
 }
 
-.menu-icons > .nav-drawer-ctas > .nav-cta-icon {
+.menu-icons:has(> .nav-ctas) {
+    justify-content: flex-end;
+    gap: var(--space-2);
+}
+
+.menu-icons > .nav-ctas > .nav-cta-icon {
     width: var(--nav-square);
     height: var(--nav-square);
     padding: 0;
@@ -1430,7 +1426,7 @@ nav .card-search-label.nav-icon svg {
     background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
 }
 
-.menu-icons > .nav-drawer-ctas > .nav-cta:not(.nav-cta-icon) {
+.menu-icons > .nav-ctas > .nav-cta:not(.nav-cta-icon) {
     font-size: 0.9375rem;
     letter-spacing: normal;
 }
