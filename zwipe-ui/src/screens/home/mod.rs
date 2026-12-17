@@ -211,8 +211,8 @@ pub const CHIP_CHAR_EM: f64 = 0.6;
 /// The label chip's line height, in em.
 pub const CHIP_LINE_EM: f64 = 1.4;
 
-/// The label chip's padding on each side, in rem (`--space-2`).
-pub const CHIP_PAD_X_REM: f64 = 0.5;
+/// The label chip's padding on each side, in rem (`--control-pad-x-sm`, the kit's stat chip).
+pub const CHIP_PAD_X_REM: f64 = 0.375;
 
 /// The label chip's padding above and below, in rem (`--space-1`).
 pub const CHIP_PAD_Y_REM: f64 = 0.25;

@@ -958,7 +958,7 @@ fn a_hand_keeps_one_row_while_its_cards_there_are_no_narrower_than_two_rows_draw
     assert_eq!(rows(&new_user, hand_room(390.0), ROOT), Rows::One);
     assert_eq!(rows(&new_user, hand_room(320.0), ROOT), Rows::Two);
     let three = chars(&[COMMANDERS, FEATURED_SHORT, SET_SHORT]);
-    assert_eq!(rows(&three, hand_room(390.0), ROOT), Rows::Two);
+    assert_eq!(rows(&three, hand_room(380.0), ROOT), Rows::Two);
     assert_eq!(rows(&three, hand_room(420.0), ROOT), Rows::One);
     let pair = chars(&[FEATURED_SHORT, SET_SHORT]);
     assert_eq!(rows(&pair, hand_room(320.0), ROOT), Rows::One);

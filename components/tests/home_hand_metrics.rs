@@ -50,10 +50,10 @@ fn the_kit_draws_a_stat_chip_as_wide_as_the_hand_s_model_takes_it_to_be() {
         .find_map(|line| line.trim().strip_prefix("padding:"))
         .unwrap_or_default();
     assert!(
-        padding.trim().ends_with(" var(--space-2);"),
-        "a stat chip pads its sides --space-2: `{padding}`"
+        padding.trim().ends_with(" var(--control-pad-x-sm);"),
+        "a stat chip pads its sides --control-pad-x-sm: `{padding}`"
     );
-    let declaration = format!("--space-2: {CHIP_PAD_X_REM}rem;");
+    let declaration = format!("--control-pad-x-sm: {CHIP_PAD_X_REM}rem;");
     assert!(kit.contains(&declaration), "the kit sets `{declaration}`");
 }
 
@@ -74,7 +74,7 @@ fn the_hand_s_sheet_draws_a_resting_chip_as_the_model_places_it() {
         ".home-hand",
         &format!("--label-font: {CHIP_FONT_REM}rem;"),
     );
-    holds(MAGIC, ".home-hand", "--chip-pad: var(--space-2);");
+    holds(MAGIC, ".home-hand", "--chip-pad: var(--control-pad-x-sm);");
     holds(
         MAGIC,
         ".home-hand",
