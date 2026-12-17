@@ -268,10 +268,14 @@
 
 /* A value cut short on one line; a tap opens it to its full length. Its
    two copies, cut and whole, each sit in a one-row grid that eases between
-   its own height and none, so the box grows and shrinks smoothly. */
+   its own height and none, so the box grows and shrinks smoothly. Only a
+   value that is cut takes the pointer. */
 .long-value {
     display: block;
     min-width: 0;
+}
+
+.long-value-opens {
     cursor: pointer;
 }
 

@@ -183,6 +183,7 @@ Routes: web `/account`; app `Router::Account` (`/user`). Purpose: change usernam
 | account.username.password | Password field (Change username) | Current password to confirm | both | - |
 | account.username.save | Save (check button, or Enter) | Saves the new username and closes the sheet | both | writes, auth |
 | account.email.hint | `?` beside Email | Explains the email row | both | - |
+| account.email.unfold | The address, only while it is cut off with "…" (click, or Enter) | Opens the address to its full length in place, wrapping; again folds it. An address that fits is plain text with no pointer or tab stop | both | - |
 | account.email.edit | Pencil (Change email) | Opens the Change email sheet | both | - |
 | account.email.new | New email field | The new address | both | - |
 | account.email.password | Password field (Change email) | Current password to confirm | both | - |
