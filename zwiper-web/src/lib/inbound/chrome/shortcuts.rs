@@ -729,6 +729,7 @@ mod tests {
                     Some(Shortcut::Image) => true,
                     _ => card_key(key).is_some_and(|k| k != CardKey::Filter),
                 } || global_key(key).is_some()
+                    || zwipe_ui::shortcuts::card_read_key(key).is_some()
                     || page_key_label(label)
                     || key == SEND_TO_KEY
                     || key == "Esc";
