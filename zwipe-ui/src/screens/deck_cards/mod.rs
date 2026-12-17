@@ -248,6 +248,16 @@ pub fn quick_add_query(query: &str) -> CardQueryBuilder {
     builder
 }
 
+/// [`quick_add_query`] for `deck`: within the deck's [`identity_limit`](crate::add::identity_limit) when it has one, so Quick add offers only cards the deck can hold, as Add does.
+#[must_use]
+pub fn quick_add_query_for(query: &str, deck: Option<&Deck>) -> CardQueryBuilder {
+    let mut builder = quick_add_query(query);
+    if let Some(colors) = deck.and_then(crate::add::identity_limit) {
+        builder.set_color_identity_within(colors);
+    }
+    builder
+}
+
 /// The Quick add chip when the search names a card the deck already holds: "Sol Ring is already in this deck".
 #[must_use]
 pub fn already_in_deck(card_name: &str) -> String {
@@ -1367,7 +1377,7 @@ impl State {
         if self.quick.waiting != Some(ticket) {
             return Vec::new();
         }
-        let (Some(deck_id), Ok(query)) = (self.deck_id, quick_add_query(&self.quick.query).build())
+        let (Some(deck_id), Ok(query)) = (self.deck_id, quick_add_query_for(&self.quick.query, self.deck().as_ref()).build())
         else {
             self.quick.waiting = None;
             self.quick.searching = false;

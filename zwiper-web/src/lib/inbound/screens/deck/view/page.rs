@@ -25,7 +25,7 @@ use zwipe_ui::deck_cards::stacks::Reveal;
 use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::screens::deck_view::{self, EDIT};
 use zwipe_ui::screens::printing_sheet::PrintingsMode;
-use zwipe_ui::{buy, deck_cards};
+use zwipe_ui::{add, buy, deck_cards};
 
 use super::body::DeckPageBody;
 use super::dialogs::DeckDialogs;
@@ -325,7 +325,7 @@ pub fn DeckWidePage(
                 }
             },
             quick_add: rsx! {
-                QuickAdd { deck_id, entries, on_added: move |()| {} }
+                QuickAdd { deck_id, entries, identity: held_deck.as_ref().and_then(add::identity_limit), on_added: move |()| {} }
             },
             warnings: rsx! {
                 DeckWarnings {

@@ -59,10 +59,7 @@ impl AddDeck {
             .filter_map(|c| c.scryfall_data.oracle_id)
             .collect();
         let has_commander = profile.commander_id.is_some();
-        let colors = profile
-            .format
-            .filter(|f| f.checks_color_identity() && has_commander)
-            .map(|_| commander_identity(deck));
+        let colors = identity_limit(deck);
         let currency = profile.price_target_currency.unwrap_or(PriceCurrency::Usd);
         Self {
             id: profile.id,
@@ -205,6 +202,17 @@ pub fn entry(deck_id: Uuid, card: Card, board: Board) -> DeckEntry {
         },
         card,
     }
+}
+
+/// The colors a card must stay within to belong in `deck`: its command zone's identity when the
+/// deck has a commander and its format checks color identity, else `None` (any colors).
+#[must_use]
+pub fn identity_limit(deck: &Deck) -> Option<Colors> {
+    let profile = &deck.deck_profile;
+    profile
+        .format
+        .filter(|f| f.checks_color_identity() && profile.commander_id.is_some())
+        .map(|_| commander_identity(deck))
 }
 
 /// The combined, sorted color identity of the commander, partner and background.

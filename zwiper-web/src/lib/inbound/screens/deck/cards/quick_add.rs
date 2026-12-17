@@ -14,6 +14,7 @@ use dioxus_primitives::toast::{ToastOptions, use_toast};
 use uuid::Uuid;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::scryfall_data::colors::Colors;
 use zwipe_core::domain::deck::{Board, DeckEntry};
 use zwipe_core::http::contracts::card::UniversesBeyond;
 use zwipe_core::http::contracts::deck_card::HttpCreateDeckCard;
@@ -36,7 +37,8 @@ pub(crate) const QUICK_ADD_ID: &str = "quick-add";
 const BLUR_JS: &str = "document.getElementById('__ID__')?.blur();";
 
 /// The Quick add row. A picked card lands in `entries`, and `on_added` lets
-/// the view run its pass again.
+/// the view run its pass again. Matches stay within `identity` when it holds
+/// colors (the deck's commander identity), as Add's do.
 #[component]
 #[expect(
     clippy::wildcard_enum_match_arm,
@@ -45,6 +47,7 @@ const BLUR_JS: &str = "document.getElementById('__ID__')?.blur();";
 pub(crate) fn QuickAdd(
     deck_id: Uuid,
     mut entries: Signal<Vec<DeckEntry>>,
+    identity: ReadSignal<Option<Colors>>,
     on_added: EventHandler<()>,
 ) -> Element {
     let authed = use_authed();
@@ -77,7 +80,11 @@ pub(crate) fn QuickAdd(
             if !searches.peek().is_current(ticket) {
                 return;
             }
-            let Ok(filter) = deck_cards::quick_add_query(&trimmed).build() else {
+            let mut search = deck_cards::quick_add_query(&trimmed);
+            if let Some(colors) = identity.peek().clone() {
+                search.set_color_identity_within(colors);
+            }
+            let Ok(filter) = search.build() else {
                 show.set(false);
                 return;
             };
