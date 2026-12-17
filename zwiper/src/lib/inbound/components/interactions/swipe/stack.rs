@@ -539,6 +539,8 @@ pub fn SwipeStack(
                 if held { " ghost-held" } else { "" },
                 if dynamic.on { " dynamic-swipe" } else { "" },
             ),
+            // A held card is the top layer while it follows the finger, as on the web.
+            "data-leaning": state().is_swiping.then_some("true"),
             "data-dynamic-host": "{dynamic.host}",
             "data-allowed": "{dynamic_allowed}",
             // The cards under the top have no pointer, so a gesture that
