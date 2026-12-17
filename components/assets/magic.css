@@ -3017,6 +3017,18 @@ h1.changelog-title {
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
+    margin-inline: calc(-1 * var(--space-2));
+    padding-inline: var(--space-2);
+    border-radius: var(--chip-radius);
+    transition: background-color 0.15s ease;
+}
+
+/* The head folds its release, so it answers the mouse as a group fold's
+   head does. */
+@media (hover: hover) {
+    .changelog-release-head:hover {
+        background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    }
 }
 
 .changelog-version {
