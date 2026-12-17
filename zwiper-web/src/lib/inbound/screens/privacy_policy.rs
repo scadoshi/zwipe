@@ -3,6 +3,7 @@
 //! The copy is zwipe-core's, compiled in, so the app, the website and this
 //! page say the same; there is nothing to load.
 
+use components::ExternalLink;
 use dioxus::prelude::*;
 use zwipe_core::domain::site::{DISCORD_URL, SUPPORT_EMAIL};
 use zwipe_core::legal::{PRIVACY_INTRO_HTML, PRIVACY_LAST_UPDATED};
@@ -42,11 +43,7 @@ pub fn PrivacyPolicy() -> Element {
                             "Questions or requests? Email "
                             a { class: "privacy-link", href: "mailto:{SUPPORT_EMAIL}", "{SUPPORT_EMAIL}" }
                             " or join the "
-                            a {
-                                class: "privacy-link",
-                                href: DISCORD_URL,
-                                "Discord"
-                            }
+                            ExternalLink { href: DISCORD_URL, "Discord" }
                             " for support."
                         }
                     }

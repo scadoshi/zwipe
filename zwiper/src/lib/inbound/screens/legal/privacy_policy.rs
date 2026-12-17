@@ -7,6 +7,7 @@
 //! the contact line calls [`open_url::open`](crate::outbound::open_url::open)
 //! directly.
 
+use components::icons;
 use dioxus::prelude::*;
 use zwipe_core::domain::site::{DISCORD_URL, SUPPORT_EMAIL};
 use zwipe_core::legal::{PRIVACY_INTRO_HTML, PRIVACY_LAST_UPDATED, PRIVACY_POLICY_HTML};
@@ -60,6 +61,7 @@ pub fn PrivacyPolicy() -> Element {
                                 class: "privacy-link",
                                 onclick: move |_| open_url::open(DISCORD_URL),
                                 "Discord"
+                                icons::ExternalArrow {}
                             }
                             " for support."
                         }

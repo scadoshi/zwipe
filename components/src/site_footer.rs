@@ -47,3 +47,23 @@ pub fn ExternalLink(href: String, children: Element) -> Element {
         a { href, target: "_blank", rel: "noopener noreferrer", {children} ExternalArrow {} }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_shared_legal_links_draw_the_arrow_the_apps_draw() {
+        let mut dom = VirtualDom::new(|| rsx! { ExternalArrow {} });
+        dom.rebuild_in_place();
+        let arrow = dioxus_ssr::render(&dom);
+        for html in [
+            zwipe_core::legal::SCRYFALL_CREDIT_HTML,
+            zwipe_core::legal::FAN_CONTENT_HTML,
+            zwipe_core::legal::PRIVACY_INTRO_HTML,
+            zwipe_core::legal::PRIVACY_POLICY_HTML,
+        ] {
+            assert!(html.contains(&arrow), "{arrow}\n{html}");
+        }
+    }
+}
