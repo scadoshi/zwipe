@@ -1382,7 +1382,6 @@
    and the kit's script opens it on the current week at the right edge. */
 .heat-scroll {
     overflow-x: auto;
-    overscroll-behavior-x: none;
 }
 
 /* A rates section's body: the key over its table. */
