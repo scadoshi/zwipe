@@ -291,6 +291,15 @@
     color: var(--ink-accent-primary, var(--accent-primary));
     text-decoration: none;
     font-size: 0.85rem;
+    transition: color 0.15s ease;
+}
+
+/* A link with a class misses the kit's hover for a classless link, so it
+   takes the same lift here. */
+@media (hover: hover) {
+    .guide-related-link:hover {
+        color: color-mix(in srgb, var(--ink-accent-primary, var(--accent-primary)) 70%, var(--text-primary));
+    }
 }
 
 /* A guide named inside a line ("See ...") is an inline link: accent text,
