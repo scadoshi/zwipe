@@ -1608,13 +1608,13 @@ mod tests {
         let html = render(Hand::Dealt { cards });
         assert!(
             html.contains(
-                "--fan-turn: 12.00deg; --fan-drop: 2.00rem; --row-a: 1.1544; --row-b: calc(34.824rem + 12.42px); --row-strips: 6; --one-row-most: 15rem; --fan-turn-two: 8.40deg; --fan-drop-two: 0.43rem; --fan-step-two: 5.60deg; --tuck-two: 0.40; --strips-a: 3; --chars-a: 30; --strips-b: 2; --chars-b: 20; --gather-scale: 1.30; --gather-head: 0.30; --fan-step: 4.00deg; --two-row-least: 7rem; --two-row-most: 10rem; --two-row-share: 0.24; --two-row-floor: 5.5rem; --hand-bleed: 1rem;"
+                "--fan-turn: 12.00deg; --fan-drop: 2.00rem; --row-a: 1.1544; --row-b: calc(33.324rem + 12.42px); --row-strips: 6; --one-row-most: 15rem; --fan-turn-two: 8.40deg; --fan-drop-two: 0.43rem; --fan-step-two: 5.60deg; --tuck-two: 0.40; --strips-a: 3; --chars-a: 30; --strips-b: 2; --chars-b: 20; --gather-scale: 1.30; --gather-head: 0.30; --fan-step: 4.00deg; --two-row-least: 7rem; --two-row-most: 10rem; --two-row-share: 0.24; --two-row-floor: 5.5rem; --hand-bleed: 1rem;"
             ),
             "{html}"
         );
         assert!(
             html.contains(
-                "--turn: -12.00deg; --drop: 2.00rem; --covered: 1; --least-a: -0.0672; --least-b: calc(5.804rem + 2.07px); --turn-two: -8.40deg; --drop-two: 0.43rem; --row-two: 0; --covered-two: 1; --strip-ch: 10;"
+                "--turn: -12.00deg; --drop: 2.00rem; --covered: 1; --least-a: -0.0672; --least-b: calc(5.554rem + 2.07px); --turn-two: -8.40deg; --drop-two: 0.43rem; --row-two: 0; --covered-two: 1; --strip-ch: 10;"
             ),
             "{html}"
         );
@@ -1636,7 +1636,7 @@ mod tests {
             "every card but the last shows a strip in one row: {html}"
         );
         assert!(
-            html.contains(r#"data-fit="1.1544 34.824 12.42 7 10 0.24 1 0.6 0.75""#),
+            html.contains(r#"data-fit="1.1544 33.324 12.42 7 10 0.24 1 0.6 0.75""#),
             "the hand carries what its layout is picked from: {html}"
         );
         assert_eq!(
@@ -1771,7 +1771,7 @@ mod tests {
             "the ghost makes the room a full hand's labels take: {html}"
         );
         assert!(
-            html.contains(r#"data-fit="1.1544 27.624 12.42 7 10 0.24 1 0.6 0.75""#),
+            html.contains(r#"data-fit="1.1544 26.124 12.42 7 10 0.24 1 0.6 0.75""#),
             "the ghost picks its layout as a full hand does: {html}"
         );
         assert!(!html.contains("<a "), "{html}");
