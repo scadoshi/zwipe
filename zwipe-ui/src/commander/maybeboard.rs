@@ -38,7 +38,7 @@ pub fn pile_note(loaded: Option<(usize, usize)>) -> Option<&'static str> {
 /// What the saved commanders sort on.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SortBy {
-    /// The order they were saved in, the newest first ascending.
+    /// The order they were saved in, the oldest first ascending.
     #[default]
     Newest,
     /// The card's name.
@@ -76,12 +76,22 @@ impl SortBy {
 }
 
 /// The saved commanders' order: a key and a direction. Commanders the key ties on fall back to their names, A to Z.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Sort {
     /// What to sort on.
     pub by: SortBy,
     /// Which way.
     pub direction: SortDirection,
+}
+
+impl Default for Sort {
+    /// The newest save first: Latest, descending.
+    fn default() -> Self {
+        Self {
+            by: SortBy::Newest,
+            direction: SortDirection::Descending,
+        }
+    }
 }
 
 impl Sort {
@@ -108,7 +118,7 @@ impl Sort {
         Some(Self { by, direction })
     }
 
-    /// `cards`, given in saved order with the newest first, in this order.
+    /// `cards`, given in saved order with the newest first, in this order. Latest ascending is the oldest first.
     #[must_use]
     pub fn sorted(self, mut cards: Vec<Card>) -> Vec<Card> {
         let directed = |ordering: Ordering| match self.direction {
@@ -119,7 +129,7 @@ impl Sort {
             |a: &Card, b: &Card| CardSortKey::Name.compare(&a.scryfall_data, &b.scryfall_data);
         match self.by {
             SortBy::Newest => {
-                if self.direction == SortDirection::Descending {
+                if self.direction == SortDirection::Ascending {
                     cards.reverse();
                 }
             }
@@ -226,7 +236,7 @@ mod tests {
         );
         let oldest = Sort {
             by: SortBy::Newest,
-            direction: SortDirection::Descending,
+            direction: SortDirection::Ascending,
         };
         assert_eq!(
             names(&oldest.sorted(saved())),
