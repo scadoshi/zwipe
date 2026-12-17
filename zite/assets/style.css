@@ -1162,6 +1162,13 @@ h2.panel-title {
     color: var(--text-primary);
 }
 
+/* Only the stars are colored: the score and the leaving arrow share the
+   button's text color. */
+.rating-link .link-btn,
+.rating-link .external-arrow {
+    color: var(--text-primary);
+}
+
 /* The feedback receipt: reviews that asked for a feature the app has since
    built carry the version it landed in. Success-tinted chip, same 12%/35%
    color-mix recipe as the rest of the chip family. */
