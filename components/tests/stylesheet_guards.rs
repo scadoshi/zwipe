@@ -117,13 +117,13 @@ const MAGIC_ROWS: &[Row] = &[
     ),
     (
         "",
-        ".deck-head-card-image:focus-visible img",
+        ".deck-head-card-image:focus-visible .flip-face",
         Want::Has("outline: 2px solid var(--accent-primary);"),
         "focus ring: a featured card in the wide head rings its image",
     ),
     (
         "",
-        ".deck-head-card-image:focus-visible img",
+        ".deck-head-card-image:focus-visible .flip-face",
         Want::Has("outline-offset: 2px;"),
         "focus ring: offset as a stack card's ring is",
     ),

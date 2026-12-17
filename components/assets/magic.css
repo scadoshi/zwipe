@@ -5762,10 +5762,9 @@ html.keyboard-up .swipe-dock-pair {
     outline: none;
 }
 
-/* A clip would cut the ring, so a ringed image drops it while it holds the
-   focus. */
-.deck-head-card-image:focus-visible img {
-    clip-path: none;
+/* The ring sits on the face the image fills, which holds the card's corner,
+   so the image keeps its clip while it holds the focus. */
+.deck-head-card-image:focus-visible .flip-face {
     outline: 2px solid var(--accent-primary);
     outline-offset: 2px;
 }
