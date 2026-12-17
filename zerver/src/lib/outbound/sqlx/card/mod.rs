@@ -349,7 +349,7 @@ fn deal_candidates(
         if let Some(filter) = deal.sort().and_then(|(key, _)| sort_null_filter(key)) {
             sep.push(filter);
         }
-        sep.push("latest_cards.layout NOT IN ('token', 'double_faced_token', 'emblem')");
+        sep.push(COMMANDER_CANDIDATE_LAYOUT);
         sep.push("latest_cards.oracle_id IS NOT NULL");
         sep.push("NOT (latest_cards.oracle_id = ANY(");
         sep.push_bind_unseparated(signal.exclude.clone());
@@ -722,6 +722,11 @@ async fn recount_sets(tx: &mut sqlx::Transaction<'_, sqlx::Postgres>) -> anyhow:
     .context("failed to recount set cards")?
     .rows_affected())
 }
+
+/// The layouts a commander pick never offers: tokens and emblems have no deck to lead, and an Art
+/// Series card (named `"A // A"`) is no card at all. Reads against `latest_cards`.
+const COMMANDER_CANDIDATE_LAYOUT: &str =
+    "latest_cards.layout NOT IN ('art_series', 'token', 'double_faced_token', 'emblem')";
 
 /// A printing a decklist import may resolve to: never an Art Series card
 /// (named `"A // A"`, so its front face would match `"A"`), a token, an emblem,
@@ -2091,10 +2096,12 @@ impl CardRepository for MyPostgres {
         // The popularity table (written by the synergy worker) keys on the real
         // card's oracle_id and excludes these layouts, so serving must agree;
         // otherwise a same-named token could be offered as a commander and would
-        // never join a real deck. Applies to every commander search, even one
-        // with an explicit sort.
+        // never join a real deck. Art Series cards (`"Birgi // Birgi"`) carry
+        // their own oracle id, so one saved as a commander would not keep the real
+        // card out of a pile. Applies to every commander search, even one with an
+        // explicit sort.
         if commander_select {
-            sep.push("latest_cards.layout NOT IN ('token', 'double_faced_token', 'emblem')");
+            sep.push(COMMANDER_CANDIDATE_LAYOUT);
         }
 
         push_criteria_conditions(&mut sep, criteria);

@@ -858,7 +858,16 @@ impl DeckRepository for Postgres {
         .fetch_one(&mut *tx)
         .await
         .map_err(|e| CommanderMaybeboardError::Database(e.into()))?;
-        if !known {
+        // An Art Series card has an oracle id of its own, so a saved one would leave the real card of
+        // the same name free to deal.
+        let art_series = sqlx::query_scalar::<_, bool>(
+            "SELECT EXISTS(SELECT 1 FROM latest_cards WHERE oracle_id = $1 AND layout = 'art_series')",
+        )
+        .bind(request.oracle_id)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(|e| CommanderMaybeboardError::Database(e.into()))?;
+        if !known || art_series {
             return Err(CommanderMaybeboardError::UnknownCard);
         }
         let inserted = query!(
