@@ -908,7 +908,7 @@ impl State {
                 self.clone_id.landed();
                 vec![
                     Effect::Toast(Done::Cloned(name).toast()),
-                    Effect::Navigate(Destination::Deck(deck_id)),
+                    Effect::Replace(Destination::Deck(deck_id)),
                 ]
             }
             (Mutation::Share, Landed::Shared(token)) => {

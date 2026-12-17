@@ -689,7 +689,7 @@ fn a_clone_toasts_the_typed_name_and_opens_the_copy() {
         }),
         [
             carried_info("Cloned as \"Elves 2\""),
-            Effect::Navigate(Destination::Deck(copy))
+            Effect::Replace(Destination::Deck(copy))
         ]
     );
 }

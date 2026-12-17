@@ -352,7 +352,7 @@ fn CloneDeckDialog(source_deck_id: Uuid, default_name: String, open: Signal<bool
                     components::carry_title(&format!("Cloned as \"{new_name}\"")),
                     ToastOptions::default().duration(TOAST_QUICK),
                 );
-                navigator.push(Route::ViewDeck {
+                navigator.replace(Route::ViewDeck {
                     view: None,
                     deck_id: cloned.deck_id,
                 });
