@@ -634,6 +634,14 @@ code {
     clip-path: inset(0 0 -3rem 0);
 }
 
+/* The kit's column utility, from its screen sheet, which zite doesn't load:
+   without it the app's screens stack their columns as plain blocks and lose
+   the gaps between fields, such as the demo filter's text fields. */
+:where(.home-demo-screen, .home-demo-layer, .zite-screen, .zite-layer) .flex-col {
+    display: flex;
+    flex-direction: column;
+}
+
 /* A card dragged, flying off or coming back on Undo is the top layer: the
    screen lets go of its clip and rises over the hero and the header, so
    the card is cut off only by the window. */
