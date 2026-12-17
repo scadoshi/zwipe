@@ -1,4 +1,4 @@
-use ::components::{Feed, FeedSection};
+use ::components::{ExternalLink, Feed, FeedSection};
 use dioxus::prelude::*;
 use zwipe_core::legal::{PRIVACY_INTRO_HTML, PRIVACY_LAST_UPDATED, PRIVACY_POLICY_HTML};
 
@@ -40,7 +40,7 @@ pub fn Privacy() -> Element {
                     "Questions or requests? Email "
                     a { href: "mailto:{SUPPORT_EMAIL}", "{SUPPORT_EMAIL}" }
                     " or join the "
-                    a { href: "{DISCORD_URL}", "Discord" }
+                    ExternalLink { href: "{DISCORD_URL}", "Discord" }
                     " for support."
                 }
             }
