@@ -32,7 +32,8 @@ pub enum Walk {
 }
 
 /// The card `step` from card `from` lands on as `walk` moves, or `None` where it stops at an
-/// edge. With no `from`, or one no longer drawn, it is the first card in view.
+/// edge. With no `from`, or one no longer drawn, it is the first card in view, except that Home
+/// and End still go to the first and last card.
 #[must_use]
 pub fn step<I: Copy + PartialEq>(
     snapshot: &Snapshot<I>,
@@ -54,6 +55,19 @@ pub fn step<I: Copy + PartialEq>(
     });
     if let (Walk::Grid, Some(place)) = (walk, place) {
         return grid_step(snapshot, place, step);
+    }
+    // Home and End need no card to start from: with none they still reach the ends.
+    if place.is_none() && matches!(step, Move::First | Move::Last) {
+        if walk == Walk::Grid {
+            return grid_step(snapshot, (0, 0), step);
+        }
+        let order = snapshot.order();
+        let end = if step == Move::First {
+            order.first()
+        } else {
+            order.last()
+        };
+        return end.copied();
     }
     let (Walk::Lists, Some((column, at)), Some(id)) = (walk, place, from) else {
         return snapshot.step(from, step);
@@ -426,6 +440,28 @@ mod tests {
             Some(1),
             "with no cursor, the first card in view"
         );
+    }
+
+    #[test]
+    fn home_and_end_reach_the_ends_with_no_card_picked() {
+        let page = grid();
+        assert_eq!(step(&page, None, Move::Last, Walk::Grid), Some(10));
+        assert_eq!(step(&page, None, Move::First, Walk::Grid), Some(1));
+        let mut scrolled = lists();
+        if let Some(first) = scrolled
+            .columns
+            .first_mut()
+            .and_then(|stops| stops.first_mut())
+        {
+            first.in_view = false;
+        }
+        assert_eq!(
+            step(&scrolled, None, Move::First, Walk::Lists),
+            Some(1),
+            "the first card, though it is out of view"
+        );
+        assert_eq!(step(&scrolled, None, Move::Last, Walk::Lists), Some(12));
+        assert_eq!(step(&scrolled, None, Move::Last, Walk::Columns), Some(12));
     }
 
     /// Two deck columns, their centers at x 100 and 400, under featured cards 91 (x 80), 92

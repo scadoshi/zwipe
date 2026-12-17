@@ -1,6 +1,6 @@
 //! The deck cards page's keyboard cursor: the arrow keys
 //! and `h` `j` `k` `l` move focus between the cards, List rows and stack cards alike, and Home and
-//! End go to the first and last card while the cursor shows. The cursor is the browser's focus on
+//! End go to the first and last card, with no card picked too. The cursor is the browser's focus on
 //! a card's own focusable line or button, so Enter opens the card as it always did, a stack card
 //! reveals as it does on hover, and the focus ring and a screen reader follow it.
 //!
@@ -125,8 +125,8 @@ if (!window.__zwipeDeckTrack) {
 /// card the move starts at (the hovered card when the mouse moved last, else the card in focus,
 /// else the last cursor), each column `[[id, center_y, in_view], ...]`, `open`: `drawer`
 /// while the details drawer shows, `row` while a List row is open, else empty, whether the
-/// key repeats, the featured cards `[[spot, center_x], ...]` and each column's horizontal center. Home and End only
-/// answer while a card has focus from a key.
+/// key repeats, the featured cards `[[spot, center_x], ...]` and each column's horizontal center. Home and End
+/// answer with no card in focus too, as the arrows do.
 const NAV_JS: &str = r"
 window.__zwipeDeckNav = window.__zwipeDeckNav || [];
 window.__zwipeDeckNav.push('__ID__');
@@ -144,8 +144,6 @@ const onKey = (e) => {
     const spot = (s) => (s.matches(headStops) ? 'head:' : '') + s.getAttribute('data-row') + (s.hasAttribute('data-group') ? '@' + s.getAttribute('data-group') : '');
     const cards = all.filter((s) => !s.matches(headStops));
     const focused = document.activeElement && document.activeElement.closest && document.activeElement.closest(stops);
-    const shows = window.__zwipeDeckInput === 'key' && focused;
-    if ((key === 'Home' || key === 'End') && !shows) return;
     const hovered = all.filter((s) => s.matches(':hover')).pop();
     const fromEl = window.__zwipeDeckInput === 'mouse' && hovered ? hovered : focused;
     const from = fromEl ? spot(fromEl) : (window.__zwipeDeckCursor || null);
@@ -980,8 +978,8 @@ mod tests {
             "{NAV_JS}"
         );
         assert!(
-            NAV_JS.contains("(key === 'Home' || key === 'End') && !shows"),
-            "Home and End only while the cursor shows: {NAV_JS}"
+            !NAV_JS.contains("key === 'Home' || key === 'End'"),
+            "Home and End pick the first or last card from nothing, as the arrows do: {NAV_JS}"
         );
         assert!(NAV_JS.contains("e.preventDefault()"), "{NAV_JS}");
     }
