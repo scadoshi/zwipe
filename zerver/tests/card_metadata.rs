@@ -12,7 +12,7 @@
 
 use zwipe_core::http::paths::{
     GET_ARTISTS_ROUTE, GET_CARD_TYPES_ROUTE, GET_KEYWORDS_ROUTE, GET_LANGUAGES_ROUTE,
-    GET_SETS_ROUTE, printings_route,
+    GET_ORACLE_WORDS_ROUTE, GET_SETS_ROUTE, printings_route,
 };
 mod common;
 
@@ -73,11 +73,11 @@ async fn metadata_endpoints_return_distinct_values(pool: sqlx::PgPool) {
         "{langs:?}"
     );
 
-    // keywords are lowercased + de-duped across cards
+    // keywords are de-duped across cards and served in printed casing
     let keywords = list(&app_of(pool.clone()), GET_KEYWORDS_ROUTE).await;
     assert_eq!(
         keywords,
-        vec!["flying", "haste", "vigilance"],
+        vec!["Flying", "Haste", "Vigilance"],
         "{keywords:?}"
     );
 
@@ -125,4 +125,79 @@ async fn printings_returns_all_printings_of_an_oracle(pool: sqlx::PgPool) {
 /// independent public GETs and each helper call wants an app to drive.
 fn app_of(pool: sqlx::PgPool) -> TestApp {
     TestApp::new(pool)
+}
+
+#[sqlx::test]
+async fn keyword_list_drops_flavor_words_and_mana_letters(pool: sqlx::PgPool) {
+    seed_cards(
+        &pool,
+        &[
+            card("Sky Tester")
+                .keywords(&[
+                    "Flying",
+                    "Double strike",
+                    "Landfall",
+                    "Abandon ship",
+                    "Chainsword",
+                ])
+                .oracle_text("{B/G}{T}: Add {C}. Draw a card."),
+            card("Mana Tester").keywords(&["First strike", " flying "]),
+        ],
+    )
+    .await;
+
+    let keywords = list(&app_of(pool.clone()), GET_KEYWORDS_ROUTE).await;
+    assert_eq!(
+        keywords,
+        vec!["Double strike", "First strike", "Flying", "Landfall"],
+        "real keywords only, printed casing, sorted: {keywords:?}"
+    );
+
+    let words = list(&app_of(pool.clone()), GET_ORACLE_WORDS_ROUTE).await;
+    for junk in ["b", "bg", "t", "c", "g"] {
+        assert!(
+            !words.iter().any(|w| w == junk),
+            "{junk} is mana, not a word: {words:?}"
+        );
+    }
+    assert!(words.contains(&"draw".to_string()), "{words:?}");
+}
+
+/// Shipped clients send the lowercase names they were served; the list now serves printed
+/// casing, so a filter must match whichever casing arrives.
+#[sqlx::test]
+async fn keyword_filters_match_any_casing(pool: sqlx::PgPool) {
+    use serde_json::json;
+    use zwipe::domain::card::ports::CardRepository;
+    use zwipe::outbound::sqlx::postgres::Postgres;
+    use zwipe_core::domain::card::search_card::card_filter::CardQuery;
+
+    seed_cards(
+        &pool,
+        &[
+            card("Goblin Guide").keywords(&["Haste"]),
+            card("Serra Angel").keywords(&["Flying", "Vigilance"]),
+        ],
+    )
+    .await;
+    let repo = Postgres::from_pool(pool.clone());
+
+    for casing in ["haste", "Haste", "HASTE"] {
+        let query: CardQuery =
+            serde_json::from_value(json!({ "keywords_contains_any": [casing] })).unwrap();
+        let found = repo.search_cards(&query).await.unwrap();
+        let names: Vec<_> = found
+            .iter()
+            .map(|c| c.scryfall_data.name.as_str())
+            .collect();
+        assert_eq!(names, vec!["Goblin Guide"], "contains_any {casing}");
+
+        let query: CardQuery =
+            serde_json::from_value(json!({ "keywords_excludes": [casing] })).unwrap();
+        let found = repo.search_cards(&query).await.unwrap();
+        assert!(
+            found.iter().all(|c| c.scryfall_data.name != "Goblin Guide"),
+            "excludes {casing}"
+        );
+    }
 }

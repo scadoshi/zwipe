@@ -18,6 +18,9 @@ use crate::inbound::http::{ApiError, AppState};
 
 /// Returns every distinct keyword name mapped to its reminder text.
 ///
+/// Keys stay lowercase even though the keyword list is printed-case: shipped clients look
+/// reminders up by the lowercased name.
+///
 /// # Errors
 ///
 /// Returns 500 on a database failure.
@@ -34,7 +37,7 @@ pub async fn get_keyword_reminders(
         .into_iter()
         .map(|name| {
             let reminder = keyword::keyword_reminder(&name).to_string();
-            (name, reminder)
+            (name.to_lowercase(), reminder)
         })
         .collect();
 

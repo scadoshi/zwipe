@@ -1,5 +1,7 @@
 /// Helper traits and utilities for card operations.
 pub mod helpers;
+/// The real keyword names the Filter offers, in printed casing.
+pub mod keyword_catalog;
 /// Removing the printings Scryfall deleted: the pure plan zervice applies.
 pub mod printing_removal;
 /// The checks a Scryfall pull passes before zervice writes any of it.

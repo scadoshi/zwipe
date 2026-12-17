@@ -35,6 +35,7 @@ use zwipe_core::domain::deck::tag_profile::{PROFILE_EXCLUDED_TAG_PREFIX, PROFILE
 use zwipe_core::http::contracts::card::UniversesBeyond;
 
 use crate::domain::card::models::helpers::SleeveCardProfile;
+use crate::domain::card::models::keyword_catalog::printed_keyword;
 use crate::domain::card::models::printing_removal::{
     Printing, References, RemovalCounts, RemovalPlan, Survivors,
 };
@@ -2565,9 +2566,11 @@ impl CardRepository for MyPostgres {
         Ok(card_types)
     }
 
-    /// Returns distinct keyword abilities from the `keywords` array column.
+    /// Returns the real keywords (keyword abilities, keyword actions, ability words) found in the
+    /// `keywords` array column, in printed casing. Flavor words from Un-sets and Universes Beyond
+    /// are dropped.
     async fn fetch_keywords(&self) -> Result<Vec<String>, CatalogReadError> {
-        let keywords: Vec<String> = query_scalar!(
+        let names: Vec<String> = query_scalar!(
             "SELECT DISTINCT LOWER(TRIM(keyword)) AS keyword
              FROM latest_cards, UNNEST(keywords) AS keyword
              WHERE keywords IS NOT NULL
@@ -2578,7 +2581,12 @@ impl CardRepository for MyPostgres {
         .into_iter()
         .flatten()
         .collect();
-        Ok(keywords)
+        // Restoring the printed casing keeps the query's alphabetical order.
+        Ok(names
+            .iter()
+            .filter_map(|name| printed_keyword(name))
+            .map(str::to_owned)
+            .collect())
     }
 
     /// Returns the full oracle tag catalog: every row of `oracle_tags` with its
@@ -2609,12 +2617,13 @@ impl CardRepository for MyPostgres {
         Ok(oracle_tags)
     }
 
-    /// Returns distinct normalized words extracted from oracle text, noise-filtered.
+    /// Returns distinct normalized words extracted from oracle text, noise-filtered. Mana symbols
+    /// like `{B/G}` are removed first so their letters ("bg") never show up as words.
     async fn fetch_oracle_words(&self) -> Result<Vec<String>, CatalogReadError> {
         // Stop words: see domain::card::models::search_card::stop_words::ORACLE_STOP_WORDS
         let words: Vec<String> = query_scalar!(
             "SELECT DISTINCT LOWER(REGEXP_REPLACE(word, '[^a-zA-Z]', '', 'g')) AS word
-             FROM latest_cards, REGEXP_SPLIT_TO_TABLE(oracle_text, '\\s+') AS word
+             FROM latest_cards, REGEXP_SPLIT_TO_TABLE(REGEXP_REPLACE(oracle_text, '\\{[^}]*\\}', ' ', 'g'), '\\s+') AS word
              WHERE oracle_text IS NOT NULL
                AND LOWER(REGEXP_REPLACE(word, '[^a-zA-Z]', '', 'g')) NOT IN (
                  'a', 'an', 'the', 'of', 'to', 'in', 'on', 'at', 'by', 'for', 'with',
@@ -2622,6 +2631,7 @@ impl CardRepository for MyPostgres {
                  'it', 'its', 'you', 'your', 'this', 'those', 'these', 'they', 'their',
                  'is', 'are', 'was', 'be', 'has', 'have', 'do', 'does', 'been', ''
                )
+               AND LENGTH(REGEXP_REPLACE(word, '[^a-zA-Z]', '', 'g')) > 1
              ORDER BY word ASC"
         )
         .fetch_all(&self.pool)

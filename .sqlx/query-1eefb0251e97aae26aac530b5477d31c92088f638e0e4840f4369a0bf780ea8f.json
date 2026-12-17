@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT LOWER(REGEXP_REPLACE(word, '[^a-zA-Z]', '', 'g')) AS word\n             FROM latest_cards, REGEXP_SPLIT_TO_TABLE(REGEXP_REPLACE(oracle_text, '\\{[^}]*\\}', ' ', 'g'), '\\s+') AS word\n             WHERE oracle_text IS NOT NULL\n               AND LOWER(REGEXP_REPLACE(word, '[^a-zA-Z]', '', 'g')) NOT IN (\n                 'a', 'an', 'the', 'of', 'to', 'in', 'on', 'at', 'by', 'for', 'with',\n                 'from', 'into', 'as', 'and', 'or', 'but', 'that', 'which', 'who',\n                 'it', 'its', 'you', 'your', 'this', 'those', 'these', 'they', 'their',\n                 'is', 'are', 'was', 'be', 'has', 'have', 'do', 'does', 'been', ''\n               )\n               AND LENGTH(REGEXP_REPLACE(word, '[^a-zA-Z]', '', 'g')) > 1\n             ORDER BY word ASC",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "word",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "1eefb0251e97aae26aac530b5477d31c92088f638e0e4840f4369a0bf780ea8f"
+}
