@@ -33,6 +33,7 @@ use crate::deck_cards::keys::{RowInfo, RowKind};
 use crate::deck_cards::{self, Boards, Display, Logged, Write, Zone};
 use crate::deck_signals::{self, Crossing, Level};
 use crate::generation::{Generation, Ticket};
+use crate::screens::printing_sheet;
 use crate::stores::undo::{UndoAction, create_board_field};
 use crate::toast::{Line, Toast, ToastKind, keep_one};
 use crate::{send_to, timing};
@@ -1563,6 +1564,7 @@ impl State {
                         new_id,
                     })),
                     Effect::Refilter,
+                    Effect::Toast(Toast::quick(ToastKind::Info, printing_sheet::SAVED)),
                 ]
             }
             _ => Vec::new(),
@@ -1583,6 +1585,7 @@ impl State {
                 new_id,
             })),
             Effect::Refilter,
+            Effect::Toast(Toast::quick(ToastKind::Info, printing_sheet::SAVED)),
         ]
     }
 

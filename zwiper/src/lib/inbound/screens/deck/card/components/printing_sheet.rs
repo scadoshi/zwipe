@@ -37,6 +37,9 @@ struct Driver {
     host_screen: &'static str,
     client: Signal<ZwipeClient>,
     toast: Toasts,
+    /// Whether the host raises [`model::SAVED`] itself once its write lands
+    /// ([`PrintingsMode::Save`]), so the sheet drops its own on Save.
+    host_toasts_save: bool,
     usage_buffer: Signal<UsageBuffer>,
 }
 
@@ -93,6 +96,7 @@ impl Driver {
                     });
                 }
             }
+            Effect::Toast(toast) if self.host_toasts_save && toast.text == model::SAVED => {}
             Effect::Toast(toast) => ui_toast::raise(self.toast, toast),
             Effect::Close => {
                 let mut open = self.open;
@@ -131,6 +135,7 @@ pub(crate) fn PrintingSheet(
     let on_save_copy = on_save_copy.filter(|_| mode.confirms());
     // A View sheet never saves, so its message is never shown.
     let saved_message = mode.confirmed().unwrap_or(model::SAVED);
+    let host_toasts_save = mode == PrintingsMode::Save;
     let mode = if on_save_copy.is_some() {
         Mode::PickCopy(CardFinish::or_default_for(finish, &card.scryfall_data))
     } else if on_save.is_some() {
@@ -147,6 +152,7 @@ pub(crate) fn PrintingSheet(
         host_screen,
         client: use_context(),
         toast: use_toast(),
+        host_toasts_save,
         usage_buffer: use_context(),
     };
     let index = driver.index;

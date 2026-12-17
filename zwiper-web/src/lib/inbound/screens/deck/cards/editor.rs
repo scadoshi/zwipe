@@ -775,6 +775,13 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
         set_star.call((card_id, (!starred).then(Utc::now), StarBy::Toggle));
     });
 
+    // "Printing saved" shows once the write lands; a failed write shows only its error.
+    let saved_toast = move || {
+        toast.info(
+            screens::printing_sheet::SAVED.to_string(),
+            ToastOptions::default().duration(TOAST_QUICK),
+        );
+    };
     let save_printing = use_callback(move |pick: PickedCopy| {
         let PickedCopy {
             card: picked,
@@ -803,6 +810,7 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
                             new_id,
                         },
                     );
+                    saved_toast();
                     if mounted.get() {
                         components::deck_cursor::follow_card(old_id, new_id);
                         *zone.write().slot_mut(slot) = Some(picked.clone());
@@ -833,6 +841,7 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
                         new_id,
                     },
                 );
+                saved_toast();
                 if !mounted.get() {
                     return;
                 }

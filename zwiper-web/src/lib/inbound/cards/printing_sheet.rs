@@ -24,7 +24,8 @@ use crate::inbound::chrome::authed::use_authed;
 /// The printings of `card`, opening on the one shown, fetched for the signed-in session. `mode`
 /// says what a pick does there ([`PrintingsMode`]). In [`PrintingsMode::View`] the sheet only
 /// browses: no Save, Enter does nothing, nothing toasts, and any handler is ignored. Otherwise
-/// Save or Enter hands `on_save` the showing printing and toasts the mode's word, and leaving with
+/// Save or Enter hands `on_save` the showing printing; in [`PrintingsMode::Pick`] it toasts the
+/// mode's word, and in [`PrintingsMode::Save`] the host toasts once its write lands. Leaving with
 /// a different printing showing toasts `Printing unchanged`. The printings open on `face`, the face
 /// `card`'s row shows, or without one on the face its details drawer handed over. With an
 /// `on_save_copy` in place of `on_save` it picks a deck entry's copy, with the finishes too,
@@ -42,7 +43,7 @@ pub fn PrintingSheet(
     use_printings_source();
     let toast = use_toast();
     let confirms = mode.confirms();
-    let saved = mode.confirmed();
+    let saved = mode.toasts_on_press();
     let on_save = on_save
         .filter(|_| confirms)
         .map(|on_save| toasting(on_save, toast, saved));

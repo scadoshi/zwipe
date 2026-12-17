@@ -64,6 +64,17 @@ impl PrintingsMode {
             Self::Save => Some(SAVED),
         }
     }
+
+    /// The toast the sheet itself raises the moment Save is pressed: only [`PrintingsMode::Pick`]'s,
+    /// as nothing is written then. A [`PrintingsMode::Save`] host raises [`SAVED`] once its write
+    /// lands, and only the error when it fails, so the sheet never claims a save that didn't stick.
+    #[must_use]
+    pub const fn toasts_on_press(self) -> Option<&'static str> {
+        match self {
+            Self::Pick => Some(PICKED),
+            Self::View | Self::Save => None,
+        }
+    }
 }
 
 /// The button that closes the sheet.
