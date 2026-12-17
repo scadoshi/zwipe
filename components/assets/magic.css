@@ -2024,20 +2024,33 @@ button.set-chip:focus-visible {
 }
 
 /* A drawer titled with a card's or a deck's name wraps a long name inside
-   the title, breaking a word only when it can't fit. */
+   the title, breaking a word only when it can't fit. The header's buttons
+   stay at its top, centered on the title's first line, so the × keeps its
+   corner however many lines the name takes. */
+:is(.card-details-drawer, .deck-drawer-sheet) > .sheet-header {
+    align-items: flex-start;
+}
+
 :is(.card-details-drawer, .deck-drawer-sheet) > .sheet-header > .sheet-title {
     min-width: 0;
     overflow-wrap: anywhere;
+    padding-block: calc((var(--button-h) - 1lh) / 2);
+}
+
+:is(.card-details-drawer, .deck-drawer-sheet) > .sheet-header > .page-header-corner {
+    margin-top: calc((var(--button-h) - var(--control-h, 1.625rem)) / 2);
 }
 
 /* The cost's pips right after the name, centered in the title's line box,
    which is centered on the name's capitals at any font size. */
+/* The space before it is a word space in the title, so a cost that wraps
+   starts at the name's left edge. */
 .card-details-panel .panel-title .card-details-cost,
 .card-details-drawer .sheet-title .card-details-cost {
     display: inline-flex;
     align-items: center;
     height: 1lh;
-    margin: 0 0 0 var(--space-2);
+    margin: 0;
     white-space: nowrap;
     vertical-align: top;
 }

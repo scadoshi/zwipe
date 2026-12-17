@@ -82,7 +82,7 @@ pub(crate) fn CardDetailsSheet(
             layer: layer(),
             open,
             title: name,
-            title_trailing: rsx! { CardDetailsCost { card: title_card, face } },
+            title_trailing: rsx! { " " CardDetailsCost { card: title_card, face } },
             on_close: move |()| {
                 let mut open = open;
                 open.set(false);

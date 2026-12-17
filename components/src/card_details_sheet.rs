@@ -62,7 +62,8 @@ pub fn CardDetailsSheet(
             layer: layer(),
             open,
             title: name,
-            title_trailing: rsx! { CardDetailsCost { card: title_card, face } },
+            // A word space before the cost, so a cost that wraps starts at the name's edge.
+            title_trailing: rsx! { " " CardDetailsCost { card: title_card, face } },
             on_close: move |()| {
                 let mut open = open;
                 open.set(false);

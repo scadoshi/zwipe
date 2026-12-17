@@ -615,7 +615,7 @@ pub fn CardDetailsPanel(
     });
     let title_bar = (page_heading && !headless).then(|| rsx! {
         div { class: "with-hint",
-            h1 { class: "panel-title", "{name}" {cost.clone()} }
+            h1 { class: "panel-title", "{name}" " " {cost.clone()} }
             ScreenHintButton {}
         }
     });
