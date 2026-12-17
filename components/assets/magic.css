@@ -5508,7 +5508,9 @@ html.keyboard-up .swipe-dock-pair {
    their ghosts held, so the swap eases instead of changing in one frame and
    what settles a few pixels does so under the fade. Opacity only: a
    transform would hold the ··· menu's fixed popout inside the head while it
-   ran. A head or row still showing ghosts has none. */
+   ran. It fills backwards only: a fade that holds its last frame keeps the
+   head a layer of its own, so the page below it would paint over the
+   menu's popout. A head or row still showing ghosts has none. */
 @keyframes deck-swap-in {
     from {
         opacity: 0;
@@ -5520,7 +5522,7 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 :is(.deck-head-text, .deck-controls):not(:has(.ghost-box)) {
-    animation: deck-swap-in 0.3s var(--ease-enter) both;
+    animation: deck-swap-in 0.3s var(--ease-enter) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

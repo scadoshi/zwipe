@@ -693,9 +693,10 @@ button {
 }
 
 /* The loaded form fades in over its ghosts, which hold its rows, so the swap eases instead of
-   changing in one frame (the deck page's deck-swap-in, opacity only). */
+   changing in one frame (the deck page's deck-swap-in, opacity only). Backwards only, so once
+   faded in the form is no layer of its own that would hold its pickers' popouts under the page. */
 form.deck-form {
-    animation: deck-swap-in 0.3s var(--ease-enter) both;
+    animation: deck-swap-in 0.3s var(--ease-enter) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
