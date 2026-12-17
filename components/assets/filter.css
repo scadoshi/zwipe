@@ -964,8 +964,11 @@
     position: static;
 }
 
-.filter-sub > .input-clear-wrap > .card-filter-results {
-    left: var(--space-4);
+/* A stacked row's field spans the row, so its pane hangs from the field
+   itself: right under the box, over the picks under it however many there
+   are. */
+.filter-group.filter-sub > .input-clear-wrap {
+    position: relative;
 }
 
 /* ---- Reduced motion ----
@@ -988,8 +991,13 @@
 /* ---- Name matches (match_pane.rs) ----
    Every list of name matches is one piece: raised buttons in a pane that
    pops out under its field, over the page, on the raised surface, and moves
-   nothing as it opens, grows or closes. A long list scrolls inside. The
-   pane hangs from the nearest positioned box, as wide as it. */
+   nothing as it opens, grows or closes. The pane hangs from the nearest
+   positioned box, as wide as it, and clips to its own corners; the list in
+   it scrolls a long run of matches, its scrollbar inset from the corners,
+   and fades at an edge only while more lies past it (the kit's
+   .scroll-fade-y). The pane's padding is the inset that keeps the
+   scrollbar clear of the corner's curve; the list's own padding keeps the
+   matches' shadows inside what it clips. */
 .match-pane {
     position: absolute;
     top: calc(100% + var(--space-1));
@@ -998,22 +1006,30 @@
     z-index: 150;
     box-sizing: border-box;
     display: flex;
-    flex-wrap: wrap;
-    align-content: flex-start;
-    justify-content: flex-start;
-    gap: var(--space-2);
-    max-height: 16rem;
-    overflow-y: auto;
-    padding: var(--space-2);
+    flex-direction: column;
+    padding: var(--space-2) var(--space-1);
+    overflow: hidden;
     background-color: var(--bg-raised);
     border-radius: var(--panel-radius);
     box-shadow: var(--shadow-md);
 }
 
-/* A note under capped matches adds its own line to the pane's room, so it
-   never tips a full pane into scrolling. */
-.match-pane:has(> .match-btn ~ .match-note) {
-    max-height: calc(16rem + 1.5rem);
+.match-pane-list {
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    justify-content: flex-start;
+    gap: var(--space-2);
+    max-height: calc(16rem - 2 * var(--space-2));
+    overflow-y: auto;
+    padding: var(--space-1);
+}
+
+/* A note under capped matches adds its own line to the list's room, so it
+   never tips a full list into scrolling. */
+.match-pane-list:has(> .match-btn ~ .match-note) {
+    max-height: calc(16rem - 2 * var(--space-2) + 1.5rem);
 }
 
 /* Where the on-screen keyboard leaves no room under the field, the pane
@@ -1056,15 +1072,15 @@
 
 /* Once Tab or the arrows put the focus on a match, that match is the lit
    one and the arrows' old pick lets go, so one match reads as current. */
-:is(.match-pane, .card-search-results):has(> .match-btn:focus) > .btn-action.match-btn.lit:not(:focus, .picked) {
+:is(.match-pane-list, .card-search-results):has(> .match-btn:focus) > .btn-action.match-btn.lit:not(:focus, .picked) {
     --fill: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
 }
 
-:is(.match-pane, .card-search-results):has(> .match-btn:focus) > .btn-action.match-btn.picked.lit:not(:focus) {
+:is(.match-pane-list, .card-search-results):has(> .match-btn:focus) > .btn-action.match-btn.picked.lit:not(:focus) {
     --fill: var(--accent-primary);
 }
 
-:is(.match-pane, .card-search-results) > .btn-action.match-btn:focus:not(.picked) {
+:is(.match-pane-list, .card-search-results) > .btn-action.match-btn:focus:not(.picked) {
     --fill: color-mix(in srgb, var(--text-primary) 22%, transparent);
 }
 

@@ -24,7 +24,7 @@ const KEYS_JS: &str = r"(() => {
     const at = document.activeElement;
     if (e.key === 'ArrowDown' && at instanceof Element && !at.matches('.match-btn') && at.matches('input, textarea, button') && !(e.ctrlKey || e.metaKey || e.altKey || e.shiftKey)) {
       for (let up = at.parentElement, depth = 0; up && depth < 4; up = up.parentElement, depth += 1) {
-        const first = up.querySelector(':is(.match-pane, .card-search-results) > .match-btn');
+        const first = up.querySelector(':is(.match-pane-list, .card-search-results) > .match-btn');
         if (!first) continue;
         if (up.querySelectorAll('input, textarea').length !== 1 || !up.querySelector('input, textarea')) return;
         e.preventDefault();
@@ -78,7 +78,9 @@ const KEYS_JS: &str = r"(() => {
 })();";
 
 /// The pane the matches float in. `class` names the host's place for it; `on_focus_out` hears
-/// the focus leave a match in it, for a host that closes the pane once the focus is gone.
+/// the focus leave a match in it, for a host that closes the pane once the focus is gone. The
+/// pane holds the place, the corners and the shadow and clips to its corners; the list inside it
+/// scrolls, its scrollbar inset from the corners, and fades at an edge with more past it.
 #[component]
 pub fn MatchPane(
     #[props(default)] class: &'static str,
@@ -97,7 +99,7 @@ pub fn MatchPane(
                     handler.call(());
                 }
             },
-            {children}
+            div { class: "match-pane-list scroll-fade-y", {children} }
         }
     }
 }
