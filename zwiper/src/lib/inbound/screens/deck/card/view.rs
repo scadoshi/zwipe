@@ -100,6 +100,9 @@ struct Driver {
     hint_open: Signal<bool>,
     /// The deck the deck route already holds, which the screen opens on without a fetch.
     held: Option<HeldDeck>,
+    /// The deck this screen last agreed on with the held deck, by writing it there or taking it
+    /// from there. Only a deck that differs from it is this screen's own edit.
+    synced: Signal<Option<Deck>>,
     /// The stacks' reveal and open card, which a printing change rekeys.
     reveal: Signal<Reveal>,
 }
@@ -531,6 +534,8 @@ impl Driver {
                 deck: Box::new(deck),
                 zone: Box::new(zone),
             });
+            let mut synced = self.synced;
+            synced.set(self.model.peek().deck());
             return;
         }
         let Self { authed, .. } = self;
@@ -730,6 +735,7 @@ pub fn View(deck_id: Uuid) -> Element {
         || (State::new(), None),
         |(state, effects)| (state, Some(effects)),
     );
+    let synced = use_signal(|| start.deck());
     let driver = Driver {
         model: use_signal(move || start),
         navigator,
@@ -745,6 +751,7 @@ pub fn View(deck_id: Uuid) -> Element {
         printing_sheet_open,
         hint_open: deck_cards_hint_open,
         held,
+        synced,
         reveal,
     };
 
@@ -754,21 +761,27 @@ pub fn View(deck_id: Uuid) -> Element {
     let returning = use_hook(move || kept_place.peek().clone());
 
     // Each edit here writes the deck as it stands back into the deck route's held deck, so the
-    // Profile and the next open read it.
+    // Profile and the next open read it. The write follows this screen's own edits only: when the
+    // effect runs for any other reason (a load of the same deck landing, the held deck changing
+    // around it), the deck it drew may be older than the held one, and writing it would put the
+    // stale deck back over the fresh one.
     use_effect(move || {
         let Some(HeldDeck(mut held)) = held else {
             return;
         };
+        let mut synced = synced;
         let edited = driver.model.read().deck();
-        if edited.is_some() && *held.peek() != edited {
-            held.set(edited);
+        if edited.is_some() && *synced.peek() != edited {
+            synced.set(edited.clone());
+            if *held.peek() != edited {
+                held.set(edited);
+            }
         }
     });
 
     // The deck route's held deck can change under this screen: the Profile's fetch lands after the
     // screen was seeded from the deck as last shown, or an import or a swipe screen changed the
-    // deck. The screen takes it, as a load that held it would, so the stale deck it drew is not
-    // written back over the new one.
+    // deck. The screen takes it, as a load that held it would.
     use_effect(move || {
         let Some(HeldDeck(held)) = held else {
             return;
