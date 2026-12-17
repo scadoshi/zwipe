@@ -612,7 +612,9 @@
     white-space: nowrap;
 }
 
-.card-row-colors.ghost-box {
+/* A run of pip ghosts stands free, with no pill behind it: the deck page's
+   card rows and the Decks list rows. */
+:is(.card-row-colors, .identity-pips).ghost-box {
     background-color: transparent;
 }
 
