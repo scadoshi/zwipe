@@ -320,11 +320,11 @@ fn zone_sections(
         .cloned()
         .collect();
     if !commanders.is_empty() {
-        let title = Slot::Commander.group_header(format, has_partner).to_owned();
+        let header = Slot::Commander.group_header(format, has_partner);
         sections.push((
             DeckSection {
-                key: title.clone(),
-                title,
+                key: header.to_owned(),
+                title: format!("{header} ({})", commanders.len()),
                 pips: None,
                 cards: commanders.iter().map(|(_, c)| c.clone()).collect(),
             },
@@ -342,11 +342,11 @@ fn zone_sections(
         .into_iter()
         .filter(|(slot, _)| matches!(slot, Slot::Background | Slot::SignatureSpell))
     {
-        let title = slot.group_header(format, has_partner).to_owned();
+        let header = slot.group_header(format, has_partner);
         sections.push((
             DeckSection {
-                key: title.clone(),
-                title,
+                key: header.to_owned(),
+                title: format!("{header} (1)"),
                 pips: None,
                 cards: vec![card.clone()],
             },

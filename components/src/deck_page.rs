@@ -156,6 +156,16 @@ impl DeckSection {
             cards,
         }
     }
+
+    /// A command zone group: keyed by its `header`, titled with its count as every group is.
+    fn zone(header: &str, cards: Vec<Card>) -> Self {
+        Self {
+            key: header.to_owned(),
+            title: format!("{header} ({})", cards.len()),
+            pips: None,
+            cards,
+        }
+    }
 }
 
 /// The list's sections in order: the command zone's groups, the tokens
@@ -186,19 +196,15 @@ pub fn sections(
     for (slot, card) in &display.zone {
         match slot {
             Slot::Commander | Slot::Partner => commanders.push(card.clone()),
-            Slot::Background | Slot::SignatureSpell => out.push(DeckSection::titled(
-                slot.group_header(format, has_partner).to_owned(),
-                vec![card.clone()],
-            )),
+            Slot::Background | Slot::SignatureSpell => {
+                out.push(DeckSection::zone(slot.group_header(format, has_partner), vec![card.clone()]));
+            }
         }
     }
     if !commanders.is_empty() {
         out.insert(
             usize::from(tokens.is_some_and(|t| !t.is_empty())),
-            DeckSection::titled(
-                Slot::Commander.group_header(format, has_partner).to_owned(),
-                commanders,
-            ),
+            DeckSection::zone(Slot::Commander.group_header(format, has_partner), commanders),
         );
     }
     for group in &display.groups {
@@ -1173,7 +1179,7 @@ mod tests {
             .into_iter()
             .map(|s| s.title)
             .collect();
-        assert_eq!(titles, ["Commander", "Creatures (1)", "Lands (1)"]);
+        assert_eq!(titles, ["Commander (1)", "Creatures (1)", "Lands (1)"]);
     }
 
     #[test]

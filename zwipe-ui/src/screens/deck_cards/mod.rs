@@ -2540,9 +2540,10 @@ impl State {
                     kind: RowKind::Zone(*held),
                 })
                 .collect();
+            let copies = i32::try_from(rows.len()).unwrap_or(i32::MAX);
             (!rows.is_empty()).then(|| StackGroup {
                 key: slot.group_key().to_owned(),
-                title: slot.group_header(format, has_partner).to_owned(),
+                title: group_title(slot.group_header(format, has_partner), copies),
                 pips: None,
                 rows,
             })

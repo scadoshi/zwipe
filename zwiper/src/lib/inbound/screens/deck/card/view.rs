@@ -1371,6 +1371,7 @@ pub fn View(deck_id: Uuid) -> Element {
                             GroupFold {
                                 class: "row-enter",
                                 title: Slot::Commander.group_header(deck_format, has_partner),
+                                count: usize::from(displayed_commander.is_some()).saturating_add(usize::from(has_partner)),
                                 open: commander_expanded,
                                 on_toggle: toggle_section(Slot::Commander.group_key()),
                                 accessory: tail(Slot::Commander.group_key()),
@@ -1402,6 +1403,7 @@ pub fn View(deck_id: Uuid) -> Element {
                             GroupFold {
                                 class: "row-enter",
                                 title: Slot::Background.group_header(deck_format, has_partner),
+                                count: 1,
                                 open: background_expanded,
                                 on_toggle: toggle_section(Slot::Background.group_key()),
                                 accessory: tail(Slot::Background.group_key()),
@@ -1421,6 +1423,7 @@ pub fn View(deck_id: Uuid) -> Element {
                             GroupFold {
                                 class: "row-enter",
                                 title: Slot::SignatureSpell.group_header(deck_format, has_partner),
+                                count: 1,
                                 open: spell_expanded,
                                 on_toggle: toggle_section(Slot::SignatureSpell.group_key()),
                                 accessory: tail(Slot::SignatureSpell.group_key()),

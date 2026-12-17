@@ -1877,7 +1877,7 @@ fn the_command_zone_stacks_first_with_its_slots() {
     assert_eq!(key, Slot::Commander.group_key());
     assert_eq!(
         title,
-        Slot::Commander.group_header(Some(Format::Oathbreaker), false)
+        group_title(Slot::Commander.group_header(Some(Format::Oathbreaker), false), 1)
     );
     assert_eq!(
         rows,
