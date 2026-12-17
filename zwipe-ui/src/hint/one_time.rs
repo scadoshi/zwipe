@@ -591,8 +591,11 @@ pub fn swipe_select(mode: SwipeSelectMode, layout: DeckLayout) -> HintContent {
     blocks.push(bullet(vec![
         text("Swipe "),
         emph("down", Role::Plain),
+        text(" or "),
+        icon_key(KeyIcon::ArrowDown),
         text(" undoes the last swipe"),
     ]));
+    blocks.push(line(vec![icon_key(KeyIcon::Refresh), text(" starts the stack over")]));
     let title = match mode {
         SwipeSelectMode::Suggested { has_filter } => {
             let why = match layout {
@@ -841,7 +844,7 @@ mod tests {
                 "Swipe left skips it",
                 "Swipe up saves it to your commander maybeboard",
                 "Swipe right starts a new deck with that commander",
-                "Swipe down undoes the last swipe",
+                "Swipe down or arrow-down undoes the last swipe",
             ],
         );
     }
@@ -1034,6 +1037,11 @@ mod tests {
             lines.last().map(String::as_str),
             Some("funnel narrows what it deals")
         );
+        assert!(
+            lines.contains(&"Swipe down or arrow-down undoes the last swipe".to_string())
+                && lines.contains(&"refresh starts the stack over".to_string()),
+            "names the dock's undo key and refresh: {lines:?}"
+        );
         let wide = swipe_select(
             SwipeSelectMode::Suggested { has_filter: true },
             DeckLayout::Wide,
@@ -1060,9 +1068,9 @@ mod tests {
             DeckLayout::Narrow,
         );
         assert_eq!(suggested.title, "Suggested commanders");
-        assert_eq!(suggested.blocks.len(), 6);
-        assert_eq!(suggested.blocks[5].plain(), "funnel narrows what it deals");
-        assert_eq!(suggested.blocks[5].spans()[0], icon_key(KeyIcon::Funnel));
+        assert_eq!(suggested.blocks.len(), 7);
+        assert_eq!(suggested.blocks[6].plain(), "funnel narrows what it deals");
+        assert_eq!(suggested.blocks[6].spans()[0], icon_key(KeyIcon::Funnel));
         assert_eq!(
             swipe_select(
                 SwipeSelectMode::Suggested { has_filter: false },
@@ -1070,7 +1078,7 @@ mod tests {
             )
             .blocks
             .len(),
-            5
+            6
         );
         assert_eq!(
             swipe_select(
