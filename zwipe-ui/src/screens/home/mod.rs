@@ -1705,6 +1705,10 @@ fn count_f64(n: usize) -> f64 {
     u32::try_from(n).map_or_else(|_| f64::from(u32::MAX), f64::from)
 }
 
+/// The words before the featured card's countdown, so it reads as the time left until the next
+/// featured card rather than a clock time.
+pub const NEXT_IN: &str = "Next in";
+
 /// The featured card's countdown to `expires_at` from `now`, as `mm:ss`, `00:00` once it has passed.
 #[must_use]
 pub fn countdown(expires_at: DateTime<Utc>, now: DateTime<Utc>) -> String {

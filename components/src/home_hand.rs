@@ -1466,7 +1466,7 @@ pub fn HandLiftGo(card: HandCard, on_go: EventHandler<Destination>) -> Element {
     }
 }
 
-/// The featured card's read-only `mm:ss` chip, drawn as `class`, counting down to `expires_at`
+/// The featured card's read-only `Next in mm:ss` chip, drawn as `class`, counting down to `expires_at`
 /// once a second. `on_expired` fires once, on the first tick at or past `expires_at`.
 #[component]
 fn Countdown(
@@ -1488,7 +1488,7 @@ fn Countdown(
         }
     });
     rsx! {
-        span { class, {countdown(expires_at, now())} }
+        span { class, "{home::NEXT_IN} {countdown(expires_at, now())}" }
     }
 }
 
