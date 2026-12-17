@@ -425,10 +425,12 @@
     min-width: 0;
 }
 
+/* The count sits on the name's first baseline, so a name that wraps keeps
+   its count beside its first line. */
 .card-row-head {
     display: flex;
     flex: 0 1 auto;
-    align-items: center;
+    align-items: first baseline;
     gap: var(--space-2);
     min-width: 0;
 }
