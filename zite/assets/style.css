@@ -1889,7 +1889,7 @@ nav > .zite-nav-back .app-nav-back-icon {
    under the title to the dock. */
 .zite-swipe {
     --swipe-panel-top: calc(var(--nav-height, 4.25rem) + var(--swipe-panel-inset, 1rem));
-    --swipe-card-top: 9rem;
+    --swipe-card-top: 11rem;
     display: flex;
     flex: 1 0 auto;
     align-items: flex-start;
@@ -1909,18 +1909,23 @@ nav > .zite-nav-back .app-nav-back-icon {
 
 /* The card takes the room the panel leaves at its left: the panel's width,
    its 1rem inset and a 1rem gap, measured from the window's edge (the page's
-   gutter already keeps part of it). From 1280px the same room stays clear at
-   the left too, so the card stands in the window's middle. */
+   gutter already keeps part of it, and past the page's widest so does the
+   margin beside it). From 1280px the same room stays clear at the left too,
+   so the card stands in the window's middle. */
+.zite-swipe {
+    --swipe-clear: max(0px, calc(var(--swipe-panel-w) + 2rem - var(--zite-gutter) - max(0px, (100vw - var(--zite-page-max)) / 2)));
+}
+
 @media (min-width: 56.25rem) {
     .zite-swipe {
-        padding-right: calc(var(--swipe-panel-w) + 2rem - var(--zite-gutter));
+        padding-right: var(--swipe-clear);
     }
 
 }
 
 @media (min-width: 80rem) {
     .zite-swipe {
-        padding-left: calc(var(--swipe-panel-w) + 2rem - var(--zite-gutter));
+        padding-left: var(--swipe-clear);
     }
 }
 
