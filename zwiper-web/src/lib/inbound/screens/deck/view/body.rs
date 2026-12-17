@@ -506,11 +506,10 @@ pub(crate) fn DeckPageBody(
                     on_hint: cards_hint.unwrap_or_else(|| Callback::new(|()| {})),
                     leaving: layer.leaving(),
                     on_animation_end: move |name: String| layer.ended(&name),
-                    // The layer's dock: the deck's own (Edit) as a group of its own, then the
-                    // build loop (the caller's lead, the filter, the caller's tail).
+                    // The layer's dock: the deck's own (Edit), then the build loop (the caller's
+                    // lead, the filter, the caller's tail), every button one gap apart.
                     dock: rsx! {
                         {dock_tail}
-                        span { class: "action-dock-divider", "aria-hidden": "true" }
                         {dock_lead}
                         DockFilter {
                             label: "Filter",

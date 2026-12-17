@@ -8114,9 +8114,8 @@ button.outcome-split:focus-visible {
     z-index: 50;
     display: flex;
     align-items: stretch;
-    /* Two groups side by side sit twice the gap apart that buttons within a
-       group keep; stacked under 900px, their rows keep the regular gap. */
-    gap: var(--space-2) var(--space-4);
+    /* Every button sits one gap from the next, across the two docks too. */
+    gap: var(--space-2);
 }
 
 .swipe-bottom-row > .swipe-dock-pair {
