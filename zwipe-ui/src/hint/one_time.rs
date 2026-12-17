@@ -120,6 +120,49 @@ pub fn deck_list(layout: DeckLayout) -> HintContent {
     )
 }
 
+/// The Add swipe hint for its `layout`: every dock key it shows. The narrow screen keeps the card's
+/// details behind the eye and the deck behind its count; the wide page shows both beside the card.
+#[must_use]
+pub fn add_deck_cards(layout: DeckLayout) -> HintContent {
+    let mut dock = vec![icon_key(KeyIcon::Refresh), text(" runs the search again")];
+    if layout == DeckLayout::Narrow {
+        dock.extend([
+            text(", "),
+            icon_key(KeyIcon::Eye),
+            text(" shows the card's details, and the deck count opens the deck"),
+        ]);
+    }
+    content(
+        "Swipe to build",
+        vec![
+            bullet(vec![
+                text("Swipe "),
+                emph("right", Role::Success),
+                text(" adds, "),
+                emph("left", Role::Plain),
+                text(" skips for a week, "),
+                emph("up", Role::Maybe),
+                text(" sends to the maybeboard, "),
+                emph("down", Role::Plain),
+                text(" or "),
+                icon_key(KeyIcon::ArrowDown),
+                text(" undoes"),
+            ]),
+            bullet(vec![
+                emph("From", Role::Primary),
+                text(" picks where the cards come from: Search or the maybeboard"),
+            ]),
+            bullet(vec![
+                icon_key(KeyIcon::Bolt),
+                text(
+                    " Synergy leads with cards that work with your commander. Off shows every legal card",
+                ),
+            ]),
+            bullet(dock),
+        ],
+    )
+}
+
 /// The first-deck hint for the deck page's `layout`.
 #[must_use]
 pub fn first_deck(layout: DeckLayout) -> HintContent {
@@ -241,32 +284,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                 ]),
             ],
         ),
-        OneTimeHint::AddDeckCards => content(
-            "Swipe to build",
-            vec![
-                bullet(vec![
-                    text("Swipe "),
-                    emph("right", Role::Success),
-                    text(" adds, "),
-                    emph("left", Role::Plain),
-                    text(" skips for a week, "),
-                    emph("up", Role::Maybe),
-                    text(" sends to the maybeboard, "),
-                    emph("down", Role::Plain),
-                    text(" undoes"),
-                ]),
-                bullet(vec![
-                    key("From"),
-                    text(" picks where the cards come from: Search or the maybeboard"),
-                ]),
-                bullet(vec![
-                    icon_key(KeyIcon::Bolt),
-                    text(
-                        " Synergy leads with cards that work with your commander. Off shows every legal card",
-                    ),
-                ]),
-            ],
-        ),
+        OneTimeHint::AddDeckCards => add_deck_cards(DeckLayout::Narrow),
         OneTimeHint::RemoveDeckCards => content(
             "Swipe to trim",
             vec![
@@ -293,9 +311,10 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                     text(" undoes the last swipe, even at the end of the stack"),
                 ]),
                 line(vec![
-                    key("From"),
+                    emph("From", Role::Primary),
                     text(" picks which board you are trimming: Main, Maybe or Side"),
                 ]),
+                line(vec![icon_key(KeyIcon::Refresh), text(" starts the stack over")]),
             ],
         ),
         OneTimeHint::Filter => content(
@@ -851,9 +870,10 @@ mod tests {
         assert_eq!(
             plain(content_for(OneTimeHint::AddDeckCards).unwrap()),
             [
-                "Swipe right adds, left skips for a week, up sends to the maybeboard, down undoes",
+                "Swipe right adds, left skips for a week, up sends to the maybeboard, down or arrow-down undoes",
                 "From picks where the cards come from: Search or the maybeboard",
                 "bolt Synergy leads with cards that work with your commander. Off shows every legal card",
+                "refresh runs the search again, eye shows the card's details, and the deck count opens the deck",
             ]
         );
         for hint in [
@@ -866,6 +886,19 @@ mod tests {
                 "{hint:?}'s See guide carries the rest"
             );
         }
+    }
+
+    #[test]
+    fn the_wide_add_hint_leaves_out_the_eye_and_deck_count_it_shows_beside_the_card() {
+        let last = |layout| add_deck_cards(layout).blocks.last().map(Block::plain);
+        assert_eq!(
+            last(DeckLayout::Wide).as_deref(),
+            Some("refresh runs the search again")
+        );
+        assert_eq!(
+            last(DeckLayout::Narrow).as_deref(),
+            Some("refresh runs the search again, eye shows the card's details, and the deck count opens the deck"),
+        );
     }
 
     #[test]

@@ -60,7 +60,7 @@ use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::swipe_confirm::{SwipeConfirm, use_swipe_confirm};
 use crate::inbound::chrome::authed::{Authed, use_authed};
 use crate::inbound::screens::not_found::{DeckMissing, deck_missing};
-use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, open_and_record_hint};
+use crate::inbound::chrome::one_time_hint::{AddCardsHintDialog, open_and_record_hint};
 use crate::inbound::chrome::shortcuts::{self, ADD_LABELS, Shortcut, ShortcutsScreen, SwipeLabels};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::chrome::toast;
@@ -952,6 +952,6 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                 driver.dispatch(Action::Filter(applied));
             },
         }
-        OneTimeHintDialog { hint: OneTimeHint::AddDeckCards, open: hint_open }
+        AddCardsHintDialog { open: hint_open }
     }
 }

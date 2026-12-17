@@ -109,6 +109,20 @@ pub fn DeckListHintDialog(open: Signal<bool>, title_on_page: bool) -> Element {
     }
 }
 
+/// The Add swipe hint for the window: the narrow screen's dock holds the eye and the deck count,
+/// the wide page shows the details and the deck beside the card.
+#[component]
+pub fn AddCardsHintDialog(open: Signal<bool>) -> Element {
+    let layout = one_time::DeckLayout::at(use_wide()());
+    rsx! {
+        ContentHintDialog {
+            open,
+            content: one_time::add_deck_cards(layout),
+            actions: guide_for_one_time(OneTimeHint::AddDeckCards),
+        }
+    }
+}
+
 /// The `swipe_select` hint for the overlay's `mode`.
 #[component]
 pub fn SwipeSelectHint(open: Signal<bool>, mode: SwipeSelectMode) -> Element {
