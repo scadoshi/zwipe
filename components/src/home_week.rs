@@ -81,8 +81,9 @@ fn chart(totals: &WeekTotals) -> Element {
     }
 }
 
-/// One day: its slot with the bar in it and its letter, with its breakdown as its label. A day
-/// still to come has no slot to see and takes no focus.
+/// One day: its slot with the bar in it and its letter, with its breakdown as its label. Every
+/// day draws the same faint slot, so an empty week reads evenly; a day still to come takes no
+/// focus.
 #[component]
 fn Day(index: usize, bar: DayBar) -> Element {
     let DayBar {

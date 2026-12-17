@@ -739,7 +739,8 @@ window.__zwipeHandMotion();";
 /// `next` walk the hand's shown cards in order and stop at its ends. In two rows `up` and `down`
 /// go to the other row's card at the same share of the way along, and stop at the top and bottom
 /// rows; in one row they are `previous` and `next`. Nothing moves while a card is lifted over the
-/// page or dragged. It returns the place among the hand's children of the card it moved to, `-1`
+/// page or dragged, or while focus is on a day of the week chart, so an arrow there stays put.
+/// It returns the place among the hand's children of the card it moved to, `-1`
 /// where nothing moved.
 ///
 /// It also marks the card Enter or Space was pressed on (`data-back`), so focus comes back to it
@@ -760,6 +761,7 @@ const HAND_KEYS_JS: &str = r"if (!window.__zwipeHandKeys) {
   window.__zwipeHandKeys = (step) => {
     const hand = document.querySelector('ul.home-hand');
     if (!hand || document.querySelector('.card-lift') || hand.querySelector(':scope > [data-drag]')) return;
+    if (document.activeElement?.closest('.home-week-days')) return -1;
     const list = [...hand.children].filter((li) => li.classList.contains('home-hand-card') && li.querySelector(':scope > .home-hand-link')?.getClientRects().length);
     if (!list.length) return;
     let from = list.findIndex((li) => li.contains(document.activeElement));

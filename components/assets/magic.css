@@ -5141,8 +5141,10 @@ html.keyboard-up .swipe-dock-pair {
     background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
 }
 
-.home-week-day.to-come .home-week-slot {
-    background-color: transparent;
+/* A keyboard on a day rings its slot in the accent, as every control's focus. */
+.home-week-day:focus-visible .home-week-slot {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
 }
 
 /* The bar's height is a share of the slot's, never less than its segments'
