@@ -564,12 +564,6 @@
     vertical-align: middle;
 }
 
-/* The chip corner of the price and stat tags beside them, so the pips read
-   as part of the same tag row. Element+3-class selector beats the base pip's. */
-.card-row-colors i.ms.ms-cost {
-    border-radius: var(--chip-radius);
-}
-
 .card-row-detail {
     --card-row-detail-pad-x: 1rem;
     padding: var(--space-2) var(--card-row-detail-pad-x) var(--space-1);
@@ -758,7 +752,8 @@
 }
 
 /* Squircle every mana pip so it shares the app's rounded-rect grammar (buttons,
-   mana filter boxes) instead of mana-font's default circle. The element+two-class
+   mana filter boxes) instead of mana-font's default circle: its corner is 14/36
+   of its side at any size, the button scale's ratio. The element+two-class
    selector outranks mana-font's own border-radius. A read-only pip is its fill
    alone: no outline and no shadow. */
 i.ms.ms-cost {
@@ -766,7 +761,7 @@ i.ms.ms-cost {
     align-items: center;
     justify-content: center;
     line-height: 1;
-    border-radius: calc(0.3em * var(--corner-scale, 1));
+    border-radius: calc(100% * 14 / 36 * var(--corner-scale, 1));
     /* The ink is the glyph, derived from the
        fill below as every pip's is. `--pip-fill` starts as mana-font's own fill for {C} and the
        generic numerals; a colored pip names its own. */
@@ -1050,18 +1045,12 @@ i.ms.ms-cost.ms-gp {
     background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
 }
 
-/* The set is an info chip, in the faint accent. */
-.detail-chip-set {
-    color: var(--ink-accent-primary, var(--accent-primary));
-    background-color: color-mix(in srgb, var(--accent-primary) 12%, var(--tone-base, transparent));
-}
-
-/* The type line carries the info role: the theme's blue, or its accent
-   where it has none, as the kit's .stat-chip-info. A card's oracle tags are
-   buttons, so they keep the plain button look. */
-.detail-chip-type {
-    color: var(--ink-hue-blue, var(--hue-blue, var(--ink-accent-primary, var(--accent-primary))));
-    background-color: color-mix(in srgb, var(--hue-blue, var(--accent-primary)) 12%, var(--tone-base, transparent));
+/* The set, the type line and power and toughness state plain facts: flat
+   gray in the text color, as every read-only fact chip is. Prices keep the
+   money green and rarity its own color. */
+.detail-chip:is(.detail-chip-set, .detail-chip-type, .detail-chip-pt) {
+    color: var(--text-primary);
+    background-color: color-mix(in srgb, var(--text-primary) 12%, var(--tone-base, transparent));
 }
 
 /* Rarity is game color, like a mana pip: the theme's own hue for each rarity,
@@ -2632,27 +2621,31 @@ button.set-chip:focus-visible {
     border-top: 1px solid var(--border-secondary);
 }
 
-/* The row's chip rows, scaled to the card: every chip and gap in em. */
+/* The card details panel's chip rows at the card's scale. The panel's 14px
+   text is the card's 1em, so each size below is the panel's in fourteenths
+   of it: a row's 8px gap, a chip's 12px text. */
 .card-proxy .card-details-keys,
 .card-proxy .card-details-facts,
 .card-proxy .card-proxy-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.35em;
+    gap: calc(8em / 14);
     margin: 0;
 }
 
+/* A chip on the button scale's sm step, in its own text's twelfths: 26px
+   tall over its 1px border, 6px side padding, the corner 14/36 of its
+   height. A stock card's chips are read only, so none is raised or hovers. */
 .card-proxy .detail-chip,
 .card-proxy .stat-chip,
 .card-proxy .chip,
 .card-proxy .card-row-price {
-    /* A stock card's chips scale with its text, so they keep no fixed height. */
     min-height: 0;
-    padding: 0.15em 0.5em;
-    border-radius: calc(0.4em * var(--corner-scale, 1));
-    font-size: 0.8em;
-    line-height: 1.3;
+    padding: 0 0.5em;
+    border-radius: calc(26em / 12 * 14 / 36 * var(--corner-scale, 1));
+    font-size: calc(12em / 14);
+    line-height: calc(26em / 12 - 2px);
     box-shadow: none;
     cursor: inherit;
 }
@@ -3111,7 +3104,7 @@ h2.changelog-version {
     flex: 0 0 auto;
     width: var(--color-bar-pip-ghost, 1.15rem);
     height: var(--color-bar-pip-ghost, 1.15rem);
-    border-radius: calc(var(--color-bar-pip, 0.85rem) * 0.3 * var(--corner-scale, 1));
+    border-radius: calc(var(--color-bar-pip-ghost, 1.15rem) * 14 / 36 * var(--corner-scale, 1));
 }
 
 /* A ghost pip keeps its color: the row's mana fill, faint, as a tinted chip's. */
