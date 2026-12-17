@@ -98,6 +98,8 @@ pub(crate) fn DeckCardsLayer(
     loaded: bool,
     // Whether the deck has no main board cards to show.
     empty: bool,
+    // Clears the filter, offered in place of the empty line when the filter emptied the list.
+    on_clear_filter: Option<EventHandler<()>>,
     // The rows' edits; `None` for a shared deck.
     actions: Option<DeckEditActions>,
     // The rows' buttons.
@@ -221,9 +223,7 @@ pub(crate) fn DeckCardsLayer(
                         }
                     }
                     if empty {
-                        p { class: "deck-empty",
-                            span { class: "chip-note", "No cards" }
-                        }
+                        components::DeckEmpty { line: zwipe_ui::screens::deck_cards::NO_CARDS, on_clear: on_clear_filter }
                     }
                 }
             }

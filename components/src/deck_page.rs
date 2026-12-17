@@ -36,6 +36,25 @@ use crate::{
 /// The line under an empty card list.
 pub const NO_CARDS: &str = "No cards found";
 
+/// The line where an empty card list would be: `line` alone, or, when a filter emptied the
+/// list, the filter's no-match line with Clear filters calling `on_clear`, as the set page offers.
+#[component]
+pub fn DeckEmpty(
+    #[props(default = NO_CARDS)] line: &'static str,
+    #[props(default)] on_clear: Option<EventHandler<()>>,
+) -> Element {
+    match on_clear {
+        Some(on_clear) => rsx! {
+            crate::NoMatch { message: zwipe_ui::stack::NO_CARDS_MATCH, on_clear, class: "deck-empty" }
+        },
+        None => rsx! {
+            p { class: "deck-empty",
+                span { class: "chip-note", {line} }
+            }
+        },
+    }
+}
+
 /// What the head says about the deck under its name, as chips.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct DeckFacts {
@@ -222,6 +241,9 @@ pub fn DeckPage(
     /// Draws [`NO_CARDS`] over the bands.
     #[props(default)]
     empty: bool,
+    /// When a filter emptied the list, offers Clear filters in place of [`NO_CARDS`].
+    #[props(default)]
+    on_clear_filter: Option<EventHandler<()>>,
     #[props(default)] bands: Option<Element>,
     #[props(default)] side: Option<Element>,
     #[props(default)] profile: Option<Element>,
@@ -248,9 +270,7 @@ pub fn DeckPage(
                         div { class: "deck-controls", "data-settle-key": "controls", {controls} }
                     }
                     if empty {
-                        p { class: "deck-empty",
-                            span { class: "chip-note", {NO_CARDS} }
-                        }
+                        DeckEmpty { on_clear: on_clear_filter }
                     }
                     div { class: "deck-bands", {bands} }
                 }

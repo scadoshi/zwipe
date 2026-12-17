@@ -1596,8 +1596,9 @@ pub fn View(deck_id: Uuid) -> Element {
                     }
 
                     if no_cards {
-                        p { class: "deck-empty",
-                            span { class: "chip-note", "{deck_cards::NO_CARDS}" }
+                        components::DeckEmpty {
+                            line: deck_cards::NO_CARDS,
+                            on_clear: (!filter.is_empty()).then(|| EventHandler::new(move |()| driver.dispatch(Action::ResetFilter))),
                         }
                     }
 

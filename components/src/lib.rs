@@ -291,7 +291,7 @@ pub use deck_list_ghost::{DeckListControlsGhost, DeckListGhost, DeckRowsGhost};
 pub use deck_more_menu::DeckMoreActions;
 pub use deck_page::{
     DeckBand, DeckControls, DeckControlsGhost, DeckFacts, DeckFeatured, DeckFold, DeckHead,
-    DeckPage, DeckSection, DeckViewSwitch, DeckViewSwitchGhost, FeaturedCard, GroupFold, NO_CARDS,
+    DeckEmpty, DeckPage, DeckSection, DeckViewSwitch, DeckViewSwitchGhost, FeaturedCard, GroupFold, NO_CARDS,
     sections,
 };
 pub use deck_stats::{

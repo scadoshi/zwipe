@@ -432,6 +432,7 @@ pub(crate) fn DeckPageBody(
                 featured: (!split).then(|| featured_row.clone()),
                 controls: (!split).then(|| controls.clone()),
                 empty: empty && !split,
+                on_clear_filter: filter_on.then(|| EventHandler::new(move |()| on_reset_filter.call(()))),
                 bands: (!split).then(|| rsx! {
                     // The ghost follows the saved view.
                     if !loaded && view() == CardsView::Stacks {
@@ -496,6 +497,7 @@ pub(crate) fn DeckPageBody(
                     dealing: dealing(),
                     loaded,
                     empty: (loaded && shown_boards.main && no_main) || empty,
+                    on_clear_filter: filter_on.then(|| EventHandler::new(move |()| on_reset_filter.call(()))),
                     actions,
                     host,
                     head: head_with(head_menu),
