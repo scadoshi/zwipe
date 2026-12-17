@@ -238,7 +238,7 @@ fn themes_key_js() -> String {
 
 /// The shortcuts sheet: every key of the newest screen that offers it with what it does, in its
 /// groups, in the hint's key style, on orangui's [`ShortcutsSheet`](orangui::ShortcutsSheet),
-/// which sits above every screen, closes from its `Got it`, takes focus as it opens, keeps Tab
+/// which sits above every screen, closes from its ×, takes focus as it opens, keeps Tab
 /// inside and gives focus back as it closes. The hint key's row shows only while the newest page
 /// has a hint for `?` to open, and the card search's `/` only while a card search box shows, and the form's Enter only while one form shows ([`SUBMIT_FORMS`]).
 #[component]
