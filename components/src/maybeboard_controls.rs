@@ -4,7 +4,7 @@
 use dioxus::prelude::*;
 use zwipe_ui::commander::deal::LIST_PAGE_ROWS;
 use zwipe_ui::commander::maybeboard::{Sort, SortBy};
-use zwipe_ui::commander::more_page::SHOW_MORE;
+use zwipe_ui::commander::more_page::{MORE_PAGE, SHOW_MORE};
 use zwipe_ui::screens::commander_maybeboard::{ART, BOARD_TITLE, SHOW, SWIPE};
 use zwipe_ui::screens::deck_list::SORT;
 use zwipe_ui::screens::suggested_commanders::LIST_TITLE;
@@ -18,8 +18,9 @@ use crate::{
 /// list, with Show more under it.
 pub const COMMANDER_LIST_CLASS: &str = "row-enter maybeboard-list card-list-fold";
 
-/// How many rows the Maybeboard's list ghosts while it loads.
-const MAYBEBOARD_GHOST_ROWS: usize = 3;
+/// How many rows the Maybeboard's list ghosts while it loads: a full page, as many as the loaded
+/// list shows before Show more, so Suggested's ghost sits where Suggested lands under a long list.
+const MAYBEBOARD_GHOST_ROWS: usize = MORE_PAGE;
 
 /// The Maybeboard while it loads: the list's head, Swipe and the more options button in it, over its
 /// Quick add, Show with Art lit while `art`, Sort with `sort` picked, and its ghost rows.
