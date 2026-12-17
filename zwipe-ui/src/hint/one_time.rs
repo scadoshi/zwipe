@@ -650,7 +650,7 @@ fn welcome(ask_to_verify: bool) -> HintContent {
     let latest = format!(" shows your latest {}. ", number_word(home::LATEST_DECKS));
     let mut blocks = vec![
         bullet(vec![text(
-            "The hand up top deals your last deck, a suggested commander, the featured card and more. Pick one to hold it, pick it again for a closer look",
+            "The hand deals your last deck, a suggested commander, the featured card and more. Pick one to hold it, pick it again for a closer look",
         )]),
         bullet(vec![
             key(home::ACTIVITY),
@@ -787,7 +787,7 @@ mod tests {
         assert_eq!(
             lines,
             [
-                "The hand up top deals your last deck, a suggested commander, the featured card and more. Pick one to hold it, pick it again for a closer look",
+                "The hand deals your last deck, a suggested commander, the featured card and more. Pick one to hold it, pick it again for a closer look",
                 "Activity counts your swipes and Playstyle shows the colors your decks lean on",
                 "Recent decks shows your latest three. Create deck starts one; the Decks page in the nav has the full list",
                 "This week charts your swipes by day, and Explore has what's new",
