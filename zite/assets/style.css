@@ -746,11 +746,14 @@ code {
         margin: 0 calc(var(--swipe-panel-w) + 2rem) 0 var(--space-5);
     }
 
-    /* Play and Start over stay near the middle of the card, which leaves
-       the window's middle here. */
+    /* Play and Start over stay under the middle of the card, which leaves
+       the window's middle here. The foot sits outside the screen, so it
+       works out the screen's panel width from the same frame height: the
+       card's width, then the room the window leaves the panel. */
     .home-demo-foot {
+        --demo-card-w: calc((max(20rem, calc(var(--demo-frame-h) - 7rem)) - 3.25rem) * 63 / 88 + 4rem);
         justify-self: start;
-        width: calc(100% - 30rem - 2rem - var(--space-5));
+        width: calc(100% - clamp(20rem, 100vw - var(--demo-card-w) - 4rem, 30rem) - 2rem - var(--space-5));
         margin-left: var(--space-5);
     }
 }
