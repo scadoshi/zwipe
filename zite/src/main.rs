@@ -358,13 +358,15 @@ fn App() -> Element {
 
 /// The site's top bar: the brand, the page links, the store buttons and the theme controls.
 ///
-/// `back` puts the back arrow right of the Z mark, as the web app's header carries it; at the
-/// nav's fold the arrow takes the mark's corner.
+/// At the nav's fold the bar drops the Z mark, as the web app's does, and a back arrow takes its
+/// corner on every page but Home, whose corner stays empty: the page before this one, else the
+/// page's parent. `back` replaces that arrow with the page's own, which a wide bar also shows,
+/// right of the mark.
 ///
 /// `title` is a titled page's own title, with its `?` (`on_hint`): at the nav's fold it shows in
-/// the bar beside the mark ([`HeaderTitle`](fn@::components::HeaderTitle)) and the page's own
+/// the middle of the bar ([`HeaderTitle`](fn@::components::HeaderTitle)) and the page's own
 /// heading leaves the view but stays the page's one `h1` for readers and crawlers. Log in, then the store buttons, leave the bar where the title needs their room;
-/// the drawer holds both at every folded width.
+/// the drawer holds both in its foot row, beside the theme button, at every folded width.
 #[component]
 pub fn Nav(
     #[props(default)] back: Option<Callback<()>>,
@@ -375,6 +377,9 @@ pub fn Nav(
     let mut open = use_signal(|| false);
     let mut replay = use_context::<Replay>().0;
     let mut hovering = use_signal(|| false);
+    let navigator = use_navigator();
+    let route: Route = use_route();
+    let on_home = matches!(route, Route::Home {});
     rsx! {
         // First in the tab order, shown only while focused.
         a { class: "skip-link btn-action", href: "#content", "Skip to content" }
@@ -411,26 +416,40 @@ pub fn Nav(
                             back.call(());
                         },
                     }
+                } else if !on_home {
+                    ::components::BackArrow {
+                        class: "zite-nav-back zite-nav-back-fold".to_owned(),
+                        onclick: move |()| {
+                            open.set(false);
+                            if navigator.can_go_back() {
+                                navigator.go_back();
+                            } else {
+                                navigator.replace(parent_of(&route));
+                            }
+                        },
+                    }
                 }
                 NavCardSearch {}
             },
-            // One row the bar's height: the title, then the store pair, then Log in. What doesn't
-            // fit wraps to a second row, which the bar clips, so Log in leaves first.
+            // The title centered on the bar, then the store pair and Log in at its right end. What
+            // doesn't fit them wraps to a second row, which the bar clips, so Log in leaves first.
             persistent: rsx! {
                 if let Some(title) = title {
                     ::components::HeaderTitle { title, on_hint, mirrors_page: true }
                 }
-                div { class: "nav-stores",
-                    for cta in STORES {
-                        NavCtaIcon {
-                            key: "{cta.label}",
-                            href: cta.href,
-                            label: cta.label,
-                            path: cta.path,
+                div { class: "nav-bar-ctas",
+                    div { class: "nav-stores",
+                        for cta in STORES {
+                            NavCtaIcon {
+                                key: "{cta.label}",
+                                href: cta.href,
+                                label: cta.label,
+                                path: cta.path,
+                            }
                         }
                     }
+                    a { class: "nav-cta", href: "{APP_BASE}/login", "Log in" }
                 }
-                a { class: "nav-cta", href: "{APP_BASE}/login", "Log in" }
             },
             links: rsx! {
                 li {
@@ -445,8 +464,25 @@ pub fn Nav(
                 li {
                     Link { to: Route::Community {}, onclick: move |_| open.set(false), "Community" }
                 }
-                // The store pair, one row in the drawer.
+                // The store pair and Log in, in a wide bar's links only; the drawer has its own in
+                // its foot row.
                 li { class: "nav-cta-item nav-stores",
+                    for cta in STORES {
+                        NavCtaIcon {
+                            key: "{cta.label}",
+                            href: cta.href,
+                            label: cta.label,
+                            path: cta.path,
+                        }
+                    }
+                }
+                li { class: "nav-cta-item",
+                    a { class: "nav-cta", href: "{APP_BASE}/login", "Log in" }
+                }
+            },
+            trailing: rsx! {
+                // The drawer's foot row: the store pair and Log in before the theme button.
+                div { class: "nav-drawer-ctas",
                     for cta in STORES {
                         NavCtaIcon {
                             key: "{cta.label}",
@@ -456,18 +492,38 @@ pub fn Nav(
                             onclick: move |_| open.set(false),
                         }
                     }
-                }
-                li { class: "nav-cta-item",
                     a { class: "nav-cta", href: "{APP_BASE}/login", onclick: move |_| open.set(false), "Log in" }
                 }
-            },
-            trailing: rsx! {
                 div { class: "theme-controls",
                     ThemePicker { theme, shown }
                 }
             },
             fold: NavFold::Drawer,
         }
+    }
+}
+
+/// Where the folded bar's back arrow goes when the tab has no page before this one: a guide's
+/// list, the changelog's About, a set's list, else Home.
+fn parent_of(route: &Route) -> Route {
+    match route {
+        Route::GuidePage { .. } => Route::Guides {},
+        Route::Changelog {} => Route::About {},
+        Route::SetCards { .. } => Route::Sets {},
+        Route::Home {}
+        | Route::Guides {}
+        | Route::About {}
+        | Route::Contribute {}
+        | Route::Community {}
+        | Route::Android {}
+        | Route::Ios {}
+        | Route::Sets {}
+        | Route::Privacy {}
+        | Route::Verify { .. }
+        | Route::ConfirmEmail { .. }
+        | Route::Reset { .. }
+        | Route::Unsubscribe { .. }
+        | Route::NotFound { .. } => Route::Home {},
     }
 }
 

@@ -1208,7 +1208,7 @@ h2.panel-title {
         --card-search-left: calc(3.375rem + 1rem);
     }
 
-    nav:has(> .zite-nav-back):has(> .card-search-nav) {
+    nav:has(> .zite-nav-back:not(.zite-nav-back-fold)):has(> .card-search-nav) {
         --card-search-left: calc(3.375rem + 2rem + 2.25rem + 1rem);
     }
 }
@@ -1240,11 +1240,11 @@ nav .card-search-label.nav-icon svg {
 @media (max-width: 60rem) {
     nav .card-search-nav {
         top: calc(50% - var(--button-h, 2.25rem) / 2);
-        left: calc(var(--space-3) + 3.375rem + var(--space-2));
+        left: calc(var(--space-3) + 2.25rem + var(--space-2));
         right: var(--space-3);
         /* The open field stands the standard search height (rule 71). */
         height: var(--button-h, 2.25rem);
-        --card-search-open-shift: calc(-1 * (3.375rem + var(--space-2)));
+        --card-search-open-shift: calc(-1 * (2.25rem + var(--space-2)));
         --card-search-drop-top: 4rem;
     }
 
@@ -1274,37 +1274,61 @@ nav .card-search-label.nav-icon svg {
         margin-left: calc(var(--button-h, 2.25rem) + var(--space-2));
     }
 
-    /* A titled page's title sits in the bar beside the search, then the
-       store pair and Log in, on one row the bar's height. Whatever doesn't
+    /* The bar's buttons sit the standard button gap apart; with no title
+       they sit at the bar's right end, beside the menu. */
+    .nav-wrapper nav > .nav-persistent {
+        gap: var(--space-2);
+        justify-self: end;
+    }
+
+    /* A titled page's title is centered on the bar, as the web app's is,
+       with the shared HeaderTitle rules. The slot reaches left past the
+       mark by what the mark is wider than the toggle, so it is even about
+       the bar's middle; its side columns are at least that wide, so the
+       title's own pad still clears the search. The store pair and Log in
+       sit in the right column on one row the bar's height; whatever doesn't
        fit wraps to a second row the bar clips, Log in first and then the
-       pair, so the title always fits; alone it ends in an ellipsis. A clip,
-       not a scroller, so focus never scrolls a clipped link into view. The
-       padding keeps the squares' shadows and focus rings inside the clip,
-       and the row gap keeps the second row out of the padding. */
+       pair. A clip, not a scroller, so focus never scrolls a clipped link
+       into view. The padding keeps the squares' shadows and focus rings
+       inside the clip, and the row gap keeps the second row out of it. */
     .nav-wrapper nav > .nav-persistent:has(> .header-title) {
+        --title-even: calc(3.375rem - var(--nav-square));
+        display: grid;
+        grid-template-columns:
+            minmax(var(--title-even), 1fr)
+            minmax(0, max-content)
+            minmax(var(--title-even), 1fr);
+        align-items: center;
+        margin-left: calc(-1 * var(--title-even));
+        pointer-events: none;
+    }
+
+    .nav-persistent > .header-title {
+        grid-column: 2;
+        min-height: var(--nav-square);
+        pointer-events: auto;
+    }
+
+    .nav-persistent:has(> .header-title) > .nav-bar-ctas {
+        grid-column: 3;
+        display: flex;
         flex-wrap: wrap;
+        justify-content: flex-end;
         align-content: flex-start;
-        row-gap: 3rem;
+        gap: 3rem var(--space-2);
         box-sizing: border-box;
         height: calc(var(--nav-square) + 2 * var(--space-2));
         padding: var(--space-2);
         margin-block: calc(-1 * var(--space-2));
         margin-right: calc(-1 * var(--space-2));
         overflow: clip;
+        pointer-events: auto;
     }
 
-    nav:has(> .card-search-nav) > .nav-persistent:has(> .header-title) {
-        margin-left: calc(var(--button-h, 2.25rem));
-    }
-
-    /* Beside the mark, not centered on the bar as the web app's lone title
-       is: it takes the row's spare room and leaves the pair at the end. */
-    .nav-persistent > .header-title {
-        flex: 1 1 auto;
-        min-height: var(--nav-square);
-        justify-content: flex-start;
-        margin-right: var(--space-2);
-        padding-inline: 0;
+    /* An empty first item, so a pair or a Log in that doesn't fit beside
+       the title leaves the row instead of standing over it alone. */
+    .nav-persistent:has(> .header-title) > .nav-bar-ctas::before {
+        content: "";
     }
 
     /* The bar shows the title, so the page's own heading leaves the view.
@@ -1332,35 +1356,6 @@ nav .card-search-label.nav-icon svg {
     .nav-wrapper:has(.header-title) ~ main .zite-screen > .screen-title + * {
         margin-top: var(--space-5);
     }
-
-    /* The drawer holds the store pair and Log in at every folded width,
-       whatever the bar keeps: the pair as its squares on one row at the
-       rows' text inset, Log in as a row. */
-    .menu-rows > ul > li.nav-cta-item {
-        display: flex;
-    }
-
-    .menu-rows > ul > li.nav-stores {
-        flex-direction: row;
-        gap: var(--space-2);
-        padding-inline: var(--space-4);
-    }
-
-    /* Log in reads as a row, in its call-to-action color. */
-    .menu-rows > ul > li > a.nav-cta:not(.nav-cta-icon) {
-        height: 48px;
-        padding: 0 var(--space-4);
-        font-size: inherit;
-        letter-spacing: inherit;
-    }
-
-    .menu-rows > ul > li.nav-stores > a {
-        width: var(--nav-square);
-        height: var(--nav-square);
-        padding: 0;
-        justify-content: center;
-        background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
-    }
 }
 
 /* The store pair stays together in the bar: two squares at the slot's own
@@ -1368,12 +1363,52 @@ nav .card-search-label.nav-icon svg {
    links, so they read as one pair. */
 .nav-stores {
     display: flex;
-    gap: inherit;
+    gap: var(--space-2);
 }
 
 .nav-links > li.nav-stores {
     display: flex;
-    gap: 2px;
+}
+
+/* A wide bar's links and buttons share the standard button gap too. */
+.nav-wrapper :is(.nav-links, .nav-panel-inner) {
+    gap: var(--space-2);
+}
+
+/* The bar's store pair and Log in, one box only where a title shares the
+   bar with them. */
+.nav-bar-ctas {
+    display: contents;
+}
+
+/* The drawer's foot row: Apple, Google Play, Log in, then the theme button,
+   at every folded width, whatever the bar keeps. Only the drawer shows it;
+   a wide bar has its own copies among the links. */
+.nav-drawer-ctas {
+    display: none;
+}
+
+.menu-icons:has(> .nav-drawer-ctas) {
+    gap: var(--space-2);
+}
+
+.menu-icons > .nav-drawer-ctas {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.menu-icons > .nav-drawer-ctas > .nav-cta-icon {
+    width: var(--nav-square);
+    height: var(--nav-square);
+    padding: 0;
+    justify-content: center;
+    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+
+.menu-icons > .nav-drawer-ctas > .nav-cta:not(.nav-cta-icon) {
+    font-size: 0.9375rem;
+    letter-spacing: normal;
 }
 
 /* ==================
@@ -1658,13 +1693,23 @@ body .nav-wrapper {
 }
 
 /* Swipe mode's back arrow rides in the nav right of the Z mark, as the web
-   app's header carries it; at the fold it takes the mark's corner, and the
-   card search chip starts clear of it instead of the mark. The hidden mark
-   keeps its box, so the nav holds its height and the store buttons their
-   places, and the arrow sits over it on the controls' line. */
+   app's header carries it. At the fold the bar drops the mark on every page,
+   as the web app's does: a back arrow takes its corner, Home's corner stays
+   empty, and the card search chip starts clear of the corner either way.
+   The hidden mark keeps its box, so the nav holds its height and the
+   centered title its sums, and the arrow sits over it on the controls'
+   line. The folded bar's own arrow shows only at the fold. */
+nav > .zite-nav-back.zite-nav-back-fold {
+    display: none;
+}
+
 @media (max-width: 60rem) {
-    nav:has(> .zite-nav-back) > .nav-brand:not(.zite-nav-back) {
+    .nav-wrapper nav > .nav-brand:not(.zite-nav-back) {
         visibility: hidden;
+    }
+
+    nav > .zite-nav-back.zite-nav-back-fold {
+        display: inline-flex;
     }
 
     /* Out of the mark's grid cell (the kit's .nav-wrapper rule puts every
@@ -1674,11 +1719,6 @@ body .nav-wrapper {
         grid-area: auto;
         top: calc(50% - 1.125rem);
         left: var(--nav-pad);
-    }
-
-    nav:has(> .zite-nav-back) .card-search-nav {
-        left: calc(var(--space-3) + 2.25rem + var(--space-2));
-        --card-search-open-shift: calc(-1 * (2.25rem + var(--space-2)));
     }
 }
 
