@@ -35,8 +35,10 @@ pub fn DeckListControls(
             .collect()
     };
     let fold = rsx! {
+        // A fold, not a filter: open turns the caret and keeps the chip's neutral fill, since
+        // accent means something picked.
         Chip {
-            selected: tags_open,
+            selected: false,
             onclick: move |_| on_action.call(Action::ToggleTagFold),
             // The rows' disclosure arrow at the left, as on every fold: sideways shut, down open.
             FoldCaret { class: if tags_open { "chip-fold-arrow expanded" } else { "chip-fold-arrow" } }
