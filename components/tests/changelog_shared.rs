@@ -129,7 +129,7 @@ fn a_clients_version_is_a_chip_beside_the_title_and_zite_has_none() {
     let label = zwipe_ui::screens::about::version_label("1.21.9");
     let (app, _) = renders(None, Some(&label));
     assert!(
-        app.contains(r#"<span class="stat-chip">Running 1.21.9</span>"#),
+        app.contains(r#"<span class="stat-chip stat-chip-muted">Running 1.21.9</span>"#),
         "{app}"
     );
     let (site, _) = renders(None, None);
