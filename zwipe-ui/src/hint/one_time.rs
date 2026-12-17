@@ -55,10 +55,10 @@ fn building_a_deck() -> Vec<Block> {
         bullet(vec![
             emph("Profile", Role::Primary),
             text(" is what the deck is, "),
-            emph("Budget", Role::Primary),
-            text(" what it may cost, "),
             emph("Tags", Role::Primary),
-            text(" what it does"),
+            text(" what it does, "),
+            emph("Budget", Role::Primary),
+            text(" what it may cost"),
         ]),
         bullet(vec![text(
             "Deck tags and Oracle tags shape which cards we suggest",
