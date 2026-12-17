@@ -8069,13 +8069,15 @@ button.outcome-split:focus-visible {
         display: none;
     }
 
+    /* The arrows take the dock buttons' own width, so the two stacked rows
+       share one button size and their columns line up at the right. */
     .action-dock-btn.swipe-dock-btn {
-        width: 2.25rem;
+        width: 2.1rem;
         padding: 0;
     }
 
     /* Each arrow reaches half the dock's gap past its sides and 3px past its
-       top and bottom, a 44px target that meets its neighbor's at the gap's
+       top and bottom, so its target meets its neighbor's at the gap's
        middle. */
     .swipe-dock-btn::before {
         content: "";
