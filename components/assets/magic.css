@@ -1178,13 +1178,11 @@ button.set-chip:focus-visible {
     color: var(--ink-text-muted, var(--text-muted));
 }
 
-/* The Year button and the picked years, one item of the search's row: the
-   whole group drops under the search when the line cannot hold both. */
+/* The Year button and the picked years, items of the search's row itself:
+   Year stays beside the search, which gives up room for it, and the picked
+   years wrap under them when the line cannot hold them. */
 .set-controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
+    display: contents;
 }
 
 /* The Year popout's layer takes no room in the row. */
