@@ -158,11 +158,8 @@
 }
 
 .label-xs {
-    font-size: 0.875rem;
     margin-bottom: var(--space-1);
     color: var(--text-primary);
-    font-weight: 400;
-    letter-spacing: 0.1em;
     text-align: center;
     /* No width:100%: the label shrinks to its text so any toggle controls
        sit inline beside it, and the centered .label-row keeps the group
@@ -466,7 +463,9 @@
   flex: 0 0 100%;
 }
 
-.filter-group > .label-row-reserve > .label-xs {
+/* Under a pair heading the label's row is its chips' row, so nothing pins
+   to its end: the first chip follows the label at the row's gap. */
+.filter-group:not(.filter-sub) > .label-row-reserve > .label-xs {
   margin-right: auto;
 }
 
@@ -508,15 +507,10 @@
   display: contents;
 }
 
+/* A row's field starts right after its own label at the row's gap, so the
+   fields' left edges follow their labels' lengths. */
 .card-filter-accordion .filter-sub .label-xs {
   color: var(--ink-text-muted, var(--text-muted));
-  letter-spacing: 0.04em;
-}
-
-/* Every row label under a pair heading takes one width (Doesn't contain,
-   the longest), so a section's fields start on one left edge. */
-.card-filter-accordion .filter-sub .label-xs {
-  min-width: 8.5rem;
 }
 
 .filter-sub > .input-clear-wrap {
@@ -626,10 +620,6 @@
   align-items: center;
   gap: var(--space-2);
   margin: 0;
-}
-
-.card-filter-accordion .filter-sub-stacked .label-xs {
-  min-width: 0;
 }
 
 .card-filter-accordion .filter-sub-stacked > .input-clear-wrap {

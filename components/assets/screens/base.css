@@ -929,7 +929,8 @@ button {
     border: none;
     background: none;
     color: var(--text-primary);
-    font-size: 0.85rem;
+    /* The bar's link pills' size, so Log out reads as one of them. */
+    font-size: 0.8rem;
     font-weight: 500;
     cursor: pointer;
 }

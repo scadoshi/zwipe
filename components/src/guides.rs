@@ -173,27 +173,24 @@ fn GuideFilter(query: Signal<String>, selected: Signal<Option<&'static str>>) ->
                     on_clear: move |()| query.set(String::new()),
                 }
             }
-            // The chips wrap in their own box, so a second line starts under the first chip.
             div { class: "chip-row guide-filter-tags",
                 span { class: "chip-row-label", "Tag" }
-                div { class: "guide-filter-chips",
+                button {
+                    class: if selected().is_none() { "chip selected" } else { "chip" },
+                    onclick: move |_| selected.set(None),
+                    "All"
+                }
+                for tag in guides::TAGS.iter().copied() {
                     button {
-                        class: if selected().is_none() { "chip selected" } else { "chip" },
-                        onclick: move |_| selected.set(None),
-                        "All"
-                    }
-                    for tag in guides::TAGS.iter().copied() {
-                        button {
-                            class: if selected() == Some(tag) { "chip selected" } else { "chip" },
-                            onclick: move |_| {
-                                if selected() == Some(tag) {
-                                    selected.set(None);
-                                } else {
-                                    selected.set(Some(tag));
-                                }
-                            },
-                            "{tag}"
-                        }
+                        class: if selected() == Some(tag) { "chip selected" } else { "chip" },
+                        onclick: move |_| {
+                            if selected() == Some(tag) {
+                                selected.set(None);
+                            } else {
+                                selected.set(Some(tag));
+                            }
+                        },
+                        "{tag}"
                     }
                 }
             }
@@ -289,7 +286,6 @@ pub fn GuideIndex(
             if !in_header {
                 h1 { "Guides" }
             }
-            p { class: "tagline", "How Zwipe works, one feature at a time." }
         }
         GuideFilter { query, selected }
         if hits.is_empty() {
