@@ -269,11 +269,32 @@ button {
     padding: 0 var(--control-pad-x-sm, 0.375rem);
 }
 
-/* The count's ghost: a bar as wide as `00/100` in the count's own figures. */
+/* The count's ghost: the count button's own box, a dock button's height and
+   corner in the ghost tint, as wide as `00/100` in the count's figures, so
+   the dock keeps its shape when the count lands. Its bar only holds the
+   width. */
+.dock-count.dock-count-ghost {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: var(--dock-button-size, var(--button-h));
+    padding: 0 var(--control-pad-x-sm, 0.375rem);
+    border-radius: var(--chip-radius);
+    background-color: color-mix(in srgb, var(--text-primary) 10%, transparent);
+    animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
 .dock-count-ghost > .skeleton-bar {
     display: inline-block;
     width: 6ch;
-    vertical-align: middle;
+    height: 1px;
+    visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dock-count.dock-count-ghost {
+        animation: none;
+    }
 }
 
 /* A word button in an action dock (the deck page's Cards), past the rule
@@ -920,6 +941,12 @@ form.deck-form {
     flex: none;
 }
 
+/* A loading title's bar stops at the title's room, its corners whole, where the words would end
+   in an ellipsis. */
+.header-title-text > .ghost-text {
+    max-width: 100%;
+}
+
 /* Under 360 the title gives up its right-hand pad and the ?'s gap, so a
    short title such as Activity fits whole beside its ?. */
 @media (max-width: 359px) {
@@ -1563,42 +1590,6 @@ form.deck-form {
    (18.7px), so it keeps the same 3:1. */
 .skeleton-note-detail {
     font-size: 1.17rem;
-}
-
-/* Row art thumbnail (the real rows lead with a landscape art crop). */
-.skeleton-card-thumb {
-    width: 2.6rem;
-    height: 1.9rem;
-    border-radius: max(0.15rem, calc(var(--panel-radius) - var(--space-2)));
-    flex: 0 0 auto;
-}
-
-/* Show more's ghost rows (MoreGhostRows). */
-.skeleton-card-row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-3) var(--space-4);
-    border-bottom: 1px solid var(--border-secondary);
-}
-
-/* A card row's ghost at a live row's height: the art crop's, and the pixel
-   its mana pips add. */
-.skeleton-card-row.skeleton-card-row-art {
-    box-sizing: border-box;
-    min-height: calc(3.9rem + 1px);
-}
-
-.skeleton-card-row .skeleton-card-bar-row {
-    flex: 1;
-}
-
-.skeleton-card-row:last-child {
-    border-bottom: none;
-}
-
-.skeleton-card-bar-row {
-    width: 60%;
 }
 
 /* A ghost that keeps its element's tint: pair it with the class that sets
@@ -4193,6 +4184,12 @@ img.card-ghost {
 
 .card-list-ghosts > * {
     min-height: 0;
+}
+
+/* Their rows come in with the ghosts' own entrance, not the list's cascade,
+   so they show the moment Show more is pressed. */
+.card-list-ghosts .card-row {
+    animation: none;
 }
 
 .card-list-ghosts-entering {
