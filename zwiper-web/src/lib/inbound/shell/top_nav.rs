@@ -33,6 +33,8 @@ pub(super) struct PageTitle {
     /// Whether the title names a section, which the folded header shows; a
     /// name (a deck's, a card's) and an overlay's title stay on the page.
     pub(super) section: bool,
+    /// Whether the screen is loading, its title then a bar in the header.
+    pub(super) ghost: bool,
     /// Opens the screen's hint, when it has one.
     pub(super) on_hint: Option<Callback<()>>,
     /// What the back arrow does in place of leaving the screen: an overlay
@@ -96,6 +98,7 @@ pub fn use_overlay_nav(
             (Some(new), None) => list.push(PageTitle {
                 title: new.clone(),
                 section: false,
+                ghost: false,
                 on_hint: Some(on_hint),
                 on_back: Some(on_back),
             }),
@@ -144,10 +147,10 @@ fn NavTitle(page: Memo<Option<PageTitle>>, held: ReadSignal<bool>) -> Element {
         .read()
         .as_ref()
         .filter(|p| p.section && held())
-        .map(|p| (p.title.clone(), p.on_hint));
+        .map(|p| (p.title.clone(), p.on_hint, p.ghost));
     rsx! {
-        if let Some((title, on_hint)) = shown {
-            HeaderTitle { title, on_hint }
+        if let Some((title, on_hint, ghost)) = shown {
+            HeaderTitle { title, on_hint, ghost }
         }
     }
 }

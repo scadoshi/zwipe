@@ -920,6 +920,12 @@ form.deck-form {
     flex: none;
 }
 
+/* A loading title's bar stops at the title's room, its corners whole, where the words would end
+   in an ellipsis. */
+.header-title-text > .ghost-text {
+    max-width: 100%;
+}
+
 /* Under 360 the title gives up its right-hand pad and the ?'s gap, so a
    short title such as Activity fits whole beside its ?. */
 @media (max-width: 359px) {

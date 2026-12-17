@@ -150,6 +150,8 @@ fn is_open(route: &Route) -> bool {
 /// place of the one its route has (or the empty slot where the route has
 /// none).
 /// `title_tail` follows the title on its row where the screen draws it, a fact chip beside it.
+/// `title_ghost` says the screen is loading: the title shows as a bar its length wherever it is
+/// drawn, and names the tab in words.
 /// While `covered`, a screen of its own is over it (a form's picker on a
 /// phone): it is not painted, focused or tapped, and when the cover comes
 /// off its entrances run again, as a route coming back would.
@@ -162,6 +164,7 @@ pub fn ScreenFrame(
     #[props(default)] on_back: Option<Callback<()>>,
     #[props(default)] covered: bool,
     #[props(default)] title_tail: Option<Element>,
+    #[props(default)] title_ghost: bool,
     children: Element,
 ) -> Element {
     let returns = use_screen_returns(covered);
@@ -175,11 +178,12 @@ pub fn ScreenFrame(
     use_global_keys(on_hint);
     let in_header = use_title_in_header() && !named;
     let page_title = title.clone();
-    use_effect(use_reactive!(|page_title, named, on_hint, on_back| {
+    use_effect(use_reactive!(|page_title, named, title_ghost, on_hint, on_back| {
         if let Some(mut page) = page {
             page.set(Some(PageTitle {
                 title: page_title,
                 section: !named,
+                ghost: title_ghost,
                 on_hint,
                 on_back,
             }));
@@ -198,7 +202,7 @@ pub fn ScreenFrame(
             // A titled screen draws its own h1, with the `?` after it from the
             // shell's ScreenHint; the header draws a section's while it carries it.
             if !titled && !in_header {
-                ScreenTitle { title, on_hint, {title_tail} }
+                ScreenTitle { title, on_hint, ghost: title_ghost, {title_tail} }
             }
             {children}
             WebFooter {}

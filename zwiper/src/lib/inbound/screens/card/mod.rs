@@ -206,8 +206,8 @@ fn CardScreen(open: Open) -> Element {
 
     let on_hint = (status == Status::One).then_some(Callback::new(move |()| hint_open.set(true)));
     // Several cards draw their own heading and a dead end opens with the title on the page. One
-    // card's name goes in the header bar, as a section's title does, the loading title holding
-    // its place until the name arrives.
+    // card's name goes in the header bar, as a section's title does, a bar the name's length
+    // holding its place until the card arrives.
     let heading = rsx! {
         ScreenTitle { title: title.clone(), on_hint }
     };
@@ -297,7 +297,12 @@ fn CardScreen(open: Open) -> Element {
 
     rsx! {
         div { class: "screen",
-            ScreenHeader { back: move |()| navigator.go_back(), title: header_title, on_hint }
+            ScreenHeader {
+                back: move |()| navigator.go_back(),
+                title: header_title,
+                title_ghost: status == Status::Loading,
+                on_hint,
+            }
             {body}
         }
         ContentHintDialog { open: hint_open, content: hint_copy::content(true, /* eye */ true) }

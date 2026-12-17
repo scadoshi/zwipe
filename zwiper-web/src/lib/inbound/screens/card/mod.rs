@@ -242,7 +242,7 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
     drop(state);
     // Several cards draw their own heading. One card's name heads its docked details on a wide
     // window, so the page spends no row on a title there; narrower, the header bar carries it as
-    // it does a section's title, the loading title holding its place until the name arrives.
+    // it does a section's title, a bar the name's length holding its place until the card arrives.
     let one = matches!(status, Status::One | Status::Loading);
     let titled = status == Status::Several || (docked() && one);
     // A missing card's title names no card, so it moves to the header on a phone as a 404's does.
@@ -394,7 +394,14 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
     };
 
     rsx! {
-        ScreenFrame { title, titled, named, on_hint: move |()| hint_open.set(true), {body} }
+        ScreenFrame {
+            title,
+            titled,
+            named,
+            title_ghost: status == Status::Loading,
+            on_hint: move |()| hint_open.set(true),
+            {body}
+        }
         ContentHintDialog { open: hint_open, content: hint_copy::content(signed_in(), /* eye */ !docked()) }
         OtagExamplesHost { examples }
         if signed_in() {

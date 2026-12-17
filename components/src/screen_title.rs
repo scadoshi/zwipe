@@ -3,7 +3,7 @@
 
 use dioxus::prelude::*;
 
-use crate::InfoButton;
+use crate::{GhostText, InfoButton};
 
 /// The `?` of what is on view (an overlay screen's over the page's own),
 /// provided by the app's shell, so a screen that draws its own `h1` (a
@@ -65,15 +65,21 @@ pub fn use_title_in_header() -> bool {
 /// `mirrors_page` is for a page that keeps its own `h1` in its markup at every width and only
 /// hides it from view while the bar shows the title (zwipe.net's prerendered pages): the bar's
 /// copy is then plain text kept from screen readers, so the page still has one heading.
+///
+/// With `ghost` the screen is loading: the heading holds a bar the title's length in its place,
+/// as a skeleton shows no words.
 #[component]
 pub fn HeaderTitle(
     title: String,
     #[props(default)] on_hint: Option<Callback<()>>,
     #[props(default)] mirrors_page: bool,
+    #[props(default)] ghost: bool,
 ) -> Element {
     rsx! {
         div { class: "header-title",
-            if mirrors_page {
+            if ghost {
+                h1 { class: "header-title-text", TitleGhost { title } }
+            } else if mirrors_page {
                 p { class: "header-title-text", "aria-hidden": "true", "{title}" }
             } else {
                 h1 { class: "header-title-text", "{title}" }
@@ -89,21 +95,35 @@ pub fn HeaderTitle(
 /// edge, with the screen's `?` right after it when the screen has a hint. A
 /// long title wraps; it is never cut off. Where the header carries a
 /// section's title ([`TitleInHeader`]) the host draws [`HeaderTitle`] there
-/// instead.
+/// instead. With `ghost` the heading is a bar the title's length, as [`HeaderTitle`]'s.
 #[component]
 pub fn ScreenTitle(
     title: String,
     #[props(default)] on_hint: Option<Callback<()>>,
+    #[props(default)] ghost: bool,
     children: Element,
 ) -> Element {
     rsx! {
         header { class: "screen-title",
-            h1 { class: "screen-title-text", "{title}" }
+            if ghost {
+                h1 { class: "screen-title-text", TitleGhost { title } }
+            } else {
+                h1 { class: "screen-title-text", "{title}" }
+            }
             if let Some(open) = on_hint {
                 InfoButton { onclick: move |_| open.call(()) }
             }
             {children}
         }
+    }
+}
+
+/// A loading title's bar, as long as `title`.
+#[component]
+fn TitleGhost(title: String) -> Element {
+    let chars = u16::try_from(title.chars().count()).unwrap_or(u16::MAX);
+    rsx! {
+        GhostText { chars }
     }
 }
 
@@ -160,6 +180,22 @@ mod tests {
         assert!(!html.contains("<a"), "the title is not a link: {html}");
         let bare = render_in_header(false);
         assert!(!bare.contains("info-button"), "{bare}");
+    }
+
+    #[test]
+    fn a_loading_title_is_a_bar_its_length_with_no_words() {
+        let mut dom = VirtualDom::new(|| {
+            rsx! {
+                HeaderTitle { title: "Sol Ring", ghost: true }
+                ScreenTitle { title: "Sol Ring", ghost: true }
+            }
+        });
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        let bar = r#"<span class="skeleton-bar ghost-text" style="width: 8ch"></span></h1>"#;
+        assert!(html.contains(&format!(r#"<h1 class="header-title-text">{bar}"#)), "{html}");
+        assert!(html.contains(&format!(r#"<h1 class="screen-title-text">{bar}"#)), "{html}");
+        assert!(!html.contains("Sol Ring"), "{html}");
     }
 
     #[test]
