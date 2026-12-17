@@ -34,7 +34,6 @@ use crate::inbound::cards::send_to::{SendToHost, use_send_to};
 use crate::inbound::chrome::shortcuts::{CardPageKey, ShortcutsScreen, card_page_key};
 use crate::inbound::chrome::toast;
 use crate::inbound::router::Route;
-use crate::inbound::session::return_to;
 use crate::inbound::shell::ScreenFrame;
 
 /// The page's model with the handles that perform its effects. Copy, so every handler and task
