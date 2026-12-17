@@ -35,7 +35,7 @@ pub enum HintTopic {
     UniversesBeyond,
     /// The website link.
     Website,
-    /// The version row.
+    /// The About screen's title: the version beside Changelog and the changelog's chips.
     Version,
     /// A deck's tags, on the deck form and its picker.
     DeckTags,
@@ -170,7 +170,7 @@ impl HintTopic {
             Self::AppIcon => "App icon",
             Self::UniversesBeyond => "Universes Beyond",
             Self::Website => "Website",
-            Self::Version => "Version",
+            Self::Version => "About",
             Self::DeckTags | Self::DeckViewDeckTags => "Deck tags",
             Self::OracleTags
             | Self::DeckViewOracleTags
@@ -308,9 +308,16 @@ impl HintTopic {
             Self::Website => vec![line(vec![text(
                 "Guides, the changelog and news, in your browser",
             )])],
-            Self::Version => vec![line(vec![text(
-                "The build you are on. What changed in each release is listed below.",
-            )])],
+            Self::Version => vec![
+                line(vec![text(
+                    "The build you are on. What changed in each release is listed below.",
+                )]),
+                line(vec![
+                    text("The chips narrow the list to a year, a month or a version, and "),
+                    key("Latest"),
+                    text(" goes back to the newest"),
+                ]),
+            ],
             Self::OracleTags => {
                 let mut blocks = oracle_tags();
                 blocks.push(bullet(vec![
