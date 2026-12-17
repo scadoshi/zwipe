@@ -63,7 +63,7 @@ fn Testimonials() -> Element {
         section { class: "home-players",
             h2 {
                 "Deck builder testimonials"
-                // A link, so a raised button like the hero's Web app.
+                // A link, so a raised button like the hero's store buttons.
                 span { class: "rating-link",
                     LinkButton { href: APP_STORE_URL,
                         span { class: "sr-only", "4.8 out of 5 stars on the App Store" }
@@ -165,8 +165,9 @@ fn HomeSplash() -> Element {
                                 span { class: "hero-chip stat-chip stat-chip-muted", "Free" }
                                 span { class: "hero-chip stat-chip stat-chip-muted", "No ads" }
                             }
+                            // The header's order and Log in: the stores, then a plain link into
+                            // the web app, which leaves the site but not Zwipe, so no arrow.
                             div { class: "hero-chip-group",
-                                LinkButton { href: "{APP_BASE}", "Web app" }
                                 for store in STORES {
                                     a {
                                         class: "link-btn store-square",
@@ -177,6 +178,7 @@ fn HomeSplash() -> Element {
                                         }
                                     }
                                 }
+                                a { class: "nav-cta", href: "{APP_BASE}/login", "Log in" }
                             }
                         }
                         Gated { at_ms: COUNTS_AT_MS, CountsLine {} }

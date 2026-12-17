@@ -112,8 +112,10 @@ body {
     margin-top: 0;
 }
 
-/* Page links only: the menu drawer's rows keep the kit's own color. */
-a:not(.menu-rows a) {
+/* Page links only: the menu drawer's rows and the calls to action (the
+   store squares and Log in, in the header and the hero) keep the kit's own
+   color, so Log in reads the same in the bar, beside it and in the hero. */
+a:not(.menu-rows a, .nav-cta) {
     color: var(--ink-palette-1, var(--palette-1));
     text-decoration: none;
 }
