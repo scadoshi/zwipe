@@ -27,6 +27,7 @@ use zwipe_ui::{filter, stack};
 use crate::inbound::card_filter::CardFilterPanel;
 use crate::inbound::cards::browse_swipe::{BrowseSwipe, BrowseView};
 use crate::inbound::cards::card_grid::{CardGridHost, CardGridKeys, use_card_grid};
+use crate::inbound::cards::card_keys::send_card;
 use crate::inbound::cards::send_to::{SendToHost, use_send_to};
 use crate::inbound::catalog::CatalogCache;
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
@@ -189,19 +190,17 @@ impl Driver {
                 entering.set(Some(side));
             }
             set_cards::Effect::OpenSendTo(card) => self.send_to.open_with(*card, false),
-            set_cards::Effect::Navigate(to) => {
-                self.navigator.push(match to {
-                    Destination::Swipe => {
-                        let mut from_grid = self.from_grid;
-                        from_grid.set(true);
-                        self.swipe_route()
-                    }
-                    Destination::Login => {
-                        // Sign-in comes back to the card on screen.
-                        return_to::remember(&self.swipe_route());
-                        Route::Login {}
-                    }
-                });
+            set_cards::Effect::Navigate(Destination::Swipe) => {
+                let mut from_grid = self.from_grid;
+                from_grid.set(true);
+                self.navigator.push(self.swipe_route());
+            }
+            set_cards::Effect::Navigate(Destination::Login) => {
+                // As Shift+P on the grid: Create account, which comes back to the card's Send to.
+                let card = self.model.peek().current().cloned();
+                if let Some(card) = card {
+                    send_card(self.send_to, self.navigator, card);
+                }
             }
             set_cards::Effect::Toast(t) => toast::raise(self.toasts, &t),
         }

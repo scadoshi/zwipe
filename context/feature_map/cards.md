@@ -124,7 +124,7 @@ Routes: web `/search?q=<text>&swipe=<card id>`; app `/search?q=<text>&swipe=1` (
 | search.swipe.eye | Dock: Card details (eye) | Opens the card's details drawer | phone | - |
 | search.swipe.details | Details pane | The card's details and its stats beside it, with Printings and Image | wide | - |
 | search.swipe.double-tap | Double tap the card | Lifts it up close | both | - |
-| search.swipe.keys | `p`, Shift+P, `d`, `i`, `v`, `/` | Printings, Send to (Login signed out), details, lift, flip, card search, as on the grid | web | - |
+| search.swipe.keys | `p`, Shift+P, `d`, `i`, `v`, `/` | Printings, Send to (signed out, Create account and back to the card's Send to), details, lift, flip, card search, as on the grid | web | - |
 
 ## Sets `sets`
 
@@ -173,7 +173,7 @@ Routes: web `/sets/:code?swipe=<card id>`; app `/sets/:code?swipe=1` (`Router::S
 | set.swipe.back | Header back arrow (swipe mode) | Back to the grid, cursor on the last card seen | both | - |
 | set.swipe.left | Swipe left, dock Next (←), `←` `h` `↑` `k` | Next card | both | - |
 | set.swipe.down | Swipe down, dock Back one (↓), `↓` `j` `u` `→` `l` | Back one card; a pull down on the end ghost does the same | both | - |
-| set.swipe.send-to | Dock: Send to | Opens Send to for the card shown; hidden signed out, and Shift+P signed out goes to Login and comes back to the card | both | - |
+| set.swipe.send-to | Dock: Send to | Opens Send to for the card shown; hidden signed out, and Shift+P signed out goes to Create account and comes back to the card's Send to | both | - |
 | set.swipe.eye | Dock: Card details (eye) | Opens the details drawer | phone | - |
 | set.swipe.details | Details pane | The card's details and stats beside it, with Printings and Image | wide | - |
 | set.swipe.double-tap | Double tap the card | Lifts it up close | both | - |

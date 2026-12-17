@@ -28,6 +28,7 @@ use zwipe_ui::stack;
 
 use crate::inbound::cards::browse_swipe::{BrowseSwipe, BrowseView};
 use crate::inbound::cards::card_grid::{CardGridHost, CardGridKeys, use_card_grid};
+use crate::inbound::cards::card_keys::send_card;
 use crate::inbound::cards::card_search::{lookup_cards, route_of};
 use crate::inbound::cards::send_to::{SendToHost, use_send_to};
 use crate::inbound::chrome::shortcuts::{CardPageKey, ShortcutsScreen, card_page_key};
@@ -127,9 +128,11 @@ impl Driver {
                 self.navigator.push(self.swipe_route());
             }
             Effect::LogIn => {
-                // Sign-in comes back to the card on screen.
-                return_to::remember(&self.swipe_route());
-                self.navigator.push(Route::Login {});
+                // As Shift+P on the grid: Create account, which comes back to the card's Send to.
+                let card = self.model.peek().current().cloned();
+                if let Some(card) = card {
+                    send_card(self.send_to, self.navigator, card);
+                }
             }
             Effect::OpenSendTo(card) => self.send_to.open_with(*card, false),
             Effect::Enter(side) => {
