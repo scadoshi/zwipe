@@ -66,6 +66,7 @@ impl WordTone {
             add_cards::NOT_ADDED
             | add_cards::NOT_SKIPPED
             | remove_cards::NOT_MOVED
+            | remove_cards::NOT_REMOVED
             | swipe_select::NOT_SAVED => Self::Failed,
             _ => Self::Plain,
         }
@@ -101,6 +102,7 @@ mod tests {
             (add_cards::NOT_ADDED, WordTone::Failed),
             (add_cards::NOT_SKIPPED, WordTone::Failed),
             (remove_cards::NOT_MOVED, WordTone::Failed),
+            (remove_cards::NOT_REMOVED, WordTone::Failed),
         ] {
             assert_eq!(WordTone::of(word), tone, "{word}");
         }

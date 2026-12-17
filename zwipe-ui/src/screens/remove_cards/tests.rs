@@ -458,12 +458,8 @@ fn a_failed_remove_records_nothing_and_puts_the_card_back() {
     let _ = refetched(state.update(Action::Failed { ticket }));
     assert_eq!(
         top(&state).as_deref(),
-        Some("Shock"),
-        "the cursor stays on its card"
-    );
-    assert!(
-        names(&state).contains(&"Opt".to_owned()),
-        "back on the stack"
+        Some("Opt"),
+        "the card is back on top, as a refused move's is"
     );
     assert!(!state.can_undo(), "nothing left to undo");
 }
@@ -2350,4 +2346,21 @@ fn a_refused_move_puts_the_card_back_and_leaves_nothing_to_undo() {
         names(&state).contains(&"A".to_owned()),
         "A is back in the stack"
     );
+}
+
+#[test]
+fn a_refused_remove_puts_the_card_back_on_top_and_the_chip_says_so() {
+    let mut state = loaded(deck_of(&["A", "B", "C"]));
+    let effects = state.update(Action::Remove);
+    assert_eq!(top(&state).as_deref(), Some("B"), "the swipe advanced");
+    let failed = state.update(Action::Failed {
+        ticket: ticket_of(&effects),
+    });
+    assert!(
+        failed.contains(&Effect::Quiet(Toast::quick(ToastKind::Error, NOT_REMOVED))),
+        "the chip says so: {failed:?}"
+    );
+    assert_eq!(top(&state).as_deref(), Some("A"), "A is back on top");
+    assert!(!state.can_undo(), "nothing to undo");
+    assert!(state.entry(state.current().map_or_else(Uuid::nil, |c| c.scryfall_data.id)).is_some());
 }

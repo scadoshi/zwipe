@@ -60,6 +60,9 @@ pub const MOVED_TO_MAYBEBOARD: &str = "Moved to maybeboard";
 /// The quiet chip's word once the server turns a move down: the swipe's own word gives way to it.
 pub const NOT_MOVED: &str = "Not moved";
 
+/// The quiet chip's word once the server turns a remove down: the swipe's own word gives way to it.
+pub const NOT_REMOVED: &str = "Not removed";
+
 /// The error toast once the server turns a remove of `card_name` down: "Couldn't remove Sol Ring".
 #[must_use]
 pub fn remove_failed(card_name: &str) -> String {
@@ -917,20 +920,31 @@ impl State {
                 return Vec::new();
             }
             // The delete failed, so the card never left the deck: its row is back at once, and an
-            // undo held on it has nothing left to put back.
+            // undo held on it has nothing left to put back. With no undo held, the swipe leaves the
+            // history, the card comes back on top for another try and the chip says so, as a
+            // refused move does; a held undo already brought the card back.
             Some(Pending::Remove {
+                card_id,
                 entry,
                 undo,
                 unsaved_flag,
-                ..
             }) => {
+                let in_deck = entry.is_some();
                 self.entries.extend(entry.map(|mut e| {
                     e.deck_card.flagged &= !unsaved_flag;
                     *e
                 }));
-                undo.map(|_| Effect::Confirm(Toast::quick(ToastKind::Success, UNDID_REMOVE)))
-                    .into_iter()
-                    .collect()
+                if undo.is_some() {
+                    vec![Effect::Confirm(Toast::quick(ToastKind::Success, UNDID_REMOVE))]
+                } else if in_deck {
+                    self.bring_back_swiped(card_id, |action| {
+                        matches!(action, RemoveAction::Remove { .. })
+                    });
+                    vec![Effect::Quiet(Toast::quick(ToastKind::Error, NOT_REMOVED))]
+                } else {
+                    // A card a failed restore left out of the deck has nothing to come back to.
+                    Vec::new()
+                }
             }
             // The restore failed, so the card stays off the deck and the stack, its swipe back in
             // the history and its undo back on the log, built from the row it would have put back
@@ -1006,10 +1020,20 @@ impl State {
                 entry.deck_card.mvp_at = starred;
             }
         }
+        self.bring_back_swiped(card_id, |action| matches!(action, RemoveAction::MoveBoard { .. }));
+        vec![Effect::Quiet(Toast::quick(ToastKind::Error, NOT_MOVED))]
+    }
+
+    /// Takes the newest swipe of `card_id` that `is_swipe` names out of the history and puts the
+    /// card back on top of the stack, for another try: the swipe's write never happened. The card
+    /// comes back before the stack is brought in line with the rows, which then finds it there.
+    fn bring_back_swiped(&mut self, card_id: Uuid, is_swipe: impl Fn(&RemoveAction) -> bool) {
         let mut dropped: Option<Card> = None;
         self.stack.retain_history(|action| {
             if dropped.is_none()
-                && let RemoveAction::MoveBoard { card, .. } = action
+                && is_swipe(action)
+                && let RemoveAction::Remove { card, .. } | RemoveAction::MoveBoard { card, .. } =
+                    action
                 && card.scryfall_data.id == card_id
             {
                 dropped = Some((**card).clone());
@@ -1017,8 +1041,6 @@ impl State {
             }
             true
         });
-        // The card comes back on top, for another try, as a failed add's does, before
-        // the stack is brought in line with the rows, which then finds it there.
         if let Some(card) = dropped
             && !self
                 .stack
@@ -1028,7 +1050,6 @@ impl State {
         {
             self.stack.insert_current(card);
         }
-        vec![Effect::Quiet(Toast::quick(ToastKind::Error, NOT_MOVED))]
     }
 
     /// Builds the stack from the picked board, then the filter and its sort, the flagged cards dealt first, from the first card, or from a parked place's top card. The swipes stay for undo. Waits for the deck.

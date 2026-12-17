@@ -64,7 +64,7 @@ Routes: web `/decks/:deck_id/remove`; app `/deck/card/remove/:deck_id` (`Router:
 | remove.from.main | From row: Main chip | Trims the main board (the pick on entry) | both | - |
 | remove.from.maybe | From row: Maybe chip | Trims the maybeboard | both | - |
 | remove.from.side | From row: Side chip | Trims the sideboard | both | - |
-| remove.from.said | From row: last swipe's words | What the last swipe did ("Kept", "Removed from deck", "Moved to maybeboard", "Not moved"); read only | both | - |
+| remove.from.said | From row: last swipe's words | What the last swipe did ("Kept", "Removed from deck", "Moved to maybeboard", "Not moved", "Not removed"); read only | both | - |
 | remove.swipe.right | Swipe right | Removes every copy of the card from the deck ("Removed from deck") | both | writes, destructive |
 | remove.swipe.left | Swipe left | Keeps the card; it comes round again later in the cycle ("Kept") | both | - |
 | remove.swipe.up | Swipe up | Moves the card to the maybeboard, or from the maybeboard to the main board. A sideboard card goes to the maybeboard. Moving off the main board drops its star | both | writes |
