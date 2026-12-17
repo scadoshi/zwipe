@@ -16,8 +16,9 @@ use components::icons::{DockIcon, SEND, ShareIcon};
 use components::{
     CardColumn, CardDetailsPanel, CardDetailsPanelSkeleton, CardImageGhost, CardPageDockGhost,
     CardResultsGrid, CardStatsFolds, CardStatsGhost, DockEye, FlippableCardImage, HOVER_TILT_CLASS,
-    LoadFailed, OpenFocus, SEND_TO_ACTION, STATS_COLUMN_PX, SendTo, SheenMotion, StatsPlace, USER_PLUS,
-    focus_card_search, prints_sideways, use_details_eye, use_hover_tilt, use_min_width, use_wide,
+    LoadFailed, MeldSource, MeldToggle, OpenFocus, SEND_TO_ACTION, STATS_COLUMN_PX, SendTo,
+    SheenMotion, StatsPlace, USER_PLUS, focus_card_search, prints_sideways, use_details_eye,
+    use_hover_tilt, use_min_width, use_wide,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -412,7 +413,8 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
 
 /// The keys of a card page showing one card, while it is mounted: `p` opens its Printings,
 /// Shift+P its Send to, `/` puts the cursor in the card search, `v` turns `card` to its next
-/// `face` and `i` lifts the face shown up close into `lifted`, and Shift+H lists them.
+/// `face`, or on a meld half toggles its Meld, `i` lifts the face shown up close into `lifted`, and
+/// Shift+H lists them.
 #[component]
 fn CardPageKeys(
     card: Memo<Option<Card>>,
@@ -423,6 +425,7 @@ fn CardPageKeys(
 ) -> Element {
     use_offer_shortcuts(ShortcutsScreen::CardPage);
     let (mut face, mut lifted) = (face, lifted);
+    let melds = try_use_context::<MeldSource>();
     components::keys::use_page_keys(Callback::new(move |key: String| {
         match card_page_key(&key) {
             Some(CardPageKey::Printings) => on_printings.call(()),
@@ -435,6 +438,13 @@ fn CardPageKeys(
                     .and_then(|c| components::next_card_face(c, *face.peek()));
                 if let Some(next) = next {
                     face.set(next);
+                } else if let Some(sd) = card
+                    .peek()
+                    .as_ref()
+                    .map(|c| &c.scryfall_data)
+                    .filter(|sd| sd.meld().is_some())
+                {
+                    MeldToggle::of(sd, melds).toggle();
                 }
             }
             Some(CardPageKey::Image) => {

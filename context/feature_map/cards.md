@@ -202,7 +202,7 @@ Routes: web `/card/:slug?open=send-to&printing=<id>` and `/card/:slug/:id?open=s
 | card.tag.examples | Oracle tag, Examples | Opens the tag's example cards (`card.oracle-tags`) | both | - |
 | card.key.p | `p` | Opens Printings | web | - |
 | card.key.shift-p | Shift+P | Opens Send to; signed out it goes to Create account and returns with Send to open | web | - |
-| card.key.v | `v` | Turns the card to its next face | web | - |
+| card.key.v | `v` | Turns the card to its next face, or on a meld half toggles its Meld | web | - |
 | card.key.i | `i` | Lifts the card up close | web | - |
 | card.key.slash | `/` | Puts the cursor in the nav's card search | web | - |
 
