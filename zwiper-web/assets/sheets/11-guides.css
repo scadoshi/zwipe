@@ -19,16 +19,18 @@
     width: 100%;
 }
 
-/* The round prev/next buttons, centered on the media's edges. */
+/* The prev/next buttons, centered on the media's edges: raised squares of
+   the standard button height with the controls' corner and shadow (the
+   pressed controls' rules in components.css). */
 .gallery-nav {
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
     color: var(--text-primary);
     border: none;
-    border-radius: 50%;
-    width: 2.5rem;
-    height: 2.5rem;
+    border-radius: var(--chip-radius);
+    width: var(--button-h, 2.25rem);
+    height: var(--button-h, 2.25rem);
     padding: 0;
     font-size: 1rem;
     line-height: 1;
@@ -43,14 +45,6 @@
    into the page color, solid over the media, a touch faded, full on hover. */
 :where(.gallery-nav) {
     background-color: color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary));
-    opacity: 0.9;
-    transition: opacity 0.15s;
-}
-
-@media (hover: hover) {
-    .gallery-nav:hover {
-        opacity: 1;
-    }
 }
 
 .gallery-prev {
@@ -146,6 +140,45 @@
     animation: none;
 }
 
+/* A gallery's step lays the new shot over the one before it in one cell, so
+   the new one fades in over the old, never through an empty frame. The old
+   shot holds still, already shown, and the new one shows no ghost of its
+   own while it loads over it; once the new one is ready and has faded in,
+   the old one goes. */
+.media-stack {
+    display: grid;
+    width: 100%;
+    justify-items: center;
+    align-items: center;
+}
+
+.media-stack > .media-frame {
+    grid-area: 1 / 1;
+}
+
+.media-frame.media-leaving > img {
+    opacity: 1;
+    animation: none;
+}
+
+.media-frame:is(.media-leaving, .media-arriving) > .media-frame-sk {
+    display: none;
+}
+
+.media-frame.media-arriving {
+    z-index: 1;
+}
+
+.media-stack:has(> .media-arriving > img[data-ready]) > .media-leaving {
+    animation: media-gone 0.01s linear 0.25s forwards;
+}
+
+@keyframes media-gone {
+    to {
+        visibility: hidden;
+    }
+}
+
 @keyframes gallery-fade-in {
     from {
         opacity: 0;
@@ -200,11 +233,6 @@
     line-height: 1.25;
 }
 
-.guide-index-head .tagline {
-    color: var(--ink-text-muted, var(--text-muted));
-    font-size: 0.9rem;
-}
-
 :is(.guide-content, .guide-related).section {
     margin-bottom: var(--panel-gap);
 }
@@ -227,18 +255,19 @@
     font-weight: 700;
 }
 
+/* A skip and an undo take no color, as their gray dock buttons take none. */
 .swipe-skip {
-    color: var(--ink-color-error, var(--color-error));
+    color: var(--text-primary);
     font-weight: 700;
 }
 
 .swipe-maybe {
-    color: var(--ink-color-warning, var(--color-warning));
+    color: var(--ink-color-maybe, var(--color-maybe));
     font-weight: 700;
 }
 
 .swipe-undo {
-    color: var(--ink-accent-tertiary, var(--accent-tertiary));
+    color: var(--text-primary);
     font-weight: 700;
 }
 
@@ -253,7 +282,7 @@
     margin-bottom: var(--panel-gap);
 }
 
-.guide-empty .chip {
+.guide-empty .btn-action {
     font-family: inherit;
 }
 
@@ -321,8 +350,8 @@
     line-height: 1.55;
 }
 
-/* "Related guides" at the foot of a guide, under its rule: a link per
-   sibling guide. */
+/* "Related guides" at the foot of a guide, set off by its spacing alone: a
+   link per sibling guide. */
 .guide-related {
     position: relative;
     padding-top: var(--space-5);
@@ -335,12 +364,30 @@
 }
 
 .guide-related-link {
-    color: var(--ink-palette-1, var(--palette-1));
+    color: var(--ink-accent-primary, var(--accent-primary));
     text-decoration: none;
     font-size: 0.85rem;
+    transition: color 0.15s ease;
 }
 
-.guide-title {
+/* A link with a class misses the kit's hover for a classless link, so it
+   takes the same lift here. */
+@media (hover: hover) {
+    .guide-related-link:hover {
+        color: color-mix(in srgb, var(--ink-accent-primary, var(--accent-primary)) 70%, var(--text-primary));
+    }
+}
+
+/* A guide named inside a line ("See ...") is an inline link: accent text,
+   no underline. Kept under the kit's hover and focus rule for a classless
+   link, which lifts it. */
+:where(.guide-content) a:not([class]) {
+    color: var(--ink-accent-primary, var(--accent-primary));
+    text-decoration: none;
+}
+
+.guide-title,
+.with-hint:has(> .guide-title) {
     margin-top: var(--space-1);
 }
 
@@ -356,6 +403,16 @@
     color: var(--text-primary);
     line-height: 1.6;
     margin-bottom: var(--space-2);
+}
+
+/* A guide's title and paragraphs keep these margins over a host's own h1
+   and p rules, so the page is the same on the web app and zwipe.net. */
+h1.guide-title {
+    margin-bottom: var(--space-1);
+}
+
+.guide-content .guide-p {
+    margin: 0;
 }
 
 .guide-content .guide-p,
@@ -418,7 +475,8 @@
 /* The article and the sidecar gallery sit as grid siblings:
    prose in the wide track, one phone-shaped viewer (home gallery chrome,
    prev/next) in the narrow one, sticky so it rides along as the text
-   scrolls. Stacks on phones with the gallery first. */
+   scrolls. On a phone it is one column: the title, tags and lead, then the
+   gallery, then the rest of the text. */
 .guide-with-gallery {
     display: grid;
     /* Gallery left, prose right. */
@@ -458,9 +516,23 @@
 @media (max-width: 800px) {
     .guide-with-gallery {
         grid-template-columns: minmax(0, 1fr);
+        /* The article's own blocks join the column, so their margins space
+           them. */
+        gap: 0;
+    }
+    .guide-with-gallery > .guide-content {
+        display: contents;
+    }
+    .guide-with-gallery > .guide-content > * {
+        order: 2;
+    }
+    .guide-with-gallery > .guide-content > :is(.with-hint, .guide-title-tags, .guide-lead) {
+        order: 0;
     }
     .guide-gallery-col {
+        order: 1;
         position: static;
+        margin: var(--space-2) 0 var(--panel-gap);
     }
 }
 
@@ -481,5 +553,79 @@
     .media-frame > video,
     .gallery-caption {
         animation: none;
+    }
+}
+
+/* ---- The index as two filter rows over a grid of guide boxes ---- */
+
+/* Search and Tag share a line on a wide screen: the search row is one guide
+   column wide, and the Tag label and its chips follow it at the grid's own
+   gap, so the label lines up with the second column. Below the grid's two
+   columns the search takes the whole line and the tags drop under it. */
+.guide-filter.guide-filter-rows {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-2);
+}
+
+.guide-filter-rows > .chip-row {
+    flex: 1 1 100%;
+    min-width: 0;
+    margin-bottom: 0;
+}
+
+.guide-filter-rows > .chip-row:first-child {
+    flex-wrap: nowrap;
+}
+
+.guide-filter-rows .input-clear-wrap {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    margin-bottom: 0;
+}
+
+@media (min-width: 60rem) {
+    .guide-filter-rows > .chip-row:first-child {
+        flex: 0 0 calc((100% - var(--space-2)) / 2);
+    }
+
+    /* The first line of chips sits on the search box's center line. */
+    .guide-filter-rows > .guide-filter-tags {
+        flex: 1 1 0;
+        padding-top: calc((var(--field-h) - var(--chip-h)) / 2);
+    }
+}
+
+/* Each guide is a box like a deck's row, two to a line on a wide screen and
+   the pair as tall as each other. The box is the separator, so the rule over
+   a row is gone. */
+.guide-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+}
+
+@media (min-width: 60rem) {
+    .guide-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.guide-list > .guide-card {
+    padding: var(--space-4);
+    border-radius: var(--panel-radius);
+    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    transition: background-color 200ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+@media (hover: hover) {
+    .guide-list > .guide-card:hover {
+        background-color: color-mix(in srgb, var(--text-primary) 11%, var(--bg-primary));
+    }
+
+    .guide-list > .guide-card:hover h2 {
+        color: var(--text-primary);
     }
 }

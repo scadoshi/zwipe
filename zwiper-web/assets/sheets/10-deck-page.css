@@ -1,6 +1,8 @@
-/* The deck page's cards on zwipe.net and app.zwipe.net: the wide page, the
-   list's two columns, the rows' rules and the Stacks view. The phone apps
-   draw their stacks with their own rules and do not load this sheet. */
+/* The cards on zwipe.net and app.zwipe.net: the deck page's wide page, the
+   list's two columns, the rows' rules and the Stacks view, then the swipe
+   surfaces, the large overlays (a tag's examples) and the card's details
+   docked beside a swiped card on a wide window. The phone apps draw their
+   stacks with their own rules and do not load this sheet. */
 
 /* On a wide window the page keeps trailing room, so the floating dock
    never covers its last panel. */
@@ -19,9 +21,10 @@
     }
 }
 
-/* From 1400px the list's groups run down two columns side by side, the
-   first ones on the left, each group whole in one of them. */
-@media (min-width: 1400px) {
+/* From 75rem, where the side column stands beside the cards, the list's
+   groups run down two columns side by side in the main column, the first
+   ones on the left, each group whole in one of them. */
+@media (min-width: 75rem) {
     .deck-page-wide .deck-list-columns {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -108,24 +111,314 @@
     grid-template-columns: minmax(0, 1fr);
 }
 
-/* On the wide layout the deck page's card details drawer, opened from a
-   stack, a featured card or a row, leaves the page live: its backdrop
-   neither dims, blurs nor catches a click, so a click on another card swaps that
-   card in. Escape and the drawer's × close it. On a phone it dims as every
-   sheet does, and a tap on the dim only closes it. */
-@media (min-width: 900px) {
-    .sheet-form-drawer:has(> .deck-stack-details) > .sheet-backdrop {
-        background: transparent;
-        -webkit-backdrop-filter: none;
-        backdrop-filter: none;
-        pointer-events: none;
-    }
-}
-
 /* The keyboard cursor scrolls its card into view clear of the sticky header
    above and the docks below. */
 .web-deck-row .card-row-compact,
 .card-stack-slot .card-stack-card {
     scroll-margin-top: 5.5rem;
     scroll-margin-bottom: 6.5rem;
+}
+
+/* ---- Swipe surfaces ---- */
+
+/* The app's stack fills what its column leaves; a browser column may leave
+   nothing, so the stack keeps room for a card. */
+.web-swipe-stack {
+    --web-swipe-h: min(55vh, 32rem);
+    flex: 1 0 auto;
+    min-height: var(--web-swipe-h);
+}
+
+@media (min-width: 900px) {
+    .web-swipe-stack {
+        --web-swipe-h: min(68vh, 42rem);
+    }
+}
+
+/* The card keeps its own shape: not stretched to the row's height, its
+   height capped by a length (a percentage of the face does not resolve) and
+   its width following, or the column's width capping it and the height
+   following. The 3.25rem is the stack card's padding. */
+.web-swipe-stack .swipe-stack-card .flippable-card-wrapper.card-image img {
+    align-self: center;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: calc(var(--web-swipe-h) - 3.25rem);
+}
+
+/* Below the breakpoint the card is the largest that fits, as the app's is:
+   the width its wrapper leaves (the window less the app's gutters), and the
+   stack's height (from under the screen's chips to above the docks) less
+   the layer's padding, at the card's own ratio. Each layer is a size
+   container, so the height cap is the layer's own box, not a guess at the
+   viewport, which a phone browser's toolbars make taller than what shows.
+   The top padding keeps the card clear of the swipe's confirmation chip
+   over the stack. */
+@media (max-width: 899px) {
+    .web-swipe-stack .swipe-stack-card {
+        container-type: size;
+        padding-top: 2.75rem;
+    }
+
+    .web-swipe-stack .swipe-stack-card .flippable-card-wrapper.card-image img {
+        max-width: 100%;
+        max-height: 100cqh;
+    }
+
+}
+
+/* The card takes the drag, not the gutters of its box. */
+.web-swipe-stack .swipe-stack-card.top > * {
+    touch-action: none;
+    cursor: grab;
+}
+
+.web-swipe-stack .swipe-stack-card.top > *:active {
+    cursor: grabbing;
+}
+
+/* A leaving card flies off slower than the app's. swipe_stack.rs's EXIT_MS
+   holds the same length, for when the next press plays. */
+.web-swipe-stack {
+    --web-swipe-exit: 0.32s;
+}
+
+.web-swipe-stack .swipe-stack-card.swipe-stack-exiting.card-stack-exit-left,
+.web-swipe-stack .swipe-stack-card.swipe-stack-exiting.card-stack-exit-right,
+.web-swipe-stack .swipe-stack-card.swipe-stack-exiting.card-stack-exit-up {
+    animation-duration: var(--web-swipe-exit);
+}
+
+/* ---- Large overlays (Oracle tag examples, the dictionary) ---- */
+
+/* Below the breakpoint these are the app's full-screen overlays. On a wide
+   window they are a large modal over the dimmed, blurred page (its
+   backdrop, as a sheet's), starting under the header as a drawer does. */
+.web-examples-details {
+    display: none;
+}
+
+/* The examples body lays itself out as the app's screen body: a column that
+   fills the overlay and centers the card. It carries this itself, since
+   zwipe.net loads no base .screen-content rule. */
+.web-examples-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+}
+
+@media (max-width: 899px) {
+    .examples-backdrop {
+        display: none;
+    }
+}
+
+@media (min-width: 900px) {
+    /* The transform makes the modal the containing block of the fixed
+       layers inside it, so they stay within the modal. */
+    .screen.web-large-modal {
+        inset: var(--sheet-drawer-top, 5.4rem) max(2rem, calc(50vw - 38rem)) 4vh;
+        width: auto;
+        height: auto;
+        transform: translateZ(0);
+        border: 1px solid var(--border-primary);
+        border-radius: var(--panel-radius);
+        overflow: hidden;
+        box-shadow: var(--shadow-lg);
+        animation: modal-enter var(--enter-duration) var(--ease-enter) backwards;
+    }
+
+    .web-examples-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: start;
+        gap: var(--space-5);
+        max-width: none;
+        padding: var(--space-4) var(--space-5);
+    }
+
+    .web-examples-details {
+        display: block;
+        align-self: stretch;
+    }
+}
+
+@media (min-width: 900px) and (prefers-reduced-motion: reduce) {
+    .screen.web-large-modal {
+        animation: none;
+    }
+}
+
+/* ---- The docked card details' scroll ----
+
+   The docked details bound their panel to their own height, so a tall card
+   scrolls the panel's body between its head and foot rather than scrolling
+   the whole panel. */
+@media (min-width: 900px) {
+    :is(.web-swipe-details, .web-examples-details):has(> .card-details-panel) {
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* The details stand on the page itself, as the Deck drawer does: the
+       page's color, no edge. */
+    :is(.web-swipe-details, .web-examples-details) > .card-details-panel {
+        border: 0;
+        background-color: var(--bg-primary);
+        box-shadow: none;
+    }
+}
+
+/* ---- The card's details on a wide window ----
+
+   On Add, Remove, swipe select and the examples the card's details are a
+   panel docked at the right like an always-open drawer: the drawer's inset
+   under the bar and from the edge, its width and corners, ending above the
+   docks at the bottom right, as tall as its content up to the room there
+   and scrolling inside itself, so the page, the card and the docks never
+   move. It always shows; the card centers in the room at its left. */
+@media (min-width: 900px) {
+    /* zwipe.net scopes this sheet to its screen layers, where :root never
+       matches, so the layer's own root takes the sizes there. */
+    :root,
+    :scope {
+        --web-dock-panel-width: min(24rem, calc(100vw - 2rem));
+        --web-dock-panel-top: var(--sheet-drawer-top, 5.4rem);
+        --web-dock-panel-bottom: 4.75rem;
+    }
+
+    .web-swipe-details,
+    .web-examples-details {
+        --web-dock-panel-reach: var(--space-2);
+        position: fixed;
+        top: calc(var(--web-dock-panel-top) - var(--web-dock-panel-reach));
+        right: calc(1rem - var(--web-dock-panel-reach));
+        z-index: 40;
+        width: calc(var(--web-dock-panel-width) + 2 * var(--web-dock-panel-reach));
+        max-height: calc(100dvh - var(--web-dock-panel-top) - var(--web-dock-panel-bottom) + var(--web-dock-panel-reach));
+        padding: var(--web-dock-panel-reach) var(--web-dock-panel-reach) 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border-radius: var(--panel-radius);
+        box-sizing: border-box;
+    }
+
+    /* The examples cover the bar with their own header, so the panel
+       starts under that. The examples' modal is the panel's containing
+       block, so its height is capped to the modal's. */
+    .web-examples {
+        --web-dock-panel-top: 4.7rem;
+    }
+
+    .web-examples .web-examples-details {
+        max-height: calc(100% - var(--web-dock-panel-top) - var(--web-dock-panel-bottom) + var(--web-dock-panel-reach));
+    }
+
+    /* A transform on the panel's block, even one mid-entrance, makes the
+       block its containing block, so the panel would ride the block's
+       fade up and then jump to the window. The block only fades; the card
+       column fades up on its own. */
+    .web-main .web-cards-swipe.screen-content,
+    .screen-content.web-swipe-select-body,
+    .screen-content.web-examples-body {
+        animation-name: web-swipe-body-in;
+    }
+
+    :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > :not(.web-swipe-details, .web-examples-details, .web-card-stats, .swipe-panel) {
+        animation: content-enter 0.3s ease-out both;
+    }
+
+    /* The column's held entrance makes it the containing block of a fixed
+       layer, so while its top card is lifted, dragged or flying it has
+       none, and the lift fills the window and the card leaves the column. */
+    :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > :not(.web-swipe-details, .web-examples-details, .web-card-stats, .swipe-panel):has(.image-preview-container, .web-swipe-stack:is([data-leaning], .dyn-spring), .web-swipe-stack > .swipe-stack-card:is([data-held], [data-flung], .swipe-stack-exiting, .card-stack-enter-left, .card-stack-enter-right, .card-stack-enter-up)) {
+        animation: none;
+    }
+
+    @keyframes web-swipe-body-in {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
+    }
+
+    /* The card takes one column, centered in the whole width. */
+    .web-main .web-cards-swipe.screen-content,
+    .web-swipe-select-body,
+    .web-examples-body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* The card centers in the room the docked panel leaves at its left:
+       the panel's width, its 1rem inset and a 1rem gap. */
+    .web-main .web-cards-swipe.screen-content,
+    .web-swipe-select-body,
+    .web-examples-body {
+        max-width: none;
+        padding-right: calc(var(--web-dock-panel-width) + 2rem);
+    }
+
+    :is(.web-cards-swipe-main, .web-swipe-select-card, .web-examples-card) {
+        justify-self: center;
+        width: 100%;
+        min-width: 0;
+    }
+
+    /* The examples' card keeps a swipe card's size; a swipe screen's card
+       takes the room its swipe panels leave. */
+    .web-examples-card {
+        max-width: 30rem;
+    }
+
+    /* A card dragged, flying off or coming back on Undo passes over the
+       docked details (z 40), the docks (z 50) and the header (z 101). */
+    :is(.web-cards-swipe-main, .web-swipe-select-card, .web-examples-card):has(.web-swipe-stack:is([data-leaning], .dyn-spring), .web-swipe-stack > .swipe-stack-card:is([data-held], [data-flung], .swipe-stack-exiting, .card-stack-enter-left, .card-stack-enter-right, .card-stack-enter-up)) {
+        position: relative;
+        z-index: 150;
+    }
+
+    /* The large modal's clip would cut it off at the modal's edge, so it
+       lets go while a card moves; the card stays in the window. */
+    .screen.web-large-modal:has(.web-swipe-stack:is([data-leaning], .dyn-spring), .web-swipe-stack > .swipe-stack-card:is([data-held], [data-flung], .swipe-stack-exiting, .card-stack-enter-left, .card-stack-enter-right, .card-stack-enter-up)) {
+        overflow: visible;
+    }
+}
+
+/* Once the window holds the card with the panel's room on both sides, the
+   card stands in the middle of the window, under the nav's own middle. The
+   examples' modal is narrower than the window, so its card keeps the whole
+   room left of the panel and stays as large as a swipe screen's. */
+@media (min-width: 82rem) {
+    .web-main .web-cards-swipe.screen-content,
+    .web-swipe-select-body {
+        padding-left: calc(var(--web-dock-panel-width) + 2rem);
+    }
+}
+
+@media (min-width: 900px) and (prefers-reduced-motion: reduce) {
+    :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > :not(.web-swipe-details, .web-examples-details, .web-card-stats, .swipe-panel) {
+        animation: none;
+    }
+}
+
+/* Under reduced motion the stack's cards move at once. */
+@media (prefers-reduced-motion: reduce) {
+    :is(.web-cards-swipe, .web-swipe-select-body, .web-examples-body) .web-swipe-stack {
+        transition: none;
+    }
+}
+
+/* The docked details panel's body scrolls the same way, with no bar. */
+:is(.web-swipe-details, .web-examples-details) .card-details-panel > .panel-body {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+:is(.web-swipe-details, .web-examples-details) .card-details-panel > .panel-body::-webkit-scrollbar {
+    display: none;
 }

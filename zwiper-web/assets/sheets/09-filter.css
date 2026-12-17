@@ -94,12 +94,11 @@
 
 .chip-xs {
     display: inline-block;
-    padding: 0.15rem var(--space-2);
+    padding: 0 var(--space-2);
     border: 1px solid transparent;
     border-radius: var(--chip-radius);
     /* A button element, so the host's face has to be named. */
     font-family: inherit;
-    font-size: 0.7rem;
     color: var(--text-primary);
     cursor: pointer;
     transition: all 0.2s ease;
@@ -126,22 +125,7 @@
 .chip-remove:focus-visible {
     outline: 2px solid var(--accent-primary);
     outline-offset: 2px;
-    border-radius: 0.2em;
-}
-
-.input-compact {
-    padding: var(--space-2);
-    margin-bottom: var(--space-2);
-    font-size: 0.875rem;
-    border-radius: var(--chip-radius);
-}
-
-/* On a touch screen a compact field reads at 16px, under which iOS zooms
-   the page into the field as it takes focus. */
-@media (pointer: coarse) {
-    .input-compact {
-        font-size: 1rem;
-    }
+    border-radius: calc(0.2em * var(--corner-scale, 1));
 }
 
 /* A compact field in the kit's clear wrap keeps the compact spacing under
@@ -162,25 +146,24 @@
     min-width: 0;
 }
 
-.quick-add-results {
-    margin-top: var(--space-2);
+/* A zero-height mark under a field that its matches hang from. */
+.match-anchor {
+    position: relative;
+    height: 0;
+}
+
+/* Quick add's matches hang from its row, over what follows it. */
+.quick-add {
+    position: relative;
 }
 
 .label-xs {
-    font-size: 0.875rem;
     margin-bottom: var(--space-1);
-    color: var(--ink-accent-tertiary, var(--accent-tertiary));
-    font-weight: 400;
-    letter-spacing: 0.1em;
+    color: var(--text-primary);
     text-align: center;
     /* No width:100%: the label shrinks to its text so any toggle controls
        sit inline beside it, and the centered .label-row keeps the group
        centered. Its × takes no room (see `.label-row > .clear-x`). */
-}
-
-/* The stack supplies half the usual field spacing. */
-.filter-sub + .filter-sub {
-  margin-top: var(--space-2);
 }
 
 .gap-half {
@@ -206,28 +189,41 @@
     margin-bottom: var(--space-1);
 }
 
-/* Quick add keeps its field's width steady: the × keeps its room while the
-   field is empty and only fades in, so the first letter moves nothing. */
-.input-clear-wrap:has(> #quick-add, > #commander-maybeboard-search) > .input-clear-btn {
+/* Quick add holds its width when its × appears: the × sits inside the
+   field in its own square, as every clear wrap's does. Its ghost the same. */
+.input-clear-wrap:is(:has(> #quick-add, > #commander-maybeboard-search), .quick-add-ghost) > .input-clear-btn {
     width: var(--clear-size);
-    margin-left: var(--space-2);
+}
+
+/* Quick add's ghost field is the field's shape in the ghost tint, with no
+   outline, as the deck form's ghost fields are. The field's own fill would
+   win over the kit's zero-specificity tint, so the tint is named here. */
+.quick-add-ghost > .input.ghost-box {
+    border-color: transparent;
+    background-color: color-mix(in srgb, var(--text-primary) 10%, transparent);
 }
 
 /* A clear with no field beside it (`ClearX`) is the kit's field clear, shown:
-   a plain × in a filled squircle. Beside a label it is a square as tall as
-   the label's `?` (28px), its corner scaled to 14/36 of that as every
-   control under 36px is. A tag chip's own × keeps to the chip's line. */
+   a plain × in a filled squircle. Beside a label it is an action button, a
+   square as tall as the label's `?` (the standard 36px), with the standard
+   corner. A tag chip's own × keeps to the chip's line. */
 .input-clear-btn.clear-x {
     opacity: 1;
     pointer-events: auto;
 }
 
 :not(.tag-chip) > .input-clear-btn.clear-x {
-    --clear-size: 1.75rem;
-    --chip-radius: calc(var(--clear-size) * 14 / 36);
+    --clear-size: var(--button-h, 2.25rem);
+    --x-size: 0.875rem;
     width: var(--clear-size);
     height: var(--clear-size);
     align-self: center;
+}
+
+/* Inside a filter section a clear is the scale's sm step, as the
+   section's ? and eraser are. */
+.card-filter-accordion :not(.tag-chip) > .input-clear-btn.clear-x {
+    --clear-size: var(--control-sm, 1.625rem);
 }
 
 .clear-x:focus-visible {
@@ -270,74 +266,52 @@
     pointer-events: none;
 }
 
+/* A label whose mode chip and × come with a pick keeps their room from
+   the start, hidden, so the first pick moves no chip in its group. */
+.label-row > :is(.label-chip-held, .clear-x-held),
+.accordion-trigger > .section-clear-held {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* A × fades in where its room was kept, as a section's does by its name, and
+   fades out the same way: it stays in place, hidden, once nothing is picked. */
+.label-row > .clear-x,
+.accordion-trigger > .section-clear {
+    transition:
+        opacity var(--enter-duration, 0.2s) var(--ease-enter, ease-out),
+        visibility var(--enter-duration, 0.2s) var(--ease-enter, ease-out);
+}
+
+.label-row > .clear-x:not(.clear-x-held),
+.accordion-trigger > .section-clear:not(.section-clear-held) {
+    animation: clear-x-in var(--enter-duration, 0.2s) var(--ease-enter, ease-out) backwards;
+}
+
+@keyframes clear-x-in {
+    from {
+        opacity: 0;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .label-row > .label-chip {
         transition: none;
     }
-}
 
-/* ── Floating type-to-search results ─────────────────────────────────────
-   Shared by every type-to-search picker (deck-cards quick add, the filter
-   sheet's artist/set/type/keyword/oracle-word/otag fields, the deck form's
-   command-zone pickers). Result chips float in a layer above the input, out
-   of document flow, so the screen never reflows under the user while they
-   type. The anchor is a zero-height in-flow marker placed where the old
-   in-flow row sat (directly above the input); the results hang upward from
-   it. Not a back-aware overlay (see the overlay z-index registry) — just a
-   popover: above base content (swipe stack is 100), below the modal band
-   (200). Chips are opaque pills, so they read fine over whatever's behind.
-   The deck-cards quick add additionally measures overflow past the
-   scrollport top and grows its anchor's inline height by the deficit (see
-   QUICK_ADD_FIT_JS), so its results overlay in most cases and take real
-   space only when they'd run under the screen header — hence the height
-   transition below. */
-.search-float-anchor {
-    position: relative;
-    height: 0;
-    transition: height 0.2s ease;
-}
-
-.search-float-results {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    margin-bottom: var(--space-2);
-    z-index: 150;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
-    justify-content: center;
-}
-
-/* Entrance float-up (staggered per chip via inline animation-delay), then a
-   soft idle drift so the layer reads as hovering rather than parked. */
-/* Every floating typeahead's chips (command zone pickers, the commander
-   maybeboard, Quick add): a selected chip's accent outline on the theme's
-   raised surface, with a deeper shadow, so they read as a popup over the
-   label or row behind them. */
-.search-float-chip {
-    background-color: var(--bg-raised);
-    border-color: var(--accent-secondary);
-    color: var(--text-primary);
-    box-shadow: var(--shadow-md);
-    animation:
-        search-float-in 0.25s ease-out both,
-        search-float-drift 3.2s ease-in-out 0.25s infinite;
-    border-radius: var(--chip-radius);
-}
-
-/* The result the arrow keys lit, which Enter picks: the accent fill. */
-.search-float-chip.lit {
-    background-color: var(--accent-primary);
-    color: var(--on-accent-primary, var(--bg-primary));
+    .label-row > .clear-x,
+    .accordion-trigger > .section-clear {
+        animation: none;
+        transition: none;
+    }
 }
 
 .stepper {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: var(--space-1);
+    gap: 2px;
 }
 
 .stepper-value {
@@ -354,13 +328,7 @@
     margin: 0 auto;
 }
 
-/* A lone number box (Mana value) is as wide as its ten-character
-   placeholder, its padding and its border; a min and max pair keeps the
-   narrow width its Min and Max fit. */
-.input-narrow.input-number-single {
-    width: calc(10ch + 1rem + 2px);
-}
-
+/* A name match's entrance (`.match-btn`), staggered by its inline delay. */
 @keyframes search-float-in {
     from {
         opacity: 0;
@@ -369,16 +337,6 @@
     to {
         opacity: 1;
         transform: translateY(0);
-    }
-}
-
-@keyframes search-float-drift {
-    0%,
-    100% {
-        transform: translateY(0);
-    }
-    50% {
-        transform: translateY(-2px);
     }
 }
 
@@ -403,11 +361,12 @@
   }
 }
 
-/* A section's header is a neutral fill with no outline: the text color at
-   12%, deepening to 18% under a mouse and while its section is open. */
+/* A section's header is plain text on the left with its caret right after
+   it, as a menu row is: no fill until a mouse is over it, and bold while its
+   section is open. */
 @media (hover: hover) {
   .accordion-trigger:not(:disabled, [aria-disabled="true"]):hover {
-    background-color: color-mix(in srgb, var(--text-primary) 18%, transparent);
+    background-color: color-mix(in srgb, var(--text-primary) 8%, transparent);
   }
 }
 
@@ -417,14 +376,14 @@
   box-sizing: border-box;
   flex-direction: row;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
   border: none;
-  background-color: color-mix(in srgb, var(--text-primary) 12%, transparent);
+  background: none;
   color: var(--text-primary);
   outline: none;
-  text-align: center;
+  text-align: left;
   border-radius: var(--chip-radius);
   font-size: 0.95rem;
   font-weight: 400;
@@ -435,7 +394,329 @@
 }
 
 .accordion-item[data-open="true"] .accordion-trigger {
-  background-color: color-mix(in srgb, var(--text-primary) 18%, transparent);
+  font-weight: 700;
+}
+
+/* A label inside a section sits left in the text color, under the section
+   name it belongs to. */
+.card-filter-accordion .label-row {
+  justify-content: flex-start;
+}
+
+.card-filter-accordion .label-xs {
+  color: var(--text-primary);
+  text-align: left;
+}
+
+/* A section's chips and fields sit left under their label, on the section
+   name's own edge: past the row's padding, the 20px caret and the row's gap. */
+.card-filter-accordion .accordion-content .flex-col {
+  width: auto;
+  margin-inline: calc(var(--space-4) + 1.25rem + var(--space-2)) var(--space-4);
+}
+
+.card-filter-accordion .flex-center,
+.card-filter-accordion .card-filter-chips-center {
+  justify-content: flex-start;
+}
+
+.card-filter-accordion .input-narrow {
+  margin-inline: 0;
+}
+
+/* A label and the rows it names are one group. A small control or a text
+   field shares the label's line, right after it, when it fits: Mana value's
+   box, a stepper, a lone chip, a min and max, a search field. Chip groups
+   take a line of their own under the label. */
+.filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.25rem;
+}
+
+.filter-group > * {
+  flex: 0 0 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+.filter-group > .label-row,
+.filter-group > .label-row.mt-2 {
+  flex: 0 0 auto;
+  width: auto;
+  margin: 0;
+  /* The line keeps the ×'s height while nothing is picked, so the first
+     pick brings it in without dropping the chips under the label. */
+  min-height: var(--button-h, 2.25rem);
+}
+
+.filter-group > .label-row .label-xs {
+  margin-bottom: 0;
+}
+
+/* A label that keeps its mode chip's and ×'s room takes the whole line, the
+   label at its start and that room at its end, so its chips start on the
+   line under it and the empty room reads as no hole. */
+.filter-group > .label-row.label-row-reserve {
+  flex: 0 0 100%;
+}
+
+/* Under a pair heading the label's row is its chips' row, so nothing pins
+   to its end: the first chip follows the label at the row's gap. */
+.filter-group:not(.filter-sub) > .label-row-reserve > .label-xs {
+  margin-right: auto;
+}
+
+/* In a group the label sits on the left edge, so its × takes its room: a
+   lone chip sharing the label's line starts after it, never under it. */
+.filter-group > .label-row > .clear-x {
+  flex-shrink: 0;
+  margin-right: 0;
+}
+
+.filter-group > .stepper,
+.filter-group > .flex-row.flex-center,
+.filter-group > .input-number-single,
+.filter-group > .flex-center:has(> .card-filter-chip:only-child) {
+  flex: 0 0 auto;
+  justify-content: flex-start;
+}
+
+/* A pair of rows shares one bold heading; each row under it is a short
+   muted label, its field and then its mode chip, on one line. The labels
+   are one width so the fields line up. */
+.filter-pair-head {
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+/* The stack supplies half the usual field spacing. */
+.filter-sub + .filter-sub {
+  margin-top: var(--space-2);
+}
+
+.filter-sub {
+  padding-left: var(--space-4);
+}
+
+.filter-sub > .label-row {
+  display: contents;
+}
+
+/* A row's field starts right after its own label at the row's gap, so the
+   fields' left edges follow their labels' lengths. */
+.card-filter-accordion .filter-sub .label-xs {
+  color: var(--ink-text-muted, var(--text-muted));
+}
+
+.filter-sub > .input-clear-wrap {
+  order: 1;
+}
+
+.filter-sub > .label-row > :not(.label-xs) {
+  order: 2;
+}
+
+/* A picker's picked chips take a line of their own under the row. They
+   center on their line rather than stretch, so a chip that shares a line
+   with the picks' × stays chip tall, and that × is a chip tall too. */
+.filter-group.filter-sub > .flex-wrap:not(.flex-center) {
+  display: flex;
+  flex: 0 0 100%;
+  align-items: center;
+  order: 3;
+}
+
+.filter-group.filter-sub > .flex-wrap:not(.flex-center) > .clear-x {
+  --clear-size: var(--control-sm, 1.625rem);
+}
+
+.filter-group.filter-sub > .input-clear-wrap {
+  flex: 1 1 5rem;
+}
+
+/* A row's label, field and chip center on one line: the field gives up its
+   bottom margin, and a folded chip gives back the whole gap beside it. */
+.card-filter-accordion .filter-group > .input-clear-wrap {
+  margin: 0;
+}
+
+.filter-group .label-chip-folded {
+  margin-left: calc(-1 * var(--space-2));
+}
+
+/* A row's controls sit inside its field's right end, as the field's own ×
+   does, so every row's field runs to the drawer's edge: from the right, the
+   field's ×, the label's × (clears the picks), the mode chip (Any or All)
+   and the book that opens the tag dictionary, 26px tall, the regular gap
+   apart. Each one's room is a
+   variable that is zero while it is hidden, so the rest close up, and the
+   field's text stops short of all of them. */
+.filter-sub {
+  --tool-gap: var(--space-1);
+  --tool-inset: 0.3125rem;
+  --tool-field-x: 0px;
+  --tool-picks-x: 0px;
+  --tool-mode: 0px;
+  --tool-browse: 0px;
+}
+
+.filter-sub:has(> .input-clear-wrap.has-text) {
+  --tool-field-x: calc(1.625rem + var(--tool-gap));
+}
+
+.filter-sub:has(> .label-row > .clear-x:not(.clear-x-held)) {
+  --tool-picks-x: calc(1.625rem + var(--tool-gap));
+}
+
+.filter-sub:has(> .label-row > .chip-xs:not(.label-chip-folded, .label-chip-held)) {
+  --tool-mode: calc(2.25rem + var(--tool-gap));
+}
+
+.filter-sub:has(> .label-row > .btn-action) {
+  --tool-browse: calc(1.625rem + var(--tool-gap));
+}
+
+.card-filter-accordion .filter-sub > .label-row > :is(.chip-xs, .btn-action, .clear-x) {
+  position: absolute;
+  top: var(--tool-inset);
+  box-sizing: border-box;
+  height: var(--control-sm, 1.625rem);
+  min-height: 0;
+  margin: 0;
+  line-height: 1;
+}
+
+.card-filter-accordion .filter-sub > .label-row > .clear-x {
+  --clear-size: var(--control-sm, 1.625rem);
+  right: calc(var(--tool-inset) + var(--tool-field-x));
+  width: 1.625rem;
+}
+
+.card-filter-accordion .filter-sub > .label-row > .chip-xs {
+  right: calc(var(--tool-inset) + var(--tool-field-x) + var(--tool-picks-x));
+  width: 2.25rem;
+  max-width: none;
+  padding-inline: 0;
+  text-align: center;
+}
+
+/* Roles and tags stack each row: the label with its book and its Any and
+   All chips on one line, the field across the drawer under it, and the
+   picks under that. The field holds only its own ×. */
+.card-filter-accordion .filter-sub-stacked {
+  --tool-mode: 0px;
+  --tool-browse: 0px;
+  --tool-picks-x: 0px;
+}
+
+.card-filter-accordion .filter-sub-stacked > .label-row {
+  display: flex;
+  flex: 0 0 100%;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.card-filter-accordion .filter-sub-stacked > .input-clear-wrap {
+  flex: 0 0 100%;
+}
+
+/* A stacked field's × stands outside the box, at its right, once there is
+   text: the field gives up the ×'s room and the gap, so the pair still ends
+   at the row's right edge. */
+.card-filter-accordion .filter-sub-stacked > .input-clear-wrap.has-text {
+  grid-template-columns: minmax(0, 1fr) var(--control-sm, 1.625rem);
+  column-gap: var(--space-2);
+}
+
+.card-filter-accordion .filter-sub-stacked > .input-clear-wrap.has-text > :first-child {
+  padding-right: var(--space-2);
+}
+
+.card-filter-accordion .filter-sub-stacked > .input-clear-wrap > .input-clear-btn {
+  --clear-size: var(--control-sm, 1.625rem);
+  margin: 0;
+}
+
+.card-filter-accordion .filter-sub-stacked > .input-clear-wrap.has-text > .input-clear-btn {
+  grid-area: 1 / 2;
+}
+
+/* Relative, not static, so each control's touch box stays around it
+   instead of spreading over the whole row. */
+.card-filter-accordion .filter-sub.filter-sub-stacked > .label-row > :is(.chip-xs, .btn-action, .clear-x) {
+  position: relative;
+  inset: auto;
+}
+
+.card-filter-accordion .filter-sub-stacked > .label-row > .mode-pair {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.card-filter-accordion .filter-sub-stacked > .label-row > .mode-pair > .chip-xs {
+  position: relative;
+  box-sizing: border-box;
+  width: 2.25rem;
+  height: 1.625rem;
+  min-height: 0;
+  margin: 0;
+  padding-inline: 0;
+  line-height: 1;
+  text-align: center;
+}
+
+.card-filter-accordion .filter-sub > .label-row > .btn-action {
+  right: calc(var(--tool-inset) + var(--tool-field-x) + var(--tool-picks-x) + var(--tool-mode));
+  width: 1.625rem;
+  padding-inline: 0;
+  font-size: 0.875rem;
+}
+
+.card-filter-accordion .filter-sub:has(> .label-row > :is(.chip-xs:not(.label-chip-folded, .label-chip-held), .btn-action, .clear-x:not(.clear-x-held))) > .input-clear-wrap > :first-child {
+  padding-right: calc(var(--tool-inset) + var(--tool-field-x) + var(--tool-picks-x) + var(--tool-mode) + var(--tool-browse));
+}
+
+.filter-group:has(> .filter-pair-head) {
+  min-height: 0;
+  margin-top: var(--space-2);
+}
+
+/* Word chips flow on from their label and wrap under it, as a page's Sort
+   chips do. Mana pips stay together: on the label's line when the whole
+   row of them fits, else on the next. */
+.filter-group > .flex-wrap:not(:has(.ms)) {
+  display: contents;
+}
+
+/* Price's three currencies stay together too, and so do a Config row's
+   Yes, No and Any: on the label's line when all three fit, else under it. */
+.filter-group > .flex-wrap:has(.ms),
+.filter-group > .chip-row,
+.filter-group > .flex-wrap.card-filter-choice {
+  flex: 0 1 auto;
+  justify-content: flex-start;
+}
+
+.filter-group > .flex-wrap.card-filter-choice {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+}
+
+.filter-group .card-filter-chip > .chip {
+  margin: 0;
+}
+
+/* A text field takes the rest of the label's line, or the next line whole
+   when under 9rem is left. */
+.filter-group > .input-clear-wrap {
+  flex: 1 1 9rem;
 }
 
 .accordion-content {
@@ -448,7 +729,7 @@
 
 .accordion-content[data-open="true"] {
   grid-template-rows: 1fr;
-  /* Visible at steady state so floating search results (.search-float-results)
+  /* Visible at steady state so floating search results (.match-pane)
      can escape the panel; the open keyframes pin overflow to hidden for the
      animation's 180ms (both endpoints hold the same discrete value), and the
      closed base rule clips the collapse transition. */
@@ -537,25 +818,37 @@
   border-bottom: none;
 }
 
-/* Active filter indicator — trigger contains a clear button */
+/* Active filter indicator: the trigger contains a clear button */
 .accordion-item:has(> .section-clear) > .accordion-trigger {
   border-color: var(--accent-primary);
 }
 
-/* A section's clear sits beside its trigger, not in it, over the trigger's
-   right end left of the chevron, so a tap on it never toggles the section.
-   The kit's clear gives it a 44px target. */
 .accordion-item {
   position: relative;
 }
 
-.accordion-item > .section-clear {
-  position: absolute;
-  top: var(--section-clear-top, 1.5rem);
-  right: 3rem;
-  transform: translateY(-50%);
-  margin: 0;
-  z-index: 1;
+/* A section's eraser sits in its trigger last, after the name and its ?.
+   It takes no height of its own, sitting within the trigger's padding, so
+   the first pick in a section moves nothing below the name. */
+.accordion-trigger > .section-clear {
+  margin: calc(-1 * var(--space-3)) 0;
+}
+
+/* A host's key in a trigger (Roles and tags' ?) sits in the padding the
+   same way, so every fold header keeps one height. */
+.accordion-trigger > .accordion-trigger-key {
+  margin-block: calc(-1 * var(--space-3));
+}
+
+.accordion-trigger-key,
+.accordion-trigger > .section-clear {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* The caret leads the row as the fold's mark: shut it points down, open up. */
+.accordion-expand-icon {
+  flex: none;
 }
 
 .accordion-expand-icon {
@@ -616,6 +909,12 @@
     height: calc(5rem + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px));
 }
 
+/* An inset picker's body scrolls on its own and keeps that room itself, so
+   it runs down to the drawer's edge. */
+.sheet-form-drawer > .bottom-sheet:not(.card-filter-sheet):has(> .sheet-dock) > .sheet-content:has(> .picker-body-inset)::after {
+    display: none;
+}
+
 /* The chip's hover title rides on a wrapper that adds no box. */
 .card-filter-chip {
     display: contents;
@@ -633,31 +932,33 @@
     outline-offset: 2px;
 }
 
-/* A picker's results, in flow under its search box, each easing in. */
-.card-filter-results {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-1);
+/* A filter picker's matches (a MatchPane) hang under its field, so
+   opening or narrowing them moves nothing. */
+.input-clear-wrap:has(> .card-filter-results) {
+    position: relative;
 }
 
-.card-filter-result {
-    font-family: inherit;
-    line-height: inherit;
-    cursor: pointer;
-    animation: search-float-in 0.25s ease-out both;
-    border-radius: var(--chip-radius);
+/* The section holding an open pane stacks over the sections after it, whose
+   headers are positioned and would otherwise paint over the pane. */
+.accordion-item:has(.input-clear-wrap > .card-filter-results) {
+    z-index: 2;
 }
 
-/* A line among the results (Searching, No results) is no button. */
-.card-filter-note {
-    cursor: default;
+/* In a filter row the pane spans the row, from under the label to the
+   drawer's edge, so a long list is not squeezed to the field's width. */
+.filter-group {
+    position: relative;
 }
 
-/* The picker result the arrow keys point at. */
-.card-filter-highlight {
-    border-color: var(--accent-primary);
-    color: var(--ink-accent-primary, var(--accent-primary));
+.filter-group > .input-clear-wrap {
+    position: static;
+}
+
+/* A stacked row's field spans the row, so its pane hangs from the field
+   itself: right under the box, over the picks under it however many there
+   are. */
+.filter-group.filter-sub > .input-clear-wrap {
+    position: relative;
 }
 
 /* ---- Reduced motion ----
@@ -665,14 +966,125 @@
    once and nothing pulses, slides or drops in. An animation the code waits
    on to end runs for 1ms, so its animationend still comes. */
 @media (prefers-reduced-motion: reduce) {
-    .search-float-anchor,
     .accordion-content,
     .accordion-expand-icon {
         transition: none;
     }
+}
 
-    .search-float-chip,
-    .card-filter-result {
+/* A paired row of mana pips is too wide for its label's line, so its mode
+   chip stays beside the label and the pips take the line under. */
+.filter-group.filter-sub:has(.ms) > :not(.label-row) {
+  order: 3;
+}
+
+/* ---- Name matches (match_pane.rs) ----
+   Every list of name matches is one piece: raised buttons in a pane that
+   pops out under its field, over the page, on the raised surface, and moves
+   nothing as it opens, grows or closes. The pane hangs from the nearest
+   positioned box, as wide as it, and clips to its own corners; the list in
+   it scrolls a long run of matches, its scrollbar inset from the corners,
+   and fades at an edge only while more lies past it (the kit's
+   .scroll-fade-y). The pane's padding is the inset that keeps the
+   scrollbar clear of the corner's curve; the list's own padding keeps the
+   matches' shadows inside what it clips. */
+.match-pane {
+    position: absolute;
+    top: calc(100% + var(--space-1));
+    left: 0;
+    right: 0;
+    z-index: 150;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-2) var(--space-1);
+    overflow: hidden;
+    background-color: var(--bg-raised);
+    border-radius: var(--panel-radius);
+    box-shadow: var(--shadow-md);
+}
+
+.match-pane-list {
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    justify-content: flex-start;
+    gap: var(--space-2);
+    max-height: calc(16rem - 2 * var(--space-2));
+    overflow-y: auto;
+    padding: var(--space-1);
+}
+
+/* A note under capped matches adds its own line to the list's room, so it
+   never tips a full list into scrolling. */
+.match-pane-list:has(> .match-btn ~ .match-note) {
+    max-height: calc(16rem - 2 * var(--space-2) + 1.5rem);
+}
+
+/* Where the on-screen keyboard leaves no room under the field, the pane
+   opens above it (match_pane.rs places it). */
+.match-pane.match-pane-up {
+    top: auto;
+    bottom: calc(100% + var(--space-1));
+}
+
+/* The entrance fills backwards only, so once in, a button lets go of its
+   transform and its hover lift shows. */
+/* A name too long for the pane wraps inside it, at any width. */
+.match-btn {
+    font-family: inherit;
+    max-width: 100%;
+    min-width: 0;
+    height: auto;
+    min-height: var(--button-h, 2.25rem);
+    padding-block: var(--space-1);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: start;
+    animation: search-float-in 0.25s ease-out backwards;
+}
+
+/* The match the arrow keys point at, which Enter picks: a deeper fill. */
+.btn-action.match-btn.lit {
+    --fill: color-mix(in srgb, var(--text-primary) 22%, transparent);
+}
+
+/* A match the field holds takes the accent fill, as a picked chip does. */
+.btn-action.match-btn.picked {
+    --fill: var(--accent-primary);
+    --on-fill: var(--on-accent-primary, var(--bg-primary));
+}
+
+.btn-action.match-btn.picked.lit {
+    --fill: color-mix(in srgb, var(--accent-primary) 78%, var(--text-primary));
+}
+
+/* Once Tab or the arrows put the focus on a match, that match is the lit
+   one and the arrows' old pick lets go, so one match reads as current. */
+:is(.match-pane-list, .card-search-results):has(> .match-btn:focus) > .btn-action.match-btn.lit:not(:focus, .picked) {
+    --fill: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
+}
+
+:is(.match-pane-list, .card-search-results):has(> .match-btn:focus) > .btn-action.match-btn.picked.lit:not(:focus) {
+    --fill: var(--accent-primary);
+}
+
+:is(.match-pane-list, .card-search-results) > .btn-action.match-btn:focus:not(.picked) {
+    --fill: color-mix(in srgb, var(--text-primary) 22%, transparent);
+}
+
+/* A line that is no match (Searching, No results, already in the deck). */
+.match-note {
+    margin: 0;
+    align-self: center;
+    padding: 0 var(--space-1);
+    font-size: 0.8rem;
+    color: var(--ink-text-muted, var(--text-muted));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .match-btn {
         animation: none;
     }
 }

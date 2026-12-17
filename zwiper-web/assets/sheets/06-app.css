@@ -109,14 +109,14 @@
     padding-bottom: var(--space-4);
 }
 
-/* Direct child only: a dialog mounted inside the header would otherwise
-   restyle its own h2 title. */
-.page-header > h2 {
-    font-size: 1rem;
-    font-weight: 400;
-    letter-spacing: 0.1em;
+/* The title is a name, not a control, so it takes the text color and a
+   heading's weight. Direct child only: a dialog mounted inside the header
+   keeps its own title's look. */
+.page-header > h1 {
+    font-size: 1.0625rem;
+    font-weight: 700;
     margin: 0;
-    color: var(--ink-accent-primary, var(--accent-primary));
+    color: var(--text-primary);
 }
 
 /* The corner buttons: the app's own on the left, the hint "?" on the right.
@@ -130,18 +130,23 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    height: 1.7rem;
-    --control-h: 1.7rem;
     opacity: var(--fade-corner);
-    padding: var(--space-1) var(--space-2);
+    padding: 0 var(--control-pad-x-sm);
 }
 
 .page-header-support {
     left: 1rem;
+    height: var(--button-h);
+    --control-h: var(--button-h);
 }
 
+/* The ? is a chip-sized square, as every ? is. */
 .page-header-corner {
     right: 1rem;
+    min-width: var(--control-sm);
+    height: var(--control-sm);
+    padding: 0;
+    font-size: var(--control-font-sm);
 }
 
 /* A pressed corner lights up. */
@@ -192,6 +197,13 @@
     margin-bottom: 0;
 }
 
+/* A hint names what to type, so the font's ligatures stay off: "<>" reads as
+   the two symbols, never one glyph. */
+.hint-line,
+.hint-bullets {
+    font-variant-ligatures: none;
+}
+
 .hint-line {
     margin: 0 0 var(--space-2) 0;
     text-align: left;
@@ -209,14 +221,21 @@
     margin-bottom: var(--space-2);
 }
 
-/* A small square bullet in the muted text color (house rules, Lists). */
+/* A line that wraps keeps its keys and chips apart: an icon key stands taller
+   than the text, so the lines are spaced for it. A soft default. */
+:where(.hint-line, .hint-bullets li) {
+    line-height: 1.9;
+}
+
+/* A round dot in the muted text color, centered on the first line (house rules, Lists). */
 .hint-bullets li::before {
     content: "";
     position: absolute;
-    left: calc(-1 * var(--space-4) + 0.25rem);
-    top: 0.6em;
-    width: 0.3rem;
-    height: 0.3rem;
+    left: -0.78rem;
+    top: calc(0.5lh - 0.18rem);
+    width: 0.36rem;
+    height: 0.36rem;
+    border-radius: 50%;
     background-color: var(--ink-text-muted, var(--text-muted));
 }
 
@@ -236,8 +255,14 @@
 /* ---- Inputs ---- */
 
 .input {
+    box-sizing: border-box;
     width: 100%;
+    /* A field on a page is 46px tall; a small one is 36px (below). */
+    height: var(--field-h, 2.875rem);
     text-align: left;
+    /* A value too long for the box ends in an ellipsis while the field is
+       not being edited. */
+    text-overflow: ellipsis;
     padding: var(--space-3) var(--space-4);
     background-color: var(--bg-primary);
     /* The field's only edge on a panel of the same fill, so it takes the
@@ -251,6 +276,40 @@
     font-weight: 400;
     transition: all 0.2s ease;
     margin-bottom: var(--space-4);
+}
+
+/* A text area is as tall as its rows. */
+textarea.input {
+    height: auto;
+}
+
+/* The small field, 36px: every field in a sheet, a drawer or a dialog, and
+   one marked `input-compact` in a tight row on a page. The clear button
+   beside it reads the same height. */
+:where(.bottom-sheet, .alert-dialog),
+.input-compact,
+.input-clear-wrap:has(> .input-compact) {
+    --field-h: 2.25rem;
+    --clear-size: var(--control-sm);
+}
+
+.input-compact,
+:where(.bottom-sheet, .alert-dialog) .input {
+    padding: var(--space-2);
+    font-size: 0.875rem;
+}
+
+.input-compact {
+    margin-bottom: var(--space-2);
+}
+
+/* On a touch screen a small field reads at 16px, under which iOS zooms the
+   page into the field as it takes focus. */
+@media (pointer: coarse) {
+    .input-compact,
+    :where(.bottom-sheet, .alert-dialog) .input {
+        font-size: 1rem;
+    }
 }
 
 /* Typing turns the edge the accent: no fill change and no ring (house
@@ -340,6 +399,13 @@
 .message-error {
     text-align: center;
     color: var(--ink-color-error, var(--color-error));
+}
+
+/* A field's own error reads from the field's left edge, in normal spacing,
+   so it lines up with the label and fits on one line. */
+:is(.input-error, :has(> .input-error)) + .message-error {
+    text-align: left;
+    letter-spacing: normal;
 }
 
 /* ---- Settings lists and the theme sheet (orangui::ThemeSheet) ---- */
@@ -527,8 +593,9 @@
 
 /* The dialog fades in growing from 96% while the dim rides along with it,
    240ms on the chip curve, and both leave in 180ms (house rules, Motion).
-   The growth is the scale property, apart from the transform that centers
-   the dialog. Reduced motion keeps the fade alone. */
+   The growth is the scale property and the centering the translate
+   property, which applies outside the scale, so the box grows about its own
+   center and that center holds still. Reduced motion keeps the fade alone. */
 .alert-dialog-overlay[data-state="open"] {
     animation: alert-dialog-in 240ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
 }
@@ -614,7 +681,7 @@
     z-index: 1001;
     top: 50%;
     left: 50%;
-    transform: translate(-50%, -50%);
+    translate: -50% -50%;
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
@@ -705,9 +772,8 @@
 
 /* The text buttons split the row in equal widths, in the host's order:
    Cancel, then the confirm, each at least as wide as its one-line label, so
-   a row that needs more widens the dialog. At phone width a row of three or
-   more stacks, each button full width. An icon action keeps its own square
-   width. */
+   a row that needs more widens the dialog. At phone width they wrap as
+   whole buttons. An icon action keeps its own square width. */
 .alert-dialog-actions {
     display: flex;
     flex-wrap: wrap;
@@ -719,15 +785,34 @@
     flex: 1 1 0;
 }
 
+/* A row of text buttons alone is a grid of equal columns, each as wide as
+   the widest one-line label, so the dialog widens to fit and every button
+   matches. */
+.alert-dialog-actions:not(:has(> .alert-dialog-icon)) {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+}
+
+/* On a phone the buttons wrap as whole buttons: a row holds as many as fit
+   with every label on one line, equal widths across it, and a button that
+   wraps to the next row takes that row. Only a label longer than the whole
+   row wraps inside its button. */
 @media (max-width: 30rem) {
-    .alert-dialog-actions:has(> :nth-child(3)) {
-        flex-direction: column;
+    .alert-dialog-actions:not(:has(> .alert-dialog-icon)) {
+        display: flex;
+    }
+
+    .alert-dialog-actions:not(:has(> .alert-dialog-icon)) > * {
+        flex: 1 1 0;
+        min-width: fit-content;
+        white-space: normal;
     }
 }
 
-/* Every button is a filled squircle. Cancel and a neutral choice are gray,
-   the one affirmative confirm takes the accent and a destructive one the
-   error color, each with its theme's ink on it. A link takes the same
+/* Every button is a filled squircle. Cancel, a neutral choice and the
+   affirmative confirm are gray (the accent fill means selected), the
+   confirm in bold, and a destructive one takes the error color. A link takes the same
    classes, so the text rules are set here too. A label stays on one line. */
 .alert-dialog-cancel,
 .alert-dialog-action,
@@ -737,8 +822,9 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-2);
-    min-height: 2.75rem;
-    padding: var(--space-2) var(--space-3);
+    /* A dialog's buttons sit at the 36px control height, as a drawer's do. */
+    min-height: var(--control-md);
+    padding: 0 var(--control-pad-x-md);
     box-sizing: border-box;
     border: none;
     border-radius: var(--chip-radius);
@@ -757,53 +843,38 @@
 
 .alert-dialog-action,
 .alert-dialog-action-danger {
-    background-color: var(--fill);
-    color: var(--on-fill);
     font-weight: 700;
 }
 
-.alert-dialog-action {
-    --fill: var(--accent-primary);
-    --on-fill: var(--on-accent-primary, var(--bg-primary));
-}
-
+/* A destructive confirm is the error ink on a faint error tint, the look of
+   the destructive item that opened its dialog, never a solid red. */
 .alert-dialog-action-danger {
-    --fill: var(--color-error);
-    --on-fill: var(--on-color-error, var(--bg-primary));
+    background-color: color-mix(in srgb, var(--color-error) 16%, var(--bg-primary));
+    color: var(--ink-color-error, var(--color-error));
 }
 
 /* Hover and press step a gray button by the kit's gray steps, which on the
    dialog's raised surface ease it toward the surface (components.css).
    Scoped to the confirm's row, so a hint's footer keeps its own hover. */
 @media (hover: hover) {
-    .alert-dialog-actions > :is(.alert-dialog-cancel, .alert-dialog-action-neutral):not(:disabled, [aria-disabled="true"]):hover {
+    .alert-dialog-actions > :is(.alert-dialog-cancel, .alert-dialog-action, .alert-dialog-action-neutral):not(:disabled, [aria-disabled="true"]):hover {
         background-color: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
     }
 }
 
-.alert-dialog-actions > :is(.alert-dialog-cancel, .alert-dialog-action-neutral):not(:disabled, [aria-disabled="true"]):active {
+.alert-dialog-actions > :is(.alert-dialog-cancel, .alert-dialog-action, .alert-dialog-action-neutral):not(:disabled, [aria-disabled="true"]):active {
     background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
-/* Hover and press move a colored fill away from its ink, toward the ink
-   turned inside out, so the label only gains contrast. A browser without
-   relative colors, or one that rejects math on a channel, keeps the fill
-   as it is. */
-@supports (color: rgb(from red calc(255 - r) g b)) {
-    .alert-dialog-action,
-    .alert-dialog-action-danger {
-        --away: rgb(from var(--on-fill) calc(255 - r) calc(255 - g) calc(255 - b));
+/* Hover and press deepen a destructive confirm's tint. */
+@media (hover: hover) {
+    .alert-dialog-actions > .alert-dialog-action-danger:not(:disabled):hover {
+        background-color: color-mix(in srgb, var(--color-error) 24%, var(--bg-primary));
     }
+}
 
-    @media (hover: hover) {
-        .alert-dialog-actions > :is(.alert-dialog-action, .alert-dialog-action-danger):not(:disabled):hover {
-            background-color: color-mix(in srgb, var(--fill) 88%, var(--away));
-        }
-    }
-
-    .alert-dialog-actions > :is(.alert-dialog-action, .alert-dialog-action-danger):not(:disabled):active {
-        background-color: color-mix(in srgb, var(--fill) 80%, var(--away));
-    }
+.alert-dialog-actions > .alert-dialog-action-danger:not(:disabled):active {
+    background-color: color-mix(in srgb, var(--color-error) 30%, var(--bg-primary));
 }
 
 /* An icon action is a square as tall as the text actions beside it, its
@@ -820,7 +891,7 @@
 .alert-dialog-action-neutral:focus-visible,
 .alert-dialog-action-danger:focus-visible,
 .alert-dialog-icon:focus-visible {
-    outline: 1px solid var(--accent-secondary);
+    outline: 2px solid var(--accent-primary);
     outline-offset: 2px;
 }
 
@@ -949,7 +1020,7 @@
 /* The close: a plain × in the corner, no fill and no square. */
 .hint-close {
     flex: none;
-    padding: 0 var(--space-1);
+    padding: 0;
     border: none;
     background: none;
     color: var(--ink-text-muted, var(--text-muted));
@@ -994,6 +1065,18 @@
     font-weight: 500;
 }
 
+/* A hint's icon action is a square with an icon large enough to read. */
+.hint-foot > .alert-dialog-icon {
+    width: 2.25rem;
+    padding: 0;
+    justify-content: center;
+}
+
+.hint-foot > .alert-dialog-icon svg {
+    width: 1.375rem;
+    height: 1.375rem;
+}
+
 .hint-foot .external-arrow {
     margin-left: 0;
 }
@@ -1001,5 +1084,25 @@
 @media (hover: hover) {
     .hint-foot > :is(a, button):hover {
         background: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
+    }
+}
+
+/* A hint's close is a filled square button, like every other clear x. */
+.hint-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--control-h);
+    height: var(--control-h);
+    padding: 0;
+    border-radius: var(--chip-radius);
+    background: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
+    color: var(--text-primary);
+}
+
+@media (hover: hover) {
+    .hint-close:hover {
+        background: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
+        color: var(--text-primary);
     }
 }

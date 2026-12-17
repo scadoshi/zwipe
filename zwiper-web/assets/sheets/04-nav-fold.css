@@ -365,7 +365,10 @@
     font-size: 0.7rem;
 }
 
-.nav-panel .nav-cta-item {
+/* The persistent slot holds the CTAs here, so the folded menu's own copies
+   hide, in the panel and in a drawer fold's rows alike. */
+.nav-panel .nav-cta-item,
+.menu-rows .nav-cta-item {
     display: none;
 }
 

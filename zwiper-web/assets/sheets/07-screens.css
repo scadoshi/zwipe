@@ -16,13 +16,13 @@
         box-sizing: border-box;
         /* Android WebView flashes its own translucent highlight on any tappable
            element (blue on stock Android) before our styles react; iOS keeps this
-           effectively invisible by default. Kill it — the app provides its own
+           effectively invisible by default. Kill it; the app provides its own
            touch feedback. */
         -webkit-tap-highlight-color: transparent;
     }
 }
 
-/* Form elements don't inherit font-family by default — opt them in so the
+/* Form elements don't inherit font-family by default, so opt them in so the
    body's JetBrains Mono propagates everywhere. */
 input,
 textarea,
@@ -53,6 +53,12 @@ button {
         width: max(100%, 44px);
         height: max(100%, 44px);
         transform: translate(-50%, -50%);
+    }
+
+    /* A field's hidden clear takes no tap, so its area never reaches past
+       the field and widens what scrolls around it. */
+    .input-clear-wrap:not(.has-text) > .input-clear-btn::after {
+        content: none;
     }
 }
 
@@ -143,6 +149,15 @@ button {
     margin-bottom: 0;
 }
 
+/* About's zwipe.net and Privacy policy buttons: a section's gap under the
+   credits, a button row's gap between them. */
+.about-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-5);
+}
+
 .screen-content.card-swipe {
     overflow-y: hidden;
     justify-content: flex-start;
@@ -164,18 +179,11 @@ button {
 /* A text Button floating in a dock (the deck view's Cards, the maybeboard's
    action): the bar is its chrome. */
 .action-dock > .btn-action {
-    min-height: 2.4rem;
-    margin: var(--dock-inset) 0;
-    border-radius: max(0.15rem, calc(var(--dock-radius) - 1px - var(--dock-inset)));
+    margin: 0;
+    border-radius: var(--chip-radius);
     border: none;
     box-shadow: none;
     background: transparent;
-}
-
-/* A dock's icon buttons sit a little narrower than they are tall, so the
-   bar's icons stay close together. */
-.action-dock-btn {
-    width: 2.1rem;
 }
 
 /* A swipe screen's bottom row: the action dock on the right. The row floats where a dock would, its dock the kit's dock gap from the right
@@ -209,7 +217,6 @@ button {
 
 .swipe-source-chips > .chip,
 .swipe-confirm-pair > .chip {
-    padding: var(--space-1) var(--space-2);
     white-space: nowrap;
 }
 
@@ -259,7 +266,7 @@ button {
    dock button's height. */
 .action-dock-btn.dock-count {
     width: auto;
-    padding: 0 var(--space-2);
+    padding: 0 var(--control-pad-x-sm, 0.375rem);
 }
 
 /* The count's ghost: a bar as wide as `00/100` in the count's own figures. */
@@ -277,15 +284,14 @@ button {
 }
 
 /* A sign-in form's submit: the kit's full-width button under the last
-   field, with the field's corners and padding. */
+   field, with the field's corners. */
 .form-submit > .btn {
     margin: 0;
-    padding: var(--space-3) var(--space-4);
     border-radius: var(--chip-radius);
 }
 
 /* A signed-out form: one column under the title (24rem on a wide window),
-   its submit 2.5rem under the last field, and its ways onward as plain
+   its submit 1.5rem under the last field, and its ways onward as plain
    links in a row under that. */
 .auth-form {
     align-self: flex-start;
@@ -294,8 +300,9 @@ button {
     box-sizing: border-box;
 }
 
+/* The last field's own 1rem margin plus this makes the 1.5rem. */
 .auth-form .form-submit {
-    margin-top: 2.5rem;
+    margin-top: var(--space-2);
 }
 
 /* Check your email's line, a text line's 1.5rem over the link under it. */
@@ -364,20 +371,27 @@ button {
     cursor: default;
 }
 
-/* The deck form: Profile, Tags and Budget as full-width sections, each a bold h2 over one
-   column at a readable width, divided by full-bleed rules with none after the last. */
+/* The deck form: Profile, Tags and Budget as sections, each a bold h2 over one column at a
+   readable width, set apart by the same gap Settings leaves between its sections. */
 .deck-form {
     width: 100%;
     text-align: left;
 }
 
 .deck-form .form-section {
-    padding: 1.75rem 1.5rem 2rem;
-    border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 10%, transparent);
+    padding-inline: 1rem;
 }
 
-.deck-form .form-section:last-child {
-    border-bottom: 0;
+.deck-form .form-section:first-of-type {
+    padding-top: 1.75rem;
+}
+
+.deck-form .form-section:last-of-type {
+    padding-bottom: 2rem;
+}
+
+.deck-form .form-section + .form-section {
+    margin-top: var(--space-5);
 }
 
 .deck-form .form-section > * {
@@ -397,6 +411,31 @@ button {
     margin-top: 1rem;
 }
 
+/* The deck form's save checkmark stays mounted, so it eases in once there is something to save
+   and out when there is nothing again. */
+.deck-form-dock {
+    transition:
+        opacity var(--enter-duration, 0.2s) var(--ease-enter, ease-out),
+        visibility var(--enter-duration, 0.2s) var(--ease-enter, ease-out);
+}
+
+.deck-form-dock.idle {
+    opacity: 0;
+    visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .deck-form-dock {
+        transition: none;
+    }
+}
+
+/* The kit's bottom margin on a field's box would stack on these gaps wherever a collapsible stands
+   between two fields, since a grid neither passes a margin through nor folds one into its own. */
+.deck-form .form-field > .input-clear-wrap {
+    margin-bottom: 0;
+}
+
 .deck-form .label-row {
     display: flex;
     flex-wrap: wrap;
@@ -406,8 +445,15 @@ button {
     margin-bottom: 0.5rem;
 }
 
+/* A label row's × takes its own room on the label line here, since the field starts right
+   after the row: the filter's × that hangs past its row would sit on the field's border. */
+.deck-form .label-row > .clear-x {
+    flex: 0 0 var(--clear-size);
+    margin-right: 0;
+}
+
 .deck-form .field-count {
-    color: var(--ink-accent-secondary, var(--accent-secondary));
+    color: var(--text-primary);
     font-variant-numeric: tabular-nums;
 }
 
@@ -418,21 +464,69 @@ button {
     gap: 8px;
 }
 
+/* The price box and its currencies share a line. */
+.deck-form .price-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.deck-form .price-row > .input-clear-wrap {
+    flex: 1 1 auto;
+    width: auto;
+    margin: 0;
+}
+
+/* On a wide screen a field's label row sits beside it and the field starts
+   8px after it, stretching to the form's right edge, like every labeled row;
+   a phone keeps labels on top. The label row is as tall as the field's first
+   line, so the label sits on that line's middle. */
+@media (min-width: 900px) {
+    .deck-form .form-field {
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr);
+        column-gap: var(--space-2);
+        align-items: center;
+    }
+
+    .deck-form .form-field > * {
+        grid-column: 2;
+    }
+
+    .deck-form .form-field > :is(.label-row, .label-hint) {
+        grid-column: 1;
+        grid-row: 1;
+        align-self: start;
+        min-height: 2.875rem;
+        margin: 0;
+        /* A label and its count stay on one line; the box gives up the room. */
+        flex-wrap: nowrap;
+        white-space: nowrap;
+    }
+
+    /* Beside a row of chips the label row is a chip tall. */
+    .deck-form .form-field:has(> .option-row) > .label-row {
+        min-height: 1.625rem;
+    }
+
+    /* Beside the stepper it is the stepper's height. */
+    .deck-form .form-field:has(> .stepper) > .label-row {
+        min-height: 2.25rem;
+    }
+}
+
+/* The land target's stepper starts at the field's left edge. */
+.deck-form .stepper {
+    justify-content: flex-start;
+}
+
 .deck-form .land-value {
+    min-width: 2rem;
+    /* Room on both sides, so "37 (default)" never crowds the − and +. */
+    padding-inline: var(--space-3);
+    text-align: center;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
-}
-
-/* The command zone's typeahead sits in the form's flow under its field: the rows below move
-   down while it shows, so it covers no label, its own or the next field's. */
-.search-float-anchor.search-float-flow {
-    height: auto;
-}
-
-.search-float-flow > .search-float-results {
-    position: static;
-    margin-bottom: 0;
-    margin-top: var(--space-2);
 }
 
 /* The one tag selector: every choice its own squircle, 8px apart, the neutral fill to pick and
@@ -451,17 +545,16 @@ button {
 }
 
 .tag-chip {
-    height: 30px;
     padding: 0 0.75rem;
     display: inline-flex;
     align-items: center;
-    box-sizing: border-box;
     border: 0;
     border-radius: var(--chip-radius);
-    font: inherit;
-    font-size: 0.8125rem;
+    font-family: inherit;
     font-weight: 500;
-    white-space: nowrap;
+    /* Kept spaces, so a space beside the bold part of a search match survives
+       the chip laying its text runs out as flex items. */
+    white-space: pre;
     color: var(--text-primary);
     background: color-mix(in srgb, var(--text-primary) 12%, transparent);
     cursor: pointer;
@@ -477,12 +570,27 @@ button {
     color: var(--on-accent-primary, var(--bg-primary));
 }
 
-/* A pick's own ×, plain in the chip's ink. */
+/* A pick's own ×, plain in the chip's ink: no fill, but the kit's drawn
+   strokes (its background image) stay. */
 .tag-chip > .input-clear-btn.clear-x {
+    --x-size: 0.5625rem;
     width: auto;
     margin: 0 0 0 0.375rem;
-    background: none;
+    background-color: transparent;
+    box-shadow: none;
     color: inherit;
+}
+
+/* A searched list's pick wears the same × as a field's pick, drawn in the
+   chip's ink; the whole chip takes the tap. */
+.tag-chip-x {
+    flex: 0 0 auto;
+    width: 0.5625rem;
+    height: 0.5625rem;
+    margin-left: 0.375rem;
+    background-image:
+        linear-gradient(45deg, transparent calc(50% - 1px), currentColor calc(50% - 1px), currentColor calc(50% + 1px), transparent calc(50% + 1px)),
+        linear-gradient(-45deg, transparent calc(50% - 1px), currentColor calc(50% - 1px), currentColor calc(50% + 1px), transparent calc(50% + 1px));
 }
 
 @media (hover: hover) {
@@ -501,27 +609,9 @@ button {
     }
 }
 
-/* A picker's search: the compact field with the glass inside it at its left. */
-.picker-search-field {
-    position: relative;
-    display: block;
-    flex: 1 1 auto;
-}
-
-.picker-search-field > svg {
-    position: absolute;
-    left: 10px;
-    top: 50%;
-    translate: 0 -50%;
-    width: 16px;
-    height: 16px;
-    color: var(--ink-text-muted, var(--text-muted));
-    pointer-events: none;
-}
-
-.picker-search-field > .input {
-    width: 100%;
-    padding-left: 2.1rem;
+/* A picker's search row is spaced by the selector's own gap. */
+.tag-selector > .chip-row {
+    margin-bottom: 0;
 }
 
 .tag-chip:disabled {
@@ -535,7 +625,7 @@ button {
 
 .tag-chip-ghost {
     width: 5rem;
-    height: 30px;
+    height: var(--chip-h);
     border-radius: var(--chip-radius);
 }
 
@@ -549,6 +639,11 @@ button {
 .tag-definition b {
     color: var(--text-primary);
     font-weight: 500;
+}
+
+/* A format's facts, one to a line under its name. */
+.tag-definition-facts {
+    margin-top: var(--space-1);
 }
 
 /* An inset picker's body stands in from the sheet's edges and scrolls, its last row clear of the dock. */
@@ -579,22 +674,40 @@ button {
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    min-height: 44px;
+    /* A text box on a page: the same height and outline. */
+    min-height: 2.875rem;
     padding: 6px 0.75rem;
     box-sizing: border-box;
-    border: 1px solid color-mix(in srgb, var(--text-primary) 35%, transparent);
+    border: 1px solid var(--ink-text-muted, var(--text-muted));
     border-radius: var(--chip-radius);
     cursor: pointer;
 }
 
-.tag-field .tag-chip {
-    height: 26px;
+/* The skeleton's shapes: a section's heading bar on the line its h2 takes, from the column's
+   left, and a field's box, empty and pulsing. */
+.deck-form .form-section-ghost {
+    display: flex;
+    align-items: center;
+    height: 1lh;
+    margin-bottom: 1.5rem;
+    font-size: 1.125rem;
 }
 
-/* The skeleton's shapes: a section's heading bar, and a field's box, empty and pulsing. */
-.deck-form .form-section-ghost {
+.deck-form .form-section-ghost > .skeleton-bar {
     height: 1.125rem;
-    margin-bottom: 1.5rem;
+}
+
+/* The loaded form fades in over its ghosts, which hold its rows, so the swap eases instead of
+   changing in one frame (the deck page's deck-swap-in, opacity only). Backwards only, so once
+   faded in the form is no layer of its own that would hold its pickers' popouts under the page. */
+form.deck-form {
+    animation: deck-swap-in 0.3s var(--ease-enter) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    form.deck-form {
+        animation: none;
+    }
 }
 
 .deck-form .skeleton-box {
@@ -659,10 +772,11 @@ button {
 
 /* The screen's title (ScreenTitle): 21px bold in the text color, on the
    content's own left edge even where the column centers its children, a
-   section's gap under the nav and over the content. The ? follows it. */
+   section's gap under the nav and over the content. The ? follows it in the
+   line, so a title that wraps keeps it right after its last word. */
 .screen-title {
-    display: flex;
-    align-items: center;
+    display: block;
+    align-content: center;
     align-self: stretch;
     min-height: 2.25rem;
     margin: var(--space-5) 0;
@@ -676,6 +790,62 @@ button {
    sits inside the content. */
 .screen-title + .screen-content {
     padding-top: 0;
+}
+
+.screen-title > .screen-title-text,
+.with-hint > h1 {
+    display: inline;
+}
+
+.with-hint > .info-button {
+    vertical-align: middle;
+}
+
+/* The small ? centers on the title's letters: the line takes the title's
+   type, so the ?'s top meets the top of the title's letters, which stand
+   about the ?'s own height. */
+.screen-title {
+    font-size: 1.3125rem;
+    line-height: 1.25;
+}
+
+.screen-title > .info-button {
+    vertical-align: text-top;
+}
+
+/* The gap before a screen title's ? is the title's own end padding, so a ?
+   that wraps under a long title starts on the title's left edge. */
+.screen-title > .screen-title-text,
+.with-hint > h1 {
+    padding-inline-end: var(--space-2);
+}
+
+.screen-title > .info-button,
+.with-hint > .info-button {
+    margin-left: 0;
+}
+
+/* A fact chip after the title and its `?`. */
+.screen-title > .stat-chip {
+    margin-left: var(--space-3);
+}
+
+/* A title with a button after it and its `?` (Decks' Create deck) lays the
+   three out as one row centered on the title, so the title, the ? and the
+   button share one middle. */
+.screen-title:has(> .btn-action) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+/* The button keeps the regular button's text and height, never the
+   title's, the regular gap from the ?, as Home's section heads space
+   theirs. */
+.screen-title > .btn-action {
+    height: var(--button-h);
+    margin-left: var(--space-2);
+    font-size: 0.8rem;
 }
 
 /* A results list pads its own column, so its title starts on that edge
@@ -696,10 +866,9 @@ button {
 }
 
 /* A screen's own h1 (a deck's head, the card search's results) with the
-   screen's ? right after it. */
+   screen's ? right after its last word, however it wraps. */
 .with-hint {
-    display: flex;
-    align-items: center;
+    display: block;
 }
 
 .screen-title-text {
@@ -710,6 +879,57 @@ button {
     font-weight: 700;
     line-height: 1.25;
     letter-spacing: 0;
+}
+
+/* A section's title in the header bar (HeaderTitle), in the NavBar's
+   persistent slot, which shows only while the bar is folded. The slot takes
+   the middle column by name, since a bar with an empty left corner would
+   otherwise place it there. The title pads both sides by the card search
+   chip and a hairline gap, so it clears the chip and stays centered on the
+   bar; a long one ends in an ellipsis and the ? keeps its size. */
+.nav-wrapper nav > .nav-persistent:has(> .header-title) {
+    grid-column: 2;
+    justify-self: stretch;
+    min-width: 0;
+}
+
+.header-title {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-width: 0;
+    padding-inline: calc(2.25rem + var(--space-1));
+}
+
+.header-title-text {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--text-primary);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: 0;
+}
+
+.header-title > .info-button {
+    flex: none;
+}
+
+/* Under 360 the title gives up its right-hand pad and the ?'s gap, so a
+   short title such as Activity fits whole beside its ?. */
+@media (max-width: 359px) {
+    .header-title {
+        padding-inline-end: 0;
+    }
+
+    .header-title > .info-button {
+        margin-left: 0;
+    }
 }
 
 /* The card page (CardColumn): its title is the card's name, so two lines are
@@ -723,6 +943,7 @@ button {
 }
 
 :is(.card-page, .web-scroll-screen:has(> .web-card-page)) > .screen-title {
+    display: flex;
     align-items: flex-start;
     min-height: var(--card-title-h);
 }
@@ -751,12 +972,13 @@ button {
 .app-nav-logout {
     display: inline-flex;
     align-items: center;
-    height: 1.7rem;
-    padding: var(--space-1);
+    height: var(--button-h);
+    padding: 0;
     border: none;
     background: none;
     color: var(--text-primary);
-    font-size: 0.85rem;
+    /* The bar's link pills' size, so Log out reads as one of them. */
+    font-size: 0.8rem;
     font-weight: 500;
     cursor: pointer;
 }
@@ -780,8 +1002,18 @@ button {
     flex-wrap: wrap;
 }
 
-.menu-icons .app-nav-logout {
-    height: 36px;
+/* Log out sits beside filled icon squares in the bar and in the drawer, so
+   it takes their fill. */
+.app-nav-logout {
+    padding-inline: var(--space-3);
+    border-radius: var(--panel-radius);
+    background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+
+@media (hover: hover) {
+    .app-nav-logout:hover {
+        background: color-mix(in srgb, var(--text-primary) 14%, transparent);
+    }
 }
 
 /* ==================
@@ -870,77 +1102,44 @@ button {
   utilities - page header
   ======================== */
 
-.import-controls {
-    /* Fixed flex child inside the grid-painted .screen-content: stays put
-       while .import-scroll below owns the scrolling (dictionary pattern).
-       Bottom padding stays thin so the scroll fade starts right against
-       the hint bubble. */
-    flex: 0 0 auto;
-    width: 100%;
-    max-width: 40rem;
-    padding: var(--space-3) var(--space-4) var(--space-1) var(--space-4);
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-}
-
-/* An import's card lists: an output window of its own that scrolls inside
-   its panel, so a long import never stretches the screen. The panel's
-   border edges it, with no fade. */
-.import-output {
-    max-height: min(22rem, 50vh);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-}
-
-/* The scroll container under the console: imported entries / the decklist
-   slide under the pinned rows and fade out at the edges, mirroring
-   .dict-list. */
-.import-scroll {
-    flex: 1 1 auto;
-    min-height: 0;
-    width: 100%;
-    overflow-y: auto;
-    overflow-x: hidden;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    -webkit-mask-image: linear-gradient(
-        to bottom,
-        transparent 0,
-        #000 1rem,
-        #000 calc(100% - 1rem),
-        transparent 100%
-    );
-    mask-image: linear-gradient(
-        to bottom,
-        transparent 0,
-        #000 1rem,
-        #000 calc(100% - 1rem),
-        transparent 100%
-    );
-}
-
 .hl-key {
-    color: var(--ink-accent-tertiary, var(--accent-tertiary));
+    color: var(--ink-accent-primary, var(--accent-primary));
     font-weight: 500;
-}
-
-.import-hint {
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-secondary);
-    border-radius: var(--panel-radius);
-    box-shadow: var(--shadow-sm);
-    padding: var(--panel-pad);
-    margin-top: var(--space-2);
 }
 
 /* Min-version gate blocking screen: on the page color, its h1 on the type
    scale (21px bold) in the text color. */
+/* The one thing on the screen: a title, a line and the way out, centered. */
+.update-required {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 24rem;
+    padding: 0 var(--space-5);
+    box-sizing: border-box;
+    text-align: center;
+}
+
 .update-required-title {
-    margin: 0 0 var(--space-2);
+    margin: 0 0 var(--space-3);
     font-size: 1.3125rem;
     font-weight: 700;
+}
+
+.update-required-line {
+    margin: 0 0 var(--space-5);
+    line-height: 1.6;
+    color: var(--text-primary);
+}
+
+.btn.update-required-store {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    text-decoration: none;
 }
 
 /* =======================
@@ -965,6 +1164,54 @@ button {
     .swipe-bottom-row {
         transition: none;
     }
+}
+
+/* The decks list with no deck: a title, a line and the way to start, centered
+   where the list would be. */
+.deck-list-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    align-self: center;
+    width: 100%;
+    margin-top: 3rem;
+    padding: 0 var(--space-4);
+    box-sizing: border-box;
+    text-align: center;
+}
+
+/* The line runs as wide as the page lets it; the button keeps a form's width. */
+.deck-list-empty > .btn {
+    max-width: 22rem;
+}
+
+.deck-list-empty-title {
+    margin: 0 0 var(--space-3);
+    font-size: 1.3125rem;
+    font-weight: 700;
+}
+
+.deck-list-empty-line {
+    margin: 0 0 var(--space-5);
+    line-height: 1.6;
+    color: var(--text-primary);
+}
+
+/* A card printed sideways (a split card) turns a quarter clockwise on the card page so its text
+   reads upright: the box takes the turned card's shape, the card's own width is the box's
+   height, and the turn is on a wrapper so a hover tilt on the card still leans it. */
+.card-page-image.card-page-image-turned {
+    position: relative;
+    aspect-ratio: 680 / 488;
+}
+
+.card-page-turn {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: calc(100% * 488 / 680);
+    translate: -50% -50%;
+    rotate: 90deg;
 }
 /* main.css lines 964 to 1768: buttons, inputs, labels, cards and containers, skeleton. */
 
@@ -998,10 +1245,6 @@ button {
 /* ===========================
   common components - inputs
  ============================= */
-
-.input-placeholder {
-    color: var(--ink-text-muted, var(--text-muted));
-}
 
 .input-tappable {
     cursor: pointer;
@@ -1040,6 +1283,12 @@ button {
     --deck-list-gap: var(--space-3);
 }
 
+/* The Tags fold chip and the tags it keeps in view while folded are items of
+   the Show row. */
+.deck-tags-fold {
+    display: contents;
+}
+
 .deck-list-stack .chip-row {
     row-gap: var(--deck-list-gap);
     margin-bottom: var(--deck-list-gap);
@@ -1050,7 +1299,7 @@ button {
 }
 
 .deck-list-stack .deck-group > .deck-fold-body > .deck-fold-inner {
-    gap: 0 2px;
+    gap: 0 var(--row-gap, 0.375rem);
 }
 
 .deck-list-stack .deck-group:not(.folded) > .deck-fold-head + .deck-fold-body {
@@ -1129,13 +1378,22 @@ button {
     min-width: 0;
 }
 
-/* Line 1: the name, then the pips, wrapping under it when the name is long. */
+/* Line 1: the name with the pips right after its last word, so a long name
+   that wraps still carries them on its last line and never drops them to
+   a line of their own. */
 .deck-row-title {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
     min-width: 0;
+    line-height: 1.3;
+}
+
+.deck-row-title > .deck-list-name {
+    display: inline;
+    margin-right: var(--space-2);
+}
+
+.deck-row-title > .identity-pips {
+    display: inline-flex;
+    vertical-align: middle;
 }
 
 /* The name is an h3 on the type scale: 1rem, bold, normal spacing. */
@@ -1158,6 +1416,20 @@ button {
 
 .deck-row-chips .stat-chip {
     border-color: transparent;
+}
+
+/* A narrow row cannot hold four chips on a line, so the commander chip,
+   the only long one, shares the format chip line: it breaks lines as a
+   short chip, takes the room left and cuts with an ellipsis. */
+@media (max-width: 40rem) {
+    .deck-row-chips .stat-chip + .stat-chip-zone {
+        flex: 1 1 6rem;
+        max-width: max-content;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
 }
 
 /* Tag chips inside a deck-detail info row wrap instead of forcing one line. */
@@ -1297,7 +1569,7 @@ button {
 .skeleton-card-thumb {
     width: 2.6rem;
     height: 1.9rem;
-    border-radius: 0.3rem;
+    border-radius: max(0.15rem, calc(var(--panel-radius) - var(--space-2)));
     flex: 0 0 auto;
 }
 
@@ -1353,29 +1625,6 @@ button {
     border-radius: var(--chip-radius);
 }
 
-/* Home screen flavor text skeleton */
-.skeleton-flavor {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-2);
-    width: 100%;
-}
-
-.skeleton-flavor-line {
-    height: 0.7rem;
-}
-
-.skeleton-flavor-line-1 {
-    width: 65%;
-}
-.skeleton-flavor-line-2 {
-    width: 75%;
-}
-.skeleton-flavor-line-3 {
-    width: 55%;
-}
-
 /* Deck list skeleton (deck list screen) */
 /* The deck list skeleton borrows the live list's own classes (the fold,
    .deck-group, .card-row, .deck-row, .deck-list-row, and the art's size
@@ -1386,25 +1635,20 @@ button {
     height: 1rem;
 }
 
-/* Export screen: the Decklist panel's ghost holds a textarea-shaped block
-   while the deck loads. */
+/* Export's decklist ghost: the box's own size and corners while the deck
+   loads. */
 .skeleton-export-textarea {
-    min-height: 16rem;
-    border-radius: 0.375rem;
+    min-height: 14rem;
+    border-radius: var(--chip-radius);
     background-color: var(--border-muted);
     animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
-/* A row's label reads at 4.5:1 or better in every theme: the text color
-   a fifth of the way to the panel on a dark theme, barely eased on a light
-   one, where the theme's own text sits near that bar. */
+/* A row's label takes the muted ink every labeled chip row's label uses,
+   which reads at 4.5:1 or better in every theme. */
 .settings-row-label {
     opacity: 1;
-    color: color-mix(in srgb, var(--text-primary) 80%, var(--bg-primary));
-}
-
-[class*="theme-"][class*="-light"] .settings-row-label {
-    color: color-mix(in srgb, var(--text-primary) 95%, var(--bg-primary));
+    color: var(--ink-text-muted, var(--text-muted));
 }
 
 /* A button in a row's value keeps its label on one line. */
@@ -1444,6 +1688,124 @@ button {
     .skeleton-export-textarea {
         animation: none;
     }
+}
+
+/* ---- Import's and Export's drawer bodies (web and app) ----
+   The picks are rows of a plain label then their chips, 8px apart, the
+   chips lined up past the longest label. The explainer is one muted line.
+   The field's label sits 1.5rem under the picks and .5rem over its box.
+   After a run the count and Back lead, then each group is an h3 over its
+   read-only chips. */
+.import-body,
+.export-body {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    text-align: left;
+}
+
+.import-hint {
+    margin: 0;
+    line-height: 1.5;
+}
+
+.import-body > .label,
+.import-body > form,
+.export-body > .label {
+    margin-top: 1.5rem;
+}
+
+.import-body > .label,
+.export-body > .label {
+    margin-bottom: var(--space-2);
+}
+
+.import-text,
+.export-text {
+    box-sizing: border-box;
+    min-height: 14rem;
+    margin-bottom: 0;
+    resize: vertical;
+}
+
+/* A decklist too long for its box fades its lines into the edge they are
+   leaving, as every scrolling box does (the kit's .scroll-fade-y), while its
+   outline stays whole: the fade masks the box's inside, its padding box, and
+   the ring between the padding box and the border box is added back. */
+.import-text,
+.export-text {
+    -webkit-mask-image:
+        linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent),
+        linear-gradient(#000 0 0),
+        linear-gradient(#000 0 0);
+    mask-image:
+        linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent),
+        linear-gradient(#000 0 0),
+        linear-gradient(#000 0 0);
+    -webkit-mask-origin: padding-box, padding-box, border-box;
+    mask-origin: padding-box, padding-box, border-box;
+    -webkit-mask-clip: padding-box, padding-box, border-box;
+    mask-clip: padding-box, padding-box, border-box;
+    -webkit-mask-composite: source-over, xor;
+    mask-composite: add, exclude;
+}
+
+@supports (animation-timeline: scroll()) {
+    .import-text,
+    .export-text {
+        animation:
+            scroll-fade-top linear both,
+            scroll-fade-bottom linear both;
+        animation-timeline: scroll(self block), scroll(self block);
+        animation-range:
+            0px 1.5rem,
+            calc(100% - 1.5rem) 100%;
+    }
+}
+
+/* The decklist box takes the drawer's height down to the room the drawer
+   keeps for its dock, so a long list reads in one view instead of
+   scrolling inside a short box over an empty drawer. Its ghost holds the
+   same room while the deck loads. */
+.bottom-sheet:is(.import-drawer, .export-drawer) > .sheet-content > :is(.import-body, .export-body) {
+    flex: 1 0 auto;
+}
+
+.bottom-sheet:is(.import-drawer, .export-drawer) :is(.import-text, .export-text, .skeleton-export-textarea) {
+    flex: 1 0 14rem;
+}
+
+/* An Import box keeps the line under it close: the format it takes, or its
+   error. */
+.import-body .input {
+    margin-bottom: var(--space-1);
+}
+
+.export-body > .label.ghost-box {
+    align-self: flex-start;
+}
+
+.import-count {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.import-count > p {
+    margin: 0;
+}
+
+.import-body > h3 {
+    margin: 1.5rem 0 var(--space-2);
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.import-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px var(--space-1);
 }
 
 /* ---- The Deck drawer's body (Add and Remove, web and app) ----
@@ -1499,6 +1861,301 @@ button {
 
 .deck-drawer-curve-ghost > .skeleton-bar {
     flex: 1;
+}
+
+/* ---- Swipe panels (SwipePanel: Add, Remove, the commander and set swipes,
+   search swipe, zwipe.net's demo) ----
+
+   One build for every wide swipe screen's side panels: a tinted column at
+   each side of the card, the deck's at the left from the stats column's
+   1280px, the card's details at the right from 900px. Each pins its head
+   (the deck's title, its ? and targets; the card's name and cost) with no
+   rule; the rest scrolls under it, fading under the head and at the bottom
+   edge only while content is hidden past each. The card fills the height from
+   where its stack starts to the dock, and the panels take the width it
+   leaves, from 24rem (20rem with one panel) up to 30rem.
+
+   A host says only where its panels stand: --swipe-panel-position (fixed to
+   the window, or absolute in the demo's frame), --swipe-panel-top,
+   --swipe-panel-bottom (above the dock at the right) and
+   --swipe-panel-left-bottom, --swipe-panel-inset from the window's sides
+   (and from the nav, so the panels sit as far below it as in from the side),
+   and --swipe-card-top, where its stack starts (or --swipe-fill-h, the
+   stack's whole height, where the screen is not the window's height). */
+.swipe-panel {
+    display: none;
+}
+
+@media (min-width: 900px) {
+    :root,
+    :scope {
+        --swipe-panel-fade: 1.5rem;
+    }
+
+    /* The stack's height, the card's width at that height (its image less
+       the stack card's padding, at the card's 63:88, plus the image's and
+       the stack card's side gutters) and the panels' share of the rest.
+       zwipe.net's screens are scope roots (:scope), which a plain selector
+       in its scoped copy of this sheet never matches. */
+    :is(.card-swipe, .zite-swipe),
+    :scope {
+        --swipe-stack-h: max(20rem, var(--swipe-fill-h, calc(100dvh - var(--swipe-card-top, 8rem) - var(--swipe-dock-room, 3.75rem))));
+        --swipe-card-w: calc((var(--swipe-stack-h) - 3.25rem) * 63 / 88 + 4rem);
+        --swipe-panel-w: clamp(20rem, 100vw - var(--swipe-card-w) - 4rem, 30rem);
+    }
+
+    .swipe-panel-right {
+        display: flex;
+    }
+
+    /* The tint is mixed on the panel, under the theme's own colors. */
+    .swipe-panel {
+        --swipe-panel-tint: color-mix(in srgb, var(--text-primary) 5%, var(--bg-primary));
+        position: var(--swipe-panel-position, fixed);
+        top: var(--swipe-panel-top, calc(var(--web-nav-h, 4.7rem) + var(--swipe-panel-inset, 1rem)));
+        bottom: var(--swipe-panel-bottom, 4.75rem);
+        z-index: 40;
+        flex-direction: column;
+        width: var(--swipe-panel-w);
+        border-radius: var(--panel-radius);
+        background-color: var(--swipe-panel-tint);
+        box-sizing: border-box;
+        overflow: hidden;
+    }
+
+    .swipe-panel-left {
+        left: var(--swipe-panel-inset, 1rem);
+        bottom: var(--swipe-panel-left-bottom, 1rem);
+    }
+
+    .swipe-panel-right {
+        right: var(--swipe-panel-inset, 1rem);
+    }
+
+    /* The body scrolls with no bar. Its mask is one layer a fade taller than
+       the box, solid down to the fade: resting at the box's top it puts the
+       fade past the bottom edge, and the scroll's own timeline holds it a
+       fade higher, inside the edge, until the end of the scroll. A body that
+       fits has no timeline and so no fade. */
+    .swipe-panel-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        padding: 0 var(--panel-pad) var(--panel-pad);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
+        -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--swipe-panel-fade)), transparent);
+        mask-image: linear-gradient(to bottom, #000 calc(100% - var(--swipe-panel-fade)), transparent);
+        -webkit-mask-size: 100% calc(100% + var(--swipe-panel-fade));
+        mask-size: 100% calc(100% + var(--swipe-panel-fade));
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: 0 0;
+        mask-position: 0 0;
+    }
+
+    .swipe-panel-scroll::-webkit-scrollbar {
+        display: none;
+    }
+
+    /* The pinned head: the panel's tint behind it, so the body scrolls out
+       under it. */
+    .swipe-panel-scroll :is(.deck-drawer-head, .card-details-panel > .panel-head) {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        margin: 0 calc(-1 * var(--panel-pad)) var(--space-3);
+        padding: var(--panel-pad) var(--panel-pad) var(--space-3);
+        background-color: var(--swipe-panel-tint);
+    }
+
+    /* The fade hugging the head's bottom edge, over the body scrolled under
+       it. It stays hidden until the body leaves its top, and without a
+       scroll timeline it never shows. */
+    .swipe-panel-scroll :is(.deck-drawer-head, .card-details-panel > .panel-head)::after {
+        content: "";
+        position: absolute;
+        top: 100%;
+        right: 0;
+        left: 0;
+        height: var(--swipe-panel-fade);
+        background: linear-gradient(to bottom, var(--swipe-panel-tint), transparent);
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    /* The card's name sits one row gap above its first chips, as the
+       body's own top padding already spaces it. */
+    .swipe-panel-scroll .card-details-panel > .panel-head {
+        margin-bottom: 0;
+        padding-bottom: 0;
+    }
+
+    /* The deck's title reads at the card name's size across the screen,
+       so both panel heads carry the same weight. */
+    .swipe-panel-scroll .deck-drawer-title {
+        font-size: 1.1rem;
+    }
+
+    .swipe-panel-scroll .deck-drawer-head {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+    }
+
+    /* The card's details stand on the panel itself: no box of their own,
+       and everything under the head scrolls as one with the panel's body. */
+    .swipe-panel-scroll > .card-details-panel,
+    .swipe-panel-scroll > * > .card-details-panel {
+        min-height: auto;
+        padding: 0;
+        overflow: visible;
+        border: 0;
+        background-color: transparent;
+        box-shadow: none;
+    }
+
+    .swipe-panel-scroll .card-details-panel > .panel-body {
+        overflow: visible;
+    }
+
+    :is(.card-swipe, .zite-swipe) .web-swipe-stack,
+    :scope.home-demo-screen .web-swipe-stack {
+        --web-swipe-h: var(--swipe-stack-h);
+    }
+
+    /* The card's room beside the panels follows their width. */
+    :is(.card-swipe, .zite-swipe) {
+        --web-dock-panel-width: var(--swipe-panel-w);
+    }
+
+    /* A card dragged, flying off or coming back on Undo passes over the
+       panels (z 40), the docks (z 50) and the header (z 101). */
+    :is(.web-cards-swipe-main, .web-swipe-select-card, .zite-swipe-main):has(.web-swipe-stack:is([data-leaning], .dyn-spring), .web-swipe-stack > .swipe-stack-card:is([data-held], [data-flung], .swipe-stack-exiting, .card-stack-enter-left, .card-stack-enter-right, .card-stack-enter-up)) {
+        position: relative;
+        z-index: 150;
+    }
+}
+
+@supports (animation-timeline: scroll()) {
+    @media (min-width: 900px) {
+        .swipe-panel-scroll {
+            animation: swipe-panel-fade linear both;
+            animation-timeline: scroll(self block);
+        }
+
+        .swipe-panel-scroll :is(.deck-drawer-head, .card-details-panel > .panel-head)::after {
+            animation: swipe-panel-head-fade linear both;
+            animation-timeline: scroll(nearest block);
+            animation-range: 0px var(--swipe-panel-fade);
+        }
+    }
+}
+
+@keyframes swipe-panel-head-fade {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes swipe-panel-fade {
+    from {
+        -webkit-mask-position: 0 calc(-1 * var(--swipe-panel-fade));
+        mask-position: 0 calc(-1 * var(--swipe-panel-fade));
+    }
+
+    92% {
+        -webkit-mask-position: 0 calc(-1 * var(--swipe-panel-fade));
+        mask-position: 0 calc(-1 * var(--swipe-panel-fade));
+    }
+
+    to {
+        -webkit-mask-position: 0 0;
+        mask-position: 0 0;
+    }
+}
+
+/* From the stats column's width the deck's panel stands at the left too,
+   and both panels share the width the card leaves them. */
+@media (min-width: 1280px) {
+    :is(.card-swipe, .zite-swipe),
+    :scope {
+        --swipe-panel-w: clamp(24rem, (100vw - var(--swipe-card-w)) / 2 - 2rem, 30rem);
+    }
+
+    .swipe-panel-left {
+        display: flex;
+    }
+}
+
+/* A ? or a clear beside a section or sub-heading (Home's Activity and
+   Playstyle, a settings row, a filter section) takes the button scale's sm
+   step, about its heading's line high, as every ? is. Its hit area reaches past the square to 44px tall and half the gap
+   to each side. */
+:is(.home-group-head, .settings-row-label, .accordion-trigger) :is(.info-button, .btn-icon) {
+    --control-h: var(--control-sm, 1.625rem);
+    position: relative;
+    width: var(--control-h);
+    height: var(--control-h);
+    min-width: var(--control-h);
+    min-height: var(--control-h);
+    font-size: var(--control-font-sm, 0.75rem);
+}
+
+/* In a filter section's row the row's gap spaces the ?, as it does the eraser. */
+.accordion-trigger .info-button {
+    margin-left: 0;
+}
+
+:is(.home-group-head, .settings-row-label, .accordion-trigger) :is(.info-button, .btn-icon)::before {
+    content: "";
+    position: absolute;
+    inset: calc((var(--control-h) - 2.75rem) / 2) calc(-1 * var(--space-1));
+}
+
+:is(.home-group-head, .settings-row-label, .accordion-trigger) .btn-icon .action-dock-icon {
+    width: var(--control-icon-sm, 1rem);
+    height: var(--control-icon-sm, 1rem);
+}
+
+/* =========================
+  Sideways chip rows
+=========================== */
+
+/* A row of chips that scrolls sideways shows no bar: the edge fades (the
+   kit's scroll-fade-x, on the row too) and a mouse drag say it scrolls. A
+   mouse drags it through CHIP_DRAG_JS; touch keeps the browser's scroll. */
+.chip-scroller {
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.chip-scroller::-webkit-scrollbar {
+    display: none;
+}
+
+/* Past either end the chips stretch and spring back (CHIP_DRAG_JS sets the
+   length each frame), while the row's own scroll and fades stay in range. */
+.chip-scroller.chip-bouncing > * {
+    translate: var(--chip-overscroll, 0px) 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .chip-scroller,
+    .chip-scroller * {
+        cursor: grab;
+        user-select: none;
+    }
+
+    .chip-scroller.chip-dragging,
+    .chip-scroller.chip-dragging * {
+        cursor: grabbing;
+    }
 }
 /* main.css lines 1769 to 2860: swipe stack through the collapsible field. */
 
@@ -1583,6 +2240,12 @@ img.card-ghost {
     animation: none;
 }
 
+/* A pile a filter emptied offers Clear filters under its note, the one
+   control a ghost card takes. */
+.card-ghost-note > .card-ghost-clear {
+    pointer-events: auto;
+}
+
 .card-ghost-note {
     position: absolute;
     inset: 0;
@@ -1627,7 +2290,7 @@ img.card-ghost {
     visibility: hidden;
 }
 
-/* Each card in the stack — absolutely positioned so peeking layers overlap.
+/* Each card in the stack, absolutely positioned so peeking layers overlap.
    The transform transition drives the subtle "new top slides up into place"
    animation when the slice shifts, and also carries the exit transform. */
 .swipe-stack-card {
@@ -1645,7 +2308,7 @@ img.card-ghost {
     pointer-events: none;
     /* Shared transition duration for peek→top promotion and sub-threshold
        return-to-origin. 200ms feels smooth for the grow animation without
-       rate-limiting rapid swipes (gestures never block on this — the new
+       rate-limiting rapid swipes (gestures never block on this: the new
        top is interactive the instant parent advances, regardless of whether
        its grow transition has finished). */
     transition: transform 0.2s ease-out;
@@ -1656,6 +2319,18 @@ img.card-ghost {
    runs the system's back swipe. Layers beneath just peek. */
 .swipe-stack-card.top > * {
     pointer-events: auto;
+}
+
+/* Under a mouse the top card shows it can be dragged: an open hand over it and
+   a closed one while it is held. */
+@media (hover: hover) and (pointer: fine) {
+    .swipe-stack-card.top > * {
+        cursor: grab;
+    }
+
+    .swipe-stack-card.top > *:active {
+        cursor: grabbing;
+    }
 }
 
 /* Where a card is swiped, a held finger is the start of a drag: no long-press
@@ -1673,7 +2348,7 @@ img.card-ghost {
     user-select: none;
 }
 
-/* Undo enter animations — the restored card slides in from the direction
+/* Undo enter animations: the restored card slides in from the direction
    it originally exited. `forwards` keeps the final frame in sync with the
    element's normal (origin) inline transform after the animation ends. */
 @keyframes card-stack-enter-left {
@@ -1721,10 +2396,10 @@ img.card-ghost {
     animation: card-stack-enter-up 0.2s ease-out;
 }
 
-/* Exit animations — overlay cards play these one-shot keyframes when a swipe
+/* Exit animations: overlay cards play these one-shot keyframes when a swipe
    commits, then remove themselves on animationend. Duration is intentionally
    slightly longer than the 0.12s peek→top transition so the exiting card is
-   still mid-flight when the new top has finished growing into place — the two
+   still mid-flight when the new top has finished growing into place, so the two
    animations layer instead of cutting. */
 /* The `from` frames read the release-position custom properties the stack
    sets on each exiting overlay card, so the fly-off starts where the finger
@@ -1775,6 +2450,29 @@ img.card-ghost {
 
 .swipe-stack-card.swipe-stack-exiting.card-stack-exit-up {
     animation: card-stack-exit-up 0.18s ease-out forwards;
+}
+
+/* A card in motion is the top layer, in the app and on the web: dragged
+   (`data-leaning`, or held by the dynamic swipe's script), springing back,
+   flying off or coming back on Undo, it draws over the header, the panels
+   and the docks, cut off only by the window. It leaves its scrollers' and
+   dialogs' clips by turning fixed on its stack's own box, so it moves
+   nothing and starts where it stood. Its stack rises over the page, the
+   cards keeping their order. A held entrance on a block around it would
+   make that block the card's frame, so those let go while a card moves
+   (screens-b.css). */
+@supports (anchor-name: --swipe-stack) {
+    .swipe-stack:is([data-leaning], .dyn-spring, :has(> .swipe-stack-card:is([data-held], [data-flung], .swipe-stack-exiting, .card-stack-enter-left, .card-stack-enter-right, .card-stack-enter-up))) {
+        z-index: 150;
+        anchor-name: --swipe-stack;
+    }
+
+    .swipe-stack:is([data-leaning], .dyn-spring) > .swipe-stack-card.top,
+    .swipe-stack > .swipe-stack-card:is([data-held], [data-flung], .swipe-stack-exiting, .card-stack-enter-left, .card-stack-enter-right, .card-stack-enter-up) {
+        position: fixed;
+        position-anchor: --swipe-stack;
+        inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+    }
 }
 
 /* Dynamic swipe: the script carries and turns the top card through its stack's variables, and
@@ -1918,33 +2616,13 @@ img.card-ghost {
     margin-top: 0;
 }
 
-/* Home's buttons take the row's height, level with the Live tag, and the
-   scope button eases to its new label's width on a switch. */
-.home-hero .stats-source > .card-action-btn {
-    align-self: stretch;
-}
-
-.home-hero .stats-source > .hero-scope {
-    transition:
-        width 0.25s ease,
-        background-color 0.15s,
-        color 0.15s;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .home-hero .stats-source > .hero-scope {
-        transition: none;
-    }
-}
-
-/* Each label fades in as it mounts, and so does the live tag. */
-.home-hero .hero-scope-label,
+/* The source chips fade in as they mount. */
 .home-hero .stats-source > .stat-chip {
     display: inline-block;
-    animation: hero-scope-in 0.25s ease-out;
+    animation: hero-chip-in 0.25s ease-out;
 }
 
-@keyframes hero-scope-in {
+@keyframes hero-chip-in {
     from {
         opacity: 0;
         transform: translateY(2px);
@@ -1956,7 +2634,6 @@ img.card-ghost {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .home-hero .hero-scope-label,
     .home-hero .stats-source > .stat-chip {
         animation: none;
     }
@@ -1992,9 +2669,23 @@ img.card-ghost {
    the zwiper-surface-specific max bounds layered on the `.card-image` /
    `.carousel-card-image` layout classes. */
 /* Swipe stack (Add/Remove Deck Cards) */
+/* The image is clipped at the card's printed corner (magic.css, with the
+   other card hosts), which cuts its own shadow, so the face, which is the
+   image's size, casts it in the same shape. */
 .flippable-card-wrapper.card-image img {
     max-height: 55vh;
+}
+
+.flippable-card-wrapper.card-image > .flip-face {
+    border-radius: 5% / 3.6%;
     box-shadow: var(--shadow-md);
+}
+
+/* A ghost card's blank image casts no shadow, and a card with no art casts
+   its proxy's own. */
+.swipe-stack-ghost-card .flippable-card-wrapper.card-image > .flip-face,
+.flippable-card-wrapper.card-image > .flip-face:has(> .card-proxy-slot) {
+    box-shadow: none;
 }
 
 /* Inside the swipe stack the image is bound to the padded card layer's
@@ -2014,12 +2705,30 @@ img.card-ghost {
     max-width: 100%;
 }
 
+/* The stack casts one shadow, the top card's. The cards under it sit in the
+   same box, so their shadows would pile into one heavy halo, which a light
+   theme shows as a banded box. A card flying off keeps its own. */
+.swipe-stack-card:not(.top, .swipe-stack-exiting) .flippable-card-wrapper.card-image > .flip-face {
+    box-shadow: none;
+}
+
+/* A card that comes to the top takes its shadow at once, in the frame the
+   card it replaces flies off with its own, so the stack's edge never goes
+   without one. The reveal's images keep their no-fade opacity. */
+.swipe-stack-card .flippable-card-wrapper.card-image img {
+    transition: opacity 250ms ease;
+}
+
+.swipe-reveal > .swipe-stack > .swipe-stack-card .flippable-card-wrapper.card-image img {
+    transition: none;
+}
+
 /* Printing carousel + single-printing view */
 .flippable-card-wrapper.carousel-card-image img {
     max-height: 45vh;
 }
 
-/* Printing sheet inside a bottom sheet — tighter cap */
+/* Printing sheet inside a bottom sheet: tighter cap */
 .bottom-sheet .flippable-card-wrapper.carousel-card-image img {
     max-height: 38vh;
 }
@@ -2152,7 +2861,7 @@ img.card-ghost {
     grid-template-rows: 0fr;
     /* One bounded column. Without minmax(0, 1fr), an OPEN group's inner
        (overflow: visible, see below) regains its automatic minimum width and
-       wide content — an expanded card row's detail — pushes the auto track
+       wide content (an expanded card row's detail) pushes the auto track
        past the container, clipping at the viewport (WebKit, deck cards). */
     grid-template-columns: minmax(0, 1fr);
     opacity: 0;
@@ -2173,7 +2882,7 @@ img.card-ghost {
 }
 
 /* Visible at steady open state so floating search results
-   (.search-float-results, e.g. the command-zone pickers) can escape the clip;
+   (.match-pane, e.g. the command-zone pickers) can escape the clip;
    the guard keyframes pin overflow to hidden for the open transition's 250ms
    (both endpoints hold the same discrete value), and the base rule above
    clips the collapse. Same trick as the filter sheet's accordion. Only its
@@ -2238,42 +2947,6 @@ img.card-ghost {
     margin-right: var(--space-1);
 }
 
-/* Home's panels center while they fit and scroll from the top once they
-   don't: the auto margins collapse to zero on overflow, where a centered
-   column would push its top out of reach. No panel shrinks to make room. */
-.home-content {
-    /* Room under the last panel once the column scrolls, matching the top. */
-    --content-pad-bottom: var(--space-4);
-}
-
-.home-content > * {
-    flex-shrink: 0;
-}
-
-.home-content > :first-child {
-    margin-top: auto;
-}
-
-.home-content > :last-child {
-    margin-bottom: auto;
-}
-
-@keyframes flavor-enter {
-    from {
-        opacity: 0;
-        transform: translateY(4px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.flavor-quote {
-    color: var(--text-primary);
-    animation: flavor-enter 0.2s ease-out 0.1s backwards;
-}
-
 @keyframes row-enter {
     from {
         opacity: 0;
@@ -2291,64 +2964,6 @@ img.card-ghost {
     animation: row-enter 0.25s ease-out backwards;
 }
 
-/* Card name and price tags, then the Image button and the cart, centered on
-   their own lines below the quote, under a full-bleed rule like a panel's
-   action bar. Wraps the rest to a new line before the name is forced to
-   wrap internally. */
-.flavor-buy-row {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-3) var(--space-4) 0;
-    border-top: 1px solid var(--border-secondary);
-}
-
-/* The card's name and USD price as tags, under the quote. */
-.flavor-name,
-.flavor-price {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    line-height: 1;
-    padding: var(--space-2) var(--space-3);
-    font-size: 0.8rem;
-    border-radius: var(--chip-radius);
-    animation: flavor-enter 0.3s ease-out 0.15s backwards;
-}
-
-/* Cap the width and let a long name wrap. Give wrapped lines a comfortable
-   line-height so descenders never touch the line below, then trim the vertical
-   padding by the same amount the taller line-box adds, so a single-line name
-   stays the exact height of the price tag while wrapped names grow taller. */
-.flavor-name {
-    display: inline-block;
-    max-width: 100%;
-    flex-shrink: 0;
-    padding: var(--space-1) var(--space-3);
-    line-height: 1.3;
-    white-space: normal;
-    text-align: center;
-    color: var(--ink-palette-1, var(--palette-1));
-    background-color: color-mix(in srgb, var(--palette-1) 12%, transparent);
-}
-
-/* USD price in the theme's money color. */
-.flavor-price {
-    flex-shrink: 0;
-    color: var(--ink-color-money, var(--color-money));
-    background-color: color-mix(in srgb, var(--color-money) 12%, transparent);
-    font-variant-numeric: tabular-nums;
-}
-
-/* A button on the row takes its line's height, level with the tags. */
-.flavor-buy-row > .card-action-btn,
-.flavor-buy-row > .cart-button {
-    align-self: stretch;
-    height: auto;
-}
-
 /* =========================
   stepper for integer inputs
 =========================== */
@@ -2360,45 +2975,46 @@ img.card-ghost {
   browse screen
  =========================== */
 
-.chip-row {
-    display: flex;
+/* Rows that only change how a list looks (Show, Sort) share one line while
+   they fit, each keeping its own label, and drop to lines of their own when
+   they do not. */
+.chip-row.chip-row-inline {
+    display: inline-flex;
+    vertical-align: top;
+    max-width: 100%;
+    margin-right: var(--space-5);
+}
+
+/* Keep both direction chips together when the sort row wraps. */
+.sort-direction {
+    display: inline-flex;
+    align-items: stretch;
+    gap: inherit;
+    flex-wrap: nowrap;
+}
+
+.chip-bubble,
+.chip-bubble-error {
+    display: inline-flex;
+    align-items: center;
     gap: var(--space-2);
-    flex-wrap: wrap;
-    align-items: center;
-    margin-bottom: var(--space-2);
-}
-
-/* The row's label at its head, no colon: plain muted text at the chips' own
-   size, no fill and no outline. */
-.chip-row-label {
-    color: var(--ink-text-muted, var(--text-muted));
-    font-size: 0.75rem;
-    font-weight: 400;
-    white-space: nowrap;
-}
-
-.chip-bubble {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+    max-width: 100%;
     padding: var(--space-1) var(--space-2);
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-primary);
+    background-color: color-mix(in srgb, var(--text-primary) 12%, transparent);
     border-radius: var(--chip-radius);
     font-size: 0.75rem;
-    margin-bottom: var(--space-1);
+}
+
+.chip-bubble > :last-child {
+    color: var(--ink-text-muted, var(--text-muted));
 }
 
 .chip-bubble-error {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: var(--space-1) var(--space-2);
-    background-color: var(--bg-primary);
-    border: 1px solid var(--border-error);
-    border-radius: var(--chip-radius);
-    font-size: 0.75rem;
-    margin-bottom: var(--space-1);
+    background-color: color-mix(in srgb, var(--color-error) 22%, transparent);
+}
+
+.chip-bubble-error > :last-child {
+    color: var(--ink-color-error, var(--color-error));
 }
 
 /* A card list's Show more sits centered under its panel as a chip row sits
@@ -2453,21 +3069,14 @@ img.card-ghost {
     }
 }
 
-/* The "?" button's ghost, its size as a bare chip. */
-.skeleton-info-button {
-    flex: none;
-    width: 1.5rem;
-    height: 1.5rem;
-}
-
 /* The reasons bullets fold open under their chip; the gap rides inside the
    clip so a folded block ends at the chip. */
 .card-detail-footer .collapsible-inner > .card-detail-bullets {
     margin-top: var(--space-2);
 }
 
-/* The fold chip's caret: the folds' chevron (FoldCaret), pointing sideways
-   while folded and turning down when open, at a chip's text size. */
+/* The fold chip's caret: the folds' chevron (FoldCaret), pointing down
+   while folded and up when open, at a chip's text size. */
 .chip-fold-arrow {
     width: 1.125rem;
     height: 1.125rem;
@@ -2476,7 +3085,7 @@ img.card-ghost {
 }
 
 .chip-fold-arrow.expanded {
-    transform: rotate(270deg);
+    transform: rotate(90deg);
 }
 
 /* A chip holding the caret lays it and its label on one center line. */
@@ -2501,10 +3110,9 @@ img.card-ghost {
 
 .badge-verified {
     display: inline-block;
-    padding: 0.15rem var(--space-2);
+    padding: 0 var(--space-2);
     background-color: color-mix(in srgb, var(--color-success) 12%, transparent);
     border-radius: var(--chip-radius);
-    font-size: 0.7rem;
     color: var(--ink-color-success, var(--color-success));
     white-space: nowrap;
     flex-shrink: 0;
@@ -2513,10 +3121,9 @@ img.card-ghost {
 /* A pending email's link expiry, beside the Verified badge's look. */
 .badge-expiry {
     display: inline-block;
-    padding: 0.15rem var(--space-2);
+    padding: 0 var(--space-2);
     background-color: color-mix(in srgb, var(--text-muted) 12%, transparent);
     border-radius: var(--chip-radius);
-    font-size: 0.7rem;
     color: var(--ink-text-muted, var(--text-muted));
     white-space: nowrap;
     flex-shrink: 0;
@@ -2524,10 +3131,9 @@ img.card-ghost {
 
 .badge-unverified {
     display: inline-block;
-    padding: 0.15rem var(--space-2);
+    padding: 0 var(--space-2);
     background-color: color-mix(in srgb, var(--color-error) 12%, transparent);
     border-radius: var(--chip-radius);
-    font-size: 0.7rem;
     color: var(--ink-color-error, var(--color-error));
     white-space: nowrap;
     flex-shrink: 0;
@@ -2540,16 +3146,23 @@ img.card-ghost {
 /* Settings (SettingsLists): two sections straight on the page, each a bold
    heading over even rows. A row's label and ? sit on the left, its control
    at the right, in a column narrow enough to read across; where a control
-   doesn't fit beside its label it drops under it, at the right. A row takes
-   a faint fill under the pointer. */
+   doesn't fit beside its label it drops under it, at the right. Only its
+   buttons answer the pointer; the row itself does not. */
 .settings-feed {
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
-    align-self: flex-start;
+    align-self: center;
     width: 100%;
-    max-width: 44rem;
+    max-width: 37.5rem;
     padding: 0 var(--space-4) var(--space-5);
+    box-sizing: border-box;
+}
+
+/* The page title starts at the centered block's left edge. */
+.screen:has(.settings-feed) > .screen-title {
+    max-width: 37.5rem;
+    padding-inline: var(--space-4);
     box-sizing: border-box;
 }
 
@@ -2562,15 +3175,11 @@ img.card-ghost {
 
 .settings-feed .settings-row {
     flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: var(--space-2);
     margin: 0 calc(-1 * var(--space-3));
     padding: var(--space-2) var(--space-3);
     border-radius: var(--chip-radius);
-}
-
-@media (hover: hover) {
-    .settings-feed .settings-row:hover {
-        background: color-mix(in srgb, var(--text-primary) 6%, transparent);
-    }
 }
 
 .settings-feed .settings-row-label {
@@ -2579,58 +3188,112 @@ img.card-ghost {
     letter-spacing: 0;
 }
 
+/* A row's value, choices or button start 8px after its label, like every
+   labeled chip row; nothing on the line is pinned to the right edge. */
+.settings-feed .settings-row-value {
+    margin-left: 0;
+    text-align: left;
+}
+
 /* The Font row's kit buttons (orangui's FontChoice) sit like every row's choices. */
 .settings-choices,
 .settings-feed .font-choice {
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-end;
+    justify-content: flex-start;
     gap: 8px;
-    margin-left: auto;
 }
 
-.settings-feed .settings-row > .btn-icon {
-    margin-left: auto;
+/* A value cut short on one line; a tap opens it to its full length. Its
+   two copies, cut and whole, each sit in a one-row grid that eases between
+   its own height and none, so the box grows and shrinks smoothly. Only a
+   value that is cut takes the pointer. */
+.long-value {
+    display: block;
+    min-width: 0;
 }
 
-/* An address too long for its row takes a line of its own, whole, with its
-   badge and pencil under it. */
+.long-value-opens {
+    cursor: pointer;
+}
+
+.long-value > span {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 220ms ease, opacity 220ms ease;
+}
+
+.long-value > span > span {
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.long-value-cut > span {
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.long-value-full > span {
+    overflow-wrap: anywhere;
+}
+
+.long-value:not(.open) > .long-value-full,
+.long-value.open > .long-value-cut {
+    grid-template-rows: 0fr;
+    opacity: 0;
+}
+
+/* The address shares its line with the badge and pencil, and gives way
+   first when they do not fit. */
 .settings-row-value.account-email {
-    flex-wrap: wrap;
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--space-2);
 }
 
-.account-email > span:first-child {
-    flex-shrink: 0;
-    max-width: 100%;
-}
-
-@media (max-width: 600px) {
-    .account-email > span:first-child {
-        flex-basis: 100%;
-        text-align: right;
-    }
+.account-email > :not(.long-value) {
+    flex: none;
 }
 
 /* A pending email change: the address, its link's time left and its
-   buttons, stacked at the row's right. */
+   buttons, stacked after the label. */
 .account-pending {
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
+    align-items: flex-start;
     gap: var(--space-2);
 }
 
-/* Exceptions do nothing while Universes Beyond show: the row grays, and its
-   ? still opens its hint. */
-.settings-row-muted > :is(.settings-row-label, .settings-row-chips) {
-    opacity: 0.45;
+/* Exceptions do nothing while Universes Beyond show: the row's name and
+   chips gray, and the chips take no taps. Its ? stays lit, since it still
+   opens the hint. */
+.settings-row-muted > .settings-row-chips {
+    --chips-dim: 0.45;
 }
 
+.settings-row-muted > .settings-row-label {
+    color: color-mix(in srgb, currentColor 45%, transparent);
+}
+
+.settings-row-muted > .settings-row-label > .info-button {
+    color: var(--text-primary);
+}
+
+.settings-row-chips > .chip:disabled {
+    cursor: default;
+}
+
+/* The chips join the row itself: the first starts 8px after the label and
+   the rest wrap from the row's left edge. */
 .settings-row-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    width: 100%;
+    display: contents;
+}
+
+.settings-row-chips > * {
+    opacity: var(--chips-dim, 1);
 }
 
 /* ================================
@@ -2654,8 +3317,28 @@ img.card-ghost {
     z-index: var(--overlay-z, 230);
 }
 
+/* The overlay takes a drawer's header: its "?" sits in the row right
+   after the title, filled as a drawer's, not in a page header's corner, a
+   ?'s small square. */
+.examples-overlay > .sheet-header > .page-header-corner {
+    position: relative;
+    inset: auto;
+    transform: none;
+    opacity: 1;
+    padding: 0;
+    border: none;
+    min-width: var(--control-sm, 1.625rem);
+    height: var(--control-sm, 1.625rem);
+    border-radius: var(--chip-radius);
+}
+
+.examples-overlay > .sheet-header > .page-header-corner:not(.hint-lit) {
+    background: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
+    color: var(--text-primary);
+}
+
 /* Full-screen swipe-select picker rendered as a sibling overlay above the form
-   (both are fixed .screen) — lift it above with an explicit stacking order. It
+   (both are fixed .screen), so it lifts above with an explicit stacking order. It
    stays mounted and cross-fades on `.show` so the form eases back into view
    rather than the overlay popping away; it's click-through while hidden. */
 .swipe-select-screen {
@@ -2671,7 +3354,7 @@ img.card-ghost {
 }
 
 .field-count {
-    color: var(--ink-palette-5, var(--palette-5));
+    color: var(--text-primary);
     font-size: 0.85rem;
 }
 
@@ -2688,12 +3371,21 @@ img.card-ghost {
     display: contents;
 }
 
+/* It scrolls up and down only, with no bar drawn, as every drawer's body does
+   at a phone's width: a few pixels of a ring or shadow past its edge would
+   otherwise draw a sideways bar nobody can use. */
 .picker-body {
     display: flex;
     flex-direction: column;
     align-items: center;
     flex: 1 1 auto;
     min-height: 0;
+    overflow-x: hidden;
+    scrollbar-width: none;
+}
+
+.picker-body::-webkit-scrollbar {
+    display: none;
 }
 
 /* ---- Send to (components::SendToPopup) ----
@@ -2704,19 +3396,20 @@ img.card-ghost {
     z-index: var(--overlay-z, 240);
 }
 
-/* ---- Popouts (components::popout): Send to and the Sets page's Year ----
+/* ---- Popouts (components::popout): Send to, the Sets page's Year and the
+   more options menu ----
    A popout is a kit panel's box (the raised surface, corner and float
    shadow, with no outline) set loose in the window,
    its script placing it and sizing it both ways. It shows from when the
    script places it until it has run back in. Its body scrolls once it
-   reaches the room it has. */
+   reaches the room it has, cut short to its last whole row of chips. */
 .popout {
     position: fixed;
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
     width: min(21rem, calc(100vw - 2 * var(--space-2)));
-    max-height: min(var(--popout-room, 70vh), 28rem);
+    max-height: min(var(--popout-room, 70vh), 28rem, var(--popout-fit, 100vh));
     overflow: hidden;
     background-color: var(--bg-raised);
     border-radius: var(--panel-radius);
@@ -2727,6 +3420,12 @@ img.card-ghost {
 
 .popout.popout-placed {
     visibility: visible;
+}
+
+/* Send to grows to the room it has, so a dozen decks show without a scroll
+   that nothing hints at. */
+.popout:has(> .send-to-body) {
+    max-height: min(var(--popout-room, 70vh), 40rem, var(--popout-fit, 100vh));
 }
 
 /* Hidden at once, chips and all: the kit's chips transition every
@@ -2861,7 +3560,9 @@ img.card-ghost {
     flex: none;
 }
 
+/* A container's title is bold in the text color, not the panel's accent. */
 .send-to-head > .panel-title {
+    color: var(--text-primary);
     flex: 1 1 0;
     min-width: 0;
     text-align: center;
@@ -2888,8 +3589,11 @@ img.card-ghost {
     overflow: hidden;
 }
 
+/* A deck is an action, so its chip is a button's height, and its ghost
+   too. */
 .send-to-list .chip {
-    line-height: 1.4;
+    --control-h: var(--button-h);
+    line-height: calc(var(--button-h, 2.25rem) - 2px);
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2949,29 +3653,21 @@ img.card-ghost {
     min-width: 0;
 }
 
-/* The letter rail is the horizontal scroll container itself: the ancestor
-   .screen-content sets overflow-x: hidden, so scrolling must live here. It
-   scrolls sideways only. Its padding holds the chips' borders and shadow
-   inside the clip, and the negative margin gives that room back so the rail
-   sits where its chips would. */
 .dict-letter-rail {
     display: flex;
     flex-wrap: nowrap;
     overflow-x: auto;
     overflow-y: hidden;
-    overscroll-behavior-y: none;
     gap: var(--space-1);
     padding: var(--space-1);
     margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) 0;
-    -webkit-overflow-scrolling: touch;
-    /* The edge fade is the kit's scroll-fade-x, which lifts at the edge the
-       rail is scrolled to, so A is whole at rest. */
-    scrollbar-width: none;
-    -ms-overflow-style: none;
+    scroll-padding-inline: 1.5rem;
 }
 
-.dict-letter-rail::-webkit-scrollbar {
-    display: none;
+/* The rest of the drawer reserves sideways swipes for closing. */
+.bottom-sheet.drawer-every-width.dict-drawer .dict-letter-rail,
+.bottom-sheet.drawer-every-width.dict-drawer .dict-letter-rail * {
+    touch-action: pan-x;
 }
 
 .dict-letter-rail .chip {
@@ -2990,15 +3686,13 @@ img.card-ghost {
     overflow-x: hidden;
     width: 100%;
     max-width: 40rem;
-    /* The entries fade in under the rail and run out under the dock to the
-       list's foot, fading there too, the trailing padding scrolling the
-       last one clear of the fade. */
     padding: var(--space-3) var(--space-4) calc(var(--content-pad-bottom, 0px) + env(safe-area-inset-bottom, 0px) + var(--space-4));
+}
+
+.dict-rows {
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 1rem, #000 calc(100% - 1rem), transparent);
-    mask-image: linear-gradient(to bottom, transparent 0, #000 1rem, #000 calc(100% - 1rem), transparent);
 }
 
 /* The dictionary's drawer (components::OracleTagDictionary): the Search
@@ -3009,6 +3703,12 @@ img.card-ghost {
     display: flex;
     flex-direction: column;
     overflow: hidden;
+}
+
+/* The list, not the drawer, keeps the room at the foot, so entries clip at
+   the drawer edge itself. */
+.bottom-sheet.dict-drawer.drawer-every-width > .sheet-content {
+    padding-bottom: 0;
 }
 
 .dict-browse {
@@ -3036,15 +3736,31 @@ img.card-ghost {
 }
 
 /* A tag on the page color, set off from the next by space alone: no box, no rule. */
+/* A tag's actions share its name's line; the description and parents run
+   the row's full width under them. */
 .dict-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-2);
+    align-items: center;
     text-align: left;
     animation: dict-row-in 0.18s ease-out both;
 }
 
-.dict-row-actions {
+.dict-row > * {
+    grid-column: 1 / -1;
+}
+
+.dict-row > .dict-name {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.dict-row > .dict-row-actions {
     display: flex;
+    grid-column: 2;
+    grid-row: 1;
     gap: var(--space-2);
-    margin-top: var(--space-3);
 }
 
 @keyframes dict-row-in {
@@ -3058,8 +3774,9 @@ img.card-ghost {
     }
 }
 
-.dict-slug {
-    color: var(--ink-palette-3, var(--palette-3));
+/* A tag's name heads its row in the text color. */
+.dict-name {
+    color: var(--text-primary);
     font-weight: 700;
     word-break: break-word;
 }
@@ -3101,7 +3818,7 @@ img.card-ghost {
 
 /* Skeletons reuse .skeleton-bar's pulse. */
 .dict-skeleton-search {
-    height: 2.5rem;
+    height: 2.25rem;
     width: 100%;
     border-radius: var(--chip-radius);
 }
@@ -3120,7 +3837,7 @@ img.card-ghost {
     text-align: left;
 }
 
-/* A feed on the page color: each section under a window-wide rule (magic.css), no box. */
+/* Sections on the page color, set apart by their headings and spacing. */
 .privacy-content {
     display: flex;
     flex-direction: column;
@@ -3128,13 +3845,8 @@ img.card-ghost {
     line-height: 1.6;
 }
 
-.privacy-section {
-    position: relative;
-    padding-block: var(--space-5);
-}
-
-.privacy-section:first-child {
-    padding-top: 0;
+.privacy-section + .privacy-section {
+    margin-top: var(--space-5);
 }
 
 .privacy-section > :first-child {
@@ -3152,10 +3864,14 @@ img.card-ghost {
     color: var(--text-primary);
 }
 
-/* The revision date over the intro: small and muted. */
+/* The revision date's chip over the intro, where the page's title row does
+   not carry it. */
 .privacy-content .privacy-updated {
-    font-size: 0.75rem;
-    color: var(--ink-text-muted, var(--text-muted));
+    margin-bottom: var(--space-3);
+}
+
+.screen-title + .screen-content .privacy-updated {
+    display: none;
 }
 
 .privacy-content p,
@@ -3166,7 +3882,7 @@ img.card-ghost {
 
 .privacy-content ul {
     padding-left: var(--space-5);
-    list-style: square;
+    list-style: disc;
 }
 
 .privacy-content li::marker {
@@ -3199,7 +3915,7 @@ img.card-ghost {
     color: color-mix(in srgb, var(--ink-accent-primary, var(--accent-primary)) 70%, var(--text-primary));
     outline: 2px solid var(--accent-primary);
     outline-offset: 2px;
-    border-radius: 0.2em;
+    border-radius: calc(0.2em * var(--corner-scale, 1));
 }
 
 /* ==============================
@@ -3333,13 +4049,17 @@ img.card-ghost {
     background-color: var(--border-muted);
 }
 
+/* Once the image is in, the reserve's fill gives way: the image is clipped a
+   pixel in at its corners, where the fill would show. */
+.deck-featured-image:has(img.img-loaded) {
+    background-color: transparent;
+}
+
 .deck-featured-card .deck-featured-image img {
     width: 100%;
     height: auto;
     max-width: 100%;
     border-radius: 4.75% / 3.5%;
-    border: 1px solid var(--border-secondary);
-    box-shadow: var(--shadow-md);
 }
 
 /* The keyboard cursor's ring on a strip card rings its rounded image, as a
@@ -3364,21 +4084,11 @@ img.card-ghost {
     gap: var(--space-1);
     margin-top: var(--space-2);
     min-width: 0;
+    /* Over the card's drop shadow, which would otherwise darken the chips. */
+    position: relative;
+    z-index: 1;
     /* The name and the role line under it, the height of a one-line name. */
-    min-height: 2.5rem;
-}
-
-.deck-featured-chips .stat-chip {
-    padding: 0.1rem var(--space-2);
-    font-size: 0.62rem;
-    border-radius: var(--chip-radius);
-}
-
-/* The row's loading ghost: its chips at a loaded card's chips' size, in the
-   ghost fill. */
-.stat-chip.deck-featured-ghost-chip {
-    border-color: transparent;
-    background-color: var(--border-muted);
+    min-height: calc(2 * var(--chip-h) + var(--space-1));
 }
 
 /* The strip's role line (`.featured-label`): its buttons take a chip's
@@ -3392,12 +4102,10 @@ img.card-ghost {
 .deck-featured-label > .card-flip-button {
     position: relative;
     z-index: 1;
-    padding: 0.1rem var(--space-2);
-    font-size: 0.62rem;
 }
 
 /* ── Deck cards header ───────────────────────────────────────────────────
-   Deck identity atop the deck cards screen — name + format/power/tag chips
+   Deck identity atop the deck cards screen: name + format/power/tag chips
    in one left-aligned wrapping row, echoing the zite share page's header. */
 .deck-cards-header {
     display: flex;
@@ -3417,8 +4125,8 @@ img.card-ghost {
 
 /* Compound selectors so the role colors outrank the chip's own tone. */
 .stat-chip.deck-featured-role-zone {
-    color: var(--ink-palette-3, var(--palette-3));
-    background-color: color-mix(in srgb, var(--palette-3) 12%, var(--bg-primary));
+    color: var(--ink-color-command, var(--color-command));
+    background-color: color-mix(in srgb, var(--color-command) 12%, var(--bg-primary));
 }
 
 .stat-chip.deck-featured-role-mvp {
@@ -3428,7 +4136,7 @@ img.card-ghost {
 
 /* ── Commander maybeboard ─────────────────────────────────────────────── */
 
-/* Every entry is a single copy — the shared row's qty column is noise here.
+/* Every entry is a single copy, so the shared row's qty column is noise here.
    The compact row is a flex line, so hiding it just closes the gap. */
 .maybeboard-list .card-row-qty {
     display: none;
@@ -3552,22 +4260,17 @@ img.card-ghost {
   Playstyle activity heatmap
 =========================== */
 
-/* The Rates section: its chip row inset like the charts under it. */
+/* A year is wider than a phone's column, so the heatmap scrolls sideways
+   and the kit's script opens it on the current week at the right edge. */
+.heat-scroll {
+    overflow-x: auto;
+}
+
+/* A rates section's body: the key over its table. */
 .activity-rates {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
-}
-
-.activity-rate-chips {
-    padding: 0 var(--space-3);
-}
-
-/* In the Rates column the gap is the room under the chips; a chip row's own
-   margin would add to it, leaving the note or chart under them further
-   away than the section's foot. */
-.activity-rates > .activity-rate-chips {
-    margin-bottom: 0;
+    gap: var(--space-2);
 }
 
 /* Totals as BarChart lays it out: the title, 6rem of columns, the labels. */
@@ -3592,9 +4295,11 @@ img.card-ghost {
     align-items: flex-end;
 }
 
-.activity-ghost-bar {
+/* Each column ghosts faint in its outcome's fill, as the role table's bars do. */
+.skeleton-bar.activity-ghost-bar {
     width: 100%;
     border-radius: 0.15rem 0.15rem 0 0;
+    background-color: color-mix(in srgb, var(--ghost-fill, var(--text-primary)) 22%, transparent);
 }
 
 .activity-ghost-labels {
@@ -3607,11 +4312,6 @@ img.card-ghost {
     flex: 1;
     text-align: center;
     font-size: 0.65rem;
-}
-
-/* The Totals columns under the heatmap, set off by space alone. */
-.activity-outcomes {
-    margin-top: var(--space-5);
 }
 
 /* A section's one-line note, such as a rate with nothing to show. */
@@ -3633,17 +4333,60 @@ img.card-ghost {
   Deck warnings
 =========================== */
 
-/* A warning's text keeps a readable width; where its fixes do not fit
-   beside it they move under it, at the right. A fix's label stays on one
-   line. */
+/* Each warning is a box of its own, as a card row is, a row gap from the
+   next. The row takes no press, so it has no hover. Its text keeps a
+   readable width; where its fixes do not fit beside it they move under it,
+   at the right. A fix's label stays on one line. */
 .deck-warning-row {
     justify-content: space-between;
+    align-items: center;
     flex-wrap: wrap;
     gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--panel-radius);
+    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
 }
 
-.deck-warning-row > .text-muted {
-    flex: 1 1 12rem;
+/* Each row carries the gap over it inside its entry, so the gap grows in and
+   shrinks out with the row; the list gives back the first row's. */
+.deck-warnings {
+    display: flex;
+    flex-direction: column;
+    margin-top: calc(-1 * var(--row-gap, 0.375rem));
+}
+
+.deck-warnings .entry-ease-inner > .deck-warning-row {
+    margin-top: var(--row-gap, 0.375rem);
+}
+
+/* The attention marker before a warning: a small squircle of the warning's
+   tint holding a bold "!". Its radius is a fraction of its side, as the
+   kit's small controls take theirs, so it never rounds to a circle. */
+.deck-warning-mark {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.375rem;
+    height: 1.375rem;
+    border-radius: calc(1.375rem * 14 / 36 * var(--corner-scale, 1));
+    background-color: color-mix(in srgb, var(--color-warning) 12%, transparent);
+    color: var(--ink-color-warning, var(--color-warning));
+    font-weight: 700;
+    font-size: 0.875rem;
+    line-height: 1;
+}
+
+/* The text gives way before the buttons do, so they stay beside it however narrow the column
+   and however many lines it takes. */
+.deck-warning-text {
+    flex: 1 1 0;
+    min-width: 0;
+    color: var(--text-primary);
+}
+
+.deck-warning-text.text-muted {
+    color: var(--ink-text-muted, var(--text-muted));
 }
 
 .deck-warning-fixes,
@@ -3658,6 +4401,7 @@ img.card-ghost {
 
 .deck-warning-row button {
     white-space: nowrap;
+    margin-bottom: 0;
 }
 
 /* The Unpriced entry's cards take a line of their own under its line, in the same row, in the tag
@@ -3717,6 +4461,42 @@ img.card-ghost {
     animation: swipe-confirm-in 0.2s ease-out both;
 }
 
+/* The word is a read-only value: a filled chip at the 26px chip height, tinted
+   with the color of what the swipe did, as the dock colors it. */
+.swipe-confirm-pair > .chip.swipe-confirm-word {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--control-sm, 1.625rem);
+    min-height: 0;
+    padding-block: 0;
+    box-sizing: border-box;
+    border-color: transparent;
+    background-color: color-mix(in srgb, var(--tone) 14%, var(--bg-primary));
+    color: var(--tone-ink, var(--tone));
+}
+
+.swipe-word-add {
+    --tone: var(--color-success);
+    --tone-ink: var(--ink-color-success, var(--color-success));
+}
+
+.swipe-word-remove,
+.swipe-word-failed {
+    --tone: var(--color-error);
+    --tone-ink: var(--ink-color-error, var(--color-error));
+}
+
+.swipe-word-maybe {
+    --tone: var(--color-maybe);
+    --tone-ink: var(--ink-color-maybe, var(--color-maybe));
+}
+
+.swipe-word-plain {
+    --tone: var(--text-primary);
+    --tone-ink: var(--text-primary);
+}
+
 @keyframes swipe-confirm-in {
     from {
         opacity: 0;
@@ -3742,8 +4522,12 @@ img.card-ghost {
    stacking context, which traps a fixed overlay mounted inside it under
    the app's header and the status bar strip. While an overlay is open the
    block's finished entrance stops holding (its end state is the block's
-   own), so the overlay's backdrop covers the whole window. */
-:is(.content-enter, .content-enter-delayed, .chip-in, .row-enter):has(.image-preview-container, .sheet-backdrop.show, .alert-dialog-overlay) {
+   own), so the overlay's backdrop covers the whole window. A held entrance
+   is also the frame a fixed popout is placed in, so a popout's block stops
+   holding from its open until it has run back in: its layer drops the open
+   class as the close starts, and the block coming back as the frame then
+   would move the popout mid-close. */
+:is(.content-enter, .content-enter-delayed, .chip-in, .row-enter):has(.image-preview-container, .sheet-backdrop.show, .alert-dialog-overlay, .nav-dropdown-open > .popout, .popout.popout-placed, .swipe-stack:is([data-leaning], .dyn-spring), .swipe-stack > .swipe-stack-card:is([data-held], [data-flung], .swipe-stack-exiting, .card-stack-enter-left, .card-stack-enter-right, .card-stack-enter-up)) {
     animation-fill-mode: backwards;
 }
 
@@ -3752,13 +4536,11 @@ img.card-ghost {
    once and nothing pulses, slides or drops in. An animation the code waits
    on to end runs for 1ms, so its animationend still comes. */
 @media (prefers-reduced-motion: reduce) {
-    .chip-fold-arrow {
+    .chip-fold-arrow,
+    .long-value > span {
         transition: none;
     }
 
-    .flavor-quote,
-    .flavor-name,
-    .flavor-price,
     .row-enter,
     .dict-row,
     .maybeboard-list .card-row {
@@ -3942,6 +4724,56 @@ img.card-ghost {
     transform: translateX(50%);
 }
 
+/* What a host stands over and under the card (a label, a button): centered
+   on the card's place, clear of it, where they stay while the card is
+   dragged about. The card is drawn smaller to leave them room, and they
+   come in as it arrives and go as it sets down. Only what is under the
+   card takes presses; Flip moves to the place's right end beside it. */
+.card-lift-place:has(> .card-lift-above, > .card-lift-below) {
+    width: min(28rem, 92vw, calc((100dvh - 11rem) * 63 / 88));
+}
+
+.card-lift-above,
+.card-lift-below {
+    position: absolute;
+    left: 50%;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    translate: -50% 0;
+    animation: card-lift-extra-in 160ms ease 200ms both;
+}
+
+.card-lift-above {
+    bottom: calc(100% + 0.75rem);
+    pointer-events: none;
+}
+
+.card-lift-below {
+    top: calc(100% + 0.75rem);
+    cursor: default;
+}
+
+.card-lift-place:has(> .card-lift-below) .card-lift-flip {
+    right: 0;
+    transform: none;
+}
+
+.card-lift.dismissing .card-lift-above,
+.card-lift.dismissing .card-lift-below {
+    visibility: hidden;
+}
+
+@keyframes card-lift-extra-in {
+    from {
+        opacity: 0;
+    }
+}
+
 /* The swipe card a lift came off, hidden while its card is up. */
 .card-lift-source {
     visibility: hidden;
@@ -3969,7 +4801,9 @@ img.card-ghost {
         visibility: hidden;
     }
 
-    .card-lift-place .card-lift-flip {
+    .card-lift-place .card-lift-flip,
+    .card-lift-above,
+    .card-lift-below {
         animation: none;
     }
 }

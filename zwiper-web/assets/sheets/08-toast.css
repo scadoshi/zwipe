@@ -7,21 +7,17 @@
  * ToastProvider's documented stable contract. */
 
 /* Bottom left, stacking upwards: one gap, --corner-gap, from the screen's side
-   and bottom edges, the dock's and the banners' gap too. A screen's dock
-   lifts the stack clear of its buttons, so a wide toast never covers them on
-   a phone. Like the dock, the stack rides the keyboard.
-   The clearance is worked out on the stack itself, so a --dock-button-size
-   set on any element around the ToastStack counts, not only :root. */
-:root:has(.action-dock:not(.sheet-dock)) .toast-container {
-    --toast-dock-clear: calc(var(--dock-button-size, 2.4rem) + var(--space-2));
-}
-
+   and bottom edges, the dock's and the banners' gap too. The stack rises
+   only when a shown dock sits under it at this width, clearing it by the
+   dock's height and one gap: toast-clear.js measures where the docks are and
+   sets --toast-dock-clear on the root. A dock elsewhere, such as the bottom
+   right corner or a side column, leaves it in the corner. Like the dock, the
+   stack rides the keyboard. */
 .toast-container {
-    --toast-dock-clear: 0px;
     position: fixed;
     z-index: 9999;
     left: var(--corner-gap);
-    bottom: calc(var(--corner-gap) + var(--toast-dock-clear) + var(--keyboard-inset, 0px));
+    bottom: calc(var(--corner-gap) + var(--toast-dock-clear, 0px) + var(--keyboard-inset, 0px));
     /* One line when the message fits, wrapping only past this. */
     max-width: min(28rem, calc(100vw - 2 * var(--corner-gap)));
 }
@@ -136,6 +132,37 @@
     }
 }
 
+/* A toast pushed again while it shows: the one showing swells a touch and
+   settles where it sits, its life started over; the repeat itself draws
+   nothing, and its empty item takes no room in the column. */
+.toast-container li:empty {
+    display: none;
+}
+
+.toast-item[data-repeat] > [role="alertdialog"] {
+    animation: toast-repeat 260ms ease-out both;
+}
+
+@keyframes toast-repeat {
+    from {
+        scale: 1;
+    }
+
+    35% {
+        scale: 1.05;
+    }
+
+    to {
+        scale: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .toast-item[data-repeat] > [role="alertdialog"] {
+        animation: none;
+    }
+}
+
 /* The message: ToastContent's plain div, which may shrink below its longest
    word so that word wraps instead of pushing the toast past the stack. A URL
    or any other unbroken run breaks wherever it has to. */
@@ -163,7 +190,10 @@
 }
 
 /* The close: a plain × beside the message, no fill and no square, that
-   brightens on hover; on touch its hit area reaches 2.75rem around it. */
+   brightens on hover; on touch its hit area reaches 2.75rem around it. The ×
+   is drawn, two strokes crossing at the button's center and reaching
+   --x-size, in place of the × character, which sits off the center line and
+   reads small. */
 .toast-container [role="alertdialog"] button {
     position: relative;
     flex: none;
@@ -173,10 +203,20 @@
     color: var(--text-primary);
     cursor: pointer;
     font-family: inherit;
-    font-size: 1.125rem;
+    font-size: 0;
     line-height: 1;
     opacity: 0.7;
     transition: opacity 0.12s ease;
+    --x-size: 0.75rem;
+    box-sizing: content-box;
+    min-width: var(--x-size);
+    min-height: 1.125rem;
+    background-image:
+        linear-gradient(45deg, transparent calc(50% - 1px), currentColor calc(50% - 1px), currentColor calc(50% + 1px), transparent calc(50% + 1px)),
+        linear-gradient(-45deg, transparent calc(50% - 1px), currentColor calc(50% - 1px), currentColor calc(50% + 1px), transparent calc(50% + 1px));
+    background-size: var(--x-size) var(--x-size);
+    background-position: center;
+    background-repeat: no-repeat;
 }
 
 .toast-container [role="alertdialog"] button:is(:focus-visible, :active) {
