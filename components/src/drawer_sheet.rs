@@ -145,8 +145,7 @@ pub fn DrawerSheet(
     // A sheet that dims the page at this width is modal; an undimmed drawer leaves the page in use.
     let modal = match dim {
         SheetDim::Always => true,
-        SheetDim::Phone => !wide(),
-        SheetDim::Never => false,
+        SheetDim::Phone | SheetDim::Never => !wide(),
     }
     .then_some("true");
     let close = use_callback(move |()| on_close.call(()));
