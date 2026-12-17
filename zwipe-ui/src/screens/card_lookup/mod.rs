@@ -450,7 +450,13 @@ impl State {
         // The route the screen is on, without an ask, is the screen's own Replace dropping the
         // ask or writing a pick: the card is already loading or shown, and an asked-for Send to
         // still waits.
-        if !send && self.open.as_ref() == Some(&open) {
+        // A typed or pasted name (`SOL-RING`, `Sol%20Ring`, `Urza's Saga`) opens the card its
+        // name spells, under that card's own address.
+        let folded = folded_slug(&open);
+        let open = folded.as_ref().map_or(open, |slug| Open::Named {
+            slug: slug.to_string(),
+        });
+        if !send && folded.is_none() && self.open.as_ref() == Some(&open) {
             return self.want(printing);
         }
         self.open = Some(open);
@@ -458,7 +464,9 @@ impl State {
         self.pick_fetch.next_ticket();
         self.pick = printing.map_or(Pick::Loaded, Pick::Wanted);
         let mut effects = Vec::new();
-        if send && let Some(route) = self.route(/* send */ false) {
+        if (send || folded.is_some())
+            && let Some(route) = self.route(/* send */ false)
+        {
             effects.push(Effect::Replace(route));
         }
         effects.extend(self.fetch_open());
@@ -753,6 +761,42 @@ impl State {
     fn by_printing(&self) -> bool {
         matches!(self.open, Some(Open::Printing { .. }))
     }
+}
+
+/// The slug a named route's segment spells when it isn't one already: the segment decoded from
+/// its `%XX` escapes and folded as a card name folds. `None` for a printing route, a segment
+/// that is already a slug, or one that folds to nothing.
+fn folded_slug(open: &Open) -> Option<CardSlug> {
+    let Open::Named { slug } = open else {
+        return None;
+    };
+    if slug.parse::<CardSlug>().is_ok() {
+        return None;
+    }
+    slug::card_slug(&percent_decoded(slug))
+}
+
+/// `text` with each `%XX` escape turned back into its byte, read as UTF-8; an escape that
+/// isn't two hex digits stays as written.
+fn percent_decoded(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while let Some(&byte) = bytes.get(i) {
+        let escaped = (byte == b'%')
+            .then(|| bytes.get(i.saturating_add(1)..i.saturating_add(3)))
+            .flatten()
+            .and_then(|hex| std::str::from_utf8(hex).ok())
+            .and_then(|hex| u8::from_str_radix(hex, 16).ok());
+        if let Some(decoded) = escaped {
+            out.push(decoded);
+            i = i.saturating_add(3);
+        } else {
+            out.push(byte);
+            i = i.saturating_add(1);
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
 }
 
 /// Words a card name keeps lowercase after its first word.

@@ -229,9 +229,25 @@ fn a_full_name_match_wins_over_front_faces() {
 }
 
 #[test]
-fn a_route_that_is_not_a_slug_finds_nothing_without_asking() {
+fn a_route_that_is_not_a_slug_opens_the_card_its_name_spells_at_its_own_address() {
+    for typed in ["Sol Ring", "SOL-RING", "Sol%20Ring", "sol--ring"] {
+        let (_, _, effects) = by_name(typed, false, true);
+        assert_eq!(
+            effects.first(),
+            Some(&Effect::Replace(Destination::Named {
+                slug: parsed("sol-ring"),
+                send: false,
+                printing: None,
+            })),
+            "{typed:?}: {effects:?}"
+        );
+    }
+}
+
+#[test]
+fn a_route_that_spells_no_name_finds_nothing_without_asking() {
     let mut state = State::new();
-    for slug in ["Sol Ring", "", "sol--ring"] {
+    for slug in ["", "%20", "--"] {
         assert_eq!(state.update(load(named(slug))), vec![], "{slug:?}");
         assert_eq!(state.status(), Status::NotFound, "{slug:?}");
     }
