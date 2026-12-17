@@ -397,6 +397,43 @@ fn excluded_oracle_ids_stay_out_of_the_pile() {
 }
 
 #[test]
+fn a_kept_pile_drops_a_commander_saved_since_it_was_dealt() {
+    let pile = cards(&["Krenko", "Narset", "Meren"]);
+    let mut state = State::new();
+    let mode = Mode::Commander(Format::Commander);
+    let ticket = ticket_of(&state.update(open(mode.clone())));
+    let _ = state.update(Action::Found {
+        ticket,
+        cards: pile.clone(),
+    });
+    let _ = state.update(Action::Skip);
+    assert_eq!(names(state.window()), ["Narset", "Meren"]);
+    let reopened = state.update(Action::Open {
+        mode: Some(mode),
+        filter: CardQueryBuilder::new(),
+        deck_count: 0,
+        excluded: pile
+            .iter()
+            .filter(|c| c.scryfall_data.name != "Narset")
+            .filter_map(|c| c.scryfall_data.oracle_id)
+            .collect(),
+        from: false,
+    });
+    assert!(reopened.is_empty(), "the pile is kept: {reopened:?}");
+    assert_eq!(
+        names(state.window()),
+        ["Narset"],
+        "the saved one is dropped"
+    );
+    let _ = state.update(Action::Undo);
+    assert_eq!(
+        names(state.window()),
+        ["Krenko", "Narset"],
+        "a card already swiped stays for undo"
+    );
+}
+
+#[test]
 fn a_first_page_all_excluded_pulls_the_next() {
     let pile = cards(&["Krenko"]);
     let mut state = State::new();

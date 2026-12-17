@@ -288,6 +288,18 @@ impl<A> CardStack<A> {
         self.cards.len() > self.kept
     }
 
+    /// Drops each card ahead of the cursor that `keep` turns down. The swiped cards, the cursor and the history stay.
+    pub fn retain_ahead(&mut self, mut keep: impl FnMut(&Card) -> bool) {
+        let swiped = self.index;
+        let mut at = 0usize;
+        self.cards.retain(|card| {
+            let ahead = at >= swiped;
+            at = at.saturating_add(1);
+            !ahead || keep(card)
+        });
+        self.kept = self.kept.min(self.cards.len());
+    }
+
     /// Appends a page of cards.
     pub fn append(&mut self, more: Vec<Card>) {
         self.cards.extend(more);

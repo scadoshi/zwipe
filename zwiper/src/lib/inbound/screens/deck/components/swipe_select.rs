@@ -446,6 +446,8 @@ pub(crate) fn SwipeSelect(
         if open() || !leaves_saved_out() {
             return;
         }
+        // The next open waits for this read, so a commander saved since the last open is left out.
+        saved_ids.set(None);
         spawn(async move {
             saved_ids.set(Some(driver.saved_commanders().await));
         });

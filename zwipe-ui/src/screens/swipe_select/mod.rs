@@ -560,11 +560,28 @@ impl State {
             return effects;
         };
         let keep = self.dealt.as_ref() == Some(mode) && !self.stack.is_empty();
-        if !keep {
+        if keep {
+            effects.extend(self.drop_excluded_ahead());
+        } else {
             self.filter = filter;
             effects.extend(self.deal());
         }
         effects
+    }
+
+    /// Drops the host's excluded cards from the kept pile ahead of the cursor, so a commander saved since it was dealt is not dealt again; asks for the next page when that leaves none ahead.
+    fn drop_excluded_ahead(&mut self) -> Vec<Effect> {
+        let excluded = &self.excluded;
+        self.stack.retain_ahead(|c| {
+            !c.scryfall_data
+                .oracle_id
+                .is_some_and(|o| excluded.contains(&o))
+        });
+        let ahead = self.stack.len().saturating_sub(self.stack.index());
+        if ahead == 0 {
+            return self.load_more();
+        }
+        Vec::new()
     }
 
     /// Deals the pile afresh for the current mode: the ranking's first page, or a search's. Searches still out stop counting.

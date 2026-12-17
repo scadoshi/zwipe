@@ -601,6 +601,41 @@ pub fn SwipeSelect(
         });
     });
 
+    // A pile kept across a close can hold a commander saved since it was dealt: each open of the
+    // deck form's Commander pile drops the saved ones from the cards ahead.
+    let leaves_saved_out = matches!(mode, SwipeMode::Commanders(Door::DeckCreation(_)));
+    use_effect(move || {
+        if !open() || !leaves_saved_out {
+            return;
+        }
+        spawn(async move {
+            let saved = authed
+                .run_quiet("swipe_select_saved", |c, s| async move {
+                    c.fetch_commander_maybeboard(&s).await
+                })
+                .await;
+            let ids: HashSet<Uuid> = saved
+                .iter()
+                .flatten()
+                .filter_map(|c| c.scryfall_data.oracle_id)
+                .collect();
+            let holds_one = {
+                let held = stack.peek();
+                held.cards()
+                    .iter()
+                    .skip(held.index())
+                    .any(|c| excluded(c, &ids))
+            };
+            if !holds_one {
+                return;
+            }
+            stack.write().retain_ahead(|c| !excluded(c, &ids));
+            if stack.peek().current().is_none() {
+                load_more.call(());
+            }
+        });
+    });
+
     let commander_for_deal = commander;
     // Deal on the first open and on Refresh. A pile is kept across a close, so
     // reopening picks up where the user left off; Refresh deals a fresh one.
