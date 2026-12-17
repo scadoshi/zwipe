@@ -678,10 +678,30 @@ button {
     cursor: pointer;
 }
 
-/* The skeleton's shapes: a section's heading bar, and a field's box, empty and pulsing. */
+/* The skeleton's shapes: a section's heading bar on the line its h2 takes, from the column's
+   left, and a field's box, empty and pulsing. */
 .deck-form .form-section-ghost {
-    height: 1.125rem;
+    display: flex;
+    align-items: center;
+    height: 1lh;
     margin-bottom: 1.5rem;
+    font-size: 1.125rem;
+}
+
+.deck-form .form-section-ghost > .skeleton-bar {
+    height: 1.125rem;
+}
+
+/* The loaded form fades in over its ghosts, which hold its rows, so the swap eases instead of
+   changing in one frame (the deck page's deck-swap-in, opacity only). */
+form.deck-form {
+    animation: deck-swap-in 0.3s var(--ease-enter) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    form.deck-form {
+        animation: none;
+    }
 }
 
 .deck-form .skeleton-box {
