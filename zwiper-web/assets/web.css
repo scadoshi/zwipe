@@ -498,16 +498,10 @@ body {
    order, with the menu footer's icons after them. */
 @media (min-width: 1240px) {
     /* The menu footer sits in the bar after the pills, one row of icons
-       and Log out, with no band of its own. */
-    .web-shell .nav-panel .nav-trailing {
-        margin-left: var(--space-3);
-    }
-
-    /* One gap across the row: the icon group's own between its icons, and
-       the same between the group and Log out. */
+       and Log out, with no band of its own, at the bar's one gap
+       (magic.css's top bar). */
     .web-shell .nav-trailing-row {
         padding-bottom: 0;
-        gap: var(--space-2);
     }
 
     /* The `!` is a glyph, set at the icons' size. */
@@ -589,8 +583,8 @@ body {
        same height. */
     .web-app-nav .nav-wrapper nav {
         grid-template-columns: 2.25rem minmax(0, 1fr) 2.6rem;
-        grid-template-rows: 2.25rem;
-        padding: var(--space-2) var(--space-3);
+        grid-template-rows: var(--nav-fold-row);
+        padding: var(--nav-fold-pad);
     }
 }
 

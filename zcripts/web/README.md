@@ -1,3 +1,5 @@
 # Web
 
 `gate.sh` is zwiper-web's check before a commit: nightly fmt, clippy for the workspace and for wasm, and the shared-sheet copies, which it rewrites and then stops so you commit them. Run it from anywhere in the checkout; `gate.sh dx` adds a `dx build`.
+
+`top_bar_check.sh` fails when the web app's top bar and zwipe.net's differ in height, logo box or the gap between their items, at 1440 and 390 wide. It drives headless Chrome through `../development/drive.mjs`, so it needs Node 22 and both sites running: `top_bar_check.sh [web-url] [zite-url]`, by default the web app on :8200 and zwipe.net on :8210, at /guides.

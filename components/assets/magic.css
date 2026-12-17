@@ -61,6 +61,23 @@
     filter: brightness(var(--control-press-brightness));
 }
 
+/* ---- Top bar: the web app's and zwipe.net's NavBar ----
+   One bar on both sites: the same gap between every item in a wide bar
+   (link pills, icon squares, Log in or Log out), and the same folded
+   header, a button-tall row inset 8px top and bottom and 12px at the sides.
+   Each site folds at its own width, so each applies the folded tokens in
+   its own fold query; zcripts/web/top_bar_check.sh fails when the two bars'
+   heights or logo boxes differ. */
+.nav-wrapper nav {
+    --nav-gap: var(--space-2);
+    --nav-fold-row: var(--nav-square);
+    --nav-fold-pad: var(--space-2) var(--space-3);
+}
+
+.nav-wrapper :is(.nav-links, .nav-panel-inner, .nav-trailing-row, .nav-trailing-group) {
+    gap: var(--nav-gap);
+}
+
 /* ---- Chip (orangui::Chip): the mana glyph inside a chip ---- */
 
 .chip .ms {

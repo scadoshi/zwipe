@@ -323,8 +323,9 @@ ul {
     margin-bottom: var(--space-3);
 }
 
-/* A page's list items; the menu drawer's rows keep the kit's gap. */
-ul li:not(.menu-rows li) {
+/* A page's list items; the menu drawer's rows and the bar's links keep the
+   kit's gap. */
+ul li:not(.menu-rows li, .nav-links li) {
     margin-bottom: var(--space-2);
 }
 
@@ -1266,7 +1267,7 @@ nav .card-search-label.nav-icon svg {
         /* The open field stands the standard search height (rule 71). */
         height: var(--button-h, 2.25rem);
         --card-search-open-shift: calc(-1 * (2.25rem + var(--space-2)));
-        --card-search-drop-top: 4rem;
+        --card-search-drop-top: 3.25rem;
     }
 
     /* Served before the script knows it is the header's, it already stands
@@ -1389,11 +1390,6 @@ nav .card-search-label.nav-icon svg {
 
 .nav-links > li.nav-stores {
     display: flex;
-}
-
-/* A wide bar's links and buttons share the standard button gap too. */
-.nav-wrapper :is(.nav-links, .nav-panel-inner) {
-    gap: var(--space-2);
 }
 
 /* The bar's store pair and Log in, one box only where a title shares the
@@ -1719,14 +1715,21 @@ body .nav-wrapper {
    app's header carries it. At the fold the bar drops the mark on every page,
    as the web app's does: a back arrow takes its corner, Home's corner stays
    empty, and the card search chip starts clear of the corner either way.
-   The hidden mark keeps its box, so the nav holds its height and the
-   centered title its sums, and the arrow sits over it on the controls'
-   line. The folded bar's own arrow shows only at the fold. */
+   The hidden mark keeps its width, so the centered title keeps its sums,
+   and the arrow sits over it on the controls' line. The folded bar's own arrow shows only at the fold. */
 nav > .zite-nav-back.zite-nav-back-fold {
     display: none;
 }
 
 @media (max-width: 60rem) {
+    /* The web app's folded header (magic.css's top bar): one button-tall
+       row, which the hidden mark overhangs without growing. The body prefix
+       outranks the kit's fold rule, inlined after this sheet. */
+    body .nav-wrapper nav {
+        grid-template-rows: var(--nav-fold-row);
+        padding: var(--nav-fold-pad);
+    }
+
     .nav-wrapper nav > .nav-brand:not(.zite-nav-back) {
         visibility: hidden;
     }
