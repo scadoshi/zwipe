@@ -155,7 +155,7 @@ Routes: web `/`; app `Router::Home` (the app's default route). Purpose: the sign
 | home.hand.go.deck | Open deck (Last deck modified, Last card added) | Opens that deck | both | - |
 | home.hand.go.commanders | See commanders (Suggested commander) | Opens Commanders | both | - |
 | home.hand.go.maybeboard | Open maybeboard (Last commander added to maybeboard) | Opens Commanders | both | - |
-| home.hand.go.card | Card details (Featured card) | Opens the card's page | both | - |
+| home.hand.go.card | Card details (Featured card) | Opens the card details drawer | both | - |
 | home.hand.go.set | View set (Latest set) | Opens the set's page | both | - |
 | home.hand.go.playstyle | See playstyle (Your most used card) | Opens Playstyle | both | - |
 | home.hand.lift.close | Close the lift (tap outside, Esc) | Sets the lifted card back down; focus returns to its card after a keyboard lift | both | - |
