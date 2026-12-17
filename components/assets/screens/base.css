@@ -457,15 +457,15 @@ button {
     margin: 0;
 }
 
-/* On a wide screen a field's label sits beside it in one column down the
-   form's left, so the form is short; a phone keeps labels on top. The column
-   holds the longest label row, Oracle tags with a two-digit count, with room
-   for the × that hangs past its end, so the × never reaches the box. */
+/* On a wide screen a field's label row sits beside it and the field starts
+   8px after it, stretching to the form's right edge, like every labeled row;
+   a phone keeps labels on top. The label row is as tall as the field's first
+   line, so the label sits on that line's middle. */
 @media (min-width: 900px) {
     .deck-form .form-field {
         display: grid;
-        grid-template-columns: minmax(16rem, max-content) minmax(0, 1fr);
-        column-gap: 1rem;
+        grid-template-columns: max-content minmax(0, 1fr);
+        column-gap: var(--space-2);
         align-items: center;
     }
 
@@ -484,12 +484,14 @@ button {
         white-space: nowrap;
     }
 
-    /* A command zone's Filter and Swipe chips wrap under its label inside
-       the label column, so its field starts on the same edge as the rest. */
-    .deck-form .form-field > .label-row:has(> .tag-chip) {
-        width: 13rem;
-        flex-wrap: wrap;
-        row-gap: var(--space-2);
+    /* Beside a row of chips the label row is a chip tall. */
+    .deck-form .form-field:has(> .option-row) > .label-row {
+        min-height: 1.625rem;
+    }
+
+    /* Beside the stepper it is the stepper's height. */
+    .deck-form .form-field:has(> .stepper) > .label-row {
+        min-height: 2.25rem;
     }
 }
 

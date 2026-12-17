@@ -19,7 +19,7 @@ use zwipe_ui::text::sentence_case;
 pub use self::pickers::DeckFormPickers;
 pub use self::skeleton::DeckFormSkeleton;
 use self::slot_field::SlotField;
-use crate::hint::{HintButton, open_topic};
+use crate::hint::HintButton;
 use crate::step_glyph::{StepGlyph, StepSign};
 use crate::{ClearWrap, ClearX, Pressable, TagChoice, TagSelector, TextInput};
 
@@ -37,12 +37,18 @@ fn OptionButton(on: bool, onclick: EventHandler<()>, children: Element) -> Eleme
     }
 }
 
-/// A field's label row: its words, its `?`, then `children` (a count, options or its ×).
+/// A field's label row: its words, tied to the input `for_id` names when there is one, its `?`,
+/// then `children` (a count, options or its ×).
 #[component]
-fn LabelRow(text: &'static str, topic: HintTopic, children: Element) -> Element {
+fn LabelRow(
+    text: &'static str,
+    topic: HintTopic,
+    #[props(default)] for_id: Option<&'static str>,
+    children: Element,
+) -> Element {
     rsx! {
         div { class: "label-row",
-            label { class: "label", {text} }
+            label { class: "label chip-row-label", r#for: for_id, {text} }
             HintButton { topic }
             {children}
         }
@@ -134,9 +140,8 @@ pub fn DeckFields(
             section { class: "form-section",
                 h2 { {model::PROFILE} }
                 div { class: "form-field",
+                    LabelRow { text: model::DECK_NAME, topic: HintTopic::DeckName, for_id: "deck_name" }
                     TextInput {
-                        label: model::DECK_NAME,
-                        on_info: open_topic(HintTopic::DeckName),
                         value: name,
                         id: "deck_name",
                         maxlength: deck_name::MAX_LENGTH,

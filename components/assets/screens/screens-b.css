@@ -237,6 +237,8 @@
 
 .settings-feed .settings-row {
     flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: var(--space-2);
     margin: 0 calc(-1 * var(--space-3));
     padding: var(--space-2) var(--space-3);
     border-radius: var(--chip-radius);
@@ -248,18 +250,20 @@
     letter-spacing: 0;
 }
 
+/* A row's value, choices or button start 8px after its label, like every
+   labeled chip row; nothing on the line is pinned to the right edge. */
+.settings-feed .settings-row-value {
+    margin-left: 0;
+    text-align: left;
+}
+
 /* The Font row's kit buttons (orangui's FontChoice) sit like every row's choices. */
 .settings-choices,
 .settings-feed .font-choice {
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-end;
+    justify-content: flex-start;
     gap: 8px;
-    margin-left: auto;
-}
-
-.settings-feed .settings-row > .btn-icon {
-    margin-left: auto;
 }
 
 /* A value cut short on one line; a tap opens it to its full length. Its
@@ -304,7 +308,7 @@
     display: flex;
     flex: 1 1 0;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: flex-start;
     gap: var(--space-2);
 }
 
@@ -312,49 +316,12 @@
     flex: none;
 }
 
-/* On a phone the pencil stays on the label's line, in the other rows'
-   column, and the address and its badge take the line under it. The value's
-   box dissolves so its three parts lay out in the row itself. */
-@media (max-width: 600px) {
-    .settings-row-value.account-email {
-        display: contents;
-    }
-
-    .settings-row:has(> .account-email) {
-        column-gap: var(--space-2);
-        row-gap: var(--space-1);
-    }
-
-    .settings-row:has(> .account-email)::after {
-        content: "";
-        flex-basis: 100%;
-        order: 1;
-    }
-
-    .account-email > .btn-icon {
-        order: 1;
-        margin-left: auto;
-    }
-
-    /* From no width of its own, the address takes what the badge leaves,
-       so the two always share the line. */
-    .account-email > .long-value {
-        order: 2;
-        flex: 1 1 0;
-        text-align: right;
-    }
-
-    .account-email > [class^="badge-"] {
-        order: 3;
-    }
-}
-
 /* A pending email change: the address, its link's time left and its
-   buttons, stacked at the row's right. */
+   buttons, stacked after the label. */
 .account-pending {
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
+    align-items: flex-start;
     gap: var(--space-2);
 }
 
@@ -362,7 +329,7 @@
    chips gray, and the chips take no taps. Its ? stays lit, since it still
    opens the hint. */
 .settings-row-muted > .settings-row-chips {
-    opacity: 0.45;
+    --chips-dim: 0.45;
 }
 
 .settings-row-muted > .settings-row-label {
@@ -377,11 +344,14 @@
     cursor: default;
 }
 
+/* The chips join the row itself: the first starts 8px after the label and
+   the rest wrap from the row's left edge. */
 .settings-row-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    width: 100%;
+    display: contents;
+}
+
+.settings-row-chips > * {
+    opacity: var(--chips-dim, 1);
 }
 
 /* ================================

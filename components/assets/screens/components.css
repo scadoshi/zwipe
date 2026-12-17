@@ -429,16 +429,11 @@
     animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
-/* A row's label reads at 4.5:1 or better in every theme: the text color
-   a fifth of the way to the panel on a dark theme, barely eased on a light
-   one, where the theme's own text sits near that bar. */
+/* A row's label takes the muted ink every labeled chip row's label uses,
+   which reads at 4.5:1 or better in every theme. */
 .settings-row-label {
     opacity: 1;
-    color: color-mix(in srgb, var(--text-primary) 80%, var(--bg-primary));
-}
-
-[class*="theme-"][class*="-light"] .settings-row-label {
-    color: color-mix(in srgb, var(--text-primary) 95%, var(--bg-primary));
+    color: var(--ink-text-muted, var(--text-muted));
 }
 
 /* A button in a row's value keeps its label on one line. */

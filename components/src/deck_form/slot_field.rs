@@ -79,7 +79,7 @@ pub(super) fn SlotField(
             inert: (!show).then_some(true),
             div { class: "collapsible-inner form-field",
                 div { class: "label-row",
-                    label { class: "label", r#for: id, {label} }
+                    label { class: "label chip-row-label", r#for: id, {label} }
                     HintButton { topic }
                     OptionButton { on: filter_on, onclick: move |()| on_action.call(Action::ToggleFilter(slot)), {model::FILTER} }
                     OptionButton { on: false, onclick: move |()| on_swipe.call(slot), {model::SWIPE} }
