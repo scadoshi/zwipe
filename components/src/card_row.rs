@@ -212,8 +212,13 @@ pub fn CardRow(
     let face_on_enter = Rc::clone(&shown_face);
     let face_on_flip = shown_face;
     let sd_on_enter = shown.clone();
+    // The face the open detail shows where the host keeps none, so the thumbnail turns with Flip
+    // on every screen, not only where the host shares its faces.
+    let mut flipped_to = use_signal(|| 0_usize);
+    let art_face = face.unwrap_or_else(|| *flipped_to.read());
     let face_change = EventHandler::new(move |face: usize| {
         face_on_flip.set(face);
+        flipped_to.set(face);
         if let Some(handler) = on_face_change {
             handler.call(face);
         }
@@ -225,7 +230,7 @@ pub fn CardRow(
         .is_some()
         .then(|| {
             shown
-                .face_art_crop_url(if melded { 0 } else { face.unwrap_or(0) })
+                .face_art_crop_url(if melded { 0 } else { art_face })
                 .map(str::to_string)
         })
         .flatten();
@@ -254,7 +259,7 @@ pub fn CardRow(
     };
     // A double-faced card's art turns as one card with two sides.
     let total = shown.face_count();
-    let turn = Turn::new(face.unwrap_or(0));
+    let turn = Turn::new(art_face);
     let art = art_url.map(|url| {
         let crop = |side: usize| shown.face_art_crop_url(side).map(str::to_string);
         match turn.sides(total) {
