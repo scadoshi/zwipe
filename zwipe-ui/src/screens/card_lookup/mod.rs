@@ -43,6 +43,12 @@ pub const NOT_FOUND: &str = "No card by that name";
 /// The page's title when no card has the name.
 pub const NOT_FOUND_TITLE: &str = "Card not found";
 
+/// The line when a printing's address names no printing.
+pub const PRINTING_NOT_FOUND: &str = "No printing at this address. The link may be incomplete";
+
+/// The page's title when a printing's address names no printing.
+pub const PRINTING_NOT_FOUND_TITLE: &str = "Printing not found";
+
 /// The toast once the card's link is copied.
 pub const LINK_COPIED: &str = "Share link copied";
 
@@ -725,6 +731,7 @@ impl State {
                     Open::Named { slug } | Open::Printing { slug, .. } => name_from_slug(slug),
                 })
                 .unwrap_or_else(|| SCREEN_TITLE.to_owned()),
+            Shown::NotFound if self.by_printing() => PRINTING_NOT_FOUND_TITLE.to_owned(),
             Shown::NotFound => NOT_FOUND_TITLE.to_owned(),
             Shown::Failed => SCREEN_TITLE.to_owned(),
         }
@@ -733,7 +740,18 @@ impl State {
     /// The line to show in place of a card.
     #[must_use]
     pub fn message(&self) -> Option<&'static str> {
-        (self.shown == Shown::NotFound).then_some(NOT_FOUND)
+        let line = if self.by_printing() {
+            PRINTING_NOT_FOUND
+        } else {
+            NOT_FOUND
+        };
+        (self.shown == Shown::NotFound).then_some(line)
+    }
+
+    /// Whether the route names one printing by its id, so a miss is that printing's, not the
+    /// name's.
+    fn by_printing(&self) -> bool {
+        matches!(self.open, Some(Open::Printing { .. }))
     }
 }
 
