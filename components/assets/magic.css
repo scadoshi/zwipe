@@ -3263,7 +3263,8 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 /* ---- CoverFlow (components::CoverFlow) ----
-   The printings in perspective, running to the flow's edges: each card's
+   The printings in one flat row, running to the flow's edges, the middle
+   card clear of its neighbors so no card slides through another: each card's
    left edge at the stage's middle, its inline transform
    placing it, and one shared transition gliding every card as the
    selection moves. On a phone the stage is wider than it is tall, so the
@@ -3287,11 +3288,10 @@ html.keyboard-up .swipe-dock-pair {
     aspect-ratio: 1 / 0.62;
     max-height: calc(85vh - var(--flow-reserve, 15rem) - env(safe-area-inset-bottom, 0px));
     overflow: hidden;
-    perspective: 1600px;
     cursor: grab;
     user-select: none;
     touch-action: pan-y;
-    /* Clips the cards' 3D transforms too, which WebKit lets past
+    /* Clips the cards' transforms too, which WebKit lets past
        `overflow: hidden` into the sheet's scroll width; the sheet itself
        never scrolls sideways. */
     overflow: clip;
@@ -3382,13 +3382,12 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 /* While the printings load and the flow primes, the stage is all but
-   invisible and the primer, the stage's fan of ghosts, sits under it,
+   invisible and the primer, the stage's row of ghosts, sits under it,
    outside the stage. */
 .cover-flow-primer {
     position: absolute;
     inset: 0;
     overflow: clip;
-    perspective: 1600px;
     pointer-events: none;
 }
 

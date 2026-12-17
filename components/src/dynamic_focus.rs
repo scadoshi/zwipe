@@ -1,8 +1,8 @@
 //! Dynamic focus: the motion of a strip of cards where one card is focused, the Printings' cover
 //! flow and a deck's featured strip on a phone, in the Dynamic style. A drag carries the cards
 //! with the finger, letting go springs them to the nearest card, carried on by the flick's speed,
-//! on the card lift's spring, so the focused card settles with a slight overshoot; the cards turn
-//! and shrink with the motion. Reduced motion keeps each host's own Classic motion.
+//! on the card lift's spring, so the focused card settles with a slight overshoot; the cards shrink
+//! with the motion along one flat row. Reduced motion keeps each host's own Classic motion.
 //!
 //! Rust only marks the strip and binds it. The motion runs in [`FOCUS_JS`], installed once per
 //! page as `window.__zwipeFocus`: pointer moves note where the finger is and one animation frame
@@ -35,7 +35,7 @@ pub(crate) const FOCUS_JS: &str = r"if (!window.__zwipeFocus) {
   // How far a flick's speed carries on, in seconds of it.
   const CARRY = 0.18;
   // The cover flow's slots (cover_flow.rs).
-  const SHIFT0 = __SHIFT0__, SHIFT = __SHIFT__, SCALE0 = __SCALE0__, SCALE = __SCALE__, MIN_SCALE = __MIN_SCALE__, TURN = __TURN__, SHADE0 = __SHADE0__, SHADE = __SHADE__, MIN_SHADE = __MIN_SHADE__, TOP = __TOP__;
+  const SHIFT0 = __SHIFT0__, SHIFT = __SHIFT__, SCALE0 = __SCALE0__, SCALE = __SCALE__, MIN_SCALE = __MIN_SCALE__, SHADE0 = __SHADE0__, SHADE = __SHADE__, MIN_SHADE = __MIN_SHADE__, TOP = __TOP__;
   // A featured card's turn and shrink at full speed, and the speed that is full, in px/s.
   const STRIP_TURN = 14, STRIP_SHRINK = 0.06, FULL = 1400;
   // How far a mouse drag-to-scroll coasts on, in seconds of its speed, and how much of a shifted
@@ -113,7 +113,6 @@ pub(crate) const FOCUS_JS: &str = r"if (!window.__zwipeFocus) {
     return {
       shift: side * (SHIFT0 * near + SHIFT * far),
       scale: a < 1 ? 1 - (1 - SCALE0) * a : Math.max(MIN_SCALE, SCALE0 - SCALE * far),
-      turn: -side * TURN * near,
       shade: a < 1 ? 1 - (1 - SHADE0) * a : Math.max(MIN_SHADE, SHADE0 - SHADE * far),
       layer: TOP - Math.round(a),
     };
@@ -128,7 +127,7 @@ pub(crate) const FOCUS_JS: &str = r"if (!window.__zwipeFocus) {
     const draw = () => {
       for (const c of el.querySelectorAll('.cover-flow-card')) {
         const k = slot(+c.dataset.i - m.s.x);
-        c.style.transform = `translateX(${(k.shift - 50).toFixed(2)}%) rotateY(${k.turn.toFixed(2)}deg) scale(${k.scale.toFixed(3)})`;
+        c.style.transform = `translateX(${(k.shift - 50).toFixed(2)}%) scale(${k.scale.toFixed(3)})`;
         c.style.zIndex = k.layer;
         c.style.setProperty('--flow-dim', (1 - k.shade).toFixed(3));
       }
@@ -376,7 +375,7 @@ mod tests {
         for (name, _) in crate::cover_flow::slot_constants() {
             assert!(!js.contains(&format!("__{name}__")), "{name} is left");
         }
-        assert!(js.contains("SHIFT0 = 52,"), "{js}");
+        assert!(js.contains("SHIFT0 = 94,"), "{js}");
     }
 
     /// A focused card settles on the card lift's spring.
@@ -433,7 +432,6 @@ mod tests {
         assert!(FOCUS_JS.contains(
             "scale: a < 1 ? 1 - (1 - SCALE0) * a : Math.max(MIN_SCALE, SCALE0 - SCALE * far),"
         ));
-        assert!(FOCUS_JS.contains("turn: -side * TURN * near,"));
         assert!(FOCUS_JS.contains("layer: TOP - Math.round(a),"));
         assert!(FOCUS_JS.contains("translateX(${(k.shift - 50).toFixed(2)}%)"));
     }

@@ -1,15 +1,17 @@
-//! The printing picker's cover flow, shared by the app and the web: the
-//! selected printing large and facing the viewer, the others stacked behind
-//! it on either side, each further one smaller, more overlapped, darker and
-//! turned toward the middle, every card gliding to its new place as the
-//! selection moves. A sideways wheel or trackpad scroll and a drag or swipe
+//! The printing picker's cover flow, shared by the app and the web: one flat
+//! row, the selected printing large in the middle and clear of its
+//! neighbors, the others stacked under each other on either side, each
+//! further one smaller, more overlapped and darker, every card sliding to its
+//! new place as the selection moves. Only cards on the same side overlap, and
+//! they keep their order as they slide, so no card ever passes through
+//! another. A sideways wheel or trackpad scroll and a drag or swipe
 //! across the stage step one printing; a tap on a side card brings it to the
 //! middle. The host keeps the selection in `index`, so its own keys, step
 //! buttons and Save read the same one.
 //!
 //! While the host fetches the printings, the flow is their ghost: card-shaped
-//! ghosts fanned in the flow's places. The same flow then takes the
-//! printings, so the fan stays in place as they arrive.
+//! ghosts laid in the flow's places. The same flow then takes the
+//! printings, so the row stays in place as they arrive.
 
 use std::collections::HashMap;
 
@@ -230,7 +232,7 @@ pub fn CoverFlow(
     let at = index().min(count.saturating_sub(1));
     // While loading, and then until the middle printing's image is in and
     // has had a few frames to paint, the flow's stage is all but invisible
-    // over the primer, the fan of ghosts: the stage and its cards are layers
+    // over the primer, the row of ghosts: the stage and its cards are layers
     // of their own, which a phone's browser draws as the page's background
     // until it has painted them. A middle image that never settles shows the
     // flow anyway `PRIME_LIMIT_JS` after the printings arrive.
@@ -446,8 +448,12 @@ pub fn CoverFlow(
 const FLOW_REACH: usize = 10;
 
 /// The first side card's distance from the middle, in percent of a card's
-/// width.
-const FIRST_SHIFT_PCT: f64 = 52.0;
+/// width: half the middle card, half a first side card ([`FIRST_SCALE`]) and
+/// a gap of 3%, so the two never overlap. Between two places the card leaving
+/// the middle shrinks as fast as the one coming in grows, so the gap holds
+/// all the way and the two never pass through each other as they trade
+/// layers.
+const FIRST_SHIFT_PCT: f64 = 94.0;
 /// How much further each next side card sits, in percent of a card's width.
 const STEP_SHIFT_PCT: f64 = 13.0;
 /// The first side card's scale.
@@ -456,8 +462,6 @@ const FIRST_SCALE: f64 = 0.82;
 const STEP_SCALE: f64 = 0.05;
 /// The smallest a side card gets.
 const MIN_SCALE: f64 = 0.36;
-/// How far a side card turns toward the middle, in degrees.
-const TURN_DEG: f64 = 38.0;
 /// The first side card's brightness.
 const FIRST_SHADE: f64 = 0.7;
 /// How much darker each next side card is.
@@ -469,14 +473,13 @@ const TOP_LAYER: i32 = 100;
 
 /// The slots' constants by name, for the Dynamic motion, which draws the same slots between
 /// whole places.
-pub(crate) fn slot_constants() -> [(&'static str, String); 10] {
+pub(crate) fn slot_constants() -> [(&'static str, String); 9] {
     [
         ("SHIFT0", FIRST_SHIFT_PCT.to_string()),
         ("SHIFT", STEP_SHIFT_PCT.to_string()),
         ("SCALE0", FIRST_SCALE.to_string()),
         ("SCALE", STEP_SCALE.to_string()),
         ("MIN_SCALE", MIN_SCALE.to_string()),
-        ("TURN", TURN_DEG.to_string()),
         ("SHADE0", FIRST_SHADE.to_string()),
         ("SHADE", STEP_SHADE.to_string()),
         ("MIN_SHADE", MIN_SHADE.to_string()),
@@ -492,8 +495,6 @@ struct FlowSlot {
     shift_pct: f64,
     /// Size against the selected card's.
     scale: f64,
-    /// Turn about the vertical axis in degrees, toward the middle.
-    turn_deg: f64,
     /// Stacking layer: the selected card on top, each step out lower.
     layer: i32,
     /// Brightness, 1 for the selected card.
@@ -507,9 +508,8 @@ impl FlowSlot {
     #[must_use]
     fn style(&self) -> String {
         format!(
-            "transform: translateX({:.2}%) rotateY({:.2}deg) scale({:.3}); z-index: {}; --flow-dim: {:.3};",
+            "transform: translateX({:.2}%) scale({:.3}); z-index: {}; --flow-dim: {:.3};",
             self.shift_pct - 50.0,
-            self.turn_deg,
             self.scale,
             self.layer,
             1.0 - self.shade
@@ -525,7 +525,6 @@ fn flow_slot(offset: i32) -> FlowSlot {
         return FlowSlot {
             shift_pct: 0.0,
             scale: 1.0,
-            turn_deg: 0.0,
             layer: TOP_LAYER,
             shade: 1.0,
         };
@@ -537,7 +536,6 @@ fn flow_slot(offset: i32) -> FlowSlot {
     FlowSlot {
         shift_pct: side * (FIRST_SHIFT_PCT + STEP_SHIFT_PCT * further),
         scale: (FIRST_SCALE - STEP_SCALE * further).max(MIN_SCALE),
-        turn_deg: -side * TURN_DEG,
         layer,
         shade: (FIRST_SHADE - STEP_SHADE * further).max(MIN_SHADE),
     }
@@ -694,7 +692,6 @@ mod tests {
         let slot = flow_slot(0);
         assert!(near(slot.shift_pct, 0.0));
         assert!(near(slot.scale, 1.0));
-        assert!(near(slot.turn_deg, 0.0));
         assert!(near(slot.shade, 1.0));
         assert_eq!(slot.layer, TOP_LAYER);
     }
@@ -704,7 +701,6 @@ mod tests {
         for n in 1..=10 {
             let (left, right) = (flow_slot(-n), flow_slot(n));
             assert!(near(left.shift_pct, -right.shift_pct), "shift at {n}");
-            assert!(near(left.turn_deg, -right.turn_deg), "turn at {n}");
             assert!(near(left.scale, right.scale), "scale at {n}");
             assert!(near(left.shade, right.shade), "shade at {n}");
             assert_eq!(left.layer, right.layer, "layer at {n}");
@@ -712,11 +708,32 @@ mod tests {
     }
 
     #[test]
-    fn side_cards_turn_toward_the_middle() {
-        assert!(flow_slot(1).turn_deg < 0.0);
-        assert!(flow_slot(-1).turn_deg > 0.0);
+    fn side_cards_sit_either_side() {
         assert!(flow_slot(1).shift_pct > 0.0);
         assert!(flow_slot(-1).shift_pct < 0.0);
+    }
+
+    /// The middle card and the first side card never overlap, so the two can trade layers as
+    /// they pass without one cutting through the other: their half widths fall short of the
+    /// distance between their centers at every place between, as each shrinks as fast as the
+    /// other grows.
+    #[test]
+    fn the_middle_card_clears_its_neighbors() {
+        let (middle, side) = (flow_slot(0), flow_slot(1));
+        let halves = (middle.scale + side.scale) * 50.0;
+        assert!(side.shift_pct - middle.shift_pct > halves, "{side:?}");
+    }
+
+    /// Cards on one side overlap only the cards on their own side, each stacked under the one
+    /// nearer the middle, so sliding the row keeps their order.
+    #[test]
+    fn side_cards_overlap_only_their_own_side() {
+        for n in 1..10 {
+            let (inner, outer) = (flow_slot(n), flow_slot(n + 1));
+            assert!(inner.layer > outer.layer, "layer at {n}");
+        }
+        let (left, right) = (flow_slot(-1), flow_slot(1));
+        assert!(right.shift_pct - left.shift_pct > (left.scale + right.scale) * 50.0);
     }
 
     #[test]
