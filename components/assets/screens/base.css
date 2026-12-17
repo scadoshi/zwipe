@@ -834,6 +834,12 @@ form.deck-form {
     vertical-align: text-top;
 }
 
+/* Iosevka Aile's letters stand a pixel higher in their line than JetBrains Mono's, so
+   the same top-aligned ? sits a pixel low on them; the nudge puts it back on their middle. */
+.font-aile .screen-title:not(:has(> .btn-action)) > .info-button {
+    translate: 0 -1px;
+}
+
 /* The gap before a screen title's ? is the title's own end padding, so a ?
    that wraps under a long title starts on the title's left edge. */
 .screen-title > .screen-title-text,
