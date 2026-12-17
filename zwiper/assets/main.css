@@ -213,21 +213,6 @@ body {
     padding-inline: var(--panel-pad);
 }
 
-/* On a phone the Printings drawer runs nearly the screen's width, inset by
-   the same small gap as its top and foot, so it still reads as a drawer to
-   pull away, and the card grows into the room. The card's height is capped
-   by the drawer's own height less what sits around the flow: the title bar
-   above, the printing's details and the docks below (14.5rem). */
-@media (max-width: 59.99rem) {
-    .bottom-sheet.app-printing-sheet {
-        width: calc(100vw - 2 * var(--space-3) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
-    }
-
-    .app-printing-sheet .printing-sheet-body > .cover-flow .cover-flow-stage {
-        max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 2 * var(--space-3) - 14.5rem);
-    }
-}
-
 /* =========================
   specific - info list (read-only card layout)
  =========================== */
