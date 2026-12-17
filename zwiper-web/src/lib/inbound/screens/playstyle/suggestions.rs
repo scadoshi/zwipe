@@ -446,7 +446,6 @@ pub(crate) fn SuggestedSection(
                             MoreGhostRows {
                                 ghosts: ghosts.clone(),
                                 on_animation_end: move |name: String| dispatch.call(Action::GhostsEnded(name)),
-                                row_class: "skeleton-card-row-art",
                             }
                         },
                     }}

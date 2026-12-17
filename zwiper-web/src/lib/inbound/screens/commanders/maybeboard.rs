@@ -552,7 +552,6 @@ pub(super) fn MaybeboardPanel(
                                             MoreGhostRows {
                                                 ghosts: ghosts.clone(),
                                                 on_animation_end: move |name: String| more_page.write().animation_ended(&name),
-                                                row_class: "skeleton-card-row-art",
                                             }
                                         },
                                     }}

@@ -1257,6 +1257,12 @@
     min-height: 0;
 }
 
+/* Their rows come in with the ghosts' own entrance, not the list's cascade,
+   so they show the moment Show more is pressed. */
+.card-list-ghosts .card-row {
+    animation: none;
+}
+
 .card-list-ghosts-entering {
     overflow: hidden;
     animation: card-list-ghosts-fade-in var(--enter-duration) var(--ease-enter) both;
