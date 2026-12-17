@@ -379,6 +379,33 @@ document.addEventListener('keydown', (e) => {
         e.preventDefault();
         return;
     }
+    // An open hint sits at the end of the page, so Tab from the ? that opened it goes into the hint,
+    // and Tab past the hint's last control comes back to the page after the ?.
+    const hint = e.key === 'Tab' && document.querySelector('.hint-popover[data-state="open"]');
+    if (hint) {
+        const shown = (el) => el.getClientRects().length > 0;
+        const stops = (root) => Array.from(root.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])')).filter(shown);
+        const inHint = stops(hint);
+        const at = document.activeElement;
+        if (at && !hint.contains(at) && !e.shiftKey && at.matches('[aria-label="What is this?"]') && inHint.length) {
+            e.preventDefault();
+            window.__hintFrom = at;
+            inHint[0].focus();
+            return;
+        }
+        const from = window.__hintFrom;
+        if (at && hint.contains(at) && from && from.isConnected) {
+            const leaving = e.shiftKey ? at === inHint[0] : at === inHint[inHint.length - 1];
+            if (leaving) {
+                e.preventDefault();
+                if (e.shiftKey) { from.focus(); return; }
+                const page = stops(document).filter((el) => !hint.contains(el));
+                const next = page[page.indexOf(from) + 1];
+                (next || from).focus();
+                return;
+            }
+        }
+    }
     const focus = document.activeElement;
     const inField = focus && focus.closest('input, textarea, select, [contenteditable="true"]');
     if (e.key === 'Escape') {
