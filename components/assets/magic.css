@@ -1039,10 +1039,10 @@ i.ms.ms-cost.ms-gp {
     background-color: color-mix(in srgb, var(--accent-primary) 12%, var(--tone-base, transparent));
 }
 
-/* The type line and a card's oracle tags carry the info role: the theme's
-   blue, or its accent where it has none, as the kit's .stat-chip-info. */
-.detail-chip-type,
-.card-detail-otags .detail-chip {
+/* The type line carries the info role: the theme's blue, or its accent
+   where it has none, as the kit's .stat-chip-info. A card's oracle tags are
+   buttons, so they keep the plain button look. */
+.detail-chip-type {
     color: var(--ink-hue-blue, var(--hue-blue, var(--ink-accent-primary, var(--accent-primary))));
     background-color: color-mix(in srgb, var(--hue-blue, var(--accent-primary)) 12%, var(--tone-base, transparent));
 }

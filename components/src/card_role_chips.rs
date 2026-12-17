@@ -109,11 +109,11 @@ pub fn CardRoleChips(
                 }
                 for (i , (label , tags)) in items.iter().enumerate() {
                     if tags.is_empty() {
-                        span { key: "{i}", class: "stat-chip stat-chip-info", "{label}" }
+                        span { key: "{i}", class: "stat-chip stat-chip-muted", "{label}" }
                     } else {
                         button {
                             key: "{i}",
-                            class: if open_idx == Some(i) { "chip chip-info selected" } else { "chip chip-info" },
+                            class: if open_idx == Some(i) { "chip selected" } else { "chip" },
                             onclick: move |evt| {
                                 evt.stop_propagation();
                                 if open() == Some(i) {
@@ -145,7 +145,7 @@ pub fn CardRoleChips(
                                             rsx! {
                                                 button {
                                                     key: "{tag}",
-                                                    class: if open_tag().as_deref() == Some(tag.as_str()) { "chip chip-info selected" } else { "chip chip-info" },
+                                                    class: if open_tag().as_deref() == Some(tag.as_str()) { "chip selected" } else { "chip" },
                                                     onclick: move |evt| {
                                                         evt.stop_propagation();
                                                         if open_tag().as_deref() == Some(slug.as_str()) {
@@ -161,7 +161,7 @@ pub fn CardRoleChips(
                                             }
                                         }
                                     } else {
-                                        span { key: "{tag}", class: "stat-chip stat-chip-info", {oracle_tag::display_name(&tag)} }
+                                        span { key: "{tag}", class: "stat-chip stat-chip-muted", {oracle_tag::display_name(&tag)} }
                                     }
                                 }
                             }
