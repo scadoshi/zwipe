@@ -1929,15 +1929,11 @@ button.set-chip:focus-visible {
     margin-top: var(--space-2);
 }
 
-/* A role's exposed otags in a bubble, like .keyword-reveal-text. Each bubble is
-   a faint wash of the text color over whatever it sits on, so it shows on a
-   panel, a sheet or a drawer, in light themes and dark, and a bubble inside
-   another stacks a second wash and reads one level deeper. */
+/* A role's exposed otags, or a staple's decks: chips that sit on the open row
+   under the chip that opened them, with no box around them, since the row
+   already groups them. A tag's definition under them keeps its bubble. */
 .otag-reveal-block {
-    margin-top: var(--space-1);
-    padding: var(--panel-pad);
-    border-radius: var(--chip-radius);
-    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    margin-top: var(--space-2);
 }
 
 .otag-reveal-block .card-detail-otags {
@@ -1949,7 +1945,7 @@ button.set-chip:focus-visible {
 }
 
 /* One exposed tag's definition, telescoped under it, in a bubble like
-   .otag-reveal-block's. */
+   .keyword-reveal-text's. */
 .otag-def {
     display: flex;
     flex-direction: column;
