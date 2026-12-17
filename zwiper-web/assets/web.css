@@ -433,6 +433,12 @@ body {
     margin-right: var(--scrollbar-w, 0px);
 }
 
+/* A page's dock is fixed to the window, so it stops short of the screen's
+   scrollbar gutter the same way: its right edge sits on the bands' edge. */
+.web-scroll-screen .action-dock {
+    right: var(--scrollbar-w, 0px);
+}
+
 .web-shell .nav-wrapper {
     margin-bottom: 0;
 }
