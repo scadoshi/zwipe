@@ -91,6 +91,9 @@ pub const NOTHING_TO_UNDO: &str = "Nothing to undo";
 /// The line in place of the card, with a Retry, when the cards could not load.
 pub const LOAD_FAILED: &str = "Couldn't load cards";
 
+/// The chip once an undone save leaves a commander that was on the maybeboard before the pile saved it.
+pub const STILL_SAVED: &str = "Still on your commander maybeboard";
+
 /// The toast for undoing a skip or a dismissal.
 pub const UNDID_SKIP: &str = "Undid skip";
 

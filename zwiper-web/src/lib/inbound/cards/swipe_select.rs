@@ -821,6 +821,9 @@ fn SwipeSelectBody(
         maybe_line,
         ..
     } = pile;
+    // Commanders this pile's Save found already on the maybeboard: Undo takes back only what the
+    // pile added, so it leaves these rows.
+    let mut kept: Signal<HashSet<Uuid>> = use_signal(HashSet::new);
     let mut hint_again = hint_open;
     let show_details = use_signal(|| false);
     let eye = use_details_eye(show_details);
@@ -893,6 +896,12 @@ fn SwipeSelectBody(
         match action {
             SelectSwipe::Maybe(oracle_id) => {
                 spawn_write_in_order(oracle_id, async move {
+                    if kept.peek().contains(&oracle_id) {
+                        if mounted.get() {
+                            confirm.say("Still on your commander maybeboard");
+                        }
+                        return;
+                    }
                     let removed = authed
                         .try_run("undo_commander_maybeboard", |c, s| async move {
                             c.remove_commander_maybeboard_card(oracle_id, &s).await
@@ -1027,6 +1036,20 @@ fn SwipeSelectBody(
                 ran_out();
             }
             spawn_write_in_order(oracle_id, async move {
+                // The pile deals commanders already saved: note those, so Undo leaves them.
+                let was_saved = authed
+                    .run_quiet("swipe_select_maybeboard", |c, s| async move {
+                        c.fetch_commander_maybeboard(&s).await
+                    })
+                    .await
+                    .is_some_and(|saved| {
+                        saved
+                            .iter()
+                            .any(|c| c.scryfall_data.oracle_id == Some(oracle_id))
+                    });
+                if was_saved {
+                    kept.write().insert(oracle_id);
+                }
                 // A failure says which card it was and brings that card back on top for another
                 // try, in place of the generic toast.
                 let saved = authed

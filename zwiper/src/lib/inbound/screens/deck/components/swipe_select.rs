@@ -43,6 +43,7 @@ use zwipe_ui::screens::printing_sheet::PrintingsMode;
 pub(crate) use zwipe_ui::screens::swipe_select::Mode as SwipeMode;
 use zwipe_ui::screens::swipe_select::{self as model, Action, Destination, Effect, State, Status};
 use zwipe_ui::stack;
+use zwipe_ui::toast::{Toast, ToastKind};
 
 use crate::inbound::components::auth::ensure_session::EnsureFresh;
 use crate::inbound::components::card_filter::CardFilterPanel;
@@ -81,6 +82,8 @@ struct Driver {
     on_close: EventHandler<()>,
     /// The swipe confirmation chip's words.
     said: Said,
+    /// Commanders a Save found already on the maybeboard, which Undo leaves there: it takes back only what the pile added.
+    kept: Signal<HashSet<Uuid>>,
 }
 
 impl Driver {
@@ -163,7 +166,18 @@ impl Driver {
             }
             Effect::RemoveMaybeboardCard { ticket, oracle_id } => {
                 let client = self.client;
+                let mut kept = self.kept;
                 spawn_in_order(oracle_id, async move {
+                    // The row was there before this pile's Save, so the undo leaves it. The model's
+                    // removal settles with no toast of its own.
+                    if kept.write().remove(&oracle_id) {
+                        self.dispatch(Action::Failed { ticket });
+                        swipe_confirm::confirm(
+                            self.said,
+                            &Toast::quick(ToastKind::Info, model::STILL_SAVED),
+                        );
+                        return;
+                    }
                     let reply = match self.fresh().await {
                         Ok(session) => {
                             client()
@@ -202,9 +216,22 @@ impl Driver {
     /// on top, which the model's answer to the failure says, in place of the generic toast.
     fn add_maybeboard_card(self, ticket: Ticket, oracle_id: Uuid) {
         let client = self.client;
+        let mut kept = self.kept;
         spawn_in_order(oracle_id, async move {
             let reply = match self.fresh().await {
                 Ok(session) => {
+                    // The pile deals commanders already saved: note those, so Undo leaves them.
+                    let was_saved = client()
+                        .fetch_commander_maybeboard(&session)
+                        .await
+                        .is_ok_and(|saved| {
+                            saved
+                                .iter()
+                                .any(|c| c.scryfall_data.oracle_id == Some(oracle_id))
+                        });
+                    if was_saved {
+                        kept.write().insert(oracle_id);
+                    }
                     client()
                         .add_commander_maybeboard_card(oracle_id, &session)
                         .await
@@ -361,6 +388,7 @@ pub(crate) fn SwipeSelect(
         on_select,
         on_close,
         said: components::use_kept(&slot("said"), || None),
+        kept: components::use_kept(&slot("kept"), HashSet::new),
     };
     let mut hint_open = driver.hint_open;
     let entering = driver.entering;
