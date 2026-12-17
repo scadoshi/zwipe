@@ -43,6 +43,7 @@ use crate::inbound::chrome::shortcuts::ShortcutsScreen;
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::chrome::toast::raise;
 use crate::inbound::router::Route;
+use crate::inbound::session::ensure_fresh::ensure_fresh;
 use crate::inbound::session::settings_sync;
 use crate::inbound::shell::{DeckOpener, ScreenFrame};
 use crate::inbound::telemetry;
@@ -214,12 +215,20 @@ impl Driver {
             client,
             ..
         } = self;
-        let Some(current) = session.peek().clone() else {
+        if session.peek().is_none() {
             return;
-        };
+        }
         spawn(async move {
-            let http = client.peek().clone();
-            let action = match http.fetch_user(&current).await {
+            // The stored session holds no access token on a first load, so it is freshened
+            // before the user is asked for.
+            let fetched = match ensure_fresh(session, client).await {
+                Ok(current) => {
+                    let http = client.peek().clone();
+                    http.fetch_user(&current).await
+                }
+                Err(e) => Err(e),
+            };
+            let action = match fetched {
                 Ok(fresh) => {
                     let latest = session.peek().clone();
                     if let Some(mut latest) = latest {

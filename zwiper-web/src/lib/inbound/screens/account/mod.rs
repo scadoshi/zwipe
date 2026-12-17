@@ -20,6 +20,7 @@ use crate::inbound::screens::account::change_field::ChangeFieldSheet;
 use crate::inbound::screens::account::change_password::ChangePasswordSheet;
 use crate::inbound::screens::account::delete_account::DeleteAccountDialog;
 use crate::inbound::screens::account::verification::{PendingActions, VerificationActions};
+use crate::inbound::session::ensure_fresh::ensure_fresh;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
 
@@ -52,12 +53,20 @@ pub fn Account() -> Element {
     let mut password_open = use_signal(|| false);
 
     use_hook(move || {
-        let Some(current) = session.peek().clone() else {
+        if session.peek().is_none() {
             return;
-        };
+        }
         spawn(async move {
-            let http = client.peek().clone();
-            match http.fetch_user(&current).await {
+            // The stored session holds no access token on a first load, so it is freshened
+            // before the user is asked for.
+            let fetched = match ensure_fresh(session, client).await {
+                Ok(current) => {
+                    let http = client.peek().clone();
+                    http.fetch_user(&current).await
+                }
+                Err(e) => Err(e),
+            };
+            match fetched {
                 Ok(user) => {
                     let latest = session.peek().clone();
                     if let Some(mut latest) = latest {
