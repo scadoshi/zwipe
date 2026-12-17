@@ -116,17 +116,19 @@ pub(crate) fn CardDetailsSheet(
 /// The swipe card's ghost where no card shows: the stack's ghost card in a stack of its own, so
 /// it takes the top card's box exactly, with `note`, why a filter left nothing to deal, and
 /// `detail` under it, whether Synergy may be the reason, inside the card's box, or `spans`, a note
-/// with key chips in it, such as how to deal more past the pile's last card.
+/// with key chips in it, such as how to deal more past the pile's last card. `on_clear` offers
+/// Clear filters under `note` where a filter emptied the pile.
 #[component]
 pub(crate) fn CardSkeleton(
     #[props(default)] note: Option<String>,
     #[props(default)] detail: Option<String>,
     #[props(default)] spans: Vec<Span>,
+    #[props(default)] on_clear: Option<EventHandler<()>>,
 ) -> Element {
     rsx! {
         div { class: "skeleton-card",
             div { class: "swipe-stack",
-                GhostCard { note, detail, spans }
+                GhostCard { note, detail, spans, on_clear }
             }
         }
     }

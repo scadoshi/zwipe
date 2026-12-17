@@ -24,7 +24,7 @@ use zwipe_core::domain::card::search_card::card_filter::query::CardQuery;
 use zwipe_core::domain::deck::Board;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::card::UniversesBeyond;
-use zwipe_ui::filter::draft::{ResetRule, SheetConfig};
+use zwipe_ui::filter::draft::{self, ResetRule, SheetConfig};
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::add_cards::{
     self, Action, Destination, Effect, Pile, Source, State, UndoClaim,
@@ -799,6 +799,22 @@ fn AddFor(deck_id: Uuid) -> Element {
         },
         ..SheetConfig::default()
     };
+    // A filter that matched nothing offers the way back: the filter Reset would leave, applied as
+    // the filter panel applies one.
+    let cleared = if ghost_note == Some(stack::NO_CARDS_MATCH) {
+        draft::cleared(&panel_config.reset, &filter_builder.read())
+    } else {
+        None
+    };
+    let on_clear = cleared.map(|reset| {
+        EventHandler::new(move |()| {
+            let mut filter_builder = filter_builder;
+            let mut filter_reset_counter = filter_reset_counter;
+            filter_builder.set(reset.clone());
+            let next = filter_reset_counter.peek().wrapping_add(1);
+            filter_reset_counter.set(next);
+        })
+    });
     let entering = driver.entering(source);
     let end_pull = move |end: (f64, f64), start: (f64, f64)| {
         let (dx, dy) = (end.0 - start.0, end.1 - start.1);
@@ -913,7 +929,7 @@ fn AddFor(deck_id: Uuid) -> Element {
                         } else if load_failed {
                             LoadFailed { message: add_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
                         } else {
-                            CardSkeleton { note: ghost_note.map(str::to_owned), detail: ghost_detail.map(str::to_owned) }
+                            CardSkeleton { note: ghost_note.map(str::to_owned), detail: ghost_detail.map(str::to_owned), on_clear }
                         }
                     } else {
                         // Maybeboard mode
@@ -932,7 +948,7 @@ fn AddFor(deck_id: Uuid) -> Element {
                             }
 
                         } else {
-                            CardSkeleton { note: ghost_note.map(str::to_owned), detail: ghost_detail.map(str::to_owned), spans: end_spans }
+                            CardSkeleton { note: ghost_note.map(str::to_owned), detail: ghost_detail.map(str::to_owned), spans: end_spans, on_clear }
                         }
                     }
 

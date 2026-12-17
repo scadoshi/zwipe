@@ -81,6 +81,12 @@ img.card-ghost {
     animation: none;
 }
 
+/* A pile a filter emptied offers Clear filters under its note, the one
+   control a ghost card takes. */
+.card-ghost-note > .card-ghost-clear {
+    pointer-events: auto;
+}
+
 .card-ghost-note {
     position: absolute;
     inset: 0;

@@ -273,6 +273,14 @@ impl FilterDraft {
     }
 }
 
+/// The filter Reset would leave over `filter` under `rule`: what a Clear filters button applies
+/// where a filter emptied a pile. `None` when `filter` already is the default.
+#[must_use]
+pub fn cleared(rule: &ResetRule, filter: &CardQueryBuilder) -> Option<CardQueryBuilder> {
+    let mut reset = filter.clone();
+    reset_rule(rule, &mut reset).ok().map(|()| reset)
+}
+
 /// Applies `rule`'s Reset to `filter`.
 ///
 /// # Errors
@@ -299,6 +307,17 @@ fn reset_rule(rule: &ResetRule, filter: &mut CardQueryBuilder) -> Result<(), Alr
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cleared_gives_the_reset_filter_and_nothing_at_the_default() {
+        let mut narrowed = CardQueryBuilder::default();
+        narrowed.set_cmc_equals(3.0);
+        assert_eq!(
+            cleared(&ResetRule::Plain, &narrowed),
+            Some(CardQueryBuilder::default())
+        );
+        assert_eq!(cleared(&ResetRule::Plain, &CardQueryBuilder::default()), None);
+    }
 
     fn search(validate: bool) -> SheetConfig {
         SheetConfig {

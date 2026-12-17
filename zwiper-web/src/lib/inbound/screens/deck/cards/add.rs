@@ -38,7 +38,7 @@ use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilde
 use zwipe_core::domain::card::search_card::card_filter::query::CardQuery;
 use zwipe_core::domain::deck::Board;
 use zwipe_core::http::contracts::card::UniversesBeyond;
-use zwipe_ui::filter::draft::{ResetRule, SheetConfig};
+use zwipe_ui::filter::draft::{self, ResetRule, SheetConfig};
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::add_cards::{self, Action, Destination, Effect, Pile, Source, State};
 use zwipe_ui::screens::printing_sheet::PrintingsMode;
@@ -766,6 +766,12 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
         ..SheetConfig::default()
     };
     let ghost_note = state.ghost_note();
+    // A filter that matched nothing offers the way back: the filter Reset would leave.
+    let cleared = if ghost_note == Some(stack::NO_CARDS_MATCH) {
+        draft::cleared(&panel_config.reset, &filter.read())
+    } else {
+        None
+    };
     let ghost_detail = state.ghost_synergy_note();
     let end_spans = state.end_spans();
     let load_failed = state.load_failed();
@@ -834,7 +840,16 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                         } else if load_failed {
                             LoadFailed { message: add_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
                         } else {
-                            CardGhost { note: ghost_note.map(str::to_owned), detail: ghost_detail.map(str::to_owned), spans: end_spans }
+                            CardGhost {
+                                note: ghost_note.map(str::to_owned),
+                                detail: ghost_detail.map(str::to_owned),
+                                spans: end_spans,
+                                on_clear: cleared.map(|reset| EventHandler::new(move |()| {
+                                    let mut filter = filter;
+                                    filter.set(reset.clone());
+                                    driver.dispatch(Action::Filter(reset.clone()));
+                                })),
+                            }
                         }
                     }
                 }

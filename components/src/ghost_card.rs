@@ -5,10 +5,12 @@
 //! loaded element's own classes.
 
 use dioxus::prelude::*;
+use orangui::{Button, ButtonVariant};
 use zwipe_ui::hint::Span;
 
 use crate::hint::HintSpans;
 use crate::icons::{self, DockIcon};
+use crate::no_match::CLEAR_FILTERS;
 
 /// A blank in a card image's shape (Scryfall's 672 by 936), in the place a card's image shows,
 /// so it sizes as the card's image does.
@@ -18,15 +20,19 @@ const CARD_GHOST_SRC: &str =
 /// The top card's ghost: a stack card holding a card-shaped blank in the card's own wrapper,
 /// drawn in a `.swipe-stack`. `note` says why there is no card (a filter left nothing to deal)
 /// and `detail`, under it, what may be the reason, inside the card's box. `spans` is a note with
-/// key chips in it, such as the buttons that deal more, drawn as a hint line draws them.
+/// key chips in it, such as the buttons that deal more, drawn as a hint line draws them. With
+/// `on_clear` a filter emptied the pile: a Clear filters button under `note` calls it, and the
+/// card is no longer hidden from assistive tech, so its note and button are read.
 #[component]
 pub fn GhostCard(
     #[props(default)] note: Option<String>,
     #[props(default)] detail: Option<String>,
     #[props(default)] spans: Vec<Span>,
+    #[props(default)] on_clear: Option<EventHandler<()>>,
 ) -> Element {
+    let hidden = on_clear.is_none().then_some("true");
     rsx! {
-        div { class: "swipe-stack-card swipe-stack-ghost-card", "aria-hidden": "true",
+        div { class: "swipe-stack-card swipe-stack-ghost-card", "aria-hidden": hidden,
             div { class: "flippable-card-wrapper card-image",
                 div { class: "flip-face",
                     img { class: "img-loaded card-ghost", src: CARD_GHOST_SRC, alt: "", draggable: false }
@@ -35,6 +41,14 @@ pub fn GhostCard(
                             span { {note} }
                             if let Some(detail) = detail {
                                 span { class: "skeleton-note-detail", {detail} }
+                            }
+                            if let Some(on_clear) = on_clear {
+                                Button {
+                                    variant: ButtonVariant::Action,
+                                    class: "card-ghost-clear",
+                                    onclick: move |_| on_clear.call(()),
+                                    {CLEAR_FILTERS}
+                                }
                             }
                         }
                     } else if !spans.is_empty() {
@@ -51,15 +65,18 @@ pub fn GhostCard(
 /// The ghost of a swipe stack's top card where no stack draws: while a pile is on its way, or
 /// where it has run out (`note` and `detail`, or `spans`, say why). It is [`GhostCard`] in a stack
 /// of its own, so it takes the top card's box exactly and the card lands where its ghost was.
+/// `on_clear` offers Clear filters under `note`, as on [`GhostCard`].
 #[component]
 pub fn CardGhost(
     #[props(default)] note: Option<String>,
     #[props(default)] detail: Option<String>,
     #[props(default)] spans: Vec<Span>,
+    #[props(default)] on_clear: Option<EventHandler<()>>,
 ) -> Element {
+    let hidden = on_clear.is_none().then_some("true");
     rsx! {
-        div { class: "swipe-stack web-swipe-stack card-ghost-stack", "aria-hidden": "true",
-            GhostCard { note, detail, spans }
+        div { class: "swipe-stack web-swipe-stack card-ghost-stack", "aria-hidden": hidden,
+            GhostCard { note, detail, spans, on_clear }
         }
     }
 }
