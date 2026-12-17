@@ -33,7 +33,8 @@
 //! to the other row, or before and after in one row, stopping at the ends. The card they land on
 //! is held as a keyboard holds it, Enter lifts it, and focus comes back to it once the lift sets
 //! down by a key ([`HAND_REFOCUS`]). Escape puts a card the keyboard holds back and takes focus
-//! out of the hand; a card a press holds goes back with focus left on it.
+//! out of the hand, unless it closes a drawer or sheet open over the hand, which leaves the card
+//! held; a card a press holds goes back with focus left on it.
 //!
 //! A mouse can also pick a card up and drag it about the window, and let go it springs back into
 //! its slot without selecting it ([`DRAG_JS`]). A hand of more than [`TWO_ROW_HAND`] cards shows
@@ -424,6 +425,10 @@ const DRAG_JS: &str = r"if (!window.__zwipeHandDrag) {
   document.addEventListener('selectstart', (e) => { if (d) e.preventDefault(); });
 }";
 
+/// Returns whether the Escape just pressed found an overlay open over the hand, which that Escape
+/// closes ([`AWAY_JS`] notes it as the key goes down, before anything closes).
+const ESC_CLOSES_OVERLAY_JS: &str = "return !!window.__zwipeEscClosesOverlay;";
+
 /// Puts the selected card back when a press lands anywhere but its card, installed once per
 /// page. The card's button sits in the card's list item, so a press on it is not one. The press
 /// lowers the card the way leaving its focus does: it blurs the card's link, or, when the link
@@ -444,6 +449,9 @@ const AWAY_JS: &str = r"if (!window.__zwipeHandAway) {
   document.addEventListener('focusout', (e) => {
     const card = e.target instanceof Element ? e.target.closest('.home-hand-card') : null;
     if (card && e.relatedTarget instanceof Node && card.contains(e.relatedTarget)) e.stopPropagation();
+  }, true);
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') window.__zwipeEscClosesOverlay = !!document.querySelector('.bottom-sheet.show, .alert-dialog[data-state=open], .hint-popover[data-state=open]');
   }, true);
 }";
 
@@ -1329,6 +1337,15 @@ fn HandLink(
                 }
                 let link = link();
                 spawn(async move {
+                    // An Escape that closes a drawer, sheet or dialog over the hand is that
+                    // overlay's, so the card stays held and keeps focus ([`AWAY_JS`] notes it).
+                    let closes_overlay = document::eval(ESC_CLOSES_OVERLAY_JS)
+                        .join::<bool>()
+                        .await
+                        .unwrap_or(false);
+                    if closes_overlay {
+                        return;
+                    }
                     if let Some(link) = link {
                         let _ = link.set_focus(true).await;
                     }
