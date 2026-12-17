@@ -6507,7 +6507,6 @@ h3.group-heading {
 
 /* The head's buttons (a list's ? and Swipe, a group's cart) are the same filled squircles. */
 .group-head :is(.btn-icon, .btn-action, .info-button) {
-    height: var(--button-h);
     margin: 0;
     border: 0;
     border-radius: var(--chip-radius);
@@ -6515,15 +6514,20 @@ h3.group-heading {
     color: var(--text-primary);
 }
 
-.group-head :is(.btn-icon, .info-button) {
+.group-head :is(.btn-icon, .btn-action) {
+    height: var(--button-h);
+}
+
+.group-head .btn-icon {
     width: var(--button-h);
 }
 
-/* A heading's ? is the size of the page title's, wherever it sits. */
+/* A heading's ? is the small square every ? is, wherever it sits. */
 .group-head .info-button {
+    --control-h: var(--control-sm, 1.625rem);
     align-self: center;
-    width: var(--button-h);
-    height: var(--button-h);
+    width: var(--control-sm, 1.625rem);
+    height: var(--control-sm, 1.625rem);
 }
 
 /* A heading's ? lights while its hint is open, as every other ? does. */

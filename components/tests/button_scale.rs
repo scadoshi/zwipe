@@ -14,7 +14,7 @@
 #[path = "support/button_scale.rs"]
 mod button_scale;
 
-use button_scale::{Allowed, buttons, misses};
+use button_scale::{Allowed, buttons, help_misses, misses};
 
 /// Every sheet the web and the app load from zwipe's own source.
 const SHEETS: [(&str, &str); 13] = [
@@ -77,6 +77,26 @@ fn every_button_stands_on_the_scale() {
     );
     buttons.extend(ZWIPE_BUTTONS.map(str::to_string));
     button_scale::check(&misses(&SHEETS, &buttons), &ALLOWED);
+}
+
+#[test]
+fn every_help_button_is_sm() {
+    let mut sheets = SHEETS.to_vec();
+    sheets.extend([
+        ("orangui components.css", orangui::COMPONENTS_CSS),
+        ("zite style.css", include_str!("../../zite/assets/style.css")),
+    ]);
+    let off: Vec<String> = help_misses(&sheets)
+        .iter()
+        .map(|(sheet, selector, property, value)| {
+            format!("{sheet}: {selector} {{ {property}: {value} }}")
+        })
+        .collect();
+    assert!(
+        off.is_empty(),
+        "every ? help button is sm (26px), a page title's and a drawer header's included:\n{}",
+        off.join("\n")
+    );
 }
 
 #[test]

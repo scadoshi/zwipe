@@ -1192,7 +1192,7 @@ body {
     }
 
     .swipe-select-screen.web-swipe-select > .page-header .page-header-corner {
-        min-width: var(--button-h, 2.25rem);
+        min-width: var(--control-sm, 1.625rem);
     }
 }
 

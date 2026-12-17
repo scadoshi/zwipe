@@ -837,8 +837,7 @@
 
 /* A ? or a clear beside a section or sub-heading (Home's Activity and
    Playstyle, a settings row, a filter section) takes the button scale's sm
-   step, about its heading's line high; a page title's and a drawer header's
-   stay md. Its hit area reaches past the square to 44px tall and half the gap
+   step, about its heading's line high, as every ? is. Its hit area reaches past the square to 44px tall and half the gap
    to each side. */
 :is(.home-group-head, .settings-row-label, .accordion-trigger) :is(.info-button, .btn-icon) {
     --control-h: var(--control-sm, 1.625rem);

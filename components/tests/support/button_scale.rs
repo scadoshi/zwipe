@@ -230,6 +230,66 @@ pub(crate) fn misses(sheets: &[(&str, &str)], buttons: &[String]) -> Vec<Miss> {
     found
 }
 
+/// The classes of a ? help button. Every ? stands at the scale's sm step, a page title's and a
+/// drawer header's included.
+const HELP_BUTTONS: [&str; 2] = ["info-button", "page-header-corner"];
+
+/// Whether `word` sizes a ? at its sm step: `0`, `auto`, or a `var()` of `--control-sm` or of
+/// the `--control-h` a ? sets to it, any fallback allowed.
+fn sm_step(word: &str) -> bool {
+    if word == "0" || word == "auto" {
+        return true;
+    }
+    word.strip_prefix("var(")
+        .and_then(|rest| rest.strip_suffix(')'))
+        .and_then(|inner| inner.split(',').next())
+        .is_some_and(|name| matches!(name.trim(), "--control-sm" | "--control-h"))
+}
+
+/// Every declaration in `sheets` that sizes a ? help button off the sm step: its height, width
+/// (and their minimums) or `--control-h`.
+pub(crate) fn help_misses(sheets: &[(&str, &str)]) -> Vec<Miss> {
+    let mut found = Vec::new();
+    for &(sheet, css) in sheets {
+        for (selector, body) in rules(css) {
+            for one in split_top(&selector, |c| c == ',') {
+                let one = one.split_whitespace().collect::<Vec<_>>().join(" ");
+                if !subject_classes(&one)
+                    .iter()
+                    .any(|c| HELP_BUTTONS.contains(&c.as_str()))
+                {
+                    continue;
+                }
+                for declaration in split_top(&body, |c| c == ';') {
+                    let Some((property, value)) = declaration.split_once(':') else {
+                        continue;
+                    };
+                    let (property, value) = (property.trim(), value.trim());
+                    let sizes = matches!(
+                        property,
+                        "height" | "min-height" | "width" | "min-width" | "--control-h"
+                    );
+                    let value_words = value.trim_end_matches("!important").trim();
+                    if sizes
+                        && !split_top(value_words, char::is_whitespace)
+                            .iter()
+                            .filter(|word| !word.is_empty())
+                            .all(|word| sm_step(word))
+                    {
+                        found.push((
+                            sheet.to_string(),
+                            one.clone(),
+                            property.to_string(),
+                            value.to_string(),
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    found
+}
+
 /// Fails on every miss not in `allowed`, and on every allowed entry that no longer misses.
 pub(crate) fn check(found: &[Miss], allowed: &[Allowed]) {
     let listed = |miss: &Miss| {
@@ -267,7 +327,7 @@ pub(crate) fn check(found: &[Miss], allowed: &[Allowed]) {
 }
 
 /// Plants freehand sizes beside sizes on the scale and checks [`misses`] finds exactly the
-/// freehand ones.
+/// freehand ones, and [`help_misses`] exactly the ? sized off the sm step.
 pub(crate) fn catches_planted_sizes() {
     let buttons = vec!["btn".to_string(), "chip".to_string()];
     let planted = [(
@@ -293,4 +353,21 @@ pub(crate) fn catches_planted_sizes() {
     .map(|(s, p)| ((*s).to_string(), (*p).to_string()))
     .collect();
     assert_eq!(found, want);
+    let help = [(
+        "planted.css",
+        ".screen-title > .info-button { height: var(--button-h); } \
+         .x .info-button { --control-h: var(--control-sm); width: var(--control-h); } \
+         .y > .page-header-corner { min-width: 2.25rem; } .info-button::before { height: 44px; }",
+    )];
+    let help: Vec<(String, String)> = help_misses(&help)
+        .into_iter()
+        .map(|(_, selector, property, _)| (selector, property))
+        .collect();
+    assert_eq!(
+        help,
+        [
+            (".screen-title > .info-button".to_string(), "height".to_string()),
+            (".y > .page-header-corner".to_string(), "min-width".to_string()),
+        ]
+    );
 }

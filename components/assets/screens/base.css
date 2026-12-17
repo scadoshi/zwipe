@@ -749,9 +749,20 @@ button {
     display: inline;
 }
 
-.screen-title > .info-button,
 .with-hint > .info-button {
     vertical-align: middle;
+}
+
+/* The small ? centers on the title's letters: the line takes the title's
+   type, so the ?'s top meets the top of the title's letters, which stand
+   about the ?'s own height. */
+.screen-title {
+    font-size: 1.3125rem;
+    line-height: 1.25;
+}
+
+.screen-title > .info-button {
+    vertical-align: text-top;
 }
 
 /* The gap before a screen title's ? is the title's own end padding, so a ?
