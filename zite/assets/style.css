@@ -697,15 +697,19 @@ code {
     justify-content: flex-end;
 }
 
-/* The demo's sheets start under the site's header at every width, dimmed or
-   not, and keep the web app's inset from the window's other edges. */
+/* On a wide window the demo's sheets start under the site's header, dimmed
+   or not, and keep the web app's inset from the window's other edges. At
+   the fold they are the web app's phone sheets, 12px in from every edge
+   and over the bar, as the set page's are. */
 .home-demo-layer {
     --sheet-drawer-top: calc(var(--nav-height, 4.25rem) + var(--space-3));
 }
 
-.home-demo-layer .sheet-form-drawer > .bottom-sheet.bottom-sheet,
-.home-demo-layer .sheet-form-drawer > .sheet-backdrop + .bottom-sheet.bottom-sheet {
-    top: var(--sheet-drawer-top);
+@media (min-width: 60rem) {
+    .home-demo-layer .sheet-form-drawer > .bottom-sheet.bottom-sheet,
+    .home-demo-layer .sheet-form-drawer > .sheet-backdrop + .bottom-sheet.bottom-sheet {
+        top: var(--sheet-drawer-top);
+    }
 }
 
 /* Home snaps to the demo when a scroll ends near it, filling the window
