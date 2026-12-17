@@ -5,7 +5,7 @@ use zwipe_core::http::contracts::card::{HttpCardStats, HttpCardSwipes, HttpComma
 /// One card's numbers pooled across every user, read live.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct CardStats {
-    /// Decks holding the card on the mainboard.
+    /// Decks holding the card on the mainboard or led by it, each deck once.
     pub in_decks: u64,
     /// Mainboard decks starring it as an MVP for at least [`MVP_VESTING_DAYS`].
     pub mvp_decks: u64,

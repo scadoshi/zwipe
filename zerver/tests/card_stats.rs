@@ -150,6 +150,64 @@ async fn a_card_s_stats_count_every_source_signed_out_and_cached_an_hour(pool: s
 }
 
 #[sqlx::test]
+async fn a_commander_counts_in_the_decks_it_leads_each_deck_once(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (token, _) = app.register_verified("leadowner").await;
+    let kenrith_oracle = Uuid::from_u128(0x6e);
+    let kenrith = card("Kenrith, the Returned King").oracle(Some(kenrith_oracle));
+    let kenrith_reprint = card("Kenrith, the Returned King")
+        .oracle(Some(kenrith_oracle))
+        .set("B", "Beta Set");
+    let (kenrith_id, reprint_id) = (kenrith.id(), kenrith_reprint.id());
+    seed_cards(&pool, &[kenrith, kenrith_reprint]).await;
+
+    let led = deck(&app, &token, "Led").await;
+    let partnered = deck(&app, &token, "Partnered").await;
+    let both = deck(&app, &token, "Led and listed").await;
+    let listed = deck(&app, &token, "Listed").await;
+    for (sql, printing, deck) in [
+        (
+            "UPDATE decks SET commander_id = $1 WHERE id = $2",
+            kenrith_id,
+            led,
+        ),
+        (
+            "UPDATE decks SET partner_commander_id = $1 WHERE id = $2",
+            reprint_id,
+            partnered,
+        ),
+        (
+            "UPDATE decks SET commander_id = $1 WHERE id = $2",
+            kenrith_id,
+            both,
+        ),
+    ] {
+        sqlx::query(sql)
+            .bind(printing)
+            .bind(deck)
+            .execute(&pool)
+            .await
+            .unwrap();
+    }
+    put(&pool, both, (kenrith_id, kenrith_oracle), "deck", None).await;
+    put(&pool, listed, (reprint_id, kenrith_oracle), "deck", None).await;
+
+    let (status, _, body) = stats(&app, kenrith_oracle).await;
+    assert_eq!(status, StatusCode::OK, "kenrith stats: {body}");
+    let kenrith: HttpCardStats = serde_json::from_value(body).unwrap();
+    assert_eq!(
+        kenrith.decks_led,
+        Some(3),
+        "led, partnered and led-and-listed"
+    );
+    assert_eq!(
+        kenrith.in_decks,
+        Some(4),
+        "every deck it leads or is listed in, the one it does both in counted once"
+    );
+}
+
+#[sqlx::test]
 async fn a_card_nobody_has_touched_answers_zeros_not_404(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
     let quiet = card("Quiet Card");

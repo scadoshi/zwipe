@@ -174,7 +174,8 @@ impl TryFrom<RawCardLookup> for HttpCardLookup {
 /// and `commander_picks`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct HttpCardStats {
-    /// Decks holding the card on the mainboard, in every format.
+    /// Decks holding the card on the mainboard or led by it as commander or partner, each deck
+    /// once, in every format.
     #[serde(default)]
     pub in_decks: Option<u64>,
     /// Decks starring the card as an MVP for at least 3 days, the same vesting the global

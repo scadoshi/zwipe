@@ -1391,13 +1391,21 @@ impl MetricsRepository for Postgres {
     async fn card_stats(&self, oracle_id: Uuid) -> Result<CardStats, MetricsError> {
         // Each count starts on an index: deck_cards by oracle id, scryfall_data by oracle id,
         // and the two signal pools by their primary keys. Leading decks are matched by any
-        // printing of the card, since a deck stores the printing it leads with. The pools are
-        // read through scalar subqueries rather than outer joins, so the columns' recorded
+        // printing of the card, since a deck stores the printing it leads with. A deck the card
+        // leads is one it is in, and the UNION counts a deck holding it both ways once. The pools
+        // are read through scalar subqueries rather than outer joins, so the columns' recorded
         // nullability doesn't depend on the plan the database picks.
         let row = sqlx::query!(
             r#"SELECT
-                   (SELECT COUNT(*) FROM deck_cards
-                     WHERE oracle_id = $1 AND board = 'deck') AS "in_decks!",
+                   (SELECT COUNT(*) FROM (
+                        SELECT deck_id FROM deck_cards
+                         WHERE oracle_id = $1 AND board = 'deck'
+                        UNION
+                        SELECT d.id FROM decks d
+                          JOIN scryfall_data sd
+                            ON sd.id IN (d.commander_id, d.partner_commander_id)
+                         WHERE sd.oracle_id = $1
+                    ) AS held) AS "in_decks!",
                    (SELECT COUNT(*) FROM deck_cards
                      WHERE oracle_id = $1 AND board = 'deck'
                        AND mvp_at <= NOW() - make_interval(days => $2)) AS "mvp_decks!",
