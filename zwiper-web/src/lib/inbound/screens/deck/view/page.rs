@@ -194,7 +194,6 @@ pub fn DeckWidePage(
             .map(|e| e.card.clone())
             .collect::<Vec<_>>(),
     );
-    let cur = ed.currency();
     let undo_ready = !undo.read().is_empty(deck_id);
 
     // The owner's facts, stats and warnings follow the cards as edited here;
@@ -290,7 +289,7 @@ pub fn DeckWidePage(
             filter_open,
             on_reset_filter: reset_filter,
             sources,
-            row_currency: cur,
+            row_currency: shown,
             currency,
             stats,
             metrics,

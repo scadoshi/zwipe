@@ -128,17 +128,6 @@ pub(crate) struct Editor {
     pub reload: Callback<()>,
 }
 
-impl Editor {
-    /// The price currency the deck's target is in, the default without one.
-    pub(crate) fn currency(&self) -> PriceCurrency {
-        self.profile
-            .read()
-            .as_ref()
-            .and_then(|p| p.price_target_currency)
-            .unwrap_or_default()
-    }
-}
-
 /// What a move takes: the card, its target board, whether it records undo, the star to put
 /// back once it lands, and an undo's toast and entry (raised on landing, put back on failure).
 type MoveCard = (
