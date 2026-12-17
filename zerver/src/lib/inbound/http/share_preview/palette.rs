@@ -258,7 +258,7 @@ mod tests {
         assert_eq!(p.bg, "#282828");
         assert_eq!(p.text, "#ebdbb2");
         assert_eq!(p.palette_3, "#b8bb26");
-        assert_eq!(p.ink.accent, "#86a79a");
+        assert_eq!(p.ink.accent, "#96b3a7");
         assert_eq!(p.mana[1], "#83a598");
     }
 

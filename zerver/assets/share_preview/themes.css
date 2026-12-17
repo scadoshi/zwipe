@@ -162,6 +162,14 @@
     --palette-4: #d3869b;
     --palette-5: #fabd2f;
     --palette-6: #8ec07c;
+    /* hues: only the ones this theme has, each an exact upstream color; gruvbox's bright set, by its own names */
+    --hue-red: #fb4934;
+    --hue-orange: #fe8019;
+    --hue-yellow: #fabd2f;
+    --hue-green: #b8bb26;
+    --hue-aqua: #8ec07c;
+    --hue-blue: #83a598;
+    --hue-purple: #d3869b;
     /* mana: blue is gruvbox's bright blue; black is its bg3 gray */
     --mana-white: #ebdbb2;
     --mana-blue: #83a598;
@@ -181,20 +189,25 @@
     --syntax-parameter: #83a598;
     --syntax-member: #83a598;
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #86a79a;
+    --ink-accent-primary: #96b3a7;
     --ink-accent-secondary: #fabd2f;
-    --ink-accent-tertiary: #d58a9e;
-    --ink-palette-1: #86a79a;
-    --ink-palette-2: #fe8019;
+    --ink-accent-tertiary: #dc9aab;
+    --ink-palette-1: #96b3a7;
+    --ink-palette-2: #ff8e3f;
     --ink-palette-3: #b8bb26;
-    --ink-palette-4: #d58a9e;
+    --ink-palette-4: #dc9aab;
     --ink-palette-5: #fabd2f;
     --ink-palette-6: #8ec07c;
-    --ink-text-muted: #ac9e89;
+    --ink-text-muted: #b7aa98;
     --ink-color-money: #b8bb26;
     --ink-color-success: #b8bb26;
     --ink-color-warning: #fabd2f;
-    --ink-color-error: #ff6b55;
+    --ink-color-error: #ff816d;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #ff816d;
+    --ink-hue-orange: #ff8e3f;
+    --ink-hue-blue: #96b3a7;
+    --ink-hue-purple: #dc9aab;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #282828;
     --on-color-error: #000000;
@@ -227,8 +240,17 @@
     --palette-4: #8f3f71;
     --palette-5: #b57614;
     --palette-6: #427b58;
+    /* hues: only the ones this theme has, each an exact upstream color; gruvbox's faded set, by its own names */
+    --hue-red: #9d0006;
+    --hue-orange: #af3a03;
+    --hue-yellow: #b57614;
+    --hue-green: #79740e;
+    --hue-aqua: #427b58;
+    --hue-blue: #076678;
+    --hue-purple: #8f3f71;
     /* mana: blue is gruvbox's faded blue; white is the background */
     --mana-white: #fbf1c7;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #076678;
     --mana-black: #32302f;
     --mana-red: #9d0006;
@@ -246,20 +268,28 @@
     --syntax-parameter: #076678;
     --syntax-member: #076678;
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #076678;
-    --ink-accent-secondary: #8b590d;
-    --ink-accent-tertiary: #8f3f71;
-    --ink-palette-1: #076678;
-    --ink-palette-2: #ad3903;
-    --ink-palette-3: #6a650b;
-    --ink-palette-4: #8f3f71;
-    --ink-palette-5: #8b590d;
-    --ink-palette-6: #3a6d4e;
-    --ink-text-muted: #6b6055;
-    --ink-color-money: #6a650b;
-    --ink-color-success: #6a650b;
-    --ink-color-warning: #8b590d;
+    --ink-accent-primary: #076375;
+    --ink-accent-secondary: #82540b;
+    --ink-accent-tertiary: #8d3e70;
+    --ink-palette-1: #076375;
+    --ink-palette-2: #a23503;
+    --ink-palette-3: #625e09;
+    --ink-palette-4: #8d3e70;
+    --ink-palette-5: #82540b;
+    --ink-palette-6: #366649;
+    --ink-text-muted: #645a4f;
+    --ink-color-money: #625e09;
+    --ink-color-success: #625e09;
+    --ink-color-warning: #82540b;
     --ink-color-error: #9d0006;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #9d0006;
+    --ink-hue-orange: #a23503;
+    --ink-hue-yellow: #82540b;
+    --ink-hue-green: #625e09;
+    --ink-hue-aqua: #366649;
+    --ink-hue-blue: #076375;
+    --ink-hue-purple: #8d3e70;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #fbf1c7;
     --on-color-error: #fbf1c7;
@@ -293,6 +323,13 @@
     --palette-4: #bd93f9;
     --palette-5: #f1fa8c;
     --palette-6: #ff79c6;
+    /* hues: only the ones this theme has, each an exact upstream color; Dracula's named colors; aqua is its Cyan; it has no blue */
+    --hue-red: #ff5555;
+    --hue-orange: #ffb86c;
+    --hue-yellow: #f1fa8c;
+    --hue-green: #50fa7b;
+    --hue-aqua: #8be9fd;
+    --hue-purple: #bd93f9;
     /* mana: black is its border gray; red and green are dracula's red and green */
     --mana-white: #f8f8f2;
     --mana-blue: #8be9fd;
@@ -312,20 +349,23 @@
     --syntax-parameter: #ffb86c;
     --syntax-member: #ffb86c;
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #ff79c6;
+    --ink-accent-primary: #ff8bcd;
     --ink-accent-secondary: #ffb86c;
-    --ink-accent-tertiary: #bd93f9;
+    --ink-accent-tertiary: #c5a2fb;
     --ink-palette-1: #8be9fd;
     --ink-palette-2: #ffb86c;
     --ink-palette-3: #50fa7b;
-    --ink-palette-4: #bd93f9;
+    --ink-palette-4: #c5a2fb;
     --ink-palette-5: #f1fa8c;
-    --ink-palette-6: #ff79c6;
-    --ink-text-muted: #a0a1af;
+    --ink-palette-6: #ff8bcd;
+    --ink-text-muted: #afafbb;
     --ink-color-money: #69ff94;
     --ink-color-success: #69ff94;
     --ink-color-warning: #ffffa5;
-    --ink-color-error: #ff7674;
+    --ink-color-error: #ff8f8b;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #ff8a83;
+    --ink-hue-purple: #c5a2fb;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #282a36;
     --on-color-error: #282a36;
@@ -358,8 +398,16 @@
     --palette-4: #644ac9;
     --palette-5: #846e15;
     --palette-6: #a3144d;
+    /* hues: only the ones this theme has, each an exact upstream color; Alucard's named colors; aqua is its Cyan; it has no blue */
+    --hue-red: #cb3a2a;
+    --hue-orange: #a34d14;
+    --hue-yellow: #846e15;
+    --hue-green: #14710a;
+    --hue-aqua: #036a96;
+    --hue-purple: #644ac9;
     /* mana: this block's colors; white is the background */
     --mana-white: #f8f8f2;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #036a96;
     --mana-black: #353748;
     --mana-red: #cc3333;
@@ -378,19 +426,26 @@
     --syntax-member: #a34d14;
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
     --ink-accent-primary: #a3144d;
-    --ink-accent-secondary: #a24d14;
-    --ink-accent-tertiary: #796512;
-    --ink-palette-1: #036a96;
-    --ink-palette-2: #a24d14;
-    --ink-palette-3: #14710a;
-    --ink-palette-4: #644ac9;
-    --ink-palette-5: #796512;
+    --ink-accent-secondary: #984812;
+    --ink-accent-tertiary: #725e11;
+    --ink-palette-1: #03658f;
+    --ink-palette-2: #984812;
+    --ink-palette-3: #136e0a;
+    --ink-palette-4: #6248c5;
+    --ink-palette-5: #725e11;
     --ink-palette-6: #a3144d;
-    --ink-text-muted: #60657e;
-    --ink-color-money: #15782a;
-    --ink-color-success: #15782a;
-    --ink-color-warning: #7c6709;
-    --ink-color-error: #bc2e2e;
+    --ink-text-muted: #5a5f76;
+    --ink-color-money: #137027;
+    --ink-color-success: #137027;
+    --ink-color-warning: #746108;
+    --ink-color-error: #b12b2b;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #ae3023;
+    --ink-hue-orange: #984812;
+    --ink-hue-yellow: #725e11;
+    --ink-hue-green: #136e0a;
+    --ink-hue-aqua: #03658f;
+    --ink-hue-purple: #6248c5;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #f8f8f2;
     --on-color-error: #f8f8f2;
@@ -424,6 +479,14 @@
     --palette-4: #d699b6;
     --palette-5: #dbbc7f;
     --palette-6: #83c092;
+    /* hues: only the ones this theme has, each an exact upstream color; everforest medium dark, by its own names */
+    --hue-red: #e67e80;
+    --hue-orange: #e69875;
+    --hue-yellow: #dbbc7f;
+    --hue-green: #a7c080;
+    --hue-aqua: #83c092;
+    --hue-blue: #7fbbb3;
+    --hue-purple: #d699b6;
     /* mana: black is everforest's grey1 comment gray */
     --mana-white: #d3c6aa;
     --mana-blue: #7fbbb3;
@@ -443,20 +506,26 @@
     --syntax-parameter: var(--text-primary);
     --syntax-member: #7fbbb3;
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #e9898a;
+    --ink-accent-primary: #ed9898;
     --ink-accent-secondary: #a7c080;
-    --ink-accent-tertiary: #d699b6;
-    --ink-palette-1: #7fbbb3;
-    --ink-palette-2: #e69875;
+    --ink-accent-tertiary: #daa3bd;
+    --ink-palette-1: #85beb6;
+    --ink-palette-2: #e9a180;
     --ink-palette-3: #a7c080;
-    --ink-palette-4: #d699b6;
+    --ink-palette-4: #daa3bd;
     --ink-palette-5: #dbbc7f;
-    --ink-palette-6: #83c092;
-    --ink-text-muted: #a0a8a0;
+    --ink-palette-6: #86c194;
+    --ink-text-muted: #abb3ab;
     --ink-color-money: #a7c080;
     --ink-color-success: #a7c080;
     --ink-color-warning: #dbbc7f;
-    --ink-color-error: #e9898a;
+    --ink-color-error: #ed9898;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #ed9898;
+    --ink-hue-orange: #e9a180;
+    --ink-hue-aqua: #86c194;
+    --ink-hue-blue: #85beb6;
+    --ink-hue-purple: #daa3bd;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #272e33;
     --on-color-error: #272e33;
@@ -464,35 +533,45 @@
     --on-color-warning: #272e33;
 }
 .theme-everforest-light {
+    /* neutrals: sainnhe/everforest light; the page and the borders are its soft set (bg0, then bg5, bg4 and bg3), text is fg, subtle grey2, muted grey1 */
     --bg-primary: #f3ead3;
-    --text-primary: #2a322d;
-    --text-muted: #5b6e5b;
-    --text-subtle: #475347;
-    --border-primary: #89a580;
-    --border-secondary: #c8d0b0;
-    --border-muted: #afbca2;
+    --text-primary: #5c6a72;
+    --text-muted: #939f91;
+    --text-subtle: #829181;
+    --border-primary: #b9c0ab;
+    --border-secondary: #ddd8be;
+    --border-muted: #d8d3ba;
     --color-error: #f85552;
-    --color-money: #7b8e00;
-    --color-stat: #b17400;
+    --color-money: #8da101;
+    --color-stat: #dfa000;
     --color-success: #8da101;
     --color-warning: #dfa000;
     --border-error: #d83530;
     --border-success: #6d8100;
     --border-warning: #bf8000;
-    --accent-primary: #d96400;
-    --accent-secondary: #7b8e00;
-    --accent-tertiary: #ca56a7;
+    --accent-primary: #f57d26;
+    --accent-secondary: #8da101;
+    --accent-tertiary: #df69ba;
     /* palette: sainnhe/everforest everforest.vim (medium) */
-    --palette-1: #338ebe;
-    --palette-2: #d96400;
-    --palette-3: #7b8e00;
-    --palette-4: #ca56a7;
-    --palette-5: #b17400;
-    --palette-6: #18946a;
+    --palette-1: #3a94c5;
+    --palette-2: #f57d26;
+    --palette-3: #8da101;
+    --palette-4: #df69ba;
+    --palette-5: #dfa000;
+    --palette-6: #35a77c;
+    /* hues: only the ones this theme has, each an exact upstream color; everforest medium light, by its own names */
+    --hue-red: #f85552;
+    --hue-orange: #f57d26;
+    --hue-yellow: #dfa000;
+    --hue-green: #8da101;
+    --hue-aqua: #35a77c;
+    --hue-blue: #3a94c5;
+    --hue-purple: #df69ba;
     /* mana: this block's colors; white is the background */
     --mana-white: #f3ead3;
-    --mana-blue: #338ebe;
-    --mana-black: #2a322d;
+    --mana-white-ink: var(--text-primary);
+    --mana-blue: #3a94c5;
+    --mana-black: #5c6a72;
     --mana-red: #f85552;
     --mana-green: #8da101;
     /* syntax: sainnhe/everforest (medium) */
@@ -507,26 +586,28 @@
     --syntax-punctuation: #829181;
     --syntax-parameter: var(--text-primary);
     --syntax-member: #3a94c5;
-    /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #9d4700;
-    --ink-accent-secondary: #596700;
-    --ink-accent-tertiary: #973f7d;
-    --ink-palette-1: #23668a;
-    --ink-palette-2: #9d4700;
-    --ink-palette-3: #596700;
-    --ink-palette-4: #973f7d;
-    --ink-palette-5: #865600;
-    --ink-palette-6: #0f6d4d;
-    --ink-text-muted: #526352;
-    --ink-color-money: #596700;
-    --ink-color-success: #5b6800;
-    --ink-color-warning: #835c00;
-    --ink-color-error: #ab3836;
+    /* ink: each chip tone as text; here the tone itself, the theme's published color with no darker copy */
+    --ink-accent-primary: #f57d26;
+    --ink-accent-secondary: #8da101;
+    --ink-accent-tertiary: #df69ba;
+    --ink-palette-1: #3a94c5;
+    --ink-palette-2: #f57d26;
+    --ink-palette-3: #8da101;
+    --ink-palette-4: #df69ba;
+    --ink-palette-5: #dfa000;
+    --ink-palette-6: #35a77c;
+    --ink-text-muted: #939f91;
+    --ink-color-money: #8da101;
+    --ink-color-success: #8da101;
+    --ink-color-warning: #dfa000;
+    --ink-color-error: #f85552;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
     --on-color-success: #000000;
-    --on-color-warning: #2a322d;
+    --on-color-warning: #000000;
+    /* the maybe job's fill takes this ink, where the page color does not read on it */
+    --on-color-maybe: #000000;
 }
 
 .theme-catppuccin-dark {
@@ -555,6 +636,14 @@
     --palette-4: #cba6f7;
     --palette-5: #f9e2af;
     --palette-6: #94e2d5;
+    /* hues: only the ones this theme has, each an exact upstream color; Catppuccin Mocha; orange is Peach, aqua is Teal, purple is Mauve */
+    --hue-red: #f38ba8;
+    --hue-orange: #fab387;
+    --hue-yellow: #f9e2af;
+    --hue-green: #a6e3a1;
+    --hue-aqua: #94e2d5;
+    --hue-blue: #89b4fa;
+    --hue-purple: #cba6f7;
     /* mana: this block's colors; black is its border gray */
     --mana-white: #cdd6f4;
     --mana-blue: #89b4fa;
@@ -583,7 +672,7 @@
     --ink-palette-4: #cba6f7;
     --ink-palette-5: #f9e2af;
     --ink-palette-6: #94e2d5;
-    --ink-text-muted: #8b94b8;
+    --ink-text-muted: #98a0c0;
     --ink-color-money: #a6e3a1;
     --ink-color-success: #a6e3a1;
     --ink-color-warning: #f9e2af;
@@ -595,16 +684,17 @@
     --on-color-warning: #1e1e2e;
 }
 .theme-catppuccin-light {
+    /* neutrals: Catppuccin Latte; page Base, text Text, subtle Subtext 0, muted Overlay 2, borders Surface 2, 1 and 0 */
     --bg-primary: #eff1f5;
-    --text-primary: #313344;
-    --text-muted: #606376;
-    --text-subtle: #4d5064;
-    --border-primary: #9ea2b1;
-    --border-secondary: #d2d5db;
-    --border-muted: #bbbdc8;
+    --text-primary: #4c4f69;
+    --text-muted: #7c7f93;
+    --text-subtle: #6c6f85;
+    --border-primary: #acb0be;
+    --border-secondary: #ccd0da;
+    --border-muted: #bcc0cc;
     --color-error: #d20f39;
-    --color-money: #399a23;
-    --color-stat: #c27404;
+    --color-money: #40a02b;
+    --color-stat: #df8e1d;
     --color-success: #40a02b;
     --color-warning: #df8e1d;
     --border-error: #b20029;
@@ -612,18 +702,27 @@
     --border-warning: #bf6e0d;
     --accent-primary: #8839ef;
     --accent-secondary: #179299;
-    --accent-tertiary: #f05600;
+    --accent-tertiary: #fe640b;
     /* palette: catppuccin/palette palette.json (Mocha, Latte) */
     --palette-1: #1e66f5;
-    --palette-2: #f05600;
-    --palette-3: #399a23;
+    --palette-2: #fe640b;
+    --palette-3: #40a02b;
     --palette-4: #8839ef;
-    --palette-5: #c47500;
+    --palette-5: #df8e1d;
     --palette-6: #179299;
+    /* hues: only the ones this theme has, each an exact upstream color; Catppuccin Latte; orange is Peach, aqua is Teal, purple is Mauve */
+    --hue-red: #d20f39;
+    --hue-orange: #fe640b;
+    --hue-yellow: #df8e1d;
+    --hue-green: #40a02b;
+    --hue-aqua: #179299;
+    --hue-blue: #1e66f5;
+    --hue-purple: #8839ef;
     /* mana: this block's colors; white is the background */
     --mana-white: #eff1f5;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #1e66f5;
-    --mana-black: #313344;
+    --mana-black: #4c4f69;
     --mana-red: #d20f39;
     --mana-green: #40a02b;
     /* syntax: catppuccin/nvim (Mocha, Latte) */
@@ -638,26 +737,28 @@
     --syntax-punctuation: #7c7f93;
     --syntax-parameter: #e64553;
     --syntax-member: #7287fd;
-    /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #7d34dd;
-    --ink-accent-secondary: #0f6e74;
-    --ink-accent-tertiary: #af3d00;
-    --ink-palette-1: #1958d7;
-    --ink-palette-2: #af3d00;
-    --ink-palette-3: #287318;
-    --ink-palette-4: #7d34dd;
-    --ink-palette-5: #925600;
-    --ink-palette-6: #0f6e74;
-    --ink-text-muted: #5f6174;
-    --ink-color-money: #287318;
-    --ink-color-success: #2c731c;
-    --ink-color-warning: #905a0f;
-    --ink-color-error: #be0c33;
+    /* ink: each chip tone as text; here the tone itself, the theme's published color with no darker copy */
+    --ink-accent-primary: #8839ef;
+    --ink-accent-secondary: #179299;
+    --ink-accent-tertiary: #fe640b;
+    --ink-palette-1: #1e66f5;
+    --ink-palette-2: #fe640b;
+    --ink-palette-3: #40a02b;
+    --ink-palette-4: #8839ef;
+    --ink-palette-5: #df8e1d;
+    --ink-palette-6: #179299;
+    --ink-text-muted: #7c7f93;
+    --ink-color-money: #40a02b;
+    --ink-color-success: #40a02b;
+    --ink-color-warning: #df8e1d;
+    --ink-color-error: #d20f39;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #eff1f5;
     --on-color-error: #eff1f5;
     --on-color-success: #000000;
-    --on-color-warning: #313344;
+    --on-color-warning: #000000;
+    /* the maybe job's fill takes this ink, where the page color does not read on it */
+    --on-color-maybe: #ffffff;
 }
 .theme-darcula-dark {
     --bg-primary: #2b2b2b;
@@ -816,6 +917,14 @@
     --palette-4: #bb9af7;
     --palette-5: #e0af68;
     --palette-6: #7dcfff;
+    /* hues: only the ones this theme has, each an exact upstream color; tokyonight night, by its own names; aqua is its cyan */
+    --hue-red: #f7768e;
+    --hue-orange: #ff9e64;
+    --hue-yellow: #e0af68;
+    --hue-green: #9ece6a;
+    --hue-aqua: #7dcfff;
+    --hue-blue: #7aa2f7;
+    --hue-purple: #9d7cd8;
     /* mana: this block's colors; black is its border gray */
     --mana-white: #c0caf5;
     --mana-blue: #7aa2f7;
@@ -844,11 +953,13 @@
     --ink-palette-4: #bb9af7;
     --ink-palette-5: #e0af68;
     --ink-palette-6: #7dcfff;
-    --ink-text-muted: #8290c1;
+    --ink-text-muted: #8e9bc8;
     --ink-color-money: #9ece6a;
     --ink-color-success: #9ece6a;
     --ink-color-warning: #e0af68;
     --ink-color-error: #f7768e;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-purple: #a98ede;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #1a1b26;
     --on-color-error: #1a1b26;
@@ -856,35 +967,45 @@
     --on-color-warning: #1a1b26;
 }
 .theme-tokyo-night-light {
-    --bg-primary: #d5d6db;
-    --text-primary: #1d2131;
-    --text-muted: #435186;
-    --text-subtle: #3e414c;
-    --border-primary: #888e9f;
-    --border-secondary: #babdc2;
-    --border-muted: #a4a8af;
+    /* neutrals: tokyonight day; page bg, text fg, subtle fg_dark, muted comment, borders border, bg_highlight and bg_dark */
+    --bg-primary: #e1e2e7;
+    --text-primary: #3760bf;
+    --text-muted: #848cb5;
+    --text-subtle: #6172b0;
+    --border-primary: #b4b5b9;
+    --border-secondary: #d0d5e3;
+    --border-muted: #c4c8da;
     --color-error: #f52a65;
     --color-money: #587539;
-    --color-stat: #866638;
+    --color-stat: #8c6c3e;
     --color-success: #587539;
     --color-warning: #8c6c3e;
     --border-error: #d50a45;
     --border-success: #385519;
     --border-warning: #6c4c1e;
-    --accent-primary: #924dea;
+    --accent-primary: #9854f1;
     --accent-secondary: #b15c00;
-    --accent-tertiary: #2777e2;
+    --accent-tertiary: #2e7de9;
     /* palette: folke/tokyonight.nvim alacritty night and day; slot 2 orange is the community value */
-    --palette-1: #2777e2;
+    --palette-1: #2e7de9;
     --palette-2: #b15c00;
     --palette-3: #587539;
-    --palette-4: #924dea;
+    --palette-4: #9854f1;
     --palette-5: #8c6c3e;
     --palette-6: #007197;
+    /* hues: only the ones this theme has, each an exact upstream color; tokyonight day, by its own names; aqua is its cyan */
+    --hue-red: #f52a65;
+    --hue-orange: #b15c00;
+    --hue-yellow: #8c6c3e;
+    --hue-green: #587539;
+    --hue-aqua: #007197;
+    --hue-blue: #2e7de9;
+    --hue-purple: #7847bd;
     /* mana: this block's colors; white is the background */
-    --mana-white: #d5d6db;
-    --mana-blue: #2777e2;
-    --mana-black: #1d2131;
+    --mana-white: #e1e2e7;
+    --mana-white-ink: var(--text-primary);
+    --mana-blue: #2e7de9;
+    --mana-black: #3760bf;
     --mana-red: #f52a65;
     --mana-green: #587539;
     /* syntax: folke/tokyonight.nvim (night, day) */
@@ -899,26 +1020,28 @@
     --syntax-punctuation: #006a83;
     --syntax-parameter: #8c6c3e;
     --syntax-member: #387068;
-    /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #6a36ad;
-    --ink-accent-secondary: #834200;
-    --ink-accent-tertiary: #1852a0;
-    --ink-palette-1: #1852a0;
-    --ink-palette-2: #834200;
-    --ink-palette-3: #435a2b;
-    --ink-palette-4: #6a36ad;
-    --ink-palette-5: #68502c;
-    --ink-palette-6: #005978;
-    --ink-text-muted: #424f83;
-    --ink-color-money: #435a2b;
-    --ink-color-success: #435a2b;
-    --ink-color-warning: #68502c;
-    --ink-color-error: #a0183f;
+    /* ink: each chip tone as text; here the tone itself, the theme's published color with no darker copy */
+    --ink-accent-primary: #9854f1;
+    --ink-accent-secondary: #b15c00;
+    --ink-accent-tertiary: #2e7de9;
+    --ink-palette-1: #2e7de9;
+    --ink-palette-2: #b15c00;
+    --ink-palette-3: #587539;
+    --ink-palette-4: #9854f1;
+    --ink-palette-5: #8c6c3e;
+    --ink-palette-6: #007197;
+    --ink-text-muted: #848cb5;
+    --ink-color-money: #587539;
+    --ink-color-success: #587539;
+    --ink-color-warning: #8c6c3e;
+    --ink-color-error: #f52a65;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
-    --on-accent-primary: #ffffff;
+    --on-accent-primary: #000000;
     --on-color-error: #000000;
     --on-color-success: #ffffff;
     --on-color-warning: #ffffff;
+    /* the maybe job's fill takes this ink, where the page color does not read on it */
+    --on-color-maybe: #000000;
 }
 
 .theme-nord-dark {
@@ -940,20 +1063,28 @@
     --accent-primary: #81a1c1;
     --accent-secondary: #88c0d0;
     --accent-tertiary: #b48ead;
-    /* palette: nord.css nord7 to nord15; light derived from dark */
+    /* palette: nord.css nord7 to nord15 */
     --palette-1: #81a1c1;
     --palette-2: #d08770;
     --palette-3: #a3be8c;
     --palette-4: #b48ead;
     --palette-5: #ebcb8b;
     --palette-6: #88c0d0;
+    /* hues: only the ones this theme has, each an exact upstream color; nord11 to nord15 in order, then aqua nord8, blue nord9 */
+    --hue-red: #bf616a;
+    --hue-orange: #d08770;
+    --hue-yellow: #ebcb8b;
+    --hue-green: #a3be8c;
+    --hue-aqua: #88c0d0;
+    --hue-blue: #81a1c1;
+    --hue-purple: #b48ead;
     /* mana: black is nord3 */
     --mana-white: #eceff4;
     --mana-blue: #81a1c1;
     --mana-black: #4c566a;
     --mana-red: #bf616a;
     --mana-green: #a3be8c;
-    /* syntax: nordtheme/vim; light derived from dark */
+    /* syntax: nordtheme/vim */
     --syntax-keyword: #81a1c1;
     --syntax-type: #8fbcbb;
     --syntax-function: #88c0d0;
@@ -966,20 +1097,27 @@
     --syntax-parameter: var(--text-primary);
     --syntax-member: var(--text-primary);
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #96b1cc;
-    --ink-accent-secondary: #88c0d0;
-    --ink-accent-tertiary: #c3a3bd;
-    --ink-palette-1: #96b1cc;
-    --ink-palette-2: #da9e8a;
-    --ink-palette-3: #a3be8c;
-    --ink-palette-4: #c3a3bd;
+    --ink-accent-primary: #a7bed4;
+    --ink-accent-secondary: #97c8d6;
+    --ink-accent-tertiary: #cdb3c8;
+    --ink-palette-1: #a7bed4;
+    --ink-palette-2: #e2ae9e;
+    --ink-palette-3: #afc79b;
+    --ink-palette-4: #cdb3c8;
     --ink-palette-5: #ebcb8b;
-    --ink-palette-6: #88c0d0;
-    --ink-text-muted: #a4b0c7;
-    --ink-color-money: #a3be8c;
-    --ink-color-success: #a3be8c;
+    --ink-palette-6: #97c8d6;
+    --ink-text-muted: #b4bed1;
+    --ink-color-money: #afc79b;
+    --ink-color-success: #afc79b;
     --ink-color-warning: #ebcb8b;
-    --ink-color-error: #d89699;
+    --ink-color-error: #dfa6a9;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #dfa6a9;
+    --ink-hue-orange: #e2ae9e;
+    --ink-hue-green: #afc79b;
+    --ink-hue-aqua: #97c8d6;
+    --ink-hue-blue: #a7bed4;
+    --ink-hue-purple: #cdb3c8;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #2e3440;
     --on-color-error: #000000;
@@ -1078,6 +1216,12 @@
     --palette-4: #c4a7e7;
     --palette-5: #ebbcba;
     --palette-6: #eb6f92;
+    /* hues: only the ones this theme has, each an exact upstream color; Rose Pine main: love, gold, foam, pine, iris; it has no orange or green */
+    --hue-red: #eb6f92;
+    --hue-yellow: #f6c177;
+    --hue-aqua: #9ccfd8;
+    --hue-blue: #31748f;
+    --hue-purple: #c4a7e7;
     /* mana: blue is foam, green is pine, black is rose pine's highlight high */
     --mana-white: #e0def4;
     --mana-blue: #9ccfd8;
@@ -1100,53 +1244,66 @@
     --ink-accent-primary: #9ccfd8;
     --ink-accent-secondary: #f6c177;
     --ink-accent-tertiary: #c4a7e7;
-    --ink-palette-1: #5f91a7;
+    --ink-palette-1: #709caf;
     --ink-palette-2: #f6c177;
     --ink-palette-3: #9ccfd8;
     --ink-palette-4: #c4a7e7;
     --ink-palette-5: #ebbcba;
-    --ink-palette-6: #eb6f92;
-    --ink-text-muted: #8f8ba8;
+    --ink-palette-6: #ec7495;
+    --ink-text-muted: #9b97b1;
     --ink-color-money: #9ccfd8;
     --ink-color-success: #9ccfd8;
     --ink-color-warning: #f6c177;
-    --ink-color-error: #eb6f92;
+    --ink-color-error: #ec7495;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #ec7495;
+    --ink-hue-blue: #709caf;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #191724;
     --on-color-error: #191724;
     --on-color-success: #191724;
     --on-color-warning: #191724;
+    /* the maybe job's fill takes this ink, where the page color does not read on it */
+    --on-color-maybe: #ffffff;
 }
 .theme-rose-pine-light {
+    /* neutrals: Rose Pine dawn; page base, text text, subtle subtle, muted muted, borders highlight_high, highlight_med and overlay */
     --bg-primary: #faf4ed;
-    --text-primary: #544e76;
-    --text-muted: #666480;
-    --text-subtle: #5e5780;
-    --border-primary: #d4899e;
-    --border-secondary: #e6d5c7;
-    --border-muted: #e8c4d0;
+    --text-primary: #464261;
+    --text-muted: #9893a5;
+    --text-subtle: #797593;
+    --border-primary: #cecacd;
+    --border-secondary: #f2e9e1;
+    --border-muted: #dfdad9;
     --color-error: #b4637a;
     --color-money: #56949f;
-    --color-stat: #c7736f;
+    --color-stat: #d7827e;
     --color-success: #56949f;
     --color-warning: #ea9d34;
     --border-error: #94435a;
     --border-success: #36747f;
     --border-warning: #ca7d14;
     --accent-primary: #56949f;
-    --accent-secondary: #c27800;
+    --accent-secondary: #ea9d34;
     --accent-tertiary: #907aa9;
     /* palette: rose-pine/alacritty rose-pine.toml and rose-pine-dawn.toml */
     --palette-1: #286983;
-    --palette-2: #c27800;
+    --palette-2: #ea9d34;
     --palette-3: #56949f;
     --palette-4: #907aa9;
-    --palette-5: #ca7672;
+    --palette-5: #d7827e;
     --palette-6: #b4637a;
+    /* hues: only the ones this theme has, each an exact upstream color; Rose Pine dawn: love, gold, foam, pine, iris; it has no orange or green */
+    --hue-red: #b4637a;
+    --hue-yellow: #ea9d34;
+    --hue-aqua: #56949f;
+    --hue-blue: #286983;
+    --hue-purple: #907aa9;
     /* mana: blue is foam, green is pine; white is the background */
     --mana-white: #faf4ed;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #56949f;
-    --mana-black: #544e76;
+    --mana-black: #464261;
     --mana-red: #b4637a;
     --mana-green: #286983;
     /* syntax: rose-pine/neovim (main, dawn) */
@@ -1161,21 +1318,21 @@
     --syntax-punctuation: #797593;
     --syntax-parameter: #907aa9;
     --syntax-member: #56949f;
-    /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #3f6e77;
-    --ink-accent-secondary: #935900;
-    --ink-accent-tertiary: #715f85;
+    /* ink: each chip tone as text; here the tone itself, the theme's published color with no darker copy */
+    --ink-accent-primary: #56949f;
+    --ink-accent-secondary: #ea9d34;
+    --ink-accent-tertiary: #907aa9;
     --ink-palette-1: #286983;
-    --ink-palette-2: #935900;
-    --ink-palette-3: #3f6e77;
-    --ink-palette-4: #715f85;
-    --ink-palette-5: #955552;
-    --ink-palette-6: #955165;
-    --ink-text-muted: #63627d;
-    --ink-color-money: #3f6e77;
-    --ink-color-success: #3f6e77;
-    --ink-color-warning: #905f1c;
-    --ink-color-error: #955165;
+    --ink-palette-2: #ea9d34;
+    --ink-palette-3: #56949f;
+    --ink-palette-4: #907aa9;
+    --ink-palette-5: #d7827e;
+    --ink-palette-6: #b4637a;
+    --ink-text-muted: #9893a5;
+    --ink-color-money: #56949f;
+    --ink-color-success: #56949f;
+    --ink-color-warning: #ea9d34;
+    --ink-color-error: #b4637a;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
@@ -1722,20 +1879,27 @@
     --accent-primary: #fd6883;
     --accent-secondary: #f38d70;
     --accent-tertiary: #85dacc;
-    /* palette: monokai-pro.nvim palette/ristretto.lua; light derived from dark */
+    /* palette: monokai-pro.nvim palette/ristretto.lua */
     --palette-1: #85dacc;
     --palette-2: #f38d70;
     --palette-3: #adda78;
     --palette-4: #a8a9eb;
     --palette-5: #f9cc6c;
     --palette-6: #fd6883;
+    /* hues: only the ones this theme has, each an exact upstream color; Ristretto accent1 to accent6 in order; it has no blue */
+    --hue-red: #fd6883;
+    --hue-orange: #f38d70;
+    --hue-yellow: #f9cc6c;
+    --hue-green: #adda78;
+    --hue-aqua: #85dacc;
+    --hue-purple: #a8a9eb;
     /* mana: this block's colors; black is its border gray */
     --mana-white: #fff1f3;
     --mana-blue: #85dacc;
     --mana-black: #5b5152;
     --mana-red: #fd6883;
     --mana-green: #adda78;
-    /* syntax: Monokai Pro (Filter Ristretto) syntax; light derived from dark */
+    /* syntax: Monokai Pro (Filter Ristretto) syntax */
     --syntax-keyword: #fd6883;
     --syntax-type: #85dacc;
     --syntax-function: #adda78;
@@ -1748,20 +1912,24 @@
     --syntax-parameter: #fc9867;
     --syntax-member: var(--text-primary);
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #fe6c85;
-    --ink-accent-secondary: #f38d70;
+    --ink-accent-primary: #ff8598;
+    --ink-accent-secondary: #f59579;
     --ink-accent-tertiary: #85dacc;
     --ink-palette-1: #85dacc;
-    --ink-palette-2: #f38d70;
+    --ink-palette-2: #f59579;
     --ink-palette-3: #adda78;
-    --ink-palette-4: #a8a9eb;
+    --ink-palette-4: #a8aaeb;
     --ink-palette-5: #f9cc6c;
-    --ink-palette-6: #fe6c85;
-    --ink-text-muted: #a39b9b;
+    --ink-palette-6: #ff8598;
+    --ink-text-muted: #b0a9a9;
     --ink-color-money: #adda78;
     --ink-color-success: #adda78;
     --ink-color-warning: #f9cc6c;
-    --ink-color-error: #fe6c85;
+    --ink-color-error: #ff8598;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #ff8598;
+    --ink-hue-orange: #f59579;
+    --ink-hue-purple: #a8aaeb;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #2c2525;
     --on-color-error: #2c2525;
@@ -1989,6 +2157,13 @@
     --palette-4: #ffcaff;
     --palette-5: #ffc0b9;
     --palette-6: #8cf8f7;
+    /* hues: only the ones this theme has, each an exact upstream color; the NvimLight set; aqua is Cyan, purple is Magenta; it has no orange */
+    --hue-red: #ffc0b9;
+    --hue-yellow: #fce094;
+    --hue-green: #b3f6c0;
+    --hue-aqua: #8cf8f7;
+    --hue-blue: #a6dbff;
+    --hue-purple: #ffcaff;
     /* mana: this block's colors; black is its border gray */
     --mana-white: #e0e2ea;
     --mana-blue: #a6dbff;
@@ -2054,8 +2229,16 @@
     --palette-4: #470045;
     --palette-5: #590008;
     --palette-6: #007373;
+    /* hues: only the ones this theme has, each an exact upstream color; the NvimDark set; aqua is Cyan, purple is Magenta; it has no orange */
+    --hue-red: #590008;
+    --hue-yellow: #6b5300;
+    --hue-green: #005523;
+    --hue-aqua: #007373;
+    --hue-blue: #004c73;
+    --hue-purple: #470045;
     /* mana: this block's colors; white is the background */
     --mana-white: #e0e2ea;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #004c73;
     --mana-black: #14161b;
     --mana-red: #590008;
@@ -2074,19 +2257,26 @@
     --syntax-member: #004c73;
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
     --ink-accent-primary: #004c73;
-    --ink-accent-secondary: #006464;
+    --ink-accent-secondary: #005c5c;
     --ink-accent-tertiary: #470045;
     --ink-palette-1: #004c73;
-    --ink-palette-2: #6b5300;
+    --ink-palette-2: #654e00;
     --ink-palette-3: #005523;
     --ink-palette-4: #470045;
     --ink-palette-5: #590008;
-    --ink-palette-6: #006464;
-    --ink-text-muted: #4f5258;
+    --ink-palette-6: #005c5c;
+    --ink-text-muted: #4e5157;
     --ink-color-money: #005523;
     --ink-color-success: #005523;
-    --ink-color-warning: #6b5300;
+    --ink-color-warning: #654e00;
     --ink-color-error: #590008;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #590008;
+    --ink-hue-yellow: #654e00;
+    --ink-hue-green: #005523;
+    --ink-hue-aqua: #005c5c;
+    --ink-hue-blue: #004c73;
+    --ink-hue-purple: #470045;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #e0e2ea;
     --on-color-error: #e0e2ea;
@@ -2120,6 +2310,14 @@
     --palette-4: #c678dd;
     --palette-5: #e5c07b;
     --palette-6: #56b6c2;
+    /* hues: only the ones this theme has, each an exact upstream color; One Dark hue-1 to hue-6-2; aqua is its cyan, yellow is its second orange */
+    --hue-red: #e06c75;
+    --hue-orange: #d19a66;
+    --hue-yellow: #e5c07b;
+    --hue-green: #98c379;
+    --hue-aqua: #56b6c2;
+    --hue-blue: #61afef;
+    --hue-purple: #c678dd;
     /* mana: this block's colors; black is its border gray */
     --mana-white: #abb2bf;
     --mana-blue: #61afef;
@@ -2139,20 +2337,26 @@
     --syntax-parameter: #e06c75;
     --syntax-member: #e06c75;
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #cd89e2;
-    --ink-accent-secondary: #61afef;
+    --ink-accent-primary: #d395e5;
+    --ink-accent-secondary: #6fb5f1;
     --ink-accent-tertiary: #e5c07b;
-    --ink-palette-1: #61afef;
-    --ink-palette-2: #d19a66;
+    --ink-palette-1: #6fb5f1;
+    --ink-palette-2: #d6a577;
     --ink-palette-3: #98c379;
-    --ink-palette-4: #cd89e2;
+    --ink-palette-4: #d395e5;
     --ink-palette-5: #e5c07b;
-    --ink-palette-6: #56b6c2;
-    --ink-text-muted: #9da4af;
+    --ink-palette-6: #66bcc7;
+    --ink-text-muted: #a7adb7;
     --ink-color-money: #98c379;
     --ink-color-success: #98c379;
     --ink-color-warning: #e5c07b;
-    --ink-color-error: #e8848a;
+    --ink-color-error: #eb9195;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #eb9195;
+    --ink-hue-orange: #d6a577;
+    --ink-hue-aqua: #66bcc7;
+    --ink-hue-blue: #6fb5f1;
+    --ink-hue-purple: #d395e5;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #282c34;
     --on-color-error: #000000;
@@ -2185,8 +2389,17 @@
     --palette-4: #a626a4;
     --palette-5: #cb7701;
     --palette-6: #0184bc;
+    /* hues: only the ones this theme has, each an exact upstream color; One Light hue-1 to hue-6-2; aqua is its cyan; orange is the first orange atom/atom has now, yellow the second orange of the older one-light-syntax */
+    --hue-red: #e45649;
+    --hue-orange: #b76b01;
+    --hue-yellow: #c18401;
+    --hue-green: #50a14f;
+    --hue-aqua: #0184bc;
+    --hue-blue: #4078f2;
+    --hue-purple: #a626a4;
     /* mana: this block's colors; white is the background */
     --mana-white: #fafafa;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #4078f2;
     --mana-black: #383a42;
     --mana-red: #e45649;
@@ -2204,25 +2417,35 @@
     --syntax-parameter: #e45649;
     --syntax-member: #e45649;
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #a626a4;
-    --ink-accent-secondary: #3463cb;
-    --ink-accent-tertiary: #8f6001;
-    --ink-palette-1: #3463cb;
-    --ink-palette-2: #995901;
-    --ink-palette-3: #3a7739;
-    --ink-palette-4: #a626a4;
-    --ink-palette-5: #9b5901;
-    --ink-palette-6: #016e9e;
-    --ink-text-muted: #65676f;
-    --ink-color-money: #3a7739;
-    --ink-color-success: #3a7739;
-    --ink-color-warning: #8f6001;
-    --ink-color-error: #b44238;
+    --ink-accent-primary: #a1259f;
+    --ink-accent-secondary: #315cbd;
+    --ink-accent-tertiary: #875b00;
+    --ink-palette-1: #315dbf;
+    --ink-palette-2: #905301;
+    --ink-palette-3: #367035;
+    --ink-palette-4: #a1259f;
+    --ink-palette-5: #925400;
+    --ink-palette-6: #016896;
+    --ink-text-muted: #5f6169;
+    --ink-color-money: #367035;
+    --ink-color-success: #367035;
+    --ink-color-warning: #875b00;
+    --ink-color-error: #aa3e34;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #aa3e34;
+    --ink-hue-orange: #905301;
+    --ink-hue-yellow: #875b00;
+    --ink-hue-green: #367035;
+    --ink-hue-aqua: #016896;
+    --ink-hue-blue: #315dbf;
+    --ink-hue-purple: #a1259f;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #fafafa;
     --on-color-error: #000000;
     --on-color-success: #000000;
     --on-color-warning: #000000;
+    /* the maybe job's fill takes this ink, where the page color does not read on it */
+    --on-color-maybe: #000000;
 }
 .theme-poimandres-dark {
     --bg-primary: #1b1e28;
@@ -2381,6 +2604,14 @@
     --palette-4: #6c71c4;
     --palette-5: #b58900;
     --palette-6: #2aa198;
+    /* hues: only the ones this theme has, each an exact upstream color; solarized accents, by their own names; aqua is cyan, purple is violet */
+    --hue-red: #dc322f;
+    --hue-orange: #cb4b16;
+    --hue-yellow: #b58900;
+    --hue-green: #859900;
+    --hue-aqua: #2aa198;
+    --hue-blue: #268bd2;
+    --hue-purple: #6c71c4;
     /* mana: white is solarized base3, black is base01 */
     --mana-white: #fdf6e3;
     --mana-blue: #268bd2;
@@ -2400,54 +2631,74 @@
     --syntax-parameter: var(--text-primary);
     --syntax-member: var(--text-primary);
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #dc7855;
-    --ink-accent-secondary: #bc9431;
-    --ink-accent-tertiary: #4daca3;
-    --ink-palette-1: #58a1dc;
-    --ink-palette-2: #dc7855;
-    --ink-palette-3: #90a435;
-    --ink-palette-4: #8d94d4;
-    --ink-palette-5: #bc9431;
-    --ink-palette-6: #4daca3;
-    --ink-text-muted: #959fa1;
-    --ink-color-money: #90a435;
-    --ink-color-success: #90a435;
-    --ink-color-warning: #bc9431;
-    --ink-color-error: #ea6a5f;
+    --ink-accent-primary: #e18768;
+    --ink-accent-secondary: #c4a151;
+    --ink-accent-tertiary: #66b6ae;
+    --ink-palette-1: #6dace0;
+    --ink-palette-2: #e18768;
+    --ink-palette-3: #9daf53;
+    --ink-palette-4: #99a0d9;
+    --ink-palette-5: #c4a151;
+    --ink-palette-6: #66b6ae;
+    --ink-text-muted: #a2aaad;
+    --ink-color-money: #9daf53;
+    --ink-color-success: #9daf53;
+    --ink-color-warning: #c4a151;
+    --ink-color-error: #ee7b6f;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #ee7b6f;
+    --ink-hue-orange: #e18768;
+    --ink-hue-yellow: #c4a151;
+    --ink-hue-green: #9daf53;
+    --ink-hue-aqua: #66b6ae;
+    --ink-hue-blue: #6dace0;
+    --ink-hue-purple: #99a0d9;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #ffffff;
     --on-color-success: #002b36;
     --on-color-warning: #002b36;
+    /* the maybe job's fill takes this ink, where the page color does not read on it */
+    --on-color-maybe: #000000;
 }
 .theme-solarized-light {
+    /* neutrals: solarized light; page base3, text base00, subtle and muted both base1, its one secondary tone; borders base1 and base2, and the middle border is the kit's own, since solarized has no step between them */
     --bg-primary: #fdf6e3;
-    --text-primary: #3b382c;
-    --text-muted: #6a675c;
-    --text-subtle: #595446;
-    --border-primary: #aca696;
-    --border-secondary: #dadad7;
+    --text-primary: #657b83;
+    --text-muted: #93a1a1;
+    --text-subtle: #93a1a1;
+    --border-primary: #93a1a1;
+    --border-secondary: #eee8d5;
     --border-muted: #c4c3bd;
     --color-error: #dc322f;
-    --color-money: #7f9300;
-    --color-stat: #af8300;
+    --color-money: #859900;
+    --color-stat: #b58900;
     --color-success: #859900;
     --color-warning: #b58900;
     --border-error: #bc120f;
     --border-success: #657900;
     --border-warning: #956900;
     --accent-primary: #cb4b16;
-    --accent-secondary: #af8300;
-    --accent-tertiary: #209b92;
+    --accent-secondary: #b58900;
+    --accent-tertiary: #2aa198;
     /* palette: altercation/solarized (accents shared by both modes) */
     --palette-1: #268bd2;
     --palette-2: #cb4b16;
-    --palette-3: #7f9300;
+    --palette-3: #859900;
     --palette-4: #6c71c4;
-    --palette-5: #af8300;
-    --palette-6: #209b92;
+    --palette-5: #b58900;
+    --palette-6: #2aa198;
+    /* hues: only the ones this theme has, each an exact upstream color; solarized accents, by their own names; aqua is cyan, purple is violet */
+    --hue-red: #dc322f;
+    --hue-orange: #cb4b16;
+    --hue-yellow: #b58900;
+    --hue-green: #859900;
+    --hue-aqua: #2aa198;
+    --hue-blue: #268bd2;
+    --hue-purple: #6c71c4;
     /* mana: white is the background (base3), black is solarized base03 */
     --mana-white: #fdf6e3;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #268bd2;
     --mana-black: #002b36;
     --mana-red: #dc322f;
@@ -2464,26 +2715,28 @@
     --syntax-punctuation: #657b83;
     --syntax-parameter: var(--text-primary);
     --syntax-member: var(--text-primary);
-    /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #b14012;
-    --ink-accent-secondary: #856200;
-    --ink-accent-tertiary: #15736d;
-    --ink-palette-1: #1b6ba4;
-    --ink-palette-2: #b14012;
-    --ink-palette-3: #5f6e00;
-    --ink-palette-4: #5b60a8;
-    --ink-palette-5: #856200;
-    --ink-palette-6: #15736d;
-    --ink-text-muted: #68655b;
-    --ink-color-money: #5f6e00;
-    --ink-color-success: #606f00;
-    --ink-color-warning: #846300;
-    --ink-color-error: #be2a27;
+    /* ink: each chip tone as text; here the tone itself, the theme's published color with no darker copy */
+    --ink-accent-primary: #cb4b16;
+    --ink-accent-secondary: #b58900;
+    --ink-accent-tertiary: #2aa198;
+    --ink-palette-1: #268bd2;
+    --ink-palette-2: #cb4b16;
+    --ink-palette-3: #859900;
+    --ink-palette-4: #6c71c4;
+    --ink-palette-5: #b58900;
+    --ink-palette-6: #2aa198;
+    --ink-text-muted: #93a1a1;
+    --ink-color-money: #859900;
+    --ink-color-success: #859900;
+    --ink-color-warning: #b58900;
+    --ink-color-error: #dc322f;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #ffffff;
     --on-color-success: #000000;
     --on-color-warning: #000000;
+    /* the maybe job's fill takes this ink, where the page color does not read on it */
+    --on-color-maybe: #000000;
 }
 
 /* ==================
@@ -2516,6 +2769,14 @@
     --palette-4: #d2a6ff;
     --palette-5: #ffb454;
     --palette-6: #95e6cb;
+    /* hues: only the ones this theme has, each an exact upstream color; ayu dark, the step of each named palette scale its syntax uses; aqua is teal */
+    --hue-red: #f07178;
+    --hue-orange: #ff8f40;
+    --hue-yellow: #ffb454;
+    --hue-green: #aad94c;
+    --hue-aqua: #95e6cb;
+    --hue-blue: #59c2ff;
+    --hue-purple: #d2a6ff;
     /* mana: this block's colors; black is its border gray */
     --mana-white: #bfbdb6;
     --mana-blue: #59c2ff;
@@ -2544,7 +2805,7 @@
     --ink-palette-4: #d2a6ff;
     --ink-palette-5: #ffb454;
     --ink-palette-6: #95e6cb;
-    --ink-text-muted: #828996;
+    --ink-text-muted: #8c929e;
     --ink-color-money: #aad94c;
     --ink-color-success: #aad94c;
     --ink-color-warning: #ffb454;
@@ -2556,37 +2817,47 @@
     --on-color-warning: #0f1419;
 }
 .theme-ayu-light {
+    /* neutrals: ayu light; page editor.bg, text editor.fg, subtle and muted both ui.fg, faintest border surface.sunk; the two stronger borders are the kit's own, since ayu draws its lines translucent */
     --bg-primary: #fcfcfc;
     --text-primary: #5c6166;
-    --text-muted: #6b727b;
-    --text-subtle: #6f7277;
+    --text-muted: #828e9f;
+    --text-subtle: #828e9f;
     --border-primary: #c8ccd0;
-    --border-secondary: #ececed;
+    --border-secondary: #ebeef0;
     --border-muted: #dcdfe2;
     --color-error: #e65050;
-    --color-money: #74a000;
-    --color-stat: #c88305;
+    --color-money: #86b300;
+    --color-stat: #eba400;
     --color-success: #86b300;
     --color-warning: #f2ae49;
     --border-error: #cc4040;
     --border-success: #6d9000;
     --border-warning: #d99530;
-    --accent-primary: #e57214;
-    --accent-secondary: #ca8400;
+    --accent-primary: #fa8532;
+    --accent-secondary: #eba400;
     --accent-tertiary: #a37acc;
     /* palette: ayu-theme/ayu-colors themes/dark.yaml and light.yaml */
-    --palette-1: #0097d9;
-    --palette-2: #e57214;
-    --palette-3: #74a000;
+    --palette-1: #22a4e6;
+    --palette-2: #fa8532;
+    --palette-3: #86b300;
     --palette-4: #a37acc;
-    --palette-5: #ca8400;
-    --palette-6: #229f7b;
+    --palette-5: #eba400;
+    --palette-6: #4cbf99;
+    /* hues: only the ones this theme has, each an exact upstream color; ayu light, the step of each named palette scale its syntax uses; aqua is teal */
+    --hue-red: #f07171;
+    --hue-orange: #fa8532;
+    --hue-yellow: #eba400;
+    --hue-green: #86b300;
+    --hue-aqua: #4cbf99;
+    --hue-blue: #22a4e6;
+    --hue-purple: #a37acc;
     /* mana: this block's colors; white is the background */
     --mana-white: #fcfcfc;
-    --mana-blue: #0097d9;
+    --mana-white-ink: var(--text-primary);
+    --mana-blue: #22a4e6;
     --mana-black: #5c6166;
     --mana-red: #e65050;
-    --mana-green: #74a000;
+    --mana-green: #86b300;
     /* syntax: ayu-theme/ayu-colors syntax (dark, light) */
     --syntax-keyword: #fa8d3e;
     --syntax-type: #399ee6;
@@ -2599,26 +2870,28 @@
     --syntax-punctuation: var(--text-primary);
     --syntax-parameter: var(--text-primary);
     --syntax-member: #55b4d4;
-    /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #a9520c;
-    --ink-accent-secondary: #946000;
-    --ink-accent-tertiary: #7d5d9e;
-    --ink-palette-1: #0071a3;
-    --ink-palette-2: #a9520c;
-    --ink-palette-3: #547500;
-    --ink-palette-4: #7d5d9e;
-    --ink-palette-5: #946000;
-    --ink-palette-6: #17785d;
-    --ink-text-muted: #636a73;
-    --ink-color-money: #547500;
-    --ink-color-success: #587600;
-    --ink-color-warning: #906628;
-    --ink-color-error: #b93e3e;
+    /* ink: each chip tone as text; here the tone itself, the theme's published color with no darker copy */
+    --ink-accent-primary: #fa8532;
+    --ink-accent-secondary: #eba400;
+    --ink-accent-tertiary: #a37acc;
+    --ink-palette-1: #22a4e6;
+    --ink-palette-2: #fa8532;
+    --ink-palette-3: #86b300;
+    --ink-palette-4: #a37acc;
+    --ink-palette-5: #eba400;
+    --ink-palette-6: #4cbf99;
+    --ink-text-muted: #828e9f;
+    --ink-color-money: #86b300;
+    --ink-color-success: #86b300;
+    --ink-color-warning: #f2ae49;
+    --ink-color-error: #e65050;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
     --on-color-success: #000000;
     --on-color-warning: #000000;
+    /* the maybe job's fill takes this ink, where the page color does not read on it */
+    --on-color-maybe: #000000;
 }
 .theme-bluloco-dark {
     --bg-primary: #282c34;
@@ -2777,6 +3050,14 @@
     --palette-4: #ab7df8;
     --palette-5: #d29922;
     --palette-6: #07ace4;
+    /* hues: only the ones this theme has, each an exact upstream color; Primer dark foreground colors: danger, severe, attention, success, display cyan, accent, done */
+    --hue-red: #f85149;
+    --hue-orange: #db6d28;
+    --hue-yellow: #d29922;
+    --hue-green: #3fb950;
+    --hue-aqua: #07ace4;
+    --hue-blue: #4493f8;
+    --hue-purple: #ab7df8;
     /* mana: this block's colors; black is its border gray */
     --mana-white: #c9d1d9;
     --mana-blue: #4493f8;
@@ -2800,16 +3081,19 @@
     --ink-accent-secondary: #ab7df8;
     --ink-accent-tertiary: #d29922;
     --ink-palette-1: #4493f8;
-    --ink-palette-2: #db6d28;
+    --ink-palette-2: #dd7333;
     --ink-palette-3: #3fb950;
     --ink-palette-4: #ab7df8;
     --ink-palette-5: #d29922;
     --ink-palette-6: #07ace4;
-    --ink-text-muted: #808793;
+    --ink-text-muted: #89919b;
     --ink-color-money: #3fb950;
     --ink-color-success: #3fb950;
     --ink-color-warning: #d29922;
-    --ink-color-error: #f85149;
+    --ink-color-error: #f9574e;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #f9574e;
+    --ink-hue-orange: #dd7333;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #0d1117;
     --on-color-error: #0d1117;
@@ -2842,8 +3126,17 @@
     --palette-4: #8250df;
     --palette-5: #9a6700;
     --palette-6: #006a80;
+    /* hues: only the ones this theme has, each an exact upstream color; Primer light foreground colors: danger, severe, attention, success, display cyan, accent, done */
+    --hue-red: #cf222e;
+    --hue-orange: #bc4c00;
+    --hue-yellow: #9a6700;
+    --hue-green: #1a7f37;
+    --hue-aqua: #006a80;
+    --hue-blue: #0969da;
+    --hue-purple: #8250df;
     /* mana: this block's colors; white is the background */
     --mana-white: #ffffff;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #0969da;
     --mana-black: #24292f;
     --mana-red: #cf222e;
@@ -2861,20 +3154,28 @@
     --syntax-parameter: var(--text-primary);
     --syntax-member: #0550ae;
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #0866d3;
-    --ink-accent-secondary: #7d4cd6;
-    --ink-accent-tertiary: #b34800;
-    --ink-palette-1: #0866d3;
-    --ink-palette-2: #b34800;
-    --ink-palette-3: #197a35;
-    --ink-palette-4: #7d4cd6;
-    --ink-palette-5: #916000;
+    --ink-accent-primary: #075fc6;
+    --ink-accent-secondary: #7447c9;
+    --ink-accent-tertiary: #a84300;
+    --ink-palette-1: #075fc6;
+    --ink-palette-2: #a84300;
+    --ink-palette-3: #167231;
+    --ink-palette-4: #7447c9;
+    --ink-palette-5: #885a00;
     --ink-palette-6: #006a80;
-    --ink-text-muted: #646b75;
-    --ink-color-money: #197a35;
-    --ink-color-success: #197a35;
-    --ink-color-warning: #916000;
-    --ink-color-error: #ca212d;
+    --ink-text-muted: #5d646d;
+    --ink-color-money: #167231;
+    --ink-color-success: #167231;
+    --ink-color-warning: #885a00;
+    --ink-color-error: #bd1e29;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #bd1e29;
+    --ink-hue-orange: #a84300;
+    --ink-hue-yellow: #885a00;
+    --ink-hue-green: #167231;
+    --ink-hue-aqua: #006a80;
+    --ink-hue-blue: #075fc6;
+    --ink-hue-purple: #7447c9;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #ffffff;
@@ -2907,6 +3208,14 @@
     --palette-4: #b780ff;
     --palette-5: #f0b72f;
     --palette-6: #ef6eb1;
+    /* hues: only the ones this theme has, each an exact upstream color; Primer dark high contrast foreground colors: danger, severe, attention, success, ansi cyan, accent, done */
+    --hue-red: #ff6a69;
+    --hue-orange: #e7811d;
+    --hue-yellow: #f0b72f;
+    --hue-green: #26cd4d;
+    --hue-aqua: #39c5cf;
+    --hue-blue: #71b7ff;
+    --hue-purple: #b780ff;
     /* mana: black is its muted border gray */
     --mana-white: #f0f3f6;
     --mana-blue: #71b7ff;
@@ -2972,8 +3281,17 @@
     --palette-4: #622cbc;
     --palette-5: #744500;
     --palette-6: #971368;
+    /* hues: only the ones this theme has, each an exact upstream color; Primer light high contrast foreground colors: danger, severe, attention, success, ansi cyan, accent, done */
+    --hue-red: #d1242f;
+    --hue-orange: #873800;
+    --hue-yellow: #744500;
+    --hue-green: #055d20;
+    --hue-aqua: #1b7c83;
+    --hue-blue: #0349b4;
+    --hue-purple: #622cbc;
     /* mana: this block's colors; white is the background */
     --mana-white: #ffffff;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #0349b4;
     --mana-black: #0e1116;
     --mana-red: #d1242f;
@@ -3000,11 +3318,19 @@
     --ink-palette-4: #622cbc;
     --ink-palette-5: #744500;
     --ink-palette-6: #971368;
-    --ink-text-muted: #626b76;
+    --ink-text-muted: #5b646e;
     --ink-color-money: #055d20;
     --ink-color-success: #055d20;
     --ink-color-warning: #744500;
-    --ink-color-error: #c9222d;
+    --ink-color-error: #bb1f29;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #bb1f29;
+    --ink-hue-orange: #873800;
+    --ink-hue-yellow: #744500;
+    --ink-hue-green: #055d20;
+    --ink-hue-aqua: #166d73;
+    --ink-hue-blue: #0349b4;
+    --ink-hue-purple: #622cbc;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #ffffff;
@@ -3038,6 +3364,14 @@
     --palette-4: #957fb8;
     --palette-5: #e6c384;
     --palette-6: #7aa89f;
+    /* hues: only the ones this theme has, each an exact upstream color; Kanagawa Wave, by its own names; purple is oniViolet */
+    --hue-red: #e82424;
+    --hue-orange: #ffa066;
+    --hue-yellow: #e6c384;
+    --hue-green: #98bb6c;
+    --hue-aqua: #7aa89f;
+    --hue-blue: #7e9cd8;
+    --hue-purple: #957fb8;
     /* mana: this block's colors; black is its border gray */
     --mana-white: #dcd7ba;
     --mana-blue: #7e9cd8;
@@ -3057,20 +3391,25 @@
     --syntax-parameter: #b8b4d0;
     --syntax-member: #e6c384;
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #9f8cbf;
-    --ink-accent-secondary: #7e9cd8;
-    --ink-accent-tertiary: #7aa89f;
-    --ink-palette-1: #7e9cd8;
+    --ink-accent-primary: #a998c6;
+    --ink-accent-secondary: #86a3db;
+    --ink-accent-tertiary: #80aca3;
+    --ink-palette-1: #86a3db;
     --ink-palette-2: #ffa066;
     --ink-palette-3: #98bb6c;
-    --ink-palette-4: #9f8cbf;
+    --ink-palette-4: #a998c6;
     --ink-palette-5: #e6c384;
-    --ink-palette-6: #7aa89f;
-    --ink-text-muted: #95958c;
+    --ink-palette-6: #80aca3;
+    --ink-text-muted: #a1a098;
     --ink-color-money: #98bb6c;
     --ink-color-success: #98bb6c;
     --ink-color-warning: #e6c384;
-    --ink-color-error: #f25c50;
+    --ink-color-error: #f66e61;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #f66e61;
+    --ink-hue-aqua: #80aca3;
+    --ink-hue-blue: #86a3db;
+    --ink-hue-purple: #a998c6;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #1f1f28;
     --on-color-error: #000000;
@@ -3081,7 +3420,7 @@
     --bg-primary: #f2ecbc;
     --text-primary: #545464;
     --text-muted: #686760;
-    --text-subtle: #66666f;
+    --text-subtle: #5c5c65;
     --border-primary: #c9c093;
     --border-secondary: #e7e0ad;
     --border-muted: #d9d1a0;
@@ -3103,8 +3442,17 @@
     --palette-4: #624c83;
     --palette-5: #77713f;
     --palette-6: #597b75;
+    /* hues: only the ones this theme has, each an exact upstream color; Kanagawa Lotus, by its own names; purple is lotusViolet4 */
+    --hue-red: #c84053;
+    --hue-orange: #cc6d00;
+    --hue-yellow: #de9800;
+    --hue-green: #6f894e;
+    --hue-aqua: #597b75;
+    --hue-blue: #4d699b;
+    --hue-purple: #624c83;
     /* mana: this block's colors; white is the background */
     --mana-white: #f2ecbc;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #4d699b;
     --mana-black: #545464;
     --mana-red: #c84053;
@@ -3123,19 +3471,27 @@
     --syntax-member: #77713f;
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
     --ink-accent-primary: #624c83;
-    --ink-accent-secondary: #455f8d;
-    --ink-accent-tertiary: #496560;
-    --ink-palette-1: #455f8d;
-    --ink-palette-2: #944e00;
-    --ink-palette-3: #53673a;
+    --ink-accent-secondary: #415a85;
+    --ink-accent-tertiary: #45605c;
+    --ink-palette-1: #415a85;
+    --ink-palette-2: #8d4a00;
+    --ink-palette-3: #4e6136;
     --ink-palette-4: #624c83;
-    --ink-palette-5: #666035;
-    --ink-palette-6: #496560;
-    --ink-text-muted: #605f59;
-    --ink-color-money: #53673a;
-    --ink-color-success: #53673a;
-    --ink-color-warning: #875a00;
-    --ink-color-error: #a83445;
+    --ink-palette-5: #605b32;
+    --ink-palette-6: #45605c;
+    --ink-text-muted: #5b5a54;
+    --ink-color-money: #4e6136;
+    --ink-color-success: #4e6136;
+    --ink-color-warning: #7f5500;
+    --ink-color-error: #a03141;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #a03141;
+    --ink-hue-orange: #8d4a00;
+    --ink-hue-yellow: #7f5500;
+    --ink-hue-green: #4e6136;
+    --ink-hue-aqua: #45605c;
+    --ink-hue-blue: #415a85;
+    --ink-hue-purple: #624c83;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #f2ecbc;
     --on-color-error: #ffffff;
@@ -3168,6 +3524,14 @@
     --palette-4: #a292a3;
     --palette-5: #c4b28a;
     --palette-6: #c4746e;
+    /* hues: only the ones this theme has, each an exact upstream color; Kanagawa Dragon, by its own names; purple is dragonViolet */
+    --hue-red: #c4746e;
+    --hue-orange: #b6927b;
+    --hue-yellow: #c4b28a;
+    --hue-green: #87a987;
+    --hue-aqua: #8ea4a2;
+    --hue-blue: #8ba4b0;
+    --hue-purple: #8992a7;
     /* mana: blue is kanagawa's dragonBlue, red its dragonRed; black is its border gray */
     --mana-white: #c5c9c5;
     --mana-blue: #658594;
@@ -3187,20 +3551,23 @@
     --syntax-parameter: #a6a69c;
     --syntax-member: var(--text-primary);
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #8992a7;
+    --ink-accent-primary: #8f97ab;
     --ink-accent-secondary: #8ba4b0;
     --ink-accent-tertiary: #b6927b;
     --ink-palette-1: #8ba4b0;
     --ink-palette-2: #b6927b;
     --ink-palette-3: #87a987;
-    --ink-palette-4: #a292a3;
+    --ink-palette-4: #a393a4;
     --ink-palette-5: #c4b28a;
-    --ink-palette-6: #c57770;
-    --ink-text-muted: #848d8c;
+    --ink-palette-6: #cb837d;
+    --ink-text-muted: #8f9796;
     --ink-color-money: #98bb6c;
     --ink-color-success: #98bb6c;
     --ink-color-warning: #ff9e3b;
-    --ink-color-error: #ef4f44;
+    --ink-color-error: #f35f53;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #cb837d;
+    --ink-hue-purple: #8f97ab;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #181616;
     --on-color-error: #000000;
@@ -3211,7 +3578,7 @@
     --bg-primary: #f2ecbc;
     --text-primary: #545464;
     --text-muted: #686760;
-    --text-subtle: #66666f;
+    --text-subtle: #5c5c65;
     --border-primary: #c9c093;
     --border-secondary: #e7e0ad;
     --border-muted: #d9d1a0;
@@ -3233,8 +3600,17 @@
     --palette-4: #624c83;
     --palette-5: #77713f;
     --palette-6: #597b75;
+    /* hues: only the ones this theme has, each an exact upstream color; Kanagawa Lotus, by its own names; purple is lotusViolet4 */
+    --hue-red: #c84053;
+    --hue-orange: #cc6d00;
+    --hue-yellow: #de9800;
+    --hue-green: #6f894e;
+    --hue-aqua: #597b75;
+    --hue-blue: #4d699b;
+    --hue-purple: #624c83;
     /* mana: this block's colors; white is the background */
     --mana-white: #f2ecbc;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #4d699b;
     --mana-black: #545464;
     --mana-red: #c84053;
@@ -3253,19 +3629,27 @@
     --syntax-member: #77713f;
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
     --ink-accent-primary: #624c83;
-    --ink-accent-secondary: #455f8d;
-    --ink-accent-tertiary: #496560;
-    --ink-palette-1: #455f8d;
-    --ink-palette-2: #944e00;
-    --ink-palette-3: #53673a;
+    --ink-accent-secondary: #415a85;
+    --ink-accent-tertiary: #45605c;
+    --ink-palette-1: #415a85;
+    --ink-palette-2: #8d4a00;
+    --ink-palette-3: #4e6136;
     --ink-palette-4: #624c83;
-    --ink-palette-5: #666035;
-    --ink-palette-6: #496560;
-    --ink-text-muted: #605f59;
-    --ink-color-money: #53673a;
-    --ink-color-success: #53673a;
-    --ink-color-warning: #875a00;
-    --ink-color-error: #a83445;
+    --ink-palette-5: #605b32;
+    --ink-palette-6: #45605c;
+    --ink-text-muted: #5b5a54;
+    --ink-color-money: #4e6136;
+    --ink-color-success: #4e6136;
+    --ink-color-warning: #7f5500;
+    --ink-color-error: #a03141;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #a03141;
+    --ink-hue-orange: #8d4a00;
+    --ink-hue-yellow: #7f5500;
+    --ink-hue-green: #4e6136;
+    --ink-hue-aqua: #45605c;
+    --ink-hue-blue: #415a85;
+    --ink-hue-purple: #624c83;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #f2ecbc;
     --on-color-error: #ffffff;
@@ -3683,13 +4067,14 @@
     --accent-primary: #e0e0e0;
     --accent-secondary: #909090;
     --accent-tertiary: #b8b8b8;
-    /* palette: basecamp/omarchy themes/vantablack/colors.toml; light derived from dark */
+    /* palette: basecamp/omarchy themes/vantablack/colors.toml */
     --palette-1: #8d8d8d;
     --palette-2: #b9b9b9;
     --palette-3: #a4a4a4;
     --palette-4: #cecece;
     --palette-5: #9b9b9b;
     --palette-6: #b0b0b0;
+    /* hues: none: Vantablack is grayscale */
     /* mana: no hues: blue is its gray blue slot; black is its darkest border that reads on #000 */
     --mana-white: #f5f5f5;
     --mana-blue: #8d8d8d;
@@ -3718,11 +4103,11 @@
     --ink-palette-4: #cecece;
     --ink-palette-5: #9b9b9b;
     --ink-palette-6: #b0b0b0;
-    --ink-text-muted: #808080;
+    --ink-text-muted: #858585;
     --ink-color-money: #a4a4a4;
     --ink-color-success: #6a9a6a;
     --ink-color-warning: #b09050;
-    --ink-color-error: #c25d5d;
+    --ink-color-error: #c76867;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #000000;
@@ -3951,6 +4336,14 @@
     --palette-4: #c586c0;
     --palette-5: #dcdcaa;
     --palette-6: #4ec9b0;
+    /* hues: only the ones this theme has, each an exact upstream color; Dark+ token colors, red from the default error color; VS Code names no hues */
+    --hue-red: #f14c4c;
+    --hue-orange: #ce9178;
+    --hue-yellow: #dcdcaa;
+    --hue-green: #6a9955;
+    --hue-aqua: #4ec9b0;
+    --hue-blue: #569cd6;
+    --hue-purple: #c586c0;
     /* mana: green is its comment green; black is its muted gray */
     --mana-white: #d4d4d4;
     --mana-blue: #569cd6;
@@ -3970,20 +4363,26 @@
     --syntax-parameter: #9cdcfe;
     --syntax-member: #9cdcfe;
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #c586c0;
-    --ink-accent-secondary: #569cd6;
-    --ink-accent-tertiary: #729f5e;
-    --ink-palette-1: #569cd6;
-    --ink-palette-2: #ce9178;
-    --ink-palette-3: #729f5e;
-    --ink-palette-4: #c586c0;
+    --ink-accent-primary: #c88dc4;
+    --ink-accent-secondary: #66a5da;
+    --ink-accent-tertiary: #81a96f;
+    --ink-palette-1: #66a5da;
+    --ink-palette-2: #cf937a;
+    --ink-palette-3: #81a96f;
+    --ink-palette-4: #c88dc4;
     --ink-palette-5: #dcdcaa;
     --ink-palette-6: #4ec9b0;
-    --ink-text-muted: #939392;
+    --ink-text-muted: #9e9e9e;
     --ink-color-money: #4ec9b0;
     --ink-color-success: #4ec9b0;
     --ink-color-warning: #cca700;
-    --ink-color-error: #f55e5b;
+    --ink-color-error: #f8716b;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #f8716b;
+    --ink-hue-orange: #cf937a;
+    --ink-hue-green: #81a96f;
+    --ink-hue-blue: #66a5da;
+    --ink-hue-purple: #c88dc4;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #1e1e1e;
     --on-color-error: #1e1e1e;
@@ -4016,8 +4415,16 @@
     --palette-4: #af00db;
     --palette-5: #a31515;
     --palette-6: #267f99;
+    /* hues: only the ones this theme has, each an exact upstream color; Light+ token colors; VS Code names no hues; it has no orange */
+    --hue-red: #cd3131;
+    --hue-yellow: #795e26;
+    --hue-green: #098658;
+    --hue-aqua: #267f99;
+    --hue-blue: #0070c1;
+    --hue-purple: #af00db;
     /* mana: green is its comment green; white is the background */
     --mana-white: #ffffff;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #0070c1;
     --mana-black: #1e1e1e;
     --mana-red: #cd3131;
@@ -4035,20 +4442,27 @@
     --syntax-parameter: #001080;
     --syntax-member: #001080;
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #ab00d5;
-    --ink-accent-secondary: #006cba;
-    --ink-accent-tertiary: #07794f;
-    --ink-palette-1: #006cba;
+    --ink-accent-primary: #9f00c7;
+    --ink-accent-secondary: #0064ae;
+    --ink-accent-tertiary: #06714a;
+    --ink-palette-1: #0064ae;
     --ink-palette-2: #795e26;
-    --ink-palette-3: #07794f;
-    --ink-palette-4: #ab00d5;
+    --ink-palette-3: #06714a;
+    --ink-palette-4: #9f00c7;
     --ink-palette-5: #a31515;
-    --ink-palette-6: #22738b;
-    --ink-text-muted: #6b6b6b;
-    --ink-color-money: #07794f;
-    --ink-color-success: #07794f;
-    --ink-color-warning: #8f6502;
-    --ink-color-error: #c42f2f;
+    --ink-palette-6: #1f6b82;
+    --ink-text-muted: #636363;
+    --ink-color-money: #06714a;
+    --ink-color-success: #06714a;
+    --ink-color-warning: #865e01;
+    --ink-color-error: #b72b2b;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #b72b2b;
+    --ink-hue-yellow: #795e26;
+    --ink-hue-green: #06714a;
+    --ink-hue-aqua: #1f6b82;
+    --ink-hue-blue: #0064ae;
+    --ink-hue-purple: #9f00c7;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #ffffff;
@@ -4602,13 +5016,17 @@
     --accent-primary: #e68e0d;
     --accent-secondary: #c02523;
     --accent-tertiary: #ffc107;
-    /* palette: basecamp/omarchy themes/matte-black/colors.toml; light derived from dark */
+    /* palette: basecamp/omarchy themes/matte-black/colors.toml */
     --palette-1: #bebebe;
     --palette-2: #e68e0d;
     --palette-3: #ffc107;
     --palette-4: #c63d3d;
     --palette-5: #d35f5f;
     --palette-6: #c02523;
+    /* hues: only the ones this theme has, each an exact upstream color; omarchy Matte Black colors: color1, accent, color2; it has no green, aqua, blue or purple */
+    --hue-red: #d35f5f;
+    --hue-orange: #e68e0d;
+    --hue-yellow: #ffc107;
     /* mana: no blue: blue is its gray cyan slot, green its olive; black is its dark foreground (omarchy colors.toml) */
     --mana-white: #e8e8e8;
     --mana-blue: #bebebe;
@@ -4629,19 +5047,21 @@
     --syntax-member: var(--text-primary);
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
     --ink-accent-primary: #e68e0d;
-    --ink-accent-secondary: #d35f54;
+    --ink-accent-secondary: #d96c61;
     --ink-accent-tertiary: #ffc107;
     --ink-palette-1: #bebebe;
     --ink-palette-2: #e68e0d;
     --ink-palette-3: #ffc107;
-    --ink-palette-4: #d3625c;
-    --ink-palette-5: #d56564;
-    --ink-palette-6: #d35f54;
-    --ink-text-muted: #888887;
-    --ink-color-money: #7e8f5a;
-    --ink-color-success: #7e8f5a;
+    --ink-palette-4: #d9706a;
+    --ink-palette-5: #db7472;
+    --ink-palette-6: #d96c61;
+    --ink-text-muted: #939393;
+    --ink-color-money: #8a9a6a;
+    --ink-color-success: #8a9a6a;
     --ink-color-warning: #d4a35a;
-    --ink-color-error: #bd7268;
+    --ink-color-error: #c47e74;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #db7472;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #121212;
     --on-color-error: #ffffff;
@@ -4863,13 +5283,17 @@
     --accent-primary: #5f875f;
     --accent-secondary: #78824b;
     --accent-tertiary: #7f6e58;
-    /* palette: xero/miasma.nvim extras/miasma.toml; light derived from dark */
+    /* palette: xero/miasma.nvim extras/miasma.toml */
     --palette-1: #78824b;
     --palette-2: #b36d43;
     --palette-3: #5f875f;
     --palette-4: #bb7744;
     --palette-5: #c9a554;
     --palette-6: #7f6e58;
+    /* hues: only the ones this theme has, each an exact upstream color; miasma's terminal colors, placed by the hue they are; it has no red, aqua, blue or purple */
+    --hue-orange: #bb7744;
+    --hue-yellow: #c9a554;
+    --hue-green: #5f875f;
     /* mana: no blue: blue is miasma's olive blue slot, so blue and green sit close */
     --mana-white: #c2c2b0;
     --mana-blue: #78824b;
@@ -4889,25 +5313,30 @@
     --syntax-parameter: var(--text-primary);
     --syntax-member: var(--text-primary);
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #7d9e7c;
-    --ink-accent-secondary: #919a6d;
-    --ink-accent-tertiary: #9f9281;
-    --ink-palette-1: #919a6d;
-    --ink-palette-2: #c28866;
-    --ink-palette-3: #7d9e7c;
-    --ink-palette-4: #c5895d;
+    --ink-accent-primary: #89a788;
+    --ink-accent-secondary: #9ba37b;
+    --ink-accent-tertiary: #a89c8c;
+    --ink-palette-1: #9ba37b;
+    --ink-palette-2: #c99374;
+    --ink-palette-3: #89a788;
+    --ink-palette-4: #cb946e;
     --ink-palette-5: #c9a554;
-    --ink-palette-6: #9f9281;
-    --ink-text-muted: #98988c;
-    --ink-color-money: #909a6c;
-    --ink-color-success: #909a6c;
-    --ink-color-warning: #bb9457;
-    --ink-color-error: #c98a6a;
+    --ink-palette-6: #a89c8c;
+    --ink-text-muted: #a2a297;
+    --ink-color-money: #9ba47b;
+    --ink-color-success: #9ba47b;
+    --ink-color-warning: #c19e67;
+    --ink-color-error: #cf9679;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-orange: #cb946e;
+    --ink-hue-green: #89a788;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #222222;
     --on-color-success: #000000;
     --on-color-warning: #222222;
+    /* the maybe job's fill takes this ink, where the page color does not read on it */
+    --on-color-maybe: #000000;
 }
 .theme-miasma-light {
     --bg-primary: #e6e2d4;
@@ -5131,6 +5560,12 @@
     --palette-4: #d2689c;
     --palette-5: #e5c736;
     --palette-6: #2dd5b7;
+    /* hues: only the ones this theme has, each an exact upstream color; omarchy Osaka Jade colors: color1, color11, color2, color6, color5; it has no orange or blue */
+    --hue-red: #ff5345;
+    --hue-yellow: #e5c736;
+    --hue-green: #549e6a;
+    --hue-aqua: #2dd5b7;
+    --hue-purple: #d2689c;
     /* mana: blue is its jade aqua; black is its muted gray */
     --mana-white: #c1cec4;
     --mana-blue: #2dd5b7;
@@ -5151,19 +5586,23 @@
     --syntax-member: var(--text-primary);
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
     --ink-accent-primary: #2dd5b7;
-    --ink-accent-secondary: #5d9b7e;
+    --ink-accent-secondary: #6da58a;
     --ink-accent-tertiary: #d4b26a;
-    --ink-palette-1: #5d9b7e;
-    --ink-palette-2: #ae8562;
-    --ink-palette-3: #559f6b;
-    --ink-palette-4: #d36c9e;
+    --ink-palette-1: #6da58a;
+    --ink-palette-2: #b69070;
+    --ink-palette-3: #66a878;
+    --ink-palette-4: #d97aa7;
     --ink-palette-5: #e5c736;
     --ink-palette-6: #2dd5b7;
-    --ink-text-muted: #819389;
+    --ink-text-muted: #8d9d94;
     --ink-color-money: #7ab585;
     --ink-color-success: #7ab585;
     --ink-color-warning: #d4b26a;
-    --ink-color-error: #d66d6b;
+    --ink-color-error: #db7b78;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #ff6353;
+    --ink-hue-green: #66a878;
+    --ink-hue-purple: #d97aa7;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #111c18;
     --on-color-error: #000000;
@@ -5196,8 +5635,15 @@
     --palette-4: #cb6296;
     --palette-5: #9f8100;
     --palette-6: #00957a;
+    /* hues: only the ones this theme has; the kit's own, not from an upstream palette: this block's error red and palette yellow, green, aqua and pink */
+    --hue-red: #a84545;
+    --hue-yellow: #9f8100;
+    --hue-green: #48925e;
+    --hue-aqua: #00957a;
+    --hue-purple: #cb6296;
     /* mana: blue is its jade aqua; white is the background */
     --mana-white: #e8efe8;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #00957a;
     --mana-black: #24332c;
     --mana-red: #a84545;
@@ -5215,25 +5661,33 @@
     --syntax-parameter: var(--text-primary);
     --syntax-member: var(--text-primary);
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #006e5a;
-    --ink-accent-secondary: #396c55;
-    --ink-accent-tertiary: #795c24;
-    --ink-palette-1: #396c55;
-    --ink-palette-2: #7f5a3a;
-    --ink-palette-3: #346d45;
-    --ink-palette-4: #96476e;
-    --ink-palette-5: #766000;
-    --ink-palette-6: #006e5a;
-    --ink-text-muted: #55645b;
-    --ink-color-money: #326b4a;
-    --ink-color-success: #326b4a;
-    --ink-color-warning: #795c24;
-    --ink-color-error: #9f4141;
+    --ink-accent-primary: #006754;
+    --ink-accent-secondary: #35654f;
+    --ink-accent-tertiary: #715621;
+    --ink-palette-1: #35654f;
+    --ink-palette-2: #775435;
+    --ink-palette-3: #306640;
+    --ink-palette-4: #8d4268;
+    --ink-palette-5: #6f5900;
+    --ink-palette-6: #006754;
+    --ink-text-muted: #4f5d55;
+    --ink-color-money: #2e6444;
+    --ink-color-success: #2e6444;
+    --ink-color-warning: #715621;
+    --ink-color-error: #953c3c;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #953c3c;
+    --ink-hue-yellow: #6f5900;
+    --ink-hue-green: #306640;
+    --ink-hue-aqua: #006754;
+    --ink-hue-purple: #8d4268;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #000000;
     --on-color-error: #e8efe8;
     --on-color-success: #ffffff;
     --on-color-warning: #ffffff;
+    /* the maybe job's fill takes this ink, where the page color does not read on it */
+    --on-color-maybe: #000000;
 }
 .theme-oxocarbon-dark {
     --bg-primary: #161616;
@@ -6054,6 +6508,10 @@
     --palette-4: #81b2fd;
     --palette-5: #a58118;
     --palette-6: #5886ce;
+    /* hues: only the ones this theme has; the kit's own: the three tones this theme is built on */
+    --hue-orange: #e8973a;
+    --hue-yellow: #d4a830;
+    --hue-blue: #5b8bd4;
     /* mana: no red or green: red is its orange warning, green its olive gold */
     --mana-white: #d6d1d1;
     --mana-blue: #81b2fd;
@@ -6074,19 +6532,21 @@
     --syntax-member: var(--text-primary);
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
     --ink-accent-primary: #d4a830;
-    --ink-accent-secondary: #6895d8;
+    --ink-accent-secondary: #77a0dd;
     --ink-accent-tertiary: #e8973a;
     --ink-palette-1: #ffd97c;
     --ink-palette-2: #ade0ff;
     --ink-palette-3: #d2ac4e;
     --ink-palette-4: #81b2fd;
-    --ink-palette-5: #af8e3c;
-    --ink-palette-6: #6a94d4;
-    --ink-text-muted: #989392;
+    --ink-palette-5: #b79a53;
+    --ink-palette-6: #799fd9;
+    --ink-text-muted: #a39e9e;
     --ink-color-money: #d4a830;
     --ink-color-success: #d4a830;
     --ink-color-warning: #e8973a;
-    --ink-color-error: #6895d8;
+    --ink-color-error: #77a0dd;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-blue: #77a0dd;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #1e1e22;
     --on-color-error: #1e1e22;
@@ -6119,8 +6579,13 @@
     --palette-4: #215193;
     --palette-5: #947700;
     --palette-6: #497bc0;
+    /* hues: only the ones this theme has; the kit's own: the three tones this theme is built on */
+    --hue-orange: #b06a10;
+    --hue-yellow: #8a7010;
+    --hue-blue: #2e5ea0;
     /* mana: no red or green: red is its orange warning, green its olive brown; white is the background */
     --mana-white: #f2f0ed;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #497bc0;
     --mana-black: #383232;
     --mana-red: #b06a10;
@@ -6138,20 +6603,24 @@
     --syntax-parameter: var(--text-primary);
     --syntax-member: var(--text-primary);
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #77600c;
-    --ink-accent-secondary: #2e5ea0;
-    --ink-accent-tertiary: #90550b;
+    --ink-accent-primary: #705a0b;
+    --ink-accent-secondary: #2c5b9b;
+    --ink-accent-tertiary: #865009;
     --ink-palette-1: #432800;
     --ink-palette-2: #002a68;
     --ink-palette-3: #6b4e00;
     --ink-palette-4: #215193;
-    --ink-palette-5: #796000;
-    --ink-palette-6: #3b649e;
-    --ink-text-muted: #666060;
-    --ink-color-money: #77600c;
-    --ink-color-success: #77600c;
-    --ink-color-warning: #90550b;
-    --ink-color-error: #2e5ea0;
+    --ink-palette-5: #715a00;
+    --ink-palette-6: #365e94;
+    --ink-text-muted: #605a5a;
+    --ink-color-money: #705a0b;
+    --ink-color-success: #705a0b;
+    --ink-color-warning: #865009;
+    --ink-color-error: #2c5b9b;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-orange: #865009;
+    --ink-hue-yellow: #705a0b;
+    --ink-hue-blue: #2c5b9b;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #ffffff;
     --on-color-error: #f2f0ed;
@@ -6185,6 +6654,10 @@
     --palette-4: #c8b04f;
     --palette-5: #488acb;
     --palette-6: #9c851a;
+    /* hues: only the ones this theme has; the kit's own: the three tones this theme is built on */
+    --hue-orange: #e07040;
+    --hue-yellow: #d4b840;
+    --hue-blue: #5090d0;
     /* mana: no green: green is its olive gold */
     --mana-white: #d1d4d8;
     --mana-blue: #74b6fa;
@@ -6204,20 +6677,23 @@
     --syntax-parameter: var(--text-primary);
     --syntax-member: var(--text-primary);
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #5e98d4;
-    --ink-accent-secondary: #e27648;
+    --ink-accent-primary: #70a4d9;
+    --ink-accent-secondary: #e7855d;
     --ink-accent-tertiary: #d4b840;
     --ink-palette-1: #a0e4ff;
     --ink-palette-2: #f6de7d;
     --ink-palette-3: #74b6fa;
     --ink-palette-4: #c8b04f;
-    --ink-palette-5: #5e98d2;
-    --ink-palette-6: #a7933f;
-    --ink-text-muted: #93969a;
-    --ink-color-money: #5e98d4;
-    --ink-color-success: #5e98d4;
+    --ink-palette-5: #70a3d7;
+    --ink-palette-6: #af9e55;
+    --ink-text-muted: #9ea1a5;
+    --ink-color-money: #70a4d9;
+    --ink-color-success: #70a4d9;
     --ink-color-warning: #d4b840;
-    --ink-color-error: #e27648;
+    --ink-color-error: #e7855d;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-orange: #e7855d;
+    --ink-hue-blue: #70a4d9;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #1e1f24;
     --on-color-error: #1e1f24;
@@ -6250,8 +6726,13 @@
     --palette-4: #675000;
     --palette-5: #447cbf;
     --palette-6: #907900;
+    /* hues: only the ones this theme has; the kit's own: the three tones this theme is built on */
+    --hue-orange: #b04820;
+    --hue-yellow: #a08810;
+    --hue-blue: #2860a0;
     /* mana: no green: green is its olive gold; white is the background */
     --mana-white: #f0f0f4;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #195392;
     --mana-black: #313339;
     --mana-red: #b04820;
@@ -6269,20 +6750,24 @@
     --syntax-parameter: var(--text-primary);
     --syntax-member: var(--text-primary);
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #2860a0;
-    --ink-accent-secondary: #a4431d;
-    --ink-accent-tertiary: #766309;
+    --ink-accent-primary: #265c9a;
+    --ink-accent-secondary: #9a3e1b;
+    --ink-accent-tertiary: #6f5d08;
     --ink-palette-1: #002b67;
     --ink-palette-2: #402a00;
     --ink-palette-3: #195392;
     --ink-palette-4: #675000;
-    --ink-palette-5: #36659d;
-    --ink-palette-6: #756200;
-    --ink-text-muted: #606167;
-    --ink-color-money: #2860a0;
-    --ink-color-success: #2860a0;
-    --ink-color-warning: #766309;
-    --ink-color-error: #a4431d;
+    --ink-palette-5: #325e93;
+    --ink-palette-6: #6d5b00;
+    --ink-text-muted: #5a5b61;
+    --ink-color-money: #265c9a;
+    --ink-color-success: #265c9a;
+    --ink-color-warning: #6f5d08;
+    --ink-color-error: #9a3e1b;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-orange: #9a3e1b;
+    --ink-hue-yellow: #6f5d08;
+    --ink-hue-blue: #265c9a;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #f0f0f4;
     --on-color-error: #f0f0f4;
@@ -6316,6 +6801,10 @@
     --palette-4: #f39097;
     --palette-5: #009d8c;
     --palette-6: #c4656d;
+    /* hues: only the ones this theme has; the kit's own: the three tones this theme is built on */
+    --hue-red: #d45060;
+    --hue-orange: #d08040;
+    --hue-aqua: #40b0a0;
     /* mana: no green: blue and green are its light and deep teals */
     --mana-white: #d8d3d2;
     --mana-blue: #75f8e4;
@@ -6335,20 +6824,24 @@
     --syntax-parameter: var(--text-primary);
     --syntax-member: var(--text-primary);
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #40b0a0;
-    --ink-accent-secondary: #df717a;
-    --ink-accent-tertiary: #d28446;
+    --ink-accent-primary: #4ab3a3;
+    --ink-accent-secondary: #e48087;
+    --ink-accent-tertiary: #d8915c;
     --ink-palette-1: #75f8e4;
     --ink-palette-2: #ffbdc2;
     --ink-palette-3: #3fcab7;
     --ink-palette-4: #f39097;
-    --ink-palette-5: #31a594;
-    --ink-palette-6: #cf7d82;
-    --ink-text-muted: #9b9593;
-    --ink-color-money: #40b0a0;
-    --ink-color-success: #40b0a0;
-    --ink-color-warning: #d28446;
-    --ink-color-error: #df717a;
+    --ink-palette-5: #4fae9f;
+    --ink-palette-6: #d58a8f;
+    --ink-text-muted: #a7a19f;
+    --ink-color-money: #4ab3a3;
+    --ink-color-success: #4ab3a3;
+    --ink-color-warning: #d8915c;
+    --ink-color-error: #e48087;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #e48087;
+    --ink-hue-orange: #d8915c;
+    --ink-hue-aqua: #4ab3a3;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #22201e;
     --on-color-error: #000000;
@@ -6381,8 +6874,13 @@
     --palette-4: #883136;
     --palette-5: #009178;
     --palette-6: #b65a5c;
+    /* hues: only the ones this theme has; the kit's own: the three tones this theme is built on */
+    --hue-red: #a02030;
+    --hue-orange: #a06020;
+    --hue-aqua: #207060;
     /* mana: no green: blue and green are its light and deep teals; white is the background */
     --mana-white: #f2efe8;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #009178;
     --mana-black: #38312f;
     --mana-red: #a02030;
@@ -6400,20 +6898,24 @@
     --syntax-parameter: var(--text-primary);
     --syntax-member: var(--text-primary);
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
-    --ink-accent-primary: #1f6c5d;
+    --ink-accent-primary: #1c6557;
     --ink-accent-secondary: #a02030;
-    --ink-accent-tertiary: #8d541b;
+    --ink-accent-tertiary: #844e19;
     --ink-palette-1: #003f2c;
     --ink-palette-2: #5c0012;
-    --ink-palette-3: #006751;
+    --ink-palette-3: #006651;
     --ink-palette-4: #883136;
-    --ink-palette-5: #006f5c;
-    --ink-palette-6: #994a4c;
-    --ink-text-muted: #66605f;
-    --ink-color-money: #1f6c5d;
-    --ink-color-success: #1f6c5d;
-    --ink-color-warning: #8d541b;
+    --ink-palette-5: #006856;
+    --ink-palette-6: #8f4547;
+    --ink-text-muted: #5f5a58;
+    --ink-color-money: #1c6557;
+    --ink-color-success: #1c6557;
+    --ink-color-warning: #844e19;
     --ink-color-error: #a02030;
+    /* ink hues: each hue as text, by the same rule as the inks above; a hue that already reads is its own ink */
+    --ink-hue-red: #a02030;
+    --ink-hue-orange: #844e19;
+    --ink-hue-aqua: #1c6557;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
     --on-accent-primary: #f2efe8;
     --on-color-error: #f2efe8;
@@ -6447,6 +6949,7 @@
     --palette-4: #696969;
     --palette-5: #bababa;
     --palette-6: #9e9e9e;
+    /* hues: none: this theme is built without hue */
     /* mana: five gray steps, darkest black, lightest white */
     --mana-white: #f0f0f0;
     --mana-blue: #909090;
@@ -6467,17 +6970,17 @@
     --syntax-member: var(--text-primary);
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
     --ink-accent-primary: #d8d8d8;
-    --ink-accent-secondary: #909090;
+    --ink-accent-secondary: #9d9d9d;
     --ink-accent-tertiary: #b0b0b0;
     --ink-palette-1: #f5f5f5;
-    --ink-palette-2: #8f8f8e;
+    --ink-palette-2: #9b9b9b;
     --ink-palette-3: #d7d7d7;
-    --ink-palette-4: #8c8c8b;
+    --ink-palette-4: #989898;
     --ink-palette-5: #bababa;
-    --ink-palette-6: #9e9e9e;
-    --ink-text-muted: #908f8f;
+    --ink-palette-6: #9f9f9f;
+    --ink-text-muted: #9c9c9c;
     --ink-color-money: #d7d7d7;
-    --ink-color-success: #9a9a9a;
+    --ink-color-success: #9e9e9e;
     --ink-color-warning: #c2c2c2;
     --ink-color-error: #e8e8e8;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
@@ -6512,8 +7015,10 @@
     --palette-4: #5d5d5d;
     --palette-5: #2e2e2e;
     --palette-6: #777777;
+    /* hues: none: this theme is built without hue */
     /* mana: five gray steps, darkest black, lightest white (the background) */
     --mana-white: #f2f2f2;
+    --mana-white-ink: var(--text-primary);
     --mana-blue: #b8b8b8;
     --mana-black: #141414;
     --mana-red: #404040;
@@ -6532,17 +7037,17 @@
     --syntax-member: var(--text-primary);
     /* ink: each chip tone as text that reads 4.6:1 on its tint, a margin over 4.5 */
     --ink-accent-primary: #2a2a2a;
-    --ink-accent-secondary: #656564;
+    --ink-accent-secondary: #5d5d5d;
     --ink-accent-tertiary: #505050;
     --ink-palette-1: #060606;
     --ink-palette-2: #454545;
     --ink-palette-3: #181818;
-    --ink-palette-4: #5d5d5d;
+    --ink-palette-4: #5a5a5a;
     --ink-palette-5: #2e2e2e;
-    --ink-palette-6: #656464;
-    --ink-text-muted: #646363;
+    --ink-palette-6: #5c5c5c;
+    --ink-text-muted: #5c5c5c;
     --ink-color-money: #181818;
-    --ink-color-success: #646363;
+    --ink-color-success: #5c5c5c;
     --ink-color-warning: #484848;
     --ink-color-error: #202020;
     /* on: the ink on a filled tone, 4.6:1 on it, its hover and its press */
