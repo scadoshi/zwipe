@@ -7995,61 +7995,46 @@ button.outcome-split:focus-visible {
     --on-color-undo: #ffffff;
 }
 
-/* Swipe feedback: while a card is dragged, the button for its way is tinted,
-   never filled: its action's color mixed into the button's gray up to a cap at
-   which the text still reads at 4.5:1 on every theme, and a 2px ring in the
-   text color that closes as the drag nears a swipe (--sw-d, 0 to 1). Keep
-   takes the ring only. When the swipe plays, a colored action's button
-   flashes full in its color with its on-color ink (Add green, Up blue, Skip
-   red, Undo purple), a gray one holds its ring; then it fades back. With
-   reduced motion it lights by the drag alone. Nothing is drawn on the card. */
+/* Swipe feedback: while a card is dragged, the button for its way lights in
+   its action's color with its on-color ink, the fill its fire flash plays in
+   (Add green, Up blue, Skip red, Undo purple), and a 2px ring in the text
+   color closes as the drag nears a swipe (--sw-d, 0 to 1). Keep, a gray
+   action, keeps its gray and takes the ring only. When the swipe plays the
+   button flashes in that fill and fades back. With reduced motion it lights
+   by the drag alone. Nothing is drawn on the card. */
 .swipe-dock-btn {
-    --swipe-tone: var(--text-primary);
-    --swipe-cap: 0%;
-    --swipe-gray: 12%;
-    --swipe-tint: color-mix(in srgb, var(--swipe-tone) calc(var(--sw-d, 1) * var(--swipe-cap)), color-mix(in srgb, var(--text-primary) var(--swipe-gray), var(--bg-primary)));
-    --swipe-flash-bg: var(--swipe-tint);
+    --swipe-flash-bg: color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary));
     --swipe-flash-ink: var(--text-primary);
 }
 
-/* A colored action's tint trades the button's gray for its color as the drag
-   goes, ending at the cap over the page color. */
-.swipe-dock-btn:is([data-tone="success"], [data-tone="maybe"], [data-tone="error"], [data-tone="skip"], [data-tone="undo"]) {
-    --swipe-cap: 10%;
-    --swipe-gray: calc((1 - var(--sw-d, 1)) * 12%);
-}
-
 .swipe-dock-btn[data-tone="success"] {
-    --swipe-tone: var(--color-success);
+    --swipe-flash-bg: var(--color-success);
     --swipe-flash-ink: var(--on-color-success);
 }
 
 .swipe-dock-btn[data-tone="maybe"] {
-    --swipe-tone: var(--color-maybe, var(--hue-blue, var(--palette-1)));
+    --swipe-flash-bg: var(--color-maybe, var(--hue-blue, var(--palette-1)));
     --swipe-flash-ink: var(--on-color-maybe, var(--bg-primary));
 }
 
 .swipe-dock-btn[data-tone="error"] {
-    --swipe-tone: var(--color-error);
+    --swipe-flash-bg: var(--color-error);
     --swipe-flash-ink: var(--on-color-error);
 }
 
 .swipe-dock-btn[data-tone="skip"] {
-    --swipe-tone: var(--color-skip);
+    --swipe-flash-bg: var(--color-skip);
     --swipe-flash-ink: var(--on-color-skip);
 }
 
 .swipe-dock-btn[data-tone="undo"] {
-    --swipe-tone: var(--color-undo);
+    --swipe-flash-bg: var(--color-undo);
     --swipe-flash-ink: var(--on-color-undo);
 }
 
-.swipe-dock-btn:is([data-tone="success"], [data-tone="maybe"], [data-tone="error"], [data-tone="skip"], [data-tone="undo"]) {
-    --swipe-flash-bg: var(--swipe-tone);
-}
-
 .swipe-dock-btn.swipe-lit {
-    background: var(--swipe-tint);
+    background: var(--swipe-flash-bg);
+    color: var(--swipe-flash-ink);
 }
 
 .swipe-dock-btn.swipe-lit::after,

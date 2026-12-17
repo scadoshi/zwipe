@@ -1,7 +1,6 @@
-//! A dock button lit by a drag keeps its text readable in every theme: the text reads at 4.5:1 on
-//! the tint at every share of the drag, the ring drawn in the text color reads at 3:1 against
-//! the tint and the page, and each colored action's flash (Add, Up, Skip, Remove, Undo) reads at
-//! 4.5:1 with its on-color ink.
+//! A dock button lit by a drag keeps its ink readable in every theme: a colored action lights in
+//! its flash fill (Add, Up, Skip, Remove, Undo) with its on-color ink at 4.5:1, Keep keeps its
+//! gray, and the ring drawn in the text color reads at 3:1 against the page around the button.
 
 #![expect(
     clippy::string_slice,
@@ -9,7 +8,6 @@
     clippy::float_arithmetic,
     clippy::arithmetic_side_effects,
     clippy::expect_used,
-    clippy::panic,
     reason = "a test: a bad slice or a missing rule fails it"
 )]
 
@@ -19,18 +17,6 @@ const MAGIC: &str = include_str!("../assets/magic.css");
 /// The share of the text color in the dock button's gray, the kit's
 /// `color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary))`.
 const GRAY: f64 = 0.12;
-
-/// The six light themes drawn in their exact official colors, text included. Their low contrast
-/// is accepted to stay true to each theme, so the text floor on the tint leaves them alone; their
-/// rings and flashes are still held.
-const OFFICIAL_LIGHT: [&str; 6] = [
-    ".theme-everforest-light",
-    ".theme-catppuccin-light",
-    ".theme-tokyo-night-light",
-    ".theme-rose-pine-light",
-    ".theme-ayu-light",
-    ".theme-solarized-light",
-];
 
 /// A theme block: its selector and its colors by variable.
 type Block = (String, Vec<(String, [f64; 3])>);
@@ -90,19 +76,6 @@ fn contrast(a: [f64; 3], b: [f64; 3]) -> f64 {
     };
     let (x, y) = (lum(a), lum(b));
     (x.max(y) + 0.05) / (x.min(y) + 0.05)
-}
-
-/// The tint cap the stylesheet gives a colored action's button, as a share.
-fn cap() -> f64 {
-    let rule = ".swipe-dock-btn:is([data-tone=\"success\"]";
-    let at = MAGIC.find(rule).unwrap_or_else(|| panic!("{rule}"));
-    let body = &MAGIC[at..at + MAGIC[at..].find('}').expect("its rule closes")];
-    let value = body
-        .split("--swipe-cap:")
-        .nth(1)
-        .and_then(|v| v.split('%').next())
-        .unwrap_or_else(|| panic!("{rule} sets --swipe-cap"));
-    value.trim().parse::<f64>().expect("a percent") / 100.0
 }
 
 /// The themes the stylesheet sets `prop` for, with the value it sets.
@@ -201,20 +174,6 @@ fn a_lit_button_keeps_its_text_and_ring_readable_in_every_theme() {
                     color(&format!("on-color-{tone}")),
                 ),
             };
-            // The drag's share in twentieths: the gray gives way as the color comes in.
-            for step in 0..=20_u8 {
-                let share = f64::from(step) / 20.0;
-                let gray = mix(ink, page, GRAY * (1.0 - share));
-                let tint = mix(hue, gray, cap() * share);
-                let ratio = contrast(ink, tint);
-                if ratio < 4.5 && !OFFICIAL_LIGHT.contains(&name.as_str()) {
-                    bad.push(format!("{name} {tone} text at {share}: {ratio:.2}"));
-                }
-                let ring = contrast(ink, tint).min(contrast(ink, page));
-                if ring < 3.0 {
-                    bad.push(format!("{name} {tone} ring at {share}: {ring:.2}"));
-                }
-            }
             let flash = contrast(on, hue);
             if flash < 4.5 {
                 bad.push(format!("{name} {tone} flash: {flash:.2}"));
@@ -241,13 +200,18 @@ fn a_lit_button_keeps_its_text_and_ring_readable_in_every_theme() {
                 bad.push(format!("{name} Undo repeats {action}'s color"));
             }
         }
+        if contrast(ink, page) < 3.0 {
+            bad.push(format!("{name} ring: {:.2}", contrast(ink, page)));
+        }
         if contrast(ink, rest) < 3.0 {
             bad.push(format!("{name} gray ring: {:.2}", contrast(ink, rest)));
         }
     }
     assert!(
-        MAGIC.contains(".swipe-dock-btn {\n    --swipe-tone: var(--text-primary);"),
-        "a gray action's tint reads a tone, or its lit button draws no fill"
+        MAGIC.contains(
+            ".swipe-dock-btn.swipe-lit {\n    background: var(--swipe-flash-bg);\n    color: var(--swipe-flash-ink);"
+        ),
+        "a lit button takes its flash fill and ink"
     );
     assert!(bad.is_empty(), "{bad:#?}");
 }
