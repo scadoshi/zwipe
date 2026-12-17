@@ -22,6 +22,8 @@ use dioxus_primitives::toast::{Toasts, use_toast};
 use uuid::Uuid;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
+use zwipe_ui::hint::browse_swipe;
+use zwipe_ui::hint::one_time::DeckLayout;
 use zwipe_ui::hint::search_results as hint_copy;
 use zwipe_ui::screens::card_results::{self, Action, Effect, State, Status};
 use zwipe_ui::stack;
@@ -166,6 +168,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
         from_grid: use_signal(|| false),
     };
     let swiping = swipe.is_some();
+    let wide = components::use_wide();
     let dispatch = move |action: Action| driver.dispatch(action);
     let session = driver.session;
     let signed_in = move || session.read().as_ref().is_some_and(|s| !s.is_expired());
@@ -335,6 +338,14 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
         }
     };
 
+    // Swiping, the hint names the swipe mode's own moves and dock keys instead of the page's.
+    let hint = if swiping {
+        let layout = if wide() { DeckLayout::Wide } else { DeckLayout::Narrow };
+        browse_swipe::content(hint_copy::TITLE, layout, driver.send_to.offered())
+    } else {
+        hint_copy::content()
+    };
+
     rsx! {
         ScreenFrame {
             title: title.to_owned(),
@@ -343,7 +354,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
             {body}
         }
         CardGridHost { grid }
-        ContentHintDialog { open: hint_open, content: hint_copy::content() }
+        ContentHintDialog { open: hint_open, content: hint }
         if signed_in() {
             SendToHost { send_to }
         }

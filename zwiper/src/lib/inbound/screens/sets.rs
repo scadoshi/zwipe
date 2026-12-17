@@ -15,7 +15,9 @@ use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_ui::filter;
+use zwipe_ui::hint::one_time::DeckLayout;
 use zwipe_ui::hint::set_page as set_hint;
+use zwipe_ui::hint::browse_swipe;
 use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::screens::set_cards::{self, Destination};
 use zwipe_ui::screens::set_list::{self, Catalog};
@@ -285,6 +287,13 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         }
     };
 
+    // Swiping, the hint names the swipe mode's own moves and dock keys instead of the page's.
+    let hint = if swiping {
+        browse_swipe::content(set_hint::TITLE, DeckLayout::Narrow, driver.send_to.offered())
+    } else {
+        set_hint::content()
+    };
+
     rsx! {
         div { class: "screen",
             ScreenHeader {
@@ -294,6 +303,6 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
             }
             {body}
         }
-        ContentHintDialog { open: hint_open, content: set_hint::content() }
+        ContentHintDialog { open: hint_open, content: hint }
     }
 }

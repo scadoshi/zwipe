@@ -18,6 +18,8 @@ use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_ui::filter::draft::SheetConfig;
+use zwipe_ui::hint::browse_swipe;
+use zwipe_ui::hint::one_time::DeckLayout;
 use zwipe_ui::hint::set_page as set_hint;
 use zwipe_ui::screens::set_cards::{self, Destination};
 use zwipe_ui::screens::set_list::{self, Catalog};
@@ -231,6 +233,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     };
     let dispatch = move |action: set_cards::Action| driver.dispatch(action);
     let swiping = swipe.is_some();
+    let wide = components::use_wide();
     // A chip of this set on a card here goes back to the set's page, as the header's Back does.
     use_set_page_chips(
         swiping,
@@ -405,6 +408,14 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         body
     };
 
+    // Swiping, the hint names the swipe mode's own moves and dock keys instead of the page's.
+    let hint = if swiping {
+        let layout = if wide() { DeckLayout::Wide } else { DeckLayout::Narrow };
+        browse_swipe::content(set_hint::TITLE, layout, driver.send_to.offered())
+    } else {
+        set_hint::content()
+    };
+
     rsx! {
         // The set's name heads its page at every width.
         ScreenFrame {
@@ -414,7 +425,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
             on_hint: move |()| hint_open.set(true),
             {body}
         }
-        ContentHintDialog { open: hint_open, content: set_hint::content() }
+        ContentHintDialog { open: hint_open, content: hint }
         SendToHost { send_to: driver.send_to }
     }
 }

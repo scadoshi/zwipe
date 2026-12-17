@@ -11,6 +11,7 @@
 //! its words, an icon button by its icon alone, as a [`KeyIcon`] the
 //! renderer draws inside the chip. Copy never describes an icon in words.
 
+pub mod browse_swipe;
 pub mod card_page;
 pub mod guide;
 pub mod guide_index;
