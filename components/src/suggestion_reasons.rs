@@ -52,8 +52,10 @@ pub fn SuggestionReasons(
     };
     rsx! {
         div { class: "card-detail-footer",
+            // A fold, not a filter: open turns the caret and keeps the chip's neutral fill, since
+            // accent means something picked.
             Chip {
-                selected: reasons_open(),
+                selected: false,
                 onclick: move |evt: MouseEvent| {
                     evt.stop_propagation();
                     reasons_open.toggle();
