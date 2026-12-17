@@ -61,6 +61,24 @@
     filter: brightness(var(--control-press-brightness));
 }
 
+/* The folded header's search square is raised as the back arrow beside it
+   is, whatever class a host dresses it in. */
+:where(.card-search-header) > .card-search-label:where(:not(:active)) {
+    box-shadow: var(--shadow-control);
+    transition: box-shadow 150ms ease, filter 150ms ease, background-color 150ms ease;
+}
+
+@media (hover: hover) {
+    :where(.card-search-header) > .card-search-label:hover {
+        box-shadow: var(--shadow-control-hover);
+        filter: brightness(var(--control-hover-brightness));
+    }
+}
+
+:where(.card-search-header) > .card-search-label:active {
+    filter: brightness(var(--control-press-brightness));
+}
+
 /* ---- Top bar: the web app's and zwipe.net's NavBar ----
    One bar on both sites: the same gap between every item in a wide bar
    (link pills, icon squares, Log in or Log out), and the same folded
