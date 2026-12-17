@@ -249,14 +249,24 @@ impl Driver {
                 };
                 spawn(async move {
                     let request = *request;
-                    let reply = authed
-                        .try_run(
+                    let result = authed
+                        .try_run_quiet(
                             op,
                             |c, s| async move { c.deal_commanders(request, &s).await },
                         )
-                        .await
-                        .map_err(|_| ());
+                        .await;
+                    let (reply, error) = match result {
+                        Ok(found) => (Ok(found), None),
+                        Err(e) => (Err(()), Some(e)),
+                    };
                     self.dispatch(Action::Page { ticket, reply });
+                    // A first page that fails with no rows says so inline, with Retry; any other
+                    // failed deal has only the toast to say it.
+                    if let Some(e) = error
+                        && !self.model.peek().load_failed()
+                    {
+                        authed.toast_failed(&e, None);
+                    }
                 });
             }
             Effect::AddMaybeboard(oracle_id) => {
