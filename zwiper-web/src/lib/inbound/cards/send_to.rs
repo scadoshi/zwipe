@@ -1,7 +1,7 @@
-//! Send to on the web: the popup above the signed-in screens. It loads the user's decks as it
-//! opens, most recently changed first, leaves out the deck the page under it is on, and adds the
-//! card to the deck clicked, on the board picked, as a write that runs to its end even if the
-//! page goes first. A send from a deck's page goes on that deck's undo.
+//! Send to on the web: the popup above the signed-in screens. It loads the user's decks once signed
+//! in and again as it opens, most recently changed first, leaves out the deck the page under it is
+//! on, and adds the card to the deck clicked, on the board picked, as a write that runs to its end
+//! even if the page goes first. A send from a deck's page goes on that deck's undo.
 
 use components::{SendTo, SendToPopup, TOAST_NORMAL, TOAST_QUICK, spawn_write};
 use dioxus::prelude::*;
@@ -41,7 +41,10 @@ fn use_signed_in() -> Memo<bool> {
 #[component]
 pub fn SendToHost(send_to: SendTo) -> Element {
     let SendTo {
-        open, card, picked, ..
+        open,
+        card,
+        picked,
+        signed_in,
     } = send_to;
     let route = use_route::<Route>();
     let current = deck_of(&route);
@@ -49,11 +52,18 @@ pub fn SendToHost(send_to: SendTo) -> Element {
     let toast = use_toast();
     let CardStores { mut undo, .. } = use_context();
     let mut decks = use_signal(|| None::<Vec<Target>>);
+    // The decks load once signed in, so the first open already lists them at full size, and
+    // again at each open for any change since, the last list showing until the new one lands.
     use_effect(move || {
-        if !open() {
+        if !signed_in() {
+            if decks.peek().is_some() {
+                decks.set(None);
+            }
             return;
         }
-        decks.set(None);
+        if !open() && decks.peek().is_some() {
+            return;
+        }
         spawn(async move {
             let loaded = authed
                 .run("send_to_decks", |c, s| async move {

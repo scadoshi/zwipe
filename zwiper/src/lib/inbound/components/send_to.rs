@@ -1,7 +1,8 @@
-//! Send to in the app: the popup above the signed-in screens. It loads the user's decks as it
-//! opens, most recently changed first, leaves out the deck the screen under it is on, and adds
-//! the card to the deck tapped, on the board picked, as a task of the popup's host, so the write
-//! runs to its end even if the screen goes first. A send from a deck's screen goes on that deck's undo.
+//! Send to in the app: the popup above the signed-in screens. It loads the user's decks once signed
+//! in and again as it opens, most recently changed first, leaves out the deck the screen under it
+//! is on, and adds the card to the deck tapped, on the board picked, as a task of the popup's host,
+//! so the write runs to its end even if the screen goes first. A send from a deck's screen goes on
+//! that deck's undo.
 
 use components::{SendTo, SendToPopup, TOAST_NORMAL, TOAST_QUICK, ToastOptions, use_toast};
 use dioxus::prelude::*;
@@ -41,7 +42,10 @@ fn use_signed_in() -> Memo<bool> {
 #[component]
 pub(crate) fn SendToHost(send_to: SendTo) -> Element {
     let SendTo {
-        open, card, picked, ..
+        open,
+        card,
+        picked,
+        signed_in,
     } = send_to;
     let route = use_route::<Router>();
     let current = deck_of(&route);
@@ -50,11 +54,18 @@ pub(crate) fn SendToHost(send_to: SendTo) -> Element {
     let toast = use_toast();
     let undo_store: UndoStore = use_context();
     let mut decks = use_signal(|| None::<Vec<Target>>);
+    // The decks load once signed in, so the first open already lists them at full size, and
+    // again at each open for any change since, the last list showing until the new one lands.
     use_effect(move || {
-        if !open() {
+        if !signed_in() {
+            if decks.peek().is_some() {
+                decks.set(None);
+            }
             return;
         }
-        decks.set(None);
+        if !open() && decks.peek().is_some() {
+            return;
+        }
         spawn(async move {
             let loaded = authed
                 .run_at(
