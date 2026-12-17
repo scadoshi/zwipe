@@ -1597,8 +1597,14 @@ body .nav-wrapper {
     padding-top: var(--space-5);
 }
 
+/* A guide's title row starts on the other titles' line (see the page
+   titles' row below). */
 .page :is(.guide-title, .with-hint:has(> .guide-title)) {
     margin-top: 0;
+}
+
+.page .with-hint:has(> .guide-title) {
+    margin-top: calc((2.25rem - 1.3125rem * 1.25) / 2);
 }
 
 /* A guide with screenshots takes the page's width, its gallery beside the
@@ -1816,10 +1822,13 @@ nav > .zite-nav-back .app-nav-back-icon {
     stroke-linejoin: round;
 }
 
-/* Swipe mode's title sits on the web app's line, the nav's 1rem gap under
-   it closed, as the web app's swipe screens start right under the header. */
-.page.zite-sets:has(> .zite-set-swipe) {
-    margin-top: calc(-1 * var(--space-4));
+/* Every page title stands on one line: a text page's and the guides
+   index's h1 take the row a Sets title's header has (the ?'s 2.25rem, the words
+   centered in it), so each title starts where the Sets, set swipe and
+   changelog titles do, as on the web app. */
+:is(.page-title, .guide-index-head > h1) {
+    margin-top: calc((2.25rem - 1lh) / 2);
+    padding-bottom: calc((2.25rem - 1lh) / 2);
 }
 
 /* A set's facts sit under its title, half the title's margin below it. */
