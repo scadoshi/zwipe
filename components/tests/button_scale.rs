@@ -7,7 +7,7 @@
 //! A button is any class in the kit's shadow rule, the one list of everything that can be pressed,
 //! plus zwipe's own pressable classes. A rule's subject is the last compound of its selector with
 //! `:not()`, `:where()` and `:has()` taken out; a `::before` or `::after` is a hit area or a mark,
-//! not the button. zite's sheet is outside this check.
+//! not the button.
 
 #![expect(clippy::expect_used, reason = "a test: a missing shadow rule fails it")]
 
@@ -16,8 +16,8 @@ mod button_scale;
 
 use button_scale::{Allowed, buttons, help_misses, misses};
 
-/// Every sheet the web and the app load from zwipe's own source.
-const SHEETS: [(&str, &str); 13] = [
+/// Every sheet the web, the app and zwipe.net load from zwipe's own source.
+const SHEETS: [(&str, &str); 14] = [
     ("card_lift.css", include_str!("../assets/card_lift.css")),
     ("deck_page.css", include_str!("../assets/deck_page.css")),
     ("filter.css", include_str!("../assets/filter.css")),
@@ -34,6 +34,7 @@ const SHEETS: [(&str, &str); 13] = [
         "zwiper dx-components-theme.css",
         include_str!("../../zwiper/assets/dx-components-theme.css"),
     ),
+    ("zite style.css", include_str!("../../zite/assets/style.css")),
 ];
 
 /// zwipe's pressable classes the kit's shadow rule doesn't list.

@@ -891,7 +891,6 @@ h2.panel-title {
 
 .outcome:not(:has(form)) .outcome-actions > :is(.link-btn, .btn-action) {
     flex: 0 0 auto;
-    padding-inline: var(--space-5);
 }
 
 .outcome h1 {
@@ -911,7 +910,7 @@ h2.panel-title {
 }
 
 /* The way forward under an outcome's message: buttons the column's width,
-   the form's submit's size. */
+   a page's main button on the button scale. */
 .outcome-actions {
     display: flex;
     flex-wrap: wrap;
@@ -925,10 +924,10 @@ h2.panel-title {
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    height: auto;
+    height: var(--control-lg);
     margin: 0;
     gap: var(--space-2);
-    padding: var(--space-4);
+    padding: 0 var(--control-pad-x-lg);
     font-size: 1rem;
     text-decoration: none;
 }
@@ -989,7 +988,6 @@ h2.panel-title {
 
 .auth-pane .outcome .outcome-actions > :is(.link-btn, .btn-action) {
     flex: 1 1 100%;
-    padding: var(--space-4);
 }
 
 /* One 24rem column as the app's sign-in forms are: heading to the first
