@@ -7801,6 +7801,7 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
 /* The split bar is a button that toggles its row's percents; it draws as
    the bar alone. The removed bar toggles them too, to a tap. */
 button.outcome-split {
+    position: relative;
     width: 100%;
     margin: 0;
     padding: 0;
@@ -7809,6 +7810,33 @@ button.outcome-split {
     color: inherit;
     font: inherit;
     cursor: pointer;
+    overflow: visible;
+}
+
+/* The bar is thin, so its press area reaches up and down to fill its row:
+   the row's whole height takes the press. The end segments round the
+   bar's corners in place of the clip, which would cut the reach. */
+button.outcome-split::before {
+    content: "";
+    position: absolute;
+    inset: -0.5rem 0;
+}
+
+button.outcome-split > .outcome-seg:first-child {
+    border-top-left-radius: 4px;
+    border-bottom-left-radius: 4px;
+}
+
+button.outcome-split > .outcome-seg:last-child {
+    border-top-right-radius: 4px;
+    border-bottom-right-radius: 4px;
+}
+
+/* A pointer over the bar lightens it, as a button's fill does. */
+@media (hover: hover) {
+    button.outcome-split:hover > .outcome-seg {
+        background-color: color-mix(in srgb, var(--tone) 85%, var(--text-primary));
+    }
 }
 
 button.outcome-split:focus-visible {
