@@ -8297,12 +8297,15 @@ button.outcome-split:focus-visible {
     mask: conic-gradient(#000 calc(var(--sw-d, 1) * 360deg), transparent 0);
 }
 
+/* The fill fades back while the ink holds the flash's on-color and then
+   steps to the button's own at once, where the fading fill is about midway
+   between the two, so the label never fades through its own fill. */
 .swipe-dock-btn.swipe-fire-a {
-    animation: swipe-fire-a 0.3s ease-out forwards;
+    animation: swipe-fire-a 0.3s ease-out forwards, swipe-ink-a 0.17s;
 }
 
 .swipe-dock-btn.swipe-fire-b {
-    animation: swipe-fire-b 0.3s ease-out forwards;
+    animation: swipe-fire-b 0.3s ease-out forwards, swipe-ink-b 0.17s;
 }
 
 .swipe-dock-btn:is(.swipe-fire-a, .swipe-fire-b):not(.swipe-lit)::after {
@@ -8311,11 +8314,19 @@ button.outcome-split:focus-visible {
 
 /* Two names for one flash, so a second fire of the same button plays it again. */
 @keyframes swipe-fire-a {
-    from, 35% { background: var(--swipe-flash-bg); color: var(--swipe-flash-ink); scale: 0.94; }
+    from, 35% { background: var(--swipe-flash-bg); scale: 0.94; }
 }
 
 @keyframes swipe-fire-b {
-    from, 35% { background: var(--swipe-flash-bg); color: var(--swipe-flash-ink); scale: 0.94; }
+    from, 35% { background: var(--swipe-flash-bg); scale: 0.94; }
+}
+
+@keyframes swipe-ink-a {
+    from, to { color: var(--swipe-flash-ink); }
+}
+
+@keyframes swipe-ink-b {
+    from, to { color: var(--swipe-flash-ink); }
 }
 
 @keyframes swipe-ring-out {
