@@ -764,11 +764,11 @@ pub fn DeckStacks(
     });
     let shown = reveal();
     let shown_faces = faces();
-    let folded = collapsed();
-    // Each stack's height as the columns weigh it.
+    // Each stack's height as the columns weigh it, always open: a fold, or Shut every group,
+    // then shrinks each stack where it stands instead of moving stacks between columns.
     let heights: Vec<u32> = sections
         .iter()
-        .map(|(section, rows)| columns::stack_height(rows.len(), folded.contains(&section.key)))
+        .map(|(_, rows)| columns::stack_height(rows.len(), false))
         .collect();
     // Two columns on a phone; on a wide page as many as its width fits, once it is measured.
     let column_total = if touch {

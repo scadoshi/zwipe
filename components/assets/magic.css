@@ -647,15 +647,20 @@
     opacity: 0;
     margin: 0 calc(-1 * var(--space-4));
     pointer-events: none;
+    /* Shutting takes 0.28s and opening 0.36s on a gentle in-out curve, so the rows below
+       glide rather than lurch a long detail's height in a few frames. */
     transition:
-        grid-template-rows 0.22s ease,
-        opacity 0.22s ease;
+        grid-template-rows 0.28s cubic-bezier(0.45, 0.05, 0.55, 0.95),
+        opacity 0.28s cubic-bezier(0.45, 0.05, 0.55, 0.95);
 }
 
 .card-row-collapse.open {
     grid-template-rows: 1fr;
     opacity: 1;
     pointer-events: auto;
+    transition:
+        grid-template-rows 0.36s cubic-bezier(0.45, 0.05, 0.55, 0.95),
+        opacity 0.36s cubic-bezier(0.45, 0.05, 0.55, 0.95);
 }
 
 .card-row-collapse-inner {
@@ -677,7 +682,7 @@
    shut. */
 @supports (interpolate-size: allow-keywords) {
     .card-row-collapse-inner {
-        transition: content-visibility 0.22s allow-discrete;
+        transition: content-visibility 0.28s allow-discrete;
     }
 
     .card-row-collapse:not(.open) > .card-row-collapse-inner {
@@ -5967,16 +5972,23 @@ html.keyboard-up .swipe-dock-pair {
     grid-template-rows: 1fr;
     grid-template-columns: minmax(0, 1fr);
     opacity: 1;
+    /* Opens over 0.36s and shuts over 0.28s on the card rows' gentle in-out curve, so a fold
+       (or Shut every group) slides the groups below instead of leaping them. */
     transition:
-        grid-template-rows 0.25s ease,
-        opacity 0.25s ease,
-        margin 0.25s ease,
-        padding 0.25s ease;
+        grid-template-rows 0.36s cubic-bezier(0.45, 0.05, 0.55, 0.95),
+        opacity 0.36s cubic-bezier(0.45, 0.05, 0.55, 0.95),
+        margin 0.36s cubic-bezier(0.45, 0.05, 0.55, 0.95),
+        padding 0.36s cubic-bezier(0.45, 0.05, 0.55, 0.95);
 }
 
 .deck-fold.folded .deck-fold-body {
     grid-template-rows: 0fr;
     opacity: 0;
+    transition:
+        grid-template-rows 0.28s cubic-bezier(0.45, 0.05, 0.55, 0.95),
+        opacity 0.28s cubic-bezier(0.45, 0.05, 0.55, 0.95),
+        margin 0.28s cubic-bezier(0.45, 0.05, 0.55, 0.95),
+        padding 0.28s cubic-bezier(0.45, 0.05, 0.55, 0.95);
 }
 
 .deck-fold-inner {
@@ -5989,7 +6001,7 @@ html.keyboard-up .swipe-dock-pair {
    ease is done. */
 .deck-fold:not(.folded) > .deck-fold-body > .deck-fold-inner {
     overflow: visible;
-    animation: collapsible-open-guard 0.25s ease;
+    animation: collapsible-open-guard 0.36s ease;
 }
 
 /* A band's rows, one under another the band's width, so no card is lost
@@ -6983,8 +6995,10 @@ h3.group-heading {
     .keyword-reveal,
     .chart-fold,
     .card-row-collapse,
+    .card-row-collapse.open,
     .card-row-collapse-inner,
-    .deck-fold-body {
+    .deck-fold-body,
+    .deck-fold.folded .deck-fold-body {
         transition: none;
     }
 

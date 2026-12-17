@@ -842,9 +842,9 @@ pub fn DeckFold(
 
 /// Scrolls a fold just opened in the wide page's side column (which scrolls on its own) up until
 /// its body clears the floating dock, keeping its heading in view, once the body has grown (its
-/// 0.25s open). `__KEY__` is the fold's key as a JS string. A fold anywhere else, or one already
+/// 0.36s open). `__KEY__` is the fold's key as a JS string. A fold anywhere else, or one already
 /// in view, stays put.
-const SIDE_FOLD_INTO_VIEW_JS: &str = "setTimeout(() => { const fold = [...document.querySelectorAll('.deck-side [data-fold]')].find(f => f.getAttribute('data-fold') === __KEY__); const side = fold && fold.closest('.deck-side'); if (!side || side.scrollHeight <= side.clientHeight) return; const room = parseFloat(getComputedStyle(side).paddingBottom) || 0; const s = side.getBoundingClientRect(); const f = fold.getBoundingClientRect(); const down = Math.min(f.bottom - (s.bottom - room), f.top - s.top); if (down > 0) side.scrollBy({ top: down, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, 270);";
+const SIDE_FOLD_INTO_VIEW_JS: &str = "setTimeout(() => { const fold = [...document.querySelectorAll('.deck-side [data-fold]')].find(f => f.getAttribute('data-fold') === __KEY__); const side = fold && fold.closest('.deck-side'); if (!side || side.scrollHeight <= side.clientHeight) return; const room = parseFloat(getComputedStyle(side).paddingBottom) || 0; const s = side.getBoundingClientRect(); const f = fold.getBoundingClientRect(); const down = Math.min(f.bottom - (s.bottom - room), f.top - s.top); if (down > 0) side.scrollBy({ top: down, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, 380);";
 
 /// Shuts the panel under `fold_key` when it is open, or opens it.
 fn flip(mut folded: Signal<HashSet<String>>, fold_key: &str) {
