@@ -892,7 +892,9 @@ body {
 @media (min-width: 900px) {
     .tag-data-table {
         --name-width: calc(var(--name-chars) * 1ch * 0.75 / 0.7 + 2 * var(--space-2) + 2px + 2 * var(--space-4));
-        --data-bar-width: max(3rem, (100cqw - var(--name-width) - 5px - var(--space-4)) / 3);
+        /* Three bar cells take their bars, a pad either side of the first two and
+           the last one's pad and edge padding: five pads and a --space-4. */
+        --data-bar-width: max(3rem, (100cqw - var(--name-width) - 5 * var(--bar-pad) - var(--space-4)) / 3);
     }
 
     .tag-data-table.data-table-one-bar {
