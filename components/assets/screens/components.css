@@ -513,6 +513,18 @@
     resize: vertical;
 }
 
+/* The decklist box takes the drawer's height down to the room the drawer
+   keeps for its dock, so a long list reads in one view instead of
+   scrolling inside a short box over an empty drawer. Its ghost holds the
+   same room while the deck loads. */
+.bottom-sheet:is(.import-drawer, .export-drawer) > .sheet-content > :is(.import-body, .export-body) {
+    flex: 1 0 auto;
+}
+
+.bottom-sheet:is(.import-drawer, .export-drawer) :is(.import-text, .export-text, .skeleton-export-textarea) {
+    flex: 1 0 14rem;
+}
+
 /* An Import box keeps the line under it close: the format it takes, or its
    error. */
 .import-body .input {
