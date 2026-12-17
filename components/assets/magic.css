@@ -6653,8 +6653,19 @@ h3.group-heading {
     padding: 0 var(--control-pad-x-md, var(--space-3));
 }
 
+/* A card's stats fold (Decks, Swipes) heads with a plain h3 line: its toggle
+   takes the same fill on hover as a group's, out in a margin it gives back,
+   so the line doesn't move. */
+.deck-fold-head:not(.group-head) > .group-heading > .deck-fold-toggle {
+    margin: -0.25rem -0.5rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--chip-radius);
+    transition: background-color 0.15s ease;
+}
+
 @media (hover: hover) {
-    .group-head > .group-heading > .deck-fold-toggle:hover {
+    .group-head > .group-heading > .deck-fold-toggle:hover,
+    .deck-fold-head:not(.group-head) > .group-heading > .deck-fold-toggle:hover {
         background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
     }
 
