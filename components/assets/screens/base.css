@@ -525,8 +525,8 @@ button {
         white-space: nowrap;
     }
 
-    /* Beside a row of chips the label row is a chip tall. */
-    .deck-form .form-field:has(> .option-row) > .label-row {
+    /* Beside a row of chips (Power level, Other tags) the label row is a chip tall. */
+    .deck-form .form-field:has(> :is(.option-row, .tag-selector)) > .label-row {
         min-height: 1.625rem;
     }
 
