@@ -434,8 +434,18 @@ body {
 }
 
 /* A page's dock is fixed to the window, so it stops short of the screen's
-   scrollbar gutter the same way: its right edge sits on the bands' edge. */
+   scrollbar gutter the same way: its right edge sits on the bands' edge.
+   A pair of docks and a swipe screen's bottom row are the fixed boxes
+   there (their docks sit static inside them), so the gutter moves them. */
 .web-scroll-screen .action-dock {
+    right: var(--scrollbar-w, 0px);
+}
+
+.web-scroll-screen .swipe-dock-pair {
+    right: calc(var(--pair-gap) + var(--scrollbar-w, 0px));
+}
+
+.web-scroll-screen .swipe-bottom-row {
     right: var(--scrollbar-w, 0px);
 }
 
