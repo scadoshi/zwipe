@@ -504,9 +504,25 @@ img.card-ghost {
    the zwiper-surface-specific max bounds layered on the `.card-image` /
    `.carousel-card-image` layout classes. */
 /* Swipe stack (Add/Remove Deck Cards) */
+/* A scan's corner carries a light rim of its own that no plain radius
+   hides, so the image is clipped a pixel in at the card's printed corner.
+   A clip cuts the image's own shadow, so the face, which is the image's
+   size, casts it in the same shape. */
 .flippable-card-wrapper.card-image img {
     max-height: 55vh;
+    clip-path: inset(1px round 5% / 3.6%);
+}
+
+.flippable-card-wrapper.card-image > .flip-face {
+    border-radius: 5% / 3.6%;
     box-shadow: var(--shadow-md);
+}
+
+/* A ghost card's blank image casts no shadow, and a card with no art casts
+   its proxy's own. */
+.swipe-stack-ghost-card .flippable-card-wrapper.card-image > .flip-face,
+.flippable-card-wrapper.card-image > .flip-face:has(> .card-proxy-slot) {
+    box-shadow: none;
 }
 
 /* Inside the swipe stack the image is bound to the padded card layer's
@@ -529,13 +545,7 @@ img.card-ghost {
 /* The stack casts one shadow, the top card's. The cards under it sit in the
    same box, so their shadows would pile into one heavy halo, which a light
    theme shows as a banded box. A card flying off keeps its own. */
-.swipe-stack-card:not(.top, .swipe-stack-exiting) .flippable-card-wrapper.card-image img {
-    box-shadow: none;
-}
-
-/* A loaded image's ghost lies under it at the same size, so it casts none:
-   the image's own is the card's one shadow. */
-.swipe-stack-card .flippable-card-wrapper.card-image img.card-image-ghost.covered {
+.swipe-stack-card:not(.top, .swipe-stack-exiting) .flippable-card-wrapper.card-image > .flip-face {
     box-shadow: none;
 }
 
