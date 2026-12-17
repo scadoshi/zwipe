@@ -10,12 +10,26 @@ use zwipe_ui::card::finish::Finish;
 
 use crate::outbound::timer;
 
-/// Focuses the open lift's wrapper, for its keys, without scrolling the page.
-const FOCUS_JS: &str = "document.querySelector('.web-card-lift')?.focus({ preventScroll: true });";
+/// Focuses the open lift's wrapper, for its keys, without scrolling the page. A card the keyboard
+/// held (focus drawn as a keyboard's) is remembered as `window.__zwipeLiftFrom`, so setting the lift
+/// down gives focus back to it; a lift opened while another sets down keeps the first's card.
+const FOCUS_JS: &str = "{ const at = document.activeElement; \
+    if (at && at !== document.body && !at.closest('.web-card-lift')) window.__zwipeLiftFrom = at.matches(':focus-visible') ? at : null; \
+    document.querySelector('.web-card-lift')?.focus({ preventScroll: true }); }";
 
-/// Focuses the first element `selector` matches, without scrolling the page.
-fn refocus_js(selector: &str) -> String {
-    format!("document.querySelector({selector:?})?.focus({{ preventScroll: true }});")
+/// Where focus goes once the card is down: the first element `selector` matches, else the card the
+/// keyboard held when the lift opened ([`FOCUS_JS`]) if it is still on the page and focus is still
+/// on the lift or nowhere. Never scrolls the page.
+fn refocus_js(selector: Option<&str>) -> String {
+    let named = selector.map_or_else(
+        || "null".to_owned(),
+        |selector| format!("document.querySelector({selector:?})"),
+    );
+    format!(
+        "{{ const from = window.__zwipeLiftFrom; window.__zwipeLiftFrom = null; \
+         const to = {named} || (from && from.isConnected && (!document.activeElement || document.activeElement === document.body || document.activeElement.closest('.web-card-lift')) ? from : null); \
+         to?.focus({{ preventScroll: true }}); }}"
+    )
 }
 
 /// How long the set-down plays before the preview clears.
@@ -30,7 +44,8 @@ const DISMISS: Duration = Duration::from_millis(CARD_LIFT_MS);
 pub fn ImagePreview(
     mut card: Signal<Option<(ScryfallData, usize)>>,
     /// Where focus goes once the card is down, for a lift opened from a sheet whose keys should
-    /// work again at once. Left out, focus stays where the browser leaves it.
+    /// work again at once. Left out, focus goes back to the card the keyboard held, else stays where
+    /// the browser leaves it.
     #[props(default)]
     refocus: Option<&'static str>,
     /// The finish the card shines in, where the host knows it (a printing picked as a foil
@@ -60,9 +75,7 @@ pub fn ImagePreview(
         spawn(async move {
             timer::sleep(DISMISS).await;
             reopen.end().await;
-            if let Some(selector) = refocus {
-                document::eval(&refocus_js(selector));
-            }
+            document::eval(&refocus_js(refocus));
         });
     };
     use_effect(move || {
