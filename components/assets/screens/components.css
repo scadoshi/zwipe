@@ -834,3 +834,34 @@
         display: flex;
     }
 }
+
+/* A ? or a clear beside a section or sub-heading (Home's Activity and
+   Playstyle, a settings row, a filter section) takes the button scale's sm
+   step, about its heading's line high; a page title's and a drawer header's
+   stay md. Its hit area reaches past the square to 44px tall and half the gap
+   to each side. */
+:is(.home-group-head, .settings-row-label, .accordion-trigger) :is(.info-button, .btn-icon) {
+    --control-h: var(--control-sm, 1.625rem);
+    position: relative;
+    width: var(--control-h);
+    height: var(--control-h);
+    min-width: var(--control-h);
+    min-height: var(--control-h);
+    font-size: var(--control-font-sm, 0.75rem);
+}
+
+/* In a filter section's row the row's gap spaces the ?, as it does the eraser. */
+.accordion-trigger .info-button {
+    margin-left: 0;
+}
+
+:is(.home-group-head, .settings-row-label, .accordion-trigger) :is(.info-button, .btn-icon)::before {
+    content: "";
+    position: absolute;
+    inset: calc((var(--control-h) - 2.75rem) / 2) calc(-1 * var(--space-1));
+}
+
+:is(.home-group-head, .settings-row-label, .accordion-trigger) .btn-icon .action-dock-icon {
+    width: var(--control-icon-sm, 1rem);
+    height: var(--control-icon-sm, 1rem);
+}

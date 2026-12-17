@@ -810,7 +810,7 @@
   position: relative;
 }
 
-/* A section's clear sits in its trigger right after the name and chevron.
+/* A section's eraser sits in its trigger last, after the name and its ?.
    It takes no height of its own, sitting within the trigger's padding, so
    the first pick in a section moves nothing below the name. */
 .accordion-trigger > .section-clear {
@@ -819,13 +819,19 @@
 
 /* A host's key in a trigger (Roles and tags' ?) sits in the padding the
    same way, so every fold header keeps one height. */
-.accordion-trigger > :not(.section-clear, .accordion-expand-icon) {
+.accordion-trigger > .accordion-trigger-key {
   margin-block: calc(-1 * var(--space-3));
 }
 
-.accordion-trigger-key {
+.accordion-trigger-key,
+.accordion-trigger > .section-clear {
   display: inline-flex;
   align-items: center;
+}
+
+/* The caret leads the row as the fold's mark: shut it points down, open up. */
+.accordion-expand-icon {
+  flex: none;
 }
 
 .accordion-expand-icon {

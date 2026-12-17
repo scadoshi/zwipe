@@ -47,7 +47,7 @@ const APPLY: &str = "Apply";
 const RESET: &str = "Reset";
 use crate::icons::{CHECK, ERASER};
 use crate::keys::SHEET_ENTER_OR_CLOSE;
-use crate::{DockAction, DrawerSheet, SheetDim, use_overlay_back};
+use crate::{DockAction, DrawerSheet, IconButton, SheetDim, use_overlay_back};
 
 /// The attribute of the name field `/` focuses, the Text section's "Name contains" box.
 const NAME_FIELD: &str = "data-filter-name";
@@ -325,40 +325,43 @@ pub fn CardFilterPanel(
                                         toggle_section(section);
                                     }
                                 },
-                                "{section.title()}"
+                                // The caret leads as the fold's mark; the name follows.
+                                svg {
+                                    class: "accordion-expand-icon",
+                                    view_box: "0 0 24 24",
+                                    xmlns: "http://www.w3.org/2000/svg",
+                                    "aria-hidden": "true",
+                                    polyline { points: "6 9 12 15 18 9" }
+                                }
+                                span { class: "accordion-trigger-name", "{section.title()}" }
                                 // The host's key opens its own hint; its press and keys
                                 // stay with it, so it never folds the section.
                                 if let Some(info) = info {
                                     span {
                                         class: "accordion-trigger-key",
                                         onclick: move |e| e.stop_propagation(),
-                                        onkeydown: move |e: Event<KeyboardData>| {
-                                            if e.key() == Key::Enter || e.key() == Key::Character(" ".into()) {
-                                                e.stop_propagation();
-                                            }
-                                        },
+                                        onkeydown: move |e| stop_press_keys(&e),
                                         {info}
                                     }
                                 }
-                                svg {
-                                    class: "accordion-expand-icon",
-                                    view_box: "0 0 24 24",
-                                    xmlns: "http://www.w3.org/2000/svg",
-                                    polyline { points: "6 9 12 15 18 9" }
-                                }
-                                // Right after the name it clears. Its click and keys
-                                // stay with it, so it never toggles the section. It
-                                // stays in place, hidden while the section holds
-                                // nothing, so it fades both in and out.
-                                crate::ClearX {
+                                // The eraser clears the section. Its press and keys stay
+                                // with it, so it never folds the section. It stays in place,
+                                // hidden while the section holds nothing, so it fades both
+                                // in and out.
+                                span {
                                     class: clear_class,
-                                    label: format!("Clear {}", section.title().to_lowercase()),
-                                    onclick: move |()| {
-                                        if active {
-                                            section.clear(&mut draft.write().draft, show_format);
-                                            bump(epoch);
-                                        }
-                                    },
+                                    onclick: move |e| e.stop_propagation(),
+                                    onkeydown: move |e| stop_press_keys(&e),
+                                    IconButton {
+                                        label: format!("Clear {}", section.title().to_lowercase()),
+                                        path: ERASER,
+                                        onclick: move |_| {
+                                            if active {
+                                                section.clear(&mut draft.write().draft, show_format);
+                                                bump(epoch);
+                                            }
+                                        },
+                                    }
                                 }
                             }
                             div { class: "accordion-content", "data-open": "{is_open}",
@@ -426,11 +429,19 @@ fn raise(on_toast: Option<EventHandler<Toast>>, t: Toast) {
     }
 }
 
-/// The element id of a section's accordion item.
+/// Keeps Enter and Space on a button inside a section's header, so pressing it never folds the
+/// section; every other key goes on to the page.
+fn stop_press_keys(e: &Event<KeyboardData>) {
+    if e.key() == Key::Enter || e.key() == Key::Character(" ".into()) {
+        e.stop_propagation();
+    }
+}
+
 /// Clicks the `?` in section `__ID__`'s header when the point (`__X__`, `__Y__`) falls on it, and
 /// says whether it did.
 const KEY_HIT_JS: &str = "const k = document.querySelector('#__ID__ .accordion-trigger-key'); const b = k && k.querySelector('button'); if (!b) return false; const r = b.getBoundingClientRect(); const x = __X__, y = __Y__; if (x < r.left || x > r.right || y < r.top || y > r.bottom) return false; b.click(); return true;";
 
+/// The element id of a section's accordion item.
 fn section_id(section: Section) -> String {
     format!("filter-section-{section:?}")
 }
