@@ -301,6 +301,12 @@ body {
         padding-inline: var(--space-5);
     }
 
+    /* Create and Edit deck center their 44rem form column, so the title
+       starts on that column's left edge. */
+    .web-scroll-screen:has(.deck-form) > .screen-title {
+        max-width: calc(44rem + 2 * var(--space-5));
+    }
+
     /* Pinned to the top even in a column that centers its content, so
        the page starts the screen's 1rem top padding under the nav, as
        zite's starts 1rem under its nav. */
