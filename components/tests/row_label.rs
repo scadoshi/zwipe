@@ -2,7 +2,7 @@
 //! section's row (`.label-xs`) and of a Settings row (`.settings-row-label`) takes its size and
 //! weight from `--row-label-size` and `--row-label-weight`, set once in magic.css. A rule anywhere
 //! else in the sheets the web, the app and zwipe.net load that sets a font size or weight on one of
-//! those labels fails here, as does a second place setting either property.
+//! those labels fails here, as does a second place setting either property outside `SCALED`.
 //!
 //! A rule's subject is the last compound of its selector with `:not()`, `:where()` and `:has()`
 //! taken out, so `.settings-row-label .info-button` sizes the button, not the label.
@@ -66,6 +66,14 @@ const LABELS: [&str; 3] = ["chip-row-label", "label-xs", "settings-row-label"];
 /// The one rule allowed to size the labels, and the one place the two properties are set.
 const HOME: &str = "magic.css";
 
+/// Rules that may set the two properties besides `:root` in magic.css: (sheet, selector, why).
+/// Each must still set one, so a stale entry fails.
+const SCALED: [(&str, &str, &str); 1] = [(
+    "magic.css",
+    ".card-proxy",
+    "the text card sets its text in em of its own size, so its labels scale with its chips",
+)];
+
 /// What a rule's declarations set: (property, value), lowercased.
 fn declarations(body: &str) -> Vec<(String, String)> {
     body.split(';')
@@ -103,6 +111,9 @@ fn misses(sheets: &[(&str, &str)]) -> Vec<String> {
             for (property, value) in &decls {
                 if matches!(property.as_str(), "--row-label-size" | "--row-label-weight")
                     && (sheet != HOME || selector != ":root")
+                    && !SCALED
+                        .iter()
+                        .any(|&(at, rule, _)| at == sheet && rule == selector)
                 {
                     found.push(format!("{sheet}: {selector} {{ {property} }}"));
                 }
@@ -155,6 +166,23 @@ fn row_labels_take_their_size_and_weight_from_one_place() {
         set, 1,
         "magic.css sets --row-label-size and --row-label-weight on :root once"
     );
+}
+
+#[test]
+fn every_scaled_exception_still_sets_the_size() {
+    for (sheet, selector, why) in SCALED {
+        let css = SHEETS
+            .iter()
+            .find(|(name, _)| *name == sheet)
+            .map_or("", |(_, css)| css);
+        let sets = rules(css)
+            .into_iter()
+            .any(|(rule, body)| rule == selector && body.contains("--row-label-"));
+        assert!(
+            sets,
+            "{sheet}: {selector} no longer sets a row label property ({why}); drop it from SCALED"
+        );
+    }
 }
 
 #[test]

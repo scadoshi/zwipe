@@ -124,6 +124,12 @@
     white-space: nowrap;
 }
 
+/* The text card sets its text in em of its own size, so a label on it
+   scales with the card's chips. */
+.card-proxy {
+    --row-label-size: calc(13em / 14);
+}
+
 /* `:root` lifts it over the kit's own `.settings-row-label`, which loads later. */
 :root :is(.chip-row-label, .label-xs, .settings-row-label) {
     font-size: var(--row-label-size);
