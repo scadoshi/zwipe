@@ -882,6 +882,12 @@
     display: none;
 }
 
+/* Past either end the chips stretch and spring back (CHIP_DRAG_JS sets the
+   length each frame), while the row's own scroll and fades stay in range. */
+.chip-scroller.chip-bouncing > * {
+    translate: var(--chip-overscroll, 0px) 0;
+}
+
 @media (hover: hover) and (pointer: fine) {
     .chip-scroller,
     .chip-scroller * {
