@@ -16,7 +16,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::sync::LazyLock;
 
-use components::icons::{BoltIcon, DockIcon, REFRESH};
+use components::icons::{BoltIcon, DockIcon, PLAY, REFRESH};
 use components::swipe_stack::{
     Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
@@ -94,6 +94,9 @@ static EVERY_CARD: LazyLock<Vec<Card>> = LazyLock::new(|| {
         .filter(|card| seen.insert(card.scryfall_data.name.clone()))
         .collect()
 });
+
+/// The Stop icon for Play while it runs: a square, drawn in the kit's icons' stroke.
+const STOP: &str = "M6 6h12v12H6z";
 
 /// The demos the home page picks from. The other decks in `home_demo.json` wait for their turn;
 /// a name added here joins the random pick.
@@ -363,9 +366,11 @@ pub(crate) fn HomeDemo() -> Element {
             }
             div { class: "home-demo-foot",
                 button {
-                    class: "btn-action home-demo-play",
+                    class: "btn-action btn-icon home-demo-play",
                     r#type: "button",
                     "aria-pressed": "{playing()}",
+                    "aria-label": if playing() { "Stop" } else { "Play" },
+                    title: if playing() { "Stop" } else { "Play" },
                     onclick: move |_| {
                         if playing() {
                             playing.set(false);
@@ -376,14 +381,16 @@ pub(crate) fn HomeDemo() -> Element {
                             tell("play");
                         }
                     },
-                    if playing() { "Stop" } else { "Play" }
+                    DockIcon { path: if playing() { STOP } else { PLAY } }
                 }
                 if swiped() && !playing() {
                     button {
-                        class: "btn-action home-demo-reset",
+                        class: "btn-action btn-icon home-demo-reset",
                         r#type: "button",
+                        "aria-label": "Start over",
+                        title: "Start over",
                         onclick: move |_| deal(),
-                        "Start over"
+                        DockIcon { path: REFRESH }
                     }
                 }
             }

@@ -690,7 +690,20 @@ code {
     top: var(--sheet-drawer-top);
 }
 
-/* Play and Start over sit under the screen, centered. */
+/* Home snaps to the demo when a scroll ends near it, filling the window
+   under the nav. The demo is the one snap point, so nothing pulls a scroll
+   back to the hero, and a scroll away from the demo is never held. */
+:root:has(.home-demo) {
+    scroll-snap-type: y proximity;
+    scroll-padding-top: var(--nav-height, 4.25rem);
+}
+
+.home-demo {
+    scroll-snap-align: start;
+}
+
+/* Play (Stop while it runs) and Start over sit under the screen, centered,
+   as icon buttons. */
 .home-demo-foot {
     display: flex;
     justify-content: center;
