@@ -108,7 +108,12 @@ pub fn deck_list(layout: DeckLayout) -> HintContent {
         "Your decks",
         vec![
             bullet(vec![text("Pick a deck to open it")]),
-            bullet(vec![key("Group"), text(" groups the list by format, color or tag")]),
+            bullet(vec![
+                key("Group"),
+                text(" groups the list by format, color or tag, and "),
+                key("Sort"),
+                text(" orders it by name, size, format, last change or price, ascending or descending"),
+            ]),
             bullet(vec![text("The color chips and "), key("Tags"), text(" narrow it")]),
             bullet(create),
         ],
