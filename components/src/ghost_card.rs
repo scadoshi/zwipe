@@ -94,7 +94,7 @@ pub fn CardImageGhost() -> Element {
     }
 }
 
-/// A card page's dock while its card loads: Send to and Share, a rule, then the details button,
+/// A card page's dock while its card loads: Send to, Share and the details button,
 /// each a ghost in its own box, so the dock lands at its size.
 #[component]
 pub fn CardPageDockGhost() -> Element {
@@ -103,7 +103,6 @@ pub fn CardPageDockGhost() -> Element {
             for i in 0..2 {
                 span { key: "{i}", class: "action-dock-btn ghost-box", DockIcon { path: icons::SEND } }
             }
-            span { class: "action-dock-divider" }
             span { class: "action-dock-btn ghost-box", DockIcon { path: icons::SEND } }
         }
     }

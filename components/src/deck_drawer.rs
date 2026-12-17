@@ -140,7 +140,6 @@ pub fn DeckOpener(fill: Option<DeckFill>, loading: bool, open: Signal<bool>) -> 
         None => ("", "Deck".to_owned()),
     };
     rsx! {
-        span { class: "action-dock-divider" }
         button {
             class: "action-dock-btn{class}{lit}",
             "aria-label": "{label}",

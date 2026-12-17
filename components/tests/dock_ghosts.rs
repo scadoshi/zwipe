@@ -11,11 +11,11 @@ fn render(app: fn() -> Element) -> String {
 }
 
 #[test]
-fn the_count_ghost_is_the_divider_and_a_bar_in_the_count_s_box() {
+fn the_count_ghost_is_a_bar_in_the_count_s_box() {
     let html = render(|| rsx! { DockCountGhost {} });
     assert_eq!(
         html,
-        r#"<span class="action-dock-divider" aria-hidden="true"></span><span class="dock-count dock-count-ghost" aria-hidden="true"><span class="skeleton-bar"></span></span>"#
+        r#"<span class="dock-count dock-count-ghost" aria-hidden="true"><span class="skeleton-bar"></span></span>"#
     );
 }
 
