@@ -3,7 +3,7 @@
 //! dock's buttons and by the arrow keys; the Deck drawer's charts take each added card, the details follow the card on top, the
 //! From chips switch to the cards swiped up, the eye opens the details below the breakpoint and
 //! the filter narrows the cards on hand. The swipe screen's letter keys answer as on the web
-//! while the demo is on screen. Everything stays on the page: nothing is fetched, sent or saved. Play runs the scripted swipes from the first card for anyone who would
+//! while the demo is on screen. Nothing the visitor does is sent or saved. Play runs the scripted swipes from the first card for anyone who would
 //! rather watch, and any press or key of the visitor's own stops it and hands the screen back.
 //! Start over deals the cards again; the dock's Refresh deals the pile again and keeps the deck.
 //! The visit keeps the run at the root ([`DemoKeep`]), so a set chip's page and the browser's Back
@@ -62,7 +62,9 @@ use zwipe_ui::stores::catalog::Kind;
 
 use crate::catalog::{SiteCatalog, use_set_chips};
 use crate::components::card_sources::use_printings_source;
-use crate::components::{DemoExamplesStyle, ScreenStyle, use_tag_browser};
+use crate::components::{
+    DemoExamplesStyle, Examples, ScreenStyle, use_describe_tag, use_tag_browser,
+};
 
 /// A demo deck: its commander and ten of its synergy cards, best first.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -602,6 +604,15 @@ fn DemoScreen(
     let resumed_source = resumed.as_ref().map(|run| run.source);
     let mut source = use_signal(move || resumed_source.unwrap_or(Source::Search));
     let mut said = use_signal(|| None::<(u32, String)>);
+    // A card role's tags open their descriptions, and Examples opens a tag's cards over the
+    // screen, as on Add.
+    let describe_tag = use_describe_tag();
+    let mut examples_open = use_signal(|| false);
+    let mut examples_slug = use_signal(String::new);
+    let on_examples = use_callback(move |slug: String| {
+        examples_slug.set(slug);
+        examples_open.set(true);
+    });
     let mut entering = use_signal(|| None::<Direction>);
     let context = context_of(&deck.commander);
     let start = seeded_filter(&context);
@@ -857,6 +868,8 @@ fn DemoScreen(
                         key: "{card.scryfall_data.id}",
                         card: card.clone(),
                         on_image: move |()| control.lift(),
+                        describe_tag,
+                        on_examples,
                         body_end: rsx! {
                             div { class: "card-details-stats",
                                 CardStatsFolds { card, next }
@@ -909,6 +922,8 @@ fn DemoScreen(
                     on_image: move |_| control.lift(),
                     open: show_details,
                     card: card.clone(),
+                    describe_tag,
+                    on_examples,
                 }
                 PrintingSheet { card, open: printing_open }
             }
@@ -946,6 +961,11 @@ fn DemoScreen(
                         }
                     }
                 },
+            }
+            if examples_open() {
+                for slug in [examples_slug()] {
+                    Examples { key: "{slug}", open: examples_open, slug }
+                }
             }
             HintHost {}
             if let Some(content) = one_time::content_for(OneTimeHint::AddDeckCards) {

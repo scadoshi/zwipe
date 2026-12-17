@@ -15,7 +15,7 @@ pub(crate) use counts_line::CountsLine;
 pub(crate) use home_demo::{HomeDemo, use_demo_keep};
 pub(crate) use image_preview::ImagePreview;
 pub(crate) use open_app::{OpenApp, OpenAppGhost};
-pub(crate) use oracle_tags::use_tag_browser;
+pub(crate) use oracle_tags::{Examples, use_describe_tag, use_tag_browser};
 pub(crate) use outcome::{Outcome, OutcomeGhost, OutcomeStage};
 pub(crate) use page_meta::PageMeta;
 pub(crate) use screen_style::{DeckPageStyle, DemoExamplesStyle, HeaderTitleStyle, ScreenStyle};

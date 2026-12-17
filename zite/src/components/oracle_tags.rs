@@ -51,10 +51,10 @@ pub(crate) fn OracleTagBrowser(open: Signal<bool>, on_use: EventHandler<String>)
     }
 }
 
-/// One tag's examples over the dictionary, from the public examples route. Mount it fresh per
-/// tag.
+/// One tag's examples over the dictionary or a card's details, from the public examples route.
+/// Mount it fresh per tag.
 #[component]
-fn Examples(open: Signal<bool>, slug: String) -> Element {
+pub(crate) fn Examples(open: Signal<bool>, slug: String) -> Element {
     let hint_open = use_signal(|| false);
     use_printings_source();
     use_context_provider(|| ExamplesSource {
@@ -84,6 +84,23 @@ fn Examples(open: Signal<bool>, slug: String) -> Element {
             ContentHintDialog { open: hint_open, content }
         }
     }
+}
+
+/// A tag's description from the site's catalog, once its oracle tags have loaded, which the first
+/// call asks for: the card details' `describe_tag`, so a role's tags open their descriptions.
+pub(crate) fn use_describe_tag() -> Callback<String, Option<String>> {
+    let cache: SiteCatalog = use_context();
+    use_hook(move || cache.ensure(&[Kind::OracleTags]));
+    use_callback(move |slug: String| {
+        cache
+            .0
+            .read()
+            .oracle_tags
+            .ready()?
+            .iter()
+            .find(|tag| tag.slug == slug)
+            .and_then(|tag| tag.description.clone())
+    })
 }
 
 /// The card filter's `dictionary` prop: [`OracleTagBrowser`] in the slot the filter hands it, so
