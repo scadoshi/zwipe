@@ -55,6 +55,11 @@ impl AddStackCache {
         self.entries.iter().any(|(id, _)| *id == deck_id)
     }
 
+    /// Drops every parked stack, such as when a setting that shapes the search changed and each pile is stale.
+    pub fn clear(&mut self) {
+        self.entries.clear();
+    }
+
     /// Takes a deck's parked stack out of the cache.
     pub fn take(&mut self, deck_id: Uuid) -> Option<ParkedStack> {
         let at = self.entries.iter().position(|(id, _)| *id == deck_id)?;
@@ -88,6 +93,17 @@ mod tests {
         assert_eq!(back.cards[0].scryfall_data.name, "20");
         assert_eq!(back.history.len(), 50);
         assert!(cache.take(deck).is_none(), "taking removes it");
+    }
+
+    #[test]
+    fn clearing_drops_every_parked_deck() {
+        let mut cache = AddStackCache::default();
+        let decks = [Uuid::new_v4(), Uuid::new_v4()];
+        for deck in decks {
+            cache.park(deck, parked(3, 1, 1));
+        }
+        cache.clear();
+        assert!(decks.iter().all(|deck| !cache.contains(*deck)));
     }
 
     #[test]

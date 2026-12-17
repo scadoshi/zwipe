@@ -27,6 +27,7 @@ use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::hint_dialog::OneTimeHintDialog;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::telemetry::vocabulary::{ProfileScreen, Screen};
+use crate::inbound::screens::deck::card::components::add_stack_cache::AddStackCache;
 use crate::inbound::components::{hint_dialog, theme_save, ui_toast};
 use crate::outbound::session::Persist;
 use crate::outbound::{app_icon, font_store};
@@ -47,6 +48,7 @@ struct Driver {
     game_colors: Signal<GameColors>,
     config_hint_open: Signal<bool>,
     ub_hint_open: Signal<bool>,
+    stack_cache: AddStackCache,
 }
 
 impl Driver {
@@ -117,7 +119,23 @@ impl Driver {
                 });
             }
             Effect::Save { ticket, change } => {
+                // Add's parked piles hold cards picked under the old Universes Beyond setting,
+                // so a change drops them: now for an Add opened before the save lands, and when
+                // the reply does for one opened while it was out.
+                let reshapes_piles = matches!(
+                    change,
+                    SettingChange::HideUniversesBeyond(_) | SettingChange::Exceptions(_)
+                );
+                let stack_cache = self.stack_cache;
+                if reshapes_piles {
+                    let mut cache = stack_cache;
+                    cache.clear();
+                }
                 theme_save::save(authed, session, ticket, change, move |action| {
+                    if reshapes_piles {
+                        let mut cache = stack_cache;
+                        cache.clear();
+                    }
                     self.dispatch(action);
                 });
             }
@@ -181,6 +199,7 @@ pub fn Config() -> Element {
         config_hint_open: use_signal(|| false),
         // Exceptions explainer, which the row's "?" opens.
         ub_hint_open: use_signal(|| false),
+        stack_cache: use_context(),
     };
     let mut config_hint_open = driver.config_hint_open;
     let mut ub_hint_open = driver.ub_hint_open;

@@ -67,6 +67,11 @@ impl AddStackCache {
         entries.truncate(MAX_PARKED_DECKS);
     }
 
+    /// Drops every parked stack: a setting that shapes the search changed, so each pile is stale.
+    pub(crate) fn clear(&mut self) {
+        self.entries.write().clear();
+    }
+
     /// Removes and returns a deck's parked stack, if any.
     pub(crate) fn take(&mut self, deck_id: Uuid) -> Option<ParkedStack> {
         let mut entries = self.entries.write();

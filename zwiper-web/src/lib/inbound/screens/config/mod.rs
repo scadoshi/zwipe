@@ -12,9 +12,11 @@ use zwipe_core::domain::user::models::settings::{GameColors, UserSettings};
 use zwipe_core::http::contracts::user::HttpUpdateSettings;
 use zwipe_ui::screens::config;
 use zwipe_ui::settings::{self, ExceptionPicks, SettingChange, Toggles};
+use zwipe_ui::stores::parked::AddStackCache;
 use zwipe_ui::telemetry::vocabulary::{ProfileScreen, Screen};
 
 use crate::inbound::caches::UbFranchises;
+use crate::inbound::card_stores::CardStores;
 use crate::inbound::chrome::authed::{Authed, use_authed};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 pub(crate) use crate::inbound::screens::config::themes::ThemesSheet;
@@ -39,6 +41,8 @@ struct Toggler {
     authed: Authed,
     session: Signal<Option<Session>>,
     toggles: Signal<Toggles>,
+    /// Add's parked piles, which a setting that reshapes the search leaves stale.
+    stacks: Signal<AddStackCache>,
 }
 
 impl Toggler {
@@ -57,8 +61,15 @@ impl Toggler {
             authed,
             mut session,
             mut toggles,
+            mut stacks,
         } = self;
         let sent = change(next);
+        // Universes Beyond decides which cards a search serves, so the piles parked under the
+        // old value go now, for an Add opened before the save lands, and again when it has.
+        let reshapes_piles = matches!(sent, SettingChange::HideUniversesBeyond(_));
+        if reshapes_piles {
+            stacks.write().clear();
+        }
         let Some(toggle) = sent.toggle() else {
             return;
         };
@@ -73,6 +84,9 @@ impl Toggler {
                 })
                 .await
                 .ok();
+            if reshapes_piles {
+                stacks.write().clear();
+            }
             let saved = reply.as_ref().map(read);
             let generation = toggles.peek().generation(toggle);
             let Some(value) = settings::settle(generation, ticket, saved, prev) else {
@@ -116,6 +130,7 @@ pub fn Config() -> Element {
     let client: Signal<ZwipeClient> = use_context();
     let franchises: UbFranchises = use_context();
     use_hook(move || franchises.ensure(client));
+    let stores: CardStores = use_context();
 
     let mut ub_hint_open = use_signal(|| false);
     let mut ub_hide = use_signal(|| false);
@@ -150,6 +165,7 @@ pub fn Config() -> Element {
         authed,
         session,
         toggles: use_signal(Toggles::default),
+        stacks: stores.stacks,
     };
     let pick = move |change: SettingChange| match change {
         SettingChange::GameColors(next) => {
@@ -184,6 +200,8 @@ pub fn Config() -> Element {
         let Some(first) = ub_exceptions.write().toggle(&slug) else {
             return;
         };
+        let mut stacks = stores.stacks;
+        stacks.write().clear();
         spawn(async move {
             let mut next = Some(first);
             while let Some(slugs) = next {
@@ -196,6 +214,7 @@ pub fn Config() -> Element {
                     .map(|saved| saved.universes_beyond_exceptions);
                 next = ub_exceptions.write().settle(reply);
             }
+            stacks.write().clear();
         });
     };
 
