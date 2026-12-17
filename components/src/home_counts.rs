@@ -67,7 +67,7 @@ pub fn HomeCounts(
                     }
                 }
             }
-            crate::CountsStrip { figures, compact: true }
+            crate::CountsStrip { figures }
         }
     }
 }

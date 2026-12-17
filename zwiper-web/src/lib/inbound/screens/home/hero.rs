@@ -80,7 +80,6 @@ pub fn MyCountsPanel(ready: bool) -> Element {
             if ready {
                 CountsStrip {
                     figures: strip_figures(figures),
-                    compact: true,
                     source: rsx! {
                         if live {
                             span { class: "stat-chip", "Live" }
