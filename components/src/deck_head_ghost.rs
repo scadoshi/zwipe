@@ -56,8 +56,8 @@ const FEATURED_GHOSTS: [(u16, u16); 2] = [(15, 9), (13, 3)];
 /// The head: the deck name's words with its `?` and dots after them, over the facts as chips in
 /// their loaded colors, the commander's at a commander name's width, then the featured cards with
 /// their name and role chips. On a `phone` the name is a commander's length, and the featured
-/// cards are the strip's own ghost under the head, one card at the strip's height, which holds
-/// one row however many cards the deck features. Without `featured` there are no featured cards.
+/// cards are the strip's own ghost under the head, three cards from the row's left at the
+/// strip's height, which holds one row however many cards the deck features. Without `featured` there are no featured cards.
 /// `switch` sits between the head and the strip, where the loaded page puts its view switch.
 #[component]
 pub fn DeckHeadGhost(
@@ -149,8 +149,8 @@ mod head_tests {
         );
         assert_eq!(
             html.matches("deck-featured-card").count(),
-            1,
-            "one card at the strip's height: {html}"
+            3,
+            "three cards at the strip's height: {html}"
         );
     }
 

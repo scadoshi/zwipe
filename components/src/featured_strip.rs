@@ -175,20 +175,23 @@ pub fn FeaturedStrip(
     }
 }
 
-/// The strip's ghost: one card's image box and its name and role chips, at the strip's height.
+/// The strip's ghost: three cards' image boxes with their name and role chips, from the row's
+/// left, the commander's role tint first and the MVP's after, as most decks feature a commander
+/// and MVPs.
 #[component]
 fn FeaturedGhost() -> Element {
     rsx! {
         section { class: "deck-featured", "aria-hidden": "true",
             div { class: "deck-featured-row",
-                div { class: "deck-featured-card",
-                    div { class: "deck-featured-image" }
-                    // The loaded chips' own boxes in their colors, the commander's name over its
-                    // role.
-                    div { class: "deck-featured-chips",
-                        span { class: "stat-chip featured-name deck-featured-name ghost-box", style: "width: 7rem;", "\u{a0}" }
-                        div { class: "featured-label deck-featured-label",
-                            span { class: "stat-chip deck-featured-role-zone ghost-box", style: "width: 4.5rem;", "\u{a0}" }
+                for (i, (name, role, role_class)) in FEATURED_GHOST_CARDS.into_iter().enumerate() {
+                    div { key: "{i}", class: "deck-featured-card",
+                        div { class: "deck-featured-image" }
+                        // The loaded chips' own boxes in their colors, the name over its role.
+                        div { class: "deck-featured-chips",
+                            span { class: "stat-chip featured-name deck-featured-name ghost-box", style: "width: {name};", "\u{a0}" }
+                            div { class: "featured-label deck-featured-label",
+                                span { class: "stat-chip {role_class} ghost-box", style: "width: {role};", "\u{a0}" }
+                            }
                         }
                     }
                 }
@@ -196,6 +199,13 @@ fn FeaturedGhost() -> Element {
         }
     }
 }
+
+/// The ghost strip's cards: each name chip's width, its role chip's width and the role's tint.
+const FEATURED_GHOST_CARDS: [(&str, &str, &str); 3] = [
+    ("7rem", "4.5rem", "deck-featured-role-zone"),
+    ("6rem", "2.75rem", "deck-featured-role-mvp"),
+    ("6.5rem", "2.75rem", "deck-featured-role-mvp"),
+];
 
 #[cfg(test)]
 mod tests {
