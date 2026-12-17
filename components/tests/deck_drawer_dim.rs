@@ -1,6 +1,8 @@
-//! The deck page's card details drawer leaves the page live wherever it opens from: a stack, a
-//! featured card in the deck head or a row, in List as in Stacks, at every width. It is a browse
-//! drawer: its backdrop neither dims nor blurs the page, and lets every click through.
+//! The deck page's card details drawer is a browse drawer wherever it opens from: a stack, a
+//! featured card in the deck head or a row, in List as in Stacks. On a wide window its backdrop
+//! neither dims nor blurs the page and lets every click through, so the page stays live beside
+//! it. On a phone it covers most of the screen, so it dims, blurs and is modal like the other
+//! drawers.
 
 #![expect(
     clippy::unwrap_used,
@@ -15,8 +17,11 @@ use zwipe_core::domain::card::Card;
 /// A real card as the API serves it, shared with zwipe-ui's tests.
 const CARD_JSON: &str = include_str!("../../zwipe-ui/src/test_support/card.json");
 
-/// The kit's rule for a backdrop that never dims.
-const UNDIMMED: &str = ".sheet-backdrop.sheet-dim-never,\n.sheet-backdrop.sheet-dim-never.show {";
+/// The kit's rule for a backdrop that never dims, wherever it is indented.
+const UNDIMMED: &str = ".sheet-backdrop.sheet-dim-never.show {";
+
+/// The kit's wide window, from which a browse drawer leaves the page undimmed.
+const WIDE: &str = "@media (min-width: 60rem) {";
 
 /// Renders `app` once its effects have run, inside the runtime the kit's sheets time their
 /// entrance on.
@@ -42,7 +47,7 @@ fn deck_drawer() -> Element {
 }
 
 #[test]
-fn the_details_drawer_draws_an_undimmed_backdrop_and_holds_no_focus_trap() {
+fn the_details_drawer_draws_a_never_dim_backdrop_and_is_modal_on_a_phone() {
     let html = render(deck_drawer);
     let backdrop = html
         .split(r#"<div class="sheet-backdrop"#)
@@ -57,14 +62,15 @@ fn the_details_drawer_draws_an_undimmed_backdrop_and_holds_no_focus_trap() {
         html.contains("deck-stack-details"),
         "the deck page's drawer: {html}"
     );
+    // Off the browser the window reads as a phone, where the drawer covers the page.
     assert!(
-        !html.contains(r#"aria-modal="true""#),
-        "the page beside it stays in use: {html}"
+        html.contains(r#"aria-modal="true""#),
+        "modal on a phone: {html}"
     );
 }
 
 #[test]
-fn the_undimmed_backdrop_lets_clicks_through_at_every_width() {
+fn the_undimmed_backdrop_lets_clicks_through_on_a_wide_window() {
     let css = components::COMPONENTS_CSS;
     let at = css
         .find(UNDIMMED)
@@ -73,8 +79,8 @@ fn the_undimmed_backdrop_lets_clicks_through_at_every_width() {
     let opened = before.rfind("@media");
     let closed = before.rfind("\n}\n");
     assert!(
-        opened.is_none() || opened < closed,
-        "the rule sits outside any media query"
+        opened > closed && opened == before.rfind(WIDE),
+        "the rule sits inside {WIDE}"
     );
     let body = css
         .get(at..)
