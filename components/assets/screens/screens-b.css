@@ -1645,7 +1645,7 @@
    holding from its open until it has run back in: its layer drops the open
    class as the close starts, and the block coming back as the frame then
    would move the popout mid-close. */
-:is(.content-enter, .content-enter-delayed, .chip-in, .row-enter):has(.image-preview-container, .sheet-backdrop.show, .alert-dialog-overlay, .nav-dropdown-open > .popout, .popout.popout-placed) {
+:is(.content-enter, .content-enter-delayed, .chip-in, .row-enter):has(.image-preview-container, .sheet-backdrop.show, .alert-dialog-overlay, .nav-dropdown-open > .popout, .popout.popout-placed, .web-swipe-stack:is([data-leaning], .dyn-spring), .web-swipe-stack > .swipe-stack-card:is([data-held], [data-flung], .swipe-stack-exiting, .card-stack-enter-left, .card-stack-enter-right, .card-stack-enter-up)) {
     animation-fill-mode: backwards;
 }
 

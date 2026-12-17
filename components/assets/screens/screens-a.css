@@ -287,6 +287,28 @@ img.card-ghost {
     animation: card-stack-exit-up 0.18s ease-out forwards;
 }
 
+/* A web card in motion is the top layer: dragged (`data-leaning`, or held
+   by the dynamic swipe's script), springing back, flying off or coming back
+   on Undo, it draws over the header, the panels and the docks, cut off only
+   by the window. It leaves its scrollers' and dialogs' clips by turning
+   fixed on its stack's own box, so it moves nothing and starts where it
+   stood. Its stack rises over the page, the cards keeping their order. A
+   held entrance on a block around it would make that block the card's
+   frame, so those let go while a card moves (screens-b.css). */
+@supports (anchor-name: --swipe-stack) {
+    .web-swipe-stack:is([data-leaning], .dyn-spring, :has(> .swipe-stack-card:is([data-held], [data-flung], .swipe-stack-exiting, .card-stack-enter-left, .card-stack-enter-right, .card-stack-enter-up))) {
+        z-index: 150;
+        anchor-name: --swipe-stack;
+    }
+
+    .web-swipe-stack:is([data-leaning], .dyn-spring) > .swipe-stack-card.top,
+    .web-swipe-stack > .swipe-stack-card:is([data-held], [data-flung], .swipe-stack-exiting, .card-stack-enter-left, .card-stack-enter-right, .card-stack-enter-up) {
+        position: fixed;
+        position-anchor: --swipe-stack;
+        inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+    }
+}
+
 /* Dynamic swipe: the script carries and turns the top card through its stack's variables, and
    springs it home with the same overshoot a short drag gets. */
 .dynamic-swipe > .swipe-stack-card.top {

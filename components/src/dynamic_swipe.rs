@@ -69,10 +69,14 @@ const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
     root.style.setProperty('--dyn-rot', rot.toFixed(2) + 'deg');
   };
   const draw = () => { raf = 0; if (drag) place(drag.root, drag.x, drag.y, drag.rot); };
+  // A held card is the top layer (the sheet's `data-held`) from its press until it springs home.
   const spring = (root) => {
     root.classList.add('dyn-spring');
     place(root, 0, 0, 0);
-    setTimeout(() => root.classList.remove('dyn-spring'), 320);
+    setTimeout(() => {
+      root.classList.remove('dyn-spring');
+      if (!drag) root.querySelectorAll(':scope > [data-held]').forEach((el) => delete el.dataset.held);
+    }, 320);
   };
   const tell = (root, report) => { const host = S.hosts[root.dataset.dynamicHost]; if (host) host(report); };
   const lean = (d, x, y) => {
@@ -99,6 +103,7 @@ const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
     el.setPointerCapture(e.pointerId);
     const r = el.getBoundingClientRect(), root = el.parentElement;
     root.classList.remove('dyn-spring');
+    el.dataset.held = '';
     const turn = (TURN_PER_WIDTH / Math.max(1, el.offsetWidth)) * (e.clientY < r.top + r.height / 2 ? 1 : -1);
     drag = { el, root, id: e.pointerId, px: e.clientX, py: e.clientY, x: 0, y: 0, rot: 0, turn, touch: e.pointerType === 'touch', lean: [4, 0], trail: [[e.timeStamp, e.clientX, e.clientY]] };
     unhover();
@@ -124,15 +129,17 @@ const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
     if (!up) { spring(d.root); return; }
     d.x = e.clientX - d.px; d.y = e.clientY - d.py; d.rot = d.x * d.turn;
     const dist = Math.hypot(d.x, d.y);
-    if (up && dist < TAP) { place(d.root, 0, 0, 0); tell(d.root, [1, d.touch ? 1 : 0, d.px, d.py, e.clientX, e.clientY, 0, 0]); return; }
+    if (up && dist < TAP) { delete d.el.dataset.held; place(d.root, 0, 0, 0); tell(d.root, [1, d.touch ? 1 : 0, d.px, d.py, e.clientX, e.clientY, 0, 0]); return; }
     const f = up ? M.flickOf(d, e) : null;
     const v = f ? [f.vx, f.vy] : dist >= COMMIT_PX ? [d.x, d.y] : null;
     const dir = v && sector(v[0], v[1]);
     if (!dir || !(d.root.dataset.allowed || '').split(' ').includes(dir)) { spring(d.root); return; }
     if (dir === 'down') { spring(d.root); tell(d.root, [0, 3, 0, 0, 0, 0, 0, 0]); return; }
     const vx = f ? f.vx : (d.x / dist) * THROW, vy = f ? f.vy : (d.y / dist) * THROW;
-    // The thrown card flies at once, from where it was let go; the stack's exiting card takes
-    // the flight over at the same moment of it. The next card comes up at rest.
+    // The thrown card flies at once, from where it was let go, still the top layer
+    // (`data-flung`); the stack's exiting card takes the flight over at the same moment of it.
+    // The next card comes up at rest.
+    d.el.dataset.flung = '';
     d.el.style.translate = d.x.toFixed(1) + 'px ' + d.y.toFixed(1) + 'px';
     d.el.style.rotate = d.rot.toFixed(2) + 'deg';
     if (!still()) {
