@@ -435,10 +435,10 @@ fn touch_stacks_lie_in_two_columns_of_their_own_heights() {
     assert_eq!(
         columns_of(&html),
         [
-            vec!["Creatures", "Artifacts"],
-            vec!["Lands", "Enchantments"]
+            vec!["Creatures"],
+            vec!["Lands", "Artifacts", "Enchantments"]
         ],
-        "a folded stack counts as its header: {html}"
+        "a folded stack shrinks where it stands, its column unchanged: {html}"
     );
 }
 
