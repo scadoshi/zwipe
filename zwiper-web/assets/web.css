@@ -480,10 +480,6 @@ body {
         --card-search-drop-top: var(--web-nav-h, var(--app-nav-h));
     }
 
-    .web-app-nav .card-search-nav .input-clear-wrap {
-        --clear-size: var(--control-sm, 1.625rem);
-    }
-
     .web-app-nav .card-search-nav:not(.card-search-header) {
         visibility: hidden;
     }

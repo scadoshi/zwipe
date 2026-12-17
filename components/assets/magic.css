@@ -7123,9 +7123,7 @@ nav:not(.card-search-covers) > .card-search-nav:not(.card-search-header) > .card
     margin-left: 0;
 }
 
-/* The ✕ sits inside the 36px bar, like every other field's ✕. */
 .card-search-nav .input-clear-wrap {
-    --clear-size: var(--control-sm, 1.625rem);
     height: 100%;
 }
 
@@ -7261,15 +7259,14 @@ nav.card-search-covers:has(.card-search-nav .card-search-slot:focus-within) .nav
     height: 100%;
 }
 
-/* Open, the ✕ shows with or without text: it gives the header back. */
+/* Open, the ✕ shows with or without text, beside the box as every field's
+   does: it gives the header back. */
 .card-search-header .card-search-slot:focus-within .input-clear-wrap > .input-clear-btn {
+    width: var(--clear-size);
+    margin-left: var(--space-2);
     opacity: 1;
     scale: 1;
     pointer-events: auto;
-}
-
-.card-search-header .card-search-slot:focus-within .input-clear-wrap > :first-child {
-    padding-right: calc(var(--clear-size) + 2 * var(--clear-inset));
 }
 
 nav:has(> .card-search-header) > :not(.card-search-nav, .nav-panel) {
