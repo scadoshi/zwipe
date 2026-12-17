@@ -105,7 +105,7 @@ pub fn About() -> Element {
                             p { dangerous_inner_html: SCRYFALL_CREDIT_HTML }
                             p { dangerous_inner_html: FAN_CONTENT_HTML }
                         }
-                        div { class: "flex flex-wrap gap-2",
+                        div { class: "about-links",
                             Button {
                                 variant: ButtonVariant::Action,
                                 onclick: move |_| driver.dispatch(Action::Website),
