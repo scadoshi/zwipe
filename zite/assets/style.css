@@ -324,8 +324,9 @@ ul {
 }
 
 /* A page's list items; the menu drawer's rows and the bar's links keep the
-   kit's gap. */
-ul li:not(.menu-rows li, .nav-links li) {
+   kit's gap, and the changelog's notes keep the shared component's, so the
+   notes run at the web app's pitch. */
+ul li:not(.menu-rows li, .nav-links li, .changelog-notes li) {
     margin-bottom: var(--space-2);
 }
 
