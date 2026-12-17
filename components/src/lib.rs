@@ -451,6 +451,11 @@ pub const FONTS_CSS: &str = include_str!("../assets/fonts.css");
 /// before the kit's `SITE_CSS`, with [`MEDIA_FRAME_JS`].
 pub const GUIDES_CSS: &str = include_str!("../assets/guides.css");
 
+/// Lets a mouse drag every sideways chip row (`.chip-scroller`) to scroll it, past a small
+/// threshold so a plain click still picks; touch keeps the browser's own scroll. A host runs it
+/// once per page.
+pub const CHIP_DRAG_JS: &str = include_str!("../assets/chip_drag.js");
+
 /// Marks a [`MediaFrame`]'s image or video ready once it can paint, which
 /// fades it in over its skeleton. A host runs it once per page.
 pub const MEDIA_FRAME_JS: &str = include_str!("../assets/media_frame.js");

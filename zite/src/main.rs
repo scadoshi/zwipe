@@ -345,6 +345,8 @@ fn App() -> Element {
         document::Script { {SCROLL_FADE_JS} }
         // A framed screenshot or video fades in once it can paint.
         document::Script { {::components::MEDIA_FRAME_JS} }
+        // A mouse drags a sideways chip row to scroll it, as in the web app.
+        document::Script { {::components::CHIP_DRAG_JS} }
         // Enter runs an open sheet's main action, as in the web app: the filter's Apply.
         document::Script { {::components::keys::SHEET_ENTER_JS} }
         // The filter's and the dictionary's toasts, as the web app shows them.

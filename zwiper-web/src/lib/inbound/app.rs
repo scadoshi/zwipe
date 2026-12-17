@@ -182,6 +182,8 @@ pub fn App() -> Element {
         document::Script { {components::keys::SHEET_ENTER_JS} }
         // A guide's framed screenshot fades in once it can paint.
         document::Script { {components::MEDIA_FRAME_JS} }
+        // A mouse drags a sideways chip row to scroll it.
+        document::Script { {components::CHIP_DRAG_JS} }
         document::Meta { name: "viewport", content: "width=device-width, initial-scale=1.0" }
 
         ThemeShell {

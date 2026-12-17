@@ -864,3 +864,33 @@
     width: var(--control-icon-sm, 1rem);
     height: var(--control-icon-sm, 1rem);
 }
+
+/* =========================
+  Sideways chip rows
+=========================== */
+
+/* A row of chips that scrolls sideways shows no bar: the edge fades (the
+   kit's scroll-fade-x, on the row too) and a mouse drag say it scrolls. A
+   mouse drags it through CHIP_DRAG_JS; touch keeps the browser's scroll. */
+.chip-scroller {
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.chip-scroller::-webkit-scrollbar {
+    display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .chip-scroller,
+    .chip-scroller * {
+        cursor: grab;
+        user-select: none;
+    }
+
+    .chip-scroller.chip-dragging,
+    .chip-scroller.chip-dragging * {
+        cursor: grabbing;
+    }
+}
