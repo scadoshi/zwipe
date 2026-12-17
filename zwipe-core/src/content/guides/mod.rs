@@ -281,7 +281,7 @@ pub static GUIDES: &[Guide] = &[
                 "On a commander deck, the [[bolt]] in the dock turns Synergy on and the stack starts with cards that fit your commander, best fits first. Off, you browse every legal card. See Synergy-ranked cards.",
             ),
             Block::Note(
-                "If synergy is still warming up, Zwipe shows the full pool and tells you once.",
+                "If synergy is still warming up, Zwipe shows the full pool and says so.",
             ),
             Block::H2("Filter, sort, and the maybeboard"),
             Block::P(
@@ -305,7 +305,7 @@ pub static GUIDES: &[Guide] = &[
                 "At the end of the stack, swipe down on the empty card to step back through your last swipes.",
             ),
             Block::Note(
-                "Swipe confirmations in Settings sets how a swipe is confirmed: `Chip` shows it in a small chip at the top left, `Toasts` pops up a message, `Off` says nothing.",
+                "Swipe confirmations in Settings sets how a swipe is confirmed: `Chip` shows it in a small chip above the stack, `Toasts` pops up a message, `Off` says nothing.",
             ),
         ],
     },

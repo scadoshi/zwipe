@@ -259,7 +259,7 @@ impl HintTopic {
             Self::SwipeConfirmations => vec![
                 bullet(vec![
                     key("Chip"),
-                    text(" shows your last swipe in a small chip at the top left"),
+                    text(" shows your last swipe in a small chip above the stack"),
                 ]),
                 bullet(vec![
                     key("Toasts"),

@@ -204,7 +204,7 @@ impl FromStr for GameColors {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum SwipeConfirmations {
-    /// A quiet chip at the top left that holds the last action.
+    /// A quiet chip above the stack that holds the last action.
     #[default]
     Chip,
     /// A toast for each action.
