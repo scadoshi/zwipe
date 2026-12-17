@@ -16,8 +16,15 @@ use zwipe_ui::stores::catalog::Catalog;
 use zwipe_ui::toast::Toast;
 
 use super::raise;
+use crate::icons::DockIcon;
 use crate::step_glyph::{StepGlyph, StepSign};
 use crate::{Chip, ClearWrap, ClearX, MatchButton, MatchNote, MatchPane};
+
+/// The open book on the Oracle tags rows that opens the tag dictionary.
+const BOOK: &str = "M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z";
+
+/// What the book does, read by a screen reader and shown on hover.
+const BROWSE_LABEL: &str = "Browse oracle tags";
 
 /// Whether `field` is the box `/` focuses as its section opens ([`super::open_at_name`]).
 fn takes_name_focus(field: TextField) -> bool {
@@ -74,6 +81,13 @@ pub(super) fn SectionRows(
             }
             head_shown = head;
             let class = pair.map_or("filter-group", |(.., class)| class);
+            // Roles and tags stack each row: the label with its controls, then the field
+            // across the drawer, then the picks.
+            let class = if section == Section::RolesTags && class == "filter-group filter-sub" {
+                "filter-group filter-sub filter-sub-stacked"
+            } else {
+                class
+            };
             groups.push((class, Vec::new()));
         }
         let Some((_, out)) = groups.last_mut() else { break };
@@ -119,6 +133,7 @@ pub(super) fn SectionRows(
                 key: "{key}",
                 row,
                 label_as: pair.map(|(_, shown, _)| shown),
+                stacked: section == Section::RolesTags,
                 picks_clear,
                 reserve,
                 draft,
@@ -179,13 +194,15 @@ fn pair_label(text: &'static str) -> Option<(&'static str, &'static str, &'stati
 
 /// One row. `label_as` is what a paired label shows in place of its full
 /// words; `picks_clear` is a picker's clear with its label's words; a label
-/// that `reserve`s keeps its mode chip's and ×'s room while they are hidden.
+/// that `reserve`s keeps its mode chip's and ×'s room while they are hidden;
+/// a `stacked` label shows Any and All as two chips.
 #[component]
 fn RowView(
     row: Row,
     label_as: Option<&'static str>,
     picks_clear: Option<(Clear, &'static str)>,
     #[props(default)] reserve: bool,
+    #[props(default)] stacked: bool,
     draft: Signal<FilterDraft>,
     epoch: Signal<u32>,
     sources: Sources,
@@ -208,6 +225,7 @@ fn RowView(
                 pick_chip,
                 clear,
                 reserve,
+                stacked,
                 row,
                 draft,
                 epoch,
@@ -266,10 +284,11 @@ fn mode_chip_class(mode: Option<ModeChip>, pick_chip: Option<ModeChip>, reserve:
     }
 }
 
-/// A label with its mode chip, the Oracle tags `Browse` chip (when the
+/// A label with its mode chip, the Oracle tags book (when the
 /// host has a dictionary) and its `×`. A chip that comes with a pick stays in
 /// the row folded while nothing is picked, so the centered label eases over
-/// as it opens and folds.
+/// as it opens and folds. A `stacked` label shows an Any or All chip as two
+/// chips, Any and All, the one in force lit.
 #[component]
 fn LabelRow(
     text: &'static str,
@@ -278,6 +297,7 @@ fn LabelRow(
     pick_chip: Option<ModeChip>,
     clear: Option<Clear>,
     #[props(default)] reserve: bool,
+    #[props(default)] stacked: bool,
     row: Row,
     mut draft: Signal<FilterDraft>,
     mut epoch: Signal<u32>,
@@ -297,16 +317,36 @@ fn LabelRow(
             label { class: "label-xs", "{shown}" }
             if let Some(field) = dictionary {
                 button {
-                    class: "btn-action",
+                    class: "btn-action btn-icon",
+                    r#type: "button",
+                    "aria-label": BROWSE_LABEL,
+                    title: BROWSE_LABEL,
                     onclick: move |_| {
                         if let Some(handler) = on_dictionary {
                             handler.call(field);
                         }
                     },
-                    "Browse"
+                    DockIcon { path: BOOK }
                 }
             }
-            if let (Some(chip), Some(label)) = (chip, mode_label) {
+            if let (Some(chip @ ModeChip::Match(_)), Some(label), true, false) = (chip, mode_label, stacked, folded) {
+                span { class: "mode-pair",
+                    for word in ["Any", "All"] {
+                        button {
+                            key: "{word}",
+                            class: if word == label { "chip-xs selected" } else { "chip-xs" },
+                            "aria-pressed": if word == label { "true" } else { "false" },
+                            onclick: move |_| {
+                                if word != label {
+                                    let d = &mut *draft.write();
+                                    d.modes.flip(&mut d.draft, chip);
+                                }
+                            },
+                            "{word}"
+                        }
+                    }
+                }
+            } else if let (Some(chip), Some(label)) = (chip, mode_label) {
                 button {
                     class: mode_chip_class(mode, pick_chip, reserve),
                     disabled: folded,

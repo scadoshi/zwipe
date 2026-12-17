@@ -521,11 +521,18 @@
   order: 2;
 }
 
-/* A picker's picked chips take a line of their own under the row. */
+/* A picker's picked chips take a line of their own under the row. They
+   center on their line rather than stretch, so a chip that shares a line
+   with the picks' × stays chip tall, and that × is a chip tall too. */
 .filter-group.filter-sub > .flex-wrap:not(.flex-center) {
   display: flex;
   flex: 0 0 100%;
+  align-items: center;
   order: 3;
+}
+
+.filter-group.filter-sub > .flex-wrap:not(.flex-center) > .clear-x {
+  --clear-size: 1.625rem;
 }
 
 .filter-group.filter-sub > .input-clear-wrap {
@@ -545,7 +552,8 @@
 /* A row's controls sit inside its field's right end, as the field's own ×
    does, so every row's field runs to the drawer's edge: from the right, the
    field's ×, the label's × (clears the picks), the mode chip (Any or All)
-   and Browse, each 26px, the regular gap apart. Each one's room is a
+   and the book that opens the tag dictionary, 26px tall, the regular gap
+   apart. Each one's room is a
    variable that is zero while it is hidden, so the rest close up, and the
    field's text stops short of all of them. */
 .filter-sub {
@@ -566,11 +574,11 @@
 }
 
 .filter-sub:has(> .label-row > .chip-xs:not(.label-chip-folded, .label-chip-held)) {
-  --tool-mode: calc(2.75rem + var(--tool-gap));
+  --tool-mode: calc(2.25rem + var(--tool-gap));
 }
 
 .filter-sub:has(> .label-row > .btn-action) {
-  --tool-browse: calc(4.5rem + var(--tool-gap));
+  --tool-browse: calc(1.625rem + var(--tool-gap));
 }
 
 .card-filter-accordion .filter-sub > .label-row > :is(.chip-xs, .btn-action, .clear-x) {
@@ -591,16 +599,66 @@
 
 .card-filter-accordion .filter-sub > .label-row > .chip-xs {
   right: calc(var(--tool-inset) + var(--tool-field-x) + var(--tool-picks-x));
-  width: 2.75rem;
+  width: 2.25rem;
   max-width: none;
   padding-inline: 0;
   text-align: center;
 }
 
+/* Roles and tags stack each row: the label with its book and its Any and
+   All chips on one line, the field across the drawer under it, and the
+   picks under that. The field holds only its own ×. */
+.card-filter-accordion .filter-sub-stacked {
+  --tool-mode: 0px;
+  --tool-browse: 0px;
+  --tool-picks-x: 0px;
+}
+
+.card-filter-accordion .filter-sub-stacked > .label-row {
+  display: flex;
+  flex: 0 0 100%;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.card-filter-accordion .filter-sub-stacked .label-xs {
+  min-width: 0;
+}
+
+.card-filter-accordion .filter-sub-stacked > .input-clear-wrap {
+  flex: 0 0 100%;
+}
+
+/* Relative, not static, so each control's touch box stays around it
+   instead of spreading over the whole row. */
+.card-filter-accordion .filter-sub.filter-sub-stacked > .label-row > :is(.chip-xs, .btn-action, .clear-x) {
+  position: relative;
+  inset: auto;
+}
+
+.card-filter-accordion .filter-sub-stacked > .label-row > .mode-pair {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.card-filter-accordion .filter-sub-stacked > .label-row > .mode-pair > .chip-xs {
+  position: relative;
+  box-sizing: border-box;
+  width: 2.25rem;
+  height: 1.625rem;
+  min-height: 0;
+  margin: 0;
+  padding-inline: 0;
+  line-height: 1;
+  text-align: center;
+}
+
 .card-filter-accordion .filter-sub > .label-row > .btn-action {
   right: calc(var(--tool-inset) + var(--tool-field-x) + var(--tool-picks-x) + var(--tool-mode));
-  width: 4.5rem;
+  width: 1.625rem;
   padding-inline: 0;
+  font-size: 0.875rem;
 }
 
 .card-filter-accordion .filter-sub:has(> .label-row > :is(.chip-xs:not(.label-chip-folded, .label-chip-held), .btn-action, .clear-x:not(.clear-x-held))) > .input-clear-wrap > :first-child {
