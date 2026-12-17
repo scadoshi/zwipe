@@ -304,6 +304,25 @@ impl Driver {
         });
     }
 
+    /// The oracle ids on the user's commander maybeboard; none when it can't be read, so a pile
+    /// still deals.
+    async fn saved_commanders(self) -> HashSet<Uuid> {
+        let client = self.client;
+        let Ok(session) = self.fresh().await else {
+            return HashSet::new();
+        };
+        match client().fetch_commander_maybeboard(&session).await {
+            Ok(saved) => saved
+                .iter()
+                .filter_map(|c| c.scryfall_data.oracle_id)
+                .collect(),
+            Err(e) => {
+                tracing::warn!("swipe select maybeboard read failed: {e}");
+                HashSet::new()
+            }
+        }
+    }
+
     /// The session with an access token that is still good, refreshed first when it is due.
     async fn fresh(self) -> Result<Session, ClientError> {
         self.session.ensure_fresh(self.client).await
@@ -415,14 +434,38 @@ pub(crate) fn SwipeSelect(
     // and the host's exclusions; the model keeps the pile or deals afresh, and
     // offers the hint on the first open. A host filter that changed since deals
     // again under it.
+    // The deck form's Commander pile leaves out the commanders already on the commander maybeboard,
+    // as Suggested does. Its ids are read while the overlay is closed, so an open has them; the
+    // Commanders screen's own swipe has its host leave them out already.
+    let leaves_saved_out =
+        move || !starts_deck && matches!(*mode.peek(), Some(SwipeMode::Commander(_)));
+    let mut saved_ids: Signal<Option<HashSet<Uuid>>> = use_signal(|| None);
+    use_effect(move || {
+        // The format picked later sets the mode, so this effect follows it.
+        let _ = mode();
+        if open() || !leaves_saved_out() {
+            return;
+        }
+        spawn(async move {
+            saved_ids.set(Some(driver.saved_commanders().await));
+        });
+    });
+
     use_effect(move || {
         if !open() {
+            return;
+        }
+        // Waits for the saved commanders, then opens: the pile never deals one first.
+        if leaves_saved_out() && saved_ids.read().is_none() {
             return;
         }
         let mode = mode.peek().clone();
         let filter = filter_builder.peek().clone();
         let deck_count = reasons_deck_count.map_or(0, |count| *count.peek());
-        let excluded = exclude_oracle_ids.map_or_default(|ids| ids.peek().clone());
+        let mut excluded = exclude_oracle_ids.map_or_default(|ids| ids.peek().clone());
+        if leaves_saved_out() {
+            excluded.extend(saved_ids.peek().iter().flatten().copied());
+        }
         driver.dispatch(Action::Open {
             mode,
             filter,

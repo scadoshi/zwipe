@@ -71,9 +71,9 @@ pub fn next_page(
     if dealt.len() >= MAX_DEAL_EXCLUDE {
         return None;
     }
-    let (format, keep_maybeboard) = match door {
-        Door::Suggested => (None, false),
-        Door::DeckCreation(format) => (Some(format), true),
+    let format = match door {
+        Door::Suggested => None,
+        Door::DeckCreation(format) => Some(format),
     };
     Some(HttpCommanderDeal {
         filter: door_filter(door, filter).build().ok(),
@@ -81,7 +81,8 @@ pub fn next_page(
         offset: 0,
         limit,
         exclude: dealt.to_vec(),
-        keep_maybeboard,
+        // Both doors leave the commander maybeboard out: a saved commander has its own list.
+        keep_maybeboard: false,
     })
 }
 
@@ -249,13 +250,16 @@ mod tests {
     }
 
     #[test]
-    fn suggested_leaves_the_maybeboard_out_and_deck_creation_keeps_it_with_its_format() {
+    fn both_doors_leave_the_maybeboard_out_and_deck_creation_asks_in_its_format() {
         let filter = CardQueryBuilder::new();
         let suggested = next_page(Door::Suggested, &filter, &[], LIST_PAGE).unwrap();
         assert!(!suggested.keep_maybeboard);
         assert_eq!(suggested.format, None, "Commander, the server's default");
         let deck = next_page(Door::DeckCreation(Format::Brawl), &filter, &[], 25).unwrap();
-        assert!(deck.keep_maybeboard);
+        assert!(
+            !deck.keep_maybeboard,
+            "a saved commander is not dealt again"
+        );
         assert_eq!(deck.format, Some(Format::Brawl));
         assert_eq!(deck.limit, 25);
     }
