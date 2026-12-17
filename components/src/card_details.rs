@@ -392,6 +392,10 @@ pub fn CardDetails(
     /// renders nothing.
     #[props(default)]
     footer: Option<Element>,
+    /// Facts the row's head already shows (its price, its P/T or loyalty), which the body's
+    /// facts row leaves out so an open row says each once.
+    #[props(default)]
+    in_head: Vec<String>,
 ) -> Element {
     // A meld half shows its melded card in its place while Meld is on.
     let meld = use_meld(&card.scryfall_data);
@@ -402,7 +406,10 @@ pub fn CardDetails(
     let rarity = sd.rarity.to_long_name();
     let set_code = sd.set.clone();
     let set_name = sd.set_name.clone();
-    let prices = zwipe_ui::card::info::prices_for(sd, use_copy_finish(sd));
+    let prices: Vec<String> = zwipe_ui::card::info::prices_for(sd, use_copy_finish(sd))
+        .into_iter()
+        .filter(|price| !in_head.contains(price))
+        .collect();
 
     let faces = build_rules(&card);
     let together = halves_together(&card);
@@ -420,7 +427,10 @@ pub fn CardDetails(
         .and_then(|f| f.get(cur))
         .cloned();
     // Halves shown together carry their own stats.
-    let stats = current_face.as_ref().and_then(|f| f.stats.clone());
+    let stats = current_face
+        .as_ref()
+        .and_then(|f| f.stats.clone())
+        .filter(|stats| !in_head.contains(stats));
     // One face of several shows its own keywords only.
     let face_oracle = current_face
         .as_ref()

@@ -1079,8 +1079,11 @@ i.ms.ms-cost.ms-gp {
     padding: 0;
 }
 
+/* Rules text reads in the text color wherever it shows, an open row's muted
+   body included, the same as the card details drawer. */
 .card-detail-oracle {
     margin: 0 0 var(--space-2);
+    color: var(--text-primary);
     white-space: pre-wrap;
     word-wrap: break-word;
     overflow-wrap: break-word;

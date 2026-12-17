@@ -302,6 +302,17 @@ pub fn CardRow(
         .clone()
         .or_else(|| front.and_then(|f| f.loyalty.clone()))
         .unwrap_or_default();
+    // What the head shows, which the open body leaves out of its facts: the price, and the
+    // P/T or loyalty as the body would word it.
+    let head_facts: Vec<String> = price_display
+        .iter()
+        .cloned()
+        .chain((!pt_display.is_empty()).then(|| pt_display.clone()))
+        .chain(
+            (pt_display.is_empty() && !loyalty_display.is_empty())
+                .then(|| format!("Loyalty {loyalty_display}")),
+        )
+        .collect();
     // The shared detail's bar, one wrapping line: Send to, Star and Flag join
     // its icons, the stepper follows them, then Printings, the host's buttons
     // and the moves. Image is a `CardDetails` default.
@@ -427,6 +438,7 @@ pub fn CardRow(
                     on_image,
                     on_face_change: Some(face_change),
                     face,
+                    in_head: head_facts,
                     footer: if stats {
                         Some(rsx! {
                             {footer}
