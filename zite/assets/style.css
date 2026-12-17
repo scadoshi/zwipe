@@ -1404,7 +1404,7 @@ nav .card-search-label.nav-icon svg {
 }
 
 /* Theme, Apple, Google Play and Log in, in that order, one group the bar's
-   gap apart: at a wide bar's right end and at the right of the drawer's
+   gap apart: at a wide bar's right end and at the left of the drawer's
    foot row, at every folded width, whatever the bar keeps. */
 .nav-trailing:has(> .nav-ctas),
 .nav-ctas {
@@ -1414,7 +1414,7 @@ nav .card-search-label.nav-icon svg {
 }
 
 .menu-icons:has(> .nav-ctas) {
-    justify-content: flex-end;
+    justify-content: flex-start;
     gap: var(--space-2);
 }
 
