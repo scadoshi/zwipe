@@ -7177,6 +7177,16 @@ nav:not(.card-search-covers) > .card-search-nav:not(.card-search-header) > .card
     transition:
         opacity 160ms ease-out,
         transform 160ms ease-out;
+    animation: card-search-drop-in 160ms ease-out;
+}
+
+/* The box's first keystroke adds the pane while the box already has focus,
+   so no transition runs: it eases in on its own entrance instead. */
+@keyframes card-search-drop-in {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
 }
 
 /* The links the grown box lies over fade while it has focus. */
@@ -7196,6 +7206,7 @@ nav.card-search-covers:has(.card-search-nav .card-search-slot:focus-within) .nav
     .card-search-slot:focus-within .card-search-drop,
     nav:has(.card-search-nav) .nav-links {
         transition: none;
+        animation: none;
     }
 }
 

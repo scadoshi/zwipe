@@ -227,6 +227,8 @@ pub fn CardSearchBar(
     let grow_id = format!("{input_id}-box");
     let box_id = grow_id.clone();
     let esc_box_id = grow_id.clone();
+    let drop_id = format!("{input_id}-drop");
+    let ease_id = drop_id.clone();
 
     let field = rsx! {
         ClearWrap {
@@ -364,11 +366,44 @@ pub fn CardSearchBar(
                     {field}
                 }
                 if filled && shows_under {
-                    div { class: "card-search-results card-search-drop", {under} }
+                    div {
+                        class: "card-search-results card-search-drop",
+                        id: "{drop_id}",
+                        onmounted: move |_| {
+                            document::eval(&ease_height_js(&ease_id));
+                        },
+                        {under}
+                    }
                 }
             }
         }
     }
+}
+
+/// Eases the pane `drop_id` from its old height to its new one whenever its content changes it,
+/// as when the Searching ghost gives way to the matches, instead of jumping. Installed once per
+/// pane; reduced motion keeps the jump.
+fn ease_height_js(drop_id: &str) -> String {
+    format!(
+        r"(() => {{
+  const d = document.getElementById('{drop_id}');
+  if (!d || d.__ease) return;
+  d.__ease = true;
+  let was = d.offsetHeight;
+  let run = null;
+  new ResizeObserver(() => {{
+    if (run) return;
+    const now = d.offsetHeight;
+    const from = was;
+    was = now;
+    if (from === now || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const flow = d.style.overflow;
+    d.style.overflow = 'hidden';
+    run = d.animate([{{ height: from + 'px' }}, {{ height: now + 'px' }}], {{ duration: 180, easing: 'cubic-bezier(.2,.8,.3,1)' }});
+    run.onfinish = run.oncancel = () => {{ run = null; d.style.overflow = flow; was = d.offsetHeight; }};
+  }}).observe(d);
+}})();"
+    )
 }
 
 /// The `header_media` that makes the bar the header's search at every width, as in the app.
