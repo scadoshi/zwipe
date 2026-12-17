@@ -770,9 +770,12 @@ code {
         box-sizing: border-box;
     }
 
+    /* Centered docks keep equal margins: the row drops the left padding
+       the app keeps for pile chips. */
     .home-demo-screen .swipe-bottom-row {
         left: var(--space-2);
         justify-content: center;
+        padding-inline: 0;
     }
 
     .home-demo-foot {
@@ -781,12 +784,16 @@ code {
         margin-left: 0;
     }
 
-    /* The demo's dock has room for one row at every width, so the two
-       docks stay side by side, packed and centered under the card. */
+    /* The two docks sit side by side, packed and centered under the card.
+       Where both don't fit inside the window's margins (under about 375px)
+       the second wraps under the first at the regular row gap, centered. */
     .home-demo-screen .swipe-bottom-row > .swipe-dock-pair {
         flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
         align-items: stretch;
         width: auto;
+        max-width: 100%;
         margin-inline: auto;
     }
 
