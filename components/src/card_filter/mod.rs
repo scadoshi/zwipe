@@ -301,14 +301,14 @@ pub fn CardFilterPanel(
                                 tabindex: "0",
                                 "aria-expanded": "{is_open}",
                                 onclick: move |e: Event<MouseData>| {
-                                    if !has_key {
+                                    if !has_key && !active {
                                         toggle_section(section);
                                         return;
                                     }
-                                    // A tap on the header's ? that WebKit hands to the header
-                                    // itself opens the hint and leaves the section as it is.
+                                    // A tap on the row's ? or eraser that WebKit hands to the row
+                                    // itself presses that button and leaves the section as it is.
                                     let at = e.client_coordinates();
-                                    let js = KEY_HIT_JS
+                                    let js = ROW_BUTTON_HIT_JS
                                         .replace("__ID__", &section_id(section))
                                         .replace("__X__", &at.x.to_string())
                                         .replace("__Y__", &at.y.to_string());
@@ -440,9 +440,9 @@ fn stop_press_keys(e: &Event<KeyboardData>) {
     }
 }
 
-/// Clicks the `?` in section `__ID__`'s header when the point (`__X__`, `__Y__`) falls on it, and
-/// says whether it did.
-const KEY_HIT_JS: &str = "const k = document.querySelector('#__ID__ .accordion-trigger-key'); const b = k && k.querySelector('button'); if (!b) return false; const r = b.getBoundingClientRect(); const x = __X__, y = __Y__; if (x < r.left || x > r.right || y < r.top || y > r.bottom) return false; b.click(); return true;";
+/// Clicks the `?` or the shown eraser in section `__ID__`'s row when the point (`__X__`, `__Y__`)
+/// falls in its hit area (44px tall, 4px past each side), and says whether it did.
+const ROW_BUTTON_HIT_JS: &str = "const x = __X__, y = __Y__; const bs = document.querySelectorAll('#__ID__ .accordion-trigger-key button, #__ID__ .accordion-trigger > .section-clear:not(.section-clear-held) button'); for (const b of bs) { const r = b.getBoundingClientRect(); const cy = (r.top + r.bottom) / 2; if (x >= r.left - 4 && x <= r.right + 4 && y >= cy - 22 && y <= cy + 22) { b.click(); return true; } } return false;";
 
 /// Focuses section `__ID__`'s row without scrolling the drawer.
 const FOCUS_ROW_JS: &str =
