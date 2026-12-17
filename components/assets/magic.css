@@ -3993,6 +3993,25 @@ html.keyboard-up .swipe-dock-pair {
     margin: 0;
 }
 
+/* The fanned placeholders overlap, so each is solid: the ghost tint over
+   the page color, with the whole fan pulsing as one instead of each face
+   fading on its own, which would show the faces beneath. */
+.home-hand-ghost {
+    animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.home-hand-ghost .skeleton-bar.home-hand-face {
+    background-color: color-mix(in srgb, var(--text-primary) 10%, var(--bg-primary));
+    animation: none;
+}
+
+/* Holds still under reduced motion, as every ghost does. */
+@media (prefers-reduced-motion: reduce) {
+    .home-hand-ghost {
+        animation: none;
+    }
+}
+
 .home-hand-link:focus-visible .home-hand-face {
     outline: 2px solid var(--accent-primary);
     outline-offset: 2px;
