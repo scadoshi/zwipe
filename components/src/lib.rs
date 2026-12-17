@@ -435,7 +435,7 @@ pub use suggestion_reasons::{OtagDescribe, OtagExamplesOpen, SuggestionReasons};
 pub use swipe_labels::{ADD_LABELS, REMOVE_LABELS, SELECT_LABELS, SwipeLabels, Tone};
 pub use swipe_lean::{Lean, SwipeArrows};
 pub use swipe_panel::{PanelSide, SwipePanel};
-pub use tag_selector::{TagChoice, TagSearch, TagSelector};
+pub use tag_selector::{PickOrder, TagChoice, TagSearch, TagSelector};
 pub use theme::{foil_effect_class, game_colors_class, theme_from_settings};
 pub use toast_screen::moving_screen;
 

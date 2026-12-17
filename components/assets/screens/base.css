@@ -641,6 +641,11 @@ button {
     font-weight: 500;
 }
 
+/* A format's facts, one to a line under its name. */
+.tag-definition-facts {
+    margin-top: var(--space-1);
+}
+
 /* An inset picker's body stands in from the sheet's edges and scrolls, its last row clear of the dock. */
 .picker-body.picker-body-inset {
     box-sizing: border-box;

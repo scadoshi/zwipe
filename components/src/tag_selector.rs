@@ -33,6 +33,17 @@ pub struct TagSearch {
     pub on_enter: Option<EventHandler<String>>,
 }
 
+/// Where a searched list draws its picked chips.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum PickOrder {
+    /// The picks lead in their own row above the rest, so a search never hides them.
+    #[default]
+    PicksLead,
+    /// Every choice keeps its place in the list and a pick lights where it sits, for a
+    /// one-pick list (formats) whose order the reader learns.
+    InPlace,
+}
+
 /// `label` split around the first match of `query`, ignoring case and reading hyphens as spaces,
 /// as tag search does: before, the match, after.
 fn split_match<'a>(label: &'a str, query: &str) -> (&'a str, &'a str, &'a str) {
@@ -54,7 +65,8 @@ fn split_match<'a>(label: &'a str, query: &str) -> (&'a str, &'a str, &'a str) {
 /// The selector over `choices`. With `search`, the picked ones lead and the rest follow, the one
 /// keyed `target` marked as what Enter takes; without, they keep their order. `full` dims the
 /// unpicked. `definition` is the last tapped choice's name and meaning, one muted line under the
-/// search.
+/// search, or its name over `facts` as a dotted list when there are any. `order` says whether
+/// a search's picks lead or stay in place.
 #[component]
 pub fn TagSelector(
     choices: Vec<TagChoice>,
@@ -64,16 +76,19 @@ pub fn TagSelector(
     #[props(default)] target: Option<String>,
     #[props(default)] definition: Option<(String, String)>,
     #[props(default)] loading: bool,
+    #[props(default)] facts: Vec<String>,
+    #[props(default)] order: PickOrder,
 ) -> Element {
     let searched = search.is_some();
     let typed = search
         .as_ref()
         .map_or_else(String::new, |s| s.query.read().clone());
-    let (picked, options): (Vec<TagChoice>, Vec<TagChoice>) = if search.is_some() {
-        choices.into_iter().partition(|c| c.picked)
-    } else {
-        (Vec::new(), choices)
-    };
+    let (picked, options): (Vec<TagChoice>, Vec<TagChoice>) =
+        if search.is_some() && order == PickOrder::PicksLead {
+            choices.into_iter().partition(|c| c.picked)
+        } else {
+            (Vec::new(), choices)
+        };
     let typed_now = typed.clone();
     let chip = move |choice: TagChoice| {
         let (before, hit, after) = split_match(&choice.label, &typed);
@@ -98,10 +113,29 @@ pub fn TagSelector(
                         "{after}"
                     }
                     // A pick in a searched list shows the × a tap takes it off by.
-                    if searched && choice.picked {
+                    if searched && choice.picked && order == PickOrder::PicksLead {
                         span { class: "tag-chip-x", "aria-hidden": "true" }
                     }
                 }
+            }
+        }
+    };
+    // The last tapped choice's name and meaning. A list whose picks stay in place shows it
+    // under the chips, so its growing never moves them.
+    let about = rsx! {
+        if let Some((name, _)) = definition.as_ref().filter(|_| !facts.is_empty()) {
+            div { class: "tag-definition",
+                b { "{name}" }
+                ul { class: "card-detail-bullets tag-definition-facts",
+                    for fact in facts {
+                        li { "{fact}" }
+                    }
+                }
+            }
+        } else if let Some((name, meaning)) = definition {
+            p { class: "tag-definition",
+                b { "{name}" }
+                " {meaning}"
             }
         }
     };
@@ -115,11 +149,8 @@ pub fn TagSelector(
                     on_enter: search.on_enter,
                 }
             }
-            if let Some((name, meaning)) = definition {
-                p { class: "tag-definition",
-                    b { "{name}" }
-                    " {meaning}"
-                }
+            if order == PickOrder::PicksLead {
+                {about.clone()}
             }
             if !picked.is_empty() {
                 div { class: "tag-chips",
@@ -142,6 +173,9 @@ pub fn TagSelector(
                 }
             } else if searched && !typed_now.trim().is_empty() {
                 div { class: "chip-unselected", "No results" }
+            }
+            if order == PickOrder::InPlace {
+                {about}
             }
         }
     }
@@ -199,7 +233,11 @@ mod tests {
         let burn = html.find(">burn<").expect("burn shows");
         assert!(rally < burn, "the pick leads: {html}");
         assert!(html.contains("tag-chip picked"), "{html}");
-        assert_eq!(html.matches("tag-chip-x").count(), 1, "the pick shows its ×: {html}");
+        assert_eq!(
+            html.matches("tag-chip-x").count(),
+            1,
+            "the pick shows its ×: {html}"
+        );
         assert!(
             html.contains(r#"<label class="chip-row-label" for="t">Search</label>"#),
             "{html}"

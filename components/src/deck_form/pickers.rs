@@ -10,7 +10,7 @@ use zwipe_ui::screens::deck_form::{Action, State};
 
 use crate::hint::{ContentHintDialog, guide_for_screen};
 use crate::{
-    AlertDialog, DialogAction, PickerSheet, TagChoice, TagSearch, TagSelector,
+    AlertDialog, DialogAction, PickOrder, PickerSheet, TagChoice, TagSearch, TagSelector,
     use_overlay_back_action, use_picker_search,
 };
 
@@ -49,11 +49,12 @@ enum Catalog {
 
 /// The selector's view of one picker: its choices for the search `typed` with `picked` held,
 /// the key Enter takes, the definition of the choice keyed `focused` (`None` before a choice is
-/// tapped), and whether it is loading.
+/// tapped) with its facts as a list where it has them, and whether it is loading.
 struct View {
     choices: Vec<TagChoice>,
     target: Option<String>,
     definition: Option<(String, String)>,
+    facts: Vec<String>,
     loading: bool,
 }
 
@@ -66,9 +67,11 @@ impl Catalog {
         };
         match self {
             Self::Formats => {
-                let definition = focused
-                    .and_then(|key| Format::all().iter().find(|f| f.display_name() == key))
-                    .map(|f| (f.display_name().to_owned(), format_details(*f).join(". ")));
+                let format =
+                    focused.and_then(|key| Format::all().iter().find(|f| f.display_name() == key));
+                let definition =
+                    format.map(|f| (f.display_name().to_owned(), format_details(*f).join(". ")));
+                let facts = format.map_or_else(Vec::new, |f| format_details(*f));
                 View {
                     choices: pickers::formats_matching(typed)
                         .into_iter()
@@ -76,6 +79,7 @@ impl Catalog {
                         .collect(),
                     target: pickers::format_on_enter(typed).map(|f| f.display_name().to_owned()),
                     definition,
+                    facts,
                     loading: false,
                 }
             }
@@ -96,6 +100,7 @@ impl Catalog {
                     definition: focused
                         .and_then(|key| all.iter().find(|t| t.slug == key))
                         .map(|t| (t.display_name.clone(), t.description.clone())),
+                    facts: Vec::new(),
                     loading: catalog.is_none(),
                 }
             }
@@ -126,6 +131,7 @@ impl Catalog {
                                 .unwrap_or_else(|| pickers::ORACLE_TAG_NO_DESCRIPTION.to_owned());
                             (oracle_tag::display_name(&t.slug), meaning)
                         }),
+                    facts: Vec::new(),
                     loading: catalog.is_none(),
                 }
             }
@@ -304,6 +310,9 @@ fn PickerDrawer(
                 target: view.target,
                 definition,
                 loading: view.loading,
+                facts: view.facts,
+                // Formats keep their fixed order and light the pick where it sits.
+                order: if picker == Picker::Format { PickOrder::InPlace } else { PickOrder::PicksLead },
             }
         }
         ContentHintDialog { open: hint_open, content, actions: guide_for_screen(picker.topic()) }
