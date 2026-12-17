@@ -733,8 +733,45 @@
     width: 100%;
     height: auto;
     display: block;
-    border-radius: 4.75% / 3.5%;
+}
+
+/* A card scan's corner carries a light rim of its own that no plain radius
+   hides, so every big card image is clipped a pixel in at the card's
+   printed corner, and what lies over or under it (a sheen, a veil, a ghost,
+   a shine) in the same shape. */
+.flippable-card-wrapper.card-image img,
+.deck-head-card-image img,
+.deck-head-card > .deck-head-card-image::after,
+.deck-featured-image img,
+.hover-stack-card img,
+.hover-stack-card > .card-sheen,
+.cover-flow-card img,
+.cover-flow-card > .card-sheen,
+.cover-flow-card::after,
+.cover-flow-ghost {
+    clip-path: inset(1px round 5% / 3.6%);
+}
+
+/* A clip cuts the image's own shadow, so the box the image fills casts it
+   in the same shape: the hover stack's card, a cover flow card or side once
+   its image shows, and a featured card's face, whose thin outline fills
+   the pixel the clip leaves. A card with no art casts its proxy's own. */
+.hover-stack-card,
+.cover-flow-card:has(> img.shown),
+.cover-flow-card > .two-sided > .two-sided-face:has(> img.shown) {
+    border-radius: calc(5% + 1px) / calc(3.6% + 1px);
     box-shadow: var(--shadow-md);
+}
+
+.deck-head-card-image .flip-face,
+.deck-featured-image > .flip-face {
+    border-radius: calc(5% + 1px) / calc(3.6% + 1px);
+    box-shadow: inset 0 0 0 1px var(--border-secondary), var(--shadow-md);
+}
+
+.deck-head-card-image .flip-face:has(> .card-proxy-slot),
+.deck-featured-image > .flip-face:has(> .card-proxy-slot) {
+    box-shadow: none;
 }
 
 /* A leaver fades out downward over PREVIEW_FADE_MS. */
@@ -3405,8 +3442,6 @@ html.keyboard-up .swipe-dock-pair {
     display: block;
     width: 100%;
     height: 100%;
-    border-radius: 4.75% / 3.5%;
-    box-shadow: var(--shadow-md);
 }
 
 /* Positioned so it paints over its ghost, which comes before it. It shows
@@ -5712,8 +5747,6 @@ html.keyboard-up .swipe-dock-pair {
     height: auto;
     max-width: 100%;
     border-radius: 4.75% / 3.5%;
-    border: 1px solid var(--border-secondary);
-    box-shadow: var(--shadow-md);
 }
 
 /* The keyboard cursor's ring on a featured card rings its rounded image, as
@@ -5724,7 +5757,10 @@ html.keyboard-up .swipe-dock-pair {
     outline: none;
 }
 
+/* A clip would cut the ring, so a ringed image drops it while it holds the
+   focus. */
 .deck-head-card-image:focus-visible img {
+    clip-path: none;
     outline: 2px solid var(--accent-primary);
     outline-offset: 2px;
 }

@@ -1111,13 +1111,17 @@
     background-color: var(--border-muted);
 }
 
+/* Once the image is in, the reserve's fill gives way: the image is clipped a
+   pixel in at its corners, where the fill would show. */
+.deck-featured-image:has(img.img-loaded) {
+    background-color: transparent;
+}
+
 .deck-featured-card .deck-featured-image img {
     width: 100%;
     height: auto;
     max-width: 100%;
     border-radius: 4.75% / 3.5%;
-    border: 1px solid var(--border-secondary);
-    box-shadow: var(--shadow-md);
 }
 
 /* The keyboard cursor's ring on a strip card rings its rounded image, as a

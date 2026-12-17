@@ -510,13 +510,11 @@ img.card-ghost {
    the zwiper-surface-specific max bounds layered on the `.card-image` /
    `.carousel-card-image` layout classes. */
 /* Swipe stack (Add/Remove Deck Cards) */
-/* A scan's corner carries a light rim of its own that no plain radius
-   hides, so the image is clipped a pixel in at the card's printed corner.
-   A clip cuts the image's own shadow, so the face, which is the image's
-   size, casts it in the same shape. */
+/* The image is clipped at the card's printed corner (magic.css, with the
+   other card hosts), which cuts its own shadow, so the face, which is the
+   image's size, casts it in the same shape. */
 .flippable-card-wrapper.card-image img {
     max-height: 55vh;
-    clip-path: inset(1px round 5% / 3.6%);
 }
 
 .flippable-card-wrapper.card-image > .flip-face {
