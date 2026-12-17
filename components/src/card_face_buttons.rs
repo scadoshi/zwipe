@@ -59,6 +59,20 @@ impl LabelFlip {
         self.on_face_change
     }
 
+    /// The name of what the image shows: the face turned to, or the melded card while Meld is
+    /// on, else `sd`'s own name.
+    pub(crate) fn shown_name(&self, sd: &ScryfallData) -> String {
+        let view = self
+            .meld
+            .as_ref()
+            .and_then(MeldToggle::shown)
+            .unwrap_or(sd);
+        view.card_faces
+            .as_ref()
+            .and_then(|faces| faces.get(self.cur))
+            .map_or_else(|| view.name.clone(), |face| face.name.clone())
+    }
+
     /// Flip for a double-faced card, then Meld for a meld half; nothing for a card with neither.
     pub(crate) fn buttons(&self) -> Element {
         rsx! {

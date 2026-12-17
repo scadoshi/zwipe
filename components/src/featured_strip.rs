@@ -40,6 +40,8 @@ fn StripCard(
     let keyed = card.clone();
     // Flip and Meld follow the role chip under the name, as on the deck page's featured cards.
     let flip = use_label_flip(&sd, faces);
+    // The name follows the image: the face turned to, or the melded card.
+    let shown_name = flip.shown_name(&sd);
     rsx! {
         div {
             class: "deck-featured-card",
@@ -73,7 +75,7 @@ fn StripCard(
                 }
             }
             div { class: "deck-featured-chips",
-                span { class: "stat-chip featured-name deck-featured-name", "{name}" }
+                span { class: "stat-chip featured-name deck-featured-name", "{shown_name}" }
                 div { class: "featured-label deck-featured-label",
                     if !role.is_empty() {
                         span {

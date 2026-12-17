@@ -469,6 +469,8 @@ pub fn FeaturedCard(
     // The face the flip control shows, so a click opens that one. Flip and Meld follow the role
     // chip on the line under the name, not over the image.
     let flip = use_label_flip(&sd, faces);
+    // The name follows the image: the face turned to, or the melded card.
+    let shown_name = flip.shown_name(&sd);
     let face = flip.face();
     let sd_open = sd.clone();
     let sd_key = sd.clone();
@@ -547,7 +549,7 @@ pub fn FeaturedCard(
                 }
             }
             div { class: "deck-head-card-chips",
-                span { class: "stat-chip featured-name deck-head-card-name", "{name}" }
+                span { class: "stat-chip featured-name deck-head-card-name", "{shown_name}" }
                 div { class: "featured-label",
                     if !role.is_empty() {
                         span { class: "{role_class}", "{role}" }
