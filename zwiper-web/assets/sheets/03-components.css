@@ -1368,10 +1368,12 @@ a.nav-dropdown-item.active:visited {
 }
 
 /* A name's ink is the on-accent ink inside the marker's band and its own color outside it, cut
-   at the marker's edges in every frame of the glide. */
+   at the marker's edges in every frame of the glide. The stops never go below 0: WebKit paints
+   no text at all when a clipped gradient's stops are negative, which hid every name above or
+   below the lit row. */
 .theme-rows[data-marker] .pref-row-name {
-    --band-top: calc(var(--marker-y) - var(--name-y, 0px));
-    --band-end: calc(var(--band-top) + var(--marker-h, 0px));
+    --band-top: max(0px, calc(var(--marker-y) - var(--name-y, 0px)));
+    --band-end: max(0px, calc(var(--marker-y) - var(--name-y, 0px) + var(--marker-h, 0px)));
     background-image: linear-gradient(
         to bottom,
         currentColor var(--band-top),

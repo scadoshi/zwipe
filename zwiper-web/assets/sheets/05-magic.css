@@ -2945,9 +2945,10 @@ button.set-chip:focus-visible {
     }
 }
 
-/* A toggle that is on takes the accent fill: the meld toggle beside Flip
-   while the melded card shows, or a details action such as Meld. */
-.card-flip-button.card-meld-button.selected,
+/* A toggle that is on takes the accent fill: Flip while a back face shows,
+   the meld toggle beside it while the melded card shows, or a details
+   action such as Meld. */
+.card-flip-button.selected,
 .card-action-btn.selected {
     background-color: var(--accent-primary);
     color: var(--on-accent-primary, var(--bg-primary));
