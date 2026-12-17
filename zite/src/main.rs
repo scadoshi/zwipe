@@ -3,8 +3,8 @@
 
 use ::components::{
     BRAND_RESET_JS, COMPONENTS_CSS, Decode, FONTS_CSS, MAGIC_CSS, NAV_GLIDE_JS, NavBar, NavCtaIcon,
-    NavFold, REVEAL_JS, Replay, SCROLL_FADE_JS, SITE_CSS, THEMES_CSS, ThemeConfig, ThemePicker,
-    use_theme_wipe,
+    ModePair, NavFold, PaletteIcon, REVEAL_JS, Replay, SCROLL_FADE_JS, SITE_CSS, SheetFrame,
+    SheetWide, THEMES_CSS, ThemeConfig, ThemeSheet, data_action, use_theme_wipe,
 };
 use dioxus::prelude::*;
 
@@ -358,7 +358,8 @@ fn App() -> Element {
     }
 }
 
-/// The site's top bar: the brand, the page links, the store buttons and the theme controls.
+/// The site's top bar: the brand, the page links, the store buttons and the theme button, with
+/// the Themes sheet it raises mounted beside the bar.
 ///
 /// At the nav's fold the bar drops the Z mark, as the web app's does, and a back arrow takes its
 /// corner on every page but Home, whose corner stays empty: the page before this one, else the
@@ -377,6 +378,7 @@ pub fn Nav(
 ) -> Element {
     let (theme, shown) = use_theme_wipe(use_context::<Signal<ThemeConfig>>(), "body");
     let mut open = use_signal(|| false);
+    let mut themes_open = use_signal(|| false);
     let mut replay = use_context::<Replay>().0;
     let mut hovering = use_signal(|| false);
     let navigator = use_navigator();
@@ -468,8 +470,24 @@ pub fn Nav(
                 }
             },
             trailing: rsx! {
+                // The palette only: its sheet mounts beside the bar, so in the drawer it rises
+                // over the drawer and the bar as the web app's does, not inside the drawer's box.
                 div { class: "theme-controls",
-                    ThemePicker { theme, shown }
+                    div { class: "theme-picker",
+                        button {
+                            r#type: "button",
+                            class: "btn-action nav-icon",
+                            "data-action": data_action::THEMES,
+                            "aria-label": "Theme",
+                            title: "Theme",
+                            aria_expanded: "{themes_open()}",
+                            onclick: move |_| {
+                                let next = !themes_open();
+                                themes_open.set(next);
+                            },
+                            PaletteIcon {}
+                        }
+                    }
                 }
                 // Theme, then the store pair and Log in, one group at a wide bar's right end and
                 // at the foot of the drawer.
@@ -487,6 +505,19 @@ pub fn Nav(
                 }
             },
             fold: NavFold::Drawer,
+        }
+        div { class: "theme-picker-sheet",
+            SheetFrame { wide: SheetWide::Drawer,
+                ThemeSheet {
+                    open: themes_open,
+                    theme,
+                    shown: ReadSignal::from(shown),
+                    on_save: |_| {},
+                    trailing: rsx! {
+                        ModePair { theme, shown }
+                    },
+                }
+            }
         }
     }
 }

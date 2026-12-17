@@ -368,7 +368,7 @@ pub use orangui::{
     GalleryFooter, GalleryFrame, GhostText, HEADER_HIDE_JS, HEAT_CELL, HEAT_ROWS, HeatCell,
     HeatGhost, HeatGrid, HeatHit, HeatReadout, HeatScrollParts, HeatWeekdays, Heatmap, HintBullet,
     HintBullets, HintDialog, HintKey, HintLine, IconButton, IconText, InfoButton,
-    KEYBOARD_INSET_JS, LinkButton, ModeIcon, ModeSquare, NAV_FOLD_CSS, NAV_GLIDE_JS, NavBar,
+    KEYBOARD_INSET_JS, LinkButton, ModeIcon, ModePair, ModeSquare, NAV_FOLD_CSS, NAV_GLIDE_JS, NavBar,
     NavCtaIcon, NavFold, OpenFocus, OverlayBackStack, PageHeader, PageMeta, PaletteIcon, Panel,
     PasswordInput, RETIRED_THEMES, REVEAL_JS, Replay, SCROLL_FADE_JS, SITE_CSS, SheetDim,
     SheetFrame, SheetWide, SiteMeta, Skeleton, SkeletonBar, Splash, SplashGate, StatsStrip,
