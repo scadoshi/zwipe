@@ -48,7 +48,17 @@ pub(crate) fn budget_slot(deck_id: Uuid) -> String {
 
 /// The currency Budget opens on from `slot`: the pick saved there this session, else `own`, the deck's own currency.
 pub(crate) fn budget_opening(slot: &str, own: PriceCurrency) -> PriceCurrency {
-    ViewMemory::browser().load(slot).unwrap_or(own)
+    kept_budget_pick(slot).unwrap_or(own)
+}
+
+/// The Budget pick saved under `slot` this session, if any.
+pub(crate) fn kept_budget_pick(slot: &str) -> Option<PriceCurrency> {
+    ViewMemory::browser().load(slot)
+}
+
+/// The slot the Budget currency pick is kept under for the shared deck its link's `token` names.
+pub(crate) fn shared_budget_slot(token: Uuid) -> String {
+    deck_slot("shared budget", token)
 }
 
 /// Keeps `picked` under `slot` once it differs from `opened`, the currency Budget opened on, or a pick is already kept there.
