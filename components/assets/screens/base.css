@@ -176,14 +176,12 @@ button {
     --content-pad-bottom: 5rem;
 }
 
-/* A text Button floating in a dock (the deck view's Cards, the maybeboard's
-   action): the bar is its chrome. */
+/* A text Button floating in a dock stands as the dock's buttons do: raised,
+   with the kit's control shadow and fill, never a bare word. */
 .action-dock > .btn-action {
     margin: 0;
     border-radius: var(--chip-radius);
     border: none;
-    box-shadow: none;
-    background: transparent;
 }
 
 /* A swipe screen's bottom row: the action dock on the right. The row floats where a dock would, its dock the kit's dock gap from the right

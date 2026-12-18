@@ -75,6 +75,30 @@
     filter: brightness(var(--control-press-brightness));
 }
 
+/* Every dock button is a raised button: it casts the control shadow every
+   pressable button casts, light top edge included, with the float shadow
+   under it that sets a floating dock off the page. A sheet's dock casts the
+   control shadow alone, since the sheet is what floats. Disabled it keeps
+   the shadow; pressed, the kit's rule takes it off. A skeleton's ghost is a
+   span and stays as it was. */
+.action-dock-btn:where(button, a, [role="button"]) {
+    box-shadow: var(--shadow-control), var(--shadow-md);
+}
+
+.sheet-dock .action-dock-btn:where(button, a, [role="button"]) {
+    box-shadow: var(--shadow-control);
+}
+
+@media (hover: hover) {
+    .action-dock-btn:where(button, a, [role="button"]):where(:not(:disabled, [aria-disabled="true"])):hover {
+        box-shadow: var(--shadow-control-hover), var(--shadow-md);
+    }
+
+    .sheet-dock .action-dock-btn:where(button, a, [role="button"]):where(:not(:disabled, [aria-disabled="true"])):hover {
+        box-shadow: var(--shadow-control-hover);
+    }
+}
+
 /* The folded header's search square is raised as the back arrow beside it
    is, whatever class a host dresses it in. */
 :where(.card-search-header) > .card-search-label:where(:not(:active)) {
