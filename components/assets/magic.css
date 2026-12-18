@@ -3258,12 +3258,12 @@ h1.changelog-title {
 
 /* The deck charts' bar: a track the fill spans at full height, the fill
    solid in its color with no outline, as the Playstyle colors bar's segments
-   are. The track shows under a short fill. Both take the charts' --bar-radius,
-   the fill inheriting the track's clip. */
+   are. The track shows under a short fill. Both take --bar-round of their
+   height, as the Playstyle bar does, the fill inheriting the track's clip. */
 .color-bar-track {
     flex: 1;
     height: var(--color-bar-thickness, 1.1rem);
-    border-radius: var(--bar-radius);
+    border-radius: calc(var(--color-bar-thickness, 1.1rem) * var(--bar-round));
     background-color: var(--border-secondary);
     overflow: hidden;
 }
@@ -3298,7 +3298,7 @@ h1.changelog-title {
 
 .skeleton-bar.color-bar-track {
     height: var(--color-bar-thickness, 1.1rem);
-    border-radius: var(--bar-radius);
+    border-radius: calc(var(--color-bar-thickness, 1.1rem) * var(--bar-round));
 }
 
 /* A ghost bar keeps its color: the row's mana fill, faint, as the role
@@ -3322,6 +3322,10 @@ h1.changelog-title {
    --bar-column-radius on its top corners, the same proportion of its width. */
 :root {
     --bar-radius: 0.15rem;
+    /* The colored bars (Profile's Colors and Mana cost fulfillment, the
+       Playstyle colors bar) take the control grade's corner, 14/36 of their
+       height, so each reads as the same squircle at its own thickness. */
+    --bar-round: calc(14 / 36 * var(--corner-scale, 1));
     --bar-column-radius: 0.4rem;
 }
 
@@ -5117,7 +5121,7 @@ html.keyboard-up .swipe-dock-pair {
     justify-content: center;
     align-self: stretch;
     height: 1.125rem;
-    border-radius: calc(1.125rem * 14 / 36 * var(--corner-scale, 1));
+    border-radius: calc(1.125rem * var(--bar-round));
     background-color: var(--fill);
     font-size: 0.75rem;
 }
