@@ -30,6 +30,7 @@ use zwipe_ui::screens::deck_cards::TITLE;
 
 use crate::inbound::app::EscKeeps;
 use crate::inbound::chrome::leave_guard::use_route_overlay;
+use crate::inbound::chrome::trail::{previous_route, tidy};
 use crate::inbound::router::Route;
 use crate::inbound::shell::{WebFooter, use_overlay_nav};
 use crate::outbound::timer;
@@ -49,7 +50,8 @@ const BACK_STEPS: u32 = 3;
 /// (an open dialog owns an entry at the Profile's URL, so that takes a step more; each step
 /// finishes on the browser's own turn, so this waits for it), and `to` replaces the Cards. A move
 /// that leaves the deck's routes entirely pushes `to` instead of replacing a screen that is not
-/// the deck's.
+/// the deck's. When the screen before the deck is `to` itself, the move goes back onto it instead
+/// of putting a second copy beside it.
 pub(crate) async fn replace_deck_views(navigator: Navigator, deck_id: Uuid, to: Route) {
     let mut replace = true;
     if history().current_route().contains(PROFILE_QUERY) {
@@ -62,7 +64,11 @@ pub(crate) async fn replace_deck_views(navigator: Navigator, deck_id: Uuid, to: 
         }
         replace = history().current_route().contains(&deck_id.to_string());
     }
-    if replace {
+    if replace && previous_route().is_some_and(|before| before == tidy(to.to_string())) {
+        // The screen before the deck is already `to` (a deck opened from Decks, then deleted):
+        // stand on it, so one Back from there still goes to what was before.
+        navigator.go_back();
+    } else if replace {
         navigator.replace(to);
     } else {
         navigator.push(to);

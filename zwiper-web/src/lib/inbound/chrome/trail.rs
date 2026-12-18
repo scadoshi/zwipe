@@ -104,6 +104,15 @@ fn landed_route() -> Option<String> {
     INNER.with(|i| i.borrow().as_ref().map(|inner| inner.current_route()))
 }
 
+/// The app's route before the one on screen in this tab, if there is one.
+pub(crate) fn previous_route() -> Option<String> {
+    TRAIL.with(|t| {
+        t.borrow()
+            .as_ref()
+            .and_then(|trail| trail.previous().map(str::to_owned))
+    })
+}
+
 /// Runs `f` on the tab's trail, once one is set.
 fn with_trail(f: impl FnOnce(&mut Trail)) {
     TRAIL.with(|t| {

@@ -19,7 +19,9 @@ use super::raise;
 use crate::icons::DockIcon;
 use crate::sleep::sleep_ms;
 use crate::step_glyph::{StepGlyph, StepSign};
-use crate::{Chip, ClearWrap, ClearX, EntryPhase, MatchButton, MatchPane, use_entries};
+use crate::{
+    Chip, ClearWrap, ClearX, EntryPhase, MatchButton, MatchPane, PipChipFace, use_entries,
+};
 
 /// The open book on the Oracle tags rows that opens the tag dictionary.
 const BOOK: &str = "M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z";
@@ -356,8 +358,7 @@ fn ChipRow(mut draft: Signal<FilterDraft>, set: ChipSet) -> Element {
                                     filter_chips::tap_draft(set, d, &value);
                                 },
                                 if let Some(symbol) = option.symbol.as_ref() {
-                                    i { class: "ms ms-{symbol} ms-cost", "aria-hidden": "true" }
-                                    span { class: "sr-only", "{option.label}" }
+                                    PipChipFace { symbol: symbol.clone(), name: option.label.clone() }
                                 } else {
                                     "{option.label}"
                                 }

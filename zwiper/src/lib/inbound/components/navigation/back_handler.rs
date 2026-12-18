@@ -83,10 +83,14 @@ pub fn back_or(navigator: Navigator, parent: Router) {
 
 /// Shows `to` in place of every entry the deck `deck_id` holds at the top of the history, so one
 /// Back from `to` lands on the screen before the deck was opened. The deck's Profile sits on its
-/// Cards, so a replace of the top entry alone would leave the source deck under the copy.
+/// Cards, so a replace of the top entry alone would leave the source deck under the copy. When
+/// the entry before the deck's is already `to` (a deck opened from Decks, then deleted), the move
+/// lands on that entry instead of replacing onto a second copy of it, so one Back from there still
+/// goes to what was before.
 pub fn replace_deck_entries(navigator: Navigator, deck_id: Uuid, to: Router) {
     if let Some(history) = try_consume_context::<Rc<dyn History>>() {
         let deck = deck_id.to_string();
+        let target = to.to_string();
         while navigator.can_go_back() {
             let here = history.current_route();
             navigator.go_back();
@@ -96,6 +100,10 @@ pub fn replace_deck_entries(navigator: Navigator, deck_id: Uuid, to: Router) {
                 break;
             }
             if !there.contains(&deck) {
+                if there == target {
+                    // Already the screen the move shows: stand on it.
+                    return;
+                }
                 // One entry too far: the deck's lowest entry is the one to replace.
                 navigator.go_forward();
                 break;
