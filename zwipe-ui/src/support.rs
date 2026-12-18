@@ -26,7 +26,7 @@ pub const BUTTON_LABEL: &str = "Help and feedback";
 pub const CLOSE: &str = "Close";
 
 /// The button that opens the problem report email from [`report_mailto`].
-pub const REPORT: &str = "Report a bug";
+pub const REPORT: &str = "Report an issue";
 
 /// The button that opens the Discord invite.
 pub const DISCORD: &str = "Join the Discord";
@@ -75,7 +75,7 @@ mod tests {
         assert_eq!(GLYPH, "!");
         assert_eq!(BUTTON_LABEL, "Help and feedback");
         assert_eq!(CLOSE, "Close");
-        assert_eq!(REPORT, "Report a bug");
+        assert_eq!(REPORT, "Report an issue");
         assert_eq!(DISCORD, "Join the Discord");
     }
 
