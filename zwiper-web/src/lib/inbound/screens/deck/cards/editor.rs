@@ -185,7 +185,6 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
     } = use_context();
 
     let restored = use_hook(|| filters.peek().restore(FilterScope::Cards, deck_id));
-    let restored_active = restored.as_ref().is_some_and(|f| !f.is_empty());
     let mut filter = use_signal(|| restored.clone().unwrap_or_default());
     let mut entries: Signal<Vec<DeckEntry>> = use_signal(Vec::new);
     let mut zone: Signal<Zone> = use_signal(Zone::default);
@@ -271,14 +270,7 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
             profile.set(Some(fetched.deck_profile.clone()));
             entries.set(list);
             deck.set(Some(fetched));
-            let first = !*loaded.peek();
             loaded.set(true);
-            if first && restored_active {
-                toast.warning(
-                    "Filter is active".to_string(),
-                    ToastOptions::default().duration(TOAST_QUICK),
-                );
-            }
         });
     });
     use_hook(move || {
