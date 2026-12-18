@@ -3949,6 +3949,13 @@ html.keyboard-up .swipe-dock-pair {
     background-color: var(--bg-primary);
 }
 
+/* The app's scroll area pads its top by the kit's 1rem below the status bar strip, and a sticky
+   head pins inside that padding, so the head climbs into it to meet the strip's rule once the
+   header has slid away. While the header is out it covers the head. */
+.commanders-lists .home-section-head {
+    top: calc(-1 * var(--space-4));
+}
+
 .home-section-title-link {
     color: var(--ink-accent-primary, var(--accent-primary));
     text-decoration: none;
