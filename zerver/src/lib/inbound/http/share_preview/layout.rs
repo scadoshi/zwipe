@@ -4,8 +4,10 @@
 //! page color edge to edge, with no backdrop, panel, outline or rule. With
 //! command zone art, the art stands on the left as squircle crops. Beside it
 //! the deck reads like a row of the app's deck list: the name, then the color
-//! pips and the deck's facts as flat read-only chips, with the mana curve under
-//! them and a bottom line holding the art credit and the brand. Every number
+//! pips and the deck's facts as flat read-only chips. Under them sit the deck's
+//! at-a-glance stats as the deck Profile draws them: the average mana value
+//! over the mana curve, the type chart beside it, and the colors bar. A bottom
+//! line holds the art credit and the brand. Every number
 //! comes from the same zwipe-core functions the share page uses, so the image
 //! never disagrees with the page.
 
@@ -41,20 +43,23 @@ const ART_STACK_GAP: i64 = 12;
 const ART_R: i64 = 20;
 
 /// The name's size.
-const NAME_SIZE: i64 = 52;
+const NAME_SIZE: i64 = 44;
 
-/// The space between the name's last line and the first row of chips.
-const NAME_GAP: i64 = 30;
+/// The space between the name's baselines when it wraps.
+const NAME_LEADING: i64 = 54;
+
+/// The space between the name's last baseline and the first row of chips.
+const NAME_GAP: i64 = 24;
 
 /// A chip's height, which the pips match.
-const CHIP_H: i64 = 40;
+const CHIP_H: i64 = 36;
 
 /// A chip's corner: the app's squircle token, 14 at 36 tall, scaled to the
 /// chip.
 const CHIP_R: i64 = CHIP_H * 14 / 36;
 
 /// A chip's text size.
-const CHIP_SIZE: i64 = 21;
+const CHIP_SIZE: i64 = 20;
 
 /// The space between a chip's edge and its text.
 const CHIP_PAD: i64 = 14;
@@ -63,10 +68,10 @@ const CHIP_PAD: i64 = 14;
 const CHIP_GAP: i64 = 10;
 
 /// The space between rows of chips.
-const ROW_GAP: i64 = 12;
+const ROW_GAP: i64 = 10;
 
 /// A chip's baseline below its top.
-const CHIP_BASELINE: i64 = 27;
+const CHIP_BASELINE: i64 = 25;
 
 /// How much of a tone a chip's fill takes over the page color, the app's
 /// read-only chip tint.
@@ -142,6 +147,15 @@ pub struct Preview {
     pub tags: Vec<Tag>,
     /// Main board cards per mana value, 0 to 5 and 6+, lands left out.
     pub curve: [usize; 7],
+    /// The average mana value of the main board's nonland cards, as the deck
+    /// Profile shows it; 0 with none.
+    pub avg_mana_value: f64,
+    /// The type chart's rows, `(label, count)`, the most common first, at
+    /// most [`MAX_TYPES`] of them.
+    pub types: Vec<(&'static str, usize)>,
+    /// Cards per color in WUBRG order, then the colorless cards, as the
+    /// Playstyle colors bar splits them.
+    pub color_share: ([usize; 5], usize),
     /// Up to two command zone cards' art: the commander, then its partner,
     /// background or signature spell.
     pub art: Vec<Art>,
@@ -172,12 +186,22 @@ impl Preview {
                 .iter()
                 .map(|slug| Tag::new(deck_tag_label(slug), Tone::Plain)),
         );
-        let bars = deck.metrics().mana_curve_bars();
+        let metrics = deck.metrics();
+        let mut types: Vec<(&'static str, usize)> = metrics
+            .type_bars()
+            .into_iter()
+            .map(|(label, count, _)| (label, count))
+            .collect();
+        types.sort_by_key(|(_, count)| std::cmp::Reverse(*count));
+        types.truncate(MAX_TYPES);
         Self {
             name: deck.name.clone(),
             colors: deck.colors(),
             tags,
-            curve: bars.map(|(count, _)| count),
+            curve: metrics.mana_curve_bars().map(|(count, _)| count),
+            avg_mana_value: metrics.avg_cmc,
+            types,
+            color_share: metrics.color_buckets(),
             art: zone.into_iter().filter_map(art).take(MAX_ART).collect(),
         }
     }
@@ -236,26 +260,55 @@ pub fn svg(preview: &Preview, palette: &Palette, drawn: &[&Art]) -> String {
 
     let mut y = MARGIN;
     for (i, line) in wrap(&preview.name, text_w, NAME_SIZE, 2).iter().enumerate() {
-        y = y.saturating_add(if i == 0 { 40 } else { 64 });
+        y = y.saturating_add(if i == 0 { 34 } else { NAME_LEADING });
         text(&mut out, x0, y, NAME_SIZE, 700, &palette.text, line);
     }
 
-    let curve_base = bottom_top.saturating_sub(28);
-    let has_curve = preview.curve.iter().any(|count| *count > 0);
+    let has_stats = preview.curve.iter().any(|count| *count > 0) || !preview.types.is_empty();
+    let colors_top = bottom_top
+        .saturating_sub(STATS_GAP)
+        .saturating_sub(COLORS_H);
+    let charts_base = colors_top.saturating_sub(STATS_GAP);
+    let charts_top = charts_base.saturating_sub(CHARTS_H);
     let area = Area {
         left: x0,
         top: y.saturating_add(NAME_GAP),
         right,
-        beside_curve: if has_curve {
-            curve_base.saturating_sub(CURVE_TOP).saturating_sub(14)
+        floor: if has_stats {
+            charts_top.saturating_sub(CHIPS_GAP)
         } else {
-            i64::MAX
+            bottom_top.saturating_sub(STATS_GAP)
         },
-        curve_left: right.saturating_sub(CURVE_W).saturating_sub(24),
-        floor: bottom_top.saturating_sub(20),
     };
     draw_tags(&mut out, palette, &area, &preview.colors, &preview.tags);
-    draw_curve(&mut out, palette, right, curve_base, &preview.curve);
+    if has_stats {
+        let curve_w = draw_curve(
+            &mut out,
+            palette,
+            x0,
+            text_w,
+            charts_top,
+            charts_base,
+            preview,
+        );
+        let types_left = x0.saturating_add(curve_w).saturating_add(CHARTS_GAP);
+        draw_types(
+            &mut out,
+            palette,
+            types_left,
+            right,
+            charts_top,
+            &preview.types,
+        );
+        draw_colors(
+            &mut out,
+            palette,
+            x0,
+            text_w,
+            colors_top,
+            preview.color_share,
+        );
+    }
     draw_bottom(&mut out, palette, x0, right, bottom_top, drawn);
     out.push_str("</svg>");
     out
@@ -313,27 +366,13 @@ fn draw_art(out: &mut String, drawn: &[&Art]) {
 }
 
 /// The box the pips and chips flow in: rows start at `left` and `top`, wrap
-/// at `right`, and stop above `floor`. A row reaching below `beside_curve`
-/// wraps at `curve_left` instead, clear of the mana curve.
+/// at `right`, and stop above `floor`.
 #[derive(Debug, Clone, Copy)]
 struct Area {
     left: i64,
     top: i64,
     right: i64,
-    beside_curve: i64,
-    curve_left: i64,
     floor: i64,
-}
-
-impl Area {
-    /// Where the row starting at `row` wraps.
-    fn right_at(&self, row: i64) -> i64 {
-        if row.saturating_add(CHIP_H) > self.beside_curve {
-            self.curve_left
-        } else {
-            self.right
-        }
-    }
 }
 
 /// The pips, then the chips, flowing in rows across `area` like the deck
@@ -360,11 +399,11 @@ fn draw_tags(out: &mut String, palette: &Palette, area: &Area, colors: &[Color],
                 chip_w
             }
         };
-        if x > area.left && x.saturating_add(needs(row)) > area.right_at(row) && !last_row(row) {
+        if x > area.left && x.saturating_add(needs(row)) > area.right && !last_row(row) {
             row = row.saturating_add(CHIP_H).saturating_add(ROW_GAP);
             x = area.left;
         }
-        if x.saturating_add(needs(row)) > area.right_at(row) {
+        if x.saturating_add(needs(row)) > area.right {
             let rest = tags.len().saturating_sub(i);
             let baseline = row.saturating_add(CHIP_BASELINE);
             let more = format!("+{rest}");
@@ -419,18 +458,12 @@ const PIP_GAP: i64 = 6;
 /// where the next chip starts.
 fn draw_pips(out: &mut String, palette: &Palette, x0: i64, top: i64, colors: &[Color]) -> i64 {
     let pips: Vec<(&str, char)> = if colors.is_empty() {
-        vec![(COLORLESS_FILL, '\u{e904}')]
+        vec![(COLORLESS_FILL, COLORLESS_GLYPH)]
     } else {
         colors
             .iter()
             .map(|c| {
-                let (i, glyph) = match c {
-                    Color::White => (0, '\u{e600}'),
-                    Color::Blue => (1, '\u{e601}'),
-                    Color::Black => (2, '\u{e602}'),
-                    Color::Red => (3, '\u{e603}'),
-                    Color::Green => (4, '\u{e604}'),
-                };
+                let (i, glyph) = mana_glyph(*c);
                 (
                     palette.mana.get(i).map_or(COLORLESS_FILL, String::as_str),
                     glyph,
@@ -452,14 +485,28 @@ fn draw_pips(out: &mut String, palette: &Palette, x0: i64, top: i64, colors: &[C
         );
         let _ = write!(
             out,
-            r#"<text x="{}" y="{}" font-family="{MANA_FONT}" font-size="27" fill="{ink}" text-anchor="middle">{glyph}</text>"#,
+            r#"<text x="{}" y="{}" font-family="{MANA_FONT}" font-size="24" fill="{ink}" text-anchor="middle">{glyph}</text>"#,
             x.saturating_add(CHIP_H / 2),
-            top.saturating_add(30)
+            top.saturating_add(27)
         );
         x = x.saturating_add(CHIP_H).saturating_add(PIP_GAP);
     }
     x.saturating_sub(PIP_GAP).saturating_add(CHIP_GAP)
 }
+
+/// `color`'s place in WUBRG order and its pip glyph in the Mana font.
+fn mana_glyph(color: Color) -> (usize, char) {
+    match color {
+        Color::White => (0, '\u{e600}'),
+        Color::Blue => (1, '\u{e601}'),
+        Color::Black => (2, '\u{e602}'),
+        Color::Red => (3, '\u{e603}'),
+        Color::Green => (4, '\u{e604}'),
+    }
+}
+
+/// The colorless pip's glyph in the Mana font.
+const COLORLESS_GLYPH: char = '\u{e904}';
 
 /// The colorless pip's fill, mana-font's own.
 const COLORLESS_FILL: &str = "#beb9b2";
@@ -549,40 +596,98 @@ fn draw_bottom(out: &mut String, palette: &Palette, x0: i64, right: i64, top: i6
     artist_chip(out, palette, x0, top, &artists.join(" and "), room);
 }
 
-/// A curve bar's width.
-const BAR_W: i64 = 30;
+/// The space between the chips and the stats, between the stats' rows, and
+/// between the stats and the bottom line.
+const STATS_GAP: i64 = 24;
+
+/// The space between the last row of chips and the charts.
+const CHIPS_GAP: i64 = 16;
+
+/// The charts' height: the average's line, the curve and its labels, or the
+/// type chart's rows.
+const CHARTS_H: i64 = TYPE_ROW * 6;
+
+/// The space between the mana curve and the type chart.
+const CHARTS_GAP: i64 = 48;
+
+/// The colors bar's height.
+const COLORS_H: i64 = 30;
+
+/// The space between the colors bar's segments, the app's 2px at the
+/// image's scale.
+const COLORS_GAP: i64 = 3;
+
+/// The narrowest a colors bar segment gets, so a small share still shows.
+const COLORS_MIN_W: i64 = 6;
+
+/// The curve's and the type chart's small text size.
+const STAT_SIZE: i64 = 16;
 
 /// The space between curve bars.
 const BAR_GAP: i64 = 10;
 
-/// A bar's corner: the squircle token at the bar's width.
-const BAR_R: i64 = BAR_W * 14 / 36;
+/// A curve bar's width when the text has the image's full width.
+const BAR_W_WIDE: i64 = 44;
 
-/// The curve's width: seven bars and the six gaps between them.
-const CURVE_W: i64 = BAR_W * 7 + BAR_GAP * 6;
+/// A curve bar's width beside art.
+const BAR_W: i64 = 30;
 
-/// The tallest bar's height.
-const CURVE_MAX_H: i64 = 64;
+/// The space the curve's labels take under the bars.
+const CURVE_LABELS_H: i64 = 24;
 
-/// How far above its labels' baseline the curve reaches.
-const CURVE_TOP: i64 = CURVE_MAX_H + 24;
+/// The space the average's line takes over the bars.
+const CURVE_AVG_H: i64 = 28;
 
-/// Seven bars, 0 to 6+, ending at `right` with their labels on `base`, each
-/// as tall as its share of the tallest, standing free with no baseline.
-/// Nothing when the main board has no nonland card.
-fn draw_curve(out: &mut String, palette: &Palette, right: i64, base: i64, curve: &[usize; 7]) {
-    let tallest = curve.iter().copied().max().unwrap_or(0);
-    if tallest == 0 {
-        return;
-    }
+/// The most type chart rows, the app's long-chart cut.
+const MAX_TYPES: usize = 6;
+
+/// One type chart row's height, its bar and the gap under it.
+const TYPE_ROW: i64 = 22;
+
+/// A type chart bar's height.
+const TYPE_BAR_H: i64 = 12;
+
+/// A type chart bar's corner, the app's `--bar-radius` at the image's
+/// scale.
+const TYPE_BAR_R: i64 = 4;
+
+/// A type chart label's width: "Planeswalker" and a space.
+const TYPE_LABEL_CHARS: i64 = 13;
+
+/// The average mana value over the curve, then seven bars, 0 to 6+, from
+/// `left` between `top` and `base`, each as tall as its share of the tallest,
+/// standing free with no baseline. Returns the curve's width.
+fn draw_curve(
+    out: &mut String,
+    palette: &Palette,
+    left: i64,
+    width: i64,
+    top: i64,
+    base: i64,
+    preview: &Preview,
+) -> i64 {
+    let bar_w = if width >= 900 { BAR_W_WIDE } else { BAR_W };
+    let curve_w = bar_w.saturating_mul(7).saturating_add(BAR_GAP * 6);
+    let average = format!("Average mana value {:.1}", preview.avg_mana_value);
+    text(
+        out,
+        left,
+        top.saturating_add(STAT_SIZE),
+        STAT_SIZE,
+        400,
+        &palette.muted,
+        &average,
+    );
+    let tallest = preview.curve.iter().copied().max().unwrap_or(0);
     let tallest = i64::try_from(tallest).unwrap_or(i64::MAX);
-    let left = right.saturating_sub(CURVE_W);
-    let floor = base.saturating_sub(24);
-    for (i, count) in curve.iter().enumerate() {
+    let floor = base.saturating_sub(CURVE_LABELS_H);
+    let max_h = floor.saturating_sub(top).saturating_sub(CURVE_AVG_H);
+    let bar_r = bar_w.saturating_mul(14) / 36;
+    for (i, count) in preview.curve.iter().enumerate() {
         let i64_i = i64::try_from(i).unwrap_or(0);
-        let x = left.saturating_add(i64_i.saturating_mul(BAR_W.saturating_add(BAR_GAP)));
+        let x = left.saturating_add(i64_i.saturating_mul(bar_w.saturating_add(BAR_GAP)));
         let count = i64::try_from(*count).unwrap_or(i64::MAX);
-        let bar = CURVE_MAX_H
+        let bar = max_h
             .saturating_mul(count)
             .checked_div(tallest)
             .unwrap_or(0)
@@ -591,7 +696,7 @@ fn draw_curve(out: &mut String, palette: &Palette, right: i64, base: i64, curve:
             let _ = write!(
                 out,
                 r#"<path d="{}" fill="{}"/>"#,
-                squircle(x, floor.saturating_sub(bar), BAR_W, bar, BAR_R),
+                squircle(x, floor.saturating_sub(bar), bar_w, bar, bar_r),
                 palette.accent
             );
         }
@@ -602,10 +707,143 @@ fn draw_curve(out: &mut String, palette: &Palette, right: i64, base: i64, curve:
         };
         let _ = write!(
             out,
-            r#"<text x="{}" y="{base}" font-family="{TEXT_FONT}" font-size="18" fill="{}" text-anchor="middle">{label}</text>"#,
-            x.saturating_add(BAR_W / 2),
+            r#"<text x="{}" y="{base}" font-family="{TEXT_FONT}" font-size="{STAT_SIZE}" fill="{}" text-anchor="middle">{label}</text>"#,
+            x.saturating_add(bar_w / 2),
             palette.muted
         );
+    }
+    curve_w
+}
+
+/// The type chart as the deck Profile draws it: per row the type's name, a
+/// track with the bar over it as long as the type's share of the most
+/// common, and the count, from `left` to `right` starting at `top`.
+fn draw_types(
+    out: &mut String,
+    palette: &Palette,
+    left: i64,
+    right: i64,
+    top: i64,
+    types: &[(&'static str, usize)],
+) {
+    let most = types.iter().map(|(_, count)| *count).max().unwrap_or(0);
+    let most = i64::try_from(most).unwrap_or(i64::MAX);
+    let count_w = text_width("000", STAT_SIZE);
+    let track_left = left.saturating_add(text_width(
+        &" ".repeat(usize::try_from(TYPE_LABEL_CHARS).unwrap_or(0)),
+        STAT_SIZE,
+    ));
+    let track_w = right
+        .saturating_sub(count_w)
+        .saturating_sub(12)
+        .saturating_sub(track_left);
+    let fill = mix(&palette.bg, &palette.text, 0.65).unwrap_or_else(|| palette.text.clone());
+    for (i, (label, count)) in types.iter().enumerate() {
+        let row = top.saturating_add(TYPE_ROW.saturating_mul(i64::try_from(i).unwrap_or(0)));
+        let baseline = row.saturating_add(STAT_SIZE);
+        let bar_top = baseline.saturating_sub(TYPE_BAR_H).saturating_add(1);
+        text(out, left, baseline, STAT_SIZE, 400, &palette.text, label);
+        let _ = write!(
+            out,
+            r#"<path d="{}" fill="{}"/>"#,
+            squircle(track_left, bar_top, track_w, TYPE_BAR_H, TYPE_BAR_R),
+            palette.border_soft
+        );
+        let count = i64::try_from(*count).unwrap_or(i64::MAX);
+        let bar = track_w
+            .saturating_mul(count)
+            .checked_div(most)
+            .unwrap_or(0)
+            .max(4);
+        let _ = write!(
+            out,
+            r#"<path d="{}" fill="{fill}"/>"#,
+            squircle(track_left, bar_top, bar, TYPE_BAR_H, TYPE_BAR_R)
+        );
+        let _ = write!(
+            out,
+            r#"<text x="{right}" y="{baseline}" font-family="{TEXT_FONT}" font-size="{STAT_SIZE}" fill="{}" text-anchor="end">{count}</text>"#,
+            palette.muted
+        );
+    }
+}
+
+/// The colors bar as the Playstyle panel draws it: one bar `width` wide at
+/// `top`, split by each color's share of the cards in WUBRG order, then
+/// colorless, each segment its mana color with the pip's symbol centered in
+/// it. Nothing when no card has a color count.
+fn draw_colors(
+    out: &mut String,
+    palette: &Palette,
+    left: i64,
+    width: i64,
+    top: i64,
+    (wubrg, colorless): ([usize; 5], usize),
+) {
+    let colors = [
+        Color::White,
+        Color::Blue,
+        Color::Black,
+        Color::Red,
+        Color::Green,
+    ];
+    let mut segments: Vec<(&str, char, i64)> = colors
+        .iter()
+        .zip(wubrg)
+        .filter(|(_, count)| *count > 0)
+        .map(|(color, count)| {
+            let (i, glyph) = mana_glyph(*color);
+            let fill = palette.mana.get(i).map_or(COLORLESS_FILL, String::as_str);
+            (fill, glyph, i64::try_from(count).unwrap_or(i64::MAX))
+        })
+        .collect();
+    if colorless > 0 {
+        segments.push((
+            COLORLESS_FILL,
+            COLORLESS_GLYPH,
+            i64::try_from(colorless).unwrap_or(i64::MAX),
+        ));
+    }
+    let total = segments
+        .iter()
+        .fold(0_i64, |sum, (_, _, count)| sum.saturating_add(*count));
+    if total == 0 {
+        return;
+    }
+    let gaps =
+        COLORS_GAP.saturating_mul(i64::try_from(segments.len()).unwrap_or(1).saturating_sub(1));
+    let room = width.saturating_sub(gaps);
+    let radius = COLORS_H * 14 / 36;
+    let last = segments.len().saturating_sub(1);
+    let mut x = left;
+    for (i, (fill, glyph, count)) in segments.into_iter().enumerate() {
+        let seg_w = if i == last {
+            left.saturating_add(width).saturating_sub(x)
+        } else {
+            room.saturating_mul(count)
+                .checked_div(total)
+                .unwrap_or(0)
+                .max(COLORS_MIN_W)
+        };
+        let ink = if fill == COLORLESS_FILL {
+            COLORLESS_INK.to_owned()
+        } else {
+            pip_ink(fill)
+        };
+        let _ = write!(
+            out,
+            r#"<path d="{}" fill="{fill}"/>"#,
+            squircle(x, top, seg_w, COLORS_H, radius)
+        );
+        if seg_w >= COLORS_H {
+            let _ = write!(
+                out,
+                r#"<text x="{}" y="{}" font-family="{MANA_FONT}" font-size="20" fill="{ink}" text-anchor="middle">{glyph}</text>"#,
+                x.saturating_add(seg_w / 2),
+                top.saturating_add(22)
+            );
+        }
+        x = x.saturating_add(seg_w).saturating_add(COLORS_GAP);
     }
 }
 
@@ -803,6 +1041,9 @@ mod tests {
                 Tag::new("Krenko, Mob Boss", Tone::Command),
             ],
             curve: [0, 4, 8, 6, 3, 1, 1],
+            avg_mana_value: 2.6,
+            types: vec![("Creature", 30), ("Land", 24), ("Instant", 6)],
+            color_share: ([0, 0, 0, 36, 0], 4),
             art: Vec::new(),
         }
     }
@@ -843,6 +1084,25 @@ mod tests {
         assert!(
             squircle(0, 0, 30, 4, 11).starts_with("M2.00 0.00"),
             "held to half the side"
+        );
+    }
+
+    #[test]
+    fn the_stats_show_the_average_the_types_and_the_colors() {
+        let palette = Palette::of(&zwipe_core::domain::user::theme::ThemeConfig::default());
+        let svg = svg(&sample(), &palette, &[]);
+        assert!(svg.contains(">Average mana value 2.6<"), "{svg}");
+        for label in [">Creature<", ">Land<", ">Instant<", ">30<"] {
+            assert!(svg.contains(label), "{label}: {svg}");
+        }
+        let red = palette.mana.get(3).unwrap();
+        assert!(
+            svg.contains(&format!(r#"fill="{red}"/>"#)),
+            "a red segment: {svg}"
+        );
+        assert!(
+            svg.contains(&format!(r#"fill="{COLORLESS_FILL}"/>"#)),
+            "a colorless segment: {svg}"
         );
     }
 
@@ -916,6 +1176,9 @@ mod tests {
             colors: Vec::new(),
             tags: Vec::new(),
             curve: [0; 7],
+            avg_mana_value: 0.0,
+            types: Vec::new(),
+            color_share: ([0; 5], 0),
             art: vec![art.clone()],
         };
         let svg = svg(&preview, &palette, &[&art]);

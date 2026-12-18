@@ -35,6 +35,8 @@ pub struct Palette {
     pub text: String,
     /// `--text-muted`: the curve's labels.
     pub muted: String,
+    /// `--border-secondary`: the type chart's tracks.
+    pub border_soft: String,
     /// `--accent-primary`: the mana curve and, on a light theme, the brand.
     pub accent: String,
     /// `--palette-3`.
@@ -154,6 +156,7 @@ fn palette(body: &str, light: bool) -> Option<Palette> {
         sink,
         text: color("text-primary")?,
         muted,
+        border_soft: color("border-secondary")?,
         accent,
         palette_3,
         command,

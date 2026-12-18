@@ -328,7 +328,7 @@ async fn assert_golden(name: &str, deck: &HttpSharedDeck) {
 /// `PREVIEW_LAYOUT` in the Pages Function, then record both here.
 const GOLDEN_LAYOUT: (u32, &str) = (
     6,
-    "63bb1c15492035432ca2de3706b18850c1a206e912415ed4ecddcbac9d5f5b60",
+    "c009530c5c8cef1c49b98b2fabec48ec11517213f5c993b1d4d90772d3b6a81d",
 );
 
 #[test]
