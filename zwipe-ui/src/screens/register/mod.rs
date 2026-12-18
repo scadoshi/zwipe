@@ -1,9 +1,11 @@
 //! Register: username, email, password and confirmation fields that check themselves as they are typed, with Back to log in and Create account under them.
 //!
-//! The client keeps a [`State`] while the screen is up and hands every keystroke in as an `Edit` action. Each check comes from [`crate::account`]. A field starts showing its line once it has held something, or after a submit, and from then on follows every change; the password's line covers the confirmation. A registration that goes through hands its username to Login with [`Effect::Prefill`] and turns the form into Check your email ([`State::sent_line`]), whose Back to log in goes to Login in place of this screen, so Back does not return to the filled form. The text inputs, their focus, the password rules' `?` and the funnel events stay in the client.
+//! The client keeps a [`State`] while the screen is up and hands every keystroke in as an `Edit` action. Each check comes from [`crate::account`]. A field's line waits until the user has left the field holding something, or until a submit, and from then on follows every change; the password's line covers the confirmation. A registration that goes through hands its username to Login with [`Effect::Prefill`] and turns the form into Check your email ([`State::sent_line`]), whose Back to log in goes to Login in place of this screen, so Back does not return to the filled form. The text inputs, their focus, the password rules' `?` and the funnel events stay in the client.
 
 #[cfg(test)]
 mod tests;
+
+use std::collections::BTreeSet;
 
 use crate::account::{self, Password};
 use crate::check_email::SentLine;
@@ -83,6 +85,8 @@ pub enum Action {
     EditPassword(Password),
     /// Sets the confirmation to what is typed.
     EditConfirm(Password),
+    /// Focus left a field. Its line shows from now on, while it holds text.
+    Left(Field),
     /// Presses Create account. Every field is judged from then on; the registration goes out when all pass.
     Submit,
     /// The registration holding `ticket` went through.
@@ -158,6 +162,8 @@ pub struct State {
     confirm: Password,
     /// Whether Create account was pressed.
     attempted: bool,
+    /// The fields the user has left, whose lines show.
+    left: BTreeSet<Field>,
     sending: Option<Sending>,
     tickets: Generation,
     /// Whether an earlier registration's answer was lost.
@@ -211,6 +217,10 @@ impl State {
                 self.confirm = value;
                 Vec::new()
             }
+            Action::Left(field) => {
+                self.left.insert(field);
+                Vec::new()
+            }
             Action::Submit => self.submit(),
             Action::Registered { ticket } => {
                 let Some(sent) = self.settle(ticket) else {
@@ -247,9 +257,18 @@ impl State {
         }
     }
 
-    /// The line under `field`, while it holds text or once a submit was tried; an emptied field shows none until then. The password's line names a broken rule, and the confirmation's says the two differ.
+    /// The line under `field`, once focus has left it or a submit was tried, and from then on as it changes; an emptied field shows none until a submit. The password's line names a broken rule, and the confirmation's says the two differ.
     #[must_use]
     pub fn error(&self, field: Field) -> Option<String> {
+        if self.attempted || self.left.contains(&field) {
+            self.judged(field)
+        } else {
+            None
+        }
+    }
+
+    /// What is wrong with `field` now, shown or not: nothing while it is empty before a submit.
+    fn judged(&self, field: Field) -> Option<String> {
         if !self.attempted && !self.holds_text(field) {
             return None;
         }
@@ -271,10 +290,10 @@ impl State {
         account::password_error(self.password.read(), self.confirm.read(), self.attempted)
     }
 
-    /// Whether any field's error line is showing, which holds the submit button. The password's line names the first rule of zwipe-core's policy it breaks, so the button waits until the password meets them all.
+    /// Whether any field holding text, or any after a submit, breaks a rule, which holds the submit button even before its line shows. The password's line names the first rule of zwipe-core's policy it breaks, so the button waits until the password meets them all.
     #[must_use]
     pub fn submit_held(&self) -> bool {
-        Field::ALL.iter().any(|field| self.error(*field).is_some())
+        Field::ALL.iter().any(|field| self.judged(*field).is_some())
     }
 
     /// Check your email's line once a registration went through, which takes the form's place;
@@ -331,7 +350,7 @@ impl State {
             return Vec::new();
         }
         self.attempted = true;
-        if Field::ALL.iter().any(|field| self.error(*field).is_some()) {
+        if Field::ALL.iter().any(|field| self.judged(*field).is_some()) {
             return Vec::new();
         }
         let ticket = self.tickets.next_ticket();

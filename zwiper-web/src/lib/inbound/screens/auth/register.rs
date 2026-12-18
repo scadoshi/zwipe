@@ -124,8 +124,8 @@ fn use_field_sync(driver: &Driver, input: Signal<String>, edit: fn(String) -> Ac
     use_effect(move || driver.dispatch(edit(input())));
 }
 
-/// Create account. Each field starts showing its error line once it has
-/// held text, or after a submit attempt, and rechecks on every change.
+/// Create account. Each field starts showing its error line once focus has
+/// left it holding text, or after a submit attempt, and rechecks on every change.
 /// Return in any field runs `Create account`.
 #[component]
 pub fn Register() -> Element {
@@ -200,6 +200,7 @@ pub fn Register() -> Element {
                         off: is_loading || submit_held,
                         filled: is_filled,
                         submit_label,
+                        on_leave: move |field| driver.dispatch(Action::Left(field)),
                         on: move |press| {
                             driver
                                 .dispatch(

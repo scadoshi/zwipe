@@ -179,6 +179,7 @@ pub fn Register() -> Element {
                         off: is_loading || submit_held,
                         filled: is_filled,
                         submit_label,
+                        on_leave: move |field| driver.dispatch(Action::Left(field)),
                         on: move |press| {
                             driver
                                 .dispatch(

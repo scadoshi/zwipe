@@ -13,6 +13,15 @@ fn type_in(state: &mut State, field: Field, value: &str) {
     assert_eq!(state.update(action), [], "typing does nothing else");
 }
 
+/// Moves focus out of `field`.
+fn leave(state: &mut State, field: Field) {
+    assert_eq!(
+        state.update(Action::Left(field)),
+        [],
+        "leaving does nothing else"
+    );
+}
+
 /// A form whose four fields pass.
 fn filled() -> State {
     let mut state = State::new();
@@ -46,15 +55,27 @@ fn a_new_screen_shows_no_lines_and_is_idle() {
 }
 
 #[test]
-fn a_field_shows_its_line_while_it_holds_text() {
+fn a_field_shows_its_line_once_left_then_follows_its_text() {
     let mut state = State::new();
     type_in(&mut state, Field::Username, "ab");
+    assert_eq!(state.error(Field::Username), None, "still typing in it");
+    leave(&mut state, Field::Username);
     assert_eq!(
         state.error(Field::Username).as_deref(),
         Some("Must be at least 3 characters long")
     );
+    type_in(&mut state, Field::Username, "abc");
+    assert_eq!(state.error(Field::Username), None, "live once shown");
+    type_in(&mut state, Field::Username, "ab");
+    assert_eq!(
+        state.error(Field::Username).as_deref(),
+        Some("Must be at least 3 characters long"),
+        "and back again"
+    );
     assert_eq!(state.error(Field::Email), None, "untouched");
     type_in(&mut state, Field::Email, "me.zwipe.net");
+    assert_eq!(state.error(Field::Email), None, "not left yet");
+    leave(&mut state, Field::Email);
     assert_eq!(
         state.error(Field::Email).as_deref(),
         Some("Enter a valid email address")
@@ -82,10 +103,13 @@ fn a_showing_error_holds_submit_the_password_s_too() {
     type_in(&mut state, Field::Email, "me@zwipe.net");
     assert!(!state.submit_held());
     type_in(&mut state, Field::Password, "abcdef1!");
+    assert_eq!(state.error(Field::Password), None, "not left yet");
+    assert!(state.submit_held(), "held before the line shows");
+    leave(&mut state, Field::Password);
     assert_eq!(
         state.error(Field::Password).as_deref(),
         Some("Must have at least one uppercase letter"),
-        "the missing rule shows while typing"
+        "the missing rule shows once left"
     );
     assert!(state.submit_held());
     type_in(&mut state, Field::Password, GOOD);
@@ -111,9 +135,11 @@ fn the_email_is_checked_trimmed() {
 }
 
 #[test]
-fn typing_in_the_confirmation_says_the_mismatch_under_it() {
+fn leaving_the_confirmation_says_the_mismatch_under_it() {
     let mut state = State::new();
     type_in(&mut state, Field::ConfirmPassword, "x");
+    assert_eq!(state.error(Field::ConfirmPassword), None, "still typing");
+    leave(&mut state, Field::ConfirmPassword);
     assert_eq!(
         state.error(Field::ConfirmPassword).as_deref(),
         Some("Passwords do not match")
@@ -130,6 +156,7 @@ fn a_short_confirmation_waits_until_a_submit() {
     let mut state = State::new();
     type_in(&mut state, Field::Password, GOOD);
     type_in(&mut state, Field::ConfirmPassword, "Abc");
+    leave(&mut state, Field::ConfirmPassword);
     assert_eq!(state.error(Field::ConfirmPassword), None, "still typing");
     assert_eq!(state.error(Field::Password), None, "the mismatch shows under the confirmation");
     type_in(&mut state, Field::ConfirmPassword, "Abcdef1?");
@@ -143,6 +170,27 @@ fn a_short_confirmation_waits_until_a_submit() {
         state.error(Field::ConfirmPassword).as_deref(),
         Some(PASSWORDS_DIFFER),
         "judged after a submit"
+    );
+}
+
+#[test]
+fn leaving_an_empty_field_shows_no_line() {
+    let mut state = State::new();
+    for field in Field::ALL {
+        leave(&mut state, field);
+    }
+    assert_eq!(errors(&state), [None, None, None, None]);
+}
+
+#[test]
+fn a_submit_shows_every_line_without_leaving_a_field() {
+    let mut state = State::new();
+    type_in(&mut state, Field::Username, "ab");
+    assert_eq!(state.error(Field::Username), None);
+    assert_eq!(state.update(Action::Submit), []);
+    assert_eq!(
+        state.error(Field::Username).as_deref(),
+        Some("Must be at least 3 characters long")
     );
 }
 

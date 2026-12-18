@@ -160,7 +160,8 @@ pub struct RegisterErrors {
 }
 
 /// Create account over its four fields, `filled` once all hold text; the password's `?`
-/// explains the rules.
+/// explains the rules. `on_leave` is called with a field when focus leaves it, so its error
+/// line can start showing.
 #[component]
 pub fn RegisterForm(
     username_value: Signal<String>,
@@ -172,7 +173,15 @@ pub fn RegisterForm(
     filled: bool,
     submit_label: &'static str,
     on: EventHandler<AuthPress>,
+    #[props(default)] on_leave: Option<EventHandler<register::Field>>,
 ) -> Element {
+    let leave = move |field: register::Field| {
+        move |_: FocusEvent| {
+            if let Some(on_leave) = on_leave {
+                on_leave.call(field);
+            }
+        }
+    };
     let line = |error: Option<String>| error.as_deref().map(sentence_case);
     rsx! {
         AuthForm {
@@ -189,6 +198,7 @@ pub fn RegisterForm(
                 autocomplete: "username",
                 label: register::Field::Username.label(),
                 error: line(errors.username),
+                on_blur: leave(register::Field::Username),
             }
             TextInput {
                 value: email_value,
@@ -199,6 +209,7 @@ pub fn RegisterForm(
                 label: register::Field::Email.label(),
                 input_type: "email",
                 error: line(errors.email),
+                on_blur: leave(register::Field::Email),
             }
             TextInput {
                 value: password,
@@ -208,6 +219,7 @@ pub fn RegisterForm(
                 label: register::Field::Password.label(),
                 input_type: "password",
                 error: line(errors.password),
+                on_blur: leave(register::Field::Password),
                 on_info: open_topic(HintTopic::Password),
             }
             TextInput {
@@ -218,6 +230,7 @@ pub fn RegisterForm(
                 label: register::Field::ConfirmPassword.label(),
                 input_type: "password",
                 error: line(errors.confirm.or(errors.failure)),
+                on_blur: leave(register::Field::ConfirmPassword),
             }
         }
     }
