@@ -133,6 +133,11 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
   const MS = 240, OUT_MS = 180, GAP = 4, FRAME = 17, EDGE = 8, EASE = 'cubic-bezier(0.23, 1, 0.32, 1)', CLOSE_EASE = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)';
   const onScreen = (el) => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Hands the focus back to what held it when the popout opened, else to the button it grew from.
+  const refocus = (S) => {
+    const back = S.opener && S.opener.isConnected ? S.opener : S.button;
+    if (back && back.isConnected) back.focus({ preventScroll: true });
+  };
   const out = (S) => { const pop = document.getElementById(S.id); return pop && pop.classList.contains('popout-placed') && !pop.classList.contains('popout-closing'); };
   P.add = (cfg) => {
     const S = P.all[cfg.id] || (P.all[cfg.id] = { anchor: { el: null, at: 0 } });
@@ -352,7 +357,7 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
       if (!opening) {
         pop.classList.remove('popout-closing', 'popout-placed');
         if (S.source) land(S.source);
-        if (S.refocus && S.button && S.button.isConnected) S.button.focus({ preventScroll: true });
+        if (S.refocus) refocus(S);
         S.refocus = false;
       }
       if (S.end === end) S.end = null;
@@ -418,6 +423,10 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
     S.source = button ? ((S.dock && button.closest(S.dock)) || button) : null;
     S.spot = spot;
     S.button = button || spot;
+    // What held the focus as it opened (a hand card's link, a row's own control), which a key-opened
+    // popout hands it back to: no button of its own was pressed, and the page behind may show none.
+    const held = document.activeElement;
+    S.opener = held && held !== document.body && !pop.contains(held) ? held : null;
     if (S.follow) { removeEventListener('resize', S.follow); removeEventListener('scroll', S.follow, true); }
     S.follow = follow;
     addEventListener('resize', follow);
@@ -452,7 +461,7 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
     if (!shown || reduced()) {
       pop.classList.remove('popout-placed');
       if (src) land(src);
-      if (S.refocus && S.button && S.button.isConnected) S.button.focus({ preventScroll: true });
+      if (S.refocus) refocus(S);
       S.refocus = false;
       return;
     }
