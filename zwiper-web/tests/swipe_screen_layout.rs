@@ -40,6 +40,11 @@ const SHEETS: [(&str, &str); 4] = [
     ),
 ];
 
+/// zwipe.net's set swipe: its own shell, so it cannot draw through `SwipeScreenBody`, but it keeps
+/// the same top row, and no card top, bottom row box or stack height of its own.
+const ZITE_SWIPE: &str = include_str!("../../zite/src/components/browse_swipe.rs");
+const ZITE_SHEET: &str = include_str!("../../zite/assets/style.css");
+
 /// Every `.rs` file under `dir`, with its path.
 fn sources(dir: &std::path::Path) -> std::io::Result<Vec<(std::path::PathBuf, String)>> {
     let mut out = Vec::new();
@@ -105,4 +110,20 @@ fn no_sheet_moves_a_swipe_screen_s_card_on_its_own() {
             "{name} sets a swipe screen's card top of its own; every swipe screen's card starts at the shared default"
         );
     }
+}
+
+#[test]
+fn zwipe_net_s_set_swipe_holds_the_web_app_s_card_box() {
+    assert!(
+        ZITE_SWIPE.contains("LastRow {"),
+        "zite's set swipe draws the shared top row, so its card starts where Add's does"
+    );
+    assert!(
+        !ZITE_SHEET.contains("--swipe-card-top:"),
+        "zite's sheet sets a swipe card top of its own; its card starts at the shared default"
+    );
+    assert!(
+        !ZITE_SHEET.contains(".zite-swipe .swipe-bottom-row {\n    position"),
+        "zite's sheet places its swipe bottom row itself; it takes the shared bottom row's box"
+    );
 }

@@ -1893,12 +1893,28 @@ nav > .zite-nav-back .app-nav-back-icon {
    under the title to the dock. */
 .zite-swipe {
     --swipe-panel-top: calc(var(--nav-height, 4.25rem) + var(--swipe-panel-inset, 1rem));
-    --swipe-card-top: 11rem;
     display: flex;
     flex: 1 0 auto;
     align-items: flex-start;
     justify-content: center;
     min-height: 0;
+}
+
+/* The set's title stands over the card's top row and takes no room of its own, so the card starts
+   where the web app's swipe screens put theirs (the top row under the nav, then the card). */
+.zite-set-swipe > .screen-title {
+    position: absolute;
+    top: var(--space-4);
+    left: 0;
+    right: 0;
+    z-index: 1;
+    margin: 0;
+    padding: 0;
+    pointer-events: none;
+}
+
+.zite-set-swipe > .screen-title > * {
+    pointer-events: auto;
 }
 
 /* Swipe mode fills the window under the nav, with no footer below it. */
@@ -1977,15 +1993,6 @@ nav > .zite-nav-back .app-nav-back-icon {
     animation-duration: var(--web-swipe-exit);
 }
 
-.zite-swipe .swipe-bottom-row {
-    position: fixed;
-    right: var(--space-4);
-    bottom: var(--space-4);
-    z-index: 50;
-    display: flex;
-    justify-content: flex-end;
-}
-
 /* The sheets start under the site's header, as the demo's do. */
 .zite-layer {
     --sheet-drawer-top: calc(var(--nav-height, 4.25rem) + var(--space-3));
@@ -1997,8 +2004,10 @@ nav > .zite-nav-back .app-nav-back-icon {
    largest that fits it at its own ratio (each layer a size container, its
    top padding clear of the swipe's chip). */
 @media (max-width: 56.24rem) {
+    /* The room the web app's swipe screens keep for their two stacked dock rows, so the card ends
+       where theirs does though this dock is one row. */
     .page.zite-sets:has(> .zite-set-swipe) {
-        padding-bottom: 5rem;
+        padding-bottom: 8.6rem;
     }
 
     .zite-swipe {
@@ -2008,7 +2017,6 @@ nav > .zite-nav-back .app-nav-back-icon {
 
     .zite-swipe-main {
         width: 100%;
-        padding-top: 0;
     }
 
     .zite-swipe .web-swipe-stack {
@@ -2025,9 +2033,4 @@ nav > .zite-nav-back .app-nav-back-icon {
         max-height: 100cqh;
     }
 
-    .zite-swipe .swipe-bottom-row {
-        left: var(--space-2);
-        right: var(--space-2);
-        justify-content: center;
-    }
 }

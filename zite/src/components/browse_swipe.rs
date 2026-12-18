@@ -12,7 +12,7 @@ use components::swipe_stack::{
 };
 use components::{
     CardDetailsPanel, CardDetailsSheet, CardGhost, CardSkeleton, CardStatsFolds, DockButtonGhost,
-    DockEye, PanelSide, PrintingSheet, Remount, SwipePanel, SwipePile, focus_card_search, use_details_eye, use_wide,
+    DockEye, LastRow, PanelSide, PrintingSheet, Remount, SwipePanel, SwipePile, focus_card_search, use_details_eye, use_wide,
 };
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
@@ -133,6 +133,8 @@ pub(crate) fn BrowseSwipe(
         div { class: "zite-swipe",
             div { class: "zite-swipe-main", tabindex: "-1",
                 div { class: "form-container web-set-swipe",
+                    // The web app's top row, kept empty, so the card starts where Add's does.
+                    LastRow { said: None }
                     SwipePile {
                         pile: view.pile,
                         message: view.message,
