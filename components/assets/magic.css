@@ -3084,10 +3084,6 @@ h1.changelog-title {
     font-weight: 700;
 }
 
-h2.changelog-version {
-    font-size: 1.125rem;
-}
-
 .changelog-version > a {
     color: var(--ink-accent-primary, var(--accent-primary));
     text-decoration: none;
@@ -3113,9 +3109,11 @@ h2.changelog-version {
     background-color: color-mix(in srgb, var(--accent-primary) 12%, transparent);
 }
 
-/* The notes: a real list, small round dots in the muted color. */
+/* The notes: a real list in the text color, whatever page it sits on, with small round
+   dots in the muted color. The version titles are one size at every heading level. */
 .changelog-notes {
     margin: var(--space-2) 0 0;
+    color: var(--text-primary);
     padding-left: 1.25rem;
     list-style: disc;
     line-height: 1.6;
