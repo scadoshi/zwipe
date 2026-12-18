@@ -7718,6 +7718,15 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     text-align: left;
 }
 
+/* The number sits on a 55% tint of the bar's hue. On a light theme that tint
+   is dark enough that the page text falls under 4.5:1, so the number is
+   the text color pulled almost to black (every light theme reaches 4.5:1
+   but Neovim light's purple, which no dark text can). Dark themes keep the
+   text color. */
+[class*="theme-"][class*="-light"] .data-bar-value {
+    color: color-mix(in srgb, var(--text-primary) 10%, #000);
+}
+
 /* A table's bar columns, each under its own heading, in three calm hues that
    carry no job here: the theme's blue, aqua and purple, or its accent where
    it has none. */
