@@ -28,9 +28,13 @@
 /* On a wide window the Filter drawer is wider than the other form drawers,
    so each row's label line, picks and field have room side by side. Below
    the breakpoint it is the kit's sheet, as they are. */
+:root {
+    --wide-drawer-width: min(34rem, calc(100vw - 2rem));
+}
+
 @media (min-width: 60rem) {
     .sheet-form-drawer > .bottom-sheet.card-filter-sheet {
-        width: min(34rem, calc(100vw - 2rem));
+        width: var(--wide-drawer-width);
     }
 }
 

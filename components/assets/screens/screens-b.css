@@ -767,6 +767,20 @@
     overflow: hidden;
 }
 
+/* The dictionary holds a lot of text, so on a phone its drawer takes nearly
+   the whole window, a sheet gap from each side, as the kit's sheet keeps
+   from its right edge. On a wide window it is as wide as the Filter drawer,
+   through the same token, and no wider. */
+.bottom-sheet.dict-drawer {
+    width: calc(100vw - 2 * var(--space-3) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+}
+
+@media (min-width: 60rem) {
+    .bottom-sheet.dict-drawer {
+        width: var(--wide-drawer-width);
+    }
+}
+
 /* The list, not the drawer, keeps the room at the foot, so entries clip at
    the drawer edge itself. */
 .bottom-sheet.dict-drawer.drawer-every-width > .sheet-content {
