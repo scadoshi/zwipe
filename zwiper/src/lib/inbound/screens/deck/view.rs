@@ -237,8 +237,8 @@ impl Driver {
             Effect::Navigate(destination) => {
                 self.navigator.push(route(destination));
             }
-            Effect::Replace(destination @ Destination::Deck(_)) => {
-                // A deck opened after this one, a clone: it takes the place of the source's entries, its
+            Effect::Replace(destination) => {
+                // A clone, or Decks after a delete, takes the place of the deck's entries, its
                 // Profile and the Cards under it.
                 let source = self.model.peek().deck_id();
                 if let Some(source) = source {
@@ -246,9 +246,6 @@ impl Driver {
                 } else {
                     self.navigator.replace(route(destination));
                 }
-            }
-            Effect::Replace(destination) => {
-                self.navigator.replace(route(destination));
             }
             Effect::Toast(raised) => ui_toast::raise(self.toast, raised),
         }

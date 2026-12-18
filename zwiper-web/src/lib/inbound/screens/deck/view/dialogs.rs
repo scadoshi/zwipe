@@ -166,7 +166,8 @@ pub fn DeckDialogsHost(
             }
         });
     });
-    // Decks replaces the gone deck in history, so Back never reopens it.
+    // Decks takes the gone deck's place in history, its Profile and Cards entries both, so Back never
+    // reopens it.
     let delete = use_callback(move |()| {
         spawn(async move {
             // A lost earlier try that deleted it reads as deleted.
@@ -180,7 +181,7 @@ pub fn DeckDialogsHost(
                 .or_landed(|| ())
                 .is_some()
             {
-                navigator.replace(Route::DeckList {});
+                replace_deck_views(navigator, deck_id, Route::DeckList {}).await;
             }
         });
     });
