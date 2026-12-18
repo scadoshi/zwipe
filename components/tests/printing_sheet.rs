@@ -600,9 +600,18 @@ fn a_melded_printing_marks_its_melded_card() {
         }
     }
     let html = render(app);
+    let id = meld_half().scryfall_data.id;
     assert!(
-        html.contains(&format!(r#"data-face="{RESULT_ID}:0""#)),
-        "the melded card: {html}"
+        html.contains(&format!(r#"data-face="{id}:meld1""#)),
+        "the half turned onto its melded card: {html}"
+    );
+    let back = html
+        .split(r#"class="two-sided-face two-sided-back""#)
+        .nth(1)
+        .unwrap_or_default();
+    assert!(
+        back.contains("melded-large.jpg"),
+        "the melded card's image on the turned face: {html}"
     );
 }
 

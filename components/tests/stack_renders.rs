@@ -144,9 +144,7 @@ fn hovering_one_card_re_renders_only_its_stack() {
 fn flipping_one_card_re_renders_only_its_stack() {
     let flipped = stacks_rendered_by(true, |probe| {
         let mut faces = probe.faces;
-        faces
-            .write()
-            .insert(Spot::new("Group 11", id(11, 0)).key(), 1);
+        faces.write().insert(id(11, 0), 1);
     });
     assert_eq!(flipped, 1, "only the flipped card's stack, of {STACKS}");
 }
