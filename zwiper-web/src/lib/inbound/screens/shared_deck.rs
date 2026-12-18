@@ -44,7 +44,6 @@ use crate::inbound::cards::card_keys::send_card;
 use crate::inbound::cards::card_row::{CardOverlays, use_card_overlays};
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen, use_otag_reveals};
 use crate::inbound::cards::send_to::{SendToHost, use_send_to};
-use crate::inbound::remembered;
 use crate::inbound::router::Route;
 use crate::inbound::screens::deck::export::SharedExportDrawer;
 use crate::inbound::screens::deck::view::body::DeckPageBody;
@@ -158,8 +157,6 @@ pub fn SharedDeck(owner: String, slug: String, token: String, view: Option<DeckV
         }
     });
     let link_token = token.clone();
-    // Where this link's Budget pick is kept for the session; a token that can't parse keeps none.
-    let budget_slot = token_id(&token).ok().map(remembered::shared_budget_slot);
     let mut result: Resource<Result<HttpSharedDeck, FetchError>> =
         use_resource(use_reactive!(|token| async move {
             fetch_shared(client, &token).await
@@ -217,7 +214,7 @@ pub fn SharedDeck(owner: String, slug: String, token: String, view: Option<DeckV
             named: !not_shared,
             div { class: "screen-content",
             match &*result.read() {
-                None => rsx! { SharedDeckView { deck: None, shown, on_view, on_leave: back_out, on_hint, budget_slot } },
+                None => rsx! { SharedDeckView { deck: None, shown, on_view, on_leave: back_out, on_hint } },
                 Some(Err(e)) if e.is_dead_end() => rsx! {
                     DeadEnd { line: NOT_SHARED_LINE }
                 },
@@ -230,7 +227,7 @@ pub fn SharedDeck(owner: String, slug: String, token: String, view: Option<DeckV
                     }
                 },
                 Some(Ok(deck)) => rsx! {
-                    SharedDeckView { deck: Some(deck.clone()), shown, on_view, on_leave: back_out, on_hint, budget_slot }
+                    SharedDeckView { deck: Some(deck.clone()), shown, on_view, on_leave: back_out, on_hint }
                 },
             }
             }
@@ -253,8 +250,6 @@ fn SharedDeckView(
     on_leave: Callback<()>,
     // What the title's `?` opens, over the page or its Cards.
     on_hint: Callback<()>,
-    // Where a Budget pick on this link is kept for the session.
-    budget_slot: Option<String>,
 ) -> Element {
     // The image preview and the printing sheet, to look at only.
     let overlays = use_card_overlays();
@@ -290,15 +285,13 @@ fn SharedDeckView(
     let face = use_signal(|| 0usize);
     let faces: Signal<HashMap<Uuid, usize>> = use_signal(HashMap::new);
     let mut currency = use_signal(PriceCurrency::default);
-    // Once per deck, Budget opens on the pick kept for this link this session, else the deck's own
-    // currency; a pick holds for the visit and is kept for the session, and the rows price in it.
-    let mut opened: Signal<Option<PriceCurrency>> = use_signal(|| None);
-    let kept_slot = budget_slot.clone();
+    // Each time the page opens a deck, Budget, the rows and their group totals open in the deck's
+    // own currency. A pick moves them together for the visit and is never kept.
     let mut seeded_for: Signal<Option<(Option<String>, String)>> = use_signal(|| None);
     let opening = deck.as_ref().map(|d| {
         (
             (d.owner.clone(), d.name.clone()),
-            StatsProfile::from(d).currency(),
+            rows_currency(d),
         )
     });
     use_effect(use_reactive!(|opening| {
@@ -307,18 +300,9 @@ fn SharedDeckView(
         };
         if seeded_for.peek().as_ref() != Some(&key) {
             seeded_for.set(Some(key));
-            let kept = kept_slot.as_deref().and_then(remembered::kept_budget_pick);
-            let open = opening_currency(kept, open_in);
-            opened.set(Some(open));
-            currency.set(open);
+            currency.set(open_in);
         }
     }));
-    use_effect(move || {
-        let picked = currency();
-        if let (Some(opened), Some(slot)) = (*opened.peek(), budget_slot.as_deref()) {
-            remembered::keep_budget_pick(slot, opened, picked);
-        }
-    });
     // The stacks' reveal and whether the open card's drawer shows.
     let reveal = use_signal(Reveal::default);
     let details_open = use_signal(|| false);
@@ -613,10 +597,10 @@ fn SharedDeckView(
     }
 }
 
-/// The currency Budget, the rows and their group totals open in: the pick `kept` for this link
-/// this session, else `own`, the deck's own currency. A later pick moves them all together.
-fn opening_currency(kept: Option<PriceCurrency>, own: PriceCurrency) -> PriceCurrency {
-    kept.unwrap_or(own)
+/// The currency Budget, the rows and their group totals open in: the deck's own, the one its
+/// owner set for it, as on the owner's page.
+fn rows_currency(deck: &HttpSharedDeck) -> PriceCurrency {
+    deck.currency()
 }
 
 /// The head's price chip: the main board plus the command zone at each card's chosen printing,
@@ -654,18 +638,18 @@ mod tests {
     }
 
     #[test]
-    fn the_rows_open_on_the_kept_budget_pick_else_the_deck_s_currency() {
+    fn rows_and_group_totals_price_in_the_deck_s_currency() {
         let mut deck: HttpSharedDeck = serde_json::from_str(
             r#"{"name":"Krenko","format":"commander","commander":null,"partner_commander":null,"background":null,"signature_spell":null,"entries":[]}"#,
         )
         .expect("the fixture deck parses");
-        deck.price_target_currency = Some(PriceCurrency::Eur);
-        let own = StatsProfile::from(&deck).currency();
-        assert_eq!(opening_currency(None, own), PriceCurrency::Eur, "no pick kept");
+        assert_eq!(rows_currency(&deck), PriceCurrency::Usd, "no currency set");
+        deck.price_target_currency = Some(PriceCurrency::Tix);
+        assert_eq!(rows_currency(&deck), PriceCurrency::Tix, "the owner's TIX");
         assert_eq!(
-            opening_currency(Some(PriceCurrency::Tix), own),
-            PriceCurrency::Tix,
-            "a pick kept for the link"
+            rows_currency(&deck),
+            StatsProfile::from(&deck).currency(),
+            "Budget opens in the same currency as the rows"
         );
     }
 
