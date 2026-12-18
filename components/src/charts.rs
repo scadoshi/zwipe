@@ -79,6 +79,12 @@ const DEFAULT_LABEL_WIDTH: &str = "5ch";
 /// Counterspell, on one line; a two-word role wraps.
 const DRAW_ODDS_LABEL_WIDTH: &str = "12ch";
 
+/// The Draw odds bucket that is the deck's lands, not a card role.
+const LAND_BUCKET: &str = "Land";
+
+/// A Draw odds count cell: a percent, a character wider than a bare count.
+const ODDS_COUNT_STYLE: &str = SUFFIXED_COUNT_CELL_STYLE;
+
 /// The fewest columns a vertical chart lays out: a chart with fewer bars
 /// draws them at this many columns' width, centered, so one bar reads as a
 /// bar and not a slab.
@@ -277,27 +283,23 @@ pub fn BarChart(
     // Three grid cells and the row's reveal, spanning the grid.
     let chip_row = |index: usize, bar: &Bar| {
         rsx! {
-            div { class: "chart-chip-label", style: "padding:var(--space-1) 0;text-align:right;",
-                if bar.revealable {
-                    button { class: chip_class(bar), title: chip_label(bar), onclick: tap_chip(bar.key.clone()),
-                        "{chip_label(bar)}"
+            ChipBarRow {
+                label: rsx! {
+                    if bar.revealable {
+                        button { class: chip_class(bar), title: chip_label(bar), onclick: tap_chip(bar.key.clone()),
+                            "{chip_label(bar)}"
+                        }
+                    } else {
+                        span { class: "stat-chip stat-chip-muted", title: chip_label(bar), "{chip_label(bar)}" }
                     }
-                } else {
-                    span { class: "stat-chip stat-chip-muted", title: chip_label(bar), "{chip_label(bar)}" }
-                }
-            }
-            div { class: "chart-track",
-                div { class: "chart-fill chart-bar", style: "width:{bar.pct}%;{bar_delay(index)}" }
-            }
-            span { class: "chart-row-count", style: count_style, "{number::with_separators(bar.count)}{count_suffix}" }
-            // Mounted shut under every row so opening one is a class
-            // change the reveal can ease, not a fresh node.
-            div { class: reveal_class(bar), style: "grid-column:1 / -1;",
-                div { class: "keyword-reveal-inner",
-                    if let Some(content) = reveal_content(bar) {
-                        {content}
-                    }
-                }
+                },
+                pct: bar.pct,
+                fill_class: "chart-fill chart-bar",
+                fill_delay: bar_delay(index),
+                count: format!("{}{count_suffix}", number::with_separators(bar.count)),
+                count_style,
+                reveal_class: reveal_class(bar),
+                reveal: reveal_content(bar),
             }
         }
     };
@@ -365,6 +367,36 @@ pub fn BarChart(
                         SeeMore { open: fold_open(), on_toggle: toggle_fold }
                     }
                 },
+            }
+        }
+    }
+}
+
+/// One row of a chip chart's grid: the label cell, the bar, the count, and the row's reveal
+/// spanning the grid. The reveal is mounted shut under every row so opening one is a class
+/// change the reveal can ease, not a fresh node.
+#[component]
+fn ChipBarRow(
+    label: Element,
+    pct: u32,
+    fill_class: &'static str,
+    fill_delay: String,
+    count: String,
+    count_style: &'static str,
+    reveal_class: &'static str,
+    reveal: Option<Element>,
+) -> Element {
+    rsx! {
+        div { class: "chart-chip-label", style: "padding:var(--space-1) 0;text-align:right;", {label} }
+        div { class: "chart-track",
+            div { class: "{fill_class}", style: "width:{pct}%;{fill_delay}" }
+        }
+        span { class: "chart-row-count", style: count_style, "{count}" }
+        div { class: reveal_class, style: "grid-column:1 / -1;",
+            div { class: "keyword-reveal-inner",
+                if let Some(content) = reveal {
+                    {content}
+                }
             }
         }
     }
@@ -628,6 +660,13 @@ pub fn DrawOdds(
     deck_size: u32,
     buckets: Vec<(&'static str, u32)>,
     hint: Option<Element>,
+    /// Each role's oracle tags, keyed by short name (`DeckMetrics::card_role_tags`). Set, a
+    /// role's name is the same chip the Distributions chart draws and opens its tags under the
+    /// row; unset, every name is plain text. The Land row is plain text either way.
+    #[props(default)]
+    role_tags: Option<BTreeMap<&'static str, Vec<String>>>,
+    #[props(default)] describe_tag: Option<Callback<String, Option<String>>>,
+    #[props(default)] on_examples: Option<Callback<String>>,
 ) -> Element {
     const MAX_TURN: u32 = 20;
     let mut turn = use_signal(|| 0u32);
@@ -657,6 +696,70 @@ pub fn DrawOdds(
         })
         .collect();
     let (shown_rows, folded_rows) = fold_split(&rows, FOLD_AT);
+    // A screen that provides [`KeptChips`] gets its open role and role tag back on Back.
+    let chips = try_use_context::<KeptChips>();
+    let mut selected_role: Signal<Option<String>> =
+        use_kept_if(chips.map(|c| c.slot("odds role")), || None);
+    // The last opened role, kept through a close so its reveal can ease out.
+    let mut shown_role: Signal<Option<String>> = use_signal(|| None);
+    let shown_key = shown_role();
+    let selected_key = selected_role();
+    let reveal_row = reveal_at(selected_key.as_deref(), shown_key.as_deref());
+    let chip_row = |index: usize, label: &'static str, pct: u32| {
+        let (fill_class, fill_delay) = odds_fill((!stepped()).then_some(index));
+        let name = zwipe_core::text::sentence_case(label);
+        let at = reveal_row.filter(|at| at.key == label);
+        let reveal_class = if at.is_some_and(|at| at.open) {
+            "keyword-reveal open"
+        } else {
+            "keyword-reveal"
+        };
+        let tags = role_tags
+            .as_ref()
+            .and_then(|by_short| {
+                by_short
+                    .iter()
+                    .find(|(short, _)| card_role::label_for_short_name(short) == label)
+                    .map(|(_, tags)| tags.clone())
+            })
+            .unwrap_or_default();
+        rsx! {
+            ChipBarRow {
+                label: rsx! {
+                    if label == LAND_BUCKET {
+                        span { style: "font-size:0.7rem;color:var(--text-primary);opacity:0.9;", "{name}" }
+                    } else {
+                        button {
+                            class: if selected_role().as_deref() == Some(label) { "chip selected" } else { "chip" },
+                            title: "{name}",
+                            onclick: move |evt: MouseEvent| {
+                                evt.stop_propagation();
+                                shown_role.set(Some(label.to_owned()));
+                                if selected_role().as_deref() == Some(label) {
+                                    selected_role.set(None);
+                                } else {
+                                    selected_role.set(Some(label.to_owned()));
+                                }
+                            },
+                            "{name}"
+                        }
+                    }
+                },
+                pct,
+                fill_class,
+                fill_delay,
+                count: format!("{pct}%"),
+                count_style: ODDS_COUNT_STYLE,
+                reveal_class,
+                reveal: at.map(|_| {
+                    let kept = chips.map(|c| c.slot(&format!("odds {label} tag")));
+                    rsx! {
+                        RoleTags { tags, describe_tag, on_examples, kept }
+                    }
+                }),
+            }
+        }
+    };
     rsx! {
         div { style: "display:flex;flex-direction:column;gap:var(--space-1);padding:0 var(--space-3);",
             div { style: "display:flex;align-items:center;justify-content:center;gap:var(--space-2);",
@@ -682,16 +785,35 @@ pub fn DrawOdds(
                     StepGlyph { sign: StepSign::Plus }
                 }
             }
-            for (index, (label, pct)) in shown_rows.iter().copied().enumerate() {
-                OddsRow { label, pct, entrance: (!stepped()).then_some(index) }
-            }
-            if let Some(rest) = folded_rows {
-                Fold { open: fold_open(),
-                    for (index, (label, pct)) in rest.iter().copied().enumerate() {
-                        OddsRow { label, pct, entrance: (!stepped()).then_some(index) }
+            if role_tags.is_some() {
+                // A grid so the chip column is as wide as the widest chip, as Distributions' is.
+                div { class: "chart-chip-grid", style: "display:grid;column-gap:var(--space-2);align-items:center;",
+                    for (index, (label, pct)) in shown_rows.iter().copied().enumerate() {
+                        {chip_row(index, label, pct)}
+                    }
+                    if let Some(rest) = folded_rows {
+                        Fold { open: fold_open(), subgrid: true,
+                            for (index, (label, pct)) in rest.iter().copied().enumerate() {
+                                {chip_row(index, label, pct)}
+                            }
+                        }
                     }
                 }
-                SeeMore { open: fold_open(), on_toggle: toggle_fold }
+                if folded_rows.is_some() {
+                    SeeMore { open: fold_open(), on_toggle: toggle_fold }
+                }
+            } else {
+                for (index, (label, pct)) in shown_rows.iter().copied().enumerate() {
+                    OddsRow { label, pct, entrance: (!stepped()).then_some(index) }
+                }
+                if let Some(rest) = folded_rows {
+                    Fold { open: fold_open(),
+                        for (index, (label, pct)) in rest.iter().copied().enumerate() {
+                            OddsRow { label, pct, entrance: (!stepped()).then_some(index) }
+                        }
+                    }
+                    SeeMore { open: fold_open(), on_toggle: toggle_fold }
+                }
             }
         }
     }

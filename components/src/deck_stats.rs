@@ -309,7 +309,11 @@ pub fn ManaBody(
     clippy::wildcard_enum_match_arm,
     reason = "keyboard_types::Key is a foreign enum of every key; only the keys handled act"
 )]
-pub fn DrawOddsStepper(metrics: DeckMetrics) -> Element {
+pub fn DrawOddsStepper(
+    metrics: DeckMetrics,
+    #[props(default)] describe_tag: Option<Callback<String, Option<String>>>,
+    #[props(default)] on_examples: Option<Callback<String>>,
+) -> Element {
     let (deck_size, buckets) = metrics.draw_odds_buckets();
     rsx! {
         div {
@@ -326,7 +330,7 @@ pub fn DrawOddsStepper(metrics: DeckMetrics) -> Element {
                     "document.querySelectorAll('#web-draw-odds .stepper-btn')[{at}]?.click()"
                 ));
             },
-            DrawOdds { deck_size, buckets }
+            DrawOdds { deck_size, buckets, role_tags: Some(metrics.card_role_tags.clone()), describe_tag, on_examples }
         }
     }
 }
@@ -385,7 +389,7 @@ pub fn DeckStats(
         }
         if let Some(m) = charts {
             crate::DeckFold { fold_key: "Draw odds", title: "Draw odds", folded, accessory: draw_odds_hint(),
-                DrawOddsStepper { metrics: m }
+                DrawOddsStepper { metrics: m, describe_tag, on_examples }
             }
         }
         if ghost {
