@@ -56,7 +56,7 @@ use zwipe_ui::screens::home::{
     two_row_place, two_row_top, two_row_turn_step,
 };
 use zwipe_ui::shortcuts::{
-    CARD_READ_KEYS, CardReadKey, HAND_KEYS, HandKey, card_read_key, hand_key,
+    CARD_READ_KEYS, CARD_SEARCH_KEY, CardReadKey, HAND_KEYS, HandKey, card_read_key, hand_key,
 };
 
 use crate::card_tilt::use_card_tilt;
@@ -1116,7 +1116,15 @@ pub fn HomeHand(
         STACK_DETAILS_CLASS,
         &CARD_READ_KEYS,
         Callback::new(move |key: String| {
-            let (Some(on_card_key), Some(pressed)) = (on_card_key, card_read_key(&key)) else {
+            let pressed = match page_press(&key) {
+                PagePress::Card(pressed) => pressed,
+                PagePress::Search => {
+                    crate::focus_card_search();
+                    return;
+                }
+                PagePress::None => return,
+            };
+            let Some(on_card_key) = on_card_key else {
                 return;
             };
             spawn(async move {
@@ -1506,6 +1514,26 @@ fn Countdown(
     });
     rsx! {
         span { class, "{home::NEXT_IN} {countdown(expires_at, now())}" }
+    }
+}
+
+/// What a key pressed on Home's page does once the hand's own keys have passed on it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PagePress {
+    /// A card key, for the held card.
+    Card(CardReadKey),
+    /// `/`: the cursor goes into the card search, since this registration takes the keys from
+    /// the search bar's own `/` under it.
+    Search,
+    /// Nothing on Home.
+    None,
+}
+
+fn page_press(key: &str) -> PagePress {
+    match card_read_key(key) {
+        Some(pressed) => PagePress::Card(pressed),
+        None if key == CARD_SEARCH_KEY => PagePress::Search,
+        None => PagePress::None,
     }
 }
 
@@ -1975,5 +2003,15 @@ mod tests {
             html.contains("--strips-a: 3; --chars-a: 30; --strips-b: 3; --chars-b: 30;"),
             "the hidden card makes no room: {html}"
         );
+    }
+
+    /// Home's hand takes the page keys, so it hands `/` to the card search, as every screen with
+    /// a search bar does, and still keeps the card keys.
+    #[test]
+    fn slash_on_home_goes_to_the_card_search() {
+        assert_eq!(page_press(CARD_SEARCH_KEY), PagePress::Search);
+        assert_eq!(page_press("/"), PagePress::Search);
+        assert_eq!(page_press("p"), PagePress::Card(CardReadKey::Printings));
+        assert_eq!(page_press("x"), PagePress::None);
     }
 }
