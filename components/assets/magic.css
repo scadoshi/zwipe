@@ -5870,6 +5870,14 @@ html.keyboard-up .swipe-dock-pair {
     margin-left: 0;
 }
 
+/* On a line of its own (the name's script marks it) the tail drops the
+   raise, which would tuck it up under the words, and takes the regular gap
+   below them instead. */
+.deck-head-name[data-tail-wrapped] > .deck-head-name-tail {
+    top: 0;
+    margin-top: var(--space-2);
+}
+
 .deck-head-title {
     margin: 0;
     min-width: 0;

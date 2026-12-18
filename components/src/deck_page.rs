@@ -348,6 +348,47 @@ pub fn DeckViewSwitchGhost(shown: DeckView) -> Element {
     }
 }
 
+/// Marks a deck head's name `data-tail-wrapped` while its `?` and dots sit on a line of their
+/// own under the name, so the sheet can give them the regular gap below the words. Installed
+/// once per document: it watches each `.deck-head-name` for size changes and new nodes.
+pub(crate) const TAIL_WRAP_JS: &str = r"
+(() => {
+  if (window.__zwHeadWrap) return;
+  window.__zwHeadWrap = true;
+  const fit = (name) => {
+    const title = name.querySelector(':scope > .deck-head-title');
+    const tail = name.querySelector(':scope > .deck-head-name-tail');
+    if (!title || !tail) return;
+    const lines = [...title.getClientRects()];
+    if (!lines.length) return;
+    const bottom = Math.max(...lines.map((r) => r.bottom));
+    name.toggleAttribute('data-tail-wrapped', tail.getBoundingClientRect().top >= bottom - 8);
+  };
+  const sizes = new ResizeObserver((entries) => { for (const e of entries) fit(e.target.closest('.deck-head-name') || e.target); });
+  const watch = (root) => {
+    const names = root.matches && root.matches('.deck-head-name') ? [root] : [];
+    if (root.querySelectorAll) names.push(...root.querySelectorAll('.deck-head-name'));
+    for (const n of names) {
+      sizes.observe(n);
+      const title = n.querySelector(':scope > .deck-head-title');
+      if (title) sizes.observe(title);
+      fit(n);
+    }
+  };
+  watch(document.body);
+  new MutationObserver((records) => {
+    for (const r of records) for (const n of r.addedNodes) if (n instanceof Element) watch(n);
+  }).observe(document.body, { childList: true, subtree: true });
+})();
+";
+
+/// Installs [`TAIL_WRAP_JS`] for every deck head on the page, once per document.
+pub(crate) fn use_deck_head_tail_wrap() {
+    use_hook(|| {
+        document::eval(TAIL_WRAP_JS);
+    });
+}
+
 /// The head: the `name` across its row, its `?` and its `menu` (a [`crate::MoreMenu`]) trailing
 /// the name's last word as one unit, over the facts as chips: `byline` first as a `by <byline>`
 /// chip when given, the warnings chip last while the deck has any. The host's `actions` sit at
@@ -366,6 +407,7 @@ pub fn DeckHead(
     #[props(default)] has_featured: bool,
     children: Element,
 ) -> Element {
+    use_deck_head_tail_wrap();
     rsx! {
         div { class: "deck-head",
             div { class: "deck-head-text",

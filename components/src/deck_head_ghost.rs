@@ -5,6 +5,7 @@ use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
 
 use crate::GhostText;
+use crate::deck_page::use_deck_head_tail_wrap;
 use crate::featured_strip::FeaturedStrip;
 
 /// The word widths, in ch, a [`GhostWords`] cycles through.
@@ -65,6 +66,7 @@ pub fn DeckHeadGhost(
     #[props(default = true)] featured: bool,
     #[props(default)] switch: Option<Element>,
 ) -> Element {
+    use_deck_head_tail_wrap();
     let title_chars = if phone { PHONE_TITLE_CHARS } else { WIDE_TITLE_CHARS };
     rsx! {
         div { class: "deck-head",
