@@ -157,6 +157,7 @@ pub fn CardRow(
     // The card details' crossfade, installed the first time the row opens, so its flip or meld
     // eases on every screen that shows rows.
     let swap_installed: Rc<Cell<bool>> = use_hook(|| Rc::new(Cell::new(false)));
+    crate::turn_mark::use_turn_mark();
     use_effect(use_reactive!(|is_expanded| {
         if is_expanded && !swap_installed.replace(true) {
             drawer_swap::install();

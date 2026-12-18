@@ -2624,6 +2624,14 @@ button.set-chip:focus-visible {
     overflow: hidden;
     border-radius: max(1rem, 4.75%) / max(1rem, 3.5%);
     pointer-events: none;
+    transition: opacity 160ms var(--ease-enter);
+}
+
+/* The sheen lies flat beside the card it shines on, so while that card turns (`turning`,
+   turn_mark.rs) it fades out, and it comes back once the turn ends. */
+:is(.two-sided, .flip-spin).turning ~ .card-sheen {
+    opacity: 0;
+    transition-duration: 100ms;
 }
 
 .card-sheen::before {
@@ -3612,6 +3620,25 @@ html.keyboard-up .swipe-dock-pair {
     height: 100%;
 }
 
+/* A printing that turns (two sides, or a flip card's half turn in place) takes its dim on what
+   turns, not on the flat veil over its box, so nothing stays behind the spin. */
+.cover-flow-card:has(> .two-sided, > img.flip-spin)::after {
+    display: none;
+}
+
+.cover-flow-card > .two-sided > .two-sided-face,
+.cover-flow-card > img.flip-spin {
+    filter: brightness(calc(1 - var(--flow-dim, 0)));
+}
+
+.cover-flow-card > .two-sided > .two-sided-face {
+    transition: filter 0.3s ease;
+}
+
+.cover-flow-card > img.flip-spin {
+    transition: rotate 0.4s ease-out, filter 0.3s ease;
+}
+
 /* A printing's own ghost in the card's shape, under its image from the
    start and for good, so the card is never empty, even while a phone has
    yet to paint an image it has decoded. It is a layer of its own from the
@@ -3713,16 +3740,25 @@ html.keyboard-up .swipe-dock-pair {
 
 @media (prefers-reduced-motion: reduce) {
     .cover-flow-card,
-    .cover-flow-card::after {
+    .cover-flow-card::after,
+    .cover-flow-card > .two-sided > .two-sided-face,
+    .cover-flow-card > img.flip-spin {
         transition: none;
     }
 }
 
 /* Under the Dynamic style the focus motion draws every card each frame
-   (dynamic_focus.rs), so nothing eases between its frames. */
+   (dynamic_focus.rs), so nothing eases between its frames; a flip card still eases its turn. */
 .cover-flow-stage.dynamic-focus .cover-flow-card,
-.cover-flow-stage.dynamic-focus .cover-flow-card::after {
+.cover-flow-stage.dynamic-focus .cover-flow-card::after,
+.cover-flow-stage.dynamic-focus .cover-flow-card > .two-sided > .two-sided-face {
     transition: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cover-flow-stage.dynamic-focus .cover-flow-card > img.flip-spin {
+        transition: rotate 0.4s ease-out;
+    }
 }
 
 /* ---- DrawerSheet (components::DrawerSheet): a page's docks step aside ----
@@ -6668,6 +6704,15 @@ footer.site-footer .site-footer-note {
     .home-hand-link > .home-hand-face.tilting::after {
         opacity: 1;
         transition-duration: 160ms;
+    }
+
+    /* The shine lies flat on the card's box, so it fades out while a card inside turns
+       (`turning`, turn_mark.rs) and comes back after. */
+    .deck-stack .card-stack:not(.tap) .card-stack-card.tilting:has(.turning)::after,
+    .deck-head-card > .deck-head-card-image.tilting:has(.turning)::after,
+    .home-hand-link > .home-hand-face.tilting:has(.turning)::after {
+        opacity: 0;
+        transition-duration: 100ms;
     }
 
     /* The featured image also floats on hover (.floatable), so it keeps the

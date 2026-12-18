@@ -5,6 +5,8 @@
 //! or over a linked card in Home's hand, leans it toward where the pointer is on it, from corner to corner, by at most 6 degrees each way
 //! (`MOST` in [`TILT_JS`]): the lift's hover lean (`window.__zwipeMotion.lean`), which leans the
 //! lifted card 4 degrees. While it leans it rises a little and a soft shine sits under the pointer.
+//! The shine lies flat on the card's box, so it fades out while a card inside turns (`turning`,
+//! [`crate::turn_mark`]) and comes back after.
 //! Leaving the card eases it back. A touch, a pen, a button held down, a dealing stack and
 //! `prefers-reduced-motion` lean nothing, and a tap stack (a phone's) has no hover to lean on.
 //!
@@ -65,6 +67,7 @@ const TILT_SELECTOR: &str = ".deck-stack .card-stack:not(.tap):not(.dealing) .ca
 /// Installs the card tilt on the page, with the shared motion it reads.
 pub(crate) fn use_card_tilt() {
     crate::use_card_motion();
+    crate::turn_mark::use_turn_mark();
     use_hook(|| {
         document::eval(&TILT_JS.replace("__SEL__", TILT_SELECTOR));
     });

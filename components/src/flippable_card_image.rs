@@ -315,6 +315,7 @@ pub fn FlippableCardImage(
     controls: FlipControls,
 ) -> Element {
     let own_face: Signal<usize> = use_signal(move || initial_face);
+    crate::turn_mark::use_turn_mark();
     // This image's own name for the turn it keeps, so two images of one card never share one.
     let instance = use_hook(next_instance);
     let face_idx = face.unwrap_or(own_face);

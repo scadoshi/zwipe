@@ -231,6 +231,7 @@ pub fn CoverFlow(
     #[props(default)] melds: FlowMelds,
 ) -> Element {
     crate::use_hover_tilt();
+    crate::turn_mark::use_turn_mark();
     let dynamic = crate::dynamic_focus::use_dynamic_focus();
     let stage_id = use_hook(|| format!("cover-flow-{}", uuid::Uuid::new_v4()));
     let mut wheel = use_signal(|| 0.0_f64);
