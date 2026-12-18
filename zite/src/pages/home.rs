@@ -62,7 +62,7 @@ fn Testimonials() -> Element {
     rsx! {
         section { class: "home-players",
             h2 {
-                "Deck builder testimonials"
+                "Testimonials"
                 // A link, so a raised button like the hero's store buttons.
                 span { class: "rating-link",
                     LinkButton { href: APP_STORE_URL,
