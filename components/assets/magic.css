@@ -3937,6 +3937,18 @@ html.keyboard-up .swipe-dock-pair {
     font-weight: 700;
 }
 
+/* Commanders: each list's head pins at the top of the scroll until the next list's head pushes
+   it off, the head's section being its containing block. The gap under it is padding, so the
+   page color covers the rows that scroll beneath. */
+:is(.web-commanders-list, .commanders-lists) .home-section-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin-bottom: 0;
+    padding-block: var(--space-2) var(--space-3);
+    background-color: var(--bg-primary);
+}
+
 .home-section-title-link {
     color: var(--ink-accent-primary, var(--accent-primary));
     text-decoration: none;

@@ -412,7 +412,7 @@ pub fn Commanders() -> Element {
                 // its children, so an unbounded column would grow to content
                 // width and overflow the viewport on long rows.
                 div {
-                    class: "flex-col",
+                    class: "flex-col commanders-lists",
                     style: "max-width: 40rem; width: 100%; padding: 0 var(--space-4);",
                     // The whole page ghosts on the first load: the list with its header title as a bar,
                     // its Quick add, Show and Sort rows as their shapes.
