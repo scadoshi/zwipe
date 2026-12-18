@@ -17,6 +17,7 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
 use zwipe_ui::card::finish::Finish;
+use zwipe_ui::card::turn::{is_flip_layout, turn_faces, upside_class};
 use zwipe_ui::shortcuts::{self, LiftKey};
 
 use crate::icons::{DockIcon, FLIP};
@@ -486,7 +487,10 @@ pub fn use_lift_reopen(card: Lifted, dismissing: Signal<bool>) -> LiftReopen {
 /// which the keyboard guards and the flip key look for. `above` and `below` stand centered over
 /// and under the card's place and stay there while the card is dragged, with the card drawn
 /// smaller to leave them room; a press on `below` never sets the card down, so it can hold a
-/// button, and with it a double-faced card's Flip moves to the place's right end.
+/// button, and with it a double-faced card's Flip moves to the place's right end. A flip card
+/// (layout "flip") has one image, which its Flip turns upside down in place and back. Each Flip
+/// press reports the face it turned to through `on_face_change`, so the host's other places the
+/// card shows turn with it.
 #[component]
 pub fn CardLift(
     sd: ScryfallData,
@@ -497,6 +501,7 @@ pub fn CardLift(
     #[props(default)] finish: Option<Finish>,
     #[props(default)] above: Option<Element>,
     #[props(default)] below: Option<Element>,
+    #[props(default)] on_face_change: Option<EventHandler<usize>>,
     on_close: EventHandler<()>,
 ) -> Element {
     use_card_lift();
@@ -521,6 +526,23 @@ pub fn CardLift(
     let finish = use_shown_finish(&sd, finish);
     let shines = finish != Finish::Matte;
     let two = sd.face_count() > 1;
+    let flip_card = is_flip_layout(&sd);
+    let face_total = turn_faces(&sd);
+    // The face its Flip presses have turned it to, which the host hears of; a drag turns the
+    // card in the page's script alone.
+    let mut pressed_face = use_signal(|| face.min(face_total.saturating_sub(1)));
+    let upside = upside_class(&sd, pressed_face());
+    let mut press_flip = move || {
+        let next = pressed_face
+            .peek()
+            .saturating_add(1)
+            .checked_rem(face_total)
+            .unwrap_or(0);
+        pressed_face.set(next);
+        if let Some(on_face_change) = on_face_change {
+            on_face_change.call(next);
+        }
+    };
     let name_of = |index: usize| {
         sd.card_faces
             .as_ref()
@@ -613,7 +635,7 @@ pub fn CardLift(
                     div { class: "card-lift-face card-lift-front two-sided-face",
                         match front {
                             Some((url, alt)) => rsx! {
-                                img { src: "{url}", alt: "{alt}", draggable: false }
+                                img { class: upside, src: "{url}", alt: "{alt}", draggable: false }
                             },
                             None => rsx! {
                                 FlippableCardImage {
@@ -678,7 +700,7 @@ pub fn CardLift(
                         {below}
                     }
                 }
-                if two {
+                if two || flip_card {
                     button {
                         r#type: "button",
                         class: "card-flip-button card-lift-flip",
@@ -689,7 +711,10 @@ pub fn CardLift(
                         onpointerup: move |e| e.stop_propagation(),
                         onclick: move |e| {
                             e.stop_propagation();
-                            document::eval(FLIP_JS);
+                            press_flip();
+                            if two {
+                                document::eval(FLIP_JS);
+                            }
                         },
                         DockIcon { path: FLIP }
                     }

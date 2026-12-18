@@ -21,7 +21,7 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::scryfall_data::ImageSize;
 use zwipe_ui::card::finish::Finish;
-use zwipe_ui::card::turn::Turn;
+use zwipe_ui::card::turn::{Turn, upside_class};
 
 use crate::back_online::use_back_online;
 use crate::flippable_card_image::{decoded, mark_image_seen};
@@ -412,6 +412,7 @@ pub fn CoverFlow(
                                 (_, Some(url)) => {
                                     let eager = offset == 0;
                                     let alt = format!("{}, {}", card.scryfall_data.name, card.scryfall_data.set_name);
+                                    let upside = upside_class(&card.scryfall_data, face);
                                     let mark = format!("{}:{face}", card.scryfall_data.id);
                                     // A double-faced printing turns as one card with two sides.
                                     let total = card.scryfall_data.face_count();
@@ -421,11 +422,11 @@ pub fn CoverFlow(
                                         if total > 1 {
                                             {
                                                 let [up, down] = turn.sides(total);
-                                                let side = |url: Option<String>| url.map_or_else(|| rsx! {}, |url| flow_image(url, &alt, None, eager, arrived));
+                                                let side = |url: Option<String>| url.map_or_else(|| rsx! {}, |url| flow_image(url, &alt, None, eager, arrived, None));
                                                 two_sided(turn, Some(&mark), side(side_url(up)), side(side_url(down)))
                                             }
                                         } else {
-                                            {flow_image(url, &alt, Some(&mark), eager, arrived)}
+                                            {flow_image(url, &alt, Some(&mark), eager, arrived, upside)}
                                         }
                                         // The middle card's sheen drifts; the ones behind hold still.
                                         CardSheen {
@@ -594,6 +595,7 @@ fn flow_image(
     mark: Option<&str>,
     eager: bool,
     mut arrived: Signal<Arrivals>,
+    upside: Option<&'static str>,
 ) -> Element {
     let shown = tile(true, arrived.read().get(&url));
     let src = arrived.read().src(&url);
@@ -605,7 +607,7 @@ fn flow_image(
             div { class: "cover-flow-ghost" }
         }
         img {
-            class: if shown.image_shown() { "shown" } else { "" },
+            class: format!("{} {}", if shown.image_shown() { "shown" } else { "" }, upside.unwrap_or_default()),
             src: "{src}",
             alt: "{alt}",
             "data-face": mark,

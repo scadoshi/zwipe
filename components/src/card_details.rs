@@ -249,13 +249,19 @@ pub(crate) fn KindChips(
     }
 }
 
-/// The `data-face` of the face shown: its index, then `m` while a meld half shows its melded
-/// card.
-fn face_mark(face: usize, melded: bool) -> String {
+/// The `data-face` of the face shown: the first of `faces` that reads the same as face `face`,
+/// then `m` while a meld half shows its melded card. A reversible card prints the same text on
+/// both faces, so its Flip keeps the mark and the details hold still instead of crossfading.
+fn face_mark(faces: Option<&[FaceRules]>, face: usize, melded: bool) -> String {
+    let shown = faces.and_then(|faces| faces.get(face));
+    let first = faces
+        .zip(shown)
+        .and_then(|(faces, shown)| faces.iter().position(|f| f == shown))
+        .unwrap_or(face);
     if melded {
-        format!("{face}m")
+        format!("{first}m")
     } else {
-        face.to_string()
+        first.to_string()
     }
 }
 
@@ -449,7 +455,7 @@ pub fn CardDetails(
                     type_line: face.type_line,
                     rarity,
                     cost: Some(face.mana_cost),
-                    face: face_mark(cur, melded),
+                    face: face_mark(faces.as_deref(), cur, melded),
                 }
                 if !face.oracle.is_empty() {
                     OracleText { text: face.oracle, class: "card-detail-oracle card-details-oracle".to_string() }
@@ -701,7 +707,7 @@ pub fn CardDetailsPanel(
                 KindChips {
                     type_line: current_face.as_ref().map_or_default(|f| f.type_line.clone()),
                     rarity,
-                    face: face_mark(cur, melded.is_some()),
+                    face: face_mark(faces.as_deref(), cur, melded.is_some()),
                 }
             }
             if let Some(line) = meld_line {

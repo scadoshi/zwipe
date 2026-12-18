@@ -5,6 +5,51 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
+use zwipe_core::domain::card::scryfall_data::ScryfallData;
+
+/// The layout of the Kamigawa flip cards, which print both halves on one image, the second
+/// upside down.
+const FLIP_LAYOUT: &str = "flip";
+
+/// Whether `card` is a flip card (Bushi Tenderfoot // Kenzo the Hardhearted): one image that
+/// Flip turns upside down in place, and back, rather than spinning to a back face.
+#[must_use]
+pub fn is_flip_layout(card: &ScryfallData) -> bool {
+    card.layout == FLIP_LAYOUT
+}
+
+/// How many faces Flip turns `card` through: a flip card's two halves, else the faces with an
+/// image each ([`ScryfallData::face_count`]).
+#[must_use]
+pub fn turn_faces(card: &ScryfallData) -> usize {
+    if is_flip_layout(card) {
+        card.card_faces
+            .as_ref()
+            .map_or(1, |faces| faces.len().max(1))
+    } else {
+        card.face_count()
+    }
+}
+
+/// Whether `card` shows upside down at `face`: a flip card on its second half.
+#[must_use]
+pub fn upside_down(card: &ScryfallData, face: usize) -> bool {
+    is_flip_layout(card) && face == 1
+}
+
+/// The class a flip card's image wears at `face`, which turns it in place, or `None` for any
+/// other card.
+#[must_use]
+pub fn upside_class(card: &ScryfallData, face: usize) -> Option<&'static str> {
+    is_flip_layout(card).then(|| {
+        if upside_down(card, face) {
+            "flip-upside"
+        } else {
+            "flip-upright"
+        }
+    })
+}
+
 /// A two-sided card turned to show face `face`: a half turn per Flip press, always the same way,
 /// so repeated presses keep the card spinning and never turn it back. The face alone cannot say
 /// how far the card has turned (face 0 follows face 1 on a two-faced card), so a card that
@@ -119,6 +164,53 @@ mod tests {
         face.saturating_add(1).checked_rem(total).unwrap_or(0)
     }
 
+    /// The fixture card in `layout`, its two faces sharing one image when `one_image`, as a flip
+    /// card's do, else each with its own.
+    fn faced(layout: &str, one_image: bool) -> ScryfallData {
+        let mut card: serde_json::Value =
+            serde_json::from_str(include_str!("../test_support/card.json"))
+                .expect("the fixture parses");
+        let sd = card.get_mut("scryfall_data").expect("its data");
+        let face_image = if one_image {
+            serde_json::Value::Null
+        } else {
+            sd["image_uris"].clone()
+        };
+        if !one_image {
+            sd["image_uris"] = serde_json::Value::Null;
+        }
+        sd["oracle_text"] = serde_json::Value::Null;
+        sd["layout"] = serde_json::json!(layout);
+        sd["card_faces"] = serde_json::json!([
+            { "object": "card_face", "name": "Bushi Tenderfoot", "mana_cost": "{W}",
+              "type_line": "Creature", "oracle_text": "", "image_uris": face_image },
+            { "object": "card_face", "name": "Kenzo the Hardhearted", "mana_cost": "",
+              "type_line": "Legendary Creature", "oracle_text": "", "image_uris": face_image }
+        ]);
+        serde_json::from_value(sd.clone()).expect("the faced card parses")
+    }
+
+    #[test]
+    fn a_flip_card_turns_through_its_halves_upside_down_in_place() {
+        let bushi = faced("flip", true);
+        assert!(is_flip_layout(&bushi));
+        assert_eq!(turn_faces(&bushi), 2);
+        assert_eq!(upside_class(&bushi, 0), Some("flip-upright"));
+        assert_eq!(upside_class(&bushi, 1), Some("flip-upside"));
+        assert!(upside_down(&bushi, flip(0, turn_faces(&bushi))));
+        assert!(!upside_down(&bushi, flip(1, turn_faces(&bushi))));
+    }
+
+    #[test]
+    fn a_double_faced_card_spins_and_never_turns_upside_down() {
+        let delver = faced("transform", false);
+        assert!(!is_flip_layout(&delver));
+        assert_eq!(turn_faces(&delver), delver.face_count());
+        assert_eq!(turn_faces(&delver), 2);
+        assert_eq!(upside_class(&delver, 1), None);
+        assert!(!upside_down(&delver, 1));
+    }
+
     #[test]
     fn a_flip_turns_the_card_over() {
         assert_eq!(Turn::new(0).half_turns(), 0);
@@ -164,7 +256,11 @@ mod tests {
     fn a_two_faced_card_s_sides_keep_their_faces_through_every_turn() {
         let mut turn = Turn::new(0);
         for _ in 0..4 {
-            assert_eq!(turn.sides(2), [0, 1], "neither side changes its image mid turn");
+            assert_eq!(
+                turn.sides(2),
+                [0, 1],
+                "neither side changes its image mid turn"
+            );
             turn = turn.to(flip(turn.face(), 2), 2);
         }
     }

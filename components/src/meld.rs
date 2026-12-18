@@ -13,6 +13,7 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::card::scryfall_data::all_parts::Meld;
+use zwipe_ui::card::turn::Turn;
 
 /// How far a melded card's fetch has come.
 #[derive(Debug, Clone, PartialEq)]
@@ -53,6 +54,8 @@ fn shown_result(wanted: bool, fetch: Option<&MeldFetch>) -> Option<&ScryfallData
 pub struct MeldToggle {
     meld: Option<Meld>,
     result: Option<ScryfallData>,
+    /// The melded card once fetched, whether or not Meld is on: the back of the card that turns.
+    fetched: Option<ScryfallData>,
     /// The half's Scryfall id, its key in [`MeldSource::on`].
     id: Uuid,
     /// Whether the half's Meld is on.
@@ -74,6 +77,23 @@ impl MeldToggle {
     #[must_use]
     pub fn shown(&self) -> Option<&ScryfallData> {
         self.result.as_ref()
+    }
+
+    /// The melded card once fetched, on or off: the side a meld half turns to, which stays drawn
+    /// while the half turns back.
+    #[must_use]
+    pub fn fetched(&self) -> Option<&ScryfallData> {
+        self.fetched.as_ref()
+    }
+
+    /// The turn of the half drawn as a card with two sides, the half and the melded card, or
+    /// `None` until the melded card is in. `key` names the card and where it shows
+    /// ([`Turn::track`]). Meld turns it the way Flip turns a double-faced card, on round to the half
+    /// again when it is toggled off, never crossfading one card into the other.
+    pub fn turn(&self, key: impl std::hash::Hash) -> Option<Turn> {
+        self.fetched
+            .as_ref()
+            .map(|_| Turn::track(key, usize::from(self.result.is_some()), 2))
     }
 
     /// `card` as it shows: the melded card, with `card`'s own profile, while
@@ -129,7 +149,20 @@ impl MeldToggle {
 /// off at first, and one state wherever the card shows.
 #[must_use]
 pub fn use_meld(sd: &ScryfallData) -> MeldToggle {
-    MeldToggle::of(sd, try_use_context::<MeldSource>())
+    let source = try_use_context::<MeldSource>();
+    let toggle = MeldToggle::of(sd, source);
+    // The melded card is fetched as the half shows, so the first Meld already has the card's
+    // other side to spin onto.
+    let result_id = toggle.meld.as_ref().map(|m| m.result_id);
+    use_effect(use_reactive!(|result_id| {
+        if let Some((result_id, source)) = result_id.zip(source) {
+            let known = source.results.peek().contains_key(&result_id);
+            if !known {
+                source.request.call(result_id);
+            }
+        }
+    }));
+    toggle
 }
 
 impl MeldToggle {
@@ -147,9 +180,17 @@ impl MeldToggle {
             let results = s.results.read();
             shown_result(wanted, results.get(&m.result_id)).cloned()
         });
+        let fetched =
+            meld.as_ref()
+                .zip(source)
+                .and_then(|(m, s)| match s.results.read().get(&m.result_id) {
+                    Some(MeldFetch::Ready(card)) => Some((**card).clone()),
+                    _ => None,
+                });
         Self {
             meld,
             result,
+            fetched,
             id: sd.id,
             wanted,
             failed,

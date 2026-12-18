@@ -1,10 +1,14 @@
 //! The app's lifted card, opened by a row's or a panel's `Image`.
 
+use std::collections::HashMap;
 use std::time::Duration;
 
 use components::keys;
-use components::{CARD_LIFT_MS, CardLift, use_card_lift, use_lift_reopen, use_overlay_back};
+use components::{
+    CARD_LIFT_MS, CardLift, share_face, use_card_lift, use_lift_reopen, use_overlay_back,
+};
 use dioxus::prelude::*;
+use uuid::Uuid;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_ui::card::finish::Finish;
 
@@ -54,6 +58,10 @@ pub fn ImagePreview(
     finish: Option<Finish>,
     #[props(default)] above: Option<Element>,
     #[props(default)] below: Option<Element>,
+    /// The screen's shared faces, which the lift's Flip turns, so every place the card shows on
+    /// the screen turns with it.
+    #[props(default)]
+    faces: Option<Signal<HashMap<Uuid, usize>>>,
 ) -> Element {
     use_card_lift();
     let mut dismissing = use_signal(|| false);
@@ -101,6 +109,7 @@ pub fn ImagePreview(
                 },
                 CardLift {
                     key: "{sd.id}",
+                    on_face_change: share_face(faces, sd.id),
                     sd,
                     face,
                     finish,

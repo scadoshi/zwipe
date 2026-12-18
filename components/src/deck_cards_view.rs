@@ -639,9 +639,10 @@ pub fn DeckRow(
     let card_id = row.card.scryfall_data.id;
     let spot = Spot::new(&group, card_id);
     let spot_key = spot.key();
-    let shown_face = use_memo(use_reactive!(|spot_key| faces
+    // One face per card on the screen: every place the card shows turns together.
+    let shown_face = use_memo(use_reactive!(|card_id| faces
         .read()
-        .get(&spot_key)
+        .get(&card_id)
         .copied()
         .unwrap_or(0)))();
     let is_selected = use_memo(use_reactive!(|spot_key| selected() == Some(spot_key)))();
@@ -684,7 +685,7 @@ pub fn DeckRow(
                     show_art: show_art.map(|on| on()),
                     on_image,
                     on_face_change: move |next: usize| {
-                        faces.write().insert(spot_key, next);
+                        faces.write().insert(card_id, next);
                     },
                     face: Some(shown_face),
                     on_qty_change: on_qty,
@@ -794,7 +795,7 @@ pub fn DeckStacks(
                 .into_iter()
                 .map(|row| {
                     let face = shown_faces
-                        .get(&Spot::new(&section.key, row.card.scryfall_data.id).key())
+                        .get(&row.card.scryfall_data.id)
                         .copied()
                         .unwrap_or(0);
                     StackCard {
@@ -979,13 +980,9 @@ pub fn DeckStackDrawer(
         card, qty, kind, ..
     } = row;
     let card_id = card.scryfall_data.id;
-    // The face is the pinned stack card's, the one the details came from; the card's own for
-    // details the featured strip opened.
-    let face_key = reveal()
-        .pinned()
-        .filter(|spot| spot.card() == card_id)
-        .map_or(card_id, Spot::key);
-    let shown_face = faces.read().get(&face_key).copied().unwrap_or(0);
+    // A card shows one face on the screen, wherever the details came from, so their Flip turns
+    // every place the card shows.
+    let shown_face = faces.read().get(&card_id).copied().unwrap_or(0);
     let on_image = on_image.map(|open| {
         let image_of = card.scryfall_data.clone();
         EventHandler::new(move |face: usize| open.call((image_of.clone(), face)))
@@ -1035,7 +1032,7 @@ pub fn DeckStackDrawer(
             class: DRAWER_CLASSES,
             face: Some(shown_face),
             on_face_change: move |face: usize| {
-                faces.write().insert(face_key, face);
+                faces.write().insert(card_id, face);
             },
             describe_tag,
             on_examples,

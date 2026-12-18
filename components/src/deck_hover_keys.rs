@@ -142,9 +142,9 @@ pub fn use_deck_hover_keys(keys: DeckHoverKeys) {
                 let Some((row, board)) = row_of.call(id) else {
                     return;
                 };
-                let face_key = showing.map_or(id, Spot::key);
                 let row_selector = deck_cursor::row_selector(id, showing);
-                let shown_face = faces.peek().get(&face_key).copied().unwrap_or(0);
+                // One face per card on the screen: `v` turns every place the card shows.
+                let shown_face = faces.peek().get(&id).copied().unwrap_or(0);
                 match hover_keys::hover_action(hover, &row, board, shown_face) {
                     Some(HoverAction::Printings(card, slot)) => on_printing.call((*card, slot)),
                     Some(HoverAction::SendTo(card)) => send_card(on_send, send_to, *card),
@@ -169,7 +169,7 @@ pub fn use_deck_hover_keys(keys: DeckHoverKeys) {
                         }
                     }
                     Some(HoverAction::Flip(_, next)) => {
-                        faces.write().insert(face_key, next);
+                        faces.write().insert(id, next);
                     }
                     Some(HoverAction::Meld(_)) => {
                         MeldToggle::of(&row.card.scryfall_data, meld_source).toggle();

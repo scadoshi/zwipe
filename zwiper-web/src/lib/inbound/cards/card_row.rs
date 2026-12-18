@@ -75,7 +75,7 @@ pub fn CardOverlaysHost(
         }
     });
     rsx! {
-        ImagePreview { card: preview }
+        ImagePreview { card: preview, faces }
         if let Some(card) = printing() {
             PrintingSheet {
                 key: "{card.scryfall_data.id}",

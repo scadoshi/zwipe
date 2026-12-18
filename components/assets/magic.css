@@ -801,12 +801,12 @@
 .deck-head-card-image .flip-face,
 .deck-featured-image > .flip-face {
     border-radius: calc(5% + 1px) / calc(3.6% + 1px);
-    box-shadow: inset 0 0 0 1px var(--border-secondary), var(--shadow-md);
+    --face-shadow: inset 0 0 0 1px var(--border-secondary), var(--shadow-md);
 }
 
 .deck-head-card-image .flip-face:has(> .card-proxy-slot),
 .deck-featured-image > .flip-face:has(> .card-proxy-slot) {
-    box-shadow: none;
+    --face-shadow: none;
 }
 
 /* A leaver fades out downward over PREVIEW_FADE_MS. */
@@ -2381,6 +2381,22 @@ button.set-chip:focus-visible {
     min-height: 0;
     max-width: 100%;
     max-height: 100%;
+    box-shadow: var(--face-shadow, none);
+}
+
+/* A face that turns casts its host's shadow and ring (`--face-shadow`) from the sides that
+   turn, not from the box they turn in, so nothing stays behind the card while it spins. */
+.flip-face:has(> .two-sided) {
+    box-shadow: none;
+}
+
+.flip-face > .two-sided,
+.flip-face > .two-sided > .two-sided-face {
+    border-radius: inherit;
+}
+
+.flip-face > .two-sided > .two-sided-face {
+    box-shadow: var(--face-shadow, none);
 }
 
 /* Img owns its own sizing and rounding. Per-context max bounds are layered by
@@ -5824,6 +5840,16 @@ html.keyboard-up .swipe-dock-pair {
     outline-offset: 2px;
 }
 
+/* A face that turns wears the ring on its turning sides, so it never stays behind the spin. */
+.deck-head-card-image:focus-visible .flip-face:has(> .two-sided) {
+    outline: none;
+}
+
+.deck-head-card-image:focus-visible .flip-face > .two-sided > .two-sided-face {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+}
+
 /* The name chip, then the role chip, wrapping and centered under the image
    as Home's deck tiles set theirs. */
 .deck-head-card-chips {
@@ -8703,4 +8729,23 @@ button.outcome-split:focus-visible {
    marks the name as a copy. */
 #clone_name {
     text-overflow: clip;
+}
+
+/* ---- Flip cards (layout "flip": Bushi Tenderfoot // Kenzo the Hardhearted) ----
+   One image that prints its second half upside down: Flip turns it half a turn in place, and
+   Flip again turns it back, never the 3D spin to another face. */
+img.flip-upright,
+img.flip-upside {
+    transition: rotate 0.4s ease-out;
+}
+
+img.flip-upside {
+    rotate: 180deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    img.flip-upright,
+    img.flip-upside {
+        transition: none;
+    }
 }

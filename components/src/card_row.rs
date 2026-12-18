@@ -18,7 +18,7 @@ use zwipe_core::domain::card::scryfall_data::ImageSize;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::{Board, deck_metrics};
 use zwipe_ui::card::finish::Finish;
-use zwipe_ui::card::turn::Turn;
+use zwipe_ui::card::turn::{Turn, upside_class};
 
 use crate::card_actions::{BoardMoveButtons, CardMarkButtons, CardStepper};
 use crate::hover_stack::{HeldEntry, HoverStack};
@@ -245,10 +245,10 @@ pub fn CardRow(
         "card-row-art art-hidden"
     };
     // The name sits beside the art, so the art has no alt of its own.
-    let thumb = move |url: String| {
+    let thumb = move |url: String, upside: Option<&'static str>| {
         rsx! {
             img {
-                class: "{art_class}",
+                class: "{art_class} {upside.unwrap_or_default()}",
                 src: "{url}",
                 loading: "lazy",
                 draggable: false,
@@ -257,17 +257,28 @@ pub fn CardRow(
             }
         }
     };
-    // A double-faced card's art turns as one card with two sides.
+    // A double-faced card's art turns as one card with two sides; a meld half's art and its
+    // melded card's turn the same way, and a flip card's one crop turns upside down in place.
     let total = shown.face_count();
-    let turn = Turn::track(("row", sd.id), art_face, total);
+    let upside = upside_class(sd, art_face);
+    let meld_sides = meld.turn(("row-meld", sd.id)).zip(meld.fetched());
     let art = art_url.map(|url| {
         let crop = |side: usize| shown.face_art_crop_url(side).map(str::to_string);
-        match turn.sides(total) {
-            [up, down] if !melded && total > 1 => {
-                let side = |url: Option<String>| url.map_or_else(|| rsx! {}, thumb);
-                two_sided(turn, None, side(crop(up)), side(crop(down)))
-            }
-            _ => thumb(url),
+        if total > 1 && !melded {
+            let turn = Turn::track(("row", sd.id), art_face, total);
+            let [up, down] = turn.sides(total);
+            let side = |url: Option<String>| url.map_or_else(|| rsx! {}, |url| thumb(url, None));
+            two_sided(turn, None, side(crop(up)), side(crop(down)))
+        } else if let Some((turn, melded_card)) = meld_sides.as_ref() {
+            let side = |side: usize| {
+                let card = if side == 0 { sd } else { melded_card };
+                card.face_art_crop_url(0)
+                    .map_or_else(|| rsx! {}, |url| thumb(url.to_string(), None))
+            };
+            let [up, down] = turn.sides(2);
+            two_sided(*turn, None, side(up), side(down))
+        } else {
+            thumb(url, upside)
         }
     });
     // Compact-row price: the copy's price in the deck's currency; `None` (no

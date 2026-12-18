@@ -15,7 +15,7 @@ use uuid::Uuid;
 use zwipe_core::domain::card::card_profile::CardProfile;
 use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
 use zwipe_ui::card::finish::Finish;
-use zwipe_ui::card::turn::Turn;
+use zwipe_ui::card::turn::{Turn, is_flip_layout, turn_faces, upside_down};
 
 use crate::card_face_buttons::{flip_button, meld_button};
 use crate::meld::use_meld;
@@ -332,27 +332,48 @@ pub fn FlippableCardImage(
     // A flip card (Kamigawa) prints its second half upside down on its one face: it flips
     // through both halves, the image turning half a turn on the second while its details show
     // that half, and every half draws the one face's image.
-    let flip_card = view.layout == "flip";
-    let total = if flip_card {
-        view.card_faces.as_ref().map_or(1, |faces| faces.len().max(1))
-    } else {
-        view.face_count()
-    };
+    let flip_card = is_flip_layout(view);
+    let total = turn_faces(view);
     // Clamp so a stale/over-large `initial_face` still resolves to a real face.
     let cur = face_idx().min(total.saturating_sub(1));
-    let turned = flip_card && cur == 1;
+    let turned = upside_down(view, cur);
     let alt = face_name(view, cur);
     let failed = *failed_here.read();
     let image_url = face_image(view, if flip_card { 0 } else { cur }, size, failed);
     let is_no_image = image_url.is_none();
-    // A double-faced card with art draws both faces, one on each side of a card that turns.
-    let turn = Turn::track((instance, view.id), cur, total);
-    let sides = (total > 1 && !is_no_image && !flip_card).then(|| {
-        turn.sides(total).map(|face| FaceArt {
+    // A double-faced card with art draws both faces, one on each side of a card that turns; a
+    // meld half draws itself and its melded card the same way, so Meld spins it onto the whole
+    // melded card instead of crossfading one image into the other.
+    let own_id = sd_now.id;
+    let mut turn = Turn::track((instance, own_id), cur, total);
+    let sides = if total > 1 && !is_no_image && !flip_card {
+        Some(turn.sides(total).map(|face| FaceArt {
             url: face_image(view, face, size, failed),
             alt: face_name(view, face),
+        }))
+    } else if let Some(melded_turn) = meld
+        .turn((instance, own_id, "meld"))
+        .filter(|_| total == 1 && !flip_card && failed != Some(own_id))
+    {
+        turn = melded_turn;
+        meld.fetched().map(|melded| {
+            turn.sides(2).map(|side| {
+                if side == 0 {
+                    FaceArt {
+                        url: face_image(&sd_now, 0, size, failed),
+                        alt: face_name(&sd_now, 0),
+                    }
+                } else {
+                    FaceArt {
+                        url: face_image(melded, 0, size, failed),
+                        alt: face_name(melded, 0),
+                    }
+                }
+            })
         })
-    });
+    } else {
+        None
+    };
     // The card and face shown, which the card details' crossfade reads (`drawer_swap`).
     let face_mark = format!("{}:{cur}", view.id);
     let printing = view.id;

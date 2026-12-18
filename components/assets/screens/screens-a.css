@@ -519,14 +519,14 @@ img.card-ghost {
 
 .flippable-card-wrapper.card-image > .flip-face {
     border-radius: 5% / 3.6%;
-    box-shadow: var(--shadow-md);
+    --face-shadow: var(--shadow-md);
 }
 
 /* A ghost card's blank image casts no shadow, and a card with no art casts
    its proxy's own. */
 .swipe-stack-ghost-card .flippable-card-wrapper.card-image > .flip-face,
 .flippable-card-wrapper.card-image > .flip-face:has(> .card-proxy-slot) {
-    box-shadow: none;
+    --face-shadow: none;
 }
 
 /* Inside the swipe stack the image is bound to the padded card layer's
@@ -550,7 +550,7 @@ img.card-ghost {
    same box, so their shadows would pile into one heavy halo, which a light
    theme shows as a banded box. A card flying off keeps its own. */
 .swipe-stack-card:not(.top, .swipe-stack-exiting) .flippable-card-wrapper.card-image > .flip-face {
-    box-shadow: none;
+    --face-shadow: none;
 }
 
 /* A card that comes to the top takes its shadow at once, in the frame the

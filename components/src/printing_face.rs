@@ -91,7 +91,7 @@ impl FaceTurn {
     /// What turning `card` does, with `source` the host's melded cards.
     #[must_use]
     pub fn of(card: &Card, source: Option<MeldSource>) -> Self {
-        let faces = card.scryfall_data.face_count();
+        let faces = zwipe_ui::card::turn::turn_faces(&card.scryfall_data);
         if faces > 1 {
             Self::Flip(faces)
         } else if source.is_some() && card.scryfall_data.meld().is_some() {

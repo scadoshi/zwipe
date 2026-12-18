@@ -12,7 +12,7 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ImageSize;
 use zwipe_core::domain::deck::Board;
-use zwipe_ui::card::turn::Turn;
+use zwipe_ui::card::turn::{Turn, upside_class};
 use zwipe_ui::deck_cards::keys::card_label;
 use zwipe_ui::deck_cards::spot::Spot;
 use zwipe_ui::deck_cards::stacks;
@@ -122,13 +122,24 @@ pub fn CardStack(
                         None => card.scryfall_data.shown_face_image_url(face, ImageSize::Normal),
                     }
                     .map(str::to_owned);
-                    // A double-faced card's two faces, one on each side of a card that turns.
+                    // A double-faced card's two faces, one on each side of a card that turns; a meld
+                    // half's own face and its melded card turn the same way. A flip card's one image
+                    // turns upside down in place.
                     let total = card.scryfall_data.face_count();
-                    let sides = (meld.shown().is_none() && total > 1).then(|| {
-                        Turn::track(("stack", id), face, total).sides(total).map(|side| {
+                    let upside = upside_class(&card.scryfall_data, face);
+                    let sides = if total > 1 {
+                        let turn = Turn::track(("stack", id), face, total);
+                        Some((turn, turn.sides(total).map(|side| {
                             card.scryfall_data.shown_face_image_url(side, ImageSize::Normal).map(str::to_owned)
+                        })))
+                    } else {
+                        meld.turn(("stack-meld", id)).zip(meld.fetched()).map(|(turn, melded)| {
+                            (turn, turn.sides(2).map(|side| {
+                                let card = if side == 0 { &card.scryfall_data } else { melded };
+                                card.shown_face_image_url(0, ImageSize::Normal).map(str::to_owned)
+                            }))
                         })
-                    });
+                    };
                     let finish = CopyFinishes::shown(copies, meld.shown().unwrap_or(&card.scryfall_data), None);
                     let mut class = String::from("card-stack-slot");
                     if tucked {
@@ -171,10 +182,10 @@ pub fn CardStack(
                                 // An image that is missing or failed leaves the
                                 // card's text in the card's box.
                                 if let Some(src) = image.filter(|_| !failed.read().contains(&id)) {
-                                    if let Some([up, down]) = sides {
-                                        {two_sided(Turn::track(("stack", id), face, total), None, stack_image(up, failed, id), stack_image(down, failed, id))}
+                                    if let Some((turn, [up, down])) = sides {
+                                        {two_sided(turn, None, stack_image(up, failed, id, None), stack_image(down, failed, id, None))}
                                     } else {
-                                        {stack_image(Some(src), failed, id)}
+                                        {stack_image(Some(src), failed, id, upside)}
                                     }
                                     CardSheen { finish }
                                 } else {
@@ -212,12 +223,18 @@ pub fn CardStack(
 
 /// A stack card's image at `src`, lazily loaded; one that fails marks card `id` in `failed`, so
 /// the card draws its text instead.
-fn stack_image(src: Option<String>, mut failed: Signal<HashSet<Uuid>>, id: Uuid) -> Element {
+fn stack_image(
+    src: Option<String>,
+    mut failed: Signal<HashSet<Uuid>>,
+    id: Uuid,
+    class: Option<&'static str>,
+) -> Element {
     rsx! {
         if let Some(src) = src {
             img {
                 src: "{src}",
                 alt: "",
+                class,
                 loading: "lazy",
                 draggable: "false",
                 onerror: move |_| {

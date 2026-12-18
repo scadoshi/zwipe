@@ -12,6 +12,7 @@ use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use crate::icons::{DockIcon, FLIP};
 use crate::meld::{MeldToggle, use_meld};
 use crate::{MELD, data_action, share_face, use_shared_face};
+use zwipe_ui::card::turn::turn_faces;
 
 /// A featured card's Flip and Meld for its label row, from [`use_label_flip`]: the image takes
 /// [`face`](Self::face) and [`on_face_change`](Self::on_face_change) with
@@ -36,9 +37,7 @@ pub(crate) fn use_label_flip(
     let face = use_shared_face(faces, sd.id).unwrap_or(own_face);
     let meld = use_meld(sd);
     // A meld half showing its melded card turns that card's faces, not its own.
-    let total = meld
-        .shown()
-        .map_or_else(|| sd.face_count(), ScryfallData::face_count);
+    let total = meld.shown().map_or_else(|| turn_faces(sd), turn_faces);
     LabelFlip {
         face,
         on_face_change: share_face(faces, sd.id),
