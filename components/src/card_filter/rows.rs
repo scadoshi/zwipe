@@ -8,7 +8,7 @@ use dioxus::prelude::*;
 use zwipe_ui::filter::chips as filter_chips;
 use zwipe_ui::filter::draft::FilterDraft;
 use zwipe_ui::filter::fields::{End, Stat, TextField};
-use zwipe_ui::filter::picker::{self, PickerField, Sources};
+use zwipe_ui::filter::picker::{PickerField, Sources};
 use zwipe_ui::filter::sections::{
     self, ChipSet, Clear, ModeChip, NumberField, Row, Section, StepRow,
 };
@@ -19,7 +19,7 @@ use super::raise;
 use crate::icons::DockIcon;
 use crate::sleep::sleep_ms;
 use crate::step_glyph::{StepGlyph, StepSign};
-use crate::{Chip, ClearWrap, ClearX, EntryPhase, MatchButton, MatchNote, MatchPane, use_entries};
+use crate::{Chip, ClearWrap, ClearX, EntryPhase, MatchButton, MatchPane, use_entries};
 
 /// The open book on the Oracle tags rows that opens the tag dictionary.
 const BOOK: &str = "M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z";
@@ -677,16 +677,16 @@ fn NumberPair(
 /// with its results floating under it, over whatever follows. ↑ and ↓ move
 /// through the results, Enter or a tap picks the highlighted one, and a
 /// picked result stays listed, reading as picked, where the same unpicks it.
-/// The pills keep to the picks as they stood while the results show, so
-/// nothing above the box moves until they close: on Escape, on leaving the
-/// box, or as a pick empties the search. The card roles list every role
-/// while their box has focus.
+/// The pills stay on screen above the box and follow the picks as they are
+/// made, results showing or not: new ones grow in and removed ones shrink
+/// out ([`use_entries`]) while the pills' box eases to its new height and
+/// the pills that stay slide to their places ([`settle_picks_js`]), so the
+/// rows under them move smoothly. The card roles list every role while their
+/// box has focus.
 ///
-/// Closing runs in steps: the results ease away ([`PANE_OUT`]), then the
-/// pills settle, new ones growing in and removed ones shrinking out
-/// ([`use_entries`]), while the pills' box eases to its new height and the
-/// pills that stay slide to their places ([`settle_picks_js`]), so the box
-/// under them moves smoothly.
+/// Closing the results (Escape, leaving the box, a pick that empties the
+/// search) only eases them away ([`PANE_OUT`]); the pills are already in
+/// place, so nothing jumps.
 #[component]
 #[expect(
     clippy::wildcard_enum_match_arm,
@@ -705,30 +705,24 @@ fn Picker(
     let mut open = use_signal(|| false);
     // While the results ease away: whether the typed search goes with them.
     let mut leaving = use_signal(|| None::<Spend>);
-    // The pills as last drawn with the results closed. Not a signal: it is
-    // written while rendering.
-    let mut closed_row = use_hook(|| CopyValue::new(Vec::new()));
-    let (picked, results, more) = {
+    let (picked, results) = {
         let d = draft.read();
         let catalog = catalog.read();
-        let (results, more) = if open() {
-            field.results_and_more(&d.draft, &query(), &sources, &catalog)
+        let results = if open() {
+            field.results_and_more(&d.draft, &query(), &sources, &catalog).0
         } else {
-            (Vec::new(), false)
+            Vec::new()
         };
         let labeled = |values: Vec<String>| -> Vec<(String, String)> {
             let pair = |value: String| (field.label(&catalog, &value), value);
             values.into_iter().map(pair).collect()
         };
-        (labeled(field.picked(&d.draft)), labeled(results), more)
+        (labeled(field.picked(&d.draft)), labeled(results))
     };
-    if results.is_empty() {
-        closed_row.set(picked.clone());
-    }
     let pills = use_entries(
-        closed_row
+        picked
+            .iter()
             .cloned()
-            .into_iter()
             .map(|(label, value)| (value.clone(), (label, value)))
             .collect(),
     );
@@ -891,9 +885,6 @@ fn Picker(
                             index: i,
                             on_pick: move |()| toggle(value.clone()),
                         }
-                    }
-                    if more {
-                        MatchNote { {picker::MORE_MATCHES} }
                     }
                 }
             }

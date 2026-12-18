@@ -18,9 +18,6 @@ const WIDE_CAP: usize = 8;
 /// Results shown for artists and sets.
 const NARROW_CAP: usize = 5;
 
-/// The note under a picker's matches when its cap left more out.
-pub const MORE_MATCHES: &str = "Keep typing for more";
-
 /// A searchable picker.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PickerField {
