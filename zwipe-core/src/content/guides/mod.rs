@@ -891,7 +891,7 @@ pub static GUIDES: &[Guide] = &[
             },
             Block::H2("Why this commander"),
             Block::P(
-                "Expand a row and press Why this commander? for the Oracle tags it shares with your decks and the colors you keep building in. While you swipe, the card's details sheet shows the same reasons.",
+                "Expand a row and press Why this commander for the card roles it shares with your decks and the colors you keep building in. While you swipe, the card's details sheet shows the same reasons.",
             ),
             Block::Image {
                 file: "playstyle/03-why-this-commander.webp",

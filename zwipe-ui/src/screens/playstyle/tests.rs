@@ -762,8 +762,8 @@ fn the_copy_matches_the_app() {
     assert_eq!(ART, "Art");
     assert_eq!(TYPE, "Type");
     assert_eq!(COLOR, "Color");
-    assert_eq!(WHY, "Why this commander?");
-    assert_eq!(SHARES_TAGS, "Shares Oracle tags with your decks");
+    assert_eq!(WHY, "Why this commander");
+    assert_eq!(SHARES_TAGS, "Shares card roles with your decks");
     assert_eq!(CREATE_DECK, "Create deck");
     assert_eq!(MAYBEBOARD, "Maybeboard");
     assert_eq!(REMOVE, "Remove");

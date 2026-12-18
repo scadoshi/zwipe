@@ -102,10 +102,10 @@ pub const TYPE: &str = "Type";
 pub const COLOR: &str = "Color";
 
 /// The chip that folds a suggestion's reasons, also their heading where they sit open.
-pub const WHY: &str = "Why this commander?";
+pub const WHY: &str = "Why this commander";
 
 /// The lead-in of a suggestion's shared tags bullet.
-pub const SHARES_TAGS: &str = "Shares Oracle tags with your decks";
+pub const SHARES_TAGS: &str = "Shares card roles with your decks";
 
 /// A row's button that starts a deck with its commander.
 pub const CREATE_DECK: &str = "Create deck";
