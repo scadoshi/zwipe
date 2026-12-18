@@ -791,21 +791,30 @@ code {
         margin-left: 0;
     }
 
-    /* The two docks sit side by side, packed and centered under the card.
-       Where both don't fit inside the window's margins (under about 375px)
-       the second wraps under the first at the regular row gap, centered. */
+    /* The dock is the web app's phone dock, its own two stacked rows (arrows
+       over the actions, from magic.css), kept at the same gap and button
+       size and centered under the card instead of at the right. */
+    .home-demo-screen .swipe-bottom-row:has(> .swipe-dock-pair) {
+        align-items: center;
+    }
+
     .home-demo-screen .swipe-bottom-row > .swipe-dock-pair {
-        flex-direction: row;
-        flex-wrap: wrap;
-        justify-content: center;
-        align-items: stretch;
-        width: auto;
-        max-width: 100%;
+        align-items: center;
         margin-inline: auto;
     }
 
     .home-demo-screen .swipe-dock-pair > .action-dock {
-        justify-content: flex-start;
+        justify-content: center;
+    }
+
+    /* Play is the main action, alone on its own row between the card and the
+       dock: centered, at its normal size, one gap above the dock's two rows.
+       It leaves the row under the screen, which the dock's rows now fill. */
+    .home-demo-foot {
+        position: absolute;
+        inset-inline: 0;
+        bottom: calc(var(--space-5) + 3 * var(--space-2) + 2 * var(--dock-button-size, var(--button-h)));
+        min-height: 0;
     }
 }
 
