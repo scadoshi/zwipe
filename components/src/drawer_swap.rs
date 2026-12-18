@@ -4,7 +4,8 @@
 //! a stack card, a featured card, an unpriced card's chip) or on a Flip or
 //! Meld button, or a key, copies
 //! what the card details show as they show it: an open card details
-//! drawer's title bar and content, each open card row's art and detail, the
+//! drawer's title bar and content, each open card row's art and detail
+//! (only its detail on a flip or meld, whose art turns in place), the
 //! thumbnail of the collapsed row under the pointer or the keyboard, a
 //! details pane's head and body beside the card, each printing an open
 //! Printings sheet shows, and each card image in view (a swipe card, a
@@ -37,6 +38,8 @@ const SWAP_JS: &str = r"
   const faceOf = (el) => [...el.querySelectorAll('[data-face]')].map((m) => m.getAttribute('data-face')).join(' ');
   const DRAWER_PARTS = ':scope > .sheet-header, :scope > .sheet-content';
   const ROW_PARTS = ':scope > .card-row-compact > .card-row-art, :scope > .card-row-collapse > .card-row-collapse-inner';
+  // A flip or meld turns the row's art in place, so only its detail crossfades then.
+  const ROW_FACE_PARTS = ':scope > .card-row-collapse > .card-row-collapse-inner';
   const openRows = () => [...document.querySelectorAll('.card-row.expanded')].filter((row) => row.getClientRects().length > 0);
   // A collapsed row shows only its thumbnail turn: the row under the pointer or holding the
   // keyboard's focus, the one a key or a tap acts on, which changes when its thumbnail does.
@@ -223,7 +226,7 @@ const SWAP_JS: &str = r"
       const surface = {
         box: row,
         face: faceOf(row),
-        shots: shotsOf(row, ROW_PARTS).filter((shot) => shot.rect.width > 0 && shot.rect.height > 0),
+        shots: shotsOf(row, kind === 'face' ? ROW_FACE_PARTS : ROW_PARTS).filter((shot) => shot.rect.width > 0 && shot.rect.height > 0),
         fill: () => solidBehind(row),
       };
       surface.changed = () => row.isConnected && row.classList.contains('expanded') && faceOf(row) !== surface.face;
@@ -374,6 +377,20 @@ mod tests {
         assert!(
             SWAP_JS.contains(":scope > .card-row-compact > .card-row-art, :scope > .card-row-collapse > .card-row-collapse-inner"),
             "{SWAP_JS}"
+        );
+    }
+
+    #[test]
+    fn an_open_card_row_turn_crossfades_only_its_detail() {
+        assert!(
+            SWAP_JS.contains(
+                "const ROW_FACE_PARTS = ':scope > .card-row-collapse > .card-row-collapse-inner';"
+            ),
+            "{SWAP_JS}"
+        );
+        assert!(
+            SWAP_JS.contains("shotsOf(row, kind === 'face' ? ROW_FACE_PARTS : ROW_PARTS)"),
+            "a flip or meld leaves the row's turning art uncopied: {SWAP_JS}"
         );
     }
 
