@@ -1141,7 +1141,7 @@ fn the_copy_matches_the_app() {
             "Saving…"
         ]
     );
-    assert_eq!([PROFILE, BUDGET, TAGS], ["Profile", "Budget", "Tags"]);
+    assert_eq!([PROFILE, TARGETS, TAGS], ["Profile", "Targets", "Tags"]);
     assert_eq!(
         [
             DECK_NAME,

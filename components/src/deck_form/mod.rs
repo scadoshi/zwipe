@@ -1,4 +1,4 @@
-//! The deck create and edit form, drawn from the shared form model: Profile, Tags and Budget as
+//! The deck create and edit form, drawn from the shared form model: Profile, Tags and Targets as
 //! full-width sections in one column, and the Format, Deck tags and Oracle tags pickers as side
 //! drawers on the one tag selector. Every tap goes out as the model's [`Action`].
 
@@ -92,7 +92,7 @@ fn TagField(
     }
 }
 
-/// The form's fields from `model`, in Profile, Tags and Budget. A field's Swipe asks the screen
+/// The form's fields from `model`, in Profile, Tags and Targets. A field's Swipe asks the screen
 /// to open that slot's swipe picker through `on_swipe`. `name` is the name field's text, which
 /// the screen keeps in step with the model. Enter in a field saves, except in a command-zone
 /// search, where it picks a result. With `tap_clears`, a tap on a command-zone input clears its
@@ -207,7 +207,7 @@ pub fn DeckFields(
                 }
             }
             section { class: "form-section",
-                h2 { {model::BUDGET} }
+                h2 { {model::TARGETS} }
                 div { class: "form-field",
                     LabelRow { text: model::LAND_TARGET, topic: HintTopic::LandTarget,
                         if values.land_target.is_some() {

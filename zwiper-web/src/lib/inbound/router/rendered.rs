@@ -312,7 +312,7 @@ async fn about_is_the_changelog_and_the_footer_carries_privacy_and_the_credits()
 }
 
 #[tokio::test]
-async fn the_deck_form_and_its_ghost_hold_profile_tags_and_budget_in_one_form() {
+async fn the_deck_form_and_its_ghost_hold_profile_tags_and_targets_in_one_form() {
     let pages = pages(
         true,
         [Route::CreateDeck {}, Route::EditDeck { deck_id: deck_id() }],
@@ -323,7 +323,7 @@ async fn the_deck_form_and_its_ghost_hold_profile_tags_and_budget_in_one_form() 
         .skip(1)
         .filter_map(|rest| rest.split_once("</h2>").map(|(head, _)| head))
         .collect();
-    assert_eq!(heads, ["Profile", "Tags", "Budget"]);
+    assert_eq!(heads, ["Profile", "Tags", "Targets"]);
     assert!(
         create.contains("<form class=\"deck-form\""),
         "Enter finds the one form around every field"

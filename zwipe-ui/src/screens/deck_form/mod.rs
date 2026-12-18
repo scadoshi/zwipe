@@ -79,7 +79,7 @@ pub const LEAVE: &str = "Leave";
 pub const PROFILE: &str = "Profile";
 
 /// The second section's title: land and price targets.
-pub const BUDGET: &str = "Budget";
+pub const TARGETS: &str = "Targets";
 
 /// The third section's title: deck, oracle and other tags.
 pub const TAGS: &str = "Tags";
