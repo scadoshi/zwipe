@@ -11,7 +11,7 @@
 //! place and turn into its CSS variables. Reduced motion lifts and sets it down at once, rests it
 //! at once and closes on a flick with no flight; a drag still carries it.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use dioxus::prelude::*;
@@ -20,7 +20,7 @@ use zwipe_ui::card::finish::Finish;
 use zwipe_ui::shortcuts::{self, LiftKey};
 
 use crate::icons::{DockIcon, FLIP};
-use crate::{FlippableCardImage, data_action, use_shown_finish};
+use crate::{FlippableCardImage, MELD, data_action, use_meld, use_shown_finish};
 
 /// How long the lift and the set-down run, in milliseconds. A host waits this long after a close
 /// before it clears the card, so the set-down plays out.
@@ -325,7 +325,7 @@ pub(crate) const LIFT_JS: &str = r"if (!window.__zwipeLift) {
     p.style.transform = ''; p.style.visibility = ''; c.style.transform = '';
     const bd = p.closest('.card-lift').previousElementSibling;
     if (bd) { bd.style.transition = ''; bd.style.opacity = ''; }
-    L.rx = 0; L.ry = c.classList.contains('card-lift-two') && c.dataset.liftFace === '1' ? 180 : 0;
+    L.rx = 0; L.ry = c.dataset.liftFace === '1' ? 180 : 0;
     L.x = 0; L.y = 0; L.tx = L.rx; L.ty = L.ry; L.hx = 0; L.hy = 0; L.v = { rx: 0, ry: 0, x: 0, y: 0 };
     draw();
     watch(c);
@@ -535,9 +535,34 @@ pub fn CardLift(
         sd.face_image_url(1, ImageSize::Large)
             .map(|url| (url.to_owned(), name_of(1)))
     });
-    let shown_face = if two { face.min(1) } else { 0 };
-    let card_back = (!two).then(|| card_back_url(&sd));
-    let card_class = if two {
+    // A meld half turns to its melded card, which takes the place of the card back: Meld spins the
+    // card the way Flip does, onto the melded card and on round to the half again.
+    let meld = use_meld(&sd);
+    let melded_seen: Rc<RefCell<Option<ScryfallData>>> = use_hook(|| Rc::new(RefCell::new(None)));
+    if let Some(melded) = meld.shown() {
+        melded_seen.replace(Some(melded.clone()));
+    }
+    let melded = melded_seen.borrow().clone();
+    let melded_on = meld.shown().is_some();
+    let meld_shown = use_hook(|| Rc::new(Cell::new(melded_on)));
+    use_effect(use_reactive!(|melded_on| {
+        if meld_shown.replace(melded_on) != melded_on {
+            document::eval(FLIP_JS);
+        }
+    }));
+    let melded_back = melded.as_ref().and_then(|melded| {
+        melded
+            .face_image_url(0, ImageSize::Large)
+            .map(|url| (url.to_owned(), melded.name.clone()))
+    });
+    let turnable = two || melded_back.is_some();
+    let shown_face = if two {
+        face.min(1)
+    } else {
+        usize::from(melded_on)
+    };
+    let card_back = (!turnable).then(|| card_back_url(&sd));
+    let card_class = if turnable {
         "card-lift-card card-lift-two"
     } else {
         "card-lift-card"
@@ -626,6 +651,15 @@ pub fn CardLift(
                             }
                         }
                     }
+                    // A meld half's back is its melded card.
+                    if let Some((url, alt)) = melded_back.filter(|_| !two) {
+                        div { class: "card-lift-face card-lift-back two-sided-face two-sided-back",
+                            img { src: "{url}", alt: "{alt}", draggable: false }
+                            if shines {
+                                div { class: "card-lift-shine" }
+                            }
+                        }
+                    }
                     // A single-faced card's back, seen as a drag or a flick turns it over.
                     if let Some(url) = card_back {
                         div { class: "card-lift-face card-lift-back two-sided-face two-sided-back",
@@ -658,6 +692,22 @@ pub fn CardLift(
                             document::eval(FLIP_JS);
                         },
                         DockIcon { path: FLIP }
+                    }
+                }
+                if meld.available() {
+                    button {
+                        r#type: "button",
+                        class: "card-flip-button card-lift-flip card-meld-button",
+                        "aria-label": "Meld",
+                        title: "Meld",
+                        "data-action": data_action::MELD,
+                        onpointerdown: move |e| e.stop_propagation(),
+                        onpointerup: move |e| e.stop_propagation(),
+                        onclick: move |e| {
+                            e.stop_propagation();
+                            meld.toggle();
+                        },
+                        DockIcon { path: MELD }
                     }
                 }
             }

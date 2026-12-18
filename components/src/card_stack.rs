@@ -125,7 +125,7 @@ pub fn CardStack(
                     // A double-faced card's two faces, one on each side of a card that turns.
                     let total = card.scryfall_data.face_count();
                     let sides = (meld.shown().is_none() && total > 1).then(|| {
-                        Turn::new(face).sides(total).map(|side| {
+                        Turn::track(("stack", id), face, total).sides(total).map(|side| {
                             card.scryfall_data.shown_face_image_url(side, ImageSize::Normal).map(str::to_owned)
                         })
                     });
@@ -172,7 +172,7 @@ pub fn CardStack(
                                 // card's text in the card's box.
                                 if let Some(src) = image.filter(|_| !failed.read().contains(&id)) {
                                     if let Some([up, down]) = sides {
-                                        {two_sided(Turn::new(face), None, stack_image(up, failed, id), stack_image(down, failed, id))}
+                                        {two_sided(Turn::track(("stack", id), face, total), None, stack_image(up, failed, id), stack_image(down, failed, id))}
                                     } else {
                                         {stack_image(Some(src), failed, id)}
                                     }

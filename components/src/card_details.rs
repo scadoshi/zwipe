@@ -758,7 +758,6 @@ fn FlipButton(
             label: "Flip",
             path: FLIP,
             action: data_action::FLIP,
-            pressed: Some(current != 0),
             on_click: move |()| {
                 let next = current.saturating_add(1).checked_rem(face_count).unwrap_or(0);
                 face_idx.set(next);
@@ -786,7 +785,6 @@ fn MeldButton(meld: MeldToggle) -> Element {
             label: "Meld",
             path: MELD,
             action: data_action::MELD,
-            pressed: Some(meld.on()),
             on_click: move |()| meld.toggle(),
         }
     }

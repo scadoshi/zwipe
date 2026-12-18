@@ -87,9 +87,9 @@ impl LabelFlip {
 }
 
 /// Flip with classes `class`: turns a card with `total` faces from face `cur` to the next,
-/// writing it to `face` and handing it to `on_face_change`. It wears the accent while a face
-/// past the front shows, as the details drawer's Flip does. Its presses stop at the button, so
-/// a flip never opens or swipes the card under it.
+/// writing it to `face` and handing it to `on_face_change`. It is a plain action button, never
+/// lit, and the card it turns keeps turning the same way ([`Turn`](zwipe_ui::card::turn::Turn)).
+/// Its presses stop at the button, so a flip never opens or swipes the card under it.
 pub(crate) fn flip_button(
     class: &'static str,
     mut face: Signal<usize>,
@@ -97,14 +97,12 @@ pub(crate) fn flip_button(
     total: usize,
     on_face_change: Option<EventHandler<usize>>,
 ) -> Element {
-    let on = cur != 0;
     rsx! {
         button {
             r#type: "button",
-            class: if on { format!("{class} selected") } else { class.to_string() },
+            class,
             "aria-label": "Flip",
             title: "Flip",
-            "aria-pressed": "{on}",
             "data-action": data_action::FLIP,
             onclick: move |e| {
                 e.stop_propagation();
@@ -122,18 +120,16 @@ pub(crate) fn flip_button(
     }
 }
 
-/// Meld for a meld half: shows the melded card in its place, wearing the accent while it does.
+/// Meld for a meld half: shows the melded card in its place. A plain action button, never lit.
 /// Its presses stop at the button, as Flip's do.
 pub(crate) fn meld_button(meld: MeldToggle) -> Element {
-    let on = meld.on();
     rsx! {
         button {
             r#type: "button",
-            class: if on { "card-flip-button card-meld-button selected" } else { "card-flip-button card-meld-button" },
+            class: "card-flip-button card-meld-button",
             "data-action": data_action::MELD,
             "aria-label": "Meld",
             title: "Meld",
-            "aria-pressed": "{on}",
             onclick: move |e: MouseEvent| {
                 e.stop_propagation();
                 meld.toggle();

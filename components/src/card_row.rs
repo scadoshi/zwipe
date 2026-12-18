@@ -259,7 +259,7 @@ pub fn CardRow(
     };
     // A double-faced card's art turns as one card with two sides.
     let total = shown.face_count();
-    let turn = Turn::new(art_face);
+    let turn = Turn::track(("row", sd.id), art_face, total);
     let art = art_url.map(|url| {
         let crop = |side: usize| shown.face_art_crop_url(side).map(str::to_string);
         match turn.sides(total) {

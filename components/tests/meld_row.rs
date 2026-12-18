@@ -122,8 +122,8 @@ fn a_half_s_meld_is_one_state_for_its_details_image_and_stack_card() {
         "the details show the melded card: {html}"
     );
     assert!(
-        html.contains(r#"aria-pressed="true""#),
-        "its Meld reads on: {html}"
+        !html.contains("aria-pressed") && !html.contains("selected"),
+        "its Meld is a plain action button and never lights: {html}"
     );
     let image = html.split(r#"class="the-image""#).nth(1).unwrap();
     let image = image.split(r#"class="the-stack""#).next().unwrap();

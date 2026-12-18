@@ -471,7 +471,7 @@ fn a_meld_half_s_sheet_offers_meld() {
     let html = render(app);
     let dock = dock(&html);
     assert!(dock.contains(r#"data-action="meld""#), "{dock}");
-    assert!(dock.contains(r#"aria-pressed="false""#), "off: {dock}");
+    assert!(!dock.contains("aria-pressed"), "a plain action button: {dock}");
     assert!(!dock.contains("action-dock-on"), "unlit: {dock}");
 }
 
@@ -512,10 +512,9 @@ fn a_melded_row_s_sheet_opens_melded_and_melds_every_printing() {
         "the other printing's melded card is asked for: {html}"
     );
     let dock = dock(&html);
-    assert!(dock.contains(r#"aria-pressed="true""#), "Meld on: {dock}");
     assert!(
-        dock.contains(r#"class="action-dock-btn action-dock-on""#),
-        "lit as the dock lights a toggle: {dock}"
+        !dock.contains("aria-pressed") && !dock.contains("action-dock-on"),
+        "Meld is a plain action button and never lights: {dock}"
     );
 }
 

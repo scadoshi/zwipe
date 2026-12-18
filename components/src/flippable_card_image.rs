@@ -237,6 +237,12 @@ pub enum FlipControls {
     Host,
 }
 
+/// A number no other image has.
+fn next_instance() -> u64 {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+}
+
 /// Renders a card image with a flip-icon overlay for cards that have multiple faces.
 ///
 /// Owns the `face_idx` state internally (seeded from `initial_face`), unless
@@ -301,6 +307,8 @@ pub fn FlippableCardImage(
     controls: FlipControls,
 ) -> Element {
     let own_face: Signal<usize> = use_signal(move || initial_face);
+    // This image's own name for the turn it keeps, so two images of one card never share one.
+    let instance = use_hook(next_instance);
     let face_idx = face.unwrap_or(own_face);
     let mut announced: Signal<bool> = use_signal(|| false);
     let mut announce = move || {
@@ -338,7 +346,7 @@ pub fn FlippableCardImage(
     let image_url = face_image(view, if flip_card { 0 } else { cur }, size, failed);
     let is_no_image = image_url.is_none();
     // A double-faced card with art draws both faces, one on each side of a card that turns.
-    let turn = Turn::new(cur);
+    let turn = Turn::track((instance, view.id), cur, total);
     let sides = (total > 1 && !is_no_image && !flip_card).then(|| {
         turn.sides(total).map(|face| FaceArt {
             url: face_image(view, face, size, failed),

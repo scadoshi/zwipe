@@ -229,18 +229,13 @@ pub fn use_printing_face(
 }
 
 /// The Flip or Meld button for every printing at once, as a button of the sheet's action dock
-/// beside Select: Flip for a two-faced card, the Meld toggle for a meld half, lit while on as the
-/// dock lights a toggle, and nothing for a card that does not turn.
+/// beside Select: Flip for a two-faced card, Meld for a meld half, both plain action buttons that
+/// never light, and nothing for a card that does not turn.
 #[component]
 pub fn PrintingFaceButton(printing_face: PrintingFace) -> Element {
     let (label, action, path, pressed) = match printing_face.turn {
         FaceTurn::Flip(_) => ("Flip", data_action::FLIP, FLIP, None),
-        FaceTurn::Meld => (
-            "Meld",
-            data_action::MELD,
-            MELD,
-            Some((printing_face.melded)()),
-        ),
+        FaceTurn::Meld => ("Meld", data_action::MELD, MELD, None),
         FaceTurn::None => return rsx! {},
     };
     rsx! {

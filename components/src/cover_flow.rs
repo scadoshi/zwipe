@@ -415,7 +415,7 @@ pub fn CoverFlow(
                                     let mark = format!("{}:{face}", card.scryfall_data.id);
                                     // A double-faced printing turns as one card with two sides.
                                     let total = card.scryfall_data.face_count();
-                                    let turn = Turn::new(face);
+                                    let turn = Turn::track(("flow", card.scryfall_data.id), face, total);
                                     let side_url = |side: usize| card.scryfall_data.shown_face_image_url(side, ImageSize::Large).map(str::to_owned);
                                     rsx! {
                                         if total > 1 {
