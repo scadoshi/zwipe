@@ -1,4 +1,4 @@
-//! The filter sheet's seven sections: their titles in order, the rows each one draws, when each shows as active, and what its clear button unsets.
+//! The filter sheet's eight sections: their titles in order, the rows each one draws, when each shows as active, and what its clear button unsets.
 
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
@@ -13,8 +13,10 @@ use super::picker::PickerField;
 pub enum Section {
     /// Name, Oracle text and flavor text.
     Text,
-    /// Types, and format legality where the host shows it.
+    /// Types.
     Types,
+    /// Commander eligibility and format legality, where the host shows it.
+    Format,
     /// Mana, power and toughness.
     ManaStats,
     /// Card roles and Oracle tags.
@@ -29,9 +31,10 @@ pub enum Section {
 
 impl Section {
     /// Every section in the drawer's order.
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Text,
         Self::Types,
+        Self::Format,
         Self::ManaStats,
         Self::RolesTags,
         Self::Printing,
@@ -45,6 +48,7 @@ impl Section {
         match self {
             Self::Text => "Text",
             Self::Types => "Types",
+            Self::Format => "Format",
             Self::ManaStats => "Mana and stats",
             Self::RolesTags => "Roles and tags",
             Self::Printing => "Printing",
@@ -53,12 +57,19 @@ impl Section {
         }
     }
 
-    /// The groups the section holds, in the order it draws them. Format's rows belong to Types only with `show_format`, so a host that hides them never clears or counts a format it set itself.
+    /// Whether the host draws the section at all: Format hides with `show_format` off, every other section always shows.
+    #[must_use]
+    pub fn is_shown(self, show_format: bool) -> bool {
+        self != Self::Format || show_format
+    }
+
+    /// The groups the section holds, in the order it draws them. Format's section holds nothing without `show_format`, so a host that hides it never clears or counts a format it set itself.
     fn groups(self, show_format: bool) -> &'static [Group] {
         match self {
             Self::Text => &[Group::Name, Group::OracleText, Group::FlavorText],
-            Self::Types if show_format => &[Group::Types, Group::Format],
             Self::Types => &[Group::Types],
+            Self::Format if show_format => &[Group::Format],
+            Self::Format => &[],
             Self::ManaStats => &[Group::Mana, Group::Combat],
             Self::RolesTags => &[Group::CardRoles, Group::OracleTags],
             Self::Printing => &[Group::Set, Group::Rarity, Group::Artist, Group::Price],
@@ -814,13 +825,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_seven_sections_run_in_the_drawers_order() {
+    fn the_eight_sections_run_in_the_drawers_order() {
         let titles: Vec<&str> = Section::ALL.into_iter().map(Section::title).collect();
         assert_eq!(
             titles,
             [
                 "Text",
                 "Types",
+                "Format",
                 "Mana and stats",
                 "Roles and tags",
                 "Printing",
@@ -898,14 +910,20 @@ mod tests {
         let mut b = CardQueryBuilder::default();
         b.set_legalities_contains_any(["commander"]);
         let legal = Row::Chips(ChipSet::LegalIn);
-        assert!(rows(Section::Types, &b, &modes, /* show_format */ true).contains(&legal));
-        assert!(!rows(Section::Types, &b, &modes, /* show_format */ false).contains(&legal));
-        assert!(!Section::Types.is_active(&b, /* show_format */ false));
-        Section::Types.clear(&mut b, /* show_format */ false);
+        assert!(rows(Section::Format, &b, &modes, /* show_format */ true).contains(&legal));
+        assert!(!rows(Section::Types, &b, &modes, /* show_format */ true).contains(&legal));
+        assert_eq!(rows(Section::Format, &b, &modes, /* show_format */ false), []);
+        assert!(Section::Format.is_shown(true));
+        assert!(!Section::Format.is_shown(false));
+        assert!(!Section::Format.is_active(&b, /* show_format */ false));
+        assert!(!Section::Types.is_active(&b, /* show_format */ true), "Types never counts a format");
+        Section::Format.clear(&mut b, /* show_format */ false);
         assert!(
-            Section::Types.is_active(&b, /* show_format */ true),
+            Section::Format.is_active(&b, /* show_format */ true),
             "a hidden format outlives the clear"
         );
+        Section::Format.clear(&mut b, /* show_format */ true);
+        assert!(!Section::Format.is_active(&b, /* show_format */ true));
     }
 
     #[test]

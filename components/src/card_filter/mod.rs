@@ -282,7 +282,7 @@ pub fn CardFilterPanel(
     let sources = config.sources;
     let body = rsx! {
         div { class: "accordion card-filter-accordion", id: "filter-accordion",
-            for section in Section::ALL {
+            for section in Section::ALL.into_iter().filter(|section| section.is_shown(show_format)) {
                 {
                     let is_open = open_section() == Some(section);
                     let active = section.is_active(&draft.read().draft, show_format);

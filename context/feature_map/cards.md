@@ -304,7 +304,7 @@ Routes: none; the side drawer from a dock's funnel, `f` or `/`, on Add, Remove a
 |---|---|---|---|---|
 | card.filter.close | ×, backdrop tap, drag right, Esc | Closes and drops unapplied edits ("Filter unchanged") | both | - |
 | card.filter.hint | `?` in the title bar | Opens the filter hint | both | - |
-| card.filter.section | Section headers: Text, Types, Mana and stats, Roles and tags, Printing, Sort, Config | Open or close each section | both | - |
+| card.filter.section | Section headers: Text, Types, Format (Add and Remove only), Mana and stats, Roles and tags, Printing, Sort, Config | Open or close each section | both | - |
 | card.filter.section-clear | A section's clear button | Unsets everything in that section; shows while it has something set | both | - |
 | card.filter.text | Name, Oracle text, Flavor text fields (Includes and Excludes) | Match text in each | both | - |
 | card.filter.mode | Mode chips: Any or All, Exact or Range, Include or Exclude | Switch how a row matches, moving its values over | both | - |
