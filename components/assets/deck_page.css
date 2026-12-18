@@ -418,3 +418,24 @@
 :is(.web-swipe-details, .web-examples-details) .card-details-panel > .panel-body::-webkit-scrollbar {
     display: none;
 }
+
+/* Its rows fade into the top and bottom edge they scroll past, as a drawer's
+   body does (the kit's .scroll-fade-y, whose selectors name the sheets'
+   panels and not these docked ones): the fade shows only where there is more
+   to scroll that way. */
+:is(.web-swipe-details, .web-examples-details) .card-details-panel > .panel-body {
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
+}
+
+@supports (animation-timeline: scroll()) {
+    :is(.web-swipe-details, .web-examples-details) .card-details-panel > .panel-body {
+        animation:
+            scroll-fade-top linear both,
+            scroll-fade-bottom linear both;
+        animation-timeline: scroll(self block), scroll(self block);
+        animation-range:
+            0px 1.5rem,
+            calc(100% - 1.5rem) 100%;
+    }
+}
