@@ -1310,7 +1310,6 @@ fn SwipeSelectBody(
             open: filter_open,
             filter: user_filter,
             config: SheetConfig::default(),
-            quiet_reset: true,
             on_apply: move |applied: CardQueryBuilder| {
                 let mut user_filter = user_filter;
                 user_filter.set(applied);

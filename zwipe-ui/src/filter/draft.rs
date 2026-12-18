@@ -195,12 +195,10 @@ impl FilterDraft {
         (!self.unchanged()).then(|| Toast::quick(ToastKind::Info, "Filter unchanged"))
     }
 
-    /// Reset: stages the host's default in the draft for Apply to commit.
-    pub fn reset(&mut self) -> Toast {
-        match reset_rule(&self.config.reset, &mut self.draft) {
-            Ok(()) => Toast::quick(ToastKind::Info, "Filter reset"),
-            Err(AlreadyDefault) => Toast::quick(ToastKind::Warning, "Filter already at default"),
-        }
+    /// Reset: stages the host's default in the draft for Apply to commit. It raises no toast: the
+    /// sheet's fields show the reset, and a draft already at the default has Reset off.
+    pub fn reset(&mut self) {
+        let _ = reset_rule(&self.config.reset, &mut self.draft);
     }
 
     /// Whether Reset has nothing to do: the draft already is the host's default, which disables
@@ -308,6 +306,34 @@ fn reset_rule(rule: &ResetRule, filter: &mut CardQueryBuilder) -> Result<(), Alr
 mod tests {
     use super::*;
 
+    /// No filter reset toast anywhere: the drawer's Reset, the dock's clear and the keyboard all
+    /// leave the screen to show it. The screens' sources never name one.
+    #[test]
+    fn no_source_raises_a_filter_reset_toast() {
+        fn walk(dir: &std::path::Path, hits: &mut Vec<String>) {
+            for entry in std::fs::read_dir(dir).unwrap().flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    walk(&path, hits);
+                } else if path.extension().is_some_and(|e| e == "rs")
+                    && !path.ends_with("draft.rs")
+                    && !path.components().any(|c| c.as_os_str() == "tests")
+                    && std::fs::read_to_string(&path)
+                        .unwrap()
+                        .contains(&["Filter", " reset\""].concat())
+                {
+                    hits.push(path.display().to_string());
+                }
+            }
+        }
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let mut hits = Vec::new();
+        for krate in ["zwipe-ui", "components", "zwiper", "zwiper-web"] {
+            walk(&root.join(krate).join("src"), &mut hits);
+        }
+        assert!(hits.is_empty(), "a filter reset toast came back in {hits:?}");
+    }
+
     #[test]
     fn cleared_gives_the_reset_filter_and_nothing_at_the_default() {
         let mut narrowed = CardQueryBuilder::default();
@@ -348,7 +374,7 @@ mod tests {
         assert_eq!(toast.text, "Filter applied");
 
         let mut draft = FilterDraft::new(&filter, search(false));
-        assert_eq!(draft.reset().text, "Filter reset");
+        draft.reset();
         let ApplyOutcome::Applied { toast, .. } = draft.apply() else {
             panic!("applies");
         };
@@ -381,7 +407,7 @@ mod tests {
         };
         for config in [add, maybeboard] {
             let mut draft = FilterDraft::new(&narrowed, config.clone());
-            assert_eq!(draft.reset().text, "Filter reset");
+            draft.reset();
             let ApplyOutcome::Applied { toast, .. } = draft.apply() else {
                 panic!("applies on {:?}", config.reset);
             };
@@ -441,13 +467,13 @@ mod tests {
         filter.set_price_currency(PriceCurrency::Eur);
         let mut draft = FilterDraft::new(&filter, SheetConfig::default());
         assert!(!draft.at_default(), "a name to clear leaves Reset on");
-        assert_eq!(draft.reset().text, "Filter reset");
+        draft.reset();
         let mut want = CardQueryBuilder::default();
         want.set_price_currency(PriceCurrency::Eur);
         assert_eq!(draft.draft, want, "the currency stays");
 
         assert!(draft.at_default(), "Reset is off once it has nothing to do");
-        assert_eq!(draft.reset().text, "Filter already at default");
+        draft.reset();
         assert_eq!(draft.draft, want, "a second reset changes nothing");
         let ApplyOutcome::Applied { toast, .. } = draft.apply() else {
             panic!("applies");
@@ -455,7 +481,8 @@ mod tests {
         assert_eq!(toast.text, "Filter cleared");
 
         let mut blank = FilterDraft::new(&CardQueryBuilder::default(), SheetConfig::default());
-        assert_eq!(blank.reset().text, "Filter already at default");
+        blank.reset();
+        assert!(blank.unchanged(), "a reset with nothing to do stages nothing");
     }
 
     #[test]

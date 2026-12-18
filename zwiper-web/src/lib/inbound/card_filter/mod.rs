@@ -33,15 +33,13 @@ use crate::inbound::chrome::toast::raise;
 use crate::inbound::screens::oracle_tag_dictionary::OracleTagDictionary;
 
 /// The filter panel. `filter` is the host's applied filter; `on_apply` takes
-/// the committed draft. `quiet_reset` stages the blank filter on `Reset`
-/// without a toast, as the commander maybeboard and Swipe select do.
+/// the committed draft.
 #[component]
 pub fn CardFilterPanel(
     open: Signal<bool>,
     filter: ReadSignal<CardQueryBuilder>,
     config: SheetConfig,
     on_apply: EventHandler<CardQueryBuilder>,
-    #[props(default)] quiet_reset: bool,
 ) -> Element {
     let toast = use_toast();
     let session: Signal<Option<Session>> = use_context();
@@ -62,7 +60,6 @@ pub fn CardFilterPanel(
             on_apply,
             catalog: cache.0,
             on_need: move |kinds: &'static [Kind]| cache.ensure(kinds, client),
-            quiet_reset,
             on_toast: move |t: Toast| raise(toast, &t),
             on_hint: move |()| hint_open.set(true),
             on_first_open: move |()| open_and_record_hint(OneTimeHint::Filter, session, client, hint_open),

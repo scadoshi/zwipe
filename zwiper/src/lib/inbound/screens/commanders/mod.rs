@@ -537,7 +537,6 @@ pub fn Commanders() -> Element {
                 open: filters_overlay_open,
                 filter: filter_builder,
                 config: SheetConfig::default(),
-                quiet_reset: true,
                 on_apply: move |applied: CardQueryBuilder| {
                     filter_builder.set(applied);
                     let next = filter_reset_counter.peek().wrapping_add(1);

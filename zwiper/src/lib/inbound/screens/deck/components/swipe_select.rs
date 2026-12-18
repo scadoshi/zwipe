@@ -746,7 +746,6 @@ pub(crate) fn SwipeSelect(
                     open: filters_overlay_open,
                     filter: filter_builder,
                     config: SheetConfig::default(),
-                    quiet_reset: true,
                     // Apply bumps the counter, and the pile searches again.
                     on_apply: move |applied: CardQueryBuilder| {
                         filter_builder.set(applied);

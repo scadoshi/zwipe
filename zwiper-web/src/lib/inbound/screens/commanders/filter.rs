@@ -35,7 +35,6 @@ pub(super) fn FilterSheet(filter: Signal<CardQueryBuilder>, filter_open: Signal<
             open: filter_open,
             filter,
             config: SheetConfig::default(),
-            quiet_reset: true,
             on_apply: move |applied: CardQueryBuilder| filter.set(applied),
         }
     }

@@ -459,7 +459,6 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                     open: filter_open,
                     filter,
                     config: SheetConfig::default(),
-                    quiet_reset: true,
                     on_apply: move |applied: CardQueryBuilder| {
                         filter.set(applied.clone());
                         dispatch(set_cards::Action::Filter(Box::new(applied)));
