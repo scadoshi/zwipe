@@ -292,3 +292,21 @@ fn the_web_sheets_keep_their_guarded_rules() {
         SCREENS_ROWS,
     );
 }
+
+/// A flex item with auto margins shrinks to its content, so a deck page below 900px without a
+/// full width centered narrower than the Cards layer and moved the head as the two switched.
+const DECK_PAGE_ROWS: &[Row] = &[(
+    NARROW,
+    ".web-page.deck-page-wide",
+    Want::Has("width: 100%;"),
+    "the deck page runs the screen's full width below 900px, so its head holds still across Cards and Profile",
+)];
+
+#[test]
+fn the_deck_page_keeps_its_full_width_below_the_fold() {
+    sheet_rows::check(
+        "web.css",
+        include_str!("../assets/web.css"),
+        DECK_PAGE_ROWS,
+    );
+}
