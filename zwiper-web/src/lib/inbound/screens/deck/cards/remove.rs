@@ -51,6 +51,7 @@ use crate::inbound::cards::card_info::{
 };
 use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::swipe_confirm::{SwipeConfirm, use_swipe_confirm};
+use crate::inbound::cards::swipe_screen::{SwipeBottomRow, SwipeScreenBody};
 use crate::inbound::chrome::authed::{Authed, use_authed};
 use crate::inbound::screens::not_found::{DeckMissing, deck_missing};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, open_and_record_hint};
@@ -572,34 +573,34 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
             title: remove_cards::TITLE,
             titled: deck_column,
             on_hint: move |()| hint_open.set(true),
-            div { class: "screen-content card-swipe content-enter web-cards-swipe",
-                div { class: "web-cards-swipe-main",
-                    div { class: "form-container",
-                        // From and a chip per board on their own line above the card, the
-                        // current one picked.
-                        FromRow {
-                            picked: view,
-                            on_pick: move |board: BoardFilter| driver.dispatch(Action::PickBoard(board)),
-                            said: confirm.said(),
-                            at_end: current.is_none(),
-                            loading,
-                        }
-                        if current.is_some() {
-                            SwipeStack {
-                                cards: window,
-                                allowed: ALL_SWIPES.to_vec(),
-                                control,
-                                entering: entering(),
-                                on_entered: move |()| entering.set(None),
-                                on_swipe,
-                                ghost: true,
-                            }
-                        } else {
-                            // Why there is no card, inside the card's own box, as Add says it.
-                            CardGhost { note: empty_note.map(str::to_owned) }
-                        }
+            SwipeScreenBody {
+                // From and a chip per board on their own line above the card, the current one
+                // picked.
+                top: rsx! {
+                    FromRow {
+                        picked: view,
+                        on_pick: move |board: BoardFilter| driver.dispatch(Action::PickBoard(board)),
+                        said: confirm.said(),
+                        at_end: current.is_none(),
+                        loading,
                     }
-                }
+                },
+                card: rsx! {
+                    if current.is_some() {
+                        SwipeStack {
+                            cards: window,
+                            allowed: ALL_SWIPES.to_vec(),
+                            control,
+                            entering: entering(),
+                            on_entered: move |()| entering.set(None),
+                            on_swipe,
+                            ghost: true,
+                        }
+                    } else {
+                        // Why there is no card, inside the card's own box, as Add says it.
+                        CardGhost { note: empty_note.map(str::to_owned) }
+                    }
+                },
                 if deck_column {
                     SwipeDeckDrawer { drawer: deck_drawer }
                 }
@@ -613,7 +614,7 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
             }
             // The bottom row: the action dock (filter, refresh, card details)
             // at the right. Back is the header's arrow.
-            div { class: "swipe-bottom-row",
+            SwipeBottomRow {
                 SwipeDock {
                     control,
                     buttons: REMOVE_LABELS.buttons(),

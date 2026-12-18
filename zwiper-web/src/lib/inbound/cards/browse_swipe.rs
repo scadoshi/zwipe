@@ -1,6 +1,6 @@
 //! A browse pile's swipe mode on the web, which a set's page and the card search results both open from a card in their grid.
 //!
-//! It draws as Add does: the card, its details and stats docked at the right on a wide window, the eye opening them in a drawer on a phone, with Next and Back one, Send to and the eye in the dock, and the swipe screens' keys. The screen's model holds the pile; this draws it and hands every move back.
+//! It draws as Add does: the card, its details and stats docked at the right on a wide window, the eye opening them in a drawer on a phone, with Next and Back one in the swipes' dock, Send to and the eye in the action dock beside it, and the swipe screens' keys. The screen's model holds the pile; this draws it and hands every move back.
 
 use components::icons::{DockIcon, SEND};
 use components::keys::use_page_keys_through;
@@ -8,7 +8,7 @@ use components::swipe_stack::{
     self, Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    CardDetailsPanel, CardGhost, CardSkeleton, CardStatsFolds, DockButtonGhost, DockEye,
+    CardDetailsPanel, CardGhost, CardSkeleton, CardStatsFolds, DockButtonGhost, DockEye, LastRow,
     PanelSide, SEND_TO_ACTION, SendTo, SwipePanel, SwipePile, focus_card_search, use_details_eye, use_wide,
 };
 use dioxus::prelude::*;
@@ -21,6 +21,7 @@ use crate::inbound::cards::card_info::{
     CardDetailsSheet, DETAILS_DRAWER_CLASS, THROUGH_DRAWER_KEYS,
 };
 use crate::inbound::cards::printing_sheet::PrintingSheet;
+use crate::inbound::cards::swipe_screen::{SwipeBottomRow, SwipeScreenBody};
 use crate::inbound::chrome::shortcuts::{self, Shortcut, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::screens::deck::cards::SwipeDetailsGhost;
@@ -111,9 +112,14 @@ pub fn BrowseSwipe(
     });
 
     rsx! {
-        div { class: "screen-content card-swipe content-enter web-cards-swipe",
-            div { class: "web-cards-swipe-main", tabindex: "-1",
-                div { class: "form-container web-set-swipe",
+        SwipeScreenBody {
+            focusable: true,
+            // A browse pile has no sources and says nothing after a swipe; its top row keeps
+            // the line anyway, so the card stands where every swipe screen's does.
+            top: rsx! {
+                LastRow { said: None }
+            },
+            card: rsx! {
                     SwipePile {
                         pile: view.pile,
                         message: view.message,
@@ -140,8 +146,7 @@ pub fn BrowseSwipe(
                             }
                         },
                     }
-                }
-            }
+            },
             // Past the last card the details keep their place unseen, so the page keeps its
             // layout around the pile's end without a skeleton that reads as still loading.
             if let Some(card) = current.clone().filter(|_| docked()) {
@@ -168,29 +173,33 @@ pub fn BrowseSwipe(
             }
         }
         BrowseSwipeKeys { control, card_on_top, on_undo: back_one, on_key }
-        SwipeDock {
-            control,
-            buttons: vec![(Swipe::Left, browse::NEXT), (Swipe::Down, browse::BACK_ONE)],
-            card_on_top: has_card,
-            can_undo: view.can_back_one,
-            ghost,
-            on_undo: move |()| on_back_one.call(()),
-            tail: rsx! {
-                if ghost {
-                    DockButtonGhost {}
-                } else if send_offered {
-                    button {
-                        class: "action-dock-btn",
-                        "aria-label": zwipe_ui::send_to::TITLE,
-                        title: zwipe_ui::send_to::TITLE,
-                        "data-action": SEND_TO_ACTION,
-                        disabled: !has_card,
-                        onclick: move |_| on_send_to.call(()),
-                        DockIcon { path: SEND }
+        SwipeBottomRow {
+            SwipeDock {
+                control,
+                buttons: vec![(Swipe::Left, browse::NEXT), (Swipe::Down, browse::BACK_ONE)],
+                card_on_top: has_card,
+                can_undo: view.can_back_one,
+                ghost,
+                on_undo: move |()| on_back_one.call(()),
+                // Send to and the eye in their own dock, as Add's actions sit beside the arrows
+                // on a wide window and under them on a phone.
+                div { class: "action-dock",
+                    if ghost {
+                        DockButtonGhost {}
+                    } else if send_offered {
+                        button {
+                            class: "action-dock-btn",
+                            "aria-label": zwipe_ui::send_to::TITLE,
+                            title: zwipe_ui::send_to::TITLE,
+                            "data-action": SEND_TO_ACTION,
+                            disabled: !has_card,
+                            onclick: move |_| on_send_to.call(()),
+                            DockIcon { path: SEND }
+                        }
                     }
+                    DockEye { eye, disabled: !has_card, ghost }
                 }
-                DockEye { eye, disabled: !has_card, ghost }
-            },
+            }
         }
         if let Some(card) = current {
             if !docked() {

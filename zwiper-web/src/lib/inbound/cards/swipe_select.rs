@@ -39,8 +39,8 @@ use components::swipe_stack::{
     Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    BackArrow, CardGhost, DockButtonGhost, DockEye, DockFilter, FromRow, LoadFailed, MeldSource,
-    PageHeader, PanelSide, PrintingsFace, ScreenTitle, SwipePanel, TOAST_QUICK, open_on_shown_face, spawn_write_in_order,
+    BackArrow, CardGhost, DockButtonGhost, DockEye, DockFilter, FromRow, LastRow, LoadFailed, MeldSource,
+    PageHeader, PanelSide, PrintingsFace, ScreenTitle, SwipePanel, use_title_in_header, TOAST_QUICK, open_on_shown_face, spawn_write_in_order,
     turn_face, use_details_eye, use_kept, use_kept_open, use_mounted, use_overlay_back,
 };
 use dioxus::prelude::*;
@@ -77,13 +77,14 @@ use crate::inbound::cards::card_info::{
 };
 use crate::inbound::cards::otag::{OtagExamplesOpen, use_describe_tag};
 use crate::inbound::cards::printing_sheet::PrintingSheet;
-use crate::inbound::cards::swipe_confirm::{SwipeScreenChips, use_swipe_confirm};
+use crate::inbound::cards::swipe_confirm::use_swipe_confirm;
+use crate::inbound::cards::swipe_screen::{SwipeBottomRow, SwipeScreenBody};
 use crate::inbound::chrome::authed::{Authed, use_authed};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, SwipeSelectHint, open_and_record_hint};
 use crate::inbound::chrome::shortcuts::{self, SELECT_LABELS, Shortcut, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::{use_global_keys, use_offer_shortcuts};
 use crate::inbound::screens::deck::cards::{SwipeDetailsGhost, SwipeDetailsPanel};
-use crate::inbound::shell::{WebFooter, use_overlay_nav};
+use crate::inbound::shell::use_overlay_nav;
 use crate::inbound::telemetry;
 
 /// The open sheet whose keys still reach the screen, and those keys: `v` through the details
@@ -772,6 +773,7 @@ pub fn SwipeSelect(
     use_overlay_nav(
         open,
         nav_title,
+        true,
         Callback::new(move |()| hint_from_nav.set(true)),
         Callback::new(move |()| on_close.call(())),
     );
@@ -808,9 +810,6 @@ pub fn SwipeSelect(
                     source: maybe_door.map(|_| source),
                     pick_source,
                 }
-                // It scrolls as a screen does and ends as one, with the
-                // site's footer below the fold.
-                WebFooter {}
             }
             SwipeSelectHint { open: hint_open, mode: hint_mode }
         }
@@ -1155,6 +1154,8 @@ fn SwipeSelectBody(
     // the docks are ghosts too.
     let ghost = !has_card && !can_undo && (loading() || loading_more());
 
+    // Where the folded header holds the overlay's title, the overlay draws none of its own.
+    let title_in_header = use_title_in_header();
     let dock = rsx! {
         SwipeDock {
             control,
@@ -1193,14 +1194,19 @@ fn SwipeSelectBody(
             },
             on_hint: move |()| hint_again.set(true),
         }
-        // On a wide window the page header gives way to the nav, so the title opens the body.
-        div { class: "web-swipe-select-title",
-            ScreenTitle { title, on_hint: move |()| hint_again.set(true) }
+        // On a wide window the page header gives way to the nav, so the title opens the body,
+        // unless the folded header holds it, as it holds a section's title, so the card stands
+        // where Add's does.
+        if !title_in_header {
+            div { class: "web-swipe-select-title",
+                ScreenTitle { title, on_hint: move |()| hint_again.set(true) }
+            }
         }
-        div { class: "screen-content card-swipe content-enter web-swipe-select-body",
-            div { class: "form-container web-swipe-select-card",
-                // From and a chip per source on their own line above the card, where the pile has
-                // sources; else the last swipe at the top left.
+        SwipeScreenBody {
+            class: "web-swipe-select-body",
+            // From and a chip per source on their own line above the card, where the pile has
+            // sources; else the same line with only the last swipe's words.
+            top: rsx! {
                 if let Some(source) = source {
                     FromRow {
                         picked: source(),
@@ -1210,8 +1216,10 @@ fn SwipeSelectBody(
                         loading: ghost,
                     }
                 } else {
-                    SwipeScreenChips { confirm, at_end: !has_card }
+                    LastRow { said: confirm.said(), at_end: !has_card }
                 }
+            },
+            card: rsx! {
                 if current.is_some() {
                     SwipeStack {
                         cards: window,
@@ -1236,7 +1244,7 @@ fn SwipeSelectBody(
                 } else {
                     CardGhost {}
                 }
-            }
+            },
             if let Some(card) = current.clone() {
                 SwipePanel { side: PanelSide::Right,
                     components::Remount { id: "{card.scryfall_data.id}",
@@ -1266,7 +1274,7 @@ fn SwipeSelectBody(
             }
         }
         // Filter, refresh and card details as the action dock. Back is the header's arrow.
-        {dock}
+        SwipeBottomRow { {dock} }
         if let Some(card) = current {
             CardDetailsSheet {
                 on_image: move |_| control.lift(),

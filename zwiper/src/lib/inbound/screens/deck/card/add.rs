@@ -47,6 +47,7 @@ use crate::inbound::components::interactions::swipe::direction::Direction;
 use crate::inbound::components::on_bump::use_on_bump;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::swipe_confirm::{self, Said};
+use crate::inbound::components::swipe_screen::SwipeScreenBody;
 use crate::inbound::components::telemetry::flush_loop;
 use crate::inbound::components::telemetry::usage_buffer::UsageBuffer;
 use crate::inbound::components::telemetry::vocabulary::{DeckScreen, Screen, component, screen};
@@ -845,10 +846,11 @@ fn AddFor(deck_id: Uuid) -> Element {
                     on_hint: move |()| driver.hint_open.set(true),
                 }
 
-                div { class: "screen-content card-swipe content-enter",
+                SwipeScreenBody {
                 // From and a chip per source on their own line above the card,
                 // the current one picked. The last swipe's chips take the
                 // line's right end.
+                top: rsx! {
                 FromRow {
                     picked: source,
                     on_pick: move |next: Source| {
@@ -859,8 +861,9 @@ fn AddFor(deck_id: Uuid) -> Element {
                     at_end: pile == Pile::End,
                     loading: ghost,
                 }
+                },
 
-                div { class : "form-container",
+                card: rsx! {
                     if source == Source::Search {
                         if filter_pending {
                             CardSkeleton {}
@@ -951,9 +954,8 @@ fn AddFor(deck_id: Uuid) -> Element {
                             CardSkeleton { note: ghost_note.map(str::to_owned), detail: ghost_detail.map(str::to_owned), spans: end_spans, on_clear }
                         }
                     }
-
+                },
                 }
-            }
 
             // The bottom row: the swipes' arrows over the action dock (synergy, filter, refresh,
             // card details, the deck's count), at the right.

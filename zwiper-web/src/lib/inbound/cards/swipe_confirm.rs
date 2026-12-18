@@ -80,13 +80,3 @@ pub fn SwipeConfirmPair(confirm: SwipeConfirm, #[props(default)] at_end: bool) -
         components::ConfirmWords { said: confirm.said(), at_end }
     }
 }
-
-/// The last confirmation ([`SwipeConfirmPair`]) at the swipe screen's top left, for a screen with no From row. It takes no click.
-#[component]
-pub fn SwipeScreenChips(confirm: SwipeConfirm, #[props(default)] at_end: bool) -> Element {
-    rsx! {
-        div { class: "web-screen-chips",
-            SwipeConfirmPair { confirm, at_end }
-        }
-    }
-}

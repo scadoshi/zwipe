@@ -31,7 +31,7 @@ pub(super) struct PageTitle {
     /// The screen's title.
     pub(super) title: String,
     /// Whether the title names a section, which the folded header shows; a
-    /// name (a deck's, a card's) and an overlay's title stay on the page.
+    /// name (a deck's, a card's) and most overlays' titles stay on the page.
     pub(super) section: bool,
     /// Whether the screen is loading, its title then a bar in the header.
     pub(super) ghost: bool,
@@ -66,10 +66,12 @@ pub(super) struct OverlayTitles(pub(super) Signal<Vec<PageTitle>>);
 /// While `open`, an overlay screen that covers the page under the nav,
 /// known by `title` (which may change while open), takes the screen's `?` (`on_hint`, through
 /// [`ScreenHint`]), and the nav's back square calls `on_back`. Closing it
-/// gives the page's own back.
+/// gives the page's own back. With `section` the folded header shows `title`, as it does a
+/// section's, and the overlay draws no title of its own there.
 pub fn use_overlay_nav(
     open: Signal<bool>,
     title: Memo<String>,
+    section: bool,
     on_hint: Callback<()>,
     on_back: Callback<()>,
 ) {
@@ -97,7 +99,7 @@ pub fn use_overlay_nav(
             }
             (Some(new), None) => list.push(PageTitle {
                 title: new.clone(),
-                section: false,
+                section,
                 ghost: false,
                 on_hint: Some(on_hint),
                 on_back: Some(on_back),

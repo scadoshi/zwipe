@@ -311,7 +311,7 @@ pub use export_drawer::{EXPORT_TEXT_ID, ExportDrawer};
 pub use flagged::{Flagged, is_flagged};
 pub use flippable_card_image::{FlipControls, FlippableCardImage, reset_image_ease};
 pub use fold::{FOLD_AT, Fold, SEE_LESS, SEE_MORE, SeeMore, fold_split};
-pub use from_row::{FromRow, FromSource};
+pub use from_row::{FromRow, FromSource, LastRow};
 pub use ghost_card::{CardGhost, CardImageGhost, CardPageDockGhost, CardRowGhost, GhostCard};
 pub use group_buy::{GroupBuy, GroupBuyDialog, use_group_buy};
 pub use guides::{GuideArticle, GuideIndex};

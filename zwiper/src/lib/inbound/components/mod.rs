@@ -46,6 +46,8 @@ pub mod send_to;
 pub mod settings_sync;
 /// A swipe's confirmation: a chip, a toast or nothing, as the setting says.
 pub mod swipe_confirm;
+/// A swipe screen's body, the one layout every swipe screen draws its top row and card in.
+pub mod swipe_screen;
 /// Usage telemetry buffer + flush loop.
 pub mod telemetry;
 /// Saving the theme to the account, shared by Settings and the main menu.

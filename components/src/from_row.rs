@@ -1,7 +1,7 @@
 //! A swipe screen's From row, in flow above the card: the From label, a choice chip per source
 //! with the picked one filled, then the last swipe's words at the row's right end. The web and the
 //! app draw it on Add, Remove and the commander swipe. Where one line is too narrow the words wrap
-//! under the chips.
+//! under the chips. A screen with nothing to pick from takes the same line as a [`LastRow`].
 
 use dioxus::prelude::*;
 use zwipe_ui::screens::add_cards::{FROM, Source};
@@ -76,6 +76,18 @@ pub fn FromRow<T: FromSource>(
                     }
                 }
             }
+            ConfirmWords { said, at_end }
+        }
+    }
+}
+
+/// The top row of a swipe screen with no sources to pick from: the same line a [`FromRow`] takes,
+/// holding only `said`, the last swipe's words, at its right end (their place kept unseen until
+/// there are some), so the card under it starts where it does under a From row.
+#[component]
+pub fn LastRow(said: Option<(u32, String)>, #[props(default)] at_end: bool) -> Element {
+    rsx! {
+        div { class: "swipe-source-row",
             ConfirmWords { said, at_end }
         }
     }

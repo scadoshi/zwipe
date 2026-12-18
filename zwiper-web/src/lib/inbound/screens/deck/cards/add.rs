@@ -58,6 +58,7 @@ use crate::inbound::cards::card_info::{
 };
 use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::swipe_confirm::{SwipeConfirm, use_swipe_confirm};
+use crate::inbound::cards::swipe_screen::{SwipeBottomRow, SwipeScreenBody};
 use crate::inbound::chrome::authed::{Authed, use_authed};
 use crate::inbound::screens::not_found::{DeckMissing, deck_missing};
 use crate::inbound::chrome::one_time_hint::{AddCardsHintDialog, open_and_record_hint};
@@ -795,11 +796,10 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
             title: add_cards::TITLE,
             titled: deck_column,
             on_hint: move |()| hint_open.set(true),
-            div { class: "screen-content card-swipe content-enter web-cards-swipe",
-                div { class: "web-cards-swipe-main",
-                    div { class: "form-container",
-                        // From and a chip per source on their own line above the card, the
-                        // current one picked.
+            SwipeScreenBody {
+                // From and a chip per source on their own line above the card, the current one
+                // picked.
+                top: rsx! {
                         FromRow {
                             picked: at,
                             on_pick: move |source: Source| {
@@ -810,6 +810,8 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                             at_end: current.is_none(),
                             loading: ghost,
                         }
+                },
+                card: rsx! {
                         if pile == Pile::Cards || revealing.is_some() {
                             // While the pile reveals, the stack holds its own
                             // ghost, in the top card's box, and loads its
@@ -851,8 +853,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                                 })),
                             }
                         }
-                    }
-                }
+                },
                 if deck_column {
                     SwipeDeckDrawer { drawer: deck_drawer }
                 }
@@ -868,7 +869,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
             // The bottom row: the action dock (synergy, filter, refresh, card
             // details, the deck's count) at the right. Back is the header's
             // arrow.
-            div { class: "swipe-bottom-row",
+            SwipeBottomRow {
                 SwipeDock {
                     control,
                     buttons,

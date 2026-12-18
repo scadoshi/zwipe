@@ -1,0 +1,108 @@
+//! Every swipe screen on the web takes deck Add's layout: one top row, the card under it at one
+//! size and place, the docks in one bottom row (QW282). They hold it by drawing through the shared
+//! `SwipeScreenBody` and `SwipeBottomRow`, and the sheets keep the card's top one token, so no
+//! screen can size or place its card on its own.
+
+/// Every web source that draws a swipe stack.
+const SWIPE_SCREENS: [(&str, &str); 4] = [
+    (
+        "Add",
+        include_str!("../src/lib/inbound/screens/deck/cards/add.rs"),
+    ),
+    (
+        "Remove",
+        include_str!("../src/lib/inbound/screens/deck/cards/remove.rs"),
+    ),
+    (
+        "set and search swipe",
+        include_str!("../src/lib/inbound/cards/browse_swipe.rs"),
+    ),
+    (
+        "commander swipes",
+        include_str!("../src/lib/inbound/cards/swipe_select.rs"),
+    ),
+];
+
+/// The web's own sheet and the components sheets the web serves, where a card's top could be set.
+const SHEETS: [(&str, &str); 4] = [
+    ("web.css", include_str!("../assets/web.css")),
+    (
+        "deck_page.css",
+        include_str!("../../components/assets/deck_page.css"),
+    ),
+    (
+        "screens/components.css",
+        include_str!("../../components/assets/screens/components.css"),
+    ),
+    (
+        "screens/base.css",
+        include_str!("../../components/assets/screens/base.css"),
+    ),
+];
+
+/// Every `.rs` file under `dir`, with its path.
+fn sources(dir: &std::path::Path) -> std::io::Result<Vec<(std::path::PathBuf, String)>> {
+    let mut out = Vec::new();
+    for entry in std::fs::read_dir(dir)? {
+        let path = entry?.path();
+        if path.is_dir() {
+            out.extend(sources(&path)?);
+        } else if path.extension().is_some_and(|e| e == "rs") {
+            let text = std::fs::read_to_string(&path)?;
+            out.push((path, text));
+        }
+    }
+    Ok(out)
+}
+
+#[test]
+fn every_swipe_screen_draws_through_the_shared_layout() {
+    for (name, source) in SWIPE_SCREENS {
+        assert!(
+            source.contains("SwipeScreenBody {"),
+            "{name} draws its body through SwipeScreenBody"
+        );
+        assert!(
+            source.contains("SwipeBottomRow {"),
+            "{name} draws its docks through SwipeBottomRow"
+        );
+    }
+}
+
+/// Each source under `src` that draws a swipe stack outside the screens listed, or builds a
+/// swipe body by hand outside the shared layout, with why.
+fn strays() -> std::io::Result<Vec<String>> {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut found = Vec::new();
+    for (path, text) in sources(&root)? {
+        let shown = path.display();
+        if text.contains("SwipeStack {") && !SWIPE_SCREENS.iter().any(|(_, s)| *s == text) {
+            found.push(format!(
+                "{shown} draws a swipe stack: add it to SWIPE_SCREENS and draw it through SwipeScreenBody"
+            ));
+        }
+        if !path.ends_with("cards/swipe_screen.rs") && text.contains("\"screen-content card-swipe")
+        {
+            found.push(format!(
+                "{shown} builds a swipe body by hand; use SwipeScreenBody"
+            ));
+        }
+    }
+    Ok(found)
+}
+
+#[test]
+fn no_other_source_draws_a_swipe_stack_or_a_swipe_body_of_its_own() {
+    let found = strays();
+    assert!(matches!(found.as_deref(), Ok([])), "{found:?}");
+}
+
+#[test]
+fn no_sheet_moves_a_swipe_screen_s_card_on_its_own() {
+    for (name, css) in SHEETS {
+        assert!(
+            !css.contains("--swipe-card-top:"),
+            "{name} sets a swipe screen's card top of its own; every swipe screen's card starts at the shared default"
+        );
+    }
+}

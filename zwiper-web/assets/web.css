@@ -196,7 +196,7 @@ body {
     padding-bottom: var(--space-4);
 }
 
-.web-scroll-screen:has(> .web-site-footer) > .screen-content > :not(.action-dock, .web-screen-chips) {
+.web-scroll-screen:has(> .web-site-footer) > .screen-content > :not(.action-dock) {
     padding-bottom: 0;
 }
 
@@ -1074,21 +1074,9 @@ body {
 
 /* ---- Swipe select ---- */
 
-/* On a wide window the card stands in the middle and its details in the
-   swipe panel at the right. */
+/* On a wide window its body is every swipe screen's (swipe_screen.rs), the
+   card in the middle and its details in the swipe panel at the right. */
 @media (min-width: 900px) {
-    .web-swipe-select-body {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        align-items: start;
-        gap: var(--space-5);
-        max-width: var(--web-content-max);
-        margin: 0 auto;
-        width: 100%;
-        padding-block: var(--space-4);
-        box-sizing: border-box;
-    }
-
     /* A skipped or picked card flies past the body's capped width to the
        window's edge, where the screen clips it. */
     .screen-content.card-swipe.web-swipe-select-body {
@@ -1164,17 +1152,18 @@ body {
     visibility: hidden;
 }
 
-/* The overlay scrolls as a screen under the nav does, down to the site's
-   footer, and clips sideways at the window's edge. */
+/* The overlay scrolls as a screen under the nav does and clips sideways at
+   the window's edge. Its swipe fills the window, as Add's does, so it has
+   no footer to scroll down to. */
 .swipe-select-screen.web-swipe-select {
     overflow-x: hidden;
     overflow-y: auto;
-    /* Its docks rise over its own footer, not the screen's under it. */
+    /* Its docks never rise over the footer of the screen under it. */
     timeline-scope: --site-footer;
 }
 
 /* On a wide window, where the nav takes its header's place, its swipe fills
-   the window and the footer starts below the fold. */
+   the window. */
 @media (min-width: 900px) {
     .swipe-select-screen.web-swipe-select > .screen-content {
         min-height: 100%;
@@ -1182,13 +1171,7 @@ body {
     }
 }
 
-/* A phone's swipe fills the window without scrolling, as Add's does, so its
-   footer stays out. */
 @media (max-width: 899px) {
-    .swipe-select-screen.web-swipe-select > .web-site-footer {
-        display: none;
-    }
-
     /* The page header names the overlay on a phone. */
     .web-swipe-select-title {
         display: none;
@@ -1203,6 +1186,14 @@ body {
 
     .swipe-select-screen.web-swipe-select > .page-header :is(.page-header-support, .page-header-corner) {
         opacity: 1;
+    }
+
+    /* Its header stands exactly where the nav's does, at the nav's height,
+       so its From row and card start where Add's do under the nav. */
+    .swipe-select-screen.web-swipe-select > .page-header {
+        box-sizing: border-box;
+        min-height: var(--web-nav-h, 3.3rem);
+        padding-block: 0;
     }
 
     .swipe-select-screen.web-swipe-select > .page-header .page-header-corner {
@@ -1297,10 +1288,33 @@ body {
 }
 
 /* From the stats column's 1280px the card keeps clear of a left column
-   (the card page's stats, Add's deck panel) as of the details. */
+   (the card page's stats, Add's deck panel) as of the details. Every swipe
+   screen keeps that room: where it has no deck panel, its title stands in
+   the panel's place. */
 @media (min-width: 1280px) {
-    .web-main .web-cards-swipe.screen-content:has(> :is(.web-card-stats, .swipe-panel-left)) {
+    .web-main .web-cards-swipe.screen-content:is(.card-swipe, :has(> :is(.web-card-stats, .swipe-panel-left))) {
         padding-left: calc(var(--web-dock-panel-width) + 2rem);
+    }
+
+    /* A swipe screen's title, where no deck panel holds it, sits where Add's
+       deck panel puts its title: the panel's inset from the nav and the
+       window's left, its padding, its width. It takes no room above the
+       card, so the card stands where Add's does. */
+    .web-scroll-screen:has(> .card-swipe) > .screen-title,
+    .web-swipe-select:has(> .card-swipe) > .web-swipe-select-title {
+        position: absolute;
+        top: calc(var(--swipe-panel-inset, 1rem) + var(--panel-pad));
+        left: calc(var(--swipe-panel-inset, 1rem) + var(--panel-pad));
+        z-index: 1;
+        width: calc(var(--swipe-panel-w) - 2 * var(--panel-pad));
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    .web-swipe-select-title > .screen-title {
+        margin: 0;
+        padding-inline: 0;
     }
 }
 
@@ -1308,24 +1322,21 @@ body {
 
    Swipe select sits under the nav as Add does: the nav names it, carries
    its `?` and closes it from the back arrow, so its own header goes. */
-/* A swipe screen's top left with no From row: the last swipe's chips
-   (`Last` and the action's word), which stay put and swap the word. They
-   take no click. Add's pair sits in its From row instead. */
-.web-screen-chips {
-    position: absolute;
-    /* The gap Add's From row keeps under the header. */
-    top: var(--space-4);
-    left: 1rem;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    pointer-events: none;
-}
-
 @media (min-width: 900px) {
     .screen.web-swipe-select {
         top: var(--web-nav-h, 4.7rem);
+    }
+
+    /* It already starts under the nav, so it keeps none of a screen's room
+       for the floating header (below the fold's 1240px) on top of that. */
+    .web-shell .web-main > .screen.web-swipe-select {
+        padding-top: 0;
+    }
+
+    /* Every swipe screen's body ends a space under its card, its docks
+       floating over the foot, so none scrolls by its docks' room. */
+    .web-scroll-screen > .screen-content.web-cards-swipe.card-swipe {
+        padding-bottom: var(--space-4);
     }
 
     .web-swipe-select > .page-header {
@@ -1335,17 +1346,6 @@ body {
     /* On the swipe screens' 24px edge, where Add's drawer title sits. */
     .web-swipe-select-title {
         padding-inline: var(--space-2);
-    }
-
-    /* The chip measures from the window's left, not the content column's. */
-    .web-main .web-cards-swipe.screen-content,
-    .screen-content.web-swipe-select-body {
-        position: static;
-    }
-
-    .web-screen-chips {
-        top: 1rem;
-        left: 1.5rem;
     }
 }
 
@@ -1528,26 +1528,6 @@ body {
     .web-page.shared-deck-note {
         padding: 0 var(--space-4) var(--space-4);
         box-sizing: border-box;
-    }
-}
-
-/* Where each swipe screen's stack starts, under its title and From row,
-   for the swipe panels' fill height (the screens sheet's Swipe panels). */
-@media (min-width: 900px) {
-    .card-swipe:has(.web-set-swipe) {
-        --swipe-card-top: 11rem;
-    }
-
-    .web-swipe-select-body {
-        --swipe-card-top: 13.5rem;
-    }
-}
-
-/* Below 82rem the card centers in the room left of the details; from there
-   the deck page sheet keeps the same room at the left too. */
-@media (min-width: 900px) and (max-width: 81.99rem) {
-    .web-swipe-select-body {
-        padding-left: var(--space-5);
     }
 }
 

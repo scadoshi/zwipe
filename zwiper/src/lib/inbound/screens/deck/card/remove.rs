@@ -48,6 +48,7 @@ use crate::inbound::components::interactions::swipe::direction::Direction;
 use crate::inbound::components::interactions::swipe::{SwipeDownArea, SwipeStack};
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::swipe_confirm::{self, Said};
+use crate::inbound::components::swipe_screen::SwipeScreenBody;
 use crate::inbound::components::telemetry::usage_buffer::UsageBuffer;
 use crate::inbound::components::telemetry::vocabulary::{DeckScreen, Screen, component, screen};
 use crate::inbound::components::ui_toast;
@@ -598,10 +599,11 @@ fn RemoveFor(deck_id: Uuid) -> Element {
                     on_hint: move |()| swipe_hint_open.set(true),
                 }
 
-                div { class: "screen-content card-swipe content-enter",
+                SwipeScreenBody {
                 // From and a chip per board on their own line above the card,
                 // the current one picked. The last swipe's chips take the
                 // line's right end.
+                top: rsx! {
                 FromRow {
                     picked: board_filter,
                     on_pick: move |board: BoardFilter| {
@@ -612,8 +614,9 @@ fn RemoveFor(deck_id: Uuid) -> Element {
                     at_end: stack_empty,
                     loading,
                 }
+                },
 
-                div { class: "form-container",
+                card: rsx! {
                     if !stack_empty {
                         SwipeStack {
                             control: Some(control),
@@ -656,9 +659,8 @@ fn RemoveFor(deck_id: Uuid) -> Element {
                         // Why there is no card, inside the card's own box, as deck Add says it.
                         CardSkeleton { note: empty_note.map(str::to_owned) }
                     }
-
+                },
                 }
-            }
 
             // The bottom row: the swipes' arrows over the action dock (filter, refresh, card
             // details, the deck's count), at the right.

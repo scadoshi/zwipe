@@ -11,6 +11,7 @@ use zwipe_ui::stack::browse::{self, Pile};
 use crate::inbound::components::interactions::swipe::SwipeStack;
 use crate::inbound::components::interactions::swipe::config::SwipeConfig;
 use crate::inbound::components::interactions::swipe::direction::Direction;
+use crate::inbound::components::swipe_screen::SwipeScreenBody;
 use crate::inbound::components::telemetry::vocabulary::screen;
 use crate::inbound::screens::deck::card::components::card_info::{CardDetailsSheet, CardSkeleton};
 use crate::inbound::screens::deck::card::components::printing_sheet::PrintingSheet;
@@ -69,8 +70,13 @@ pub fn BrowseSwipe(
         SWIPE_SPEED_PX_PER_MS,
     );
     rsx! {
-        div { class: "screen-content card-swipe content-enter",
-            div { class: "form-container",
+        SwipeScreenBody {
+            // A browse pile has no sources and says nothing after a swipe; its top row keeps the
+            // line anyway, so the card stands where every swipe screen's does.
+            top: rsx! {
+                components::LastRow { said: None }
+            },
+            card: rsx! {
                 SwipePile {
                     pile: view.pile,
                     message: view.message,
@@ -93,7 +99,7 @@ pub fn BrowseSwipe(
                         }
                     },
                 }
-            }
+            },
         }
         div { class: "swipe-bottom-row",
             SwipeDock {

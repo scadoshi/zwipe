@@ -645,8 +645,9 @@
        the stack card's padding, at the card's 63:88, plus the image's and
        the stack card's side gutters) and the panels' share of the rest.
        zwipe.net's screens are scope roots (:scope), which a plain selector
-       in its scoped copy of this sheet never matches. */
-    :is(.card-swipe, .zite-swipe),
+       in its scoped copy of this sheet never matches. A screen holding a
+       swipe reads them too, for its title in the deck panel's place. */
+    :is(.card-swipe, .zite-swipe, .screen:has(> .card-swipe)),
     :scope {
         --swipe-stack-h: max(20rem, var(--swipe-fill-h, calc(100dvh - var(--swipe-card-top, 8rem) - var(--swipe-dock-room, 3.75rem))));
         --swipe-card-w: calc((var(--swipe-stack-h) - 3.25rem) * 63 / 88 + 4rem);
@@ -831,7 +832,7 @@
 /* From the stats column's width the deck's panel stands at the left too,
    and both panels share the width the card leaves them. */
 @media (min-width: 1280px) {
-    :is(.card-swipe, .zite-swipe),
+    :is(.card-swipe, .zite-swipe, .screen:has(> .card-swipe)),
     :scope {
         --swipe-panel-w: clamp(24rem, (100vw - var(--swipe-card-w)) / 2 - 2rem, 30rem);
     }

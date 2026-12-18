@@ -33,6 +33,7 @@ use crate::inbound::components::interactions::swipe::SwipeStack;
 use crate::inbound::components::interactions::swipe::config::SwipeConfig;
 use crate::inbound::components::interactions::swipe::direction::Direction;
 use crate::inbound::components::screen_header::ScreenHeader;
+use crate::inbound::components::swipe_screen::SwipeScreenBody;
 use crate::inbound::components::telemetry::usage_buffer::UsageBuffer;
 use crate::inbound::components::telemetry::vocabulary::{OracleTagScreen, Screen, screen};
 use crate::inbound::components::ui_toast;
@@ -195,8 +196,13 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
 
             OneTimeHintDialog { open: examples_hint_open, hint: OneTimeHint::OtagExamples }
 
-            div { class: "screen-content card-swipe content-enter",
-                div { class: "form-container",
+            SwipeScreenBody {
+                // The examples say nothing after a swipe; their top row keeps the line anyway,
+                // so the card stands where every swipe screen's does.
+                top: rsx! {
+                    components::LastRow { said: None }
+                },
+                card: rsx! {
                     match status {
                         Status::Showing => rsx! {
                             SwipeStack {
@@ -268,7 +274,7 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
                             }
                         },
                     }
-                }
+                },
             }
 
             // Next and Back one, then card details, as the action dock.

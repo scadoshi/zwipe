@@ -16,13 +16,12 @@ pub(crate) fn confirm(mut said: Said, toast: &Toast) {
 }
 
 /// The last confirmation at the swipe screen's top, [`components::ConfirmWords`]. A screen with
-/// the From row places it at that row's right end; one without, at its top left.
+/// the From row places it at that row's right end; one without takes the same row with only the
+/// words ([`components::LastRow`]), so its card starts where a From row's screen's does.
 #[component]
 pub(crate) fn SwipeConfirmChip(said: Said, #[props(default)] at_end: bool) -> Element {
     rsx! {
-        div { class: "swipe-confirm",
-            components::ConfirmWords { said: said(), at_end }
-        }
+        components::LastRow { said: said(), at_end }
     }
 }
 

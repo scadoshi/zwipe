@@ -52,6 +52,7 @@ use crate::inbound::components::interactions::swipe::config::SwipeConfig;
 use crate::inbound::components::interactions::swipe::direction::Direction;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::swipe_confirm::{self, Said, SwipeConfirmChip};
+use crate::inbound::components::swipe_screen::SwipeScreenBody;
 use crate::inbound::components::telemetry::usage_buffer::UsageBuffer;
 use crate::inbound::components::telemetry::vocabulary::component;
 use crate::inbound::components::{hint_dialog, ui_toast};
@@ -626,9 +627,11 @@ pub(crate) fn SwipeSelect(
                     on_hint: move |()| hint_open.set(true),
                 }
 
-                div { class: "screen-content card-swipe content-enter",
+                SwipeScreenBody {
                     // Where the pile has sources, From and a chip per source on their own line
-                    // above the card, the last swipe's chips at the line's right end.
+                    // above the card, the last swipe's chips at the line's right end; else the
+                    // same line with only the last swipe's chips.
+                    top: rsx! {
                     if let Some(source) = source {
                         FromRow {
                             picked: source,
@@ -640,6 +643,8 @@ pub(crate) fn SwipeSelect(
                     } else {
                         SwipeConfirmChip { said: driver.said, at_end: status == Status::Empty }
                     }
+                    },
+                    card: rsx! {
                     if has_cards {
                         SwipeStack {
                             control: Some(control),
@@ -679,6 +684,7 @@ pub(crate) fn SwipeSelect(
                     } else {
                         CardSkeleton {}
                     }
+                    },
                 }
 
                 // Filter, refresh and card details as the action dock. The

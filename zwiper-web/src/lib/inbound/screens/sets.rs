@@ -417,10 +417,12 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     };
 
     rsx! {
-        // The set's name heads its page at every width.
+        // The set's name heads its page at every width, and while swiping it goes up to the
+        // header where the header holds the title, so the card stands where every swipe
+        // screen's does.
         ScreenFrame {
             title,
-            named: !unknown,
+            named: !unknown && !swiping,
             on_back: swiping.then(|| Callback::new(move |()| driver.back_to_grid())),
             on_hint: move |()| hint_open.set(true),
             {body}
