@@ -529,22 +529,11 @@ code {
         /* On the screen and its foot, not the section: a transform on an
            ancestor would hold the demo's sheets to the section's box
            instead of the window. */
+        .home-demo-screen,
         .home-demo-foot {
             animation: intro-reveal linear both;
             animation-timeline: scroll(root);
             animation-range: 20svh 80svh;
-        }
-
-        /* The screen takes the same reveal through a number, never an
-           animated opacity or transform: either keeps the screen a layer of
-           its own even once revealed, and a moving card then passes under
-           the header instead of over it. Revealed, it is no layer at all. */
-        .home-demo-screen {
-            animation: demo-reveal linear both;
-            animation-timeline: scroll(root);
-            animation-range: 20svh 80svh;
-            opacity: var(--demo-reveal);
-            top: calc((1 - var(--demo-reveal)) * 1.5rem);
         }
     }
 }
@@ -586,22 +575,6 @@ code {
         opacity: 0;
         filter: blur(6px);
         transform: translateY(-3rem) scale(0.96);
-    }
-}
-
-@property --demo-reveal {
-    syntax: "<number>";
-    inherits: false;
-    initial-value: 1;
-}
-
-@keyframes demo-reveal {
-    from {
-        --demo-reveal: 0;
-    }
-
-    to {
-        --demo-reveal: 1;
     }
 }
 
@@ -656,6 +629,11 @@ code {
     --swipe-panel-inset: var(--space-2);
     position: relative;
     height: 100%;
+    /* The demo scrolls under the site's header like the rest of the page,
+       so the screen is a layer of its own: a card the shared rules lift
+       while it is dragged, flies off or comes back rises over the panels
+       and the dock but never over the header. */
+    isolation: isolate;
     /* Leaves the floating dock's shadow room to fade out under the screen's
        bottom edge. */
     clip-path: inset(0 0 -3rem 0);
@@ -669,28 +647,10 @@ code {
     flex-direction: column;
 }
 
-/* A card dragged, flying off or coming back on Undo is the top layer: the
-   screen lets go of its clip, so it is no layer of its own and the card
-   rises over the hero and the header by itself, cut off only by the
-   window. */
+/* A card dragged, flying off or coming back on Undo: the screen lets go of
+   its clip, so the card flies out over the page, under the header. */
 .home-demo-screen:has(.web-swipe-stack:is([data-leaning], .dyn-spring), .web-swipe-stack > .swipe-stack-card:is([data-held], [data-flung], .swipe-stack-exiting, .card-stack-enter-left, .card-stack-enter-right, .card-stack-enter-up)) {
     clip-path: none;
-}
-
-/* While a card moves, the shared rules lift its whole column, or its whole
-   stack, over the header. The demo scrolls under the site's header, so here
-   the moving card alone rises: the column's head (From and the search) and
-   the cards still resting in the stack stay under the header with the
-   panels, as the rest of the page does. */
-.home-demo-screen .web-cards-swipe-main:has(.web-swipe-stack:is([data-leaning], .dyn-spring), .web-swipe-stack > .swipe-stack-card:is([data-held], [data-flung], .swipe-stack-exiting, .card-stack-enter-left, .card-stack-enter-right, .card-stack-enter-up)),
-.home-demo-screen .web-swipe-stack:is([data-leaning], .dyn-spring, :has(> .swipe-stack-card:is([data-held], [data-flung], .swipe-stack-exiting, .card-stack-enter-left, .card-stack-enter-right, .card-stack-enter-up))) {
-    z-index: auto;
-}
-
-.home-demo-screen .web-swipe-stack:is([data-leaning], .dyn-spring) > .swipe-stack-card.top,
-.home-demo-screen .web-swipe-stack > .swipe-stack-card:is([data-held], [data-flung], .swipe-stack-exiting, .card-stack-enter-left, .card-stack-enter-right, .card-stack-enter-up) {
-    /* Over the inline z-index the stack keeps its cards in order with. */
-    z-index: 150 !important;
 }
 
 /* The card's column: between the panels on a wide window (their shared
@@ -753,18 +713,6 @@ code {
     .home-demo-layer .sheet-form-drawer > .sheet-backdrop + .bottom-sheet.bottom-sheet {
         top: var(--sheet-drawer-top);
     }
-}
-
-/* Home snaps to the demo when a scroll ends near it, filling the window
-   under the nav. The demo is the one snap point, so nothing pulls a scroll
-   back to the hero, and a scroll away from the demo is never held. */
-:root:has(.home-demo) {
-    scroll-snap-type: y proximity;
-    scroll-padding-top: var(--nav-height, 4.25rem);
-}
-
-.home-demo {
-    scroll-snap-align: start;
 }
 
 /* Play (Stop while it runs) and Start over sit under the screen, centered,
