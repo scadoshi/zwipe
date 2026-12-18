@@ -154,8 +154,10 @@ body {
  ================= */
 
 /* The icon in the App icon sheet: the Z as text on its theme's dark
-   background, rounded the way iOS rounds the home screen icon, with no
-   outline. The line height is the app icon's, tighter than the logo's. */
+   background, rounded the way iOS rounds the home screen icon. A hairline
+   ring inside the edge, in the tile theme's own text color, keeps the tile
+   visible when its theme is the drawer's own (Match theme, the current
+   theme). The line height is the app icon's, tighter than the logo's. */
 .app-icon-tile {
     display: flex;
     align-items: center;
@@ -165,6 +167,7 @@ body {
     height: 2.75rem;
     border-radius: 22.37%;
     background: var(--bg-primary);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 14%, transparent);
     overflow: hidden;
 }
 
