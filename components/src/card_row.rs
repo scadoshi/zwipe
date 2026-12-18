@@ -21,6 +21,7 @@ use zwipe_ui::card::finish::Finish;
 use zwipe_ui::card::turn::{Turn, UPSIDE_CLASS, upside_rotate};
 
 use crate::card_actions::{BoardMoveButtons, CardMarkButtons, CardStepper};
+use crate::flippable_card_image::{image_seen, mark_image_seen};
 use crate::hover_stack::{HeldEntry, HoverStack};
 use crate::meld::use_meld;
 use crate::two_sided::two_sided;
@@ -244,17 +245,33 @@ pub fn CardRow(
     } else {
         "card-row-art art-hidden"
     };
+    // The art crops whose bytes arrived here. A crop waits unseen until then and eases in; one
+    // already loaded this session shows at once.
+    let art_loaded: Signal<Vec<String>> = use_signal(Vec::new);
     // The name sits beside the art, so the art has no alt of its own.
     let thumb = move |url: String, spin: Option<String>| {
+        let ready = if image_seen(&url) || art_loaded.read().contains(&url) {
+            "img-loaded"
+        } else {
+            "img-pending"
+        };
+        let failed_url = url.clone();
         rsx! {
             img {
-                class: if spin.is_some() { "{art_class} {UPSIDE_CLASS}" } else { "{art_class}" },
+                class: if spin.is_some() { "{art_class} {ready} {UPSIDE_CLASS}" } else { "{art_class} {ready}" },
                 style: spin,
                 src: "{url}",
                 loading: "lazy",
                 draggable: false,
                 alt: "",
-                onerror: move |_| art_failed.set(Some(url.clone())),
+                onload: move |_| {
+                    mark_image_seen(&url);
+                    let mut art_loaded = art_loaded;
+                    if !art_loaded.peek().contains(&url) {
+                        art_loaded.write().push(url.clone());
+                    }
+                },
+                onerror: move |_| art_failed.set(Some(failed_url.clone())),
             }
         }
     };

@@ -11,6 +11,20 @@
     --reading-max: 60rem;
 }
 
+/* The one fade a card image takes as it replaces its ghost once its bytes are in: the
+   featured cards, a row's art, the card page, the swipe stack and the hand. Reduced motion
+   shows it at once. */
+:root {
+    --image-ready-ms: 250ms;
+    --image-ready-ease: ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --image-ready-ms: 0s;
+    }
+}
+
 /* The app's own chips stand a chip tall at the chip's text size, as the
    kit's do, the label centered, so none sets a vertical padding. */
 :is(.detail-chip, .chip-note, .chip-xs, .tag-chip, .card-row-price, .card-row-stat, .card-action-btn, .card-flip-button, .badge-verified, .badge-unverified, .badge-expiry) {
@@ -508,9 +522,15 @@
     transition:
         width 0.25s ease,
         height 0.25s ease,
-        opacity 0.25s ease,
+        opacity var(--image-ready-ms) var(--image-ready-ease),
         margin-left 0.25s ease,
         margin-right 0.25s ease;
+}
+
+/* A row's art waits unseen for its bytes (`onload` adds .img-loaded), then
+   eases in. */
+.card-row-art.img-pending {
+    opacity: 0;
 }
 
 .card-row-art.art-hidden {
@@ -2429,7 +2449,7 @@ button.set-chip:focus-visible {
     min-height: 0;
     border-radius: 1rem;
     opacity: 0;
-    transition: opacity 250ms ease;
+    transition: opacity var(--image-ready-ms) var(--image-ready-ease);
 }
 
 .flippable-card-wrapper img.img-loaded {
@@ -2480,7 +2500,7 @@ button.set-chip:focus-visible {
 }
 
 .flippable-card-wrapper :is(div.flip-face, .two-sided-face) > img.card-image-ghost.covered {
-    animation: none;
+    animation-play-state: paused;
 }
 
 .flippable-card-wrapper :is(div.flip-face, .two-sided-face) > img.card-image-ghost + img.img-loaded {
@@ -2499,7 +2519,7 @@ button.set-chip:focus-visible {
 }
 
 .flippable-card-wrapper .flip-spin > img.card-image-ghost.covered {
-    animation: none;
+    animation-play-state: paused;
 }
 
 .flippable-card-wrapper .flip-spin > img.card-image-ghost + img.img-loaded {
@@ -4277,7 +4297,7 @@ html.keyboard-up .swipe-dock-pair {
     height: 100%;
     object-fit: cover;
     opacity: 0;
-    transition: opacity 250ms ease;
+    transition: opacity var(--image-ready-ms) var(--image-ready-ease);
 }
 
 .home-hand-img.shown {

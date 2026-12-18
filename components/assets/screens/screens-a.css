@@ -557,7 +557,7 @@ img.card-ghost {
    card it replaces flies off with its own, so the stack's edge never goes
    without one. The reveal's images keep their no-fade opacity. */
 .swipe-stack-card .flippable-card-wrapper.card-image img {
-    transition: opacity 250ms ease;
+    transition: opacity var(--image-ready-ms) var(--image-ready-ease);
 }
 
 .swipe-reveal > .swipe-stack > .swipe-stack-card .flippable-card-wrapper.card-image img {
