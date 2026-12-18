@@ -975,8 +975,11 @@ pub fn View(deck_id: Uuid) -> Element {
     use_settle();
 
     let filter = filter_builder.read().clone();
+    // The rows wait for the head's fade over its ghosts, so the fade paints before they mount.
+    let head_in = use_memo(move || driver.model.read().profile().is_some());
+    let deck_in = use_memo(move || driver.model.read().is_loaded());
+    let loaded = components::use_after_head_fade(head_in.into(), deck_in.into());
     let model = driver.model.read();
-    let loaded = model.is_loaded();
     // Whether the deck likely features a card: until its profile says otherwise, yes.
     let featured_ghost = model
         .profile()
@@ -1384,7 +1387,7 @@ pub fn View(deck_id: Uuid) -> Element {
                         }
                     }
 
-                    if stacks_on {
+                    if loaded && stacks_on {
                         div { class: "app-deck-stacks", "data-settle-scope": "",
                             DeckStacks {
                                 sections: stack_sections,
@@ -1398,7 +1401,7 @@ pub fn View(deck_id: Uuid) -> Element {
                                 on_fold: move |key: String| driver.dispatch(Action::ToggleSection(key)),
                             }
                         }
-                    } else {
+                    } else if loaded {
                     if show_command_zone {
                         // Pinned commander/oathbreaker group (includes partner if present)
                         if displayed_commander.is_some() || has_partner {

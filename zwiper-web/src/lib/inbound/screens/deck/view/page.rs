@@ -128,6 +128,9 @@ pub fn DeckWidePage(
         reset_filter,
         ..
     } = ed;
+    // The rows wait for the head's fade over its ghosts, so the fade paints before they mount.
+    let head_in = use_memo(move || profile.read().is_some());
+    let rows_loaded = components::use_after_head_fade(head_in.into(), loaded.into());
     let CardStores { undo, .. } = use_context();
     let examples = use_otag_reveals("deck-page");
     let row_host = use_deck_row_host(&ed);
@@ -245,7 +248,7 @@ pub fn DeckWidePage(
 
     rsx! {
         DeckPageBody {
-            loaded: loaded(),
+            loaded: rows_loaded,
             info,
             name,
             head_menu: rsx! {
