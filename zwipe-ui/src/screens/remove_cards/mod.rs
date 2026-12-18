@@ -90,10 +90,7 @@ pub const ALREADY_CHANGED: &str = "Already changed";
 /// The toast for Refresh.
 pub const STACK_REFRESHED: &str = "Stack refreshed";
 
-/// The toast when the picked boards hold no cards.
-pub const NO_CARDS_ON_BOARDS: &str = "No cards on these boards";
-
-/// The toast when the filter matches no card on the picked boards.
+/// The line the empty card shows when the filter matches no card on the picked boards.
 pub const NO_MATCHES: &str = "No cards match your filters";
 
 /// The empty card's line when the picked board holds no card.
@@ -625,7 +622,7 @@ impl State {
         Self::default()
     }
 
-    /// Applies `action` and returns what the client must do, in order. When the pile turns empty it says so with a toast; a swipe that empties it says only that, not its own line.
+    /// Applies `action` and returns what the client must do, in order. When a swipe empties the pile and the empty card has no line of its own, a toast says so in place of the swipe's own line.
     ///
     /// A reply whose request is no longer waiting changes nothing.
     #[must_use = "the client performs the effects"]
@@ -648,17 +645,15 @@ impl State {
             self.owed = false;
             effects.extend(self.resync(true));
         }
-        if before != Status::Empty && self.status() == Status::Empty {
+        if swiped
+            && before != Status::Empty
+            && self.status() == Status::Empty
+            && self.empty_note().is_none()
+        {
             // The run-out toast outranks the swipe's own confirmation in
-            // `keep_one`, so the swipe says only that.
-            let line = if swiped {
-                NO_CARDS_LEFT
-            } else if self.filter.is_empty() {
-                NO_CARDS_ON_BOARDS
-            } else {
-                NO_MATCHES
-            };
-            effects.push(Effect::Toast(Toast::quick(ToastKind::Info, line)));
+            // `keep_one`, so the swipe says only that. An empty card that
+            // carries a line says it already, and no toast repeats it.
+            effects.push(Effect::Toast(Toast::quick(ToastKind::Info, NO_CARDS_LEFT)));
         }
         keep_one(&mut effects, toast_line);
         effects

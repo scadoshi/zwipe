@@ -33,15 +33,7 @@ fn loaded(built: Deck) -> State {
         ticket,
         deck: Box::new(built),
     });
-    let expected = if state.status() == Status::Empty {
-        vec![Effect::Toast(Toast::quick(
-            ToastKind::Info,
-            NO_CARDS_ON_BOARDS,
-        ))]
-    } else {
-        Vec::new()
-    };
-    assert_eq!(effects, expected, "loading asks for nothing more");
+    assert_eq!(effects, Vec::new(), "loading asks for nothing more");
     state
 }
 
@@ -497,12 +489,8 @@ fn move_toggles_between_main_and_maybeboard() {
         let _ = state.update(Action::PickBoard(filter_of(from)));
         let effects = state.update(Action::Move);
         let ticket = ticket_of(&effects);
-        // The Sideboard's one move empties its pile, whose toast stands in for its own.
-        let said = if at == 2 {
-            Effect::Toast(Toast::quick(ToastKind::Info, NO_CARDS_LEFT))
-        } else {
-            Effect::Confirm(Toast::quick(ToastKind::Info, message))
-        };
+        // The Sideboard's one move empties its pile, whose card says so; no toast repeats it.
+        let said = Effect::Confirm(Toast::quick(ToastKind::Info, message));
         assert_eq!(
             effects[..2],
             [
@@ -622,10 +610,11 @@ fn an_emptied_pile_says_why_once() {
     );
     assert_eq!(
         toasts(&state.update(Action::Remove)),
-        [Toast::quick(ToastKind::Info, NO_CARDS_LEFT)],
-        "the run-out toast stands in for Removed from deck"
+        [Toast::quick(ToastKind::Success, REMOVED)],
+        "the emptied card says Nothing on this board, so no run-out toast repeats it"
     );
     assert_eq!(state.status(), Status::Empty);
+    assert_eq!(state.empty_note(), Some(NOTHING_ON_BOARD));
     assert!(
         toasts(&state.update(Action::Remove)).is_empty(),
         "an already empty pile says nothing more"

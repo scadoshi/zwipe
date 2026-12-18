@@ -862,22 +862,13 @@ impl State {
             && !add_deck.context().serves(&self.filter)
         {
             self.ask = Ask::Filter;
-            effects.push(Effect::Toast(Toast::normal(
-                ToastKind::Warning,
-                TRY_A_FILTER,
-            )));
             return effects;
         }
         let Ok(query) = add::normalized(&self.filter).build() else {
             // Nothing to search on, as with no deck format and no filter:
-            // once the deck is in, say so on the ghost and in a toast rather
-            // than leave a blank ghost.
+            // once the deck is in, the ghost says so, with no toast to repeat it.
             if self.deck.is_some() {
                 self.ask = Ask::Filter;
-                effects.push(Effect::Toast(Toast::normal(
-                    ToastKind::Warning,
-                    TRY_A_FILTER,
-                )));
             }
             return effects;
         };

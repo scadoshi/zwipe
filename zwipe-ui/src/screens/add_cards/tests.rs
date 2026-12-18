@@ -227,10 +227,8 @@ fn search_asks_for_a_filter_when_it_has_nothing_to_serve() {
     let (mut state, _) = with_deck(&pile_deck());
     let effects = state.update(Action::Filter(state.filter().clone()));
     assert!(!has_search(&effects));
-    assert_eq!(
-        toasts(&effects),
-        [Toast::normal(ToastKind::Warning, TRY_A_FILTER)]
-    );
+    assert_eq!(toasts(&effects), []);
+    assert_eq!(state.ghost_note(), Some(TRY_A_FILTER));
     assert_eq!(state.pile(), Pile::Empty);
 }
 
@@ -379,10 +377,8 @@ fn an_unsearchable_filter_says_try_a_filter_once_the_deck_is_in() {
     let (mut state, _) = with_deck(&pile_deck());
     let effects = state.update(Action::Filter(state.filter().clone()));
     assert!(!has_search(&effects));
-    assert_eq!(
-        toasts(&effects),
-        [Toast::normal(ToastKind::Warning, TRY_A_FILTER)]
-    );
+    assert_eq!(toasts(&effects), []);
+    assert_eq!(state.ghost_note(), Some(TRY_A_FILTER));
 }
 
 #[test]
