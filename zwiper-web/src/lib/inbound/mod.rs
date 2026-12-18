@@ -8,6 +8,7 @@ pub mod cards;
 pub mod catalog;
 pub mod chrome;
 pub mod root_signal;
+pub mod remembered;
 pub mod router;
 pub mod screens;
 pub mod session;

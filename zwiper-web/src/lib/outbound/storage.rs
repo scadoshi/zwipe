@@ -88,6 +88,57 @@ impl Storage for BrowserStorage {
     }
 }
 
+/// The browser's `sessionStorage`, which keeps its values for this tab until it closes, through
+/// reloads and back-and-forth navigation.
+///
+/// Off wasm it behaves as [`BrowserStorage`] does: reads find nothing and writes fail with
+/// [`StorageError::Unavailable`].
+#[derive(Debug, Clone, Copy, Default)]
+pub struct SessionStorage;
+
+#[cfg(target_arch = "wasm32")]
+impl SessionStorage {
+    fn session() -> Result<web_sys::Storage, StorageError> {
+        web_sys::window()
+            .and_then(|window| window.session_storage().ok().flatten())
+            .ok_or(StorageError::Unavailable)
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+impl Storage for SessionStorage {
+    fn read(&self, key: &str) -> Option<String> {
+        Self::session().ok()?.get_item(key).ok().flatten()
+    }
+
+    fn write(&self, key: &str, value: &str) -> Result<(), StorageError> {
+        Self::session()?
+            .set_item(key, value)
+            .map_err(|e| StorageError::Refused(format!("{e:?}")))
+    }
+
+    fn remove(&self, key: &str) -> Result<(), StorageError> {
+        Self::session()?
+            .remove_item(key)
+            .map_err(|e| StorageError::Refused(format!("{e:?}")))
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Storage for SessionStorage {
+    fn read(&self, _key: &str) -> Option<String> {
+        None
+    }
+
+    fn write(&self, _key: &str, _value: &str) -> Result<(), StorageError> {
+        Err(StorageError::Unavailable)
+    }
+
+    fn remove(&self, _key: &str) -> Result<(), StorageError> {
+        Err(StorageError::Unavailable)
+    }
+}
+
 /// A store held in memory, for tests and anything else that must not touch
 /// the browser.
 #[derive(Debug, Default)]

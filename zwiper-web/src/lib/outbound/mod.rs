@@ -13,3 +13,4 @@ pub mod session_store;
 pub mod storage;
 pub mod theme_store;
 pub mod timer;
+pub mod view_memory;

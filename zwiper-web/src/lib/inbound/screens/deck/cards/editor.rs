@@ -47,9 +47,11 @@ use crate::inbound::chrome::authed::use_authed;
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, open_and_record_hint};
 use crate::inbound::chrome::shortcuts::{self, CardKey, DeckAction, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
+use crate::inbound::remembered::{deck_slot, use_remembered};
 use crate::inbound::router::Route;
 use crate::inbound::telemetry;
 use crate::outbound::timer;
+use crate::outbound::view_memory;
 
 /// What a key does on the deck cards screen besides the hover keys.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -193,8 +195,19 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
     let mut loaded = use_signal(|| false);
     let mut tokens: Signal<Option<Vec<Card>>> = use_signal(|| None);
     // The view as the user left it, so Back from a card or a search finds the deck as it was.
-    let group_by = use_kept("deck group_by", || GroupByOption::CardType);
-    let boards = use_kept("deck boards", Boards::default);
+    // Group and Boards, like the filter and View, are kept for the tab's session per deck, so a reload finds them too.
+    let group_by = use_remembered(
+        deck_slot("deck group_by", deck_id),
+        || GroupByOption::CardType,
+        |group| view_memory::group_key(*group),
+        |key: String| view_memory::group_from_key(&key),
+    );
+    let boards = use_remembered(
+        deck_slot("deck boards", deck_id),
+        Boards::default,
+        |boards| view_memory::boards_key(*boards),
+        |key| Some(view_memory::boards_from_key(key)),
+    );
     let show_tokens = use_kept("deck show_tokens", || false);
     let show_zone = use_kept("deck show_zone", || true);
     let flagged_only = use_kept("deck flagged_only", || false);
@@ -227,7 +240,12 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
     let land_target = move || profile.peek().as_ref().and_then(|p| p.land_target);
     let budget = move || profile.peek().as_ref().and_then(|p| p.price_target);
 
-    // Leaving parks the filter.
+    // The filter and sort are parked as they change, which the root saves for the tab's session, so a reload finds them; leaving
+    // parks them again.
+    use_effect(move || {
+        let applied = filter.read().clone();
+        filters.write().park(FilterScope::Cards, deck_id, applied);
+    });
     use_drop(move || {
         if let Ok(applied) = filter.try_peek() {
             filters

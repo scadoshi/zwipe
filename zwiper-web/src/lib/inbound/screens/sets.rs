@@ -2,8 +2,8 @@
 //!
 //! The Sets page lists every set newest first by year, from the root's catalog, and is open signed out. A set's page shows its cards in the card results grid in collector number order, keyed as the card search's results are (the same card grid, `f` and `/` opening the filter), with the dock's funnel opening the card filter; a card tapped, or Enter on the cursor's, opens swipe mode (`?swipe=<card id>`, the address following the card on screen) on it to go through the set one card at a time, and Back, the header's too, finds the set's grid with the cursor on the last card seen, from a shared swipe link as well. Swipe mode draws as Add does: the stats column at the left from its width up, the card, its details docked on a wide window, the eye opening them in a drawer on a phone, with Next and Back one, Send to and the eye in the dock, and the swipe screens' keys. A set's page is open signed out too, Send to asking for a login. Back to it finds its cards, filter and place as they were.
 
-use components::hint::ContentHintDialog;
 use components::deck_cursor::use_row_list_cursor;
+use components::hint::ContentHintDialog;
 use components::keys::use_page_keys;
 use components::results_place::{self, use_results_scroll};
 use components::{
@@ -36,6 +36,7 @@ use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_
 use crate::inbound::chrome::shortcuts::{self, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::chrome::toast;
+use crate::inbound::remembered::use_remembered;
 use crate::inbound::router::Route;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
@@ -47,9 +48,20 @@ pub fn Sets() -> Element {
     let navigator = use_navigator();
     let cache: CatalogCache = use_context();
     let client: Signal<ZwipeClient> = use_context();
-    let model = use_kept("set-list model", set_list::State::new);
+    // The years picked and folded and the search stay for the tab's session, so a reload and a revisit find them as left.
+    let model = use_remembered(
+        "sets model".to_owned(),
+        set_list::State::new,
+        set_list::State::parts,
+        set_list::State::from_parts,
+    );
     let years_open = use_signal(|| false);
-    let search = use_kept("set-list search", String::new);
+    let search = use_remembered(
+        "sets search".to_owned(),
+        String::new,
+        Clone::clone,
+        |search: String| Some(search),
+    );
     let hint_open = use_one_time_hint(OneTimeHint::SetList);
     let mut hint_again = hint_open;
     // `f` opens the Year popout, as it opens the filter on the card screens; Shift+H lists it.
@@ -404,7 +416,11 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
 
     // Swiping, the hint names the swipe mode's own moves and dock keys instead of the page's.
     let hint = if swiping {
-        let layout = if wide() { DeckLayout::Wide } else { DeckLayout::Narrow };
+        let layout = if wide() {
+            DeckLayout::Wide
+        } else {
+            DeckLayout::Narrow
+        };
         browse_swipe::content(set_hint::TITLE, layout, driver.send_to.offered())
     } else {
         set_hint::content()

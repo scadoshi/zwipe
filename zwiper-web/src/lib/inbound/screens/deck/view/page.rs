@@ -134,8 +134,8 @@ pub fn DeckWidePage(
     let CardStores { undo, .. } = use_context();
     let examples = use_otag_reveals("deck-page");
     let row_host = use_deck_row_host(&ed);
-    // List or Stacks, as last left.
-    let view = use_cards_view();
+    // List or Stacks, as last left on this deck.
+    let view = use_cards_view(deck_id);
     let listed_ids = use_memo(move || {
         let ids: Vec<Uuid> = listing()
             .rows

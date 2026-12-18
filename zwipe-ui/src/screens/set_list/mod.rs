@@ -195,6 +195,38 @@ impl State {
         Self::default()
     }
 
+    /// The page's choices as plain parts, for a client that keeps them across a reload: the folded years, which years show
+    /// (`"newest"`, `"all"` or `"years"`) and the years that choice names.
+    #[must_use]
+    pub fn parts(&self) -> (Vec<String>, String, Vec<String>) {
+        let (kind, years) = match &self.picked {
+            Picked::Newest(years) => ("newest", years),
+            Picked::All => ("all", &BTreeSet::new()),
+            Picked::Years(years) => ("years", years),
+        };
+        (
+            self.folded.iter().cloned().collect(),
+            kind.to_owned(),
+            years.iter().cloned().collect(),
+        )
+    }
+
+    /// The page as [`State::parts`] left it, `None` when the kind is not one of its own.
+    #[must_use]
+    pub fn from_parts((folded, kind, years): (Vec<String>, String, Vec<String>)) -> Option<Self> {
+        let years: BTreeSet<String> = years.into_iter().collect();
+        let picked = match kind.as_str() {
+            "newest" => Picked::Newest(years),
+            "all" => Picked::All,
+            "years" if !years.is_empty() => Picked::Years(years),
+            _ => return None,
+        };
+        Some(Self {
+            folded: folded.into_iter().collect(),
+            picked,
+        })
+    }
+
     /// Applies `action` and returns what the client must do, in order.
     #[must_use = "the client performs the effects"]
     pub fn update(&mut self, action: Action) -> Vec<Effect> {

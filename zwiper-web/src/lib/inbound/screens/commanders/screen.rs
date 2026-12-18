@@ -22,6 +22,7 @@ use crate::inbound::cards::row_keys::use_card_row_keys_and;
 use crate::inbound::cards::stack_view::use_row_faces;
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
 use crate::inbound::chrome::shortcuts::{self, CardKey, ShortcutsScreen};
+use crate::inbound::remembered::use_remembered;
 use crate::inbound::screens::playstyle::{SuggestedOverlays, use_suggestions};
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
@@ -58,7 +59,13 @@ pub fn Commanders() -> Element {
     telemetry::use_telemetry_screen(Screen::CommanderMaybeboard);
     let hint_open = use_one_time_hint(OneTimeHint::Commanders);
     // The one filter over both lists, and whether its sheet is open.
-    let filter = use_signal(CardQueryBuilder::new);
+    // It stays for the tab's session, so a reload and a revisit find it as left.
+    let filter = use_remembered(
+        "commanders filter".to_owned(),
+        CardQueryBuilder::new,
+        Clone::clone,
+        |filter: CardQueryBuilder| Some(filter),
+    );
     let mut filter_open = use_signal(|| false);
     let examples = use_otag_reveals("commanders");
     let overlays = use_card_overlays();

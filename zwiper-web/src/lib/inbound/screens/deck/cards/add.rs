@@ -60,12 +60,12 @@ use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::swipe_confirm::{SwipeConfirm, use_swipe_confirm};
 use crate::inbound::cards::swipe_screen::{SwipeBottomRow, SwipeScreenBody};
 use crate::inbound::chrome::authed::{Authed, use_authed};
-use crate::inbound::screens::not_found::{DeckMissing, deck_missing};
 use crate::inbound::chrome::one_time_hint::{AddCardsHintDialog, open_and_record_hint};
 use crate::inbound::chrome::shortcuts::{self, ADD_LABELS, Shortcut, ShortcutsScreen, SwipeLabels};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::chrome::toast;
 use crate::inbound::router::Route;
+use crate::inbound::screens::not_found::{DeckMissing, deck_missing};
 use crate::inbound::session::ensure_fresh::ensure_fresh;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
@@ -609,6 +609,14 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
             filter: restored,
             parked,
         });
+    });
+    // The filter is parked as it changes, under the live source, so a reload finds it.
+    let live_source = use_memo(move || driver.root.model.read().source());
+    use_effect(move || {
+        let source = live_source();
+        let applied = filter.read().clone();
+        let mut filters = stores.filters;
+        filters.write().park(scope(source), deck_id, applied);
     });
     use_drop(move || driver.leave());
     // A load that failed offline goes again once the connection is back.

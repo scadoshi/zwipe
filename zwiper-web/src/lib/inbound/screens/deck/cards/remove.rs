@@ -53,12 +53,12 @@ use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::swipe_confirm::{SwipeConfirm, use_swipe_confirm};
 use crate::inbound::cards::swipe_screen::{SwipeBottomRow, SwipeScreenBody};
 use crate::inbound::chrome::authed::{Authed, use_authed};
-use crate::inbound::screens::not_found::{DeckMissing, deck_missing};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, open_and_record_hint};
 use crate::inbound::chrome::shortcuts::{self, REMOVE_LABELS, Shortcut, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::chrome::toast;
 use crate::inbound::router::Route;
+use crate::inbound::screens::not_found::{DeckMissing, deck_missing};
 use crate::inbound::session::ensure_fresh::ensure_fresh;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
@@ -222,7 +222,9 @@ impl Driver {
     /// Deletes the card from the deck.
     fn delete_card(self, ticket: Ticket, deck_id: Uuid, card_id: Uuid) {
         let authed = self.authed;
-        let failed = self.card_name(card_id).map(|name| remove_cards::remove_failed(&name));
+        let failed = self
+            .card_name(card_id)
+            .map(|name| remove_cards::remove_failed(&name));
         self.write(deck_id, card_id, async move {
             // A lost earlier try that removed it reads as removed.
             let deleted = authed
@@ -445,6 +447,12 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
             }
             driver.dispatch(Action::Resume(Box::new(parked)));
         }
+    });
+    // The filter is parked as it changes, so a reload finds it.
+    use_effect(move || {
+        let applied = filter.read().clone();
+        let mut filters = stores.filters;
+        filters.write().park(FilterScope::Remove, deck_id, applied);
     });
     use_drop(move || {
         let CardStores {

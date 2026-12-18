@@ -31,6 +31,13 @@ impl FilterStore {
         self.entries.get(&(scope, deck_id)).cloned()
     }
 
+    /// Every remembered filter with its screen and deck, in no set order.
+    pub fn entries(&self) -> impl Iterator<Item = (FilterScope, Uuid, &CardQueryBuilder)> {
+        self.entries
+            .iter()
+            .map(|((scope, deck_id), filter)| (*scope, *deck_id, filter))
+    }
+
     /// Remembers a filter, replacing the one before.
     pub fn park(&mut self, scope: FilterScope, deck_id: Uuid, filter: CardQueryBuilder) {
         self.entries.insert((scope, deck_id), filter);

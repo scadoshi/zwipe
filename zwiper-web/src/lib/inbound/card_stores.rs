@@ -5,15 +5,19 @@
 //!
 //! They live in the root because work outlives the screen that started it:
 //! an add's answer lands after Add is gone and still records its undo entry.
-//! Nothing here is saved; a reload forgets it, as an app restart does.
+//! The filters are saved for the tab's session ([`ViewMemory`]), so a reload finds each as it was left, and signing out forgets
+//! them. The rest is not saved; a reload forgets it, as an app restart does.
 
 use dioxus::prelude::*;
+use zwipe_core::domain::auth::models::session::Session;
+use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_ui::screens::remove_cards::parked::RemoveParking;
 use zwipe_ui::stores::filters::FilterStore;
 use zwipe_ui::stores::parked::AddStackCache;
 use zwipe_ui::stores::undo::UndoStore;
 
 use crate::inbound::root_signal::use_root_signal;
+use crate::outbound::view_memory::{self, ViewMemory};
 
 /// The shared card stores. `Copy`; read with `stores.undo.read()`.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -37,13 +41,43 @@ pub struct CardStores {
 /// Call once, in the root.
 pub fn use_card_stores() {
     let stores = CardStores {
-        filters: use_root_signal(FilterStore::default),
+        filters: use_root_signal(remembered_filters),
         stacks: use_root_signal(AddStackCache::default),
         remove_parking: use_root_signal(RemoveParking::default),
         undo: use_root_signal(UndoStore::default),
         maybeboard_writes: use_root_signal(|| 0),
     };
     use_context_provider(|| stores);
+    remember_filters(stores.filters);
+}
+
+/// The filters the tab's session holds, from before a reload.
+fn remembered_filters() -> FilterStore {
+    let mut store = FilterStore::default();
+    for (rest, filter) in
+        ViewMemory::browser().load_all::<CardQueryBuilder>(view_memory::FILTER_PREFIX)
+    {
+        if let Some((scope, deck_id)) = view_memory::parse_filter_slot(&rest) {
+            store.park(scope, deck_id, filter);
+        }
+    }
+    store
+}
+
+/// Saves the filters as they change for the tab's session; once the session ends, forgets them, here and in the tab.
+fn remember_filters(mut filters: Signal<FilterStore>) {
+    let session = try_use_context::<Signal<Option<Session>>>();
+    use_effect(move || {
+        let memory = ViewMemory::browser();
+        if session.is_some_and(|session| session.read().is_none()) {
+            memory.clear();
+            filters.set(FilterStore::default());
+            return;
+        }
+        for (scope, deck_id, filter) in filters.read().entries() {
+            memory.save(&view_memory::filter_slot(scope, deck_id), filter);
+        }
+    });
 }
 
 impl CardStores {

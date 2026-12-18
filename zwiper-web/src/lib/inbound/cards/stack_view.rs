@@ -12,6 +12,7 @@ use zwipe_ui::deck_cards::stacks::{
     CardsView, DEAL_DURATION, DEAL_STAGGER_CAP, DealCue, deal_delay,
 };
 
+use crate::inbound::remembered::{deck_slot, use_remembered};
 use crate::outbound::cards_view_store::CardsViewStore;
 use crate::outbound::timer;
 
@@ -40,10 +41,15 @@ pub(crate) fn use_row_faces() -> RowFaces {
     use_context_provider(|| RowFaces(faces))
 }
 
-/// The deck page's List | Stacks choice, as last left; the list when it never
-/// was.
-pub(crate) fn use_cards_view() -> Signal<CardsView> {
-    use_signal(|| CardsViewStore::browser().load())
+/// The deck page's List | Stacks choice for `deck_id`, as last left in this tab; with none, the
+/// choice last made on any deck, else the list.
+pub(crate) fn use_cards_view(deck_id: Uuid) -> Signal<CardsView> {
+    use_remembered(
+        deck_slot("deck view", deck_id),
+        || CardsViewStore::browser().load(),
+        |view| view.key().to_owned(),
+        |key| CardsView::from_key(&key),
+    )
 }
 
 /// Whether the stacks deal their cards in: from entering Stacks in `view` once the cards are

@@ -201,3 +201,27 @@ fn every_set_code_names_its_own_cursor_stop() {
         "a code past sixteen bytes is no stop"
     );
 }
+
+#[test]
+fn the_pages_choices_come_back_from_their_parts() {
+    let sets = catalog();
+    let mut state = State::new();
+    let _ = state.update(Action::PickYear("2019".to_owned()));
+    let _ = state.update(Action::Toggle("2026".to_owned()));
+    let back = State::from_parts(state.parts()).expect("its own parts read");
+    assert_eq!(back, state);
+    assert_eq!(listing(&back, &sets, "").picked, ["2027", "2026", "2019"]);
+
+    let mut every = State::new();
+    let _ = every.update(Action::AllYears);
+    assert_eq!(State::from_parts(every.parts()), Some(every));
+
+    assert_eq!(
+        State::from_parts((vec![], "years".to_owned(), vec![])),
+        None
+    );
+    assert_eq!(
+        State::from_parts((vec![], "nonsense".to_owned(), vec![])),
+        None
+    );
+}
