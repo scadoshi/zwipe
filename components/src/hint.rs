@@ -61,16 +61,33 @@ pub fn HintBody(blocks: Vec<Block>) -> Element {
     rsx! {
         for group in groups(&blocks) {
             match group {
-                Group::Line(spans) => rsx! { HintLine { HintSpans { spans: spans.to_vec() } } },
+                Group::Line(spans) => rsx! { HintLine { HintRun { spans: spans.to_vec() } } },
                 Group::Bullets(list) => rsx! {
                     HintBullets {
                         for spans in list {
-                            HintBullet { HintSpans { spans: spans.to_vec() } }
+                            HintBullet { HintRun { spans: spans.to_vec() } }
                         }
                     }
                 },
             }
         }
+    }
+}
+
+/// A hint line's or bullet's spans. A line that opens with an icon key hangs: the key stands
+/// alone at the start and the rest of the line is its own block beside it, so wrapped text lines
+/// up under the words after the key and not under the key. Lines without a leading icon key keep
+/// their plain wrap.
+#[component]
+fn HintRun(spans: Vec<Span>) -> Element {
+    match spans.split_first() {
+        Some((first @ Span::Key { icon: Some(_), .. }, rest)) => rsx! {
+            span { class: "hint-hang",
+                HintSpans { spans: vec![first.clone()] }
+                span { class: "hint-hang-text", HintSpans { spans: rest.to_vec() } }
+            }
+        },
+        _ => rsx! { HintSpans { spans } },
     }
 }
 
