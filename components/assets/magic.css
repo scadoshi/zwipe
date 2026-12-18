@@ -5469,6 +5469,28 @@ html.keyboard-up .swipe-dock-pair {
         margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-2)) 0;
     }
 
+    /* Where the column stops short of the window's edge (under the nav, or
+       above the footer once the page's end lifts it), what is past an edge
+       dissolves into it like every scrolling box (the kit's .scroll-fade-y)
+       instead of being sliced mid-line. It shows only while content is past
+       that edge, so a column that fits has none. */
+    .deck-side {
+        -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
+        mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
+    }
+
+    @supports (animation-timeline: scroll()) {
+        .deck-side {
+            animation:
+                scroll-fade-top linear both,
+                scroll-fade-bottom linear both;
+            animation-timeline: scroll(self block), scroll(self block);
+            animation-range:
+                0px 1.5rem,
+                calc(100% - 1.5rem) 100%;
+        }
+    }
+
     .deck-side .settings-row:not(.info-row-stacked, .deck-warning-row) {
         flex-wrap: nowrap;
     }
