@@ -73,7 +73,7 @@ Routes: every screen. Web: `Shell` signed in, `PublicNav` signed out (`zwiper-we
 | nav.log-out.cancel | Cancel (Log out dialog) | Closes the dialog | both | - |
 | nav.log-out.confirm | Log out (Log out dialog) | Tells the server, clears the session and lands on Login; on the web a logout that can't reach the server is sent again at the next start or when back online | both | auth |
 | nav.help.close | Close (Help & feedback) | Closes the dialog | both | - |
-| nav.help.report | Report a problem | Opens a `mailto:support@zwipe.net` draft with the version and platform filled in | both | external |
+| nav.help.report | Report a bug | Opens a `mailto:support@zwipe.net` draft with the version and platform filled in | both | external |
 | nav.help.discord | Join the Discord | Opens the Discord invite | both | external |
 | nav.themes.search | Theme search field | Narrows the theme rows by name or color section; Enter applies the top match; its x empties it | both | - |
 | nav.themes.row | Theme row | Previews the theme at once and saves it; signed in it saves to the account, signed out it stays on the device until login (web) | both | writes |
@@ -301,5 +301,5 @@ Routes: web any path no route matches (`/:..segments`), and the old app paths su
 - `nav.themes.mode`: web's comment says the menu once held a light and dark pair; the current menu holds the palette alone and the switch sits in the sheet's header. The old QA map still describes the pair.
 - The App icon drawer's Save is labeled "Save"; I didn't check whether it toasts on failure only or also on success.
 - Whether `PasswordInput` on zwipe.net's reset page has a show/hide toggle.
-- Whether the Help dialog's Report a problem in the app falls back to anything when no mail app is set up.
+- Whether the Help dialog's Report a bug in the app falls back to anything when no mail app is set up.
 - The shortcuts sheet's own close control comes from orangui's `ShortcutsSheet`; the old QA map says "Got it", which I couldn't confirm here.
