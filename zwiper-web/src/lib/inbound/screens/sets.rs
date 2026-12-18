@@ -40,6 +40,7 @@ use crate::inbound::remembered::use_remembered;
 use crate::inbound::router::Route;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
+use crate::outbound::view_memory::ViewMemory;
 
 /// `/sets`: every set, newest first by year.
 #[component]
@@ -253,7 +254,10 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         use_callback(move |()| driver.back_to_grid()),
     );
 
-    // Back to the page finds the cards it kept, scrolled where they were; another set starts fresh.
+    // The filter in the sheet starts from the one applied, which a kept page brings back.
+    let mut filter = use_signal(|| driver.model.peek().filter().clone());
+    // Back to the page finds the cards it kept, scrolled where they were; another set starts fresh, with the filter it was last left
+    // with this session.
     let mut scroll = use_kept("set-cards scroll", || 0.0_f64);
     use_results_scroll(Callback::new(move |y: f64| scroll.set(y)));
     use_effect(use_reactive!(|code| {
@@ -261,9 +265,21 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
             results_place::restore_place(*scroll.peek());
         } else {
             results_place::fresh_start();
+            let kept = ViewMemory::browser().load::<CardQueryBuilder>(&set_filter_slot(&code));
             dispatch(set_cards::Action::Open(code));
+            if let Some(kept) = kept {
+                filter.set(kept.clone());
+                dispatch(set_cards::Action::Filter(Box::new(kept)));
+            }
         }
     }));
+    // Each set's filter is kept for the tab's session, so a reload or a later visit finds it.
+    use_effect(move || {
+        let model = driver.model.read();
+        if !model.code().is_empty() {
+            ViewMemory::browser().save(&set_filter_slot(model.code()), model.filter());
+        }
+    });
     // A reload or a link in swipe mode resumes on the address's card.
     use_effect(use_reactive!(|swipe| {
         if let Some(id) = swipe.as_deref().and_then(|s| Uuid::parse_str(s).ok()) {
@@ -294,8 +310,6 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     use_effect(move || {
         driver.resolve();
     });
-    // The filter in the sheet starts from the one applied, which a kept page brings back.
-    let mut filter = use_signal(|| driver.model.peek().filter().clone());
     let mut filter_open = use_signal(|| false);
     // The grid's cards, keyed as the card search's results are.
     let grid = use_card_grid(
@@ -439,4 +453,9 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         ContentHintDialog { open: hint_open, content: hint }
         SendToHost { send_to: driver.send_to }
     }
+}
+
+/// The slot a set page's filter is kept under for the tab's session, by the set's code in any case.
+fn set_filter_slot(code: &str) -> String {
+    format!("set filter {}", code.to_ascii_lowercase())
 }
