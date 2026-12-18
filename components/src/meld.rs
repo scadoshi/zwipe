@@ -40,6 +40,18 @@ pub struct MeldSource {
     pub request: Callback<Uuid>,
 }
 
+impl MeldSource {
+    /// Asks for the melded card `result_id` unless it was asked for before this session, so the
+    /// first Meld of a half that shows already has the card's other side to spin onto. A failed
+    /// fetch is not retried here; a Meld tap tries again.
+    pub fn prefetch(self, result_id: Uuid) {
+        let known = self.results.peek().contains_key(&result_id);
+        if !known {
+            self.request.call(result_id);
+        }
+    }
+}
+
 /// The melded card that shows: only once it is wanted and fetched. A fetch
 /// on its way or failed leaves the half showing.
 fn shown_result(wanted: bool, fetch: Option<&MeldFetch>) -> Option<&ScryfallData> {
@@ -156,10 +168,7 @@ pub fn use_meld(sd: &ScryfallData) -> MeldToggle {
     let result_id = toggle.meld.as_ref().map(|m| m.result_id);
     use_effect(use_reactive!(|result_id| {
         if let Some((result_id, source)) = result_id.zip(source) {
-            let known = source.results.peek().contains_key(&result_id);
-            if !known {
-                source.request.call(result_id);
-            }
+            source.prefetch(result_id);
         }
     }));
     toggle

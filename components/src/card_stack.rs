@@ -87,6 +87,20 @@ pub fn CardStack(
     let full = stacks::exposed(cards.len(), at);
     // A meld half with its Meld on shows its melded card.
     let melds = try_use_context::<MeldSource>();
+    // The melded cards of the stack's meld halves, fetched as the stack shows, so a half's first
+    // Meld spins onto its melded card instead of waiting for it.
+    let melded_ids: Vec<Uuid> = cards
+        .iter()
+        .filter_map(|c| c.card.scryfall_data.meld())
+        .map(|m| m.result_id)
+        .collect();
+    use_effect(use_reactive!(|melded_ids| {
+        if let Some(source) = melds {
+            for id in melded_ids {
+                source.prefetch(id);
+            }
+        }
+    }));
     // The cards whose image failed to load, which draw their text instead.
     let failed: Signal<HashSet<Uuid>> = use_signal(HashSet::new);
     let hover = move |spot: Spot| {
