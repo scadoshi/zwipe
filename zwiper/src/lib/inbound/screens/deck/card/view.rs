@@ -1239,8 +1239,11 @@ pub fn View(deck_id: Uuid) -> Element {
                         components::DeckHeadGhost {
                             phone: true,
                             featured: false,
+                            // The loaded head's margin to the switch, as the switch's own top margin.
                             switch: rsx! {
-                                components::DeckViewSwitchGhost { shown: DeckView::Cards }
+                                div { style: "margin-top: var(--panel-gap);",
+                                    components::DeckViewSwitchGhost { shown: DeckView::Cards }
+                                }
                             },
                         }
                     }

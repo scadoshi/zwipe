@@ -182,7 +182,7 @@ pub fn FeaturedStrip(
 fn FeaturedGhost() -> Element {
     rsx! {
         section { class: "deck-featured", "aria-hidden": "true",
-            div { class: "deck-featured-row",
+            div { class: "deck-featured-row scroll-fade-x",
                 for (i, (name, role, role_class)) in FEATURED_GHOST_CARDS.into_iter().enumerate() {
                     div { key: "{i}", class: "deck-featured-card",
                         div { class: "deck-featured-image" }
