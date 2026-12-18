@@ -807,7 +807,8 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                                 driver.dispatch(Action::PickSource { source, remembered });
                             },
                             said: driver.confirm.said(),
-                            at_end: current.is_none(),
+                            // The last card's Added or Skipped shows beside the empty card's own line.
+                            at_end: false,
                             loading: ghost,
                         }
                 },

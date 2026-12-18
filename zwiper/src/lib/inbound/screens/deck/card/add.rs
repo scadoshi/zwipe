@@ -858,7 +858,7 @@ fn AddFor(deck_id: Uuid) -> Element {
                         driver.dispatch(Action::PickSource { source: next, remembered });
                     },
                     said: (driver.said)(),
-                    at_end: pile == Pile::End,
+                    at_end: false,
                     loading: ghost,
                 }
                 },

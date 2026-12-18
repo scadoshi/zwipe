@@ -637,11 +637,11 @@ pub(crate) fn SwipeSelect(
                             picked: source,
                             on_pick: move |to: add_cards::Source| pick_source(to),
                             said: (driver.said)(),
-                            at_end: status == Status::Empty,
+                            at_end: false,
                             loading: ghost,
                         }
                     } else {
-                        SwipeConfirmChip { said: driver.said, at_end: status == Status::Empty }
+                        SwipeConfirmChip { said: driver.said, at_end: false }
                     }
                     },
                     card: rsx! {

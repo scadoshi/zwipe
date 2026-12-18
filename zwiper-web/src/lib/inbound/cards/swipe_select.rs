@@ -1212,11 +1212,11 @@ fn SwipeSelectBody(
                         picked: source(),
                         on_pick: move |to: Source| pick_source.call(to),
                         said: confirm.said(),
-                        at_end: !has_card,
+                        at_end: false,
                         loading: ghost,
                     }
                 } else {
-                    LastRow { said: confirm.said(), at_end: !has_card }
+                    LastRow { said: confirm.said(), at_end: false }
                 }
             },
             card: rsx! {
