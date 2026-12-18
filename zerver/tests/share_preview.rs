@@ -327,8 +327,8 @@ async fn assert_golden(name: &str, deck: &HttpSharedDeck) {
 /// must move with it: bump `SHARE_PREVIEW_LAYOUT` in zwipe-core and
 /// `PREVIEW_LAYOUT` in the Pages Function, then record both here.
 const GOLDEN_LAYOUT: (u32, &str) = (
-    5,
-    "91018885f5c8442906c8e5e650d87ef695557cc7c98162a8b400e63b7d3ef456",
+    6,
+    "63bb1c15492035432ca2de3706b18850c1a206e912415ed4ecddcbac9d5f5b60",
 );
 
 #[test]
@@ -381,11 +381,11 @@ fn tags(deck: &HttpSharedDeck) -> Vec<(String, Tone)> {
         .collect()
 }
 
-/// The deck tags' labels, all muted.
+/// The deck tags' labels, all plain.
 fn deck_tags(deck: &HttpSharedDeck) -> Vec<(String, Tone)> {
     deck.tags
         .iter()
-        .map(|t| (deck_tag_label(t), Tone::Muted))
+        .map(|t| (deck_tag_label(t), Tone::Plain))
         .collect()
 }
 
@@ -393,31 +393,31 @@ fn deck_tags(deck: &HttpSharedDeck) -> Vec<(String, Tone)> {
 fn the_tags_follow_the_deck_list() {
     let d = partners(gruvbox());
     let mut want = vec![
-        (format!("{} cards", d.card_count()), Tone::Accent),
-        ("Commander".to_owned(), Tone::Palette3),
-        ("Optimized (4)".to_owned(), Tone::Palette5),
+        (format!("{} cards", d.card_count()), Tone::Plain),
+        ("Commander".to_owned(), Tone::Plain),
+        ("Optimized (4)".to_owned(), Tone::Plain),
         (format!("${:.2}", d.price()), Tone::Money),
-        ("Tymna the Weaver".to_owned(), Tone::Palette3),
-        ("Kraum, Ludevic's Opus".to_owned(), Tone::Palette3),
+        ("Tymna the Weaver".to_owned(), Tone::Command),
+        ("Kraum, Ludevic's Opus".to_owned(), Tone::Command),
     ];
     want.extend(deck_tags(&d));
     assert_eq!(tags(&d), want, "partners: both commanders");
 
     let d = oathbreaker(gruvbox());
     let mut want = vec![
-        (format!("{} cards", d.card_count()), Tone::Accent),
-        ("Oathbreaker".to_owned(), Tone::Palette3),
+        (format!("{} cards", d.card_count()), Tone::Plain),
+        ("Oathbreaker".to_owned(), Tone::Plain),
         (format!("${:.2}", d.price()), Tone::Money),
-        ("Chandra, Torch of Defiance".to_owned(), Tone::Palette3),
-        ("Lightning Bolt".to_owned(), Tone::Palette3),
+        ("Chandra, Torch of Defiance".to_owned(), Tone::Command),
+        ("Lightning Bolt".to_owned(), Tone::Command),
     ];
     want.extend(deck_tags(&d));
     assert_eq!(tags(&d), want, "oathbreaker and signature spell");
 
     let d = modern(gruvbox());
     let mut want = vec![
-        (format!("{} cards", d.card_count()), Tone::Accent),
-        ("Modern".to_owned(), Tone::Palette3),
+        (format!("{} cards", d.card_count()), Tone::Plain),
+        ("Modern".to_owned(), Tone::Plain),
         (format!("${:.2}", d.price()), Tone::Money),
     ];
     want.extend(deck_tags(&d));
@@ -448,7 +448,7 @@ fn a_deck_with_no_priced_card_has_no_price_tag() {
         "{:?}",
         tags(&d)
     );
-    assert_eq!(tags(&d)[0], ("0 cards".to_owned(), Tone::Accent));
+    assert_eq!(tags(&d)[0], ("0 cards".to_owned(), Tone::Plain));
 }
 
 #[tokio::test]

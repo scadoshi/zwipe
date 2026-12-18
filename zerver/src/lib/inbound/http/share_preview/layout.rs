@@ -1,12 +1,13 @@
 //! What a shared deck's preview image shows, and the SVG that draws it.
 //!
-//! The image is 1200x630 and follows the site's own share image: the app's
-//! grid tiles on the sink, and one panel over them. Inside the panel the deck
-//! reads like a row of the app's deck list: the name, then the color pips and
-//! the same tags the list shows, with the mana curve under them and a footer
-//! holding the art credit and the brand. With command zone art, the art fills
-//! the panel's left side. Every number comes from the same zwipe-core
-//! functions the share page uses, so the image never disagrees with the page.
+//! The image is 1200x630 and drawn the way the app draws a page: the theme's
+//! page color edge to edge, with no backdrop, panel, outline or rule. With
+//! command zone art, the art stands on the left as squircle crops. Beside it
+//! the deck reads like a row of the app's deck list: the name, then the color
+//! pips and the deck's facts as flat read-only chips, with the mana curve under
+//! them and a bottom line holding the art credit and the brand. Every number
+//! comes from the same zwipe-core functions the share page uses, so the image
+//! never disagrees with the page.
 
 use std::fmt::Write;
 use std::mem;
@@ -24,55 +25,52 @@ pub const WIDTH: u32 = 1200;
 /// The image's height in pixels.
 pub const HEIGHT: u32 = 630;
 
-/// The panel's left edge, the site's share image's margin.
-const PANEL_X: i64 = 60;
+/// The space between the image's edges and everything drawn on it.
+const MARGIN: i64 = 60;
 
-/// The panel's width, leaving the same margin on the right.
-const PANEL_W: i64 = 1080;
+/// The art's width at the image's left, when the deck has command zone art.
+const ART_W: i64 = 360;
 
-/// The panel's height.
-const PANEL_H: i64 = 504;
+/// The space between the art and the text beside it.
+const ART_GAP: i64 = 56;
 
-/// The panel's top edge, centering it.
-const PANEL_Y: i64 = 63;
+/// The space between two stacked crops.
+const ART_STACK_GAP: i64 = 12;
 
-/// The panel's corner radius.
-const PANEL_R: i64 = 24;
-
-/// The art's width at the panel's left, above the footer, when the deck has
-/// command zone art.
-const ART_W: i64 = 380;
-
-/// The space between the panel's edges and its text, sideways.
-const PAD_X: i64 = 48;
-
-/// The space between the panel's top and the name.
-const PAD_Y: i64 = 40;
-
-/// The footer's height: the strip under the rule holding the art credit and
-/// the brand.
-const FOOTER_H: i64 = 84;
+/// The art's corner, the card art's squircle.
+const ART_R: i64 = 20;
 
 /// The name's size.
-const NAME_SIZE: i64 = 48;
+const NAME_SIZE: i64 = 52;
 
-/// A tag's height, which the pips match.
+/// The space between the name's last line and the first row of chips.
+const NAME_GAP: i64 = 30;
+
+/// A chip's height, which the pips match.
 const CHIP_H: i64 = 40;
 
-/// A tag's text size.
+/// A chip's corner: the app's squircle token, 14 at 36 tall, scaled to the
+/// chip.
+const CHIP_R: i64 = CHIP_H * 14 / 36;
+
+/// A chip's text size.
 const CHIP_SIZE: i64 = 21;
 
-/// The space between a tag's edge and its text.
+/// The space between a chip's edge and its text.
 const CHIP_PAD: i64 = 14;
 
-/// The space between tags on a row.
+/// The space between chips on a row.
 const CHIP_GAP: i64 = 10;
 
-/// The space between rows of tags.
+/// The space between rows of chips.
 const ROW_GAP: i64 = 12;
 
-/// A tag's baseline below its top.
+/// A chip's baseline below its top.
 const CHIP_BASELINE: i64 = 27;
+
+/// How much of a tone a chip's fill takes over the page color, the app's
+/// read-only chip tint.
+const CHIP_TINT: f64 = 0.12;
 
 /// `JetBrains Mono`'s advance width as a share of its size: every character
 /// is 600 of the font's 1000 units wide.
@@ -87,42 +85,33 @@ const MANA_FONT: &str = "Mana";
 /// The most command zone cards drawn as art.
 const MAX_ART: usize = 2;
 
-/// The grid tiles' pitch, orangui's `--grid-size`.
-const CELL: i64 = 28;
-
-/// The tiles' opacities, orangui's `grid-cells.js` `SHADES`.
-const SHADES: [f64; 5] = [0.015, 0.03, 0.05, 0.075, 0.1];
-
-/// `grid-cells.js`'s seed, so the image shows the app's own field.
-const SEED: u32 = 0x9e37_79b9;
+/// How far a squircle corner's handles reach along its edges, as a share of
+/// the radius: 0.91 puts the curve's middle where CSS `corner-shape: squircle`
+/// draws it, against 0.55 for a circle's arc.
+const SQUIRCLE_HANDLE: f64 = 0.91;
 
 /// One command zone card's art.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Art {
     /// The card's art crop on Scryfall's image host.
     pub url: String,
-    /// The artist, credited in the footer.
+    /// The artist, credited on the bottom line.
     pub artist: Option<String>,
 }
 
-/// A tag's color, named after the deck list's chip class that sets it.
+/// A chip's color, by the job it does in the app's deck list.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Tone {
-    /// `stat-chip`: the card count.
-    Accent,
-    /// `stat-chip-p3`: the format and the command zone's cards.
-    Palette3,
-    /// `stat-chip-p5`: the power level.
-    Palette5,
-    /// `stat-chip-money`: the price.
+    /// A plain fact: the card count, the format, the power level and the deck
+    /// tags. Flat gray in the text color.
+    Plain,
+    /// The command zone's cards, in the command zone's color.
+    Command,
+    /// The price, in the money color.
     Money,
-    /// `stat-chip-muted`: the deck tags.
-    Muted,
-    /// `detail-chip-artist`: the art credit.
-    Palette6,
 }
 
-/// One tag: a label drawn as the deck list's chip in a tone.
+/// One chip: a label drawn as the deck list's read-only chip in a tone.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Tag {
     /// The text.
@@ -147,9 +136,9 @@ pub struct Preview {
     pub name: String,
     /// The deck's colors in WUBRG order; empty is colorless.
     pub colors: Vec<Color>,
-    /// The tags after the pips, in the deck list's order: the card count, the
-    /// format, the power level, the price, each command zone card and the
-    /// deck tags. The price is left out when no card has one.
+    /// The chips after the pips: the card count, the format, the power level,
+    /// the price, each command zone card and the deck tags. The price is left
+    /// out when no card has one.
     pub tags: Vec<Tag>,
     /// Main board cards per mana value, 0 to 5 and 6+, lands left out.
     pub curve: [usize; 7],
@@ -163,12 +152,12 @@ impl Preview {
     #[must_use]
     pub fn of(deck: &HttpSharedDeck) -> Self {
         let zone = deck.zone_cards();
-        let mut tags = vec![Tag::new(cards_label(deck.card_count()), Tone::Accent)];
+        let mut tags = vec![Tag::new(cards_label(deck.card_count()), Tone::Plain)];
         if let Some(format) = deck.format {
-            tags.push(Tag::new(format.display_name(), Tone::Palette3));
+            tags.push(Tag::new(format.display_name(), Tone::Plain));
         }
         if let Some(power) = deck.power_level {
-            tags.push(Tag::new(power.display_name(), Tone::Palette5));
+            tags.push(Tag::new(power.display_name(), Tone::Plain));
         }
         let price = deck.price();
         if price > 0.0 {
@@ -176,12 +165,12 @@ impl Preview {
         }
         tags.extend(
             zone.iter()
-                .map(|card| Tag::new(card.scryfall_data.name.as_str(), Tone::Palette3)),
+                .map(|card| Tag::new(card.scryfall_data.name.as_str(), Tone::Command)),
         );
         tags.extend(
             deck.tags
                 .iter()
-                .map(|slug| Tag::new(deck_tag_label(slug), Tone::Muted)),
+                .map(|slug| Tag::new(deck_tag_label(slug), Tone::Plain)),
         );
         let bars = deck.metrics().mana_curve_bars();
         Self {
@@ -220,48 +209,42 @@ fn art(card: &Card) -> Option<Art> {
 
 /// The SVG for `preview` in `palette`. `drawn` is the art that loaded, in
 /// order; the SVG refers to each by `href="art{i}"`, which the renderer
-/// resolves to its bytes. Without art the text takes the panel's width.
+/// resolves to its bytes. Without art the text takes the full width.
 #[must_use]
 pub fn svg(preview: &Preview, palette: &Palette, drawn: &[&Art]) -> String {
-    let mut out = String::with_capacity(64 * 1024);
+    let mut out = String::with_capacity(16 * 1024);
     let (w, h) = (i64::from(WIDTH), i64::from(HEIGHT));
-    let panel = format!(
-        r#"x="{PANEL_X}" y="{PANEL_Y}" width="{PANEL_W}" height="{PANEL_H}" rx="{PANEL_R}""#
-    );
     let _ = write!(
         out,
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">"#
     );
     let _ = write!(
         out,
-        r#"<defs><clipPath id="panel"><rect {panel}/></clipPath></defs>"#
+        r#"<rect width="{w}" height="{h}" fill="{}"/>"#,
+        palette.bg
     );
-    draw_grid(&mut out, palette);
-    draw_shadow(&mut out, palette);
-    let _ = write!(out, r#"<rect {panel} fill="{}"/>"#, palette.bg);
 
-    let text_left = if drawn.is_empty() {
-        PANEL_X
+    let x0 = if drawn.is_empty() {
+        MARGIN
     } else {
-        draw_art(&mut out, palette, drawn);
-        PANEL_X.saturating_add(ART_W)
+        draw_art(&mut out, drawn);
+        MARGIN.saturating_add(ART_W).saturating_add(ART_GAP)
     };
-    let x0 = text_left.saturating_add(PAD_X);
-    let right = PANEL_X.saturating_add(PANEL_W).saturating_sub(PAD_X);
+    let right = w.saturating_sub(MARGIN);
     let text_w = right.saturating_sub(x0);
-    let rule_y = PANEL_Y.saturating_add(PANEL_H).saturating_sub(FOOTER_H);
+    let bottom_top = h.saturating_sub(MARGIN).saturating_sub(CHIP_H);
 
-    let mut y = PANEL_Y.saturating_add(PAD_Y);
+    let mut y = MARGIN;
     for (i, line) in wrap(&preview.name, text_w, NAME_SIZE, 2).iter().enumerate() {
-        y = y.saturating_add(if i == 0 { 42 } else { 58 });
-        text(&mut out, x0, y, NAME_SIZE, 400, &palette.text, line);
+        y = y.saturating_add(if i == 0 { 40 } else { 64 });
+        text(&mut out, x0, y, NAME_SIZE, 700, &palette.text, line);
     }
 
-    let curve_base = rule_y.saturating_sub(18);
+    let curve_base = bottom_top.saturating_sub(28);
     let has_curve = preview.curve.iter().any(|count| *count > 0);
     let area = Area {
         left: x0,
-        top: y.saturating_add(24),
+        top: y.saturating_add(NAME_GAP),
         right,
         beside_curve: if has_curve {
             curve_base.saturating_sub(CURVE_TOP).saturating_sub(14)
@@ -269,144 +252,67 @@ pub fn svg(preview: &Preview, palette: &Palette, drawn: &[&Art]) -> String {
             i64::MAX
         },
         curve_left: right.saturating_sub(CURVE_W).saturating_sub(24),
-        floor: rule_y.saturating_sub(20),
+        floor: bottom_top.saturating_sub(20),
     };
     draw_tags(&mut out, palette, &area, &preview.colors, &preview.tags);
     draw_curve(&mut out, palette, right, curve_base, &preview.curve);
-
-    let _ = write!(
-        out,
-        r#"<rect x="{PANEL_X}" y="{rule_y}" width="{PANEL_W}" height="2" fill="{}"/>"#,
-        palette.border_soft
-    );
-    draw_footer(&mut out, palette, right, rule_y, drawn);
-    let _ = write!(
-        out,
-        r#"<rect {panel} fill="none" stroke="{}" stroke-width="2"/>"#,
-        palette.border_soft
-    );
+    draw_bottom(&mut out, palette, x0, right, bottom_top, drawn);
     out.push_str("</svg>");
     out
 }
 
-/// The panel's shadow, the app's `--shadow-sm` for a card on the page (2px
-/// down, 4px soft): rings of black around the panel, each wider and fainter,
-/// which reads as a blur without the cost of a filter. Fainter under a light
-/// theme, as the app's is.
-fn draw_shadow(out: &mut String, palette: &Palette) {
-    let strength = if palette.light { 0.1 } else { 0.22 };
-    let rings: i64 = 4;
-    out.push_str(r##"<g fill="#000000">"##);
-    for ring in (1..=rings).rev() {
-        let grow = ring;
-        let alpha = strength / f64_of(rings) * 1.4;
-        let _ = write!(
-            out,
-            r#"<rect x="{}" y="{}" width="{}" height="{}" rx="{}" fill-opacity="{alpha:.3}"/>"#,
-            PANEL_X.saturating_sub(grow),
-            PANEL_Y.saturating_add(2).saturating_sub(grow),
-            PANEL_W.saturating_add(grow.saturating_mul(2)),
-            PANEL_H.saturating_add(grow.saturating_mul(2)),
-            PANEL_R.saturating_add(grow)
-        );
-    }
-    out.push_str("</g>");
+/// The path of a `width` by `height` box at (`x`, `y`) with squircle corners
+/// of `radius`, the shape CSS `corner-shape: squircle` gives the app's
+/// controls. The radius is held to half the shorter side.
+fn squircle(x: i64, y: i64, width: i64, height: i64, radius: i64) -> String {
+    let radius = f64_of(radius.min(width / 2).min(height / 2).max(0));
+    let (left, top) = (f64_of(x), f64_of(y));
+    let (right, bottom) = (left + f64_of(width), top + f64_of(height));
+    let cut = radius * (1.0 - SQUIRCLE_HANDLE);
+    format!(
+        "M{:.2} {top:.2}H{:.2}C{:.2} {top:.2} {right:.2} {:.2} {right:.2} {:.2}V{:.2}C{right:.2} {:.2} {:.2} {bottom:.2} {:.2} {bottom:.2}H{:.2}C{:.2} {bottom:.2} {left:.2} {:.2} {left:.2} {:.2}V{:.2}C{left:.2} {:.2} {:.2} {top:.2} {:.2} {top:.2}Z",
+        left + radius,
+        right - radius,
+        right - cut,
+        top + cut,
+        top + radius,
+        bottom - radius,
+        bottom - cut,
+        right - cut,
+        right - radius,
+        left + radius,
+        left + cut,
+        bottom - cut,
+        bottom - radius,
+        top + radius,
+        top + cut,
+        left + cut,
+        left + radius,
+    )
 }
 
-/// The app's backdrop: the sink, and on it the grid tiles as orangui's
-/// `grid-cells.js` draws its settled field, brightest at the top and fading
-/// out down the image. Tiles the panel covers are left out.
-fn draw_grid(out: &mut String, palette: &Palette) {
-    let (w, h) = (i64::from(WIDTH), i64::from(HEIGHT));
-    let _ = write!(
-        out,
-        r#"<rect width="{w}" height="{h}" fill="{}"/><g fill="{}">"#,
-        palette.sink, palette.text
-    );
-    let side = CELL.saturating_sub(2);
-    let radius = f64_of(side) * 0.18;
-    let cols = w.saturating_add(CELL - 1).checked_div(CELL).unwrap_or(0);
-    let rows = h.saturating_add(CELL - 1).checked_div(CELL).unwrap_or(0);
-    let mut seed = SEED;
-    for row in 0..rows {
-        let y = row.saturating_mul(CELL);
-        let fade = grid_fade(f64_of(y) / f64_of(h));
-        for col in 0..cols {
-            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            let roll = usize::try_from(seed >> 8).unwrap_or(0);
-            let shade = SHADES
-                .get(roll.checked_rem(SHADES.len()).unwrap_or(0))
-                .copied()
-                .unwrap_or(0.0);
-            let alpha = shade * fade;
-            let x = col.saturating_mul(CELL);
-            if alpha < 0.002 || under_panel(x, y) {
-                continue;
-            }
-            let _ = write!(
-                out,
-                r#"<rect x="{}" y="{}" width="{side}" height="{side}" rx="{radius:.2}" fill-opacity="{alpha:.4}"/>"#,
-                x.saturating_add(1),
-                y.saturating_add(1)
-            );
-        }
-    }
-    out.push_str("</g>");
-}
-
-/// The tiles' opacity at `t` of the way down the image, orangui's mask: full
-/// at the top, 0.45 at 45%, gone at the bottom.
-fn grid_fade(t: f64) -> f64 {
-    if t < 0.45 {
-        1.0 - (t / 0.45) * 0.55
-    } else {
-        0.45 * (1.0 - (t - 0.45) / 0.55)
-    }
-}
-
-/// Whether the tile at (`x`, `y`) sits wholly under the panel, clear of its
-/// rounded corners.
-fn under_panel(x: i64, y: i64) -> bool {
-    let inside = |at: i64, start: i64, len: i64| {
-        at >= start.saturating_add(PANEL_R)
-            && at.saturating_add(CELL) <= start.saturating_add(len).saturating_sub(PANEL_R)
-    };
-    inside(x, PANEL_X, PANEL_W) && inside(y, PANEL_Y, PANEL_H)
-}
-
-/// The art on the panel's left above the footer: one image, or two stacked
-/// with a rule between them, each cropped to fill its box and clipped to the
-/// panel's corners.
-fn draw_art(out: &mut String, palette: &Palette, drawn: &[&Art]) {
+/// The art on the image's left: one crop, or two stacked with a gap, each
+/// cropped to fill its box and clipped to the squircle.
+fn draw_art(out: &mut String, drawn: &[&Art]) {
     let count = i64::try_from(drawn.len()).unwrap_or(1).max(1);
-    let height = PANEL_H.saturating_sub(FOOTER_H);
-    let each = height.checked_div(count).unwrap_or(height);
-    out.push_str(r#"<g clip-path="url(#panel)">"#);
+    let height = i64::from(HEIGHT).saturating_sub(MARGIN.saturating_mul(2));
+    let gaps = ART_STACK_GAP.saturating_mul(count.saturating_sub(1));
+    let each = height
+        .saturating_sub(gaps)
+        .checked_div(count)
+        .unwrap_or(height);
     for (i, _) in drawn.iter().enumerate() {
-        let top = PANEL_Y.saturating_add(each.saturating_mul(i64::try_from(i).unwrap_or(0)));
+        let step = each.saturating_add(ART_STACK_GAP);
+        let top = MARGIN.saturating_add(step.saturating_mul(i64::try_from(i).unwrap_or(0)));
         let _ = write!(
             out,
-            r#"<image href="art{i}" x="{PANEL_X}" y="{top}" width="{ART_W}" height="{each}" preserveAspectRatio="xMidYMid slice"/>"#
+            r#"<clipPath id="art-clip{i}"><path d="{}"/></clipPath><image href="art{i}" x="{MARGIN}" y="{top}" width="{ART_W}" height="{each}" preserveAspectRatio="xMidYMid slice" clip-path="url(#art-clip{i})"/>"#,
+            squircle(MARGIN, top, ART_W, each, ART_R)
         );
-        if i > 0 {
-            let _ = write!(
-                out,
-                r#"<rect x="{PANEL_X}" y="{}" width="{ART_W}" height="4" fill="{}"/>"#,
-                top.saturating_sub(2),
-                palette.bg
-            );
-        }
     }
-    out.push_str("</g>");
-    let _ = write!(
-        out,
-        r#"<rect x="{}" y="{PANEL_Y}" width="2" height="{height}" fill="{}"/>"#,
-        PANEL_X.saturating_add(ART_W).saturating_sub(1),
-        palette.border_soft
-    );
 }
 
-/// The box the pips and tags flow in: rows start at `left` and `top`, wrap
+/// The box the pips and chips flow in: rows start at `left` and `top`, wrap
 /// at `right`, and stop above `floor`. A row reaching below `beside_curve`
 /// wraps at `curve_left` instead, clear of the mana curve.
 #[derive(Debug, Clone, Copy)]
@@ -430,8 +336,8 @@ impl Area {
     }
 }
 
-/// The pips, then the tags, flowing in rows across `area` like the deck
-/// list's chip row. When the rows run out, a "+N" counts the tags left.
+/// The pips, then the chips, flowing in rows across `area` like the deck
+/// list's chip row. When the rows run out, a "+N" counts the chips left.
 fn draw_tags(out: &mut String, palette: &Palette, area: &Area, colors: &[Color], tags: &[Tag]) {
     let mut row = area.top;
     let mut x = draw_pips(out, palette, area.left, row, colors);
@@ -470,23 +376,27 @@ fn draw_tags(out: &mut String, palette: &Palette, area: &Area, colors: &[Color],
     }
 }
 
-/// One tag as the deck list's chip: its tone's ink on a 12% tint of the tone,
-/// edged with the tone at 35% (30% for a muted tag). Returns its width.
-fn chip(out: &mut String, palette: &Palette, x: i64, top: i64, label: &str, tone: Tone) -> i64 {
-    let (color, ink, edge) = match tone {
-        Tone::Accent => (&palette.accent, &palette.ink.accent, 0.35),
-        Tone::Palette3 => (&palette.palette_3, &palette.ink.palette_3, 0.35),
-        Tone::Palette5 => (&palette.palette_5, &palette.ink.palette_5, 0.35),
-        Tone::Money => (&palette.money, &palette.ink.money, 0.35),
-        Tone::Muted => (&palette.muted, &palette.ink.muted, 0.30),
-        Tone::Palette6 => (&palette.palette_6, &palette.ink.palette_6, 0.35),
+/// A tone's fill and ink: the tone tinted over the page color, under its ink.
+/// A plain chip is the text color's gray tint under the text color.
+fn tone_colors(palette: &Palette, tone: Tone) -> (String, &str) {
+    let (color, ink) = match tone {
+        Tone::Plain => (&palette.text, &palette.text),
+        Tone::Command => (&palette.command, &palette.ink.command),
+        Tone::Money => (&palette.money, &palette.ink.money),
     };
-    let tint = mix(&palette.bg, color, 0.12).unwrap_or_else(|| palette.bg.clone());
-    let border = mix(&palette.bg, color, edge).unwrap_or_else(|| color.clone());
+    let fill = mix(&palette.bg, color, CHIP_TINT).unwrap_or_else(|| palette.bg.clone());
+    (fill, ink.as_str())
+}
+
+/// One chip as the deck list's read-only chip: its tone's ink on its tint,
+/// with no edge and no shadow. Returns its width.
+fn chip(out: &mut String, palette: &Palette, x: i64, top: i64, label: &str, tone: Tone) -> i64 {
+    let (fill, ink) = tone_colors(palette, tone);
     let chip_w = text_width(label, CHIP_SIZE).saturating_add(CHIP_PAD * 2);
     let _ = write!(
         out,
-        r#"<rect x="{x}" y="{top}" width="{chip_w}" height="{CHIP_H}" rx="12" fill="{tint}" stroke="{border}" stroke-width="2"/>"#
+        r#"<path d="{}" fill="{fill}"/>"#,
+        squircle(x, top, chip_w, CHIP_H, CHIP_R)
     );
     text(
         out,
@@ -503,10 +413,10 @@ fn chip(out: &mut String, palette: &Palette, x: i64, top: i64, label: &str, tone
 /// The space between pips.
 const PIP_GAP: i64 = 6;
 
-/// The deck's colors as the app draws its pips, at a tag's height: a rounded
-/// square in the theme's mana color, edged and inked with that color
-/// darkened. A colorless deck shows the colorless pip. Returns where the
-/// next tag starts.
+/// The deck's colors as the app draws its pips, at a chip's height: a
+/// squircle in the theme's mana color, its fill alone, the glyph inked with
+/// that color darkened. A colorless deck shows the colorless pip. Returns
+/// where the next chip starts.
 fn draw_pips(out: &mut String, palette: &Palette, x0: i64, top: i64, colors: &[Color]) -> i64 {
     let pips: Vec<(&str, char)> = if colors.is_empty() {
         vec![(COLORLESS_FILL, '\u{e904}')]
@@ -537,7 +447,8 @@ fn draw_pips(out: &mut String, palette: &Palette, x0: i64, top: i64, colors: &[C
         };
         let _ = write!(
             out,
-            r#"<rect x="{x}" y="{top}" width="{CHIP_H}" height="{CHIP_H}" rx="12" fill="{fill}" stroke="{ink}" stroke-width="2"/>"#
+            r#"<path d="{}" fill="{fill}"/>"#,
+            squircle(x, top, CHIP_H, CHIP_H, CHIP_R)
         );
         let _ = write!(
             out,
@@ -566,8 +477,8 @@ const ICON_SIZE: i64 = 22;
 /// The space between the icon and the artist's name.
 const ICON_GAP: i64 = 8;
 
-/// The art credit as the app's artist chip draws it: one chip in the `--palette-6` tone holding
-/// the Image icon and `names`, cut to fit `room` pixels. Returns its width.
+/// The art credit as a plain read-only chip holding the Image icon and
+/// `names`, cut to fit `room` pixels. Returns its width.
 fn artist_chip(
     out: &mut String,
     palette: &Palette,
@@ -582,16 +493,14 @@ fn artist_chip(
         room.saturating_sub(CHIP_PAD * 2).saturating_sub(lead),
         CHIP_SIZE,
     );
-    let ink = palette.ink.palette_6.clone();
-    let tint = mix(&palette.bg, &palette.palette_6, 0.12).unwrap_or_else(|| palette.bg.clone());
-    let border =
-        mix(&palette.bg, &palette.palette_6, 0.35).unwrap_or_else(|| palette.palette_6.clone());
+    let (fill, ink) = tone_colors(palette, Tone::Plain);
     let chip_w = text_width(&names, CHIP_SIZE)
         .saturating_add(lead)
         .saturating_add(CHIP_PAD * 2);
     let _ = write!(
         out,
-        r#"<rect x="{x}" y="{top}" width="{chip_w}" height="{CHIP_H}" rx="12" fill="{tint}" stroke="{border}" stroke-width="2"/>"#
+        r#"<path d="{}" fill="{fill}"/>"#,
+        squircle(x, top, chip_w, CHIP_H, CHIP_R)
     );
     let icon_x = x.saturating_add(CHIP_PAD);
     let icon_y = top.saturating_add(CHIP_H.saturating_sub(ICON_SIZE) / 2);
@@ -606,47 +515,33 @@ fn artist_chip(
         top.saturating_add(CHIP_BASELINE),
         CHIP_SIZE,
         400,
-        &ink,
+        ink,
         &names,
     );
     chip_w
 }
 
-/// Where the art credit's chip starts: its left edge and top. It sits centered in the footer
-/// under the rule at `rule_y`, and as far in from the panel's left edge as it is up from the
-/// bottom, on a 45 degree line from that corner.
-fn credit_origin(rule_y: i64) -> (i64, i64) {
-    let bottom = PANEL_Y.saturating_add(PANEL_H);
-    let top = rule_y.saturating_add(
-        bottom
-            .saturating_sub(rule_y)
-            .saturating_sub(CHIP_H)
-            .checked_div(2)
-            .unwrap_or(0),
-    );
-    let inset = bottom.saturating_sub(top).saturating_sub(CHIP_H);
-    (PANEL_X.saturating_add(inset), top)
-}
-
-/// The footer under the rule: the art credit chip with the artists of the art drawn, at
-/// [`credit_origin`], and the brand on the right.
-fn draw_footer(out: &mut String, palette: &Palette, right: i64, rule_y: i64, drawn: &[&Art]) {
+/// The bottom line, a chip's height starting at `top`: the brand on the right
+/// in the logo color (the text color on a dark theme, the accent on a light
+/// one), and the art credit chip with the artists of the art drawn from `x0`.
+fn draw_bottom(out: &mut String, palette: &Palette, x0: i64, right: i64, top: i64, drawn: &[&Art]) {
     const BRAND: &str = "zwipe.net";
     const BRAND_SIZE: i64 = 28;
-    const BRAND_SPACING: i64 = 4;
-    let (x0, top) = credit_origin(rule_y);
-    let baseline = top.saturating_add(CHIP_BASELINE);
+    let logo = if palette.light {
+        &palette.accent
+    } else {
+        &palette.text
+    };
     let _ = write!(
         out,
-        r#"<text x="{right}" y="{}" font-family="{TEXT_FONT}" font-size="{BRAND_SIZE}" font-weight="700" letter-spacing="{BRAND_SPACING}" fill="{}" text-anchor="end">{BRAND}</text>"#,
-        baseline.saturating_add(2),
-        palette.palette_6
+        r#"<text x="{right}" y="{}" font-family="{TEXT_FONT}" font-size="{BRAND_SIZE}" font-weight="700" fill="{logo}" text-anchor="end">{BRAND}</text>"#,
+        top.saturating_add(CHIP_BASELINE).saturating_add(2),
     );
     let artists: Vec<&str> = drawn.iter().filter_map(|a| a.artist.as_deref()).collect();
     if artists.is_empty() {
         return;
     }
-    let brand_w = text_width(BRAND, BRAND_SIZE).saturating_add(BRAND_SPACING.saturating_mul(9));
+    let brand_w = text_width(BRAND, BRAND_SIZE);
     let room = right
         .saturating_sub(brand_w)
         .saturating_sub(24)
@@ -660,6 +555,9 @@ const BAR_W: i64 = 30;
 /// The space between curve bars.
 const BAR_GAP: i64 = 10;
 
+/// A bar's corner: the squircle token at the bar's width.
+const BAR_R: i64 = BAR_W * 14 / 36;
+
 /// The curve's width: seven bars and the six gaps between them.
 const CURVE_W: i64 = BAR_W * 7 + BAR_GAP * 6;
 
@@ -670,8 +568,8 @@ const CURVE_MAX_H: i64 = 64;
 const CURVE_TOP: i64 = CURVE_MAX_H + 24;
 
 /// Seven bars, 0 to 6+, ending at `right` with their labels on `base`, each
-/// as tall as its share of the tallest. Nothing when the main board has no
-/// nonland card.
+/// as tall as its share of the tallest, standing free with no baseline.
+/// Nothing when the main board has no nonland card.
 fn draw_curve(out: &mut String, palette: &Palette, right: i64, base: i64, curve: &[usize; 7]) {
     let tallest = curve.iter().copied().max().unwrap_or(0);
     if tallest == 0 {
@@ -692,8 +590,8 @@ fn draw_curve(out: &mut String, palette: &Palette, right: i64, base: i64, curve:
         if bar > 0 {
             let _ = write!(
                 out,
-                r#"<rect x="{x}" y="{}" width="{BAR_W}" height="{bar}" rx="4" fill="{}"/>"#,
-                floor.saturating_sub(bar),
+                r#"<path d="{}" fill="{}"/>"#,
+                squircle(x, floor.saturating_sub(bar), BAR_W, bar, BAR_R),
                 palette.accent
             );
         }
@@ -709,12 +607,6 @@ fn draw_curve(out: &mut String, palette: &Palette, right: i64, base: i64, curve:
             palette.muted
         );
     }
-    let _ = write!(
-        out,
-        r#"<rect x="{left}" y="{floor}" width="{}" height="2" fill="{}"/>"#,
-        right.saturating_sub(left),
-        palette.border_soft
-    );
 }
 
 /// One line of text at (`x`, `y`), its baseline, XML-escaped.
@@ -893,57 +785,88 @@ fn int_of(v: f64) -> i64 {
 mod tests {
     use super::*;
 
-    /// Each shadow ring's offset below the panel's top, how far it grows past the panel, and its
-    /// opacity.
-    fn rings(light: bool) -> Vec<(i64, i64, f64)> {
-        let palette = Palette {
-            light,
-            ..Palette::default()
-        };
-        let mut out = String::new();
-        draw_shadow(&mut out, &palette);
-        out.split("<rect ")
+    /// Every `name="..."` attribute's value in `svg`.
+    fn attrs<'svg>(svg: &'svg str, name: &str) -> Vec<&'svg str> {
+        svg.split(&format!(" {name}=\""))
             .skip(1)
-            .map(|rect| {
-                let attr = |name: &str| -> f64 {
-                    rect.split(&format!("{name}=\""))
-                        .nth(1)
-                        .and_then(|rest| rest.split('"').next())
-                        .and_then(|value| value.parse().ok())
-                        .unwrap_or(f64::NAN)
-                };
-                #[expect(
-                    clippy::as_conversions,
-                    clippy::cast_possible_truncation,
-                    reason = "a test: whole pixels"
-                )]
-                let (x, y) = (attr("x") as i64, attr("y") as i64);
-                let grow = PANEL_X.saturating_sub(x);
-                (
-                    y.saturating_sub(PANEL_Y).saturating_add(grow),
-                    grow,
-                    attr("fill-opacity"),
-                )
-            })
+            .filter_map(|rest| rest.split('"').next())
             .collect()
     }
 
-    #[test]
-    fn the_panel_casts_the_small_shadow_of_a_card_on_the_page() {
-        let dark = rings(false);
-        assert_ne!(dark.len(), 0, "the panel casts a shadow");
-        for (offset, grow, _) in &dark {
-            assert_eq!(*offset, 2, "two pixels down, as --shadow-sm: {dark:?}");
-            assert!(
-                *grow <= 4,
-                "no further than --shadow-sm's 4px blur: {dark:?}"
-            );
+    fn sample() -> Preview {
+        Preview {
+            name: "Goblins".to_owned(),
+            colors: vec![Color::Red],
+            tags: vec![
+                Tag::new("60 cards", Tone::Plain),
+                Tag::new("$12.00", Tone::Money),
+                Tag::new("Krenko, Mob Boss", Tone::Command),
+            ],
+            curve: [0, 4, 8, 6, 3, 1, 1],
+            art: Vec::new(),
         }
-        let darkest = |rings: &[(i64, i64, f64)]| rings.iter().map(|r| r.2).fold(0.0, f64::max);
+    }
+
+    #[test]
+    fn the_page_color_is_the_only_background() {
+        let palette = Palette::of(&zwipe_core::domain::user::theme::ThemeConfig::default());
+        let svg = svg(&sample(), &palette, &[]);
+        let rects: Vec<&str> = svg.split("<rect ").skip(1).collect();
+        assert_eq!(rects.len(), 1, "one rect, the page: {svg}");
         assert!(
-            darkest(&rings(true)) < darkest(&dark),
-            "fainter on a light theme"
+            rects
+                .first()
+                .is_some_and(|r| r.contains(&format!("fill=\"{}\"", palette.bg))),
+            "{svg}"
         );
+    }
+
+    #[test]
+    fn nothing_is_outlined_but_the_art_credit_s_icon() {
+        let palette = Palette::of(&zwipe_core::domain::user::theme::ThemeConfig::default());
+        let art = Art {
+            url: "art".to_owned(),
+            artist: Some("Svetlin Velinov".to_owned()),
+        };
+        let svg = svg(&sample(), &palette, &[&art]);
+        assert_eq!(attrs(&svg, "stroke").len(), 1, "{svg}");
+        assert!(!svg.contains(" rx="), "corners are squircle paths: {svg}");
+    }
+
+    #[test]
+    fn a_squircle_corner_cuts_less_than_a_circle_s() {
+        let path = squircle(0, 0, 100, 100, 40);
+        assert!(
+            path.starts_with("M40.00 0.00H60.00C96.40 0.00 100.00 3.60 100.00 40.00"),
+            "{path}"
+        );
+        assert!(
+            squircle(0, 0, 30, 4, 11).starts_with("M2.00 0.00"),
+            "held to half the side"
+        );
+    }
+
+    #[test]
+    fn the_brand_takes_the_logo_color() {
+        let dark = Palette::of(&zwipe_core::domain::user::theme::ThemeConfig::default());
+        let light = Palette::of(&zwipe_core::domain::user::theme::ThemeConfig {
+            name: "gruvbox".to_owned(),
+            is_dark: false,
+        });
+        let brand = |palette: &Palette| {
+            let svg = svg(&sample(), palette, &[]);
+            let (before, _) = svg.rsplit_once(">zwipe.net</text>").unwrap();
+            before
+                .rsplit_once("fill=\"")
+                .unwrap()
+                .1
+                .split('"')
+                .next()
+                .unwrap()
+                .to_owned()
+        };
+        assert_eq!(brand(&dark), dark.text);
+        assert_eq!(brand(&light), light.accent);
     }
 
     #[test]
@@ -1003,15 +926,6 @@ mod tests {
         );
         assert!(footer.contains("Svetlin Velinov"), "{footer}");
         assert!(!footer.contains(">Art<"), "no separate Art label: {footer}");
-    }
-
-    #[test]
-    fn the_art_credit_sits_on_a_diagonal_from_the_panel_s_corner() {
-        let rule_y = PANEL_Y.saturating_add(PANEL_H).saturating_sub(FOOTER_H);
-        let (x, top) = credit_origin(rule_y);
-        let left_inset = x - PANEL_X;
-        let bottom_inset = PANEL_Y + PANEL_H - (top + CHIP_H);
-        assert_eq!(left_inset, bottom_inset, "x {x}, top {top}");
     }
 
     #[test]

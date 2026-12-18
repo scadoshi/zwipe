@@ -25,26 +25,24 @@ const FALLBACK_CLASS: &str = "theme-gruvbox-dark";
 pub struct Palette {
     /// Whether the theme is a light one.
     pub light: bool,
-    /// `--bg-primary`: the panel.
+    /// `--bg-primary`: the page color the whole image is drawn on.
     pub bg: String,
-    /// `--bg-sink`: the recessed background under the panel, `--bg-primary`
-    /// mixed 15% toward black, or 35% toward white in a light theme.
+    /// `--bg-sink`: `--bg-primary` mixed 15% toward black, or 35% toward
+    /// white in a light theme, as orangui derives it.
     pub sink: String,
-    /// `--text-primary`: the deck's name.
+    /// `--text-primary`: the deck's name, the plain chips and, on a dark
+    /// theme, the brand.
     pub text: String,
-    /// `--text-muted`: secondary lines and labels.
+    /// `--text-muted`: the curve's labels.
     pub muted: String,
-    /// `--border-secondary`: the panel's edge, rules and the curve's baseline.
-    pub border_soft: String,
-    /// `--accent-primary`: the mana curve and the card count's tag.
+    /// `--accent-primary`: the mana curve and, on a light theme, the brand.
     pub accent: String,
-    /// `--palette-3`: the format's and the command zone's tags.
+    /// `--palette-3`.
     pub palette_3: String,
-    /// `--palette-5`: the power level's tag.
-    pub palette_5: String,
-    /// `--palette-6`: the brand and the art credit's chip.
-    pub palette_6: String,
-    /// `--color-money`: the price's tag.
+    /// `--color-command`: the command zone's chips, the theme's orange, or
+    /// its yellow, or its accent, as orangui falls back.
+    pub command: String,
+    /// `--color-money`: the price's chip.
     pub money: String,
     /// The tags' text colors, each the theme's `--ink-<tone>`, or the tone
     /// itself when the theme sets no ink for it.
@@ -61,10 +59,8 @@ pub struct Inks {
     pub accent: String,
     /// `--ink-palette-3`.
     pub palette_3: String,
-    /// `--ink-palette-5`.
-    pub palette_5: String,
-    /// `--ink-palette-6`.
-    pub palette_6: String,
+    /// `--ink-color-command`, following `command`'s fallback.
+    pub command: String,
     /// `--ink-color-money`.
     pub money: String,
     /// `--ink-text-muted`.
@@ -132,18 +128,25 @@ fn palette(body: &str, light: bool) -> Option<Palette> {
     };
     let accent = color("accent-primary")?;
     let palette_3 = color("palette-3")?;
-    let palette_5 = color("palette-5")?;
-    let palette_6 = color("palette-6")?;
     let money = color("color-money")?;
     let muted = color("text-muted")?;
     let ink = |name: &str, tone: &str| color(name).unwrap_or_else(|| tone.to_owned());
+    let (command, command_ink) = [
+        ("hue-orange", "ink-hue-orange"),
+        ("hue-yellow", "ink-hue-yellow"),
+    ]
+    .into_iter()
+    .find_map(|(hue, hue_ink)| color(hue).map(|c| (ink(hue_ink, &c), c)))
+    .map_or_else(
+        || (accent.clone(), ink("ink-accent-primary", &accent)),
+        |(hue_ink, c)| (c, hue_ink),
+    );
     Some(Palette {
         light,
         ink: Inks {
             accent: ink("ink-accent-primary", &accent),
             palette_3: ink("ink-palette-3", &palette_3),
-            palette_5: ink("ink-palette-5", &palette_5),
-            palette_6: ink("ink-palette-6", &palette_6),
+            command: command_ink,
             money: ink("ink-color-money", &money),
             muted: ink("ink-text-muted", &muted),
         },
@@ -151,11 +154,9 @@ fn palette(body: &str, light: bool) -> Option<Palette> {
         sink,
         text: color("text-primary")?,
         muted,
-        border_soft: color("border-secondary")?,
         accent,
         palette_3,
-        palette_5,
-        palette_6,
+        command,
         money,
         mana: [
             color("mana-white")?,
@@ -260,6 +261,13 @@ mod tests {
         assert_eq!(p.palette_3, "#b8bb26");
         assert_eq!(p.ink.accent, "#96b3a7");
         assert_eq!(p.mana[1], "#83a598");
+    }
+
+    #[test]
+    fn the_command_zone_takes_the_theme_s_orange() {
+        let p = Palette::of(&theme("gruvbox", true));
+        assert_eq!(p.command, "#fe8019");
+        assert_eq!(p.ink.command, "#ff8e3f");
     }
 
     #[test]
