@@ -660,8 +660,8 @@ const BEST_MATCH_POPULARITY: &str = "LEAST(latest_cards.edhrec_rank, \
      WHERE c2.decks > cp.decks) AS pos FROM commander_popularity cp \
      WHERE cp.oracle_id = latest_cards.oracle_id) s WHERE s.pos <= 100))";
 
-/// The popularity at or under which a best match lifts a name with a word that starts with the
-/// query into the first-word tier.
+/// The popularity at or under which a best match lifts a name that starts with the query, or
+/// holds it as a whole word, into the first-word tier.
 const VERY_POPULAR: i64 = 300;
 
 /// A name folded for a best match's word check: hyphens break words ("The Ur-Dragon" holds the
@@ -2169,10 +2169,11 @@ impl CardRepository for MyPostgres {
             // cuts the rest short; under any other sort the chosen column
             // leads and the tiers only break its ties. The query holds
             // only letters, digits and spaces, so ILIKE without a wildcard is
-            // equality. A best match also lifts a very popular name with a
-            // word that starts with the query into the first-word tier, so
-            // "bolt" offers Lightning Bolt and "ring" Sol Ring; a match inside
-            // a word never lifts.
+            // equality. A best match also lifts a very popular name that
+            // starts with the query, or holds it as a whole word, into the
+            // first-word tier, so "bolt" offers Lightning Bolt and "ring" Sol
+            // Ring; a word that only starts with the query ("sol" in
+            // Ex-SOLDIER) or a match inside a word never lifts.
             let push_tiers = |qb: &mut QueryBuilder<sqlx::Postgres>, lift: bool| {
                 let Some(query_string) = criteria.name_contains().map(card_filter::collapse_spaces)
                 else {
@@ -2196,7 +2197,9 @@ impl CardRepository for MyPostgres {
                         ));
                         qb.push_bind(format!("{query_string}%"));
                         qb.push(format!(" OR {WORDS_NAME} ILIKE "));
-                        qb.push_bind(format!("% {query_string}%"));
+                        qb.push_bind(format!("% {query_string}"));
+                        qb.push(format!(" OR {WORDS_NAME} ILIKE "));
+                        qb.push_bind(format!("% {query_string} %"));
                         qb.push(") THEN 1");
                     }
                 }

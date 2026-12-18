@@ -866,6 +866,7 @@ async fn popular_pool(pool: &sqlx::PgPool) -> (TestApp, String, Uuid) {
         ("Sol Talisman", Some(2439)),
         ("Soltari Foot Soldier", None),
         ("Abby, Merciless Soldier", Some(15_530)),
+        ("Cloud, Ex-SOLDIER", Some(120)),
         ("Isolated Chapel", Some(88)),
         ("Mountain", None),
         ("Mountain Valley", Some(3136)),
@@ -953,7 +954,7 @@ async fn the_closest_names_still_lead_where_nothing_popular_is_further_down(pool
             "Soltari Foot Soldier",
             "Abby, Merciless Soldier"
         ],
-        "Sol Ring leads; Isolated Chapel (88) holds 'sol' inside a word"
+        "Sol Ring leads, Solemn (44) and Sol Talisman follow; Cloud, Ex-SOLDIER (120) holds 'sol' only at the start of a word, so it stays below every name that starts with it; Isolated Chapel (88) holds 'sol' inside a word"
     );
     assert_eq!(
         offers("mountain").await,
