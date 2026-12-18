@@ -665,6 +665,15 @@
         opacity 0.36s cubic-bezier(0.45, 0.05, 0.55, 0.95);
 }
 
+/* A shut detail runs no animations. Every row keeps its detail mounted, and a
+   detail still loading pulses its ghosts forever, so a long deck holds a few
+   thousand running pulses nobody can see; WebKit services each one on every
+   scrolled frame, and the list drops to half speed. Opening the row starts
+   them again. */
+.card-row-collapse:not(.open) * {
+    animation: none;
+}
+
 .card-row-collapse-inner {
     overflow: hidden;
     min-height: 0;
