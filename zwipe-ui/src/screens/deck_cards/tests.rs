@@ -5,7 +5,7 @@ use zwipe_core::http::helpers::Patch;
 
 use super::*;
 use crate::test_support::{card, deck, deck_profile};
-use crate::toast::{NORMAL, QUICK};
+use crate::toast::NORMAL;
 
 fn typed(name: &str, type_line: &str) -> Card {
     let mut c = card(name);
@@ -212,21 +212,15 @@ fn a_failed_load_keeps_the_skeletons() {
 }
 
 #[test]
-fn a_remembered_filter_warns_once_the_deck_lands() {
+fn a_remembered_filter_raises_no_toast_once_the_deck_lands() {
     let (mut state, _, ticket, _) = loading(CardQueryBuilder::with_name_contains("ring"));
     let effects = state.update(Action::Loaded {
         ticket,
         deck: Box::new(deck(deck_profile("D"), library())),
         zone: Box::default(),
     });
-    assert_eq!(
-        toasts(&effects),
-        [(ToastKind::Warning, FILTER_ACTIVE.to_owned())]
-    );
-    let Some(Effect::Toast(toast)) = effects.first() else {
-        panic!("the toast leads");
-    };
-    assert_eq!(toast.duration, QUICK);
+    assert!(toasts(&effects).is_empty(), "the dock shows the filter");
+    assert!(effects.iter().any(|e| matches!(e, Effect::Refilter)));
 }
 
 #[test]

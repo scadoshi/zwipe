@@ -98,7 +98,7 @@ pub const UNDO: &str = "Undo";
 /// The button that clears the filter, shown while one is on.
 pub const RESET_FILTER: &str = "Reset filter";
 
-/// The toast once a loaded deck shows under a remembered filter.
+/// The words for a filter that is on. A remembered filter is not toasted when the deck loads; the dock shows it.
 pub const FILTER_ACTIVE: &str = "Filter is active";
 
 /// The toast when a quantity tap takes a card below one copy.
@@ -1211,15 +1211,8 @@ impl State {
         self.filter_cards = entries.iter().map(|e| e.card.clone()).collect();
         self.entries = entries;
         self.loaded = true;
-        let mut effects = Vec::new();
-        if !self.filter.is_empty() {
-            effects.push(Effect::Toast(Toast::quick(
-                ToastKind::Warning,
-                FILTER_ACTIVE,
-            )));
-        }
-        effects.push(Effect::Refilter);
-        effects
+        // A remembered filter lands quietly: the dock's filter shows it is on.
+        vec![Effect::Refilter]
     }
 
     fn gone(&mut self, ticket: Ticket) -> Vec<Effect> {
