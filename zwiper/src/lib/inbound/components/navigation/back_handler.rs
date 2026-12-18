@@ -16,9 +16,12 @@
 
 use std::ffi::c_void;
 use std::ptr::NonNull;
+use std::rc::Rc;
 
+use dioxus::history::History;
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
+use uuid::Uuid;
 use zwipe_client::ZwipeClient;
 
 use crate::inbound::components::catalog_cache::CatalogCache;
@@ -76,6 +79,30 @@ pub fn back_or(navigator: Navigator, parent: Router) {
     } else {
         navigator.replace(parent);
     }
+}
+
+/// Shows `to` in place of every entry the deck `deck_id` holds at the top of the history, so one
+/// Back from `to` lands on the screen before the deck was opened. The deck's Profile sits on its
+/// Cards, so a replace of the top entry alone would leave the source deck under the copy.
+pub fn replace_deck_entries(navigator: Navigator, deck_id: Uuid, to: Router) {
+    if let Some(history) = try_consume_context::<Rc<dyn History>>() {
+        let deck = deck_id.to_string();
+        while navigator.can_go_back() {
+            let here = history.current_route();
+            navigator.go_back();
+            let there = history.current_route();
+            if there == here {
+                // A guard held the move.
+                break;
+            }
+            if !there.contains(&deck) {
+                // One entry too far: the deck's lowest entry is the one to replace.
+                navigator.go_forward();
+                break;
+            }
+        }
+    }
+    navigator.replace(to);
 }
 
 /// The app's `WKWebView`, for the edge-swipe recognizer and the killed-page

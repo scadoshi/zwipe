@@ -11,6 +11,7 @@
 //! route of the deck but its Profile's (`?view=profile`, [`use_view_route`]).
 
 use std::collections::{HashMap, HashSet};
+use std::time::Duration;
 
 use components::{
     DeckEditActions, DeckRow, DeckRowHost, DeckSection, DeckStacks, DeckStacksGhost, GroupBuy,
@@ -18,6 +19,7 @@ use components::{
 };
 use dioxus::history::history;
 use dioxus::prelude::*;
+use dioxus::router::Navigator;
 use uuid::Uuid;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::Board;
@@ -30,9 +32,42 @@ use crate::inbound::app::EscKeeps;
 use crate::inbound::chrome::leave_guard::use_route_overlay;
 use crate::inbound::router::Route;
 use crate::inbound::shell::{WebFooter, use_overlay_nav};
+use crate::outbound::timer;
 
 /// The query a deck's route carries while its Profile shows.
 const PROFILE_QUERY: &str = "view=profile";
+
+/// How long [`replace_deck_views`] gives the browser to finish one step back.
+const BACK_SETTLE: Duration = Duration::from_millis(80);
+
+/// Most steps back [`replace_deck_views`] takes: an open dialog's entry, then the Profile's.
+const BACK_STEPS: u32 = 3;
+
+/// Shows `to`, a deck opened from this one such as its clone, in place of the deck's views, so
+/// one Back from it lands on the screen before the deck was opened. On the Profile, which sits on
+/// the Cards of the same deck, the Cards go too: the browser goes back until the Profile is gone
+/// (an open dialog owns an entry at the Profile's URL, so that takes a step more; each step
+/// finishes on the browser's own turn, so this waits for it), and `to` replaces the Cards. A move
+/// that leaves the deck's routes entirely pushes `to` instead of replacing a screen that is not
+/// the deck's.
+pub(crate) async fn replace_deck_views(navigator: Navigator, deck_id: Uuid, to: Route) {
+    let mut replace = true;
+    if history().current_route().contains(PROFILE_QUERY) {
+        for _ in 0..BACK_STEPS {
+            if !navigator.can_go_back() || !history().current_route().contains(PROFILE_QUERY) {
+                break;
+            }
+            navigator.go_back();
+            timer::sleep(BACK_SETTLE).await;
+        }
+        replace = history().current_route().contains(&deck_id.to_string());
+    }
+    if replace {
+        navigator.replace(to);
+    } else {
+        navigator.push(to);
+    }
+}
 
 /// Moves a deck between its Cards and its Profile through its route, `route` giving the deck's
 /// route with a view. The Profile pushes the route with `?view=profile`, one history entry, so

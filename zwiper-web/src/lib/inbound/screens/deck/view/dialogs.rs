@@ -17,6 +17,7 @@ use zwipe_ui::telemetry::vocabulary::component;
 use zwipe_ui::write_id::WriteId;
 use zwipe_ui::write_repeat::WriteKey;
 
+use super::cards_layer::replace_deck_views;
 use crate::inbound::chrome::authed::{Authed, use_authed};
 use crate::inbound::router::Route;
 use crate::inbound::telemetry;
@@ -352,10 +353,15 @@ fn CloneDeckDialog(source_deck_id: Uuid, default_name: String, open: Signal<bool
                     components::carry_title(&format!("Cloned as \"{new_name}\"")),
                     ToastOptions::default().duration(TOAST_QUICK),
                 );
-                navigator.replace(Route::ViewDeck {
-                    view: None,
-                    deck_id: cloned.deck_id,
-                });
+                replace_deck_views(
+                    navigator,
+                    source_deck_id,
+                    Route::ViewDeck {
+                        view: None,
+                        deck_id: cloned.deck_id,
+                    },
+                )
+                .await;
                 true
             }
         });

@@ -237,6 +237,16 @@ impl Driver {
             Effect::Navigate(destination) => {
                 self.navigator.push(route(destination));
             }
+            Effect::Replace(destination @ Destination::Deck(_)) => {
+                // A deck opened after this one, a clone: it takes the place of the source's entries, its
+                // Profile and the Cards under it.
+                let source = self.model.peek().deck_id();
+                if let Some(source) = source {
+                    back_handler::replace_deck_entries(self.navigator, source, route(destination));
+                } else {
+                    self.navigator.replace(route(destination));
+                }
+            }
             Effect::Replace(destination) => {
                 self.navigator.replace(route(destination));
             }
@@ -535,7 +545,8 @@ fn route(destination: Destination) -> Router {
 }
 
 /// The Profile's scrolling box, named by its content.
-const PROFILE_SCROLLERS: [&str; 1] = [".deck-profile-screen > .screen-content > .deck-profile-column"];
+const PROFILE_SCROLLERS: [&str; 1] =
+    [".deck-profile-screen > .screen-content > .deck-profile-column"];
 
 #[component]
 pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
