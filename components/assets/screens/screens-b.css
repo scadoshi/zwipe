@@ -1586,16 +1586,14 @@
   overlays inside entrances
  =========================== */
 
-/* An entrance animation that holds its end state keeps its block a
-   stacking context, which traps a fixed overlay mounted inside it under
-   the app's header and the status bar strip. While an overlay is open the
-   block's finished entrance stops holding (its end state is the block's
-   own), so the overlay's backdrop covers the whole window. A held entrance
-   is also the frame a fixed popout is placed in, so a popout's block stops
-   holding from its open until it has run back in: its layer drops the open
-   class as the close starts, and the block coming back as the frame then
-   would move the popout mid-close. */
-:is(.content-enter, .content-enter-delayed, .chip-in, .row-enter):has(.image-preview-container, .sheet-backdrop.show, .alert-dialog-overlay, .nav-dropdown-open > .popout, .popout.popout-placed, .swipe-stack:is([data-leaning], .dyn-spring), .swipe-stack > .swipe-stack-card:is([data-held], [data-flung], .swipe-stack-exiting, .card-stack-enter-left, .card-stack-enter-right, .card-stack-enter-up)) {
+/* An entrance never holds its end state: the block's own style is the end
+   state, so a held fill adds nothing but a stacking context, which traps a
+   fixed overlay mounted inside it under the app's header and the status bar
+   strip, and the frame a fixed popout is placed in. Fill is set once, never
+   flipped while something inside opens or flies: a finished animation whose
+   fill is switched off and on again starts over, and the block would ease in
+   again after every swipe. */
+:is(.content-enter, .content-enter-delayed, .chip-in, .row-enter) {
     animation-fill-mode: backwards;
 }
 

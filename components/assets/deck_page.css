@@ -328,16 +328,12 @@
     }
 
     :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > :not(.web-swipe-details, .web-examples-details, .web-card-stats, .swipe-panel) {
-        animation: content-enter 0.3s ease-out both;
+        animation: content-enter 0.3s ease-out backwards;
     }
 
-    /* The column's held entrance makes it the containing block of a fixed
-       layer, so while its top card is lifted, dragged or flying it has
-       none, and the lift fills the window and the card leaves the column. */
-    :is(.web-main .web-cards-swipe.screen-content, .web-swipe-select-body, .web-examples-body) > :not(.web-swipe-details, .web-examples-details, .web-card-stats, .swipe-panel):has(.image-preview-container, .web-swipe-stack:is([data-leaning], .dyn-spring), .web-swipe-stack > .swipe-stack-card:is([data-held], [data-flung], .swipe-stack-exiting, .card-stack-enter-left, .card-stack-enter-right, .card-stack-enter-up)) {
-        animation: none;
-    }
-
+    /* The column's entrance does not hold its end state, so once it has run it
+       is no containing block for a fixed layer: a lifted, dragged or flying
+       card fills the window, and nothing here restarts the entrance. */
     @keyframes web-swipe-body-in {
         from {
             opacity: 0;
