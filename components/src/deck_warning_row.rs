@@ -22,19 +22,21 @@ pub enum WarningRowKind {
 }
 
 /// One row of Warnings: a box with its `text` and, after it, `children` such as the warning's
-/// fixes, which sit on the right and wrap under the text when the row is narrow.
+/// fixes, which sit on the right while the text fits in four lines beside them and wrap under it past that.
 #[component]
 pub fn DeckWarningRow(kind: WarningRowKind, text: String, children: Element) -> Element {
     let text_class = match kind {
         WarningRowKind::Warning | WarningRowKind::Note => "deck-warning-text",
         WarningRowKind::NoneLeft => "deck-warning-text text-muted",
     };
+    // The text's length lets the row judge, in CSS, whether the fixes fit beside four lines of it.
+    let chars = text.chars().count();
     rsx! {
         div { class: "settings-row deck-warning-row",
             if kind == WarningRowKind::Warning {
                 span { class: "deck-warning-mark", "aria-hidden": "true", "!" }
             }
-            span { class: text_class, "{text}" }
+            span { class: text_class, style: "--warning-chars: {chars}", "{text}" }
             {children}
         }
     }
@@ -109,7 +111,7 @@ mod tests {
                 DeckWarningRow { kind: WarningRowKind::Warning, text: "Too many copies" }
             }
         });
-        let want = r#"<div class="settings-row deck-warning-row"><span class="deck-warning-mark" aria-hidden="true">!</span><span class="deck-warning-text">Too many copies</span>"#;
+        let want = r#"<div class="settings-row deck-warning-row"><span class="deck-warning-mark" aria-hidden="true">!</span><span class="deck-warning-text" style="--warning-chars: 15">Too many copies</span>"#;
         assert!(html.contains(want), "{html}");
     }
 
@@ -122,7 +124,7 @@ mod tests {
         });
         assert!(!note.contains("deck-warning-mark"), "{note}");
         assert!(
-            note.contains(r#"<span class="deck-warning-text">3 unpriced</span>"#),
+            note.contains(r#"<span class="deck-warning-text" style="--warning-chars: 10">3 unpriced</span>"#),
             "{note}"
         );
         let none_left = render(|| {
@@ -132,7 +134,7 @@ mod tests {
         });
         assert!(!none_left.contains("deck-warning-mark"), "{none_left}");
         assert!(
-            none_left.contains(r#"<span class="deck-warning-text text-muted">"#),
+            none_left.contains(r#"<span class="deck-warning-text text-muted" style="--warning-chars: 16">"#),
             "{none_left}"
         );
     }

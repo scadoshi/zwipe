@@ -1403,8 +1403,8 @@
 
 /* Each warning is a box of its own, as a card row is, a row gap from the
    next. The row takes no press, so it has no hover. Its text keeps a
-   readable width; where its fixes do not fit beside it they move under it,
-   at the right. A fix's label stays on one line. */
+   readable width; where its fixes would leave it under four lines' room
+   they move under it, at the right. A fix's label stays on one line. */
 .deck-warning-row {
     justify-content: space-between;
     align-items: center;
@@ -1445,10 +1445,11 @@
     line-height: 1;
 }
 
-/* The text gives way before the buttons do, so they stay beside it however narrow the column
-   and however many lines it takes. */
+/* The text claims the room four lines of it need, judged from its length (`--warning-chars`, set by
+   the row; a character is about 0.65em wide), and never less than a few words. The fixes sit
+   beside it while that room is left; past it they wrap under the text, which then takes the row. */
 .deck-warning-text {
-    flex: 1 1 0;
+    flex: 1 1 max(7em, calc(var(--warning-chars, 0) * 0.1625em));
     min-width: 0;
     color: var(--text-primary);
 }
@@ -1462,8 +1463,10 @@
     margin-left: auto;
 }
 
+/* Two fixes stack one above the other, so the text beside them keeps most of the row. */
 .deck-warning-fixes {
     display: flex;
+    flex-direction: column;
     gap: var(--space-2);
 }
 
