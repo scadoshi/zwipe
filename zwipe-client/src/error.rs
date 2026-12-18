@@ -22,6 +22,7 @@ use std::sync::Arc;
 use reqwest::StatusCode;
 use thiserror::Error;
 use zwipe_core::domain::deck::requests::import_deck_cards::{MAX_IMPORT_LINES, TooManyImportLines};
+use zwipe_core::domain::deck::{MAX_CARDS_PER_DECK, UNVERIFIED_MAX_CARDS_PER_DECK};
 use zwipe_core::http::messages;
 use zwipe_core::text::sentence_case;
 
@@ -167,8 +168,16 @@ fn plain_message(server: &str) -> Option<String> {
         messages::ARCHIDEKT_BAD_LINK => "That isn't an Archidekt deck link",
         messages::ARCHIDEKT_NOT_FOUND => "That Archidekt deck is private or doesn't exist",
         messages::ARCHIDEKT_TOO_LARGE => "That Archidekt deck is too big to import",
-        messages::CARD_LIMIT => "This deck is full (every board counts toward the limit)",
-        messages::UNVERIFIED_CARD_LIMIT => "Verify your email to add more cards to this deck",
+        messages::CARD_LIMIT => {
+            return Some(format!(
+                "Couldn't add: this deck is at the {MAX_CARDS_PER_DECK}-card limit (every board counts)"
+            ));
+        }
+        messages::UNVERIFIED_CARD_LIMIT => {
+            return Some(format!(
+                "Couldn't add: verify your email to raise this deck's {UNVERIFIED_MAX_CARDS_PER_DECK}-card limit to {MAX_CARDS_PER_DECK}"
+            ));
+        }
         messages::FINISH_NOT_SOLD => "This printing doesn't come in that finish",
         messages::DECK_NAME_TAKEN | messages::CLONE_NAME_TAKEN => {
             "You already have a deck with that name"
@@ -297,6 +306,12 @@ mod tests {
 
     #[test]
     fn a_mistake_the_user_can_fix_reads_plainly() {
+        let full = format!(
+            "Couldn't add: this deck is at the {MAX_CARDS_PER_DECK}-card limit (every board counts)"
+        );
+        let unverified = format!(
+            "Couldn't add: verify your email to raise this deck's {UNVERIFIED_MAX_CARDS_PER_DECK}-card limit to {MAX_CARDS_PER_DECK}"
+        );
         let cases = [
             (
                 ClientError::UnprocessableEntity(messages::ARCHIDEKT_BAD_LINK.to_owned()),
@@ -316,11 +331,11 @@ mod tests {
             ),
             (
                 ClientError::UnprocessableEntity(messages::CARD_LIMIT.to_owned()),
-                "This deck is full (every board counts toward the limit)",
+                full.as_str(),
             ),
             (
                 ClientError::UnprocessableEntity(messages::UNVERIFIED_CARD_LIMIT.to_owned()),
-                "Verify your email to add more cards to this deck",
+                unverified.as_str(),
             ),
             (
                 ClientError::Conflict(messages::DECK_NAME_TAKEN.to_owned()),

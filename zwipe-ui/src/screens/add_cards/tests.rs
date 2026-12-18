@@ -1644,10 +1644,11 @@ fn an_add_that_fills_the_deck_warns_and_its_undo_counts_it_back_out() {
     });
     shown(&mut state);
 
+    let full = Toast::normal(ToastKind::Warning, "Deck is full: 100/100");
     let effects = state.update(Action::Swipe(Direction::Right));
     assert!(
-        toasts(&effects).contains(&Toast::normal(ToastKind::Warning, "Deck is full: 100/100")),
-        "{effects:?}"
+        !toasts(&effects).contains(&full),
+        "the warning waits for the add to land: {effects:?}"
     );
     assert_eq!(state.fill().map(|f| f.label()).as_deref(), Some("100/100"));
     let _undone = state.update(Action::Undo);
@@ -1656,11 +1657,59 @@ fn an_add_that_fills_the_deck_warns_and_its_undo_counts_it_back_out() {
         Some("99/100"),
         "undone while out"
     );
+    let Some(Effect::AddCard { card, .. }) = effects.first() else {
+        panic!("{effects:?}");
+    };
+    let landed = state.update(Action::Added {
+        ticket: ticket_of(&effects),
+        deck_card: Box::new(serving_deck_card(card)),
+    });
+    assert!(
+        !toasts(&landed).contains(&full),
+        "an undone add never warns"
+    );
+
+    let effects = state.update(Action::Swipe(Direction::Right));
+    let Some(Effect::AddCard { card, .. }) = effects.first() else {
+        panic!("{effects:?}");
+    };
+    let landed = state.update(Action::Added {
+        ticket: ticket_of(&effects),
+        deck_card: Box::new(serving_deck_card(card)),
+    });
+    assert!(toasts(&landed).contains(&full), "{landed:?}");
     let _maybe = state.update(Action::Swipe(Direction::Up));
     assert_eq!(
         state.fill().map(|f| f.label()).as_deref(),
-        Some("99/100"),
+        Some("100/100"),
         "the maybeboard stays out"
+    );
+}
+
+#[test]
+fn an_add_the_server_refuses_at_the_card_limit_shows_only_its_failure() {
+    let (mut state, _) = with_deck(&nearly_full_deck("Maybe"));
+    let effects = state.update(Action::Filter(state.filter().clone()));
+    let _searched = state.update(Action::Searched {
+        ticket: ticket_of(&effects),
+        page: page(vec![card("A"), card("B")]),
+    });
+    shown(&mut state);
+
+    let effects = state.update(Action::Swipe(Direction::Right));
+    assert_eq!(toasts(&effects), [], "nothing out loud yet: {effects:?}");
+    let failed = state.update(Action::Failed {
+        ticket: ticket_of(&effects),
+    });
+    assert_eq!(
+        toasts(&failed),
+        [],
+        "the client's failure toast is the only one: {failed:?}"
+    );
+    assert_eq!(
+        state.fill().map(|f| f.label()).as_deref(),
+        Some("99/100"),
+        "the refused add counts back out"
     );
 }
 
@@ -1674,14 +1723,18 @@ fn a_promote_that_fills_the_deck_warns_and_its_undo_counts_it_back_out() {
     let _filtered = state.update(Action::Filter(state.filter().clone()));
     let promoted = state.update(Action::Swipe(Direction::Right));
     assert!(
-        words(&promoted).contains(&"Deck is full: 100/100".to_owned()),
-        "{promoted:?}"
+        !words(&promoted).contains(&"Deck is full: 100/100".to_owned()),
+        "the warning waits for the move to land: {promoted:?}"
     );
     assert_eq!(state.fill().map(|f| f.label()).as_deref(), Some("100/100"));
     let landed = state.update(Action::Landed {
         ticket: ticket_of(&promoted),
     });
-    let [Effect::RecordUndo { action, .. }] = landed.as_slice() else {
+    assert!(
+        words(&landed).contains(&"Deck is full: 100/100".to_owned()),
+        "{landed:?}"
+    );
+    let Some(Effect::RecordUndo { action, .. }) = landed.first() else {
         panic!("{landed:?}");
     };
     let undo = state.update(Action::Undo);
