@@ -17,6 +17,7 @@ use zwipe_ui::deck_cards::keys::card_label;
 use zwipe_ui::deck_cards::spot::Spot;
 use zwipe_ui::deck_cards::stacks;
 
+use crate::flippable_card_image::{image_seen, mark_image_seen};
 use crate::meld::{MeldSource, MeldToggle};
 use crate::two_sided::two_sided;
 use crate::{CardProxy, CardSheen, CopyFinishes};
@@ -103,6 +104,8 @@ pub fn CardStack(
     }));
     // The cards whose image failed to load, which draw their text instead.
     let failed: Signal<HashSet<Uuid>> = use_signal(HashSet::new);
+    // The images whose bytes arrived here; the rest wait unseen and ease in.
+    let loaded: Signal<HashSet<String>> = use_signal(HashSet::new);
     let hover = move |spot: Spot| {
         if let Some(handler) = on_hover {
             handler.call(spot);
@@ -197,14 +200,14 @@ pub fn CardStack(
                                 // card's text in the card's box.
                                 if let Some(src) = image.filter(|_| !failed.read().contains(&id)) {
                                     if let Some((turn, [up, down])) = sides {
-                                        {two_sided(turn, None, stack_image(up, failed, id), stack_image(down, failed, id))}
+                                        {two_sided(turn, None, stack_image(up, failed, loaded, id), stack_image(down, failed, loaded, id))}
                                     } else {
                                         // A flip card turns in a box that is the card's own,
                                         // so the turn never clips at the button's edge.
                                         if let Some(spin) = upside {
-                                            div { class: UPSIDE_CLASS, style: "{spin}", {stack_image(Some(src), failed, id)} }
+                                            div { class: UPSIDE_CLASS, style: "{spin}", {stack_image(Some(src), failed, loaded, id)} }
                                         } else {
-                                            {stack_image(Some(src), failed, id)}
+                                            {stack_image(Some(src), failed, loaded, id)}
                                         }
                                     }
                                     CardSheen { finish }
@@ -242,15 +245,28 @@ pub fn CardStack(
 }
 
 /// A stack card's image at `src`, lazily loaded; one that fails marks card `id` in `failed`, so
-/// the card draws its text instead.
-fn stack_image(src: Option<String>, mut failed: Signal<HashSet<Uuid>>, id: Uuid) -> Element {
+/// the card draws its text instead. It waits unseen for its bytes, noted in `loaded`, then eases
+/// in on the shared image-ready fade; an image already seen this session shows at once.
+fn stack_image(
+    src: Option<String>,
+    mut failed: Signal<HashSet<Uuid>>,
+    mut loaded: Signal<HashSet<String>>,
+    id: Uuid,
+) -> Element {
     rsx! {
         if let Some(src) = src {
             img {
+                class: if image_seen(&src) || loaded.read().contains(&src) { "img-loaded" } else { "img-pending" },
                 src: "{src}",
                 alt: "",
                 loading: "lazy",
                 draggable: "false",
+                onload: move |_| {
+                    mark_image_seen(&src);
+                    if !loaded.peek().contains(&src) {
+                        loaded.write().insert(src.clone());
+                    }
+                },
                 onerror: move |_| {
                     failed.write().insert(id);
                 },

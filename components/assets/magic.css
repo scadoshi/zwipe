@@ -6566,6 +6566,17 @@ footer.site-footer .site-footer-note {
     object-fit: cover;
 }
 
+/* A stack card's image waits unseen for its bytes (`onload` adds .img-loaded),
+   then eases in on the shared image-ready fade over the card's box. */
+.card-stack-card img.img-pending,
+.card-stack-card img.img-loaded {
+    transition: opacity var(--image-ready-ms) var(--image-ready-ease);
+}
+
+.card-stack-card img.img-pending {
+    opacity: 0;
+}
+
 /* A double-faced stack card turns as one card with two sides: each side is
    the card's rounded box, so its box and shadow turn with it and nothing of
    the button's own box shows round the card mid turn. */

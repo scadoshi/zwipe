@@ -135,3 +135,30 @@ fn a_row_s_art_waits_for_its_bytes() {
         "magic.css: a pending row art is unseen until it eases in"
     );
 }
+
+#[test]
+fn a_stack_card_s_image_waits_for_its_bytes_and_eases_in() {
+    let stack = include_str!("../src/card_stack.rs");
+    assert!(
+        stack.contains("\"img-pending\"") && stack.contains("mark_image_seen(&src)"),
+        "card_stack.rs: a stack card's image is pending until its own load, and marks it seen"
+    );
+    let rules = leaf_rules(&strip_comments(SHEETS[0].1));
+    assert!(
+        rules.iter().any(|(selector, body)| {
+            selector == ".card-stack-card img.img-pending" && body.contains("opacity: 0")
+        }),
+        "magic.css: a pending stack card image is unseen until it eases in"
+    );
+    let fades: Vec<&String> = rules
+        .iter()
+        .filter(|(selector, body)| {
+            selector.contains(".card-stack-card img") && body.contains("transition")
+        })
+        .map(|(_, body)| body)
+        .collect();
+    assert!(
+        !fades.is_empty() && fades.iter().all(|body| body.contains(SHARED)),
+        "magic.css: a stack card image eases in on the shared {SHARED}: {fades:?}"
+    );
+}
