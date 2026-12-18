@@ -6375,10 +6375,18 @@ footer.site-footer .site-footer-note {
     pointer-events: none;
 }
 
+/* They stand 18px tall and round at 14/36 of it (7px), so none reads as a
+   pill; the icon badges center their mark on that height. */
 .card-stack-qty,
 .card-stack-flag,
 .card-stack-star {
-    padding: 0.05rem var(--space-2);
+    --badge-h: 1.125rem;
+    --chip-radius: min(var(--panel-radius), calc(var(--badge-h) * 14 / 36 * var(--corner-scale, 1)));
+    box-sizing: border-box;
+    height: var(--badge-h);
+    display: inline-flex;
+    align-items: center;
+    padding: 0 var(--space-2);
     border-radius: var(--chip-radius);
     font-size: 0.75rem;
     font-weight: 700;
