@@ -148,7 +148,7 @@
     margin-bottom: calc(var(--deck-row-art-inset) - var(--deck-row-inset));
     object-fit: cover;
     object-position: center;
-    border-radius: max(0.15rem, calc(var(--panel-radius) - var(--deck-row-art-inset)));
+    border-radius: var(--row-art-radius);
 }
 
 .deck-list-row > :is(.deck-row-art-img, .skeleton-deck-list-art):first-child {
