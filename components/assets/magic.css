@@ -6364,12 +6364,13 @@ footer.site-footer .site-footer-note {
     box-shadow: var(--shadow-md);
 }
 
-/* A stack card's flag and copies, side by side at its top right, one
-   height between them. */
+/* A stack card's star, flag and copies, side by side at its top left, one
+   height between them. A covered card shows only its title bar, so the left
+   end leaves the mana cost at the right readable. */
 .card-stack-badges {
     position: absolute;
     top: 0.35rem;
-    right: 0.35rem;
+    left: 0.35rem;
     z-index: 1;
     display: flex;
     gap: var(--space-1);

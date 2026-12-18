@@ -187,7 +187,7 @@ pub fn CardStack(
                                         class: if exposed { String::new() } else { STRIP_CLASS.to_owned() },
                                     }
                                 }
-                                // The star, the flag and the copies sit side by side at the top right.
+                                // The star, the flag and the copies sit side by side at the top left.
                                 if starred || crate::is_flagged(id) || qty > 1 {
                                     div { class: "card-stack-badges",
                                         if starred {
