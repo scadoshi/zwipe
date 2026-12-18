@@ -339,9 +339,21 @@
     pointer-events: none;
 }
 
-/* A fulfillment row's check, then its share of sources. */
+/* A fulfillment row's check, then its share of sources. The check is the kit's
+   check icon at its standard stroke, in the success green; a row that falls
+   short leaves the cell empty. */
 .fulfillment-check {
     width: 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--ink-color-success, var(--color-success));
+}
+
+.fulfillment-check .action-dock-icon {
+    width: 1rem;
+    height: 1rem;
 }
 
 .fulfillment-count {
@@ -3236,7 +3248,7 @@ h1.changelog-title {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-1) 0;
+    padding: 0.125rem 0;
 }
 
 .color-bar-row > .ms {
@@ -3244,23 +3256,21 @@ h1.changelog-title {
     font-size: var(--color-bar-pip, 0.85rem);
 }
 
-/* The deck charts' bar: a blocky track the fill spans at full height. The
-   track shows under a short fill and stays visible under a white one on a
-   cream background. Its radius is a sixth of its thickness, the deck charts'
-   bars' proportion, so a grown bar keeps their corners. */
+/* The deck charts' bar: a track the fill spans at full height, the fill
+   solid in its color with no outline, as the Playstyle colors bar's segments
+   are. The track shows under a short fill. Both take the charts' --bar-radius,
+   the fill inheriting the track's clip. */
 .color-bar-track {
     flex: 1;
-    height: var(--color-bar-thickness, 0.9rem);
-    border-radius: calc(var(--color-bar-thickness, 0.9rem) / 6);
+    height: var(--color-bar-thickness, 1.1rem);
+    border-radius: var(--bar-radius);
     background-color: var(--border-secondary);
     overflow: hidden;
 }
 
 .color-bar-fill {
-    box-sizing: border-box;
     height: 100%;
     border-radius: inherit;
-    border: 1px solid var(--border-primary);
 }
 
 .color-bar-count {
@@ -3287,8 +3297,8 @@ h1.changelog-title {
 }
 
 .skeleton-bar.color-bar-track {
-    height: var(--color-bar-thickness, 0.9rem);
-    border-radius: calc(var(--color-bar-thickness, 0.9rem) / 6);
+    height: var(--color-bar-thickness, 1.1rem);
+    border-radius: var(--bar-radius);
 }
 
 /* A ghost bar keeps its color: the row's mana fill, faint, as the role
@@ -3306,13 +3316,22 @@ h1.changelog-title {
     margin-left: var(--space-2);
 }
 
+/* One corner for every bar the charts draw, the type charts' own: a row bar's
+   track and fill, the Colors and Mana cost fulfillment bars, all take
+   --bar-radius. A column (the Mana curve) is a wide bar and takes
+   --bar-column-radius on its top corners, the same proportion of its width. */
+:root {
+    --bar-radius: 0.15rem;
+    --bar-column-radius: 0.4rem;
+}
+
 /* A bar chart's row: the track fills the row beside its label, and the fill
    is the bar, its width set inline from the row's share. */
 .chart-track {
     flex: 1;
     height: 0.9rem;
     background: var(--border-secondary);
-    border-radius: 0.15rem;
+    border-radius: var(--bar-radius);
     overflow: hidden;
 }
 
@@ -3320,7 +3339,7 @@ h1.changelog-title {
     height: 100%;
     background: var(--text-primary);
     opacity: 0.65;
-    border-radius: 0.15rem;
+    border-radius: var(--bar-radius);
 }
 
 /* A bar that changes in place, as the Draw odds bars do on a turn step,
@@ -6669,10 +6688,6 @@ footer.site-footer .site-footer-note {
 .home-colors-seg,
 .outcome-seg {
     transition: flex-grow 0.6s cubic-bezier(0.33, 1, 0.68, 1);
-}
-
-.color-bar-fill.empty {
-    border-width: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

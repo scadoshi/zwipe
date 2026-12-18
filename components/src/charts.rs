@@ -22,6 +22,7 @@ use zwipe_ui::colors::Bar as ColorBar;
 use zwipe_ui::tone::Tone;
 
 use crate::color_bars::{ColorBars, mana_var};
+use crate::icons::{CHECK, DockIcon};
 use crate::fold::{FOLD_AT, Fold, SeeMore, fold_split};
 use crate::kept::{KeptChips, use_kept_if};
 use crate::role_tags::{OtagDef, RoleTags};
@@ -322,7 +323,7 @@ pub fn BarChart(
                                 }
                                 div {
                                     class: if bar.tone == Some(Tone::Pass) { "chart-bar chart-bar-up chart-bar-pass" } else { "chart-bar chart-bar-up" },
-                                    style: format!("width:100%;height:{}%;{};border-radius:0.15rem 0.15rem 0 0;", bar.pct, column_fill(bar.tone)),
+                                    style: format!("width:100%;height:{}%;{};border-radius:var(--bar-column-radius) var(--bar-column-radius) 0 0;", bar.pct, column_fill(bar.tone)),
                                 }
                             }
                         }
@@ -635,7 +636,7 @@ pub fn ManaCurve(mana_curve_bars: [(usize, u32); 7], hint: Option<Element>) -> E
                         }
                         div {
                             class: "chart-bar chart-bar-up",
-                            style: format!("width:100%;height:{pct}%;{};border-radius:0.15rem 0.15rem 0 0;", column_fill(None)),
+                            style: format!("width:100%;height:{pct}%;{};border-radius:var(--bar-column-radius) var(--bar-column-radius) 0 0;", column_fill(None)),
                         }
                     }
                 }
@@ -898,10 +899,10 @@ pub fn ManaFulfillment(rows: Vec<ManaBalanceRow>, hint: Option<Element>) -> Elem
                             style: "--fulfillment-notch-at: {spells_pct}%;",
                         }
                     }
-                    span {
-                        class: "fulfillment-check",
-                        style: "font-size:0.75rem;color:var(--text-primary);opacity:0.9;text-align:center;flex-shrink:0;",
-                        if *keeps_up { "✔" } else { "" }
+                    span { class: "fulfillment-check",
+                        if *keeps_up {
+                            DockIcon { path: CHECK }
+                        }
                     }
                     span {
                         class: "fulfillment-count",
