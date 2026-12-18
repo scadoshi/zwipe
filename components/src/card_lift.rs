@@ -17,10 +17,11 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
 use zwipe_ui::card::finish::Finish;
-use zwipe_ui::card::turn::{is_flip_layout, turn_faces, upside_class};
+use zwipe_ui::card::turn::{UPSIDE_CLASS, is_flip_layout, turn_faces, upside_rotate};
 use zwipe_ui::shortcuts::{self, LiftKey};
 
 use crate::icons::{DockIcon, FLIP};
+use crate::meld::{MeldSource, MeldToggle};
 use crate::{FlippableCardImage, MELD, data_action, use_meld, use_shown_finish};
 
 /// How long the lift and the set-down run, in milliseconds. A host waits this long after a close
@@ -200,7 +201,7 @@ pub(crate) const LIFT_JS: &str = r"if (!window.__zwipeLift) {
     const at = { rx: L.rx, ry: L.ry, x: L.x, y: L.y };
     L.w = Math.max(1, place().offsetWidth);
     L.per = { x: rate(0), y: rate(0) };
-    drag = { id: e.pointerId, px: e.clientX, py: e.clientY, from: { ...at }, at, two: c.classList.contains('card-lift-two'), trail: [[e.timeStamp, e.clientX, e.clientY]] };
+    drag = { id: e.pointerId, px: e.clientX, py: e.clientY, from: { ...at }, at, ty: L.ty, two: c.classList.contains('card-lift-two'), trail: [[e.timeStamp, e.clientX, e.clientY]] };
     L.v = { rx: 0, ry: 0, x: 0, y: 0 };
   });
   document.addEventListener('pointermove', (e) => {
@@ -260,10 +261,12 @@ pub(crate) const LIFT_JS: &str = r"if (!window.__zwipeLift) {
   const release = (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     Object.assign(L, drag.at);
-    const two = drag.two, f = e.type === 'pointerup' ? M.flickOf(drag, e) : null;
+    const two = drag.two, from = drag.ty, f = e.type === 'pointerup' ? M.flickOf(drag, e) : null;
     drag = null;
     if (f && fly(f)) return;
     L.tx = Math.round(L.rx / 360) * 360; L.ty = Math.round(L.ry / (two ? 180 : 360)) * (two ? 180 : 360);
+    // A two-sided card dragged over onto its other side tells the host, as its Flip does.
+    if (two && L.onTurn && Math.round((L.ty - from) / 180) % 2 !== 0) L.onTurn();
     rest();
   };
   document.addEventListener('pointerup', release);
@@ -401,9 +404,8 @@ fn lift_keys_js() -> String {
 }
 
 /// Lifts the card that just mounted, and sends `true` each time it is flicked away or I sets it
-/// down. See
-/// [`LIFT_JS`].
-const OPEN_JS: &str = "if (window.__zwipeLift) { window.__zwipeLift.onClose = () => dioxus.send(true); window.__zwipeLift.open(); }";
+/// down, `false` each time a drag turns it over onto its other side. See [`LIFT_JS`].
+const OPEN_JS: &str = "if (window.__zwipeLift) { window.__zwipeLift.onClose = () => dioxus.send(true); window.__zwipeLift.onTurn = () => dioxus.send(false); window.__zwipeLift.open(); }";
 
 /// Sets the lifted card down. See [`LIFT_JS`].
 const CLOSE_JS: &str = "window.__zwipeLift && window.__zwipeLift.close();";
@@ -528,10 +530,11 @@ pub fn CardLift(
     let two = sd.face_count() > 1;
     let flip_card = is_flip_layout(&sd);
     let face_total = turn_faces(&sd);
-    // The face its Flip presses have turned it to, which the host hears of; a drag turns the
-    // card in the page's script alone.
+    // The face its Flip presses, and drags that turn it over, have turned it to, which the host
+    // hears of.
     let mut pressed_face = use_signal(|| face.min(face_total.saturating_sub(1)));
-    let upside = upside_class(&sd, pressed_face());
+    // A flip card's face turns in place, the whole face with its box, a clockwise half turn a Flip.
+    let spin = upside_rotate(("lift", sd.id), &sd, pressed_face());
     let mut press_flip = move || {
         let next = pressed_face
             .peek()
@@ -567,6 +570,7 @@ pub fn CardLift(
     let melded = melded_seen.borrow().clone();
     let melded_on = meld.shown().is_some();
     let meld_shown = use_hook(|| Rc::new(Cell::new(melded_on)));
+    let turned_meld = Rc::clone(&meld_shown);
     use_effect(use_reactive!(|melded_on| {
         if meld_shown.replace(melded_on) != melded_on {
             document::eval(FLIP_JS);
@@ -578,6 +582,21 @@ pub fn CardLift(
             .map(|url| (url.to_owned(), melded.name.clone()))
     });
     let turnable = two || melded_back.is_some();
+    // A drag that turns the card over onto its other side counts as its Flip or Meld: the host
+    // hears of the face, and a meld half melds or unmelds wherever it shows, already turned.
+    let melds = try_use_context::<MeldSource>();
+    let dragged_sd = sd.clone();
+    let dragged = use_callback(move |()| {
+        if two {
+            press_flip();
+            return;
+        }
+        let toggle = MeldToggle::of(&dragged_sd, melds);
+        if toggle.available() {
+            turned_meld.set(!toggle.on());
+            toggle.toggle();
+        }
+    });
     let shown_face = if two {
         face.min(1)
     } else {
@@ -621,8 +640,12 @@ pub fn CardLift(
                 onmounted: move |_| {
                     spawn(async move {
                         let mut flicks = document::eval(OPEN_JS);
-                        while let Ok(true) = flicks.recv::<bool>().await {
-                            on_close.call(());
+                        while let Ok(closed) = flicks.recv::<bool>().await {
+                            if closed {
+                                on_close.call(());
+                            } else {
+                                dragged.call(());
+                            }
                         }
                     });
                 },
@@ -632,10 +655,12 @@ pub fn CardLift(
                     "data-lift-face": "{shown_face}",
                     onpointerdown: move |e| e.stop_propagation(),
                     onpointerup: move |e| e.stop_propagation(),
-                    div { class: "card-lift-face card-lift-front two-sided-face",
+                    div {
+                        class: if spin.is_some() { "card-lift-face card-lift-front two-sided-face {UPSIDE_CLASS}" } else { "card-lift-face card-lift-front two-sided-face" },
+                        style: spin,
                         match front {
                             Some((url, alt)) => rsx! {
-                                img { class: upside, src: "{url}", alt: "{alt}", draggable: false }
+                                img { src: "{url}", alt: "{alt}", draggable: false }
                             },
                             None => rsx! {
                                 FlippableCardImage {

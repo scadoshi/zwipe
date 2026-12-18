@@ -37,16 +37,19 @@ pub fn upside_down(card: &ScryfallData, face: usize) -> bool {
     is_flip_layout(card) && face == 1
 }
 
-/// The class a flip card's image wears at `face`, which turns it in place, or `None` for any
-/// other card.
+/// The class an element that turns a flip card in place wears.
+pub const UPSIDE_CLASS: &str = "flip-spin";
+
+/// The in-place turn of the flip card `card` at `face`, as the `rotate` its turning element
+/// wears, or `None` for any other card. `key` names the card and where it shows, as
+/// [`Turn::track`] keys do: each Flip adds another clockwise half turn (180 to 360 and on), so
+/// the card never turns back the other way.
 #[must_use]
-pub fn upside_class(card: &ScryfallData, face: usize) -> Option<&'static str> {
+pub fn upside_rotate(key: impl Hash, card: &ScryfallData, face: usize) -> Option<String> {
     is_flip_layout(card).then(|| {
-        if upside_down(card, face) {
-            "flip-upside"
-        } else {
-            "flip-upright"
-        }
+        let turn = Turn::track(key, face.min(1), 2);
+        let degrees = u64::from(turn.half_turns()).saturating_mul(180);
+        format!("rotate: {degrees}deg;")
     })
 }
 
@@ -195,8 +198,24 @@ mod tests {
         let bushi = faced("flip", true);
         assert!(is_flip_layout(&bushi));
         assert_eq!(turn_faces(&bushi), 2);
-        assert_eq!(upside_class(&bushi, 0), Some("flip-upright"));
-        assert_eq!(upside_class(&bushi, 1), Some("flip-upside"));
+        let key = "bushi-test";
+        assert_eq!(
+            upside_rotate(key, &bushi, 0).as_deref(),
+            Some("rotate: 0deg;")
+        );
+        assert_eq!(
+            upside_rotate(key, &bushi, 1).as_deref(),
+            Some("rotate: 180deg;")
+        );
+        assert_eq!(
+            upside_rotate(key, &bushi, 0).as_deref(),
+            Some("rotate: 360deg;"),
+            "back upright by another clockwise half turn, never turning back"
+        );
+        assert_eq!(
+            upside_rotate(key, &bushi, 0).as_deref(),
+            Some("rotate: 360deg;")
+        );
         assert!(upside_down(&bushi, flip(0, turn_faces(&bushi))));
         assert!(!upside_down(&bushi, flip(1, turn_faces(&bushi))));
     }
@@ -207,7 +226,7 @@ mod tests {
         assert!(!is_flip_layout(&delver));
         assert_eq!(turn_faces(&delver), delver.face_count());
         assert_eq!(turn_faces(&delver), 2);
-        assert_eq!(upside_class(&delver, 1), None);
+        assert_eq!(upside_rotate("delver-test", &delver, 1), None);
         assert!(!upside_down(&delver, 1));
     }
 

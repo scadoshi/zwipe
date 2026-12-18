@@ -272,7 +272,7 @@ pub use compact_field::CompactField;
 pub use confirm_words::ConfirmWords;
 pub use copy_room::{CopyRoom, can_add_copy};
 pub use counts_strip::CountsStrip;
-pub use cover_flow::CoverFlow;
+pub use cover_flow::{CoverFlow, FlowMelds};
 pub use data_bar::{DataBar, DataBarGhost};
 pub use deck_cards_view::{
     CardsViewSwitch, DRAWER_CLASSES, DeckCardsView, DeckEditActions, DeckRow, DeckRowHost,

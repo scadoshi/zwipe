@@ -17,11 +17,12 @@ use std::collections::HashMap;
 
 use dioxus::html::geometry::WheelDelta;
 use dioxus::prelude::*;
+use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::card_finish::CardFinish;
-use zwipe_core::domain::card::scryfall_data::ImageSize;
+use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
 use zwipe_ui::card::finish::Finish;
-use zwipe_ui::card::turn::{Turn, upside_class};
+use zwipe_ui::card::turn::{Turn, UPSIDE_CLASS, upside_rotate};
 
 use crate::back_online::use_back_online;
 use crate::flippable_card_image::{decoded, mark_image_seen};
@@ -201,12 +202,22 @@ fn tile(has_art: bool, arrival: Option<Arrival>) -> Tile {
     }
 }
 
+/// The melded cards of a meld half's printings, each the other side its printing turns to.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct FlowMelds {
+    /// Whether the printings show their melded cards.
+    pub on: bool,
+    /// Each printing's melded card fetched so far, by the printing's Scryfall id.
+    pub cards: HashMap<Uuid, ScryfallData>,
+}
+
 /// The printings in a cover flow, the one at `index` in the middle, each on
 /// its `face` (0 for the front; a card without that face shows its front). A tap
 /// on the middle card calls `on_pick`, when given (a host that only shows
 /// printings leaves it out). While `loading`, the flow is the printings'
 /// ghost and `printings` is not read. Each card keeps its place by its own
-/// printing's id, so a printing showing its melded card glides as itself.
+/// printing's id. A meld half's printing whose melded card is in `melds` is one card with the
+/// melded card on its other side, spun onto it while `melds` is on.
 /// Each printing draws its foil sheen, drifting on the middle card: as a copy in `finish` where the
 /// host picks one and the printing is sold in it, else as its default copy ([`Finish::shown`]).
 #[component]
@@ -217,6 +228,7 @@ pub fn CoverFlow(
     #[props(default)] loading: bool,
     #[props(default)] face: usize,
     #[props(default)] finish: Option<CardFinish>,
+    #[props(default)] melds: FlowMelds,
 ) -> Element {
     crate::use_hover_tilt();
     let dynamic = crate::dynamic_focus::use_dynamic_focus();
@@ -412,21 +424,40 @@ pub fn CoverFlow(
                                 (_, Some(url)) => {
                                     let eager = offset == 0;
                                     let alt = format!("{}, {}", card.scryfall_data.name, card.scryfall_data.set_name);
-                                    let upside = upside_class(&card.scryfall_data, face);
+                                    let upside = upside_rotate(("flow-upside", card.scryfall_data.id), &card.scryfall_data, face);
                                     let mark = format!("{}:{face}", card.scryfall_data.id);
                                     // A double-faced printing turns as one card with two sides.
                                     let total = card.scryfall_data.face_count();
                                     let turn = Turn::track(("flow", card.scryfall_data.id), face, total);
                                     let side_url = |side: usize| card.scryfall_data.shown_face_image_url(side, ImageSize::Large).map(str::to_owned);
+                                    // A meld half's printing turns the same way onto its whole melded card.
+                                    let melded = melds.cards.get(&card.scryfall_data.id).and_then(|melded| {
+                                        melded.primary_image_url(ImageSize::Large).map(|u| (u.to_owned(), format!("{}, {}", melded.name, melded.set_name)))
+                                    });
                                     rsx! {
-                                        if total > 1 {
+                                        if let Some((melded_url, melded_alt)) = melded {
+                                            {
+                                                let on = usize::from(melds.on);
+                                                let turn = Turn::track(("flow-meld", card.scryfall_data.id), on, 2);
+                                                let mark = format!("{}:meld{on}", card.scryfall_data.id);
+                                                let side = |side: usize| if side == 0 {
+                                                    flow_image(url.clone(), &alt, None, eager, arrived, None)
+                                                } else {
+                                                    flow_image(melded_url.clone(), &melded_alt, None, eager, arrived, None)
+                                                };
+                                                let [up, down] = turn.sides(2);
+                                                two_sided(turn, Some(&mark), side(up), side(down))
+                                            }
+                                        } else if total > 1 {
                                             {
                                                 let [up, down] = turn.sides(total);
                                                 let side = |url: Option<String>| url.map_or_else(|| rsx! {}, |url| flow_image(url, &alt, None, eager, arrived, None));
                                                 two_sided(turn, Some(&mark), side(side_url(up)), side(side_url(down)))
                                             }
                                         } else {
-                                            {flow_image(url, &alt, Some(&mark), eager, arrived, upside)}
+                                            // A flip card turns its one image in place, so its mark names the
+                                            // card alone and nothing crossfades over the turn.
+                                            {flow_image(url, &alt, Some(&card.scryfall_data.id.to_string()), eager, arrived, upside.as_deref())}
                                         }
                                         // The middle card's sheen drifts; the ones behind hold still.
                                         CardSheen {
@@ -588,14 +619,14 @@ fn flow_window(selected: usize, count: usize) -> Vec<(usize, i32)> {
 /// decoded (`arrived` records how far it has come). `mark` names the card and face shown, which
 /// the card details' crossfade reads (`drawer_swap`), where no two-sided card around it does.
 /// The middle card loads at once (`eager`), the sheet sliding in from off screen; the rest as
-/// they come near.
+/// they come near. `spin`, for a flip card, is the in-place turn the image wears.
 fn flow_image(
     url: String,
     alt: &str,
     mark: Option<&str>,
     eager: bool,
     mut arrived: Signal<Arrivals>,
-    upside: Option<&'static str>,
+    spin: Option<&str>,
 ) -> Element {
     let shown = tile(true, arrived.read().get(&url));
     let src = arrived.read().src(&url);
@@ -603,11 +634,13 @@ fn flow_image(
     let loaded = url.clone();
     let failed = url;
     rsx! {
-        if shown.ghost() {
+        // A flip card's image turns in place, so once it shows no ghost lies behind it.
+        if shown.ghost() && !(spin.is_some() && shown.image_shown()) {
             div { class: "cover-flow-ghost" }
         }
         img {
-            class: format!("{} {}", if shown.image_shown() { "shown" } else { "" }, upside.unwrap_or_default()),
+            class: format!("{} {}", if shown.image_shown() { "shown" } else { "" }, if spin.is_some() { UPSIDE_CLASS } else { "" }),
+            style: spin,
             src: "{src}",
             alt: "{alt}",
             "data-face": mark,

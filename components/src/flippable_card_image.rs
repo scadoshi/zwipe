@@ -15,7 +15,7 @@ use uuid::Uuid;
 use zwipe_core::domain::card::card_profile::CardProfile;
 use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
 use zwipe_ui::card::finish::Finish;
-use zwipe_ui::card::turn::{Turn, is_flip_layout, turn_faces, upside_down};
+use zwipe_ui::card::turn::{Turn, UPSIDE_CLASS, is_flip_layout, turn_faces, upside_rotate};
 
 use crate::card_face_buttons::{flip_button, meld_button};
 use crate::meld::use_meld;
@@ -168,7 +168,9 @@ impl ImageLoad {
     /// in over it; and the image, shown only once decoded so it never paints half drawn or a
     /// frame late. `mark` names the card and face for the card details' crossfade, where no
     /// two-sided card around it does.
-    fn draw(self, art: FaceArt, mark: Option<&str>) -> Element {
+    /// `spin`, for a flip card, is the in-place turn ([`upside_rotate`]) of a box holding the image
+    /// and its ghost, which casts the host's shadow and ring, so nothing stays behind as it turns.
+    fn draw(self, art: FaceArt, mark: Option<&str>, spin: Option<&str>) -> Element {
         let Self {
             size,
             draggable,
@@ -188,7 +190,7 @@ impl ImageLoad {
             (true, true) => Some(GhostState::Covered),
             (true, false) => None,
         };
-        rsx! {
+        let art = rsx! {
             if let Some(state) = ghost {
                 img {
                     class: state.class(),
@@ -222,6 +224,12 @@ impl ImageLoad {
                     failed_here.set(Some(printing));
                 },
             }
+        };
+        match spin {
+            Some(spin) => rsx! {
+                div { class: UPSIDE_CLASS, style: "{spin}", {art} }
+            },
+            None => art,
         }
     }
 }
@@ -336,7 +344,6 @@ pub fn FlippableCardImage(
     let total = turn_faces(view);
     // Clamp so a stale/over-large `initial_face` still resolves to a real face.
     let cur = face_idx().min(total.saturating_sub(1));
-    let turned = upside_down(view, cur);
     let alt = face_name(view, cur);
     let failed = *failed_here.read();
     let image_url = face_image(view, if flip_card { 0 } else { cur }, size, failed);
@@ -345,15 +352,16 @@ pub fn FlippableCardImage(
     // meld half draws itself and its melded card the same way, so Meld spins it onto the whole
     // melded card instead of crossfading one image into the other.
     let own_id = sd_now.id;
+    let spin = upside_rotate((instance, own_id, "upside"), view, cur);
     let mut turn = Turn::track((instance, own_id), cur, total);
+    let melded_turn = meld.turn((instance, own_id, "meld"));
     let sides = if total > 1 && !is_no_image && !flip_card {
         Some(turn.sides(total).map(|face| FaceArt {
             url: face_image(view, face, size, failed),
             alt: face_name(view, face),
         }))
-    } else if let Some(melded_turn) = meld
-        .turn((instance, own_id, "meld"))
-        .filter(|_| total == 1 && !flip_card && failed != Some(own_id))
+    } else if let Some(melded_turn) =
+        melded_turn.filter(|_| total == 1 && !flip_card && failed != Some(own_id))
     {
         turn = melded_turn;
         meld.fetched().map(|melded| {
@@ -374,8 +382,13 @@ pub fn FlippableCardImage(
     } else {
         None
     };
-    // The card and face shown, which the card details' crossfade reads (`drawer_swap`).
-    let face_mark = format!("{}:{cur}", view.id);
+    // The card and face shown, which the card details' crossfade reads (`drawer_swap`). A flip
+    // card's one image only turns, so its mark names the card alone and nothing crossfades.
+    let face_mark = if flip_card {
+        view.id.to_string()
+    } else {
+        format!("{}:{cur}", view.id)
+    };
     let printing = view.id;
     let shown_finish = use_shown_finish(view, finish);
 
@@ -415,11 +428,11 @@ pub fn FlippableCardImage(
             // Inner box shrink-wraps the image so the flip button anchors to the
             // image's own top-right corner, not the letterboxed wrapper, so there is
             // no layout shift between DFC and single-faced cards.
-            div { class: if turned { "flip-face flip-turned" } else { "flip-face" },
+            div { class: "flip-face",
                 if let Some([up, down]) = sides {
-                    {two_sided(turn, Some(&face_mark), image.draw(up, None), image.draw(down, None))}
+                    {two_sided(turn, Some(&face_mark), image.draw(up, None, None), image.draw(down, None, None))}
                 } else if let Some(url) = image_url {
-                    {image.draw(FaceArt { url: Some(url), alt }, Some(&face_mark))}
+                    {image.draw(FaceArt { url: Some(url), alt }, Some(&face_mark), spin.as_deref())}
                 } else {
                     // No art, or art that failed: the card's text in the box the
                     // image would fill, Flip in its head for a multi-faced card.

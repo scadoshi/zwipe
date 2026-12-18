@@ -12,7 +12,7 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ImageSize;
 use zwipe_core::domain::deck::Board;
-use zwipe_ui::card::turn::{Turn, upside_class};
+use zwipe_ui::card::turn::{Turn, UPSIDE_CLASS, upside_rotate};
 use zwipe_ui::deck_cards::keys::card_label;
 use zwipe_ui::deck_cards::spot::Spot;
 use zwipe_ui::deck_cards::stacks;
@@ -126,7 +126,7 @@ pub fn CardStack(
                     // half's own face and its melded card turn the same way. A flip card's one image
                     // turns upside down in place.
                     let total = card.scryfall_data.face_count();
-                    let upside = upside_class(&card.scryfall_data, face);
+                    let upside = upside_rotate(("stack-upside", id), &card.scryfall_data, face);
                     let sides = if total > 1 {
                         let turn = Turn::track(("stack", id), face, total);
                         Some((turn, turn.sides(total).map(|side| {
@@ -183,9 +183,15 @@ pub fn CardStack(
                                 // card's text in the card's box.
                                 if let Some(src) = image.filter(|_| !failed.read().contains(&id)) {
                                     if let Some((turn, [up, down])) = sides {
-                                        {two_sided(turn, None, stack_image(up, failed, id, None), stack_image(down, failed, id, None))}
+                                        {two_sided(turn, None, stack_image(up, failed, id), stack_image(down, failed, id))}
                                     } else {
-                                        {stack_image(Some(src), failed, id, upside)}
+                                        // A flip card turns in a box that is the card's own,
+                                        // so the turn never clips at the button's edge.
+                                        if let Some(spin) = upside {
+                                            div { class: UPSIDE_CLASS, style: "{spin}", {stack_image(Some(src), failed, id)} }
+                                        } else {
+                                            {stack_image(Some(src), failed, id)}
+                                        }
                                     }
                                     CardSheen { finish }
                                 } else {
@@ -223,18 +229,12 @@ pub fn CardStack(
 
 /// A stack card's image at `src`, lazily loaded; one that fails marks card `id` in `failed`, so
 /// the card draws its text instead.
-fn stack_image(
-    src: Option<String>,
-    mut failed: Signal<HashSet<Uuid>>,
-    id: Uuid,
-    class: Option<&'static str>,
-) -> Element {
+fn stack_image(src: Option<String>, mut failed: Signal<HashSet<Uuid>>, id: Uuid) -> Element {
     rsx! {
         if let Some(src) = src {
             img {
                 src: "{src}",
                 alt: "",
-                class,
                 loading: "lazy",
                 draggable: "false",
                 onerror: move |_| {

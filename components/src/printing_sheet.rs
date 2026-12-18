@@ -43,8 +43,8 @@ use crate::printing_face::{
     FaceTurn, PrintingFace, PrintingFaceButton, use_opening_face, use_printing_face,
 };
 use crate::{
-    CoverFlow, DrawerSheet, IMAGE_ICON, IMAGE_LABEL, LoadFailed, SetLabel, SheetFrame, SheetWide,
-    use_overlay_back_action,
+    CoverFlow, DrawerSheet, FlowMelds, IMAGE_ICON, IMAGE_LABEL, LoadFailed, SetLabel, SheetFrame,
+    SheetWide, use_overlay_back_action,
 };
 
 /// The copy a Printings sheet picks for a deck entry: a printing, and the finish of the copy.
@@ -264,7 +264,7 @@ pub fn PrintingSheet(
     let choose = use_callback(move |f: CardFinish| picked.set(Some(f)));
     let printing_face = use_printing_face(&card, face, open, &all);
     let turns = printing_face.turn != FaceTurn::None;
-    let shown = printing_face.shown(&all);
+    let melds = printing_face.melds(&all);
     let shown_face = (printing_face.face)();
     // The printing in view lifted up close, on the face the sheet shows, without picking it.
     let liftable = visible
@@ -374,7 +374,7 @@ pub fn PrintingSheet(
                 name,
                 open,
                 printings: all,
-                shown,
+                melds,
                 printing_face,
                 index,
                 loading,
@@ -440,7 +440,7 @@ pub fn PrintingSheet(
                 if failed {
                     LoadFailed { message: model::LOAD_FAILED, on_retry: retry }
                 } else if loading || visible.is_some() {
-                    CoverFlow { printings: shown, index, loading, face: shown_face, finish: flow_chosen }
+                    CoverFlow { printings: all.clone(), index, loading, face: shown_face, finish: flow_chosen, melds }
                     // The printing's details, then the row of docks, both centered under the
                     // card. Save is grayed until a different printing shows.
                     div { class: "web-printing-foot",
@@ -481,15 +481,15 @@ pub fn PrintingSheet(
 /// bottom left step one printing. `on_select` picks the centered
 /// printing; it does nothing while it is the one the sheet opened on, as
 /// the `Save` button shows. `read_only` leaves out `Save`. The flow
-/// draws `shown`, the printings as `printing_face` turns them, and its
-/// Flip or Meld button sits left of `Save`.
+/// draws `printings` as `printing_face` turns them, a meld half's onto its
+/// melded card in `melds`, and its Flip or Meld button sits left of `Save`.
 #[component]
 fn CoverFlowSheet(
     // The card's name, which the screen reader label carries.
     name: String,
     open: Signal<bool>,
     printings: Vec<Card>,
-    shown: Vec<Card>,
+    melds: FlowMelds,
     printing_face: PrintingFace,
     mut index: Signal<usize>,
     loading: bool,
@@ -587,7 +587,8 @@ fn CoverFlowSheet(
                             LoadFailed { message: model::LOAD_FAILED, on_retry: move |()| on_retry.call(()) }
                         } else {
                             CoverFlow {
-                                printings: shown,
+                                printings: printings.clone(),
+                                melds,
                                 index,
                                 loading,
                                 face: (printing_face.face)(),

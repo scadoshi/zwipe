@@ -18,7 +18,7 @@ use zwipe_core::domain::card::scryfall_data::ImageSize;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::{Board, deck_metrics};
 use zwipe_ui::card::finish::Finish;
-use zwipe_ui::card::turn::{Turn, upside_class};
+use zwipe_ui::card::turn::{Turn, UPSIDE_CLASS, upside_rotate};
 
 use crate::card_actions::{BoardMoveButtons, CardMarkButtons, CardStepper};
 use crate::hover_stack::{HeldEntry, HoverStack};
@@ -245,10 +245,11 @@ pub fn CardRow(
         "card-row-art art-hidden"
     };
     // The name sits beside the art, so the art has no alt of its own.
-    let thumb = move |url: String, upside: Option<&'static str>| {
+    let thumb = move |url: String, spin: Option<String>| {
         rsx! {
             img {
-                class: "{art_class} {upside.unwrap_or_default()}",
+                class: if spin.is_some() { "{art_class} {UPSIDE_CLASS}" } else { "{art_class}" },
+                style: spin,
                 src: "{url}",
                 loading: "lazy",
                 draggable: false,
@@ -260,7 +261,7 @@ pub fn CardRow(
     // A double-faced card's art turns as one card with two sides; a meld half's art and its
     // melded card's turn the same way, and a flip card's one crop turns upside down in place.
     let total = shown.face_count();
-    let upside = upside_class(sd, art_face);
+    let upside = upside_rotate(("row-upside", sd.id), sd, art_face);
     let meld_sides = meld.turn(("row-meld", sd.id)).zip(meld.fetched());
     let art = art_url.map(|url| {
         let crop = |side: usize| shown.face_art_crop_url(side).map(str::to_string);

@@ -195,7 +195,7 @@ pub(crate) fn PrintingSheet(
     let choose = use_callback(move |f: CardFinish| driver.dispatch(Action::ChooseFinish(f)));
     let printings_count = printings.len();
     let printing_face = use_printing_face(&card, face, open, &printings);
-    let shown = printing_face.shown(&printings);
+    let melds = printing_face.melds(&printings);
     let shown_face = (printing_face.face)();
     let several = status == Status::Several;
     // The printing in view lifted up close from the dock's Image button, without picking it; the
@@ -234,7 +234,7 @@ pub(crate) fn PrintingSheet(
                 } else if matches!(status, Status::Loading | Status::Several) {
                     // The same flow is the ghost while the printings load
                     // and then takes them, so the fan stays in place.
-                    CoverFlow { printings: shown, index, loading: status == Status::Loading, face: shown_face, finish: flow_chosen }
+                    CoverFlow { printings: printings.clone(), index, loading: status == Status::Loading, face: shown_face, finish: flow_chosen, melds }
 
                     // The printing in the middle as a card's details read.
                     if status == Status::Loading {

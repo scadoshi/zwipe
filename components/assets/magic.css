@@ -2436,20 +2436,21 @@ button.set-chip:focus-visible {
     opacity: 1;
 }
 
-/* A flip card showing its second half: the image turns half a turn, as the
-   printed card does, its Flip and Meld staying put. */
-.flippable-card-wrapper .flip-face > img {
-    transition: opacity 250ms ease, rotate 0.4s ease-out;
+/* A flip card's image and ghost turn in place in a box of their own (its `rotate` set inline, a
+   clockwise half turn a Flip), its Flip and Meld staying put. The box casts its host's shadow and
+   ring, not the face it turns in, so nothing stays behind it. */
+.flip-face > .flip-spin {
+    position: relative;
+    display: flex;
+    min-height: 0;
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: inherit;
+    box-shadow: var(--face-shadow, none);
 }
 
-.flippable-card-wrapper .flip-face.flip-turned > img {
-    rotate: 180deg;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .flippable-card-wrapper .flip-face > img {
-        transition: opacity 250ms ease;
-    }
+.flip-face:has(> .flip-spin) {
+    box-shadow: none;
 }
 
 /* The image's ghost: a transparent stand-in at the image's own size (the
@@ -2483,6 +2484,25 @@ button.set-chip:focus-visible {
 }
 
 .flippable-card-wrapper :is(div.flip-face, .two-sided-face) > img.card-image-ghost + img.img-loaded {
+    position: relative;
+}
+
+/* A flip card's box that turns in place holds its image over its ghost the same way. */
+.flippable-card-wrapper .flip-spin > img.card-image-ghost + img.img-pending,
+.flippable-card-wrapper .flip-spin > img.card-image-ghost.covered {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+}
+
+.flippable-card-wrapper .flip-spin > img.card-image-ghost.covered {
+    animation: none;
+}
+
+.flippable-card-wrapper .flip-spin > img.card-image-ghost + img.img-loaded {
     position: relative;
 }
 
@@ -5869,10 +5889,12 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 /* A face that turns wears the ring on its turning sides, so it never stays behind the spin. */
-.deck-head-card-image:focus-visible .flip-face:has(> .two-sided) {
+.deck-head-card-image:focus-visible .flip-face:has(> .two-sided),
+.deck-head-card-image:focus-visible .flip-face:has(> .flip-spin) {
     outline: none;
 }
 
+.deck-head-card-image:focus-visible .flip-face > .flip-spin,
 .deck-head-card-image:focus-visible .flip-face > .two-sided > .two-sided-face {
     outline: 2px solid var(--accent-primary);
     outline-offset: 2px;
@@ -6455,18 +6477,23 @@ footer.site-footer .site-footer-note {
 /* A double-faced stack card turns as one card with two sides: each side is
    the card's rounded box, so its box and shadow turn with it and nothing of
    the button's own box shows round the card mid turn. */
-.card-stack-card:has(> .two-sided) {
+/* A flip stack card turns in place the same way: the box it turns in is the card's rounded box,
+   so the turn never clips at the button's edge. */
+.card-stack-card:has(> .two-sided),
+.card-stack-card:has(> .flip-spin) {
     overflow: visible;
     background-color: transparent;
     box-shadow: none;
 }
 
+.card-stack-card > .flip-spin,
 .card-stack-card > .two-sided,
 .card-stack-card > .two-sided > .two-sided-face {
     width: 100%;
     height: 100%;
 }
 
+.card-stack-card > .flip-spin,
 .card-stack-card > .two-sided > .two-sided-face {
     overflow: hidden;
     border-radius: 4.75% / 3.4%;
@@ -8756,20 +8783,16 @@ button.outcome-split:focus-visible {
 }
 
 /* ---- Flip cards (layout "flip": Bushi Tenderfoot // Kenzo the Hardhearted) ----
-   One image that prints its second half upside down: Flip turns it half a turn in place, and
-   Flip again turns it back, never the 3D spin to another face. */
-img.flip-upright,
-img.flip-upside {
+   One image that prints its second half upside down: each Flip turns the card another half turn
+   clockwise in place (its `rotate` set inline), never back the other way and never the 3D spin
+   to another face. The element that turns is the card's own outermost box, so nothing it draws
+   stays behind or clips it. */
+.flip-spin {
     transition: rotate 0.4s ease-out;
 }
 
-img.flip-upside {
-    rotate: 180deg;
-}
-
 @media (prefers-reduced-motion: reduce) {
-    img.flip-upright,
-    img.flip-upside {
+    .flip-spin {
         transition: none;
     }
 }

@@ -1722,7 +1722,7 @@ pub fn View(deck_id: Uuid) -> Element {
                 host: stack_host,
             }
 
-            ImagePreview { card: preview_card, dismissing: preview_dismissing }
+            ImagePreview { card: preview_card, dismissing: preview_dismissing, faces: Some(stack_faces) }
 
             OneTimeHintDialog { open: deck_cards_hint_open, hint: OneTimeHint::DeckCards }
 

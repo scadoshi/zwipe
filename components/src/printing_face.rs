@@ -12,9 +12,10 @@ use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 
+use crate::cover_flow::FlowMelds;
 use crate::icons::{DockIcon, FLIP};
 use crate::meld::{MeldFetch, MeldSource, MeldToggle};
-use crate::{MELD, data_action, drawer_swap};
+use crate::{MELD, data_action};
 
 /// The face of the card whose Printings opened last. A row or a details drawer hands the face it
 /// shows here as its Printings opens ([`hand_face_then`]), and a Printings sheet whose host gives
@@ -137,43 +138,36 @@ impl PrintingFace {
         }
     }
 
-    /// `printings` as they show: each one's melded card in its place while melded and once
-    /// fetched, with the printing's own profile; otherwise the printing itself.
+    /// The melded cards of `printings` fetched so far, each the other side its printing spins
+    /// onto, on while the printings show them; none where the card does not meld.
     #[must_use]
-    pub fn shown(&self, printings: &[Card]) -> Vec<Card> {
-        if !(self.melded)() {
-            return printings.to_vec();
-        }
-        printings
+    pub fn melds(&self, printings: &[Card]) -> FlowMelds {
+        let on = (self.melded)();
+        let Some(source) = self.source.filter(|_| self.turn == FaceTurn::Meld) else {
+            return FlowMelds::default();
+        };
+        let results = source.results.read();
+        let cards = printings
             .iter()
-            .map(|printing| self.melded_or_own(printing))
-            .collect()
+            .filter_map(|printing| {
+                let meld = printing.scryfall_data.meld()?;
+                match results.get(&meld.result_id) {
+                    Some(MeldFetch::Ready(melded)) => {
+                        Some((printing.scryfall_data.id, (**melded).clone()))
+                    }
+                    Some(MeldFetch::Loading | MeldFetch::Failed) | None => None,
+                }
+            })
+            .collect();
+        FlowMelds { on, cards }
     }
 
-    /// `printing`'s melded card, with its profile, once fetched; otherwise `printing`.
-    fn melded_or_own(&self, printing: &Card) -> Card {
-        let fetched = self
-            .source
-            .zip(printing.scryfall_data.meld())
-            .and_then(|(s, m)| match s.results.read().get(&m.result_id) {
-                Some(MeldFetch::Ready(result)) => Some((**result).clone()),
-                Some(MeldFetch::Loading | MeldFetch::Failed) | None => None,
-            });
-        match fetched {
-            Some(result) => Card::new(printing.card_profile.clone(), result),
-            None => printing.clone(),
-        }
-    }
-
-    /// Asks the host for each melded card of `printings` it has not fetched or started, while
-    /// melded.
+    /// Asks the host for each melded card of `printings` it has not fetched or started, so the
+    /// first Meld already has each printing's other side to spin onto.
     fn request_melded(&self, printings: &[Card]) {
-        let Some(source) = self.source else {
+        let Some(source) = self.source.filter(|_| self.turn == FaceTurn::Meld) else {
             return;
         };
-        if !*self.melded.peek() {
-            return;
-        }
         for meld in printings.iter().filter_map(|p| p.scryfall_data.meld()) {
             let known = matches!(
                 source.results.peek().get(&meld.result_id),
@@ -197,8 +191,6 @@ pub fn use_printing_face(
     open: Signal<bool>,
     printings: &[Card],
 ) -> PrintingFace {
-    // A flip or meld crossfades every printing shown.
-    drawer_swap::use_drawer_swap();
     let source = try_use_context::<MeldSource>();
     let row_melded = MeldToggle::of(&card.scryfall_data, source).on();
     let turn = FaceTurn::of(card, source);
@@ -221,7 +213,7 @@ pub fn use_printing_face(
     }));
     let printings = printings.to_vec();
     use_effect(use_reactive!(|printings| {
-        // Read so a turn asks again.
+        // Read so a turn after a failed fetch asks again.
         let _ = (printing_face.melded)();
         printing_face.request_melded(&printings);
     }));

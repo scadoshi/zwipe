@@ -1,7 +1,11 @@
+use std::collections::HashMap;
 use std::time::Duration;
 
-use components::{CARD_LIFT_MS, CardLift, use_card_lift, use_lift_reopen, use_overlay_back_action};
+use components::{
+    CARD_LIFT_MS, CardLift, share_face, use_card_lift, use_lift_reopen, use_overlay_back_action,
+};
 use dioxus::prelude::*;
+use uuid::Uuid;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_ui::card::finish::Finish;
 
@@ -25,6 +29,10 @@ pub(crate) fn ImagePreview(
     finish: Option<Finish>,
     #[props(default)] above: Option<Element>,
     #[props(default)] below: Option<Element>,
+    /// The screen's shared faces, which the lift's Flip and a drag that turns it over write, so
+    /// every place the card shows on the screen turns with it.
+    #[props(default)]
+    faces: Option<Signal<HashMap<Uuid, usize>>>,
 ) -> Element {
     use_card_lift();
     let reopen = use_lift_reopen(card, dismissing);
@@ -44,6 +52,7 @@ pub(crate) fn ImagePreview(
         if let Some((sd, face)) = card() {
             CardLift {
                 key: "{sd.id}",
+                on_face_change: share_face(faces, sd.id),
                 sd,
                 face,
                 finish,

@@ -692,7 +692,7 @@ pub fn SwipeStack(
                 }
             }
         }
-        ImagePreview { card: lifted, dismissing: lift_dismissing, full: true }
+        ImagePreview { card: lifted, dismissing: lift_dismissing, full: true, faces }
     }
 }
 
