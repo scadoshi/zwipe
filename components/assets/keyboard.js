@@ -7,8 +7,10 @@
 // whenever no field has focus, so a rotation resets it. When the keyboard
 // goes down, the screen's content scrolls back to where it was when the
 // first field took focus, which brings back the header that slid up with
-// that scroll, so nothing stays shifted. It guards itself so a second load
-// does nothing.
+// that scroll, so nothing stays shifted. A keyboard that goes down under a
+// field that keeps focus (iOS's Done bar, Android's Back) counts as leaving
+// the field, so it is blurred and a form hears its blur. It guards itself so
+// a second load does nothing.
 (() => {
     if (window.__zwipeKeyboard) return;
     window.__zwipeKeyboard = true;
@@ -31,6 +33,10 @@
     // The focused field's screen content and its scroll from before the
     // keyboard, until no field has focus.
     let held = null;
+    // Whether the keyboard was up at the last update, and the width it came up at, so a
+    // rotation is not read as the keyboard going down.
+    let wasUp = false;
+    let upWidth = 0;
 
     // The box a field scrolls in: its nearest ancestor inside `root` that
     // scrolls, else null.
@@ -93,6 +99,10 @@
         const field = focusedField();
         if (!field) resting = height();
         const up = Boolean(field) && height() < resting - KEYBOARD_PX;
+        const width = viewport ? viewport.width : window.innerWidth;
+        if (field && wasUp && !up && width === upWidth) field.blur();
+        wasUp = up;
+        if (up) upWidth = width;
         document.documentElement.classList.toggle("keyboard-up", up);
         if (up) reveal();
         if (!field && held) {
