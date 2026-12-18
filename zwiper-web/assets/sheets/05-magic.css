@@ -11,6 +11,20 @@
     --reading-max: 60rem;
 }
 
+/* The one fade a card image takes as it replaces its ghost once its bytes are in: the
+   featured cards, a row's art, the card page, the swipe stack and the hand. Reduced motion
+   shows it at once. */
+:root {
+    --image-ready-ms: 250ms;
+    --image-ready-ease: ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --image-ready-ms: 0s;
+    }
+}
+
 /* The app's own chips stand a chip tall at the chip's text size, as the
    kit's do, the label centered, so none sets a vertical padding. */
 :is(.detail-chip, .chip-note, .chip-xs, .tag-chip, .card-row-price, .card-row-stat, .card-action-btn, .card-flip-button, .badge-verified, .badge-unverified, .badge-expiry) {
@@ -59,6 +73,30 @@
 
 :is(.tag-chip, .chip-xs, .card-action-btn, .card-flip-button, .card-filter-result, .otag-examples-btn, .app-nav-logout, .app-nav-back):where(button, a, label, [role="button"]):where(:not(:disabled, [aria-disabled="true"])):active {
     filter: brightness(var(--control-press-brightness));
+}
+
+/* Every dock button is a raised button: it casts the control shadow every
+   pressable button casts, light top edge included, with the float shadow
+   under it that sets a floating dock off the page. A sheet's dock casts the
+   control shadow alone, since the sheet is what floats. Disabled it keeps
+   the shadow; pressed, the kit's rule takes it off. A skeleton's ghost is a
+   span and stays as it was. */
+.action-dock-btn:where(button, a, [role="button"]) {
+    box-shadow: var(--shadow-control), var(--shadow-md);
+}
+
+.sheet-dock .action-dock-btn:where(button, a, [role="button"]) {
+    box-shadow: var(--shadow-control);
+}
+
+@media (hover: hover) {
+    .action-dock-btn:where(button, a, [role="button"]):where(:not(:disabled, [aria-disabled="true"])):hover {
+        box-shadow: var(--shadow-control-hover), var(--shadow-md);
+    }
+
+    .sheet-dock .action-dock-btn:where(button, a, [role="button"]):where(:not(:disabled, [aria-disabled="true"])):hover {
+        box-shadow: var(--shadow-control-hover);
+    }
 }
 
 /* The folded header's search square is raised as the back arrow beside it
@@ -153,6 +191,25 @@
     font-size: 0.85em;
     vertical-align: -0.05em;
     margin: 0 0.04em;
+}
+
+/* The one gap between neighboring mana pips: a mana cost's, a card row's
+   color pips and a group header's identity. It is the container's `gap`,
+   never a margin on a pip, so every pip sits exactly this far from the next,
+   generic, colored, hybrid, Phyrexian or {C}. */
+:root {
+    --pip-gap: 3px;
+}
+
+/* A mana cost (components::ManaCost) is a run of pips and nothing else. */
+.mana-cost {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pip-gap);
+}
+
+.mana-cost .oracle-sym {
+    margin: 0;
 }
 
 /* ---- KeywordChips (components::KeywordChips) ---- */
@@ -320,9 +377,21 @@
     pointer-events: none;
 }
 
-/* A fulfillment row's check, then its share of sources. */
+/* A fulfillment row's check, then its share of sources. The check is the kit's
+   check icon at its standard stroke, in the success green; a row that falls
+   short leaves the cell empty. */
 .fulfillment-check {
     width: 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--ink-color-success, var(--color-success));
+}
+
+.fulfillment-check .action-dock-icon {
+    width: 1rem;
+    height: 1rem;
 }
 
 .fulfillment-count {
@@ -347,6 +416,11 @@
     transition: background-color 200ms cubic-bezier(0.2, 0.8, 0.3, 1);
     overflow: hidden;
     min-width: 0;
+    /* The one corner for every row's art thumb (and its ghost, proxy and
+       sheen): three quarters of the row's own, so it reads as rounded as the
+       row. Subtracting the inset instead left it near square wherever the
+       row's corner is scaled down. */
+    --row-art-radius: calc(var(--panel-radius) * 0.75);
 }
 
 /* A card, deck or linked set row under a mouse (never a
@@ -467,14 +541,20 @@
     width: 4rem;
     height: 2.9rem;
     object-fit: cover;
-    /* The art's corners follow the row's, inset by the row's padding. */
-    border-radius: max(0.15rem, calc(var(--panel-radius) - var(--space-2)));
+    /* The art's corners are the row's one art corner. */
+    border-radius: var(--row-art-radius);
     transition:
         width 0.25s ease,
         height 0.25s ease,
-        opacity 0.25s ease,
+        opacity var(--image-ready-ms) var(--image-ready-ease),
         margin-left 0.25s ease,
         margin-right 0.25s ease;
+}
+
+/* A row's art waits unseen for its bytes (`onload` adds .img-loaded), then
+   eases in. */
+.card-row-art.img-pending {
+    opacity: 0;
 }
 
 .card-row-art.art-hidden {
@@ -610,6 +690,7 @@
     font-size: 0.75rem;
     color: var(--ink-text-muted, var(--text-muted));
     white-space: nowrap;
+    gap: var(--pip-gap);
 }
 
 /* A run of pip ghosts stands free, with no pill behind it: the deck page's
@@ -620,7 +701,6 @@
 
 .card-row-colors .ms {
     font-size: 0.95rem;
-    margin-left: 2px;
     /* Align pip boxes by their middle, not baseline: the colorless numeral's
        smaller ::before glyph shifts the flex box's synthesized baseline, so
        baseline alignment drops the generic pip below the colored ones. */
@@ -663,6 +743,15 @@
     transition:
         grid-template-rows 0.36s cubic-bezier(0.45, 0.05, 0.55, 0.95),
         opacity 0.36s cubic-bezier(0.45, 0.05, 0.55, 0.95);
+}
+
+/* A shut detail runs no animations. Every row keeps its detail mounted, and a
+   detail still loading pulses its ghosts forever, so a long deck holds a few
+   thousand running pulses nobody can see; WebKit services each one on every
+   scrolled frame, and the list drops to half speed. Opening the row starts
+   them again. */
+.card-row-collapse:not(.open) * {
+    animation: none;
 }
 
 .card-row-collapse-inner {
@@ -773,12 +862,12 @@
 .deck-head-card-image .flip-face,
 .deck-featured-image > .flip-face {
     border-radius: calc(5% + 1px) / calc(3.6% + 1px);
-    box-shadow: inset 0 0 0 1px var(--border-secondary), var(--shadow-md);
+    --face-shadow: inset 0 0 0 1px var(--border-secondary), var(--shadow-md);
 }
 
 .deck-head-card-image .flip-face:has(> .card-proxy-slot),
 .deck-featured-image > .flip-face:has(> .card-proxy-slot) {
-    box-shadow: none;
+    --face-shadow: none;
 }
 
 /* A leaver fades out downward over PREVIEW_FADE_MS. */
@@ -821,7 +910,7 @@
 .identity-pips {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-1);
+    gap: var(--pip-gap);
 }
 
 /* Square, at the stat-chip's height rather than the small inline glyph size. */
@@ -2353,6 +2442,22 @@ button.set-chip:focus-visible {
     min-height: 0;
     max-width: 100%;
     max-height: 100%;
+    box-shadow: var(--face-shadow, none);
+}
+
+/* A face that turns casts its host's shadow and ring (`--face-shadow`) from the sides that
+   turn, not from the box they turn in, so nothing stays behind the card while it spins. */
+.flip-face:has(> .two-sided) {
+    box-shadow: none;
+}
+
+.flip-face > .two-sided,
+.flip-face > .two-sided > .two-sided-face {
+    border-radius: inherit;
+}
+
+.flip-face > .two-sided > .two-sided-face {
+    box-shadow: var(--face-shadow, none);
 }
 
 /* Img owns its own sizing and rounding. Per-context max bounds are layered by
@@ -2368,27 +2473,28 @@ button.set-chip:focus-visible {
     min-height: 0;
     border-radius: 1rem;
     opacity: 0;
-    transition: opacity 250ms ease;
+    transition: opacity var(--image-ready-ms) var(--image-ready-ease);
 }
 
 .flippable-card-wrapper img.img-loaded {
     opacity: 1;
 }
 
-/* A flip card showing its second half: the image turns half a turn, as the
-   printed card does, its Flip and Meld staying put. */
-.flippable-card-wrapper .flip-face > img {
-    transition: opacity 250ms ease, rotate 0.4s ease-out;
+/* A flip card's image and ghost turn in place in a box of their own (its `rotate` set inline, a
+   clockwise half turn a Flip), its Flip and Meld staying put. The box casts its host's shadow and
+   ring, not the face it turns in, so nothing stays behind it. */
+.flip-face > .flip-spin {
+    position: relative;
+    display: flex;
+    min-height: 0;
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: inherit;
+    box-shadow: var(--face-shadow, none);
 }
 
-.flippable-card-wrapper .flip-face.flip-turned > img {
-    rotate: 180deg;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .flippable-card-wrapper .flip-face > img {
-        transition: opacity 250ms ease;
-    }
+.flip-face:has(> .flip-spin) {
+    box-shadow: none;
 }
 
 /* The image's ghost: a transparent stand-in at the image's own size (the
@@ -2418,10 +2524,29 @@ button.set-chip:focus-visible {
 }
 
 .flippable-card-wrapper :is(div.flip-face, .two-sided-face) > img.card-image-ghost.covered {
-    animation: none;
+    animation-play-state: paused;
 }
 
 .flippable-card-wrapper :is(div.flip-face, .two-sided-face) > img.card-image-ghost + img.img-loaded {
+    position: relative;
+}
+
+/* A flip card's box that turns in place holds its image over its ghost the same way. */
+.flippable-card-wrapper .flip-spin > img.card-image-ghost + img.img-pending,
+.flippable-card-wrapper .flip-spin > img.card-image-ghost.covered {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+}
+
+.flippable-card-wrapper .flip-spin > img.card-image-ghost.covered {
+    animation-play-state: paused;
+}
+
+.flippable-card-wrapper .flip-spin > img.card-image-ghost + img.img-loaded {
     position: relative;
 }
 
@@ -2499,6 +2624,14 @@ button.set-chip:focus-visible {
     overflow: hidden;
     border-radius: max(1rem, 4.75%) / max(1rem, 3.5%);
     pointer-events: none;
+    transition: opacity 160ms var(--ease-enter);
+}
+
+/* The sheen lies flat beside the card it shines on, so while that card turns (`turning`,
+   turn_mark.rs) it fades out, and it comes back once the turn ends. */
+:is(.two-sided, .flip-spin).turning ~ .card-sheen {
+    opacity: 0;
+    transition-duration: 100ms;
 }
 
 .card-sheen::before {
@@ -2561,7 +2694,7 @@ button.set-chip:focus-visible {
 }
 
 .card-row-art-frame > .card-sheen {
-    border-radius: max(0.15rem, calc(var(--panel-radius) - var(--space-2)));
+    border-radius: var(--row-art-radius);
     transition: opacity 0.25s ease;
 }
 
@@ -2819,14 +2952,14 @@ button.set-chip:focus-visible {
 .skeleton-bar.card-row-art {
     width: 4rem;
     height: 2.9rem;
-    border-radius: max(0.15rem, calc(var(--panel-radius) - var(--space-2)));
+    border-radius: var(--row-art-radius);
 }
 
 .card-proxy.card-row-art {
     width: 4rem;
     height: 2.9rem;
     aspect-ratio: auto;
-    border-radius: max(0.15rem, calc(var(--panel-radius) - var(--space-2)));
+    border-radius: var(--row-art-radius);
 }
 
 .card-proxy.card-row-art.art-hidden {
@@ -2945,10 +3078,8 @@ button.set-chip:focus-visible {
     }
 }
 
-/* A toggle that is on takes the accent fill: Flip while a back face shows,
-   the meld toggle beside it while the melded card shows, or a details
-   action such as Meld. */
-.card-flip-button.selected,
+/* A toggle that is on takes the accent fill. Flip and Meld are plain action
+   buttons and never light. */
 .card-action-btn.selected {
     background-color: var(--accent-primary);
     color: var(--on-accent-primary, var(--bg-primary));
@@ -3086,10 +3217,6 @@ h1.changelog-title {
     font-weight: 700;
 }
 
-h2.changelog-version {
-    font-size: 1.125rem;
-}
-
 .changelog-version > a {
     color: var(--ink-accent-primary, var(--accent-primary));
     text-decoration: none;
@@ -3115,9 +3242,11 @@ h2.changelog-version {
     background-color: color-mix(in srgb, var(--accent-primary) 12%, transparent);
 }
 
-/* The notes: a real list, small round dots in the muted color. */
+/* The notes: a real list in the text color, whatever page it sits on, with small round
+   dots in the muted color. The version titles are one size at every heading level. */
 .changelog-notes {
     margin: var(--space-2) 0 0;
+    color: var(--text-primary);
     padding-left: 1.25rem;
     list-style: disc;
     line-height: 1.6;
@@ -3191,7 +3320,7 @@ h2.changelog-version {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-1) 0;
+    padding: 0.125rem 0;
 }
 
 .color-bar-row > .ms {
@@ -3199,23 +3328,21 @@ h2.changelog-version {
     font-size: var(--color-bar-pip, 0.85rem);
 }
 
-/* The deck charts' bar: a blocky track the fill spans at full height. The
-   track shows under a short fill and stays visible under a white one on a
-   cream background. Its radius is a sixth of its thickness, the deck charts'
-   bars' proportion, so a grown bar keeps their corners. */
+/* The deck charts' bar: a track the fill spans at full height, the fill
+   solid in its color with no outline, as the Playstyle colors bar's segments
+   are. The track shows under a short fill. Both take --bar-round of their
+   height, as the Playstyle bar does, the fill inheriting the track's clip. */
 .color-bar-track {
     flex: 1;
-    height: var(--color-bar-thickness, 0.9rem);
-    border-radius: calc(var(--color-bar-thickness, 0.9rem) / 6);
+    height: var(--color-bar-thickness, 1.1rem);
+    border-radius: calc(var(--color-bar-thickness, 1.1rem) * var(--bar-round));
     background-color: var(--border-secondary);
     overflow: hidden;
 }
 
 .color-bar-fill {
-    box-sizing: border-box;
     height: 100%;
     border-radius: inherit;
-    border: 1px solid var(--border-primary);
 }
 
 .color-bar-count {
@@ -3242,8 +3369,8 @@ h2.changelog-version {
 }
 
 .skeleton-bar.color-bar-track {
-    height: var(--color-bar-thickness, 0.9rem);
-    border-radius: calc(var(--color-bar-thickness, 0.9rem) / 6);
+    height: var(--color-bar-thickness, 1.1rem);
+    border-radius: calc(var(--color-bar-thickness, 1.1rem) * var(--bar-round));
 }
 
 /* A ghost bar keeps its color: the row's mana fill, faint, as the role
@@ -3261,13 +3388,26 @@ h2.changelog-version {
     margin-left: var(--space-2);
 }
 
+/* One corner for every bar the charts draw, the type charts' own: a row bar's
+   track and fill, the Colors and Mana cost fulfillment bars, all take
+   --bar-radius. A column (the Mana curve) is a wide bar and takes
+   --bar-column-radius on its top corners, the same proportion of its width. */
+:root {
+    --bar-radius: 0.15rem;
+    /* The colored bars (Profile's Colors and Mana cost fulfillment, the
+       Playstyle colors bar) take the control grade's corner, 14/36 of their
+       height, so each reads as the same squircle at its own thickness. */
+    --bar-round: calc(14 / 36 * var(--corner-scale, 1));
+    --bar-column-radius: 0.4rem;
+}
+
 /* A bar chart's row: the track fills the row beside its label, and the fill
    is the bar, its width set inline from the row's share. */
 .chart-track {
     flex: 1;
     height: 0.9rem;
     background: var(--border-secondary);
-    border-radius: 0.15rem;
+    border-radius: var(--bar-radius);
     overflow: hidden;
 }
 
@@ -3275,7 +3415,7 @@ h2.changelog-version {
     height: 100%;
     background: var(--text-primary);
     opacity: 0.65;
-    border-radius: 0.15rem;
+    border-radius: var(--bar-radius);
 }
 
 /* A bar that changes in place, as the Draw odds bars do on a turn step,
@@ -3371,11 +3511,11 @@ h2.changelog-version {
     margin-left: var(--space-1);
 }
 
-/* The filter dot sits on the funnel's top left, clear of the reset. */
+/* The filter dot sits on the button's top right corner, clear of the funnel. */
 .action-dock-btn .filter-dot {
     position: absolute;
-    top: 0.35rem;
-    left: 0.45rem;
+    top: 0.2rem;
+    right: 0.3rem;
 }
 
 /* ---- The on-screen keyboard (KEYBOARD_JS) ----
@@ -3480,6 +3620,25 @@ html.keyboard-up .swipe-dock-pair {
     height: 100%;
 }
 
+/* A printing that turns (two sides, or a flip card's half turn in place) takes its dim on what
+   turns, not on the flat veil over its box, so nothing stays behind the spin. */
+.cover-flow-card:has(> .two-sided, > img.flip-spin)::after {
+    display: none;
+}
+
+.cover-flow-card > .two-sided > .two-sided-face,
+.cover-flow-card > img.flip-spin {
+    filter: brightness(calc(1 - var(--flow-dim, 0)));
+}
+
+.cover-flow-card > .two-sided > .two-sided-face {
+    transition: filter 0.3s ease;
+}
+
+.cover-flow-card > img.flip-spin {
+    transition: rotate 0.4s ease-out, filter 0.3s ease;
+}
+
 /* A printing's own ghost in the card's shape, under its image from the
    start and for good, so the card is never empty, even while a phone has
    yet to paint an image it has decoded. It is a layer of its own from the
@@ -3581,16 +3740,25 @@ html.keyboard-up .swipe-dock-pair {
 
 @media (prefers-reduced-motion: reduce) {
     .cover-flow-card,
-    .cover-flow-card::after {
+    .cover-flow-card::after,
+    .cover-flow-card > .two-sided > .two-sided-face,
+    .cover-flow-card > img.flip-spin {
         transition: none;
     }
 }
 
 /* Under the Dynamic style the focus motion draws every card each frame
-   (dynamic_focus.rs), so nothing eases between its frames. */
+   (dynamic_focus.rs), so nothing eases between its frames; a flip card still eases its turn. */
 .cover-flow-stage.dynamic-focus .cover-flow-card,
-.cover-flow-stage.dynamic-focus .cover-flow-card::after {
+.cover-flow-stage.dynamic-focus .cover-flow-card::after,
+.cover-flow-stage.dynamic-focus .cover-flow-card > .two-sided > .two-sided-face {
     transition: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cover-flow-stage.dynamic-focus .cover-flow-card > img.flip-spin {
+        transition: rotate 0.4s ease-out;
+    }
 }
 
 /* ---- DrawerSheet (components::DrawerSheet): a page's docks step aside ----
@@ -3767,6 +3935,25 @@ html.keyboard-up .swipe-dock-pair {
     margin: 0;
     font-size: 1.125rem;
     font-weight: 700;
+}
+
+/* Commanders: each list's head pins at the top of the scroll until the next list's head pushes
+   it off, the head's section being its containing block. The gap under it is padding, so the
+   page color covers the rows that scroll beneath. */
+:is(.web-commanders-list, .commanders-lists) .home-section-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin-bottom: 0;
+    padding-block: var(--space-2) var(--space-3);
+    background-color: var(--bg-primary);
+}
+
+/* The app's scroll area pads its top by the kit's 1rem below the status bar strip, and a sticky
+   head pins inside that padding, so the head climbs into it to meet the strip's rule once the
+   header has slid away. While the header is out it covers the head. */
+.commanders-lists .home-section-head {
+    top: calc(-1 * var(--space-4));
 }
 
 .home-section-title-link {
@@ -4189,7 +4376,7 @@ html.keyboard-up .swipe-dock-pair {
     height: 100%;
     object-fit: cover;
     opacity: 0;
-    transition: opacity 250ms ease;
+    transition: opacity var(--image-ready-ms) var(--image-ready-ease);
 }
 
 .home-hand-img.shown {
@@ -5053,7 +5240,7 @@ html.keyboard-up .swipe-dock-pair {
     justify-content: center;
     align-self: stretch;
     height: 1.125rem;
-    border-radius: calc(1.125rem * 14 / 36 * var(--corner-scale, 1));
+    border-radius: calc(1.125rem * var(--bar-round));
     background-color: var(--fill);
     font-size: 0.75rem;
 }
@@ -5473,6 +5660,28 @@ html.keyboard-up .swipe-dock-pair {
         margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-2)) 0;
     }
 
+    /* Where the column stops short of the window's edge (under the nav, or
+       above the footer once the page's end lifts it), what is past an edge
+       dissolves into it like every scrolling box (the kit's .scroll-fade-y)
+       instead of being sliced mid-line. It shows only while content is past
+       that edge, so a column that fits has none. */
+    .deck-side {
+        -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
+        mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
+    }
+
+    @supports (animation-timeline: scroll()) {
+        .deck-side {
+            animation:
+                scroll-fade-top linear both,
+                scroll-fade-bottom linear both;
+            animation-timeline: scroll(self block), scroll(self block);
+            animation-range:
+                0px 1.5rem,
+                calc(100% - 1.5rem) 100%;
+        }
+    }
+
     .deck-side .settings-row:not(.info-row-stacked, .deck-warning-row) {
         flex-wrap: nowrap;
     }
@@ -5778,6 +5987,18 @@ html.keyboard-up .swipe-dock-pair {
     outline-offset: 2px;
 }
 
+/* A face that turns wears the ring on its turning sides, so it never stays behind the spin. */
+.deck-head-card-image:focus-visible .flip-face:has(> .two-sided),
+.deck-head-card-image:focus-visible .flip-face:has(> .flip-spin) {
+    outline: none;
+}
+
+.deck-head-card-image:focus-visible .flip-face > .flip-spin,
+.deck-head-card-image:focus-visible .flip-face > .two-sided > .two-sided-face {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+}
+
 /* The name chip, then the role chip, wrapping and centered under the image
    as Home's deck tiles set theirs. */
 .deck-head-card-chips {
@@ -5854,7 +6075,7 @@ html.keyboard-up .swipe-dock-pair {
 
 .deck-head-name > .deck-head-title {
     display: inline;
-    padding-inline-end: calc(var(--space-3) + var(--space-2));
+    padding-inline-end: var(--space-2);
 }
 
 .deck-head-name-tail {
@@ -5872,6 +6093,14 @@ html.keyboard-up .swipe-dock-pair {
 
 .deck-head-name-tail > :first-child {
     margin-left: 0;
+}
+
+/* On a line of its own (the name's script marks it) the tail drops the
+   raise, which would tuck it up under the words, and takes the regular gap
+   below them instead. */
+.deck-head-name[data-tail-wrapped] > .deck-head-name-tail {
+    top: 0;
+    margin-top: var(--space-2);
 }
 
 .deck-head-title {
@@ -6344,21 +6573,37 @@ footer.site-footer .site-footer-note {
     object-fit: cover;
 }
 
+/* A stack card's image waits unseen for its bytes (`onload` adds .img-loaded),
+   then eases in on the shared image-ready fade over the card's box. */
+.card-stack-card img.img-pending,
+.card-stack-card img.img-loaded {
+    transition: opacity var(--image-ready-ms) var(--image-ready-ease);
+}
+
+.card-stack-card img.img-pending {
+    opacity: 0;
+}
+
 /* A double-faced stack card turns as one card with two sides: each side is
    the card's rounded box, so its box and shadow turn with it and nothing of
    the button's own box shows round the card mid turn. */
-.card-stack-card:has(> .two-sided) {
+/* A flip stack card turns in place the same way: the box it turns in is the card's rounded box,
+   so the turn never clips at the button's edge. */
+.card-stack-card:has(> .two-sided),
+.card-stack-card:has(> .flip-spin) {
     overflow: visible;
     background-color: transparent;
     box-shadow: none;
 }
 
+.card-stack-card > .flip-spin,
 .card-stack-card > .two-sided,
 .card-stack-card > .two-sided > .two-sided-face {
     width: 100%;
     height: 100%;
 }
 
+.card-stack-card > .flip-spin,
 .card-stack-card > .two-sided > .two-sided-face {
     overflow: hidden;
     border-radius: 4.75% / 3.4%;
@@ -6366,22 +6611,31 @@ footer.site-footer .site-footer-note {
     box-shadow: var(--shadow-md);
 }
 
-/* A stack card's flag and copies, side by side at its top right, one
-   height between them. */
+/* A stack card's star, flag and copies, side by side at its top left, one
+   height between them. A covered card shows only its title bar, so the left
+   end leaves the mana cost at the right readable. */
 .card-stack-badges {
     position: absolute;
     top: 0.35rem;
-    right: 0.35rem;
+    left: 0.35rem;
     z-index: 1;
     display: flex;
     gap: var(--space-1);
     pointer-events: none;
 }
 
+/* They stand 18px tall and round at 14/36 of it (7px), so none reads as a
+   pill; the icon badges center their mark on that height. */
 .card-stack-qty,
 .card-stack-flag,
 .card-stack-star {
-    padding: 0.05rem var(--space-2);
+    --badge-h: 1.125rem;
+    --chip-radius: min(var(--panel-radius), calc(var(--badge-h) * 14 / 36 * var(--corner-scale, 1)));
+    box-sizing: border-box;
+    height: var(--badge-h);
+    display: inline-flex;
+    align-items: center;
+    padding: 0 var(--space-2);
     border-radius: var(--chip-radius);
     font-size: 0.75rem;
     font-weight: 700;
@@ -6482,6 +6736,15 @@ footer.site-footer .site-footer-note {
         transition-duration: 160ms;
     }
 
+    /* The shine lies flat on the card's box, so it fades out while a card inside turns
+       (`turning`, turn_mark.rs) and comes back after. */
+    .deck-stack .card-stack:not(.tap) .card-stack-card.tilting:has(.turning)::after,
+    .deck-head-card > .deck-head-card-image.tilting:has(.turning)::after,
+    .home-hand-link > .home-hand-face.tilting:has(.turning)::after {
+        opacity: 0;
+        transition-duration: 100ms;
+    }
+
     /* The featured image also floats on hover (.floatable), so it keeps the
        float's own ease beside the lean's, and its shine takes the card's
        rounded corners. */
@@ -6575,10 +6838,6 @@ footer.site-footer .site-footer-note {
 .home-colors-seg,
 .outcome-seg {
     transition: flex-grow 0.6s cubic-bezier(0.33, 1, 0.68, 1);
-}
-
-.color-bar-fill.empty {
-    border-width: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -6742,11 +7001,33 @@ h3.group-heading {
     padding: 0;
 }
 
-/* Beside a deck's name the dots are the size of its `?`. */
-.deck-head-name-tail > .more-menu-button {
-    --control-h: var(--button-h);
-    width: var(--button-h);
-    height: var(--button-h);
+/* Beside a heading (a deck's name, a section's title) the dots are the size of
+   the heading's `?`: the button scale's sm step, with a hit area that reaches
+   past the square to 44px tall and half a gap to each side. */
+:is(.deck-head-name-tail, .home-section-head) > .more-menu-button {
+    --control-h: var(--control-sm, 1.625rem);
+    position: relative;
+    width: var(--control-h);
+    height: var(--control-h);
+    min-width: var(--control-h);
+    min-height: var(--control-h);
+}
+
+:is(.deck-head-name-tail, .home-section-head) > .more-menu-button::before {
+    content: "";
+    position: absolute;
+    inset: calc((var(--control-h) - 2.75rem) / 2) calc(-1 * var(--space-1));
+}
+
+:is(.deck-head-name-tail, .home-section-head) > .more-menu-button .action-dock-icon {
+    width: var(--control-icon-sm, 1rem);
+    height: var(--control-icon-sm, 1rem);
+}
+
+/* Every button after a heading sits the regular gap from it: a section head's
+   `?` takes no margin of its own on top of the head's gap. */
+.home-section-head > .info-button {
+    margin-left: 0;
 }
 
 /* The menu's layer takes no room in its header. */
@@ -7720,6 +8001,15 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     text-align: left;
 }
 
+/* The number sits on a 55% tint of the bar's hue. On a light theme that tint
+   is dark enough that the page text falls under 4.5:1, so the number is
+   the text color pulled almost to black (every light theme reaches 4.5:1
+   but Neovim light's purple, which no dark text can). Dark themes keep the
+   text color. */
+[class*="theme-"][class*="-light"] .data-bar-value {
+    color: color-mix(in srgb, var(--text-primary) 10%, #000);
+}
+
 /* A table's bar columns, each under its own heading, in three calm hues that
    carry no job here: the theme's blue, aqua and purple, or its accent where
    it has none. */
@@ -8114,9 +8404,8 @@ button.outcome-split:focus-visible {
     z-index: 50;
     display: flex;
     align-items: stretch;
-    /* Two groups side by side sit twice the gap apart that buttons within a
-       group keep; stacked under 900px, their rows keep the regular gap. */
-    gap: var(--space-2) var(--space-4);
+    /* Every button sits one gap from the next, across the two docks too. */
+    gap: var(--space-2);
 }
 
 .swipe-bottom-row > .swipe-dock-pair {
@@ -8246,16 +8535,18 @@ button.outcome-split:focus-visible {
     --on-color-undo: #ffffff;
 }
 
-/* Swipe feedback: while a card is dragged, the button for its way lights in
-   its action's color with its on-color ink, the fill its fire flash plays in
-   (Add green, Up blue, Skip red, Undo purple), and a 2px ring in the text
-   color closes as the drag nears a swipe (--sw-d, 0 to 1). Keep, a gray
-   action, keeps its gray and takes the ring only. When the swipe plays the
-   button flashes in that fill and fades back. With reduced motion it lights
-   by the drag alone. Nothing is drawn on the card. */
+/* Swipe feedback: while a card is dragged, the button for its way keeps its
+   own fill, and a 2px ring in the text color closes around it as the drag
+   nears a swipe (--sw-d, 0 to 1). When the swipe plays, the button lights in
+   its action's color with its on-color ink (Add green, Up blue, Skip red,
+   Undo purple; Keep, a gray action, a lighter gray): the color eases in as
+   the button swells a little, then eases back out, while the ring fades.
+   With reduced motion it holds the color for a moment, still, and lets go.
+   Nothing is drawn on the card. */
 .swipe-dock-btn {
     --swipe-flash-bg: color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary));
     --swipe-flash-ink: var(--text-primary);
+    --swipe-pulse: 0.42s;
 }
 
 .swipe-dock-btn[data-tone="success"] {
@@ -8283,12 +8574,7 @@ button.outcome-split:focus-visible {
     --swipe-flash-ink: var(--on-color-undo);
 }
 
-.swipe-dock-btn.swipe-lit {
-    background: var(--swipe-flash-bg);
-    color: var(--swipe-flash-ink);
-}
-
-.swipe-dock-btn.swipe-lit::after,
+.swipe-dock-btn.swipe-lean::after,
 .swipe-dock-btn:is(.swipe-fire-a, .swipe-fire-b)::after {
     content: "";
     position: absolute;
@@ -8305,28 +8591,43 @@ button.outcome-split:focus-visible {
     mask: conic-gradient(#000 calc(var(--sw-d, 1) * 360deg), transparent 0);
 }
 
-/* The fill fades back while the ink holds the flash's on-color and then
-   steps to the button's own at once, where the fading fill is about midway
-   between the two, so the label never fades through its own fill. */
+/* A fire holds the lit fill and ink a moment, still; where motion is welcome
+   it plays the pulse instead. */
 .swipe-dock-btn.swipe-fire-a {
-    animation: swipe-fire-a 0.3s ease-out forwards, swipe-ink-a 0.17s;
+    animation: swipe-hold-a 0.3s;
 }
 
 .swipe-dock-btn.swipe-fire-b {
-    animation: swipe-fire-b 0.3s ease-out forwards, swipe-ink-b 0.17s;
+    animation: swipe-hold-b 0.3s;
 }
 
-.swipe-dock-btn:is(.swipe-fire-a, .swipe-fire-b):not(.swipe-lit)::after {
-    animation: swipe-ring-out 0.3s ease-out forwards;
+/* The ink takes the on-color only while the fill is more than about half
+   in, so the label never fades through its own fill. */
+@media (prefers-reduced-motion: no-preference) {
+    .swipe-dock-btn.swipe-fire-a {
+        animation:
+            swipe-fire-a var(--swipe-pulse) ease-in-out,
+            swipe-ink-a calc(var(--swipe-pulse) * 0.5) calc(var(--swipe-pulse) * 0.2);
+    }
+
+    .swipe-dock-btn.swipe-fire-b {
+        animation:
+            swipe-fire-b var(--swipe-pulse) ease-in-out,
+            swipe-ink-b calc(var(--swipe-pulse) * 0.5) calc(var(--swipe-pulse) * 0.2);
+    }
 }
 
-/* Two names for one flash, so a second fire of the same button plays it again. */
+.swipe-dock-btn:is(.swipe-fire-a, .swipe-fire-b):not(.swipe-lean)::after {
+    animation: swipe-ring-out var(--swipe-pulse) ease-out forwards;
+}
+
+/* Two names for one pulse, so a second fire of the same button plays it again. */
 @keyframes swipe-fire-a {
-    from, 35% { background: var(--swipe-flash-bg); scale: 0.94; }
+    40% { background: var(--swipe-flash-bg); scale: 1.06; }
 }
 
 @keyframes swipe-fire-b {
-    from, 35% { background: var(--swipe-flash-bg); scale: 0.94; }
+    40% { background: var(--swipe-flash-bg); scale: 1.06; }
 }
 
 @keyframes swipe-ink-a {
@@ -8338,17 +8639,21 @@ button.outcome-split:focus-visible {
 }
 
 @keyframes swipe-ring-out {
-    from, 35% { opacity: 1; }
+    from, 30% { opacity: 1; }
     to { opacity: 0; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .swipe-dock-btn.swipe-fire-a,
-    .swipe-dock-btn.swipe-fire-b {
-        animation: none;
-    }
+/* The hold: the lit fill and ink at once, kept a moment, then gone. */
+@keyframes swipe-hold-a {
+    from, to { background: var(--swipe-flash-bg); color: var(--swipe-flash-ink); }
+}
 
-    .swipe-dock-btn:is(.swipe-fire-a, .swipe-fire-b):not(.swipe-lit)::after {
+@keyframes swipe-hold-b {
+    from, to { background: var(--swipe-flash-bg); color: var(--swipe-flash-ink); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .swipe-dock-btn:is(.swipe-fire-a, .swipe-fire-b):not(.swipe-lean)::after {
         display: none;
     }
 }
@@ -8602,7 +8907,7 @@ button.outcome-split:focus-visible {
 }
 
 .deck-head-name-tail > :is(button, .more-menu, .ghost-box) + :is(button, .more-menu, .ghost-box) {
-    margin-left: 2px;
+    margin-left: var(--space-2);
 }
 
 /* The clone name box clips instead of ending in an ellipsis: it rests
@@ -8610,4 +8915,19 @@ button.outcome-split:focus-visible {
    marks the name as a copy. */
 #clone_name {
     text-overflow: clip;
+}
+
+/* ---- Flip cards (layout "flip": Bushi Tenderfoot // Kenzo the Hardhearted) ----
+   One image that prints its second half upside down: each Flip turns the card another half turn
+   clockwise in place (its `rotate` set inline), never back the other way and never the 3D spin
+   to another face. The element that turns is the card's own outermost box, so nothing it draws
+   stays behind or clips it. */
+.flip-spin {
+    transition: rotate 0.4s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .flip-spin {
+        transition: none;
+    }
 }

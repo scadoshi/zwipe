@@ -92,7 +92,7 @@
    corner never reaches half its height and reads as a pill: about 10px on
    a 26px chip. --control-h is the height each control stands at; a host
    that resizes one sets its --control-h. */
-:is(.chip, .chip-unselected, .tag, .stat-chip, .status-tag, .btn-xs, .btn-action, .gallery-nav, .action-dock-reset, .banner-dismiss, .panel-action, .stepper-btn, .password-toggle-btn, .info-button, .hint-key, .hint-close, .sheet-close, .input-clear-btn) {
+:is(.chip, .chip-unselected, .tag, .stat-chip, .status-tag, .btn-xs, .btn-action, .gallery-nav, .banner-dismiss, .panel-action, .stepper-btn, .password-toggle-btn, .info-button, .hint-key, .hint-close, .sheet-close, .input-clear-btn) {
     --chip-radius: min(var(--panel-radius), calc(var(--control-h, 2.25rem) * 14 / 36 * var(--corner-scale)));
 }
 
@@ -189,10 +189,6 @@
 
 :where(.panel-action) {
     --control-h: var(--button-h);
-}
-
-:where(.action-dock-reset) {
-    --control-h: 1.2rem;
 }
 
 :where(.hint-key) {
@@ -1138,6 +1134,9 @@ a.nav-dropdown-item.active:visited {
     /* A dot and its padding tall, so the strip rounds at 14/36 of that and never reads as a pill. */
     border-radius: calc((0.7rem + 2 * var(--space-1)) * 14 / 36 * var(--corner-scale));
     background: var(--bg-primary);
+    /* A hairline ring inside the edge, in the miniature theme's own text color, so the chip shows
+       even where its theme is the sheet's own. */
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 14%, transparent);
 }
 
 .theme-dot {
@@ -1702,36 +1701,11 @@ a.nav-dropdown-item.active:visited {
     flex: none;
 }
 
-/* A button with a badge on its corner, such as a filter with its reset. */
+/* A button with a badge on its corner, such as a filter with its dot. */
 .action-dock-group {
     position: relative;
     display: flex;
     align-items: center;
-}
-
-/* The group's reset: a small x on the button's top right corner, shown
-   while there is something to reset. */
-/* Soft: the badge's offset, size, radius and font size. */
-:where(.action-dock-reset) {
-    top: -0.35rem;
-    right: -0.35rem;
-    width: 1.2rem;
-    height: 1.2rem;
-    border-radius: var(--chip-radius);
-    font-size: 0.8rem;
-}
-
-.action-dock-reset {
-    position: absolute;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    border: none;
-    background: color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary));
-    color: var(--text-primary);
-    line-height: 1;
-    cursor: pointer;
 }
 
 /* ---- Sheet (orangui::BottomSheet) ----

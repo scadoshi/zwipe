@@ -176,14 +176,12 @@ button {
     --content-pad-bottom: 5rem;
 }
 
-/* A text Button floating in a dock (the deck view's Cards, the maybeboard's
-   action): the bar is its chrome. */
+/* A text Button floating in a dock stands as the dock's buttons do: raised,
+   with the kit's control shadow and fill, never a bare word. */
 .action-dock > .btn-action {
     margin: 0;
     border-radius: var(--chip-radius);
     border: none;
-    box-shadow: none;
-    background: transparent;
 }
 
 /* A swipe screen's bottom row: the action dock on the right. The row floats where a dock would, its dock the kit's dock gap from the right
@@ -525,8 +523,8 @@ button {
         white-space: nowrap;
     }
 
-    /* Beside a row of chips the label row is a chip tall. */
-    .deck-form .form-field:has(> .option-row) > .label-row {
+    /* Beside a row of chips (Power level, Other tags) the label row is a chip tall. */
+    .deck-form .form-field:has(> :is(.option-row, .tag-selector)) > .label-row {
         min-height: 1.625rem;
     }
 
@@ -834,6 +832,12 @@ form.deck-form {
     vertical-align: text-top;
 }
 
+/* Iosevka Aile's letters stand a pixel higher in their line than JetBrains Mono's, so
+   the same top-aligned ? sits a pixel low on them; the nudge puts it back on their middle. */
+.font-aile .screen-title:not(:has(> .btn-action)) > .info-button {
+    translate: 0 -1px;
+}
+
 /* The gap before a screen title's ? is the title's own end padding, so a ?
    that wraps under a long title starts on the title's left edge. */
 .screen-title > .screen-title-text,
@@ -939,6 +943,7 @@ form.deck-form {
 
 .header-title > .info-button {
     flex: none;
+    margin-left: 0;
 }
 
 /* A loading title's bar stops at the title's room, its corners whole, where the words would end
@@ -1390,7 +1395,7 @@ form.deck-form {
     margin-bottom: calc(var(--deck-row-art-inset) - var(--deck-row-inset));
     object-fit: cover;
     object-position: center;
-    border-radius: max(0.15rem, calc(var(--panel-radius) - var(--deck-row-art-inset)));
+    border-radius: var(--row-art-radius);
 }
 
 .deck-list-row > :is(.deck-row-art-img, .skeleton-deck-list-art):first-child {
@@ -1659,6 +1664,23 @@ form.deck-form {
     overscroll-behavior: none;
 }
 
+/* A hint line that opens with an icon key hangs: wrapped text lines up under the
+   words after the key, not under the key. Lines without a leading key wrap as
+   before. */
+.hint-hang {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4em;
+}
+
+.hint-hang > .hint-key {
+    flex: none;
+}
+
+.hint-hang-text {
+    min-width: 0;
+}
+
 /* A hint's dialog on a phone takes the window's width, less a margin, so
    its lines run long enough to read. */
 @media (max-width: 899px) {
@@ -1887,8 +1909,9 @@ form.deck-form {
        the stack card's padding, at the card's 63:88, plus the image's and
        the stack card's side gutters) and the panels' share of the rest.
        zwipe.net's screens are scope roots (:scope), which a plain selector
-       in its scoped copy of this sheet never matches. */
-    :is(.card-swipe, .zite-swipe),
+       in its scoped copy of this sheet never matches. A screen holding a
+       swipe reads them too, for its title in the deck panel's place. */
+    :is(.card-swipe, .zite-swipe, .screen:has(> .card-swipe)),
     :scope {
         --swipe-stack-h: max(20rem, var(--swipe-fill-h, calc(100dvh - var(--swipe-card-top, 8rem) - var(--swipe-dock-room, 3.75rem))));
         --swipe-card-w: calc((var(--swipe-stack-h) - 3.25rem) * 63 / 88 + 4rem);
@@ -2073,7 +2096,7 @@ form.deck-form {
 /* From the stats column's width the deck's panel stands at the left too,
    and both panels share the width the card leaves them. */
 @media (min-width: 1280px) {
-    :is(.card-swipe, .zite-swipe),
+    :is(.card-swipe, .zite-swipe, .screen:has(> .card-swipe)),
     :scope {
         --swipe-panel-w: clamp(24rem, (100vw - var(--swipe-card-w)) / 2 - 2rem, 30rem);
     }
@@ -2669,14 +2692,14 @@ img.card-ghost {
 
 .flippable-card-wrapper.card-image > .flip-face {
     border-radius: 5% / 3.6%;
-    box-shadow: var(--shadow-md);
+    --face-shadow: var(--shadow-md);
 }
 
 /* A ghost card's blank image casts no shadow, and a card with no art casts
    its proxy's own. */
 .swipe-stack-ghost-card .flippable-card-wrapper.card-image > .flip-face,
 .flippable-card-wrapper.card-image > .flip-face:has(> .card-proxy-slot) {
-    box-shadow: none;
+    --face-shadow: none;
 }
 
 /* Inside the swipe stack the image is bound to the padded card layer's
@@ -2700,14 +2723,14 @@ img.card-ghost {
    same box, so their shadows would pile into one heavy halo, which a light
    theme shows as a banded box. A card flying off keeps its own. */
 .swipe-stack-card:not(.top, .swipe-stack-exiting) .flippable-card-wrapper.card-image > .flip-face {
-    box-shadow: none;
+    --face-shadow: none;
 }
 
 /* A card that comes to the top takes its shadow at once, in the frame the
    card it replaces flies off with its own, so the stack's edge never goes
    without one. The reveal's images keep their no-fade opacity. */
 .swipe-stack-card .flippable-card-wrapper.card-image img {
-    transition: opacity 250ms ease;
+    transition: opacity var(--image-ready-ms) var(--image-ready-ease);
 }
 
 .swipe-reveal > .swipe-stack > .swipe-stack-card .flippable-card-wrapper.card-image img {
@@ -3696,6 +3719,20 @@ img.card-ghost {
     overflow: hidden;
 }
 
+/* The dictionary holds a lot of text, so on a phone its drawer takes nearly
+   the whole window, a sheet gap from each side, as the kit's sheet keeps
+   from its right edge. On a wide window it is as wide as the Filter drawer,
+   through the same token, and no wider. */
+.bottom-sheet.dict-drawer {
+    width: calc(100vw - 2 * var(--space-3) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+}
+
+@media (min-width: 60rem) {
+    .bottom-sheet.dict-drawer {
+        width: var(--wide-drawer-width);
+    }
+}
+
 /* The list, not the drawer, keeps the room at the foot, so entries clip at
    the drawer edge itself. */
 .bottom-sheet.dict-drawer.drawer-every-width > .sheet-content {
@@ -4332,8 +4369,8 @@ img.card-ghost {
 
 /* Each warning is a box of its own, as a card row is, a row gap from the
    next. The row takes no press, so it has no hover. Its text keeps a
-   readable width; where its fixes do not fit beside it they move under it,
-   at the right. A fix's label stays on one line. */
+   readable width; where its fixes would leave it under four lines' room
+   they move under it, at the right. A fix's label stays on one line. */
 .deck-warning-row {
     justify-content: space-between;
     align-items: center;
@@ -4374,10 +4411,11 @@ img.card-ghost {
     line-height: 1;
 }
 
-/* The text gives way before the buttons do, so they stay beside it however narrow the column
-   and however many lines it takes. */
+/* The text claims the room four lines of it need, judged from its length (`--warning-chars`, set by
+   the row; a character is about 0.65em wide), and never less than a few words. The fixes sit
+   beside it while that room is left; past it they wrap under the text, which then takes the row. */
 .deck-warning-text {
-    flex: 1 1 0;
+    flex: 1 1 max(7em, calc(var(--warning-chars, 0) * 0.1625em));
     min-width: 0;
     color: var(--text-primary);
 }
@@ -4391,8 +4429,10 @@ img.card-ghost {
     margin-left: auto;
 }
 
+/* Two fixes stack one above the other, so the text beside them keeps most of the row. */
 .deck-warning-fixes {
     display: flex;
+    flex-direction: column;
     gap: var(--space-2);
 }
 
@@ -4515,16 +4555,14 @@ img.card-ghost {
   overlays inside entrances
  =========================== */
 
-/* An entrance animation that holds its end state keeps its block a
-   stacking context, which traps a fixed overlay mounted inside it under
-   the app's header and the status bar strip. While an overlay is open the
-   block's finished entrance stops holding (its end state is the block's
-   own), so the overlay's backdrop covers the whole window. A held entrance
-   is also the frame a fixed popout is placed in, so a popout's block stops
-   holding from its open until it has run back in: its layer drops the open
-   class as the close starts, and the block coming back as the frame then
-   would move the popout mid-close. */
-:is(.content-enter, .content-enter-delayed, .chip-in, .row-enter):has(.image-preview-container, .sheet-backdrop.show, .alert-dialog-overlay, .nav-dropdown-open > .popout, .popout.popout-placed, .swipe-stack:is([data-leaning], .dyn-spring), .swipe-stack > .swipe-stack-card:is([data-held], [data-flung], .swipe-stack-exiting, .card-stack-enter-left, .card-stack-enter-right, .card-stack-enter-up)) {
+/* An entrance never holds its end state: the block's own style is the end
+   state, so a held fill adds nothing but a stacking context, which traps a
+   fixed overlay mounted inside it under the app's header and the status bar
+   strip, and the frame a fixed popout is placed in. Fill is set once, never
+   flipped while something inside opens or flies: a finished animation whose
+   fill is switched off and on again starts over, and the block would ease in
+   again after every swipe. */
+:is(.content-enter, .content-enter-delayed, .chip-in, .row-enter) {
     animation-fill-mode: backwards;
 }
 
