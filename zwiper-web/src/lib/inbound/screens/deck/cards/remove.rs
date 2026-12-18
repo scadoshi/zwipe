@@ -581,7 +581,8 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
                         picked: view,
                         on_pick: move |board: BoardFilter| driver.dispatch(Action::PickBoard(board)),
                         said: confirm.said(),
-                        at_end: current.is_none(),
+                        // The last card's Removed or Moved shows beside the empty card's own line.
+                        at_end: false,
                         loading,
                     }
                 },

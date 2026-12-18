@@ -2351,5 +2351,47 @@ fn a_refused_remove_puts_the_card_back_on_top_and_the_chip_says_so() {
     );
     assert_eq!(top(&state).as_deref(), Some("A"), "A is back on top");
     assert!(!state.can_undo(), "nothing to undo");
-    assert!(state.entry(state.current().map_or_else(Uuid::nil, |c| c.scryfall_data.id)).is_some());
+    assert!(
+        state
+            .entry(
+                state
+                    .current()
+                    .map_or_else(Uuid::nil, |c| c.scryfall_data.id)
+            )
+            .is_some()
+    );
+}
+
+#[test]
+fn the_last_card_removed_or_moved_still_says_what_the_swipe_did() {
+    for (action, said) in [
+        (Action::Remove, Toast::quick(ToastKind::Success, REMOVED)),
+        (
+            Action::Move,
+            Toast::quick(ToastKind::Info, MOVED_TO_MAYBEBOARD),
+        ),
+    ] {
+        let mut state = loaded(deck_of(&["Opt"]));
+        let effects = state.update(action);
+        assert_eq!(state.status(), Status::Empty);
+        assert_eq!(state.empty_note(), Some(NOTHING_ON_BOARD));
+        assert!(
+            effects.contains(&Effect::Confirm(said)),
+            "the swipe's own words reach the Last chip beside the empty card: {effects:?}"
+        );
+        assert!(
+            !effects.iter().any(|e| matches!(e, Effect::Toast(_))),
+            "and no toast repeats the empty card's line: {effects:?}"
+        );
+    }
+}
+
+#[test]
+fn a_deck_with_its_last_card_taken_off_shows_a_zero_price_with_no_sign() {
+    let mut built = deck_of(&["Opt"]);
+    built.entries[0].card.scryfall_data.prices.usd = Some("1.34".to_owned());
+    let mut state = loaded(built);
+    let _ = state.update(Action::Remove);
+    let drawer = state.drawer().expect("the deck is in");
+    assert_eq!(drawer.targets.last().map(String::as_str), Some("$0.00"));
 }

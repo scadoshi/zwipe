@@ -66,9 +66,16 @@ impl PriceCurrency {
     }
 }
 
-/// `amount` to 2 decimals with a comma between each group of three whole digits.
+/// `amount` to 2 decimals with a comma between each group of three whole digits. An amount that
+/// rounds to nothing, such as the `-1e-15` a sum leaves after its last card is taken off, shows
+/// as `0.00`, never `-0.00`.
 fn grouped(amount: f64) -> String {
     let fixed = format!("{amount:.2}");
+    let fixed = if fixed == "-0.00" {
+        "0.00".to_owned()
+    } else {
+        fixed
+    };
     let (whole, cents) = fixed.split_once('.').unwrap_or((fixed.as_str(), "00"));
     let (sign, digits) = whole
         .strip_prefix('-')
@@ -97,5 +104,14 @@ mod tests {
             "1,234,567.00 TIX"
         );
         assert_eq!(PriceCurrency::Usd.format_amount(999.995), "$1,000.00");
+    }
+
+    #[test]
+    fn an_amount_that_rounds_to_nothing_has_no_sign() {
+        for amount in [-0.0, -1.0e-15, -0.004] {
+            assert_eq!(PriceCurrency::Usd.format_amount(amount), "$0.00");
+            assert_eq!(PriceCurrency::Tix.format_amount(amount), "0.00 TIX");
+        }
+        assert_eq!(PriceCurrency::Eur.format_amount(-0.01), "€-0.01");
     }
 }

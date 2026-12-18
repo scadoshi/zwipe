@@ -611,7 +611,8 @@ fn RemoveFor(deck_id: Uuid) -> Element {
                         driver.bump_filter();
                     },
                     said: (driver.said)(),
-                    at_end: stack_empty,
+                    // The last card's Removed or Moved shows beside the empty card's own line.
+                    at_end: false,
                     loading,
                 }
                 },
