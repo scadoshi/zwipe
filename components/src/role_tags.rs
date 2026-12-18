@@ -40,9 +40,25 @@ pub fn OtagDef(
     }
 }
 
+/// What a role with no oracle tags behind it opens, in the gray bubble a tag's description
+/// opens in: one line, `scope` naming where it has none (" on this card", or "" for a chart
+/// over many cards).
+#[component]
+pub fn NoRoleTags(
+    #[props(default)] scope: &'static str,
+) -> Element {
+    rsx! {
+        div { class: "otag-reveal-block",
+            div { class: "otag-def",
+                p { class: "otag-def-text", "No Oracle tags for this role{scope}" }
+            }
+        }
+    }
+}
+
 /// A tapped role's oracle tags as chips, each tappable for its [`OtagDef`]
 /// eased open beneath them, one at a time, the "Why this commander?" chips'
-/// reveal. Renders nothing for an empty list, so no bare frame shows.
+/// reveal. A role with no tags opens a [`NoRoleTags`] note instead.
 #[component]
 pub fn RoleTags(
     tags: Vec<String>,
@@ -53,7 +69,9 @@ pub fn RoleTags(
     kept: Option<String>,
 ) -> Element {
     if tags.is_empty() {
-        return rsx! {};
+        return rsx! {
+            NoRoleTags {}
+        };
     }
     let mut open_tag: Signal<Option<String>> = use_kept_if(kept, || None);
     // Names the block, so an opened description scrolls into view within its scroller.

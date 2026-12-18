@@ -278,7 +278,7 @@ pub struct ProfileRow {
     pub cards: u32,
     /// The row's score against the top row's, rounded, the top row reading [`TOP_IMPACT`]. `None` when no row scores above 0.
     pub impact: Option<u32>,
-    /// Whether a tap opens something under the row: always for a tag, and for a role only when a tag under it was sent.
+    /// Whether a tap opens something under the row: always, a role with no tag sent under it opening a note that says so.
     pub revealable: bool,
 }
 
@@ -307,9 +307,9 @@ pub fn role_columns(roles: &[HttpProfileRole]) -> BarColumns {
     }
 }
 
-/// One row per role, labeled as the deck role chart labels the role and keyed by the role slug: highest score first with the role slug between equals, its impact scaled so the top role reads [`TOP_IMPACT`]. When no role carries cards or a score the rows keep the order sent (most decks first) and have no impact. A role with none of `tags` under it has nothing to reveal.
+/// One row per role, labeled as the deck role chart labels the role and keyed by the role slug: highest score first with the role slug between equals, its impact scaled so the top role reads [`TOP_IMPACT`]. When no role carries cards or a score the rows keep the order sent (most decks first) and have no impact. Every role reveals, the tags sent under it or a note that it has none.
 #[must_use]
-pub fn role_rows(roles: &[HttpProfileRole], tags: &[HttpProfileTag]) -> Vec<ProfileRow> {
+pub fn role_rows(roles: &[HttpProfileRole]) -> Vec<ProfileRow> {
     let mut ranked: Vec<&HttpProfileRole> = roles.iter().collect();
     let max = if roles_carry_impact(roles) {
         ranked.sort_by(|a, b| {
@@ -329,9 +329,7 @@ pub fn role_rows(roles: &[HttpProfileRole], tags: &[HttpProfileTag]) -> Vec<Prof
             decks: r.decks,
             cards: r.cards,
             impact: impact(r.score, max),
-            revealable: tags
-                .iter()
-                .any(|t| t.role.as_deref() == Some(r.role.as_str())),
+            revealable: true,
         })
         .collect()
 }

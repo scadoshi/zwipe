@@ -433,7 +433,7 @@ pub struct OutcomeRow {
     pub key: String,
     /// What the row's chip reads: the role's short label or the tag's display name.
     pub label: String,
-    /// Whether a tap opens something under the row: always for a tag, and for a role only with a swiped tag under it.
+    /// Whether a tap opens something under the row: always, a role with no swiped tag under it opening a note that says so.
     pub revealable: bool,
     /// The dealt cards' split.
     pub split: Split,
@@ -479,16 +479,16 @@ fn float(n: u64) -> f64 {
     f64::from(u32::try_from(n).unwrap_or(u32::MAX))
 }
 
-/// One row per role with a dealt card, labeled by the role's short name, highest added share first and then in the server's order. A role with any of `tags` under it reveals them.
+/// One row per role with a dealt card, labeled by the role's short name, highest added share first and then in the server's order. Every role reveals, the swiped tags under it or a note that it has none.
 #[must_use]
-pub fn role_rows(roles: &[HttpRoleRates], tags: &[HttpTagRates]) -> Vec<OutcomeRow> {
+pub fn role_rows(roles: &[HttpRoleRates]) -> Vec<OutcomeRow> {
     let mut rows: Vec<OutcomeRow> = roles
         .iter()
         .filter_map(|role| {
             OutcomeRow::new(
                 &role.role,
                 card_role::role_label(&role.role),
-                tags.iter().any(|t| t.role == role.role),
+                /* revealable */ true,
                 &role.outcomes,
             )
         })

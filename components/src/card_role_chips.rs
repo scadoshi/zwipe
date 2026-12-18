@@ -3,7 +3,8 @@
 //! Renders the coarse roles a card fulfills (Removal, Ramp, ...) as chips. A role
 //! that has functional oracle tags beneath it (server-grouped) eases those tags
 //! open when tapped, reusing the keyword hint reveal; a role with none (the
-//! heuristic/token roles) is a plain, non-expandable chip. A trailing "Other
+//! heuristic/token roles) opens a one-line note saying so, in the same gray box
+//! a tag's description opens in. A trailing "Other
 //! tags" chip holds the card's functional tags that fall under no role. This is
 //! the card's whole tag story: role = the high-level thing, oracle tags = the
 //! specific things underneath, distinct from deck-level Deck Tags.
@@ -21,7 +22,7 @@ use uuid::Uuid;
 use zwipe_core::domain::card::{card_role, oracle_tag};
 
 use crate::kept::use_kept_if;
-use crate::role_tags::{open_reveal_under, reveal_into_view_js};
+use crate::role_tags::{NoRoleTags, open_reveal_under, reveal_into_view_js};
 
 /// Card roles as chips; expandable to their grouped oracle tags, plus an "Other
 /// tags" bucket. `tags_by_role` is keyed by role slug (`CardRole`'s
@@ -58,8 +59,8 @@ pub fn CardRoleChips(
         return rsx! {};
     }
 
-    // Chip list: each role (label + its tags), then an "Other tags" entry. A chip
-    // is expandable iff it has tags; empty roles render as plain chips.
+    // Chip list: each role (label + its tags), then an "Other tags" entry. Every chip opens;
+    // a role with no tags opens a note saying so.
     let mut items: Vec<(String, Vec<String>)> = roles
         .iter()
         .map(|slug| {
@@ -107,30 +108,29 @@ pub fn CardRoleChips(
                 if show_label {
                     span { class: "chip-row-label", "Card roles" }
                 }
-                for (i , (label , tags)) in items.iter().enumerate() {
-                    if tags.is_empty() {
-                        span { key: "{i}", class: "stat-chip stat-chip-muted", "{label}" }
-                    } else {
-                        button {
-                            key: "{i}",
-                            class: if open_idx == Some(i) { "chip selected" } else { "chip" },
-                            onclick: move |evt| {
-                                evt.stop_propagation();
-                                if open() == Some(i) {
-                                    open.set(None);
-                                } else {
-                                    open.set(Some(i));
-                                    shown.set(Some(i));
-                                    document::eval(&role_reveal_js(roles_block));
-                                }
-                            },
-                            "{label}"
-                        }
+                for (i , (label , _)) in items.iter().enumerate() {
+                    button {
+                        key: "{i}",
+                        class: if open_idx == Some(i) { "chip selected" } else { "chip" },
+                        onclick: move |evt| {
+                            evt.stop_propagation();
+                            if open() == Some(i) {
+                                open.set(None);
+                            } else {
+                                open.set(Some(i));
+                                shown.set(Some(i));
+                                document::eval(&role_reveal_js(roles_block));
+                            }
+                        },
+                        "{label}"
                     }
                 }
             }
             div { class: "{reveal_class}",
                 div { class: "keyword-reveal-inner",
+                    if shown().is_some() && reveal_tags.is_empty() {
+                        NoRoleTags { scope: " on this card" }
+                    }
                     if !reveal_tags.is_empty() {
                         // Block-quote frame (matches the keyword reminder) so it
                         // reads as the tapped role's exposed oracle tags.
@@ -246,6 +246,19 @@ mod tests {
         for js in [role, tag] {
             assert!(js.contains("scrollIntoView({ block: 'nearest'"), "{js}");
         }
+    }
+
+    #[test]
+    fn a_role_with_no_tags_is_a_button_like_the_rest() {
+        let html = dioxus_ssr::render_element(rsx! {
+            CardRoleChips {
+                roles: vec!["removal".to_owned(), "stax".to_owned()],
+                tags_by_role: BTreeMap::from([("removal".to_owned(), vec!["burn".to_owned()])]),
+                other_tags: Vec::new(),
+            }
+        });
+        assert_eq!(html.matches("<button").count(), 2, "{html}");
+        assert!(!html.contains("stat-chip-muted"), "{html}");
     }
 
     #[test]

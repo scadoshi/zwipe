@@ -500,7 +500,7 @@ fn role_rows_rank_by_impact_and_name_each_role() {
         profile_role("sacrifice", 3, 23, 1.6),
         profile_role("removal", 3, 12, 0.4),
     ];
-    let rows = role_rows(&roles, &[]);
+    let rows = role_rows(&roles);
     assert_eq!(
         figures(&rows),
         vec![
@@ -512,7 +512,7 @@ fn role_rows_rank_by_impact_and_name_each_role() {
         "highest score first whatever the deck counts, slug between equals"
     );
     assert_eq!(role_columns(&roles), BarColumns::All);
-    assert_eq!(role_rows(&[], &[]), Vec::<ProfileRow>::new());
+    assert_eq!(role_rows(&[]), Vec::<ProfileRow>::new());
 }
 
 #[test]
@@ -522,7 +522,7 @@ fn roles_from_an_older_server_keep_the_order_sent_and_draw_decks_alone() {
         profile_role("ramp", 1, 0, 0.0),
         profile_role("card_advantage", 1, 0, 0.0),
     ];
-    let rows = role_rows(&roles, &[]);
+    let rows = role_rows(&roles);
     assert_eq!(
         figures(&rows),
         vec![
@@ -541,19 +541,18 @@ fn roles_from_an_older_server_keep_the_order_sent_and_draw_decks_alone() {
 }
 
 #[test]
-fn a_role_with_no_tags_sent_is_not_revealable() {
+fn a_role_with_no_tags_sent_still_reveals() {
     let roles = [
         profile_role("sacrifice", 2, 5, 0.4),
         profile_role("ramp", 1, 2, 0.1),
     ];
-    let tags = [profile_tag("aristocrats", Some("sacrifice"), 2, 5, 0.4)];
-    let revealable: Vec<(String, bool)> = role_rows(&roles, &tags)
+    let revealable: Vec<(String, bool)> = role_rows(&roles)
         .into_iter()
         .map(|r| (r.key, r.revealable))
         .collect();
     assert_eq!(
         revealable,
-        vec![("sacrifice".to_owned(), true), ("ramp".to_owned(), false)]
+        vec![("sacrifice".to_owned(), true), ("ramp".to_owned(), true)]
     );
 }
 

@@ -410,7 +410,7 @@ pub use printing_sheet::{
 };
 pub use remount::Remount;
 pub use result_chips_ghost::ResultChipsGhost;
-pub use role_tags::{OtagDef, RoleTags};
+pub use role_tags::{NoRoleTags, OtagDef, RoleTags};
 pub use root_model::RootModel;
 pub use screen_task::{
     Mounted, SETTLE_WAIT, spawn_deck_write, spawn_in_order, spawn_write, spawn_write_in_order,

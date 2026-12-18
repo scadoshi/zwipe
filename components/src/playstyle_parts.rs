@@ -180,7 +180,7 @@ pub fn TagTable(
 /// The card roles as the same table as [`TagTable`]: Role, then the bar columns `columns` names.
 /// Tapping a role eases its oracle tags (from `role_tags`) open under its row
 /// as [`RoleTags`], one role at a time; tapping the open role closes it. A role with no tags to
-/// show is a muted chip that takes no tap.
+/// show opens a [`NoRoleTags`] note.
 #[component]
 pub fn RoleTable(
     rows: Vec<ProfileRow>,

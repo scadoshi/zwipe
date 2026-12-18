@@ -400,24 +400,13 @@ fn tuple_bars(bars: &[(&'static str, usize, u32)]) -> Vec<Bar> {
     bars.iter().copied().map(tuple_bar).collect()
 }
 
-/// Role bars whose roles reveal their tags: a role with none in
-/// `role_tags` is a gray chip.
-fn role_bars(
-    bars: &[(&'static str, usize, u32)],
-    role_tags: &BTreeMap<&'static str, Vec<String>>,
-) -> Vec<Bar> {
+/// Role bars, every one revealing: a role's tags, or the note that it has none.
+fn role_bars(bars: &[(&'static str, usize, u32)]) -> Vec<Bar> {
     bars.iter()
         .copied()
-        .map(|(key, count, pct)| {
-            let bar = Bar {
-                label: card_role::label_for_short_name(key).to_owned(),
-                ..tuple_bar((key, count, pct))
-            };
-            if role_tags.get(key).is_some_and(|tags| !tags.is_empty()) {
-                bar
-            } else {
-                bar.with_no_reveal()
-            }
+        .map(|(key, count, pct)| Bar {
+            label: card_role::label_for_short_name(key).to_owned(),
+            ..tuple_bar((key, count, pct))
         })
         .collect()
 }
@@ -498,10 +487,10 @@ pub fn DeckCharts(
 
         if let Some(cat_bars) = category_bars.as_ref() {
             if !cat_bars.is_empty() {
-                if let Some(role_tags) = role_tags.as_ref() {
+                if role_tags.is_some() {
                     BarChart {
                         label: "Card roles",
-                        bars: role_bars(cat_bars, role_tags),
+                        bars: role_bars(cat_bars),
                         hint: role_hint,
                         orientation: BarOrientation::Horizontal,
                         on_bar: toggle_role,
@@ -512,7 +501,7 @@ pub fn DeckCharts(
                 } else {
                     BarChart {
                         label: "Card roles",
-                        bars: role_bars(cat_bars, &BTreeMap::new()),
+                        bars: role_bars(cat_bars),
                         hint: role_hint,
                         orientation: BarOrientation::Horizontal,
                         // Wide enough for the longest role name, Graveyard Hate.
@@ -894,14 +883,9 @@ mod tests {
     }
 
     #[test]
-    fn a_role_reveals_only_with_tags() {
-        let role_tags = BTreeMap::from([
-            ("ramp", vec!["mana-rock".to_string()]),
-            ("draw", Vec::new()),
-        ]);
+    fn every_role_reveals() {
         let bars = role_bars(
             &[("ramp", 5, 100), ("draw", 3, 60), ("remov", 2, 40)],
-            &role_tags,
         );
         let got: Vec<(&str, u64, u32, bool)> = bars
             .iter()
@@ -911,8 +895,8 @@ mod tests {
             got,
             vec![
                 ("ramp", 5, 100, true),
-                ("draw", 3, 60, false),
-                ("remov", 2, 40, false)
+                ("draw", 3, 60, true),
+                ("remov", 2, 40, true)
             ],
             "the bars keep their order and sizes"
         );

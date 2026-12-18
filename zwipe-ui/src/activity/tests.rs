@@ -305,7 +305,7 @@ fn a_split_rounds_to_whole_percents_that_fill_the_bar() {
 }
 
 #[test]
-fn role_rows_sort_by_added_share_and_reveal_only_swiped_tags() {
+fn role_rows_sort_by_added_share_and_every_role_reveals() {
     let role = |slug: &str, o| HttpRoleRates {
         role: slug.to_owned(),
         outcomes: o,
@@ -322,7 +322,6 @@ fn role_rows_sort_by_added_share_and_reveal_only_swiped_tags() {
             role("removal", outcomes(9, 1, 0, 3)),
             role("card_draw", outcomes(0, 0, 0, 0)),
         ],
-        &swiped,
     );
     let rows: Vec<(String, String, u32, Option<u32>, bool)> = rows
         .into_iter()
@@ -336,7 +335,7 @@ fn role_rows_sort_by_added_share_and_reveal_only_swiped_tags() {
                 "Removal".to_owned(),
                 90,
                 Some(33),
-                false
+                true
             ),
             ("ramp".to_owned(), "Ramp".to_owned(), 33, Some(0), true)
         ],
@@ -352,7 +351,7 @@ fn ties_keep_the_servers_order() {
         role: slug.to_owned(),
         outcomes: outcomes(1, 1, 0, 0),
     };
-    let keys: Vec<String> = role_rows(&[role("b"), role("a")], &[])
+    let keys: Vec<String> = role_rows(&[role("b"), role("a")])
         .into_iter()
         .map(|r| r.key)
         .collect();
@@ -365,13 +364,13 @@ fn a_row_reads_every_percent_and_no_removed_share_with_nothing_added() {
         role: "ramp".to_owned(),
         outcomes: o,
     };
-    let rows = role_rows(&[role(outcomes(4, 5, 1, 1))], &[]);
+    let rows = role_rows(&[role(outcomes(4, 5, 1, 1))]);
     let row = rows.first().expect("the role has dealt cards");
     assert_eq!(
         row.detail(),
         "Added 40%, Skipped 50%, Maybeboard 10%, Removed 25% of added"
     );
-    let rows = role_rows(&[role(outcomes(0, 4, 0, 0))], &[]);
+    let rows = role_rows(&[role(outcomes(0, 4, 0, 0))]);
     let row = rows.first().expect("the role has dealt cards");
     assert_eq!(row.removed, None);
     assert_eq!(row.detail(), "Added 0%, Skipped 100%, Maybeboard 0%");

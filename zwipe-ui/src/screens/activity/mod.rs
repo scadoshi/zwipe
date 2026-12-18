@@ -302,7 +302,7 @@ impl State {
     pub fn role_rates(&self) -> Rates {
         let rows = self
             .activity()
-            .map_or_default(|a| activity::role_rows(&a.roles, &a.tags));
+            .map_or_default(|a| activity::role_rows(&a.roles));
         if rows.is_empty() {
             Rates::Empty(activity::ROLES_EMPTY)
         } else {

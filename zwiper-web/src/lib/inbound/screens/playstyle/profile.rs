@@ -39,7 +39,7 @@ pub fn BuilderProfileSections(profile: HttpBuilderProfile) -> Element {
         .map(ColorCounts::from)
         .filter(ColorCounts::has_cards)
         .map(|counts| counts.bars());
-    let roles = role_rows(&profile.roles, &profile.tags);
+    let roles = role_rows(&profile.roles);
     let columns = role_columns(&profile.roles);
     let tags = tag_rows(&profile.tags, profile.deck_count);
     let profile_tags = profile.tags;

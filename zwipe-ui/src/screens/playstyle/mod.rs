@@ -664,7 +664,7 @@ impl State {
     pub fn role_rows(&self) -> Vec<ProfileRow> {
         self.profile
             .as_ref()
-            .map_or_default(|p| playstyle::role_rows(&p.roles, &p.tags))
+            .map_or_default(|p| playstyle::role_rows(&p.roles))
     }
 
     /// The bar columns the Card roles table draws, from [`playstyle::role_columns`].

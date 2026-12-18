@@ -54,7 +54,7 @@ pub fn ActivityYear(activity: HttpActivity) -> Element {
 /// with nothing to show, with a line saying what fills them.
 #[component]
 pub fn ActivityRates(activity: HttpActivity) -> Element {
-    let role_rows = activity::role_rows(&activity.roles, &activity.tags);
+    let role_rows = activity::role_rows(&activity.roles);
     let tag_rows = activity::tag_rows(&activity.tags);
     let tag_empty = if activity.tags.is_empty() {
         TAGS_EMPTY
