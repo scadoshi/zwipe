@@ -1522,10 +1522,14 @@ body {
 }
 
 /* On a phone a shared deck's page, and its not-shared and failed notes, keep
-   the 1rem side gutter the phone's other screens keep. */
+   the 1rem side gutter the phone's other screens keep. The page runs the
+   screen's full width: a flex item with auto margins shrinks to its content,
+   which centered the Profile narrower than the Cards layer between 700 and
+   899px and moved the head as the two switched. */
 @media (max-width: 899px) {
     .web-page.deck-page-wide,
     .web-page.shared-deck-note {
+        width: 100%;
         padding: 0 var(--space-4) var(--space-4);
         box-sizing: border-box;
     }
