@@ -1,4 +1,4 @@
-use components::{Feed, FeedChannel, FeedSection};
+use components::{ExternalLinkButton, Feed, FeedSection};
 use dioxus::prelude::*;
 
 use crate::components::PageMeta;
@@ -18,11 +18,9 @@ pub fn Community() -> Element {
                 FeedSection {
                     h1 { class: "page-title", "Community" }
                 }
-                FeedChannel {
-                    title: "Discord",
-                    summary: "Talk decks with other players and follow what's shipping.",
-                    href: DISCORD_URL,
-                    action: "Join the Discord",
+                FeedSection { title: "Discord",
+                    p { "Talk decks with other players and follow what's shipping." }
+                    ExternalLinkButton { href: DISCORD_URL, "Join the Discord" }
                 }
                 FeedSection { title: "Email",
                     p { "For account problems or anything private." }

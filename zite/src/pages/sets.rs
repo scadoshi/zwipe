@@ -435,7 +435,13 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         }
         ScreenStyle {}
         DeckPageStyle {}
-        Nav { back: swiping.then_some(back) }
+        // Swiping, the title goes up into the bar at the fold with its `?`, as the web app's header
+        // carries it; the page's own heading stays for readers and for wide windows.
+        Nav {
+            back: swiping.then_some(back),
+            title: swiping.then(|| title.clone()).filter(|t| !t.is_empty()),
+            on_hint: swiping.then_some(on_hint),
+        }
         main { id: "content", class: "page zite-sets content-enter",
             div { class: if swiping { "zite-screen zite-set-swipe" } else { "zite-screen" },
                 if title.is_empty() {

@@ -1,4 +1,6 @@
-use components::{Decode, ExternalLink, LinkButton, NavCtaIcon, Opening, Replay, SplashGate};
+use components::{
+    Decode, ExternalLink, ExternalLinkButton, NavCtaIcon, Opening, Replay, SplashGate,
+};
 use dioxus::prelude::*;
 
 use crate::components::{CountsLine, HomeDemo, PageMeta};
@@ -65,7 +67,7 @@ fn Testimonials() -> Element {
                 "Testimonials"
                 // A link, so a raised button like the hero's store buttons.
                 span { class: "rating-link",
-                    LinkButton { href: APP_STORE_URL,
+                    ExternalLinkButton { href: APP_STORE_URL,
                         span { class: "sr-only", "4.8 out of 5 stars on the App Store" }
                         span { class: "rating-stars", "aria-hidden": "true", "★★★★★" }
                         span { class: "rating-score", "aria-hidden": "true", "4.8" }

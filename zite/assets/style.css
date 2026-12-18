@@ -1928,6 +1928,28 @@ nav > .zite-nav-back .app-nav-back-icon {
     pointer-events: auto;
 }
 
+/* From 1280px the title stands where the web app puts every swipe screen's
+   title: where Add's deck panel puts its own, the panel's inset from the nav
+   and from the window's left, its padding, then its width, so a long name
+   wraps inside that column. Fixed to the window because the page's own
+   gutter and margin vary with the window while the web app's panel inset
+   does not. */
+@media (min-width: 80rem) {
+    .zite-set-swipe > .screen-title {
+        position: fixed;
+        top: calc(var(--nav-height, 4.5rem) + 1rem + var(--panel-pad));
+        left: calc(1rem + var(--panel-pad));
+        right: auto;
+        width: calc(var(--swipe-panel-w) - 2 * var(--panel-pad));
+    }
+}
+
+/* At the fold the bar holds the title, and the screen's content keeps no gap
+   for it: the card stands where the web app's swipe screens put theirs. */
+.nav-wrapper:has(.header-title) ~ main .zite-set-swipe > .screen-title + * {
+    margin-top: 0;
+}
+
 /* Swipe mode fills the window under the nav, with no footer below it. */
 .page.zite-sets:has(> .zite-set-swipe) {
     display: flex;

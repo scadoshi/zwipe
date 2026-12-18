@@ -48,6 +48,19 @@ pub fn ExternalLink(href: String, children: Element) -> Element {
     }
 }
 
+/// The kit's `LinkButton` for a button that leaves the site: the same filled squircle, words and
+/// arrow, but opening in a new tab as [`ExternalLink`] does. The kit's own button carries no
+/// `target`, so a button that must open a new tab is this one.
+#[component]
+pub fn ExternalLinkButton(href: String, children: Element) -> Element {
+    rsx! {
+        a { class: "link-btn", href, target: "_blank", rel: "noopener noreferrer",
+            {children}
+            ExternalArrow {}
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -65,5 +78,25 @@ mod tests {
         ] {
             assert!(html.contains(&arrow), "{arrow}\n{html}");
         }
+    }
+
+    #[test]
+    fn an_external_button_is_the_kits_button_in_a_new_tab() {
+        fn kit() -> Element {
+            rsx! { orangui::LinkButton { href: "https://example.com", "Go" } }
+        }
+        fn ours() -> Element {
+            rsx! { ExternalLinkButton { href: "https://example.com", "Go" } }
+        }
+        let render = |app: fn() -> Element| {
+            let mut dom = VirtualDom::new(app);
+            dom.rebuild_in_place();
+            dioxus_ssr::render(&dom)
+        };
+        let (kit, ours) = (render(kit), render(ours));
+        assert!(ours.contains(r#"target="_blank""#), "{ours}");
+        assert!(ours.contains(r#"rel="noopener noreferrer""#), "{ours}");
+        let strip = |html: &str| html.replace(r#" target="_blank""#, "").replace(r#" rel="noopener noreferrer""#, "");
+        assert_eq!(strip(&ours), kit);
     }
 }

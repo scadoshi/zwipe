@@ -1,4 +1,4 @@
-use ::components::{ExternalLink, Feed, FeedSection, LinkButton, icons};
+use ::components::{ExternalLink, ExternalLinkButton, Feed, FeedSection, icons};
 use dioxus::prelude::*;
 
 use crate::components::PageMeta;
@@ -41,8 +41,8 @@ pub fn About() -> Element {
                     "I'm Scotty Fermo. I play Commander and wanted deck building that works well on a phone, so I built it and keep it running."
                 }
                 div { class: "about-links",
-                    LinkButton { href: URL_SOURCE, "Source" }
-                    LinkButton { href: "https://scottyfermo.com", "Built by Scotty" }
+                    ExternalLinkButton { href: URL_SOURCE, "Source" }
+                    ExternalLinkButton { href: "https://scottyfermo.com", "Built by Scotty" }
                     Link { to: Route::Changelog {}, class: "link-btn", "Changelog" }
                 }
             }

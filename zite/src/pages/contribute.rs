@@ -1,4 +1,4 @@
-use ::components::{Feed, FeedSection, LinkButton};
+use ::components::{ExternalLinkButton, Feed, FeedSection};
 use dioxus::prelude::*;
 
 use crate::components::PageMeta;
@@ -64,7 +64,7 @@ fn Channel(
     rsx! {
         FeedSection { title: title.to_owned(),
             p { "{summary}" }
-            LinkButton { href,
+            ExternalLinkButton { href,
                 "Contribute"
                 span { class: "sr-only", " {place}" }
             }
