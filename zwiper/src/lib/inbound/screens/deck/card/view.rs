@@ -62,6 +62,7 @@ use crate::inbound::components::telemetry::usage_buffer::UsageBuffer;
 use crate::inbound::components::telemetry::vocabulary::{DeckScreen, Screen, component, screen};
 use crate::inbound::components::ui_toast;
 use crate::inbound::router::Router;
+use crate::inbound::screens::deck::components::budget_pick::BudgetPicks;
 use crate::inbound::screens::deck::missing_deck;
 use crate::inbound::screens::deck::view::{DeckMenu, HeldDeck, OpenOnCards};
 use crate::inbound::screens::oracle_tag_examples::OracleTagExamples;
@@ -873,12 +874,15 @@ pub fn View(deck_id: Uuid) -> Element {
     let finishes = use_memo(move || components::copy_finishes(driver.model.read().entries()));
     use_context_provider(|| components::CopyFinishes(finishes));
 
-    // The rows' prices read the model's currency through their own context
-    // signal.
+    // The rows' prices read the currency picked in the deck's Budget, else the model's, through
+    // their own context signal.
+    let budget_picks: BudgetPicks = use_context();
     use_effect(move || {
-        let model = driver.model.read();
-        if *price_budget_currency.peek() != model.currency() {
-            price_budget_currency.set(model.currency());
+        let shown = budget_picks
+            .pick(deck_id)
+            .unwrap_or_else(|| driver.model.read().currency());
+        if *price_budget_currency.peek() != shown {
+            price_budget_currency.set(shown);
         }
     });
 
@@ -991,13 +995,16 @@ pub fn View(deck_id: Uuid) -> Element {
     let has_cards = held_deck
         .as_ref()
         .is_some_and(|d| !d.entries.is_empty() || !d.command_zone_cards.is_empty());
+    let currency = budget_picks
+        .pick(deck_id)
+        .unwrap_or_else(|| model.currency());
     let facts = held_deck
         .as_ref()
-        .map(|d| head_facts(d, model.currency()))
+        .map(|d| head_facts(d, currency))
         .or_else(|| {
             model
                 .profile()
-                .map(|p| DeckFacts::of_profile(p, None, model.currency()))
+                .map(|p| DeckFacts::of_profile(p, None, currency))
         });
     let featured_cards: Vec<(Card, String)> = model
         .featured()

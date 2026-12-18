@@ -49,7 +49,7 @@ use crate::inbound::chrome::one_time_hint::{FirstDeckHintDialog, OneTimeHint, us
 use crate::inbound::router::Route;
 use crate::inbound::screens::not_found::DeckMissing;
 use crate::inbound::shell::{DeckOpener, ScreenFrame, nav};
-use crate::inbound::telemetry;
+use crate::inbound::{remembered, telemetry};
 
 /// The screen's title, in the tab and over the content.
 const TITLE: &str = "Deck";
@@ -96,6 +96,8 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
     let examples = use_otag_reveals("deck-view");
     let overlays = use_card_overlays();
     let mut currency = use_signal(|| PriceCurrency::Usd);
+    // The currency Budget opened on, once the deck is in; a pick away from it is kept for the session.
+    let mut opened: Signal<Option<PriceCurrency>> = use_signal(|| None);
     let mut share_token: Signal<Option<Uuid>> = use_signal(|| None);
     let mut seeded_for: Signal<Option<Uuid>> = use_signal(|| None);
     let mut commander: Signal<Option<Card>> = use_signal(|| None);
@@ -124,9 +126,9 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
     });
     use_back_online(retry);
 
-    // Once per deck: the currency chips start on the target's currency, the
-    // share link is the saved one, and the commander card is fetched for
-    // its name.
+    // Once per deck: the currency chips start on this session's pick, else the
+    // target's currency, the share link is the saved one, and the commander
+    // card is fetched for its name.
     use_effect(move || {
         let Some(Ok(loaded)) = &*profile.read() else {
             return;
@@ -137,9 +139,12 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
         }
         seeded_for.set(Some(loaded.id));
         share_token.set(loaded.share_token);
-        if let Some(stored) = loaded.price_target_currency {
-            currency.set(stored);
-        }
+        let own = loaded
+            .price_target_currency
+            .unwrap_or_else(|| *currency.peek());
+        let open = remembered::budget_opening(&remembered::budget_slot(loaded.id), own);
+        opened.set(Some(open));
+        currency.set(open);
         commander.set(None);
         if let Some(id) = loaded.commander_id {
             spawn(async move {
@@ -155,6 +160,13 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
                     }
                 }
             });
+        }
+    });
+
+    use_effect(move || {
+        let picked = currency();
+        if let Some(opened) = *opened.peek() {
+            remembered::keep_budget_pick(&remembered::budget_slot(deck_id), opened, picked);
         }
     });
 

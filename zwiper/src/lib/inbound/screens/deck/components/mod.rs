@@ -1,5 +1,7 @@
 //! Extracted components for deck screens.
 
+/// The Budget currency picked on each deck this session.
+pub(crate) mod budget_pick;
 /// Clone deck dialog with text input for the new deck name.
 pub(crate) mod clone_deck_dialog;
 /// The Create and Edit screen: the form's model, its effects and its overlays.

@@ -33,6 +33,7 @@ use crate::inbound::screens::auth::login::LoginPrefill;
 use crate::inbound::screens::deck::card::components::add_stack_cache::use_add_stack_cache;
 use crate::inbound::screens::deck::card::components::filter_store::use_filter_store;
 use crate::inbound::screens::deck::card::components::undo_log::use_undo_store;
+use crate::inbound::screens::deck::components::budget_pick::use_budget_picks;
 use crate::inbound::screens::deck::create::CreateDeckCommanderSeed;
 use crate::inbound::screens::deck::list::DeckSortMemory;
 use crate::inbound::screens::deck::view::ShownDeck;
@@ -179,6 +180,10 @@ fn use_screen_state() {
     // leave (see filter_store.rs).
     let filter_store = use_filter_store();
     use_context_provider(|| filter_store);
+
+    // The Budget currency picked on each deck, which its Profile and Cards share (see budget_pick.rs).
+    let budget_picks = use_budget_picks();
+    use_context_provider(|| budget_picks);
 
     // The deck the deck view last showed, so a return to it shows at once (see ShownDeck).
     let shown_deck: Signal<Option<ShownDeck>> = use_signal(|| None);

@@ -3,10 +3,11 @@
 use dioxus::prelude::*;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
+use uuid::Uuid;
+use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 
 use crate::outbound::storage::SessionStorage;
 use crate::outbound::view_memory::ViewMemory;
-use uuid::Uuid;
 
 /// The slot for `screen` on deck `deck_id`.
 pub(crate) fn deck_slot(screen: &str, deck_id: Uuid) -> String {
@@ -38,4 +39,23 @@ where
         ViewMemory::browser().save(&slot, &wire);
     });
     value
+}
+
+/// The slot the Budget currency pick is kept under for deck `deck_id`.
+pub(crate) fn budget_slot(deck_id: Uuid) -> String {
+    deck_slot("deck budget", deck_id)
+}
+
+/// The currency Budget opens on from `slot`: the pick saved there this session, else `own`, the deck's own currency.
+pub(crate) fn budget_opening(slot: &str, own: PriceCurrency) -> PriceCurrency {
+    ViewMemory::browser().load(slot).unwrap_or(own)
+}
+
+/// Keeps `picked` under `slot` once it differs from `opened`, the currency Budget opened on, or a pick is already kept there.
+/// Until someone picks, nothing is saved, so a later change to the deck's own currency still leads.
+pub(crate) fn keep_budget_pick(slot: &str, opened: PriceCurrency, picked: PriceCurrency) {
+    let memory = ViewMemory::browser();
+    if picked != opened || memory.load::<PriceCurrency>(slot).is_some() {
+        memory.save(slot, &picked);
+    }
 }

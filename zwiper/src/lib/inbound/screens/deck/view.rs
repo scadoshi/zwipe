@@ -33,6 +33,7 @@ use zwipe_ui::screens::deck_view::{
 use zwipe_ui::write_repeat::{Unconfirmed, Verdict, WriteKey};
 
 use super::card::components::undo_log::UndoStore;
+use super::components::budget_pick::BudgetPicks;
 use super::components::clone_deck_dialog::CloneDeckDialog;
 use super::components::deck_warnings::DeckWarnings;
 use super::components::more_buttons::{DeckDialogs, MoreButtons, use_deck_dialogs};
@@ -686,9 +687,26 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
             shown_currency.set(model);
         }
     });
+    // A pick is kept for the deck, so its Cards price in it and a return opens on it.
+    let mut budget_picks: BudgetPicks = use_context();
     use_effect(move || {
         let picked = shown_currency();
         if driver.model.peek().currency() != picked {
+            budget_picks.keep(deck_id, picked);
+            driver.dispatch(Action::PickCurrency(picked));
+        }
+    });
+    // Once the profile has seeded the model's currency, an earlier pick on this deck takes over.
+    let mut pick_restored = use_signal(|| false);
+    use_effect(move || {
+        let seeded = driver.model.read().profile().is_some();
+        if !seeded || *pick_restored.peek() {
+            return;
+        }
+        pick_restored.set(true);
+        if let Some(picked) = budget_picks.pick(deck_id)
+            && driver.model.peek().currency() != picked
+        {
             driver.dispatch(Action::PickCurrency(picked));
         }
     });
