@@ -7,7 +7,7 @@
 //
 // Letting go of a fast drag flings the row: it keeps the pointer's speed and
 // slows by friction. Past either end the row rubber-bands: a drag past the
-// edge moves less the further it goes, and a fling that hits the end
+// edge moves less the further it goes, up to a cap of MAX_STRETCH px, and a fling that hits the end
 // overshoots a little, then both spring back. The overshoot is a translate on
 // the row's children (the --chip-overscroll length, set while the row carries
 // .chip-bouncing), so scrollLeft never leaves its range and the edge fades
@@ -34,10 +34,15 @@
     const FRICTION_MS = 325;
     const MAX_SPEED = 6;
     const MIN_SPEED = 0.02;
-    // How stiff the rubber band is while dragged, as a share of the row width.
-    const STRETCH = 0.55;
-    // The spring: critically damped, settling in about 5 / SPRING_RATE ms.
-    const SPRING_RATE = 1 / 75;
+    // The most a held drag stretches the row past an end, in px. The band
+    // firms up toward it and never reaches it.
+    const MAX_STRETCH = 80;
+    // How far the first px of a drag moves the row: the band starts at
+    // MAX_STRETCH / STRETCH_REACH of the finger's travel and tails off.
+    const STRETCH_REACH = 160;
+    // The spring: critically damped, so a full stretch settles in about
+    // 0.5 s (7.5 / SPRING_RATE ms).
+    const SPRING_RATE = 1 / 65;
     // The furthest a fling overshoots, in px.
     const MAX_OVERSHOOT = 48;
 
@@ -73,10 +78,11 @@
         s.kind = null;
     };
 
-    // The band: a drag `past` px beyond the edge shows as less, never more
-    // than the row's width.
-    const rubber = (past, width) => (1 - 1 / ((past * STRETCH) / width + 1)) * width;
-    const unrubber = (shown, width) => (shown * width) / ((width - shown) * STRETCH);
+    // The band: a drag `past` px beyond the edge shows as less, rising
+    // steeply at first and flattening toward MAX_STRETCH. Strictly increasing,
+    // always below the cap.
+    const rubber = (past) => (MAX_STRETCH * past) / (past + STRETCH_REACH);
+    const unrubber = (shown) => (STRETCH_REACH * shown) / (MAX_STRETCH - shown);
 
     // Springs the overshoot from `from` (px) with `speed` (px/ms) back to 0.
     const spring = (row, s, from, speed) => {
@@ -152,7 +158,7 @@
         let from = row.scrollLeft;
         if (s.kind === "spring") {
             stop(row, s);
-            const past = unrubber(Math.min(Math.abs(s.offset), row.clientWidth - 1), row.clientWidth);
+            const past = unrubber(Math.min(Math.abs(s.offset), MAX_STRETCH - 1));
             from = s.offset > 0 ? -past : range(row) + past;
         }
         press = { row, s, id: e.pointerId, x: e.clientX, from, on: false, moves: [] };
@@ -173,7 +179,7 @@
         const max = range(row);
         row.scrollLeft = Math.min(Math.max(want, 0), max);
         const past = want < 0 ? -want : want > max ? want - max : 0;
-        const shown = still.matches ? 0 : rubber(past, row.clientWidth);
+        const shown = still.matches ? 0 : rubber(past);
         setOffset(row, s, want < 0 ? shown : -shown);
         press.moves.push([e.timeStamp, e.clientX]);
         while (press.moves.length > 2 && e.timeStamp - press.moves[0][0] > SAMPLE_MS) press.moves.shift();
