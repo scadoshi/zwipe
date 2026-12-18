@@ -8528,16 +8528,18 @@ button.outcome-split:focus-visible {
     --on-color-undo: #ffffff;
 }
 
-/* Swipe feedback: while a card is dragged, the button for its way lights in
-   its action's color with its on-color ink, the fill its fire flash plays in
-   (Add green, Up blue, Skip red, Undo purple), and a 2px ring in the text
-   color closes as the drag nears a swipe (--sw-d, 0 to 1). Keep, a gray
-   action, keeps its gray and takes the ring only. When the swipe plays the
-   button flashes in that fill and fades back. With reduced motion it lights
-   by the drag alone. Nothing is drawn on the card. */
+/* Swipe feedback: while a card is dragged, the button for its way keeps its
+   own fill, and a 2px ring in the text color closes around it as the drag
+   nears a swipe (--sw-d, 0 to 1). When the swipe plays, the button lights in
+   its action's color with its on-color ink (Add green, Up blue, Skip red,
+   Undo purple; Keep, a gray action, a lighter gray): the color eases in as
+   the button swells a little, then eases back out, while the ring fades.
+   With reduced motion it holds the color for a moment, still, and lets go.
+   Nothing is drawn on the card. */
 .swipe-dock-btn {
     --swipe-flash-bg: color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary));
     --swipe-flash-ink: var(--text-primary);
+    --swipe-pulse: 0.42s;
 }
 
 .swipe-dock-btn[data-tone="success"] {
@@ -8565,12 +8567,7 @@ button.outcome-split:focus-visible {
     --swipe-flash-ink: var(--on-color-undo);
 }
 
-.swipe-dock-btn.swipe-lit {
-    background: var(--swipe-flash-bg);
-    color: var(--swipe-flash-ink);
-}
-
-.swipe-dock-btn.swipe-lit::after,
+.swipe-dock-btn.swipe-lean::after,
 .swipe-dock-btn:is(.swipe-fire-a, .swipe-fire-b)::after {
     content: "";
     position: absolute;
@@ -8587,28 +8584,43 @@ button.outcome-split:focus-visible {
     mask: conic-gradient(#000 calc(var(--sw-d, 1) * 360deg), transparent 0);
 }
 
-/* The fill fades back while the ink holds the flash's on-color and then
-   steps to the button's own at once, where the fading fill is about midway
-   between the two, so the label never fades through its own fill. */
+/* A fire holds the lit fill and ink a moment, still; where motion is welcome
+   it plays the pulse instead. */
 .swipe-dock-btn.swipe-fire-a {
-    animation: swipe-fire-a 0.3s ease-out forwards, swipe-ink-a 0.17s;
+    animation: swipe-hold-a 0.3s;
 }
 
 .swipe-dock-btn.swipe-fire-b {
-    animation: swipe-fire-b 0.3s ease-out forwards, swipe-ink-b 0.17s;
+    animation: swipe-hold-b 0.3s;
 }
 
-.swipe-dock-btn:is(.swipe-fire-a, .swipe-fire-b):not(.swipe-lit)::after {
-    animation: swipe-ring-out 0.3s ease-out forwards;
+/* The ink takes the on-color only while the fill is more than about half
+   in, so the label never fades through its own fill. */
+@media (prefers-reduced-motion: no-preference) {
+    .swipe-dock-btn.swipe-fire-a {
+        animation:
+            swipe-fire-a var(--swipe-pulse) ease-in-out,
+            swipe-ink-a calc(var(--swipe-pulse) * 0.5) calc(var(--swipe-pulse) * 0.2);
+    }
+
+    .swipe-dock-btn.swipe-fire-b {
+        animation:
+            swipe-fire-b var(--swipe-pulse) ease-in-out,
+            swipe-ink-b calc(var(--swipe-pulse) * 0.5) calc(var(--swipe-pulse) * 0.2);
+    }
 }
 
-/* Two names for one flash, so a second fire of the same button plays it again. */
+.swipe-dock-btn:is(.swipe-fire-a, .swipe-fire-b):not(.swipe-lean)::after {
+    animation: swipe-ring-out var(--swipe-pulse) ease-out forwards;
+}
+
+/* Two names for one pulse, so a second fire of the same button plays it again. */
 @keyframes swipe-fire-a {
-    from, 35% { background: var(--swipe-flash-bg); scale: 0.94; }
+    40% { background: var(--swipe-flash-bg); scale: 1.06; }
 }
 
 @keyframes swipe-fire-b {
-    from, 35% { background: var(--swipe-flash-bg); scale: 0.94; }
+    40% { background: var(--swipe-flash-bg); scale: 1.06; }
 }
 
 @keyframes swipe-ink-a {
@@ -8620,17 +8632,21 @@ button.outcome-split:focus-visible {
 }
 
 @keyframes swipe-ring-out {
-    from, 35% { opacity: 1; }
+    from, 30% { opacity: 1; }
     to { opacity: 0; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .swipe-dock-btn.swipe-fire-a,
-    .swipe-dock-btn.swipe-fire-b {
-        animation: none;
-    }
+/* The hold: the lit fill and ink at once, kept a moment, then gone. */
+@keyframes swipe-hold-a {
+    from, to { background: var(--swipe-flash-bg); color: var(--swipe-flash-ink); }
+}
 
-    .swipe-dock-btn:is(.swipe-fire-a, .swipe-fire-b):not(.swipe-lit)::after {
+@keyframes swipe-hold-b {
+    from, to { background: var(--swipe-flash-bg); color: var(--swipe-flash-ink); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .swipe-dock-btn:is(.swipe-fire-a, .swipe-fire-b):not(.swipe-lean)::after {
         display: none;
     }
 }

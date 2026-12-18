@@ -207,11 +207,15 @@ fn a_lit_button_keeps_its_text_and_ring_readable_in_every_theme() {
             bad.push(format!("{name} gray ring: {:.2}", contrast(ink, rest)));
         }
     }
-    assert!(
-        MAGIC.contains(
-            ".swipe-dock-btn.swipe-lit {\n    background: var(--swipe-flash-bg);\n    color: var(--swipe-flash-ink);"
-        ),
-        "a lit button takes its flash fill and ink"
-    );
+    for name in ["a", "b"] {
+        assert!(
+            MAGIC.contains(&format!(
+                "@keyframes swipe-fire-{name} {{\n    40% {{ background: var(--swipe-flash-bg);"
+            )) && MAGIC.contains(&format!(
+                "@keyframes swipe-ink-{name} {{\n    from, to {{ color: var(--swipe-flash-ink); }}"
+            )),
+            "a fired button lights in its flash fill and ink"
+        );
+    }
     assert!(bad.is_empty(), "{bad:#?}");
 }

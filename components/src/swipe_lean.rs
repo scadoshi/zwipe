@@ -1,6 +1,7 @@
 //! Swipe feedback on the dock: while a card is dragged, the arrow button for the way it leans
-//! fills in its action's color by how far the drag has gone toward the commit distance, and when
-//! the card goes, that button flashes. Nothing is drawn on the card itself.
+//! closes a ring around itself by how far the drag has gone toward the commit distance, and when
+//! the card goes, that button lights in its action's color in a short pulse. Nothing is drawn on
+//! the card itself.
 
 use dioxus::prelude::*;
 
@@ -8,8 +9,8 @@ use crate::icons::DockIcon;
 use crate::swipe_labels::{Tone, tone_of};
 use crate::swipe_stack::{Swipe, SwipeControl, SwipeRoute};
 
-/// How many steps a lean's share moves in, so a drag lights its button in at most this many
-/// changes on its way to the commit distance.
+/// How many steps a lean's share moves in, so a drag closes its button's ring in at most this
+/// many changes on its way to the commit distance.
 const LEAN_STEPS: f64 = 20.0;
 
 /// A drag leaning toward `swipe`, `share` of the way to its commit distance (0 to 1, in steps of
@@ -39,7 +40,7 @@ impl Lean {
 
 /// The swipes' buttons, one per `(swipe, label)` in `buttons`, each its arrow, and its label and key when `labeled`. They
 /// route as the arrow keys do ([`SwipeControl::route`]); down is off while `can_undo` says there is
-/// nothing to undo. An enabled one lights from `control`'s lean, and flashes when its swipe fires.
+/// nothing to undo. An enabled one rings from `control`'s lean, and pulses when its swipe fires.
 /// While `ghost`, each is its own box with its arrow and label hidden, and does nothing.
 #[component]
 pub fn SwipeArrows(
@@ -62,7 +63,7 @@ pub fn SwipeArrows(
                     || SwipeRoute::of(swipe, card_on_top) == SwipeRoute::Ignore
                     || (swipe == Swipe::Down && !can_undo);
                 let share = lean.filter(|l| l.swipe == swipe && !off).map(|l| l.share);
-                let lit = if share.is_some() { " swipe-lit" } else { "" };
+                let leaning = if share.is_some() { " swipe-lean" } else { "" };
                 let flash = match fired {
                     Some((s, odd)) if s == swipe => if odd { " swipe-fire-b" } else { " swipe-fire-a" },
                     _ => "",
@@ -70,7 +71,7 @@ pub fn SwipeArrows(
                 rsx! {
                     button {
                         key: "{label}",
-                        class: "action-dock-btn swipe-dock-btn{lit}{flash}{ghosted}",
+                        class: "action-dock-btn swipe-dock-btn{leaning}{flash}{ghosted}",
                         "aria-hidden": ghost.then_some("true"),
                         "data-tone": tone_of(swipe, right_tone).attr(),
                         style: share.map(|s| format!("--sw-d: {s};")),
@@ -145,7 +146,7 @@ mod tests {
     }
 
     #[test]
-    fn only_the_leaned_button_lights_and_the_fired_one_flashes() {
+    fn only_the_leaned_button_rings_and_the_fired_one_pulses() {
         let html = arrows(
             Some(Lean {
                 swipe: Swipe::Right,
@@ -154,10 +155,10 @@ mod tests {
             None,
         );
         assert!(
-            html.contains("swipe-lit\" data-tone=\"success\" style=\"--sw-d: 0.6;"),
+            html.contains("swipe-lean\" data-tone=\"success\" style=\"--sw-d: 0.6;"),
             "{html}"
         );
-        assert_eq!(html.matches("swipe-lit").count(), 1);
+        assert_eq!(html.matches("swipe-lean").count(), 1);
         assert!(!html.contains("swipe-dock-label"));
         let html = arrows(None, Some((Swipe::Left, true)));
         assert!(html.contains("swipe-dock-btn swipe-fire-b\" data-tone=\"skip\""));
@@ -165,6 +166,6 @@ mod tests {
             !html.contains("aria-keyshortcuts"),
             "no keys on an arrows-only dock"
         );
-        assert!(!html.contains("swipe-lit") && !html.contains("--sw-d"));
+        assert!(!html.contains("swipe-lean") && !html.contains("--sw-d"));
     }
 }
