@@ -22,7 +22,7 @@ pub const COMMANDER_LIST_CLASS: &str = "row-enter maybeboard-list card-list-fold
 /// list shows before Show more, so Suggested's ghost sits where Suggested lands under a long list.
 const MAYBEBOARD_GHOST_ROWS: usize = MORE_PAGE;
 
-/// The Maybeboard while it loads: the list's head, Swipe and the more options button in it, over its
+/// The Maybeboard while it loads: the list's head, the more options button and Swipe in it, over its
 /// Quick add, Show with Art lit while `art`, Sort with `sort` picked, and its ghost rows.
 #[component]
 pub fn MaybeboardGhost(art: bool, sort: Sort) -> Element {
@@ -54,7 +54,7 @@ pub fn MaybeboardGhost(art: bool, sort: Sort) -> Element {
     }
 }
 
-/// Suggested while it loads: the list's head with its `?`, Swipe and the more options button over
+/// Suggested while it loads: the list's head with its `?`, the more options button and Swipe over
 /// Show with Art lit while `art` and a page of ghost rows, then Show more.
 #[component]
 pub fn SuggestedGhost(art: bool) -> Element {

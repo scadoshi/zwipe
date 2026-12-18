@@ -230,14 +230,14 @@ pub(crate) fn SuggestedSection(
                         HintButton { topic: HintTopic::SuggestionList }
                     },
                     actions: rsx! {
+                        MoreMenu {
+                            id: "suggested-more",
+                            items: vec![MoreMenuItem::danger(model::CLEAR_SKIPS, ask_clear)],
+                        }
                         Button {
                             variant: ButtonVariant::Action,
                             onclick: move |_| swipe_open.set(true),
                             {maybeboard_model::SWIPE}
-                        }
-                        MoreMenu {
-                            id: "suggested-more",
-                            items: vec![MoreMenuItem::danger(model::CLEAR_SKIPS, ask_clear)],
                         }
                     },
                     components::ShowArtRow { art: show_row_art(), on_toggle: move |()| show_row_art.set(!show_row_art()) }

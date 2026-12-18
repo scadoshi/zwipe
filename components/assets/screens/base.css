@@ -945,6 +945,7 @@ form.deck-form {
 
 .header-title > .info-button {
     flex: none;
+    margin-left: 0;
 }
 
 /* A loading title's bar stops at the title's room, its corners whole, where the words would end

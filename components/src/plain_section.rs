@@ -12,7 +12,7 @@ pub fn PlainSection(
     /// The title's `?`, right after the heading.
     #[props(default)]
     hint: Option<Element>,
-    /// The section's buttons (Swipe, its more options menu), after the `?`.
+    /// The section's buttons (its more options menu, then Swipe), after the `?`.
     #[props(default)]
     actions: Option<Element>,
     #[props(default)] class: &'static str,
@@ -33,7 +33,7 @@ pub fn PlainSection(
 }
 
 /// A [`PlainSection`] while it loads: a title `chars` wide as a ghost bar and, when `hint`, the
-/// `?` in its own box, then the `action` button and, when `menu`, the more options button in
+/// `?` in its own box, then, when `menu`, the more options button and the `action` button in
 /// theirs, over `children`, the body's ghosts. A ghost's title has no words yet, so it is no
 /// heading.
 #[component]
@@ -59,15 +59,15 @@ pub fn PlainSectionGhost(
                 if hint {
                     // The head pushes a ghost box to its end; the `?` keeps the real one's place
                     // right after the title.
-                    span { class: "info-button ghost-box", style: "margin-left: var(--space-2);", "?" }
+                    span { class: "info-button ghost-box", style: "margin-left: 0;", "?" }
                 }
                 // The buttons sit right after the title, as the real ones do, rather than at the
                 // head's end.
-                if let Some(action) = action {
-                    span { class: "btn-action ghost-box", style: "margin-left: 0;", {action} }
-                }
                 if menu {
                     span { class: "btn-action btn-icon more-menu-button ghost-box", style: "margin-left: 0;" }
+                }
+                if let Some(action) = action {
+                    span { class: "btn-action ghost-box", style: "margin-left: 0;", {action} }
                 }
             }
             div { class: "deck-fold-body",
@@ -125,18 +125,18 @@ mod tests {
     }
 
     #[test]
-    fn the_head_runs_title_hint_swipe_then_the_dots_with_no_red_control_at_rest() {
+    fn the_head_runs_title_hint_dots_then_swipe_with_no_red_control_at_rest() {
         let html = render(|| {
             rsx! {
                 PlainSection {
                     title: "Suggested",
                     hint: rsx! { button { class: "info-button", "?" } },
                     actions: rsx! {
-                        button { "Swipe" }
                         MoreMenu {
                             id: "demo-more",
                             items: vec![MoreMenuItem::danger("Clear skips", Callback::new(|()| {}))],
                         }
+                        button { "Swipe" }
                     },
                     "rows"
                 }
@@ -154,7 +154,7 @@ mod tests {
             .find(r#"class="btn-action btn-icon more-menu-button""#)
             .unwrap_or(usize::MAX);
         assert!(
-            title < hint && hint < swipe && swipe < dots && dots < usize::MAX,
+            title < hint && hint < dots && dots < swipe && swipe < usize::MAX,
             "{head}"
         );
         let (at_rest, _menu) = head.split_once("more-menu-popout").unwrap_or((head, ""));
@@ -164,7 +164,7 @@ mod tests {
     }
 
     #[test]
-    fn a_ghost_runs_its_title_hint_swipe_and_dots_boxes_in_order() {
+    fn a_ghost_runs_its_title_hint_dots_and_swipe_boxes_in_order() {
         let html = render(|| {
             rsx! { PlainSectionGhost { chars: 9, hint: true, action: "Swipe", menu: true, "body" } }
         });
@@ -177,7 +177,7 @@ mod tests {
             .find(r#"<span class="btn-action btn-icon more-menu-button ghost-box""#)
             .unwrap_or(usize::MAX);
         assert!(
-            title < hint && hint < swipe && swipe < dots && dots < usize::MAX,
+            title < hint && hint < dots && dots < swipe && swipe < usize::MAX,
             "{html}"
         );
     }

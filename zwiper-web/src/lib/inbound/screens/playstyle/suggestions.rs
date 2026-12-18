@@ -407,14 +407,14 @@ pub(crate) fn SuggestedSection(
                 HintButton { topic: HintTopic::SuggestionList }
             },
             actions: rsx! {
+                MoreMenu {
+                    id: MORE_MENU_ID,
+                    items: vec![MoreMenuItem::danger(suggested::CLEAR_SKIPS, ask_clear)],
+                }
                 Button {
                     variant: ButtonVariant::Action,
                     onclick: move |_| swipe_open.set(true),
                     "Swipe"
-                }
-                MoreMenu {
-                    id: MORE_MENU_ID,
-                    items: vec![MoreMenuItem::danger(suggested::CLEAR_SKIPS, ask_clear)],
                 }
             },
             {controls}

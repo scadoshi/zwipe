@@ -5850,7 +5850,7 @@ html.keyboard-up .swipe-dock-pair {
 
 .deck-head-name > .deck-head-title {
     display: inline;
-    padding-inline-end: calc(var(--space-3) + var(--space-2));
+    padding-inline-end: var(--space-2);
 }
 
 .deck-head-name-tail {
@@ -6747,11 +6747,33 @@ h3.group-heading {
     padding: 0;
 }
 
-/* Beside a deck's name the dots are the size of its `?`. */
-.deck-head-name-tail > .more-menu-button {
-    --control-h: var(--button-h);
-    width: var(--button-h);
-    height: var(--button-h);
+/* Beside a heading (a deck's name, a section's title) the dots are the size of
+   the heading's `?`: the button scale's sm step, with a hit area that reaches
+   past the square to 44px tall and half a gap to each side. */
+:is(.deck-head-name-tail, .home-section-head) > .more-menu-button {
+    --control-h: var(--control-sm, 1.625rem);
+    position: relative;
+    width: var(--control-h);
+    height: var(--control-h);
+    min-width: var(--control-h);
+    min-height: var(--control-h);
+}
+
+:is(.deck-head-name-tail, .home-section-head) > .more-menu-button::before {
+    content: "";
+    position: absolute;
+    inset: calc((var(--control-h) - 2.75rem) / 2) calc(-1 * var(--space-1));
+}
+
+:is(.deck-head-name-tail, .home-section-head) > .more-menu-button .action-dock-icon {
+    width: var(--control-icon-sm, 1rem);
+    height: var(--control-icon-sm, 1rem);
+}
+
+/* Every button after a heading sits the regular gap from it: a section head's
+   `?` takes no margin of its own on top of the head's gap. */
+.home-section-head > .info-button {
+    margin-left: 0;
 }
 
 /* The menu's layer takes no room in its header. */
@@ -8615,7 +8637,7 @@ button.outcome-split:focus-visible {
 }
 
 .deck-head-name-tail > :is(button, .more-menu, .ghost-box) + :is(button, .more-menu, .ghost-box) {
-    margin-left: 2px;
+    margin-left: var(--space-2);
 }
 
 /* The clone name box clips instead of ending in an ellipsis: it rests

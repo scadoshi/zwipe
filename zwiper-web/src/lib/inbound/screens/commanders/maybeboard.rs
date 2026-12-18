@@ -473,17 +473,17 @@ pub(super) fn MaybeboardPanel(
                             title: LIST_TITLE,
                             class: COMMANDER_LIST_CLASS,
                             actions: rsx! {
-                                Button {
-                                    variant: ButtonVariant::Action,
-                                    onclick: move |_| swipe_open.set(true),
-                                    "Swipe"
-                                }
                                 MoreMenu {
                                     id: MORE_MENU_ID,
                                     items: vec![
                                         MoreMenuItem::danger(maybeboard_model::CLEAR_MAYBEBOARD, ask_clear)
                                             .disabled(!has_entries),
                                     ],
+                                }
+                                Button {
+                                    variant: ButtonVariant::Action,
+                                    onclick: move |_| swipe_open.set(true),
+                                    "Swipe"
                                 }
                             },
                             components::CommanderQuickAdd {

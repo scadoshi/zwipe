@@ -427,17 +427,17 @@ pub fn Commanders() -> Element {
                             title: model::BOARD_TITLE,
                             class: COMMANDER_LIST_CLASS,
                             actions: rsx! {
-                                Button {
-                                    variant: ButtonVariant::Action,
-                                    onclick: move |_| swipe_open.set(true),
-                                    {model::SWIPE}
-                                }
                                 MoreMenu {
                                     id: "maybeboard-more",
                                     items: vec![
                                         MoreMenuItem::danger(model::CLEAR_MAYBEBOARD, ask_clear)
                                             .disabled(nothing_saved),
                                     ],
+                                }
+                                Button {
+                                    variant: ButtonVariant::Action,
+                                    onclick: move |_| swipe_open.set(true),
+                                    {model::SWIPE}
                                 }
                             },
                             components::CommanderQuickAdd {
