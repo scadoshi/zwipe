@@ -326,7 +326,7 @@ pub use home_recent_decks::HomeRecentDecks;
 pub use home_week::HomeWeek;
 pub use hover_stack::{HoverStack, HoverStackHost, use_hover_stack};
 pub use hover_tilt::{HOVER_TILT_CLASS, use_hover_tilt};
-pub use identity_pips::IdentityPips;
+pub use identity_pips::{IdentityPips, PipChipFace};
 pub use import_drawer::{IMPORT_TEXT_ID, IMPORT_URL_ID, ImportDrawer};
 pub use kept::{KeptChips, KeptHistory, use_kept, use_kept_if, use_kept_open};
 pub use kept_scroll::use_kept_scroll;
@@ -360,7 +360,7 @@ pub use opening::{
 };
 pub use oracle_tag_dictionary::OracleTagDictionary;
 pub use oracle_tag_examples::{ExamplesPage, ExamplesSource, OracleTagExamples};
-pub use oracle_text::OracleText;
+pub use oracle_text::{ManaCost, OracleText};
 pub use orangui::{
     ALLOWED_THEMES, APP_CSS, ActionBar, ActionButton, ActionDock, AlertDialog, AppLifecycle,
     AppPhase, BOOT_BG, BOOT_HEAD, BRAND_RESET_JS, Banner, BootReveal, BottomSheet, Button,

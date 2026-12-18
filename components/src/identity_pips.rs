@@ -23,3 +23,17 @@ pub fn IdentityPips(colors: Vec<Color>) -> Element {
         span { class: "sr-only", "{name} " }
     }
 }
+
+/// What a pip chip shows: the mana symbol `symbol` (`w` through `g`, `c` for colorless) on
+/// screen, hidden from a screen reader, which reads `name` ("Colorless") in its place. The
+/// one face the Staples Color row draws for {C}, sized as an identity's pips in the same row, so a pip chip is the same chip
+/// wherever it stands.
+#[component]
+pub fn PipChipFace(symbol: String, name: String) -> Element {
+    rsx! {
+        span { class: "identity-pips",
+            span { class: "sr-only", "{name}" }
+            i { class: "ms ms-{symbol} ms-cost", "aria-hidden": "true" }
+        }
+    }
+}

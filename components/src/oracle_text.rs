@@ -66,3 +66,12 @@ pub fn OracleText(text: String, class: String) -> Element {
         }
     }
 }
+
+/// A mana cost: its `{...}` symbols as pips, exactly one `--pip-gap` apart whatever the pips
+/// are. Every cost shown anywhere draws through this, so the gap is set once.
+#[component]
+pub fn ManaCost(text: String, class: String) -> Element {
+    rsx! {
+        OracleText { text, class: "{class} mana-cost" }
+    }
+}

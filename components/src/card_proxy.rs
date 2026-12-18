@@ -15,7 +15,7 @@ use zwipe_core::domain::card::card_role;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 
 use crate::card_details::{FactsChips, KindChips};
-use crate::oracle_text::OracleText;
+use crate::oracle_text::{ManaCost, OracleText};
 
 /// What a [`CardProxy`] shows for one face of a card.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -120,7 +120,7 @@ pub fn CardProxy(
                     span { class: "card-proxy-head-end",
                         {trailing}
                         if let Some(cost) = mana_cost {
-                            OracleText { text: cost, class: "card-proxy-cost".to_string() }
+                            ManaCost { text: cost, class: "card-proxy-cost".to_string() }
                         }
                     }
                 }

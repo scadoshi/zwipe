@@ -26,7 +26,7 @@ use crate::icons::FLIP;
 use crate::meld::{MeldSource, MeldToggle, use_meld};
 use crate::printing_face::{PrintingsFace, hand_face_then};
 use crate::{
-    CardIconButton, CardRoleChips, ImageButton, KeptChips, KeywordChips, MELD, OracleText, Panel,
+    CardIconButton, CardRoleChips, ImageButton, KeptChips, KeywordChips, MELD, ManaCost, OracleText, Panel,
     ScreenHintButton, SetChip, data_action, use_copy_finish,
 };
 
@@ -233,7 +233,7 @@ pub(crate) fn KindChips(
     rsx! {
         div { class: "card-details-keys", "data-face": face,
             if let Some(cost) = cost.filter(|c| !c.is_empty()) {
-                OracleText { text: cost, class: "card-details-cost".to_string() }
+                ManaCost { text: cost, class: "card-details-cost".to_string() }
             }
             if !type_line.is_empty() {
                 span { class: "detail-chip detail-chip-type", "{type_line}" }
@@ -621,7 +621,7 @@ pub fn CardDetailsPanel(
     };
 
     let cost = (!cost.is_empty()).then(|| rsx! {
-        OracleText { text: cost, class: "card-details-cost".to_string() }
+        ManaCost { text: cost, class: "card-details-cost".to_string() }
     });
     // The space before the cost is a word space in the title, as the page heading and the sheet titles draw it.
     let title_cost = cost.clone().map(|cost| rsx! { " " {cost} });
@@ -733,7 +733,7 @@ pub fn CardDetailsCost(card: Card, face: Signal<usize>) -> Element {
         .map_or_default(|f| f.mana_cost.clone());
     rsx! {
         if !cost.is_empty() {
-            OracleText { text: cost, class: "card-details-cost".to_string() }
+            ManaCost { text: cost, class: "card-details-cost".to_string() }
         }
     }
 }

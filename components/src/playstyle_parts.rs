@@ -15,7 +15,7 @@ use zwipe_ui::screens::playstyle as model;
 
 use crate::{
     Chip, ChipGhostItem, ChipRowGhost, ChipTable, ChipTableGhost, ChipTableGhostRow, ChipTableRow,
-    ColorBarsGhost, DataBar, DataBarGhost, GhostText, OtagDef, RoleTags, chip_table,
+    ColorBarsGhost, DataBar, DataBarGhost, GhostText, OtagDef, PipChipFace, RoleTags, chip_table,
 };
 
 /// A chip's stable key: the identity's codes, `C` for colorless.
@@ -285,7 +285,7 @@ pub fn StapleTypeChips(
 }
 
 /// The Staples Color row: the plain label, All, then each entry in `colors`, a color as its pip and
-/// colorless by name. One pick at a time, as the Type row.
+/// colorless as its {C} pip. One pick at a time, as the Type row.
 #[component]
 pub fn StapleColorChips(
     picked: Option<StapleColor>,
@@ -301,7 +301,11 @@ pub fn StapleColorChips(
                     key: "{identity_key(&chip.pips())}",
                     selected: picked == Some(chip),
                     onclick: move |_| on_pick.call(model::toggled(picked.as_ref(), chip)),
-                    IdentityName { identity: chip.pips() }
+                    if chip == StapleColor::Colorless {
+                        PipChipFace { symbol: "c", name: "Colorless" }
+                    } else {
+                        IdentityName { identity: chip.pips() }
+                    }
                 }
             }
         }

@@ -155,6 +155,25 @@
     margin: 0 0.04em;
 }
 
+/* The one gap between neighboring mana pips: a mana cost's, a card row's
+   color pips and a group header's identity. It is the container's `gap`,
+   never a margin on a pip, so every pip sits exactly this far from the next,
+   generic, colored, hybrid, Phyrexian or {C}. */
+:root {
+    --pip-gap: 3px;
+}
+
+/* A mana cost (components::ManaCost) is a run of pips and nothing else. */
+.mana-cost {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pip-gap);
+}
+
+.mana-cost .oracle-sym {
+    margin: 0;
+}
+
 /* ---- KeywordChips (components::KeywordChips) ---- */
 
 /* Keyword abilities (Flying, Trample, …) with a tap-to-reveal reminder. */
@@ -610,6 +629,7 @@
     font-size: 0.75rem;
     color: var(--ink-text-muted, var(--text-muted));
     white-space: nowrap;
+    gap: var(--pip-gap);
 }
 
 /* A run of pip ghosts stands free, with no pill behind it: the deck page's
@@ -620,7 +640,6 @@
 
 .card-row-colors .ms {
     font-size: 0.95rem;
-    margin-left: 2px;
     /* Align pip boxes by their middle, not baseline: the colorless numeral's
        smaller ::before glyph shifts the flex box's synthesized baseline, so
        baseline alignment drops the generic pip below the colored ones. */
@@ -830,7 +849,7 @@
 .identity-pips {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-1);
+    gap: var(--pip-gap);
 }
 
 /* Square, at the stat-chip's height rather than the small inline glyph size. */
