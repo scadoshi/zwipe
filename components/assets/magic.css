@@ -3367,11 +3367,11 @@ h1.changelog-title {
     margin-left: var(--space-1);
 }
 
-/* The filter dot sits on the funnel's top left, clear of the reset. */
+/* The filter dot sits on the button's top right corner, clear of the funnel. */
 .action-dock-btn .filter-dot {
     position: absolute;
-    top: 0.35rem;
-    left: 0.45rem;
+    top: 0.2rem;
+    right: 0.3rem;
 }
 
 /* ---- The on-screen keyboard (KEYBOARD_JS) ----

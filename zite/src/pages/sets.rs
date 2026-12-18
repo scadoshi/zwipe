@@ -416,13 +416,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                     DockFilter {
                         label: "Filter",
                         dot: filter::shows_dot(&applied),
-                        active: !applied.is_empty(),
                         onclick: move |()| filter_open.set(true),
-                        on_reset: move |()| {
-                            filter.set(CardQueryBuilder::new());
-                            dispatch(set_cards::Action::Filter(Box::new(CardQueryBuilder::new())));
-                        },
-                        reset_label: "Reset filter",
                     }
                 }
             }

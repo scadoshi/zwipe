@@ -9,11 +9,10 @@ use zwipe_ui::filter::draft::SheetConfig;
 
 use crate::inbound::card_filter::CardFilterPanel;
 
-/// The funnel for the screen's `filter`, its dot while a filter or a sort is set and its reset
-/// while a filter is on, opening the sheet through `filter_open`.
+/// The funnel for the screen's `filter`, its dot while a filter or a sort is set, opening the
+/// sheet through `filter_open`.
 #[component]
 pub(super) fn FilterButton(filter: Signal<CardQueryBuilder>, filter_open: Signal<bool>) -> Element {
-    let mut filter = filter;
     let mut filter_open = filter_open;
     let applied = filter.read().clone();
     rsx! {
@@ -21,10 +20,7 @@ pub(super) fn FilterButton(filter: Signal<CardQueryBuilder>, filter_open: Signal
             DockFilter {
                 label: "Filter",
                 dot: filter::shows_dot(&applied),
-                active: !applied.is_empty(),
                 onclick: move |()| filter_open.set(true),
-                on_reset: move |()| filter.set(CardQueryBuilder::new()),
-                reset_label: "Reset filter",
             }
         }
     }

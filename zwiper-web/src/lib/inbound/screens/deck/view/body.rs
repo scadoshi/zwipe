@@ -102,7 +102,7 @@ pub(crate) fn DeckPageBody(
     faces: Signal<HashMap<Uuid, usize>>,
     // The Stacks view's reveal and drawer.
     details: StackDetails,
-    // The filter, its sheet, its reset and the picker's sources.
+    // The filter, its sheet and the picker's sources.
     mut filter: Signal<CardQueryBuilder>,
     mut filter_open: Signal<bool>,
     on_reset_filter: Callback<()>,
@@ -514,10 +514,7 @@ pub(crate) fn DeckPageBody(
                         DockFilter {
                             label: "Filter",
                             dot,
-                            active: filter_on,
                             onclick: move |()| filter_open.set(true),
-                            on_reset: move |()| on_reset_filter.call(()),
-                            reset_label: "Reset filter",
                         }
                         {cards_dock_tail}
                     },
@@ -535,8 +532,7 @@ pub(crate) fn DeckPageBody(
         } else {
             // The page's actions as two docks side by side at the bottom right, as the swipe
             // screens pair theirs: the deck's own (the caller's tail, then the cart), then the
-            // cards' nearest the edge (the caller's lead, the filter with its reset while a filter
-            // is on, the cards' tail).
+            // cards' nearest the edge (the caller's lead, the filter, the cards' tail).
             div { class: "swipe-dock-pair",
                 div { class: "action-dock",
                     {dock_tail}
@@ -549,10 +545,7 @@ pub(crate) fn DeckPageBody(
                     DockFilter {
                         label: "Filter",
                         dot,
-                        active: filter_on,
                         onclick: move |()| filter_open.set(true),
-                        on_reset: move |()| on_reset_filter.call(()),
-                        reset_label: "Reset filter",
                     }
                     {cards_dock_tail}
                 }

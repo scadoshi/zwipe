@@ -589,10 +589,7 @@ fn SharedDeckView(
                 DockFilter {
                     label: "Filter",
                     dot: filter::shows_dot(&card_filter.read()),
-                    active: !card_filter.read().is_empty(),
                     onclick: move |()| filter_open.set(true),
-                    on_reset: move |()| on_reset_filter.call(()),
-                    reset_label: "Reset filter",
                 }
             },
         }

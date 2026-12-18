@@ -138,7 +138,6 @@ Routes: web `/decks/:deck_id` with `?view=profile` or `?view=cards` (`/decks/:de
 | deck.dock.add | `+` in the dock (Add) | Opens the Add swipe screen | both | - |
 | deck.dock.remove | `−` in the dock (Remove) | Opens the Remove swipe screen | both | - |
 | deck.dock.filter | Filter (funnel) in the dock | Opens the filter sheet, Format section included; a dot shows while a filter or sort is on | both | - |
-| deck.dock.filter-reset | Reset on the funnel's corner (Reset filter) | Clears the filter, toasts "Filter reset" | both | - |
 | deck.dock.undo | Undo in the dock | Reverses the deck's last change from this session (edits, fixes, Quick add, swipes); off when there is nothing to undo | both | writes |
 | deck.dock.layout | The docks | From 1200px two docks: Edit, then Add, Remove, Filter, Undo. Under 1200px and in the app: the Profile shows Edit alone, the Cards layer shows Edit, Add, Remove, Filter, Undo | both | - |
 | deck.layer.back | Back arrow over the Cards layer | Leaves the deck, as the page's own back does | phone | - |
@@ -233,7 +232,7 @@ Routes: web `/:owner/deck/:slug/:token` with `?view=profile` or `?view=cards`; n
 | shared-deck.group.buy | Cart on a group's head | Opens the store dialog for the group | web | external |
 | shared-deck.row | A card row or stack card | Opens its details, as `deck.row` and `deck.stack.card`, with Image, Printings (to look only), Flip or Meld, role and tag chips and stat folds; no stepper, star, flag or moves | web | - |
 | shared-deck.row.hover | Mouse over a row | Image preview, as `deck.row.hover` | web | - |
-| shared-deck.dock.filter | Filter (funnel) and its reset | Opens the filter sheet; the reset clears it | web | - |
+| shared-deck.dock.filter | Filter (funnel) in the dock | Opens the filter sheet; a dot shows while a filter or sort is on | web | - |
 | shared-deck.dock.buy | Cart in the dock | Opens the store dialog for the deck (from 1200px in the deck dock beside the filter; below it in the Profile's dock) | web | - |
 | shared-deck.buy.store | TCGplayer, Card Kingdom | Opens the cards at that store | web | external |
 | shared-deck.fold | Stat fold heads and their charts | As `deck.fold`, `deck.stats.*` and `deck.budget.currency`; Warnings read only, no fixes | web | - |
@@ -280,7 +279,6 @@ Routes: web `/commanders` (`/maybeboard` redirects here); app `Router::Commander
 | commanders.row.hover | Mouse over a row | Image preview in the far corner | web | - |
 | commanders.printings.save | Save in Printings, for a saved or suggested commander | Swaps the shown printing on screen only; a Create deck after it starts with that printing | both | - |
 | commanders.dock.filter | Filter (funnel) in the dock | Opens the filter sheet over both lists; a dot while a filter or sort is on | both | - |
-| commanders.dock.filter-reset | Reset on the funnel's corner | Clears the filter, with no toast | both | - |
 | commanders.swipe.pick | Swipe right, Pick button, `→` or `l` | Picks the card: on Commanders it starts Create deck with it; in the deck form it fills the slot | both | - |
 | commanders.swipe.skip | Swipe left, Skip button, `←` or `h` | Skips the card. Over the suggestions it is a week's dismissal on the server | both | writes |
 | commanders.swipe.save | Swipe up, Save button, `↑` or `k` | Saves the card to the commander maybeboard ("Added to your commander maybeboard"); not offered for a background or signature spell | both | writes |

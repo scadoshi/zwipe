@@ -163,7 +163,6 @@ Routes: web `/sets/:code?swipe=<card id>`; app `/sets/:code?swipe=1` (`Router::S
 | set.grid.details | Card details drawer from `d` | The Stacks drawer for the cursor's card, as on the search grid | web | - |
 | set.no-match.clear | Clear filters | Clears the filter and loads the set again | both | - |
 | set.dock.filter | Dock: Filter (funnel) | Opens the filter sheet (`card.filter`); dot while a filter or sort is on | both | - |
-| set.dock.filter-reset | Reset filter on the funnel's corner | Clears the applied filter; shows only while one is on | both | - |
 | set.key.move | `↑ ↓ ← →` or `h j k l` | Moves the cursor between cards | web | - |
 | set.key.ends | Home, End | First or last card | web | - |
 | set.key.enter | Enter | Opens the cursor's card in swipe mode | web | - |

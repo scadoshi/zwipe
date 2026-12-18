@@ -1647,7 +1647,7 @@ pub fn View(deck_id: Uuid) -> Element {
 
             // The screen's actions as one floating icon bar at the bottom right:
             // edit, then the build loop: add and remove,
-            // the filter (with its reset while a filter is on) and undo.
+            // the filter and undo.
             div { class: "action-dock action-dock-right",
                 DockAction {
                     label: deck_view::EDIT,
@@ -1669,10 +1669,7 @@ pub fn View(deck_id: Uuid) -> Element {
                 DockFilter {
                     label: deck_cards::FILTER,
                     dot: filter::shows_dot(&filter),
-                    active: !filter.is_empty(),
                     onclick: move |()| filters_overlay_open.set(true),
-                    on_reset: move |()| driver.dispatch(Action::ResetFilter),
-                    reset_label: deck_cards::RESET_FILTER,
                 }
                 // Walks the undo log newest-first; disabled while there is
                 // nothing to undo, so the pill keeps its width.
