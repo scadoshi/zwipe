@@ -305,6 +305,19 @@ pub enum ModeChip {
     Side(SideGroup),
 }
 
+impl ModeChip {
+    /// Both of the chip's words, in the order they stand side by side: the
+    /// default first, then the one a tap switches to.
+    #[must_use]
+    pub fn words(self) -> [&'static str; 2] {
+        match self {
+            Self::Match(_) => [Match::Any.label(), Match::All.label()],
+            Self::Range(_) => [Exactness::Exact.label(), Exactness::Range.label()],
+            Self::Side(_) => [Side::Include.label(), Side::Exclude.label()],
+        }
+    }
+}
+
 /// What a label's clear button unsets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Clear {

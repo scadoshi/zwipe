@@ -17,8 +17,9 @@ use zwipe_ui::toast::Toast;
 
 use super::raise;
 use crate::icons::DockIcon;
+use crate::sleep::sleep_ms;
 use crate::step_glyph::{StepGlyph, StepSign};
-use crate::{Chip, ClearWrap, ClearX, MatchButton, MatchNote, MatchPane};
+use crate::{Chip, ClearWrap, ClearX, EntryPhase, MatchButton, MatchNote, MatchPane, use_entries};
 
 /// The open book on the Oracle tags rows that opens the tag dictionary.
 const BOOK: &str = "M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z";
@@ -63,10 +64,6 @@ pub(super) fn SectionRows(
     // The heading the last label sat under, so a pair draws its shared
     // words once.
     let mut head_shown: Option<&'static str> = None;
-    // A picker label's clear, held for the picker under it.
-    let mut held: Option<(Clear, &'static str)> = None;
-    // Whether the group being filled stacks its rows.
-    let mut stacked = false;
     let mut i = 0usize;
     while let Some(mut row) = rows.get(i).copied() {
         let pair = match row {
@@ -83,25 +80,17 @@ pub(super) fn SectionRows(
             }
             head_shown = head;
             let class = pair.map_or("filter-group", |(.., class)| class);
-            stacked = class == STACKED;
             groups.push((class, Vec::new()));
         }
         let Some((_, out)) = groups.last_mut() else { break };
         let next = rows.get(i.saturating_add(1)).copied();
-        let picks_clear = held.take().filter(|_| matches!(row, Row::Picker(_)));
-        // A text box clears from the × beside it and a lone picker from the ×
-        // after its picks; neither label keeps one of its own. A stacked
-        // label keeps its picks' × on its own line. Any other label that can
-        // show a mode chip or a × keeps their room from the start.
-        let reserve = matches!(row, Row::Label { controls: true, .. })
-            && !stacked
-            && !matches!(next, Some(Row::Text(_) | Row::Picker(_)));
-        match (&mut row, next) {
-            (Row::Label { clear, .. }, Some(Row::Text(_))) => *clear = None,
-            (Row::Label { clear, text, .. }, Some(Row::Picker(_))) if !stacked => {
-                held = clear.take().map(|clear| (clear, *text));
-            }
-            _ => {}
+        // A text box clears from the × beside it, so its label keeps none.
+        // Every other label that can show a × keeps its place at the end of
+        // the label's line, hidden until something is picked.
+        let reserve =
+            matches!(row, Row::Label { controls: true, .. }) && !matches!(next, Some(Row::Text(_)));
+        if let (Row::Label { clear, .. }, Some(Row::Text(_))) = (&mut row, next) {
+            *clear = None;
         }
         let paired = match (row, next) {
             (Row::Number(NumberField::ManaMin), Some(Row::Number(NumberField::ManaMax))) => {
@@ -131,8 +120,6 @@ pub(super) fn SectionRows(
                 key: "{key}",
                 row,
                 label_as: pair.map(|(_, shown, _)| shown),
-                stacked,
-                picks_clear,
                 reserve,
                 draft,
                 epoch,
@@ -142,21 +129,6 @@ pub(super) fn SectionRows(
                 on_dictionary,
             }
         });
-        // A paired row draws its label, its field (a text box or a picker),
-        // then the label's mode chip and ×; the field goes first in the page
-        // so Tab follows that line. A stacked row reads top down as drawn.
-        if !stacked
-            && pair.is_none()
-            && matches!(row, Row::Text(_) | Row::Picker(_))
-            && i.checked_sub(1).and_then(|p| rows.get(p)).copied().and_then(|r| match r {
-                Row::Label { text, .. } => pair_label(text),
-                Row::Text(_) | Row::Number(_) | Row::Chips(_) | Row::Stepper(_) | Row::Picker(_) => None,
-            }).is_some()
-            && out.len() >= 2
-            && let Some(field) = out.pop()
-        {
-            out.insert(out.len().saturating_sub(1), field);
-        }
         i = i.saturating_add(1);
     }
     rsx! {
@@ -172,17 +144,15 @@ pub(super) fn SectionRows(
     }
 }
 
-/// The class of an include or exclude group: its label line holds the label
-/// and its controls, its chips or field take the lines under it, and a
-/// picker's picks go under the field.
+/// The class of a row under a pair's shared heading. Like every group it
+/// stacks: its label line, then its picks or chips, then its field.
 const STACKED: &str = "filter-group filter-sub filter-sub-stacked";
 
 /// The endings a pair of labels differs by, with the words each shows under
-/// the pair's shared heading and its group's class. A text pair's label sits
-/// beside its field, both labels one width; every other pair stacks.
+/// the pair's shared heading and its group's class.
 const PAIR_ENDS: [(&str, &str, &str); 4] = [
-    (" contains", "Includes", "filter-group filter-sub filter-sub-even"),
-    (" doesn't contain", "Excludes", "filter-group filter-sub filter-sub-even"),
+    (" contains", "Includes", STACKED),
+    (" doesn't contain", "Excludes", STACKED),
     (" include", "Includes", STACKED),
     (" exclude", "Excludes", STACKED),
 ];
@@ -197,16 +167,12 @@ fn pair_label(text: &'static str) -> Option<(&'static str, &'static str, &'stati
 }
 
 /// One row. `label_as` is what a paired label shows in place of its full
-/// words; `picks_clear` is a picker's clear with its label's words; a label
-/// that `reserve`s keeps its mode chip's and ×'s room while they are hidden;
-/// a `stacked` label shows Any and All as two chips.
+/// words; a label that `reserve`s keeps its ×'s place while it is hidden.
 #[component]
 fn RowView(
     row: Row,
     label_as: Option<&'static str>,
-    picks_clear: Option<(Clear, &'static str)>,
     #[props(default)] reserve: bool,
-    #[props(default)] stacked: bool,
     draft: Signal<FilterDraft>,
     epoch: Signal<u32>,
     sources: Sources,
@@ -229,7 +195,6 @@ fn RowView(
                 pick_chip,
                 clear,
                 reserve,
-                stacked,
                 row,
                 draft,
                 epoch,
@@ -270,29 +235,18 @@ fn RowView(
             StepperRow { draft, step }
         },
         Row::Picker(field) => rsx! {
-            Picker { draft, epoch, field, clear: picks_clear, sources, catalog }
+            Picker { draft, field, sources, catalog }
         },
     }
 }
 
-/// The class of a label's mode chip, `mode` being the chip it shows and
-/// `pick_chip` the one that comes with a pick: that one carries `label-chip`,
-/// and while nothing is picked it folds, or holds its room hidden where the
-/// label `reserve`s it.
-fn mode_chip_class(mode: Option<ModeChip>, pick_chip: Option<ModeChip>, reserve: bool) -> &'static str {
-    match (pick_chip, mode, reserve) {
-        (None, ..) => "chip-xs",
-        (Some(_), Some(_), _) => "chip-xs label-chip",
-        (Some(_), None, true) => "chip-xs label-chip label-chip-held",
-        (Some(_), None, false) => "chip-xs label-chip label-chip-folded",
-    }
-}
-
-/// A label with its mode chip, the Oracle tags book (when the
-/// host has a dictionary) and its `×`. A chip that comes with a pick stays in
-/// the row folded while nothing is picked, so the centered label eases over
-/// as it opens and folds. A `stacked` label shows an Any or All chip as two
-/// chips, Any and All, the one in force lit.
+/// A label's line: the label, the Oracle tags book (when the host has a
+/// dictionary), the label's mode chip as both its words side by side, the
+/// one in force lit, and its `×`. The mode chip always shows, so a row looks
+/// the same before and after its first pick; a mode chip that comes with a
+/// pick sets how the first pick lands. A label that `reserve`s its `×` keeps
+/// its place at the line's end, hidden while nothing is picked, so it fades
+/// in and out and moves nothing.
 #[component]
 fn LabelRow(
     text: &'static str,
@@ -301,7 +255,6 @@ fn LabelRow(
     pick_chip: Option<ModeChip>,
     clear: Option<Clear>,
     #[props(default)] reserve: bool,
-    #[props(default)] stacked: bool,
     row: Row,
     mut draft: Signal<FilterDraft>,
     mut epoch: Signal<u32>,
@@ -309,7 +262,6 @@ fn LabelRow(
 ) -> Element {
     let dictionary = on_dictionary.and_then(|_| sections::dictionary_for(row));
     let chip = mode.or(pick_chip);
-    let folded = mode.is_none();
     let clear_class: &'static str = if clear.is_some() { "" } else { "clear-x-held" };
     let mode_label = chip.map(|chip| {
         let d = draft.read();
@@ -317,7 +269,6 @@ fn LabelRow(
     });
     rsx! {
         div { class: "label-row mt-2",
-            class: if reserve { "label-row-reserve" },
             label { class: "label-xs", "{shown}" }
             if let Some(field) = dictionary {
                 button {
@@ -333,41 +284,28 @@ fn LabelRow(
                     DockIcon { path: BOOK }
                 }
             }
-            if let (Some(chip @ ModeChip::Match(_)), Some(label), true, false) = (chip, mode_label, stacked, folded) {
-                span { class: "mode-pair",
-                    for word in ["Any", "All"] {
+            if let (Some(chip), Some(label)) = (chip, mode_label) {
+                span { class: "mode-pair", role: "group", "aria-label": "{shown} mode",
+                    for word in chip.words() {
                         button {
                             key: "{word}",
                             class: if word == label { "chip-xs selected" } else { "chip-xs" },
+                            r#type: "button",
                             "aria-pressed": if word == label { "true" } else { "false" },
                             onclick: move |_| {
                                 if word != label {
                                     let d = &mut *draft.write();
                                     d.modes.flip(&mut d.draft, chip);
+                                    if matches!(chip, ModeChip::Range(_)) {
+                                        bump(epoch);
+                                    }
                                 }
                             },
                             "{word}"
                         }
                     }
                 }
-            } else if let (Some(chip), Some(label)) = (chip, mode_label) {
-                button {
-                    class: mode_chip_class(mode, pick_chip, reserve),
-                    disabled: folded,
-                    tabindex: if folded { "-1" },
-                    "aria-hidden": if folded { "true" },
-                    onclick: move |_| {
-                        let d = &mut *draft.write();
-                        d.modes.flip(&mut d.draft, chip);
-                        if matches!(chip, ModeChip::Range(_)) {
-                            bump(epoch);
-                        }
-                    },
-                    "{label}"
-                }
             }
-            // A label that reserves the × keeps it in place, hidden while nothing is picked, so
-            // it fades both in and out.
             if clear.is_some() || reserve {
                 ClearX {
                     label: format!("Clear {}", text.to_lowercase()),
@@ -735,14 +673,20 @@ fn NumberPair(
     }
 }
 
-/// A searchable picker: the search box with its results floating under it,
-/// then the picks as removable pills with the row's clear after the last.
-/// ↑ and ↓ move through the results, Enter or a tap picks the highlighted
-/// one, and a picked result stays listed, reading as picked, where the same
-/// unpicks it. The pills keep to the picks as they stood while the results
-/// show, so nothing under the box moves until they close: on Escape, on
-/// leaving the box, or as a pick empties the search. The card roles list
-/// every role while their box has focus.
+/// A searchable picker: its picks as removable pills, then the search box
+/// with its results floating under it, over whatever follows. ↑ and ↓ move
+/// through the results, Enter or a tap picks the highlighted one, and a
+/// picked result stays listed, reading as picked, where the same unpicks it.
+/// The pills keep to the picks as they stood while the results show, so
+/// nothing above the box moves until they close: on Escape, on leaving the
+/// box, or as a pick empties the search. The card roles list every role
+/// while their box has focus.
+///
+/// Closing runs in steps: the results ease away ([`PANE_OUT`]), then the
+/// pills settle, new ones growing in and removed ones shrinking out
+/// ([`use_entries`]), while the pills' box eases to its new height and the
+/// pills that stay slide to their places ([`settle_picks_js`]), so the box
+/// under them moves smoothly.
 #[component]
 #[expect(
     clippy::wildcard_enum_match_arm,
@@ -750,9 +694,7 @@ fn NumberPair(
 )]
 fn Picker(
     mut draft: Signal<FilterDraft>,
-    epoch: Signal<u32>,
     field: PickerField,
-    clear: Option<(Clear, &'static str)>,
     sources: Sources,
     catalog: ReadSignal<Catalog>,
 ) -> Element {
@@ -761,9 +703,11 @@ fn Picker(
     let mut query = use_signal(String::new);
     let mut highlight = use_signal(|| 0usize);
     let mut open = use_signal(|| false);
-    // The pills and their clear as last drawn with the results closed. Not
-    // a signal: it is written while rendering.
-    let mut closed_row = use_hook(|| CopyValue::new((Vec::new(), None)));
+    // While the results ease away: whether the typed search goes with them.
+    let mut leaving = use_signal(|| None::<Spend>);
+    // The pills as last drawn with the results closed. Not a signal: it is
+    // written while rendering.
+    let mut closed_row = use_hook(|| CopyValue::new(Vec::new()));
     let (picked, results, more) = {
         let d = draft.read();
         let catalog = catalog.read();
@@ -779,9 +723,18 @@ fn Picker(
         (labeled(field.picked(&d.draft)), labeled(results), more)
     };
     if results.is_empty() {
-        closed_row.set((picked.clone(), clear));
+        closed_row.set(picked.clone());
     }
-    let (pills, clear) = closed_row.cloned();
+    let pills = use_entries(
+        closed_row
+            .cloned()
+            .into_iter()
+            .map(|(label, value)| (value.clone(), (label, value)))
+            .collect(),
+    );
+    use_effect(move || {
+        document::eval(&settle_picks_js(mark));
+    });
     let lit = highlight().min(results.len().saturating_sub(1));
     let results_for_keys: Vec<String> = results.iter().map(|(_, v)| v.clone()).collect();
     // A pick leaves the typed search and its results in place, so more can
@@ -790,38 +743,76 @@ fn Picker(
         let d = &mut *draft.write();
         field.toggle(&mut d.draft, &d.modes, &value);
     };
-    // Leaving the list spends the typed search with it.
-    let mut dismiss = move || {
+    // Shuts the list at once, spending the typed search with it or keeping it.
+    let mut shut = move |spend: Spend| {
+        leaving.set(None);
         open.set(false);
-        query.set(String::new());
         highlight.set(0);
+        if spend == Spend::Search {
+            query.set(String::new());
+        }
+    };
+    // Leaving the list eases it away first, where it shows; the pills above
+    // it settle once it is gone. A timer stands in for an end that never
+    // comes.
+    let mut ease_out = move |spend: Spend| {
+        if !open() || leaving().is_some() {
+            shut(spend);
+            return;
+        }
+        leaving.set(Some(spend));
+        spawn(async move {
+            sleep_ms(PANE_OUT_FALLBACK_MS).await;
+            if let Some(spend) = leaving() {
+                shut(spend);
+            }
+        });
+    };
+    let mut dismiss = move || ease_out(Spend::Search);
+    let mut reopen = move || {
+        leaving.set(None);
+        open.set(true);
+    };
+    let pane_class = if leaving().is_some() {
+        "card-filter-results match-pane-leaving"
+    } else {
+        "card-filter-results"
     };
     rsx! {
-        if !pills.is_empty() {
-            div { class: "flex flex-wrap gap-1 mb-1",
-                for (label, value) in pills {
-                    div { key: "{value}", class: "chip selected flex items-center gap-05",
-                        "{label}"
-                        button {
-                            class: "chip-remove",
-                            onclick: {
-                                move |_| {
-                                    open.set(false);
-                                    let d = &mut *draft.write();
-                                    field.unpick(&mut d.draft, &d.modes, &value);
+        div { class: "picks-ease", "data-picks": "{mark}",
+            if !pills.is_empty() {
+                div { class: "flex flex-wrap gap-1",
+                    for entry in pills {
+                        {
+                            let (label, value) = entry.item;
+                            let gone = entry.phase == EntryPhase::Leaving;
+                            let class = match entry.phase {
+                                EntryPhase::Settled => "chip selected flex items-center gap-05",
+                                EntryPhase::Entering => "chip selected flex items-center gap-05 pick-entering",
+                                EntryPhase::Leaving => "chip selected flex items-center gap-05 pick-leaving",
+                            };
+                            rsx! {
+                                div {
+                                    key: "{entry.key}",
+                                    class,
+                                    "data-key": "{entry.key}",
+                                    "aria-hidden": gone.then_some("true"),
+                                    "{label}"
+                                    button {
+                                        class: "chip-remove",
+                                        "aria-label": "Remove {label}",
+                                        tabindex: gone.then_some("-1"),
+                                        disabled: gone,
+                                        onclick: move |_| {
+                                            shut(Spend::Search);
+                                            let d = &mut *draft.write();
+                                            field.unpick(&mut d.draft, &d.modes, &value);
+                                        },
+                                        "\u{00d7}"
+                                    }
                                 }
-                            },
-                            "\u{00d7}"
+                            }
                         }
-                    }
-                }
-                if let Some((clear, text)) = clear {
-                    ClearX {
-                        label: format!("Clear {}", text.to_lowercase()),
-                        onclick: move |()| {
-                            clear.apply(&mut draft.write().draft);
-                            bump(epoch);
-                        },
                     }
                 }
             }
@@ -831,7 +822,6 @@ fn Picker(
             on_clear: move |()| dismiss(),
             input {
                 class: "input input-compact match-field",
-                style: "flex: 1; margin-bottom: 0;",
                 "aria-label": field.placeholder(),
                 value: query(),
                 r#type: "text",
@@ -839,8 +829,8 @@ fn Picker(
                 autocorrect: "off",
                 spellcheck: "false",
                 "data-picker": "{mark}",
-                onfocus: move |_| open.set(true),
-                onclick: move |_| open.set(true),
+                onfocus: move |_| reopen(),
+                onclick: move |_| reopen(),
                 // Tab from the box into its × or its matches keeps the list open; anywhere
                 // else spends it.
                 onblur: move |_| {
@@ -853,14 +843,11 @@ fn Picker(
                 oninput: move |e| {
                     query.set(e.value());
                     highlight.set(0);
-                    open.set(true);
+                    reopen();
                 },
                 onkeydown: move |e: Event<KeyboardData>| match e.key() {
                     // Escape closes the list and keeps the text, as Quick add does.
-                    Key::Escape => {
-                        open.set(false);
-                        highlight.set(0);
-                    }
+                    Key::Escape => ease_out(Spend::Keep),
                     Key::ArrowDown => {
                         e.prevent_default();
                         let last = results_for_keys.len().saturating_sub(1);
@@ -882,7 +869,12 @@ fn Picker(
             if !results.is_empty() {
                 // A press anywhere in the list, its scrollbar included, leaves
                 // the focus in the box, so the list stays open.
-                MatchPane { class: "card-filter-results",
+                MatchPane { class: pane_class,
+                    on_left: move |()| {
+                        if let Some(spend) = leaving() {
+                            shut(spend);
+                        }
+                    },
                     on_focus_out: move |()| {
                         spawn(async move {
                             if !focus_stays(&picker_hold_js(mark)).await {
@@ -907,6 +899,39 @@ fn Picker(
             }
         }
     }
+}
+
+/// Whether a closing list spends the typed search (leaving the box) or keeps it (Escape).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Spend {
+    /// The search empties with the list.
+    Search,
+    /// The search stays in the box.
+    Keep,
+}
+
+/// How long the results take to ease away, in milliseconds: `.match-pane-leaving`'s animation in
+/// the stylesheet takes as long, as a drawer's close does.
+const PANE_OUT: u32 = 180;
+
+/// How long a closing list waits for its animation's end before it shuts anyway, in
+/// milliseconds.
+const PANE_OUT_FALLBACK_MS: u32 = PANE_OUT.saturating_mul(2);
+
+/// How long the pills' box takes to ease to its new height, and the pills that stay to slide to
+/// their new places, in milliseconds.
+const PICKS_SETTLE_MS: u32 = 200;
+
+/// A script that settles the pills' box of the picker marked `mark` whenever its pills change: the
+/// box eases from the height it last had to its new one and each pill that moved slides from where
+/// it sat, on the kit's enter curve. A mutation observer on the box hears each change in the task
+/// that made it, so the moves start before the browser paints the new layout. The box notes its
+/// height and its pills' places for the next time; under `prefers-reduced-motion` it only notes
+/// them. Installed once per box.
+fn settle_picks_js(mark: u64) -> String {
+    format!(
+        "(() => {{ const box = document.querySelector('[data-picks=\"{mark}\"]'); if (!box || box.__settle) return; const settle = () => {{ const to = box.offsetHeight; const from = box.dataset.h === undefined ? to : Number(box.dataset.h); box.dataset.h = String(to); const was = box.__picks || {{}}; const at = {{}}; const pills = [...box.querySelectorAll('[data-key]')]; for (const p of pills) at[p.dataset.key] = [p.offsetLeft, p.offsetTop]; box.__picks = at; if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const timing = {{ duration: {PICKS_SETTLE_MS}, easing: getComputedStyle(box).getPropertyValue('--ease-enter').trim() || 'ease-out' }}; for (const p of pills) {{ const a = was[p.dataset.key], b = at[p.dataset.key]; if (a && (a[0] !== b[0] || a[1] !== b[1])) p.animate([{{ translate: (a[0] - b[0]) + 'px ' + (a[1] - b[1]) + 'px' }}, {{ translate: '0px 0px' }}], timing); }} if (from !== to) {{ box.style.overflow = 'hidden'; const run = box.animate([{{ height: from + 'px' }}, {{ height: to + 'px' }}], timing); const done = () => {{ box.style.overflow = ''; }}; run.onfinish = done; run.oncancel = done; }} }}; box.__settle = settle; settle(); new MutationObserver(settle).observe(box, {{ childList: true, subtree: true }}); }})();"
+    )
 }
 
 /// The next picker's mark, unique across the page.
@@ -935,8 +960,6 @@ mod tests {
     use super::*;
     use crate::keys::ENTER_APPLIES;
 
-    const ANY_ALL: ModeChip = ModeChip::Match(MatchGroup::BasicTypes);
-
     #[test]
     fn slash_lands_on_name_contains_alone() {
         assert!(takes_name_focus(TextField::NameContains));
@@ -951,21 +974,48 @@ mod tests {
         }
     }
 
+    /// How many label `×`s in `html` show: those not held hidden.
+    fn shown_clears(html: &str) -> usize {
+        html.split("class=\"")
+            .filter_map(|rest| rest.split('"').next())
+            .filter(|class| {
+                let mut words = class.split(' ');
+                words.clone().any(|c| c == "clear-x") && !words.any(|c| c == "clear-x-held")
+            })
+            .count()
+    }
+
+    fn types_section() -> Element {
+        let draft =
+            use_signal(|| FilterDraft::new(&CardQueryBuilder::default(), SheetConfig::default()));
+        let epoch = use_signal(|| 0u32);
+        let catalog = use_signal(Catalog::default);
+        rsx! {
+            SectionRows {
+                section: Section::Types,
+                show_format: false,
+                draft,
+                epoch,
+                sources: Sources::Catalog,
+                catalog,
+                on_toast: None,
+                on_dictionary: None,
+            }
+        }
+    }
+
+    /// A row's mode chip shows both its words before anything is picked, so
+    /// the row looks the same before and after its first pick; its × keeps
+    /// its place hidden until then.
     #[test]
-    fn a_chip_that_comes_with_a_pick_folds_or_holds_its_room_until_then() {
-        assert_eq!(mode_chip_class(Some(ANY_ALL), None, true), "chip-xs");
-        assert_eq!(
-            mode_chip_class(Some(ANY_ALL), Some(ANY_ALL), true),
-            "chip-xs label-chip"
-        );
-        assert_eq!(
-            mode_chip_class(None, Some(ANY_ALL), false),
-            "chip-xs label-chip label-chip-folded"
-        );
-        assert_eq!(
-            mode_chip_class(None, Some(ANY_ALL), true),
-            "chip-xs label-chip label-chip-held"
-        );
+    fn a_mode_chip_shows_both_words_before_anything_is_picked() {
+        let mut dom = VirtualDom::new(types_section);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert!(html.contains(">Any<") && html.contains(">All<"), "{html}");
+        assert!(!html.contains("label-chip-folded"), "{html}");
+        assert!(html.contains("clear-x-held"), "{html}");
+        assert_eq!(shown_clears(&html), 0, "{html}");
     }
 
     fn roles_section() -> Element {
@@ -995,7 +1045,7 @@ mod tests {
         let mut dom = VirtualDom::new(roles_section);
         dom.rebuild_in_place();
         let html = dioxus_ssr::render(&dom);
-        assert_eq!(html.matches("clear-x").count(), 1, "{html}");
+        assert_eq!(shown_clears(&html), 1, "{html}");
         let all = html.find(">All<").unwrap_or(usize::MAX);
         let clear = html.find("clear-x").unwrap_or(0);
         let field = html.find("match-field").unwrap_or(0);

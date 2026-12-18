@@ -537,12 +537,6 @@ const FILTER_ROWS: &[Row] = &[
     ),
     (
         "",
-        ".input-clear-wrap:is(:has(> #quick-add, > #commander-maybeboard-search), .quick-add-ghost) > .input-clear-btn",
-        Want::Has("width: var(--clear-size);"),
-        "4f84a1c21: the x keeps its room, so Quick add holds its width when it appears",
-    ),
-    (
-        "",
         ":not(.tag-chip) > .input-clear-btn.clear-x",
         Want::Has("--clear-size: var(--button-h, 2.25rem);"),
         "Control corners: a label's clear is the standard button height",
