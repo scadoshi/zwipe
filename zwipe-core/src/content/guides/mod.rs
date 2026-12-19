@@ -220,7 +220,7 @@ pub static GUIDES: &[Guide] = &[
                 ("down", "undo your last swipe"),
             ]),
             Block::Image {
-                file: "getting-started/02-add-cards.webp",
+                file: "getting-started/02-add-cards-2.webp",
                 alt: "The Add screen: a Goblin on top of the stack, the From row's Search chip, the bolt lit in the dock",
                 caption: None,
             },
@@ -262,7 +262,7 @@ pub static GUIDES: &[Guide] = &[
             ]),
             Block::P("Only the top card responds. Double-faced cards flip to show the back."),
             Block::Image {
-                file: "swipe-to-build/01-swipe-hint.webp",
+                file: "swipe-to-build/01-swipe-hint-2.webp",
                 alt: "The Swipe to build hint: the four colored directions and the Synergy note",
                 caption: None,
             },
@@ -276,7 +276,7 @@ pub static GUIDES: &[Guide] = &[
                 "Press anywhere on the dimmed screen to set it down.",
             ]),
             Block::Image {
-                file: "swipe-to-build/04-card-lift.webp",
+                file: "swipe-to-build/04-card-lift-2.webp",
                 alt: "A card lifted to the middle of the screen, the page dimmed behind it",
                 caption: None,
             },
@@ -296,12 +296,12 @@ pub static GUIDES: &[Guide] = &[
                 "The [[funnel]] decides which cards are dealt; a dot on it marks an active filter. Sorting only reorders. The Maybe chip after From deals your maybeboard instead; a right swipe there moves a card to the mainboard. Each source keeps its own filter.",
             ),
             Block::Image {
-                file: "swipe-to-build/02-filter-sheet.webp",
+                file: "swipe-to-build/02-filter-sheet-2.webp",
                 alt: "The filter sheet with Types picked and a mana value range set",
                 caption: None,
             },
             Block::Image {
-                file: "swipe-to-build/03-maybeboard-stack.webp",
+                file: "swipe-to-build/03-maybeboard-stack-2.webp",
                 alt: "The From row switched to Maybe, its chip lit, dealing saved cards",
                 caption: None,
             },
@@ -338,7 +338,7 @@ pub static GUIDES: &[Guide] = &[
                 "The board chips at the bottom left pick the pool: Main, Maybe, or Side. The [[funnel]] narrows it. The [[refresh]] restarts the stack and clears your undo history.",
             ),
             Block::Image {
-                file: "remove-cards/01-remove-swipe.webp",
+                file: "remove-cards/01-remove-swipe-2.webp",
                 alt: "The Remove screen mid-swipe, with the Main board chip picked",
                 caption: None,
             },
@@ -404,7 +404,7 @@ pub static GUIDES: &[Guide] = &[
                 "`Config`: `Is playable`, `Is digital`, `Is oversized`, `Is promo`, and `Has content warning`, each yes, no, or either.",
             ]),
             Block::Image {
-                file: "swipe-to-build/02-filter-sheet.webp",
+                file: "swipe-to-build/02-filter-sheet-2.webp",
                 alt: "The filter sheet mid-use: Types selected, mana value 2 to 5, red picked",
                 caption: None,
             },
@@ -416,7 +416,7 @@ pub static GUIDES: &[Guide] = &[
                 "The same value in both `include` and `exclude` stops the [[check]] with \"Filter can't both include and exclude\" and the section's name; the sheet stays open so you can fix it.",
             ),
             Block::Image {
-                file: "filtering/02-filter-hint.webp",
+                file: "filtering/02-filter-hint-2.webp",
                 alt: "The Filters hint: stack sections and apply with the check in the dock",
                 caption: None,
             },
@@ -459,7 +459,7 @@ pub static GUIDES: &[Guide] = &[
                 "Group sections your decks by Format, Color, or Tag; a deck with several tags appears under each. None is one collapsible group headed All. Color makes a group per exact color combination, headed by its mana pips.",
             ),
             Block::Image {
-                file: "organize-and-browse/01-deck-list-by-tag.webp",
+                file: "organize-and-browse/01-deck-list-by-tag-2.webp",
                 alt: "The deck list grouped by Tag, with the color and tag chips above",
                 caption: None,
             },
@@ -507,7 +507,7 @@ pub static GUIDES: &[Guide] = &[
                 "Select a group header to fold it; Tokens, Lands, Maybeboard, and Sideboard fold too. The last button in the Show row folds every group at once. Collapses last for the visit.",
             ),
             Block::Image {
-                file: "organize-and-browse/02-cards-by-type-collapsed-2.webp",
+                file: "organize-and-browse/02-cards-by-type-collapsed-3.webp",
                 alt: "A card list grouped by Type with the Creatures section collapsed",
                 caption: None,
             },
@@ -534,7 +534,7 @@ pub static GUIDES: &[Guide] = &[
                 "Quick add at the top of the card list searches by name and adds a result to your mainboard in one step. It reaches cards you skipped while swiping.",
             ),
             Block::Image {
-                file: "organize-and-browse/03-quick-add-results-2.webp",
+                file: "organize-and-browse/03-quick-add-results-3.webp",
                 alt: "Quick add results floating over the card list",
                 caption: None,
             },
@@ -555,7 +555,7 @@ pub static GUIDES: &[Guide] = &[
                 "On a wide window it's the [[search]] and the Card search box in the nav, on app.zwipe.net and on zwipe.net. On a phone, in the app and on both sites, press the [[search]] at the top of the screen and the box opens across the header. On the web, `/` puts the cursor in it.",
             ),
             Block::Image {
-                file: "card-search/01-search-chips.webp",
+                file: "card-search/01-search-chips-2.webp",
                 alt: "The card search open across a phone's header, its first matches as chips under the box",
                 caption: None,
             },
@@ -577,7 +577,7 @@ pub static GUIDES: &[Guide] = &[
                 "As a commander, for a card that can lead a Commander deck: the decks it leads, and how often it was picked when offered.",
             ]),
             Block::Image {
-                file: "card-search/02-card-page.webp",
+                file: "card-search/02-card-page-2.webp",
                 alt: "A card page on a phone: the card, its details and Printings, and its Decks and Swipes tables",
                 caption: None,
             },
@@ -608,7 +608,7 @@ pub static GUIDES: &[Guide] = &[
                 "Press the [[sets]] next to the [[search]] at the top of the screen, in the app and on the web. Each row shows the set's code, release date, and card count. A set that isn't out yet sits at the top of its year, marked `Previews`.",
             ),
             Block::Image {
-                file: "sets/01-sets-page.webp",
+                file: "sets/01-sets-page-2.webp",
                 alt: "The Sets page on a phone: sets grouped by year, each with its symbol, code, release date, and card count",
                 caption: None,
             },
@@ -617,7 +617,7 @@ pub static GUIDES: &[Guide] = &[
                 "A set's page shows its cards in collector number order. The [[funnel]] filters and sorts them like any card list, and selecting a card opens its card page. See [[guide:filtering]].",
             ),
             Block::Image {
-                file: "sets/02-set-page.webp",
+                file: "sets/02-set-page-2.webp",
                 alt: "Star Trek's set page: its cards in a grid, in collector number order",
                 caption: None,
             },
@@ -633,7 +633,7 @@ pub static GUIDES: &[Guide] = &[
                 "[[send]] adds the card on screen to one of your decks. Signed out, it asks you to log in first, then brings you back to the set.",
             ),
             Block::Image {
-                file: "sets/03-set-swipe.webp",
+                file: "sets/03-set-swipe-2.webp",
                 alt: "Swiping through Star Trek one card at a time, Next and Back one in the dock",
                 caption: None,
             },
@@ -661,7 +661,7 @@ pub static GUIDES: &[Guide] = &[
                 "Synergy is the [[bolt]] in the Add screen's dock, there when the source is Search and the deck has a commander. On, the stack starts with fitting cards, best first, 25 at a time, shuffled within each batch per deck per day. Off, you browse everything legal. It's on by default, and toggling it reloads the stack.",
             ),
             Block::Image {
-                file: "synergy/01-synergy-on.webp",
+                file: "synergy/01-synergy-on-2.webp",
                 alt: "The add screen with the Synergy link lit and a Goblin on top for a Goblin commander",
                 caption: None,
             },
@@ -720,7 +720,7 @@ pub static GUIDES: &[Guide] = &[
                 "Partner and Background appear only when your commander supports them. Oathbreaker needs a signature spell within the planeswalker's colors.",
             ),
             Block::Image {
-                file: "commander-and-formats/02-swipe-select.webp",
+                file: "commander-and-formats/02-swipe-select-2.webp",
                 alt: "The Swipe select pile with a legendary creature on top",
                 caption: None,
             },
@@ -762,7 +762,7 @@ pub static GUIDES: &[Guide] = &[
                 ("down", "undo your last swipe"),
             ]),
             Block::Image {
-                file: "commander-maybeboard/01-swipe-select-hint.webp",
+                file: "commander-maybeboard/01-swipe-select-hint-2.webp",
                 alt: "The Swipe select hint: right chooses, up saves to your commander maybeboard",
                 caption: None,
             },
@@ -834,7 +834,7 @@ pub static GUIDES: &[Guide] = &[
                 "Colors has a bar per color with its mana pip and how many of your cards are that color, colorless last. It's the same panel as on Home. Each section folds; select its header to open or close it.",
             ),
             Block::Image {
-                file: "playstyle/01-colors.webp",
+                file: "playstyle/01-colors-2.webp",
                 alt: "Playstyle's Colors panel: a bar per color with its card count, colorless last, over the Show row of color chips",
                 caption: None,
             },
@@ -851,7 +851,7 @@ pub static GUIDES: &[Guide] = &[
                 "A tag your decks use no more than Magic overall doesn't show up, and with two or more decks a tag needs to be in at least 2 of them.",
             ]),
             Block::Image {
-                file: "playstyle/02-oracle-tag-impact-2.webp",
+                file: "playstyle/02-oracle-tag-impact-3.webp",
                 alt: "Oracle tags: each tag's Decks, Cards and Impact, the top tag at 100",
                 caption: None,
             },
@@ -885,7 +885,7 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::P("Until you've built a deck, Suggested shows popular commanders instead."),
             Block::Image {
-                file: "commander-suggestions/01-suggested-list.webp",
+                file: "commander-suggestions/01-suggested-list-2.webp",
                 alt: "Suggested commanders as card rows, best fit first, under the Show row of color identities",
                 caption: None,
             },
@@ -894,7 +894,7 @@ pub static GUIDES: &[Guide] = &[
                 "Expand a row and press Why this commander for the card roles it shares with your decks and the colors you keep building in. While you swipe, the card's details sheet shows the same reasons.",
             ),
             Block::Image {
-                file: "playstyle/03-why-this-commander.webp",
+                file: "playstyle/03-why-this-commander-2.webp",
                 alt: "An expanded suggestion's Why this commander?: the Oracle tags it shares with your decks and a color you keep building in",
                 caption: None,
             },
@@ -934,7 +934,7 @@ pub static GUIDES: &[Guide] = &[
                 "On the Home screen, press Activity under the counters. Each section has a `?`.",
             ),
             Block::Image {
-                file: "activity/01-heatmap-and-totals-2.webp",
+                file: "activity/01-heatmap-and-totals-3.webp",
                 alt: "The Activity screen: the counters, a year of days as a heatmap, and Totals for Added, Skipped, Maybeboard and Removed",
                 caption: None,
             },
@@ -949,12 +949,12 @@ pub static GUIDES: &[Guide] = &[
                 "Last year, at the bottom, is a heatmap, a square per day, darker the more you swiped and searched. Select a square for its counts.",
             ]),
             Block::Image {
-                file: "activity/02-card-roles-2.webp",
+                file: "activity/02-card-roles-3.webp",
                 alt: "Card roles with Added picked in the Show row: each role's share of the cards dealt to you",
                 caption: None,
             },
             Block::Image {
-                file: "activity/03-most-skipped-2.webp",
+                file: "activity/03-most-skipped-3.webp",
                 alt: "Most skipped: cards you keep passing on, each with its skip count",
                 caption: None,
             },
