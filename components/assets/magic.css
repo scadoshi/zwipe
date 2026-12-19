@@ -190,7 +190,17 @@
 .oracle-sym {
     font-size: 0.85em;
     vertical-align: -0.05em;
+}
+
+/* A run of neighboring symbols ({E}{E}{E}, {T}, {C}{C}) spaces its glyphs
+   like a mana cost: the run's `gap` is the one `--pip-gap`, never a margin
+   on a glyph. A lone symbol is a run of one. */
+.oracle-sym-run {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pip-gap);
     margin: 0 0.04em;
+    vertical-align: -0.05em;
 }
 
 /* The one gap between neighboring mana pips: a mana cost's, a card row's
@@ -208,7 +218,7 @@
     gap: var(--pip-gap);
 }
 
-.mana-cost .oracle-sym {
+.mana-cost .oracle-sym-run {
     margin: 0;
 }
 
@@ -2856,6 +2866,10 @@ button.set-chip:focus-visible {
 .card-proxy .card-proxy-cost .ms,
 .card-proxy .card-proxy-text .ms {
     font-size: 0.95em;
+    vertical-align: middle;
+}
+
+.card-proxy .card-proxy-text .oracle-sym-run {
     vertical-align: middle;
 }
 

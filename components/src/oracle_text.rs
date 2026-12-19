@@ -7,11 +7,13 @@ use dioxus::prelude::*;
 enum Segment {
     /// Literal text (newlines preserved by the container's `white-space`).
     Text(String),
-    /// A Mana-font class suffix, e.g. `u`, `tap`, `e`, `wu`, `2w`.
-    Symbol(String),
+    /// A run of neighboring symbols, each a Mana-font class suffix, e.g. `u`, `tap`, `e`, `wu`,
+    /// `2w`.
+    Symbols(Vec<String>),
 }
 
-/// Splits oracle text into literal runs and `{...}` symbol tokens.
+/// Splits oracle text into literal runs and runs of `{...}` symbol tokens; symbols with nothing
+/// between them share one run.
 fn parse(text: &str) -> Vec<Segment> {
     let mut out = Vec::new();
     let mut buf = String::new();
@@ -22,7 +24,10 @@ fn parse(text: &str) -> Vec<Segment> {
             if !buf.is_empty() {
                 out.push(Segment::Text(std::mem::take(&mut buf)));
             }
-            out.push(Segment::Symbol(symbol_class(symbol)));
+            match out.last_mut() {
+                Some(Segment::Symbols(run)) => run.push(symbol_class(symbol)),
+                _ => out.push(Segment::Symbols(vec![symbol_class(symbol)])),
+            }
             rest = after_close;
         } else {
             // Unterminated brace: keep the remainder as literal text.
@@ -49,7 +54,8 @@ fn symbol_class(sym: &str) -> String {
     }
 }
 
-/// Oracle text with mana/tap/energy/etc. symbols rendered as glyphs.
+/// Oracle text with mana/tap/energy/etc. symbols rendered as glyphs. Each run of neighboring
+/// symbols is one `.oracle-sym-run`, so its glyphs sit one `--pip-gap` apart like a mana cost's.
 #[component]
 pub fn OracleText(text: String, class: String) -> Element {
     // Scryfall separates abilities with a single newline, which reads cramped.
@@ -60,7 +66,13 @@ pub fn OracleText(text: String, class: String) -> Element {
             for (i, seg) in parse(&text).into_iter().enumerate() {
                 match seg {
                     Segment::Text(t) => rsx! { span { key: "{i}", "{t}" } },
-                    Segment::Symbol(c) => rsx! { i { key: "{i}", class: "ms ms-{c} ms-cost ms-shadow oracle-sym" } },
+                    Segment::Symbols(run) => rsx! {
+                        span { key: "{i}", class: "oracle-sym-run",
+                            for c in run {
+                                i { class: "ms ms-{c} ms-cost ms-shadow oracle-sym" }
+                            }
+                        }
+                    },
                 }
             }
         }
@@ -73,5 +85,35 @@ pub fn OracleText(text: String, class: String) -> Element {
 pub fn ManaCost(text: String, class: String) -> Element {
     rsx! {
         OracleText { text, class: "{class} mana-cost" }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Segment, parse};
+
+    /// The symbol runs of `text`, as Mana-font class suffixes.
+    fn runs(text: &str) -> Vec<Vec<String>> {
+        parse(text)
+            .into_iter()
+            .filter_map(|seg| match seg {
+                Segment::Symbols(run) => Some(run),
+                Segment::Text(_) => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn neighboring_symbols_share_one_run() {
+        assert_eq!(runs("Pay {E}{E}{E}: draw."), [["e", "e", "e"]]);
+        assert_eq!(runs("{T}: Add {C}{C}."), vec![vec!["tap"], vec!["c", "c"]]);
+    }
+
+    #[test]
+    fn text_between_symbols_splits_the_run() {
+        assert_eq!(
+            runs("{T}, Pay {E} {E}"),
+            vec![vec!["tap"], vec!["e"], vec!["e"]]
+        );
     }
 }
