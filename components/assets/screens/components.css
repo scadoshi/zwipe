@@ -417,23 +417,6 @@
     overscroll-behavior: none;
 }
 
-/* A hint line that opens with an icon key hangs: wrapped text lines up under the
-   words after the key, not under the key. Lines without a leading key wrap as
-   before. */
-.hint-hang {
-    display: flex;
-    align-items: baseline;
-    gap: 0.4em;
-}
-
-.hint-hang > .hint-key {
-    flex: none;
-}
-
-.hint-hang-text {
-    min-width: 0;
-}
-
 /* A hint's dialog on a phone takes the window's width, less a margin, so
    its lines run long enough to read. */
 @media (max-width: 899px) {
