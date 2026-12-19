@@ -156,7 +156,7 @@ pub fn BudgetBody(
         div { style: "display:flex;flex-direction:column;",
             InfoRow {
                 label: "Total price",
-                value: profile.total_price_line(total, shown),
+                value: profile.budget_total_line(total, shown, metrics.as_ref().map(|m| &m.usd_eur)),
             }
             if metrics.is_some() {
                 InfoRow {

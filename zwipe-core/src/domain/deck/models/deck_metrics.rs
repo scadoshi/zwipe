@@ -115,6 +115,58 @@ fn whole_percent(pct: f64) -> u32 {
         .unwrap_or(0)
 }
 
+/// The cards priced in both USD and EUR, which give a deck its own rate between
+/// the two: the copies' USD and EUR prices summed over the same cards, so a
+/// price target can be shown in the other currency.
+///
+/// Each card is priced in the finish its row shows (a command-zone card in its
+/// default finish) and counts by quantity. TIX never enters: it is the MTGO
+/// market, whose rate against paper prices swings from deck to deck.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct UsdEurOverlap {
+    /// Deck rows (each command-zone card one) priced in both currencies.
+    pub cards: usize,
+    /// The USD prices of those rows' copies, summed.
+    pub usd: f64,
+    /// The EUR prices of the same copies, summed.
+    pub eur: f64,
+}
+
+impl UsdEurOverlap {
+    /// The fewest cards priced in both currencies that make a rate; with fewer,
+    /// one odd printing would swing it.
+    pub const MIN_CARDS: usize = 5;
+
+    /// What one unit of `from` is worth in `to` for this deck: the summed `to`
+    /// prices over the summed `from` prices. `None` when the two are the same
+    /// currency, either is TIX, fewer than [`Self::MIN_CARDS`] cards are priced
+    /// in both, or a sum is not above zero.
+    #[must_use]
+    pub fn rate(&self, from: PriceCurrency, to: PriceCurrency) -> Option<f64> {
+        if self.cards < Self::MIN_CARDS || self.usd <= 0.0 || self.eur <= 0.0 {
+            return None;
+        }
+        match (from, to) {
+            (PriceCurrency::Usd, PriceCurrency::Eur) => Some(self.eur / self.usd),
+            (PriceCurrency::Eur, PriceCurrency::Usd) => Some(self.usd / self.eur),
+            (PriceCurrency::Usd, PriceCurrency::Usd | PriceCurrency::Tix)
+            | (PriceCurrency::Eur, PriceCurrency::Eur | PriceCurrency::Tix)
+            | (PriceCurrency::Tix, PriceCurrency::Usd | PriceCurrency::Eur | PriceCurrency::Tix) => {
+                None
+            }
+        }
+    }
+
+    /// Adds a row of `copies` priced `usd` and `eur` a copy, when it has both.
+    fn add(&mut self, usd: Option<f64>, eur: Option<f64>, copies: f64) {
+        if let (Some(usd), Some(eur)) = (usd, eur) {
+            self.cards = self.cards.saturating_add(1);
+            self.usd += usd * copies;
+            self.eur += eur * copies;
+        }
+    }
+}
+
 /// Aggregate statistics for a collection of cards.
 ///
 /// The counts are display tallies, so they saturate at `usize::MAX` rather
@@ -160,6 +212,9 @@ pub struct DeckMetrics {
     pub unpriced_eur: usize,
     /// Copies with no MTGO Event Tickets price, which the tix total and average leave out.
     pub unpriced_tix: usize,
+    /// The cards priced in both USD and EUR, for converting a price target
+    /// between the two.
+    pub usd_eur: UsdEurOverlap,
     /// Non-empty mechanical category counts, sorted by count descending.
     pub card_role_counts: Vec<(&'static str, usize)>,
     /// Each charted role's oracle tags across the mainboard, keyed by the
@@ -392,6 +447,7 @@ impl DeckMetrics {
         let mut tix_sum = 0.0f64;
         let mut tix_copies = 0.0f64;
         let mut unpriced = [0usize; 3];
+        let mut usd_eur = UsdEurOverlap::default();
         let mut power_sum = 0.0f64;
         let mut power_copies = 0.0f64;
         let mut toughness_sum = 0.0f64;
@@ -507,14 +563,17 @@ impl DeckMetrics {
             }
 
             let finish = entry.deck_card.shown_finish(&card.scryfall_data);
-            if let Some(p) = copy_price(&card.scryfall_data, PriceCurrency::Usd, finish) {
+            let usd = copy_price(&card.scryfall_data, PriceCurrency::Usd, finish);
+            let eur = copy_price(&card.scryfall_data, PriceCurrency::Eur, finish);
+            if let Some(p) = usd {
                 usd_sum += p * qty_f;
                 usd_copies += qty_f;
             }
-            if let Some(p) = copy_price(&card.scryfall_data, PriceCurrency::Eur, finish) {
+            if let Some(p) = eur {
                 eur_sum += p * qty_f;
                 eur_copies += qty_f;
             }
+            usd_eur.add(usd, eur, qty_f);
             if let Some(p) = copy_price(&card.scryfall_data, PriceCurrency::Tix, finish) {
                 tix_sum += p * qty_f;
                 tix_copies += qty_f;
@@ -549,14 +608,17 @@ impl DeckMetrics {
                 continue;
             }
             total_cards = total_cards.saturating_add(1);
-            if let Some(p) = card_price(&card.scryfall_data, PriceCurrency::Usd) {
+            let usd = card_price(&card.scryfall_data, PriceCurrency::Usd);
+            let eur = card_price(&card.scryfall_data, PriceCurrency::Eur);
+            if let Some(p) = usd {
                 usd_sum += p;
                 usd_copies += 1.0;
             }
-            if let Some(p) = card_price(&card.scryfall_data, PriceCurrency::Eur) {
+            if let Some(p) = eur {
                 eur_sum += p;
                 eur_copies += 1.0;
             }
+            usd_eur.add(usd, eur, 1.0);
             if let Some(p) = card_price(&card.scryfall_data, PriceCurrency::Tix) {
                 tix_sum += p;
                 tix_copies += 1.0;
@@ -666,6 +728,7 @@ impl DeckMetrics {
             unpriced_usd,
             unpriced_eur,
             unpriced_tix,
+            usd_eur,
             card_role_counts,
             card_role_tags,
             oracle_tag_counts,
@@ -1608,6 +1671,27 @@ mod tests {
         assert_eq!(metrics.total_price_usd, Some(15.0));
         assert_eq!(metrics.unpriced(PriceCurrency::Usd), 0);
         assert!((deck_price(&entries, &[], PriceCurrency::Usd) - 15.0).abs() < f64::EPSILON);
+    }
+
+    /// Only rows priced in both USD and EUR enter the overlap, each in its copy's finish and
+    /// by quantity, so the rate compares the same copies.
+    #[test]
+    fn the_usd_eur_overlap_takes_cards_priced_in_both_in_their_finish() {
+        let mut both = make_entry("Both", 2);
+        both.card.scryfall_data.prices.usd = Some("2.00".to_owned());
+        both.card.scryfall_data.prices.eur = Some("1.80".to_owned());
+        let mut usd_only = make_entry("Usd Only", 1);
+        usd_only.card.scryfall_data.prices.usd = Some("9.00".to_owned());
+        let mut foil = finished("Shiny", &["nonfoil", "foil"], CardFinish::Foil);
+        foil.card.scryfall_data.prices.eur = Some("0.90".to_owned());
+        foil.card.scryfall_data.prices.eur_foil = Some("4.00".to_owned());
+        let mut tix_only = make_entry("Tix Only", 1);
+        tix_only.card.scryfall_data.prices.tix = Some("0.50".to_owned());
+
+        let overlap = DeckMetrics::from_entries(&[both, usd_only, foil, tix_only]).usd_eur;
+        assert_eq!(overlap.cards, 2);
+        assert!((overlap.usd - 9.0).abs() < 1e-9, "{overlap:?}");
+        assert!((overlap.eur - 7.6).abs() < 1e-9, "{overlap:?}");
     }
 
     #[test]

@@ -5,6 +5,7 @@ use std::str::FromStr;
 
 use uuid::Uuid;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
+use zwipe_core::domain::deck::deck_metrics::UsdEurOverlap;
 use zwipe_core::domain::deck::{DeckOtherTag, DeckProfile, Format, deck_name};
 use zwipe_core::domain::share_link;
 use zwipe_core::http::contracts::deck::HttpSharedDeck;
@@ -154,19 +155,36 @@ impl StatsProfile {
         self.price_target_currency.unwrap_or_default()
     }
 
-    /// The `Total price` row's value: the running total in `currency`, then ` / ` and the price
-    /// target in its own stored currency when the deck has one. Nothing priced reads as the
-    /// currency's zero, and the target is never converted.
+    /// The `Total price` row's value with no rate to convert by: the running total in
+    /// `currency`, then ` / ` and the price target in its own stored currency when the deck has
+    /// one. Nothing priced reads as the currency's zero.
     #[must_use]
     pub fn total_price_line(&self, total: Option<f64>, currency: PriceCurrency) -> String {
+        self.budget_total_line(total, currency, None)
+    }
+
+    /// The `Total price` row's value: the running total in `currency`, then ` / ` and the price
+    /// target when the deck has one. A USD target shown in EUR, or an EUR target shown in USD,
+    /// converts by the deck's own rate from `overlap` (its cards priced in both). The target
+    /// keeps its stored currency when there is no such rate: no `overlap`, too few cards priced
+    /// in both, or TIX on either side. Nothing priced reads as the currency's zero.
+    #[must_use]
+    pub fn budget_total_line(
+        &self,
+        total: Option<f64>,
+        currency: PriceCurrency,
+        overlap: Option<&UsdEurOverlap>,
+    ) -> String {
         let running = currency.format_amount(total.unwrap_or(0.0));
-        match self.price_target {
-            Some(target) => {
-                let stored = self.currency();
-                format!("{running} / {}", stored.format_amount(target))
-            }
-            None => running,
-        }
+        let Some(target) = self.price_target else {
+            return running;
+        };
+        let stored = self.currency();
+        let shown = match overlap.and_then(|o| o.rate(stored, currency)) {
+            Some(rate) => currency.format_amount(target * rate),
+            None => stored.format_amount(target),
+        };
+        format!("{running} / {shown}")
     }
 }
 
@@ -200,7 +218,7 @@ pub fn share_link(owner: &str, deck_name: &str, token: Uuid) -> String {
 
 /// The `Total price` row's value: the running total in `currency`, then ` / ` and the price target in its own stored currency when the deck has one.
 ///
-/// A deck with nothing priced reads as the currency's zero, since the total is a sum. The target is never converted: each currency reads its own stored figure, and a target with no stored currency reads as dollars.
+/// A deck with nothing priced reads as the currency's zero, since the total is a sum. With no rate to convert by, the target reads its own stored figure, and a target with no stored currency reads as dollars; [`StatsProfile::budget_total_line`] converts it between USD and EUR.
 #[must_use]
 pub fn total_price_line(
     profile: &DeckProfile,
@@ -363,6 +381,88 @@ mod tests {
         assert_eq!(
             total_price_line(&profile, Some(3.0), PriceCurrency::Usd),
             "$3.00 / 100.00 TIX"
+        );
+    }
+
+    /// A deck whose `cards` cards priced in both read $100 and 90 euros together.
+    fn overlap(cards: usize) -> UsdEurOverlap {
+        UsdEurOverlap {
+            cards,
+            usd: 100.0,
+            eur: 90.0,
+        }
+    }
+
+    /// A Budget profile with a target of `target` in `currency`.
+    fn budget(target: f64, currency: PriceCurrency) -> StatsProfile {
+        let mut profile = deck_profile("Budget");
+        profile.price_target = Some(target);
+        profile.price_target_currency = Some(currency);
+        StatsProfile::from(&profile)
+    }
+
+    #[test]
+    fn a_usd_target_shown_in_eur_converts_by_the_deck_s_rate() {
+        let line = budget(300.0, PriceCurrency::Usd).budget_total_line(
+            Some(226.27),
+            PriceCurrency::Eur,
+            Some(&overlap(5)),
+        );
+        assert_eq!(line, "\u{20ac}226.27 / \u{20ac}270.00");
+    }
+
+    #[test]
+    fn an_eur_target_shown_in_usd_converts_by_the_deck_s_rate() {
+        let line = budget(150.0, PriceCurrency::Eur).budget_total_line(
+            Some(150.0),
+            PriceCurrency::Usd,
+            Some(&overlap(8)),
+        );
+        assert_eq!(line, "$150.00 / $166.67");
+    }
+
+    #[test]
+    fn the_target_in_the_shown_currency_reads_as_stored() {
+        let line = budget(300.0, PriceCurrency::Usd).budget_total_line(
+            Some(12.5),
+            PriceCurrency::Usd,
+            Some(&overlap(8)),
+        );
+        assert_eq!(line, "$12.50 / $300.00");
+    }
+
+    #[test]
+    fn tix_never_converts_either_way() {
+        let usd_in_tix = budget(300.0, PriceCurrency::Usd).budget_total_line(
+            Some(3.0),
+            PriceCurrency::Tix,
+            Some(&overlap(8)),
+        );
+        assert_eq!(usd_in_tix, "3.00 TIX / $300.00");
+        let tix_in_usd = budget(50.0, PriceCurrency::Tix).budget_total_line(
+            Some(310.44),
+            PriceCurrency::Usd,
+            Some(&overlap(8)),
+        );
+        assert_eq!(tix_in_usd, "$310.44 / 50.00 TIX");
+        let tix_in_eur = budget(50.0, PriceCurrency::Tix).budget_total_line(
+            Some(1.0),
+            PriceCurrency::Eur,
+            Some(&overlap(8)),
+        );
+        assert_eq!(tix_in_eur, "\u{20ac}1.00 / 50.00 TIX");
+    }
+
+    #[test]
+    fn under_five_cards_priced_in_both_keeps_the_target_in_its_own_currency() {
+        let profile = budget(300.0, PriceCurrency::Usd);
+        assert_eq!(
+            profile.budget_total_line(Some(1.0), PriceCurrency::Eur, Some(&overlap(4))),
+            "\u{20ac}1.00 / $300.00"
+        );
+        assert_eq!(
+            profile.budget_total_line(Some(1.0), PriceCurrency::Eur, None),
+            "\u{20ac}1.00 / $300.00"
         );
     }
 

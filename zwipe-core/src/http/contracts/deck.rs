@@ -540,7 +540,7 @@ pub struct HttpSharedDeck {
     /// Deck price target (budget) in `price_target_currency`, if set.
     #[serde(default)]
     pub price_target: Option<f64>,
-    /// The price target's own stored currency (targets never convert).
+    /// The price target's own stored currency; the Budget line converts a USD or EUR target between the two by the deck's own rate, and a TIX target stays in TIX.
     #[serde(default)]
     pub price_target_currency: Option<PriceCurrency>,
     /// When the deck last changed, cards included. zwipe.net versions the
