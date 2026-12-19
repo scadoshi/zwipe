@@ -2104,6 +2104,22 @@ button.set-chip:focus-visible {
     margin-bottom: 0;
 }
 
+/* In a deck chart, an opened role's tags take a faint wash of the role's
+   selected fill, so they read as the lit role's and stand apart from the
+   role rows; the labels keep the text color. */
+.chart-chip-grid > .keyword-reveal > .keyword-reveal-inner > .otag-reveal-block > .card-detail-otags > .chip:not(.selected) {
+    --fill: color-mix(in srgb, var(--accent-primary) 28%, transparent);
+    --on-fill: var(--text-primary);
+    background-color: var(--fill);
+    color: var(--on-fill);
+}
+
+@media (hover: hover) {
+    .chart-chip-grid > .keyword-reveal > .keyword-reveal-inner > .otag-reveal-block > .card-detail-otags > .chip:not(.selected):hover {
+        background-color: color-mix(in srgb, var(--accent-primary) 36%, transparent);
+    }
+}
+
 /* One exposed tag's definition, telescoped under it, in a bubble like
    .keyword-reveal-text's. */
 .otag-def {
