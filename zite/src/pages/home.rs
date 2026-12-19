@@ -206,10 +206,52 @@ const DEMO_FOCUS_JS: &str = r"(() => {
     });
 })();";
 
+/// A scroll that comes to rest a little short of the demo's resting place, its top under the nav,
+/// is carried the rest of the way there. Only a visitor's own scroll counts, and only one that ended
+/// nearer the resting place than it started without crossing it, so a scroll moving away or past it
+/// lands where it was aimed and the demo's own layout changes never move the page.
+const DEMO_SETTLE_JS: &str = r"(() => {
+    const demo = document.querySelector('.home-demo');
+    if (!demo || demo.dataset.settle) return;
+    demo.dataset.settle = 'on';
+    const nav = document.querySelector('.nav-wrapper');
+    const point = () => demo.getBoundingClientRect().top + window.scrollY - (nav ? nav.offsetHeight : 0);
+    const off = new AbortController();
+    const opts = { passive: true, signal: off.signal };
+    let rest = window.scrollY;
+    let inputAt = -Infinity;
+    let touching = false;
+    const input = () => { inputAt = performance.now(); };
+    for (const t of ['wheel', 'keydown', 'pointerdown']) addEventListener(t, input, opts);
+    addEventListener('touchstart', () => { touching = true; input(); }, opts);
+    for (const t of ['touchend', 'touchcancel']) addEventListener(t, () => { touching = false; input(); }, opts);
+    const settle = () => {
+        if (!demo.isConnected) { off.abort(); return; }
+        if (touching) return;
+        const from = rest - point();
+        const to = window.scrollY - point();
+        rest = window.scrollY;
+        if (performance.now() - inputAt > 3000) return;
+        inputAt = -Infinity;
+        const near = Math.min(window.innerHeight * 0.3, 240);
+        if (Math.abs(to) < 2 || Math.abs(to) > near) return;
+        if (Math.sign(from) !== Math.sign(to) || Math.abs(to) >= Math.abs(from)) return;
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: point(), behavior: still ? 'auto' : 'smooth' });
+    };
+    if ('onscrollend' in window) {
+        addEventListener('scrollend', settle, opts);
+    } else {
+        let timer;
+        addEventListener('scroll', () => { clearTimeout(timer); timer = setTimeout(settle, 150); }, opts);
+    }
+})();";
+
 #[component]
 pub fn Home() -> Element {
     use_effect(|| {
         document::eval(DEMO_FOCUS_JS);
+        document::eval(DEMO_SETTLE_JS);
     });
     rsx! {
         PageMeta {
