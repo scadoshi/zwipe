@@ -205,7 +205,7 @@ pub static GUIDES: &[Guide] = &[
                 "Name a deck and pick a format. A commander format adds the command-zone fields: commander, plus partner, background, or signature spell where relevant.",
             ),
             Block::Image {
-                file: "getting-started/01-create-deck.webp",
+                file: "getting-started/01-create-deck-2.webp",
                 alt: "The Create deck form with the Commander format picked and Krenko, Mob Boss as commander",
                 caption: None,
             },
@@ -236,7 +236,7 @@ pub static GUIDES: &[Guide] = &[
                 "The deck view shows live stats, charts, and warnings with quick fixes. Trim with the remove flow, set a budget or land target, import or export. Each has its own guide below.",
             ),
             Block::Image {
-                file: "getting-started/03-deck-cards-2.webp",
+                file: "getting-started/03-deck-cards-3.webp",
                 alt: "A built deck's card list: featured commander and MVP images up top, quick add, and the group and filter rows",
                 caption: None,
             },
@@ -376,7 +376,7 @@ pub static GUIDES: &[Guide] = &[
                 "Open the deck, press the [[more]] beside its name and pick `Clear skips`. Every card you skipped or removed for that deck comes back right away.",
             ),
             Block::Image {
-                file: "swipe-memory/01-clear-skips.webp",
+                file: "swipe-memory/01-clear-skips-2.webp",
                 alt: "The Danger zone panel with the Clear skips row and its Clear button",
                 caption: None,
             },
@@ -704,7 +704,7 @@ pub static GUIDES: &[Guide] = &[
                 "Commander is 100 cards, singleton, 40 life; Oathbreaker is 60 with a planeswalker and signature spell; 60-card constructed formats allow four copies. Changing the format clears your commander.",
             ),
             Block::Image {
-                file: "commander-and-formats/01-format-picker.webp",
+                file: "commander-and-formats/01-format-picker-2.webp",
                 alt: "The Format picker with Commander selected",
                 caption: None,
             },
@@ -979,7 +979,7 @@ pub static GUIDES: &[Guide] = &[
                 "Zwipe alerts you once as the deck crosses 50%, 75%, and 100% of the budget (for example, \"Deck at 82% of your $50.00 budget\"), and a standing warning appears if you go over.",
             ),
             Block::Image {
-                file: "budgeting/01-budget-section.webp",
+                file: "budgeting/01-budget-section-2.webp",
                 alt: "The Budget section with the currency chips and a total past its price target",
                 caption: None,
             },
@@ -1009,7 +1009,7 @@ pub static GUIDES: &[Guide] = &[
                 "Cross the target while editing and Zwipe toasts \"Land target reached\" or \"Below land target\" with your target, like \"Land target reached (37)\", and a standing warning shows whenever you're under.",
             ),
             Block::Image {
-                file: "land-targets/01-mana-section.webp",
+                file: "land-targets/01-mana-section-2.webp",
                 alt: "The Mana section: lands against their target, average mana value, the curve, and cost fulfillment",
                 caption: None,
             },
@@ -1301,7 +1301,7 @@ pub static GUIDES: &[Guide] = &[
                 "Distributions has the Types, Card roles and Oracle tags charts; Card roles uses the same roles as the card chips. Card roles, Oracle tags and Draw odds show five rows with a See more. Mana holds Lands against their target, Average mana value, the curve (nonland cards by cost, 0 to 6+), Colors, and Mana cost fulfillment: each color's bar is its share of your colored sources, a notch marks its share of your colored pips, and a ✔ means the sources keep up.",
             ),
             Block::Image {
-                file: "deck-stats/01-distributions.webp",
+                file: "deck-stats/01-distributions-2.webp",
                 alt: "The Distributions section: average power and toughness, type bars, and roles below",
                 caption: None,
             },
@@ -1310,7 +1310,7 @@ pub static GUIDES: &[Guide] = &[
                 "The chance of drawing at least one card of a category (lands, or any other) by a chosen turn, stepped turn by turn.",
             ),
             Block::Image {
-                file: "deck-stats/02-draw-odds.webp",
+                file: "deck-stats/02-draw-odds-2.webp",
                 alt: "The Draw odds section with the turn stepper on the opening hand",
                 caption: None,
             },
@@ -1333,7 +1333,7 @@ pub static GUIDES: &[Guide] = &[
                 "Open the deck, press the [[more]] beside its name and pick `Import cards`, then choose a source (Text, or an Archidekt URL), a Mode (add to or replace the board), and a Board (Main, Maybe, or Side). Text is one card per line, like \"1 Sol Ring.\"",
             ),
             Block::Image {
-                file: "import-export/01-import-paste.webp",
+                file: "import-export/01-import-paste-2.webp",
                 alt: "The Import screen with a decklist pasted in and the source, mode, and board chips set",
                 caption: None,
             },
@@ -1341,7 +1341,7 @@ pub static GUIDES: &[Guide] = &[
                 "After importing, matched cards show under Imported and anything unmatched under Failed, each with a reason.",
             ),
             Block::Image {
-                file: "import-export/02-imported.webp",
+                file: "import-export/02-imported-2.webp",
                 alt: "A finished import, matched cards listed under Imported with a count",
                 caption: None,
             },
@@ -1350,7 +1350,7 @@ pub static GUIDES: &[Guide] = &[
                 "`Export cards`, under the same [[more]], builds a plain decklist with Commander, Deck, Maybeboard, and Sideboard sections. Toggle which boards to include, then press the [[copy]].",
             ),
             Block::Image {
-                file: "import-export/03-export.webp",
+                file: "import-export/03-export-2.webp",
                 alt: "The Export screen: board chips above a decklist split into Commander and Deck",
                 caption: None,
             },
