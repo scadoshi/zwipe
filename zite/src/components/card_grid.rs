@@ -3,7 +3,7 @@
 //! The deck page's cursor walks the grid as laid out ([`use_card_grid_cursor`]) and Enter opens
 //! the cursor's card. The card keys act on the cursor's card, else the hovered one, else the one
 //! whose details are open: `d` opens or closes its details in the deck page's Stacks drawer
-//! ([`DeckStackDrawer`]), a side drawer with no scrim that the cursor keys pass through and that
+//! (`DeckStackDrawer`), a side drawer with no scrim that the cursor keys pass through and that
 //! swaps to each card the cursor lands on; `i` lifts its image, `p` opens its Printings and `v`
 //! turns it. zwipe.net has no decks to send a card to, so there is no Send to.
 

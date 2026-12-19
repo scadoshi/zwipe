@@ -1,7 +1,7 @@
 //! The card keys every card answers on the web, wherever it shows: `p` Printings, Shift+P Send
 //! to, `i` the image, `v` the other face (or a meld half's Meld) and `d` its details
 //! ([`CardReadKey`]). Each screen finds the card the keys act on (the one the keyboard moved to,
-//! else the hovered one) and where its overlays live; [`CardKeys::press`] does the rest, the same
+//! else the hovered one) and where its overlays live; `CardKeys::press` does the rest, the same
 //! on every screen. Signed out, Send to goes to Create account and comes back to the card's Send
 //! to, as the card page's does.
 

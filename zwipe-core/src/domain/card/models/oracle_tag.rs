@@ -183,7 +183,7 @@ const NAME_EXCEPTIONS: &[(&str, &str)] = &[
 /// the first letter capitalized, `repeatable-creature-tokens` showing as
 /// `Repeatable creature tokens`.
 ///
-/// Fragments in [`NAME_EXCEPTIONS`] keep their own spelling (`etb` is
+/// Fragments in `NAME_EXCEPTIONS` keep their own spelling (`etb` is
 /// `ETB`, `pp` is `+1/+1`). Scryfall writes an apostrophe as a hyphen, so a
 /// lone `s` joins the word before it as `'s`, and a lone `t` after a word
 /// ending in `n` joins it as `'t` (`x-doesn-t-matter` shows as

@@ -5,7 +5,7 @@
 //! in the head's more options menu. Below the deck page's side column breakpoint it is the app's: the
 //! deck opens on its cards, a layer over its Profile, and a switch under the
 //! head moves to the Profile (`?view=profile`) and back. A deck the server
-//! doesn't have is the deck dead end ([`DeckMissing`]).
+//! doesn't have is the deck dead end (`DeckMissing`).
 
 pub mod body;
 pub(crate) mod cards_layer;

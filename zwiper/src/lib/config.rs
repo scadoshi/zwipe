@@ -45,7 +45,7 @@ const LOCAL_WEB_APP_PORT: u16 = 8080;
 
 impl Config {
     /// The web app beside a server that isn't zwipe.net's: the same scheme and host on
-    /// [`LOCAL_WEB_APP_PORT`], as a local or LAN dev setup runs them. `None` for the public server,
+    /// `LOCAL_WEB_APP_PORT`, as a local or LAN dev setup runs them. `None` for the public server,
     /// whose web app is app.zwipe.net.
     #[must_use]
     pub fn local_web_app(&self) -> Option<String> {

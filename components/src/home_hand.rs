@@ -798,7 +798,7 @@ const HAND_KEYS_JS: &str = r"if (!window.__zwipeHandKeys) {
 }";
 
 /// Where focus goes once a card lifted from the hand by Enter or Space sets down: back to that
-/// card's link, which holds it again ([`HAND_KEYS_JS`]). Nothing matches once a press has come
+/// card's link, which holds it again (`HAND_KEYS_JS`). Nothing matches once a press has come
 /// since.
 pub const HAND_REFOCUS: &str = "ul.home-hand > .home-hand-card[data-back] > .home-hand-link";
 

@@ -3,7 +3,7 @@
 //! orangui is the generic kit: themes, panels, nav, charts, the entrance
 //! effects and the app and site kits. This crate re-exports, by name, the
 //! orangui items `zwiper` (the app) and `zite` (the site) use, so they keep one
-//! import path, and adds what needs `zwipe-core`: [`CardDetails`], [`CardRow`] and the [`CardListFold`] that holds a list of them, with Show more ([`ListMore`]) and its [`MoreGhostRows`],
+//! import path, and adds what needs `zwipe-core`: [`CardDetails`], [`CardRow`] and the `CardListFold` that holds a list of them, with Show more ([`ListMore`]) and its [`MoreGhostRows`],
 //! [`CardRoleChips`], [`RoleTags`], [`OtagDef`], [`KeywordChips`],
 //! [`OracleText`], [`FlippableCardImage`], [`ChangelogFilters`] and
 //! [`ChangelogReleases`], the deck charts ([`BarChart`], [`DeckCharts`], [`ColorChart`], [`ManaCurve`], [`ManaFulfillment`],

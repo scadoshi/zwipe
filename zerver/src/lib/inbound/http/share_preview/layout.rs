@@ -151,7 +151,7 @@ pub struct Preview {
     /// Profile shows it; 0 with none.
     pub avg_mana_value: f64,
     /// The type chart's rows, `(label, count)`, the most common first, at
-    /// most [`MAX_TYPES`] of them.
+    /// most `MAX_TYPES` of them.
     pub types: Vec<(&'static str, usize)>,
     /// Cards per color in WUBRG order, then the colorless cards, as the
     /// Playstyle colors bar splits them.
