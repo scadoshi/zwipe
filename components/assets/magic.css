@@ -252,9 +252,22 @@
     opacity: 1;
 }
 
+/* The clip reaches a room past the content's sides and bottom, so the chips
+   and buttons a reveal holds keep their whole shadow. Shut, the margins take
+   the room back and the reveal adds no height. Open with something pressable
+   in it, the bottom room is real space, so the row under it never covers
+   the shadow. A reveal inside another leaves that space to the outer one. */
 .keyword-reveal-inner {
+    --reveal-shadow-room: var(--space-2);
     overflow: hidden;
     min-height: 0;
+    padding: 0 var(--reveal-shadow-room) var(--reveal-shadow-room);
+    margin: 0 calc(-1 * var(--reveal-shadow-room)) calc(-1 * var(--reveal-shadow-room));
+    transition: margin-bottom 0.2s ease;
+}
+
+.keyword-reveal.open > .keyword-reveal-inner:has(button):not(.keyword-reveal-inner *) {
+    margin-bottom: 0;
 }
 
 .keyword-reveal-text {
@@ -7296,6 +7309,7 @@ h3.group-heading {
    on to end runs for 1ms, so its animationend still comes. */
 @media (prefers-reduced-motion: reduce) {
     .keyword-reveal,
+    .keyword-reveal-inner,
     .chart-fold,
     .card-row-collapse,
     .card-row-collapse.open,
