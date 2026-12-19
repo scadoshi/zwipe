@@ -30,11 +30,11 @@ const PHONE_CAPTURE: Pixels = Pixels {
 #[must_use]
 pub fn image_size(file: &str) -> Pixels {
     match file {
-        "share-your-deck/02-shared-page-app.webp" => Pixels {
+        "share-your-deck/02-shared-page-app-2.webp" => Pixels {
             width: 1236,
             height: 1213,
         },
-        "keyboard-shortcuts/01-shortcuts-sheet.webp" => Pixels {
+        "keyboard-shortcuts/01-shortcuts-sheet-2.webp" => Pixels {
             width: 1440,
             height: 900,
         },
@@ -1035,7 +1035,7 @@ pub static GUIDES: &[Guide] = &[
                 "Open Tags from the edit form, then select a tag to add or remove it; each tag shows its definition up top. Search by name, and use × to clear them all.",
             ),
             Block::Image {
-                file: "deck-tags/01-tag-picker.webp",
+                file: "deck-tags/01-tag-picker-2.webp",
                 alt: "The Deck tags picker at five of five, the selected tag's definition above the list",
                 caption: None,
             },
@@ -1072,7 +1072,7 @@ pub static GUIDES: &[Guide] = &[
                 "The Oracle tags field shows a curated set of the most useful tags up front, and search reaches the rest, about 4,600 in all. A deck can hold up to 30.",
             ),
             Block::Image {
-                file: "oracle-tags/01-tag-search.webp",
+                file: "oracle-tags/01-tag-search-2.webp",
                 alt: "The Oracle tags picker mid-search, with the selected tags outlined",
                 caption: None,
             },
@@ -1084,7 +1084,7 @@ pub static GUIDES: &[Guide] = &[
                 "Selected tags sharpen which cards Zwipe suggests while you swipe, and on a commander deck they shape the synergy order. See [[guide:synergy]].",
             ),
             Block::Image {
-                file: "oracle-tags/02-tags-section.webp",
+                file: "oracle-tags/02-tags-section-2.webp",
                 alt: "The deck view's Tags section: deck tags, the Oracle tags they seeded, and other tags below",
                 caption: None,
             },
@@ -1112,7 +1112,7 @@ pub static GUIDES: &[Guide] = &[
                 "An A to Z rail sits at the top, plus # for tags that start with a number. Select a letter to list its tags alphabetically.",
             ),
             Block::Image {
-                file: "oracle-tag-dictionary/01-by-letter.webp",
+                file: "oracle-tag-dictionary/01-by-letter-2.webp",
                 alt: "The dictionary on the letter S, each entry with its description and parent tag",
                 caption: None,
             },
@@ -1121,7 +1121,7 @@ pub static GUIDES: &[Guide] = &[
                 "Search matches the whole catalog by tag name or description. A broad search shows the first matches.",
             ),
             Block::Image {
-                file: "oracle-tag-dictionary/02-search.webp",
+                file: "oracle-tag-dictionary/02-search-2.webp",
                 alt: "A dictionary search for burn, listing the tag and its relatives",
                 caption: None,
             },
@@ -1151,7 +1151,7 @@ pub static GUIDES: &[Guide] = &[
                 "Select a role chip to see the Oracle tags under it. A trailing \"Other tags\" chip holds tags that fall under no role.",
             ),
             Block::Image {
-                file: "card-roles/01-role-chips-2.webp",
+                file: "card-roles/01-role-chips-3.webp",
                 alt: "An expanded card row with its Card roles chips, one opened to its Oracle tags",
                 caption: None,
             },
@@ -1180,7 +1180,7 @@ pub static GUIDES: &[Guide] = &[
                 "Oracle tags are specific: `Spot removal`, `Ramp`, `Sacrifice outlet`. Add or remove them directly to fine-tune. Selected Oracle tags sharpen which cards Zwipe suggests.",
             ),
             Block::Image {
-                file: "tags-roles-and-oracle-tags/01-deck-and-oracle-tags.webp",
+                file: "tags-roles-and-oracle-tags/01-deck-and-oracle-tags-2.webp",
                 alt: "A deck's Tags section: its deck tags over the Oracle tags they selected",
                 caption: None,
             },
@@ -1189,7 +1189,7 @@ pub static GUIDES: &[Guide] = &[
                 "You never assign card roles; they're computed from a card's Oracle tags and shown as chips (Removal, Ramp, Card advantage) when you expand a card's row or open its rules. Select a role to see the Oracle tags under it. You can filter the stack by role.",
             ),
             Block::Image {
-                file: "tags-roles-and-oracle-tags/02-role-to-oracle-tags-2.webp",
+                file: "tags-roles-and-oracle-tags/02-role-to-oracle-tags-3.webp",
                 alt: "A card's row expanded: its card roles, with Ramp selected to show the Oracle tags under it",
                 caption: None,
             },
@@ -1217,7 +1217,7 @@ pub static GUIDES: &[Guide] = &[
                 "In a deck's card list, expand a card's row and press [[star]]. A gold ★ marks the row; pressing [[star]] again frees the slot.",
             ),
             Block::Image {
-                file: "deck-mvps/01-featured-strip-2.webp",
+                file: "deck-mvps/01-featured-strip-3.webp",
                 alt: "A deck's featured strip: the commander beside three starred MVPs",
                 caption: None,
             },
@@ -1253,7 +1253,7 @@ pub static GUIDES: &[Guide] = &[
                 "The link copies to your clipboard.",
             ]),
             Block::Image {
-                file: "share-your-deck/01-share-dialog.webp",
+                file: "share-your-deck/01-share-dialog-2.webp",
                 alt: "The Share deck dialog before sharing, with its Create link button",
                 caption: None,
             },
@@ -1265,7 +1265,7 @@ pub static GUIDES: &[Guide] = &[
                 "The page mirrors your deck view: name, format, and tags up top, your commander and starred MVPs as card images (select one for the full art), and the same collapsible sections as the app: Budget, Tags, Distributions, Mana, and Draw odds.",
             ),
             Block::Image {
-                file: "share-your-deck/02-shared-page-app.webp",
+                file: "share-your-deck/02-shared-page-app-2.webp",
                 alt: "A shared deck in a browser at app.zwipe.net: its commander featured, the View and Group controls, the card list below",
                 caption: None,
             },
@@ -1278,7 +1278,7 @@ pub static GUIDES: &[Guide] = &[
                 "Same dialog, Stop sharing. The link stops working right away, and sharing again makes a new one.",
             ),
             Block::Image {
-                file: "share-your-deck/03-stop-share-2.webp",
+                file: "share-your-deck/03-stop-share-3.webp",
                 alt: "The dialog once shared, offering Copy link and Stop sharing",
                 caption: None,
             },
@@ -1368,7 +1368,7 @@ pub static GUIDES: &[Guide] = &[
                 "On a computer, the web app at app.zwipe.net answers the keyboard. Shift+H lists every key the page you're on knows.",
             ),
             Block::Image {
-                file: "keyboard-shortcuts/01-shortcuts-sheet.webp",
+                file: "keyboard-shortcuts/01-shortcuts-sheet-2.webp",
                 alt: "The keyboard shortcuts sheet over a deck's cards, its keys grouped under Navigation, Card, and Page",
                 caption: None,
             },
