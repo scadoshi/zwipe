@@ -6,7 +6,10 @@
 
 const SHEETS: [(&str, &str); 2] = [
     ("magic.css", include_str!("../assets/magic.css")),
-    ("screens/components.css", include_str!("../assets/screens/components.css")),
+    (
+        "screens/components.css",
+        include_str!("../assets/screens/components.css"),
+    ),
 ];
 
 /// Selectors that draw a row's art box.
@@ -29,7 +32,9 @@ fn every_row_art_corner_is_the_one_token() {
     let mut seen = 0;
     for (name, css) in SHEETS {
         for selector in ART_SELECTORS {
-            let Some(body) = rule(css, selector) else { continue };
+            let Some(body) = rule(css, selector) else {
+                continue;
+            };
             seen += 1;
             if selector == ".card-row {" {
                 assert!(

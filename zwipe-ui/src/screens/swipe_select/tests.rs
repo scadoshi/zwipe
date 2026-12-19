@@ -806,10 +806,17 @@ fn a_failed_save_names_the_card_and_puts_it_back_on_top() {
             Effect::Quiet(Toast::quick(ToastKind::Error, NOT_SAVED)),
         ]
     );
-    assert_eq!(state.window()[0].scryfall_data.name, "Commander 0", "back on top");
+    assert_eq!(
+        state.window()[0].scryfall_data.name,
+        "Commander 0",
+        "back on top"
+    );
     assert_eq!(
         state.update(Action::Undo),
-        vec![Effect::Toast(Toast::normal(ToastKind::Info, NOTHING_TO_UNDO))],
+        vec![Effect::Toast(Toast::normal(
+            ToastKind::Info,
+            NOTHING_TO_UNDO
+        ))],
         "the failed save is no longer a swipe to undo"
     );
 }

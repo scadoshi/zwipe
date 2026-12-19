@@ -322,7 +322,10 @@ fn the_name_error_holds_save_while_it_shows() {
 fn save_waits_for_a_name() {
     let mut state = create();
     assert!(!state.is_filled());
-    assert!(state.update(Action::Save).is_empty(), "an empty form sends nothing");
+    assert!(
+        state.update(Action::Save).is_empty(),
+        "an empty form sends nothing"
+    );
     assert_eq!(state.name_error(), None);
     let _ = state.update(Action::SetName("Burn".to_owned()));
     assert!(state.is_filled());
@@ -330,7 +333,10 @@ fn save_waits_for_a_name() {
     assert!(!state.is_filled(), "a cleared name holds Save again");
     let _ = state.update(Action::SetName("   ".to_owned()));
     assert!(!state.is_filled(), "spaces alone are not a name");
-    assert!(state.update(Action::Save).is_empty(), "spaces alone send nothing");
+    assert!(
+        state.update(Action::Save).is_empty(),
+        "spaces alone send nothing"
+    );
     assert!(!state.is_saving());
 }
 
@@ -1457,7 +1463,11 @@ fn an_unset_land_target_shows_the_format_s_default() {
         land_target_label(None, Some(Format::Standard)),
         "17 (default)"
     );
-    assert_eq!(land_target_label(None, None), LAND_DEFAULT, "no format, no count");
+    assert_eq!(
+        land_target_label(None, None),
+        LAND_DEFAULT,
+        "no format, no count"
+    );
     assert!(land_target_is_placeholder(None, None));
     assert!(!land_target_is_placeholder(None, Some(Format::Commander)));
     assert!(!land_target_is_placeholder(Some(36), None));

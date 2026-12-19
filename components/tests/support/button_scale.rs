@@ -366,8 +366,14 @@ pub(crate) fn catches_planted_sizes() {
     assert_eq!(
         help,
         [
-            (".screen-title > .info-button".to_string(), "height".to_string()),
-            (".y > .page-header-corner".to_string(), "min-width".to_string()),
+            (
+                ".screen-title > .info-button".to_string(),
+                "height".to_string()
+            ),
+            (
+                ".y > .page-header-corner".to_string(),
+                "min-width".to_string()
+            ),
         ]
     );
 }

@@ -26,8 +26,8 @@ use crate::icons::FLIP;
 use crate::meld::{MeldSource, MeldToggle, use_meld};
 use crate::printing_face::{PrintingsFace, hand_face_then};
 use crate::{
-    CardIconButton, CardRoleChips, ImageButton, KeptChips, KeywordChips, MELD, ManaCost, OracleText, Panel,
-    ScreenHintButton, SetChip, data_action, use_copy_finish,
+    CardIconButton, CardRoleChips, ImageButton, KeptChips, KeywordChips, MELD, ManaCost,
+    OracleText, Panel, ScreenHintButton, SetChip, data_action, use_copy_finish,
 };
 
 /// One card face's rules text, extracted for display. Single-faced cards yield
@@ -626,15 +626,19 @@ pub fn CardDetailsPanel(
         None => "card-details-panel".to_string(),
     };
 
-    let cost = (!cost.is_empty()).then(|| rsx! {
-        ManaCost { text: cost, class: "card-details-cost".to_string() }
+    let cost = (!cost.is_empty()).then(|| {
+        rsx! {
+            ManaCost { text: cost, class: "card-details-cost".to_string() }
+        }
     });
     // The space before the cost is a word space in the title, as the page heading and the sheet titles draw it.
     let title_cost = cost.clone().map(|cost| rsx! { " " {cost} });
-    let title_bar = (page_heading && !headless).then(|| rsx! {
-        div { class: "with-hint",
-            h1 { class: "panel-title", "{name}" " " {cost.clone()} }
-            ScreenHintButton {}
+    let title_bar = (page_heading && !headless).then(|| {
+        rsx! {
+            div { class: "with-hint",
+                h1 { class: "panel-title", "{name}" " " {cost.clone()} }
+                ScreenHintButton {}
+            }
         }
     });
     rsx! {

@@ -39,9 +39,10 @@ use components::swipe_stack::{
     Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    BackArrow, CardGhost, DockButtonGhost, DockEye, DockFilter, FromRow, LastRow, LoadFailed, MeldSource,
-    PageHeader, PanelSide, PrintingsFace, ScreenTitle, SwipePanel, use_title_in_header, TOAST_QUICK, open_on_shown_face, spawn_write_in_order,
-    turn_face, use_details_eye, use_kept, use_kept_open, use_mounted, use_overlay_back,
+    BackArrow, CardGhost, DockButtonGhost, DockEye, DockFilter, FromRow, LastRow, LoadFailed,
+    MeldSource, PageHeader, PanelSide, PrintingsFace, ScreenTitle, SwipePanel, TOAST_QUICK,
+    open_on_shown_face, spawn_write_in_order, turn_face, use_details_eye, use_kept, use_kept_open,
+    use_mounted, use_overlay_back, use_title_in_header,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -1087,9 +1088,11 @@ fn SwipeSelectBody(
                 // A failure says which card it was and brings that card back on top for another
                 // try, in place of the generic toast.
                 let saved = authed
-                    .try_run_field("add_commander_maybeboard", |_| true, |c, s| async move {
-                        c.add_commander_maybeboard_card(oracle_id, &s).await
-                    })
+                    .try_run_field(
+                        "add_commander_maybeboard",
+                        |_| true,
+                        |c, s| async move { c.add_commander_maybeboard_card(oracle_id, &s).await },
+                    )
                     .await
                     .is_ok();
                 if !saved && mounted.get() {
@@ -1106,7 +1109,10 @@ fn SwipeSelectBody(
                         s.insert_current(card.clone());
                     }
                     drop(s);
-                    toast.error(save_failed(&card.scryfall_data.name), ToastOptions::default());
+                    toast.error(
+                        save_failed(&card.scryfall_data.name),
+                        ToastOptions::default(),
+                    );
                     confirm.say(NOT_SAVED);
                 }
                 if saved && let Some(stores) = stores {

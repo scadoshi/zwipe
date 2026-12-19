@@ -10,8 +10,7 @@
 //! for the Printings sheet.
 
 use dioxus::prelude::*;
-use zwipe_core::domain::card::Card;
-use zwipe_core::domain::card::oracle_tag;
+use zwipe_core::domain::card::{Card, oracle_tag};
 use zwipe_core::domain::user::models::hints::OneTimeHint;
 use zwipe_ui::hint::one_time;
 use zwipe_ui::shortcuts::{self, CardReadKey};

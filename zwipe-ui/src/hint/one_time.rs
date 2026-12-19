@@ -112,9 +112,15 @@ pub fn deck_list(layout: DeckLayout) -> HintContent {
                 key("Group"),
                 text(" groups the list by format, color or tag, and "),
                 key("Sort"),
-                text(" orders it by name, size, format, last change or price, ascending or descending"),
+                text(
+                    " orders it by name, size, format, last change or price, ascending or descending",
+                ),
             ]),
-            bullet(vec![text("The color chips and "), key("Tags"), text(" narrow it")]),
+            bullet(vec![
+                text("The color chips and "),
+                key("Tags"),
+                text(" narrow it"),
+            ]),
             bullet(create),
         ],
     )
@@ -200,7 +206,9 @@ pub fn first_deck(layout: DeckLayout) -> HintContent {
     blocks.extend([
         bullet(vec![
             icon_key(KeyIcon::More),
-            text(" beside the name shares, buys, clones, imports, exports, clears skips and deletes"),
+            text(
+                " beside the name shares, buys, clones, imports, exports, clears skips and deletes",
+            ),
         ]),
         bullet(vec![text(
             "Warnings flag rule problems, each with a quick fix",
@@ -301,7 +309,9 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                 bullet(vec![
                     text("Swipe "),
                     emph("up", Role::Maybe),
-                    text(" moves it between mainboard and maybeboard; a sideboard card goes to the maybeboard"),
+                    text(
+                        " moves it between mainboard and maybeboard; a sideboard card goes to the maybeboard",
+                    ),
                 ]),
                 bullet(vec![
                     text("Swipe "),
@@ -314,7 +324,10 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                     emph("From", Role::Primary),
                     text(" picks which board you are trimming: Main, Maybe or Side"),
                 ]),
-                line(vec![icon_key(KeyIcon::Refresh), text(" starts the stack over")]),
+                line(vec![
+                    icon_key(KeyIcon::Refresh),
+                    text(" starts the stack over"),
+                ]),
             ],
         ),
         OneTimeHint::Filter => content(
@@ -490,7 +503,9 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                 ]),
                 bullet(vec![
                     key("Last year"),
-                    text(" is your swipes and searches each day, a stronger color for a busier day"),
+                    text(
+                        " is your swipes and searches each day, a stronger color for a busier day",
+                    ),
                 ]),
                 bullet(vec![text(
                     "A lit square is one of your biggest days. Select a square to see its counts",
@@ -595,7 +610,10 @@ pub fn swipe_select(mode: SwipeSelectMode, layout: DeckLayout) -> HintContent {
         icon_key(KeyIcon::ArrowDown),
         text(" undoes the last swipe"),
     ]));
-    blocks.push(line(vec![icon_key(KeyIcon::Refresh), text(" starts the stack over")]));
+    blocks.push(line(vec![
+        icon_key(KeyIcon::Refresh),
+        text(" starts the stack over"),
+    ]));
     let title = match mode {
         SwipeSelectMode::Suggested { has_filter } => {
             let why = match layout {
@@ -900,7 +918,9 @@ mod tests {
         );
         assert_eq!(
             last(DeckLayout::Narrow).as_deref(),
-            Some("refresh runs the search again, eye shows the card's details, and the deck count opens the deck"),
+            Some(
+                "refresh runs the search again, eye shows the card's details, and the deck count opens the deck"
+            ),
         );
     }
 

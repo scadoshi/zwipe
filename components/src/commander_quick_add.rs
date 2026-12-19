@@ -3,9 +3,7 @@
 
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
-use zwipe_ui::screens::commander_maybeboard::{
-    NO_RESULTS, QUICK_ADD, QuickAddResults, SEARCHING,
-};
+use zwipe_ui::screens::commander_maybeboard::{NO_RESULTS, QUICK_ADD, QuickAddResults, SEARCHING};
 
 use crate::{CompactField, MatchButton, MatchNote, MatchPane, ResultChipsGhost};
 

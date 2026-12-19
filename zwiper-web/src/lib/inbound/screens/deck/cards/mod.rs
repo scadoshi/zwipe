@@ -11,8 +11,8 @@ use std::collections::HashMap;
 
 use components::{
     CardDetailsPanel, CardDetailsPanelSkeleton, CardStatsFolds, CardStatsGhost, DeckDrawerBody,
-    DeckDrawerGhost, PanelSide, STATS_COLUMN_PX, StatsPlace, SwipePanel, TOAST_NORMAL, share_face, use_min_width,
-    use_shared_face, use_wide,
+    DeckDrawerGhost, PanelSide, STATS_COLUMN_PX, StatsPlace, SwipePanel, TOAST_NORMAL, share_face,
+    use_min_width, use_shared_face, use_wide,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, Toasts};

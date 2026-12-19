@@ -70,7 +70,9 @@ pub(super) fn SectionRows(
     while let Some(mut row) = rows.get(i).copied() {
         let pair = match row {
             Row::Label { text, .. } => pair_label(text),
-            Row::Text(_) | Row::Number(_) | Row::Chips(_) | Row::Stepper(_) | Row::Picker(_) => None,
+            Row::Text(_) | Row::Number(_) | Row::Chips(_) | Row::Stepper(_) | Row::Picker(_) => {
+                None
+            }
         };
         if matches!(row, Row::Label { .. }) || groups.is_empty() {
             let head = pair.map(|(head, ..)| head);
@@ -84,7 +86,9 @@ pub(super) fn SectionRows(
             let class = pair.map_or("filter-group", |(.., class)| class);
             groups.push((class, Vec::new()));
         }
-        let Some((_, out)) = groups.last_mut() else { break };
+        let Some((_, out)) = groups.last_mut() else {
+            break;
+        };
         let next = rows.get(i.saturating_add(1)).copied();
         // A text box clears from the × beside it, so its label keeps none.
         // Every other label that can show a × keeps its place at the end of
@@ -710,7 +714,9 @@ fn Picker(
         let d = draft.read();
         let catalog = catalog.read();
         let results = if open() {
-            field.results_and_more(&d.draft, &query(), &sources, &catalog).0
+            field
+                .results_and_more(&d.draft, &query(), &sources, &catalog)
+                .0
         } else {
             Vec::new()
         };
@@ -1099,11 +1105,15 @@ mod tests {
         // A lone row's label line already stands over its chips.
         for group in &with_mode {
             assert!(
-                !group.starts_with(" filter-sub") || group.starts_with(" filter-sub filter-sub-stacked\""),
+                !group.starts_with(" filter-sub")
+                    || group.starts_with(" filter-sub filter-sub-stacked\""),
                 "{group}"
             );
         }
-        let stacked = with_mode.iter().filter(|g| g.starts_with(" filter-sub filter-sub-stacked")).count();
+        let stacked = with_mode
+            .iter()
+            .filter(|g| g.starts_with(" filter-sub filter-sub-stacked"))
+            .count();
         assert_eq!(stacked, 7, "{html}");
     }
 

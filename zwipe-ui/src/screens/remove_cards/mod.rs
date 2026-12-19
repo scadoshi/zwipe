@@ -930,7 +930,10 @@ impl State {
                     *e
                 }));
                 if undo.is_some() {
-                    vec![Effect::Confirm(Toast::quick(ToastKind::Success, UNDID_REMOVE))]
+                    vec![Effect::Confirm(Toast::quick(
+                        ToastKind::Success,
+                        UNDID_REMOVE,
+                    ))]
                 } else if in_deck {
                     self.bring_back_swiped(card_id, |action| {
                         matches!(action, RemoveAction::Remove { .. })
@@ -1015,7 +1018,9 @@ impl State {
                 entry.deck_card.mvp_at = starred;
             }
         }
-        self.bring_back_swiped(card_id, |action| matches!(action, RemoveAction::MoveBoard { .. }));
+        self.bring_back_swiped(card_id, |action| {
+            matches!(action, RemoveAction::MoveBoard { .. })
+        });
         vec![Effect::Quiet(Toast::quick(ToastKind::Error, NOT_MOVED))]
     }
 
@@ -1746,12 +1751,17 @@ impl State {
     /// write is still out, for an error toast that names it.
     #[must_use]
     pub fn card_name(&self, card_id: Uuid) -> Option<&str> {
-        let swiped = self.stack.history().iter().rev().find_map(|action| match action {
-            RemoveAction::Remove { card, .. } | RemoveAction::MoveBoard { card, .. } => {
-                Some(&**card).filter(|c| c.scryfall_data.id == card_id)
-            }
-            RemoveAction::Keep => None,
-        });
+        let swiped = self
+            .stack
+            .history()
+            .iter()
+            .rev()
+            .find_map(|action| match action {
+                RemoveAction::Remove { card, .. } | RemoveAction::MoveBoard { card, .. } => {
+                    Some(&**card).filter(|c| c.scryfall_data.id == card_id)
+                }
+                RemoveAction::Keep => None,
+            });
         self.entries
             .iter()
             .map(|e| &e.card)

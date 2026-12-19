@@ -3,9 +3,9 @@ use std::collections::{HashMap, HashSet};
 use ::components::featured_strip::FeaturedStrip;
 use components::icons::{self};
 use components::{
-    Button, ButtonVariant, CardsViewSwitch, Chip, DeckEditActions, DeckFacts, DeckHead, DeckMoreActions,
-    DeckRowHost, DeckSection, DeckStackDrawer, DeckStacks, DockAction, DockFilter, GroupBuyDialog,
-    GroupFold, MoreMenu, PickedCopy, ScreenHint, TailPlace, Toasts, group_tail,
+    Button, ButtonVariant, CardsViewSwitch, Chip, DeckEditActions, DeckFacts, DeckHead,
+    DeckMoreActions, DeckRowHost, DeckSection, DeckStackDrawer, DeckStacks, DockAction, DockFilter,
+    GroupBuyDialog, GroupFold, MoreMenu, PickedCopy, ScreenHint, TailPlace, Toasts, group_tail,
     use_group_buy, use_settle, use_stack_details, use_stack_details_sync, use_toast,
 };
 use dioxus::core::spawn_forever;
@@ -787,7 +787,11 @@ pub fn View(deck_id: Uuid) -> Element {
         let Some(HeldDeck(held)) = held else {
             return;
         };
-        let Some(deck) = held.read().clone().filter(|deck| deck.deck_profile.id == deck_id) else {
+        let Some(deck) = held
+            .read()
+            .clone()
+            .filter(|deck| deck.deck_profile.id == deck_id)
+        else {
             return;
         };
         let filter = Box::new(filter_builder.peek().clone());

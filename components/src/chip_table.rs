@@ -225,7 +225,10 @@ mod tests {
         );
         assert_eq!(html.matches(r#"class="cell""#).count(), 2, "{html}");
         assert_eq!(html.matches(r#"colspan="3""#).count(), 2, "{html}");
-        assert!(html.contains(r#"class="chip" title="A">A</button>"#), "{html}");
+        assert!(
+            html.contains(r#"class="chip" title="A">A</button>"#),
+            "{html}"
+        );
         assert!(
             html.contains(r#"<span class="stat-chip stat-chip-muted" title="B">B</span>"#),
             "{html}"

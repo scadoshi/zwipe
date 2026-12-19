@@ -22,9 +22,8 @@ use dioxus_primitives::toast::{Toasts, use_toast};
 use uuid::Uuid;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
-use zwipe_ui::hint::browse_swipe;
 use zwipe_ui::hint::one_time::DeckLayout;
-use zwipe_ui::hint::search_results as hint_copy;
+use zwipe_ui::hint::{browse_swipe, search_results as hint_copy};
 use zwipe_ui::screens::card_results::{self, Action, Effect, State, Status};
 use zwipe_ui::stack;
 
@@ -340,7 +339,11 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
 
     // Swiping, the hint names the swipe mode's own moves and dock keys instead of the page's.
     let hint = if swiping {
-        let layout = if wide() { DeckLayout::Wide } else { DeckLayout::Narrow };
+        let layout = if wide() {
+            DeckLayout::Wide
+        } else {
+            DeckLayout::Narrow
+        };
         browse_swipe::content(hint_copy::TITLE, layout, driver.send_to.offered())
     } else {
         hint_copy::content()

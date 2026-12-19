@@ -18,7 +18,10 @@ const NOT_ROW_LABELS: [(&str, &str); 16] = [
     ("activity-ghost-label", "a skeleton bar"),
     ("card-details-ghost-label", "a skeleton bar"),
     ("card-group-label", "a deck group's heading over its cards"),
-    ("card-search-label", "the search glass, an icon with no words"),
+    (
+        "card-search-label",
+        "the search glass, an icon with no words",
+    ),
     ("chart-chip-label", "a chart bar's own words"),
     ("chart-label", "a chart bar's own words"),
     ("chart-row-label", "a chart bar's own words"),
@@ -132,7 +135,11 @@ fn workspace_sources() -> Vec<(String, String)> {
         .into_iter()
         .filter_map(|path| {
             let text = fs::read_to_string(&path).ok()?;
-            let name = path.strip_prefix(&root).ok()?.to_string_lossy().into_owned();
+            let name = path
+                .strip_prefix(&root)
+                .ok()?
+                .to_string_lossy()
+                .into_owned();
             Some((name, text))
         })
         .collect()
@@ -160,7 +167,10 @@ fn every_listed_class_is_still_used() {
     let files = workspace_sources();
     for (class, what) in NOT_ROW_LABELS {
         let used = files.iter().any(|(_, text)| text.contains(class));
-        assert!(used, "{class} ({what}) is no longer used; drop it from NOT_ROW_LABELS");
+        assert!(
+            used,
+            "{class} ({what}) is no longer used; drop it from NOT_ROW_LABELS"
+        );
     }
 }
 

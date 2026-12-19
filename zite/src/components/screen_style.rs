@@ -65,8 +65,7 @@ pub(crate) fn HeaderTitleStyle() -> Element {
 const SETS_SCOPE: &str = ".zite-screen, .zite-layer";
 
 /// [`DECK_PAGE_CSS`] inside [`SETS_SCOPE`].
-static DECK_PAGE_SCOPED: LazyLock<String> =
-    LazyLock::new(|| scoped_css(DECK_PAGE_CSS, SETS_SCOPE));
+static DECK_PAGE_SCOPED: LazyLock<String> = LazyLock::new(|| scoped_css(DECK_PAGE_CSS, SETS_SCOPE));
 
 /// Where Home's demo takes the deck page's rules: the layer its sheets open in, which holds a
 /// tag's examples from the demo's filter. The demo's own stack sits outside it and keeps the
@@ -190,7 +189,10 @@ mod tests {
         let scope_at = out.find("@scope (.s)").unwrap();
         assert!(out.find("@keyframes spin").unwrap() < scope_at, "{out}");
         assert!(!out.contains("@import") && !out.contains("a note"), "{out}");
-        assert!(out.get(scope_at..).unwrap().contains(".a { color: red; }"), "{out}");
+        assert!(
+            out.get(scope_at..).unwrap().contains(".a { color: red; }"),
+            "{out}"
+        );
     }
 
     #[test]
@@ -200,6 +202,9 @@ mod tests {
         for rule in [".input {", ".input-compact {", ".input:focus {"] {
             assert!(out.contains(rule), "missing {rule} in {out}");
         }
-        assert!(!out.contains(".label {") && !out.contains(".hint-"), "{out}");
+        assert!(
+            !out.contains(".label {") && !out.contains(".hint-"),
+            "{out}"
+        );
     }
 }

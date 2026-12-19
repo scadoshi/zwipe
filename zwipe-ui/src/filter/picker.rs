@@ -221,7 +221,9 @@ impl PickerField {
         source
             .unwrap_or_default()
             .iter()
-            .filter(|v| is_pickable(kind, v) && v.to_lowercase().contains(&query) && !taken.contains(v))
+            .filter(|v| {
+                is_pickable(kind, v) && v.to_lowercase().contains(&query) && !taken.contains(v)
+            })
             .take(cap)
             .cloned()
             .collect()
@@ -490,8 +492,7 @@ mod tests {
                 .len(),
             5
         );
-        let (shown, more) =
-            artist.results_and_more(&b, "artist", &Sources::Catalog, &catalog);
+        let (shown, more) = artist.results_and_more(&b, "artist", &Sources::Catalog, &catalog);
         assert_eq!(shown.len(), 5);
         assert!(more, "nine artists match, five show");
         let (_, more) = artist.results_and_more(&b, "artist 8", &Sources::Catalog, &catalog);

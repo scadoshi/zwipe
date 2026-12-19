@@ -2,8 +2,8 @@
 //! pages. The per-token pages (shared deck, verify, confirm email, reset) render in the browser.
 
 use ::components::{
-    BRAND_RESET_JS, COMPONENTS_CSS, Decode, FONTS_CSS, MAGIC_CSS, NAV_GLIDE_JS, NavBar, NavCtaIcon,
-    ModePair, NavFold, PaletteIcon, REVEAL_JS, Replay, SCROLL_FADE_JS, SITE_CSS, SheetFrame,
+    BRAND_RESET_JS, COMPONENTS_CSS, Decode, FONTS_CSS, MAGIC_CSS, ModePair, NAV_GLIDE_JS, NavBar,
+    NavCtaIcon, NavFold, PaletteIcon, REVEAL_JS, Replay, SCROLL_FADE_JS, SITE_CSS, SheetFrame,
     SheetWide, THEMES_CSS, ThemeConfig, ThemeSheet, data_action, use_theme_wipe,
 };
 use dioxus::prelude::*;

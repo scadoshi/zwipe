@@ -5,34 +5,31 @@
 //! nothing is written, and there is no Send to.
 
 use components::deck_cursor::use_row_list_cursor;
-use components::{raise_toast, use_toast};
 use components::hint::{ContentHintDialog, HintButton, HintHost, guide_for_one_time};
 use components::keys::{ShortcutsList, use_global_keys, use_offer_shortcuts, use_page_keys};
 use components::{
     CardFilterPanel, DockFilter, GhostText, InfoButton, ScreenTitle, SetCardsGrid, SetFacts,
-    SetList, focus_card_search, open_at_name, use_set_page_chips,
+    SetList, focus_card_search, open_at_name, raise_toast, use_set_page_chips, use_toast,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::user::hints::OneTimeHint;
-use zwipe_ui::toast::Toast;
-use zwipe_ui::filter;
 use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::hint::{HintTopic, one_time, set_page as set_hint};
 use zwipe_ui::screens::set_cards::{self, Destination};
 use zwipe_ui::screens::set_list::{self, Catalog as SetCatalog};
 use zwipe_ui::shortcuts::{self, CardKey};
-use zwipe_ui::stack;
 use zwipe_ui::stores::catalog::Kind;
+use zwipe_ui::toast::Toast;
+use zwipe_ui::{filter, stack};
 
-use crate::api;
 use crate::catalog::{SiteCatalog, use_set_chips};
 use crate::components::browse_swipe::{BrowseSwipe, BrowseView};
 use crate::components::card_grid::{CardGridHost, CardGridKeys, use_card_grid};
 use crate::components::card_sources::{use_card_stats_source, use_meld_source};
 use crate::components::{DeckPageStyle, PageMeta, ScreenStyle, use_tag_browser};
-use crate::{EscBack, Footer, Hydrated, Nav, Route};
+use crate::{EscBack, Footer, Hydrated, Nav, Route, api};
 
 /// The set page's title before it knows its set: the served page's, before the browser opens the
 /// route's code.

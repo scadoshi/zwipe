@@ -3,9 +3,9 @@
 
 use dioxus::prelude::*;
 
+use crate::compact_field::write_field_js;
 use crate::icons::CHECK;
 use crate::keys::{SHEET_ENTER_OR_CLOSE, focus_by_id, use_page_keys};
-use crate::compact_field::write_field_js;
 use crate::{CompactField, DockAction, DrawerSheet};
 
 /// The picker, open on `open`: a [`DrawerSheet`] sliding in from the right, its title bar's × and

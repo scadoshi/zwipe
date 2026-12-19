@@ -316,13 +316,11 @@ fn role_rows_sort_by_added_share_and_every_role_reveals() {
         outcomes(5, 5, 0, 0),
         outcomes(0, 0, 0, 0),
     )];
-    let rows = role_rows(
-        &[
-            role("ramp", outcomes(1, 2, 0, 0)),
-            role("removal", outcomes(9, 1, 0, 3)),
-            role("card_draw", outcomes(0, 0, 0, 0)),
-        ],
-    );
+    let rows = role_rows(&[
+        role("ramp", outcomes(1, 2, 0, 0)),
+        role("removal", outcomes(9, 1, 0, 3)),
+        role("card_draw", outcomes(0, 0, 0, 0)),
+    ]);
     let rows: Vec<(String, String, u32, Option<u32>, bool)> = rows
         .into_iter()
         .map(|r| (r.key, r.label, r.split.added, r.removed, r.revealable))

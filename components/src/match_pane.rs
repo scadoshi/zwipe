@@ -175,8 +175,14 @@ mod tests {
         let mut dom = VirtualDom::new(app);
         dom.rebuild_in_place();
         let html = dioxus_ssr::render(&dom);
-        assert!(html.contains(r#"<button type="button" class="btn-action match-btn lit""#), "{html}");
+        assert!(
+            html.contains(r#"<button type="button" class="btn-action match-btn lit""#),
+            "{html}"
+        );
         assert!(html.contains("animation-delay: 40ms;"), "{html}");
-        assert!(html.contains(r#"<p class="match-note">No results</p>"#), "{html}");
+        assert!(
+            html.contains(r#"<p class="match-note">No results</p>"#),
+            "{html}"
+        );
     }
 }

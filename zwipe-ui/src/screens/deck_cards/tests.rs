@@ -473,11 +473,7 @@ fn reset_filter_clears_and_collapses_with_no_toast() {
     let effects = state.update(Action::ResetFilter);
     assert!(matches!(
         effects.as_slice(),
-        [
-            Effect::ClearFilter,
-            Effect::Collapse,
-            Effect::Refilter,
-        ]
+        [Effect::ClearFilter, Effect::Collapse, Effect::Refilter,]
     ));
     assert_eq!(state.display(&blank()).lands.len(), 1);
 }
@@ -1871,7 +1867,10 @@ fn the_command_zone_stacks_first_with_its_slots() {
     assert_eq!(key, Slot::Commander.group_key());
     assert_eq!(
         title,
-        group_title(Slot::Commander.group_header(Some(Format::Oathbreaker), false), 1)
+        group_title(
+            Slot::Commander.group_header(Some(Format::Oathbreaker), false),
+            1
+        )
     );
     assert_eq!(
         rows,
@@ -3001,5 +3000,8 @@ fn a_refused_write_says_what_did_not_happen() {
     assert_eq!(star_failed("Sol Ring", false), "Couldn't unstar Sol Ring");
     assert_eq!(flag_failed("Sol Ring", true), "Couldn't flag Sol Ring");
     assert_eq!(flag_failed("Sol Ring", false), "Couldn't unflag Sol Ring");
-    assert_eq!(copies_failed("Sol Ring"), "Couldn't change Sol Ring's copies");
+    assert_eq!(
+        copies_failed("Sol Ring"),
+        "Couldn't change Sol Ring's copies"
+    );
 }

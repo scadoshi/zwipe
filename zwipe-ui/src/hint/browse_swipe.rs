@@ -1,7 +1,8 @@
 //! The hint a browse pile's swipe mode opens on `?`: a set's cards or the search results, one card
 //! at a time, and the dock keys that move through them.
 
-use super::{HintContent, KeyIcon, Role, bullet, emph, icon_key, one_time::DeckLayout, text};
+use super::one_time::DeckLayout;
+use super::{HintContent, KeyIcon, Role, bullet, emph, icon_key, text};
 
 /// The swipe mode's hint under `title`, the page's own. The eye is named only where the dock has
 /// one (`layout` narrow; wide shows the details beside the card), and Send to only while `send` is

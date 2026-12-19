@@ -8,7 +8,10 @@
 //! clears the box, which closes them. Esc closes them and leaves the box, so the page's keys
 //! answer again. `q` focuses the box; `/` opens the filter at its name.
 
-use components::{CompactField, MatchButton, MatchNote, MatchPane, ResultChipsGhost, TOAST_QUICK, spawn_write, use_mounted};
+use components::{
+    CompactField, MatchButton, MatchNote, MatchPane, ResultChipsGhost, TOAST_QUICK, spawn_write,
+    use_mounted,
+};
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
 use uuid::Uuid;

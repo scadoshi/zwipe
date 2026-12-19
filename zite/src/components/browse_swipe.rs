@@ -12,13 +12,13 @@ use components::swipe_stack::{
 };
 use components::{
     CardDetailsPanel, CardDetailsSheet, CardGhost, CardSkeleton, CardStatsFolds, DockButtonGhost,
-    DockEye, LastRow, PanelSide, PrintingSheet, Remount, SwipePanel, SwipePile, focus_card_search, use_details_eye, use_wide,
+    DockEye, LastRow, PanelSide, PrintingSheet, Remount, SwipePanel, SwipePile, focus_card_search,
+    use_details_eye, use_wide,
 };
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
-use zwipe_ui::shortcuts;
-use zwipe_ui::stack;
 use zwipe_ui::stack::browse::{self, Pile};
+use zwipe_ui::{shortcuts, stack};
 
 use crate::components::card_grid::without_send_to;
 use crate::components::card_sources::use_printings_source;

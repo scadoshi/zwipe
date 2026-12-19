@@ -9,8 +9,8 @@ use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilde
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::Format;
 
-use crate::filter::fields::{self, Exclude, MatchGroup, RangeGroup, SideGroup};
 use crate::filter::draft::FilterDraft;
+use crate::filter::fields::{self, Exclude, MatchGroup, RangeGroup, SideGroup};
 use crate::filter::sections::{self, ChipSet, Modes};
 
 /// The colorless chip's value.
@@ -547,7 +547,11 @@ mod tests {
         );
         assert!(is_lit(ChipSet::SortBy, &d, "Name"));
         tap_draft(ChipSet::SortBy, &mut d, "Name");
-        assert_eq!(d.draft.sort(), None, "a tap on the default leaves the order as it is");
+        assert_eq!(
+            d.draft.sort(),
+            None,
+            "a tap on the default leaves the order as it is"
+        );
         tap_draft(ChipSet::SortBy, &mut d, "Rarity");
         assert!(is_lit(ChipSet::SortBy, &d, "Rarity") && !is_lit(ChipSet::SortBy, &d, "Name"));
     }

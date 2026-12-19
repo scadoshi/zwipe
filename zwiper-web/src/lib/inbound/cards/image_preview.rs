@@ -3,9 +3,8 @@
 use std::collections::HashMap;
 use std::time::Duration;
 
-use components::keys;
 use components::{
-    CARD_LIFT_MS, CardLift, share_face, use_card_lift, use_lift_reopen, use_overlay_back,
+    CARD_LIFT_MS, CardLift, keys, share_face, use_card_lift, use_lift_reopen, use_overlay_back,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;

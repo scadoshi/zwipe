@@ -288,12 +288,9 @@ fn SharedDeckView(
     // Each time the page opens a deck, Budget, the rows and their group totals open in the deck's
     // own currency. A pick moves them together for the visit and is never kept.
     let mut seeded_for: Signal<Option<(Option<String>, String)>> = use_signal(|| None);
-    let opening = deck.as_ref().map(|d| {
-        (
-            (d.owner.clone(), d.name.clone()),
-            rows_currency(d),
-        )
-    });
+    let opening = deck
+        .as_ref()
+        .map(|d| ((d.owner.clone(), d.name.clone()), rows_currency(d)));
     use_effect(use_reactive!(|opening| {
         let Some((key, open_in)) = opening else {
             return;

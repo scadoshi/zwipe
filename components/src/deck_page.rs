@@ -197,14 +197,20 @@ pub fn sections(
         match slot {
             Slot::Commander | Slot::Partner => commanders.push(card.clone()),
             Slot::Background | Slot::SignatureSpell => {
-                out.push(DeckSection::zone(slot.group_header(format, has_partner), vec![card.clone()]));
+                out.push(DeckSection::zone(
+                    slot.group_header(format, has_partner),
+                    vec![card.clone()],
+                ));
             }
         }
     }
     if !commanders.is_empty() {
         out.insert(
             usize::from(tokens.is_some_and(|t| !t.is_empty())),
-            DeckSection::zone(Slot::Commander.group_header(format, has_partner), commanders),
+            DeckSection::zone(
+                Slot::Commander.group_header(format, has_partner),
+                commanders,
+            ),
         );
     }
     for group in &display.groups {

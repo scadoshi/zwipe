@@ -116,9 +116,7 @@ impl Ball {
         let away = self.behind + self.radius * latitude.cos() * turn.cos();
         let view_across = (width / 2.0 / self.eye).atan() + 10.0_f32.to_radians();
         let view_down = (height / 2.0 / self.eye).atan() + 8.0_f32.to_radians();
-        away > 140.0
-            && across.abs().atan2(away) < view_across
-            && down.abs().atan2(away) < view_down
+        away > 140.0 && across.abs().atan2(away) < view_across && down.abs().atan2(away) < view_down
     }
 }
 
@@ -304,10 +302,7 @@ fn tile(ball: Ball, latitude: f32, half_turn: f32, half_rise: f32) -> ((f32, f32
         let facing = at.sin() * latitude.sin() + at.cos() * turn.cos() * latitude.cos();
         let across = at.cos() * turn.sin();
         let down = at.sin() * latitude.cos() - at.cos() * turn.cos() * latitude.sin();
-        (
-            ball.radius * across / facing,
-            ball.radius * down / facing,
-        )
+        (ball.radius * across / facing, ball.radius * down / facing)
     };
     let along = |at: f32, sign: f32| -> Vec<Point> {
         (0..=EDGE_PIECES)
@@ -761,11 +756,21 @@ mod tests {
         let ball = Ball::WIDE;
         let ((width, height), outline) = tile(ball, 0.0, 0.1, 0.08);
         // On the equator the tile is the cell's own width and height on the flat.
-        assert!((width - 2.0 * ball.radius * 0.1_f32.tan()).abs() < 0.5, "{width}");
+        assert!(
+            (width - 2.0 * ball.radius * 0.1_f32.tan()).abs() < 0.5,
+            "{width}"
+        );
         let tall = 2.0 * ball.radius * 0.08_f32.tan() / 0.1_f32.cos();
         assert!((height - tall).abs() < 0.5, "{height}");
-        assert!(outline.starts_with('M') && outline.ends_with('Z'), "{outline}");
-        assert_eq!(outline.matches('Q').count(), 4, "four rounded corners: {outline}");
+        assert!(
+            outline.starts_with('M') && outline.ends_with('Z'),
+            "{outline}"
+        );
+        assert_eq!(
+            outline.matches('Q').count(),
+            4,
+            "four rounded corners: {outline}"
+        );
     }
 
     #[test]

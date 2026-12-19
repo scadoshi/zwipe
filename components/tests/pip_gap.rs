@@ -41,7 +41,8 @@ fn pip_runs_use_the_gap_and_no_pip_has_a_margin() {
             .split(';')
             .filter_map(|d| d.split_once(':'))
             .any(|(p, _)| p.trim().starts_with("margin"));
-        let inline_symbol = selector.trim() == ".oracle-sym" || selector.trim() == ".mana-cost .oracle-sym";
+        let inline_symbol =
+            selector.trim() == ".oracle-sym" || selector.trim() == ".mana-cost .oracle-sym";
         assert!(
             !(pip && margin) || inline_symbol,
             "a margin on a pip, not the container's gap: {selector}"
@@ -52,7 +53,10 @@ fn pip_runs_use_the_gap_and_no_pip_has_a_margin() {
 /// Every mana cost goes through `ManaCost`, never `OracleText` with a cost class.
 #[test]
 fn every_cost_is_drawn_by_mana_cost() {
-    for (file, source) in [("card_details.rs", CARD_DETAILS), ("card_proxy.rs", CARD_PROXY)] {
+    for (file, source) in [
+        ("card_details.rs", CARD_DETAILS),
+        ("card_proxy.rs", CARD_PROXY),
+    ] {
         for line in source.lines() {
             assert!(
                 !(line.contains("OracleText {") && line.contains("cost")),

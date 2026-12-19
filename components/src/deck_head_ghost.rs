@@ -67,7 +67,11 @@ pub fn DeckHeadGhost(
     #[props(default)] switch: Option<Element>,
 ) -> Element {
     use_deck_head_tail_wrap();
-    let title_chars = if phone { PHONE_TITLE_CHARS } else { WIDE_TITLE_CHARS };
+    let title_chars = if phone {
+        PHONE_TITLE_CHARS
+    } else {
+        WIDE_TITLE_CHARS
+    };
     rsx! {
         div { class: "deck-head",
             div { class: "deck-head-text",

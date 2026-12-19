@@ -331,7 +331,10 @@ mod tests {
         for krate in ["zwipe-ui", "components", "zwiper", "zwiper-web"] {
             walk(&root.join(krate).join("src"), &mut hits);
         }
-        assert!(hits.is_empty(), "a filter reset toast came back in {hits:?}");
+        assert!(
+            hits.is_empty(),
+            "a filter reset toast came back in {hits:?}"
+        );
     }
 
     #[test]
@@ -342,7 +345,10 @@ mod tests {
             cleared(&ResetRule::Plain, &narrowed),
             Some(CardQueryBuilder::default())
         );
-        assert_eq!(cleared(&ResetRule::Plain, &CardQueryBuilder::default()), None);
+        assert_eq!(
+            cleared(&ResetRule::Plain, &CardQueryBuilder::default()),
+            None
+        );
     }
 
     fn search(validate: bool) -> SheetConfig {
@@ -482,7 +488,10 @@ mod tests {
 
         let mut blank = FilterDraft::new(&CardQueryBuilder::default(), SheetConfig::default());
         blank.reset();
-        assert!(blank.unchanged(), "a reset with nothing to do stages nothing");
+        assert!(
+            blank.unchanged(),
+            "a reset with nothing to do stages nothing"
+        );
     }
 
     #[test]

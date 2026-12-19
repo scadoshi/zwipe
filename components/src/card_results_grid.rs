@@ -81,7 +81,10 @@ pub fn CardResultsGridGhost(
     #[props(default)] count: Option<usize>,
 ) -> Element {
     let (ghosts, class) = match count {
-        Some(count) => (count, "deck-stacks card-list-results card-list-ghost card-list-ghost-counted"),
+        Some(count) => (
+            count,
+            "deck-stacks card-list-results card-list-ghost card-list-ghost-counted",
+        ),
         None => (GHOST_CARDS, "deck-stacks card-list-results card-list-ghost"),
     };
     rsx! {

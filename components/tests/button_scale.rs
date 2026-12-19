@@ -24,17 +24,38 @@ const SHEETS: [(&str, &str); 14] = [
     ("fonts.css", include_str!("../assets/fonts.css")),
     ("guides.css", include_str!("../assets/guides.css")),
     ("magic.css", include_str!("../assets/magic.css")),
-    ("screens/base.css", include_str!("../assets/screens/base.css")),
-    ("screens/components.css", include_str!("../assets/screens/components.css")),
-    ("screens/screens-a.css", include_str!("../assets/screens/screens-a.css")),
-    ("screens/screens-b.css", include_str!("../assets/screens/screens-b.css")),
-    ("zwiper-web web.css", include_str!("../../zwiper-web/assets/web.css")),
-    ("zwiper main.css", include_str!("../../zwiper/assets/main.css")),
+    (
+        "screens/base.css",
+        include_str!("../assets/screens/base.css"),
+    ),
+    (
+        "screens/components.css",
+        include_str!("../assets/screens/components.css"),
+    ),
+    (
+        "screens/screens-a.css",
+        include_str!("../assets/screens/screens-a.css"),
+    ),
+    (
+        "screens/screens-b.css",
+        include_str!("../assets/screens/screens-b.css"),
+    ),
+    (
+        "zwiper-web web.css",
+        include_str!("../../zwiper-web/assets/web.css"),
+    ),
+    (
+        "zwiper main.css",
+        include_str!("../../zwiper/assets/main.css"),
+    ),
     (
         "zwiper dx-components-theme.css",
         include_str!("../../zwiper/assets/dx-components-theme.css"),
     ),
-    ("zite style.css", include_str!("../../zite/assets/style.css")),
+    (
+        "zite style.css",
+        include_str!("../../zite/assets/style.css"),
+    ),
 ];
 
 /// zwipe's pressable classes the kit's shadow rule doesn't list.
@@ -85,7 +106,10 @@ fn every_help_button_is_sm() {
     let mut sheets = SHEETS.to_vec();
     sheets.extend([
         ("orangui components.css", orangui::COMPONENTS_CSS),
-        ("zite style.css", include_str!("../../zite/assets/style.css")),
+        (
+            "zite style.css",
+            include_str!("../../zite/assets/style.css"),
+        ),
     ]);
     let off: Vec<String> = help_misses(&sheets)
         .iter()

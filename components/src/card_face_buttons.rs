@@ -8,11 +8,11 @@ use std::collections::HashMap;
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
+use zwipe_ui::card::turn::turn_faces;
 
 use crate::icons::{DockIcon, FLIP};
 use crate::meld::{MeldToggle, use_meld};
 use crate::{MELD, data_action, share_face, use_shared_face};
-use zwipe_ui::card::turn::turn_faces;
 
 /// A featured card's Flip and Meld for its label row, from [`use_label_flip`]: the image takes
 /// [`face`](Self::face) and [`on_face_change`](Self::on_face_change) with
@@ -61,11 +61,7 @@ impl LabelFlip {
     /// The name of what the image shows: the face turned to, or the melded card while Meld is
     /// on, else `sd`'s own name.
     pub(crate) fn shown_name(&self, sd: &ScryfallData) -> String {
-        let view = self
-            .meld
-            .as_ref()
-            .and_then(MeldToggle::shown)
-            .unwrap_or(sd);
+        let view = self.meld.as_ref().and_then(MeldToggle::shown).unwrap_or(sd);
         view.card_faces
             .as_ref()
             .and_then(|faces| faces.get(self.cur))

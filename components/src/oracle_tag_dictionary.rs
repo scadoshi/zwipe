@@ -300,7 +300,10 @@ mod tests {
     #[test]
     fn the_dictionary_fades_the_letters_and_tags_on_their_own_axes() {
         let html = dioxus_ssr::render_element(rsx! { DictionarySkeleton {} });
-        assert!(html.contains("dict-letter-rail chip-scroller scroll-fade-x"), "{html}");
+        assert!(
+            html.contains("dict-letter-rail chip-scroller scroll-fade-x"),
+            "{html}"
+        );
         assert!(html.contains("dict-list scroll-fade-y"), "{html}");
     }
 

@@ -178,7 +178,11 @@ pub fn ScreenFrame(
     use_global_keys(on_hint);
     let in_header = use_title_in_header() && !named;
     let page_title = title.clone();
-    use_effect(use_reactive!(|page_title, named, title_ghost, on_hint, on_back| {
+    use_effect(use_reactive!(|page_title,
+                              named,
+                              title_ghost,
+                              on_hint,
+                              on_back| {
         if let Some(mut page) = page {
             page.set(Some(PageTitle {
                 title: page_title,

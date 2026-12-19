@@ -20,8 +20,8 @@
 
 use dioxus::prelude::*;
 use orangui::icons::{
-    ARROW_DOWN, ARROW_LEFT, BoltIcon, CHECK, COG, COPY, CloneIcon, DockIcon, ERASER, EditIcon, EyeIcon, FUNNEL,
-    HOUSE, INFO, MINUS, PERSON, PLUS, REFRESH, ShareIcon, UNDO,
+    ARROW_DOWN, ARROW_LEFT, BoltIcon, CHECK, COG, COPY, CloneIcon, DockIcon, ERASER, EditIcon,
+    EyeIcon, FUNNEL, HOUSE, INFO, MINUS, PERSON, PLUS, REFRESH, ShareIcon, UNDO,
 };
 use orangui::{
     DialogAction, HintBullet, HintBullets, HintDialog, HintKey, HintLine, ModeIcon, PaletteIcon,

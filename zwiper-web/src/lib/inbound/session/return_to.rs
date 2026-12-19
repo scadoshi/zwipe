@@ -7,10 +7,10 @@
 
 use std::str::FromStr;
 
-#[cfg(target_arch = "wasm32")]
-use crate::inbound::chrome::trail;
 use zwipe_ui::screens::card_lookup::Ask;
 
+#[cfg(target_arch = "wasm32")]
+use crate::inbound::chrome::trail;
 use crate::inbound::router::Route;
 
 /// The `sessionStorage` key the path lives under.
@@ -68,7 +68,10 @@ pub fn remember(route: &Route) {
         let Some(store) = web_sys::window().and_then(|w| w.session_storage().ok().flatten()) else {
             return;
         };
-        if store.set_item(RETURN_TO_KEY, &trail::tidy(route.to_string())).is_err() {
+        if store
+            .set_item(RETURN_TO_KEY, &trail::tidy(route.to_string()))
+            .is_err()
+        {
             tracing::debug!("could not save the sign-in return path");
         }
     }
@@ -88,7 +91,8 @@ pub fn asks_for_send_to() -> bool {
         let path = web_sys::window()
             .and_then(|w| w.session_storage().ok().flatten())
             .and_then(|store| store.get_item(RETURN_TO_KEY).ok().flatten());
-        path.and_then(|path| return_route(&path)).is_some_and(|route| sends_to(&route))
+        path.and_then(|path| return_route(&path))
+            .is_some_and(|route| sends_to(&route))
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
@@ -104,8 +108,13 @@ pub fn asks_for_send_to() -> bool {
 fn sends_to(route: &Route) -> bool {
     matches!(
         route,
-        Route::CardNamed { open: Some(Ask::SendTo), .. }
-            | Route::CardPrinting { open: Some(Ask::SendTo), .. }
+        Route::CardNamed {
+            open: Some(Ask::SendTo),
+            ..
+        } | Route::CardPrinting {
+            open: Some(Ask::SendTo),
+            ..
+        }
     )
 }
 

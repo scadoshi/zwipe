@@ -547,12 +547,7 @@ fn match_pair(
     (include_row, exclude_row): (Row, Row),
 ) -> [Row; 4] {
     [
-        label_when_set(
-            b,
-            include,
-            ModeChip::Match(group),
-            Clear::Includes(group),
-        ),
+        label_when_set(b, include, ModeChip::Match(group), Clear::Includes(group)),
         include_row,
         label(b, exclude, None, Clear::Excludes(group)),
         exclude_row,
@@ -671,7 +666,13 @@ fn combat_rows(b: &CardQueryBuilder, modes: &Modes) -> Vec<Row> {
 
 /// The Card roles rows: include and exclude pickers.
 fn card_roles_rows(b: &CardQueryBuilder) -> Vec<Row> {
-    include_exclude(b, MatchGroup::Roles, "Card roles include", "Card roles exclude").into()
+    include_exclude(
+        b,
+        MatchGroup::Roles,
+        "Card roles include",
+        "Card roles exclude",
+    )
+    .into()
 }
 
 /// The Oracle tags include label.
@@ -724,12 +725,7 @@ fn config_rows() -> Vec<Row> {
 
 /// The rows of `section` as the builder and modes stand, Format's among them only with `show_format`.
 #[must_use]
-pub fn rows(
-    section: Section,
-    b: &CardQueryBuilder,
-    modes: &Modes,
-    show_format: bool,
-) -> Vec<Row> {
+pub fn rows(section: Section, b: &CardQueryBuilder, modes: &Modes, show_format: bool) -> Vec<Row> {
     section
         .groups(show_format)
         .iter()
@@ -846,7 +842,10 @@ mod tests {
     fn a_default_builder_has_no_active_section() {
         let b = CardQueryBuilder::default();
         for section in Section::ALL {
-            assert!(!section.is_active(&b, /* show_format */ true), "{section:?}");
+            assert!(
+                !section.is_active(&b, /* show_format */ true),
+                "{section:?}"
+            );
         }
     }
 
@@ -868,7 +867,10 @@ mod tests {
         ] {
             assert!(section.is_active(&b, /* show_format */ true), "{section:?}");
             section.clear(&mut b, /* show_format */ true);
-            assert!(!section.is_active(&b, /* show_format */ true), "{section:?}");
+            assert!(
+                !section.is_active(&b, /* show_format */ true),
+                "{section:?}"
+            );
         }
         assert!(Section::Config.is_active(&b, /* show_format */ true));
         Section::Config.clear(&mut b, /* show_format */ true);
@@ -912,11 +914,17 @@ mod tests {
         let legal = Row::Chips(ChipSet::LegalIn);
         assert!(rows(Section::Format, &b, &modes, /* show_format */ true).contains(&legal));
         assert!(!rows(Section::Types, &b, &modes, /* show_format */ true).contains(&legal));
-        assert_eq!(rows(Section::Format, &b, &modes, /* show_format */ false), []);
+        assert_eq!(
+            rows(Section::Format, &b, &modes, /* show_format */ false),
+            []
+        );
         assert!(Section::Format.is_shown(true));
         assert!(!Section::Format.is_shown(false));
         assert!(!Section::Format.is_active(&b, /* show_format */ false));
-        assert!(!Section::Types.is_active(&b, /* show_format */ true), "Types never counts a format");
+        assert!(
+            !Section::Types.is_active(&b, /* show_format */ true),
+            "Types never counts a format"
+        );
         Section::Format.clear(&mut b, /* show_format */ false);
         assert!(
             Section::Format.is_active(&b, /* show_format */ true),
@@ -999,7 +1007,12 @@ mod tests {
         let rows = group_rows(Group::Combat, &b, &Modes::default());
         assert_eq!(rows[1], Row::Stepper(StepRow::Exact(Stat::Power)));
         assert_eq!(rows[3], Row::Stepper(StepRow::Range(Stat::Toughness)));
-        let stats = super::rows(Section::ManaStats, &b, &Modes::default(), /* show_format */ true);
+        let stats = super::rows(
+            Section::ManaStats,
+            &b,
+            &Modes::default(),
+            /* show_format */ true,
+        );
         assert!(stats.ends_with(&rows), "combat follows mana: {stats:?}");
     }
 }

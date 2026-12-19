@@ -703,7 +703,13 @@ pub fn examples_groups() -> Vec<SheetGroup> {
     let [next, back, details, flip] = examples_rows();
     sheet_groups(ScreenKeys {
         swipe: vec![next, back],
-        card: vec![PRINTINGS_ROW, SEND_TO_ROW, (&["i"], IMAGE_ROW), flip, details],
+        card: vec![
+            PRINTINGS_ROW,
+            SEND_TO_ROW,
+            (&["i"], IMAGE_ROW),
+            flip,
+            details,
+        ],
         ..ScreenKeys::default()
     })
 }

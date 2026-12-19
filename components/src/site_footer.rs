@@ -96,7 +96,10 @@ mod tests {
         let (kit, ours) = (render(kit), render(ours));
         assert!(ours.contains(r#"target="_blank""#), "{ours}");
         assert!(ours.contains(r#"rel="noopener noreferrer""#), "{ours}");
-        let strip = |html: &str| html.replace(r#" target="_blank""#, "").replace(r#" rel="noopener noreferrer""#, "");
+        let strip = |html: &str| {
+            html.replace(r#" target="_blank""#, "")
+                .replace(r#" rel="noopener noreferrer""#, "")
+        };
         assert_eq!(strip(&ours), kit);
     }
 }

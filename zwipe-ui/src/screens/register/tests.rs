@@ -158,7 +158,11 @@ fn a_short_confirmation_waits_until_a_submit() {
     type_in(&mut state, Field::ConfirmPassword, "Abc");
     leave(&mut state, Field::ConfirmPassword);
     assert_eq!(state.error(Field::ConfirmPassword), None, "still typing");
-    assert_eq!(state.error(Field::Password), None, "the mismatch shows under the confirmation");
+    assert_eq!(
+        state.error(Field::Password),
+        None,
+        "the mismatch shows under the confirmation"
+    );
     type_in(&mut state, Field::ConfirmPassword, "Abcdef1?");
     assert_eq!(
         state.error(Field::ConfirmPassword).as_deref(),

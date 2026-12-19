@@ -304,9 +304,5 @@ const DECK_PAGE_ROWS: &[Row] = &[(
 
 #[test]
 fn the_deck_page_keeps_its_full_width_below_the_fold() {
-    sheet_rows::check(
-        "web.css",
-        include_str!("../assets/web.css"),
-        DECK_PAGE_ROWS,
-    );
+    sheet_rows::check("web.css", include_str!("../assets/web.css"), DECK_PAGE_ROWS);
 }

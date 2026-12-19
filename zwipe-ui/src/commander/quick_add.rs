@@ -196,6 +196,9 @@ mod tests {
         assert_eq!(quick.query(), "atraxa");
 
         assert!(quick.type_query("atraxa,".to_owned(), tickets.next_ticket()));
-        assert_eq!(quick.results(&HashSet::new()), Some(QuickAddResults::Searching));
+        assert_eq!(
+            quick.results(&HashSet::new()),
+            Some(QuickAddResults::Searching)
+        );
     }
 }

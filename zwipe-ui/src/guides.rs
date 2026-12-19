@@ -5,8 +5,8 @@
 //! the screenshots a guide's gallery shows. The guides themselves are
 //! [`zwipe_core::content::guides`]; components draws them.
 
-use zwipe_core::content::{self, Surface};
 use zwipe_core::content::guides::{Block, GUIDES, Guide};
+use zwipe_core::content::{self, Surface};
 
 /// One run of a guide line: plain text, a `backtick` keyword, an `[[icon]]`
 /// naming an icon button, or a `[[guide:slug]]` naming another guide.
@@ -441,8 +441,13 @@ mod tests {
                 Inline::Text("."),
             ]
         );
-        let title = find("swipe-memory").expect("the swipe memory guide ships").title;
-        assert_eq!(prose("See [[guide:swipe-memory]]."), format!("See {title}."));
+        let title = find("swipe-memory")
+            .expect("the swipe memory guide ships")
+            .title;
+        assert_eq!(
+            prose("See [[guide:swipe-memory]]."),
+            format!("See {title}.")
+        );
     }
 
     #[test]
@@ -458,7 +463,10 @@ mod tests {
                 for line in lines {
                     for run in tokens(line) {
                         if let Inline::Guide(slug) = run {
-                            assert!(find(slug).is_some(), "unknown guide [[guide:{slug}]] in {line:?}");
+                            assert!(
+                                find(slug).is_some(),
+                                "unknown guide [[guide:{slug}]] in {line:?}"
+                            );
                         }
                     }
                 }

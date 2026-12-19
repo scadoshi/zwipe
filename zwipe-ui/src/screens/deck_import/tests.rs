@@ -86,7 +86,11 @@ fn reopening_always_starts_on_add() {
     let (mut state, deck_id) = opened();
     let _ = state.update(Action::PickMode(ImportMode::Replace));
     let _ = state.update(Action::Open(deck_id));
-    assert_eq!(state.mode(), ImportMode::Add, "a closed drawer never reopens on Replace");
+    assert_eq!(
+        state.mode(),
+        ImportMode::Add,
+        "a closed drawer never reopens on Replace"
+    );
 }
 
 #[test]

@@ -436,12 +436,14 @@ mod tests {
             "{html}"
         );
         assert_eq!(
-            html.matches(r#"class="outcome-removed-value">25%<"#).count(),
+            html.matches(r#"class="outcome-removed-value">25%<"#)
+                .count(),
             1,
             "{html}"
         );
         assert_eq!(
-            html.matches(r#"class="outcome-removed-value"></span>"#).count(),
+            html.matches(r#"class="outcome-removed-value"></span>"#)
+                .count(),
             1,
             "nothing added, no removed share: {html}"
         );

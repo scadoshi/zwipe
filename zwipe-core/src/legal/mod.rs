@@ -126,7 +126,11 @@ mod tests {
             let links = html.matches("<a ").count();
             assert!(links > 0, "{html}");
             assert_eq!(html.matches(r#"target="_blank""#).count(), links, "{html}");
-            assert_eq!(html.matches(r#"class="external-arrow""#).count(), links, "{html}");
+            assert_eq!(
+                html.matches(r#"class="external-arrow""#).count(),
+                links,
+                "{html}"
+            );
         }
     }
 

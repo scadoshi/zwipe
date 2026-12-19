@@ -471,7 +471,10 @@ fn a_meld_half_s_sheet_offers_meld() {
     let html = render(app);
     let dock = dock(&html);
     assert!(dock.contains(r#"data-action="meld""#), "{dock}");
-    assert!(!dock.contains("aria-pressed"), "a plain action button: {dock}");
+    assert!(
+        !dock.contains("aria-pressed"),
+        "a plain action button: {dock}"
+    );
     assert!(!dock.contains("action-dock-on"), "unlit: {dock}");
 }
 

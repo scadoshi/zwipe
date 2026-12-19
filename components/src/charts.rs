@@ -22,8 +22,8 @@ use zwipe_ui::colors::Bar as ColorBar;
 use zwipe_ui::tone::Tone;
 
 use crate::color_bars::{ColorBars, mana_var};
-use crate::icons::{CHECK, DockIcon};
 use crate::fold::{FOLD_AT, Fold, SeeMore, fold_split};
+use crate::icons::{CHECK, DockIcon};
 use crate::kept::{KeptChips, use_kept_if};
 use crate::role_tags::{OtagDef, RoleTags};
 use crate::step_glyph::{StepGlyph, StepSign};
@@ -1007,9 +1007,7 @@ mod tests {
 
     #[test]
     fn every_role_reveals() {
-        let bars = role_bars(
-            &[("ramp", 5, 100), ("draw", 3, 60), ("remov", 2, 40)],
-        );
+        let bars = role_bars(&[("ramp", 5, 100), ("draw", 3, 60), ("remov", 2, 40)]);
         let got: Vec<(&str, u64, u32, bool)> = bars
             .iter()
             .map(|b| (b.key.as_str(), b.count, b.pct, b.revealable))

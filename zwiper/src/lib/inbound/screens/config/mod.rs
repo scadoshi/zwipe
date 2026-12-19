@@ -27,8 +27,8 @@ use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::hint_dialog::OneTimeHintDialog;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::telemetry::vocabulary::{ProfileScreen, Screen};
-use crate::inbound::screens::deck::card::components::add_stack_cache::AddStackCache;
 use crate::inbound::components::{hint_dialog, theme_save, ui_toast};
+use crate::inbound::screens::deck::card::components::add_stack_cache::AddStackCache;
 use crate::outbound::session::Persist;
 use crate::outbound::{app_icon, font_store};
 

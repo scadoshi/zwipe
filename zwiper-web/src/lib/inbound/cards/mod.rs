@@ -4,8 +4,8 @@
 
 pub mod browse_swipe;
 pub mod card_grid;
-pub mod card_keys;
 pub mod card_info;
+pub mod card_keys;
 pub mod card_row;
 pub mod card_search;
 pub mod card_stats;

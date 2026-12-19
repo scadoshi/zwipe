@@ -1,16 +1,14 @@
 //! A card lifted up close over the page, as the web app's Image opens it, for the Sets pages'
 //! `i` and their details' Image button.
 
-use components::keys;
-use components::{CARD_LIFT_MS, CardLift, use_card_lift, use_lift_reopen, use_overlay_back};
+use components::{CARD_LIFT_MS, CardLift, keys, use_card_lift, use_lift_reopen, use_overlay_back};
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 
 use crate::components::sleep_ms;
 
 /// Focuses the open lift's wrapper, for its keys, without scrolling the page.
-const FOCUS_JS: &str =
-    "document.querySelector('.zite-card-lift')?.focus({ preventScroll: true });";
+const FOCUS_JS: &str = "document.querySelector('.zite-card-lift')?.focus({ preventScroll: true });";
 
 /// The card in `card` lifted over everything ([`CardLift`]), opened on its face (0 = front). A
 /// clear click beside it, Esc or `i` sets it down, and a card opened while it does lifts once it

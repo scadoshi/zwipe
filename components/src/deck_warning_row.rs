@@ -124,7 +124,9 @@ mod tests {
         });
         assert!(!note.contains("deck-warning-mark"), "{note}");
         assert!(
-            note.contains(r#"<span class="deck-warning-text" style="--warning-chars: 10">3 unpriced</span>"#),
+            note.contains(
+                r#"<span class="deck-warning-text" style="--warning-chars: 10">3 unpriced</span>"#
+            ),
             "{note}"
         );
         let none_left = render(|| {
@@ -134,7 +136,9 @@ mod tests {
         });
         assert!(!none_left.contains("deck-warning-mark"), "{none_left}");
         assert!(
-            none_left.contains(r#"<span class="deck-warning-text text-muted" style="--warning-chars: 16">"#),
+            none_left.contains(
+                r#"<span class="deck-warning-text text-muted" style="--warning-chars: 16">"#
+            ),
             "{none_left}"
         );
     }

@@ -99,7 +99,10 @@ mod tests {
             }
         }
         let html = render(app);
-        assert!(html.contains(r#"<label class="chip-row-label" for="q">Search</label>"#), "{html}");
+        assert!(
+            html.contains(r#"<label class="chip-row-label" for="q">Search</label>"#),
+            "{html}"
+        );
         assert!(html.contains(r#"aria-label="Search sets""#), "{html}");
         assert!(!html.contains("placeholder"), "{html}");
         assert!(!html.contains("has-text"), "{html}");

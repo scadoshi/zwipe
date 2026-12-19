@@ -13,7 +13,9 @@ use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_ui::deck_cards::spot::Spot;
-use zwipe_ui::shortcuts::{CARD_READ_KEYS, CARD_SEARCH_KEY, CardReadKey, ListLayout, card_read_key};
+use zwipe_ui::shortcuts::{
+    CARD_READ_KEYS, CARD_SEARCH_KEY, CardReadKey, ListLayout, card_read_key,
+};
 
 use crate::inbound::cards::card_keys::CardKeys;
 use crate::inbound::cards::card_row::CardOverlays;

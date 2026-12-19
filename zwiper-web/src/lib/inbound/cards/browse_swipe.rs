@@ -9,7 +9,8 @@ use components::swipe_stack::{
 };
 use components::{
     CardDetailsPanel, CardGhost, CardSkeleton, CardStatsFolds, DockButtonGhost, DockEye, LastRow,
-    PanelSide, SEND_TO_ACTION, SendTo, SwipePanel, SwipePile, focus_card_search, use_details_eye, use_wide,
+    PanelSide, SEND_TO_ACTION, SendTo, SwipePanel, SwipePile, focus_card_search, use_details_eye,
+    use_wide,
 };
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;

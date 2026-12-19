@@ -10,7 +10,9 @@
 use std::collections::HashMap;
 
 use components::deck_cursor::{self, place_cursor, use_card_grid_cursor};
-use components::keys::{STACK_DETAILS_CLASS, ShortcutsList, use_offer_shortcuts, use_page_keys_through};
+use components::keys::{
+    STACK_DETAILS_CLASS, ShortcutsList, use_offer_shortcuts, use_page_keys_through,
+};
 use components::{
     DeckRowHost, DeckStackDrawer, MeldSource, MeldToggle, PrintingSheet, StackDetails,
     next_card_face, use_stack_details, use_stack_details_sync,
@@ -270,6 +272,9 @@ mod tests {
         let list = set_cards_shortcuts();
         let rows = shortcuts::rows_of(&list.groups);
         assert!(!rows.contains(&SEND_TO_ROW), "{rows:?}");
-        assert!(rows.iter().any(|row| row.0 == [shortcuts::PRINTINGS_KEY]), "{rows:?}");
+        assert!(
+            rows.iter().any(|row| row.0 == [shortcuts::PRINTINGS_KEY]),
+            "{rows:?}"
+        );
     }
 }

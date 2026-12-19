@@ -1177,7 +1177,11 @@ fn a_seed_shows_the_deck_at_once_and_the_replies_replace_it() {
         deck: Box::new(built.clone()),
         commander: None,
     });
-    assert_eq!(state.profile(), Some(&profile), "the head shows from the seed");
+    assert_eq!(
+        state.profile(),
+        Some(&profile),
+        "the head shows from the seed"
+    );
     assert_eq!(state.deck(), Some(&built));
     assert!(!state.deck_loading());
 
@@ -1187,7 +1191,11 @@ fn a_seed_shows_the_deck_at_once_and_the_replies_replace_it() {
         ticket: deck_ticket,
         deck: Box::new(fresh.clone()),
     });
-    assert_eq!(state.deck(), Some(&fresh), "the fetch still lands over the seed");
+    assert_eq!(
+        state.deck(),
+        Some(&fresh),
+        "the fetch still lands over the seed"
+    );
 }
 
 #[test]
@@ -1201,7 +1209,9 @@ fn a_seed_before_load_shows_at_once_and_load_still_fetches() {
     assert_eq!(state.deck(), Some(&built));
     let effects = state.update(Action::Load(profile.id));
     assert!(
-        effects.iter().any(|e| matches!(e, Effect::FetchDeck { .. })),
+        effects
+            .iter()
+            .any(|e| matches!(e, Effect::FetchDeck { .. })),
         "{effects:?}"
     );
     assert_eq!(state.deck(), Some(&built), "the seed shows until the reply");

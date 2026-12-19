@@ -121,7 +121,10 @@ fn GuideGallery(shots: Vec<Shot>) -> Element {
     if was != i {
         trail.set((i, Some(was)));
     }
-    let before = trail.get().1.and_then(|b| shots.get(b).map(|shot| (b, *shot)));
+    let before = trail
+        .get()
+        .1
+        .and_then(|b| shots.get(b).map(|shot| (b, *shot)));
     let Some(&Shot { file, alt, caption }) = shots.get(i) else {
         return rsx! {};
     };

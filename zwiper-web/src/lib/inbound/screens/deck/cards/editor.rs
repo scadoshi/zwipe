@@ -50,8 +50,7 @@ use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::remembered::{deck_slot, use_remembered};
 use crate::inbound::router::Route;
 use crate::inbound::telemetry;
-use crate::outbound::timer;
-use crate::outbound::view_memory;
+use crate::outbound::{timer, view_memory};
 
 /// What a key does on the deck cards screen besides the hover keys.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -1124,11 +1124,7 @@ impl State {
             Action::Undo(entry) => self.undo(*entry),
             Action::ResetFilter => {
                 self.filter.clear();
-                vec![
-                    Effect::ClearFilter,
-                    Effect::Collapse,
-                    Effect::Refilter,
-                ]
+                vec![Effect::ClearFilter, Effect::Collapse, Effect::Refilter]
             }
             Action::Back => vec![Effect::Navigate(Destination::Previous)],
             Action::OpenAdd => self
@@ -1370,8 +1366,10 @@ impl State {
         if self.quick.waiting != Some(ticket) {
             return Vec::new();
         }
-        let (Some(deck_id), Ok(query)) = (self.deck_id, quick_add_query_for(&self.quick.query, self.deck().as_ref()).build())
-        else {
+        let (Some(deck_id), Ok(query)) = (
+            self.deck_id,
+            quick_add_query_for(&self.quick.query, self.deck().as_ref()).build(),
+        ) else {
             self.quick.waiting = None;
             self.quick.searching = false;
             self.quick.open = false;

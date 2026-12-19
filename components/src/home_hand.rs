@@ -1595,7 +1595,10 @@ mod tests {
             Some("https://cards.scryfall.io/normal/back/b.jpg")
         );
         let front = on_shown_face(hand_card.clone(), &HashMap::new());
-        assert_eq!(front.image, hand_card.image, "a card not turned keeps its front");
+        assert_eq!(
+            front.image, hand_card.image,
+            "a card not turned keeps its front"
+        );
     }
 
     #[test]

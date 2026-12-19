@@ -16,49 +16,49 @@
 use std::collections::{BTreeMap, HashMap};
 use std::sync::LazyLock;
 
-use components::icons::{BoltIcon, DockIcon, PLAY, REFRESH};
-use components::swipe_stack::{
-    Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
-};
-use components::{raise_toast, use_toast};
 use components::hint::{ContentHintDialog, HintButton, HintHost, guide_for_one_time};
+use components::icons::{BoltIcon, DockIcon, PLAY, REFRESH};
 use components::keys::{
     Shortcut, ShortcutsList, swipe_screen_shortcut, use_global_keys, use_offer_shortcuts,
     use_page_keys, use_undo_key,
 };
+use components::swipe_stack::{
+    Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
+};
 use components::{
     ADD_LABELS, CardDetailsPanel, CardDetailsSheet, CardFilterPanel, CardGhost, CardStatsFolds,
-    CardStatsSource, DeckDrawerBody, DockEye, DockFilter, FromRow, PanelSide, PileEnd, ScreenHint,
-    PrintingSheet, SwipePanel, open_at_name, swipe_stack, use_details_eye, use_stat_hints, use_wide,
+    CardStatsSource, DeckDrawerBody, DockEye, DockFilter, FromRow, PanelSide, PileEnd,
+    PrintingSheet, ScreenHint, SwipePanel, open_at_name, raise_toast, swipe_stack, use_details_eye,
+    use_stat_hints, use_toast, use_wide,
 };
 use dioxus::prelude::*;
 use serde::Deserialize;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
-use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
-use zwipe_core::domain::card::search_card::card_filter::card_sort_key::CardSortKey;
 use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::card_role::CardRole;
+use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
+use zwipe_core::domain::card::search_card::card_filter::card_sort_key::CardSortKey;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
-use zwipe_core::domain::deck::deck_metrics;
-use zwipe_core::domain::deck::{Board, DeckCard, DeckEntry, DeckMetrics, Format, Quantity};
+use zwipe_core::domain::deck::{
+    Board, DeckCard, DeckEntry, DeckMetrics, Format, Quantity, deck_metrics,
+};
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::card::{HttpCardStats, HttpCardSwipes, HttpCommanderPicks};
-use zwipe_ui::toast::Toast;
 use zwipe_ui::confirm;
 use zwipe_ui::deck::drawer::{DeckDrawer, Totals, Verb, ZoneCard};
 use zwipe_ui::deck_signals::DeckFill;
 use zwipe_ui::filter::AddContext;
-use zwipe_ui::filter::draft::ResetRule;
+use zwipe_ui::filter::draft::{ResetRule, SheetConfig};
 use zwipe_ui::hint::{HintTopic, one_time};
 use zwipe_ui::screens::add_cards::{self, Source};
 use zwipe_ui::screens::card_lookup::CardStats;
-use zwipe_ui::filter::draft::SheetConfig;
 use zwipe_ui::shortcuts::{
     self, FILTER_NAME_ROW, FLIP_ROW, IMAGE_ROW, PRINTINGS_ROW, ScreenKeys, UNDO_COMBO,
 };
 use zwipe_ui::stack::Direction;
 use zwipe_ui::stores::catalog::Kind;
+use zwipe_ui::toast::Toast;
 
 use crate::catalog::{SiteCatalog, use_set_chips};
 use crate::components::card_sources::use_printings_source;
@@ -133,12 +133,8 @@ const BASE_TYPES: [(&str, usize); 6] = [
 ];
 
 /// Its cards by color identity, a card counting in each of its colors.
-const BASE_COLORS: [(&str, usize); 4] = [
-    ("white", 27),
-    ("blue", 29),
-    ("red", 26),
-    ("colorless", 14),
-];
+const BASE_COLORS: [(&str, usize); 4] =
+    [("white", 27), ("blue", 29), ("red", 26), ("colorless", 14)];
 
 /// Its price in dollars, the commander left out.
 const BASE_PRICE: f64 = 186.4;
@@ -495,7 +491,9 @@ fn search_pool(cards: &[Card], synergy: usize, filter: &CardQueryBuilder) -> Vec
         .or_else(|| (!filter.synergy()).then_some(CardSortKey::EdhrecRank));
     if let Some(key) = sort {
         let direction = filter.direction();
-        hits.sort_by(|(_, a), (_, b)| key.compare_in(&a.scryfall_data, &b.scryfall_data, direction));
+        hits.sort_by(|(_, a), (_, b)| {
+            key.compare_in(&a.scryfall_data, &b.scryfall_data, direction)
+        });
     }
     hits.into_iter().map(|(at, _)| at).collect()
 }
@@ -535,13 +533,19 @@ fn demo_shortcuts(on_search: bool, wide: bool) -> ShortcutsList {
         Some((&["↓", "j", "u", UNDO_COMBO][..], labels.down)),
     ];
     let details = (!wide).then_some((&["d"][..], "Card details"));
-    let card = details
-        .into_iter()
-        .chain([PRINTINGS_ROW, (&["i"][..], IMAGE_ROW), (&["v"][..], FLIP_ROW)]);
+    let card = details.into_iter().chain([
+        PRINTINGS_ROW,
+        (&["i"][..], IMAGE_ROW),
+        (&["v"][..], FLIP_ROW),
+    ]);
     let synergy = on_search.then_some((&["s"][..], "Synergy on or off"));
-    let page = [(&["f"][..], "Filter"), FILTER_NAME_ROW, (&["r"][..], "Refresh")]
-        .into_iter()
-        .chain(synergy);
+    let page = [
+        (&["f"][..], "Filter"),
+        FILTER_NAME_ROW,
+        (&["r"][..], "Refresh"),
+    ]
+    .into_iter()
+    .chain(synergy);
     let groups = shortcuts::sheet_groups(ScreenKeys {
         swipe: swipe.into_iter().flatten().collect(),
         card: card.collect(),
@@ -615,10 +619,7 @@ fn DemoScreen(
 ) -> Element {
     let DemoKeep(mut kept) = use_context();
     // The run kept from earlier in the visit, when it was on this deck.
-    let resumed = kept
-        .peek()
-        .clone()
-        .filter(|run| run.deck_at == deck_at);
+    let resumed = kept.peek().clone().filter(|run| run.deck_at == deck_at);
     let resumed_taken = resumed.as_ref().map(|run| run.taken.clone());
     let mut taken = use_signal(move || resumed_taken.unwrap_or_default());
     // Undo reaches back only to the last Refresh, as Add's does.
@@ -811,11 +812,7 @@ fn DemoScreen(
     let top = pile.first().cloned();
     let next = pile.get(1).cloned();
     let card_shown = top.is_some();
-    let can_undo = taken
-        .read()
-        .iter()
-        .skip(undo_floor())
-        .any(|t| t.from == at);
+    let can_undo = taken.read().iter().skip(undo_floor()).any(|t| t.from == at);
     let dot = at == Source::Search && context.shows_dot(&filter.read());
     let synergy_on = filter.read().synergy();
     let allowed = match at {

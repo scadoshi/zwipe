@@ -14,8 +14,8 @@ use components::hint::ContentHintDialog;
 use components::icons::{DockIcon, EyeIcon, SEND, ShareIcon};
 use components::{
     CardColumn, CardImageGhost, CardPageDockGhost, CardResultsGrid, FlippableCardImage, LoadFailed,
-    SEND_TO_ACTION, ScreenTitle, SendTo, SheenMotion, Toasts, prints_sideways, use_screen_hint,
-    share_face, use_shared_face, use_toast,
+    SEND_TO_ACTION, ScreenTitle, SendTo, SheenMotion, Toasts, prints_sideways, share_face,
+    use_screen_hint, use_shared_face, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;

@@ -288,9 +288,7 @@ pub static GUIDES: &[Guide] = &[
             Block::P(
                 "On a commander deck, the [[bolt]] in the dock turns Synergy on and the stack starts with cards that fit your commander, best fits first. Off, you browse every legal card. See [[guide:synergy]].",
             ),
-            Block::Note(
-                "If synergy is still warming up, Zwipe shows the full pool and says so.",
-            ),
+            Block::Note("If synergy is still warming up, Zwipe shows the full pool and says so."),
             Block::H2("Filter, sort, and the maybeboard"),
             Block::P(
                 "The [[funnel]] decides which cards are dealt; a dot on it marks an active filter. Sorting only reorders. The Maybe chip after From deals your maybeboard instead; a right swipe there moves a card to the mainboard. Each source keeps its own filter.",

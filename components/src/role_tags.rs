@@ -44,9 +44,7 @@ pub fn OtagDef(
 /// opens in: one line, `scope` naming where it has none (" on this card", or "" for a chart
 /// over many cards).
 #[component]
-pub fn NoRoleTags(
-    #[props(default)] scope: &'static str,
-) -> Element {
+pub fn NoRoleTags(#[props(default)] scope: &'static str) -> Element {
     rsx! {
         div { class: "otag-reveal-block",
             div { class: "otag-def",

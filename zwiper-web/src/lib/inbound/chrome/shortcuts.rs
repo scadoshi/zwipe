@@ -5,10 +5,9 @@
 
 pub use components::keys::{
     KEYED_MODAL, MODAL_HINT_BUTTON, MODAL_SELECTORS, OVERLAY_SELECTORS, STACK_DETAILS_CLASS,
-    TYPING_TAGS, guard_js, guard_js_through, guard_js_with_modifiers, hint_guard_js, modal_hint_js,
-    press_first_js,
+    Shortcut, TYPING_TAGS, guard_js, guard_js_through, guard_js_with_modifiers, hint_guard_js,
+    modal_hint_js, press_first_js, swipe_screen_shortcut,
 };
-pub use components::keys::{Shortcut, swipe_screen_shortcut};
 pub use components::swipe_stack::SWIPE_LETTERS;
 pub use components::{ADD_LABELS, REMOVE_LABELS, SELECT_LABELS, SwipeLabels};
 use zwipe_ui::shortcuts::{
@@ -185,8 +184,8 @@ pub fn claims_steps(screen: &ShortcutsScreen) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use zwipe_ui::deck_cards::{cursor, keys as hover_keys};
     use components::swipe_stack::Swipe;
+    use zwipe_ui::deck_cards::{cursor, keys as hover_keys};
     use zwipe_ui::shortcuts::{
         CARD_READ_KEYS, CardReadKey, PRINTINGS_SHEET_ROWS, THEME_SHEET_ROWS, card_read_key,
     };
@@ -795,7 +794,17 @@ mod tests {
                 "{key}: {rows:?}"
             );
         }
-        for key in ["h", "j", "u", "p", "i", "v", "d", "/", shortcuts::SEND_TO_KEY] {
+        for key in [
+            "h",
+            "j",
+            "u",
+            "p",
+            "i",
+            "v",
+            "d",
+            "/",
+            shortcuts::SEND_TO_KEY,
+        ] {
             assert!(swipe_screen_shortcut(key).is_some(), "{key} acts");
         }
         assert!(

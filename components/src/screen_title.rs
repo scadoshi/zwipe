@@ -193,8 +193,14 @@ mod tests {
         dom.rebuild_in_place();
         let html = dioxus_ssr::render(&dom);
         let bar = r#"<span class="skeleton-bar ghost-text" style="width: 8ch"></span></h1>"#;
-        assert!(html.contains(&format!(r#"<h1 class="header-title-text">{bar}"#)), "{html}");
-        assert!(html.contains(&format!(r#"<h1 class="screen-title-text">{bar}"#)), "{html}");
+        assert!(
+            html.contains(&format!(r#"<h1 class="header-title-text">{bar}"#)),
+            "{html}"
+        );
+        assert!(
+            html.contains(&format!(r#"<h1 class="screen-title-text">{bar}"#)),
+            "{html}"
+        );
         assert!(!html.contains("Sol Ring"), "{html}");
     }
 

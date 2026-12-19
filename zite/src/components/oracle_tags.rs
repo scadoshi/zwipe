@@ -4,8 +4,8 @@
 
 use components::hint::ContentHintDialog;
 use components::{
-    DictionarySlot, raise_toast, use_toast, ExamplesPage, ExamplesSource, OracleTagDictionary as SharedDictionary,
-    OracleTagExamples,
+    DictionarySlot, ExamplesPage, ExamplesSource, OracleTagDictionary as SharedDictionary,
+    OracleTagExamples, raise_toast, use_toast,
 };
 use dioxus::prelude::*;
 use zwipe_core::domain::card::oracle_tag_examples::OracleTagSlug;
