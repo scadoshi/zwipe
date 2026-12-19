@@ -45,7 +45,7 @@ pub fn HomePage(
     on_inspect: EventHandler<HandCard>,
     on_flavor_expired: EventHandler,
     #[props(default)] on_card_key: Option<EventHandler<(CardReadKey, HandCard)>>,
-    #[props(default)] faces: HashMap<Uuid, usize>,
+    #[props(default)] faces: Option<Signal<HashMap<Uuid, usize>>>,
     #[props(default)] on_step: Option<EventHandler<HandCard>>,
 ) -> Element {
     let in_header = use_title_in_header();

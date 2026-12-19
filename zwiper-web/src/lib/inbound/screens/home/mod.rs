@@ -714,11 +714,12 @@ pub fn Home() -> Element {
                     on_hint: open_welcome,
                     on_go: go,
                     on_inspect: move |card: HandCard| {
-                        lifted.set(Some((card.card.scryfall_data.clone(), 0)));
+                        let face = grid.face_of(card.card.scryfall_data.id);
+                        lifted.set(Some((card.card.scryfall_data.clone(), face)));
                         inspected.set(Some(card));
                     },
                     on_flavor_expired: check_flavor,
-                    faces: grid.faces(),
+                    faces: Some(grid.shared_faces()),
                     on_card_key: move |(pressed, card): (CardReadKey, HandCard)| {
                         let face = grid.face_of(card.card.scryfall_data.id);
                         card_keys.press(pressed, card.card, face);

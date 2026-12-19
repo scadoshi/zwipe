@@ -52,6 +52,12 @@ impl CardGrid {
         self.faces.read().clone()
     }
 
+    /// The face each card shows, held, for a surface that turns its cards in place and writes
+    /// its flips back.
+    pub fn shared_faces(self) -> Signal<HashMap<Uuid, usize>> {
+        self.faces
+    }
+
     /// The face the card with Scryfall id `id` shows, without subscribing.
     pub(crate) fn face_of(self, id: Uuid) -> usize {
         self.faces.peek().get(&id).copied().unwrap_or(0)

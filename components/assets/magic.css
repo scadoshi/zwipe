@@ -4426,6 +4426,54 @@ html.keyboard-up .swipe-dock-pair {
     opacity: 1;
 }
 
+/* A card that turns (Flip or Meld) draws its image through the shared
+   flippable card image, whose turning sides cast the face's shadow and ring,
+   so the face's own box lays nothing flat behind the turn and never clips
+   it. */
+.home-hand-face:has(> .flippable-card-wrapper) {
+    overflow: visible;
+    background-color: transparent;
+    box-shadow: none;
+}
+
+.home-hand-image,
+.home-hand-image > .flip-face,
+.home-hand-image > .flip-face > :is(.two-sided, .flip-spin),
+.home-hand-image > .flip-face > .two-sided > .two-sided-face {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+}
+
+.home-hand-image > .flip-face {
+    --face-shadow: var(--shadow-md);
+}
+
+.flippable-card-wrapper.home-hand-image img {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    object-fit: cover;
+    border-radius: inherit;
+}
+
+/* The lean's shine keeps the card's corners on a face that no longer clips. */
+.home-hand-link > .home-hand-face::after {
+    border-radius: inherit;
+}
+
+/* A turning card wears the ring on its turning sides, so it never stays
+   behind the spin. */
+.home-hand-link:focus-visible .home-hand-face:has(.two-sided, .flip-spin) {
+    outline: none;
+}
+
+.home-hand-card:not([data-pressed]) > .home-hand-link:focus-visible .home-hand-image :is(.flip-spin, .two-sided-face) {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+}
+
 /* A card whose image failed: its name in the card's shape. */
 .card-proxy.home-hand-proxy {
     position: absolute;
@@ -4674,28 +4722,41 @@ html.keyboard-up .swipe-dock-pair {
    corners, so the gray is mixed into the page's own color: the same color
    the see-through gray shows over the page, but solid, and as one color it
    eases on hover. */
-.home-hand .home-hand-go > .btn-action.btn-action {
+.home-hand .home-hand-go-row > .btn-action.btn-action {
     background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), var(--bg-primary));
 }
 
 @media (hover: hover) {
-    .home-hand .home-hand-go > .btn-action.btn-action:hover {
+    .home-hand .home-hand-go-row > .btn-action.btn-action:hover {
         background-color: color-mix(in srgb, var(--text-primary) var(--gray-hover), var(--bg-primary));
     }
 }
 
-/* Only the button's colors ease, so it moves and hides with its card. */
-.home-hand-go > .btn-action {
+/* The button, then Flip and Meld for a card that turns, as one row centered
+   under the card. Only the button's colors ease, so it moves and hides with
+   its card. Flip and Meld stand as tall as the button beside them. */
+.home-hand-go-row {
     position: absolute;
     top: calc(100% + var(--space-4));
     left: 50%;
+    display: flex;
+    align-items: stretch;
+    gap: var(--space-2);
     translate: -50% 0;
+}
+
+.home-hand-go-row > .btn-action {
     white-space: nowrap;
     transition-property: color, background-color, border-color;
 }
 
+.home-hand-go-row > .card-flip-button {
+    flex: none;
+    animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .home-hand-go > .btn-action {
+    .home-hand-go-row > .btn-action {
         transition: none;
     }
 }
@@ -4705,8 +4766,8 @@ html.keyboard-up .swipe-dock-pair {
     visibility: visible;
 }
 
-.home-hand:where(:not([data-rows="1"]))[data-selected] > .home-hand-card.lifted > .home-hand-go > .btn-action,
-.home-hand[data-selected] > .home-hand-card[data-lift="out"] > .home-hand-go > .btn-action {
+.home-hand:where(:not([data-rows="1"]))[data-selected] > .home-hand-card.lifted > .home-hand-go > .home-hand-go-row,
+.home-hand[data-selected] > .home-hand-card[data-lift="out"] > .home-hand-go > .home-hand-go-row {
     pointer-events: auto;
     animation: home-hand-go-in 140ms ease 120ms both;
 }
@@ -7349,7 +7410,7 @@ h3.group-heading {
     .home-hand-chip-short,
     .home-hand-chip-full,
     .home-hand-countdown,
-    .home-hand-go > .btn-action,
+    .home-hand-go-row > .btn-action,
     .card-stack.tap .card-stack-slot,
     :where(.home-hand[data-rows="1"]) > .home-hand-card::before,
     .home-hand-card[data-drag] > .home-hand-link,
@@ -7360,8 +7421,8 @@ h3.group-heading {
     }
 
     .home-hand[data-selected] > .home-hand-card.lifted .home-hand-label-row,
-    .home-hand:where(:not([data-rows="1"]))[data-selected] > .home-hand-card.lifted > .home-hand-go > .btn-action,
-    .home-hand[data-selected] > .home-hand-card[data-lift="out"] > .home-hand-go > .btn-action {
+    .home-hand:where(:not([data-rows="1"]))[data-selected] > .home-hand-card.lifted > .home-hand-go > .home-hand-go-row,
+    .home-hand[data-selected] > .home-hand-card[data-lift="out"] > .home-hand-go > .home-hand-go-row {
         animation: none;
     }
 

@@ -59,7 +59,9 @@ use zwipe_ui::shortcuts::{
     CARD_READ_KEYS, CARD_SEARCH_KEY, CardReadKey, HAND_KEYS, HandKey, card_read_key, hand_key,
 };
 
+use crate::card_face_buttons::use_label_flip;
 use crate::card_tilt::use_card_tilt;
+use crate::flippable_card_image::{FlipControls, FlippableCardImage};
 use crate::keys::{STACK_DETAILS_CLASS, use_page_keys_through, use_scoped_keys_through};
 use crate::sleep::sleep_ms;
 
@@ -492,7 +494,7 @@ const HOVER_JS: &str = r"if (!window.__zwipeHandHover) {
     const faceEl = li.querySelector(':scope > .home-hand-link > .home-hand-face'), face = faceEl && box(faceEl);
     if (!face) return false;
     if (within(face.left, face.right, face.top, face.bottom, x, y)) return true;
-    for (const el of li.querySelectorAll(':scope > .home-hand-labels .stat-chip, :scope > .home-hand-go > .btn-action')) {
+    for (const el of li.querySelectorAll(':scope > .home-hand-labels .stat-chip, :scope > .home-hand-go > .home-hand-go-row')) {
       const r = box(el);
       if (!r) continue;
       const above = r.top < face.top;
@@ -1034,7 +1036,8 @@ fn card_class(index: usize, held: bool) -> String {
 /// when the featured card's countdown reaches zero. With `on_card_key`, the held card (by the
 /// pointer or the keys) answers the card keys every card does ([`CardReadKey`]): `i` lifts it as
 /// Enter does, and the rest go to `on_card_key` with the card. `faces` holds the face each card
-/// shows by Scryfall id, which `v` turns; a card missing from it shows its front. `on_step` takes
+/// shows by Scryfall id, which `v` and a held card's Flip turn; a card missing from it shows its
+/// front. Without it each card keeps its own face. `on_step` takes
 /// the card a hand key moved to, for a details drawer open over the hand to follow.
 #[component]
 pub fn HomeHand(
@@ -1044,7 +1047,7 @@ pub fn HomeHand(
     on_inspect: EventHandler<HandCard>,
     on_flavor_expired: EventHandler,
     #[props(default)] on_card_key: Option<EventHandler<(CardReadKey, HandCard)>>,
-    #[props(default)] faces: HashMap<Uuid, usize>,
+    #[props(default)] faces: Option<Signal<HashMap<Uuid, usize>>>,
     #[props(default)] on_step: Option<EventHandler<HandCard>>,
 ) -> Element {
     use_card_tilt();
@@ -1192,9 +1195,10 @@ pub fn HomeHand(
             }
         };
     };
+    let shown_faces = faces.map_or_else(HashMap::new, |faces| faces.read().clone());
     let cards: Vec<HandCard> = cards
         .into_iter()
-        .map(|card| on_shown_face(card, &faces))
+        .map(|card| on_shown_face(card, &shown_faces))
         .collect();
     let held = picked.or_else(|| hover().filter(|index| *index < cards.len()));
     rsx! {
@@ -1238,6 +1242,7 @@ pub fn HomeHand(
                         on_go.call(destination);
                     },
                     on_flavor_expired,
+                    faces,
                     card,
                 }
             }
@@ -1273,7 +1278,9 @@ fn on_shown_face(mut card: HandCard, faces: &HashMap<Uuid, usize>) -> HandCard {
 /// card whose focus came from a press is marked `data-pressed` until a key is pressed on its link
 /// or focus leaves it, and the stylesheet draws the keyboard's focus ring only on a card without
 /// the mark. After the chip comes the button the held card shows under it, hidden otherwise:
-/// `ongo` is its click, which never reaches the item.
+/// `ongo` is its click, which never reaches the item. A card that turns (another face, or a meld
+/// half) draws its image as the shared flippable card image, on the face `faces` keeps for it,
+/// and its Flip and Meld follow its button.
 /// `on_flavor_expired` fires once when the countdown reaches zero.
 #[component]
 fn HandLink(
@@ -1287,7 +1294,11 @@ fn HandLink(
     onrelease: EventHandler,
     ongo: EventHandler<Destination>,
     on_flavor_expired: EventHandler,
+    faces: Option<Signal<HashMap<Uuid, usize>>>,
 ) -> Element {
+    let sd = card.card.scryfall_data.clone();
+    let flip = use_label_flip(&sd, faces);
+    let turns = flip.turns() && card.image.is_some();
     let press = move |held: bool| match after_press(held) {
         Press::Hold => onhold.call(()),
         Press::Inspect => oninspect.call(()),
@@ -1381,24 +1392,36 @@ fn HandLink(
                 // The item selects; the link only keeps the browser from following it.
                 onclick: move |e: MouseEvent| e.prevent_default(),
                 span { class: "home-hand-face",
-                    match card.image.filter(|_| !failed()) {
-                        Some(url) => rsx! {
-                            img {
-                                class: if loaded() { "home-hand-img shown" } else { "home-hand-img" },
-                                src: url,
-                                alt: "",
-                                draggable: false,
-                                onload: move |_| loaded.set(true),
-                                onerror: move |_| failed.set(true),
-                            }
-                        },
-                        None => rsx! {
-                            span { class: "card-proxy home-hand-proxy", "data-proxy-name": "",
-                                span { class: "card-proxy-fit",
-                                    span { class: "card-proxy-name", "{card.name}" }
+                    if turns {
+                        FlippableCardImage {
+                            sd,
+                            size: ImageSize::Normal,
+                            class: "home-hand-image".to_string(),
+                            draggable: false,
+                            face: Some(flip.face()),
+                            on_face_change: flip.on_face_change(),
+                            controls: FlipControls::Host,
+                        }
+                    } else {
+                        match card.image.filter(|_| !failed()) {
+                            Some(url) => rsx! {
+                                img {
+                                    class: if loaded() { "home-hand-img shown" } else { "home-hand-img" },
+                                    src: url,
+                                    alt: "",
+                                    draggable: false,
+                                    onload: move |_| loaded.set(true),
+                                    onerror: move |_| failed.set(true),
                                 }
-                            }
-                        },
+                            },
+                            None => rsx! {
+                                span { class: "card-proxy home-hand-proxy", "data-proxy-name": "",
+                                    span { class: "card-proxy-fit",
+                                        span { class: "card-proxy-name", "{card.name}" }
+                                    }
+                                }
+                            },
+                        }
                     }
                 }
             }
@@ -1426,14 +1449,20 @@ fn HandLink(
                 }
             }
             // Beside the link, never in it, and moved with the card as its chip is.
+            // Its Flip and Meld follow it on one row, as a featured card's follow its role.
             div { class: "home-hand-go",
-                Button {
-                    variant: ButtonVariant::Action,
-                    onclick: move |e: MouseEvent| {
-                        e.stop_propagation();
-                        ongo.call(destination.clone());
-                    },
-                    {card.area.go_label()}
+                div { class: "home-hand-go-row",
+                    Button {
+                        variant: ButtonVariant::Action,
+                        onclick: move |e: MouseEvent| {
+                            e.stop_propagation();
+                            ongo.call(destination.clone());
+                        },
+                        {card.area.go_label()}
+                    }
+                    if turns {
+                        {flip.buttons()}
+                    }
                 }
             }
         }

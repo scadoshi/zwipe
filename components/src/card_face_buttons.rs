@@ -68,6 +68,11 @@ impl LabelFlip {
             .map_or_else(|| view.name.clone(), |face| face.name.clone())
     }
 
+    /// Whether the card turns at all: it has another face, or it is a meld half.
+    pub(crate) fn turns(&self) -> bool {
+        self.total > 1 || self.meld.is_some()
+    }
+
     /// Flip for a double-faced card, then Meld for a meld half; nothing for a card with neither.
     pub(crate) fn buttons(&self) -> Element {
         rsx! {
