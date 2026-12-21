@@ -47,7 +47,7 @@ jobs:
       # nextest runs every test from every binary in one parallel queue, where
       # cargo test runs the 39 binaries one after another. Each #[sqlx::test]
       # gets its own database, so they are safe side by side.
-      - uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2
         with:
           tool: cargo-nextest
       - name: Test
