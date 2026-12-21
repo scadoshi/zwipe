@@ -94,7 +94,7 @@ jobs:
           key: sqlx-cli-${{ env.SQLX_CLI_VERSION }}-${{ runner.os }}
       - name: Install sqlx-cli
         if: steps.sqlx-cli.outputs.cache-hit != 'true'
-        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2
         with:
           tool: sqlx-cli@${{ env.SQLX_CLI_VERSION }}
 
