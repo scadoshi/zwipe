@@ -247,7 +247,7 @@ jobs:
         # upload-pages-artifact packs the build as one tarball artifact named
         # github-pages; the Cloudflare job below unpacks it. Nothing deploys to
         # GitHub Pages any more.
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: target/dx/zite/release/web/public
 
