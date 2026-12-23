@@ -22,6 +22,7 @@ pub const UPCOMING: &[Release] = &[
             "Playstyle colors on Home show their symbol and percent wherever they fit",
             "On Vantablack, menus, drawers, dialogs and notices have a faint edge",
             "On narrow screens, the web's card search sits in the header's corner when there is no back arrow",
+            "Leaving a screen while one of its dialogs is open closes the dialog instead of crashing the app",
         ],
     },
 ];
