@@ -29,8 +29,8 @@ pub enum Back {
 }
 
 impl Back {
-    /// The back arrow's target from `route`, or `None` on Home and the auth
-    /// screens, whose left corner is empty. A deck goes back to the screen
+    /// The back arrow's target from `route`, or `None` on Home, the auth
+    /// screens and a shared deck, which show no arrow. A deck goes back to the screen
     /// that opened it, a screen inside a deck goes up the deck tree, Privacy policy to About, a guide to the guides,
     /// and a section goes to the screen before it.
     pub fn of(route: &Route) -> Option<Back> {

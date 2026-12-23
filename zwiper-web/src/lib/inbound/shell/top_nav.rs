@@ -354,7 +354,7 @@ fn NavLink(to: Route, label: &'static str, current: bool, mut open: Signal<bool>
 /// The Z mark, the app icon's art, in the logo color, linking Home (Login
 /// when signed out, through the auth gate). A wide window's brand, with
 /// the back arrow beside it; below the breakpoint the corner holds the
-/// arrow alone.
+/// arrow, or the card search on a screen with no back.
 #[component]
 fn NavMark(open: Signal<bool>) -> Element {
     rsx! {
@@ -399,8 +399,9 @@ fn esc_goes_back(route: &Route) -> bool {
 }
 
 /// The back arrow in the left corner below the breakpoint, boxed like the
-/// hamburger, on every screen but Home and the auth screens, which hold its
-/// slot empty. It goes to the screen's fixed parent, or the screen before
+/// hamburger, on every screen but Home, the auth screens and a shared deck.
+/// There a wide window holds its slot empty, and below the breakpoint the
+/// card search takes the corner. It goes to the screen's fixed parent, or the screen before
 /// this one, or Home when the tab has no history. On a deck's Add, Remove and
 /// Edit, and in the search results' and a set's swipe mode, Esc with nothing open does the same ([`EscBack`], [`esc_goes_back`]).
 ///
@@ -446,8 +447,8 @@ fn BackButton(
         }
     });
     if !has_back {
-        // A screen with no back keeps the box's slot, so the bar holds still
-        // between Home and the screens below it.
+        // A wide bar keeps the box's slot, so it holds still between Home and
+        // the screens below it. Folded, web.css gives the slot to the card search.
         return rsx! {
             span { class: "nav-brand app-nav-back nav-back-held", "aria-hidden": "true" }
         };

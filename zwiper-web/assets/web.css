@@ -481,8 +481,8 @@ body {
     }
 
     /* Folded, the card search is the header's (magic.css's header card
-       search): its chip right of the back arrow, or of the arrow's held slot
-       on a screen with none, so it never moves between screens, and open, the box from the corner to the header's
+       search): its chip right of the back arrow, or in the left corner where
+       a screen has none, and open, the box from the corner to the header's
        right padding, the chips dropping from the header's foot. It stays out
        of sight until it knows it is the header's, so a wide box never
        flashes in the header. */
@@ -494,6 +494,11 @@ body {
         height: 2.25rem;
         --card-search-open-shift: calc(-1 * (2.25rem + var(--space-2)));
         --card-search-drop-top: var(--web-nav-h, var(--app-nav-h));
+    }
+
+    .web-app-nav nav:has(> .nav-back-held) > .card-search-nav {
+        left: var(--space-3);
+        --card-search-open-shift: 0px;
     }
 
     .web-app-nav .card-search-nav:not(.card-search-header) {
@@ -539,16 +544,17 @@ body {
     }
 }
 
-/* A screen with no back holds its slot empty, so the bar keeps its place
-   from screen to screen. */
+/* A screen with no back holds its slot empty, so the wide bar keeps its
+   place from screen to screen. Folded, the card search takes the slot. */
 .app-nav-back.nav-back-held {
     visibility: hidden;
 }
 
 /* ---- Header while folded (below 1240px, media.rs's NAV_FOLD_MAX_PX) ----
 
-   The app's header from the kit's NavBar: the back arrow or an empty left
-   corner, the card search beside it, and the hamburger on the right, which
+   The app's header from the kit's NavBar: the back arrow and the card
+   search beside it, or the search alone in the left corner on a screen with
+   no back, and the hamburger on the right, which
    opens the kit's menu drawer. It sits over
    the top of the shell, and header_hide.js slides it up as the screen
    scrolls down. Its height is the kit's --app-nav-h, and the screen opens
@@ -590,7 +596,8 @@ body {
         box-shadow: none;
     }
 
-    /* The left column is the back square's, the right one the hamburger's;
+    /* The left column is the back square's, or the card search's on a screen
+       with no back, the right one the hamburger's;
        one fixed row, the back square's height, so every screen's bar is the
        same height. */
     .web-app-nav .nav-wrapper nav {
