@@ -5353,7 +5353,7 @@ html.keyboard-up .swipe-dock-pair {
    width, down to 18rem, and below that a line of its own. A small heading
    row (Playstyle, its ? and the "Mostly" line) over an 18px bar split by
    count, each segment's pip centered in it and its share under it; a
-   sliver shows them under a mouse. The body holds the bar and share row's
+   segment too narrow for one shows it under a mouse. The body holds the bar and share row's
    height in every state, so nothing under it moves when the summary lands. */
 .home-colors {
     --home-colors-pct-h: 1rem;
@@ -5383,6 +5383,7 @@ html.keyboard-up .swipe-dock-pair {
 .home-colors-seg {
     flex: var(--share) 1 0;
     min-width: 4px;
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -5420,14 +5421,30 @@ html.keyboard-up .swipe-dock-pair {
     font-variant-numeric: tabular-nums;
 }
 
-.home-colors-seg.narrow .home-colors-fill > i,
-.home-colors-seg.narrow .home-colors-pct {
-    visibility: hidden;
+/* What a segment shows goes by its own drawn width: the pip from the pip's
+   width and the share from 1rem, which holds a one-digit one. A two-digit
+   share is at least 9.5% of the bar, which is wider than it. */
+@container (max-width: 0.92rem) {
+    .home-colors-fill > i.ms.ms-cost {
+        visibility: hidden;
+    }
 }
 
+@container (max-width: 0.99rem) {
+    .home-colors-pct {
+        visibility: hidden;
+    }
+}
+
+/* A hovered segment shows both, over its neighbors. */
 @media (hover: hover) {
-    .home-colors-seg.narrow:hover .home-colors-fill > i,
-    .home-colors-seg.narrow:hover .home-colors-pct {
+    .home-colors-seg:hover {
+        position: relative;
+        z-index: 1;
+    }
+
+    .home-colors-seg:hover .home-colors-fill > i.ms.ms-cost,
+    .home-colors-seg:hover .home-colors-pct.home-colors-pct {
         visibility: visible;
     }
 }

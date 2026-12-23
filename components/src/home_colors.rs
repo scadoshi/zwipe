@@ -1,7 +1,7 @@
 //! Home's Playstyle colors bar, the end of Home's header line: a small heading row (the Playstyle
 //! link, its "?" and a line naming the top two colors), then one slim bar split into a segment per
 //! color the user's decks hold, each segment's pip centered in it and its share under it. A
-//! segment too narrow for its pip and share shows them under a mouse. Every state fills the same
+//! segment too narrow for its pip or its share shows them under a mouse. Every state fills the same
 //! height, so the header line keeps its height when the summary arrives. The heading row shares
 //! its look with the counts' through `.home-group-head`; the rest is the `.home-colors*` rules in
 //! `magic.css`.
@@ -12,9 +12,6 @@ use zwipe_ui::colors::Share;
 use zwipe_ui::screens::home::{self, Destination, PlayStyle};
 
 use crate::{LoadFailed, color_bars};
-
-/// The share, in percent, under which a segment hides its pip and share until hovered.
-const NARROW_SHARE_PCT: u32 = 8;
 
 /// The colors bar for `play_style`: the bar, its ghost in the bar's shape while the summary
 /// loads, a line before any deck has a card, or the failure with `on_retry`. The heading links to
@@ -95,13 +92,8 @@ fn ColorsBar(shares: Vec<Share>) -> Element {
             for share in shares {
                 {
                     let (pip, fill) = color_bars::pip_and_fill(share.color);
-                    let class = if share.pct < NARROW_SHARE_PCT {
-                        "home-colors-seg narrow"
-                    } else {
-                        "home-colors-seg"
-                    };
                     rsx! {
-                        div { key: "{pip}", class, style: "--share: {share.count}; --fill: {fill};",
+                        div { key: "{pip}", class: "home-colors-seg", style: "--share: {share.count}; --fill: {fill};",
                             span { class: "home-colors-fill",
                                 i { class: "ms ms-{pip} ms-cost" }
                             }
@@ -149,7 +141,11 @@ mod tests {
         assert_eq!(html.matches("class=\"home-colors-seg").count(), 3, "{html}");
         assert!(html.contains("Mostly green and white"), "{html}");
         assert!(
-            html.contains("home-colors-seg narrow"),
+            !html.contains("narrow"),
+            "the style sheet fits each segment by its width: {html}"
+        );
+        assert!(
+            html.contains(r#"class="home-colors-pct">5%</span>"#),
             "colorless at 5%: {html}"
         );
         assert!(html.contains(r#"href="Playstyle""#), "{html}");
