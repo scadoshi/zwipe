@@ -9,9 +9,7 @@
 /// The screen's sections and hard passes group.
 pub(crate) mod sections;
 
-use components::{
-    ActivityRatesGhost, ActivityTotalsGhost, ActivityYearGhost, CardRowGhost, PlainSectionGhost,
-};
+use components::{ActivityPassesGhost, ActivityRatesGhost, ActivityTotalsGhost, ActivityYearGhost};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -94,13 +92,10 @@ impl Driver {
     }
 }
 
-/// Ghost rows in Most skipped while it loads.
-const PASS_GHOST_ROWS: usize = 10;
-
 /// The screen while its first fetch is out, every section open as it
 /// arrives: Totals ([`ActivityTotalsGhost`]), Card roles and Oracle tags
-/// ([`ActivityRatesGhost`]), the Most skipped group, its rows a thumb and a
-/// bar, then the year ([`ActivityYearGhost`]).
+/// ([`ActivityRatesGhost`]), Most skipped ([`ActivityPassesGhost`]), then the
+/// year ([`ActivityYearGhost`]).
 #[component]
 fn ActivitySkeleton() -> Element {
     rsx! {
@@ -109,11 +104,7 @@ fn ActivitySkeleton() -> Element {
             for section in [Section::Roles, Section::Tags] {
                 ActivityRatesGhost { key: "{section.title()}", section }
             }
-            PlainSectionGhost { chars: model::PASSES_TITLE.len(), hint: true, class: "row-enter maybeboard-list",
-                for i in 0..PASS_GHOST_ROWS {
-                    CardRowGhost { key: "{i}" }
-                }
-            }
+            ActivityPassesGhost {}
             ActivityYearGhost {}
         }
     }

@@ -214,7 +214,7 @@ mod two_sided;
 
 pub use account_lists::{AccountLists, AccountShown};
 pub use activity_parts::{
-    ACTIVITY_GHOST_COLUMNS, ActivityHeatmap, ActivityRatesGhost, ActivityTotalsGhost,
+    ActivityHeatmap, ActivityPassesGhost, ActivityRatesGhost, ActivityTotalsGhost,
     ActivityYearGhost, OutcomeTable,
 };
 pub use architecture::ZwipeArchitecture;

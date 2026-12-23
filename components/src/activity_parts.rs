@@ -1,24 +1,45 @@
 //! Activity's pieces, the same on the web and in the app: the year's heatmap, the table behind
 //! Card roles and Oracle tags, and Totals' and the sections' ghosts while the screen loads.
 
+use chrono::Local;
 use dioxus::prelude::*;
 use zwipe_ui::activity::{self, HeatLayout, OutcomeRow, RateKind, Split, WEEKDAY_LABELS};
 use zwipe_ui::screens::activity as model;
 
 use crate::{
-    ChipTable, ChipTableGhost, ChipTableGhostRow, ChipTableRow, GhostText, HeatCell,
+    CardRowGhost, ChipTable, ChipTableGhost, ChipTableGhostRow, ChipTableRow, GhostText, HeatCell,
     HeatCellsGhost, Heatmap, PlainSectionGhost,
 };
-
-/// A year's week columns, the heatmap's width while it loads.
-pub const ACTIVITY_GHOST_COLUMNS: usize = 54;
 
 /// The Card roles table's ghost names, as wide as the roles' short labels, one per role an
 /// account that has swiped for a while holds.
 const ROLE_GHOST_CHARS: [u16; 10] = [8, 4, 14, 4, 5, 6, 7, 7, 10, 4];
 
-/// The Oracle tags table's ghost names, as wide as typical tag names, one per row it can hold.
-const TAG_GHOST_CHARS: [u16; activity::TAG_ROWS] = [6, 9, 12, 8, 15, 7, 10, 6, 11, 9];
+/// The Oracle tags table's ghost names, as wide as ten often dealt tags' names, one per row it
+/// can hold. On a wide window the longest sets where the bars start, so it is as long as the
+/// longest of ten such names usually is.
+const TAG_GHOST_CHARS: [u16; activity::TAG_ROWS] = [14, 16, 18, 13, 10, 25, 7, 20, 22, 11];
+
+/// Most skipped's ghost names by their words, as long as ten often played cards' names. On a
+/// phone the four of two words wrap to a second line, about the share of card names that do.
+const PASS_GHOST_NAMES: [&[u16]; 10] = [
+    &[6, 11],
+    &[14],
+    &[13],
+    &[8, 11],
+    &[10],
+    &[12],
+    &[12, 9],
+    &[16],
+    &[15],
+    &[11, 13],
+];
+
+/// Words as wide as a Most skipped row's count of skips.
+const PASS_GHOST_SKIPS: &str = "18 skips";
+
+/// Words as wide as a row's removed share.
+const REMOVED_GHOST_CHARS: u16 = 3;
 
 /// A ghost row's split, a typical spread of the three outcomes.
 const GHOST_SPLIT: Split = Split {
@@ -65,14 +86,27 @@ pub fn ActivityTotalsGhost() -> Element {
     }
 }
 
-/// The year while it loads, the screen's last section: its heading, then the heatmap's cells and
-/// its readout tags.
+/// Most skipped while it loads: its heading, then its rows, each with its skips before its name.
+#[component]
+pub fn ActivityPassesGhost() -> Element {
+    rsx! {
+        PlainSectionGhost { chars: model::PASSES_TITLE.len(), hint: true, class: "row-enter maybeboard-list",
+            for (i, name) in PASS_GHOST_NAMES.into_iter().enumerate() {
+                CardRowGhost { key: "{i}", name, tag: PASS_GHOST_SKIPS }
+            }
+        }
+    }
+}
+
+/// The year while it loads, the screen's last section: its heading, then the heatmap's labels and
+/// cells for the year ending today, and its readout tags.
 #[component]
 pub fn ActivityYearGhost() -> Element {
+    let columns = activity::heat_layout(Local::now().date_naive(), &[]).columns;
     rsx! {
         PlainSectionGhost { chars: model::Section::Year.title().len(), class: "row-enter",
             div { class: "web-activity-heat",
-                HeatCellsGhost { columns: ACTIVITY_GHOST_COLUMNS }
+                HeatCellsGhost { columns }
                 div { class: "heat-readout",
                     div { class: "heat-readout-row",
                         for words in model::READOUT_GHOST_TAGS {
@@ -113,7 +147,9 @@ pub fn ActivityRatesGhost(section: model::Section) -> Element {
                         span { class: "skeleton-bar outcome-removed-track",
                             span { class: "outcome-removed-fill", style: "--share: {GHOST_REMOVED};" }
                         }
-                        span { class: "outcome-removed-value" }
+                        span { class: "outcome-removed-value",
+                            GhostText { chars: REMOVED_GHOST_CHARS }
+                        }
                     }
                 },
             ],
@@ -482,6 +518,45 @@ mod tests {
         );
         assert!(html.contains("outcome-key-ghost"), "{html}");
         assert!(!html.contains(model::SWIPES_COLUMN), "{html}");
+    }
+
+    #[test]
+    fn the_most_skipped_ghost_draws_its_skips_before_a_name_that_can_wrap() {
+        let html = render(|| rsx! { ActivityPassesGhost {} });
+        assert_eq!(
+            html.matches("card-row-stat ghost-box\">18 skips").count(),
+            PASS_GHOST_NAMES.len(),
+            "{html}"
+        );
+        let heading: &[u16] = &[12];
+        let bars = PASS_GHOST_NAMES
+            .into_iter()
+            .chain([heading])
+            .flatten()
+            .count();
+        assert_eq!(
+            html.matches("skeleton-bar ghost-text\" style=\"width: ")
+                .count(),
+            bars,
+            "a bar per word: {html}"
+        );
+        assert!(html.contains("ch;\"></span> <span"), "{html}");
+    }
+
+    #[test]
+    fn the_year_ghost_draws_a_bar_per_month_and_weekday() {
+        let html = render(|| rsx! { ActivityYearGhost {} });
+        let months = activity::heat_layout(Local::now().date_naive(), &[]).months;
+        assert_eq!(
+            html.matches("heat-label-ghost heat-month").count(),
+            months.len(),
+            "{html}"
+        );
+        assert_eq!(
+            html.matches("heat-label-ghost\"").count(),
+            WEEKDAY_LABELS.len().saturating_mul(2),
+            "in the pinned column and in the grid: {html}"
+        );
     }
 
     #[test]

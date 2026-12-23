@@ -11,14 +11,14 @@ pub mod sections;
 
 use components::deck_cursor::use_card_list_cursor;
 use components::{
-    ActivityRatesGhost, ActivityTotalsGhost, ActivityYearGhost, CardRowGhost, HoverStackHost,
-    PlainSectionGhost, use_hover_stack,
+    ActivityPassesGhost, ActivityRatesGhost, ActivityTotalsGhost, ActivityYearGhost,
+    HoverStackHost, use_hover_stack,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::http::contracts::suggestions::HttpActivity;
 use zwipe_ui::activity::has_anything;
-use zwipe_ui::screens::activity::{PASSES_TITLE, Section};
+use zwipe_ui::screens::activity::Section;
 use zwipe_ui::shortcuts::ListLayout;
 use zwipe_ui::telemetry::vocabulary::Screen;
 
@@ -32,9 +32,6 @@ use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_
 use crate::inbound::screens::home::hero::MyCountsPanel;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
-
-/// Ghost rows in Most skipped while it loads.
-const PASS_GHOST_ROWS: usize = 10;
 
 /// Activity while it loads, in the loaded screen's layout: Totals, Card
 /// roles beside Oracle tags, then Most skipped and the year at the page's
@@ -51,11 +48,7 @@ fn ActivitySkeleton() -> Element {
                 }
             }
         }
-        PlainSectionGhost { chars: PASSES_TITLE.len(), hint: true, class: "row-enter maybeboard-list",
-            for i in 0..PASS_GHOST_ROWS {
-                CardRowGhost { key: "{i}" }
-            }
-        }
+        ActivityPassesGhost {}
         ActivityYearGhost {}
     }
 }

@@ -109,7 +109,7 @@ pub fn CardPageDockGhost() -> Element {
 }
 
 /// A [`CardRowGhost`]'s name width in ch, a commander name's.
-const CARD_ROW_GHOST_NAME: usize = 14;
+const CARD_ROW_GHOST_NAME: &[u16] = &[14];
 /// A [`CardRowGhost`]'s pips, a two-color commander's.
 const CARD_ROW_GHOST_PIPS: [&str; 2] = ["w", "u"];
 /// Words as wide as a [`CardRowGhost`]'s price.
@@ -120,8 +120,15 @@ const CARD_ROW_GHOST_STAT: &str = "0/0";
 /// A card row while its list loads, in the loaded row's own elements: the art's box, the name's
 /// head with its arrow, then the tags, the pips, price and stat each in its own box in its own
 /// color with its words drawn invisible, so the row lands at its height.
+///
+/// `name` is the name's words, each a bar that many characters wide, wrapping as a long name's
+/// words do. `tag` is words as wide as the tag a loaded row puts before its name, such as a count
+/// of skips, for a list whose rows carry one.
 #[component]
-pub fn CardRowGhost() -> Element {
+pub fn CardRowGhost(
+    #[props(default = CARD_ROW_GHOST_NAME)] name: &'static [u16],
+    #[props(default)] tag: Option<&'static str>,
+) -> Element {
     rsx! {
         div { class: "card-row", "aria-hidden": "true",
             div { class: "card-row-compact",
@@ -129,8 +136,17 @@ pub fn CardRowGhost() -> Element {
                 div { class: "card-row-body",
                     div { class: "card-row-head",
                         crate::FoldCaret { class: "ghost-box" }
+                        if let Some(tag) = tag {
+                            span { class: "card-row-stat ghost-box", {tag} }
+                        }
                         span { class: "card-row-name",
-                            span { class: "skeleton-bar ghost-text", style: "width: {CARD_ROW_GHOST_NAME}ch;" }
+                            for (i , chars) in name.iter().enumerate() {
+                                // The space a long name breaks its line at.
+                                if i > 0 {
+                                    " "
+                                }
+                                span { class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
+                            }
                         }
                     }
                     div { class: "card-row-tags",

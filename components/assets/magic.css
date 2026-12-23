@@ -8541,9 +8541,9 @@ button.outcome-split:focus-visible {
     }
 }
 
-/* Loading, the bars keep their shapes and colors, faint, with no figures:
-   the split's segments on no track, the removed fill on its track. The key
-   is a bar on its text line. */
+/* Loading, the bars keep their shapes and colors, faint: the split's
+   segments on no track and with no figures, the removed fill on its track
+   with its figure a bar beside it. The key is a bar on its text line. */
 .skeleton-bar.outcome-split,
 .skeleton-bar.outcome-removed-track {
     height: 1.15rem;

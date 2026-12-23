@@ -1605,8 +1605,15 @@ form.deck-form {
 }
 
 /* The heatmap's ghost cells pulse in place of the loaded grid's sweep. */
-.skeleton-heat .heat-cell {
+.skeleton-heat .heat-cell,
+.heat-label-ghost {
     animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* A month or weekday name's ghost: a text bar in the grid's own units. */
+.heat-label-ghost {
+    fill: color-mix(in srgb, var(--text-primary) 10%, transparent);
+    rx: 2.8px;
 }
 
 /* The bare stat-chip's tone, at zero specificity so any tone class wins. */
@@ -1681,6 +1688,7 @@ form.deck-form {
     .skeleton-image,
     .skeleton-tinted,
     .skeleton-heat .heat-cell,
+    .heat-label-ghost,
     .skeleton-export-textarea {
         animation: none;
     }
