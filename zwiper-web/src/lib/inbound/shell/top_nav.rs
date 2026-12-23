@@ -399,8 +399,9 @@ fn esc_goes_back(route: &Route) -> bool {
 }
 
 /// The back arrow in the left corner below the breakpoint, boxed like the
-/// hamburger, on every screen but Home, the auth screens and a shared deck.
-/// There a wide window holds its slot empty, and below the breakpoint the
+/// hamburger, on every screen but Home, the auth screens and a shared deck's
+/// Profile. A shared deck's Cards, over the page below 1200px, have it.
+/// Without an arrow a wide window holds its slot empty, and below the breakpoint the
 /// card search takes the corner. It goes to the screen's fixed parent, or the screen before
 /// this one, or Home when the tab has no history. On a deck's Add, Remove and
 /// Edit, and in the search results' and a set's swipe mode, Esc with nothing open does the same ([`EscBack`], [`esc_goes_back`]).
