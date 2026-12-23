@@ -2,6 +2,7 @@ use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
 
 use chrono::Utc;
+use chrono_tz::Tz;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::card_finish::CardFinish;
@@ -897,8 +898,12 @@ where
         Ok(commander_suggestions::summarize_play_style(&decks))
     }
 
-    async fn activity(&self, user_id: Uuid) -> Result<Activity, CommanderSuggestionsError> {
-        let counts = self.deck_repo.fetch_activity_counts(user_id).await?;
+    async fn activity(
+        &self,
+        user_id: Uuid,
+        zone: Option<Tz>,
+    ) -> Result<Activity, CommanderSuggestionsError> {
+        let counts = self.deck_repo.fetch_activity_counts(user_id, zone).await?;
         let oracle_ids: Vec<Uuid> = counts.passes.iter().map(|p| p.oracle_id).collect();
         let mut cards: HashMap<Uuid, Card> = if oracle_ids.is_empty() {
             HashMap::new()
@@ -933,8 +938,12 @@ where
         })
     }
 
-    async fn home(&self, user_id: Uuid) -> Result<Home, CommanderSuggestionsError> {
-        let counts = self.deck_repo.fetch_home_counts(user_id).await?;
+    async fn home(
+        &self,
+        user_id: Uuid,
+        zone: Option<Tz>,
+    ) -> Result<Home, CommanderSuggestionsError> {
+        let counts = self.deck_repo.fetch_home_counts(user_id, zone).await?;
         let mainboard = self.deck_repo.fetch_mainboard_cards(user_id).await?;
         let most_used = commander_suggestions::rank_staples(&mainboard)
             .into_iter()

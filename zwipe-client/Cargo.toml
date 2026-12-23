@@ -10,6 +10,7 @@ workspace = true
 [dependencies]
 zwipe-core = { path = "../zwipe-core" }
 chrono = { workspace = true }
+iana-time-zone = "0.1"
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }

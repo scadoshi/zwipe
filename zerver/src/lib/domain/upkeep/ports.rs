@@ -41,6 +41,14 @@ pub trait UpkeepRepository: Clone + Send + Sync + 'static {
     /// the table from holding stale addresses. Returns the number of rows
     /// removed. (Destruction-only grant: `DELETE` + `SELECT (expires_at)`.)
     fn prune_expired_email_changes(&self) -> impl Future<Output = anyhow::Result<u64>> + Send;
+
+    /// Deletes `user_activity_buckets` rows older than the retention window.
+    /// Returns the number of rows removed. (Destruction-only grant: `DELETE`
+    /// + `SELECT (bucket)`.)
+    fn prune_activity_buckets(
+        &self,
+        retention_days: i32,
+    ) -> impl Future<Output = anyhow::Result<u64>> + Send;
 }
 
 /// Service port for the nightly upkeep step.
@@ -57,4 +65,7 @@ pub trait UpkeepService: Clone + Send + Sync + 'static {
 
     /// Prunes email change requests whose link has expired.
     fn prune_expired_email_changes(&self) -> impl Future<Output = anyhow::Result<u64>> + Send;
+
+    /// Prunes 15 minute activity buckets past their retention window.
+    fn prune_activity_buckets(&self) -> impl Future<Output = anyhow::Result<u64>> + Send;
 }

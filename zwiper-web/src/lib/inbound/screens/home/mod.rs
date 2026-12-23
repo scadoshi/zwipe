@@ -9,7 +9,7 @@ pub mod hero;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, Local, Utc};
 use components::{HAND_REFOCUS, HandLiftGo, HandLiftLabel, HomePage};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -653,7 +653,7 @@ pub fn Home() -> Element {
     let hand = state.hand();
     let decks = state.recent_decks();
     let play_style = state.play_style();
-    let week = state.week(Utc::now().date_naive());
+    let week = state.week(Local::now().date_naive());
     // The hand just dealt is what the next visit's loading hand stands for, once every source
     // of it has answered: a failed or unfinished load is not remembered as a short hand.
     let dealt = state.dealt_places();
@@ -663,7 +663,7 @@ pub fn Home() -> Element {
             remember_places(session.peek().as_ref().map(|s| s.user.id), places);
         }
     }));
-    let explore = home::explore(changelog.read().shown(), Some(Utc::now().date_naive()));
+    let explore = home::explore(changelog.read().shown(), Some(Local::now().date_naive()));
 
     // `?` opens the welcome, Home's own hint.
     let open_welcome = move |()| {

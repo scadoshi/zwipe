@@ -41,6 +41,10 @@ impl Method {
     }
 }
 
+/// The request header naming the device's IANA time zone, such as `America/Los_Angeles`.
+/// Without it, or with a name that is no zone, days are UTC days.
+pub const TIME_ZONE_HEADER: &str = "x-time-zone";
+
 /// A single API call.
 ///
 /// Both halves of the contract are typed. `Request` is the body this call
@@ -60,6 +64,9 @@ pub trait Endpoint {
     /// route open to signed-out callers that answers a signed-in one with their settings. Only
     /// read when [`AUTH`](Self::AUTH) is off.
     const AUTH_OPTIONAL: bool = false;
+    /// Whether the call names the device's time zone in [`TIME_ZONE_HEADER`], for an answer
+    /// that groups by day.
+    const TIME_ZONE: bool = false;
     /// Whether a browser sends and stores cookies on the call. Only the web
     /// session endpoints set it; every other call stays cookie-free.
     const CREDENTIALS: bool = false;

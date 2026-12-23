@@ -5,6 +5,7 @@
 
 use std::future::Future;
 
+use chrono_tz::Tz;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::CardQuery;
 use zwipe_core::domain::deck::deck_profile::DeckProfile;
@@ -236,22 +237,24 @@ pub trait DeckRepository: Clone + Send + Sync + 'static {
         user_id: uuid::Uuid,
     ) -> impl Future<Output = Result<Vec<MainboardCard>, CommanderSuggestionsError>> + Send;
 
-    /// The user's daily swipes and searches from the database's UTC date
+    /// The user's daily swipes and searches from today in `zone`, UTC without one,
     /// back over `ACTIVITY_DAYS`, their swipe outcomes across every deck,
     /// kept and passed cards per card role and the most skipped cards never
     /// kept or saved, both from decks with a commander.
     fn fetch_activity_counts(
         &self,
         user_id: uuid::Uuid,
+        zone: Option<Tz>,
     ) -> impl Future<Output = Result<ActivityCounts, CommanderSuggestionsError>> + Send;
 
-    /// The database's UTC date, the user's days with any swipe outcome from
+    /// Today in `zone`, UTC without one, the user's days with any swipe outcome from
     /// the Monday a week before that date's week on, oldest first, and the
     /// deck card they added most recently on any board. Cards added in one
     /// write share a time, and deck id then oracle id pick among them.
     fn fetch_home_counts(
         &self,
         user_id: uuid::Uuid,
+        zone: Option<Tz>,
     ) -> impl Future<Output = Result<HomeCounts, CommanderSuggestionsError>> + Send;
 
     /// Records a dismissal, restarting its clock when one exists.
@@ -487,6 +490,7 @@ pub trait DeckService: Clone + Send + Sync + 'static {
     fn activity(
         &self,
         user_id: uuid::Uuid,
+        zone: Option<Tz>,
     ) -> impl Future<Output = Result<Activity, CommanderSuggestionsError>> + Send;
 
     /// Home's own data: the repository's week and last card added, and the
@@ -498,6 +502,7 @@ pub trait DeckService: Clone + Send + Sync + 'static {
     fn home(
         &self,
         user_id: uuid::Uuid,
+        zone: Option<Tz>,
     ) -> impl Future<Output = Result<Home, CommanderSuggestionsError>> + Send;
 
     /// Hides a commander from the user's suggestions for a week.

@@ -59,6 +59,7 @@ const send = async (server, step, index) => {
     "content-type": "application/json",
     origin: ORIGIN,
     "cf-connecting-ip": `10.${(index >> 16) & 255}.${(index >> 8) & 255}.${index & 255}`,
+    ...step.headers,
   };
   const who = step.as ?? "none";
   if (who !== "none") {

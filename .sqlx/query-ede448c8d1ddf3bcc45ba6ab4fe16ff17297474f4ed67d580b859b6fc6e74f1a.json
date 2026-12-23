@@ -1,0 +1,96 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT bucket,\n                  (swipes_right + swipes_left + swipes_up + swipes_down)::int8 AS \"swipes!\",\n                  searches, added, skipped, maybed, removed\n           FROM user_activity_buckets\n           WHERE user_id = $1\n             AND bucket >= GREATEST($2::date, (SELECT day FROM user_activity_cutover))::timestamp\n                           AT TIME ZONE 'UTC'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "bucket",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "user_activity_buckets",
+            "name": "bucket"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "swipes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "searches",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "user_activity_buckets",
+            "name": "searches"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "added",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "user_activity_buckets",
+            "name": "added"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "skipped",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "user_activity_buckets",
+            "name": "skipped"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "maybed",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "user_activity_buckets",
+            "name": "maybed"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "removed",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "user_activity_buckets",
+            "name": "removed"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "ede448c8d1ddf3bcc45ba6ab4fe16ff17297474f4ed67d580b859b6fc6e74f1a"
+}

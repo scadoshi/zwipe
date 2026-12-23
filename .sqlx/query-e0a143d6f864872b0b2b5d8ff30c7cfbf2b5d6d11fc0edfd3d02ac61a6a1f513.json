@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO user_activity_buckets\n                       (user_id, bucket, swipes_right, swipes_left, swipes_up, swipes_down,\n                        searches, added, skipped, maybed, removed)\n                   VALUES ($1, date_bin('15 minutes', now(), TIMESTAMPTZ '2000-01-01 00:00:00+00'),\n                           $2, $3, $4, $5, $6, $7, $8, $9, $10)\n                   ON CONFLICT (user_id, bucket) DO UPDATE SET\n                       swipes_right = user_activity_buckets.swipes_right + EXCLUDED.swipes_right,\n                       swipes_left  = user_activity_buckets.swipes_left  + EXCLUDED.swipes_left,\n                       swipes_up    = user_activity_buckets.swipes_up    + EXCLUDED.swipes_up,\n                       swipes_down  = user_activity_buckets.swipes_down  + EXCLUDED.swipes_down,\n                       searches     = user_activity_buckets.searches     + EXCLUDED.searches,\n                       added        = user_activity_buckets.added        + EXCLUDED.added,\n                       skipped      = user_activity_buckets.skipped      + EXCLUDED.skipped,\n                       maybed       = user_activity_buckets.maybed       + EXCLUDED.maybed,\n                       removed      = user_activity_buckets.removed      + EXCLUDED.removed",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e0a143d6f864872b0b2b5d8ff30c7cfbf2b5d6d11fc0edfd3d02ac61a6a1f513"
+}

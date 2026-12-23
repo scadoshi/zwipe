@@ -68,7 +68,7 @@ pub const PRIVACY_POLICY_HTML: &str = concat!(
 <li><strong>Usage activity</strong>: how you interact with the app, including swiping, searches, and card decisions (adds, skips, maybes, removals). This is kept both in aggregate and per account, so the app can improve overall and personalize your experience.</li>
 <li><strong>Diagnostics</strong>: anonymous error and crash reports, covering what went wrong, which screen it happened on, the app version, and the platform. These are not linked to your account.</li>
 </ul>
-<p>We do not collect location data or device identifiers, or any data beyond what is required to operate and improve the app.</p>
+<p>We do not collect location data or device identifiers, or any data beyond what is required to operate and improve the app. Your device's time zone is sent to group your activity into your own days, and is not kept.</p>
 
 <h2>How we use your data</h2>
 <ul>

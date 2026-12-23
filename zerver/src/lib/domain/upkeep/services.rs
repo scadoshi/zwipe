@@ -10,6 +10,9 @@ pub const DIAGNOSTIC_RETENTION_DAYS: i32 = 90;
 /// of it is still recognized, before the nightly prune removes it.
 pub const REPLACED_TOKEN_RETENTION_DAYS: i32 = 7;
 
+/// Days of 15 minute activity buckets kept: the Activity heat map shows 371.
+pub const ACTIVITY_BUCKET_RETENTION_DAYS: i32 = 400;
+
 /// Canonical [`UpkeepService`] implementation.
 #[derive(Debug, Clone)]
 pub struct Service<R> {
@@ -44,5 +47,11 @@ impl<R: UpkeepRepository> UpkeepService for Service<R> {
 
     async fn prune_expired_email_changes(&self) -> anyhow::Result<u64> {
         self.repo.prune_expired_email_changes().await
+    }
+
+    async fn prune_activity_buckets(&self) -> anyhow::Result<u64> {
+        self.repo
+            .prune_activity_buckets(ACTIVITY_BUCKET_RETENTION_DAYS)
+            .await
     }
 }

@@ -10,10 +10,10 @@ use zwipe_core::domain::card::Card;
 use crate::domain::deck::models::deck::activity::SwipeOutcomes;
 use crate::domain::deck::models::deck::commander_suggestions::MainboardCard;
 
-/// One UTC day's swipe outcomes.
+/// One day's swipe outcomes, a day of the viewer's zone or of UTC without one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct OutcomeDay {
-    /// The UTC date.
+    /// The date.
     pub day: NaiveDate,
     /// What that day's swipes on dealt cards came to.
     pub outcomes: SwipeOutcomes,
@@ -36,7 +36,7 @@ pub struct LastAddedRow {
 /// printing id.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HomeCounts {
-    /// The database's UTC date.
+    /// Today, in the viewer's zone or in UTC without one.
     pub through: NaiveDate,
     /// Days with any outcome from the Monday a week before `through`'s week
     /// through `through`, oldest first.
@@ -72,7 +72,7 @@ pub struct LastAdded {
 /// Home's own data.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Home {
-    /// The database's UTC date.
+    /// Today, in the viewer's zone or in UTC without one.
     pub through: NaiveDate,
     /// This calendar week's and the last's days with any outcome, oldest
     /// first.

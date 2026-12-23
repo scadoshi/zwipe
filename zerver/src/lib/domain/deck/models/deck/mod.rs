@@ -28,6 +28,8 @@ pub mod get_deck_tokens;
 pub mod home;
 /// Import a deck from Archidekt.
 pub mod import_archidekt;
+/// Activity grouped into the days of the viewer's own time zone.
+pub mod local_days;
 /// Deck-aware card search (exclusion + synergy ordering).
 pub mod search_deck_cards;
 /// Deck share operations (share token create/revoke, public shared read).
