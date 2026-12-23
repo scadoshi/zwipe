@@ -102,6 +102,19 @@ pub(crate) struct Held {
     load_out: Signal<bool>,
 }
 
+impl Held {
+    /// Loads again with the first load's ghosts up, for the failed load's Retry.
+    pub(crate) fn refetch(self) {
+        let Self {
+            mut is_loading,
+            mut reload,
+            ..
+        } = self;
+        is_loading.set(true);
+        reload.with_mut(|tick| *tick = tick.wrapping_add(1));
+    }
+}
+
 /// Loads the builder profile and deck count from the suggestions route, again on every
 /// [`Held::refetch`]. Each load takes a ticket and only the newest one's reply lands.
 pub(crate) fn use_held() -> Held {
@@ -155,9 +168,14 @@ pub(crate) fn use_held() -> Held {
 
 /// The user's decks, `None` until they load: quiet, so a failure leaves them unknown.
 pub(crate) fn use_deck_profiles() -> Signal<Option<Vec<DeckProfile>>> {
+    use_deck_profiles_load().0
+}
+
+/// [`use_deck_profiles`] with the load it runs, to call again after a failure.
+pub(crate) fn use_deck_profiles_load() -> (Signal<Option<Vec<DeckProfile>>>, Callback<()>) {
     let authed = use_authed();
     let mut deck_profiles: Signal<Option<Vec<DeckProfile>>> = use_signal(|| None);
-    use_hook(move || {
+    let load = use_callback(move |()| {
         spawn(async move {
             let found = authed
                 .run_quiet("load_deck_profiles", |c, s| async move {
@@ -167,7 +185,8 @@ pub(crate) fn use_deck_profiles() -> Signal<Option<Vec<DeckProfile>>> {
             deck_profiles.set(found);
         });
     });
-    deck_profiles
+    use_hook(move || load.call(()));
+    (deck_profiles, load)
 }
 
 /// The user's decks and Create deck from a suggestion: the create gate the deck list's Create

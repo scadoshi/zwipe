@@ -13,11 +13,12 @@ mod skeleton;
 mod suggestions;
 
 use components::deck_cursor::use_card_list_cursor;
-use components::{HoverStackHost, use_hover_stack};
+use components::{HoverStackHost, LoadFailed, use_hover_stack};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::http::contracts::suggestions::HttpStaple;
 use zwipe_ui::playstyle::StapleDeck;
+use zwipe_ui::screens::home::PLAY_STYLE_FAILED;
 use zwipe_ui::shortcuts::ListLayout;
 use zwipe_ui::telemetry::vocabulary::Screen;
 
@@ -25,8 +26,8 @@ use self::profile::{BuilderProfileSections, ProfileSummary};
 use self::rows::StaplesPanel;
 use self::skeleton::PlaystyleSkeleton;
 pub(crate) use self::suggestions::{
-    Held, SuggestedOverlays, SuggestedSection, Suggestions, use_deck_profiles, use_held,
-    use_suggestions,
+    Held, SuggestedOverlays, SuggestedSection, Suggestions, use_deck_profiles,
+    use_deck_profiles_load, use_held, use_suggestions,
 };
 use crate::inbound::cards::card_row::{CardOverlaysHost, ShowRowArt, use_card_overlays};
 use crate::inbound::cards::otag::{OtagExamplesHost, use_otag_reveals};
@@ -49,14 +50,15 @@ pub fn Playstyle() -> Element {
     let hover_stack = use_hover_stack();
 
     let expanded_card: Signal<Option<Uuid>> = use_signal(|| None);
+    let held = use_held();
     let Held {
         deck_count,
         profile,
         is_loading,
         load_failed,
         ..
-    } = use_held();
-    let deck_profiles = use_deck_profiles();
+    } = held;
+    let (deck_profiles, load_deck_profiles) = use_deck_profiles_load();
     use_row_faces();
     // Every card the screen lists, which the card keys act on.
     let listed_cards = use_memo(move || {
@@ -68,6 +70,14 @@ pub fn Playstyle() -> Element {
     use_card_row_keys(listed_cards, expanded_card, ListLayout::One);
     // The arrow keys and j and k move a cursor through the Staples rows.
     use_card_list_cursor();
+
+    // The decks fail quietly, so Retry asks for them again too when they are missing.
+    let retry = move |()| {
+        held.refetch();
+        if deck_profiles.peek().is_none() {
+            load_deck_profiles.call(());
+        }
+    };
 
     let cold_start = deck_count() == 0;
     // The user's decks, which name a staple's deck chips; none until they load.
@@ -92,9 +102,7 @@ pub fn Playstyle() -> Element {
                 if is_loading() {
                     PlaystyleSkeleton {}
                 } else if load_failed() {
-                    div { class: "message-empty",
-                        span { class: "chip-note", "Couldn't load your playstyle" }
-                    }
+                    LoadFailed { message: PLAY_STYLE_FAILED, on_retry: retry }
                 } else if cold_start {
                     components::PlaystyleEmpty {
                         on_create: move |()| {

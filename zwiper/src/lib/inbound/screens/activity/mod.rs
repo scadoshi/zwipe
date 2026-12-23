@@ -9,7 +9,9 @@
 /// The screen's sections and hard passes group.
 pub(crate) mod sections;
 
-use components::{ActivityPassesGhost, ActivityRatesGhost, ActivityTotalsGhost, ActivityYearGhost};
+use components::{
+    ActivityPassesGhost, ActivityRatesGhost, ActivityTotalsGhost, ActivityYearGhost, LoadFailed,
+};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -113,7 +115,7 @@ fn ActivitySkeleton() -> Element {
 /// How the user picks: Totals with no heading, the Card roles and Oracle
 /// tags sections, each always open, their hard passes as card rows, then the
 /// year. A
-/// failed first fetch says so; an account with nothing swiped yet gets one
+/// failed fetch says so, with Retry; an account with nothing swiped yet gets one
 /// line.
 #[component]
 pub fn Activity() -> Element {
@@ -186,6 +188,8 @@ pub fn Activity() -> Element {
                     MyCountsPanel { ready: counts_ready }
                     if status == Status::Loading {
                         ActivitySkeleton {}
+                    } else if status == Status::Failed {
+                        LoadFailed { message: model::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Load) }
                     } else if let Some(message) = message {
                         div { class: "message-empty",
                             span { class: "chip-note", {message} }

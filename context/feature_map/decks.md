@@ -301,11 +301,12 @@ Routes: web `/commanders` (`/maybeboard` redirects here); app `Router::Commander
 
 ## Playstyle `playstyle`
 
-Routes: web `/playstyle`; app `Router::Playstyle` at `/playstyle`. Purpose: what the user builds, read from every deck they own: Summary, Colors, Card roles, Oracle tags and their Staples. Suggested commanders live on Commanders. States: loading (a skeleton of every section), error ("Couldn't load your playstyle" on the web), empty with no decks ("No playstyle yet", "Build a deck to see your playstyle." and a Create deck button), Staples filtered empty ("No staples match").
+Routes: web `/playstyle`; app `Router::Playstyle` at `/playstyle`. Purpose: what the user builds, read from every deck they own: Summary, Colors, Card roles, Oracle tags and their Staples. Suggested commanders live on Commanders. States: loading (a skeleton of every section), error ("Couldn't load your playstyle" on the web, "Couldn't load your suggestions" in the app) with Retry, empty with no decks ("No playstyle yet", "Build a deck to see your playstyle." and a Create deck button), Staples filtered empty ("No staples match").
 
 | id | control | does | where | flag |
 |---|---|---|---|---|
 | playstyle.hint | `?` in the title | Opens the Playstyle hint, which also opens once on its own | both | - |
+| playstyle.retry | Retry (failed load) | Loads the profile and decks again | both | - |
 | playstyle.empty.create | Create deck button (empty) | Opens Create deck | both | - |
 | playstyle.section.hint | `?` beside Colors, Card roles, Oracle tags, Staples | Opens that section's hint | both | - |
 | playstyle.summary | Summary (Decks, Top identity, Top color) | Read only; the hero at the top on a wide window | both | - |

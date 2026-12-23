@@ -237,11 +237,12 @@ Routes: web `/settings` (old `/config` redirects); app `Router::Config` (`/confi
 
 ## Activity `activity`
 
-Routes: web `/activity`; app `Router::Activity`. Purpose: how the user picks, from their swipes: counts, totals, rates by card role and oracle tag, most skipped cards and the year's heatmap. States: loading (counts roll, then ghosts of Totals, both tables, ten card rows and the heatmap); failed ("Couldn't load your activity"); nothing swiped ("Swipe some cards to see your activity"); per section: no roles ("Swipe more cards to see your card roles"), no tags ("Swipe more cards to see your Oracle tags" or "No tags stand out from other players yet"), no skips ("Skipped cards show here"); Totals and Last year left out when empty. First visit opens the Activity one-time hint. Card roles and Oracle tags sit side by side on a wide web window.
+Routes: web `/activity`; app `Router::Activity`. Purpose: how the user picks, from their swipes: counts, totals, rates by card role and oracle tag, most skipped cards and the year's heatmap. States: loading (counts roll, then ghosts of Totals, both tables, ten card rows and the heatmap); failed ("Couldn't load your activity" with Retry); nothing swiped ("Swipe some cards to see your activity"); per section: no roles ("Swipe more cards to see your card roles"), no tags ("Swipe more cards to see your Oracle tags" or "No tags stand out from other players yet"), no skips ("Skipped cards show here"); Totals and Last year left out when empty. First visit opens the Activity one-time hint. Card roles and Oracle tags sit side by side on a wide web window.
 
 | id | control | does | where | flag |
 |---|---|---|---|---|
 | activity.hint | `?` beside Activity | Reopens the Activity hint | both | - |
+| activity.retry | Retry (failed load) | Fetches the activity again | both | - |
 | activity.roles.hint | `?` beside Card roles | Explains the table | both | - |
 | activity.roles.chip | Role chip | Eases open the tags swiped under that role, one row at a time | both | - |
 | activity.roles.tag | Tag chip under a role | Opens the tag's description with an Examples button | both | - |

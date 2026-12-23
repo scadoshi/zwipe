@@ -12,13 +12,13 @@ pub mod sections;
 use components::deck_cursor::use_card_list_cursor;
 use components::{
     ActivityPassesGhost, ActivityRatesGhost, ActivityTotalsGhost, ActivityYearGhost,
-    HoverStackHost, use_hover_stack,
+    HoverStackHost, LoadFailed, use_hover_stack,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::http::contracts::suggestions::HttpActivity;
 use zwipe_ui::activity::has_anything;
-use zwipe_ui::screens::activity::Section;
+use zwipe_ui::screens::activity::{LOAD_FAILED, Section};
 use zwipe_ui::shortcuts::ListLayout;
 use zwipe_ui::telemetry::vocabulary::Screen;
 
@@ -54,7 +54,8 @@ fn ActivitySkeleton() -> Element {
 }
 
 /// Activity. The fetch runs once per visit with the skeleton up; a failure
-/// toasts and says so, and an account with nothing swiped gets one line.
+/// toasts and says so with Retry, which fetches again under the skeleton,
+/// and an account with nothing swiped gets one line.
 #[component]
 pub fn Activity() -> Element {
     let authed = use_authed();
@@ -71,7 +72,9 @@ pub fn Activity() -> Element {
     let mut activity: Signal<Option<HttpActivity>> = use_signal(|| None);
     let mut is_loading = use_signal(|| true);
     let mut load_failed = use_signal(|| false);
-    use_hook(move || {
+    let load = use_callback(move |()| {
+        is_loading.set(true);
+        load_failed.set(false);
         spawn(async move {
             match authed
                 .try_run("load_activity", |c, s| async move { c.activity(&s).await })
@@ -86,6 +89,7 @@ pub fn Activity() -> Element {
             is_loading.set(false);
         });
     });
+    use_hook(move || load.call(()));
     // Most skipped's cards, which the card keys act on.
     let pass_cards = use_memo(move || {
         activity.read().as_ref().map_or_default(|found| {
@@ -113,9 +117,7 @@ pub fn Activity() -> Element {
                     if is_loading() {
                         ActivitySkeleton {}
                     } else if load_failed() {
-                        div { class: "message-empty",
-                            span { class: "chip-note", "Couldn't load your activity" }
-                        }
+                        LoadFailed { message: LOAD_FAILED, on_retry: load }
                     } else if let Some(found) = activity().filter(has_anything) {
                         ActivityTotals { outcomes: found.outcomes }
                         ActivityRates { activity: found.clone() }
