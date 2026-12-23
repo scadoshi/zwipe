@@ -362,8 +362,8 @@ fn App() -> Element {
 /// the Themes sheet it raises mounted beside the bar.
 ///
 /// At the nav's fold the bar drops the Z mark, as the web app's does, and a back arrow takes its
-/// corner on every page but Home, whose corner stays empty: the page before this one, else the
-/// page's parent. `back` replaces that arrow with the page's own, which a wide bar also shows,
+/// corner on every page but Home, where the card search takes it: the page before this one, else
+/// the page's parent. `back` replaces that arrow with the page's own, which a wide bar also shows,
 /// right of the mark.
 ///
 /// `title` is a titled page's own title, with its `?` (`on_hint`): at the nav's fold it shows in

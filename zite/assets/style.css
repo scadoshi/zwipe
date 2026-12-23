@@ -1265,9 +1265,10 @@ h2.panel-title {
 
 /* ---- Card search ----
    The nav's chip and box above the nav's fold; below it, the header's card
-   search (components' magic.css): the chip right of the Z mark, and open,
-   the box from the left corner to the nav's right padding. It stays out of
-   sight until it knows it is the header's. */
+   search (components' magic.css): the chip right of the back arrow, or in
+   the left corner on Home, which has none, and open, the box from the left
+   corner to the nav's right padding. It stays out of sight until it knows it
+   is the header's. */
 
 /* The glass wears the web app's nav icon class (GLASS_CLASS), so it takes
    the web app's header icon color, at a store icon's width. */
@@ -1296,6 +1297,11 @@ nav .card-search-label.nav-icon svg {
         height: var(--button-h, 2.25rem);
         --card-search-open-shift: calc(-1 * (2.25rem + var(--space-2)));
         --card-search-drop-top: 3.25rem;
+    }
+
+    nav:not(:has(> .zite-nav-back)) > .card-search-nav {
+        left: var(--space-3);
+        --card-search-open-shift: 0px;
     }
 
     /* Served before the script knows it is the header's, it already stands
@@ -1757,8 +1763,8 @@ body .nav-wrapper {
 
 /* Swipe mode's back arrow rides in the nav right of the Z mark, as the web
    app's header carries it. At the fold the bar drops the mark on every page,
-   as the web app's does: a back arrow takes its corner, Home's corner stays
-   empty, and the card search chip starts clear of the corner either way.
+   as the web app's does: a back arrow takes its corner, with the card search
+   chip beside it, and on Home, with no arrow, the chip takes the corner.
    The hidden mark keeps its width, so the centered title keeps its sums,
    and the arrow sits over it on the controls' line. The folded bar's own arrow shows only at the fold. */
 nav > .zite-nav-back.zite-nav-back-fold {
