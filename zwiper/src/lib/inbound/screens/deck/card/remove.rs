@@ -24,7 +24,7 @@ use zwipe_core::domain::card::search_card::card_filter::card_sort_key::CardSortK
 use zwipe_core::domain::deck::Board;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::deck_card::{HttpCreateDeckCard, HttpPatchDeckCard};
-use zwipe_ui::filter::draft::SheetConfig;
+use zwipe_ui::filter::draft::{self, SheetConfig};
 use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::printing_sheet::PrintingsMode;
@@ -591,6 +591,12 @@ fn RemoveFor(deck_id: Uuid) -> Element {
 
     let no_card = current.is_none();
     let control = use_swipe_control();
+    let apply_filter = move |applied: CardQueryBuilder| {
+        let mut filter_builder = filter_builder;
+        filter_builder.set(applied);
+        driver.bump_filter();
+    };
+
     rsx! {
             div { class: "screen",
                 ScreenHeader {
@@ -676,16 +682,21 @@ fn RemoveFor(deck_id: Uuid) -> Element {
                     labeled: false,
                     on_undo: move |()| driver.dispatch(Action::Undo),
                 div { class: "action-dock",
+                    DockFilter {
+                        label: remove_cards::FILTER,
+                        dot: !filter_builder.read().is_empty() || filter_builder.read().sort().is_some(),
+                        active: !filter_builder.read().is_empty(),
+                        ghost: loading,
+                        onclick: move |()| filters_overlay_open.set(true),
+                        on_reset: move |()| {
+                            let blank = draft::plain_reset(&filter_builder.peek());
+                            apply_filter(blank);
+                        },
+                    }
                     if loading {
                         DockButtonGhost {}
                         DockButtonGhost {}
-                        DockButtonGhost {}
                     } else {
-                        DockFilter {
-                            label: remove_cards::FILTER,
-                            dot: !filter_builder.read().is_empty() || filter_builder.read().sort().is_some(),
-                            onclick: move |()| filters_overlay_open.set(true),
-                        }
                         DockAction {
                             label: remove_cards::REFRESH,
                             icon: icons::REFRESH,
@@ -752,11 +763,7 @@ fn RemoveFor(deck_id: Uuid) -> Element {
                     sources: Sources::deck(&deck_cards_for_filter.read()),
                     ..SheetConfig::default()
                 },
-                on_apply: move |applied: CardQueryBuilder| {
-                    let mut filter_builder = filter_builder;
-                    filter_builder.set(applied);
-                    driver.bump_filter();
-                },
+                on_apply: apply_filter,
             }
             }
     }

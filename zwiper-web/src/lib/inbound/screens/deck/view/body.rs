@@ -514,7 +514,9 @@ pub(crate) fn DeckPageBody(
                         DockFilter {
                             label: "Filter",
                             dot,
+                            active: filter_on,
                             onclick: move |()| filter_open.set(true),
+                            on_reset: move |()| on_reset_filter.call(()),
                         }
                         {cards_dock_tail}
                     },
@@ -545,7 +547,9 @@ pub(crate) fn DeckPageBody(
                     DockFilter {
                         label: "Filter",
                         dot,
+                        active: filter_on,
                         onclick: move |()| filter_open.set(true),
+                        on_reset: move |()| on_reset_filter.call(()),
                     }
                     {cards_dock_tail}
                 }

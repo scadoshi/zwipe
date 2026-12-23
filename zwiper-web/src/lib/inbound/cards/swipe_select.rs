@@ -59,7 +59,7 @@ use zwipe_ui::commander::deal::{self, Door};
 use zwipe_ui::commander::maybeboard;
 use zwipe_ui::deck::form::{self, Slot};
 use zwipe_ui::filter;
-use zwipe_ui::filter::draft::SheetConfig;
+use zwipe_ui::filter::draft::{self, SheetConfig};
 use zwipe_ui::generation::Generation;
 use zwipe_ui::hint::SwipeSelectMode;
 use zwipe_ui::screens::add_cards::Source;
@@ -1162,6 +1162,11 @@ fn SwipeSelectBody(
 
     // Where the folded header holds the overlay's title, the overlay draws none of its own.
     let title_in_header = use_title_in_header();
+    let apply_filter = move |applied: CardQueryBuilder| {
+        let mut user_filter = user_filter;
+        user_filter.set(applied);
+        on_refresh.call(());
+    };
     let dock = rsx! {
         SwipeDock {
             control,
@@ -1171,15 +1176,20 @@ fn SwipeSelectBody(
             ghost,
             on_undo: move |()| undo.call(()),
             div { class: if source.is_some() { "action-dock" } else { "action-dock action-dock-right" },
+                DockFilter {
+                    label: "Filter",
+                    dot: filter::shows_dot(&user_filter.read()),
+                    active: !user_filter.read().is_empty(),
+                    ghost,
+                    onclick: move |()| filter_open.set(true),
+                    on_reset: move |()| {
+                        let blank = draft::plain_reset(&user_filter.peek());
+                        apply_filter(blank);
+                    },
+                }
                 if ghost {
                     DockButtonGhost {}
-                    DockButtonGhost {}
                 } else {
-                    DockFilter {
-                        label: "Filter",
-                        dot: filter::shows_dot(&user_filter.read()),
-                        onclick: move |()| filter_open.set(true),
-                    }
                     button {
                         class: "action-dock-btn",
                         "aria-label": "Refresh",
@@ -1316,11 +1326,7 @@ fn SwipeSelectBody(
             open: filter_open,
             filter: user_filter,
             config: SheetConfig::default(),
-            on_apply: move |applied: CardQueryBuilder| {
-                let mut user_filter = user_filter;
-                user_filter.set(applied);
-                on_refresh.call(());
-            },
+            on_apply: apply_filter,
         }
     }
 }

@@ -33,7 +33,7 @@ use zwipe_core::domain::deck::format::Format;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::card::UniversesBeyond;
 use zwipe_ui::commander::more_page::{MoreItem, MorePage};
-use zwipe_ui::filter::draft::SheetConfig;
+use zwipe_ui::filter::draft::{self, SheetConfig};
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::commander_maybeboard::{
     self as model, Action, Destination, Effect, State, Status,
@@ -397,6 +397,12 @@ pub fn Commanders() -> Element {
     let offers_more = page.offers_more(filtered.len());
     let leaves = page.next_shows_the_rest(filtered.len());
 
+    let mut apply_filter = move |applied: CardQueryBuilder| {
+        filter_builder.set(applied);
+        let next = filter_reset_counter.peek().wrapping_add(1);
+        filter_reset_counter.set(next);
+    };
+
     rsx! {
         div { class: "screen",
             ScreenHeader {
@@ -520,7 +526,12 @@ pub fn Commanders() -> Element {
                 DockFilter {
                     label: model::FILTER,
                     dot: !filter_builder.read().is_empty() || filter_builder.read().sort().is_some(),
+                    active: !filter_builder.read().is_empty(),
                     onclick: move |()| filters_overlay_open.set(true),
+                    on_reset: move |()| {
+                        let blank = draft::plain_reset(&filter_builder.peek());
+                        apply_filter(blank);
+                    },
                 }
             }
 
@@ -537,11 +548,7 @@ pub fn Commanders() -> Element {
                 open: filters_overlay_open,
                 filter: filter_builder,
                 config: SheetConfig::default(),
-                on_apply: move |applied: CardQueryBuilder| {
-                    filter_builder.set(applied);
-                    let next = filter_reset_counter.peek().wrapping_add(1);
-                    filter_reset_counter.set(next);
-                },
+                on_apply: apply_filter,
             }
 
             // Commanders not saved yet: up saves one here, right starts a

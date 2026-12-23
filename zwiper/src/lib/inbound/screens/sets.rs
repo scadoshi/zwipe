@@ -15,7 +15,7 @@ use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_ui::filter;
-use zwipe_ui::filter::draft::SheetConfig;
+use zwipe_ui::filter::draft::{self, SheetConfig};
 use zwipe_ui::hint::one_time::DeckLayout;
 use zwipe_ui::hint::{browse_swipe, set_page as set_hint};
 use zwipe_ui::screens::set_cards::{self, Destination};
@@ -223,7 +223,16 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         failed: set_cards::MORE_FAILED,
     };
     let filtered = filter::shows_dot(state.filter());
+    let filter_on = !state.filter().is_empty();
     drop(state);
+    let mut apply_filter = move |applied: CardQueryBuilder| {
+        filter.set(applied.clone());
+        dispatch(set_cards::Action::Filter(Box::new(applied)));
+    };
+    let reset_filter = move |()| {
+        let blank = draft::plain_reset(&filter.peek());
+        apply_filter(blank);
+    };
 
     // Swiping, the set's name heads the header bar, as a browse of search results does.
     let header_title = swiping.then(|| title.clone());
@@ -251,10 +260,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                 message_class: "card-page-message",
                 ghosts,
                 on_action: dispatch,
-                on_clear: move |()| {
-                    filter.set(CardQueryBuilder::new());
-                    dispatch(set_cards::Action::Filter(Box::new(CardQueryBuilder::new())));
-                },
+                on_clear: reset_filter,
             }
         };
         rsx! {
@@ -270,17 +276,16 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                 DockFilter {
                     label: "Filter",
                     dot: filtered,
+                    active: filter_on,
                     onclick: move |()| filter_open.set(true),
+                    on_reset: reset_filter,
                 }
             }
             CardFilterPanel {
                 open: filter_open,
                 filter,
                 config: SheetConfig::default(),
-                on_apply: move |applied: CardQueryBuilder| {
-                    filter.set(applied.clone());
-                    dispatch(set_cards::Action::Filter(Box::new(applied)));
-                },
+                on_apply: apply_filter,
             }
         }
     };

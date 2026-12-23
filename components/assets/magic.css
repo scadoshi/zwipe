@@ -3605,6 +3605,49 @@ h1.changelog-title {
     right: 0.3rem;
 }
 
+/* ---- The dock's Reset filter x (components::DockFilter) ----
+   Left of the funnel while a filter is on. Its slot eases between nothing
+   and a dock button with its gap, on the entries' clock (.entry-ease), so
+   the buttons left of it slide and the x comes out from behind the funnel
+   and goes back there. No clip, which would cut the button's shadow. */
+.dock-filter {
+    display: flex;
+    align-items: center;
+}
+
+.dock-reset {
+    display: flex;
+    flex: none;
+    width: calc(var(--dock-button-size, var(--button-h)) + var(--space-2));
+    opacity: 1;
+    transition:
+        width 0.25s ease,
+        opacity 0.25s ease;
+}
+
+.dock-reset > .action-dock-btn {
+    flex: none;
+}
+
+@starting-style {
+    .dock-reset[data-entering] {
+        width: 0;
+        opacity: 0;
+    }
+}
+
+.dock-reset[data-leaving] {
+    width: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dock-reset {
+        transition: none;
+    }
+}
+
 /* ---- The on-screen keyboard (KEYBOARD_JS) ----
    While the keyboard is up the floating docks step aside instead of riding
    up over the content above it; they come back as it closes. */

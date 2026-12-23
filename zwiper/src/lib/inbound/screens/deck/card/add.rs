@@ -765,6 +765,7 @@ fn AddFor(deck_id: Uuid) -> Element {
         shows_synergy,
         context,
         shows_dot,
+        filter_on,
         deck_loading,
     ) = {
         let model = driver.model.read();
@@ -781,6 +782,7 @@ fn AddFor(deck_id: Uuid) -> Element {
             model.shows_synergy(),
             model.context(),
             model.shows_dot(&filter_builder.read()),
+            model.filter_on(&filter_builder.read()),
             !model.is_deck_loaded(),
         )
     };
@@ -800,22 +802,20 @@ fn AddFor(deck_id: Uuid) -> Element {
         },
         ..SheetConfig::default()
     };
-    // A filter that matched nothing offers the way back: the filter Reset would leave, applied as
-    // the filter panel applies one.
-    let cleared = if ghost_note == Some(stack::NO_CARDS_MATCH) {
-        draft::cleared(&panel_config.reset, &filter_builder.read())
-    } else {
-        None
+    let apply_filter = move |applied: CardQueryBuilder| {
+        let mut filter_builder = filter_builder;
+        let mut filter_reset_counter = filter_reset_counter;
+        filter_builder.set(applied);
+        let next = filter_reset_counter.peek().wrapping_add(1);
+        filter_reset_counter.set(next);
     };
-    let on_clear = cleared.map(|reset| {
-        EventHandler::new(move |()| {
-            let mut filter_builder = filter_builder;
-            let mut filter_reset_counter = filter_reset_counter;
-            filter_builder.set(reset.clone());
-            let next = filter_reset_counter.peek().wrapping_add(1);
-            filter_reset_counter.set(next);
-        })
-    });
+    // The filter Reset would leave: what the dock's x applies, and the way back from a filter that
+    // matched nothing.
+    let cleared = draft::cleared(&panel_config.reset, &filter_builder.read());
+    let on_clear = cleared
+        .clone()
+        .filter(|_| ghost_note == Some(stack::NO_CARDS_MATCH))
+        .map(|reset| EventHandler::new(move |()| apply_filter(reset.clone())));
     let entering = driver.entering(source);
     let end_pull = move |end: (f64, f64), start: (f64, f64)| {
         let (dx, dy) = (end.0 - start.0, end.1 - start.1);
@@ -970,17 +970,12 @@ fn AddFor(deck_id: Uuid) -> Element {
                     labeled: false,
                     on_undo: move |()| driver.dispatch(Action::Undo),
                 div { class: "action-dock",
-                    if ghost {
-                        if shows_synergy {
+                    if shows_synergy {
+                        if ghost {
                             DockButtonGhost {}
-                        }
-                        DockButtonGhost {}
-                        DockButtonGhost {}
-                        DockButtonGhost {}
-                    } else {
-                        // Synergy on or off: constrains the stack to the commander's
-                        // synergy pool, then sorts within it. Lit while on.
-                        if shows_synergy {
+                        } else {
+                            // Synergy on or off: constrains the stack to the commander's
+                            // synergy pool, then sorts within it. Lit while on.
                             button {
                                 class: if filter_builder.read().synergy() { "action-dock-btn action-dock-on" } else { "action-dock-btn" },
                                 "aria-label": add_cards::SYNERGY,
@@ -989,11 +984,23 @@ fn AddFor(deck_id: Uuid) -> Element {
                                 BoltIcon {}
                             }
                         }
-                        DockFilter {
-                            label: add_cards::FILTER,
-                            dot: shows_dot,
-                            onclick: move |()| filters_overlay_open.set(true),
-                        }
+                    }
+                    DockFilter {
+                        label: add_cards::FILTER,
+                        dot: shows_dot,
+                        active: filter_on,
+                        ghost,
+                        onclick: move |()| filters_overlay_open.set(true),
+                        on_reset: move |()| {
+                            if let Some(reset) = cleared.clone() {
+                                apply_filter(reset);
+                            }
+                        },
+                    }
+                    if ghost {
+                        DockButtonGhost {}
+                        DockButtonGhost {}
+                    } else {
                         DockAction {
                             label: add_cards::REFRESH,
                             icon: icons::REFRESH,
@@ -1067,13 +1074,7 @@ fn AddFor(deck_id: Uuid) -> Element {
                 open: filters_overlay_open,
                 filter: filter_builder,
                 config: panel_config,
-                on_apply: move |applied: CardQueryBuilder| {
-                    let mut filter_builder = filter_builder;
-                    let mut filter_reset_counter = filter_reset_counter;
-                    filter_builder.set(applied);
-                    let next = filter_reset_counter.peek().wrapping_add(1);
-                    filter_reset_counter.set(next);
-                },
+                on_apply: apply_filter,
             }
             }
     }

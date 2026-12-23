@@ -103,6 +103,7 @@ mod deck_stats;
 mod deck_warning_row;
 mod details_eye;
 mod dock_count;
+mod dock_filter;
 mod drawer_sheet;
 mod drawer_swap;
 mod dynamic_focus;
@@ -304,6 +305,7 @@ pub use deck_stats::{
 pub use deck_warning_row::{DeckUnpricedRow, DeckWarningFix, DeckWarningRow, WarningRowKind};
 pub use details_eye::{DetailsEye, DockEye, use_details_eye};
 pub use dock_count::{DockButtonGhost, DockCountGhost};
+pub use dock_filter::DockFilter;
 pub use drawer_sheet::{DrawerEdge, DrawerSheet, use_content_held};
 pub use dynamic_swipe::{DynamicSwipe, ExitLook, Gesture, Throw, use_dynamic_swipe};
 pub use entry_ease::{ENTRY_MS, Entry, EntryEase, EntryPhase, keyed_by_text, use_entries};
@@ -366,21 +368,21 @@ pub use orangui::{
     AppPhase, BOOT_BG, BOOT_HEAD, BRAND_RESET_JS, Banner, BootReveal, BottomSheet, Button,
     ButtonVariant, COMPONENTS_CSS, ChartTip, Chip, ClearWrap, CollapseSet, CountUp,
     DARK_ONLY_THEMES, DIALOG_CSS, DarkModeButton, Decode, DialogAction, DialogHostView, DockAction,
-    DockFilter, DockPlace, Feed, FeedChannel, FeedSection, Font, FontChoice, FontFaces,
-    GalleryFooter, GalleryFrame, GhostText, HEADER_HIDE_JS, HEAT_CELL, HEAT_ROWS, HeatCell,
-    HeatGhost, HeatGrid, HeatHit, HeatReadout, HeatScrollParts, HeatWeekdays, Heatmap, HintBullet,
-    HintBullets, HintDialog, HintKey, HintLine, IconButton, IconText, InfoButton,
-    KEYBOARD_INSET_JS, LinkButton, ModeIcon, ModePair, ModeSquare, NAV_FOLD_CSS, NAV_GLIDE_JS,
-    NavBar, NavCtaIcon, NavFold, OpenFocus, OverlayBackStack, PageHeader, PageMeta, PaletteIcon,
-    Panel, PasswordInput, RETIRED_THEMES, REVEAL_JS, Replay, SCROLL_FADE_JS, SITE_CSS, SheetDim,
-    SheetFrame, SheetWide, SiteMeta, Skeleton, SkeletonBar, Splash, SplashGate, StatsStrip,
-    THEME_GROUPS, THEMES_CSS, TOAST_LONG, TOAST_NORMAL, TOAST_QUICK, TextInput, ThemeConfig,
-    ThemeFollow, ThemePicker, ThemeSheet, WEB_FONT_FILES, carry_title, font_first_paint_js,
-    heat_span, icons, is_dark_only, open_on_newest_js, overlay_z, peak_indices, theme_classes,
-    use_app_lifecycle, use_app_lifecycle_root, use_collapse_set, use_dialog_host, use_heat_pick,
-    use_hold_countdown, use_on_resume, use_open_on_newest, use_os_back, use_overlay_back,
-    use_overlay_back_action, use_overlay_back_stack, use_page_kill_recovery, use_persisted_font,
-    use_persisted_theme, use_theme_follow, use_theme_wipe, with_separators,
+    DockPlace, Feed, FeedChannel, FeedSection, Font, FontChoice, FontFaces, GalleryFooter,
+    GalleryFrame, GhostText, HEADER_HIDE_JS, HEAT_CELL, HEAT_ROWS, HeatCell, HeatGhost, HeatGrid,
+    HeatHit, HeatReadout, HeatScrollParts, HeatWeekdays, Heatmap, HintBullet, HintBullets,
+    HintDialog, HintKey, HintLine, IconButton, IconText, InfoButton, KEYBOARD_INSET_JS, LinkButton,
+    ModeIcon, ModePair, ModeSquare, NAV_FOLD_CSS, NAV_GLIDE_JS, NavBar, NavCtaIcon, NavFold,
+    OpenFocus, OverlayBackStack, PageHeader, PageMeta, PaletteIcon, Panel, PasswordInput,
+    RETIRED_THEMES, REVEAL_JS, Replay, SCROLL_FADE_JS, SITE_CSS, SheetDim, SheetFrame, SheetWide,
+    SiteMeta, Skeleton, SkeletonBar, Splash, SplashGate, StatsStrip, THEME_GROUPS, THEMES_CSS,
+    TOAST_LONG, TOAST_NORMAL, TOAST_QUICK, TextInput, ThemeConfig, ThemeFollow, ThemePicker,
+    ThemeSheet, WEB_FONT_FILES, carry_title, font_first_paint_js, heat_span, icons, is_dark_only,
+    open_on_newest_js, overlay_z, peak_indices, theme_classes, use_app_lifecycle,
+    use_app_lifecycle_root, use_collapse_set, use_dialog_host, use_heat_pick, use_hold_countdown,
+    use_on_resume, use_open_on_newest, use_os_back, use_overlay_back, use_overlay_back_action,
+    use_overlay_back_stack, use_page_kill_recovery, use_persisted_font, use_persisted_theme,
+    use_theme_follow, use_theme_wipe, with_separators,
 };
 #[cfg(feature = "links")]
 pub use orangui::{OpenUrlError, open_url, use_in_app_links};

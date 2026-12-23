@@ -35,7 +35,7 @@ use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilde
 use zwipe_core::domain::card::search_card::card_filter::query::CardQuery;
 use zwipe_core::http::contracts::card::UniversesBeyond;
 use zwipe_core::http::contracts::suggestions::HttpCommanderDeal;
-use zwipe_ui::filter::draft::SheetConfig;
+use zwipe_ui::filter::draft::{self, SheetConfig};
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::hint::{SwipeSelectMode, one_time};
 use zwipe_ui::screens::add_cards;
@@ -584,20 +584,31 @@ pub(crate) fn SwipeSelect(
 
     // While cards are on their way and none shows, the From row and the docks are ghosts too.
     let ghost = status == Status::Loading;
+    // Apply bumps the counter, and the pile searches again.
+    let mut apply_filter = move |applied: CardQueryBuilder| {
+        filter_builder.set(applied);
+        let next = filter_reset_counter.peek().wrapping_add(1);
+        filter_reset_counter.set(next);
+    };
     let dock = rsx! {
         div { class: "action-dock",
+            // Popularity order is this screen's default (no sort), so any user
+            // filter or explicit sort lights the dot.
+            DockFilter {
+                label: model::FILTER,
+                dot: model::filter_lit(&filter_builder.read()),
+                active: !filter_builder.read().is_empty(),
+                ghost,
+                onclick: move |()| filters_overlay_open.set(true),
+                on_reset: move |()| {
+                    let blank = draft::plain_reset(&filter_builder.peek());
+                    apply_filter(blank);
+                },
+            }
             if ghost {
                 DockButtonGhost {}
                 DockButtonGhost {}
-                DockButtonGhost {}
             } else {
-                // Popularity order is this screen's default (no sort), so any user
-                // filter or explicit sort lights the dot.
-                DockFilter {
-                    label: model::FILTER,
-                    dot: model::filter_lit(&filter_builder.read()),
-                    onclick: move |()| filters_overlay_open.set(true),
-                }
                 DockAction {
                     label: model::REFRESH,
                     icon: icons::REFRESH,
@@ -746,12 +757,7 @@ pub(crate) fn SwipeSelect(
                     open: filters_overlay_open,
                     filter: filter_builder,
                     config: SheetConfig::default(),
-                    // Apply bumps the counter, and the pile searches again.
-                    on_apply: move |applied: CardQueryBuilder| {
-                        filter_builder.set(applied);
-                        let next = filter_reset_counter.peek().wrapping_add(1);
-                        filter_reset_counter.set(next);
-                    },
+                    on_apply: apply_filter,
                 }
 
                 ContentHintDialog {

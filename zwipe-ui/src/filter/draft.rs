@@ -271,6 +271,16 @@ impl FilterDraft {
     }
 }
 
+/// What [`ResetRule::Plain`] leaves of `filter`: a blank filter with its price currency.
+#[must_use]
+pub fn plain_reset(filter: &CardQueryBuilder) -> CardQueryBuilder {
+    let mut blank = CardQueryBuilder::default();
+    if let Some(currency) = filter.price_currency() {
+        blank.set_price_currency(currency);
+    }
+    blank
+}
+
 /// The filter Reset would leave over `filter` under `rule`: what a Clear filters button applies
 /// where a filter emptied a pile. `None` when `filter` already is the default.
 #[must_use]
@@ -287,10 +297,7 @@ pub fn cleared(rule: &ResetRule, filter: &CardQueryBuilder) -> Option<CardQueryB
 fn reset_rule(rule: &ResetRule, filter: &mut CardQueryBuilder) -> Result<(), AlreadyDefault> {
     match rule {
         ResetRule::Plain => {
-            let mut blank = CardQueryBuilder::default();
-            if let Some(currency) = filter.price_currency() {
-                blank.set_price_currency(currency);
-            }
+            let blank = plain_reset(filter);
             if *filter == blank {
                 return Err(AlreadyDefault);
             }

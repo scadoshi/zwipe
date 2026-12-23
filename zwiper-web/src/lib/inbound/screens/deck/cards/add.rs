@@ -758,6 +758,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     let window = state.window().to_vec();
     let ctx = state.context();
     let dot = state.shows_dot(&filter.read());
+    let filter_on = state.filter_on(&filter.read());
     let synergy_on = filter.read().synergy();
     let deck_loading = !state.is_deck_loaded();
     // Until a card shows the stats and details hold their ghosts, so the page keeps its layout:
@@ -775,12 +776,17 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
         ..SheetConfig::default()
     };
     let ghost_note = state.ghost_note();
-    // A filter that matched nothing offers the way back: the filter Reset would leave.
-    let cleared = if ghost_note == Some(stack::NO_CARDS_MATCH) {
-        draft::cleared(&panel_config.reset, &filter.read())
-    } else {
-        None
+    let apply_filter = move |applied: CardQueryBuilder| {
+        let mut filter = filter;
+        filter.set(applied.clone());
+        driver.dispatch(Action::Filter(applied));
     };
+    // The filter Reset would leave: what the dock's x applies, and the way back from a filter that
+    // matched nothing.
+    let cleared = draft::cleared(&panel_config.reset, &filter.read());
+    let cleared_on_empty = cleared
+        .clone()
+        .filter(|_| ghost_note == Some(stack::NO_CARDS_MATCH));
     let ghost_detail = state.ghost_synergy_note();
     let end_spans = state.end_spans();
     let load_failed = state.load_failed();
@@ -855,11 +861,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                                 note: ghost_note.map(str::to_owned),
                                 detail: ghost_detail.map(str::to_owned),
                                 spans: end_spans,
-                                on_clear: cleared.map(|reset| EventHandler::new(move |()| {
-                                    let mut filter = filter;
-                                    filter.set(reset.clone());
-                                    driver.dispatch(Action::Filter(reset.clone()));
-                                })),
+                                on_clear: cleared_on_empty.map(|reset| EventHandler::new(move |()| apply_filter(reset.clone()))),
                             }
                         }
                 },
@@ -901,15 +903,21 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                                 BoltIcon {}
                             }
                         }
+                        DockFilter {
+                            label: add_cards::FILTER,
+                            dot,
+                            active: filter_on,
+                            ghost,
+                            onclick: move |()| filter_open.set(true),
+                            on_reset: move |()| {
+                                if let Some(reset) = cleared.clone() {
+                                    apply_filter(reset);
+                                }
+                            },
+                        }
                         if ghost {
                             DockButtonGhost {}
-                            DockButtonGhost {}
                         } else {
-                            DockFilter {
-                                label: add_cards::FILTER,
-                                dot,
-                                onclick: move |()| filter_open.set(true),
-                            }
                             button {
                                 class: "action-dock-btn",
                                 "aria-label": add_cards::REFRESH,
@@ -971,11 +979,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
             open: filter_open,
             filter,
             config: panel_config,
-            on_apply: move |applied: CardQueryBuilder| {
-                let mut filter = filter;
-                filter.set(applied.clone());
-                driver.dispatch(Action::Filter(applied));
-            },
+            on_apply: apply_filter,
         }
         AddCardsHintDialog { open: hint_open }
     }

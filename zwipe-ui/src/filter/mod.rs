@@ -102,8 +102,13 @@ impl AddContext {
     /// Whether Add's Filter key shows its dot: a user filter (a changed Config flag counts) or a sort, not counting deck legality, commander identity, synergy or the automatic land exclusion.
     #[must_use]
     pub fn shows_dot(&self, b: &CardQueryBuilder) -> bool {
+        self.filter_on(b) || b.sort().is_some()
+    }
+
+    /// Whether the user has a filter on, which is when Add's dock shows its Reset filter x: what [`shows_dot`](Self::shows_dot) counts, less the sort.
+    #[must_use]
+    pub fn filter_on(&self, b: &CardQueryBuilder) -> bool {
         !b.is_empty_ignoring_deck_context_and_auto_lands(self.format, self.lands_at_target)
-            || b.sort().is_some()
     }
 
     /// Whether Add serves cards for this filter: a commander deck with a commander always, else only with search intent, which a changed Config flag gives.

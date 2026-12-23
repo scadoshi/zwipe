@@ -18,6 +18,7 @@ pub const UPCOMING: &[Release] = &[
             "A card opened from the Home hand settles back into its own gap when you close it",
             "An opened card's Flip or Meld sits beside its page button",
             "Card images have the printed card's own rounded corners, with no light specks at the edges",
+            "Every dock's Filter button has an x beside it while a filter is on, which clears it at once",
             "Playstyle colors on Home show their symbol and percent wherever they fit",
             "On Vantablack, menus, drawers, dialogs and notices have a faint edge",
             "On narrow screens, the web's card search sits in the header's corner when there is no back arrow",

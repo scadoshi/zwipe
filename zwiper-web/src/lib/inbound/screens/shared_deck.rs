@@ -34,6 +34,7 @@ use zwipe_ui::deck_cards::keys::RowKind;
 use zwipe_ui::deck_cards::listing::Listed;
 use zwipe_ui::deck_cards::stacks::{CardsView, Reveal};
 use zwipe_ui::deck_cards::{self, Boards, Zone, listing};
+use zwipe_ui::filter::draft;
 use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::hint::shared_deck as hint_copy;
 use zwipe_ui::screens::deck_view::MoreItem;
@@ -394,7 +395,10 @@ fn SharedDeckView(
         on_examples,
     };
     let (listed, meta) = listing_memo();
-    let on_reset_filter = use_callback(move |()| card_filter.set(CardQueryBuilder::default()));
+    let on_reset_filter = use_callback(move |()| {
+        let blank = draft::plain_reset(&card_filter.peek());
+        card_filter.set(blank);
+    });
     let Some(deck) = deck else {
         return rsx! {
             DeckPageBody {
@@ -587,7 +591,9 @@ fn SharedDeckView(
                 DockFilter {
                     label: "Filter",
                     dot: filter::shows_dot(&card_filter.read()),
+                    active: !card_filter.read().is_empty(),
                     onclick: move |()| filter_open.set(true),
+                    on_reset: on_reset_filter,
                 }
             },
         }

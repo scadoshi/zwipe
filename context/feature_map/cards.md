@@ -30,6 +30,7 @@ Routes: web `/decks/:deck_id/add`; app `/deck/card/add/:deck_id` (`Router::AddDe
 | add.dock.down | Dock: Undo (↓) | Undoes the last swipe; off while there is nothing to undo | both | writes, destructive |
 | add.dock.synergy | Dock: Synergy (bolt) | Limits the Search pile to the commander's synergy pool and sorts within it; lit while on. Shows only on Search for a deck with a commander | both | - |
 | add.dock.filter | Dock: Filter (funnel) | Opens the filter sheet (`card.filter`) for the current pile; a dot shows while a filter or sort is on | both | - |
+| add.dock.filter-reset | `x` left of Filter in the dock (Reset filter) | Clears the pile's filter and deals it again, keeping the deck's format and colors, Synergy and the price currency. Eases in only while a filter is on; a sort alone doesn't show it | both | - |
 | add.dock.refresh | Dock: Refresh | Search: runs the search again from the top ("Filter is empty" warns when the filter can't run). Maybe: reloads the maybeboard ("Maybeboard refreshed") | both | - |
 | add.dock.eye | Dock: Card details (eye) | Opens the top card's details drawer (`card.details`); off with no card | phone | - |
 | add.dock.deck | Dock: deck count or bar chart | Opens the Deck drawer from the left: the deck's targets, command zone and the Mana curve, Colors, Types and Card roles charts. Stays lit while open | phone, and web under 1280px | - |
@@ -76,6 +77,7 @@ Routes: web `/decks/:deck_id/remove`; app `/deck/card/remove/:deck_id` (`Router:
 | remove.dock.up | Dock: Move (↑) | Plays the up swipe | both | writes |
 | remove.dock.down | Dock: Undo (↓) | Undoes the last swipe; off with nothing to undo | both | writes |
 | remove.dock.filter | Dock: Filter (funnel) | Opens the filter sheet (`card.filter`), its pickers fed from the deck's own cards; dot while on | both | - |
+| remove.dock.filter-reset | `x` left of Filter in the dock (Reset filter) | Clears the filter and deals the pile again; shows only while a filter is on | both | - |
 | remove.dock.refresh | Dock: Refresh | Rewinds the stack to its first card ("Stack refreshed"), reshuffling a random sort | both | - |
 | remove.dock.eye | Dock: Card details (eye) | Opens the top card's details drawer | phone | - |
 | remove.dock.deck | Dock: deck count or bar chart | Opens the Deck drawer from the left | phone, and web under 1280px | - |
@@ -163,6 +165,7 @@ Routes: web `/sets/:code?swipe=<card id>`; app `/sets/:code?swipe=1` (`Router::S
 | set.grid.details | Card details drawer from `d` | The Stacks drawer for the cursor's card, as on the search grid | web | - |
 | set.no-match.clear | Clear filters | Clears the filter and loads the set again | both | - |
 | set.dock.filter | Dock: Filter (funnel) | Opens the filter sheet (`card.filter`); dot while a filter or sort is on | both | - |
+| set.dock.filter-reset | `x` left of Filter in the dock (Reset filter) | Clears the filter and loads the set again; shows only while a filter is on | both | - |
 | set.key.move | `↑ ↓ ← →` or `h j k l` | Moves the cursor between cards | web | - |
 | set.key.ends | Home, End | First or last card | web | - |
 | set.key.enter | Enter | Opens the cursor's card in swipe mode | web | - |

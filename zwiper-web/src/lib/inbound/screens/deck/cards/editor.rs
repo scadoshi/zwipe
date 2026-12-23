@@ -31,6 +31,7 @@ use zwipe_ui::deck::copies;
 use zwipe_ui::deck::form::Slot;
 use zwipe_ui::deck_cards::{self, Boards, Burst, Bursts, Write, Zone};
 use zwipe_ui::deck_signals::{Crossing, budget_crossing, land_count, land_crossing};
+use zwipe_ui::filter::draft;
 use zwipe_ui::screens;
 use zwipe_ui::stores::filters::FilterScope;
 use zwipe_ui::stores::undo::{UndoAction, create_board_field};
@@ -1148,7 +1149,8 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
     });
 
     let reset_filter = use_callback(move |()| {
-        filter.set(CardQueryBuilder::default());
+        let blank = draft::plain_reset(&filter.peek());
+        filter.set(blank);
         selected.set(None);
     });
 

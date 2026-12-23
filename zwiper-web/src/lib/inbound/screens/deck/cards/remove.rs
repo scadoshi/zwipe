@@ -28,7 +28,7 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::deck::Board;
 use zwipe_core::http::contracts::deck_card::{HttpCreateDeckCard, HttpPatchDeckCard};
-use zwipe_ui::filter::draft::SheetConfig;
+use zwipe_ui::filter::draft::{self, SheetConfig};
 use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::deck_cards;
@@ -569,6 +569,11 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
     );
     drop(state);
     let dot = zwipe_ui::filter::shows_dot(&filter.read());
+    let filter_on = !filter.read().is_empty();
+    let mut apply_filter = move |applied: CardQueryBuilder| {
+        filter.set(applied.clone());
+        driver.dispatch(Action::Filter(applied));
+    };
     let fill = deck_drawer.read().as_ref().and_then(|d| d.fill);
     if (driver.missing)() {
         return rsx! {
@@ -633,15 +638,20 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
                     ghost: loading,
                     on_undo: move |()| undo(),
                     div { class: "action-dock",
+                        DockFilter {
+                            label: remove_cards::FILTER,
+                            dot,
+                            active: filter_on,
+                            ghost: loading,
+                            onclick: move |()| filter_open.set(true),
+                            on_reset: move |()| {
+                                let blank = draft::plain_reset(&filter.peek());
+                                apply_filter(blank);
+                            },
+                        }
                         if loading {
                             DockButtonGhost {}
-                            DockButtonGhost {}
                         } else {
-                            DockFilter {
-                                label: remove_cards::FILTER,
-                                dot,
-                                onclick: move |()| filter_open.set(true),
-                            }
                             button {
                                 class: "action-dock-btn",
                                 "aria-label": remove_cards::REFRESH,
@@ -678,10 +688,7 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
                 sources,
                 ..SheetConfig::default()
             },
-            on_apply: move |applied: CardQueryBuilder| {
-                filter.set(applied.clone());
-                driver.dispatch(Action::Filter(applied));
-            },
+            on_apply: apply_filter,
         }
         if !deck_column {
             DeckDrawerSheet { open: deck_open, drawer: deck_drawer }

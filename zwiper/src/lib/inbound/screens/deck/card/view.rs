@@ -34,7 +34,7 @@ use zwipe_ui::deck_cards::stacks::{
 };
 use zwipe_ui::deck_cards::{FeaturedOpen, Write, Zone, featured_open};
 use zwipe_ui::filter;
-use zwipe_ui::filter::draft::SheetConfig;
+use zwipe_ui::filter::draft::{self, SheetConfig};
 use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::deck_cards::{
@@ -221,7 +221,8 @@ impl Driver {
                 baseline,
             } => self.forget_quantity_change(card_id, net, baseline),
             Effect::ClearFilter => {
-                filter.write().clear();
+                let blank = draft::plain_reset(&filter.peek());
+                filter.set(blank);
             }
             Effect::Refilter => {
                 let current = *counter.peek();
@@ -1683,7 +1684,9 @@ pub fn View(deck_id: Uuid) -> Element {
                 DockFilter {
                     label: deck_cards::FILTER,
                     dot: filter::shows_dot(&filter),
+                    active: !filter.is_empty(),
                     onclick: move |()| filters_overlay_open.set(true),
+                    on_reset: move |()| driver.dispatch(Action::ResetFilter),
                 }
                 // Walks the undo log newest-first; disabled while there is
                 // nothing to undo, so the pill keeps its width.

@@ -1804,6 +1804,12 @@ impl State {
         self.context().shows_dot(filter)
     }
 
+    /// Whether the user has a filter on in the client's `filter`, not counting a sort. `false` until the deck is in, since only the deck tells its own defaults from the user's picks.
+    #[must_use]
+    pub fn filter_on(&self, filter: &CardQueryBuilder) -> bool {
+        self.is_deck_loaded() && self.context().filter_on(filter)
+    }
+
     /// Whether the filter sheet refuses to apply an empty filter: only Search needs one, since Maybeboard filters on the device.
     #[must_use]
     pub fn validates_apply(&self) -> bool {

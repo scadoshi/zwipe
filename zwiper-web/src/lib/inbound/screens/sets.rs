@@ -17,7 +17,7 @@ use uuid::Uuid;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
-use zwipe_ui::filter::draft::SheetConfig;
+use zwipe_ui::filter::draft::{self, SheetConfig};
 use zwipe_ui::hint::one_time::DeckLayout;
 use zwipe_ui::hint::{browse_swipe, set_page as set_hint};
 use zwipe_ui::screens::set_cards::{self, Destination};
@@ -339,6 +339,14 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     let applied = filter.read().clone();
     let model = driver.model;
     let card_on_top = use_callback(move |()| model.peek().current().is_some());
+    let mut apply_filter = move |applied: CardQueryBuilder| {
+        filter.set(applied.clone());
+        dispatch(set_cards::Action::Filter(Box::new(applied)));
+    };
+    let reset_filter = move |()| {
+        let blank = draft::plain_reset(&filter.peek());
+        apply_filter(blank);
+    };
 
     let body = if swiping {
         rsx! {
@@ -364,10 +372,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                 message_class: "web-card-message",
                 ghosts,
                 on_action: dispatch,
-                on_clear: move |()| {
-                    filter.set(CardQueryBuilder::new());
-                    dispatch(set_cards::Action::Filter(Box::new(CardQueryBuilder::new())));
-                },
+                on_clear: reset_filter,
                 faces: grid.faces(),
             }
         };
@@ -395,7 +400,9 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                 DockFilter {
                     label: "Filter",
                     dot: filter::shows_dot(&applied),
+                    active: !applied.is_empty(),
                     onclick: move |()| filter_open.set(true),
+                    on_reset: reset_filter,
                 }
             }
             }
@@ -403,10 +410,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                 open: filter_open,
                 filter,
                 config: SheetConfig::default(),
-                on_apply: move |applied: CardQueryBuilder| {
-                    filter.set(applied.clone());
-                    dispatch(set_cards::Action::Filter(Box::new(applied)));
-                },
+                on_apply: apply_filter,
             }
         }
     };

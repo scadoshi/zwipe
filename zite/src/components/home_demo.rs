@@ -49,7 +49,7 @@ use zwipe_ui::confirm;
 use zwipe_ui::deck::drawer::{DeckDrawer, Totals, Verb, ZoneCard};
 use zwipe_ui::deck_signals::DeckFill;
 use zwipe_ui::filter::AddContext;
-use zwipe_ui::filter::draft::{ResetRule, SheetConfig};
+use zwipe_ui::filter::draft::{self, ResetRule, SheetConfig};
 use zwipe_ui::hint::{HintTopic, one_time};
 use zwipe_ui::screens::add_cards::{self, Source};
 use zwipe_ui::screens::card_lookup::CardStats;
@@ -814,6 +814,16 @@ fn DemoScreen(
     let card_shown = top.is_some();
     let can_undo = taken.read().iter().skip(undo_floor()).any(|t| t.from == at);
     let dot = at == Source::Search && context.shows_dot(&filter.read());
+    let filter_on = at == Source::Search && context.filter_on(&filter.read());
+    let reset = match at {
+        Source::Search => ResetRule::AddSearch(context),
+        Source::Maybeboard => ResetRule::AddMaybeboard,
+    };
+    let cleared = draft::cleared(&reset, &filter.read());
+    let mut apply_filter = move |applied: CardQueryBuilder| {
+        filter.set(applied);
+        entering.set(None);
+    };
     let synergy_on = filter.read().synergy();
     let allowed = match at {
         Source::Search => SEARCH_SWIPES.to_vec(),
@@ -922,7 +932,13 @@ fn DemoScreen(
                         DockFilter {
                             label: add_cards::FILTER,
                             dot,
+                            active: filter_on,
                             onclick: move |()| filter_open.set(true),
+                            on_reset: move |()| {
+                                if let Some(reset) = cleared.clone() {
+                                    apply_filter(reset);
+                                }
+                            },
                         }
                         button {
                             class: "action-dock-btn",
@@ -956,16 +972,10 @@ fn DemoScreen(
                     show_format: true,
                     validate: at == Source::Search,
                     deck_format: (at == Source::Search).then_some(Format::Commander),
-                    reset: match at {
-                        Source::Search => ResetRule::AddSearch(context),
-                        Source::Maybeboard => ResetRule::AddMaybeboard,
-                    },
+                    reset,
                     ..SheetConfig::default()
                 },
-                on_apply: move |applied: CardQueryBuilder| {
-                    filter.set(applied);
-                    entering.set(None);
-                },
+                on_apply: apply_filter,
                 catalog: cache.0,
                 on_need: move |kinds: &'static [Kind]| cache.ensure(kinds),
                 dictionary: tag_browser,

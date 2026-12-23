@@ -1,18 +1,19 @@
 //! The Commanders screen's one filter, over both lists: the action dock's
-//! funnel and the filter sheet it opens.
+//! funnel with its reset, and the filter sheet it opens.
 
 use components::DockFilter;
 use dioxus::prelude::*;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_ui::filter;
-use zwipe_ui::filter::draft::SheetConfig;
+use zwipe_ui::filter::draft::{self, SheetConfig};
 
 use crate::inbound::card_filter::CardFilterPanel;
 
-/// The funnel for the screen's `filter`, its dot while a filter or a sort is set, opening the
-/// sheet through `filter_open`.
+/// The funnel for the screen's `filter`, its dot while a filter or a sort is set and its x while a
+/// filter is, opening the sheet through `filter_open`.
 #[component]
 pub(super) fn FilterButton(filter: Signal<CardQueryBuilder>, filter_open: Signal<bool>) -> Element {
+    let mut filter = filter;
     let mut filter_open = filter_open;
     let applied = filter.read().clone();
     rsx! {
@@ -20,7 +21,9 @@ pub(super) fn FilterButton(filter: Signal<CardQueryBuilder>, filter_open: Signal
             DockFilter {
                 label: "Filter",
                 dot: filter::shows_dot(&applied),
+                active: !applied.is_empty(),
                 onclick: move |()| filter_open.set(true),
+                on_reset: move |()| filter.set(draft::plain_reset(&applied)),
             }
         }
     }

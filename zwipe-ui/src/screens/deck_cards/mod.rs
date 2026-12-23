@@ -32,6 +32,7 @@ use crate::deck::copies;
 use crate::deck_cards::keys::{RowInfo, RowKind};
 use crate::deck_cards::{self, Boards, Display, Logged, Write, Zone};
 use crate::deck_signals::{self, Crossing, Level};
+use crate::filter::draft;
 use crate::generation::{Generation, Ticket};
 use crate::screens::printing_sheet;
 use crate::stores::undo::{UndoAction, create_board_field};
@@ -1123,7 +1124,7 @@ impl State {
             Action::PickCopy(card, finish) => self.pick_printing(*card, Some(finish)),
             Action::Undo(entry) => self.undo(*entry),
             Action::ResetFilter => {
-                self.filter.clear();
+                self.filter = draft::plain_reset(&self.filter);
                 vec![Effect::ClearFilter, Effect::Collapse, Effect::Refilter]
             }
             Action::Back => vec![Effect::Navigate(Destination::Previous)],
