@@ -167,7 +167,8 @@
    on the card's place, clear of it, where they stay while the card is
    dragged about. The card is drawn smaller to leave them room, and they
    come in as it arrives and go as it sets down. Only what is under the
-   card takes presses; Flip moves to the place's right end beside it. */
+   card takes presses, and Flip and Meld join a button there on its row
+   (.card-go-row in magic.css). */
 .card-lift-place:has(> .card-lift-above, > .card-lift-below) {
     width: min(28rem, 92vw, calc((100dvh - 11rem) * 63 / 88));
 }
@@ -195,11 +196,6 @@
 .card-lift-below {
     top: calc(100% + 0.75rem);
     cursor: default;
-}
-
-.card-lift-place:has(> .card-lift-below) .card-lift-flip {
-    right: 0;
-    transform: none;
 }
 
 .card-lift.dismissing .card-lift-above,

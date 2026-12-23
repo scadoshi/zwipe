@@ -609,6 +609,50 @@ pub fn CardLift(
         "card-lift-card"
     };
 
+    // Alone under the card they center there; beside a host's button they sit in its row.
+    let alone = if below.is_some() {
+        ""
+    } else {
+        " card-lift-flip"
+    };
+    let turn_buttons = rsx! {
+        if two || flip_card {
+            button {
+                r#type: "button",
+                class: "card-flip-button{alone}",
+                "aria-label": "Flip",
+                title: "Flip",
+                "data-action": data_action::FLIP,
+                onpointerdown: move |e| e.stop_propagation(),
+                onpointerup: move |e| e.stop_propagation(),
+                onclick: move |e| {
+                    e.stop_propagation();
+                    press_flip();
+                    if two {
+                        document::eval(FLIP_JS);
+                    }
+                },
+                DockIcon { path: FLIP }
+            }
+        }
+        if meld.available() {
+            button {
+                r#type: "button",
+                class: "card-flip-button{alone} card-meld-button",
+                "aria-label": "Meld",
+                title: "Meld",
+                "data-action": data_action::MELD,
+                onpointerdown: move |e| e.stop_propagation(),
+                onpointerup: move |e| e.stop_propagation(),
+                onclick: move |e| {
+                    e.stop_propagation();
+                    meld.toggle();
+                },
+                DockIcon { path: MELD }
+            }
+        }
+    };
+
     rsx! {
         div {
             class: if closing { "sheet-backdrop show card-lift-backdrop closing" } else { "sheet-backdrop show card-lift-backdrop" },
@@ -717,48 +761,19 @@ pub fn CardLift(
                 if let Some(above) = above {
                     div { class: "card-lift-above", {above} }
                 }
-                if let Some(below) = below {
-                    div {
-                        class: "card-lift-below",
-                        onpointerdown: move |e| e.stop_propagation(),
-                        onpointerup: move |e| e.stop_propagation(),
-                        {below}
-                    }
-                }
-                if two || flip_card {
-                    button {
-                        r#type: "button",
-                        class: "card-flip-button card-lift-flip",
-                        "aria-label": "Flip",
-                        title: "Flip",
-                        "data-action": data_action::FLIP,
-                        onpointerdown: move |e| e.stop_propagation(),
-                        onpointerup: move |e| e.stop_propagation(),
-                        onclick: move |e| {
-                            e.stop_propagation();
-                            press_flip();
-                            if two {
-                                document::eval(FLIP_JS);
-                            }
-                        },
-                        DockIcon { path: FLIP }
-                    }
-                }
-                if meld.available() {
-                    button {
-                        r#type: "button",
-                        class: "card-flip-button card-lift-flip card-meld-button",
-                        "aria-label": "Meld",
-                        title: "Meld",
-                        "data-action": data_action::MELD,
-                        onpointerdown: move |e| e.stop_propagation(),
-                        onpointerup: move |e| e.stop_propagation(),
-                        onclick: move |e| {
-                            e.stop_propagation();
-                            meld.toggle();
-                        },
-                        DockIcon { path: MELD }
-                    }
+                match below {
+                    // Under a host's button, Flip and Meld join it on one row, as under a held
+                    // hand card.
+                    Some(below) => rsx! {
+                        div {
+                            class: "card-lift-below card-go-row",
+                            onpointerdown: move |e| e.stop_propagation(),
+                            onpointerup: move |e| e.stop_propagation(),
+                            {below}
+                            {turn_buttons}
+                        }
+                    },
+                    None => turn_buttons,
                 }
             }
         }

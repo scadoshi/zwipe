@@ -4722,37 +4722,45 @@ html.keyboard-up .swipe-dock-pair {
    corners, so the gray is mixed into the page's own color: the same color
    the see-through gray shows over the page, but solid, and as one color it
    eases on hover. */
-.home-hand .home-hand-go-row > .btn-action.btn-action {
+.card-go-row.card-go-row > .btn-action.btn-action {
     background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), var(--bg-primary));
 }
 
 @media (hover: hover) {
-    .home-hand .home-hand-go-row > .btn-action.btn-action:hover {
+    .card-go-row.card-go-row > .btn-action.btn-action:hover {
         background-color: color-mix(in srgb, var(--text-primary) var(--gray-hover), var(--bg-primary));
     }
 }
 
-/* The button, then Flip and Meld for a card that turns, as one row centered
-   under the card. Only the button's colors ease, so it moves and hides with
-   its card. Flip and Meld stand as tall as the button beside them. */
+/* A card's page button, then Flip and Meld for a card that turns, as one row:
+   under a held hand card and under a lifted card. Flip and Meld stand as tall
+   as the button beside them. */
+.card-go-row.card-go-row {
+    display: flex;
+    align-items: stretch;
+    gap: var(--space-2);
+}
+
+.card-go-row > .btn-action {
+    white-space: nowrap;
+}
+
+.card-go-row > .card-flip-button {
+    flex: none;
+    animation: none;
+}
+
+/* The held card's row, centered under it. Only the button's colors ease, so
+   it moves and hides with its card. */
 .home-hand-go-row {
     position: absolute;
     top: calc(100% + var(--space-4));
     left: 50%;
-    display: flex;
-    align-items: stretch;
-    gap: var(--space-2);
     translate: -50% 0;
 }
 
 .home-hand-go-row > .btn-action {
-    white-space: nowrap;
     transition-property: color, background-color, border-color;
-}
-
-.home-hand-go-row > .card-flip-button {
-    flex: none;
-    animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

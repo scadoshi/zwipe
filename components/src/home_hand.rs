@@ -1451,7 +1451,7 @@ fn HandLink(
             // Beside the link, never in it, and moved with the card as its chip is.
             // Its Flip and Meld follow it on one row, as a featured card's follow its role.
             div { class: "home-hand-go",
-                div { class: "home-hand-go-row",
+                div { class: "home-hand-go-row card-go-row",
                     Button {
                         variant: ButtonVariant::Action,
                         onclick: move |e: MouseEvent| {
