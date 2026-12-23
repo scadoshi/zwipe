@@ -17,7 +17,9 @@
 //! pointer with the deck page's card tilt and its shine. In one row the card comes out and goes
 //! back as a card is pulled from a real hand, never cutting through another ([`MOTION_JS`]).
 //! A tap holds a card too, as does a click, Enter or Space on a card nothing holds, at every
-//! width; Escape or a press anywhere else puts it back ([`AWAY_JS`]). In two rows a mouse only
+//! width; Escape or a press anywhere else puts it back ([`AWAY_JS`]). While a held card is
+//! inspected in a card lift the hand keeps its pose, parted or gathered, so the card sets down
+//! into its own gap. In two rows a mouse only
 //! raises the card it is over and keyboard focus lifts nothing: the card keeps its place and its
 //! short label, comes over the faces after it and wears the focus ring, so every resting label
 //! still reads. A card held there also gathers the hand: it slides to the middle of the hand's
@@ -468,15 +470,19 @@ const AWAY_JS: &str = r"if (!window.__zwipeHandAway) {
 /// joins and `PAD` px past every edge. Outside the safe area the card is still held while the
 /// pointer is on its own slot in the hand; anywhere else the card under the pointer takes over, or
 /// none. A click in the safe area that lands on another card goes to the held card. A pointer that
-/// leaves the window, a card lift over the page and a card picked up by a drag let go of the card.
-/// Touch and pen hold nothing.
+/// leaves the window and a card picked up by a drag let go of the card. Touch and pen hold
+/// nothing.
+///
+/// While a card lift is over the page the pointer changes nothing. As the lift goes,
+/// `__zwipeHandHover.settle` picks the card held from then on: the one a keyboard's focus is back
+/// on, else the one the mouse is over, else none. It returns that card's place, or -1.
 ///
 /// A keyboard holds the card whose link it moves focus to, until focus leaves the card; a link
 /// focused by a press holds nothing. A mouse takes over from the keyboard only by reaching a card.
 const HOVER_JS: &str = r"if (!window.__zwipeHandHover) {
   const H = window.__zwipeHandHover = { li: null, tell: null, keyed: false };
   const PAD = 6;
-  let keys = false;
+  let keys = false, at = null;
   const set = H.set = (li, keyed) => {
     if (H.li === li) return;
     H.li = li;
@@ -503,16 +509,31 @@ const HOVER_JS: &str = r"if (!window.__zwipeHandHover) {
     return false;
   };
   const lifted = () => document.querySelector('.card-lift');
+  H.settle = () => {
+    const focus = keys && document.activeElement?.matches('.home-hand-link') ? cardOf(document.activeElement) : null;
+    const under = !focus && at ? cardOf(document.elementFromPoint(at[0], at[1])) : null;
+    const li = focus || (at && H.li && safe(H.li, at[0], at[1]) ? H.li : under);
+    H.li = li;
+    H.keyed = !!focus;
+    return li ? Array.prototype.indexOf.call(li.parentElement.children, li) : -1;
+  };
+  document.addEventListener('pointerdown', (e) => {
+    at = e.pointerType === 'mouse' ? [e.clientX, e.clientY] : null;
+  }, true);
   document.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return;
-    if (lifted() || H.li?.dataset.drag) { set(null); return; }
+    at = [e.clientX, e.clientY];
+    if (lifted()) return;
+    if (H.li?.dataset.drag) { set(null); return; }
     if (e.buttons) return;
     if (H.li && (safe(H.li, e.clientX, e.clientY) || (e.target instanceof Node && H.li.contains(e.target)))) { H.keyed = false; return; }
     const li = cardOf(e.target);
     if (li || !H.keyed) set(li);
   }, { passive: true });
   document.documentElement.addEventListener('pointerleave', (e) => {
-    if (e.pointerType === 'mouse' && !H.keyed) set(null);
+    if (e.pointerType !== 'mouse') return;
+    at = null;
+    if (!H.keyed) set(null);
   });
   document.addEventListener('click', (e) => {
     const li = H.li;
@@ -824,13 +845,13 @@ fn step_name(key: HandKey) -> &'static str {
     }
 }
 
-/// Answers two animation frames on, once a lift opened in this one has been drawn.
-const LIFT_DRAWN_JS: &str =
-    "requestAnimationFrame(() => requestAnimationFrame(() => dioxus.send(true)));";
-
-/// Lets go of the card a mouse or a keyboard holds without telling the hand, which has already
-/// let go of it. See [`HOVER_JS`].
-const UNHOVER_JS: &str = "if (window.__zwipeHandHover) window.__zwipeHandHover.li = null;";
+/// Waits for the card lift a press opened to appear and then leave the page, and sends the place
+/// of the card held from then on, or -1 ([`HOVER_JS`]). A lift that has not appeared after 60
+/// frames is not waited for.
+const LIFT_GONE_JS: &str = "{ let wait = 60; const look = () => { \
+     if (document.querySelector('.card-lift')) wait = 0; \
+     else if (wait-- <= 0) { dioxus.send(window.__zwipeHandHover?.settle?.() ?? -1); return; } \
+     requestAnimationFrame(look); }; look(); }";
 
 /// What a click, a tap, Enter or Space makes of a card.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1099,15 +1120,22 @@ pub fn HomeHand(
             }
         });
     });
-    // Lifts `card`. The hand lets go only once the lift is drawn over it, so the gathered or held
-    // card never falls back into the hand for a frame before it grows.
-    let lift = move |card: HandCard| {
+    // The card a lift over the page shows. The hand holds its pose until the lift has gone, so
+    // the card sets down into the gap it left.
+    let shown: Signal<Option<Pick>> = use_signal(|| None);
+    let lift = move |index: usize, card: HandCard| {
+        let name = card.name.clone();
+        let (mut shown, mut pick, mut hover) = (shown, pick, hover);
+        shown.set(Some(Pick { index, name }));
+        pick.set(None);
         on_inspect.call(card);
         spawn(async move {
-            let _ = document::eval(LIFT_DRAWN_JS).recv::<bool>().await;
-            pick.set(None);
-            hover.set(None);
-            document::eval(UNHOVER_JS);
+            let held = document::eval(LIFT_GONE_JS)
+                .recv::<i64>()
+                .await
+                .unwrap_or(-1);
+            hover.set(usize::try_from(held).ok());
+            shown.set(None);
         });
     };
     let now_dealt = match &hand {
@@ -1134,14 +1162,14 @@ pub fn HomeHand(
                 let Ok(index) = document::eval(KEYED_CARD_JS).recv::<i64>().await else {
                     return;
                 };
-                let Some(card) = usize::try_from(index)
-                    .ok()
-                    .and_then(|index| dealt.peek().get(index).cloned())
-                else {
+                let Ok(index) = usize::try_from(index) else {
+                    return;
+                };
+                let Some(card) = dealt.peek().get(index).cloned() else {
                     return;
                 };
                 match pressed {
-                    CardReadKey::Image => lift(card),
+                    CardReadKey::Image => lift(index, card),
                     CardReadKey::Printings
                     | CardReadKey::SendTo
                     | CardReadKey::Flip
@@ -1151,6 +1179,7 @@ pub fn HomeHand(
         }),
     );
     let picked = live_pick(&hand, pick.read().as_ref());
+    let lifted_at = live_pick(&hand, shown.read().as_ref());
     // A pick whose card the hand no longer deals is dropped, so a card dealt into its place later
     // never comes up held.
     let stale = picked.is_none() && pick.read().is_some();
@@ -1200,7 +1229,9 @@ pub fn HomeHand(
         .into_iter()
         .map(|card| on_shown_face(card, &shown_faces))
         .collect();
-    let held = picked.or_else(|| hover().filter(|index| *index < cards.len()));
+    let held = lifted_at
+        .or(picked)
+        .or_else(|| hover().filter(|index| *index < cards.len()));
     rsx! {
         ul {
             class: "home-hand",
@@ -1226,7 +1257,7 @@ pub fn HomeHand(
                     },
                     oninspect: {
                         let card = card.clone();
-                        move |()| lift(card.clone())
+                        move |()| lift(index, card.clone())
                     },
                     // A card a press holds goes back and keeps focus; one focus holds goes back
                     // as focus leaves the hand.
