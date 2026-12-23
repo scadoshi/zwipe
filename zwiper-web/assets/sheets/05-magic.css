@@ -42,9 +42,10 @@
 }
 
 /* A card's action buttons (an opened row's and the details' action rows,
-   Flip under the card) are buttons, not chips: they stand the standard
-   button height, an icon button a square of it, each rounding to it. */
-:is(.card-action-btn, .card-face-buttons > .card-flip-button) {
+   Flip under the card, a lifted card's too) are buttons, not chips: they
+   stand the standard button height, an icon button a square of it, each
+   rounding to it. */
+:is(.card-action-btn, .card-face-buttons > .card-flip-button, .card-lift-place > .card-flip-button) {
     min-height: var(--button-h, 2.25rem);
     --chip-radius: min(var(--panel-radius), calc(var(--button-h, 2.25rem) * 14 / 36 * var(--corner-scale, 1)));
 }
