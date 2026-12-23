@@ -270,6 +270,27 @@
     cursor: default;
 }
 
+/* On a touch screen a chip takes a tap a little past its face: a clear box
+   reaches out the same --chip-reach on every side and paints nothing. The
+   reach is half the gap between chips, so two neighbors' reaches meet in the
+   middle of the gap and a tap there goes to the nearer chip, never one
+   farther away. Unset, it is half the regular 8px gap; a chip group set at
+   another gap sets --chip-reach to half of it, and the kit never sets it, so
+   the host's value wins wherever its sheet loads. Small chips in tight
+   groups fall short of 44px: where neighbors sit closer than that, the
+   nearer control winning beats the 44px target. */
+@media (pointer: coarse) {
+    .chip {
+        position: relative;
+    }
+
+    .chip::before {
+        content: "";
+        position: absolute;
+        inset: calc(-1 * var(--chip-reach, calc(var(--space-2) / 2)));
+    }
+}
+
 /* A disabled button drops its color for the gray fill and the muted ink,
    at full strength: faded, a gray fill vanishes into a light page. A
    disabled chip fades instead, since muted ink on its gray reads as an
@@ -386,6 +407,14 @@ a.stat-chip {
 .stat-chip-muted {
     --tone: var(--text-muted);
     --tone-ink: var(--ink-text-muted, var(--text-muted));
+}
+
+/* A read-only chip that states a plain fact (a date, a count, a code): flat
+   gray in the text color, its letters the text color too. */
+.tag-fact,
+.stat-chip-fact {
+    --tone: var(--text-primary);
+    --tone-ink: var(--text-primary);
 }
 
 .tag-money,
@@ -1303,16 +1332,16 @@ a.nav-dropdown-item.active:visited {
     white-space: nowrap;
 }
 
-/* A theme row is plain text with its swatches, as a menu row is: no frame
-   and no fill until it is hovered or picked. */
-.pref-row:has(.theme-swatches):not(.selected) {
+/* A theme row is plain text with its swatches or a host's thumbnail, as a
+   menu row is: no frame and no fill until it is hovered or picked. */
+.pref-row:has(.theme-swatches, .theme-thumb):not(.selected) {
     border-color: transparent;
     background: none;
     color: var(--text-primary);
 }
 
 @media (hover: hover) {
-    .pref-row:has(.theme-swatches):not(.selected):hover {
+    .pref-row:has(.theme-swatches, .theme-thumb):not(.selected):hover {
         background: color-mix(in srgb, var(--text-primary) 8%, transparent);
     }
 }
@@ -1654,6 +1683,47 @@ a.nav-dropdown-item.active:visited {
 
 .link-btn:focus-visible {
     background: color-mix(in srgb, var(--text-primary) 18%, transparent);
+}
+
+/* ---- Row link (orangui::RowLink, .row-link) ----
+   A content row that is one link, such as a project or a guide in a list:
+   its title on a line in the link ink, then a summary that wraps under it in
+   the muted ink. Flat at rest with no underline; under a mouse it takes a
+   menu row's fill, and pressed the gray's press step, outside the hover gate
+   so a touch screen shows it held. The corner is a container's, since the
+   row spans its column. */
+/* Soft: the padding and the corner. */
+:where(.row-link) {
+    padding: var(--space-3);
+    border-radius: var(--panel-radius);
+}
+
+.row-link,
+.row-link:visited {
+    display: block;
+    color: var(--ink-accent-primary, var(--accent-primary));
+    text-decoration: none;
+    transition: background-color 200ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.row-link-title {
+    margin: 0;
+    color: var(--ink-accent-primary, var(--accent-primary));
+}
+
+.row-link-summary {
+    margin: var(--space-1) 0 0;
+    color: var(--ink-text-muted, var(--text-muted));
+}
+
+@media (hover: hover) {
+    .row-link:hover {
+        background-color: color-mix(in srgb, var(--text-primary) 12%, transparent);
+    }
+}
+
+.row-link:active {
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
 /* Soft: the icon's size and stroke. */
@@ -2917,6 +2987,14 @@ html:has(.bottom-sheet) > body {
     }
 }
 
+/* Pressed, it takes the gray's press step, as a button does, outside the
+   hover gate so a touch screen shows it held; under the darker brightness
+   every pressed control takes, the press reads past the hover. A disabled
+   one answers no press. */
+.panel-action:not(:disabled, [aria-disabled="true"]):active {
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
+}
+
 /* Stepper button (DrawOdds turn stepper; the app's combat filter reuses it).
    Solid background gives native press feedback and suppresses WKWebView's
    focus ring. */
@@ -4086,8 +4164,19 @@ html[data-wipe="left"]::view-transition-new(root) {
 
 /* A theme row under keyboard focus takes its hover's faint fill: the ring
    marks it, so the fill stays light. */
-.pref-row:has(.theme-swatches):not(:disabled, .selected):focus-visible {
+.pref-row:has(.theme-swatches, .theme-thumb):not(:disabled, .selected):focus-visible {
     background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+
+/* Pressed, a row takes the gray's press step under its text, as a menu item
+   does, so a touch screen shows the row held before the pick lands on
+   release. The row in use and a disabled row answer the press as they
+   answer hover: not at all. The theme row's selector matches its hover's
+   weight, so on a device that hovers the press still wins while held. */
+.pref-row:not(:disabled, .selected):active,
+.pref-row:has(.theme-swatches, .theme-thumb):not(:disabled, .selected):active {
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
+    color: var(--text-primary);
 }
 
 /* ---- Skeletons (orangui::Skeleton, SkeletonBar, GhostText, .ghost-box) ----

@@ -154,6 +154,26 @@
     opacity: 1;
 }
 
+/* The host's own buttons at the right end (PageHeader's trailing), in one row
+   after the "?", which then sits in that row instead of in the corner. */
+.page-header-trailing {
+    position: absolute;
+    top: 50%;
+    right: 1rem;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+}
+
+:where(.page-header-trailing) {
+    gap: var(--space-2);
+}
+
+.page-header-trailing > .page-header-corner {
+    position: static;
+    transform: none;
+}
+
 
 /* ---- The header that hides (HEADER_HIDE_JS) ----
    A `.header-hides` header slides up as its screen scrolls down and back as

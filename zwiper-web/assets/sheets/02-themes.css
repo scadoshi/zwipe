@@ -3582,6 +3582,12 @@
     --control-press-brightness: 0.88;
 }
 
+/* Vantablack's page is #000, where no shadow shows, so what floats takes a
+   faint edge line from the theme's own border color as well. */
+[class*="theme-"][class~="theme-vantablack-dark"] {
+    --shadow-md: 0 0 0 1px var(--border-muted), 0 1px 3px rgb(0 0 0 / 0.4), 0 0 18px rgb(0 0 0 / 0.42), 0 12px 30px -4px rgb(0 0 0 / 0.65);
+}
+
 /* A light theme lifts the sink toward white, since darkening a cream palette
    reads muddy, and fades the shadows, which show plainly on a light page.
    A control's lit edge is stronger there, since white barely shows on a
