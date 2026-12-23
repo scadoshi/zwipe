@@ -35,6 +35,8 @@ pub const UPCOMING: &[Release] = &[
             "Card images have the printed card's own rounded corners, with no light specks at the edges",
             "Every dock's Filter button has an x beside it while a filter is on, which clears it at once",
             "Playstyle colors on Home show their symbol and percent wherever they fit",
+            "Every button has the same gray and is easier to read in Send to and the dots menu, close buttons stay still under the pointer, and light and dark sit apart in Themes",
+            "Pressing another ? while a hint is open swaps the hint in one press",
             "On Vantablack, menus, drawers, dialogs and notices have a faint edge",
             "On narrow screens, the card search on the web and zwipe.net sits in the header's corner when there is no back arrow",
             "Playstyle and Activity have a Retry when they can't load, with no notice repeating it on the web",

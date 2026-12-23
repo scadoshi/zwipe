@@ -1403,26 +1403,17 @@ nav .card-search-label.nav-icon svg {
 }
 
 /* Theme, Apple, Google Play and Log in, in that order, one group the bar's
-   gap apart: at a wide bar's right end and at the left of the drawer's
-   foot row, at every folded width, whatever the bar keeps. */
+   gap apart at a wide bar's right end. At the drawer's foot they are the
+   kit's icon row, which spaces them and never wraps. */
 .nav-trailing:has(> .nav-ctas),
 .nav-ctas {
     display: flex;
     align-items: center;
-    gap: var(--nav-gap, var(--space-2));
+    gap: var(--nav-gap, var(--icon-gap));
 }
 
-.menu-icons:has(> .nav-ctas) {
-    justify-content: flex-start;
-    gap: var(--space-2);
-}
-
-.menu-icons > .nav-ctas > .nav-cta-icon {
-    width: var(--nav-square);
-    height: var(--nav-square);
-    padding: 0;
-    justify-content: center;
-    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
+.menu-icons > .nav-ctas {
+    display: contents;
 }
 
 .menu-icons > .nav-ctas > .nav-cta:not(.nav-cta-icon) {

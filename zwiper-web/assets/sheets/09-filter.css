@@ -118,6 +118,16 @@
     background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
 }
 
+@media (hover: hover) {
+    button.chip-xs:not(.selected, :disabled):hover {
+        background-color: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
+    }
+}
+
+button.chip-xs:not(.selected, :disabled):active {
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
+}
+
 /* `position: relative` after `all: unset` keeps the touch target's tap box
    on the ×. */
 /* A picked chip's ×. It stacks above the chip's own touch box (base.css),
@@ -508,11 +518,6 @@
   width: var(--control-sm, 1.625rem);
   padding-inline: 0;
   font-size: 0.875rem;
-}
-
-.card-filter-accordion .filter-group > .label-row > .mode-pair {
-  display: flex;
-  gap: var(--space-2);
 }
 
 .card-filter-accordion .filter-group > .label-row > .mode-pair > .chip-xs {
@@ -925,9 +930,9 @@
     animation: search-float-in 0.25s ease-out backwards;
 }
 
-/* The match the arrow keys point at, which Enter picks: a deeper fill. */
+/* The match the arrow keys point at, which Enter picks: the hover's fill. */
 .btn-action.match-btn.lit {
-    --fill: color-mix(in srgb, var(--text-primary) 22%, transparent);
+    --fill: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
 }
 
 /* A match the field holds takes the accent fill, as a picked chip does. */
@@ -951,7 +956,7 @@
 }
 
 :is(.match-pane-list, .card-search-results) > .btn-action.match-btn:focus:not(.picked) {
-    --fill: color-mix(in srgb, var(--text-primary) 22%, transparent);
+    --fill: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
 }
 
 /* A line that is no match (Searching, No results, already in the deck). */

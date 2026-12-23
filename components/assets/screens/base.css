@@ -1020,22 +1020,11 @@ form.deck-form {
 }
 
 /* At the foot of the folded nav's drawer Log out is plain text to the
-   icon squares' right, taking the next line where the row runs out. */
+   icon squares' right, on the same line at every width. */
 /* The drawer's rows are the apps' nav links, which the bar colors as links;
    in the drawer they read in the text color, as the kit's own rows do. */
 .menu-rows > ul > li > :is(a, button):not([aria-current="page"]) {
     color: var(--text-primary);
-}
-
-.menu-icons > .nav-trailing-row {
-    flex: 1 1 auto;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    padding-bottom: 0;
-}
-
-.menu-icons .nav-trailing-group {
-    flex-wrap: wrap;
 }
 
 /* Log out sits beside filled icon squares in the bar and in the drawer, so

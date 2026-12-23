@@ -394,11 +394,6 @@
     border-radius: var(--chip-radius);
 }
 
-.examples-overlay > .sheet-header > .page-header-corner:not(.hint-lit) {
-    background: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
-    color: var(--text-primary);
-}
-
 /* Full-screen swipe-select picker rendered as a sibling overlay above the form
    (both are fixed .screen), so it lifts above with an explicit stacking order. It
    stays mounted and cross-fades on `.show` so the form eases back into view

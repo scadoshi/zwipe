@@ -126,12 +126,12 @@
    its own fold query; zcripts/web/top_bar_check.sh fails when the two bars'
    heights or logo boxes differ. */
 .nav-wrapper nav {
-    --nav-gap: var(--space-2);
+    --nav-gap: var(--icon-gap);
     --nav-fold-row: var(--nav-square);
     --nav-fold-pad: var(--space-2) var(--space-3);
 }
 
-.nav-wrapper :is(.nav-links, .nav-panel-inner, .nav-trailing-row, .nav-trailing-group) {
+.nav-wrapper :is(.nav-links, .nav-panel-inner) {
     gap: var(--nav-gap);
 }
 
@@ -2206,6 +2206,16 @@ button.set-chip:focus-visible {
     color: var(--text-primary);
     background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     cursor: pointer;
+}
+
+@media (hover: hover) {
+    .otag-examples-btn:hover {
+        background-color: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
+    }
+}
+
+.otag-examples-btn:active {
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
 .card-roles {
@@ -7162,12 +7172,11 @@ h3.group-heading {
     font-size: 0.75rem;
 }
 
-/* The head's buttons (a list's ? and Swipe, a group's cart) are the same filled squircles. */
+/* The head's buttons (a list's ? and Swipe, a group's cart) take their fill from the kit. */
 .group-head :is(.btn-icon, .btn-action, .info-button) {
     margin: 0;
     border: 0;
     border-radius: var(--chip-radius);
-    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
     color: var(--text-primary);
 }
 
@@ -7219,10 +7228,6 @@ h3.group-heading {
     .group-head > .group-heading > .deck-fold-toggle:hover,
     .deck-fold-head:not(.group-head) > .group-heading > .deck-fold-toggle:hover {
         background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
-    }
-
-    .group-head :is(.btn-icon, .btn-action, .info-button):not(.hint-lit):hover {
-        background-color: color-mix(in srgb, var(--text-primary) 14%, transparent);
     }
 }
 
@@ -7300,7 +7305,7 @@ h3.group-heading {
     padding: 0 var(--space-3);
     border: 0;
     border-radius: var(--chip-radius);
-    background-color: color-mix(in srgb, var(--text-primary) 6%, var(--bg-primary));
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     color: var(--text-primary);
     font-family: inherit;
     font-size: 0.875rem;
@@ -8780,7 +8785,7 @@ button.outcome-split:focus-visible {
    With reduced motion it holds the color for a moment, still, and lets go.
    Nothing is drawn on the card. */
 .swipe-dock-btn {
-    --swipe-flash-bg: color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary));
+    --swipe-flash-bg: color-mix(in srgb, var(--text-primary) var(--gray-press), var(--bg-primary));
     --swipe-flash-ink: var(--text-primary);
     --swipe-pulse: 0.42s;
 }
