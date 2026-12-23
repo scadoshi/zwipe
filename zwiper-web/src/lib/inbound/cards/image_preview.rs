@@ -15,9 +15,11 @@ use crate::outbound::timer;
 
 /// Focuses the open lift's wrapper, for its keys, without scrolling the page. A card the keyboard
 /// held (focus drawn as a keyboard's) is remembered as `window.__zwipeLiftFrom`, so setting the lift
-/// down gives focus back to it; a lift opened while another sets down keeps the first's card.
+/// down gives focus back to it; a lift opened while another sets down keeps the first's card. A hand
+/// card a press focused (`data-pressed`) is not remembered, though the browser may draw its focus
+/// as a keyboard's right after a key.
 const FOCUS_JS: &str = "{ const at = document.activeElement; \
-    if (at && at !== document.body && !at.closest('.web-card-lift')) window.__zwipeLiftFrom = at.matches(':focus-visible') ? at : null; \
+    if (at && at !== document.body && !at.closest('.web-card-lift')) window.__zwipeLiftFrom = at.matches(':focus-visible') && !at.closest('[data-pressed]') ? at : null; \
     document.querySelector('.web-card-lift')?.focus({ preventScroll: true }); }";
 
 /// Where focus goes once the card is down: the first element `selector` matches, else the card the

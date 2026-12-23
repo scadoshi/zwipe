@@ -30,7 +30,7 @@ pub const UPCOMING: &[Release] = &[
         entries: &[
             "This week and the Activity heat map count each day in your own time zone, so an evening swipe lands on the day you made it",
             "Two-faced cards in the Home hand flip or meld in place, and the card opens on the side you left showing",
-            "A card opened from the Home hand settles back into its own gap when you close it",
+            "A card opened from the Home hand settles back into its own gap when you close it, and clicking another card right away opens that one",
             "An opened card's Flip or Meld sits beside its page button",
             "Card images have the printed card's own rounded corners, with no light specks at the edges",
             "Every dock's Filter button has an x beside it while a filter is on, which clears it at once",

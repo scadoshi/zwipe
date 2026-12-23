@@ -853,8 +853,8 @@ fn step_name(key: HandKey) -> &'static str {
     }
 }
 
-/// Waits for the card lift a press opened to appear and then leave the page, and sends the place
-/// of the card held from then on, or -1 ([`HOVER_JS`]). A lift that has not appeared after 60
+/// Waits for the card lift a press opened to appear, sends [`LIFT_UP`], then waits for it to leave
+/// the page and sends the place of the card held from then on, or -1 ([`HOVER_JS`]). A lift that has not appeared after 60
 /// frames is not waited for. A lift still setting down is the one before: the press lifts its card
 /// once that has gone ([`crate::LiftReopen`]), so the wait is for the lift after it. A wait that a
 /// later press replaced sends [`LIFT_REPLACED`] and settles nothing.
@@ -862,12 +862,18 @@ const LIFT_GONE_JS: &str = "{ const mine = window.__zwipeHandLift = (window.__zw
      let wait = 60, up = false; const look = () => { \
      if (window.__zwipeHandLift !== mine) { dioxus.send(-2); return; } \
      const lift = document.querySelector('.card-lift'); \
-     if (lift) up = up || !lift.classList.contains('dismissing'); \
+     if (lift) { if (!up && !lift.classList.contains('dismissing')) { up = true; dioxus.send(-3); } } \
      else if (up || wait-- <= 0) { dioxus.send(window.__zwipeHandHover?.settle?.() ?? -1); return; } \
      requestAnimationFrame(look); }; look(); }";
 
+/// Answers whether the hand lies in one row, where a mouse holds each card it reaches.
+const ONE_ROW_JS: &str = "return document.querySelector('ul.home-hand')?.dataset.rows === '1';";
+
 /// What [`LIFT_GONE_JS`] sends for a wait a later press replaced.
 const LIFT_REPLACED: i64 = -2;
+
+/// What [`LIFT_GONE_JS`] sends once the lift it waits for is on the page.
+const LIFT_UP: i64 = -3;
 
 /// What a click, a tap, Enter or Space makes of a card.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1137,19 +1143,25 @@ pub fn HomeHand(
         });
     });
     // The card a lift over the page shows. The hand holds its pose until the lift has gone, so
-    // the card sets down into the gap it left.
+    // the card sets down into the gap it left. A card pressed while another's lift is still setting
+    // down takes the hand's pose only once its own lift is up.
     let shown: Signal<Option<Pick>> = use_signal(|| None);
     let lift = move |index: usize, card: HandCard| {
         let name = card.name.clone();
         let (mut shown, mut pick, mut hover) = (shown, pick, hover);
-        shown.set(Some(Pick { index, name }));
+        let this = Pick { index, name };
+        if shown.peek().is_none() {
+            shown.set(Some(this.clone()));
+        }
         pick.set(None);
         on_inspect.call(card);
         spawn(async move {
-            let held = document::eval(LIFT_GONE_JS)
-                .recv::<i64>()
-                .await
-                .unwrap_or(-1);
+            let mut lift = document::eval(LIFT_GONE_JS);
+            let mut held = lift.recv::<i64>().await.unwrap_or(-1);
+            if held == LIFT_UP {
+                shown.set(Some(this));
+                held = lift.recv::<i64>().await.unwrap_or(-1);
+            }
             if held == LIFT_REPLACED {
                 return;
             }
@@ -1357,6 +1369,9 @@ fn HandLink(
     // before its click arrives, which lets the card go, so the click goes by the press, not by
     // the state it finds.
     let mut held_at_press = use_signal(|| false);
+    // Whether the pointer that came down was a mouse. A hand in one row holds the card under a
+    // mouse except while a lift is setting down, so a mouse's click there always inspects.
+    let mut mouse_press = use_signal(|| false);
     let mut failed = use_signal(|| false);
     let mut loaded = use_signal(|| false);
     let mut link: Signal<Option<Rc<MountedData>>> = use_signal(|| None);
@@ -1373,6 +1388,7 @@ fn HandLink(
             onpointerdown: move |e: PointerEvent| {
                 pressed.set(true);
                 held_at_press.set(held);
+                mouse_press.set(e.pointer_type() == "mouse");
                 if e.pointer_type() != "mouse"
                     && let Some(link) = link()
                 {
@@ -1393,11 +1409,18 @@ fn HandLink(
             onclick: move |_| {
                 let link = link();
                 let was_held = held || held_at_press.replace(false);
+                let by_mouse = mouse_press.replace(false);
                 spawn(async move {
                     if let Some(link) = link {
                         let _ = link.set_focus(true).await;
                     }
-                    press(was_held);
+                    let reached = !was_held
+                        && by_mouse
+                        && document::eval(ONE_ROW_JS)
+                            .join::<bool>()
+                            .await
+                            .unwrap_or(false);
+                    press(was_held || reached);
                 });
             },
             onkeydown: move |e: KeyboardEvent| {
