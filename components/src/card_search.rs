@@ -357,9 +357,7 @@ pub fn CardSearchBar(
                 class: "card-search-slot",
                 id: "{box_id}",
                 onfocusin: move |_| {
-                    if !header() {
-                        document::eval(&grow_js(&grow_id));
-                    }
+                    document::eval(&grow_js(&grow_id));
                 },
                 div { class: "card-search-field",
                     Glass { class: "card-search-glass" }
@@ -507,13 +505,17 @@ fn box_key(key: &Key, no_chips: bool) -> BoxKey {
 /// Sizes the nav box with id `box_id` for focus: [`NAV_GROWN_PX`] when the nav has that much
 /// room before its first link on the box's row, all of that room when it is at least
 /// [`NAV_ROOM_MIN_PX`], else out to the last link's end, over the links, marking the nav so the
-/// links it covers fade.
+/// links it covers fade. While the box keeps focus it is sized again each time the nav or the
+/// box's place in it changes width, as when the window crosses the width the header folds at. In
+/// the header, where the stylesheet sizes the box, nothing is measured.
 fn grow_js(box_id: &str) -> String {
     format!(
         r"(() => {{
 const box = document.getElementById('{box_id}');
 if (!box) return;
 const nav = box.closest('nav');
+const size = () => {{
+if (box.closest('.card-search-header')) return;
 const items = nav ? [...nav.querySelectorAll('.nav-links > li')] : [];
 const first = items[0];
 const last = items[items.length - 1];
@@ -536,6 +538,12 @@ if (first && last) {{
 }}
 box.style.setProperty('--card-search-grown', grown + 'px');
 if (nav) nav.classList.toggle('card-search-covers', covers);
+}};
+size();
+if (box.__sized) return;
+box.__sized = new ResizeObserver(() => {{ if (box.matches(':focus-within')) size(); }});
+box.__sized.observe(box);
+if (nav) box.__sized.observe(nav);
 }})()"
     )
 }
@@ -637,6 +645,21 @@ mod tests {
         assert!(js.contains("room < 320"), "{js}");
         assert!(js.contains("room >= 240"), "{js}");
         assert!(js.contains("card-search-covers"), "{js}");
+    }
+
+    #[test]
+    fn a_focused_box_is_sized_again_as_the_nav_changes_width() {
+        let js = grow_js("nav-card-search-box");
+        assert!(
+            js.contains("if (box.closest('.card-search-header')) return;"),
+            "the header's box takes its size from the stylesheet: {js}"
+        );
+        assert!(
+            js.contains("new ResizeObserver(() => { if (box.matches(':focus-within')) size(); })"),
+            "{js}"
+        );
+        assert!(js.contains("__sized.observe(box)"), "{js}");
+        assert!(js.contains("__sized.observe(nav)"), "{js}");
     }
 
     #[test]
