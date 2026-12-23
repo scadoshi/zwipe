@@ -43,6 +43,14 @@ pub fn HomeWeek(week: WeekView) -> Element {
     }
 }
 
+/// `line` with its first letter in upper case.
+fn capitalized(line: &str) -> String {
+    let mut letters = line.chars();
+    letters.next().map_or_else(String::new, |first| {
+        first.to_uppercase().chain(letters).collect()
+    })
+}
+
 /// The summary line with each day's breakdown stacked in its row, the seven days and, once the
 /// week has a swipe, the key. A breakdown and its day carry the same `data-day`, which is how
 /// the style sheet shows the one for the day under the mouse or focus.
@@ -54,7 +62,7 @@ fn chart(totals: &WeekTotals) -> Element {
         // The hovered day's letter already shows which day; its name stays in the label read
         // aloud, not in the line.
         let shown = detail.split_once(": ").map_or(detail, |(_, rest)| rest);
-        Some((index, shown.to_owned()))
+        Some((index, capitalized(shown)))
     });
     rsx! {
         div { class: "home-week-body",
@@ -261,8 +269,8 @@ mod tests {
         );
         for (day, words) in [
             (0, "4 added, 2 maybe, 1 removed, 9 skipped"),
-            (1, "no swipes"),
-            (2, "no swipes"),
+            (1, "No swipes"),
+            (2, "No swipes"),
         ] {
             let detail = format!(r#"data-day="{day}" aria-hidden="true">{words}</span>"#);
             assert!(row.contains(&detail), "{detail}: {row}");
