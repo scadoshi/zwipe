@@ -847,10 +847,15 @@ fn step_name(key: HandKey) -> &'static str {
 
 /// Waits for the card lift a press opened to appear and then leave the page, and sends the place
 /// of the card held from then on, or -1 ([`HOVER_JS`]). A lift that has not appeared after 60
-/// frames is not waited for.
-const LIFT_GONE_JS: &str = "{ let wait = 60; const look = () => { \
-     if (document.querySelector('.card-lift')) wait = 0; \
-     else if (wait-- <= 0) { dioxus.send(window.__zwipeHandHover?.settle?.() ?? -1); return; } \
+/// frames is not waited for. A lift still setting down is the one before: the press lifts its card
+/// once that has gone ([`crate::LiftReopen`]), so the wait is for the lift after it. A wait that a
+/// later press replaced sends [`LIFT_REPLACED`] and settles nothing.
+const LIFT_GONE_JS: &str = "{ const mine = window.__zwipeHandLift = (window.__zwipeHandLift || 0) + 1; \
+     let wait = 60, up = false; const look = () => { \
+     if (window.__zwipeHandLift !== mine) { dioxus.send(-2); return; } \
+     const lift = document.querySelector('.card-lift'); \
+     if (lift) up = up || !lift.classList.contains('dismissing'); \
+     else if (up || wait-- <= 0) { dioxus.send(window.__zwipeHandHover?.settle?.() ?? -1); return; } \
      requestAnimationFrame(look); }; look(); }";
 
 /// What a click, a tap, Enter or Space makes of a card.
@@ -861,6 +866,9 @@ enum Press {
     /// The card is inspected, in a card lift over the page.
     Inspect,
 }
+/// What [`LIFT_GONE_JS`] sends for a wait a later press replaced.
+const LIFT_REPLACED: i64 = -2;
+
 
 /// What a press makes of a card that is `held` or resting: a resting card is held, and a held one
 /// inspected.
@@ -1142,6 +1150,9 @@ pub fn HomeHand(
         Hand::Dealt { cards } => cards.clone(),
         Hand::Loading | Hand::Remembered(_) => Vec::new(),
     };
+            if held == LIFT_REPLACED {
+                return;
+            }
     use_effect(use_reactive!(|now_dealt| dealt.set(now_dealt)));
     use_page_keys_through(
         STACK_DETAILS_CLASS,
