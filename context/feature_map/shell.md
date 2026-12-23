@@ -63,7 +63,7 @@ Routes: every screen. Web: `Shell` signed in, `PublicNav` signed out (`zwiper-we
 | nav.link.forgot-password | Forgot password (signed out) | Opens Forgot password | app | - |
 | nav.link.current | Tapping the lit entry | Closes the menu and stays put | both | - |
 | nav.link.new-tab | Ctrl, Cmd, Shift or Alt click on an entry | Left to the browser: opens the section in a new tab or window | web | - |
-| nav.foot.help | `!` (Help and feedback) | Closes the menu and opens "Help & feedback" | both | - |
+| nav.foot.help | `!` (Help and feedback) | Opens "Help & feedback" over the menu, which stays open | both | - |
 | nav.foot.home | Home icon (signed in) | Opens Home | both | - |
 | nav.foot.account | Account icon (signed in) | Opens Account | both | - |
 | nav.foot.settings | Settings icon (signed in) | Opens Settings | both | - |
@@ -72,7 +72,7 @@ Routes: every screen. Web: `Shell` signed in, `PublicNav` signed out (`zwiper-we
 | nav.foot.log-out | Log out (signed in) | Opens the Log out dialog | both | - |
 | nav.log-out.cancel | Cancel (Log out dialog) | Closes the dialog | both | - |
 | nav.log-out.confirm | Log out (Log out dialog) | Tells the server, clears the session and lands on Login; on the web a logout that can't reach the server is sent again at the next start or when back online | both | auth |
-| nav.help.close | Close (Help & feedback) | Closes the dialog | both | - |
+| nav.help.close | Close (Help & feedback) | Closes the dialog; the menu stays as it was | both | - |
 | nav.help.report | Report an issue | Opens a `mailto:support@zwipe.net` draft with the version and platform filled in | both | external |
 | nav.help.discord | Join the Discord | Opens the Discord invite | both | external |
 | nav.themes.search | Theme search field | Narrows the theme rows by name or color section; Enter applies the top match; its x empties it | both | - |

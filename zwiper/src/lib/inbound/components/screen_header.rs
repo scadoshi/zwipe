@@ -12,7 +12,7 @@ use components::{BackArrow, HeaderTitle, NavBar};
 use dioxus::prelude::*;
 
 use crate::inbound::components::card_search::HeaderSearch;
-use crate::inbound::components::navigation::menu::{HelpDialog, MenuFooter, MenuLinks, MenuOpen};
+use crate::inbound::components::navigation::menu::{MenuFooter, MenuLinks, MenuOpen};
 use crate::inbound::router::Router;
 
 /// The header bar with the main menu.
@@ -39,8 +39,6 @@ pub fn ScreenHeader(
     let shared = use_context::<MenuOpen>().0;
     let own = use_signal(|| false);
     let mut open = if overlay { own } else { shared };
-    // Help and feedback lives outside the menu, so the menu closes behind it.
-    let help = use_signal(|| false);
 
     // A new route closes the menu. A menu row closes it before it navigates,
     // so the next screen's header, whose drawer is empty until it measures
@@ -72,10 +70,9 @@ pub fn ScreenHeader(
                     MenuLinks { open, route }
                 },
                 trailing: rsx! {
-                    MenuFooter { open, help }
+                    MenuFooter { open }
                 },
             }
         }
-        HelpDialog { open: help }
     }
 }

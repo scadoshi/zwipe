@@ -148,15 +148,15 @@ fn MenuEntry(label: &'static str, to: Router, current: bool, mut open: Signal<bo
     }
 }
 
-/// The menu's footer, the shared [`MenuFoot`], for the nav's `trailing` slot. The `!`
-/// closes the menu and opens `help`, the [`HelpDialog`] the header mounts outside the menu.
-/// Log out asks first.
+/// The menu's footer, the shared [`MenuFoot`], for the nav's `trailing` slot. The `!` opens
+/// [`HelpDialog`] and Log out asks first, each over the menu, which stays open behind it.
 #[component]
-pub fn MenuFooter(open: Signal<bool>, help: Signal<bool>) -> Element {
+pub fn MenuFooter(open: Signal<bool>) -> Element {
     let session: Signal<Option<Session>> = use_context();
     let client: Signal<ZwipeClient> = use_context();
     let route: Router = use_route();
     let nav = use_navigator();
+    let mut help = use_signal(|| false);
     let mut confirm = use_signal(|| false);
     let here = route.clone();
     rsx! {
@@ -171,17 +171,13 @@ pub fn MenuFooter(open: Signal<bool>, help: Signal<bool>) -> Element {
                     nav.push(to);
                 }
             },
-            on_help: move |()| {
-                let mut open = open;
-                let mut help = help;
-                open.set(false);
-                help.set(true);
-            },
+            on_help: move |()| help.set(true),
             theme: rsx! {
                 MenuTheme {}
             },
             on_log_out: move |()| confirm.set(true),
         }
+        HelpDialog { open: help }
         LogoutDialog {
             open: confirm,
             on_confirm: move |()| {
@@ -197,7 +193,7 @@ pub fn MenuFooter(open: Signal<bool>, help: Signal<bool>) -> Element {
 /// email through the OS: a plain `mailto:` link does nothing in the webview, whose
 /// navigation handler rejects non-http(s) URLs.
 #[component]
-pub fn HelpDialog(open: Signal<bool>) -> Element {
+fn HelpDialog(open: Signal<bool>) -> Element {
     let mailto = support::report_mailto(APP_VERSION, PLATFORM);
     let report = use_callback(move |()| open_url::open(&mailto));
     rsx! {

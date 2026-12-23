@@ -412,6 +412,19 @@
     white-space: nowrap;
 }
 
+/* A dialog's buttons take no press for its first 400ms, so the second tap of a
+   quick double tap on whatever opened it never lands on one of them. */
+.alert-dialog[data-state="open"] .alert-dialog-actions {
+    animation: dialog-press-hold 400ms;
+}
+
+@keyframes dialog-press-hold {
+    from,
+    to {
+        pointer-events: none;
+    }
+}
+
 /* A hint grows to fit its text, up to a margin short of the window. One
    taller than that keeps its title and buttons in place and scrolls its
    body between the rules, which stops at either end with no bounce (iOS

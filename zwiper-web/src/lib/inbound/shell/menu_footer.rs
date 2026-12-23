@@ -18,13 +18,13 @@ use crate::inbound::shell::nav::{route_of, section_of};
 const PLATFORM: &str = "Web";
 
 /// The footer, for the nav's `trailing` slot. An icon navigates and leaves the menu to the
-/// next screen to close; on its own screen it closes the menu instead. The `!` closes the
-/// menu and opens `help`, the [`HelpDialog`] the nav mounts outside the menu. Log out asks
-/// first.
+/// next screen to close; on its own screen it closes the menu instead. The `!` opens
+/// [`HelpDialog`] and Log out asks first, each over the drawer, which stays open behind it.
 #[component]
-pub fn MenuFooter(open: Signal<bool>, help: Signal<bool>, signed_in: bool) -> Element {
+pub fn MenuFooter(open: Signal<bool>, signed_in: bool) -> Element {
     let route: Route = use_route();
     let navigator = use_navigator();
+    let mut help = use_signal(|| false);
     let mut confirm = use_signal(|| false);
     let session: Signal<Option<Session>> = use_context();
     let client: Signal<ZwipeClient> = use_context();
@@ -42,17 +42,13 @@ pub fn MenuFooter(open: Signal<bool>, help: Signal<bool>, signed_in: bool) -> El
                     navigator.push(to);
                 }
             },
-            on_help: move |()| {
-                let mut open = open;
-                let mut help = help;
-                open.set(false);
-                help.set(true);
-            },
+            on_help: move |()| help.set(true),
             theme: rsx! {
                 MenuTheme {}
             },
             on_log_out: move |()| confirm.set(true),
         }
+        HelpDialog { open: help }
         if signed_in {
             LogoutDialog {
                 open: confirm,
@@ -69,7 +65,7 @@ pub fn MenuFooter(open: Signal<bool>, help: Signal<bool>, signed_in: bool) -> El
 /// Help and feedback, the shared [`SupportDialog`]. The report is the dialog's one
 /// affirmative, as on the phone app, and sends the browser to the problem report email.
 #[component]
-pub fn HelpDialog(open: Signal<bool>) -> Element {
+fn HelpDialog(open: Signal<bool>) -> Element {
     let report = use_callback(move |()| {
         let mailto = support::report_mailto(APP_VERSION, PLATFORM);
         if let Ok(quoted) = serde_json::to_string(&mailto) {

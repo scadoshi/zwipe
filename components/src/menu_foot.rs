@@ -25,8 +25,7 @@ pub fn MenuFoot(
     signed_in: bool,
     /// Opens a section's screen.
     on_section: Callback<MenuSection>,
-    /// Opens Help and feedback, the host's [`SupportDialog`], which the host mounts outside
-    /// the menu so it outlives the menu closing behind it.
+    /// Opens Help and feedback, the host's [`SupportDialog`], over the menu, which stays open.
     on_help: Callback<()>,
     /// The theme pair, the host's, since each app saves a theme its own way.
     theme: Element,
