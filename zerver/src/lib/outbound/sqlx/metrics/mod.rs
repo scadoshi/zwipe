@@ -880,6 +880,52 @@ impl MetricsRepository for Postgres {
             .await
             .map_err(db)?;
         }
+        // The same flush by the quarter hour, for days read in the viewer's own zone.
+        if [
+            right,
+            left,
+            up,
+            down,
+            searches,
+            added_sum,
+            skipped_sum,
+            maybed_sum,
+            removed_sum,
+        ]
+        .iter()
+        .any(|&n| n > 0)
+        {
+            query!(
+                r#"INSERT INTO user_activity_buckets
+                       (user_id, bucket, swipes_right, swipes_left, swipes_up, swipes_down,
+                        searches, added, skipped, maybed, removed)
+                   VALUES ($1, date_bin('15 minutes', now(), TIMESTAMPTZ '2000-01-01 00:00:00+00'),
+                           $2, $3, $4, $5, $6, $7, $8, $9, $10)
+                   ON CONFLICT (user_id, bucket) DO UPDATE SET
+                       swipes_right = user_activity_buckets.swipes_right + EXCLUDED.swipes_right,
+                       swipes_left  = user_activity_buckets.swipes_left  + EXCLUDED.swipes_left,
+                       swipes_up    = user_activity_buckets.swipes_up    + EXCLUDED.swipes_up,
+                       swipes_down  = user_activity_buckets.swipes_down  + EXCLUDED.swipes_down,
+                       searches     = user_activity_buckets.searches     + EXCLUDED.searches,
+                       added        = user_activity_buckets.added        + EXCLUDED.added,
+                       skipped      = user_activity_buckets.skipped      + EXCLUDED.skipped,
+                       maybed       = user_activity_buckets.maybed       + EXCLUDED.maybed,
+                       removed      = user_activity_buckets.removed      + EXCLUDED.removed"#,
+                user_id,
+                right,
+                left,
+                up,
+                down,
+                searches,
+                added_sum,
+                skipped_sum,
+                maybed_sum,
+                removed_sum,
+            )
+            .execute(&mut *tx)
+            .await
+            .map_err(db)?;
+        }
         if taking_back {
             let mut week = CardTally::default();
             for sig in &back_signals {
@@ -941,6 +987,44 @@ impl MetricsRepository for Postgres {
                    FROM newer n
                    WHERE a.user_id = $1 AND a.day = n.day"#,
                 user_id,
+                week.added,
+                week.skipped,
+                week.maybed,
+                week.removed,
+            )
+            .execute(&mut *tx)
+            .await
+            .map_err(db)?;
+            // The buckets give up the same span as the days, newest first.
+            query!(
+                r#"WITH newer AS (
+                       SELECT bucket,
+                              COALESCE(SUM(swipes_right) OVER w, 0) AS right_newer,
+                              COALESCE(SUM(swipes_left)  OVER w, 0) AS left_newer,
+                              COALESCE(SUM(swipes_up)    OVER w, 0) AS up_newer,
+                              COALESCE(SUM(added)        OVER w, 0) AS added_newer,
+                              COALESCE(SUM(skipped)      OVER w, 0) AS skipped_newer,
+                              COALESCE(SUM(maybed)       OVER w, 0) AS maybed_newer,
+                              COALESCE(SUM(removed)      OVER w, 0) AS removed_newer
+                       FROM user_activity_buckets
+                       WHERE user_id = $1
+                         AND bucket >= ((now() AT TIME ZONE 'UTC')::date - 1)::timestamp AT TIME ZONE 'UTC'
+                       WINDOW w AS (ORDER BY bucket DESC ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)
+                   )
+                   UPDATE user_activity_buckets b
+                   SET swipes_right = b.swipes_right - LEAST(b.swipes_right, GREATEST($2::int8 - n.right_newer,   0)),
+                       swipes_left  = b.swipes_left  - LEAST(b.swipes_left,  GREATEST($3::int8 - n.left_newer,    0)),
+                       swipes_up    = b.swipes_up    - LEAST(b.swipes_up,    GREATEST($4::int8 - n.up_newer,      0)),
+                       added        = b.added        - LEAST(b.added,        GREATEST($5::int8 - n.added_newer,   0)),
+                       skipped      = b.skipped      - LEAST(b.skipped,      GREATEST($6::int8 - n.skipped_newer, 0)),
+                       maybed       = b.maybed       - LEAST(b.maybed,       GREATEST($7::int8 - n.maybed_newer,  0)),
+                       removed      = b.removed      - LEAST(b.removed,      GREATEST($8::int8 - n.removed_newer, 0))
+                   FROM newer n
+                   WHERE b.user_id = $1 AND b.bucket = n.bucket"#,
+                user_id,
+                back_right,
+                back_left,
+                back_up,
                 week.added,
                 week.skipped,
                 week.maybed,

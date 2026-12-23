@@ -374,7 +374,7 @@ pub struct LastAdded {
 /// The days with a swipe outcome that the server sent, this calendar week's and the last's.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Week {
-    /// The server's UTC date when it answered, today on the chart.
+    /// Today when the server answered, in the zone it was told: today on the chart.
     pub through: NaiveDate,
     /// The days with any outcome, oldest first. A day with none is absent.
     pub days: Vec<HttpOutcomeDay>,
@@ -2368,7 +2368,7 @@ impl State {
         }
     }
 
-    /// What the week chart draws on `today`, the UTC date now. A week held shows even after a failed refetch, unless it is carried over from a visit in an earlier calendar week: that one is no longer this week, so it counts as none held.
+    /// What the week chart draws on `today`, the device's date now. A week held shows even after a failed refetch, unless it is carried over from a visit in an earlier calendar week: that one is no longer this week, so it counts as none held.
     #[must_use]
     pub fn week(&self, today: NaiveDate) -> WeekView {
         if self.user.is_none() {

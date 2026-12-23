@@ -160,6 +160,7 @@ WHERE s.card IS NULL
 
 -- Out with the account's old activity.
 DELETE FROM user_daily_activity WHERE user_id = (SELECT id FROM seed_user);
+DELETE FROM user_activity_buckets WHERE user_id = (SELECT id FROM seed_user);
 DELETE FROM user_week_signal WHERE user_id = (SELECT id FROM seed_user);
 DELETE FROM user_card_signal WHERE user_id = (SELECT id FROM seed_user);
 
@@ -184,6 +185,14 @@ INSERT INTO user_daily_activity
      added, skipped, maybed, removed)
 SELECT (SELECT id FROM seed_user), day, right_, left_, up_, 0, searches,
        added, skipped, maybed, removed
+FROM seed_daily;
+
+-- The same days at noon UTC, for days read in the viewer's own zone.
+INSERT INTO user_activity_buckets
+    (user_id, bucket, swipes_right, swipes_left, swipes_up, swipes_down, searches,
+     added, skipped, maybed, removed)
+SELECT (SELECT id FROM seed_user), (day + TIME '12:00') AT TIME ZONE 'UTC', right_, left_, up_, 0,
+       searches, added, skipped, maybed, removed
 FROM seed_daily;
 
 INSERT INTO user_week_signal

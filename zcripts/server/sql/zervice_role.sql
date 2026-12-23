@@ -96,6 +96,10 @@ GRANT SELECT, INSERT, UPDATE ON scryfall_loads TO zervice;
 -- The set sync: Scryfall's set list with card counts from scryfall_data (read above).
 GRANT SELECT, INSERT, UPDATE, DELETE ON sets TO zervice;
 
+-- Activity bucket prune: destruction only, by age.
+GRANT DELETE ON user_activity_buckets TO zervice;
+GRANT SELECT (bucket) ON user_activity_buckets TO zervice;
+
 COMMIT;
 
 -- Everything else (users, the rest of decks and deck_cards, signal writes,

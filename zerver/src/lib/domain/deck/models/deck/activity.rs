@@ -89,7 +89,7 @@ pub struct PassCount {
 /// oracle ids.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ActivityCounts {
-    /// The database's UTC date.
+    /// Today, in the viewer's zone or in UTC without one.
     pub through: NaiveDate,
     /// Days with any swipe or search, oldest first.
     pub days: Vec<ActivityDay>,
@@ -117,7 +117,7 @@ pub struct HardPass {
 /// The Activity screen's data.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Activity {
-    /// The database's UTC date, the last day of the heatmap.
+    /// Today, in the viewer's zone or in UTC without one, the last day of the heatmap.
     pub through: NaiveDate,
     /// Days with any swipe or search, oldest first.
     pub days: Vec<ActivityDay>,

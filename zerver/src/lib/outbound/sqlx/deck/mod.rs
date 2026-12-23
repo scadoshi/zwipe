@@ -4,9 +4,11 @@ pub mod error;
 pub mod helper;
 pub mod models;
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
-use sqlx::{QueryBuilder, query, query_as, query_scalar};
+use chrono::{DateTime, Days, NaiveDate, Utc};
+use chrono_tz::Tz;
+use sqlx::{PgConnection, QueryBuilder, query, query_as, query_scalar};
 use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::deck::deck_profile::DeckProfile;
 use zwipe_core::domain::deck::requests::clear_deck_suppressions::ClearDeckSuppressions;
@@ -42,6 +44,7 @@ use crate::domain::deck::models::deck::create_deck_profile::CreateDeckProfileErr
 use crate::domain::deck::models::deck::delete_deck::DeleteDeckError;
 use crate::domain::deck::models::deck::get_deck_profile::GetDeckProfileError;
 use crate::domain::deck::models::deck::home::{HomeCounts, LastAddedRow, OutcomeDay};
+use crate::domain::deck::models::deck::local_days::{self, DayCounts};
 use crate::domain::deck::models::deck::share_deck::ShareDeckError;
 use crate::domain::deck::models::deck::skip_deck_card::SkipDeckCardError;
 use crate::domain::deck::models::deck::update_deck_profile::UpdateDeckProfileError;
@@ -1033,38 +1036,67 @@ impl DeckRepository for Postgres {
     async fn fetch_activity_counts(
         &self,
         user_id: uuid::Uuid,
+        zone: Option<Tz>,
     ) -> Result<ActivityCounts, CommanderSuggestionsError> {
         let db = |e: sqlx::Error| CommanderSuggestionsError::Database(e.into());
         let reach = i32::try_from(ACTIVITY_DAYS).unwrap_or(i32::MAX);
         let mut tx = self.pool.begin().await.map_err(db)?;
-        let through = query_scalar!(r#"SELECT (now() AT TIME ZONE 'UTC')::date AS "through!""#)
-            .fetch_one(&mut *tx)
-            .await
-            .map_err(db)?;
         // A day counts every swipe direction on every screen.
-        let days = query!(
-            r#"SELECT day,
-                      (swipes_right + swipes_left + swipes_up + swipes_down)::int8 AS "swipes!",
-                      searches::int8 AS "searches!"
-               FROM user_daily_activity
-               WHERE user_id = $1
-                 AND day > $2::date - $3::int4
-                 AND swipes_right + swipes_left + swipes_up + swipes_down + searches > 0
-               ORDER BY day"#,
-            user_id,
-            through,
-            reach,
-        )
-        .fetch_all(&mut *tx)
-        .await
-        .map_err(db)?
-        .into_iter()
-        .map(|row| ActivityDay {
-            day: row.day,
-            swipes: saturating_u32(row.swipes),
-            searches: saturating_u32(row.searches),
-        })
-        .collect();
+        let (through, days) = match zone {
+            None => {
+                let through =
+                    query_scalar!(r#"SELECT (now() AT TIME ZONE 'UTC')::date AS "through!""#)
+                        .fetch_one(&mut *tx)
+                        .await
+                        .map_err(db)?;
+                let days = query!(
+                    r#"SELECT day,
+                              (swipes_right + swipes_left + swipes_up + swipes_down)::int8 AS "swipes!",
+                              searches::int8 AS "searches!"
+                       FROM user_daily_activity
+                       WHERE user_id = $1
+                         AND day > $2::date - $3::int4
+                         AND swipes_right + swipes_left + swipes_up + swipes_down + searches > 0
+                       ORDER BY day"#,
+                    user_id,
+                    through,
+                    reach,
+                )
+                .fetch_all(&mut *tx)
+                .await
+                .map_err(db)?
+                .into_iter()
+                .map(|row| ActivityDay {
+                    day: row.day,
+                    swipes: saturating_u32(row.swipes),
+                    searches: saturating_u32(row.searches),
+                })
+                .collect();
+                (through, days)
+            }
+            Some(zone) => {
+                let through = local_today(&mut tx, zone).await.map_err(db)?;
+                let first = through
+                    .checked_sub_days(Days::new(
+                        u64::try_from(ACTIVITY_DAYS.saturating_sub(1)).unwrap_or_default(),
+                    ))
+                    .unwrap_or(through);
+                let days = fetch_zone_days(&mut tx, user_id, zone, first)
+                    .await
+                    .map_err(db)?
+                    .into_iter()
+                    .filter(|&(day, counts)| {
+                        day >= first && (counts.swipes > 0 || counts.searches > 0)
+                    })
+                    .map(|(day, counts)| ActivityDay {
+                        day,
+                        swipes: saturating_u32(counts.swipes),
+                        searches: saturating_u32(counts.searches),
+                    })
+                    .collect();
+                (through, days)
+            }
+        };
         // The weekly scalars cover every deck; the per-card signals below
         // cover only decks with a commander.
         let outcomes = query!(
@@ -1264,34 +1296,69 @@ impl DeckRepository for Postgres {
     async fn fetch_home_counts(
         &self,
         user_id: uuid::Uuid,
+        zone: Option<Tz>,
     ) -> Result<HomeCounts, CommanderSuggestionsError> {
         let db = |e: sqlx::Error| CommanderSuggestionsError::Database(e.into());
-        let through = query_scalar!(r#"SELECT (now() AT TIME ZONE 'UTC')::date AS "through!""#)
-            .fetch_one(&self.pool)
-            .await
-            .map_err(db)?;
-        // date_trunc's week starts on Monday. The cast to timestamp keeps the
-        // session's time zone out of it.
-        let week = query!(
-            r#"SELECT day, added, skipped, maybed, removed
-               FROM user_daily_activity
-               WHERE user_id = $1
-                 AND day >= date_trunc('week', $2::date::timestamp)::date - 7
-                 AND day <= $2::date
-                 AND added + skipped + maybed + removed > 0
-               ORDER BY day"#,
-            user_id,
-            through,
-        )
-        .fetch_all(&self.pool)
-        .await
-        .map_err(db)?
-        .into_iter()
-        .map(|row| OutcomeDay {
-            day: row.day,
-            outcomes: outcomes_of(row.added, row.skipped, row.maybed, row.removed),
-        })
-        .collect();
+        let (through, week) = match zone {
+            None => {
+                let through =
+                    query_scalar!(r#"SELECT (now() AT TIME ZONE 'UTC')::date AS "through!""#)
+                        .fetch_one(&self.pool)
+                        .await
+                        .map_err(db)?;
+                // date_trunc's week starts on Monday. The cast to timestamp keeps the
+                // session's time zone out of it.
+                let week = query!(
+                    r#"SELECT day, added, skipped, maybed, removed
+                       FROM user_daily_activity
+                       WHERE user_id = $1
+                         AND day >= date_trunc('week', $2::date::timestamp)::date - 7
+                         AND day <= $2::date
+                         AND added + skipped + maybed + removed > 0
+                       ORDER BY day"#,
+                    user_id,
+                    through,
+                )
+                .fetch_all(&self.pool)
+                .await
+                .map_err(db)?
+                .into_iter()
+                .map(|row| OutcomeDay {
+                    day: row.day,
+                    outcomes: outcomes_of(row.added, row.skipped, row.maybed, row.removed),
+                })
+                .collect();
+                (through, week)
+            }
+            Some(zone) => {
+                let mut conn = self.pool.acquire().await.map_err(db)?;
+                let through = local_today(&mut conn, zone).await.map_err(db)?;
+                let first = local_days::last_monday(through);
+                let week = fetch_zone_days(&mut conn, user_id, zone, first)
+                    .await
+                    .map_err(db)?
+                    .into_iter()
+                    .filter(|&(day, counts)| {
+                        day >= first
+                            && day <= through
+                            && (counts.added > 0
+                                || counts.skipped > 0
+                                || counts.maybed > 0
+                                || counts.removed > 0)
+                    })
+                    .map(|(day, counts)| OutcomeDay {
+                        day,
+                        outcomes: outcomes_of(
+                            counts.added,
+                            counts.skipped,
+                            counts.maybed,
+                            counts.removed,
+                        ),
+                    })
+                    .collect();
+                (through, week)
+            }
+        };
         let last_added = query!(
             r#"SELECT dc.deck_id, d.name AS deck_name, dc.scryfall_data_id,
                       dc.created_at AS added_at
@@ -1730,6 +1797,78 @@ impl DeckRepository for Postgres {
         .await?;
         Ok(row.map(|r| (r.id, r.user_id)))
     }
+}
+
+/// Today in `zone`, by the database's clock.
+async fn local_today(conn: &mut PgConnection, zone: Tz) -> Result<NaiveDate, sqlx::Error> {
+    let now: DateTime<Utc> = query_scalar!(r#"SELECT now() AS "now!""#)
+        .fetch_one(conn)
+        .await?;
+    Ok(local_days::local_day(now, zone))
+}
+
+/// The user's days from about `first` on, grouped in `zone`: the UTC days before the cutover as
+/// they are, and every 15 minute bucket from it on. A caller drops the days before `first`,
+/// which a bucket read wide enough for any zone can reach.
+async fn fetch_zone_days(
+    conn: &mut PgConnection,
+    user_id: uuid::Uuid,
+    zone: Tz,
+    first: NaiveDate,
+) -> Result<BTreeMap<NaiveDate, DayCounts>, sqlx::Error> {
+    let dated = query!(
+        r#"SELECT day,
+                  (swipes_right + swipes_left + swipes_up + swipes_down)::int8 AS "swipes!",
+                  searches, added, skipped, maybed, removed
+           FROM user_daily_activity
+           WHERE user_id = $1
+             AND day >= $2
+             AND day < (SELECT day FROM user_activity_cutover)"#,
+        user_id,
+        first,
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    // No zone is two days from UTC.
+    let from = first.checked_sub_days(Days::new(2)).unwrap_or(first);
+    let buckets = query!(
+        r#"SELECT bucket,
+                  (swipes_right + swipes_left + swipes_up + swipes_down)::int8 AS "swipes!",
+                  searches, added, skipped, maybed, removed
+           FROM user_activity_buckets
+           WHERE user_id = $1
+             AND bucket >= GREATEST($2::date, (SELECT day FROM user_activity_cutover))::timestamp
+                           AT TIME ZONE 'UTC'"#,
+        user_id,
+        from,
+    )
+    .fetch_all(conn)
+    .await?;
+    Ok(local_days::group(
+        dated.into_iter().map(|row| {
+            let counts = DayCounts {
+                swipes: row.swipes,
+                searches: row.searches,
+                added: row.added,
+                skipped: row.skipped,
+                maybed: row.maybed,
+                removed: row.removed,
+            };
+            (row.day, counts)
+        }),
+        buckets.into_iter().map(|row| {
+            let counts = DayCounts {
+                swipes: row.swipes,
+                searches: row.searches,
+                added: row.added,
+                skipped: row.skipped,
+                maybed: row.maybed,
+                removed: row.removed,
+            };
+            (row.bucket, counts)
+        }),
+        zone,
+    ))
 }
 
 /// Four database sums as outcomes, each 0 below zero.

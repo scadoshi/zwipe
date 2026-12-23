@@ -38,11 +38,13 @@ pub enum Step {
     PruneExpiredSessions,
     /// Expired email change links.
     PruneEmailChanges,
+    /// 15 minute activity buckets past their retention.
+    PruneActivityBuckets,
 }
 
 impl Step {
     /// Every step, in run order.
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 15] = [
         Self::CardSync,
         Self::PrintingRemoval,
         Self::SetSync,
@@ -57,6 +59,7 @@ impl Step {
         Self::PruneCrashReports,
         Self::PruneExpiredSessions,
         Self::PruneEmailChanges,
+        Self::PruneActivityBuckets,
     ];
 
     /// The name a `zervice_steps` row stores and `zcripts/metrics/zervice.sql` reads.
@@ -77,6 +80,7 @@ impl Step {
             Self::PruneCrashReports => "prune_crash_reports",
             Self::PruneExpiredSessions => "prune_expired_sessions",
             Self::PruneEmailChanges => "prune_email_changes",
+            Self::PruneActivityBuckets => "prune_activity_buckets",
         }
     }
 }
@@ -168,6 +172,7 @@ mod tests {
                 "prune_crash_reports",
                 "prune_expired_sessions",
                 "prune_email_changes",
+                "prune_activity_buckets",
             ],
             "the names zervice.sql reads"
         );

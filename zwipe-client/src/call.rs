@@ -10,7 +10,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use reqwest::header::{AGE, HeaderMap, HeaderName, LAST_MODIFIED};
 use tracing::info;
 use zwipe_core::domain::auth::models::session::Session;
-use zwipe_core::http::endpoint::{Endpoint, Method};
+use zwipe_core::http::endpoint::{Endpoint, Method, TIME_ZONE_HEADER};
 
 use crate::{ClientError, ZwipeClient};
 
@@ -110,6 +110,13 @@ impl ZwipeClient {
             && let Some(session) = session
         {
             request = request.bearer_auth(session.access_token.value.as_str());
+        }
+
+        // A device that can't name its zone sends none, and reads UTC days.
+        if E::TIME_ZONE
+            && let Ok(zone) = iana_time_zone::get_timezone()
+        {
+            request = request.header(TIME_ZONE_HEADER, zone);
         }
 
         if let Some(body) = endpoint.body() {

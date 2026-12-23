@@ -400,10 +400,30 @@
    "as": "tester"
   },
   {
+   "name": "activity, in a named zone",
+   "method": "GET",
+   "route": "/api/user/activity",
+   "path": "/api/user/activity",
+   "headers": {
+    "x-time-zone": "Etc/UTC"
+   },
+   "as": "tester"
+  },
+  {
    "name": "home",
    "method": "GET",
    "route": "/api/user/home",
    "path": "/api/user/home",
+   "as": "tester"
+  },
+  {
+   "name": "home, in a named zone",
+   "method": "GET",
+   "route": "/api/user/home",
+   "path": "/api/user/home",
+   "headers": {
+    "x-time-zone": "Etc/UTC"
+   },
    "as": "tester"
   },
   {

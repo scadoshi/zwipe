@@ -34,6 +34,7 @@ impl Endpoint for GetPlayStyleSummary {
 pub struct GetActivity;
 impl Endpoint for GetActivity {
     const METHOD: Method = Method::Get;
+    const TIME_ZONE: bool = true;
     type Request = ();
     type Response = HttpActivity;
     fn path(&self) -> Cow<'static, str> {
@@ -47,6 +48,7 @@ impl Endpoint for GetActivity {
 pub struct GetHome;
 impl Endpoint for GetHome {
     const METHOD: Method = Method::Get;
+    const TIME_ZONE: bool = true;
     type Request = ();
     type Response = HttpHome;
     fn path(&self) -> Cow<'static, str> {

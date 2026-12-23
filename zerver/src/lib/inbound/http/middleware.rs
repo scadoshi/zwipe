@@ -1,5 +1,6 @@
 //! JWT authentication and last-active tracking middleware.
 
+use std::convert::Infallible;
 use std::net::{IpAddr, SocketAddr};
 use std::str::FromStr;
 use std::sync::Arc;
@@ -14,6 +15,7 @@ use axum::response::Response;
 use axum_extra::TypedHeader;
 use axum_extra::headers::Authorization;
 use axum_extra::headers::authorization::Bearer;
+use chrono_tz::Tz;
 use tower_governor::GovernorError;
 use tower_governor::key_extractor::KeyExtractor;
 use uuid::Uuid;
@@ -21,6 +23,7 @@ use zwipe_core::domain::Email;
 use zwipe_core::domain::auth::models::access_token::{Jwt, UserClaims};
 use zwipe_core::domain::auth::models::platform::ClientPlatform;
 use zwipe_core::domain::user::username::Username;
+use zwipe_core::http::endpoint::TIME_ZONE_HEADER;
 
 use crate::domain::auth::lockout;
 use crate::domain::auth::models::access_token::{JwtSecret, JwtValidate};
@@ -180,6 +183,27 @@ impl<S: Send + Sync> FromRequestParts<S> for ClientIp {
                 .map(Self)
                 .ok_or(StatusCode::BAD_REQUEST),
         )
+    }
+}
+
+/// The time zone the client names in [`TIME_ZONE_HEADER`], `None` when the header is missing
+/// or names no zone, which reads as UTC. It is used for the one reply and neither stored nor
+/// logged.
+#[derive(Debug, Clone, Copy)]
+pub struct ViewerZone(pub Option<Tz>);
+
+impl<S: Send + Sync> FromRequestParts<S> for ViewerZone {
+    type Rejection = Infallible;
+    fn from_request_parts(
+        parts: &mut Parts,
+        _state: &S,
+    ) -> impl Future<Output = Result<Self, Self::Rejection>> + Send {
+        let zone = parts
+            .headers
+            .get(TIME_ZONE_HEADER)
+            .and_then(|value| value.to_str().ok())
+            .and_then(|name| name.parse().ok());
+        std::future::ready(Ok(Self(zone)))
     }
 }
 

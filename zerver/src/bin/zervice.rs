@@ -226,7 +226,8 @@ async fn main() -> anyhow::Result<()> {
                 | Step::PruneClientErrors
                 | Step::PruneCrashReports
                 | Step::PruneExpiredSessions
-                | Step::PruneEmailChanges => Ok(()),
+                | Step::PruneEmailChanges
+                | Step::PruneActivityBuckets => Ok(()),
             };
             match refreshed {
                 Ok(()) => done(None, &[]),
@@ -250,6 +251,11 @@ async fn main() -> anyhow::Result<()> {
     let clock = begin(Step::PruneEmailChanges);
     let outcome = pruned(upkeep_service.prune_expired_email_changes().await);
     night.record(Step::PruneEmailChanges, clock, outcome).await;
+    let clock = begin(Step::PruneActivityBuckets);
+    let outcome = pruned(upkeep_service.prune_activity_buckets().await);
+    night
+        .record(Step::PruneActivityBuckets, clock, outcome)
+        .await;
 
     let failures = night.failures;
     if failures == 0 {

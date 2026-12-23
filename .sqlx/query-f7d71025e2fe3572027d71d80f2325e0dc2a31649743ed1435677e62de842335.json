@@ -1,0 +1,96 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT day,\n                  (swipes_right + swipes_left + swipes_up + swipes_down)::int8 AS \"swipes!\",\n                  searches, added, skipped, maybed, removed\n           FROM user_daily_activity\n           WHERE user_id = $1\n             AND day >= $2\n             AND day < (SELECT day FROM user_activity_cutover)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "day",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "user_daily_activity",
+            "name": "day"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "swipes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "searches",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "user_daily_activity",
+            "name": "searches"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "added",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "user_daily_activity",
+            "name": "added"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "skipped",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "user_daily_activity",
+            "name": "skipped"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "maybed",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "user_daily_activity",
+            "name": "maybed"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "removed",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "user_daily_activity",
+            "name": "removed"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "f7d71025e2fe3572027d71d80f2325e0dc2a31649743ed1435677e62de842335"
+}

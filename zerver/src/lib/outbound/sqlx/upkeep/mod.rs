@@ -62,4 +62,17 @@ impl UpkeepRepository for Postgres {
         self.finish(tx).await.context("ending the prune")?;
         Ok(result.rows_affected())
     }
+
+    async fn prune_activity_buckets(&self, retention_days: i32) -> anyhow::Result<u64> {
+        let mut tx = self.pool.begin().await.context("beginning the prune")?;
+        let result = sqlx::query(
+            "DELETE FROM user_activity_buckets WHERE bucket < NOW() - make_interval(days => $1)",
+        )
+        .bind(retention_days)
+        .execute(&mut *tx)
+        .await
+        .context("pruning user_activity_buckets")?;
+        self.finish(tx).await.context("ending the prune")?;
+        Ok(result.rows_affected())
+    }
 }

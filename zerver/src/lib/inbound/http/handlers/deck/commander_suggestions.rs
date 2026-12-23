@@ -25,7 +25,7 @@ use crate::domain::deck::models::deck::commander_suggestions::{
 };
 use crate::domain::deck::models::deck::home::{Home, LastAdded, MostUsed, OutcomeDay};
 use crate::domain::deck::ports::DeckService;
-use crate::inbound::http::middleware::AuthenticatedUser;
+use crate::inbound::http::middleware::{AuthenticatedUser, ViewerZone};
 use crate::inbound::http::{ApiError, AppState, To500};
 
 impl From<CommanderSuggestionsError> for ApiError {
@@ -372,11 +372,12 @@ pub async fn get_play_style_summary(
 /// Returns 500 on a database failure.
 pub async fn get_activity(
     user: AuthenticatedUser,
+    ViewerZone(zone): ViewerZone,
     State(state): State<AppState>,
 ) -> Result<(StatusCode, Json<HttpActivity>), ApiError> {
     state
         .deck_service
-        .activity(user.id)
+        .activity(user.id, zone)
         .await
         .map_err(ApiError::from)
         .map(|activity| (StatusCode::OK, Json(activity.into())))
@@ -390,11 +391,12 @@ pub async fn get_activity(
 /// Returns 500 on a database failure.
 pub async fn get_home(
     user: AuthenticatedUser,
+    ViewerZone(zone): ViewerZone,
     State(state): State<AppState>,
 ) -> Result<(StatusCode, Json<HttpHome>), ApiError> {
     state
         .deck_service
-        .home(user.id)
+        .home(user.id, zone)
         .await
         .map_err(ApiError::from)
         .map(|home| (StatusCode::OK, Json(home.into())))

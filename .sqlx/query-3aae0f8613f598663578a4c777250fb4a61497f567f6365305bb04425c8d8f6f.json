@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT day, added, skipped, maybed, removed\n               FROM user_daily_activity\n               WHERE user_id = $1\n                 AND day >= date_trunc('week', $2::date::timestamp)::date - 7\n                 AND day <= $2::date\n                 AND added + skipped + maybed + removed > 0\n               ORDER BY day",
+  "query": "SELECT day, added, skipped, maybed, removed\n                       FROM user_daily_activity\n                       WHERE user_id = $1\n                         AND day >= date_trunc('week', $2::date::timestamp)::date - 7\n                         AND day <= $2::date\n                         AND added + skipped + maybed + removed > 0\n                       ORDER BY day",
   "describe": {
     "columns": [
       {
@@ -73,5 +73,5 @@
       false
     ]
   },
-  "hash": "a76480081f268d863e57805054a3e612eb406069d0b14c399ffc4f73426d39da"
+  "hash": "3aae0f8613f598663578a4c777250fb4a61497f567f6365305bb04425c8d8f6f"
 }

@@ -9,7 +9,7 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use chrono::Utc;
+use chrono::{Local, Utc};
 use components::{HandLiftGo, HandLiftLabel, HomePage, ThemeConfig, Toasts, use_toast};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -675,7 +675,7 @@ pub fn Home() -> Element {
     let hand = state.hand();
     let decks = state.recent_decks();
     let play_style = state.play_style();
-    let week = state.week(Utc::now().date_naive());
+    let week = state.week(Local::now().date_naive());
     // The hand just dealt is what the next visit's loading hand stands for, once every source
     // of it has answered: a failed or unfinished load is not remembered as a short hand.
     let dealt = state.dealt_places();
