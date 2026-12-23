@@ -812,7 +812,7 @@ form.deck-form {
 }
 
 .screen-title > .screen-title-text,
-.with-hint > h1 {
+.with-hint > :is(h1, h2) {
     display: inline;
 }
 
@@ -841,7 +841,7 @@ form.deck-form {
 /* The gap before a screen title's ? is the title's own end padding, so a ?
    that wraps under a long title starts on the title's left edge. */
 .screen-title > .screen-title-text,
-.with-hint > h1 {
+.with-hint > :is(h1, h2) {
     padding-inline-end: var(--space-2);
 }
 
