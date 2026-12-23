@@ -1566,7 +1566,7 @@ form.deck-form {
     width: min(calc(100% - 2rem), calc(55vh * 63 / 88));
     aspect-ratio: 63 / 88;
     max-height: 100%;
-    border-radius: 1rem;
+    border-radius: var(--card-corner);
     background-color: var(--border-muted);
     display: flex;
     align-items: center;
@@ -2523,7 +2523,7 @@ img.card-ghost {
     max-height: 45vh;
     width: auto;
     height: auto;
-    border-radius: 1rem;
+    border-radius: var(--card-corner);
     margin: var(--space-3) auto;
 }
 
@@ -2656,7 +2656,7 @@ img.card-ghost {
     flex: 1;
     min-height: 0;
     max-width: calc(100% - 2rem);
-    border-radius: 1rem;
+    border-radius: var(--card-corner);
     overflow: hidden;
     margin: var(--space-4) auto var(--space-3) auto;
 }
@@ -2674,7 +2674,7 @@ img.card-ghost {
 }
 
 .flippable-card-wrapper.card-image > .flip-face {
-    border-radius: 5% / 3.6%;
+    border-radius: var(--card-corner);
     --face-shadow: var(--shadow-md);
 }
 
@@ -4056,7 +4056,7 @@ img.card-ghost {
 .deck-featured-image {
     width: 100%;
     aspect-ratio: 5 / 7;
-    border-radius: 4.75% / 3.5%;
+    border-radius: var(--card-corner);
     background-color: var(--border-muted);
 }
 
@@ -4070,7 +4070,7 @@ img.card-ghost {
     width: 100%;
     height: auto;
     max-width: 100%;
-    border-radius: 4.75% / 3.5%;
+    border-radius: var(--card-corner);
 }
 
 /* The keyboard cursor's ring on a strip card rings its rounded image, as a
@@ -4649,7 +4649,7 @@ img.card-ghost {
     position: absolute;
     inset: 0;
     overflow: hidden;
-    border-radius: 4.75% / 3.4%;
+    border-radius: var(--card-corner);
     background: var(--bg-secondary);
     box-shadow:
         0 0 0 1px rgb(0 0 0 / 0.28),

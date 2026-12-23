@@ -367,7 +367,7 @@ img.card-ghost {
     max-height: 45vh;
     width: auto;
     height: auto;
-    border-radius: 1rem;
+    border-radius: var(--card-corner);
     margin: var(--space-3) auto;
 }
 
@@ -500,7 +500,7 @@ img.card-ghost {
     flex: 1;
     min-height: 0;
     max-width: calc(100% - 2rem);
-    border-radius: 1rem;
+    border-radius: var(--card-corner);
     overflow: hidden;
     margin: var(--space-4) auto var(--space-3) auto;
 }
@@ -518,7 +518,7 @@ img.card-ghost {
 }
 
 .flippable-card-wrapper.card-image > .flip-face {
-    border-radius: 5% / 3.6%;
+    border-radius: var(--card-corner);
     --face-shadow: var(--shadow-md);
 }
 

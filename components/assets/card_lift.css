@@ -70,7 +70,7 @@
     position: absolute;
     inset: 0;
     overflow: hidden;
-    border-radius: 4.75% / 3.4%;
+    border-radius: var(--card-corner);
     background: var(--bg-secondary);
     box-shadow:
         0 0 0 1px rgb(0 0 0 / 0.28),

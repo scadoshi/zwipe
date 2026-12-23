@@ -319,7 +319,7 @@
     width: min(calc(100% - 2rem), calc(55vh * 63 / 88));
     aspect-ratio: 63 / 88;
     max-height: 100%;
-    border-radius: 1rem;
+    border-radius: var(--card-corner);
     background-color: var(--border-muted);
     display: flex;
     align-items: center;
