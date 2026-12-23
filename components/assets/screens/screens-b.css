@@ -1370,17 +1370,28 @@
     height: 6rem;
 }
 
+/* A full column gives its value's line up, as BarChart's does, so the tallest
+   ghost stands as tall as the bar that replaces it. */
 .activity-ghost-column {
     flex: 1;
     height: 100%;
     display: flex;
-    align-items: flex-end;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.15rem;
+}
+
+.skeleton-bar.activity-ghost-value {
+    flex: none;
+    width: 2rem;
+    height: 0.75rem;
 }
 
 /* Each column ghosts faint in its outcome's fill, as the role table's bars do. */
 .skeleton-bar.activity-ghost-bar {
     width: 100%;
-    border-radius: 0.15rem 0.15rem 0 0;
+    border-radius: var(--bar-column-radius) var(--bar-column-radius) 0 0;
     background-color: color-mix(in srgb, var(--ghost-fill, var(--text-primary)) 22%, transparent);
 }
 

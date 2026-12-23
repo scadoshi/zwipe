@@ -43,7 +43,7 @@ const TOTALS_GHOST_COLUMNS: [(u8, &str); 4] = [
 const TOTALS_GHOST_LABELS: [u16; 4] = [5, 7, 10, 7];
 
 /// Totals while it loads, under the counts with no heading as when loaded: the chart's
-/// columns and labels.
+/// columns, each under its value, and labels.
 #[component]
 pub fn ActivityTotalsGhost() -> Element {
     rsx! {
@@ -51,6 +51,7 @@ pub fn ActivityTotalsGhost() -> Element {
             div { class: "activity-ghost-bars",
                 for (i, (pct, fill)) in TOTALS_GHOST_COLUMNS.into_iter().enumerate() {
                     div { key: "{i}", class: "activity-ghost-column",
+                        span { class: "skeleton-bar activity-ghost-value" }
                         div { class: "skeleton-bar activity-ghost-bar", style: "height:{pct}%;--ghost-fill:{fill};" }
                     }
                 }
