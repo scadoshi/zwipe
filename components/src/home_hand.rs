@@ -479,10 +479,14 @@ const AWAY_JS: &str = r"if (!window.__zwipeHandAway) {
 ///
 /// A keyboard holds the card whose link it moves focus to, until focus leaves the card; a link
 /// focused by a press holds nothing. A mouse takes over from the keyboard only by reaching a card.
+///
+/// A lift a press sets down leaves focus out of the hand: the focus a lift hands back to the card
+/// it was opened from by a key is dropped when the last input was a press on the lift, which would
+/// otherwise pull the card out with nothing holding it.
 const HOVER_JS: &str = r"if (!window.__zwipeHandHover) {
   const H = window.__zwipeHandHover = { li: null, tell: null, keyed: false };
   const PAD = 6;
-  let keys = false, at = null;
+  let keys = false, at = null, onLift = false;
   const set = H.set = (li, keyed) => {
     if (H.li === li) return;
     H.li = li;
@@ -543,9 +547,13 @@ const HOVER_JS: &str = r"if (!window.__zwipeHandHover) {
     e.stopPropagation();
     li.querySelector(':scope > .home-hand-link')?.click();
   }, true);
-  document.addEventListener('keydown', () => { keys = true; }, true);
-  document.addEventListener('pointerdown', () => { keys = false; }, true);
+  document.addEventListener('keydown', () => { keys = true; onLift = false; }, true);
+  document.addEventListener('pointerdown', (e) => {
+    keys = false;
+    onLift = e.target instanceof Element && !!e.target.closest('.card-lift');
+  }, true);
   document.addEventListener('focusin', (e) => {
+    if (onLift && e.target instanceof Element && e.target.matches('.home-hand-link')) { e.target.blur(); return; }
     const li = keys && e.target instanceof Element && e.target.matches('.home-hand-link') ? cardOf(e.target) : null;
     if (li) set(li, true);
   });
@@ -858,6 +866,9 @@ const LIFT_GONE_JS: &str = "{ const mine = window.__zwipeHandLift = (window.__zw
      else if (up || wait-- <= 0) { dioxus.send(window.__zwipeHandHover?.settle?.() ?? -1); return; } \
      requestAnimationFrame(look); }; look(); }";
 
+/// What [`LIFT_GONE_JS`] sends for a wait a later press replaced.
+const LIFT_REPLACED: i64 = -2;
+
 /// What a click, a tap, Enter or Space makes of a card.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Press {
@@ -866,9 +877,6 @@ enum Press {
     /// The card is inspected, in a card lift over the page.
     Inspect,
 }
-/// What [`LIFT_GONE_JS`] sends for a wait a later press replaced.
-const LIFT_REPLACED: i64 = -2;
-
 
 /// What a press makes of a card that is `held` or resting: a resting card is held, and a held one
 /// inspected.
@@ -1142,6 +1150,9 @@ pub fn HomeHand(
                 .recv::<i64>()
                 .await
                 .unwrap_or(-1);
+            if held == LIFT_REPLACED {
+                return;
+            }
             hover.set(usize::try_from(held).ok());
             shown.set(None);
         });
@@ -1150,9 +1161,6 @@ pub fn HomeHand(
         Hand::Dealt { cards } => cards.clone(),
         Hand::Loading | Hand::Remembered(_) => Vec::new(),
     };
-            if held == LIFT_REPLACED {
-                return;
-            }
     use_effect(use_reactive!(|now_dealt| dealt.set(now_dealt)));
     use_page_keys_through(
         STACK_DETAILS_CLASS,
