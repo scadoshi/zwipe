@@ -3609,7 +3609,9 @@ h1.changelog-title {
    Left of the funnel while a filter is on. Its slot eases between nothing
    and a dock button with its gap, on the entries' clock (.entry-ease), so
    the buttons left of it slide and the x comes out from behind the funnel
-   and goes back there. No clip, which would cut the button's shadow. */
+   and goes back there. No clip, which would cut the button's shadow. A
+   pressed x fades at once in a slot that keeps its width and its presses
+   until the hold ends. */
 .dock-filter {
     display: flex;
     align-items: center;
@@ -3634,6 +3636,10 @@ h1.changelog-title {
         width: 0;
         opacity: 0;
     }
+}
+
+.dock-reset[data-pressed] {
+    opacity: 0;
 }
 
 .dock-reset[data-leaving] {
