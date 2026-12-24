@@ -11,7 +11,7 @@ use dioxus::prelude::*;
 use crate::inbound::screens::config::ThemesSheet;
 
 /// Whether the menu's Themes sheet is up. Each nav provides it and mounts
-/// [`MenuThemeSheet`] beside its bar, and the palette in its drawer sets it.
+/// [`MenuThemeSheet`] after its bar, and the palette in its drawer sets it.
 #[derive(Clone, Copy)]
 pub(super) struct ThemeSheetOpen(pub(super) Signal<bool>);
 
@@ -31,7 +31,7 @@ pub fn MenuTheme() -> Element {
     }
 }
 
-/// The Themes sheet the menu's palette raises, mounted beside the nav.
+/// The Themes sheet the menu's palette raises, mounted after the nav.
 #[component]
 pub fn MenuThemeSheet(open: Signal<bool>) -> Element {
     rsx! {

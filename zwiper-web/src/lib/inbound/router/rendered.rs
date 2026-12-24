@@ -236,6 +236,30 @@ async fn every_form_leaves_its_checks_to_the_screen_and_submits_on_enter() {
     );
 }
 
+/// The kit's sheet keys go to the open sheet that comes last in the document, so Themes, which
+/// opens over the menu, has to follow it.
+#[tokio::test]
+async fn the_menu_s_themes_sheet_comes_after_the_menu_and_the_page_so_the_keys_are_its_own() {
+    for signed_in in [true, false] {
+        let html = page(signed_in, Route::About {});
+        let at = |mark: &str| {
+            html.rfind(mark)
+                .unwrap_or_else(|| panic!("no {mark}: {html}"))
+        };
+        let themes = at("class=\"web-theme-sheet\"");
+        assert!(
+            at("class=\"menu-drawer-body\"") < themes,
+            "signed in {signed_in}: the menu's drawer comes first"
+        );
+        if signed_in {
+            assert!(
+                at("</main>") < themes,
+                "the page's own sheets come first too"
+            );
+        }
+    }
+}
+
 /// Sets is one of the header's links, signed in or out, and the header draws no button of its own
 /// for it: a render of the shell holds that one link. The menu's entries are pinned in
 /// `shell::top_nav`'s tests.

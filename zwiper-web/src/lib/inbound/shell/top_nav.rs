@@ -198,7 +198,6 @@ pub fn Shell() -> Element {
                 "Skip to content"
             }
             LeaveDialog {}
-            MenuThemeSheet { open: themes }
             div { class: "web-app-nav",
                 NavBar {
                     open,
@@ -228,6 +227,9 @@ pub fn Shell() -> Element {
             main { class: "web-main", id: "content", tabindex: "-1",
                 Outlet::<Route> {}
             }
+            // After the menu's drawer and the page's sheets: the kit's sheet keys (the arrows, Tab
+            // and Esc) go to the open sheet that comes last in the document.
+            MenuThemeSheet { open: themes }
         }
     }
 }
