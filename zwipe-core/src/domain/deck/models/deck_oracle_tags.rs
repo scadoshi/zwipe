@@ -21,7 +21,7 @@ pub const MAX_DECK_ORACLE_TAGS: usize = 30;
 pub fn seed_oracle_tags(tags: &[String]) -> Vec<String> {
     let mut seen = HashSet::new();
     tags.iter()
-        .filter_map(|slug| DeckTag::try_from(slug.as_str()).ok())
+        .filter_map(|slug| slug.parse::<DeckTag>().ok())
         .flat_map(|t| t.oracle_tag_slugs())
         .filter(|s| seen.insert(**s))
         .map(|s| (*s).to_string())

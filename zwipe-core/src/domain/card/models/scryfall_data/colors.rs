@@ -186,20 +186,6 @@ impl FromStr for Color {
     }
 }
 
-impl TryFrom<&str> for Color {
-    type Error = InvalidColor;
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
-        value.parse()
-    }
-}
-
-impl TryFrom<String> for Color {
-    type Error = InvalidColor;
-    fn try_from(value: String) -> Result<Self, Self::Error> {
-        Self::try_from(value.as_ref())
-    }
-}
-
 impl Colors {
     /// Parses a `Vec<String>` of short color codes into `Colors`.
     ///
@@ -209,7 +195,7 @@ impl Colors {
     pub fn from_short_names(names: Vec<String>) -> Result<Self, InvalidColor> {
         names
             .into_iter()
-            .map(Color::try_from)
+            .map(|name| name.parse())
             .collect::<Result<Vec<Color>, _>>()
             .map(Colors)
     }

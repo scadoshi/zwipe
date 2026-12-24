@@ -877,7 +877,7 @@ fn count_color_pips(mana_cost: &str) -> [usize; 5] {
 /// Map a `produced_mana` string ("W","U","B","R","G") to WUBRG index.
 /// Returns None for "C" (colorless), "S" (snow), or unknown values.
 fn produced_color_index(s: &str) -> Option<usize> {
-    Color::try_from(s).ok().map(color_slot)
+    s.parse::<Color>().ok().map(color_slot)
 }
 
 /// Adds `copies` to each currency's slot in `unpriced` (USD, EUR, tix) the

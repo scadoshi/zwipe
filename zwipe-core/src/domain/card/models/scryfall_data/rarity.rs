@@ -40,20 +40,6 @@ impl FromStr for Rarity {
     }
 }
 
-impl TryFrom<&str> for Rarity {
-    type Error = InvalidRarity;
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
-        value.parse()
-    }
-}
-
-impl TryFrom<String> for Rarity {
-    type Error = InvalidRarity;
-    fn try_from(value: String) -> Result<Self, Self::Error> {
-        Self::try_from(value.as_ref())
-    }
-}
-
 impl Rarity {
     /// Returns the long display name (e.g., "Common", "Mythic").
     #[must_use]
@@ -115,7 +101,9 @@ impl<'de> Deserialize<'de> for Rarity {
     where
         D: serde::Deserializer<'de>,
     {
-        Self::try_from(String::deserialize(deserializer)?).map_err(serde::de::Error::custom)
+        String::deserialize(deserializer)?
+            .parse()
+            .map_err(serde::de::Error::custom)
     }
 }
 

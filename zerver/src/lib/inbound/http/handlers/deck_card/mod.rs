@@ -21,7 +21,7 @@ use crate::inbound::http::ApiError;
 /// Returns [`ApiError::UnprocessableEntity`] when `raw` names no board.
 pub(crate) fn parse_board(raw: Option<&str>) -> Result<Option<Board>, ApiError> {
     raw.map(|value| {
-        Board::try_from(value).map_err(|_invalid| {
+        value.parse::<Board>().map_err(|_invalid| {
             tracing::debug!(board = value, "rejected an unknown board value");
             ApiError::UnprocessableEntity("invalid board value".to_string())
         })

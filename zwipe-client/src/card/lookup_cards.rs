@@ -102,7 +102,7 @@ mod tests {
         reason = "a test helper: a socket or fixture error fails the test"
     )]
     fn bolt() -> HttpCardLookup {
-        let name = LookupName::try_from("bolt".to_owned()).unwrap();
+        let name = "bolt".parse::<LookupName>().unwrap();
         HttpCardLookup::try_new(name, Vec::new(), Vec::new(), Vec::new()).unwrap()
     }
 

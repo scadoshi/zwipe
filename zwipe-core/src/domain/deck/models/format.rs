@@ -435,20 +435,6 @@ impl FromStr for Format {
     }
 }
 
-impl TryFrom<&str> for Format {
-    type Error = InvalidFormat;
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
-        value.parse()
-    }
-}
-
-impl TryFrom<String> for Format {
-    type Error = InvalidFormat;
-    fn try_from(value: String) -> Result<Self, Self::Error> {
-        Self::try_from(value.as_ref())
-    }
-}
-
 impl std::fmt::Display for Format {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}", self.display_name())
@@ -469,7 +455,9 @@ impl<'de> Deserialize<'de> for Format {
     where
         D: serde::Deserializer<'de>,
     {
-        Self::try_from(String::deserialize(deserializer)?).map_err(serde::de::Error::custom)
+        String::deserialize(deserializer)?
+            .parse()
+            .map_err(serde::de::Error::custom)
     }
 }
 
@@ -481,7 +469,7 @@ mod tests {
     fn all_formats_round_trip_through_legality_key() {
         for format in Format::all() {
             let key = format.to_legality_key();
-            let parsed = Format::try_from(key).unwrap();
+            let parsed = key.parse::<Format>().unwrap();
             assert_eq!(*format, parsed);
         }
     }
@@ -576,6 +564,6 @@ mod tests {
 
     #[test]
     fn invalid_format_rejected() {
-        assert!(Format::try_from("notaformat").is_err());
+        assert!("notaformat".parse::<Format>().is_err());
     }
 }

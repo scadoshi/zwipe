@@ -212,7 +212,7 @@ impl<R: CardRepository> CardService for Service<R> {
                         .card_profile
                         .card_roles
                         .iter()
-                        .filter_map(|s| CardRole::try_from(s.as_str()).ok())
+                        .filter_map(|s| s.parse::<CardRole>().ok())
                         .collect();
                     let before = union.len();
                     for g in gaps {
@@ -507,7 +507,7 @@ mod lookup_tests {
     use super::*;
 
     fn bolt() -> HttpCardLookup {
-        let name = LookupName::try_from("bolt".to_owned()).unwrap();
+        let name = "bolt".parse::<LookupName>().unwrap();
         HttpCardLookup::try_new(name, Vec::new(), Vec::new(), Vec::new()).unwrap()
     }
 

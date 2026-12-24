@@ -861,7 +861,7 @@ pub(crate) async fn seed_cards(pool: &PgPool, cards: &[CardFixture]) {
             // rarity filters compare against `to_short_name()`. Storing the long
             // word here would read back fine (try_from accepts both) but silently
             // break those filters, so mirror the real write form.
-            let rarity = Rarity::try_from(c.rarity.as_str())
+            let rarity = str::parse::<Rarity>(&c.rarity)
                 .map_or_else(|_| c.rarity.clone(), |r| r.to_short_name());
             b.push_bind(c.id)
                 .push_bind(c.lang.as_str())

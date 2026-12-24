@@ -639,7 +639,8 @@ impl DeckRepository for Postgres {
                 .fetch_optional(&mut *tx)
                 .await?
                 .ok_or(UpdateDeckCardError::NotFound)?;
-                Board::try_from(current.as_str())
+                current
+                    .parse::<Board>()
                     .map_err(|e| UpdateDeckCardError::Database(anyhow::anyhow!(e)))?
             };
             if effective_board != Board::Deck {

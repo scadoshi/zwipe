@@ -54,7 +54,11 @@ impl TryFrom<DatabaseDeckProfile> for DeckProfile {
     type Error = IntoDeckProfileError;
     fn try_from(value: DatabaseDeckProfile) -> Result<Self, Self::Error> {
         let name = DeckName::from_stored(value.name);
-        let format = value.format.map(Format::try_from).transpose()?;
+        let format = value
+            .format
+            .as_deref()
+            .map(str::parse::<Format>)
+            .transpose()?;
         // Unrecognized tag strings are dropped (forward-compatible), like card roles.
         // Deck tags are stored + carried as slugs (Vec<String>); no enum parse.
         let tags = value
@@ -65,7 +69,7 @@ impl TryFrom<DatabaseDeckProfile> for DeckProfile {
         let power_level = value
             .power_level
             .as_deref()
-            .and_then(|s| PowerLevel::try_from(s).ok());
+            .and_then(|s| s.parse::<PowerLevel>().ok());
         // Unrecognized other-tag strings are dropped, forward-compatible (like tags).
         let other_tags = value
             .other_tags
@@ -73,7 +77,7 @@ impl TryFrom<DatabaseDeckProfile> for DeckProfile {
             .map_or_default(|strings| {
                 strings
                     .iter()
-                    .filter_map(|s| DeckOtherTag::try_from(s.as_str()).ok())
+                    .filter_map(|s| s.parse::<DeckOtherTag>().ok())
                     .collect()
             });
         // Free slugs from the oracle_tags catalog, no enum filter.
@@ -146,7 +150,7 @@ impl TryFrom<DatabaseDeckCard> for DeckCard {
         let oracle_id =
             Uuid::try_parse(&value.oracle_id).map_err(IntoDeckCardError::InvalidOracleId)?;
         let quantity = Quantity::try_from(value.quantity)?;
-        let board = Board::try_from(value.board.as_str())?;
+        let board = value.board.parse::<Board>()?;
         Ok(Self {
             deck_id,
             scryfall_data_id,

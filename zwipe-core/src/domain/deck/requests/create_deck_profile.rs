@@ -235,7 +235,11 @@ impl CreateDeckProfileBuilder {
     /// the land target is outside 0 through [`MAX_LAND_TARGET`] or the price target is negative.
     pub fn build(self) -> Result<CreateDeckProfile, InvalidCreateDeckProfile> {
         let name = DeckName::new(self.name)?;
-        let format = self.format.as_deref().map(Format::try_from).transpose()?;
+        let format = self
+            .format
+            .as_deref()
+            .map(str::parse::<Format>)
+            .transpose()?;
         let tags = deck_tag::parse_tags(&self.tags)?;
         if tags.len() > MAX_DECK_TAGS {
             return Err(InvalidCreateDeckProfile::TooManyTags);
@@ -243,7 +247,7 @@ impl CreateDeckProfileBuilder {
         let power_level = self
             .power_level
             .as_deref()
-            .map(PowerLevel::try_from)
+            .map(str::parse::<PowerLevel>)
             .transpose()?;
         let other_tags = deck_other_tag::parse_other_tags(&self.other_tags)?;
         if other_tags.len() > MAX_DECK_OTHER_TAGS {

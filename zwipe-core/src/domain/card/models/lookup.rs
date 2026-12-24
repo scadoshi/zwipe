@@ -3,6 +3,7 @@
 //! and bounded well under what the full card search accepts.
 
 use std::fmt;
+use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
 
@@ -29,8 +30,8 @@ pub const MAX_TYPE_WORD_CHARS: usize = 40;
 /// The name a lookup searches for, matched as a case-insensitive substring of a card's name.
 /// Trimmed, at most [`MAX_LOOKUP_NAME_CHARS`] characters and free of control characters. It may
 /// be empty when the lookup's chips name something to match.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(try_from = "String", into = "String")]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash, Serialize)]
+#[serde(into = "String")]
 pub struct LookupName(String);
 
 impl LookupName {
@@ -58,10 +59,10 @@ pub enum InvalidLookupName {
     ControlCharacter,
 }
 
-impl TryFrom<String> for LookupName {
-    type Error = InvalidLookupName;
+impl FromStr for LookupName {
+    type Err = InvalidLookupName;
 
-    fn try_from(value: String) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         let trimmed = value.trim();
         if trimmed.chars().any(char::is_control) {
             return Err(InvalidLookupName::ControlCharacter);
@@ -70,6 +71,17 @@ impl TryFrom<String> for LookupName {
             return Err(InvalidLookupName::TooLong);
         }
         Ok(Self(trimmed.to_owned()))
+    }
+}
+
+impl<'de> Deserialize<'de> for LookupName {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        String::deserialize(deserializer)?
+            .parse()
+            .map_err(serde::de::Error::custom)
     }
 }
 
@@ -88,8 +100,8 @@ impl fmt::Display for LookupName {
 /// One word of a type line a lookup matches, as the filter's type chips send it: `Creature`,
 /// `Goblin`, `Urza's`, `Power-Plant`. Trimmed, 1 to [`MAX_TYPE_WORD_CHARS`] characters, of
 /// letters, spaces, hyphens and apostrophes only.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(try_from = "String", into = "String")]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
+#[serde(into = "String")]
 pub struct CardTypeWord(String);
 
 impl CardTypeWord {
@@ -115,10 +127,10 @@ pub enum InvalidCardTypeWord {
     Character(char),
 }
 
-impl TryFrom<String> for CardTypeWord {
-    type Error = InvalidCardTypeWord;
+impl FromStr for CardTypeWord {
+    type Err = InvalidCardTypeWord;
 
-    fn try_from(value: String) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         let trimmed = value.trim();
         if trimmed.is_empty() {
             return Err(InvalidCardTypeWord::Empty);
@@ -133,6 +145,17 @@ impl TryFrom<String> for CardTypeWord {
             return Err(InvalidCardTypeWord::TooLong);
         }
         Ok(Self(trimmed.to_owned()))
+    }
+}
+
+impl<'de> Deserialize<'de> for CardTypeWord {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        String::deserialize(deserializer)?
+            .parse()
+            .map_err(serde::de::Error::custom)
     }
 }
 
@@ -153,11 +176,11 @@ mod tests {
     use super::*;
 
     fn name(text: &str) -> Result<LookupName, InvalidLookupName> {
-        LookupName::try_from(text.to_owned())
+        text.parse::<LookupName>()
     }
 
     fn word(text: &str) -> Result<CardTypeWord, InvalidCardTypeWord> {
-        CardTypeWord::try_from(text.to_owned())
+        text.parse::<CardTypeWord>()
     }
 
     #[test]

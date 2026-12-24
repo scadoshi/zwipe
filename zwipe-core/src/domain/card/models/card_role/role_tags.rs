@@ -411,7 +411,7 @@ mod tests {
         ] {
             for (role, _) in table {
                 assert!(
-                    CardRole::try_from(*role).is_ok(),
+                    role.parse::<CardRole>().is_ok(),
                     "{name}: '{role}' is not a CardRole variant"
                 );
             }

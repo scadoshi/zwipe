@@ -203,14 +203,6 @@ impl FromStr for CardRole {
     }
 }
 
-impl TryFrom<&str> for CardRole {
-    type Error = InvalidCardRole;
-
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
-        value.parse()
-    }
-}
-
 /// Wire view of a card role for the server-delivered role catalog
 /// (`GET /api/card/roles`). Lets a client label any role slug it's sent without
 /// a compiled enum, so a new role reaches clients on deploy.
@@ -243,7 +235,7 @@ impl CardRole {
 /// curated labels (e.g. `counters` → "+1/+1 Counters").
 #[must_use]
 pub fn role_label(slug: &str) -> String {
-    CardRole::try_from(slug).map_or_else(
+    slug.parse::<CardRole>().map_or_else(
         |_| prettify_role_slug(slug),
         |r| r.display_name().to_string(),
     )
@@ -283,13 +275,13 @@ mod tests {
 
     #[test]
     fn try_from_takes_the_text_as_is() {
-        assert_eq!(CardRole::try_from("ramp").unwrap(), CardRole::Ramp);
+        assert_eq!("ramp".parse::<CardRole>().unwrap(), CardRole::Ramp);
         assert!(
-            CardRole::try_from("\\u0072amp").is_err(),
+            "\\u0072amp".parse::<CardRole>().is_err(),
             "an escaped spelling is not the slug"
         );
         assert!(
-            CardRole::try_from("ramp\"").is_err(),
+            "ramp\"".parse::<CardRole>().is_err(),
             "a quote is part of the text"
         );
     }
@@ -320,15 +312,15 @@ mod tests {
     #[test]
     fn try_from_valid() {
         assert_eq!(
-            CardRole::try_from("graveyard_hate").unwrap(),
+            "graveyard_hate".parse::<CardRole>().unwrap(),
             CardRole::GraveyardHate
         );
-        assert_eq!(CardRole::try_from("ramp").unwrap(), CardRole::Ramp);
+        assert_eq!("ramp".parse::<CardRole>().unwrap(), CardRole::Ramp);
     }
 
     #[test]
     fn try_from_invalid() {
-        assert!(CardRole::try_from("not_a_category").is_err());
+        assert!("not_a_category".parse::<CardRole>().is_err());
     }
 
     #[test]

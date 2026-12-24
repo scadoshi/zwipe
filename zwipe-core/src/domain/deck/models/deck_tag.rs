@@ -1028,14 +1028,6 @@ impl FromStr for DeckTag {
     }
 }
 
-impl TryFrom<&str> for DeckTag {
-    type Error = InvalidDeckTag;
-
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
-        value.parse()
-    }
-}
-
 /// Wire view of a deck tag for the server-delivered deck-tag catalog
 /// (`GET /api/deck/tags`). Lets a client render the picker (label + description)
 /// and seed oracle tags from the server, so a new deck tag or seed relationship
@@ -1074,7 +1066,7 @@ impl DeckTag {
 /// label without a client release, while known tags keep their curated labels.
 #[must_use]
 pub fn deck_tag_label(slug: &str) -> String {
-    DeckTag::try_from(slug).map_or_else(
+    slug.parse::<DeckTag>().map_or_else(
         |_| prettify_deck_tag_slug(slug),
         |t| t.display_name().to_string(),
     )
@@ -1105,7 +1097,7 @@ fn prettify_deck_tag_slug(slug: &str) -> String {
 pub fn parse_tags(raw: &[String]) -> Result<Vec<DeckTag>, InvalidDeckTag> {
     let mut out: Vec<DeckTag> = Vec::with_capacity(raw.len());
     for s in raw {
-        let tag = DeckTag::try_from(s.as_str())?;
+        let tag = s.parse::<DeckTag>()?;
         if !out.contains(&tag) {
             out.push(tag);
         }
@@ -1119,13 +1111,13 @@ mod tests {
 
     #[test]
     fn try_from_takes_the_text_as_is() {
-        assert_eq!(DeckTag::try_from("draw").unwrap(), DeckTag::Draw);
+        assert_eq!("draw".parse::<DeckTag>().unwrap(), DeckTag::Draw);
         assert!(
-            DeckTag::try_from("\\u0064raw").is_err(),
+            "\\u0064raw".parse::<DeckTag>().is_err(),
             "an escaped spelling is not the slug"
         );
         assert!(
-            DeckTag::try_from("draw\"").is_err(),
+            "draw\"".parse::<DeckTag>().is_err(),
             "a quote is part of the text"
         );
     }
@@ -1149,14 +1141,14 @@ mod tests {
 
     #[test]
     fn try_from_valid() {
-        assert_eq!(DeckTag::try_from("group_hug").unwrap(), DeckTag::GroupHug);
-        assert_eq!(DeckTag::try_from("clone").unwrap(), DeckTag::Clone);
-        assert_eq!(DeckTag::try_from("draw").unwrap(), DeckTag::Draw);
+        assert_eq!("group_hug".parse::<DeckTag>().unwrap(), DeckTag::GroupHug);
+        assert_eq!("clone".parse::<DeckTag>().unwrap(), DeckTag::Clone);
+        assert_eq!("draw".parse::<DeckTag>().unwrap(), DeckTag::Draw);
     }
 
     #[test]
     fn try_from_invalid() {
-        assert!(DeckTag::try_from("not_a_tag").is_err());
+        assert!("not_a_tag".parse::<DeckTag>().is_err());
     }
 
     #[test]

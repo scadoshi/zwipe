@@ -424,7 +424,7 @@ impl State {
 /// The lookup for `text` as a name, or `None` when the server would refuse it (empty once
 /// trimmed, too long, holding a control character, or with no letter or digit).
 pub(crate) fn name_lookup(text: &str) -> Option<HttpCardLookup> {
-    let name = LookupName::try_from(text.to_owned()).ok()?;
+    let name = text.parse::<LookupName>().ok()?;
     HttpCardLookup::try_new(name, Vec::new(), Vec::new(), Vec::new()).ok()
 }
 

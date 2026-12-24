@@ -30,7 +30,7 @@ impl From<DatabaseCardProfile> for CardProfile {
             .map_or_default(|strings| {
                 strings
                     .iter()
-                    .filter_map(|s| CardRole::try_from(s.as_str()).ok())
+                    .filter_map(|s| s.parse::<CardRole>().ok())
                     .collect()
             });
 

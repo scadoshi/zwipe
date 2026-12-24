@@ -244,7 +244,7 @@ pub fn profile_summary(profile: &HttpBuilderProfile) -> ProfileSummary {
         let parsed: Vec<Color> = top
             .colors
             .iter()
-            .filter_map(|code| Color::try_from(code.as_str()).ok())
+            .filter_map(|code| code.parse::<Color>().ok())
             .collect();
         SummaryValue {
             pips: colors::identity_of(&parsed),
@@ -252,7 +252,7 @@ pub fn profile_summary(profile: &HttpBuilderProfile) -> ProfileSummary {
         }
     });
     let color = profile.colors.iter().find_map(|c| {
-        let color = Color::try_from(c.color.as_str()).ok()?;
+        let color = c.color.parse::<Color>().ok()?;
         Some(SummaryValue {
             pips: vec![color],
             count: decks_count(c.decks),

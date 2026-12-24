@@ -402,7 +402,8 @@ impl CardCriteria {
         // == legality (any-of-formats) ==
         if let Some(formats) = self.legalities_contains_any() {
             let is_legal_in_any = formats.iter().any(|format_key| {
-                Format::try_from(format_key.as_str())
+                format_key
+                    .parse::<Format>()
                     .ok()
                     .and_then(|fmt| sd.legalities.get(&fmt).cloned())
                     .is_some_and(|k| matches!(k, LegalityKind::Legal | LegalityKind::Restricted))
@@ -415,7 +416,8 @@ impl CardCriteria {
         // == legality (every format) ==
         if let Some(formats) = self.legalities_contains_all() {
             let is_legal_in_all = formats.iter().all(|format_key| {
-                Format::try_from(format_key.as_str())
+                format_key
+                    .parse::<Format>()
                     .ok()
                     .and_then(|fmt| sd.legalities.get(&fmt).cloned())
                     .is_some_and(|k| matches!(k, LegalityKind::Legal | LegalityKind::Restricted))

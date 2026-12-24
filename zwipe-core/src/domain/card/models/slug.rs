@@ -74,14 +74,6 @@ impl FromStr for CardSlug {
     }
 }
 
-impl TryFrom<String> for CardSlug {
-    type Error = InvalidCardSlug;
-
-    fn try_from(s: String) -> Result<Self, Self::Error> {
-        s.parse()
-    }
-}
-
 /// The slug of the card named `name`, or `None` when the name has no letter or digit to keep
 /// (`_____`).
 #[must_use]

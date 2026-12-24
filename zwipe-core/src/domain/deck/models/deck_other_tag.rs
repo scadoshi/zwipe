@@ -95,14 +95,6 @@ impl FromStr for DeckOtherTag {
     }
 }
 
-impl TryFrom<&str> for DeckOtherTag {
-    type Error = InvalidDeckOtherTag;
-
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
-        value.parse()
-    }
-}
-
 /// Parses raw strings into validated other-tags, dropping duplicates while
 /// preserving order. Returns an error on the first unrecognized string. Callers
 /// enforce [`MAX_DECK_OTHER_TAGS`] separately so they can surface their own error.
@@ -113,7 +105,7 @@ impl TryFrom<&str> for DeckOtherTag {
 pub fn parse_other_tags(raw: &[String]) -> Result<Vec<DeckOtherTag>, InvalidDeckOtherTag> {
     let mut out: Vec<DeckOtherTag> = Vec::with_capacity(raw.len());
     for s in raw {
-        let tag = DeckOtherTag::try_from(s.as_str())?;
+        let tag = s.parse::<DeckOtherTag>()?;
         if !out.contains(&tag) {
             out.push(tag);
         }
@@ -128,15 +120,15 @@ mod tests {
     #[test]
     fn try_from_takes_the_text_as_is() {
         assert_eq!(
-            DeckOtherTag::try_from("budget").unwrap(),
+            "budget".parse::<DeckOtherTag>().unwrap(),
             DeckOtherTag::Budget
         );
         assert!(
-            DeckOtherTag::try_from("\\u0062udget").is_err(),
+            "\\u0062udget".parse::<DeckOtherTag>().is_err(),
             "an escaped spelling is not the slug"
         );
         assert!(
-            DeckOtherTag::try_from("budget\"").is_err(),
+            "budget\"".parse::<DeckOtherTag>().is_err(),
             "a quote is part of the text"
         );
     }

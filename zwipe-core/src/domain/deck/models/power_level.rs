@@ -92,14 +92,6 @@ impl FromStr for PowerLevel {
     }
 }
 
-impl TryFrom<&str> for PowerLevel {
-    type Error = InvalidPowerLevel;
-
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
-        value.parse()
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -107,15 +99,15 @@ mod tests {
     #[test]
     fn try_from_takes_the_text_as_is() {
         assert_eq!(
-            PowerLevel::try_from("optimized").unwrap(),
+            "optimized".parse::<PowerLevel>().unwrap(),
             PowerLevel::Optimized
         );
         assert!(
-            PowerLevel::try_from("\\u006fptimized").is_err(),
+            "\\u006fptimized".parse::<PowerLevel>().is_err(),
             "an escaped spelling is not the slug"
         );
         assert!(
-            PowerLevel::try_from("optimized\"").is_err(),
+            "optimized\"".parse::<PowerLevel>().is_err(),
             "a quote is part of the text"
         );
     }
@@ -138,9 +130,9 @@ mod tests {
     #[test]
     fn try_from_valid_and_invalid() {
         assert_eq!(
-            PowerLevel::try_from("optimized").unwrap(),
+            "optimized".parse::<PowerLevel>().unwrap(),
             PowerLevel::Optimized
         );
-        assert!(PowerLevel::try_from("not_a_bracket").is_err());
+        assert!("not_a_bracket".parse::<PowerLevel>().is_err());
     }
 }

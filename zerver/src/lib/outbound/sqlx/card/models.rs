@@ -196,7 +196,7 @@ impl TryFrom<DatabaseScryfallData> for ScryfallData {
             promo: db.promo,
             promo_types: db.promo_types,
             purchase_uris: db.purchase_uris,
-            rarity: Rarity::try_from(db.rarity)?,
+            rarity: db.rarity.parse::<Rarity>()?,
             related_uris: db.related_uris,
             released_at: db.released_at,
             reprint: db.reprint,

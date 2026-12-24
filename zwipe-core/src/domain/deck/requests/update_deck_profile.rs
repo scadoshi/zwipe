@@ -299,7 +299,7 @@ impl UpdateDeckProfileBuilder {
         let name = self.name.as_deref().map(DeckName::new).transpose()?;
         let format = self
             .format
-            .map(|update| update.as_deref().map(Format::try_from).transpose())
+            .map(|update| update.as_deref().map(str::parse::<Format>).transpose())
             .transpose()?;
         let tags = match self.tags {
             None => None,
@@ -313,7 +313,7 @@ impl UpdateDeckProfileBuilder {
         };
         let power_level = self
             .power_level
-            .map(|update| update.as_deref().map(PowerLevel::try_from).transpose())
+            .map(|update| update.as_deref().map(str::parse::<PowerLevel>).transpose())
             .transpose()?;
         let other_tags = match self.other_tags {
             None => None,

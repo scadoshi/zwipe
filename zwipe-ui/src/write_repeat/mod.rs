@@ -181,7 +181,7 @@ pub fn landed_in(deck: &Deck, sent: &HttpCreateDeckCard) -> Option<DeckCard> {
 /// isn't a board.
 fn sent_board(sent: &HttpCreateDeckCard) -> Option<Board> {
     match sent.board.as_deref() {
-        Some(board) => Board::try_from(board).ok(),
+        Some(board) => board.parse::<Board>().ok(),
         None => Some(Board::Deck),
     }
 }

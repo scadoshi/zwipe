@@ -68,20 +68,6 @@ impl FromStr for Board {
     }
 }
 
-impl TryFrom<&str> for Board {
-    type Error = InvalidBoard;
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
-        value.parse()
-    }
-}
-
-impl TryFrom<String> for Board {
-    type Error = InvalidBoard;
-    fn try_from(value: String) -> Result<Self, Self::Error> {
-        Self::try_from(value.as_ref())
-    }
-}
-
 impl std::fmt::Display for Board {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}", self.display_name())
@@ -101,7 +87,7 @@ mod tests {
     fn round_trip_through_str() {
         for board in [Board::Deck, Board::Maybeboard, Board::Sideboard] {
             let name = board.display_name();
-            let parsed = Board::try_from(name).unwrap();
+            let parsed = name.parse::<Board>().unwrap();
             assert_eq!(board, parsed);
         }
     }
@@ -117,7 +103,7 @@ mod tests {
 
     #[test]
     fn invalid_board_rejected() {
-        assert!(Board::try_from("notaboard").is_err());
+        assert!("notaboard".parse::<Board>().is_err());
     }
 
     #[test]

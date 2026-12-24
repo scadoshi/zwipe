@@ -240,7 +240,7 @@ pub fn identity_colors(profile: &DeckProfile) -> Vec<Color> {
     let present: BTreeSet<Color> = profile
         .color_identity
         .iter()
-        .filter_map(|s| Color::try_from(s.as_str()).ok())
+        .filter_map(|s| s.parse::<Color>().ok())
         .collect();
     Color::all()
         .into_iter()
