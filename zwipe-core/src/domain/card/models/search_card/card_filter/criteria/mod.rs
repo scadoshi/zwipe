@@ -6,6 +6,7 @@
 //! operations for in-memory filtering. It carries **no pagination and no
 //! ordering**; those are query concerns.
 
+mod empty_list;
 pub mod getters;
 pub mod matches;
 
@@ -74,11 +75,11 @@ pub struct CardCriteria {
     pub(super) oracle_text_contains: Option<String>,
     #[serde(default, deserialize_with = "text_cap::text")]
     pub(super) oracle_text_not_contains: Option<String>,
-    #[serde(default, deserialize_with = "text_cap::text_list")]
+    #[serde(default, deserialize_with = "empty_list::text_list")]
     pub(super) oracle_text_contains_any: Option<Vec<String>>,
     #[serde(default, deserialize_with = "text_cap::text_list")]
     pub(super) oracle_text_contains_all: Option<Vec<String>>,
-    #[serde(default, deserialize_with = "text_cap::text_list")]
+    #[serde(default, deserialize_with = "empty_list::text_list")]
     pub(super) oracle_text_excludes_any: Option<Vec<String>>,
     // keywords
     #[serde(default, deserialize_with = "text_cap::text_list")]
@@ -97,14 +98,16 @@ pub struct CardCriteria {
     pub(super) type_line_contains: Option<String>,
     #[serde(default, deserialize_with = "text_cap::text")]
     pub(super) type_line_not_contains: Option<String>,
-    #[serde(default, deserialize_with = "text_cap::text_list")]
+    #[serde(default, deserialize_with = "empty_list::text_list")]
     pub(super) type_line_contains_any: Option<Vec<String>>,
     #[serde(default, deserialize_with = "text_cap::text_list")]
     pub(super) type_line_contains_all: Option<Vec<String>>,
-    #[serde(default, deserialize_with = "text_cap::text_list")]
+    #[serde(default, deserialize_with = "empty_list::text_list")]
     pub(super) type_line_excludes_any: Option<Vec<String>>,
+    #[serde(default, deserialize_with = "empty_list::list")]
     pub(super) card_type_contains_any: Option<Vec<CardType>>,
     pub(super) card_type_contains_all: Option<Vec<CardType>>,
+    #[serde(default, deserialize_with = "empty_list::list")]
     pub(super) card_type_excludes_any: Option<Vec<CardType>>,
     // flags
     pub(super) is_token: Option<bool>,
@@ -116,9 +119,9 @@ pub struct CardCriteria {
     #[serde(default, deserialize_with = "text_cap::text")]
     pub(super) language: Option<String>,
     // legalities
-    #[serde(default, deserialize_with = "text_cap::text_list")]
+    #[serde(default, deserialize_with = "empty_list::text_list")]
     pub(super) legalities_contains_any: Option<Vec<String>>,
-    #[serde(default, deserialize_with = "text_cap::text_list")]
+    #[serde(default, deserialize_with = "empty_list::text_list")]
     pub(super) legalities_contains_all: Option<Vec<String>>,
     // commander
     pub(super) is_commander_in_format: Option<Format>,
