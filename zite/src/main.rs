@@ -317,10 +317,11 @@ fn App() -> Element {
         document::Link { rel: "icon", r#type: "image/png", sizes: "32x32", href: FAVICON_32 }
         document::Link { rel: "apple-touch-icon", href: APPLE_TOUCH_ICON }
         document::Link { rel: "manifest", href: MANIFEST }
-        // Preloading the two weights the site draws in starts those fetches
-        // before the font rule is parsed, so text rarely shows in a fallback.
-        // The 500 face is bundled for the shared rule and fetched only if used.
+        // Preloading the three weights the site draws in starts those fetches
+        // before the font rule is parsed, so text rarely shows in a fallback
+        // and the nav links, in the 500, hold their place from the first paint.
         document::Link { rel: "preload", href: FONTS[0], r#as: "font", r#type: "font/woff2", crossorigin: "anonymous" }
+        document::Link { rel: "preload", href: FONTS[1], r#as: "font", r#type: "font/woff2", crossorigin: "anonymous" }
         document::Link { rel: "preload", href: FONTS[2], r#as: "font", r#type: "font/woff2", crossorigin: "anonymous" }
         document::Style { {FONTS_CSS} }
         document::Style { {THEMES_CSS} }
