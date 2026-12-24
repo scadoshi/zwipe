@@ -1093,30 +1093,12 @@ h2.panel-title {
         theme switcher
  ==================== */
 
-/* The theme picker (switcher, dropdown, mode toggle) and its in-nav-panel
-   overrides live in orangui (components.css). The site adds the pip toggle
-   after it, so the two sit in one row: `.theme-controls` spaces them as the
-   picker spaces its own pair, and in the hamburger panel the two share the
-   kit's footer band. */
+/* The theme button in the bar and in the menu's foot. The picker's own look
+   lives in orangui (components.css). */
 .theme-controls {
     display: flex;
     align-items: center;
     gap: var(--space-3);
-}
-
-/* In the hamburger panel the kit's trailing band already draws the rule
-   and the padding, so the pair only centers and wraps inside it. */
-@media (max-width: 60rem) {
-    .nav-panel .theme-controls {
-        justify-content: center;
-        flex-wrap: wrap;
-    }
-    .nav-panel .theme-controls .theme-picker {
-        padding-top: 0;
-        border-top: none;
-        margin-left: 0;
-        margin-right: 0;
-    }
 }
 
 /* Visually hidden but exposed to assistive tech and crawlers. Used for the
@@ -1737,16 +1719,6 @@ body .nav-wrapper {
 
 .zite-set-list {
     width: 100%;
-}
-
-/* The folded menu's panel is its own stacking context under the card search
-   square (z 2), so a sheet opened from the menu (Theme) would draw under the
-   square and leave it tappable. While the menu is open the panel stacks over
-   the square, so its sheet covers the whole nav. */
-@media (max-width: 60rem) {
-    nav > .nav-panel:is(.nav-panel-open, :has(.bottom-sheet.show)) {
-        z-index: 3;
-    }
 }
 
 /* Swipe mode's back arrow rides in the nav right of the Z mark, as the web
