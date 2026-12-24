@@ -236,17 +236,17 @@ async fn every_form_leaves_its_checks_to_the_screen_and_submits_on_enter() {
     );
 }
 
-/// The bar draws no Sets button of its own: Sets is a menu entry, and the drawer mounts its
-/// entries once the page measures its fold, so a render of the shell holds no link to Sets. The
-/// menu's entries are pinned in `shell::top_nav`'s tests.
+/// Sets is one of the header's links, signed in or out, and the header draws no button of its own
+/// for it: a render of the shell holds that one link. The menu's entries are pinned in
+/// `shell::top_nav`'s tests.
 #[tokio::test]
-async fn the_header_holds_no_sets_button() {
+async fn the_header_links_sets_once() {
     for signed_in in [false, true] {
         let html = page(signed_in, Route::About {});
         assert_eq!(
             html.matches("href=\"/sets\"").count(),
-            0,
-            "no Sets link before the menu mounts, signed in {signed_in}"
+            1,
+            "the header links Sets once, signed in {signed_in}"
         );
     }
 }
