@@ -2053,6 +2053,10 @@ button.set-chip:focus-visible {
     }
 }
 
+.card-action-btn:not(:disabled, .selected):active {
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
+}
+
 @media (max-width: 899px) {
     /* A card's actions on a phone sit 8px apart on a line as with a mouse
        and 16px apart between lines, and each reaches half of each gap past
@@ -3153,7 +3157,6 @@ button.set-chip:focus-visible {
     letter-spacing: 0.05em;
     line-height: 1;
     cursor: pointer;
-    transition: transform 0.15s ease;
     /* It shows the frame its image is in and fades in with it, never at full
        strength under an image still near empty. */
     animation: flip-button-in 250ms ease;
@@ -3179,8 +3182,14 @@ button.set-chip:focus-visible {
     color: var(--ink-text-muted, var(--text-muted));
 }
 
+@media (hover: hover) {
+    .card-flip-button:hover {
+        background: color-mix(in srgb, var(--text-primary) var(--gray-hover), var(--bg-primary));
+    }
+}
+
 .card-flip-button:active {
-    transform: scale(0.95);
+    background: color-mix(in srgb, var(--text-primary) var(--gray-press), var(--bg-primary));
 }
 
 /* The Flip and Meld buttons over a card image draw their icon one text
@@ -4823,6 +4832,10 @@ html.keyboard-up .swipe-dock-pair {
     .card-go-row.card-go-row > .btn-action.btn-action:hover {
         background-color: color-mix(in srgb, var(--text-primary) var(--gray-hover), var(--bg-primary));
     }
+}
+
+.card-go-row.card-go-row > .btn-action.btn-action:active {
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), var(--bg-primary));
 }
 
 /* A card's page button, then Flip and Meld for a card that turns, as one row:

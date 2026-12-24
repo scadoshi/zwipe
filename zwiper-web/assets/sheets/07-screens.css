@@ -575,13 +575,9 @@ button {
        the chip laying its text runs out as flex items. */
     white-space: pre;
     color: var(--text-primary);
-    background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+    background: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     cursor: pointer;
-    transition: background-color 200ms cubic-bezier(0.2, 0.8, 0.3, 1), scale 80ms cubic-bezier(0.2, 0.8, 0.3, 1);
-}
-
-.tag-chip:active {
-    scale: 0.94;
+    transition: background-color 200ms cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
 .tag-chip.picked {
@@ -613,13 +609,17 @@ button {
 }
 
 @media (hover: hover) {
-    .tag-chip:hover {
-        background: color-mix(in srgb, var(--text-primary) 18%, transparent);
+    .tag-chip:not(:disabled, .picked):hover {
+        background: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
     }
 
     .tag-chip.picked:hover {
         background: color-mix(in srgb, var(--accent-primary) 88%, var(--text-primary));
     }
+}
+
+.tag-chip:not(:disabled, .picked):active {
+    background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -755,9 +755,9 @@ form.deck-form {
 }
 
 /* Back is the nav's icon square at every width, as the kit draws the
-   hamburger: 36px, a 6% fill that deepens to 14% under a mouse, no border. */
+   hamburger: 36px, every button's gray, no border. */
 .app-nav-back {
-    background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    background: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     border: none;
     display: inline-flex;
     align-items: center;
@@ -774,8 +774,12 @@ form.deck-form {
 
 @media (hover: hover) {
     .app-nav-back:hover {
-        background: color-mix(in srgb, var(--text-primary) 14%, transparent);
+        background: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
     }
+}
+
+.app-nav-back:active {
+    background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
 .app-nav-back-icon {
@@ -1039,13 +1043,17 @@ form.deck-form {
 .app-nav-logout {
     padding-inline: var(--space-3);
     border-radius: var(--panel-radius);
-    background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    background: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
 }
 
 @media (hover: hover) {
     .app-nav-logout:hover {
-        background: color-mix(in srgb, var(--text-primary) 14%, transparent);
+        background: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
     }
+}
+
+.app-nav-logout:active {
+    background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
 /* ==================

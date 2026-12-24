@@ -1759,10 +1759,10 @@ nav > .zite-nav-back.zite-nav-back-fold {
 }
 
 /* The arrow wears the web app's Back square (its .app-nav-back rules reach
-   zite only inside a screen's scope): 36px, the text color at 6% that
-   deepens to 14% under a mouse, its 20px chevron stroked. */
+   zite only inside a screen's scope): 36px in every button's gray, its
+   20px chevron stroked. */
 nav > .zite-nav-back {
-    background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    background: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     border: none;
     display: inline-flex;
     align-items: center;
@@ -1779,8 +1779,12 @@ nav > .zite-nav-back {
 
 @media (hover: hover) {
     nav > .zite-nav-back:hover {
-        background: color-mix(in srgb, var(--text-primary) 14%, transparent);
+        background: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
     }
+}
+
+nav > .zite-nav-back:active {
+    background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
 nav > .zite-nav-back .app-nav-back-icon {
