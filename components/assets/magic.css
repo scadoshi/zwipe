@@ -7235,8 +7235,7 @@ h3.group-heading {
    A header's dots button, the size and fill of the Swipe button beside it,
    drops a short menu of what the header keeps off the page at rest. The menu
    is a dropping popout as wide as its longest item. */
-.btn-action.more-menu-button,
-.group-head .btn-action.more-menu-button {
+.btn-action.more-menu-button {
     flex: none;
     padding: 0;
 }
