@@ -70,10 +70,7 @@ fn comments_carry_no_history_ids() -> Result<(), Box<dyn Error>> {
 
 /// zwiper-web's copies of orangui's sheets, which a zwiper-web test keeps
 /// byte-identical to orangui: fix them in orangui, then re-copy.
-const ORANGUI_COPIES: &[&str] = &[
-    "zwiper-web/assets/sheets/03-components.css",
-    "zwiper-web/assets/sheets/04-nav-fold.css",
-];
+const ORANGUI_COPIES: &[&str] = &["zwiper-web/assets/sheets/03-components.css"];
 
 #[test]
 fn no_em_dashes_in_comments() -> Result<(), Box<dyn Error>> {
