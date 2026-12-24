@@ -1839,6 +1839,8 @@ a.nav-dropdown-item.active:visited {
     -webkit-backdrop-filter: blur(6px);
     backdrop-filter: blur(6px);
     pointer-events: auto;
+    /* A drag on it scrolls nothing: the page behind a drawer stays put. */
+    touch-action: none;
     transition:
         background 240ms cubic-bezier(0.2, 0.8, 0.3, 1),
         backdrop-filter 240ms cubic-bezier(0.2, 0.8, 0.3, 1),

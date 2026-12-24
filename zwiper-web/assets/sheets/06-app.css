@@ -634,18 +634,21 @@ textarea.input {
     pointer-events: none;
 }
 
-/* A clear layer over the whole page, toasts included, from the moment a
-   dialog or a hint starts to close. It takes every press for 430ms, which
+/* A clear layer over the whole page, under the toasts alone, from the moment
+   a dialog or a hint starts to close. A toast still takes a press; the layer
+   takes every other one for 430ms, which
    with the frame or two before it draws covers a double tap's 450ms, so the
    second press on Close or Cancel never lands on what was under it, and one
    half a second later does. The keyframes hold the presses,
    so the layer lets go when the time is up even before it leaves the page,
-   and reduced motion keeps it, since nothing moves. */
+   and reduced motion keeps it, since nothing moves. A drag begun on it
+   scrolls nothing. */
 .press-hold {
     position: fixed;
-    z-index: 10000;
+    z-index: 9000;
     inset: 0;
     pointer-events: none;
+    touch-action: none;
     animation: press-hold 430ms;
 }
 
@@ -1084,10 +1087,6 @@ textarea.input {
     }
 }
 
-.hint-close:active {
-    background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
-}
-
 .hint-foot {
     display: flex;
     flex-wrap: wrap;
@@ -1157,4 +1156,9 @@ textarea.input {
         background: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
         color: var(--text-primary);
     }
+}
+
+/* After the hover, so a held × shows the press and not the hover. */
+.hint-close:active {
+    background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
