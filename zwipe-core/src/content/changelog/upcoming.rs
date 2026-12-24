@@ -21,7 +21,7 @@ pub const UPCOMING: &[Release] = &[
             "Hints opened in a drawer sit beside their ? and stay on the screen",
             "Pressing another ? while a hint is open swaps the hint in one press",
             "Escape closes a dialog or a hint and leaves the drawer under it open",
-            "A double tap that closes a drawer, a dialog or a hint never presses what was behind it",
+            "A double tap that closes a drawer, a dialog, a menu or a popup never presses what was behind it",
             "Dragging beside an open drawer leaves the page behind it still",
             "Every button has the same gray and answers a press the same way, close buttons stay still under the pointer, and light and dark sit apart in Themes",
         ],
