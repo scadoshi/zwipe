@@ -314,6 +314,165 @@ pub enum RankedBy {
     Unknown,
 }
 
+/// Days [`HttpActivity::days`] reaches back, counting the last one: 53
+/// weeks, so the heatmap fills its first column whatever the weekday.
+pub const ACTIVITY_DAYS: i64 = 371;
+
+/// Card roles [`HttpActivity::roles`] carries, the most seen first.
+pub const ACTIVITY_ROLES_SENT: usize = 10;
+
+/// A role or tag needs this many dealt cards (added, skipped and saved
+/// together) to be sent, so one seen twice does not read 100%.
+pub const ACTIVITY_MIN_SEEN: u64 = 10;
+
+/// Oracle tags [`HttpActivity::tags`] carries, the most seen first.
+pub const ACTIVITY_TAGS_SENT: usize = 100;
+
+/// How many dealt cards' worth of a baseline rate a card's or tag's rate
+/// among other players starts from before their own swipes count. A card or
+/// tag few others have been dealt sits near the baseline instead of swinging
+/// to 0 or 1. The server's hard passes and the Activity screen's oracle tag
+/// chart both weigh this way.
+pub const PASS_BASELINE_WEIGHT: f64 = 10.0;
+
+/// Most cards [`HttpActivity::passes`] carries.
+pub const ACTIVITY_PASSES_SENT: usize = 10;
+
+/// What the user did in the app and with the cards it dealt them: daily
+/// swipes and searches over the last [`ACTIVITY_DAYS`], what the swipes
+/// came to, the keep rate per card role, and the cards they pass on most.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct HttpActivity {
+    /// The server's UTC date, the last day of the heatmap.
+    pub through: NaiveDate,
+    /// Days with any swipe or search from `through` back over
+    /// [`ACTIVITY_DAYS`], oldest first. A day with none is left out.
+    pub days: Vec<HttpActivityDay>,
+    /// Every card swiped on, across all of the user's decks.
+    pub outcomes: HttpSwipeOutcomes,
+    /// What dealt cards came to per card role, in decks with a commander, at
+    /// most [`ACTIVITY_ROLES_SENT`], the most seen first.
+    pub roles: Vec<HttpRoleRates>,
+    /// What dealt cards came to per oracle tag under a card role, in decks
+    /// with a commander, with every other player's counts for the same tag,
+    /// at most [`ACTIVITY_TAGS_SENT`], the most seen first.
+    pub tags: Vec<HttpTagRates>,
+    /// The cards skipped most and never kept or saved, in decks with a
+    /// commander, at most [`ACTIVITY_PASSES_SENT`], the most skipped first.
+    pub passes: Vec<HttpHardPass>,
+}
+
+/// One day's activity, by the server's UTC calendar.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+pub struct HttpActivityDay {
+    /// The UTC date.
+    pub day: NaiveDate,
+    /// Swipes in any direction on any screen.
+    pub swipes: u32,
+    /// Searches run.
+    pub searches: u32,
+}
+
+/// What the user's swipes on dealt cards came to.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct HttpSwipeOutcomes {
+    /// Added to a deck.
+    pub added: u64,
+    /// Skipped.
+    pub skipped: u64,
+    /// Saved to a maybeboard.
+    pub maybed: u64,
+    /// Taken back out of a deck.
+    pub removed: u64,
+}
+
+/// What one card role's dealt cards came to.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct HttpRoleRates {
+    /// The card role slug (`CardRole`'s `snake_case` form).
+    pub role: String,
+    /// Its cards' outcomes.
+    pub outcomes: HttpSwipeOutcomes,
+}
+
+/// What one oracle tag's dealt cards came to, for the user and for every
+/// other player.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct HttpTagRates {
+    /// The oracle tag slug.
+    pub tag: String,
+    /// The card role slug it falls under, the first by name when several.
+    pub role: String,
+    /// The user's outcomes on cards with the tag.
+    pub outcomes: HttpSwipeOutcomes,
+    /// Every other player's outcomes on cards with the tag.
+    pub everyone: HttpSwipeOutcomes,
+}
+
+/// A card the user keeps passing on.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct HttpHardPass {
+    /// The card's most recent normal printing.
+    pub card: Card,
+    /// Times skipped, across every commander.
+    pub skipped: u32,
+    /// The names of the commanders it was skipped under, by name.
+    pub commanders: Vec<String>,
+}
+
+/// Response of `GET /api/user/home`: what Home shows that no other reply
+/// carries.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct HttpHome {
+    /// The server's UTC date, today on the week chart.
+    pub through: NaiveDate,
+    /// Days with any outcome from the Monday a week before `through`'s week
+    /// through `through`, oldest first: this calendar week and the last, at
+    /// most 14. A day with none is left out.
+    pub week: Vec<HttpOutcomeDay>,
+    /// The card on the most of the user's decks' mainboards, the first of
+    /// [`HttpBuilderProfile::staples`]. `None` when no card is in
+    /// [`STAPLE_MIN_DECKS`] decks.
+    pub most_used: Option<HttpMostUsed>,
+    /// The deck card added most recently, on any board. `None` when no deck
+    /// has a card.
+    pub last_added: Option<HttpLastAdded>,
+}
+
+/// One UTC day's swipe outcomes.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+pub struct HttpOutcomeDay {
+    /// The UTC date.
+    pub day: NaiveDate,
+    /// What that day's swipes on dealt cards came to. `removed` counts the
+    /// removals the Remove screen reports.
+    pub outcomes: HttpSwipeOutcomes,
+}
+
+/// The card in the most of the user's decks.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct HttpMostUsed {
+    /// The printing on the most recently updated deck that has the card.
+    pub card: Card,
+    /// Decks with the card on their mainboard, counted once per deck.
+    pub decks: u32,
+    /// Decks with any mainboard card, never fewer than `decks`.
+    pub of_decks: u32,
+}
+
+/// The deck card added most recently.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct HttpLastAdded {
+    /// The printing the deck holds.
+    pub card: Card,
+    /// The deck it was added to.
+    pub deck_id: Uuid,
+    /// That deck's name.
+    pub deck_name: String,
+    /// When it was added.
+    pub added_at: DateTime<Utc>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -642,163 +801,4 @@ mod tests {
         let newer: RankedBy = serde_json::from_value(serde_json::json!("collection")).unwrap();
         assert_eq!(newer, RankedBy::Unknown);
     }
-}
-
-/// Days [`HttpActivity::days`] reaches back, counting the last one: 53
-/// weeks, so the heatmap fills its first column whatever the weekday.
-pub const ACTIVITY_DAYS: i64 = 371;
-
-/// Card roles [`HttpActivity::roles`] carries, the most seen first.
-pub const ACTIVITY_ROLES_SENT: usize = 10;
-
-/// A role or tag needs this many dealt cards (added, skipped and saved
-/// together) to be sent, so one seen twice does not read 100%.
-pub const ACTIVITY_MIN_SEEN: u64 = 10;
-
-/// Oracle tags [`HttpActivity::tags`] carries, the most seen first.
-pub const ACTIVITY_TAGS_SENT: usize = 100;
-
-/// How many dealt cards' worth of a baseline rate a card's or tag's rate
-/// among other players starts from before their own swipes count. A card or
-/// tag few others have been dealt sits near the baseline instead of swinging
-/// to 0 or 1. The server's hard passes and the Activity screen's oracle tag
-/// chart both weigh this way.
-pub const PASS_BASELINE_WEIGHT: f64 = 10.0;
-
-/// Most cards [`HttpActivity::passes`] carries.
-pub const ACTIVITY_PASSES_SENT: usize = 10;
-
-/// What the user did in the app and with the cards it dealt them: daily
-/// swipes and searches over the last [`ACTIVITY_DAYS`], what the swipes
-/// came to, the keep rate per card role, and the cards they pass on most.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub struct HttpActivity {
-    /// The server's UTC date, the last day of the heatmap.
-    pub through: NaiveDate,
-    /// Days with any swipe or search from `through` back over
-    /// [`ACTIVITY_DAYS`], oldest first. A day with none is left out.
-    pub days: Vec<HttpActivityDay>,
-    /// Every card swiped on, across all of the user's decks.
-    pub outcomes: HttpSwipeOutcomes,
-    /// What dealt cards came to per card role, in decks with a commander, at
-    /// most [`ACTIVITY_ROLES_SENT`], the most seen first.
-    pub roles: Vec<HttpRoleRates>,
-    /// What dealt cards came to per oracle tag under a card role, in decks
-    /// with a commander, with every other player's counts for the same tag,
-    /// at most [`ACTIVITY_TAGS_SENT`], the most seen first.
-    pub tags: Vec<HttpTagRates>,
-    /// The cards skipped most and never kept or saved, in decks with a
-    /// commander, at most [`ACTIVITY_PASSES_SENT`], the most skipped first.
-    pub passes: Vec<HttpHardPass>,
-}
-
-/// One day's activity, by the server's UTC calendar.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
-pub struct HttpActivityDay {
-    /// The UTC date.
-    pub day: NaiveDate,
-    /// Swipes in any direction on any screen.
-    pub swipes: u32,
-    /// Searches run.
-    pub searches: u32,
-}
-
-/// What the user's swipes on dealt cards came to.
-#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
-pub struct HttpSwipeOutcomes {
-    /// Added to a deck.
-    pub added: u64,
-    /// Skipped.
-    pub skipped: u64,
-    /// Saved to a maybeboard.
-    pub maybed: u64,
-    /// Taken back out of a deck.
-    pub removed: u64,
-}
-
-/// What one card role's dealt cards came to.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub struct HttpRoleRates {
-    /// The card role slug (`CardRole`'s `snake_case` form).
-    pub role: String,
-    /// Its cards' outcomes.
-    pub outcomes: HttpSwipeOutcomes,
-}
-
-/// What one oracle tag's dealt cards came to, for the user and for every
-/// other player.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub struct HttpTagRates {
-    /// The oracle tag slug.
-    pub tag: String,
-    /// The card role slug it falls under, the first by name when several.
-    pub role: String,
-    /// The user's outcomes on cards with the tag.
-    pub outcomes: HttpSwipeOutcomes,
-    /// Every other player's outcomes on cards with the tag.
-    pub everyone: HttpSwipeOutcomes,
-}
-
-/// A card the user keeps passing on.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub struct HttpHardPass {
-    /// The card's most recent normal printing.
-    pub card: Card,
-    /// Times skipped, across every commander.
-    pub skipped: u32,
-    /// The names of the commanders it was skipped under, by name.
-    pub commanders: Vec<String>,
-}
-
-/// Response of `GET /api/user/home`: what Home shows that no other reply
-/// carries.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub struct HttpHome {
-    /// The server's UTC date, today on the week chart.
-    pub through: NaiveDate,
-    /// Days with any outcome from the Monday a week before `through`'s week
-    /// through `through`, oldest first: this calendar week and the last, at
-    /// most 14. A day with none is left out.
-    pub week: Vec<HttpOutcomeDay>,
-    /// The card on the most of the user's decks' mainboards, the first of
-    /// [`HttpBuilderProfile::staples`]. `None` when no card is in
-    /// [`STAPLE_MIN_DECKS`] decks.
-    pub most_used: Option<HttpMostUsed>,
-    /// The deck card added most recently, on any board. `None` when no deck
-    /// has a card.
-    pub last_added: Option<HttpLastAdded>,
-}
-
-/// One UTC day's swipe outcomes.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
-pub struct HttpOutcomeDay {
-    /// The UTC date.
-    pub day: NaiveDate,
-    /// What that day's swipes on dealt cards came to. `removed` counts the
-    /// removals the Remove screen reports.
-    pub outcomes: HttpSwipeOutcomes,
-}
-
-/// The card in the most of the user's decks.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub struct HttpMostUsed {
-    /// The printing on the most recently updated deck that has the card.
-    pub card: Card,
-    /// Decks with the card on their mainboard, counted once per deck.
-    pub decks: u32,
-    /// Decks with any mainboard card, never fewer than `decks`.
-    pub of_decks: u32,
-}
-
-/// The deck card added most recently.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub struct HttpLastAdded {
-    /// The printing the deck holds.
-    pub card: Card,
-    /// The deck it was added to.
-    pub deck_id: Uuid,
-    /// That deck's name.
-    pub deck_name: String,
-    /// When it was added.
-    pub added_at: DateTime<Utc>,
 }

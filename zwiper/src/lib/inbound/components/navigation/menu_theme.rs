@@ -4,12 +4,12 @@
 //!
 //! The palette and the sheet each drive a `zwipe_ui::screens::config` model and
 //! save through the same path as Settings (see
-//! [`theme_save`](crate::inbound::components::theme_save)), so none of them
+//! [`theme_save`]), so none of them
 //! disagree: all draw the app-wide theme and all persist to the account's
 //! settings. The sheet mounts at the app root as
-//! [`MenuThemeSheet`](crate::inbound::components::navigation::menu_theme::MenuThemeSheet),
+//! [`MenuThemeSheet`],
 //! beside the router, and
-//! [`ThemeSheetOpen`](crate::inbound::components::navigation::menu_theme::ThemeSheetOpen)
+//! [`ThemeSheetOpen`]
 //! joins it to the palette.
 
 use components::{PaletteIcon, ThemeConfig, Toasts, use_toast};

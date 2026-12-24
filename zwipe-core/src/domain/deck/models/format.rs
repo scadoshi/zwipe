@@ -3,6 +3,8 @@
 //! Each format defines deck-building rules: card pool legality, copy limits,
 //! deck size constraints, and whether a commander is required.
 
+use std::str::FromStr;
+
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -399,9 +401,9 @@ impl Format {
     }
 }
 
-impl TryFrom<&str> for Format {
-    type Error = InvalidFormat;
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+impl FromStr for Format {
+    type Err = InvalidFormat;
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value.to_lowercase().as_str() {
             "standard" => Ok(Self::Standard),
             "future" => Ok(Self::Future),
@@ -430,6 +432,13 @@ impl TryFrom<&str> for Format {
             "historicbrawl" | "historic_brawl" | "historic brawl" => Ok(Self::HistoricBrawl),
             _ => Err(InvalidFormat),
         }
+    }
+}
+
+impl TryFrom<&str> for Format {
+    type Error = InvalidFormat;
+    fn try_from(value: &str) -> Result<Self, Self::Error> {
+        value.parse()
     }
 }
 

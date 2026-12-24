@@ -10,6 +10,7 @@
 //! keep parsing.
 
 use std::fmt;
+use std::str::FromStr;
 
 use serde::de::IntoDeserializer;
 use serde::de::value::{Error as ValueError, StrDeserializer};
@@ -85,12 +86,20 @@ impl fmt::Display for DeckOtherTag {
 #[error("unknown deck other-tag: {0}")]
 pub struct InvalidDeckOtherTag(pub String);
 
+impl FromStr for DeckOtherTag {
+    type Err = InvalidDeckOtherTag;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        let text: StrDeserializer<'_, ValueError> = value.into_deserializer();
+        Self::deserialize(text).map_err(|_| InvalidDeckOtherTag(value.to_owned()))
+    }
+}
+
 impl TryFrom<&str> for DeckOtherTag {
     type Error = InvalidDeckOtherTag;
 
     fn try_from(value: &str) -> Result<Self, Self::Error> {
-        let text: StrDeserializer<'_, ValueError> = value.into_deserializer();
-        Self::deserialize(text).map_err(|_| InvalidDeckOtherTag(value.to_owned()))
+        value.parse()
     }
 }
 

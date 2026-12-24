@@ -1,7 +1,7 @@
 //! Card request types.
 //!
 //! This module contains all request/response types for card operations.
-//! Entities and value objects live in the sibling [`models`] module.
+//! Entities and value objects live in the sibling [`models`](crate::domain::card::models) module.
 
 /// The error every catalog list read shares.
 pub mod catalog_read;

@@ -4,8 +4,8 @@
 //! time a user reaches a screen (tracked per account via the `hints_shown`
 //! map on the user), then never again. Screens may keep a small "?" button
 //! that reopens it on demand. What a dialog says is zwipe-ui's
-//! [`one_time`](zwipe_ui::hint::one_time) copy, drawn by
-//! [`OneTimeHintDialog`](crate::inbound::components::hint_dialog::OneTimeHintDialog).
+//! [`one_time`] copy, drawn by
+//! [`OneTimeHintDialog`].
 
 use components::hint::ContentHintDialog;
 use dioxus::prelude::*;

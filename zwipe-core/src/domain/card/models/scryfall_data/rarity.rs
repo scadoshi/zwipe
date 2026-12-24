@@ -1,5 +1,7 @@
 //! Rarity types (Common, Uncommon, Rare, Mythic).
 
+use std::str::FromStr;
+
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -23,9 +25,9 @@ pub enum Rarity {
     Special,
 }
 
-impl TryFrom<&str> for Rarity {
-    type Error = InvalidRarity;
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+impl FromStr for Rarity {
+    type Err = InvalidRarity;
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value.to_lowercase().as_str() {
             "common" | "c" => Ok(Self::Common),
             "uncommon" | "u" => Ok(Self::Uncommon),
@@ -35,6 +37,13 @@ impl TryFrom<&str> for Rarity {
             "special" | "s" => Ok(Self::Special),
             _ => Err(InvalidRarity),
         }
+    }
+}
+
+impl TryFrom<&str> for Rarity {
+    type Error = InvalidRarity;
+    fn try_from(value: &str) -> Result<Self, Self::Error> {
+        value.parse()
     }
 }
 

@@ -1,6 +1,6 @@
 //! The app's handle on zwipe-ui's shared usage buffer, taking the app's own
-//! swipe [`Direction`](crate::inbound::components::interactions::swipe::direction::Direction)
-//! and [`ClientError`](zwipe_client::ClientError).
+//! swipe [`Direction`]
+//! and [`ClientError`].
 
 use uuid::Uuid;
 use zwipe_client::ClientError;

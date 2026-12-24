@@ -1,12 +1,12 @@
 //! The main menu, the kit's drawer behind the header's hamburger.
 //!
 //! Signed in, it lists the deck sections as rows, then the shared footer
-//! ([`MenuFoot`](components::MenuFoot)) at the drawer's foot. Signed out, it lists the auth
+//! ([`MenuFoot`]) at the drawer's foot. Signed out, it lists the auth
 //! screens. The row for the screen on view, or the section it sits under, is
 //! lit.
 //!
 //! The open state is app-wide, provided at the root as
-//! [`MenuOpen`](crate::inbound::components::navigation::menu::MenuOpen), so a
+//! [`MenuOpen`], so a
 //! tap on a row only navigates: the new screen's header mounts with the
 //! drawer still open and closes it over its own content.
 

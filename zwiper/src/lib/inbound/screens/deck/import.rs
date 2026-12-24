@@ -1,5 +1,5 @@
 //! Import's drawer over the deck view: performs the shared model's effects with the app's client
-//! and draws [`ImportDrawer`](::components::ImportDrawer). What it knows and does is
+//! and draws [`ImportDrawer`]. What it knows and does is
 //! `zwipe_ui::screens::deck_import`.
 
 use components::ImportDrawer;

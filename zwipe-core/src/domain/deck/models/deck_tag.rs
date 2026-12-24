@@ -11,6 +11,7 @@
 //! or renamed, so stored tags keep parsing.
 
 use std::fmt;
+use std::str::FromStr;
 
 use serde::de::IntoDeserializer;
 use serde::de::value::{Error as ValueError, StrDeserializer};
@@ -1018,12 +1019,20 @@ impl fmt::Display for DeckTag {
 #[error("unknown deck tag: {0}")]
 pub struct InvalidDeckTag(pub String);
 
+impl FromStr for DeckTag {
+    type Err = InvalidDeckTag;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        let text: StrDeserializer<'_, ValueError> = value.into_deserializer();
+        Self::deserialize(text).map_err(|_| InvalidDeckTag(value.to_owned()))
+    }
+}
+
 impl TryFrom<&str> for DeckTag {
     type Error = InvalidDeckTag;
 
     fn try_from(value: &str) -> Result<Self, Self::Error> {
-        let text: StrDeserializer<'_, ValueError> = value.into_deserializer();
-        Self::deserialize(text).map_err(|_| InvalidDeckTag(value.to_owned()))
+        value.parse()
     }
 }
 

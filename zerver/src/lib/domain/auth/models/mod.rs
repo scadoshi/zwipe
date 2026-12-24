@@ -1,13 +1,13 @@
 //! Authentication domain entities and value objects.
 //!
 //! This module contains entities and value objects used in authentication workflows.
-//! Request types live in the sibling [`requests`] module.
+//! Request types live in the sibling [`requests`](crate::domain::auth::requests) module.
 //!
 //! # Module Organization
 //!
 //! - [`access_token`]: JWT access token generation and validation
-//! - [`account_lock`](crate::domain::auth::models::account_lock): an admin's lock on an account
-//! - [`account_ref`](crate::domain::auth::models::account_ref): which account a server-side admin command names
+//! - [`account_lock`]: an admin's lock on an account
+//! - [`account_ref`]: which account a server-side admin command names
 //! - [`password`]: Password validation, hashing, and verification
 //! - [`refresh_token`](zwipe_core::domain::auth::models::refresh_token): Long-lived refresh token management
 //! - [`session`](zwipe_core::domain::auth::models::session): Session entity and constants

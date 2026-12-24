@@ -9,7 +9,7 @@
 //! Counters live in memory. zerver is one process, and a restart clearing
 //! them hands an attacker five more guesses, nothing more.
 //!
-//! An address here is [`address_key`](crate::domain::auth::lockout::address_key)'s: an IPv6 client counts as its whole
+//! An address here is [`address_key`]'s: an IPv6 client counts as its whole
 //! /64, which one client holds, so moving within it starts nothing over.
 
 use std::net::{IpAddr, Ipv6Addr};

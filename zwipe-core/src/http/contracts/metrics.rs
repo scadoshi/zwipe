@@ -514,6 +514,45 @@ impl DeckSkipDelta {
     }
 }
 
+/// Public app-wide aggregates surfaced on zwipe.net.
+///
+/// Counts span all users. Numbers are sums over `user_lifetime_counters` at
+/// query time; the endpoint is cached at the CF edge for ~1h to keep origin
+/// load near zero.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct HttpPublicMetrics {
+    /// Sum of every swipe across every user (right + left + up + down).
+    pub cards_swiped: i64,
+    /// Sum of every card search across every user.
+    pub searches: i64,
+    /// Decks created across every user.
+    pub decks_created: i64,
+}
+
+/// Per-user lifetime metric totals returned by `GET /api/user/metrics`.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct HttpLifetimeCounters {
+    /// Owning user id.
+    pub user_id: Uuid,
+    /// Total right swipes.
+    pub swipes_right: i64,
+    /// Total left swipes.
+    pub swipes_left: i64,
+    /// Total up swipes.
+    pub swipes_up: i64,
+    /// Total down swipes.
+    pub swipes_down: i64,
+    /// Total searches.
+    pub searches: i64,
+    /// Decks created.
+    pub decks_created: i32,
+    /// Decks that have reached a valid state at least once.
+    pub decks_completed: i32,
+    /// Last write to this counter row. Not a last-active signal;
+    /// `users.last_active_at` is the canonical one.
+    pub updated_at: DateTime<Utc>,
+}
+
 #[cfg(test)]
 mod tests {
     use uuid::Uuid;
@@ -872,43 +911,4 @@ mod tests {
         assert_eq!(first.skipped.len(), HttpUsageBatch::MAX_SIGNALS_PER_FLUSH);
         assert_eq!(first.unskipped.len(), 3);
     }
-}
-
-/// Public app-wide aggregates surfaced on zwipe.net.
-///
-/// Counts span all users. Numbers are sums over `user_lifetime_counters` at
-/// query time; the endpoint is cached at the CF edge for ~1h to keep origin
-/// load near zero.
-#[derive(Debug, Clone, Deserialize, Serialize)]
-pub struct HttpPublicMetrics {
-    /// Sum of every swipe across every user (right + left + up + down).
-    pub cards_swiped: i64,
-    /// Sum of every card search across every user.
-    pub searches: i64,
-    /// Decks created across every user.
-    pub decks_created: i64,
-}
-
-/// Per-user lifetime metric totals returned by `GET /api/user/metrics`.
-#[derive(Debug, Clone, Deserialize, Serialize)]
-pub struct HttpLifetimeCounters {
-    /// Owning user id.
-    pub user_id: Uuid,
-    /// Total right swipes.
-    pub swipes_right: i64,
-    /// Total left swipes.
-    pub swipes_left: i64,
-    /// Total up swipes.
-    pub swipes_up: i64,
-    /// Total down swipes.
-    pub swipes_down: i64,
-    /// Total searches.
-    pub searches: i64,
-    /// Decks created.
-    pub decks_created: i32,
-    /// Decks that have reached a valid state at least once.
-    pub decks_completed: i32,
-    /// Last write to this counter row. Not a last-active signal;
-    /// `users.last_active_at` is the canonical one.
-    pub updated_at: DateTime<Utc>,
 }

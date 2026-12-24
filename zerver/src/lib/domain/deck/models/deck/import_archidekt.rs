@@ -1,7 +1,7 @@
 //! Archidekt deck import operation: server-side types.
 //!
 //! The Archidekt outbound adapter reduces a fetched deck to an
-//! [`ArchidektDeck`](crate::domain::deck::models::deck::import_archidekt::ArchidektDeck)
+//! [`ArchidektDeck`]
 //! holding its card list, which the deck service imports into an existing deck
 //! exactly like a plain-text import (same boards, same add/replace modes, same
 //! result shape), plus the deck's format and its commanders, which fill the

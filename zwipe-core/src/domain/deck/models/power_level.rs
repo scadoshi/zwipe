@@ -10,6 +10,7 @@
 //! renamed, so stored values keep parsing.
 
 use std::fmt;
+use std::str::FromStr;
 
 use serde::de::IntoDeserializer;
 use serde::de::value::{Error as ValueError, StrDeserializer};
@@ -82,12 +83,20 @@ impl fmt::Display for PowerLevel {
 #[error("unknown power level: {0}")]
 pub struct InvalidPowerLevel(pub String);
 
+impl FromStr for PowerLevel {
+    type Err = InvalidPowerLevel;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        let text: StrDeserializer<'_, ValueError> = value.into_deserializer();
+        Self::deserialize(text).map_err(|_| InvalidPowerLevel(value.to_owned()))
+    }
+}
+
 impl TryFrom<&str> for PowerLevel {
     type Error = InvalidPowerLevel;
 
     fn try_from(value: &str) -> Result<Self, Self::Error> {
-        let text: StrDeserializer<'_, ValueError> = value.into_deserializer();
-        Self::deserialize(text).map_err(|_| InvalidPowerLevel(value.to_owned()))
+        value.parse()
     }
 }
 

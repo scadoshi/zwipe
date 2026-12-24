@@ -7,6 +7,7 @@ mod oracle_tag_gaps;
 pub mod role_tags;
 
 use std::fmt;
+use std::str::FromStr;
 
 pub use oracle_tag_gaps::classify_oracle_tag_gaps;
 use serde::de::IntoDeserializer;
@@ -193,12 +194,20 @@ impl fmt::Display for CardRole {
 #[error("unknown mechanical category: {0}")]
 pub struct InvalidCardRole(pub String);
 
+impl FromStr for CardRole {
+    type Err = InvalidCardRole;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        let text: StrDeserializer<'_, ValueError> = value.into_deserializer();
+        Self::deserialize(text).map_err(|_| InvalidCardRole(value.to_owned()))
+    }
+}
+
 impl TryFrom<&str> for CardRole {
     type Error = InvalidCardRole;
 
     fn try_from(value: &str) -> Result<Self, Self::Error> {
-        let text: StrDeserializer<'_, ValueError> = value.into_deserializer();
-        Self::deserialize(text).map_err(|_| InvalidCardRole(value.to_owned()))
+        value.parse()
     }
 }
 

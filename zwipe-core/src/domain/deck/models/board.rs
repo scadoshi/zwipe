@@ -3,6 +3,8 @@
 //! A card in a deck belongs to one of three boards: the active deck,
 //! the maybeboard (considering), or the sideboard (tournament swap pool).
 
+use std::str::FromStr;
+
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -54,15 +56,22 @@ impl Board {
     }
 }
 
-impl TryFrom<&str> for Board {
-    type Error = InvalidBoard;
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+impl FromStr for Board {
+    type Err = InvalidBoard;
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value {
             "deck" => Ok(Self::Deck),
             "maybeboard" => Ok(Self::Maybeboard),
             "sideboard" => Ok(Self::Sideboard),
             _ => Err(InvalidBoard),
         }
+    }
+}
+
+impl TryFrom<&str> for Board {
+    type Error = InvalidBoard;
+    fn try_from(value: &str) -> Result<Self, Self::Error> {
+        value.parse()
     }
 }
 

@@ -1,5 +1,7 @@
 //! Color and color identity types and conversions.
 
+use std::str::FromStr;
+
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -170,9 +172,9 @@ impl<'de> Deserialize<'de> for Color {
     }
 }
 
-impl TryFrom<&str> for Color {
-    type Error = InvalidColor;
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+impl FromStr for Color {
+    type Err = InvalidColor;
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value.to_lowercase().as_str() {
             "w" => Ok(Self::White),
             "u" => Ok(Self::Blue),
@@ -181,6 +183,13 @@ impl TryFrom<&str> for Color {
             "g" => Ok(Self::Green),
             _ => Err(InvalidColor),
         }
+    }
+}
+
+impl TryFrom<&str> for Color {
+    type Error = InvalidColor;
+    fn try_from(value: &str) -> Result<Self, Self::Error> {
+        value.parse()
     }
 }
 

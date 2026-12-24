@@ -1,5 +1,5 @@
 //! Export's drawer over the deck view: performs the shared model's effects with the app's client
-//! and draws [`ExportDrawer`](::components::ExportDrawer). What it knows and does is
+//! and draws [`ExportDrawer`]. What it knows and does is
 //! `zwipe_ui::screens::deck_export`.
 
 use components::ExportDrawer;

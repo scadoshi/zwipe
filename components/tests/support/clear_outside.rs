@@ -189,13 +189,12 @@ pub(crate) fn misses(sheets: &[(&str, &str)]) -> Vec<Miss> {
                                 .filter(|t| !t.is_empty())
                                 .count()
                                 < 2
-                    } else if is_field {
-                        property.starts_with("padding")
+                    } else {
+                        is_field
+                            && property.starts_with("padding")
                             && !property.ends_with("left")
                             && !property.ends_with("start")
                             && CLEAR_ROOM.iter().any(|name| value.contains(name))
-                    } else {
-                        false
                     };
                     if miss {
                         found.push(((*sheet).to_string(), selector.clone(), property, value));
