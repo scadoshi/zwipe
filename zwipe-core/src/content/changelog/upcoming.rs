@@ -16,7 +16,7 @@ pub const UPCOMING: &[Release] = &[
             "A picked theme fades over the whole page instead of sweeping across it",
             "On the web and zwipe.net, the header's links show as soon as the header does",
             "The menu scrolls on a phone held sideways",
-            "Themes opened from the menu draws over it and closes first",
+            "On the web, Themes opened from the menu draws over it and closes first",
             "Help and feedback opens over the menu, which stays open behind it, as Log out does",
             "Hints opened in a drawer sit beside their ? and stay on the screen",
             "Pressing another ? while a hint is open swaps the hint in one press",
