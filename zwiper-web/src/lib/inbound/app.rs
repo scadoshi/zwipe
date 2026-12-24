@@ -458,21 +458,11 @@ const FIND_KEYS_JS: &str = r#"window.addEventListener('keydown', (e) => {
 }, true);
 "#;
 
-/// Copies the shell's page and text colors onto html as `--page-edge` and `--page-text`, which
-/// html and body wear: html sits above the themed shell, and themes.css's `:root` defaults
-/// outweigh a theme class there, so it reads the theme's colors from the shell.
-const ROOT_THEME_JS: &str = "(() => { const shell = document.querySelector('.app-shell'); if (!shell) return; const css = getComputedStyle(shell); const root = document.documentElement.style; root.setProperty('--page-edge', css.getPropertyValue('--bg-primary').trim()); root.setProperty('--page-text', css.getPropertyValue('--text-primary').trim()); })()";
-
-/// The themed element every screen sits in. A theme change wipes over it.
+/// The themed element every screen sits in. A picked theme eases over it.
 #[component]
 fn ThemeShell(children: Element) -> Element {
-    let follow = components::use_theme_follow(use_context::<Signal<ThemeConfig>>(), ".app-shell");
-    use_context_provider(|| follow);
-    let class = follow.shown.read().css_class();
-    use_effect(move || {
-        let _shown = follow.shown.read();
-        document::eval(ROOT_THEME_JS);
-    });
+    components::use_theme_ease(".app-shell");
+    let class = use_context::<Signal<ThemeConfig>>().read().css_class();
     let game_colors = components::game_colors_class(use_context::<Signal<GameColors>>()());
     let session = try_use_context::<Signal<Option<Session>>>();
     let foil = components::foil_effect_class(

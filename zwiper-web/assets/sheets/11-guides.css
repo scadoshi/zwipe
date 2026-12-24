@@ -41,10 +41,20 @@
     font-family: monospace;
 }
 
-/* A filled button with no outline (house rules, Buttons): the gray mixed
-   into the page color, solid over the media, a touch faded, full on hover. */
+/* A filled button with no outline: every button's gray mixed into the page
+   color, so it stays solid over the media. */
 :where(.gallery-nav) {
-    background-color: color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary));
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), var(--bg-primary));
+}
+
+@media (hover: hover) {
+    .gallery-nav:hover {
+        background-color: color-mix(in srgb, var(--text-primary) var(--gray-hover), var(--bg-primary));
+    }
+}
+
+.gallery-nav:active {
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), var(--bg-primary));
 }
 
 .gallery-prev {

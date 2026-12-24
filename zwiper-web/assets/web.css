@@ -43,11 +43,11 @@
 }
 
 /* html and body wear the theme's page color, so a rubber-band overscroll
-   shows it too. The root copies it from the themed shell (`--page-edge`).
+   shows it too. The kit's theme ease keeps its page and text colors on the root.
    The page scrolls as one document. */
 html {
     overflow: auto;
-    background-color: var(--page-edge, var(--bg-primary));
+    background-color: var(--bg-primary);
 }
 
 /* A double tap is two taps, not a zoom, and a tap lands without the
@@ -73,8 +73,8 @@ html:has(.card-swipe) body,
 }
 
 body {
-    background-color: var(--page-edge, var(--bg-primary));
-    color: var(--page-text, var(--text-primary));
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
     font-family: "JetBrains Mono", monospace;
     font-weight: 400;
     line-height: 1.6;

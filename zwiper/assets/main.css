@@ -7,7 +7,7 @@
         base
  ==================== */
 
-/* The theme class rides on html as well as the shell, so the page color
+/* The kit's theme ease keeps the theme's page color on html, so the page color
    under everything is the theme's and not the launch color. */
 html {
     touch-action: manipulation;

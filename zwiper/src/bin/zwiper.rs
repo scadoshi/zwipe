@@ -114,20 +114,11 @@ fn launch_app(config: Config) {
 #[component]
 fn ThemeWrapper(children: Element) -> Element {
     // Whatever sets the theme (the Themes sheet, the dark-mode toggle, a
-    // session's settings), the shell wipes over to it.
-    let follow = components::use_theme_follow(use_context::<Signal<ThemeConfig>>(), ".app-shell");
-    // The Themes sheet reads it to leave inside the wipe that restores a
-    // discarded pick.
-    use_context_provider(|| follow);
-    let class = follow.shown.read().css_class();
-    // The page under the shell carries the theme class too, so the strip the
-    // WebView shows past the shell (a rubber band, the gap over the keyboard)
-    // is the theme's page color and not the launch color.
-    let shown = follow.shown;
-    use_effect(move || {
-        let class = shown.read().css_class();
-        document::eval(&format!("document.documentElement.className = {class:?};"));
-    });
+    // session's settings), a change the reader made eases over the shell. The
+    // kit keeps its page color on html too, which shows past the shell in a
+    // rubber band and in the gap over the keyboard.
+    components::use_theme_ease(".app-shell");
+    let class = use_context::<Signal<ThemeConfig>>().read().css_class();
     let game_colors = components::game_colors_class(use_context::<Signal<GameColors>>()());
     let font = use_context::<Signal<Font>>()().class();
     let session = try_use_context::<Signal<Option<Session>>>();

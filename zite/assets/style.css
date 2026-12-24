@@ -67,17 +67,6 @@ html {
     border-radius: 0.25rem;
 }
 
-/* The page's own scrollbar belongs to the root, which sits outside the
-   body's theme, so its thumb takes the border color the shell's script and
-   the theme picker copy up (`--page-thumb`). */
-html {
-    scrollbar-color: var(--page-thumb, var(--border-secondary)) transparent;
-}
-
-html::-webkit-scrollbar-thumb {
-    background-color: var(--page-thumb, var(--border-secondary));
-}
-
 html,
 body {
     color: var(--text-primary);
@@ -170,11 +159,10 @@ html:has(> body[class*="theme-"][class*="-light"]) {
     color-scheme: light;
 }
 
-/* The theme classes sit on the body, so the root takes the page color the
-   body's theme gives (`--page-edge`, which the shell's script and the app
-   copy over): the scrollbar's gutter and an overscroll show the theme. */
+/* The scrollbar's gutter and an overscroll show the page color too. The
+   kit's theme ease keeps the body's page and border colors on the root. */
 html {
-    background-color: var(--page-edge, var(--bg-primary));
+    background-color: var(--bg-primary);
 }
 
 body {

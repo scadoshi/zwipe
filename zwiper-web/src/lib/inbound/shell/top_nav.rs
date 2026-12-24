@@ -8,7 +8,7 @@
 //! follows the scroll there (`assets/header_hide.js`).
 
 use components::{
-    BackArrow, Decode, HeaderTitle, NavBar, NavFold, ScreenHint, TitleInHeader, use_min_width,
+    BackArrow, Decode, HeaderTitle, NavBar, ScreenHint, TitleInHeader, use_min_width,
 };
 use dioxus::prelude::*;
 use zwipe_core::domain::logo;
@@ -226,7 +226,6 @@ pub fn Shell() -> Element {
                     trailing: rsx! {
                         MenuFooter { open, help, signed_in: true }
                     },
-                    fold: NavFold::Drawer,
                 }
             }
             main { class: "web-main", id: "content", tabindex: "-1",
@@ -302,7 +301,6 @@ pub fn PublicNav() -> Element {
                 trailing: rsx! {
                     MenuFooter { open, help, signed_in: false }
                 },
-                fold: NavFold::Drawer,
             }
         }
         MenuThemeSheet { open: themes }

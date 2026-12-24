@@ -3,8 +3,8 @@
 
 use ::components::{
     BRAND_RESET_JS, COMPONENTS_CSS, Decode, FONTS_CSS, MAGIC_CSS, ModePair, NAV_GLIDE_JS, NavBar,
-    NavCtaIcon, NavFold, PaletteIcon, REVEAL_JS, Replay, SCROLL_FADE_JS, SITE_CSS, SheetFrame,
-    SheetWide, THEMES_CSS, ThemeConfig, ThemeSheet, data_action, use_theme_wipe,
+    NavCtaIcon, PaletteIcon, REVEAL_JS, Replay, SCROLL_FADE_JS, SITE_CSS, SheetFrame, SheetWide,
+    THEMES_CSS, ThemeConfig, ThemeSheet, data_action, use_theme_ease,
 };
 use dioxus::prelude::*;
 
@@ -292,15 +292,14 @@ fn App() -> Element {
     });
 
     // Apply the theme class to <body> so CSS variable lookups (e.g.
-    // body { background-color: var(--bg-primary) }) resolve, and copy the
-    // page and border colors onto the root, whose background shows in the
-    // scrollbar's gutter and on overscroll and whose scrollbar is the page's.
+    // body { background-color: var(--bg-primary) }) resolve. The kit's theme
+    // ease copies the page, text and border colors onto the root.
     use_effect(move || {
         let class = theme.read().css_class();
         spawn(async move {
             // Swap only the theme class, leaving any other class on the body.
             let _ = document::eval(&format!(
-                "Array.from(document.body.classList).forEach(c => /^theme-.+-(dark|light)$/.test(c) && document.body.classList.remove(c)); document.body.classList.add('{class}'); const themed = getComputedStyle(document.body); const edge = themed.getPropertyValue('--bg-primary').trim(); if (edge) document.documentElement.style.setProperty('--page-edge', edge); const thumb = themed.getPropertyValue('--border-secondary').trim(); if (thumb) document.documentElement.style.setProperty('--page-thumb', thumb);"
+                "Array.from(document.body.classList).forEach(c => /^theme-.+-(dark|light)$/.test(c) && document.body.classList.remove(c)); document.body.classList.add('{class}');"
             ))
             .await;
         });
@@ -376,7 +375,8 @@ pub fn Nav(
     #[props(default)] title: Option<String>,
     #[props(default)] on_hint: Option<Callback<()>>,
 ) -> Element {
-    let (theme, shown) = use_theme_wipe(use_context::<Signal<ThemeConfig>>(), "body");
+    let theme = use_context::<Signal<ThemeConfig>>();
+    use_theme_ease("body");
     let mut open = use_signal(|| false);
     let mut themes_open = use_signal(|| false);
     let mut replay = use_context::<Replay>().0;
@@ -504,17 +504,15 @@ pub fn Nav(
                     a { class: "nav-cta", href: "{APP_BASE}/login", onclick: move |_| open.set(false), "Log in" }
                 }
             },
-            fold: NavFold::Drawer,
         }
         div { class: "theme-picker-sheet",
             SheetFrame { wide: SheetWide::Drawer,
                 ThemeSheet {
                     open: themes_open,
                     theme,
-                    shown: ReadSignal::from(shown),
                     on_save: |_| {},
                     trailing: rsx! {
-                        ModePair { theme, shown }
+                        ModePair { theme }
                     },
                 }
             }

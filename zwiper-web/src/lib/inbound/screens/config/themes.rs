@@ -70,19 +70,15 @@ pub(crate) fn use_toggle_dark_mode() -> Callback<()> {
 /// through the rows and Enter picks the focused one (the kit's theme cursor);
 /// elsewhere the arrows move the preview. Esc is `Back`. A kept pick says nothing, since the
 /// page already shows it; a failed save toasts and leaves the preview
-/// applied, as the app does, and a discarded pick wipes back out.
+/// applied, as the app does.
 #[component]
 pub(crate) fn ThemesSheet(open: Signal<bool>) -> Element {
     let mut theme: Signal<ThemeConfig> = use_context();
     let session: Signal<Option<Session>> = use_context();
     let authed = use_authed();
     let toggle = use_toggle_dark_mode();
-    // The sheet and its mode switch follow the theme the shell shows, which the wipe moves
-    // inside its sweep, so they change with the page.
-    let shown: ReadSignal<ThemeConfig> = try_use_context::<components::ThemeFollow>()
-        .map_or_else(|| theme.into(), |follow| follow.shown.into());
-    let is_dark = shown.read().is_dark;
-    let dark_only = shown.read().is_dark_only();
+    let is_dark = theme.read().is_dark;
+    let dark_only = theme.read().is_dark_only();
 
     let save = move |picked: ThemeConfig| {
         ThemeStore::browser().save(&picked);
@@ -117,7 +113,6 @@ pub(crate) fn ThemesSheet(open: Signal<bool>) -> Element {
                 ThemeSheet {
                     open,
                     theme,
-                    shown,
                     on_save: save,
                     trailing: rsx! { ModeSwitch { is_dark, dark_only, on_toggle: toggle } },
                 }

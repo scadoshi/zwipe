@@ -144,7 +144,7 @@
    since it is still a button. One class of specificity, so a later rule of
    a host's or of the kit's own takes the shadow off or swaps it. A host
    lists its own pressed classes in a rule of the same shape. */
-:is(.chip, .tag, .btn, .btn-xs, .btn-action, .gallery-nav, .link-btn, .stepper-btn, .password-toggle-btn, .panel-action, .info-button, .input-clear-btn, .sheet-close, .hint-close, .nav-toggle, .nav-cta-icon, .menu-square, .page-header-corner, .alert-dialog-cancel, .alert-dialog-action, .alert-dialog-action-neutral, .alert-dialog-action-danger, .hint-foot > *):where(button, a, [role="button"]):where(:not(:active)) {
+:is(.chip, .tag, .btn, .btn-xs, .btn-action, .gallery-nav, .link-btn, .stepper-btn, .password-toggle-btn, .panel-action, .info-button, .banner-dismiss, .input-clear-btn, .sheet-close, .hint-close, .nav-toggle, .nav-cta-icon, .menu-square, .page-header-corner, .alert-dialog-cancel, .alert-dialog-action, .alert-dialog-action-neutral, .alert-dialog-action-danger, .hint-foot > *):where(button, a, [role="button"]):where(:not(:active)) {
     box-shadow: var(--shadow-control);
     transition: box-shadow 150ms ease, filter 150ms ease, background-color 150ms ease;
 }
@@ -153,13 +153,13 @@
    lifted; pressed, it darkens with no shadow, as if pushed in. Nothing
    moves or grows. A disabled one answers neither. */
 @media (hover: hover) {
-    :is(.chip, .tag, .btn, .btn-xs, .btn-action, .gallery-nav, .link-btn, .stepper-btn, .password-toggle-btn, .panel-action, .info-button, .input-clear-btn, .sheet-close, .hint-close, .nav-toggle, .nav-cta-icon, .menu-square, .page-header-corner, .alert-dialog-cancel, .alert-dialog-action, .alert-dialog-action-neutral, .alert-dialog-action-danger, .hint-foot > *):where(button, a, [role="button"]):where(:not(:active, :disabled, [aria-disabled="true"])):hover {
+    :is(.chip, .tag, .btn, .btn-xs, .btn-action, .gallery-nav, .link-btn, .stepper-btn, .password-toggle-btn, .panel-action, .info-button, .banner-dismiss, .input-clear-btn, .sheet-close, .hint-close, .nav-toggle, .nav-cta-icon, .menu-square, .page-header-corner, .alert-dialog-cancel, .alert-dialog-action, .alert-dialog-action-neutral, .alert-dialog-action-danger, .hint-foot > *):where(button, a, [role="button"]):where(:not(:active, :disabled, [aria-disabled="true"])):hover {
         box-shadow: var(--shadow-control-hover);
         filter: brightness(var(--control-hover-brightness));
     }
 }
 
-:is(.chip, .tag, .btn, .btn-xs, .btn-action, .gallery-nav, .link-btn, .stepper-btn, .password-toggle-btn, .panel-action, .info-button, .input-clear-btn, .sheet-close, .hint-close, .nav-toggle, .nav-cta-icon, .menu-square, .page-header-corner, .alert-dialog-cancel, .alert-dialog-action, .alert-dialog-action-neutral, .alert-dialog-action-danger, .hint-foot > *):where(button, a, [role="button"]):where(:not(:disabled, [aria-disabled="true"])):active {
+:is(.chip, .tag, .btn, .btn-xs, .btn-action, .gallery-nav, .link-btn, .stepper-btn, .password-toggle-btn, .panel-action, .info-button, .banner-dismiss, .input-clear-btn, .sheet-close, .hint-close, .nav-toggle, .nav-cta-icon, .menu-square, .page-header-corner, .alert-dialog-cancel, .alert-dialog-action, .alert-dialog-action-neutral, .alert-dialog-action-danger, .hint-foot > *):where(button, a, [role="button"]):where(:not(:disabled, [aria-disabled="true"])):active {
     filter: brightness(var(--control-press-brightness));
 }
 
@@ -518,9 +518,22 @@ a.stat-chip {
     --gray-rest: 12%;
     --gray-hover: 18%;
     --gray-press: 18%;
+    /* The page's own steps by another name. They resolve here, so inside a
+       raised surface that a layout lays flat on the page they
+       still read as the page's. */
+    --gray-hover-flat: var(--gray-hover);
+    --gray-press-flat: var(--gray-press);
 }
 
-:is(.sheet-form-side > .bottom-sheet, .banner, .alert-dialog, .hint-popover, .nav-dropdown-content) {
+/* The gap between icon buttons in a row: a header's, a menu's foot. A
+   menu's row that runs short of width closes it evenly, no further than
+   the least gap. */
+:root {
+    --icon-gap: var(--space-2);
+    --icon-gap-min: 3px;
+}
+
+:is(.sheet-form-side > .bottom-sheet, .banner, .alert-dialog, .hint-popover, .popout, .nav-dropdown-content) {
     --gray-hover: 9%;
     --gray-press: 6%;
 }
@@ -646,12 +659,6 @@ a.stat-chip {
     margin-bottom: var(--space-4);
 }
 
-/* The open menu is a raised sheet over the page: the large shadow under
-   the wrapper's bottom rule, the way a sheet sits over a screen. */
-.nav-wrapper:has(.nav-panel-open) {
-    box-shadow: var(--shadow-md);
-}
-
 /* Scoped to the shell's wrapper so a consumer's other semantic <nav>
    (breadcrumbs, a TOC) doesn't inherit site-header layout. The bar spans
    the page; a host that wants it to match a content column sets
@@ -684,8 +691,8 @@ a.stat-chip {
     gap: var(--space-3);
 }
 
-/* The hamburger: a nav icon square, the text color at 6% with no outline
-   and 14% under a mouse, while pressed or open, around short 2px bars. The
+/* The hamburger: a nav icon square in every button's gray, with no outline,
+   its hover gray while open too, around short 2px bars. The
    open X's arms move by one gap plus one bar, so the outer bars cross on
    the middle one. */
 .nav-toggle {
@@ -698,7 +705,7 @@ a.stat-chip {
     width: var(--nav-square);
     height: var(--nav-square);
     padding: 0;
-    background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    background: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     border: none;
     border-radius: var(--chip-radius);
     cursor: pointer;
@@ -707,13 +714,13 @@ a.stat-chip {
 
 @media (hover: hover) {
     .nav-toggle:hover {
-        background: color-mix(in srgb, var(--text-primary) 14%, transparent);
+        background: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
     }
 }
 
 .nav-toggle:active,
 .nav-toggle.nav-toggle-open {
-    background: color-mix(in srgb, var(--text-primary) 14%, transparent);
+    background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
 .nav-toggle-bar {
@@ -789,9 +796,9 @@ a.stat-chip {
     line-height: 1;
 }
 
-/* Icon squares side by side sit 2px apart, closer than the text links. */
+/* Icon squares side by side sit the icon gap apart, closer than the text links. */
 .nav-links > li:has(> .nav-cta-icon) + li:has(> .nav-cta-icon) {
-    margin-left: calc(2px - var(--space-3));
+    margin-left: calc(var(--icon-gap) - var(--space-3));
 }
 
 .nav-links li {
@@ -852,8 +859,8 @@ a.stat-chip {
    palette slot 5, the nav links' look: no outline, no fill at rest, a
    faint fill under a mouse. A footer's links take it too. At hamburger
    widths NavBar's persistent slot shows the CTAs beside the toggle and the
-   panel's own copies, each in an li.nav-cta-item, hide; above it the slot
-   hides and the panel shows them. :visited rides along so a site's own
+   drawer's copies, each in an li.nav-cta-item, hide; above it the slot
+   hides and the bar's links show them. :visited rides along so a site's own
    a:visited never recolors one. */
 
 .nav-cta,
@@ -880,7 +887,7 @@ a.stat-chip {
         background-color 0.15s;
 }
 
-/* In the panel the link rule above gives the shape; this keeps the color. */
+/* Among the links the link rule above gives the shape; this keeps the color. */
 .nav-links > li > a.nav-cta,
 .nav-links > li > a.nav-cta:visited {
     color: var(--ink-palette-5, var(--palette-5));
@@ -903,8 +910,8 @@ a.stat-chip {
 }
 
 /* An icon-only call to action (a.nav-cta.nav-cta-icon): a nav icon square
-   holding one 20px SVG in the link's color, the text color at 6% behind it
-   with no outline and 14% under a mouse. Nothing names the icon in the
+   holding one 20px SVG in the link's color, on every button's gray with no
+   outline. Nothing names the icon in the
    markup, so the link carries aria-label and title. */
 .nav-cta-icon,
 .nav-cta-icon:visited,
@@ -913,7 +920,7 @@ a.stat-chip {
     width: var(--nav-square);
     padding: 0;
     justify-content: center;
-    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
 }
 
 @media (hover: hover) {
@@ -921,8 +928,15 @@ a.stat-chip {
     .nav-cta-icon:visited:hover,
     .nav-links > li > a.nav-cta-icon:hover,
     .nav-links > li > a.nav-cta-icon:visited:hover {
-        background-color: color-mix(in srgb, var(--text-primary) 14%, transparent);
+        background-color: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
     }
+}
+
+.nav-cta-icon:active,
+.nav-cta-icon:visited:active,
+.nav-links > li > a.nav-cta-icon:active,
+.nav-links > li > a.nav-cta-icon:visited:active {
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
 /* Soft: the icon's size in the square. A stroked dock icon keeps its own
@@ -950,8 +964,9 @@ a.stat-chip {
     line-height: 1;
 }
 
-/* The dropdown trigger looks as the nav's text links do, self-contained so
-   it renders right outside any particular nav's button styling. */
+/* The dropdown trigger looks as the nav's text links do, the faint fill
+   under a mouse and while its menu is open, self-contained so it renders
+   right outside any particular nav's button styling. */
 .nav-dropdown-trigger {
     display: inline-flex;
     align-items: center;
@@ -992,6 +1007,10 @@ a.stat-chip {
     }
 }
 
+.nav-dropdown-trigger[aria-expanded="true"] {
+    background-color: var(--nav-faint);
+}
+
 .nav-dropdown {
     position: relative;
 }
@@ -1007,16 +1026,23 @@ a.stat-chip {
     white-space: pre;
 }
 
-/* Click-away layer for the open hamburger panel: under the nav (101), over the
-   page. The pointer cursor is what makes iOS Safari send taps on a plain div
-   to the delegated click handler. A host transform on an ancestor shrinks it
-   to that ancestor; NavBar's document listener closes the panel past it. */
-.nav-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    background: transparent;
-    cursor: pointer;
+/* Down while the menu is shut, up while it is open. The origin leaves out the
+   trigger's letter-spacing after the glyph, so it turns about its own middle. */
+.nav-dropdown-caret-glyph {
+    display: inline-block;
+    transform: rotate(0deg);
+    transform-origin: calc(50% - 0.02em) 50%;
+    transition: transform 0.2s var(--ease-enter);
+}
+
+.nav-dropdown-trigger[aria-expanded="true"] .nav-dropdown-caret-glyph {
+    transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nav-dropdown-caret-glyph {
+        transition: none;
+    }
 }
 
 .nav-dropdown-backdrop {
@@ -1064,8 +1090,8 @@ a.stat-chip {
     border-radius: var(--panel-radius);
     min-width: 11rem;
     padding: var(--space-2) 0;
-    /* One above the triggers (200). In the hamburger panel a menu drops over
-       the stacked triggers below its own, which won the tie and covered it. */
+    /* One above the triggers (200), so a menu covers one on a wrapped row
+       below its own. */
     z-index: 201;
     flex-direction: column;
     max-height: 70vh;
@@ -1219,10 +1245,11 @@ a.nav-dropdown-item.active:visited {
     color: var(--on-accent-primary, var(--bg-primary));
 }
 
-/* Light and dark in the theme sheet's header: two icon squares, 2px apart. */
+/* Light and dark in the theme sheet's header: two icon squares, the
+   gap of every icon row apart. */
 .mode-pair {
     display: flex;
-    gap: 2px;
+    gap: var(--icon-gap);
 }
 
 .pref-row-inner {
@@ -1244,10 +1271,9 @@ a.nav-dropdown-item.active:visited {
 /* A theme group's name, a chip centered over its rows; the first sits
    right under the title bar. */
 /* Soft: how far the palette square sits from the logo squares before it,
-   at bar widths: one 2px gap across every icon square (house rules, Nav).
-   The folded menu lays the trailing slot out on its own. */
+   at bar widths: one gap across every icon square (house rules, Nav). */
 :where(.nav-panel-inner > .nav-links:has(> li:last-child > .nav-cta-icon) + .nav-trailing) > .theme-picker:first-child {
-    margin-left: calc(2px - var(--space-3));
+    margin-left: calc(var(--icon-gap) - var(--space-3));
 }
 
 /* A group's name is a heading on the rows' left edge (house
@@ -1363,7 +1389,7 @@ a.nav-dropdown-item.active:visited {
     gap: inherit;
     /* A soft start, so no frame of the glide moves the marker more than about a seventh of the
        way, even when the first frame after a pick comes late. */
-    transition: --marker-y 280ms cubic-bezier(0.35, 0.1, 0.25, 1);
+    transition: --marker-y 200ms cubic-bezier(0.35, 0.1, 0.25, 1);
 }
 
 .theme-marker {
@@ -1377,6 +1403,8 @@ a.nav-dropdown-item.active:visited {
     border-radius: var(--chip-radius);
     background-color: var(--accent-primary);
     pointer-events: none;
+    /* WebKit's scroll anchoring holds on to the marker and scrolls the list along with its glide. */
+    overflow-anchor: none;
 }
 
 .theme-rows:not([data-marker]) > .theme-marker {
@@ -1481,8 +1509,9 @@ a.nav-dropdown-item.active:visited {
    like the list's own entry; the kit's lit nav-link rule reaches only the
    list, so the row carries its own. */
 
-/* Soft: the row's bottom padding. */
+/* Soft: the row's gap and bottom padding. */
 :where(.nav-trailing-row) {
+    gap: var(--icon-gap);
     padding-bottom: var(--space-2);
 }
 
@@ -1494,7 +1523,7 @@ a.nav-dropdown-item.active:visited {
 
 /* Soft: the gap between the group's icon squares. */
 :where(.nav-trailing-group) {
-    gap: 2px;
+    gap: var(--icon-gap);
 }
 
 .nav-trailing-group {
@@ -1514,15 +1543,10 @@ a.nav-dropdown-item.active:visited {
     font-size: 1rem;
     border: none;
     --control-h: var(--nav-square);
-    /* An icon square's gray: lighter than a text button's, as the nav's
-       other icon squares are. */
-    --gray-rest: 6%;
-    --gray-hover: 14%;
-    --gray-press: 14%;
 }
 
 /* A disabled icon square dims its icon as a dock's disabled button does,
-   since its faint gray alone reads as enabled (the sun for a dark-only
+   since its gray alone reads as enabled (the sun for a dark-only
    theme). */
 .nav-icon:disabled {
     --on-fill: color-mix(in srgb, var(--text-primary) 35%, var(--bg-primary));
@@ -1597,7 +1621,7 @@ a.nav-dropdown-item.active:visited {
     justify-content: center;
     padding: 0;
     border: none;
-    background: color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary));
+    background: color-mix(in srgb, var(--text-primary) var(--gray-rest), var(--bg-primary));
     box-shadow: var(--shadow-md);
     color: var(--text-primary);
     cursor: pointer;
@@ -1623,9 +1647,11 @@ a.nav-dropdown-item.active:visited {
     cursor: default;
 }
 
-/* Pressed, a dock button takes every control's pressed look: darker, with
-   no shadow, as if pushed in. A lit toggle keeps its look. */
+/* Pressed, a dock button takes every control's pressed look: the gray's
+   press step, darker, with no shadow, as if pushed in. A lit toggle keeps
+   its look. */
 .action-dock-btn:not(:disabled, [aria-disabled="true"], .action-dock-on):active {
+    background: color-mix(in srgb, var(--text-primary) var(--gray-press), var(--bg-primary));
     filter: brightness(var(--control-press-brightness));
     box-shadow: none;
 }
@@ -1665,7 +1691,7 @@ a.nav-dropdown-item.active:visited {
     align-items: center;
     box-sizing: border-box;
     border-radius: var(--chip-radius);
-    background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+    background: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     color: var(--text-primary);
     font-weight: 500;
     text-decoration: none;
@@ -1677,12 +1703,16 @@ a.nav-dropdown-item.active:visited {
 
 @media (hover: hover) {
     .link-btn:hover {
-        background: color-mix(in srgb, var(--text-primary) 18%, transparent);
+        background: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
     }
 }
 
 .link-btn:focus-visible {
-    background: color-mix(in srgb, var(--text-primary) 18%, transparent);
+    background: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
+}
+
+.link-btn:active {
+    background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
 /* ---- Row link (orangui::RowLink, .row-link) ----
@@ -1817,8 +1847,7 @@ a.nav-dropdown-item.active:visited {
 
 /* A sheet that previews its change live (SheetDim::Phone, the Themes
    drawer) never dims or blurs the page at any width, so the change shows
-   behind it and a theme's sweep has no blur to drop; its backdrop still
-   takes the click outside that closes it. */
+   behind it; its backdrop still takes the click outside that closes it. */
 .sheet-backdrop.sheet-dim-phone.show {
     background: transparent;
     -webkit-backdrop-filter: none;
@@ -1940,9 +1969,12 @@ html:has(.bottom-sheet) > body {
     inset: -0.5rem;
 }
 
-/* The menu drawer is as tall as its rows and its foot, not the window. */
+/* The menu drawer is as tall as its rows and its foot, up to the window less
+   its insets. Past that the rows scroll and the foot stays in view. */
 .sheet-form-side > .bottom-sheet:has(.menu-drawer-body) {
     bottom: auto;
+    max-height: calc(100vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--sheet-side-inset-top) - var(--sheet-side-inset));
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--sheet-side-inset-top) - var(--sheet-side-inset));
 }
 
 .sheet-handle-right {
@@ -2040,13 +2072,6 @@ html:has(.bottom-sheet) > body {
     transition: none;
 }
 
-/* Pulled off screen with no slide, so a theme wipe's new snapshot is taken
-   without the sheet. */
-.bottom-sheet.snap,
-.sheet-backdrop.snap {
-    transition: none;
-}
-
 /* A drawer's action row sits inside the drawer's padding at its sides and foot, rising over the keyboard as the docks do, with no rule above it and no strip under it. A button's own bottom margin goes, and a long label wraps inside the row. */
 .bottom-sheet > .action-bar {
     border-top: none;
@@ -2112,6 +2137,10 @@ html:has(.bottom-sheet) > body {
     }
 }
 
+.bottom-sheet .sheet-header > .page-header-corner:not(.hint-lit):active {
+    background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
+}
+
 /* Soft: its size and radius, a ?'s small square. */
 :where(.bottom-sheet .sheet-header > .page-header-corner) {
     min-width: var(--control-sm);
@@ -2146,7 +2175,6 @@ html:has(.bottom-sheet) > body {
     font-family: inherit;
     line-height: 1;
     cursor: pointer;
-    transition: transform 0.12s ease;
 }
 
 /* Its hit area reaches 44px across, past the glyph's box. */
@@ -2154,19 +2182,6 @@ html:has(.bottom-sheet) > body {
     content: "";
     position: absolute;
     inset: -0.375rem;
-}
-
-/* Under a mouse the × grows a little and pressed it shrinks, so it answers
-   without a fill or a fainter color: muted ink falls under 4.5:1 on a raised
-   sheet in some themes. */
-@media (hover: hover) {
-    .sheet-close:hover {
-        transform: scale(1.15);
-    }
-}
-
-.sheet-close:active {
-    transform: scale(0.9);
 }
 
 .sheet-title {
@@ -2282,6 +2297,13 @@ html:has(.bottom-sheet) > body {
    so it rises with the floor. */
 .sheet-form {
     display: contents;
+}
+
+/* The sheets opened from inside a menu drawer (orangui::MenuDrawer), drawn after it. With no
+   overlay stack to layer them, they sit one place over the drawer. */
+.menu-over {
+    display: contents;
+    --overlay-z: 202;
 }
 
 .sheet-form-drawer > .bottom-sheet {
@@ -2450,10 +2472,57 @@ html:has(.bottom-sheet) > body {
     }
 }
 
+/* The foot's icon row never wraps. Each square sits at the start of a
+   column that is the square and its gap wide: the icon gap where the row
+   fits, closing evenly to the least gap where it does not. The squares keep
+   their size. A stacking context, for the tap areas under it. */
 .menu-icons {
     display: flex;
-    flex-wrap: wrap;
     margin-top: auto;
+    isolation: isolate;
+}
+
+.menu-icons:not(:has(> .nav-trailing-row)),
+.menu-icons > .nav-trailing-row > .nav-trailing-group {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(calc(var(--button-h) + var(--icon-gap-min)), calc(var(--button-h) + var(--icon-gap)));
+    justify-content: start;
+    justify-items: start;
+    gap: 0;
+}
+
+/* The icons' group gives up its gaps first; only then does the text button
+   (Log out) after it give up its side padding, never its words. */
+.menu-icons > .nav-trailing-row {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 0;
+    padding-bottom: 0;
+}
+
+.menu-icons > .nav-trailing-row > .nav-trailing-group {
+    flex: 0 10000 auto;
+}
+
+.menu-icons > .nav-trailing-row > button {
+    display: grid;
+    grid-template-columns: minmax(2px, var(--space-3)) auto minmax(2px, var(--space-3));
+    align-items: center;
+    flex: 0 1 auto;
+    padding-inline: 0;
+    white-space: nowrap;
+}
+
+.menu-icons > .nav-trailing-row > button::before {
+    content: "";
+}
+
+/* Tap areas wider than the gap lie under the squares, so one never covers
+   its neighbor. */
+.menu-icons button::before,
+.menu-icons button::after {
+    z-index: -1;
 }
 
 .menu-square {
@@ -2491,8 +2560,12 @@ html:has(.bottom-sheet) > body {
 
 @media (hover: hover) {
     .menu-square:not(.on):hover {
-        background: color-mix(in srgb, var(--text-primary) 14%, transparent);
+        background: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
     }
+}
+
+.menu-square:not(.on):active {
+    background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
 /* Soft: the gaps, row and square sizes, fills, radius and type. */
@@ -2513,7 +2586,6 @@ html:has(.bottom-sheet) > body {
 }
 
 :where(.menu-icons) {
-    gap: 2px;
     padding-top: var(--space-4);
 }
 
@@ -2521,7 +2593,7 @@ html:has(.bottom-sheet) > body {
     width: 36px;
     height: 36px;
     border-radius: var(--chip-radius);
-    background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    background: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     color: var(--text-primary);
 }
 
@@ -2697,7 +2769,7 @@ html:has(.bottom-sheet) > body {
     text-decoration: none;
 }
 
-/* The ✕: a 2rem box, a squircle filled softly on hover and press; on touch
+/* The ✕: a squircle in every button's gray, as a drawer's close is; on touch
    its hit area reaches 2.75rem around it without changing how it looks. */
 .banner-dismiss {
     display: inline-flex;
@@ -2705,10 +2777,10 @@ html:has(.bottom-sheet) > body {
     justify-content: center;
     width: var(--control-h);
     height: var(--control-h);
-    background: transparent;
+    background: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     border: none;
     border-radius: var(--chip-radius);
-    color: var(--ink-text-muted, var(--text-muted));
+    color: var(--text-primary);
     cursor: pointer;
     font-family: inherit;
     font-size: 1.15rem;
@@ -2721,14 +2793,12 @@ html:has(.bottom-sheet) > body {
 }
 
 .banner-dismiss:active {
-    color: var(--text-primary);
-    background-color: color-mix(in srgb, var(--text-primary) 14%, transparent);
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
 @media (hover: hover) {
     .banner-dismiss:hover {
-        color: var(--text-primary);
-        background-color: color-mix(in srgb, var(--text-primary) 10%, transparent);
+        background-color: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
     }
 }
 
@@ -3048,6 +3118,10 @@ html:has(.bottom-sheet) > body {
     }
 }
 
+.password-toggle-btn:active {
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
+}
+
 /* ---- Collapse (orangui::CollapseHeader, CollapseCaret, CollapseBody, CollapseAll) ---- */
 
 /* A header row that toggles from anywhere on it. With
@@ -3233,6 +3307,10 @@ html:has(.bottom-sheet) > body {
     }
 }
 
+.input-clear-btn:active {
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
+}
+
 /* ==============================
    diagram: boxes and arrows in an inline svg
    ============================== */
@@ -3377,14 +3455,15 @@ html:has(.bottom-sheet) > body {
     }
 }
 
-/* The same for a box that scrolls up and down, and for every drawer's body
-   (a sheet's content, or a panel's body inside a sheet or popout): the rows dissolve
-   into the edge they are leaving instead of being cut. Each fade hugs its
-   edge, 1.5rem tall, and shows only while content is past that edge: the top
-   one grows over the first 1.5rem of the scroll, the bottom one goes over the
-   last 1.5rem. A box that fits has no scroll and so no fade. A box with a
-   pinned bar at its top (the theme sheets' search) sets --fade-inset-top to
-   the bar's height, so the fade hangs under the bar, which stays whole. */
+/* The same for a box that scrolls up and down, and for every drawer's body (a
+   sheet's content, the menu's rows, or a panel's body inside a sheet or
+   popout): the rows dissolve into the edge they are leaving instead of being
+   cut. Each fade hugs its edge, 1.5rem tall, and shows only while content is
+   past that edge: the top one grows over the first 1.5rem of the scroll, the
+   bottom one goes over the last 1.5rem. A box that fits has no scroll and so no
+   fade. A box with a pinned bar at its top (the theme sheets' search) sets
+   --fade-inset-top to the bar's height, so the fade hangs under the bar, which
+   stays whole. */
 @property --fade-top {
     syntax: "<length>";
     inherits: false;
@@ -3398,22 +3477,16 @@ html:has(.bottom-sheet) > body {
 }
 
 .scroll-fade-y,
+.menu-rows,
 .bottom-sheet > .sheet-content,
 :is(.bottom-sheet, .popout) .panel-body {
     -webkit-mask-image: linear-gradient(to bottom, #000 var(--fade-inset-top, 0px), transparent var(--fade-inset-top, 0px), #000 calc(var(--fade-inset-top, 0px) + var(--fade-top)), #000 calc(100% - var(--fade-bottom)), transparent);
     mask-image: linear-gradient(to bottom, #000 var(--fade-inset-top, 0px), transparent var(--fade-inset-top, 0px), #000 calc(var(--fade-inset-top, 0px) + var(--fade-top)), #000 calc(100% - var(--fade-bottom)), transparent);
 }
 
-/* While a theme wipe runs, a drawer's body drops its fade: WebKit can lose
-   the mask's scroll-timeline widths as the wipe starts and paint the whole
-   body clear for a few frames, leaving the drawer empty under its title. */
-html[data-wiping] :is(.bottom-sheet > .sheet-content, :is(.bottom-sheet, .popout) .panel-body) {
-    -webkit-mask-image: none;
-    mask-image: none;
-}
-
 @supports (animation-timeline: scroll()) {
     .scroll-fade-y,
+    .menu-rows,
     .bottom-sheet > .sheet-content,
     :is(.bottom-sheet, .popout) .panel-body {
         animation:
@@ -3720,27 +3793,35 @@ html[data-wiping] :is(.bottom-sheet > .sheet-content, :is(.bottom-sheet, .popout
 
 /* ---- Charts (orangui::ChartTip, .chart-line) ---- */
 
-/* The point's chip, anchored above it; tip_anchor's tip-start and tip-end
-   hang it from an edge near either side of the chart. */
+/* The chart's own box, laid over it for the chip to measure itself against:
+   1cqw inside it is 1% of the chart's width. */
+.chart-tip-room {
+    position: absolute;
+    inset: 0;
+    container-type: inline-size;
+    pointer-events: none;
+    z-index: 1;
+}
+
+/* The point's chip, centered above it. ChartTip sets --tip-at to the point's
+   place across the chart, 0 to 100. The shift back is half the chip, held
+   between the two that would put the chip's start on the chart's start and
+   its end on the chart's end, so a long label never makes the chart scroll.
+   A label wider than the chart wraps. */
 .chart-tip {
     position: absolute;
-    transform: translate(-50%, calc(-100% - 0.4rem));
+    left: calc(var(--tip-at) * 1%);
+    width: max-content;
+    max-width: 100%;
+    transform: translate(clamp(var(--tip-at) * -1cqw, -50%, (100 - var(--tip-at)) * 1cqw - 100%), calc(-100% - 0.4rem));
     background-color: var(--bg-primary);
-    pointer-events: none;
-    white-space: nowrap;
-    z-index: 1;
+    text-align: center;
+    text-wrap: balance;
     animation: chart-tip-in 0.18s ease-out;
     transition:
         left 0.12s ease-out,
-        top 0.12s ease-out;
-}
-
-.chart-tip.tip-start {
-    transform: translate(-0.5rem, calc(-100% - 0.4rem));
-}
-
-.chart-tip.tip-end {
-    transform: translate(calc(-100% + 0.5rem), calc(-100% - 0.4rem));
+        top 0.12s ease-out,
+        transform 0.12s ease-out;
 }
 
 @keyframes chart-tip-in {
@@ -3862,11 +3943,10 @@ html[data-wiping] :is(.bottom-sheet > .sheet-content, :is(.bottom-sheet, .popout
     }
 }
 
-/* ---- Theme wipe (orangui::use_theme_wipe) ----
-   A picked theme sweeps across the page: the new page's snapshot is unclipped
-   over the old one, left to right except from light to dark, which runs right
-   to left, as the root's data-wipe says. These are the only view transitions
-   on any host, so they style the root snapshot directly. */
+/* ---- Theme ease (orangui::use_theme_ease) ----
+   A picked theme fades in over the old one. Between dark and light, words and page would meet at
+   one gray halfway, so that fade steps over its middle and the words read throughout. These are the only view transitions on any host, so they
+   style the root's snapshots directly. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
     animation: none;
@@ -3874,46 +3954,28 @@ html[data-wiping] :is(.bottom-sheet > .sheet-content, :is(.bottom-sheet, .popout
 }
 
 ::view-transition-new(root) {
-    animation: theme-wipe 0.4s cubic-bezier(0.65, 0, 0.35, 1);
+    animation: theme-ease 0.2s linear;
 }
 
-html[data-wipe="left"]::view-transition-new(root) {
-    animation-name: theme-wipe-left;
+html[data-theme-flip]::view-transition-new(root) {
+    animation-name: theme-flip;
 }
 
-@keyframes theme-wipe {
+@keyframes theme-ease {
     from {
-        clip-path: inset(0 100% 0 0);
-    }
-    to {
-        clip-path: inset(0 0 0 0);
+        opacity: 0;
     }
 }
 
-@keyframes theme-wipe-left {
+@keyframes theme-flip {
     from {
-        clip-path: inset(0 0 0 100%);
+        opacity: 0;
     }
-    to {
-        clip-path: inset(0 0 0 0);
+    47% {
+        opacity: 0.1;
     }
-}
-
-@keyframes theme-wipe-down {
-    from {
-        clip-path: inset(0 0 100% 0);
-    }
-    to {
-        clip-path: inset(0 0 0 0);
-    }
-}
-
-@keyframes theme-wipe-up {
-    from {
-        clip-path: inset(100% 0 0 0);
-    }
-    to {
-        clip-path: inset(0 0 0 0);
+    47.1% {
+        opacity: 0.9;
     }
 }
 
@@ -3984,7 +4046,7 @@ html[data-wipe="left"]::view-transition-new(root) {
     padding: 0;
     border: none;
     border-radius: var(--chip-radius);
-    background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+    background: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     color: var(--text-primary);
     font-family: inherit;
     font-size: var(--control-font-sm);
@@ -3995,8 +4057,12 @@ html[data-wipe="left"]::view-transition-new(root) {
 
 @media (hover: hover) {
     .info-button:not(.hint-lit):hover {
-        background: color-mix(in srgb, var(--text-primary) 18%, transparent);
+        background: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
     }
+}
+
+.info-button:not(.hint-lit):active {
+    background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
 /* A ? reaches 44px tall past its small square, and half a gap to each
@@ -4117,13 +4183,13 @@ html[data-wipe="left"]::view-transition-new(root) {
    one keeps its look. Keyboard focus gets the same look, on any device. */
 @media (hover: hover) {
     .action-dock-btn:not(:disabled, [aria-disabled="true"], .action-dock-on):hover {
-        background: color-mix(in srgb, var(--text-primary) 18%, var(--bg-primary));
+        background: color-mix(in srgb, var(--text-primary) var(--gray-hover), var(--bg-primary));
     }
 
     /* A lit toggle keeps its accent and deepens the gray under it, as an
        unlit one does. */
     .action-dock-btn.action-dock-on:not(:disabled, [aria-disabled="true"]):hover {
-        background: color-mix(in srgb, var(--accent-primary) 28%, color-mix(in srgb, var(--text-primary) 18%, var(--bg-primary)));
+        background: color-mix(in srgb, var(--accent-primary) 28%, color-mix(in srgb, var(--text-primary) var(--gray-hover), var(--bg-primary)));
     }
 
     .pref-row:not(:disabled, .selected):hover,
@@ -4152,7 +4218,7 @@ html[data-wipe="left"]::view-transition-new(root) {
 }
 
 .action-dock-btn:not(:disabled, [aria-disabled="true"], .action-dock-on):focus-visible {
-    background: color-mix(in srgb, var(--text-primary) 18%, var(--bg-primary));
+    background: color-mix(in srgb, var(--text-primary) var(--gray-hover), var(--bg-primary));
 }
 
 .pref-row:not(:disabled, .selected):focus-visible,
@@ -4257,6 +4323,10 @@ html[data-wipe="left"]::view-transition-new(root) {
     }
 }
 
+.sheet-close:active {
+    background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
+}
+
 /* The × of a close or a clear is drawn, two strokes crossing at the button's
    center, in place of the × character, which sits off the center line and
    reads small at any size a button can hold. --x-size is how far each stroke
@@ -4290,29 +4360,20 @@ html[data-wipe="left"]::view-transition-new(root) {
 }
 
 @media (max-width: 60rem) {
-/* NavBar at hamburger widths: the panel folds behind the toggle, and the
-   pieces that live in or beside the folded menu take their narrow shape.
+/* NavBar at hamburger widths: the toggle stands in for the bar's links, and
+   what stays beside it takes its narrow shape.
    orangui's COMPONENTS_CSS applies these at the kit's 60rem breakpoint; a
    host that folds wider adds NAV_FOLD_CSS under its own query as well. */
 
-/* A grid, not a wrapping flex row: the header row (brand, persistent
-   slot, toggle) is row one and the panel is row two, so the nav's
-   max-height clamps the panel to the space under the header (a flex line
-   never shrinks). The fr row takes only what the panel needs while that
-   fits, so the menu is unclamped wherever its rows fit. */
+/* One row: brand, persistent slot, toggle. */
 .nav-wrapper nav {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-rows: auto minmax(0, 1fr);
     justify-items: center;
     box-sizing: border-box;
-    max-height: 100vh;
-    max-height: 100dvh;
-    /* The header row's inset, the same on every side. */
+    /* The row's inset, the same on every side. */
     --nav-pad: var(--space-3);
     padding: var(--nav-pad);
-    /* no row-gap: the collapsed panel is a zero-height row, and a gap
-       would add phantom space below the toggle row */
     gap: 0 var(--space-2);
 }
 /* The header row's three items share one center line. */
@@ -4333,322 +4394,16 @@ html[data-wipe="left"]::view-transition-new(root) {
     justify-self: end;
     align-self: center;
 }
+
+/* The links and the trailing item are in the menu drawer, or about to be:
+   the first draw has them here. */
 .nav-panel {
-    /* One link row's vertical padding and the gap between rows; an
-       app that caps the link list in whole rows counts in these. */
-    --nav-row-pad: var(--space-3);
-    --nav-row-gap: var(--space-3);
-    /* The space between the panel's rule and the first link row, and
-       under the last row above the trailing rule. */
-    --nav-list-start: var(--space-4);
-    --nav-list-end: var(--space-4);
-    /* The theme row's trigger padding. */
-    --nav-trigger-pad: var(--space-2);
-    /* The open menu lays over the page from the nav's bottom edge instead of
-       pushing the page down: it leaves the grid, whose area would inset it by
-       the nav's padding, and runs edge to edge. Its own stacking context, so
-       its sink paints over the page and not under the sticky wrapper's fill. */
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    z-index: 0;
-    background-color: var(--bg-sink);
-    min-height: 0;
-    display: grid;
-    /* explicit full-width column: the implicit auto column would be
-       content-sized and pinned right by the desktop justify-content */
-    grid-template-columns: minmax(0, 1fr);
-    /* The rule under the header row as it opens, and the one under the
-       menu, both edge to edge. */
-    border-top: 1px solid transparent;
-    border-bottom: 1px solid transparent;
-    /* Closed it is laid out but hidden a touch above its place, so it can
-       slide and fade in without anything around it reflowing: in quickly
-       with a strong ease-out, out faster with an ease-in. */
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(-0.5rem);
-    transition:
-        opacity 120ms ease-in,
-        transform 120ms ease-in,
-        border-top-color 120ms ease-in,
-        border-bottom-color 120ms ease-in,
-        visibility 0s linear 120ms;
-}
-.nav-panel-open {
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-    border-top-color: var(--border-primary);
-    border-bottom-color: var(--border-primary);
-    box-shadow: var(--shadow-md);
-    transition:
-        opacity 180ms cubic-bezier(0.23, 1, 0.32, 1),
-        transform 180ms cubic-bezier(0.23, 1, 0.32, 1),
-        border-top-color 180ms ease-out,
-        border-bottom-color 180ms ease-out,
-        visibility 0s;
-}
-/* nowrap + flex-start undo the desktop bar's flex-wrap/justify-end so the
-   collapsing column can't wrap into narrow columns while the open animation
-   grows the panel height. */
-.nav-panel .nav-panel-inner {
-    flex-direction: column;
-    flex-wrap: nowrap;
-    align-items: stretch;
-    justify-content: flex-start;
-    gap: 0;
-    overflow: hidden;
-    min-height: 0;
-    padding-left: var(--nav-pad);
-    padding-right: var(--nav-pad);
-}
-/* The links show every row, capped only by the window: past the cap
-   they scroll a row at a time. The trailing item (the theme picker)
-   sits right under them as the panel's base and stays on screen. The
-   space above its rule is the list's own bottom padding, which scrolls
-   with the rows. */
-.nav-panel .nav-links {
-    flex-direction: column;
-    flex-wrap: nowrap;
-    align-items: stretch;
-    justify-content: flex-start;
-    gap: var(--nav-row-gap);
-    height: auto;
-    box-sizing: border-box;
-    /* The space between the rule and the first row is the list's own
-       padding, so rows scroll under the rule itself and not under a
-       band below it; scroll-padding keeps the snap at the same inset. */
-    padding-top: var(--nav-list-start);
-    padding-bottom: var(--nav-list-end);
-    scroll-padding-top: var(--nav-list-start);
-    /* The window less the menu around the list: the header bar and the
-       panel's rule above it (73px on a phone) and the trailing row with
-       the nav's bottom inset below it (61px), with a little to spare. */
-    max-height: calc(100vh - 8.5rem);
-    max-height: calc(100dvh - 8.5rem);
-    scroll-snap-type: y mandatory;
-    /* The list keeps its own height while the panel grows around it
-       and the inner clips it: a scroller that grew from nothing came
-       up scrolled to its end in Safari, the first row cut off. */
-    flex: 0 0 auto;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    overflow-anchor: none;
-    -webkit-overflow-scrolling: touch;
-    /* Scrolls, but shows no scrollbar. */
-    scrollbar-width: none;
-}
-.nav-panel .nav-links::-webkit-scrollbar {
     display: none;
-}
-.nav-panel .nav-panel-inner > :not(.nav-links) {
-    flex-shrink: 0;
-}
-.nav-panel .nav-links li {
-    width: 100%;
-    height: auto;
-    scroll-snap-align: start;
-}
-/* Every direct panel link item stretches — including composed widgets
-   (e.g. a NavDropdown wrapper div) that tag enumeration would miss. */
-.nav-panel .nav-links > li > * {
-    width: 100%;
-}
-.nav-panel .nav-links > li > a,
-.nav-panel .nav-links > li > button.nav-link {
-    height: auto;
-    text-align: center;
-    font-size: 0.95rem;
-    padding: var(--nav-row-pad) var(--space-4);
-    justify-content: center;
-}
-/* A dropdown in the links slot stretches its trigger with its siblings;
-   scoping under .nav-links leaves the trailing-slot picker's compact
-   centered row alone. */
-.nav-panel .nav-links .nav-dropdown-trigger {
-    width: 100%;
-    justify-content: center;
-    padding-top: var(--nav-row-pad);
-    padding-bottom: var(--nav-row-pad);
-}
-/* The trailing slot is the folded menu's footer band: a solid fill over
-   the grid, under a rule, bleeding to the panel edges (inside the inner's
-   padding box, so overflow won't clip it; matches the inner's padding),
-   with the same room below its buttons as above them. */
-.nav-panel .nav-trailing {
-    margin-left: calc(-1 * var(--nav-pad));
-    margin-right: calc(-1 * var(--nav-pad));
-    padding: var(--space-3) var(--nav-pad);
-    border-top: 1px solid var(--border-primary);
-    background-color: var(--bg-primary);
-}
-
-/* The band's padding is the footer's room above and below, so a row in it
-   adds none of its own. */
-.nav-panel .nav-trailing-row {
-    padding-bottom: 0;
-}
-
-/* In the folded menu the palette square sits in its band with no pull
-   toward the links. */
-.nav-panel .nav-trailing > .theme-picker:first-child {
-    margin-left: 0;
-}
-/* ThemePicker as the panel's trailing item. */
-.nav-panel .theme-picker {
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-3);
-    height: auto;
-}
-.nav-panel .nav-dropdown-trigger {
-    height: auto;
-    font-size: 0.95rem;
-    padding: var(--nav-trigger-pad) var(--space-4);
-}
-/* Make .nav-dropdown static so the open dropdown's containing block is the
-   relative <nav> (inside the sticky .nav-wrapper) rather than .nav-dropdown.
-   That keeps it pinned to the sticky nav while scrolling, and escapes the
-   panel's overflow:hidden clip since nav isn't a descendant of that clip. */
-.nav-panel .nav-dropdown {
-    position: static;
-}
-.nav-panel .nav-dropdown-content {
-    position: absolute;
-    top: auto;
-    right: auto;
-    left: auto;
-    margin-top: var(--space-2);
-    max-height: 50vh;
-    overflow-y: auto;
-}
-/* A dropdown in the scrolling link list opens in flow, as a sub-list
-   under its own trigger: it scrolls with the list and grows it, so every
-   row is reachable by scrolling. Relative, not static, so its z-index
-   still lifts it over the click-away backdrop. */
-.nav-panel .nav-links .nav-dropdown-content {
-    position: relative;
-    width: 100%;
-    max-height: none;
-    overflow: visible;
-    box-shadow: none;
-    padding: 0;
-    /* No margin of its own: closed it takes no space at all, so a row of
-       dropdowns spaces exactly like a row of plain links. */
-    margin-top: 0;
-    border: none;
-    background: none;
-    min-width: 0;
-    /* Always laid out, as a one-row grid that is 0fr closed and 1fr open.
-       The height snaps (at once on open, after the fade on close) and only
-       opacity and the rows' slide move, so the list never reflows frame by
-       frame. No scale here: the rows slide instead. */
-    display: grid;
-    grid-template-rows: 0fr;
-    opacity: 0;
-    visibility: hidden;
-    transform: none;
-    transition:
-        opacity 100ms ease-in,
-        grid-template-rows 0s linear 100ms,
-        visibility 0s linear 100ms;
-}
-.nav-panel .nav-links .nav-dropdown-open .nav-dropdown-content {
-    grid-template-rows: 1fr;
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-    transition:
-        grid-template-rows 0s,
-        opacity 150ms cubic-bezier(0.23, 1, 0.32, 1),
-        visibility 0s;
-}
-/* The rows become a wrapping row of chips, zwiper's chip look, so the
-   choices read apart from the full-width link buttons around them. The
-   box clips to the grid row's height while it animates, with padding
-   below for the chips' shadow, and slides down a touch as it opens. */
-.nav-panel .nav-links .nav-dropdown-rows {
-    min-height: 0;
-    overflow: hidden;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-2);
-    padding: 0;
-    transform: translateY(-0.4rem);
-    transition:
-        transform 100ms ease-in,
-        padding 0s linear 100ms;
-}
-.nav-panel .nav-links .nav-dropdown-open .nav-dropdown-rows {
-    padding: var(--space-1) var(--space-1) var(--space-3);
-    transform: none;
-    transition:
-        transform 150ms cubic-bezier(0.23, 1, 0.32, 1),
-        padding 0s;
-}
-.nav-panel .nav-links .nav-dropdown-item,
-.nav-panel .nav-links a.nav-dropdown-item:visited {
-    display: inline-block;
-    width: auto;
-    padding: var(--space-1) var(--space-3);
-    border: 1px solid var(--border-muted);
-    border-radius: var(--chip-radius);
-    background-color: var(--bg-primary);
-    font-size: 0.8rem;
-    color: var(--ink-text-muted, var(--text-muted));
-    text-align: center;
-    transition:
-        color 0.15s,
-        border-color 0.15s;
-}
-.nav-panel .nav-links .nav-dropdown-item.active,
-.nav-panel .nav-links a.nav-dropdown-item.active:visited {
-    border-color: var(--accent-secondary);
-    color: var(--ink-accent-secondary, var(--accent-secondary));
-}
-/* Same hover as the link buttons: text and border to the accent, no
-   fill, over the shared 0.15s transition. */
-@media (hover: hover) {
-    .nav-panel .nav-links .nav-dropdown-item:hover,
-    .nav-panel .nav-links a.nav-dropdown-item:visited:hover {
-        background-color: var(--bg-primary);
-        border-color: var(--accent-primary);
-        color: var(--ink-accent-primary, var(--accent-primary));
-    }
-}
-.nav-panel .nav-links .nav-dropdown-label {
-    width: 100%;
-    text-align: center;
-}
-.nav-panel .nav-links .nav-dropdown::after {
-    display: none;
-}
-
-/* Short viewports (landscape phones): tighter rows so more of the menu fits
-   before the links have to scroll. */
-@media (max-height: 30rem) {
-    .nav-panel-open {
-        margin-top: var(--space-3);
-    }
-    .nav-panel {
-        --nav-list-start: var(--space-2);
-        --nav-list-end: var(--space-2);
-        --nav-row-pad: var(--space-2);
-        --nav-row-gap: var(--space-2);
-        --nav-trigger-pad: var(--space-2);
-    }
-    .nav-panel .theme-picker {
-        padding-top: var(--space-2);
-    }
 }
 
 .nav-persistent {
     display: flex;
-    gap: 2px;
+    gap: var(--icon-gap);
 }
 
 .nav-persistent .nav-cta {
@@ -4656,9 +4411,7 @@ html[data-wipe="left"]::view-transition-new(root) {
     font-size: 0.7rem;
 }
 
-/* The persistent slot holds the CTAs here, so the folded menu's own copies
-   hide, in the panel and in a drawer fold's rows alike. */
-.nav-panel .nav-cta-item,
+/* The persistent slot holds the CTAs here, so the drawer's own copies hide. */
 .menu-rows .nav-cta-item {
     display: none;
 }
@@ -4668,53 +4421,5 @@ html[data-wipe="left"]::view-transition-new(root) {
 .nav-persistent .nav-cta-icon {
     padding: 0;
 }
-
-/* The sheet is the folded menu's descendant, so the menu stays painted
-   while the sheet is up and folds in plain sight as the sheet slides in. It
-   stays painted through the slide away too: its own fade would ghost
-   the sliding sheet and its visibility would cut the slide short. It
-   holds still as well, since a transform on the panel would place the
-   fixed sheet in the panel's box rather than the window. */
-.nav-panel:has(.theme-picker-sheet .bottom-sheet:is(.show, .bottom-sheet-leaving)) {
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-}
-
-/* Short viewports (landscape phones): the open menu spans the full height, so
-   there's no clear bottom edge to retreat to; slide the banners off-screen. */
-@media (max-height: 500px) {
-    body:has(.nav-panel-open) .banner-stack {
-        transform: translateY(100vh);
-        transform: translateY(100dvh);
-    }
-}
-
-/* At hamburger widths the wipe runs down the screen instead, and light to
-   dark runs back up it. */
-::view-transition-new(root) {
-    animation-name: theme-wipe-down;
-}
-
-html[data-wipe="left"]::view-transition-new(root) {
-    animation-name: theme-wipe-up;
-}
-
-/* Reduced motion keeps only a quick fade: nothing slides. */
-@media (prefers-reduced-motion: reduce) {
-    .nav-panel,
-    .nav-panel .nav-links .nav-dropdown-rows {
-        transform: none;
-        transition:
-            opacity 100ms linear,
-            visibility 0s linear 100ms;
-    }
-
-    .nav-panel-open,
-    .nav-panel .nav-links .nav-dropdown-open .nav-dropdown-rows {
-        transition:
-            opacity 100ms linear,
-            visibility 0s;
-    }
 }
 }

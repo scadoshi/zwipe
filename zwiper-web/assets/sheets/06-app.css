@@ -634,6 +634,28 @@ textarea.input {
     pointer-events: none;
 }
 
+/* A clear layer over the whole page, toasts included, from the moment a
+   dialog or a hint starts to close. It takes every press for 430ms, which
+   with the frame or two before it draws covers a double tap's 450ms, so the
+   second press on Close or Cancel never lands on what was under it, and one
+   half a second later does. The keyframes hold the presses,
+   so the layer lets go when the time is up even before it leaves the page,
+   and reduced motion keeps it, since nothing moves. */
+.press-hold {
+    position: fixed;
+    z-index: 10000;
+    inset: 0;
+    pointer-events: none;
+    animation: press-hold 430ms;
+}
+
+@keyframes press-hold {
+    from,
+    to {
+        pointer-events: auto;
+    }
+}
+
 @keyframes alert-dialog-grow {
     from {
         opacity: 0;
@@ -1062,6 +1084,10 @@ textarea.input {
     }
 }
 
+.hint-close:active {
+    background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
+}
+
 .hint-foot {
     display: flex;
     flex-wrap: wrap;
@@ -1107,6 +1133,10 @@ textarea.input {
     .hint-foot > :is(a, button):hover {
         background: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
     }
+}
+
+.hint-foot > :is(a, button):active {
+    background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
 /* A hint's close is a filled square button, like every other clear x. */

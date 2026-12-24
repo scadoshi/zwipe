@@ -122,9 +122,9 @@
                     // rather than the default dark.
                     var themed = getComputedStyle(document.body);
                     var edge = themed.getPropertyValue("--bg-primary").trim();
-                    if (edge) document.documentElement.style.setProperty("--page-edge", edge);
+                    if (edge) document.documentElement.style.setProperty("--bg-primary", edge);
                     var thumb = themed.getPropertyValue("--border-secondary").trim();
-                    if (thumb) document.documentElement.style.setProperty("--page-thumb", thumb);
+                    if (thumb) document.documentElement.style.setProperty("--border-secondary", thumb);
                 } catch (e) {}
                 try {
                     // zite's pip_store: "classic", or the earlier "natural" a stored choice may

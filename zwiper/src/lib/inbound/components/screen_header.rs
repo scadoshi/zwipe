@@ -8,7 +8,7 @@
 //! for what it shows (a card, a set) leaves the middle empty and puts
 //! `components::ScreenTitle` at the top of its content.
 
-use components::{BackArrow, HeaderTitle, NavBar, NavFold};
+use components::{BackArrow, HeaderTitle, NavBar};
 use dioxus::prelude::*;
 
 use crate::inbound::components::card_search::HeaderSearch;
@@ -74,7 +74,6 @@ pub fn ScreenHeader(
                 trailing: rsx! {
                     MenuFooter { open, help }
                 },
-                fold: NavFold::Drawer,
             }
         }
         HelpDialog { open: help }
