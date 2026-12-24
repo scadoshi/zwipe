@@ -83,6 +83,8 @@ pub fn OracleTagExamples(
     let layer = use_overlay_back(open);
     // The panel takes focus as it opens and gives it back to its opener as it closes.
     keys::use_sheet_focus(open.into(), ".examples-overlay");
+    // Its dim is a sheet's, which the kit holds a double tap on already.
+    orangui::use_press_hold(".examples-overlay > .sheet-header > .sheet-close");
     let source = try_use_context::<ExamplesSource>();
     let mut hint_again = hint_open;
     let tag = use_signal(|| slug.clone());

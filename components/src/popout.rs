@@ -18,6 +18,7 @@
 //! closes.
 
 use dioxus::prelude::*;
+use orangui::use_press_hold;
 
 /// Which edge of its source the popout lines up with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,7 +51,8 @@ pub(crate) struct Popout {
     /// A selector for the popout's body, which holds its full size while the box morphs.
     pub(crate) body: &'static str,
     /// A selector for what closes the popout at a tap: its close button, its click-away layer,
-    /// a choice that ends it. The script starts the close in that tap's own event.
+    /// a choice that ends it. The script starts the close in that tap's own event, and the kit
+    /// holds the presses after it, so a double tap's second one lands on nothing.
     pub(crate) closers: &'static str,
     /// Which edge of the source it lines up with.
     pub(crate) align: Align,
@@ -103,6 +105,7 @@ pub(crate) fn use_popout(popout: Popout, open: ReadSignal<bool>, before_open: &'
         document::eval(POPOUT_JS);
         document::eval(&popout.register_js());
     });
+    use_press_hold(popout.closers);
     use_effect(move || {
         let script = if open() {
             format!("{before_open}{}", popout.call_js("open"))

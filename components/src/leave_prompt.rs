@@ -1,6 +1,10 @@
 //! The dialog that asks before a screen with unsaved changes is left, on web and in the app.
 
 use dioxus::prelude::*;
+use orangui::use_press_hold;
+
+/// What closes the prompt at a press: its dim, Stay and Leave.
+const CLOSERS: &str = ".leave-overlay, .leave-dialog .alert-dialog-actions > button";
 
 /// What the dialog says, from the screen that armed its leave guard.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -19,9 +23,11 @@ pub struct LeaveCopy {
 /// layer, a hint's dialog included. Stay comes first and is the safe choice:
 /// the dim and Escape both call `on_stay`, Escape through the kit's hidden
 /// `.alert-dialog-escape` button. Leave is the danger action, so Enter never
-/// presses it.
+/// presses it. The second press of a double tap on the dim or a button lands
+/// on nothing, as with the kit's own dialogs.
 #[component]
 pub fn LeavePrompt(copy: LeaveCopy, on_stay: Callback<()>, on_leave: Callback<()>) -> Element {
+    use_press_hold(CLOSERS);
     rsx! {
         div {
             class: "alert-dialog-overlay leave-overlay",
