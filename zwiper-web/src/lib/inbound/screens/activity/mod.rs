@@ -54,7 +54,7 @@ fn ActivitySkeleton() -> Element {
 }
 
 /// Activity. The fetch runs once per visit with the skeleton up; a failure
-/// toasts and says so with Retry, which fetches again under the skeleton,
+/// says so on the page with Retry, which fetches again under the skeleton,
 /// and an account with nothing swiped gets one line.
 #[component]
 pub fn Activity() -> Element {
@@ -76,8 +76,9 @@ pub fn Activity() -> Element {
         is_loading.set(true);
         load_failed.set(false);
         spawn(async move {
+            // Quiet: the page says it failed, with Retry, so a toast would only repeat it.
             match authed
-                .try_run("load_activity", |c, s| async move { c.activity(&s).await })
+                .try_run_quiet("load_activity", |c, s| async move { c.activity(&s).await })
                 .await
             {
                 Ok(mut found) => {
