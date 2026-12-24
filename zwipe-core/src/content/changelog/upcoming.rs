@@ -8,6 +8,21 @@ use crate::version::Version;
 /// version holds the big features; each patch over it groups the smaller
 /// changes that belong together.
 pub const UPCOMING: &[Release] = &[
+    // Themes, the menu, dialogs, hints and pressed buttons.
+    Release {
+        version: Version::new(1, 38, 1),
+        date: None,
+        entries: &[
+            "A picked theme fades over the whole page instead of sweeping across it",
+            "On the web and zwipe.net, the header's links show as soon as the header does",
+            "The menu scrolls on a phone held sideways",
+            "Themes opened from the menu draws over it and closes first",
+            "Hints opened in a drawer sit beside their ? and stay on the screen",
+            "Escape closes a dialog or a hint and leaves the drawer under it open",
+            "A double tap that closes a dialog, a hint or the menu never presses what was behind it",
+            "Back, Log out, Flip and a card's buttons answer a press as every other button does",
+        ],
+    },
     // The Home hand and card fixes.
     Release {
         version: Version::new(1, 38, 0),
@@ -22,7 +37,7 @@ pub const UPCOMING: &[Release] = &[
             "Playstyle colors on Home show their symbol and percent wherever they fit",
             "On Vantablack, menus, drawers, dialogs and notices have a faint edge",
             "On narrow screens, the card search on the web and zwipe.net sits in the header's corner when there is no back arrow",
-            "Playstyle and Activity have a Retry when they can't load",
+            "Playstyle and Activity have a Retry when they can't load, with no notice repeating it on the web",
             "Leaving a screen while one of its dialogs is open closes the dialog instead of crashing the app",
             "Activity's loading screen has the same shape as the page that replaces it",
         ],
