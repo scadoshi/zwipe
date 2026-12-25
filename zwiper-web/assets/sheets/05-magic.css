@@ -1,3 +1,166 @@
+/* ---- More options (orangui::MoreMenu) and its popout shell ----
+   A dots button drops a short menu of what its header keeps off the page at
+   rest. The menu is a dropping popout as wide as its longest item. Its
+   rules load on their own (MORE_MENU_CSS), after COMPONENTS_CSS. */
+
+/* A popout is a panel's box (the raised surface, corner and float shadow,
+   with no outline) set loose in the window, its script placing it. It shows
+   from when the script places it until it has run back in. */
+.popout {
+    position: fixed;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    overflow: hidden;
+    z-index: calc(var(--overlay-z, 240) + 1);
+    visibility: hidden;
+}
+
+:where(.popout) {
+    width: min(21rem, calc(100vw - 2 * var(--space-2)));
+    max-height: min(var(--popout-room, 70vh), 28rem, var(--popout-fit, 100vh));
+    background-color: var(--bg-raised);
+    border-radius: var(--panel-radius);
+    box-shadow: var(--shadow-md);
+}
+
+.popout.popout-placed {
+    visibility: visible;
+}
+
+/* Hidden at once, chips and all: the kit's chips transition every
+   property, visibility too, which would keep them drawn for their 0.2s
+   after the popout hides. */
+.popout:not(.popout-placed) * {
+    transition: none;
+}
+
+.popout.popout-closing {
+    pointer-events: none;
+}
+
+/* What a growing popout opened out of stays hidden while it is out, and
+   unseen while the popout runs back into it, though a tap on it then
+   reopens. */
+.popout-source {
+    visibility: hidden;
+    transition: none;
+}
+
+.popout-landing {
+    opacity: 0;
+    transition: none;
+}
+
+.btn-action.more-menu-button {
+    flex: none;
+    padding: 0;
+}
+
+/* The menu's layer takes no room in its header. */
+.more-menu {
+    display: contents;
+}
+
+/* The click-away layer takes a drag as it takes a tap, so the page stays
+   still under an open menu. */
+.more-menu-backdrop {
+    z-index: var(--overlay-z, 240);
+    touch-action: none;
+}
+
+:where(.popout.more-menu-popout) {
+    width: max-content;
+    max-width: calc(100vw - 2 * var(--space-2));
+}
+
+.more-menu-body {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+}
+
+:where(.more-menu-body) {
+    gap: var(--space-1);
+    padding: var(--space-2);
+}
+
+/* An item is a row of the menu, tall enough to tap, in the page's own text
+   whatever heading it hangs from. */
+.more-menu-item {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    border: 0;
+    font-family: inherit;
+    text-align: left;
+    text-transform: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+:where(.more-menu-item) {
+    min-height: 2.75rem;
+    padding: 0 var(--space-3);
+    border-radius: var(--chip-radius);
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: normal;
+}
+
+/* A group starts after a break: a wider gap than the one between items. */
+.more-menu-item.more-menu-break {
+    margin-top: var(--space-3);
+}
+
+@media (hover: hover) {
+    .more-menu-item:not(:disabled):hover {
+        background-color: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
+    }
+}
+
+.more-menu-item:not(:disabled):active {
+    background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
+}
+
+/* A destructive item is the error ink on a faint error tint that deepens
+   under the pointer and the press, never the filled red. The kit's
+   destructive confirm is the same tint, so the color holds from the menu to
+   the dialog. */
+.more-menu-item-danger {
+    background-color: color-mix(in srgb, var(--color-error) 16%, var(--bg-primary));
+    color: var(--ink-color-error, var(--color-error));
+}
+
+/* An item is a button, so it casts the control shadow a pressable thing
+   casts; a flat tint alone would read as a read-only chip. A press drops it. */
+.more-menu-item:not(:disabled, :active) {
+    box-shadow: var(--shadow-control);
+}
+
+@media (hover: hover) {
+    .more-menu-item-danger:not(:disabled):hover {
+        background-color: color-mix(in srgb, var(--color-error) 24%, var(--bg-primary));
+    }
+}
+
+.more-menu-item-danger:not(:disabled):active {
+    background-color: color-mix(in srgb, var(--color-error) 30%, var(--bg-primary));
+}
+
+.more-menu-item:focus-visible {
+    outline: 1px solid var(--accent-primary);
+    outline-offset: 2px;
+}
+
+.more-menu-item:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
 /* The Magic rules for the components crate, on top of orangui's COMPONENTS_CSS.
  * Inlined by zwiper and zite through the MAGIC_CSS constant, after orangui's
  * THEMES_CSS and COMPONENTS_CSS. Rules reference theme CSS variables, so a
@@ -7231,15 +7394,9 @@ h3.group-heading {
     }
 }
 
-/* ---- More options (components::MoreMenu) ----
-   A header's dots button, the size and fill of the Swipe button beside it,
-   drops a short menu of what the header keeps off the page at rest. The menu
-   is a dropping popout as wide as its longest item. */
-.btn-action.more-menu-button {
-    flex: none;
-    padding: 0;
-}
-
+/* ---- More options (orangui::MoreMenu) ----
+   The kit's own rules for the dots button and its menu are the first in this
+   sheet; these are Zwipe's additions to them. */
 /* Beside a heading (a deck's name, a section's title) the dots are the size of
    the heading's `?`: the button scale's sm step, with a hit area that reaches
    past the square to 44px tall and half a gap to each side. */
@@ -7269,103 +7426,11 @@ h3.group-heading {
     margin-left: 0;
 }
 
-/* The menu's layer takes no room in its header. */
-.more-menu {
-    display: contents;
-}
-
-/* The click-away layer takes a drag as it takes a tap, so the page stays
-   still under an open menu. */
-.more-menu-backdrop {
-    z-index: var(--overlay-z, 240);
-    touch-action: none;
-}
-
+/* The menu is as wide as its longest item. The shared `.popout` rule in the
+   screen sheets outranks the kit's own width for it. */
 .popout.more-menu-popout {
     width: max-content;
     max-width: calc(100vw - 2 * var(--space-2));
-}
-
-.more-menu-body {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    box-sizing: border-box;
-    padding: var(--space-2);
-}
-
-/* An item is a row of the menu, tall enough to tap, in the page's own text
-   whatever heading it hangs from. */
-.more-menu-item {
-    display: flex;
-    align-items: center;
-    min-height: 2.75rem;
-    margin: 0;
-    padding: 0 var(--space-3);
-    border: 0;
-    border-radius: var(--chip-radius);
-    background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
-    color: var(--text-primary);
-    font-family: inherit;
-    font-size: 0.875rem;
-    font-weight: 500;
-    line-height: 1.25;
-    letter-spacing: normal;
-    text-align: left;
-    text-transform: none;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-}
-
-/* A group starts after a break: a wider gap than the one between items. */
-.more-menu-item.more-menu-break {
-    margin-top: var(--space-3);
-}
-
-@media (hover: hover) {
-    .more-menu-item:not(:disabled):hover {
-        background-color: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
-    }
-}
-
-.more-menu-item:not(:disabled):active {
-    background-color: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
-}
-
-/* A destructive item is the error ink on a faint error tint that deepens
-   under the pointer and the press, never the filled red. The kit's
-   destructive confirm is the same tint, so the color holds from the menu to
-   the dialog. */
-.more-menu-item-danger {
-    background-color: color-mix(in srgb, var(--color-error) 16%, var(--bg-primary));
-    color: var(--ink-color-error, var(--color-error));
-}
-
-/* An item is a button, so it casts the control shadow a pressable thing
-   casts; a flat tint alone would read as a read-only chip. A press drops it. */
-.more-menu-item:not(:disabled, :active) {
-    box-shadow: var(--shadow-control);
-}
-
-@media (hover: hover) {
-    .more-menu-item-danger:not(:disabled):hover {
-        background-color: color-mix(in srgb, var(--color-error) 24%, var(--bg-primary));
-    }
-}
-
-.more-menu-item-danger:not(:disabled):active {
-    background-color: color-mix(in srgb, var(--color-error) 30%, var(--bg-primary));
-}
-
-.more-menu-item:focus-visible {
-    outline: 1px solid var(--accent-primary);
-    outline-offset: 2px;
-}
-
-.more-menu-item:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
 }
 
 .group-count {

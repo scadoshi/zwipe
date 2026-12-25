@@ -474,8 +474,24 @@ pub const DECK_PAGE_CSS: &str = include_str!("../assets/deck_page.css");
 
 /// The Magic rules: oracle text, keyword chips, card rows, the flippable card
 /// image, the changelog, the color bars and the mana glyph inside a chip. Load it after
-/// orangui's [`COMPONENTS_CSS`] and before [`APP_CSS`] or [`SITE_CSS`].
-pub const MAGIC_CSS: &str = include_str!("../assets/magic.css");
+/// orangui's [`COMPONENTS_CSS`] and before [`APP_CSS`] or [`SITE_CSS`]. orangui's rules for its
+/// [`MoreMenu`] open the sheet, so a host that loads this one has the menu's too.
+pub const MAGIC_CSS: &str = match std::str::from_utf8(MAGIC_BYTES) {
+    Ok(css) => css,
+    Err(_) => MAGIC_OWN_CSS,
+};
+
+/// This crate's own rules, the part of [`MAGIC_CSS`] after the menu's.
+const MAGIC_OWN_CSS: &str = include_str!("../assets/magic.css");
+
+/// [`MAGIC_CSS`] as bytes: `concat!` takes literals only, and the kit's sheet is a constant.
+const MAGIC_BYTES: &[u8; orangui::MORE_MENU_CSS.len() + MAGIC_OWN_CSS.len()] = &{
+    let mut css = [0; orangui::MORE_MENU_CSS.len() + MAGIC_OWN_CSS.len()];
+    let (menu, own) = css.split_at_mut(orangui::MORE_MENU_CSS.len());
+    menu.copy_from_slice(orangui::MORE_MENU_CSS.as_bytes());
+    own.copy_from_slice(MAGIC_OWN_CSS.as_bytes());
+    css
+};
 
 /// The screen rules the app and the web both draw with, in `main.css`'s
 /// order. zwiper and zwiper-web load it right after [`APP_CSS`] and before
