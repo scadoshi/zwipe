@@ -202,9 +202,11 @@ impl SwipeState {
             self.set_traversing_axis();
         }
 
-        let (Some(distance_from_start), Some(speed)) =
-            (self.distance_from_start_point(), self.speed())
-        else {
+        let (Some(distance_from_start), Some(DeltaPoint { x, y, .. }), Some(speed)) = (
+            self.distance_from_start_point(),
+            self.delta_from_start_point(),
+            self.speed(),
+        ) else {
             return;
         };
 
@@ -212,46 +214,16 @@ impl SwipeState {
             || (distance_from_start > DISTANCE_THRESHOLD_FOR_SPEED_TO_BE_VALID
                 && (speed > config.speed_threshold || self.is_down_flick()))
         {
-            match self.traversing_axis {
-                Some(Axis::X) => {
-                    let Some(DeltaPoint { x, .. }) = self.delta_from_start_point() else {
-                        return;
-                    };
-
-                    if x < 0.0 {
-                        let direction = Dir::Left;
-                        if config.allowed_directions.contains(&direction) {
-                            self.latest_swipe = Some(direction);
-                        }
-                    }
-                    if x > 0.0 {
-                        let direction = Dir::Right;
-                        if config.allowed_directions.contains(&direction) {
-                            self.latest_swipe = Some(direction);
-                        }
-                    }
-                }
-
-                Some(Axis::Y) => {
-                    let Some(DeltaPoint { y, .. }) = self.delta_from_start_point() else {
-                        return;
-                    };
-
-                    if y < 0.0 {
-                        let direction = Dir::Up;
-                        if config.allowed_directions.contains(&direction) {
-                            self.latest_swipe = Some(direction);
-                        }
-                    }
-                    if y > 0.0 {
-                        let direction = Dir::Down;
-                        if config.allowed_directions.contains(&direction) {
-                            self.latest_swipe = Some(direction);
-                        }
-                    }
-                }
-
-                None => (),
+            let direction = match self.traversing_axis {
+                Some(Axis::X) if x < 0.0 => Some(Dir::Left),
+                Some(Axis::X) if x > 0.0 => Some(Dir::Right),
+                Some(Axis::Y) if y < 0.0 => Some(Dir::Up),
+                Some(Axis::Y) if y > 0.0 => Some(Dir::Down),
+                Some(Axis::X | Axis::Y) | None => None,
+            };
+            if let Some(direction) = direction.filter(|dir| config.allowed_directions.contains(dir))
+            {
+                self.latest_swipe = Some(direction);
             }
         }
 
