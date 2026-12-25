@@ -136,7 +136,7 @@ pub(crate) fn use_popout(popout: Popout, open: ReadSignal<bool>, before_open: &'
 /// it at once.
 const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
   const P = window.__zwipePopout = { all: {} };
-  const MS = 240, OUT_MS = 180, GAP = 4, FRAME = 17, EDGE = 8, AGAIN = 430, EASE = 'cubic-bezier(0.23, 1, 0.32, 1)', CLOSE_EASE = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+  const MS = 240, OUT_MS = 180, GAP = 4, FRAME = 17, EDGE = 8, AGAIN = 430, DRIFT = 6, EASE = 'cubic-bezier(0.23, 1, 0.32, 1)', CLOSE_EASE = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)';
   const onScreen = (el) => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Hands the focus back to what held it when the popout opened, else to the button it grew from.
@@ -149,6 +149,15 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
     const S = P.all[cfg.id] || (P.all[cfg.id] = { anchor: { el: null, at: 0 } });
     Object.assign(S, cfg);
   };
+  // How far a button takes presses past its own box: on a touch screen its ::before and ::after,
+  // centered on it, are bigger than what it draws.
+  const reach = (button) => {
+    const box = button.getBoundingClientRect();
+    return Math.max(0, ...['::before', '::after'].map((part) => {
+      const area = getComputedStyle(button, part);
+      return Math.max(parseFloat(area.width) - box.width, parseFloat(area.height) - box.height) / 2 || 0;
+    }));
+  };
   // Notes the button last pressed, in the capture phase ahead of every handler, so its popout can
   // open by it.
   const mark = (e) => {
@@ -156,19 +165,21 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
     for (const S of Object.values(P.all)) {
       const button = e.target.closest('[data-action="' + S.action + '"]');
       if (!button) continue;
-      S.anchor = { el: button, at: performance.now() };
+      S.anchor = { el: button, at: performance.now(), x: down.x, y: down.y, reach: reach(button) };
       if (e.type === 'click' && e.detail && !out(S)) opened = { id: S.id, at: e.timeStamp, box: button.getBoundingClientRect() };
     }
   };
   // The second press of a double press reaches nothing: one sent within AGAIN of the click that
-  // opened a popout, inside the box its button had. It goes by when the press was sent, so a page
-  // slow to draw the popout drops it too. A press anywhere else goes through, and so does a key's,
-  // whose click has no detail.
-  let opened = null, again = false;
+  // opened a popout, inside the box its button had or near where the first press landed. Near is
+  // as far as the button reaches past its box, and DRIFT px more for a hand that moves between the
+  // two. It goes by when the press was sent, so a page slow to draw the popout drops it too. A
+  // press anywhere else goes through, and so does a key's, whose click has no detail.
+  let opened = null, again = false, down = { x: 0, y: 0 };
   const dropAgain = (e) => {
     if (e.type === 'pointerdown') {
-      const b = opened && opened.box;
-      again = !!b && e.timeStamp - opened.at < AGAIN && e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom;
+      const b = opened && opened.box, first = opened && P.all[opened.id].anchor;
+      again = !!b && e.timeStamp - opened.at < AGAIN && (e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom || Math.hypot(e.clientX - first.x, e.clientY - first.y) <= first.reach + DRIFT);
+      if (!again) down = { x: e.clientX, y: e.clientY };
     }
     if (!again || (e.type === 'click' && !e.detail)) return;
     e.preventDefault();
@@ -582,7 +593,7 @@ mod tests {
                 "a press that opens one is noted with its time and its button's box",
             ),
             (
-                "e.timeStamp - opened.at < AGAIN && e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom",
+                "e.timeStamp - opened.at < AGAIN && (e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom || Math.hypot(e.clientX - first.x, e.clientY - first.y) <= first.reach + DRIFT)",
                 "only a press sent soon after, in that box, is dropped",
             ),
             ("AGAIN = 430", "no longer than the kit's press hold"),
