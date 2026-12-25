@@ -12,6 +12,9 @@
 //! ancestor that holds fixed boxes (a transform) is measured out, so the popout lands on its source
 //! wherever it is mounted. Reduced motion skips the growth.
 //!
+//! A popout comes out over or beside the button that opened it, so the second press of a double
+//! press is dropped: it would land on whatever the popout put there.
+//!
 //! A dropping popout ([`Popout::drop`], the Year popout and the more options menu) leaves its
 //! source shown: it opens just under it (or over it, when only the room above fits), fading and
 //! growing from that edge, and runs back the same way. It takes the focus on opening and hands it back to the source as it
@@ -133,7 +136,7 @@ pub(crate) fn use_popout(popout: Popout, open: ReadSignal<bool>, before_open: &'
 /// it at once.
 const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
   const P = window.__zwipePopout = { all: {} };
-  const MS = 240, OUT_MS = 180, GAP = 4, FRAME = 17, EDGE = 8, EASE = 'cubic-bezier(0.23, 1, 0.32, 1)', CLOSE_EASE = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+  const MS = 240, OUT_MS = 180, GAP = 4, FRAME = 17, EDGE = 8, AGAIN = 430, EASE = 'cubic-bezier(0.23, 1, 0.32, 1)', CLOSE_EASE = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)';
   const onScreen = (el) => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Hands the focus back to what held it when the popout opened, else to the button it grew from.
@@ -152,9 +155,26 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
     if (!(e.target instanceof Element)) return;
     for (const S of Object.values(P.all)) {
       const button = e.target.closest('[data-action="' + S.action + '"]');
-      if (button) S.anchor = { el: button, at: performance.now() };
+      if (!button) continue;
+      S.anchor = { el: button, at: performance.now() };
+      if (e.type === 'click' && e.detail && !out(S)) opened = { id: S.id, at: e.timeStamp, box: button.getBoundingClientRect() };
     }
   };
+  // The second press of a double press reaches nothing: one sent within AGAIN of the click that
+  // opened a popout, inside the box its button had. It goes by when the press was sent, so a page
+  // slow to draw the popout drops it too. A press anywhere else goes through, and so does a key's,
+  // whose click has no detail.
+  let opened = null, again = false;
+  const dropAgain = (e) => {
+    if (e.type === 'pointerdown') {
+      const b = opened && opened.box;
+      again = !!b && e.timeStamp - opened.at < AGAIN && e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom;
+    }
+    if (!again || (e.type === 'click' && !e.detail)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  };
+  for (const kind of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) window.addEventListener(kind, dropAgain, true);
   document.addEventListener('pointerdown', mark, true);
   document.addEventListener('click', mark, true);
   document.addEventListener('click', (e) => {
@@ -455,6 +475,8 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
   P.close = (id) => {
     const S = P.all[id], pop = document.getElementById(id);
     if (!S || !pop || !pop.classList.contains('popout-placed') || pop.classList.contains('popout-closing')) return;
+    // Closed, its button opens it again at once.
+    if (opened && opened.id === id) opened = null;
     if (S.end) S.end();
     if (S.drop) { drop(S, pop, null, 'close'); return; }
     const src = S.source;
@@ -550,6 +572,35 @@ mod tests {
                     .contains("for (const S of Object.values(P.all)) if (out(S)) P.close(S.id);"),
             "Escape closes it"
         );
+    }
+
+    #[test]
+    fn the_second_press_of_a_double_press_that_opens_a_popout_reaches_nothing() {
+        for (part, why) in [
+            (
+                "if (e.type === 'click' && e.detail && !out(S)) opened = { id: S.id, at: e.timeStamp, box: button.getBoundingClientRect() };",
+                "a press that opens one is noted with its time and its button's box",
+            ),
+            (
+                "e.timeStamp - opened.at < AGAIN && e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom",
+                "only a press sent soon after, in that box, is dropped",
+            ),
+            ("AGAIN = 430", "no longer than the kit's press hold"),
+            (
+                "if (!again || (e.type === 'click' && !e.detail)) return;",
+                "a key's press goes through",
+            ),
+            (
+                "for (const kind of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) window.addEventListener(kind, dropAgain, true);",
+                "the whole press is dropped, ahead of every handler on the page",
+            ),
+            (
+                "if (opened && opened.id === id) opened = null;",
+                "once closed, its button opens it again at once",
+            ),
+        ] {
+            assert!(POPOUT_JS.contains(part), "{why}");
+        }
     }
 
     #[test]
