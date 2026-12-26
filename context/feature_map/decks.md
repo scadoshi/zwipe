@@ -31,13 +31,13 @@ Routes: web `/decks`; app `Router::DeckList` at `/deck`. Purpose: every deck the
 
 ## Create deck `deck-new`
 
-Routes: web `/decks/new`; app `Router::CreateDeck` at `/deck/create`. Purpose: a new deck's profile: name, format, command zone, power level, tags and budget. Edit deck draws the same form, so this table covers both. States: ready at once (no load); a commander handed over from Commanders arrives already in the Commander field with the format set to Commander. A save that fails keeps the form; a name already taken shows "You already have a deck with that name" under the name field until it changes.
+Routes: web `/decks/new`; app `Router::CreateDeck` at `/deck/create`. Purpose: a new deck's profile: name, format, command zone, power level, tags, card targets and budget. Edit deck draws the same form, so this table covers both. States: ready at once (no load); a commander handed over from Commanders arrives already in the Commander field with the format set to Commander. A save that fails keeps the form; a name already taken shows "You already have a deck with that name" under the name field until it changes.
 
 | id | control | does | where | flag |
 |---|---|---|---|---|
 | deck-new.hint | `?` in the title | Opens the Create deck hint, which also opens once on its own | both | - |
 | deck-new.back | Back arrow | Leaves the form. With unsaved changes the leave guard asks "Leave without saving?" with Stay and Leave ("This deck won't be created.") | both | - |
-| deck-new.field-hint | `?` beside a field's label | Opens that field's hint (Deck name, Format, each command zone slot, Power level, the three tag fields, Land target, Price target) | both | - |
+| deck-new.field-hint | `?` beside a field's label | Opens that field's hint (Deck name, Format, each command zone slot, Power level, the three tag fields, Card targets, Price target) | both | - |
 | deck-new.name | Deck name field | The deck's name, up to 64 characters, with a live error line under it. Required: Save stays off until it holds text | both | - |
 | deck-new.format | Format field | Opens the Format picker | both | - |
 | deck-new.format.clear | × in the Format field | Clears the format | both | - |
@@ -64,9 +64,10 @@ Routes: web `/decks/new`; app `Router::CreateDeck` at `/deck/create`. Purpose: a
 | deck-new.oracle-tags.browse | Browse button in the Oracle tags picker | Opens the Oracle tag dictionary; its Use adopts a tag into the deck ("Tag added to deck", "Tag already added") | both | - |
 | deck-new.other-tags | Other tags chips | Toggle each descriptive tag | both | - |
 | deck-new.other-tags.clear | × on the Other tags label row | Clears them | both | - |
-| deck-new.land.fewer | `−` on Land target (Fewer lands) | Steps the land target down from the format's default or the set value | both | - |
-| deck-new.land.more | `+` on Land target (More lands) | Steps it up | both | - |
-| deck-new.land.clear | × on the Land target label row | Goes back to the format's default, shown as "N (default)" | both | - |
+| deck-new.card-targets | Card targets field | Opens the Card targets drawer. The field shows each target that has a number ("Lands 37", "Ramp 10") | both | - |
+| deck-new.card-targets.fewer | `−` on a target in the drawer: Lands, Ramp, Draw, Removal, Wipes | Steps that target down from the format's default or the set value, to 0 at the lowest | both | - |
+| deck-new.card-targets.more | `+` on a target in the drawer | Steps it up | both | - |
+| deck-new.card-targets.clear | × on a target's label row, there once the user set one | Goes back to the format's default, shown as "N (default)", or "Not set" where the format has none | both | - |
 | deck-new.price | Price target field | A decimal budget | both | - |
 | deck-new.price.clear | × in the Price target field | Clears it | both | - |
 | deck-new.price.currency | USD, EUR, TIX option buttons | Picks the budget's currency, which the deck page's prices start on | both | - |

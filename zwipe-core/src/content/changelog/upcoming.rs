@@ -8,6 +8,18 @@ use crate::version::Version;
 /// version holds the big features; each patch over it groups the smaller
 /// changes that belong together.
 pub const UPCOMING: &[Release] = &[
+    // Card targets and the swipe pile's order.
+    Release {
+        version: Version::new(1, 39, 0),
+        date: None,
+        entries: &[
+            "Card targets, a count to aim for on a deck's lands, ramp, card draw, removal and board wipes, with defaults you can change",
+            "A commander deck's swipe pile deals more of what the deck is short on",
+            "Kinds of cards you keep adding to a commander deck come up more for the rest of the day, and kinds you keep skipping come up less",
+            "The swipe pile no longer ranks a card by how often other players keep it",
+            "60-card decks aim for 24 lands by default, up from 17",
+        ],
+    },
     // Themes, the menu, dialogs, hints, pressed buttons and small fixes.
     Release {
         version: Version::new(1, 38, 1),

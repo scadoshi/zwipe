@@ -233,7 +233,7 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::H2("Review and refine"),
             Block::P(
-                "The deck view shows live stats, charts, and warnings with quick fixes. Trim with the remove flow, set a budget or land target, import or export. Each has its own guide below.",
+                "The deck view shows live stats, charts, and warnings with quick fixes. Trim with the remove flow, set a budget or card targets, import or export. Each has its own guide below.",
             ),
             Block::Image {
                 file: "getting-started/03-deck-cards-3.webp",
@@ -286,7 +286,7 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::H2("Synergy"),
             Block::P(
-                "On a commander deck, the [[bolt]] in the dock turns Synergy on and the stack starts with cards that fit your commander, best fits first. Off, you browse every legal card. See [[guide:synergy]].",
+                "On a commander deck, the [[bolt]] in the dock turns Synergy on and the stack starts with cards that fit your commander, best fits first, with more of what your deck is short on. Off, you browse every legal card. See [[guide:synergy]].",
             ),
             Block::Note("If synergy is still warming up, Zwipe shows the full pool and says so."),
             Block::H2("Filter, sort, and the maybeboard"),
@@ -666,6 +666,14 @@ pub static GUIDES: &[Guide] = &[
             Block::Note(
                 "If a commander's synergy isn't ready yet, Zwipe shows all cards and says \"Synergy warming up\" once.",
             ),
+            Block::H2("What your deck needs"),
+            Block::P(
+                "Until you pick a sort, the order also leans toward what the deck is short on. Zwipe compares the deck with its card targets for its size so far, so a half-full deck should hold about half of each. See [[guide:land-targets]].",
+            ),
+            Block::H2("What you're swiping today"),
+            Block::P(
+                "Your last 50 adds and skips in the deck today nudge the order by card role. Keep adding ramp and a little more ramp comes up. Keep skipping board wipes and you see fewer, unless the deck is short on them. It starts over the next day, and each deck counts only its own swipes.",
+            ),
             Block::H2("When the synergy picks run out"),
             Block::P(
                 "Each commander has a few hundred synergy picks. After them, the stack continues with cards like your deck, where a rare shared trait counts for more than a common one like ramp. Zwipe says so once. With a sort applied, the stack stops at the last synergy pick.",
@@ -992,17 +1000,29 @@ pub static GUIDES: &[Guide] = &[
     },
     Guide {
         slug: "land-targets",
-        title: "Set a land target",
-        summary: "Tell Zwipe how many lands you want and it warns you as the deck fills, so you don't finish short on mana.",
+        title: "Set card targets",
+        summary: "Tell Zwipe how many lands, ramp, card draw, removal and board wipes you want, and a commander deck's swipe pile deals more of what's missing.",
         tags: &["Deck building"],
         related: &["budgeting", "deck-stats"],
         blocks: &[
-            Block::Lead("Set how many lands you want and Zwipe warns you as the deck fills."),
-            Block::H2("Set the target"),
-            Block::P(
-                "Once the deck has a format, the Land target stepper shows the format's default, `37 (default)` for 100-card formats and `24 (default)` for 60-card ones. Step it to set your own, and × clears it. With no format it reads `Not set`.",
+            Block::Lead(
+                "Card targets are the counts a deck aims for: lands, ramp, card draw, removal and board wipes.",
             ),
-            Block::H2("Feedback"),
+            Block::H2("Set the targets"),
+            Block::P(
+                "Create deck and Edit deck have a Card targets field that shows the deck's numbers. Open it for a stepper per target. Step one to set your own, and × puts the default back.",
+            ),
+            Block::P(
+                "A 100-card deck starts at 37 lands, 10 ramp, 10 card draw, 8 removal and 3 board wipes. A 60-card deck starts at 24 lands and the rest read `Not set`, since those counts vary so much from deck to deck. With no format, nothing is set.",
+            ),
+            Block::P(
+                "Set a target to 0 if the deck doesn't want any. A card with two roles counts toward both.",
+            ),
+            Block::H2("What they do"),
+            Block::P(
+                "On a commander deck, cards that fill a gap come up sooner in the swipe pile. See [[guide:synergy]]. Lands also have a warning; the other targets never warn.",
+            ),
+            Block::H2("Land feedback"),
             Block::P(
                 "Cross the target while editing and Zwipe toasts \"Land target reached\" or \"Below land target\" with your target, like \"Land target reached (37)\", and a standing warning shows whenever you're under.",
             ),
@@ -1015,7 +1035,7 @@ pub static GUIDES: &[Guide] = &[
             Block::P(
                 "Open the add screen at or past target (yours, or the format default) and lands drop out of the stack: `Land` goes into the `Basic types` exclude filter. Remove that exclude to bring lands back; `Reset` keeps it, since it's the default at target. Reaching the target mid-session takes effect the next time you enter the screen.",
             ),
-            Block::Note("With no target set, warnings use your format's default land count."),
+            Block::Note("With no land target set, warnings use your format's default land count."),
         ],
     },
     Guide {
