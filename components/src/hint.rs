@@ -273,7 +273,7 @@ mod tests {
 
     #[test]
     fn a_topic_with_a_guide_links_to_it() {
-        let actions = guide_for_screen(HintTopic::LandTarget);
+        let actions = guide_for_screen(HintTopic::CardTargets);
         assert!(
             matches!(
                 actions.as_slice(),
