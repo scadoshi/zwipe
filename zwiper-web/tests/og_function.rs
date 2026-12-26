@@ -90,3 +90,27 @@ fn the_slug_cap_matches_zwipe_core() {
     );
     assert!(FUNCTION.contains(&line), "the function lacks {line:?}");
 }
+
+#[test]
+fn every_tag_the_function_sets_is_in_the_shell() {
+    let shell = include_str!("../index.html");
+    let selectors: Vec<&str> = FUNCTION
+        .split(".on('")
+        .skip(1)
+        .filter_map(|rest| rest.split('\'').next())
+        .collect();
+    assert!(!selectors.is_empty(), "no tags found in the function");
+    for selector in selectors {
+        let tag = format!("<{}", selector.replace('[', " ").replace(']', ""));
+        assert!(shell.contains(&tag), "index.html has no {tag}");
+    }
+}
+
+#[test]
+fn a_shared_deck_gets_a_canonical_link() {
+    let head = block(".on(\"head\", {", "})").expect("the function's head handler");
+    assert!(
+        head.contains(r#"<link rel="canonical" href="${meta.url}">"#),
+        "{head}"
+    );
+}

@@ -237,9 +237,10 @@ function rewrite(shell, meta) {
     .on('meta[name="twitter:title"]', content(meta.title))
     .on('meta[name="twitter:description"]', content(meta.description))
     .on('meta[name="twitter:image"]', content(meta.image))
-    .on('link[rel="canonical"]', {
+    // Added here, not in the shell, where every page would carry it.
+    .on("head", {
       element(el) {
-        el.setAttribute("href", meta.url);
+        el.append(`<link rel="canonical" href="${meta.url}">`, { html: true });
       },
     })
     .on('meta[property="og:image:width"]', content(String(meta.imageSize.width)))
