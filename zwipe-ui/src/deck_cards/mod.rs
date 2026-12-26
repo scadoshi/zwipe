@@ -20,6 +20,7 @@ use zwipe_core::http::contracts::deck_card::HttpPatchDeckCard;
 use crate::deck::form::Slot;
 use crate::stores::undo::{UndoAction, UndoStore};
 
+pub mod closed_search;
 pub mod columns;
 pub mod cursor;
 pub mod keys;

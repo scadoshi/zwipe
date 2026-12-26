@@ -6,6 +6,7 @@
 mod tests;
 
 use std::collections::HashSet;
+use std::mem;
 use std::time::Duration;
 
 use chrono::{DateTime, Utc};
@@ -29,6 +30,7 @@ use zwipe_core::http::contracts::deck_card::{HttpCreateDeckCard, HttpPatchDeckCa
 use crate::card::default_printing;
 use crate::deck::command_zone::Slot;
 use crate::deck::copies;
+use crate::deck_cards::closed_search::ClosedSearch;
 use crate::deck_cards::keys::{RowInfo, RowKind};
 use crate::deck_cards::{self, Boards, Display, Logged, Write, Zone};
 use crate::deck_signals::{self, Crossing, Level};
@@ -747,7 +749,11 @@ enum Pending {
     Deck,
     Tokens,
     Search,
-    QuickAdd(Box<Card>),
+    QuickAdd {
+        card: Box<Card>,
+        /// The result picked, whose printing `card` may have replaced.
+        picked: Uuid,
+    },
     /// A burst's delete. `removed` is the row it took off, to put back on failure.
     Delete {
         card_id: Uuid,
@@ -813,6 +819,8 @@ struct QuickAdd {
     searching: bool,
     open: bool,
     results: Vec<Card>,
+    /// What the last pick closed, until its add lands or the box is typed in.
+    closed: Option<ClosedSearch>,
 }
 
 /// The ticket of the first write among `effects`.
@@ -1247,7 +1255,19 @@ impl State {
                 self.tokens = Some(Vec::new());
                 Vec::new()
             }
-            Pending::QuickAddPrintings(picked) => self.create_card(*picked),
+            Pending::QuickAddPrintings(card) => {
+                let picked = card.scryfall_data.id;
+                self.create_card(*card, picked)
+            }
+            Pending::QuickAdd { picked, .. } => {
+                if let Some((query, results)) = ClosedSearch::reopen(&mut self.quick.closed, picked)
+                {
+                    self.quick.query = query;
+                    self.quick.results = results;
+                    self.quick.open = true;
+                }
+                Vec::new()
+            }
             Pending::Search => {
                 if self.quick.waiting == Some(ticket) {
                     self.quick.waiting = None;
@@ -1322,7 +1342,6 @@ impl State {
                 vec![Effect::Refilter]
             }
             Pending::Deck
-            | Pending::QuickAdd(_)
             | Pending::Printing { .. }
             | Pending::ZonePrinting { .. }
             | Pending::Quiet => Vec::new(),
@@ -1332,6 +1351,7 @@ impl State {
     fn type_query(&mut self, query: String) -> Vec<Effect> {
         let long_enough = timing::quick_add_searches(&query);
         self.quick.query = query;
+        self.quick.closed = None;
         let ticket = self.tickets.next_ticket();
         if !long_enough {
             self.quick.waiting = None;
@@ -1401,14 +1421,21 @@ impl State {
         Vec::new()
     }
 
-    /// A Quick add pick: the results close, and the card's printings load so the add lands its cheapest regular printing.
+    /// A Quick add pick: the results close, to open again if the server refuses the add, and the card's printings load so the add lands its cheapest regular printing.
     fn add_card(&mut self, card: Card) -> Vec<Effect> {
         if self.deck_id.is_none() {
             return Vec::new();
         }
+        let picked = card.scryfall_data.id;
+        let closed = ClosedSearch::new(
+            &card,
+            mem::take(&mut self.quick.query),
+            mem::take(&mut self.quick.results),
+        );
         self.close_quick_add();
+        self.quick.closed = Some(closed);
         let Some(oracle_id) = card.scryfall_data.oracle_id else {
-            return self.create_card(card);
+            return self.create_card(card, picked);
         };
         let ticket = self.request(Pending::QuickAddPrintings(Box::new(card)));
         vec![Effect::FetchPrintings { ticket, oracle_id }]
@@ -1419,19 +1446,23 @@ impl State {
         let Some(Pending::QuickAddPrintings(picked)) = self.settle(ticket) else {
             return Vec::new();
         };
+        let picked_id = picked.scryfall_data.id;
         let chosen = default_printing::cheapest_regular(printings)
             .cloned()
             .unwrap_or(*picked);
-        self.create_card(chosen)
+        self.create_card(chosen, picked_id)
     }
 
-    /// Creates `card` on the main board at one copy.
-    fn create_card(&mut self, card: Card) -> Vec<Effect> {
+    /// Creates `card` on the main board at one copy, for the pick of the result `picked`.
+    fn create_card(&mut self, card: Card, picked: Uuid) -> Vec<Effect> {
         let Some(deck_id) = self.deck_id else {
             return Vec::new();
         };
         let request = HttpCreateDeckCard::new(&card.scryfall_data, 1, None);
-        let ticket = self.request(Pending::QuickAdd(Box::new(card)));
+        let ticket = self.request(Pending::QuickAdd {
+            card: Box::new(card),
+            picked,
+        });
         vec![Effect::CreateCard {
             ticket,
             deck_id,
@@ -1442,7 +1473,7 @@ impl State {
 
     fn created(&mut self, ticket: Ticket, deck_card: DeckCard) -> Vec<Effect> {
         match self.settle(ticket) {
-            Some(Pending::QuickAdd(card)) => {
+            Some(Pending::QuickAdd { card, .. }) => {
                 let card_id = card.scryfall_data.id;
                 let card_name = card.scryfall_data.name.clone();
                 self.entries.push(DeckEntry {

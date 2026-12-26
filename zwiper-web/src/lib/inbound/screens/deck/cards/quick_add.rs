@@ -5,7 +5,7 @@
 //! names, and surfaces skipped and removed cards too, since a typed name is
 //! deliberate. The results sit under the box, pushing the rows below down.
 //! ↑ and ↓ move through them and Enter adds the highlighted one; a pick
-//! clears the box, which closes them. Esc closes them and leaves the box, so the page's keys
+//! clears the box, which closes them, and a refused add opens them again. Esc closes them and leaves the box, so the page's keys
 //! answer again. `q` focuses the box; `/` opens the filter at its name.
 
 use components::{
@@ -22,6 +22,7 @@ use zwipe_core::domain::deck::{Board, DeckEntry};
 use zwipe_core::http::contracts::card::UniversesBeyond;
 use zwipe_core::http::contracts::deck_card::HttpCreateDeckCard;
 use zwipe_ui::card::default_printing;
+use zwipe_ui::deck_cards::closed_search::ClosedSearch;
 use zwipe_ui::generation::Generation;
 use zwipe_ui::screens::{add_cards, deck_cards};
 use zwipe_ui::stores::undo::UndoAction;
@@ -66,11 +67,18 @@ pub(crate) fn QuickAdd(
     let mut show = use_signal(|| false);
     let mut highlight = use_signal(|| 0usize);
     let mut searches = use_signal(Generation::default);
+    // What the last pick closed, until its add lands or the box is typed in.
+    let mut closed: Signal<Option<ClosedSearch>> = use_signal(|| None);
+    // The next change to the text comes with its results, so it searches nothing.
+    let mut reopened = use_signal(|| false);
 
     use_effect(move || {
         let q = query();
         let ticket = searches.write().next_ticket();
         highlight.set(0);
+        if reopened.replace(false) {
+            return;
+        }
         let trimmed = q.trim().to_owned();
         if !quick_add_searches(&q) {
             show.set(false);
@@ -112,8 +120,12 @@ pub(crate) fn QuickAdd(
     // A pick lands the card's cheapest regular printing, or the pick itself when its printings
     // fail to load or none qualifies.
     let mut add = move |picked: Card| {
-        query.set(String::new());
-        results.set(Vec::new());
+        let picked_id = picked.scryfall_data.id;
+        closed.set(Some(ClosedSearch::new(
+            &picked,
+            query.replace(String::new()),
+            results.replace(Vec::new()),
+        )));
         show.set(false);
         // A phone's keyboard drops with the focus, so the Added toast below it shows.
         document::eval(&BLUR_JS.replace("__ID__", QUICK_ADD_ID));
@@ -154,7 +166,19 @@ pub(crate) fn QuickAdd(
                     Some(deck_card) => deck_card,
                     None => return,
                 },
-                Written::Failed => return,
+                Written::Failed => {
+                    if mounted.get()
+                        && let Some((typed, found)) =
+                            ClosedSearch::reopen(&mut closed.write(), picked_id)
+                    {
+                        reopened.set(true);
+                        query.set(typed);
+                        results.set(found);
+                        searching.set(false);
+                        show.set(true);
+                    }
+                    return;
+                }
             };
             let card_name = card.scryfall_data.name.clone();
             if mounted.get() {
@@ -188,6 +212,7 @@ pub(crate) fn QuickAdd(
                     value: query(),
                     clear_label: "Clear the search",
                     on_clear: move |()| {
+                        closed.set(None);
                         query.set(String::new());
                         results.set(Vec::new());
                         show.set(false);
@@ -197,7 +222,10 @@ pub(crate) fn QuickAdd(
                             "const el = document.querySelector('.web-deck-cards-controls'); if (el) el.scrollTo({ top: 0, behavior: 'smooth' });",
                         );
                     },
-                    on_input: move |typed| query.set(typed),
+                    on_input: move |typed| {
+                        closed.set(None);
+                        query.set(typed);
+                    },
                     on_key: move |e: KeyboardEvent| match e.key() {
                         Key::ArrowDown => {
                             e.prevent_default();

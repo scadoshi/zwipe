@@ -3013,3 +3013,59 @@ fn one_accented_letter_is_too_short_for_quick_add() {
     assert!(effects.is_empty(), "one letter, two bytes: {effects:?}");
     assert!(state.quick_add().is_none());
 }
+
+/// Types `query`, lands `cards` as its results and picks the first; the add's own ticket.
+fn quick_pick(state: &mut State, query: &str, cards: &[Card]) -> Ticket {
+    let ticket = debounce(&state.update(Action::Type(query.to_owned())));
+    let _ = state.update(Action::Debounced { ticket });
+    let _ = state.update(Action::Searched {
+        ticket,
+        cards: cards.to_vec(),
+    });
+    let effects = state.update(Action::AddCard(Box::new(cards[0].clone())));
+    let [Effect::FetchPrintings { ticket, .. }] = effects.as_slice() else {
+        panic!("{effects:?}");
+    };
+    let effects = state.update(Action::PrintingsLoaded {
+        ticket: *ticket,
+        printings: Vec::new(),
+    });
+    let [Effect::CreateCard { ticket, .. }] = effects.as_slice() else {
+        panic!("{effects:?}");
+    };
+    *ticket
+}
+
+#[test]
+fn a_refused_quick_add_puts_the_card_back_in_the_results() {
+    let (mut state, _) = loaded();
+    let found = [card("Arcane Signet"), card("Arcane Denial")];
+    let ticket = quick_pick(&mut state, "arc", &found);
+    assert!(state.quick_add().is_none(), "the pick closes the results");
+    let _ = state.update(Action::Failed { ticket });
+    assert_eq!(state.quick_query(), "arc");
+    assert_eq!(
+        state.quick_add(),
+        Some(QuickAddResults::Found(found.to_vec()))
+    );
+}
+
+#[test]
+fn a_refused_quick_add_leaves_a_newer_search_alone() {
+    let (mut state, _) = loaded();
+    let ticket = quick_pick(&mut state, "arc", &[card("Arcane Signet")]);
+    let _ = state.update(Action::Type("s".to_owned()));
+    let _ = state.update(Action::Failed { ticket });
+    assert_eq!(state.quick_query(), "s");
+    assert!(state.quick_add().is_none());
+
+    let first = quick_pick(&mut state, "arc", &[card("Arcane Signet")]);
+    let second = quick_pick(&mut state, "opt", &[card("Opt")]);
+    let _ = state.update(Action::Failed { ticket: first });
+    assert!(
+        state.quick_add().is_none(),
+        "a later pick closed its own search"
+    );
+    let _ = state.update(Action::Failed { ticket: second });
+    assert_eq!(state.quick_query(), "opt");
+}
