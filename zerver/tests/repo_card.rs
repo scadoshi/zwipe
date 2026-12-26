@@ -702,7 +702,8 @@ async fn board_counts_tally_main_board_copies(pool: sqlx::PgPool) {
 }
 
 /// Adds are main board cards that joined alone and skips are skip suppressions, newest first up to
-/// the limit. An import, a maybe and a removal are not swipes that steer.
+/// the limit. An import, a maybe and a removal are not swipes that steer, and a card with no role
+/// takes no place in the limit.
 #[sqlx::test]
 async fn deck_swipes_leave_out_imports_maybes_and_removals(pool: sqlx::PgPool) {
     let fixtures = [
@@ -713,6 +714,8 @@ async fn deck_swipes_leave_out_imports_maybes_and_removals(pool: sqlx::PgPool) {
         card("Maybe").categories(&["burn"]),
         card("Skipped").categories(&["wipe"]),
         card("Removed").categories(&["stax"]),
+        card("Added Forest").type_line("Basic Land"),
+        card("Skipped Plain"),
     ];
     let ids = fixtures
         .each_ref()
@@ -725,10 +728,11 @@ async fn deck_swipes_leave_out_imports_maybes_and_removals(pool: sqlx::PgPool) {
         (ids[2], "deck", 5),
         (ids[3], "deck", 5),
         (ids[4], "maybeboard", 2),
+        (ids[7], "deck", 0),
     ] {
         put_card(&pool, request.deck_id, fixture, board, 1, minutes_ago).await;
     }
-    for (fixture, source) in [(ids[5], "skip"), (ids[6], "removal")] {
+    for (fixture, source) in [(ids[5], "skip"), (ids[6], "removal"), (ids[8], "skip")] {
         sqlx::query(
             "INSERT INTO deck_card_suppressions (deck_id, oracle_id, source) VALUES ($1, $2, $3)",
         )

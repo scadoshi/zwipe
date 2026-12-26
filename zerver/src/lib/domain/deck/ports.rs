@@ -124,7 +124,8 @@ pub trait DeckRepository: Clone + Send + Sync + 'static {
         request: &GetDeckProfile,
     ) -> impl Future<Output = Result<BoardCounts, GetDeckCardError>> + Send;
 
-    /// The deck's newest adds and skips, at most `limit` of each, in no set order.
+    /// The deck's newest adds and skips of cards that have a role, at most `limit` of each, in no
+    /// set order.
     ///
     /// An add is a main board card that joined the deck in a write of its own, by swipe or by
     /// search. Cards that joined together (an import, a copied deck) are left out.

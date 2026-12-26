@@ -10,7 +10,7 @@ use zwipe_core::domain::deck::deck_profile::DeckProfile;
 
 use super::local_days;
 
-/// Swipes in a deck that count toward its leans, newest first.
+/// Swipes in a deck that count toward its leans, newest first. Only cards with a role count.
 pub const SWIPE_WINDOW: usize = 50;
 
 /// Swipes a role needs before its own add rate outweighs the window's.
@@ -115,7 +115,8 @@ fn count(cards: i64) -> f64 {
 /// Which roles today's swipes in a deck lean toward (above 0) or away from (below 0), by slug.
 ///
 /// Reads the last [`SWIPE_WINDOW`] of `swipes` made on `now`'s date in `zone`, UTC without one.
-/// A role's add rate is compared with the rate across that window, so skipping most cards lowers
+/// A swipe on a card with no role, such as a basic land, is left out before anything is counted. A
+/// role's add rate is compared with the rate across that window, so skipping most cards lowers
 /// no role by itself, and it is pulled toward 0 until the role has been swiped a few times. A role
 /// in `short` never leans away. A role with no lean is left out.
 #[must_use]
@@ -127,7 +128,8 @@ pub fn leans(
 ) -> BTreeMap<String, f64> {
     let zone = zone.unwrap_or(Tz::UTC);
     let today = local_days::local_day(now, zone);
-    swipes.retain(|swipe| local_days::local_day(swipe.at, zone) == today);
+    swipes
+        .retain(|swipe| !swipe.roles.is_empty() && local_days::local_day(swipe.at, zone) == today);
     swipes.sort_by_key(|swipe| std::cmp::Reverse(swipe.at));
     swipes.truncate(SWIPE_WINDOW);
 
@@ -293,7 +295,7 @@ mod tests {
     fn a_few_swipes_lean_less_than_many() {
         let lean = |n: usize| {
             let mut swipes = vec![swipe(NOON, SwipeOutcome::Added, &["ramp"]); n];
-            swipes.extend(vec![swipe(NOON, SwipeOutcome::Skipped, &[]); n]);
+            swipes.extend(vec![swipe(NOON, SwipeOutcome::Skipped, &["wipe"]); n]);
             leans(swipes, at(NOON), None, &Shortfalls::default())["ramp"]
         };
         assert!(lean(2) < lean(20), "{} {}", lean(2), lean(20));
@@ -355,5 +357,28 @@ mod tests {
         ]);
         let leans = leans(swipes, at(NOON), None, &Shortfalls::default());
         assert_eq!(leans.keys().collect::<Vec<_>>(), ["ramp", "wipe"]);
+    }
+
+    #[test]
+    fn cards_with_no_role_are_left_out_of_the_window() {
+        let mut swipes = vec![swipe("2026-12-25T10:00:00Z", SwipeOutcome::Added, &["ramp"]); 10];
+        swipes.extend(vec![
+            swipe(
+                "2026-12-25T10:00:00Z",
+                SwipeOutcome::Skipped,
+                &["wipe"]
+            );
+            10
+        ]);
+        let short = Shortfalls::default();
+        let alone = leans(swipes.clone(), at(NOON), None, &short);
+        // Newer than the rest and enough to fill the window by themselves.
+        swipes.extend(vec![
+            swipe("2026-12-25T11:00:00Z", SwipeOutcome::Added, &[]);
+            60
+        ]);
+        assert_eq!(leans(swipes, at(NOON), None, &short), alone);
+        near(alone["ramp"], 0.25);
+        near(alone["wipe"], -0.25);
     }
 }

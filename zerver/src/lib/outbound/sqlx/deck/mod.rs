@@ -552,6 +552,7 @@ impl DeckRepository for Postgres {
                FROM deck_cards dc
                JOIN card_profiles cp ON cp.scryfall_data_id = dc.scryfall_data_id
                WHERE dc.deck_id = $1 AND dc.board = 'deck'
+                 AND cp.card_roles <> '[]'::jsonb
                  AND NOT EXISTS (SELECT 1 FROM deck_cards twin
                                   WHERE twin.deck_id = dc.deck_id
                                     AND twin.created_at = dc.created_at
@@ -571,6 +572,7 @@ impl DeckRepository for Postgres {
                JOIN latest_cards lc ON lc.oracle_id = dcs.oracle_id
                JOIN card_profiles cp ON cp.scryfall_data_id = lc.id
                WHERE dcs.deck_id = $1 AND dcs.source = 'skip'
+                 AND cp.card_roles <> '[]'::jsonb
                ORDER BY dcs.suppressed_at DESC, dcs.oracle_id
                LIMIT $2"#,
             request.deck_id,
