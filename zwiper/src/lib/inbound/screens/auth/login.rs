@@ -1,6 +1,6 @@
 //! Login: the shared Log in form under the screen's title.
 
-use components::{AuthPress, LoginForm, ThemeConfig, Toasts, use_toast};
+use components::{AuthPress, LoginForm, ThemeConfig};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use zwipe_client::ZwipeClient;
@@ -12,7 +12,6 @@ use zwipe_ui::screens::login::{self, Action, Destination, Effect, State};
 
 use crate::inbound::components::navigation::return_to;
 use crate::inbound::components::screen_header::ScreenHeader;
-use crate::inbound::components::ui_toast;
 use crate::inbound::router::Router;
 use crate::outbound::session::Persist;
 use crate::outbound::{app_icon, pending_settings_store, theme_store};
@@ -31,7 +30,6 @@ struct Driver {
     identifier: Signal<String>,
     password: Signal<String>,
     navigator: Navigator,
-    toast: Toasts,
     client: Signal<ZwipeClient>,
     session: Signal<Option<Session>>,
     game_colors: Signal<GameColors>,
@@ -105,7 +103,6 @@ impl Driver {
             Effect::Navigate(to) => {
                 self.navigator.push(route(to));
             }
-            Effect::Toast(toast) => ui_toast::raise(self.toast, toast),
         }
     }
 }
@@ -127,7 +124,6 @@ pub fn Login() -> Element {
         identifier: use_signal(String::new),
         password: use_signal(String::new),
         navigator: use_navigator(),
-        toast: use_toast(),
         client: use_context(),
         session: use_context(),
         game_colors: use_context(),

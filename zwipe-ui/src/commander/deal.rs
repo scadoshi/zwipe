@@ -101,13 +101,6 @@ pub fn ranked_line(ranked_by: RankedBy) -> Option<&'static str> {
     }
 }
 
-/// Whether `suggestion` is worded [`POPULAR_REASON`]: it shares no Oracle tag with the user's
-/// decks, so popularity placed it.
-#[must_use]
-pub fn is_popular_only(suggestion: &HttpCommanderSuggestion) -> bool {
-    suggestion.reasons.tags.is_empty()
-}
-
 /// The oracle ids of `suggestions`, for the next page to leave out.
 #[must_use]
 pub fn oracle_ids(suggestions: &[HttpCommanderSuggestion]) -> Vec<Uuid> {

@@ -1,6 +1,6 @@
 //! The deck view: one deck's profile, its sections and stats, the warnings with their fixes, and the deck's action buttons with their dialogs and requests.
 //!
-//! The client keeps a [`State`] while the screen is up and sends [`Action::Load`] with the deck's id when it opens or the id changes. Which sections show, the Budget figures, the share link and the clone prefill come from [`crate::deck::view`], the fixes from [`crate::deck::warning`] and the buy links from [`crate::buy`]. Which sections are open, the dialogs' visibility and the clone name being typed stay in the client; the Budget section's Buy row opens a retailer through [`Effect::OpenUrl`].
+//! The client keeps a [`State`] while the screen is up and sends [`Action::Load`] with the deck's id when it opens or the id changes. Which sections show, the Budget figures, the share link and the clone prefill come from [`crate::deck::view`], the fixes from [`crate::deck::warning`] and the buy links from [`crate::buy`]. Which sections are open, the dialogs' visibility and the clone name being typed stay in the client.
 
 #[cfg(test)]
 mod tests;
@@ -499,8 +499,6 @@ pub enum Effect {
     OpenDialog(Dialog),
     /// Opens this drawer.
     OpenDrawer(Drawer),
-    /// Opens this address outside the client.
-    OpenUrl(String),
     /// Goes to this screen.
     Navigate(Destination),
     /// Goes to this screen in place of the current one, so Back skips a screen with nothing left to show.
@@ -1226,7 +1224,6 @@ impl State {
         ))
     }
 
-    /// The Buy row's link for `retailer`, while [`Self::buy_links`] has them.
     /// The store dialog's links for the deck, `TCGplayer` then `Card Kingdom`, once it has a
     /// card: what the more options menu's Buy deck offers.
     #[must_use]

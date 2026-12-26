@@ -2,7 +2,7 @@
 //!
 //! The theme and the game colors are the client's live values, since every screen draws in them and the Themes sheet previews over them. The client hands them in on the action that changes them, and the model says what to draw through [`Effect::ShowTheme`], [`Effect::ShowGameColors`] and their saved forms. Universes Beyond and its exceptions are the model's: they wait for the settings to load, and stay off for the visit if the load fails.
 //!
-//! Dark/Light, game colors and Universes Beyond are optimistic toggles. Each tap shows its new value at once and takes a ticket from that toggle's own generation in [`Toggles`]; when the reply lands, [`settings::settle`] keeps the server's value, puts back the value from before that tap when the request failed, or ignores a reply a newer tap has overtaken. The Themes sheet saves without the guard, and every one of its replies lands. Whether it is up stays in the client: the model only says when to open or close it. An exception chip shows its tap at once too, and its saves go out one list at a time, in [`ExceptionPicks`].
+//! Dark/Light, game colors and Universes Beyond are optimistic toggles. Each tap shows its new value at once and takes a ticket from that toggle's own generation in [`Toggles`]; when the reply lands, [`settings::settle`] keeps the server's value, puts back the value from before that tap when the request failed, or ignores a reply a newer tap has overtaken. The Themes sheet saves without the guard, and every one of its replies lands. Whether it is up stays in the client: the model only says when to open it. An exception chip shows its tap at once too, and its saves go out one list at a time, in [`ExceptionPicks`].
 
 #[cfg(test)]
 mod tests;
@@ -200,8 +200,6 @@ pub enum Effect {
     FoilEffectSaved(FoilEffect),
     /// Opens this sheet.
     OpenSheet(Sheet),
-    /// Closes this sheet.
-    CloseSheet(Sheet),
     /// Goes to this screen.
     Navigate(Destination),
     /// Raises this toast.

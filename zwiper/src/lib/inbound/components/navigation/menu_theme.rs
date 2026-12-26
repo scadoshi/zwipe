@@ -80,11 +80,6 @@ impl Driver {
             }
             // The sheet closes itself before it hands on a pick, so a close
             // that is already done writes nothing.
-            Effect::CloseSheet(Sheet::Themes) => {
-                if *sheet_open.peek() {
-                    sheet_open.set(false);
-                }
-            }
             Effect::Toast(raised) => ui_toast::raise(toast, raised),
             Effect::OfferHint(_)
             | Effect::FetchSettings(_)

@@ -141,10 +141,7 @@ impl Driver {
             }
             // Config sends no theme change: the menu's palette owns the theme. The Themes sheet
             // is the menu's too, which drives a model of its own.
-            Effect::ShowTheme(_)
-            | Effect::ThemeSaved(_)
-            | Effect::OpenSheet(Sheet::Themes)
-            | Effect::CloseSheet(Sheet::Themes) => {}
+            Effect::ShowTheme(_) | Effect::ThemeSaved(_) | Effect::OpenSheet(Sheet::Themes) => {}
             Effect::ShowGameColors(style) => game_colors.set(style),
             Effect::GameColorsSaved(style) => {
                 game_colors.set(style);

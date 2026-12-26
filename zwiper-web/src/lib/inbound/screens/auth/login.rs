@@ -6,7 +6,6 @@
 use components::{AuthPress, LoginForm, ThemeConfig};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
-use dioxus_primitives::toast::{Toasts, use_toast};
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::user::models::settings::GameColors;
@@ -15,7 +14,6 @@ use zwipe_ui::account::Password;
 use zwipe_ui::screens::login::{self, Action, Destination, Effect, State};
 use zwipe_ui::telemetry::vocabulary::{AuthScreen, Screen};
 
-use crate::inbound::chrome::toast::raise;
 use crate::inbound::router::Route;
 use crate::inbound::screens::auth::pane::AuthPane;
 use crate::inbound::session::return_to;
@@ -40,7 +38,6 @@ struct Driver {
     identifier: Signal<String>,
     password: Signal<String>,
     navigator: Navigator,
-    toast: Toasts,
     client: Signal<ZwipeClient>,
     session: Signal<Option<Session>>,
     game_colors: Signal<GameColors>,
@@ -110,7 +107,6 @@ impl Driver {
             Effect::Navigate(to) => {
                 self.navigator.push(route(to));
             }
-            Effect::Toast(toast) => raise(self.toast, &toast),
         }
     }
 }
@@ -133,7 +129,6 @@ pub fn Login() -> Element {
         identifier: use_signal(String::new),
         password: use_signal(String::new),
         navigator: use_navigator(),
-        toast: use_toast(),
         client: use_context(),
         session: use_context(),
         game_colors: use_context(),

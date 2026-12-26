@@ -9,7 +9,6 @@ use zwipe_core::domain::auth::models::session::Session;
 
 use crate::account::{self, LoginGate, Password};
 use crate::generation::{Generation, Ticket};
-use crate::toast::Toast;
 
 /// The screen's title.
 pub const TITLE: &str = "Log in";
@@ -117,8 +116,6 @@ pub enum Effect {
     SignedIn(Box<Session>),
     /// Goes to this screen.
     Navigate(Destination),
-    /// Raises this toast.
-    Toast(Toast),
 }
 
 /// Login for one visit: both fields empty, nothing out.

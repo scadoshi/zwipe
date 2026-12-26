@@ -34,8 +34,6 @@ pub use crate::commander::maybeboard::Step;
 use crate::generation::{Generation, Ticket};
 use crate::timing;
 
-/// The bar's label.
-pub const LABEL: &str = "Search";
 /// The box's and its chip's name for assistive tech.
 pub const NAME: &str = "Card search";
 /// The empty box's hint.

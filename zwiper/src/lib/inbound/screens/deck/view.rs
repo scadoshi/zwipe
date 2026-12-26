@@ -53,7 +53,7 @@ use crate::inbound::components::{hint_dialog, ui_toast};
 use crate::inbound::router::Router;
 use crate::inbound::screens::deck::card::view::View as CardsScreen;
 use crate::inbound::screens::oracle_tag_examples::OracleTagExamples;
-use crate::outbound::{clipboard, open_url};
+use crate::outbound::clipboard;
 
 /// The deck and commander card the deck view last showed, kept above the router so a return to
 /// the same deck, as from Edit deck, shows its head and chips at once while the refetch is out.
@@ -225,7 +225,6 @@ impl Driver {
                 };
                 open.set(true);
             }
-            Effect::OpenUrl(url) => open_url::open(&url),
             Effect::Navigate(Destination::Back) => {
                 let back = self
                     .model
