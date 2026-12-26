@@ -569,11 +569,11 @@ mod tests {
 
     #[test]
     fn default_land_target_tracks_deck_size() {
-        // 100-card formats suggest ~37 lands, 60-card formats ~17.
+        // 100-card formats suggest ~37 lands, 60-card formats ~24.
         assert_eq!(Format::Commander.default_land_target(), Some(37));
         assert_eq!(Format::Gladiator.default_land_target(), Some(37));
-        assert_eq!(Format::Standard.default_land_target(), Some(17));
-        assert_eq!(Format::Oathbreaker.default_land_target(), Some(17));
+        assert_eq!(Format::Standard.default_land_target(), Some(24));
+        assert_eq!(Format::Oathbreaker.default_land_target(), Some(24));
         // Every format yields a target (all map to a 60- or 100-card minimum).
         for format in Format::all() {
             assert!(format.default_land_target().is_some());
