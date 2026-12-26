@@ -35,6 +35,7 @@ use zwipe_core::domain::deck::requests::import_deck_cards;
 use zwipe_core::domain::deck::tag_profile::{PROFILE_EXCLUDED_TAG_PREFIX, PROFILE_TAG_LIMIT};
 use zwipe_core::http::contracts::card::UniversesBeyond;
 
+use crate::domain::card::models::cheapest_printing::CheapestPrinting;
 use crate::domain::card::models::helpers::SleeveCardProfile;
 use crate::domain::card::models::keyword_catalog::printed_keyword;
 use crate::domain::card::models::printing_removal::{
@@ -67,7 +68,7 @@ use crate::outbound::sqlx::card::helpers::scryfall_loads;
 use crate::outbound::sqlx::card::helpers::upsert_card::{
     BatchDeltaUpsertWithTx, BatchUpsertWithTx, SingleUpsertWithTx,
 };
-use crate::outbound::sqlx::card::models::DatabaseScryfallData;
+use crate::outbound::sqlx::card::models::{DatabaseCheapestPrinting, DatabaseScryfallData};
 use crate::outbound::sqlx::card::oracle_tag::DatabaseOracleTag;
 use crate::outbound::sqlx::postgres::Postgres as MyPostgres;
 
@@ -2917,28 +2918,30 @@ impl CardRepository for MyPostgres {
         &self,
         oracle_ids: &[uuid::Uuid],
         finish: CardFinish,
-    ) -> Result<Vec<ScryfallData>, SearchCardsError> {
+    ) -> Result<Vec<CheapestPrinting>, SearchCardsError> {
         if oracle_ids.is_empty() {
             return Ok(vec![]);
         }
         // The pick the printing removal shares (`printing_removal::cheapest_filter`).
         let sql = format!(
-            "SELECT DISTINCT ON (sd.oracle_id) sd.* FROM scryfall_data sd \
+            "SELECT DISTINCT ON (sd.oracle_id) sd.*, ({}) IS TRUE AS priced \
+             FROM scryfall_data sd \
              JOIN card_profiles cp ON sd.id = cp.scryfall_data_id \
              WHERE sd.oracle_id = ANY($1) AND {} \
              ORDER BY sd.oracle_id, {}",
+            printing_removal::believable_price(finish),
             printing_removal::cheapest_filter(finish),
             printing_removal::cheapest_order(finish)
         );
         // Built from string constants only; every value is bound.
-        let db_rows: Vec<DatabaseScryfallData> = query_as(sqlx::AssertSqlSafe(sql))
+        let db_rows: Vec<DatabaseCheapestPrinting> = query_as(sqlx::AssertSqlSafe(sql))
             .bind(oracle_ids)
             .fetch_all(&self.pool)
             .await
             .map_err(|e| SearchScryfallDataError::Database(e.into()))?;
-        let printings: Vec<ScryfallData> = db_rows
+        let printings: Vec<CheapestPrinting> = db_rows
             .into_iter()
-            .map(ScryfallData::try_from)
+            .map(CheapestPrinting::try_from)
             .collect::<Result<_, _>>()
             .map_err(SearchScryfallDataError::Database)?;
         Ok(printings)

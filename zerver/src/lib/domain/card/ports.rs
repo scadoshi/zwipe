@@ -19,6 +19,7 @@ use zwipe_core::domain::card::set_catalog::CatalogSet;
 use zwipe_core::domain::card::slug::CardSlug;
 use zwipe_core::http::contracts::card::{HttpCardLookup, UniversesBeyond};
 
+use crate::domain::card::models::cheapest_printing::CheapestPrinting;
 use crate::domain::card::models::printing_removal::{
     Printing, References, RemovalCounts, RemovalMode, RemovalPlan, RemovalReport, Survivors,
 };
@@ -364,12 +365,13 @@ pub trait CardRepository: Clone + Send + Sync + 'static {
     /// qualifies. A USD price under a tenth of the printing's EUR price is a bad
     /// figure and counts as none. With no priced printing a card has no nonfoil
     /// pick, and its foil or etched one is the newest sold in the finish, promos
-    /// last. Import lands these for a line that names no printing.
+    /// last, marked as not `priced`. Import chooses from these for a line that names no
+    /// printing.
     fn fetch_cheapest_printings(
         &self,
         oracle_ids: &[uuid::Uuid],
         finish: CardFinish,
-    ) -> impl Future<Output = Result<Vec<ScryfallData>, SearchCardsError>> + Send;
+    ) -> impl Future<Output = Result<Vec<CheapestPrinting>, SearchCardsError>> + Send;
 
     /// Every printing of the cards `oracle_ids` in the sets `set_codes`
     /// (lowercase Scryfall set codes), English first, then paper before

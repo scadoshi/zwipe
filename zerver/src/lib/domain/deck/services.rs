@@ -7,6 +7,7 @@ use chrono_tz::Tz;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::card_finish::CardFinish;
+use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::card::search_card::card_filter::CardQuery;
 use zwipe_core::domain::card::search_card::commander_eligibility;
 use zwipe_core::domain::deck::deck_profile::DeckProfile;
@@ -130,9 +131,9 @@ where
                 .fetch_cheapest_printings(&oracle_ids, finish)
                 .await
                 .map_err(|e| ImportDeckCardsError::Database(e.into()))?;
-            for printing in printings {
-                if let Some(oracle_id) = printing.oracle_id {
-                    cheapest.insert(oracle_id, finish, printing.id);
+            for pick in printings {
+                if let Some(oracle_id) = pick.printing.oracle_id {
+                    cheapest.insert(oracle_id, finish, pick);
                 }
             }
         }
@@ -1107,9 +1108,8 @@ where
             })
             .collect();
         let printings = self.fetch_named_printings(&request.lines, &matched).await?;
-        // A line that names no printing, or names one the card lacks, lands
-        // the card's cheapest normal printing sold in the finish it marks, then
-        // the cheapest nonfoil one, or the default when none has a price.
+        // A line that names no printing, or names one the card lacks, lands the
+        // one `CheapestPrintings::pick` gives for the finish it marks.
         let wanted: Vec<(Uuid, Option<CardFinish>)> = request
             .lines
             .iter()
@@ -1159,9 +1159,7 @@ where
                 }
                 let (scryfall_data_id, printing) = picked.map_or_else(
                     || {
-                        let default = cheapest
-                            .pick(oracle_id, line.finish)
-                            .unwrap_or(card.scryfall_data.id);
+                        let default = cheapest.pick(oracle_id, line.finish, &card.scryfall_data);
                         (default, RowPrinting::Default)
                     },
                     |(_, id)| (id, RowPrinting::Named),
@@ -1311,10 +1309,9 @@ where
             .collect();
 
         // For anything the id lookup couldn't resolve, fall back to the card
-        // name → the printing a pasted list lands, the cheapest normal one in the
-        // card's finish or the default when none has a price (recovers
-        // reversible/Secret Lair printings, swapping the fancy printing for a
-        // standard one with a valid oracle_id).
+        // name → the printing a pasted list lands, from `CheapestPrintings::pick`
+        // (recovers reversible/Secret Lair printings, swapping the fancy printing
+        // for a standard one with a valid oracle_id).
         let fallback_names: Vec<String> = cards
             .iter()
             .chain(&deck.commanders)
@@ -1333,13 +1330,13 @@ where
         };
         // Cards that share a name come best first and the last entry stays, so the
         // rows go in backwards.
-        let by_name: HashMap<String, (Uuid, Uuid)> = name_matches
+        let by_name: HashMap<String, (&ScryfallData, Uuid)> = name_matches
             .iter()
             .rev()
             .filter_map(|c| {
                 c.scryfall_data.oracle_id.map(|oracle| {
                     let name = c.scryfall_data.name.to_lowercase();
-                    (name, (c.scryfall_data.id, oracle))
+                    (name, (&c.scryfall_data, oracle))
                 })
             })
             .collect();
@@ -1357,7 +1354,7 @@ where
         let cheapest = self.fetch_cheapest(&wanted).await?;
         let find_by_name = |name: &str, mark: Option<CardFinish>| {
             let &(default, oracle) = by_name.get(&name.to_lowercase())?;
-            Some((cheapest.pick(oracle, mark).unwrap_or(default), oracle))
+            Some((cheapest.pick(oracle, mark, default), oracle))
         };
 
         // The deck's empty format and commander slots take Archidekt's. The

@@ -11,6 +11,8 @@ use zwipe_core::domain::card::scryfall_data::legalities::Legalities;
 use zwipe_core::domain::card::scryfall_data::prices::Prices;
 use zwipe_core::domain::card::scryfall_data::rarity::Rarity;
 
+use crate::domain::card::models::cheapest_printing::CheapestPrinting;
+
 /// Raw database Scryfall data record (unvalidated data from PostgreSQL).
 ///
 /// Fields that are domain newtypes in [`ScryfallData`] are stored here as
@@ -216,6 +218,25 @@ impl TryFrom<DatabaseScryfallData> for ScryfallData {
             preview_previewed_at: db.preview_previewed_at,
             preview_source_uri: db.preview_source_uri,
             preview_source: db.preview_source,
+        })
+    }
+}
+
+/// A picked printing's row: the `scryfall_data` columns and whether its price ranked it.
+#[derive(Debug, FromRow)]
+pub(super) struct DatabaseCheapestPrinting {
+    #[sqlx(flatten)]
+    printing: DatabaseScryfallData,
+    priced: bool,
+}
+
+impl TryFrom<DatabaseCheapestPrinting> for CheapestPrinting {
+    type Error = anyhow::Error;
+
+    fn try_from(row: DatabaseCheapestPrinting) -> Result<Self, Self::Error> {
+        Ok(Self {
+            printing: row.printing.try_into()?,
+            priced: row.priced,
         })
     }
 }

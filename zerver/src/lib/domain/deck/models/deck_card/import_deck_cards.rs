@@ -9,9 +9,11 @@ use thiserror::Error;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::card_finish::CardFinish;
+use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::deck::Board;
 use zwipe_core::domain::deck::requests::import_deck_cards::{self, NamedPrinting};
 
+use crate::domain::card::models::cheapest_printing::CheapestPrinting;
 use crate::domain::deck::models::deck::get_deck_profile::GetDeckProfileError;
 
 /// Errors that can occur during deck card import.
@@ -50,23 +52,35 @@ pub enum RowPrinting {
 /// and finish.
 #[derive(Debug, Clone, Default)]
 pub struct CheapestPrintings {
-    by_finish: HashMap<(Uuid, CardFinish), Uuid>,
+    by_finish: HashMap<(Uuid, CardFinish), CheapestPrinting>,
 }
 
 impl CheapestPrintings {
-    /// Records `scryfall_data_id` as the cheapest printing of `oracle_id` sold in `finish`.
-    pub fn insert(&mut self, oracle_id: Uuid, finish: CardFinish, scryfall_data_id: Uuid) {
-        self.by_finish.insert((oracle_id, finish), scryfall_data_id);
+    /// Records `pick` as the printing of `oracle_id` picked among those sold in `finish`.
+    pub fn insert(&mut self, oracle_id: Uuid, finish: CardFinish, pick: CheapestPrinting) {
+        self.by_finish.insert((oracle_id, finish), pick);
     }
 
-    /// The printing a line for `oracle_id` marked `mark` lands: the cheapest sold in that
-    /// finish, or the card's cheapest nonfoil one when nothing is sold in it or the line has
-    /// no mark. `None` when neither has a pick.
+    /// The printing a line for `oracle_id` marked `mark` lands. An unmarked line lands the
+    /// card's cheapest nonfoil printing, or `default` when none has a price. A marked one lands
+    /// the first of these the card has:
+    ///
+    /// 1. the cheapest printing with a price in that finish
+    /// 2. the printing an unmarked line lands, when it is sold in that finish
+    /// 3. the newest printing sold in that finish, promos last
+    /// 4. the printing an unmarked line lands
     #[must_use]
-    pub fn pick(&self, oracle_id: Uuid, mark: Option<CardFinish>) -> Option<Uuid> {
-        mark.and_then(|finish| self.by_finish.get(&(oracle_id, finish)))
-            .or_else(|| self.by_finish.get(&(oracle_id, CardFinish::Nonfoil)))
-            .copied()
+    pub fn pick(&self, oracle_id: Uuid, mark: Option<CardFinish>, default: &ScryfallData) -> Uuid {
+        let unmarked = self
+            .by_finish
+            .get(&(oracle_id, CardFinish::Nonfoil))
+            .map_or(default, |pick| &pick.printing);
+        mark.and_then(|finish| {
+            self.by_finish
+                .get(&(oracle_id, finish))
+                .filter(|pick| pick.priced || !finish.is_sold(unmarked))
+        })
+        .map_or(unmarked.id, |pick| pick.printing.id)
     }
 }
 

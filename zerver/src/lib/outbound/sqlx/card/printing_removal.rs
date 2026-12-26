@@ -30,7 +30,7 @@ const fn price_keys(finish: CardFinish) -> (&'static str, &'static str) {
 /// Whether a printing's USD price for a copy in `finish` is one to rank by, over `sd`
 /// (`scryfall_data`). A USD price under a tenth of the printing's EUR price reads as a bad figure;
 /// with no EUR price the USD price stands. CASE keeps the casts behind the checks.
-fn believable_price(finish: CardFinish) -> String {
+pub(super) fn believable_price(finish: CardFinish) -> String {
     let (usd, eur) = price_keys(finish);
     format!(
         "sd.prices->>'{usd}' ~ '^[0-9]+(\\.[0-9]+)?$' \

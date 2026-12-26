@@ -244,3 +244,35 @@ async fn an_unpriced_promo_lands_when_it_is_the_only_one_in_the_finish(pool: sql
     let want = (all[1].id(), "foil".to_owned());
     assert_eq!(paste(&pool, "pasted", "1 Mox Diamond *F*").await, want);
 }
+
+#[sqlx::test]
+async fn an_unpriced_finish_lands_what_an_unmarked_line_lands_when_sold_in_it(pool: sqlx::PgPool) {
+    let all = printings([
+        ("aaa", |c| c.usd("1.00").finishes(&["nonfoil", "foil"])),
+        ("bbb", |c| c.finishes(&["foil", "etched"]).stamp("triangle")),
+    ]);
+    seed_cards(&pool, &all).await;
+    revise(&pool, "bbb", "2099-01-01", json!({})).await;
+    let [unmarked, newest] = all.map(|c| c.id());
+
+    // First the unmarked line lands the cheapest nonfoil printing, then, with no price left,
+    // the card's default one.
+    for step in ["priced", "default"] {
+        if step == "default" {
+            revise(&pool, "aaa", "2020-01-01", json!({ "usd": null })).await;
+        }
+        for (n, line, want) in [
+            (0, "1 Mox Diamond", (unmarked, "nonfoil")),
+            (1, "1 Mox Diamond *F*", (unmarked, "foil")),
+            (2, "1 Mox Diamond *E*", (newest, "etched")),
+        ] {
+            let got = paste(&pool, &format!("{step}{n}"), line).await;
+            assert_eq!((got.0, got.1.as_str()), want, "{step}: {line}");
+        }
+        assert_eq!(
+            link(&pool, &format!("{step}link"), Some(CardFinish::Foil)).await,
+            (unmarked, "foil".to_owned()),
+            "{step}"
+        );
+    }
+}
