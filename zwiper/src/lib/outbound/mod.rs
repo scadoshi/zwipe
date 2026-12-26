@@ -11,8 +11,6 @@ pub mod android_fs;
 pub mod android_keystore;
 /// The home-screen icon, switched between the per-theme alternates.
 pub mod app_icon;
-/// URL construction for external card retailer bulk-buy tools.
-pub mod buy_links;
 /// The deck cards screen's List | Stacks choice, kept across launches.
 pub mod cards_view_store;
 /// Text put on the clipboard.

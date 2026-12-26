@@ -110,18 +110,6 @@ impl SwipeState {
         Some((dx.powi(2) + dy.powi(2)).sqrt())
     }
 
-    /// Returns the (x, y) delta from the previous point to the current point.
-    pub fn delta_from_previous_point(&self) -> Option<DeltaPoint> {
-        let (Some(prev), Some(curr)) = (self.previous_point.as_ref(), self.current_point.as_ref())
-        else {
-            return None;
-        };
-        Some(DeltaPoint::new(
-            curr.point.x - prev.point.x,
-            curr.point.y - prev.point.y,
-        ))
-    }
-
     /// Returns the time elapsed in milliseconds between the previous and current points.
     pub fn milliseconds_from_previous_point(&self) -> Option<f64> {
         let (Some(prev), Some(curr)) = (self.previous_point.as_ref(), self.current_point.as_ref())

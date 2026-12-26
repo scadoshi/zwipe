@@ -2,8 +2,6 @@
 //!
 //! Provides Dioxus components used throughout the application for consistent UX.
 
-/// Expandable accordion component.
-pub mod accordion;
 /// Authentication-related components (login form, register form).
 pub mod auth;
 /// A browse pile's swipe mode, which a set's page and the card search results open from a card.

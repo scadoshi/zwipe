@@ -1,4 +1,4 @@
-//! Retailer links for buying a whole deck or one card, ported from the app's `buy_links.rs`.
+//! Retailer links for buying a whole deck or one card.
 
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::card_finish::CardFinish;
