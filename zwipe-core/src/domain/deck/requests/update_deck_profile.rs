@@ -394,33 +394,18 @@ impl UpdateDeckProfileBuilder {
                 Some(deduped)
             }
         };
-        if self
-            .land_target
-            .flatten()
-            .is_some_and(|target| !deck_profile::is_valid_land_target(target))
-        {
-            return Err(InvalidUpdateDeckProfile::LandTarget);
-        }
-        if [
+        let role_targets = [
             self.ramp_target,
             self.draw_target,
             self.removal_target,
             self.wipe_target,
         ]
-        .into_iter()
-        .flatten()
-        .flatten()
-        .any(|target| !deck_profile::is_valid_role_target(target))
-        {
-            return Err(InvalidUpdateDeckProfile::RoleTarget);
-        }
-        if self
-            .price_target
-            .flatten()
-            .is_some_and(|target| !deck_profile::is_valid_price_target(target))
-        {
-            return Err(InvalidUpdateDeckProfile::PriceTarget);
-        }
+        .map(Option::flatten);
+        check_targets(
+            self.land_target.flatten(),
+            role_targets,
+            self.price_target.flatten(),
+        )?;
 
         Ok(UpdateDeckProfile {
             deck_id: self.deck_id,
@@ -444,6 +429,28 @@ impl UpdateDeckProfileBuilder {
             user_id: self.user_id,
         })
     }
+}
+
+/// Checks that every target an update sets is one a deck may have. `None` sets nothing.
+fn check_targets(
+    land: Option<i32>,
+    roles: [Option<i32>; 4],
+    price: Option<f64>,
+) -> Result<(), InvalidUpdateDeckProfile> {
+    if land.is_some_and(|target| !deck_profile::is_valid_land_target(target)) {
+        return Err(InvalidUpdateDeckProfile::LandTarget);
+    }
+    if roles
+        .into_iter()
+        .flatten()
+        .any(|target| !deck_profile::is_valid_role_target(target))
+    {
+        return Err(InvalidUpdateDeckProfile::RoleTarget);
+    }
+    if price.is_some_and(|target| !deck_profile::is_valid_price_target(target)) {
+        return Err(InvalidUpdateDeckProfile::PriceTarget);
+    }
+    Ok(())
 }
 
 #[cfg(test)]
