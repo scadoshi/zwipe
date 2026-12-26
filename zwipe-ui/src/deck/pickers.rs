@@ -303,15 +303,20 @@ pub fn oracle_tag_on_enter(
     first_for(typed, oracle_tag_results(catalog, picked, typed))
 }
 
-/// The formats whose names hold `query`, ignoring case, in [`Format::all`]'s order. An empty query lists every format.
+/// The formats whose names hold `query`, ignoring case and spaces around it. A format whose whole
+/// name is `query` comes first, so Enter picks Standard over Standard Brawl; the rest keep
+/// [`Format::all`]'s order. A blank query lists every format.
 #[must_use]
 pub fn formats_matching(query: &str) -> Vec<Format> {
-    let query = query.to_lowercase();
-    Format::all()
+    let query = query.trim().to_lowercase();
+    let mut matches: Vec<Format> = Format::all()
         .iter()
         .copied()
-        .filter(|f| query.is_empty() || f.display_name().to_lowercase().contains(&query))
-        .collect()
+        .filter(|f| f.display_name().to_lowercase().contains(&query))
+        .collect();
+    // `false` sorts first, and the sort is stable.
+    matches.sort_by_key(|f| f.display_name().to_lowercase() != query);
+    matches
 }
 
 /// The deck tags whose names hold `query`, ignoring case, in the catalog's order. An empty query lists the whole catalog.
@@ -610,6 +615,28 @@ mod tests {
             brawl
                 .iter()
                 .all(|f| f.display_name().to_lowercase().contains("brawl"))
+        );
+    }
+
+    /// Every format is reachable by its own name: typed whole, it stands first in the grid even
+    /// where a longer name holds it (Standard in Standard Brawl), and Enter picks it.
+    #[test]
+    fn a_format_typed_in_full_comes_first_and_enter_picks_it() {
+        for suffix in ["", " "] {
+            for format in Format::all() {
+                let typed = format!("{}{suffix}", format.display_name().to_lowercase());
+                assert_eq!(format_on_enter(&typed), Some(*format), "Enter on {typed:?}");
+                assert_eq!(
+                    formats_matching(&typed).first(),
+                    Some(format),
+                    "the grid for {typed:?}"
+                );
+            }
+        }
+        assert_eq!(
+            formats_matching("standard"),
+            vec![Format::Standard, Format::StandardBrawl],
+            "the longer name stays in the grid"
         );
     }
 
