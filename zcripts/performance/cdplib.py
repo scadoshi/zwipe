@@ -1,5 +1,5 @@
 """Drives headless Chrome over --remote-debugging-pipe: open a URL, run JS steps, screenshot."""
-import base64, json, os, subprocess, sys, time
+import json, os, subprocess
 
 # CHROME overrides; otherwise the Linux headless shell, then the macOS Chrome app.
 CHROME = os.environ.get("CHROME") or next(
@@ -42,47 +42,3 @@ class Pipe:
             self.buf += chunk
         raw, self.buf = self.buf.split(b"\0", 1)
         return json.loads(raw)
-
-def main():
-    url, width, height, steps_file, shot_prefix = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5]
-    p = Pipe(width, height)
-    t = p.send("Target.createTarget", {"url": "about:blank"}, session=False)
-    a = p.send("Target.attachToTarget", {"targetId": t["targetId"], "flatten": True}, session=False)
-    p.session = a["sessionId"]
-    p.send("Runtime.enable"); p.send("Page.enable")
-    p.send("Emulation.setDeviceMetricsOverride", {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": False})
-    # DARK=1 renders with prefers-color-scheme: dark.
-    if os.environ.get("DARK"):
-        p.send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-color-scheme", "value": "dark"}]})
-    p.send("Page.navigate", {"url": url})
-    steps = json.load(open(steps_file))
-    n = 0
-    for step in steps:
-        kind = step[0]
-        if kind == "wait": time.sleep(step[1])
-        elif kind == "js":
-            r = p.send("Runtime.evaluate", {"expression": step[1], "awaitPromise": True, "returnByValue": True})
-            print("js:", json.dumps(r.get("result", {}).get("value"))[:600])
-        elif kind == "type":
-            for ch in step[1]:
-                p.send("Input.insertText", {"text": ch})
-        elif kind == "key":
-            vk = {"Enter": 13, "Escape": 27}.get(step[1], 0)
-            for t_ in ("keyDown", "keyUp"):
-                ev = {"type": t_, "key": step[1], "code": step[1], "windowsVirtualKeyCode": vk}
-                if t_ == "keyDown" and step[1] == "Enter":
-                    ev["text"] = "\r"
-                p.send("Input.dispatchKeyEvent", ev)
-        elif kind == "shot":
-            n += 1
-            data = p.send("Page.captureScreenshot", {"format": "png"})["data"]
-            path = f"{shot_prefix}{step[1]}.png"
-            open(path, "wb").write(base64.b64decode(data)); print("shot:", path)
-    for m in p.events:
-        if m.get("method") == "Runtime.consoleAPICalled":
-            args = " ".join(str(x.get("value", x.get("description", ""))) for x in m["params"]["args"])
-            if any(w in args.lower() for w in ("error", "warn", "panic")): print("console:", args[:300])
-        if m.get("method") == "Runtime.exceptionThrown":
-            print("exception:", json.dumps(m["params"])[:400])
-    p.proc.kill()
-

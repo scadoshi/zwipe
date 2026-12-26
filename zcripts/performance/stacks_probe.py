@@ -6,9 +6,8 @@ os.environ.setdefault("PROFILE", __import__("tempfile").mkdtemp(prefix="stacks-p
 from cdplib import Pipe
 
 origin, action, variant = sys.argv[1], sys.argv[2], sys.argv[3]
-screen, W = "deck", 390
-theme = "gruvbox"; shot = screen
-tag = f"{screen}-{W}"
+W = 390
+theme = "gruvbox"
 H = 900 if W >= 700 else 844
 far = "2030-01-01T00:00:00Z"
 CORS = [{"name": "Access-Control-Allow-Origin", "value": origin}, {"name": "Access-Control-Allow-Credentials", "value": "true"},
@@ -111,9 +110,6 @@ def handle(m):
     if req["method"] != "GET":
         WRITES.append("FAILED " + req["method"] + " " + path)
         p.send("Fetch.failRequest", {"requestId": rid, "errorReason": "Failed"}); return
-    if req["method"] != "GET":
-        WRITES.append("FAILED " + req["method"] + " " + path)
-        p.send("Fetch.failRequest", {"requestId": rid, "errorReason": "Failed"}); return
     if path == f"/api/deck/{DID}" and os.environ.get("HOLD"):
         return
     if path == "/api/deck":
@@ -148,19 +144,6 @@ def pump(secs):
 def js(e):
     r = p.send("Runtime.evaluate", {"expression": e, "returnByValue": True}).get("result", {}).get("value")
     pump(0); return r
-def tap(selector):
-    js("(()=>{const b=[...document.querySelectorAll('" + selector + "')].find(b=>b.offsetParent);if(b)b.scrollIntoView({block:'center'})})()"); pump(0.8)
-    r = js("(()=>{const b=[...document.querySelectorAll('" + selector + "')].find(b=>b.offsetParent);if(!b)return null;const r=b.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
-    if not r:
-        return False
-    for t in ("mouseMoved", "mousePressed", "mouseReleased"):
-        p.send("Input.dispatchMouseEvent", {"type": t, "x": r[0], "y": r[1], "button": "left", "clickCount": 1})
-    pump(1.2)
-    return True
-def key(k, code, vk):
-    p.send("Input.dispatchKeyEvent", {"type": "keyDown", "key": k, "code": code, "windowsVirtualKeyCode": vk, "text": k if len(k) == 1 else ""})
-    p.send("Input.dispatchKeyEvent", {"type": "keyUp", "key": k, "code": code, "windowsVirtualKeyCode": vk})
-    pump(0.8)
 def gotit():
     js("[...document.querySelectorAll('button')].filter(b=>b.offsetParent && b.textContent.trim()==='Got it').forEach(b=>b.click())"); pump(1)
 RENDERS = []

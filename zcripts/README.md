@@ -12,5 +12,4 @@ Every script for working on zwipe that isn't part of an app. Each folder has a R
 | `metrics/` | Read-only usage reports to run against production |
 | `performance/` | API latency checks and the deck page's Stacks probe |
 | `wire-diff/` | Compares a candidate zerver's answers with main's before a merge |
-| `deck-import/` | A prototype Archidekt importer |
 | `themes/` | Renders every theme's colors to review a palette change |
