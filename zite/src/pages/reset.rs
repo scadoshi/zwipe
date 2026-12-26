@@ -70,23 +70,24 @@ fn reset_answer(error: &ClientError) -> FormAnswer {
 
 /// The line a failed reset shows: after a lost answer, or for the dead link its retry then finds
 /// (`note`), to try the new password; else the server's reason for a password it turns down
-/// (422), the connection message for a request that never landed, and a dead link for anything
-/// else.
+/// (422), the client's own message for a request that never landed and for a busy or failing
+/// server, which say nothing about the link, and a dead link for anything else.
 fn failure_message(error: &ClientError, note: Option<FormNote>) -> String {
     if note.is_some() {
         return write_repeat::RESET_UNCONFIRMED.to_owned();
     }
     match error {
         ClientError::UnprocessableEntity(reason) => format!("Password {reason}"),
-        ClientError::Network(_) | ClientError::Decode(_) => error.to_user_message(),
+        ClientError::Network(_)
+        | ClientError::Decode(_)
+        | ClientError::TooManyRequests(_)
+        | ClientError::InternalServerError(_) => error.to_user_message(),
         ClientError::BadRequest(_)
         | ClientError::Unauthorized(_)
         | ClientError::Forbidden(_)
         | ClientError::NotFound(_)
         | ClientError::Conflict(_)
-        | ClientError::PayloadTooLarge(_)
-        | ClientError::TooManyRequests(_)
-        | ClientError::InternalServerError(_) => {
+        | ClientError::PayloadTooLarge(_) => {
             "This link is invalid or has expired. Request a new one from the app.".to_string()
         }
     }
@@ -375,6 +376,20 @@ mod tests {
         assert_eq!(
             failure_message(&dead, retry),
             "This link is invalid or has expired. Request a new one from the app."
+        );
+    }
+
+    /// A busy or failing server says nothing about the link.
+    #[test]
+    fn a_busy_or_failing_server_is_not_a_dead_link() {
+        let busy = "too many requests, try again in a few minutes".to_owned();
+        assert_eq!(
+            failure_message(&ClientError::TooManyRequests(busy), None),
+            "Too many requests, try again in a few minutes"
+        );
+        assert_eq!(
+            failure_message(&ClientError::InternalServerError(String::new()), None),
+            "Something went wrong, please try again"
         );
     }
 }

@@ -26,6 +26,7 @@ pub const UPCOMING: &[Release] = &[
             "Dragging beside an open drawer leaves the page behind it still",
             "Every button has the same gray and answers a press the same way, close buttons stay still under the pointer, and light and dark sit apart in Themes",
             "Buy links keep every card in the list when a name has an & in it",
+            "Links from Zwipe emails say when the server is busy instead of calling a working link expired",
         ],
     },
     // The Home hand and card fixes.

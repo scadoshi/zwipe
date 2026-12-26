@@ -13,8 +13,29 @@ enum Failure {
     DeadLink,
     /// The answer was lost: the verification may have gone through.
     Lost,
+    /// The server is busy or failing, which says nothing about the link.
+    Unreached(String),
     /// The link has no token, or the reply didn't read.
     Other(String),
+}
+
+/// What the page says for `error`.
+fn failure_of(error: &ClientError) -> Failure {
+    match error {
+        // A lost answer is not a bad token, and the verification may have landed.
+        ClientError::Network(_) => Failure::Lost,
+        ClientError::Decode(_) => Failure::Other(error.to_user_message()),
+        ClientError::TooManyRequests(_) | ClientError::InternalServerError(_) => {
+            Failure::Unreached(error.to_user_message())
+        }
+        ClientError::BadRequest(_)
+        | ClientError::Unauthorized(_)
+        | ClientError::Forbidden(_)
+        | ClientError::NotFound(_)
+        | ClientError::Conflict(_)
+        | ClientError::UnprocessableEntity(_)
+        | ClientError::PayloadTooLarge(_) => Failure::DeadLink,
+    }
 }
 
 #[component]
@@ -29,15 +50,10 @@ pub fn Verify(token: String) -> Element {
                 ));
             }
 
-            api::client().verify_email(token).await.map_err(|e| {
-                if matches!(e, ClientError::Network(_)) {
-                    Failure::Lost
-                } else if matches!(e, ClientError::Decode(_)) {
-                    Failure::Other(e.to_user_message())
-                } else {
-                    Failure::DeadLink
-                }
-            })
+            api::client()
+                .verify_email(token)
+                .await
+                .map_err(|e| failure_of(&e))
         }
     });
 
@@ -72,6 +88,13 @@ pub fn Verify(token: String) -> Element {
                         p { "If not, use " HintKey { "Resend" } " on " HintKey { "Account" } " in the app for a new link." }
                     }
                 },
+                Some(Err(Failure::Unreached(e))) => rsx! {
+                    Outcome { title: write_repeat::LINK_UNCONFIRMED_TITLE,
+                        actions: rsx! { OpenApp { label: "Open the app" } },
+                        p { "{e}." }
+                        p { "Reload the page to use your link again." }
+                    }
+                },
                 Some(Err(Failure::Other(e))) => rsx! {
                     Outcome { title: "Verification failed",
                         actions: rsx! { OpenApp { label: "Open the app" } },
@@ -82,5 +105,28 @@ pub fn Verify(token: String) -> Element {
             }
         }
         Footer {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A busy or failing server says nothing about the link.
+    #[test]
+    fn a_busy_or_failing_server_is_not_a_dead_link() {
+        for error in [
+            ClientError::TooManyRequests("too many requests, try again in a minute".to_owned()),
+            ClientError::InternalServerError(String::new()),
+        ] {
+            assert!(failure_of(&error) != Failure::DeadLink, "{error:?}");
+        }
+        for error in [
+            ClientError::BadRequest(String::new()),
+            ClientError::Unauthorized(String::new()),
+            ClientError::NotFound(String::new()),
+        ] {
+            assert!(failure_of(&error) == Failure::DeadLink, "{error:?}");
+        }
     }
 }
