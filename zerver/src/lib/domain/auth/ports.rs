@@ -27,9 +27,7 @@ use crate::domain::auth::requests::check_reset_token::CheckResetTokenError;
 use crate::domain::auth::requests::confirm_email_change::{
     ConfirmEmailChange, ConfirmEmailChangeError, ConfirmedEmailChange,
 };
-use crate::domain::auth::requests::create_session::{
-    CreateSession, CreateSessionError, IssuedRefreshToken,
-};
+use crate::domain::auth::requests::create_session::{CreateSessionError, IssuedRefreshToken};
 use crate::domain::auth::requests::delete_user::{DeleteUser, DeleteUserError};
 use crate::domain::auth::requests::refresh_session::{
     RefreshSession, RefreshSessionError, RotatedRefreshToken,
@@ -340,14 +338,6 @@ pub trait AuthService: Clone + Send + Sync + 'static {
         &self,
         request: &RegisterUser,
     ) -> impl Future<Output = Result<RegisterOutcome, RegisterUserError>> + Send;
-
-    /// Creates a new session for an authenticated user.
-    ///
-    /// Enforces session maximum, generates new refresh token and access token.
-    fn create_session(
-        &self,
-        request: &CreateSession,
-    ) -> impl Future<Output = Result<Session, CreateSessionError>> + Send;
 
     /// Refreshes a session using a refresh token (token rotation).
     ///

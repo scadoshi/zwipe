@@ -91,12 +91,6 @@ pub trait CardRepository: Clone + Send + Sync + 'static {
         scryfall_data: &ScryfallData,
     ) -> impl Future<Output = Result<Card, CreateCardError>> + Send;
 
-    /// Bulk upserts cards without batching.
-    fn bulk_upsert(
-        &self,
-        multiple_scryfall_data: &[ScryfallData],
-    ) -> impl Future<Output = Result<Vec<Card>, CreateCardError>> + Send;
-
     /// Batch upserts cards with transaction batching.
     fn batch_upsert(
         &self,
@@ -349,14 +343,6 @@ pub trait CardRepository: Clone + Send + Sync + 'static {
         request: &ScryfallDataIds,
     ) -> impl Future<Output = Result<Vec<CardProfile>, GetCardProfileError>> + Send;
 
-    /// Retrieves timestamp of last successful Scryfall sync.
-    ///
-    /// Returns `None` if no sync has been performed yet.
-    /// Used to track sync freshness and schedule next sync.
-    fn fetch_last_sync_date(
-        &self,
-    ) -> impl Future<Output = anyhow::Result<Option<DateTime<Utc>>>> + Send;
-
     /// Finds cards by exact name match (case-insensitive).
     ///
     /// Returns one card per unique card name, using the latest printing.
@@ -550,12 +536,6 @@ pub trait CardRepository: Clone + Send + Sync + 'static {
 pub trait CardService: Clone + Send + Sync + 'static {
     // == create ==
 
-    /// Inserts a single card (internal/testing only).
-    fn upsert(
-        &self,
-        scryfall_data: ScryfallData,
-    ) -> impl Future<Output = Result<Card, CreateCardError>> + Send;
-
     /// Syncs database with Scryfall bulk data, returning the run's metrics and every printing id
     /// the bulk file listed.
     fn scryfall_sync<S: BulkSource>(
@@ -646,12 +626,6 @@ pub trait CardService: Clone + Send + Sync + 'static {
         request: &GetScryfallData,
     ) -> impl Future<Output = Result<Card, GetCardError>> + Send;
 
-    /// Retrieves multiple complete cards by Scryfall IDs.
-    fn fetch_cards(
-        &self,
-        request: &ScryfallDataIds,
-    ) -> impl Future<Output = Result<Vec<Card>, GetCardError>> + Send;
-
     /// Returns all printings of a card by `oracle_id`, ordered by release date.
     fn fetch_printings(
         &self,
@@ -740,40 +714,6 @@ pub trait CardService: Clone + Send + Sync + 'static {
     /// Retrieves all distinct language codes from card database.
     fn fetch_languages(&self)
     -> impl Future<Output = Result<Vec<String>, CatalogReadError>> + Send;
-
-    /// Retrieves card profile by Scryfall card UUID.
-    ///
-    /// Looks up internal metadata using Scryfall card ID as foreign key.
-    fn fetch_card_profile(
-        &self,
-        request: &GetScryfallData,
-    ) -> impl Future<Output = Result<CardProfile, GetCardProfileError>> + Send;
-
-    /// Retrieves multiple card profiles by Scryfall card UUIDs.
-    ///
-    /// Bulk fetch internal metadata using Scryfall IDs as foreign keys.
-    fn fetch_card_profiles(
-        &self,
-        request: &ScryfallDataIds,
-    ) -> impl Future<Output = Result<Vec<CardProfile>, GetCardProfileError>> + Send;
-
-    /// Retrieves timestamp of last successful Scryfall sync.
-    ///
-    /// Returns `None` if no sync has been performed yet.
-    /// Used to track sync freshness and schedule next sync.
-    fn fetch_last_sync_date(
-        &self,
-    ) -> impl Future<Output = anyhow::Result<Option<DateTime<Utc>>>> + Send;
-
-    /// Finds cards by exact name match (case-insensitive).
-    ///
-    /// Returns one card per unique card name, using the latest printing.
-    /// Names with no matching card are silently omitted; no `NotFound` error is returned.
-    /// Used for bulk import operations where substring match is undesirable.
-    fn find_cards_by_exact_names(
-        &self,
-        names: &[String],
-    ) -> impl Future<Output = Result<Vec<Card>, SearchCardsError>> + Send;
 
     /// Runs a card lookup: a query the server builds from the lookup's name and chips, read as
     /// the filter's chips are, answering at most

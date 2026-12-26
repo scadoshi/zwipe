@@ -9,7 +9,6 @@ use std::str::FromStr;
 
 use chrono::{Duration, Utc};
 use jsonwebtoken::{DecodingKey, EncodingKey, Header, Validation};
-use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use uuid::Uuid;
 use zwipe_core::domain::auth::models::access_token::{
@@ -185,28 +184,6 @@ impl AccessTokenExt for AccessToken {
         )?;
 
         Ok(AccessToken { value, expires_at })
-    }
-}
-
-// == serde for InvalidJwt ==
-
-impl Serialize for InvalidJwt {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(&self.to_string())
-    }
-}
-
-impl<'de> Deserialize<'de> for InvalidJwt {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let s = String::deserialize(deserializer)?;
-        match s.as_str() {
-            "token must be present" => Ok(Self::MissingToken),
-            "invalid token format" => Ok(Self::Format),
-            _ => Err(serde::de::Error::custom("unknown InvalidJwt variant")),
-        }
     }
 }
 

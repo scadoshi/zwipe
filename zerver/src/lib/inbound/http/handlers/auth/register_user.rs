@@ -89,13 +89,6 @@ impl From<InvalidRegisterUser> for ApiError {
     }
 }
 
-impl TryFrom<HttpRegisterUser> for RegisterUser {
-    type Error = InvalidRegisterUser;
-    fn try_from(value: HttpRegisterUser) -> Result<Self, Self::Error> {
-        RegisterUser::new(&value.username, &value.email, value.password.read())
-    }
-}
-
 /// Registers a new user.
 ///
 /// Answers `202` and the same body whether the email is new or already has an

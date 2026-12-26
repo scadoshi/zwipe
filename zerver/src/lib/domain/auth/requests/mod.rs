@@ -12,7 +12,7 @@
 //! - [`change_password`]: Password change requests with current password verification
 //! - [`change_username`]: Username change requests with password verification
 //! - [`confirm_email_change`]: Switch to a pending email from its link
-//! - [`create_session`]: Create new session for a user
+//! - [`create_session`]: The refresh token a new session gets, and how starting one fails
 //! - [`delete_user`]: Account deletion requests with password verification
 //! - [`enforce_session_maximum`]: Enforce max session limit per user
 //! - [`refresh_session`]: Exchange refresh token for new access token

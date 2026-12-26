@@ -19,20 +19,3 @@ pub enum GetCardError {
     #[error(transparent)]
     GetCardProfileError(#[from] GetCardProfileError),
 }
-
-/// Errors when constructing a batch card retrieval request.
-#[derive(Debug, Error)]
-pub enum InvalidGetCards {
-    /// One or more provided IDs are not valid UUIDs.
-    #[error("invalid id: {0}")]
-    Uuid(uuid::Error),
-    /// No card IDs provided (cannot retrieve zero cards).
-    #[error("no ids provided")]
-    MissingIds,
-}
-
-impl From<uuid::Error> for InvalidGetCards {
-    fn from(value: uuid::Error) -> Self {
-        Self::Uuid(value)
-    }
-}

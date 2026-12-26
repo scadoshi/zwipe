@@ -96,8 +96,6 @@ impl From<sqlx::Error> for DeleteDeckError {
 #[expect(missing_docs, reason = "each variant's message names the failure")]
 pub enum IntoDeckCardError {
     #[error(transparent)]
-    InvalidId(uuid::Error),
-    #[error(transparent)]
     InvalidDeckId(uuid::Error),
     #[error(transparent)]
     InvalidCardId(uuid::Error),

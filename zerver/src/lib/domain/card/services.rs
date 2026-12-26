@@ -1,10 +1,8 @@
 use std::collections::HashSet;
 
 use anyhow::bail;
-use chrono::{DateTime, Utc};
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
-use zwipe_core::domain::card::card_profile::CardProfile;
 use zwipe_core::domain::card::card_role::{self, CardRole};
 use zwipe_core::domain::card::models::lookup::{CardTypeWord, LOOKUP_LIMIT, LOOKUP_PAGE};
 use zwipe_core::domain::card::oracle_tag::OracleTag;
@@ -27,10 +25,8 @@ use crate::domain::card::models::zervice_metrics::{self, SyncedCards, ZerviceMet
 use crate::domain::card::models::zervice_step::StepRecord;
 use crate::domain::card::ports::{CardRepository, CardService};
 use crate::domain::card::requests::catalog_read::CatalogReadError;
-use crate::domain::card::requests::create_card::CreateCardError;
 use crate::domain::card::requests::get_card::GetCardError;
-use crate::domain::card::requests::get_card_profile::GetCardProfileError;
-use crate::domain::card::requests::get_scryfall_data::{GetScryfallData, ScryfallDataIds};
+use crate::domain::card::requests::get_scryfall_data::GetScryfallData;
 use crate::inbound::external::scryfall::bulk::{self, BulkEndpoint, BulkSource};
 use crate::inbound::external::scryfall::oracle_tag::OracleTag as ScryfallOracleTag;
 use crate::inbound::external::scryfall::sets::SetSource;
@@ -94,9 +90,6 @@ where
 
 impl<R: CardRepository> CardService for Service<R> {
     // == create ==
-    async fn upsert(&self, scryfall_data: ScryfallData) -> Result<Card, CreateCardError> {
-        self.repo.upsert(&scryfall_data).await
-    }
 
     async fn scryfall_sync<S: BulkSource>(&self, source: &S) -> anyhow::Result<SyncedCards> {
         let file = source.describe(BulkEndpoint::DefaultCards).await?;
@@ -306,10 +299,6 @@ impl<R: CardRepository> CardService for Service<R> {
         self.repo.fetch_card(request).await
     }
 
-    async fn fetch_cards(&self, request: &ScryfallDataIds) -> Result<Vec<Card>, GetCardError> {
-        self.repo.fetch_cards(request).await
-    }
-
     async fn fetch_printings(&self, oracle_id: uuid::Uuid) -> Result<Vec<Card>, GetCardError> {
         self.repo.fetch_printings(oracle_id).await
     }
@@ -410,31 +399,6 @@ impl<R: CardRepository> CardService for Service<R> {
 
     async fn fetch_languages(&self) -> Result<Vec<String>, CatalogReadError> {
         self.repo.fetch_languages().await
-    }
-
-    async fn fetch_card_profile(
-        &self,
-        request: &GetScryfallData,
-    ) -> Result<CardProfile, GetCardProfileError> {
-        self.repo.fetch_card_profile(request).await
-    }
-
-    async fn fetch_card_profiles(
-        &self,
-        request: &ScryfallDataIds,
-    ) -> Result<Vec<CardProfile>, GetCardProfileError> {
-        self.repo.fetch_card_profiles(request).await
-    }
-
-    async fn fetch_last_sync_date(&self) -> anyhow::Result<Option<DateTime<Utc>>> {
-        self.repo.fetch_last_sync_date().await
-    }
-
-    async fn find_cards_by_exact_names(
-        &self,
-        names: &[String],
-    ) -> Result<Vec<Card>, SearchCardsError> {
-        self.repo.find_cards_by_exact_names(names).await
     }
 
     async fn lookup_cards(

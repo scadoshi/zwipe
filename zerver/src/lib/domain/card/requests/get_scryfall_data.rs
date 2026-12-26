@@ -1,7 +1,5 @@
-use serde::Deserialize;
 use thiserror::Error;
 use uuid::Uuid;
-use zwipe_core::domain::card::card_profile::CardProfile;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::deck::DeckCard;
 
@@ -51,22 +49,6 @@ impl std::ops::Deref for GetScryfallData {
     type Target = Uuid;
     fn deref(&self) -> &Self::Target {
         &self.0
-    }
-}
-
-impl<'de> Deserialize<'de> for GetScryfallData {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let id = String::deserialize(deserializer)?;
-        GetScryfallData::new(&id).map_err(serde::de::Error::custom)
-    }
-}
-
-impl From<&CardProfile> for GetScryfallData {
-    fn from(value: &CardProfile) -> Self {
-        Self(value.scryfall_data_id)
     }
 }
 

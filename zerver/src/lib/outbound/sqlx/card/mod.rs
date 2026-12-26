@@ -10,7 +10,7 @@ mod printing_removal;
 use std::collections::HashMap;
 
 use anyhow::Context;
-use chrono::{DateTime, Utc};
+use chrono::Utc;
 use sqlx::query_builder::Separated;
 use sqlx::types::Json;
 use sqlx::{Postgres, QueryBuilder, Row, query, query_as, query_scalar};
@@ -64,7 +64,7 @@ use crate::outbound::sqlx::card::helpers::oracle_tag_groups::{self, RoleMembersh
 use crate::outbound::sqlx::card::helpers::rebuild_guard::{self, Column};
 use crate::outbound::sqlx::card::helpers::scryfall_loads;
 use crate::outbound::sqlx::card::helpers::upsert_card::{
-    BatchDeltaUpsertWithTx, BatchUpsertWithTx, BulkUpsertWithTx, SingleUpsertWithTx,
+    BatchDeltaUpsertWithTx, BatchUpsertWithTx, SingleUpsertWithTx,
 };
 use crate::outbound::sqlx::card::models::DatabaseScryfallData;
 use crate::outbound::sqlx::card::oracle_tag::DatabaseOracleTag;
@@ -1564,16 +1564,6 @@ impl CardRepository for MyPostgres {
         Ok(card)
     }
 
-    async fn bulk_upsert(
-        &self,
-        multiple_scryfall_data: &[ScryfallData],
-    ) -> Result<Vec<Card>, CreateCardError> {
-        let mut tx = self.pool.begin().await?;
-        let cards = multiple_scryfall_data.bulk_upsert_with_tx(&mut tx).await?;
-        tx.commit().await?;
-        Ok(cards)
-    }
-
     async fn batch_upsert(
         &self,
         multiple_scryfall_data: &[ScryfallData],
@@ -2849,17 +2839,6 @@ impl CardRepository for MyPostgres {
         .map(Into::into)
         .collect();
         Ok(card_profiles)
-    }
-
-    async fn fetch_last_sync_date(&self) -> anyhow::Result<Option<DateTime<Utc>>> {
-        let last_sync_date: Option<DateTime<Utc>> = query_scalar(
-            "SELECT started_at FROM zervice_metrics
-            ORDER BY started_at DESC LIMIT 1",
-        )
-        .fetch_optional(&self.pool)
-        .await
-        .context("failed to get last sync date")?;
-        Ok(last_sync_date)
     }
 
     async fn find_cards_by_exact_names(

@@ -59,8 +59,6 @@ pub struct Palette {
 pub struct Inks {
     /// `--ink-accent-primary`.
     pub accent: String,
-    /// `--ink-palette-3`.
-    pub palette_3: String,
     /// `--ink-color-command`, following `command`'s fallback.
     pub command: String,
     /// `--ink-color-money`.
@@ -147,7 +145,6 @@ fn palette(body: &str, light: bool) -> Option<Palette> {
         light,
         ink: Inks {
             accent: ink("ink-accent-primary", &accent),
-            palette_3: ink("ink-palette-3", &palette_3),
             command: command_ink,
             money: ink("ink-color-money", &money),
             muted: ink("ink-text-muted", &muted),

@@ -11,7 +11,4 @@ pub enum GetCardProfileError {
     /// Database query/connection error.
     #[error(transparent)]
     Database(anyhow::Error),
-    /// Card profile found but failed to deserialize from database row.
-    #[error("card profile found but database returned invalid object: {0}")]
-    CardProfileFromDb(anyhow::Error),
 }

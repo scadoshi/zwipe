@@ -6,8 +6,7 @@
 //!
 //! The role rules themselves (`CATEGORY_ROOTS`, `ROLE_TAG_OVERRIDES`,
 //! `ROLE_TAG_EXCLUSIONS`) live in zwipe-core's
-//! `domain::card::card_role::role_tags`, shared with the synergy worker, and are
-//! re-exported here.
+//! `domain::card::card_role::role_tags`, shared with the synergy worker.
 //!
 //! `Pump`, `Stax`, `Protection`, `GraveyardHate` also map to an otag root, but
 //! only as a *supplement*: they stay heuristic-tagged too (`oracle_tag_gaps.rs`,
@@ -19,10 +18,8 @@
 
 use anyhow::Context;
 use sqlx::PgConnection;
-pub use zwipe_core::domain::card::card_role::role_tags::{
-    CATEGORY_ROOTS, ROLE_TAG_EXCLUSIONS, ROLE_TAG_OVERRIDES, exclusion_pairs, override_pairs,
-    root_pairs,
-};
+pub use zwipe_core::domain::card::card_role::role_tags::CATEGORY_ROOTS;
+use zwipe_core::domain::card::card_role::role_tags::{exclusion_pairs, override_pairs, root_pairs};
 
 /// Non-fatal typo guard: log any slug the `oracle_tags` catalog doesn't carry, so
 /// a bad `ROLE_TAG_OVERRIDES` / `ROLE_TAG_EXCLUSIONS` entry surfaces in the zervice

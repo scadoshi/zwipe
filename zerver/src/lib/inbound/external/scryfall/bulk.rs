@@ -36,22 +36,14 @@ pub(super) struct BulkDataObject {
     reason = "each variant names the Scryfall bulk file it fetches"
 )]
 pub enum BulkEndpoint {
-    OracleCards,
-    UniqueArtwork,
     DefaultCards,
-    AllCards,
-    Rulings,
     OracleTags,
 }
 
 impl BulkEndpoint {
     pub(super) fn resolve(self) -> String {
         match self {
-            Self::OracleCards => "/bulk-data/oracle-cards".to_string(),
-            Self::UniqueArtwork => "/bulk-data/unique-artworks".to_string(),
             Self::DefaultCards => "/bulk-data/default-cards".to_string(),
-            Self::AllCards => "/bulk-data/all-cards".to_string(),
-            Self::Rulings => "/bulk-data/rulings".to_string(),
             Self::OracleTags => "/bulk-data/oracle-tags".to_string(),
         }
     }
@@ -60,11 +52,7 @@ impl BulkEndpoint {
     #[must_use]
     pub fn kind(self) -> &'static str {
         match self {
-            Self::OracleCards => "oracle_cards",
-            Self::UniqueArtwork => "unique_artwork",
             Self::DefaultCards => "default_cards",
-            Self::AllCards => "all_cards",
-            Self::Rulings => "rulings",
             Self::OracleTags => "oracle_tags",
         }
     }

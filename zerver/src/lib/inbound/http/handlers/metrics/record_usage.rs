@@ -16,7 +16,6 @@ use crate::inbound::http::{ApiError, AppState, To500};
 impl From<MetricsError> for ApiError {
     fn from(value: MetricsError) -> Self {
         match value {
-            MetricsError::NotFound => Self::NotFound("metrics row not found".to_string()),
             MetricsError::Database(e) => e.to_500(),
         }
     }
@@ -32,7 +31,7 @@ impl From<MetricsError> for ApiError {
 ///
 /// # Errors
 ///
-/// Returns 404 when the user has no metrics row, and 500 on a database failure.
+/// Returns 500 on a database failure.
 pub async fn record_usage(
     user: AuthenticatedUser,
     State(state): State<AppState>,

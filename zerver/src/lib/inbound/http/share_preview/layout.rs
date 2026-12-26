@@ -428,8 +428,8 @@ fn tone_colors(palette: &Palette, tone: Tone) -> (String, &str) {
 }
 
 /// One chip as the deck list's read-only chip: its tone's ink on its tint,
-/// with no edge and no shadow. Returns its width.
-fn chip(out: &mut String, palette: &Palette, x: i64, top: i64, label: &str, tone: Tone) -> i64 {
+/// with no edge and no shadow.
+fn chip(out: &mut String, palette: &Palette, x: i64, top: i64, label: &str, tone: Tone) {
     let (fill, ink) = tone_colors(palette, tone);
     let chip_w = text_width(label, CHIP_SIZE).saturating_add(CHIP_PAD * 2);
     let _ = write!(
@@ -446,7 +446,6 @@ fn chip(out: &mut String, palette: &Palette, x: i64, top: i64, label: &str, tone
         ink,
         label,
     );
-    chip_w
 }
 
 /// The space between pips.
@@ -525,15 +524,8 @@ const ICON_SIZE: i64 = 22;
 const ICON_GAP: i64 = 8;
 
 /// The art credit as a plain read-only chip holding the Image icon and
-/// `names`, cut to fit `room` pixels. Returns its width.
-fn artist_chip(
-    out: &mut String,
-    palette: &Palette,
-    x: i64,
-    top: i64,
-    names: &str,
-    room: i64,
-) -> i64 {
+/// `names`, cut to fit `room` pixels.
+fn artist_chip(out: &mut String, palette: &Palette, x: i64, top: i64, names: &str, room: i64) {
     let lead = ICON_SIZE.saturating_add(ICON_GAP);
     let names = fit(
         names,
@@ -565,7 +557,6 @@ fn artist_chip(
         ink,
         &names,
     );
-    chip_w
 }
 
 /// The bottom line, a chip's height starting at `top`: the brand on the right

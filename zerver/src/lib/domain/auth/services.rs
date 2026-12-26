@@ -33,9 +33,7 @@ use crate::domain::auth::requests::check_reset_token::CheckResetTokenError;
 use crate::domain::auth::requests::confirm_email_change::{
     ConfirmEmailChange, ConfirmEmailChangeError, ConfirmedEmailChange,
 };
-use crate::domain::auth::requests::create_session::{
-    CreateSession, CreateSessionError, IssuedRefreshToken,
-};
+use crate::domain::auth::requests::create_session::IssuedRefreshToken;
 use crate::domain::auth::requests::delete_user::{DeleteUser, DeleteUserError};
 use crate::domain::auth::requests::refresh_session::{
     RefreshSession, RefreshSessionError, RotatedRefreshToken,
@@ -537,44 +535,6 @@ where
             refresh_token,
             settings,
         })
-    }
-
-    async fn create_session(&self, request: &CreateSession) -> Result<Session, CreateSessionError> {
-        let user = self.user_repo.fetch_user(request.user_id).await?;
-        let settings = self
-            .user_repo
-            .fetch_settings(request.user_id)
-            .await
-            .unwrap_or_default();
-
-        let IssuedRefreshToken {
-            refresh_token,
-            family_id,
-        } = self
-            .auth_repo
-            .create_refresh_token(
-                request.user_id,
-                request.platform,
-                request.client_version.clone(),
-            )
-            .await?;
-
-        let access_token = AccessToken::generate(
-            &user,
-            request.platform,
-            Some(family_id),
-            &self.jwt_secret,
-            self.access_token_lifetime,
-        )?;
-
-        let session = Session {
-            user,
-            access_token,
-            refresh_token,
-            settings,
-        };
-
-        Ok(session)
     }
 
     async fn refresh_session(

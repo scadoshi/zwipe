@@ -25,7 +25,6 @@
 //! ```rust,ignore
 //! // Called automatically during session creation
 //! session_service.enforce_session_maximum(user_id).await?;
-//! session_service.create_session(user_id).await?;
 //! ```
 
 use thiserror::Error;

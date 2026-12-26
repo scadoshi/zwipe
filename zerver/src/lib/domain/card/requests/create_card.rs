@@ -30,9 +30,6 @@ pub enum CreateCardError {
     /// Scryfall data inserted but database returned invalid object.
     #[error("scryfall data inserted but database returned invalid object: {0}")]
     ScryfallDataFromDb(anyhow::Error),
-    /// Card profile created but database returned invalid object.
-    #[error("card profile created but database returned invalid object: {0}")]
-    CardProfileFromDb(anyhow::Error),
     /// Error retrieving created Scryfall data.
     #[error(transparent)]
     GetScryfallData(anyhow::Error),

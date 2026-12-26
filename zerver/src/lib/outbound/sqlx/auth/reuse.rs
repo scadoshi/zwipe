@@ -45,12 +45,6 @@ impl RefreshReuse {
         }
     }
 
-    /// The window a second presentation must land in.
-    #[must_use]
-    pub fn window(&self) -> Duration {
-        self.window
-    }
-
     /// Whether `replaced_at` is recent enough at `now` for a second
     /// presentation to count as a race.
     #[must_use]

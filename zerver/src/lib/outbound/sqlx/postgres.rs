@@ -102,12 +102,6 @@ pub enum Jit {
 #[derive(Debug)]
 pub struct PostgresPoolOptions(sqlx::postgres::PgPoolOptions);
 
-impl Default for PostgresPoolOptions {
-    fn default() -> Self {
-        Self::new(Jit::default())
-    }
-}
-
 impl PostgresPoolOptions {
     /// Creates pool options with optimized settings for production workloads, with `jit`.
     pub fn new(jit: Jit) -> Self {

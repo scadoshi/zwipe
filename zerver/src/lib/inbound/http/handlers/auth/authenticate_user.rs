@@ -51,13 +51,6 @@ impl From<InvalidAuthenticateUser> for ApiError {
     }
 }
 
-impl TryFrom<HttpAuthenticateUser> for AuthenticateUser {
-    type Error = InvalidAuthenticateUser;
-    fn try_from(value: HttpAuthenticateUser) -> Result<Self, Self::Error> {
-        AuthenticateUser::new(&value.identifier, value.password.read())
-    }
-}
-
 /// Authenticates a user by email or username and returns a session.
 ///
 /// # Errors
