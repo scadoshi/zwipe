@@ -2,6 +2,7 @@
 
 use axum::Json;
 use axum::extract::State;
+use axum::http::StatusCode;
 use chrono::Utc;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -63,12 +64,17 @@ pub async fn is_server_running() -> Json<Value> {
     Json(json!(HealthCheckResponse::new("healthy")))
 }
 
-/// Pings the database and reports connectivity status.
-pub async fn are_server_and_database_running(State(state): State<AppState>) -> Json<Value> {
-    let result = match state.health_service.check_database().await {
-        Ok(()) => "healthy",
-        Err(_) => "cannot connect to database",
+/// Pings the database and reports connectivity status, with a 503 when it can't be reached.
+pub async fn are_server_and_database_running(
+    State(state): State<AppState>,
+) -> (StatusCode, Json<Value>) {
+    let (code, status) = match state.health_service.check_database().await {
+        Ok(()) => (StatusCode::OK, "healthy"),
+        Err(_) => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            "cannot connect to database",
+        ),
     };
 
-    Json(json!(HealthCheckResponse::new(result)))
+    (code, Json(json!(HealthCheckResponse::new(status))))
 }
