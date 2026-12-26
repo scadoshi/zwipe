@@ -633,9 +633,10 @@ mod tests {
 
     #[test]
     fn one_year_still_gets_a_year_chip() {
-        let data = HttpChangelog::current();
-        let chips = rows(&data, &Filter::Latest);
+        let one_year = changelog(&[], &[("1.14.1", "Dec 9, 2026"), ("1.14.0", "Nov 2, 2026")]);
+        let chips = rows(&one_year, &Filter::Latest);
         assert_eq!(labels(&chips[0]), ["Latest", "2026"]);
+        let data = HttpChangelog::current();
         // Upcoming, the newest shipped, and the store's release when the web is ahead of it.
         let web_ahead = data
             .releases

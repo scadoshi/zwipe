@@ -172,6 +172,10 @@ fn latest_shows_upcoming_and_the_newest_release() {
 
 #[test]
 fn one_year_still_gets_a_year_chip() {
+    let one_year = history(&[], &[("1.14.1", "Dec 9, 2026"), ("1.14.0", "Nov 2, 2026")]);
+    let state = on(one_year, Filter::Latest);
+    assert_eq!(labels(&state.chip_rows()[0]), ["Latest", "2026"]);
+
     let data = HttpChangelog::current();
     let upcoming = data.upcoming.len();
     // The store's release shows beside the newest shipped while the web is ahead of it.
@@ -180,7 +184,6 @@ fn one_year_still_gets_a_year_chip() {
         .first()
         .is_some_and(|r| r.version != MOBILE_STORE_VERSION.to_string());
     let state = on(data, Filter::Latest);
-    assert_eq!(labels(&state.chip_rows()[0]), ["Latest", "2026"]);
     assert_eq!(shown(&state).len(), upcoming + 1 + usize::from(web_ahead));
 }
 
