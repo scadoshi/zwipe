@@ -124,6 +124,7 @@ impl Driver {
             }
             Effect::SearchCards { ticket, query } => {
                 let Some(session) = self.session.peek().clone() else {
+                    self.dispatch(Action::Failed { ticket });
                     return;
                 };
                 self.usage_buffer.peek().record_search();
@@ -485,5 +486,85 @@ pub(crate) fn DeckForm(open: Open) -> Element {
                 on_use: move |slug: String| driver.dispatch(Action::AdoptOracleTag(slug)),
             }
             OneTimeHintDialog { open: hint_open, hint: mode.hint() }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+
+    use reqwest::Url;
+    use zwipe_ui::screens::deck_form::Results;
+
+    use super::*;
+
+    thread_local! {
+        /// The driver the stand-in form built.
+        static DRIVER: RefCell<Option<Driver>> = const { RefCell::new(None) };
+    }
+
+    #[derive(Clone, Debug, PartialEq, Routable)]
+    enum Route {
+        #[route("/")]
+        FormStandIn {},
+    }
+
+    /// Builds the form's driver over a new deck, with no session.
+    #[component]
+    fn FormStandIn() -> Element {
+        let driver = Driver {
+            model: use_signal(State::new),
+            name: use_signal(String::new),
+            navigator: use_navigator(),
+            toast: use_toast(),
+            authed: use_authed(Screen::Deck(DeckScreen::Create)),
+            session: use_context(),
+            client: use_context(),
+            usage_buffer: use_context(),
+            hint_open: use_signal(|| false),
+            leave: use_leave_guard(LeaveCopy {
+                title: "",
+                body: "",
+                stay: "",
+                leave: "",
+            }),
+        };
+        DRIVER.with(|held| *held.borrow_mut() = Some(driver));
+        rsx! {}
+    }
+
+    fn signed_out_app() -> Element {
+        use_context_provider(|| Signal::new(None::<Session>));
+        use_context_provider(|| {
+            Signal::new(ZwipeClient::new(Url::parse("http://127.0.0.1:9").unwrap()))
+        });
+        use_context_provider(|| Signal::new(UsageBuffer::new()));
+        rsx! {
+            components::ToastStack { default_duration: TOAST_NORMAL,
+                Router::<Route> {}
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn a_search_with_no_session_closes_its_results() {
+        let mut dom = VirtualDom::new(signed_out_app);
+        dom.rebuild_in_place();
+        let driver = DRIVER.with(|held| held.borrow_mut().take()).unwrap();
+        dom.in_scope(ScopeId::APP, || {
+            let typed = driver.model.write_unchecked().update(Action::Type {
+                slot: Slot::Commander,
+                text: "krenko".to_owned(),
+            });
+            let [Effect::Debounce { ticket, .. }] = typed.as_slice() else {
+                panic!("a long enough query waits: {typed:?}");
+            };
+            assert_eq!(
+                driver.model.peek().results(Slot::Commander),
+                Some(Results::Searching)
+            );
+            driver.dispatch(Action::Debounced { ticket: *ticket });
+            assert_eq!(driver.model.peek().results(Slot::Commander), None);
+        });
     }
 }
