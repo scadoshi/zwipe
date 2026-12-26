@@ -161,11 +161,12 @@ const W_SHORT: f64 = 0.5;
 /// with no swipes today, and `0.0` disables it exactly.
 const W_LEAN: f64 = 0.2;
 
-/// Base score for cards absent from the commander's synergy map. Sits below
-/// the scoreless-list floor (-10, see `SynergyPayload::into_scores`) so the
-/// unscored tail stays below every scored card; at zero dials this exactly
-/// matches plain `NULLS LAST` ordering. The lifts and the shuffle still order the
-/// tail internally.
+/// Base score for cards absent from the commander's synergy map, 0.5 below the
+/// floor its scoreless entries get (-10, see `SynergyPayload::into_scores`). At
+/// zero dials this exactly matches plain `NULLS LAST` ordering. The lifts can
+/// carry an unscored card past that floor, so one that fits the deck can rank
+/// above a scoreless entry with no lift. All of them together add less than 1.5,
+/// so it never reaches a card with a synergy score of its own.
 const UNSCORED_ANCHOR: f64 = -10.5;
 
 // Wildcard slot dials.
@@ -197,7 +198,9 @@ const REMOVAL_TTL_DAYS: i32 = 30;
 // UNSCORED_ANCHOR by how well their otags cover the deck's tag profile
 // (tier 2), then by overall popularity (tier 3). W_NEIGHBOR + W_POPULAR stays
 // under the 0.5 gap between UNSCORED_ANCHOR and the payload's scoreless floor
-// (-10.0), so every payload card still outranks every related card.
+// (-10.0), so these two tiers alone never lift a related card over a payload
+// card. The lifts for otags, MVP roles, shortfalls and leans apply to both kinds
+// of card, and with them a related card can pass a scoreless payload card.
 
 /// Lift for a card covering the whole deck tag profile (coverage is 0..1).
 const W_NEIGHBOR: f64 = 0.4;
@@ -1929,12 +1932,18 @@ impl CardRepository for MyPostgres {
         // The score expression, shared by the wildcard CTE header and the plain
         // synergy ORDER BY below: the commander's synergy score (unscored cards
         // anchor below the scored floor, see UNSCORED_ANCHOR) plus the lifts.
-        let short_roles = shortfalls
-            .filter(|short| !short.is_empty())
-            .map(|short| (short.lands, serde_json::json!(short.roles)));
-        let leans = role_leans
-            .filter(|leans| !leans.is_empty())
-            .map(|leans| serde_json::json!(leans));
+        let short = shortfalls.filter(|short| !short.is_empty());
+        let leans = role_leans.filter(|leans| !leans.is_empty());
+        // The land shortfall, the role shortfalls and the role leans, when either term is live.
+        let lifts = (short.is_some() || leans.is_some()).then(|| {
+            let short = short.cloned().unwrap_or_default();
+            let leans = leans.cloned().unwrap_or_default();
+            (
+                short.lands,
+                serde_json::json!(short.roles),
+                serde_json::json!(leans),
+            )
+        });
         let push_score = |qb: &mut QueryBuilder<Postgres>, scores: &serde_json::Value| {
             qb.push("COALESCE((");
             qb.push_bind(scores.clone());
@@ -1976,38 +1985,24 @@ impl CardRepository for MyPostgres {
                 qb.push_bind(mvp_card_roles.to_vec());
                 qb.push(")::int");
             }
-            // How short the deck is on this card's kind, 0 when it is on pace.
-            let push_short =
-                |qb: &mut QueryBuilder<Postgres>, lands: f64, roles: &serde_json::Value| {
-                    qb.push("GREATEST(CASE WHEN latest_cards.type_line ILIKE '%land%' THEN ");
-                    qb.push_bind(lands);
-                    qb.push(" ELSE 0 END, (SELECT COALESCE(MAX((");
-                    qb.push_bind(roles.clone());
-                    qb.push(
-                        " ->> role)::float8), 0) \
-                     FROM jsonb_array_elements_text(card_profiles.card_roles) role))",
-                    );
-                };
-            if let Some((lands, roles)) = &short_roles {
-                qb.push(format!(" + {W_SHORT} * "));
-                push_short(qb, *lands, roles);
-            }
-            // The average lean over the card's roles, one with no lean counting as 0. A card that
-            // fills a gap keeps its place however its other roles lean.
-            if let Some(leans) = &leans {
+            // What the deck is short on, plus the average lean over the card's roles, one with no
+            // lean counting as 0. A card that fills a gap keeps its place however its other roles
+            // lean. Both come from one pass over the card's roles.
+            if let Some((lands, roles, leans)) = &lifts {
                 qb.push(format!(
-                    " + {W_LEAN} * (SELECT GREATEST(COALESCE(AVG(COALESCE(("
+                    " + (SELECT {W_SHORT} * short \
+                       + {W_LEAN} * GREATEST(lean, CASE WHEN short > 0 THEN 0 ELSE -1 END) \
+                     FROM (SELECT GREATEST(CASE WHEN latest_cards.type_line ILIKE '%land%' THEN "
                 ));
+                qb.push_bind(*lands);
+                qb.push(" ELSE 0 END, COALESCE(MAX((");
+                qb.push_bind(roles.clone());
+                qb.push(" ->> role)::float8), 0)) AS short, COALESCE(AVG(COALESCE((");
                 qb.push_bind(leans.clone());
-                qb.push(" ->> role)::float8, 0)), 0), ");
-                if let Some((lands, roles)) = &short_roles {
-                    qb.push("CASE WHEN ");
-                    push_short(qb, *lands, roles);
-                    qb.push(" > 0 THEN 0 ELSE -1 END");
-                } else {
-                    qb.push("-1");
-                }
-                qb.push(") FROM jsonb_array_elements_text(card_profiles.card_roles) role)");
+                qb.push(
+                    " ->> role)::float8, 0)), 0) AS lean \
+                     FROM jsonb_array_elements_text(card_profiles.card_roles) role) lifts)",
+                );
             }
         };
         // Banding/wildcard shuffle seed: synergy serves seed by deck+day,
