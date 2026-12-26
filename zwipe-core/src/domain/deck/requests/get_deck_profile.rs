@@ -2,7 +2,6 @@
 
 use uuid::Uuid;
 
-use crate::domain::deck::DeckProfile;
 use crate::domain::deck::requests::create_deck_card::CreateDeckCard;
 use crate::domain::deck::requests::delete_deck_card::DeleteDeckCard;
 use crate::domain::deck::requests::update_deck_card::UpdateDeckCard;
@@ -22,15 +21,6 @@ impl GetDeckProfile {
     #[must_use]
     pub fn new(user_id: Uuid, deck_id: Uuid) -> Self {
         Self { user_id, deck_id }
-    }
-}
-
-impl From<&DeckProfile> for GetDeckProfile {
-    fn from(value: &DeckProfile) -> Self {
-        Self {
-            deck_id: value.id,
-            user_id: value.user_id,
-        }
     }
 }
 

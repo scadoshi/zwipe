@@ -24,7 +24,7 @@ pub use delete_deck::{DeleteDeck, InvalidDeleteDeck};
 pub use delete_deck_card::{DeleteDeckCard, InvalidDeleteDeckCard};
 pub use get_deck_card::InvalidGetDeckCard;
 pub use get_deck_profile::GetDeckProfile;
-pub use get_deck_profiles::{GetDeckProfiles, InvalidGetDeckProfiles};
+pub use get_deck_profiles::GetDeckProfiles;
 pub use import_deck_cards::{
     ImportDeckCards, ImportDeckCardsResult, ImportLine, ImportedCard, NamedPrinting, UnresolvedCard,
 };

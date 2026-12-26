@@ -123,11 +123,6 @@ impl Rarities {
     pub fn to_short_names(&self) -> Vec<String> {
         self.0.iter().map(Rarity::to_short_name).collect()
     }
-
-    /// Converts all rarities to long names (e.g., `["Common", "Mythic", "Rare"]`).
-    pub fn to_long_names(&self) -> Vec<String> {
-        self.0.iter().map(Rarity::to_long_name).collect()
-    }
 }
 
 impl FromIterator<Rarity> for Rarities {

@@ -144,12 +144,6 @@ impl CardQueryBuilder {
         self
     }
 
-    /// Sets filter for presence/absence of flavor text.
-    pub fn set_has_flavor_text(&mut self, has_flavor_text: bool) -> &mut Self {
-        self.has_flavor_text = Some(has_flavor_text);
-        self
-    }
-
     /// Clears the `has_flavor_text` filter.
     pub fn unset_has_flavor_text(&mut self) -> &mut Self {
         self.has_flavor_text = None;
@@ -351,12 +345,6 @@ impl CardQueryBuilder {
         self
     }
 
-    /// Clears the currency selection (falls back to USD).
-    pub fn unset_price_currency(&mut self) -> &mut Self {
-        self.price_currency = None;
-        self
-    }
-
     /// Sets exact color identity filter (e.g., exactly W+U).
     pub fn set_color_identity_equals(&mut self, color_identity_equals: Colors) -> &mut Self {
         self.color_identity_equals = Some(color_identity_equals);
@@ -487,12 +475,6 @@ impl CardQueryBuilder {
         self
     }
 
-    /// Clears the `is_token` filter.
-    pub fn unset_is_token(&mut self) -> &mut Self {
-        self.is_token = None;
-        self
-    }
-
     /// Sets filter for playability (excludes un-cards).
     pub fn set_is_playable(&mut self, is_playable: bool) -> &mut Self {
         self.is_playable = Some(is_playable);
@@ -556,12 +538,6 @@ impl CardQueryBuilder {
     /// Sets card language filter (e.g., "en", "ja").
     pub fn set_language(&mut self, language: impl Into<String>) -> &mut Self {
         self.language = Some(language.into());
-        self
-    }
-
-    /// Clears the language filter (defaults to "en").
-    pub fn unset_language(&mut self) -> &mut Self {
-        self.language = None;
         self
     }
 
@@ -884,16 +860,6 @@ impl CardQueryBuilder {
     /// Clears the flavor text not-contains filter.
     pub fn unset_flavor_text_not_contains(&mut self) -> &mut Self {
         self.flavor_text_not_contains = None;
-        self
-    }
-
-    /// Sets type line not-contains filter (punctuation-insensitive). Empty strings = None.
-    pub fn set_type_line_not_contains(
-        &mut self,
-        type_line_not_contains: impl Into<String>,
-    ) -> &mut Self {
-        let s = type_line_not_contains.into();
-        self.type_line_not_contains = if s.is_empty() { None } else { Some(s) };
         self
     }
 

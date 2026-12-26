@@ -39,12 +39,6 @@ impl Quantity {
     pub fn one() -> Self {
         Self(1)
     }
-
-    /// A full playset.
-    #[must_use]
-    pub fn four() -> Self {
-        Self(4)
-    }
 }
 
 impl TryFrom<i32> for Quantity {

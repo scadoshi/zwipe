@@ -6,9 +6,6 @@ use uuid::Uuid;
 /// Errors that can occur while constructing a [`DeleteDeck`] request.
 #[derive(Debug, Error)]
 pub enum InvalidDeleteDeck {
-    /// Invalid user ID format.
-    #[error(transparent)]
-    UserId(uuid::Error),
     /// Invalid deck ID format.
     #[error(transparent)]
     DeckId(uuid::Error),

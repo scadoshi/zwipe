@@ -23,9 +23,6 @@ impl From<DeleteDeckError> for ApiError {
 impl From<InvalidDeleteDeck> for ApiError {
     fn from(value: InvalidDeleteDeck) -> Self {
         match value {
-            InvalidDeleteDeck::UserId(e) => {
-                Self::UnprocessableEntity(format!("invalid user id: {e}"))
-            }
             InvalidDeleteDeck::DeckId(e) => {
                 Self::UnprocessableEntity(format!("invalid deck id: {e}"))
             }
