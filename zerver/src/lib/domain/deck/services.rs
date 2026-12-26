@@ -107,6 +107,22 @@ where
         }
     }
 
+    /// The printing an import lands for each of `oracle_ids` when it names none it can
+    /// use, by oracle id. A card with no priced normal printing is left out.
+    async fn fetch_cheapest_by_oracle(
+        &self,
+        oracle_ids: &[Uuid],
+    ) -> Result<HashMap<Uuid, Uuid>, ImportDeckCardsError> {
+        Ok(self
+            .card_repo
+            .fetch_cheapest_printings(oracle_ids)
+            .await
+            .map_err(|e| ImportDeckCardsError::Database(e.into()))?
+            .into_iter()
+            .filter_map(|printing| printing.oracle_id.map(|oracle| (oracle, printing.id)))
+            .collect())
+    }
+
     /// The printings the import's lines name with `(SET) number`, for the
     /// cards each line's name can mean (`matched`, one entry per line).
     async fn fetch_named_printings(
@@ -1086,14 +1102,7 @@ where
             .collect::<std::collections::HashSet<_>>()
             .into_iter()
             .collect();
-        let cheapest: HashMap<Uuid, Uuid> = self
-            .card_repo
-            .fetch_cheapest_printings(&matched_oracles)
-            .await
-            .map_err(|e| ImportDeckCardsError::Database(e.into()))?
-            .into_iter()
-            .filter_map(|printing| printing.oracle_id.map(|oracle| (oracle, printing.id)))
-            .collect();
+        let cheapest = self.fetch_cheapest_by_oracle(&matched_oracles).await?;
 
         // Classify lines, deduplicating by oracle_id (summing quantities).
         let mut unresolved: Vec<UnresolvedCard> = request.rejected.clone();
@@ -1285,7 +1294,8 @@ where
             .collect();
 
         // For anything the id lookup couldn't resolve, fall back to the card
-        // name → latest printing (recovers reversible/Secret Lair printings,
+        // name → the printing a pasted list lands, the cheapest normal one or the
+        // default when none has a price (recovers reversible/Secret Lair printings,
         // swapping the fancy printing for a standard one with a valid oracle_id).
         let fallback_names: Vec<String> = cards
             .iter()
@@ -1303,6 +1313,15 @@ where
                 .await
                 .map_err(|e| ImportDeckCardsError::Database(e.into()))?
         };
+        let fallback_oracles: Vec<Uuid> = name_matches
+            .iter()
+            .filter_map(|c| c.scryfall_data.oracle_id)
+            .collect();
+        let cheapest = if fallback_oracles.is_empty() {
+            HashMap::new()
+        } else {
+            self.fetch_cheapest_by_oracle(&fallback_oracles).await?
+        };
         // Cards that share a name come best first and the last entry stays, so the
         // rows go in backwards.
         let by_name: HashMap<String, (Uuid, Uuid)> = name_matches
@@ -1310,10 +1329,8 @@ where
             .rev()
             .filter_map(|c| {
                 c.scryfall_data.oracle_id.map(|oracle| {
-                    (
-                        c.scryfall_data.name.to_lowercase(),
-                        (c.scryfall_data.id, oracle),
-                    )
+                    let printing = cheapest.get(&oracle).copied().unwrap_or(c.scryfall_data.id);
+                    (c.scryfall_data.name.to_lowercase(), (printing, oracle))
                 })
             })
             .collect();
@@ -1323,13 +1340,8 @@ where
         // commander's are.
         let type_lines: HashMap<Uuid, &str> = resolved
             .iter()
-            .map(|sd| (sd.id, sd.type_line.as_deref().unwrap_or("")))
-            .chain(name_matches.iter().map(|c| {
-                (
-                    c.scryfall_data.id,
-                    c.scryfall_data.type_line.as_deref().unwrap_or(""),
-                )
-            }))
+            .chain(name_matches.iter().map(|c| &c.scryfall_data))
+            .filter_map(|sd| Some((sd.oracle_id?, sd.type_line.as_deref()?)))
             .collect();
         let commanders: Vec<ResolvedCommander> = deck
             .commanders
@@ -1344,7 +1356,7 @@ where
                     oracle_id,
                     name: c.name.clone(),
                     is_background: type_lines
-                        .get(&scryfall_id)
+                        .get(&oracle_id)
                         .is_some_and(|t| commander_eligibility::is_background_type_line(t)),
                 })
             })
@@ -1406,7 +1418,7 @@ where
         unresolved.extend(too_large(over_cap));
 
         // A card resolved by its Archidekt id carries the deck's printing; one
-        // that fell back to its name carries the default printing.
+        // that fell back to its name carries the printing a pasted list lands.
         let batch: Vec<ImportRow> = insert_map
             .iter()
             .map(|(oracle_id, (sid, qty, _, finish))| ImportRow {
