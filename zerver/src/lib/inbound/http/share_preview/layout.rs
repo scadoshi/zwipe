@@ -795,27 +795,13 @@ fn draw_colors(
             i64::try_from(colorless).unwrap_or(i64::MAX),
         ));
     }
-    let total = segments
-        .iter()
-        .fold(0_i64, |sum, (_, _, count)| sum.saturating_add(*count));
-    if total == 0 {
-        return;
-    }
     let gaps =
         COLORS_GAP.saturating_mul(i64::try_from(segments.len()).unwrap_or(1).saturating_sub(1));
     let room = width.saturating_sub(gaps);
     let radius = COLORS_H * 14 / 36;
-    let last = segments.len().saturating_sub(1);
+    let counts: Vec<i64> = segments.iter().map(|(_, _, count)| *count).collect();
     let mut x = left;
-    for (i, (fill, glyph, count)) in segments.into_iter().enumerate() {
-        let seg_w = if i == last {
-            left.saturating_add(width).saturating_sub(x)
-        } else {
-            room.saturating_mul(count)
-                .checked_div(total)
-                .unwrap_or(0)
-                .max(COLORS_MIN_W)
-        };
+    for ((fill, glyph, _), seg_w) in segments.into_iter().zip(color_widths(&counts, room)) {
         let ink = if fill == COLORLESS_FILL {
             COLORLESS_INK.to_owned()
         } else {
@@ -836,6 +822,33 @@ fn draw_colors(
         }
         x = x.saturating_add(seg_w).saturating_add(COLORS_GAP);
     }
+}
+
+/// The colors bar's segment widths, one for each of `counts` and `room` in
+/// all: each its share of the cards, the last what the others leave. None is
+/// narrower than [`COLORS_MIN_W`]; the widest gives up what the last lacks.
+fn color_widths(counts: &[i64], room: i64) -> Vec<i64> {
+    let sum = |values: &[i64]| values.iter().fold(0_i64, |sum, v| sum.saturating_add(*v));
+    let total = sum(counts);
+    let mut widths: Vec<i64> = counts
+        .iter()
+        .map(|count| {
+            room.saturating_mul(*count)
+                .checked_div(total)
+                .unwrap_or(0)
+                .max(COLORS_MIN_W)
+        })
+        .collect();
+    let Some((last, others)) = widths.split_last_mut() else {
+        return widths;
+    };
+    let left_over = room.saturating_sub(sum(others));
+    *last = left_over.max(COLORS_MIN_W);
+    let short = last.saturating_sub(left_over);
+    if let Some(widest) = others.iter_mut().max() {
+        *widest = widest.saturating_sub(short);
+    }
+    widths
 }
 
 /// One line of text at (`x`, `y`), its baseline, XML-escaped.
@@ -1095,6 +1108,25 @@ mod tests {
             svg.contains(&format!(r#"fill="{COLORLESS_FILL}"/>"#)),
             "a colorless segment: {svg}"
         );
+    }
+
+    #[test]
+    fn every_color_segment_shows_and_the_bar_stays_its_width() {
+        assert_eq!(color_widths(&[], 1065), Vec::<i64>::new());
+        assert_eq!(color_widths(&[5], 1065), [1065]);
+        assert_eq!(color_widths(&[30, 10, 20], 1068), [534, 178, 356]);
+        assert_eq!(
+            color_widths(&[300, 1, 1, 1, 1, 1], 1065),
+            [1035, 6, 6, 6, 6, 6]
+        );
+        for lead in 1..=2000 {
+            let widths = color_widths(&[lead, 1, 1, 1, 1, 1], 1065);
+            assert_eq!(widths.iter().sum::<i64>(), 1065, "{lead}: {widths:?}");
+            assert!(
+                widths.iter().all(|w| *w >= COLORS_MIN_W),
+                "{lead}: {widths:?}"
+            );
+        }
     }
 
     #[test]
