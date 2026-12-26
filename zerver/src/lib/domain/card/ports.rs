@@ -345,8 +345,10 @@ pub trait CardRepository: Clone + Send + Sync + 'static {
 
     /// Finds cards by exact name match (case-insensitive).
     ///
-    /// Returns one card per unique card name, using the latest printing, or the
-    /// next one an import may land when the latest is a memorabilia printing.
+    /// Returns each matching card once, using the latest printing, or the next one an
+    /// import may land when the latest is a memorabilia printing. Cards come in name
+    /// order. Different cards that share a name come best first: a playtest or Un-set
+    /// card last, then the most widely legal, then by id.
     /// Names with no matching card are silently omitted; no `NotFound` error is returned.
     /// Used for bulk import operations where substring match is undesirable.
     fn find_cards_by_exact_names(

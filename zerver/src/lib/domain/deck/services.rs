@@ -20,7 +20,7 @@ use zwipe_core::domain::deck::requests::delete_deck_card::DeleteDeckCard;
 use zwipe_core::domain::deck::requests::get_deck_profile::GetDeckProfile;
 use zwipe_core::domain::deck::requests::get_deck_profiles::GetDeckProfiles;
 use zwipe_core::domain::deck::requests::import_deck_cards::{
-    self, ImportDeckCards, ImportDeckCardsResult, ImportLine, ImportedCard, UnresolvedCard,
+    ImportDeckCards, ImportDeckCardsResult, ImportLine, ImportedCard, UnresolvedCard,
 };
 use zwipe_core::domain::deck::requests::skip_deck_card::SkipDeckCard;
 use zwipe_core::domain::deck::requests::update_deck_card::UpdateDeckCard;
@@ -63,7 +63,7 @@ use crate::domain::deck::models::deck::update_deck_profile::UpdateDeckProfileErr
 use crate::domain::deck::models::deck_card::create_deck_card::CreateDeckCardError;
 use crate::domain::deck::models::deck_card::delete_deck_card::DeleteDeckCardError;
 use crate::domain::deck::models::deck_card::import_deck_cards::{
-    ImportDeckCardsError, ImportRow, NamedPrintings, RowPrinting,
+    CardsByName, ImportDeckCardsError, ImportRow, NamedPrintings, RowPrinting,
 };
 use crate::domain::deck::models::deck_card::update_deck_card::UpdateDeckCardError;
 use crate::domain::deck::ports::{DeckRepository, DeckService};
@@ -108,22 +108,19 @@ where
     }
 
     /// The printings the import's lines name with `(SET) number`, for the
-    /// cards those lines resolved to (`matched`, one per line).
+    /// cards each line's name can mean (`matched`, one entry per line).
     async fn fetch_named_printings(
         &self,
         lines: &[ImportLine],
-        matched: &[Option<&Card>],
+        matched: &[&[&Card]],
     ) -> Result<NamedPrintings, ImportDeckCardsError> {
         let mut oracle_ids: Vec<Uuid> = Vec::new();
         let mut set_codes: Vec<String> = Vec::new();
-        for (line, card) in lines.iter().zip(matched) {
-            let (Some(named), Some(oracle_id)) = (
-                line.printing.as_ref(),
-                card.and_then(|c| c.scryfall_data.oracle_id),
-            ) else {
+        for (line, cards) in lines.iter().zip(matched) {
+            let Some(named) = line.printing.as_ref() else {
                 continue;
             };
-            oracle_ids.push(oracle_id);
+            oracle_ids.extend(cards.iter().filter_map(|c| c.scryfall_data.oracle_id));
             set_codes.push(named.set_code.clone());
         }
         let mut printings = NamedPrintings::default();
@@ -1038,20 +1035,7 @@ where
             .await
             .map_err(|e| ImportDeckCardsError::Database(e.into()))?;
 
-        // Build lookup map: lowercase name -> Card. Double-faced cards are also
-        // aliased by their front face ("Boggart Trawler" -> "Boggart Trawler //
-        // Boggart Bog") so entries that use just the front resolve; a real
-        // full-name entry always wins over a front-face alias on collision.
-        let mut card_map: HashMap<String, Card> = HashMap::new();
-        for card in cards {
-            let full = card.scryfall_data.name.to_lowercase();
-            if let Some(front) = import_deck_cards::dfc_front_face(&full) {
-                card_map
-                    .entry(front.to_string())
-                    .or_insert_with(|| card.clone());
-            }
-            card_map.insert(full, card);
-        }
+        let by_name = CardsByName::new(&cards);
 
         // Resolve oracle_ids for additional cards (commander, partner, background, signature spell)
         // so we can skip them by oracle_id rather than scryfall_data_id (which is printing-specific).
@@ -1077,28 +1061,17 @@ where
                     .collect()
             };
 
-        // Resolve each line to its default card, then the printings its
-        // `(SET) number` could name, in one batch.
-        let matched: Vec<Option<&Card>> = request
+        // Resolve each line to the cards its name can mean, then the printings
+        // its `(SET) number` could name, in one batch.
+        let matched: Vec<&[&Card]> = request
             .lines
             .iter()
             .map(|line| {
                 iter::once(&line.card_name)
                     .chain(&line.other_name)
-                    .find_map(|name| {
-                        let key = name.to_lowercase();
-                        // Try the entry as written, then its front face (before a
-                        // slash), so "A // B", "A / B", and "A" all resolve to the
-                        // same card.
-                        card_map.get(&key).or_else(|| {
-                            let front = import_deck_cards::entry_front_face(&key);
-                            if front.is_empty() || front == key {
-                                None
-                            } else {
-                                card_map.get(front)
-                            }
-                        })
-                    })
+                    .map(|name| by_name.find(name))
+                    .find(|cards| !cards.is_empty())
+                    .unwrap_or_default()
             })
             .collect();
         let printings = self.fetch_named_printings(&request.lines, &matched).await?;
@@ -1107,6 +1080,7 @@ where
         // a price.
         let matched_oracles: Vec<Uuid> = matched
             .iter()
+            .copied()
             .flatten()
             .filter_map(|card| card.scryfall_data.oracle_id)
             .collect::<std::collections::HashSet<_>>()
@@ -1126,7 +1100,25 @@ where
         let mut insert_map: HashMap<Uuid, (ImportRow, String)> = HashMap::new();
 
         for (line, matched) in request.lines.iter().zip(matched) {
-            if let Some(card) = matched {
+            if let Some(&first) = matched.first() {
+                // The printing the line names decides between cards that share its
+                // name; a line that names none lands the first.
+                let oracle_ids: Vec<Uuid> = matched
+                    .iter()
+                    .filter_map(|card| card.scryfall_data.oracle_id)
+                    .collect();
+                let picked = line
+                    .printing
+                    .as_ref()
+                    .and_then(|named| printings.pick_among(&oracle_ids, named));
+                let card = picked
+                    .and_then(|(oracle_id, _)| {
+                        matched
+                            .iter()
+                            .copied()
+                            .find(|card| card.scryfall_data.oracle_id == Some(oracle_id))
+                    })
+                    .unwrap_or(first);
                 let Some(oracle_id) = card.scryfall_data.oracle_id else {
                     unresolved.push(UnresolvedCard {
                         name: line.card_name.clone(),
@@ -1138,20 +1130,16 @@ where
                 if additional_oracle_ids.contains(&oracle_id) {
                     continue;
                 }
-                let (scryfall_data_id, printing) = line
-                    .printing
-                    .as_ref()
-                    .and_then(|named| printings.pick(oracle_id, named))
-                    .map_or_else(
-                        || {
-                            let default = cheapest
-                                .get(&oracle_id)
-                                .copied()
-                                .unwrap_or(card.scryfall_data.id);
-                            (default, RowPrinting::Default)
-                        },
-                        |id| (id, RowPrinting::Named),
-                    );
+                let (scryfall_data_id, printing) = picked.map_or_else(
+                    || {
+                        let default = cheapest
+                            .get(&oracle_id)
+                            .copied()
+                            .unwrap_or(card.scryfall_data.id);
+                        (default, RowPrinting::Default)
+                    },
+                    |(_, id)| (id, RowPrinting::Named),
+                );
                 let (row, _) = insert_map.entry(oracle_id).or_insert_with(|| {
                     (
                         ImportRow {
@@ -1315,8 +1303,11 @@ where
                 .await
                 .map_err(|e| ImportDeckCardsError::Database(e.into()))?
         };
+        // Cards that share a name come best first and the last entry stays, so the
+        // rows go in backwards.
         let by_name: HashMap<String, (Uuid, Uuid)> = name_matches
             .iter()
+            .rev()
             .filter_map(|c| {
                 c.scryfall_data.oracle_id.map(|oracle| {
                     (

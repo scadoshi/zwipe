@@ -2867,8 +2867,8 @@ impl CardRepository for MyPostgres {
         // can be a memorabilia one. That pick stays when an import may land it;
         // otherwise the card's next importable printing takes its place.
         // A name whose pick is a token, or with no importable printing, stays unmatched.
-        // ORDER BY makes the row order stable, so when an entry is ambiguous
-        // (two double-faced cards share a front face) resolution is deterministic.
+        // Rows of one name come best first, and no two rows tie: a playtest or Un-set
+        // card goes after the rest, then the card legal in the most formats leads.
         let sql = format!(
             "SELECT printing.* FROM latest_cards \
              CROSS JOIN LATERAL ( \
@@ -2882,7 +2882,11 @@ impl CardRepository for MyPostgres {
              WHERE (LOWER(latest_cards.name) = ANY($1) \
                 OR LOWER(split_part(latest_cards.name, ' // ', 1)) = ANY($1)) \
                AND {COMMANDER_CANDIDATE_LAYOUT} \
-             ORDER BY latest_cards.name",
+             ORDER BY latest_cards.name, \
+                      (printing.set_type = 'funny'), \
+                      (SELECT COUNT(*) FROM jsonb_each_text(printing.legalities) format \
+                       WHERE format.value IN ('legal', 'restricted')) DESC, \
+                      printing.oracle_id, printing.id",
             printing_removal::PREFERRED_ORDER
         );
         // Built from string constants only; every value is bound.

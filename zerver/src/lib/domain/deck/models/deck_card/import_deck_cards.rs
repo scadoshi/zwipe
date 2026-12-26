@@ -7,9 +7,10 @@ use std::collections::HashMap;
 
 use thiserror::Error;
 use uuid::Uuid;
+use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::deck::Board;
-use zwipe_core::domain::deck::requests::import_deck_cards::NamedPrinting;
+use zwipe_core::domain::deck::requests::import_deck_cards::{self, NamedPrinting};
 
 use crate::domain::deck::models::deck::get_deck_profile::GetDeckProfileError;
 
@@ -63,6 +64,55 @@ pub struct ImportRow {
     pub finish: Option<CardFinish>,
 }
 
+/// The cards an import's names can mean, by lowercase name. A name can belong to more
+/// than one card, and the first of its cards is the one a line lands unless it names a
+/// printing of another.
+#[derive(Debug, Clone, Default)]
+pub struct CardsByName<'c> {
+    /// Full name -> its cards, in the order they were given.
+    full: HashMap<String, Vec<&'c Card>>,
+    /// Front face of a double-faced name -> its cards, in the order they were given.
+    front: HashMap<String, Vec<&'c Card>>,
+}
+
+impl<'c> CardsByName<'c> {
+    /// Indexes `cards`, which come best first within a name.
+    #[must_use]
+    pub fn new(cards: &'c [Card]) -> Self {
+        let mut by_name = Self::default();
+        for card in cards {
+            let full = card.scryfall_data.name.to_lowercase();
+            if let Some(front) = import_deck_cards::dfc_front_face(&full) {
+                by_name
+                    .front
+                    .entry(front.to_owned())
+                    .or_default()
+                    .push(card);
+            }
+            by_name.full.entry(full).or_default().push(card);
+        }
+        by_name
+    }
+
+    /// The cards `name` can mean: as written, then by its front face, so "A // B",
+    /// "A / B" and "A" all find the same card. A full name wins over a front face.
+    /// Empty when no card matches.
+    #[must_use]
+    pub fn find(&self, name: &str) -> &[&'c Card] {
+        let key = name.to_lowercase();
+        self.named(&key)
+            .or_else(|| self.named(import_deck_cards::entry_front_face(&key)))
+            .unwrap_or_default()
+    }
+
+    fn named(&self, key: &str) -> Option<&[&'c Card]> {
+        self.full
+            .get(key)
+            .or_else(|| self.front.get(key))
+            .map(Vec::as_slice)
+    }
+}
+
 /// The printings an import's `(SET) number`s can name, by card and set, each
 /// list in the order the import prefers (English, paper, non-promo, then
 /// collector number).
@@ -93,19 +143,40 @@ impl NamedPrintings {
     /// the import keeps the default printing.
     #[must_use]
     pub fn pick(&self, oracle_id: Uuid, named: &NamedPrinting) -> Option<Uuid> {
-        let in_set = self
-            .by_card_and_set
-            .get(&(oracle_id, named.set_code.clone()))?;
-        named
-            .collector_number
-            .as_deref()
-            .and_then(|number| {
-                in_set
+        self.pick_numbered(oracle_id, named).or_else(|| {
+            let (id, _) = self.in_set(oracle_id, named)?.first()?;
+            Some(*id)
+        })
+    }
+
+    /// The `(oracle_id, scryfall_data_id)` that `named` picks among cards sharing a
+    /// name: the card with its collector number, else the first card with a printing in
+    /// its set. `None` when none of them has a printing in that set.
+    #[must_use]
+    pub fn pick_among(&self, oracle_ids: &[Uuid], named: &NamedPrinting) -> Option<(Uuid, Uuid)> {
+        oracle_ids
+            .iter()
+            .find_map(|&oracle_id| Some((oracle_id, self.pick_numbered(oracle_id, named)?)))
+            .or_else(|| {
+                oracle_ids
                     .iter()
-                    .find(|(_, collector)| collector.eq_ignore_ascii_case(number))
+                    .find_map(|&oracle_id| Some((oracle_id, self.pick(oracle_id, named)?)))
             })
-            .or_else(|| in_set.first())
+    }
+
+    /// The printing of `oracle_id` with both the set and the collector number of `named`.
+    fn pick_numbered(&self, oracle_id: Uuid, named: &NamedPrinting) -> Option<Uuid> {
+        let number = named.collector_number.as_deref()?;
+        self.in_set(oracle_id, named)?
+            .iter()
+            .find(|(_, collector)| collector.eq_ignore_ascii_case(number))
             .map(|(id, _)| *id)
+    }
+
+    fn in_set(&self, oracle_id: Uuid, named: &NamedPrinting) -> Option<&[(Uuid, String)]> {
+        self.by_card_and_set
+            .get(&(oracle_id, named.set_code.clone()))
+            .map(Vec::as_slice)
     }
 }
 
