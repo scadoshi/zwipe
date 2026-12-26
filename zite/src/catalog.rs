@@ -29,9 +29,13 @@ impl SiteCatalog {
         for kind in claimed {
             spawn_forever(async move {
                 let http = api::client();
+                let label = format!("{kind:?}");
                 macro_rules! settle {
                     ($slot:ident, $fetch:expr) => {{
-                        let answer = $fetch.await.ok();
+                        let answer = $fetch
+                            .await
+                            .inspect_err(|e| warn!("catalog {label} not fetched: {e}"))
+                            .ok();
                         cell.write().$slot.settle(answer, Utc::now());
                     }};
                 }
