@@ -275,8 +275,12 @@ fn strip_trailing_metadata(s: &str) -> String {
         return String::new();
     }
     let name = set_parens(head).map_or(head, |set| set.before);
-    name.split_once(" *")
-        .map_or(name, |(name, _)| name)
+    name.match_indices('*')
+        .find_map(|(star, _)| {
+            let before = name.get(..star)?;
+            before.ends_with(char::is_whitespace).then_some(before)
+        })
+        .unwrap_or(name)
         .trim()
         .to_string()
 }
@@ -340,6 +344,24 @@ pub fn entry_front_face(name: &str) -> &str {
         Some((front, _)) => front.trim(),
         None => name.trim(),
     }
+}
+
+/// The spelling of a card name that import matches by: lowercase, curly quotes made straight, and
+/// each run of whitespace, no-break spaces included, made one space.
+///
+/// ```
+/// use zwipe_core::domain::deck::requests::import_deck_cards::name_key;
+///
+/// assert_eq!(name_key("Urza\u{2019}s\u{a0} Saga"), "urza's saga");
+/// ```
+#[must_use]
+pub fn name_key(name: &str) -> String {
+    name.split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .replace(['\u{2018}', '\u{2019}'], "'")
+        .replace(['\u{201c}', '\u{201d}'], "\"")
+        .to_lowercase()
 }
 
 /// A successfully imported card.

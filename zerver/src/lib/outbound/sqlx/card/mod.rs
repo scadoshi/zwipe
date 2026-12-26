@@ -2852,15 +2852,18 @@ impl CardRepository for MyPostgres {
         // "Boggart Trawler // Boggart Bog" resolves whether the entry is the full
         // name, just the front ("Boggart Trawler"), or a "/" spelling. Each entry
         // contributes both itself and its pre-slash front to the match set, and
-        // the query checks each card's full name and its front face.
+        // the query checks each card's full name and its front face. Each entry is
+        // looked up as written and by its `name_key`, so a name typed with curly
+        // quotes or extra spaces finds the plainly spelled card.
         let mut lowered: std::collections::HashSet<String> = std::collections::HashSet::new();
         for name in names {
-            let lower = name.to_lowercase();
-            let front = import_deck_cards::entry_front_face(&lower);
-            if !front.is_empty() {
-                lowered.insert(front.to_string());
+            for spelling in [name.to_lowercase(), import_deck_cards::name_key(name)] {
+                let front = import_deck_cards::entry_front_face(&spelling);
+                if !front.is_empty() {
+                    lowered.insert(front.to_string());
+                }
+                lowered.insert(spelling);
             }
-            lowered.insert(lower);
         }
         let lowered: Vec<String> = lowered.into_iter().collect();
         // `latest_cards` holds one printing per card and prefers the newest, which

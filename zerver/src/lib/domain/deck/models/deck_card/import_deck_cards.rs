@@ -64,12 +64,12 @@ pub struct ImportRow {
     pub finish: Option<CardFinish>,
 }
 
-/// The cards an import's names can mean, by lowercase name. A name can belong to more
-/// than one card, and the first of its cards is the one a line lands unless it names a
-/// printing of another.
+/// The cards an import's names can mean, by [`import_deck_cards::name_key`]. A name can
+/// belong to more than one card, and the first of its cards is the one a line lands
+/// unless it names a printing of another.
 #[derive(Debug, Clone, Default)]
 pub struct CardsByName<'c> {
-    /// Full name -> its cards, in the order they were given.
+    /// Full name's key -> its cards, in the order they were given.
     full: HashMap<String, Vec<&'c Card>>,
     /// Front face of a double-faced name -> its cards, in the order they were given.
     front: HashMap<String, Vec<&'c Card>>,
@@ -81,7 +81,7 @@ impl<'c> CardsByName<'c> {
     pub fn new(cards: &'c [Card]) -> Self {
         let mut by_name = Self::default();
         for card in cards {
-            let full = card.scryfall_data.name.to_lowercase();
+            let full = import_deck_cards::name_key(&card.scryfall_data.name);
             if let Some(front) = import_deck_cards::dfc_front_face(&full) {
                 by_name
                     .front
@@ -99,7 +99,7 @@ impl<'c> CardsByName<'c> {
     /// Empty when no card matches.
     #[must_use]
     pub fn find(&self, name: &str) -> &[&'c Card] {
-        let key = name.to_lowercase();
+        let key = import_deck_cards::name_key(name);
         self.named(&key)
             .or_else(|| self.named(import_deck_cards::entry_front_face(&key)))
             .unwrap_or_default()
