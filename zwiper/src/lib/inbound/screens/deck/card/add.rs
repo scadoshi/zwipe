@@ -260,7 +260,7 @@ impl Driver {
         let Self { authed, .. } = self;
         spawn(async move {
             let deck = authed
-                .run("search_cards", |c, s| async move {
+                .run("load_deck_context", |c, s| async move {
                     c.fetch_deck(deck_id, &s).await
                 })
                 .await;
