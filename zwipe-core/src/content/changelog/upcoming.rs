@@ -31,6 +31,7 @@ pub const UPCOMING: &[Release] = &[
             "A card or commander goes back in the Quick add results when adding it fails, and Share says copied only when the link was",
             "Typing a format's whole name and pressing Enter picks that format, and importing a list finds the older cards it was missing, picks the real card when a playtest card has the same name and keeps cards with parentheses in their names, and an exported list has no double blank lines",
             "Importing a list reads card names typed with curly quotes or extra spaces",
+            "A card marked foil or etched in an imported list lands a printing sold in that finish",
         ],
     },
     // The Home hand and card fixes.
