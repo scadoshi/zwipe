@@ -530,12 +530,13 @@ button {
 }
 
 /* The Card targets drawer: the names, the steppers and the clears line up in three columns, and
-   the value holds room for "10 (default)" so no row's + sits apart from the rest. */
+   the value holds room for "10 (default)" in a row label's size, so every - and + lines up and a
+   row with its × fits the drawer of a phone 360px wide. */
 .card-targets {
     display: grid;
     grid-template-columns: max-content max-content max-content;
     align-items: center;
-    column-gap: 0.75rem;
+    column-gap: 8px;
     row-gap: 1rem;
 }
 
@@ -553,8 +554,10 @@ button {
 }
 
 .card-target-value {
+    box-sizing: content-box;
     min-width: 12ch;
-    padding-inline: var(--space-1);
+    padding-inline: 2px;
+    font-size: var(--row-label-size);
     text-align: center;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
@@ -626,7 +629,7 @@ button {
 }
 
 @media (hover: hover) {
-    .tag-chip:not(:disabled, .picked):hover {
+    .tag-chip:where(button):not(:disabled, .picked):hover {
         background: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
     }
 
@@ -635,7 +638,7 @@ button {
     }
 }
 
-.tag-chip:not(:disabled, .picked):active {
+.tag-chip:where(button):not(:disabled, .picked):active {
     background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 

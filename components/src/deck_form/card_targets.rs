@@ -100,7 +100,7 @@ fn CardTargetStepper(row: CardTargetRow, on_action: EventHandler<Action>) -> Ele
     let spoken = row.name.to_lowercase();
     rsx! {
         div { class: "card-target", role: "group", "aria-label": "{row.name}",
-            span { class: "label", "{row.name}" }
+            span { class: "label chip-row-label", "{row.name}" }
             div { class: "stepper",
                 button {
                     class: "stepper-btn",
