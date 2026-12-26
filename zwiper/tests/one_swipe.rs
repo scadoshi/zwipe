@@ -4,6 +4,7 @@
 
 #![expect(
     clippy::unwrap_used,
+    clippy::expect_used,
     reason = "a test helper: a card fixture that will not read fails the test"
 )]
 
@@ -351,4 +352,36 @@ fn a_direction_the_stack_does_not_allow_does_nothing() {
     stack.press(Swipe::Up);
     assert_eq!(stack.rights(), Vec::<String>::new());
     assert_eq!(stack.undos(), 0);
+}
+
+/// The swipe's script, as the stack runs it.
+fn script() -> String {
+    let stack = Stack::new();
+    let scripts = stack.page.scripts.borrow();
+    scripts
+        .iter()
+        .find(|js| js.contains("__zwipeDynamic.hosts["))
+        .cloned()
+        .expect("the stack runs the swipe's script")
+}
+
+/// A press beside a card on its way in takes that card, so quick undos off the card all count.
+#[test]
+fn a_press_on_the_stack_beside_a_returning_card_takes_it() {
+    assert!(script().contains(
+        "return root && root.querySelector(':scope > .swipe-stack-card.top[class*=card-stack-enter-]');"
+    ));
+}
+
+/// A side swipe whose card left the top mid-swipe springs back before the stack hears of it.
+#[test]
+fn a_side_swipe_that_outlives_its_card_s_turn_on_top_is_never_told() {
+    let js = script();
+    let kept = js
+        .find("if (dir !== 'down' && !d.el.classList.contains('top')) { spring(d.root); return; }")
+        .expect("the script checks the card is still on top");
+    let told = js
+        .find("tell(d.root, [0, DIRS.indexOf(dir)")
+        .expect("the script tells the stack of a throw");
+    assert!(kept < told, "checked before the stack hears");
 }

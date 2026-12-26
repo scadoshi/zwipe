@@ -1,33 +1,31 @@
 //! Stacked card swipe component.
 //!
 //! Renders up to [`STACK_DEPTH`] cards from a slice as a peeking stack. Only
-//! the top card tracks gestures. When the top card commits a swipe, two things
-//! happen *simultaneously*:
+//! the top card tracks gestures, through the dynamic swipe ([`use_dynamic_swipe`]), the one way a
+//! finger or a mouse moves a card here. When a swipe commits, two things happen *simultaneously*:
 //!
 //! 1. The card is pushed onto an internal `exiting_overlay` and rendered as a
-//!    detached layer above the stack, playing a one-shot CSS keyframe that
-//!    flies it off-screen and removes itself on `animationend`.
+//!    detached layer above the stack, which flies on from the throw and removes
+//!    itself on `animationend`.
 //! 2. The parent's `on_swipe_*` callback fires immediately so `current_index`
 //!    advances right away: the card beneath becomes the new top on the very
 //!    next render and is interactive without delay.
 //!
-//! Down-swipes do not exit. They fire `on_swipe_down` for undo and the active
-//! card is visually clamped (Y delta cannot go positive) so it never moves on
-//! screen during the gesture.
+//! Down-swipes do not exit. They fire `on_swipe_down` for undo, and the card
+//! springs back to rest.
 //!
 //! Undo uses the `entering` signal: when set to `Some(dir)`, the freshly-
 //! restored top card plays a keyframe animation entering from `dir`, then the
-//! stack clears the signal on `animationend`, or as soon as a gesture starts
-//! on the card, which ends the return with the card at rest.
+//! stack clears the signal on `animationend`, or as soon as a swipe commits,
+//! which ends the return with the card at rest.
 
 use std::collections::{HashMap, HashSet};
 
 use chrono::Utc;
 use components::swipe_stack::{Swipe, SwipeControl};
 use components::{
-    DynamicSwipe, Gesture, GhostCard, Lean, Throw, share_face, use_dynamic_swipe, use_shared_face,
+    DynamicSwipe, Gesture, GhostCard, Throw, share_face, use_dynamic_swipe, use_shared_face,
 };
-use dioxus::html::geometry::euclid::{Point2D, UnknownUnit};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
@@ -39,16 +37,10 @@ use zwipe_ui::stack::throws::ThrowCounts;
 use zwipe_ui::timing::TOP_PAINT_GRACE;
 
 use crate::inbound::components::interactions::gesture_math;
-use crate::inbound::components::interactions::swipe::axis::Axis;
 use crate::inbound::components::interactions::swipe::config::SwipeConfig;
 use crate::inbound::components::interactions::swipe::direction::Direction;
-use crate::inbound::components::interactions::swipe::onmouse::OnMouse;
-use crate::inbound::components::interactions::swipe::ontouch::OnTouch;
-use crate::inbound::components::interactions::swipe::state::SwipeState;
 use crate::inbound::screens::deck::card::components::flippable_card_image::FlippableCardImage;
 use crate::inbound::screens::deck::card::components::image_preview::ImagePreview;
-
-type DeltaPoint = Point2D<f64, UnknownUnit>;
 
 /// How many cards are rendered at once (top + peeking underneath).
 pub const STACK_DEPTH: usize = 10;
@@ -57,12 +49,8 @@ pub const STACK_DEPTH: usize = 10;
 const PEEK_OFFSET_PX: f64 = 0.0;
 /// Scale reduction per peek layer.
 const PEEK_SCALE_STEP: f64 = 0.0;
-/// Degrees of rotation applied per pixel of horizontal drag (the "tilt").
-const TILT_PER_PX: f64 = 0.06;
 
-/// One committed card mid-exit. The seed fields carry the transform the card
-/// had at the moment the finger released it: the exit keyframe starts from
-/// there (via CSS custom properties) instead of snapping back to rest first.
+/// One committed card mid-exit.
 #[derive(Clone, PartialEq)]
 struct ExitingCard {
     /// This exit's own key, so two exits of one card never share an element.
@@ -70,14 +58,8 @@ struct ExitingCard {
     id: Uuid,
     direction: Direction,
     card: Card,
-    /// Horizontal offset at release, px.
-    from_x: f64,
-    /// Vertical offset at release, px.
-    from_y: f64,
-    /// Tilt at release, degrees.
-    from_rot: f64,
-    /// The dynamic throw it flies on, or none for the keyframe exit.
-    throw: Option<Throw>,
+    /// The throw it flies on.
+    throw: Throw,
 }
 
 /// The stack's swipe callbacks, one per direction.
@@ -115,80 +97,15 @@ struct Layer {
     sd: ScryfallData,
     /// The card's roles and tags, which a no-art proxy lists.
     profile: CardProfile,
-    /// The stack's top card and the config a touch release dispatches, on every card: a
-    /// gesture outlives its card's turn on top when the frame for an earlier undo lands
-    /// mid-swipe, and its release still acts on the top.
-    touch: Option<(Card, SwipeConfig)>,
-    /// The top card and the config a mouse release dispatches, on every card.
-    mouse: Option<(Card, SwipeConfig)>,
 }
 
-/// A finger or mouse on the stack while the top card comes back from an undo: the return ends
-/// now, the card at rest under the finger, so the gesture that follows counts, on whichever card
-/// it started. A down swipe undoes again; any other swipe takes the top card, and the card under
-/// it comes up without a return of its own.
+/// A swipe committed while the top card comes back from an undo ends the return: a down swipe
+/// undoes again; any other takes the top card, and the card under it comes up without a return of
+/// its own.
 fn take_hold(entering: &mut Signal<Option<Direction>>) {
     if entering.peek().is_some() {
         entering.set(None);
     }
-}
-
-/// A swipe lifted from a card that is no longer the top (the frame for an earlier undo landed
-/// mid-swipe) keeps only an undo: any other swipe would act on a card the finger never touched,
-/// so it is dropped.
-fn keep_only_undo_off_top(mut state: Signal<SwipeState>, on_top: bool) {
-    if !on_top && state.peek().latest_swipe != Some(Direction::Down) {
-        state.write().latest_swipe = None;
-    }
-}
-
-/// Dispatches the committed latest swipe from `state` for `card`. For an
-/// exit direction, pushes the card onto the overlay and fires its callback
-/// at once, so the stack advances on the next render; a down swipe fires
-/// undo.
-fn dispatch_latest(
-    mut state: Signal<SwipeState>,
-    mut exiting_overlay: Signal<Vec<ExitingCard>>,
-    mut throws: Signal<ThrowCounts>,
-    handlers: &SwipeHandlers,
-    card: &Card,
-) {
-    let Some(dir) = state.peek().latest_swipe else {
-        return;
-    };
-    state.write().latest_swipe = None;
-    handlers.fire(dir);
-    let on_exit = match dir {
-        Direction::Down => {
-            handlers.down.call(card.clone());
-            return;
-        }
-        Direction::Left => handlers.left,
-        Direction::Right => handlers.right,
-        Direction::Up => handlers.up,
-    };
-    // Seed the exit from the release position, mirroring the drag
-    // transform's axis clamping.
-    let delta = state
-        .peek()
-        .release_delta
-        .unwrap_or(DeltaPoint::new(0.0, 0.0));
-    let (from_x, from_y) = match dir {
-        Direction::Up => (0.0, delta.y.min(0.0)),
-        Direction::Left | Direction::Right | Direction::Down => (delta.x, 0.0),
-    };
-    throws.write().thrown(card.scryfall_data.id);
-    exiting_overlay.write().push(ExitingCard {
-        key: Uuid::new_v4(),
-        id: card.scryfall_data.id,
-        direction: dir,
-        card: card.clone(),
-        from_x,
-        from_y,
-        from_rot: from_x * TILT_PER_PX,
-        throw: None,
-    });
-    on_exit.call(card.clone());
 }
 
 /// Plays a dynamic throw of `card` toward `dir`: a down throw is the undo, and any other flies its
@@ -220,10 +137,7 @@ fn throw_card(
         id: card.scryfall_data.id,
         direction: dir,
         card: card.clone(),
-        from_x: throw.x,
-        from_y: throw.y,
-        from_rot: throw.rot,
-        throw: Some(throw),
+        throw,
     });
     on_exit.call(card.clone());
 }
@@ -278,7 +192,6 @@ pub fn SwipeStack(
     // and the top whose image came in while it was the top, while it paints.
     let mut shown_cards: Signal<HashSet<Uuid>> = use_signal(HashSet::new);
     let mut painting: Signal<Option<Uuid>> = use_signal(|| None);
-    let mut state = use_signal(SwipeState::new);
     let mut taps = use_signal(DoubleTap::new);
     let mut lifted: Signal<Option<(ScryfallData, usize)>> = use_signal(|| None);
     let lift_dismissing = use_signal(|| false);
@@ -296,23 +209,8 @@ pub fn SwipeStack(
             lifted.set(Some((sd, face)));
         }
     }));
-    // Notes a press on the top card that ended at `end`, and lifts the card on a double tap.
-    let mut tapped = move |pointer: Pointer, end: (f64, f64), sd: &ScryfallData| {
-        let start = state
-            .peek()
-            .start_point
-            .as_ref()
-            .map(|s| (s.point.x, s.point.y));
-        let Some(start) = start else {
-            return;
-        };
-        if taps.write().release(pointer, start, end, Utc::now()) {
-            let face = faces.map_or(0, |f| f.peek().get(&sd.id).copied().unwrap_or(0));
-            lifted.set(Some((sd.clone(), face)));
-        }
-    };
     // In-flight exiting cards. Each entry is rendered as an overlay layer
-    // playing a one-shot CSS keyframe and removes itself on animationend.
+    // flying on its throw and removes itself on animationend.
     // Multiple cards may be exiting concurrently during rapid swiping.
     let mut exiting_overlay: Signal<Vec<ExitingCard>> = use_signal(Vec::new);
     // Each card's exits, which its key carries, so a card that comes round again mounts afresh.
@@ -343,20 +241,6 @@ pub fn SwipeStack(
         down: on_swipe_down,
         control,
     };
-    // A drag lights the dock button it leans toward.
-    let commit_px = config.distance_threshold;
-    use_effect(move || {
-        let Some(control) = control else {
-            return;
-        };
-        let s = state.read();
-        let lean = s
-            .is_swiping
-            .then(|| s.delta_from_start_point())
-            .flatten()
-            .and_then(|d| Lean::of_drag(d.x, d.y, commit_px));
-        control.lean(lean);
-    });
     // A dynamic gesture: a throw plays as a swipe whose exiting card flies on from it, and a tap
     // counts toward the double tap that lifts the card.
     let top_for_gesture = visible.first().cloned();
@@ -418,7 +302,7 @@ pub fn SwipeStack(
     );
     // A dock button swipes the top card as a drag would, from rest.
     let top_for_press = visible.first().cloned();
-    let press_allowed = config.allowed_directions.clone();
+    let press_allowed = config.allowed_directions;
     use_effect(use_reactive!(|top_for_press| {
         let Some(swipe) = control.and_then(SwipeControl::take_press) else {
             return;
@@ -437,8 +321,6 @@ pub fn SwipeStack(
             Throw::from_rest(swipe),
         );
     }));
-    let top_touch = visible.first().map(|c| (c.clone(), config.clone()));
-    let top_mouse = top_touch.clone();
     let layers = visible.into_iter().enumerate().rev().map(|(i, card)| {
         let is_top = i == 0;
         let peek_i = gesture_math::layout_index(i);
@@ -447,51 +329,10 @@ pub fn SwipeStack(
 
         // The peeking cards take the `.swipe-stack-card` class's
         // transition (0.12s ease-out), so a promotion to the top
-        // interpolates. The top card sets its own: none while it is
-        // dragged, an overshoot back to rest once it is let go short.
+        // interpolates. The sheet carries the top card with the swipe,
+        // through its own translate and rotate.
         let style = if is_top {
-            // Top card, following the gesture (or sitting at rest).
-            let s = state();
-            let delta = s
-                .delta_from_start_point()
-                .unwrap_or(DeltaPoint::new(0.0, 0.0));
-            let tx = if s.traversing_axis == Some(Axis::X) {
-                delta.x
-            } else {
-                0.0
-            };
-            // Suppress visual movement on downward drags. The
-            // gesture is still tracked (so set_latest_swipe will
-            // fire `Direction::Down` on threshold); only the
-            // rendered transform is clamped. Undo then triggers
-            // and the previous card slides in via the existing
-            // entering keyframe. Upward movement is likewise only
-            // shown when `Up` is an exit direction; screens where up
-            // does nothing (e.g. commander swipe) keep the card put.
-            let ty = if s.traversing_axis == Some(Axis::Y) {
-                if config.allowed_directions.contains(&Direction::Up) {
-                    delta.y.min(0.0)
-                } else {
-                    0.0
-                }
-            } else {
-                0.0
-            };
-            let rot = tx * TILT_PER_PX;
-            // Dragging: no transition, follow the finger 1:1.
-            // Released below threshold: return to center with an
-            // overshoot curve (easeOutBack) so the card bobbles
-            // just past rest and settles, instead of a flat glide.
-            let transition_override = if s.is_swiping {
-                "transition: transform 0s;"
-            } else {
-                "transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);"
-            };
-            format!(
-                "transform: translate({tx}px, {ty}px) rotate({rot}deg); \
-                     {transition_override} \
-                     z-index: {z};"
-            )
+            format!("transform: translate(0px, 0px) rotate(0deg); z-index: {z};")
         } else {
             // Peeking layer behind the top card.
             let ty = peek_i * PEEK_OFFSET_PX;
@@ -528,8 +369,6 @@ pub fn SwipeStack(
             class,
             style,
             loaded: shown_cards.read().contains(&card_id),
-            touch: top_touch.clone(),
-            mouse: top_mouse.clone(),
             profile: card.card_profile,
             sd: card.scryfall_data,
         }
@@ -541,45 +380,8 @@ pub fn SwipeStack(
                 "swipe-stack{} dynamic-swipe",
                 if held { " ghost-held" } else { "" },
             ),
-            // A held card is the top layer while it follows the finger, as on the web.
-            "data-leaning": state().is_swiping.then_some("true"),
             "data-dynamic-host": "{dynamic.host}",
             "data-allowed": "{dynamic_allowed}",
-            // The cards under the top have no pointer, so a gesture that
-            // misses the top card while it comes back from an undo lands
-            // here. It ends the return ([`take_hold`]), the card at rest, and
-            // acts on the top card, so no swipe made during a return is lost.
-            ontouchstart: move |e: Event<TouchData>| {
-                if entering.peek().is_none() { return; }
-                take_hold(&mut entering);
-                state.ontouchstart(e);
-            },
-            ontouchmove: move |e: Event<TouchData>| {
-                if state.peek().is_swiping { state.ontouchmove(e); }
-            },
-            ontouchend: move |e: Event<TouchData>| {
-                let Some((card, config)) = &top_touch else { return; };
-                if !state.peek().is_swiping { return; }
-                state.ontouchend(e, config);
-                dispatch_latest(state, exiting_overlay, throws, &handlers, card);
-            },
-            // A touch the browser cancels ends with no swipe and leaves
-            // nothing behind for the next one.
-            ontouchcancel: move |_| state.write().reset(),
-            onmousedown: move |e: Event<MouseData>| {
-                if entering.peek().is_none() { return; }
-                take_hold(&mut entering);
-                state.onmousedown(e);
-            },
-            onmousemove: move |e: Event<MouseData>| {
-                if state.peek().is_swiping { state.onmousemove(e); }
-            },
-            onmouseup: move |e: Event<MouseData>| {
-                let Some((card, config)) = &top_mouse else { return; };
-                if !state.peek().is_swiping { return; }
-                state.onmouseup(e, config);
-                dispatch_latest(state, exiting_overlay, throws, &handlers, card);
-            },
             if held && ghost {
                 GhostCard {}
             }
@@ -592,69 +394,6 @@ pub fn SwipeStack(
                     class: "{layer.class}",
                     style: "{layer.style}",
                     "aria-label": "{layer.name}",
-
-                    // A gesture starts on the top card, and the stack under it
-                    // never sees its events. The cards under the top have no
-                    // pointer, so one under the top takes a touch only while
-                    // the page still draws it on top after the app moved it
-                    // down (an undo's frame not yet painted): that touch starts
-                    // the gesture too, and only an undo carries from it.
-                    // One that starts while the card comes back from an undo
-                    // ends the return first ([`take_hold`]), so the keyframe and
-                    // the drag never fight. Once it is under way it is the
-                    // stack's: the frame for an earlier undo can land mid-swipe
-                    // and take this card off the top, and the finger's moves and
-                    // lift still reach it and act on the top card.
-                    ontouchstart: move |e: Event<TouchData>| {
-                        e.stop_propagation();
-                        take_hold(&mut entering);
-                        state.ontouchstart(e);
-                    },
-                    ontouchmove: move |e: Event<TouchData>| {
-                        e.stop_propagation();
-                        if !state.peek().is_swiping { return; }
-                        state.ontouchmove(e);
-                    },
-                    ontouchend: move |e: Event<TouchData>| {
-                        e.stop_propagation();
-                        if !state.peek().is_swiping { return; }
-                        let Some((card, config)) = &layer.touch else { return; };
-                        if layer.is_top && let Some(t) = e.touches_changed().into_iter().next() {
-                            let p = t.client_coordinates();
-                            tapped(Pointer::Touch, (p.x, p.y), &card.scryfall_data);
-                        }
-                        state.ontouchend(e, config);
-                        keep_only_undo_off_top(state, layer.is_top);
-                        dispatch_latest(state, exiting_overlay, throws, &handlers, card);
-                    },
-
-                    ontouchcancel: move |e: Event<TouchData>| {
-                        e.stop_propagation();
-                        state.write().reset();
-                    },
-
-                    onmousedown: move |e: Event<MouseData>| {
-                        e.stop_propagation();
-                        take_hold(&mut entering);
-                        state.onmousedown(e);
-                    },
-                    onmousemove: move |e: Event<MouseData>| {
-                        e.stop_propagation();
-                        if !state.peek().is_swiping { return; }
-                        state.onmousemove(e);
-                    },
-                    onmouseup: move |e: Event<MouseData>| {
-                        e.stop_propagation();
-                        if !state.peek().is_swiping { return; }
-                        let Some((card, config)) = &layer.mouse else { return; };
-                        if layer.is_top {
-                            let p = e.client_coordinates();
-                            tapped(Pointer::Mouse, (p.x, p.y), &card.scryfall_data);
-                        }
-                        state.onmouseup(e, config);
-                        keep_only_undo_off_top(state, layer.is_top);
-                        dispatch_latest(state, exiting_overlay, throws, &handlers, card);
-                    },
 
                     onanimationend: move |_| {
                         // Enter keyframe finished: clear the request.
@@ -698,8 +437,7 @@ pub fn SwipeStack(
     }
 }
 
-/// One card flying off the stack: the keyframe exit from where it was let go, or the dynamic
-/// throw's flight. `on_end` takes its key once the exit ends.
+/// One card flying off the stack on its throw. `on_end` takes its key once the exit ends.
 #[component]
 fn ExitingLayer(
     exiting: ExitingCard,
@@ -712,11 +450,11 @@ fn ExitingLayer(
         style,
         throw,
     } = components::ExitLook::new(
-        exiting.throw,
+        Some(exiting.throw),
         components::swipe_stack::Swipe::from(exiting.direction).exit(),
-        exiting.from_x,
-        exiting.from_y,
-        exiting.from_rot,
+        exiting.throw.x,
+        exiting.throw.y,
+        exiting.throw.rot,
     );
     rsx! {
         div {
@@ -775,7 +513,7 @@ fn StackCardImage(
 mod tests {
     use std::cell::Cell;
 
-    use dioxus::dioxus_core::{Mutation, NoOpMutations};
+    use dioxus::dioxus_core::Mutation;
 
     use super::*;
 
@@ -790,10 +528,7 @@ mod tests {
             id: card.scryfall_data.id,
             direction: Direction::Up,
             card: card.clone(),
-            from_x: 0.0,
-            from_y: -40.0,
-            from_rot: 0.0,
-            throw: None,
+            throw: Throw::from_rest(Swipe::Up),
         }
     }
 
@@ -843,334 +578,6 @@ mod tests {
                 .iter()
                 .any(|edit| matches!(edit, Mutation::Remove { .. })),
             "{patch:?}"
-        );
-    }
-
-    #[test]
-    fn a_grab_during_a_return_ends_the_return_so_the_gesture_counts() {
-        fn app() -> Element {
-            let mut entering = use_signal(|| Some(Direction::Left));
-            use_hook(move || take_hold(&mut entering));
-            rsx! { p { "{entering():?}" } }
-        }
-        let mut dom = VirtualDom::new(app);
-        dom.rebuild_in_place();
-        dom.render_immediate(&mut NoOpMutations);
-        let html = dioxus_ssr::render(&dom);
-        assert!(
-            html.contains("<p>None</p>"),
-            "the card snaps to rest: {html}"
-        );
-    }
-
-    /// A real card under its own id and name.
-    fn card(n: u128) -> Card {
-        let mut card: Card = serde_json::from_str(include_str!(
-            "../../../../../../../zwipe-ui/src/test_support/card.json"
-        ))
-        .unwrap();
-        card.scryfall_data.id = Uuid::from_u128(n);
-        card.scryfall_data.name = format!("Card {n}");
-        card
-    }
-
-    /// One touch at `(x, y)`, as a touch event's data.
-    fn touch_at(x: f64, y: f64, ended: bool) -> std::rc::Rc<dyn std::any::Any> {
-        let point = serde_json::json!({
-            "identifier": 0, "client_x": x, "client_y": y, "page_x": x, "page_y": y,
-            "screen_x": x, "screen_y": y, "force": 1.0, "radius_x": 1.0, "radius_y": 1.0,
-            "rotation_angle": 0.0
-        });
-        let touches = if ended {
-            serde_json::json!([])
-        } else {
-            serde_json::json!([point])
-        };
-        let data: dioxus::html::SerializedTouchData = serde_json::from_value(serde_json::json!({
-            "alt_key": false, "ctrl_key": false, "meta_key": false, "shift_key": false,
-            "touches": touches, "changed_touches": [point], "target_touches": touches
-        }))
-        .unwrap();
-        std::rc::Rc::new(dioxus::html::PlatformEventData::new(Box::new(data)))
-    }
-
-    /// The host of a burst test: five cards, the cursor on the fifth, and the newest swipe's
-    /// card coming back from the left, as an Undo in flight leaves it. Each down swipe undoes
-    /// one more step.
-    #[derive(Clone, Copy)]
-    struct Host {
-        index: Signal<usize>,
-        undos: Signal<usize>,
-        rights: Signal<usize>,
-    }
-
-    fn burst_app() -> Element {
-        let cards: Vec<Card> = (0..5).map(card).collect();
-        let mut index = use_signal(|| 3_usize);
-        let mut undos = use_signal(|| 0_usize);
-        let mut rights = use_signal(|| 0_usize);
-        let mut entering = use_signal(|| Some(Direction::Left));
-        use_context_provider(|| Host {
-            index,
-            undos,
-            rights,
-        });
-        let window: Vec<Card> = cards.get(index()..).map_or_else(Vec::new, <[Card]>::to_vec);
-        let config = SwipeConfig::new(
-            vec![
-                Direction::Left,
-                Direction::Right,
-                Direction::Up,
-                Direction::Down,
-            ],
-            90.0,
-            2.5,
-        );
-        let none = move |_: Card| {};
-        rsx! {
-            SwipeStack {
-                cards: window,
-                config,
-                on_swipe_left: none,
-                on_swipe_right: move |_: Card| *rights.write() += 1,
-                on_swipe_up: none,
-                on_swipe_down: move |_: Card| {
-                    let back = index.peek().saturating_sub(1);
-                    index.set(back);
-                    entering.set(Some(Direction::Left));
-                    *undos.write() += 1;
-                },
-                entering,
-            }
-        }
-    }
-
-    /// Element ids by role: the stack (the first element taking touches) and each card by name.
-    fn ids(
-        edits: &[dioxus::dioxus_core::Mutation],
-        stack: &mut Option<dioxus::dioxus_core::ElementId>,
-        cards: &mut HashMap<String, dioxus::dioxus_core::ElementId>,
-    ) {
-        for edit in edits {
-            if let dioxus::dioxus_core::Mutation::NewEventListener { name, id } = edit
-                && name == "touchstart"
-                && stack.is_none()
-            {
-                *stack = Some(*id);
-            }
-            if let dioxus::dioxus_core::Mutation::SetAttribute {
-                name,
-                value: dioxus::dioxus_core::AttributeValue::Text(v),
-                id,
-                ..
-            } = edit
-                && *name == "aria-label"
-            {
-                cards.insert(v.clone(), *id);
-            }
-        }
-    }
-
-    /// Three quick down swipes during one return, each on `target` (the stack, or the top card).
-    fn burst(on_top: bool) -> (usize, usize, String) {
-        dioxus::html::set_event_converter(Box::new(dioxus::html::SerializedHtmlEventConverter));
-        let mut dom = VirtualDom::new(burst_app);
-        let mut edits = dioxus::dioxus_core::Mutations::default();
-        dom.rebuild(&mut edits);
-        let (mut stack, mut cards) = (None, HashMap::new());
-        ids(&edits.edits, &mut stack, &mut cards);
-        let host = dom.in_scope(ScopeId::APP, consume_context::<Host>);
-        for _ in 0..3 {
-            let top = format!("Card {}", *host.index.peek());
-            let target = if on_top {
-                cards.get(&top).copied()
-            } else {
-                stack
-            }
-            .unwrap();
-            let (x, mut y) = (200.0, 300.0);
-            dom.runtime().handle_event(
-                "touchstart",
-                Event::new(touch_at(x, y, false), true),
-                target,
-            );
-            for _ in 0..4 {
-                y += 30.0;
-                dom.runtime().handle_event(
-                    "touchmove",
-                    Event::new(touch_at(x, y, false), true),
-                    target,
-                );
-            }
-            dom.runtime()
-                .handle_event("touchend", Event::new(touch_at(x, y, true), true), target);
-            let mut more = dioxus::dioxus_core::Mutations::default();
-            dom.render_immediate(&mut more);
-            ids(&more.edits, &mut stack, &mut cards);
-        }
-        let html = dioxus_ssr::render(&dom);
-        let entering = html.matches("card-stack-enter-").count();
-        (*host.undos.peek(), entering, html)
-    }
-
-    #[test]
-    fn three_down_swipes_during_one_return_undo_three_steps_on_the_stack() {
-        let (undos, entering, html) = burst(false);
-        assert_eq!(undos, 3, "{html}");
-        assert_eq!(entering, 1, "only the last card comes in: {html}");
-    }
-
-    #[test]
-    fn three_down_swipes_during_one_return_undo_three_steps_on_the_top_card() {
-        let (undos, entering, html) = burst(true);
-        assert_eq!(undos, 3, "{html}");
-        assert_eq!(entering, 1, "only the last card comes in: {html}");
-    }
-
-    /// Three quick down swipes as Android delivers them: each starts on the card that was on
-    /// top in the last frame drawn, and the frame for the undo before it lands mid-swipe, so
-    /// the card under the finger stops being the top before the finger lifts.
-    #[test]
-    fn a_swipe_that_outlives_its_card_s_turn_on_top_still_undoes() {
-        dioxus::html::set_event_converter(Box::new(dioxus::html::SerializedHtmlEventConverter));
-        let mut dom = VirtualDom::new(burst_app);
-        let mut edits = dioxus::dioxus_core::Mutations::default();
-        dom.rebuild(&mut edits);
-        let (mut stack, mut cards) = (None, HashMap::new());
-        ids(&edits.edits, &mut stack, &mut cards);
-        let host = dom.in_scope(ScopeId::APP, consume_context::<Host>);
-        let mut drawn_top = *host.index.peek();
-        for _ in 0..3 {
-            let target = cards.get(&format!("Card {drawn_top}")).copied().unwrap();
-            let (x, mut y) = (200.0, 300.0);
-            dom.runtime().handle_event(
-                "touchstart",
-                Event::new(touch_at(x, y, false), true),
-                target,
-            );
-            // The last undo's frame lands while the finger is down.
-            let mut more = dioxus::dioxus_core::Mutations::default();
-            dom.render_immediate(&mut more);
-            ids(&more.edits, &mut stack, &mut cards);
-            drawn_top = *host.index.peek();
-            for _ in 0..4 {
-                y += 30.0;
-                dom.runtime().handle_event(
-                    "touchmove",
-                    Event::new(touch_at(x, y, false), true),
-                    target,
-                );
-            }
-            dom.runtime()
-                .handle_event("touchend", Event::new(touch_at(x, y, true), true), target);
-        }
-        let mut more = dioxus::dioxus_core::Mutations::default();
-        dom.render_immediate(&mut more);
-        let html = dioxus_ssr::render(&dom);
-        assert_eq!(*host.undos.peek(), 3, "{html}");
-        assert_eq!(
-            html.matches("card-stack-enter-").count(),
-            1,
-            "only the last card comes in: {html}"
-        );
-    }
-
-    /// A swipe right that starts on the top card of the last frame, whose undo frame then lands
-    /// mid-swipe: the card under the finger is no longer the top, so the swipe adds nothing.
-    #[test]
-    fn a_side_swipe_that_outlives_its_card_s_turn_on_top_does_nothing() {
-        dioxus::html::set_event_converter(Box::new(dioxus::html::SerializedHtmlEventConverter));
-        let mut dom = VirtualDom::new(burst_app);
-        let mut edits = dioxus::dioxus_core::Mutations::default();
-        dom.rebuild(&mut edits);
-        let (mut stack, mut cards) = (None, HashMap::new());
-        ids(&edits.edits, &mut stack, &mut cards);
-        let host = dom.in_scope(ScopeId::APP, consume_context::<Host>);
-        let drawn_top = cards.get("Card 3").copied().unwrap();
-        let swipe = |dom: &mut VirtualDom,
-                     target,
-                     dx: f64,
-                     dy: f64,
-                     mid: Option<&mut dioxus::dioxus_core::Mutations>| {
-            let (mut x, mut y) = (200.0, 300.0);
-            dom.runtime().handle_event(
-                "touchstart",
-                Event::new(touch_at(x, y, false), true),
-                target,
-            );
-            if let Some(m) = mid {
-                dom.render_immediate(m);
-            }
-            for _ in 0..4 {
-                x += dx;
-                y += dy;
-                dom.runtime().handle_event(
-                    "touchmove",
-                    Event::new(touch_at(x, y, false), true),
-                    target,
-                );
-            }
-            dom.runtime()
-                .handle_event("touchend", Event::new(touch_at(x, y, true), true), target);
-        };
-        // A down swipe undoes; its frame is not drawn yet.
-        swipe(&mut dom, drawn_top, 0.0, 30.0, None);
-        assert_eq!(*host.undos.peek(), 1);
-        // A swipe right on the card still drawn on top; the undo's frame lands mid-swipe.
-        let mut more = dioxus::dioxus_core::Mutations::default();
-        swipe(&mut dom, drawn_top, 40.0, 0.0, Some(&mut more));
-        assert_eq!(
-            *host.rights.peek(),
-            0,
-            "nothing added for a card the finger never touched"
-        );
-    }
-
-    /// Three quick down swipes where the page lags the app: each lands on the card that was the
-    /// top before the last undo, which the app has already drawn as a card under the top while
-    /// the page still shows it on top.
-    #[test]
-    fn a_swipe_that_lands_on_a_card_the_app_already_moved_under_the_top_still_undoes() {
-        dioxus::html::set_event_converter(Box::new(dioxus::html::SerializedHtmlEventConverter));
-        let mut dom = VirtualDom::new(burst_app);
-        let mut edits = dioxus::dioxus_core::Mutations::default();
-        dom.rebuild(&mut edits);
-        let (mut stack, mut cards) = (None, HashMap::new());
-        ids(&edits.edits, &mut stack, &mut cards);
-        let host = dom.in_scope(ScopeId::APP, consume_context::<Host>);
-        let mut shown_top = *host.index.peek();
-        for _ in 0..3 {
-            let target = cards.get(&format!("Card {shown_top}")).copied().unwrap();
-            let (x, mut y) = (200.0, 300.0);
-            dom.runtime().handle_event(
-                "touchstart",
-                Event::new(touch_at(x, y, false), true),
-                target,
-            );
-            for _ in 0..4 {
-                y += 30.0;
-                dom.runtime().handle_event(
-                    "touchmove",
-                    Event::new(touch_at(x, y, false), true),
-                    target,
-                );
-            }
-            dom.runtime()
-                .handle_event("touchend", Event::new(touch_at(x, y, true), true), target);
-            // The app draws the undo before the next touch; the page shows the old top a little longer.
-            let mut more = dioxus::dioxus_core::Mutations::default();
-            dom.render_immediate(&mut more);
-            ids(&more.edits, &mut stack, &mut cards);
-            shown_top = (*host.index.peek()).saturating_add(1);
-        }
-        let mut more = dioxus::dioxus_core::Mutations::default();
-        dom.render_immediate(&mut more);
-        let html = dioxus_ssr::render(&dom);
-        assert_eq!(*host.undos.peek(), 3, "{html}");
-        assert_eq!(
-            html.matches("card-stack-enter-").count(),
-            1,
-            "only the last card comes in: {html}"
         );
     }
 }
