@@ -6,7 +6,7 @@ use uuid::Uuid;
 
 use crate::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use crate::domain::deck::format::Format;
-use crate::domain::deck::{DeckName, DeckOtherTag, PowerLevel};
+use crate::domain::deck::{DeckName, DeckOtherTag, PowerLevel, TargetRole};
 
 /// Highest land target a deck may set. No format plays more than 100 cards.
 pub const MAX_LAND_TARGET: i32 = 100;
@@ -16,6 +16,16 @@ pub const MAX_LAND_TARGET: i32 = 100;
 #[must_use]
 pub fn is_valid_land_target(target: i32) -> bool {
     (0..=MAX_LAND_TARGET).contains(&target)
+}
+
+/// Highest card role target a deck may set. No format plays more than 100 cards.
+pub const MAX_ROLE_TARGET: i32 = 100;
+
+/// Whether `target` is a card role count a deck may set: 0 through
+/// [`MAX_ROLE_TARGET`]. 0 means the deck wants none.
+#[must_use]
+pub fn is_valid_role_target(target: i32) -> bool {
+    (0..=MAX_ROLE_TARGET).contains(&target)
 }
 
 /// Whether `target` is a budget a deck may set: a finite amount of zero or
@@ -63,6 +73,22 @@ pub struct DeckProfile {
     /// User-set land target, 0 through [`MAX_LAND_TARGET`] on new input. `None`
     /// falls back to the format-derived heuristic ([`Format::default_land_target`]).
     pub land_target: Option<i32>,
+    /// User-set ramp target, 0 through [`MAX_ROLE_TARGET`] on new input. `None`
+    /// falls back to [`Format::default_role_target`], and is left out of the JSON.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ramp_target: Option<i32>,
+    /// User-set card draw target, 0 through [`MAX_ROLE_TARGET`] on new input. `None`
+    /// falls back to [`Format::default_role_target`], and is left out of the JSON.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub draw_target: Option<i32>,
+    /// User-set removal target, 0 through [`MAX_ROLE_TARGET`] on new input. `None`
+    /// falls back to [`Format::default_role_target`], and is left out of the JSON.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub removal_target: Option<i32>,
+    /// User-set board wipe target, 0 through [`MAX_ROLE_TARGET`] on new input. `None`
+    /// falls back to [`Format::default_role_target`], and is left out of the JSON.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wipe_target: Option<i32>,
     /// User-set deck price target (budget), in `price_target_currency`, never
     /// negative on new input. `None` means no budget is set (no price alerts).
     pub price_target: Option<f64>,
@@ -127,6 +153,35 @@ pub struct DeckProfile {
     pub total_price_tix: Option<f64>,
 }
 
+impl DeckProfile {
+    /// The target the user set for `role`, `None` when they set none.
+    #[must_use]
+    pub fn own_role_target(&self, role: TargetRole) -> Option<i32> {
+        match role {
+            TargetRole::Ramp => self.ramp_target,
+            TargetRole::Draw => self.draw_target,
+            TargetRole::Removal => self.removal_target,
+            TargetRole::Wipe => self.wipe_target,
+        }
+    }
+
+    /// How many cards of `role` the deck aims for: the user's target, else the format's default,
+    /// else `None`.
+    #[must_use]
+    pub fn role_target(&self, role: TargetRole) -> Option<i32> {
+        self.own_role_target(role)
+            .or_else(|| self.format?.default_role_target(role))
+    }
+
+    /// How many lands the deck aims for: the user's target, else the format's default, else
+    /// `None`.
+    #[must_use]
+    pub fn effective_land_target(&self) -> Option<i32> {
+        self.land_target
+            .or_else(|| self.format?.default_land_target())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -181,6 +236,39 @@ mod tests {
         let json = serde_json::to_string(&profile).unwrap();
         let back: DeckProfile = serde_json::from_str(&json).unwrap();
         assert_eq!(back, profile);
+    }
+
+    /// The user's own target wins, 0 included, and an unset one takes the format's default.
+    #[test]
+    fn a_role_target_is_the_users_then_the_formats() {
+        let mut profile: DeckProfile = serde_json::from_value(serde_json::json!({
+            "id": Uuid::nil(),
+            "name": "Targets",
+            "format": "commander",
+            "user_id": Uuid::nil(),
+            "card_count": 0,
+        }))
+        .unwrap();
+        assert_eq!(profile.ramp_target, None);
+        assert!(
+            serde_json::to_value(&profile)
+                .unwrap()
+                .get("ramp_target")
+                .is_none(),
+            "an unset role target stays out of the JSON"
+        );
+        assert_eq!(profile.role_target(TargetRole::Ramp), Some(10));
+        assert_eq!(profile.effective_land_target(), Some(37));
+        profile.ramp_target = Some(0);
+        profile.land_target = Some(33);
+        assert_eq!(profile.role_target(TargetRole::Ramp), Some(0));
+        assert_eq!(profile.effective_land_target(), Some(33));
+
+        profile.format = Some(Format::Modern);
+        assert_eq!(profile.role_target(TargetRole::Ramp), Some(0));
+        assert_eq!(profile.role_target(TargetRole::Draw), None);
+        profile.wipe_target = Some(2);
+        assert_eq!(profile.role_target(TargetRole::Wipe), Some(2));
     }
 
     #[test]

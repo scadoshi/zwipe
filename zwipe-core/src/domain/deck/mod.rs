@@ -15,10 +15,10 @@ pub use models::{
     DeckProfile, DeckTag, DeckTagView, DeckWarning, Format, ImportMode, InvalidBoard,
     InvalidDeckOtherTag, InvalidDeckTag, InvalidDeckname, InvalidFormat, InvalidPowerLevel,
     InvalidQuantity, MAX_DECK_ORACLE_TAGS, MAX_DECK_OTHER_TAGS, MAX_DECK_TAGS, PowerLevel,
-    Quantity, WarningAction, board, deck, deck_card, deck_metrics, deck_name, deck_oracle_tags,
-    deck_other_tag, deck_profile, deck_tag, deck_tag_label, deck_warning, dedupe_oracle_tags,
-    format, import_mode, power_level, quantity, seed_oracle_tags, seed_oracle_tags_from_catalog,
-    validate_deck,
+    Quantity, TargetRole, WarningAction, board, deck, deck_card, deck_metrics, deck_name,
+    deck_oracle_tags, deck_other_tag, deck_profile, deck_tag, deck_tag_label, deck_warning,
+    dedupe_oracle_tags, format, import_mode, power_level, quantity, seed_oracle_tags,
+    seed_oracle_tags_from_catalog, target_role, validate_deck,
 };
 pub use requests::{
     ClearDeckSuppressions, CloneDeck, CommanderMaybeboardCard, CreateDeckCard, CreateDeckProfile,

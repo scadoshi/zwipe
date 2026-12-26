@@ -8,6 +8,8 @@ use std::str::FromStr;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+use crate::domain::deck::TargetRole;
+
 /// Error returned when parsing an invalid format string.
 #[derive(Debug, Clone, Error)]
 #[error("invalid format")]
@@ -258,15 +260,31 @@ impl Format {
 
     /// Suggested land count when the user hasn't set an explicit target.
     ///
-    /// Derived from the format's deck size: ~37 for 100-card formats, ~17 for
+    /// Derived from the format's deck size: ~37 for 100-card formats, ~24 for
     /// 60-card formats. `None` when the format implies no sensible default.
     #[must_use]
     pub fn default_land_target(&self) -> Option<i32> {
         match self.min_cards()? {
             100 => Some(37),
-            60 => Some(17),
+            60 => Some(24),
             _ => None,
         }
+    }
+
+    /// Suggested count of `role` when the user hasn't set a target for it.
+    ///
+    /// Set for 100-card formats only. What a 60-card deck wants depends on the deck, so those
+    /// have no default and return `None`.
+    #[must_use]
+    pub fn default_role_target(&self, role: TargetRole) -> Option<i32> {
+        if self.min_cards()? != 100 {
+            return None;
+        }
+        Some(match role {
+            TargetRole::Ramp | TargetRole::Draw => 10,
+            TargetRole::Removal => 8,
+            TargetRole::Wipe => 3,
+        })
     }
 
     /// Maximum copies of a single non-basic-land card.
@@ -559,6 +577,19 @@ mod tests {
         // Every format yields a target (all map to a 60- or 100-card minimum).
         for format in Format::all() {
             assert!(format.default_land_target().is_some());
+        }
+    }
+
+    #[test]
+    fn only_100_card_formats_have_default_role_targets() {
+        let defaults = |format: Format| TargetRole::ALL.map(|r| format.default_role_target(r));
+        assert_eq!(
+            defaults(Format::Commander),
+            [Some(10), Some(10), Some(8), Some(3)]
+        );
+        assert_eq!(defaults(Format::Gladiator), defaults(Format::Commander));
+        for format in [Format::Standard, Format::Modern, Format::Oathbreaker] {
+            assert_eq!(defaults(format), [None; 4], "{format:?}");
         }
     }
 

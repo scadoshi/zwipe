@@ -4,7 +4,7 @@ use thiserror::Error;
 use uuid::Uuid;
 
 use crate::domain::card::search_card::card_filter::price_currency::PriceCurrency;
-use crate::domain::deck::deck_profile::{self, MAX_LAND_TARGET};
+use crate::domain::deck::deck_profile::{self, MAX_LAND_TARGET, MAX_ROLE_TARGET};
 use crate::domain::deck::format::{Format, InvalidFormat};
 use crate::domain::deck::{
     DeckName, DeckOtherTag, DeckTag, InvalidDeckOtherTag, InvalidDeckTag, InvalidDeckname,
@@ -42,6 +42,9 @@ pub enum InvalidUpdateDeckProfile {
     /// The land target is outside 0 through [`MAX_LAND_TARGET`].
     #[error("land target must be between 0 and {MAX_LAND_TARGET}")]
     LandTarget,
+    /// A card role target is outside 0 through [`MAX_ROLE_TARGET`].
+    #[error("card role target must be between 0 and {MAX_ROLE_TARGET}")]
+    RoleTarget,
     /// The price target is negative.
     #[error("price target can't be negative")]
     PriceTarget,
@@ -112,6 +115,18 @@ pub struct UpdateDeckProfile {
     /// Optional land target update. `Some(None)` clears the override (back to
     /// the format heuristic); `None` leaves it untouched.
     pub land_target: Option<Option<i32>>,
+    /// Optional ramp target update. `Some(None)` clears it (back to the format's
+    /// default); `None` leaves it untouched.
+    pub ramp_target: Option<Option<i32>>,
+    /// Optional card draw target update. `Some(None)` clears it (back to the format's
+    /// default); `None` leaves it untouched.
+    pub draw_target: Option<Option<i32>>,
+    /// Optional removal target update. `Some(None)` clears it (back to the format's
+    /// default); `None` leaves it untouched.
+    pub removal_target: Option<Option<i32>>,
+    /// Optional board wipe target update. `Some(None)` clears it (back to the format's
+    /// default); `None` leaves it untouched.
+    pub wipe_target: Option<Option<i32>>,
     /// Optional price target update. `Some(None)` clears the budget; `None`
     /// leaves it untouched.
     pub price_target: Option<Option<f64>>,
@@ -139,6 +154,10 @@ impl UpdateDeckProfile {
             other_tags: None,
             oracle_tags: None,
             land_target: None,
+            ramp_target: None,
+            draw_target: None,
+            removal_target: None,
+            wipe_target: None,
             price_target: None,
             price_target_currency: None,
         }
@@ -165,6 +184,10 @@ pub struct UpdateDeckProfileBuilder {
     other_tags: Option<Option<Vec<String>>>,
     oracle_tags: Option<Option<Vec<String>>>,
     land_target: Option<Option<i32>>,
+    ramp_target: Option<Option<i32>>,
+    draw_target: Option<Option<i32>>,
+    removal_target: Option<Option<i32>>,
+    wipe_target: Option<Option<i32>>,
     price_target: Option<Option<f64>>,
     price_target_currency: Option<Option<PriceCurrency>>,
 }
@@ -253,6 +276,38 @@ impl UpdateDeckProfileBuilder {
         self
     }
 
+    /// Sets the ramp target update. Outer `Some` means "update"; inner `None`
+    /// clears it. `None` leaves it untouched.
+    #[must_use]
+    pub fn ramp_target(mut self, ramp_target: Option<Option<i32>>) -> Self {
+        self.ramp_target = ramp_target;
+        self
+    }
+
+    /// Sets the card draw target update. Outer `Some` means "update"; inner `None`
+    /// clears it. `None` leaves it untouched.
+    #[must_use]
+    pub fn draw_target(mut self, draw_target: Option<Option<i32>>) -> Self {
+        self.draw_target = draw_target;
+        self
+    }
+
+    /// Sets the removal target update. Outer `Some` means "update"; inner `None`
+    /// clears it. `None` leaves it untouched.
+    #[must_use]
+    pub fn removal_target(mut self, removal_target: Option<Option<i32>>) -> Self {
+        self.removal_target = removal_target;
+        self
+    }
+
+    /// Sets the board wipe target update. Outer `Some` means "update"; inner `None`
+    /// clears it. `None` leaves it untouched.
+    #[must_use]
+    pub fn wipe_target(mut self, wipe_target: Option<Option<i32>>) -> Self {
+        self.wipe_target = wipe_target;
+        self
+    }
+
     /// Sets the price target update. Outer `Some` means "update"; inner `None`
     /// clears the budget. `None` leaves it untouched.
     #[must_use]
@@ -277,8 +332,8 @@ impl UpdateDeckProfileBuilder {
     ///
     /// Returns [`InvalidUpdateDeckProfile`] when nothing is set, when the name, format, a tag, the
     /// power level or an other-tag is invalid, when the tags, other-tags or oracle tags exceed
-    /// their caps, or when the land target is outside 0 through [`MAX_LAND_TARGET`] or the price
-    /// target is negative.
+    /// their caps, or when the land target is outside 0 through [`MAX_LAND_TARGET`], a card role
+    /// target is outside 0 through [`MAX_ROLE_TARGET`] or the price target is negative.
     pub fn build(self) -> Result<UpdateDeckProfile, InvalidUpdateDeckProfile> {
         if self.name.is_none()
             && self.commander_id.is_none()
@@ -291,6 +346,10 @@ impl UpdateDeckProfileBuilder {
             && self.other_tags.is_none()
             && self.oracle_tags.is_none()
             && self.land_target.is_none()
+            && self.ramp_target.is_none()
+            && self.draw_target.is_none()
+            && self.removal_target.is_none()
+            && self.wipe_target.is_none()
             && self.price_target.is_none()
             && self.price_target_currency.is_none()
         {
@@ -342,6 +401,19 @@ impl UpdateDeckProfileBuilder {
         {
             return Err(InvalidUpdateDeckProfile::LandTarget);
         }
+        if [
+            self.ramp_target,
+            self.draw_target,
+            self.removal_target,
+            self.wipe_target,
+        ]
+        .into_iter()
+        .flatten()
+        .flatten()
+        .any(|target| !deck_profile::is_valid_role_target(target))
+        {
+            return Err(InvalidUpdateDeckProfile::RoleTarget);
+        }
         if self
             .price_target
             .flatten()
@@ -363,6 +435,10 @@ impl UpdateDeckProfileBuilder {
             other_tags,
             oracle_tags,
             land_target: self.land_target,
+            ramp_target: self.ramp_target,
+            draw_target: self.draw_target,
+            removal_target: self.removal_target,
+            wipe_target: self.wipe_target,
             price_target: self.price_target,
             price_target_currency: self.price_target_currency,
             user_id: self.user_id,
@@ -395,6 +471,31 @@ mod tests {
                 ),
                 "{bad}"
             );
+        }
+    }
+
+    #[test]
+    fn role_targets_must_be_between_0_and_100() {
+        type Set = fn(UpdateDeckProfileBuilder, Option<Option<i32>>) -> UpdateDeckProfileBuilder;
+        let setters: [Set; 4] = [
+            UpdateDeckProfileBuilder::ramp_target,
+            UpdateDeckProfileBuilder::draw_target,
+            UpdateDeckProfileBuilder::removal_target,
+            UpdateDeckProfileBuilder::wipe_target,
+        ];
+        for set in setters {
+            for ok in [None, Some(0), Some(100)] {
+                assert!(set(builder(), Some(ok)).build().is_ok(), "{ok:?}");
+            }
+            for bad in [-1, 101] {
+                assert!(
+                    matches!(
+                        set(builder(), Some(Some(bad))).build(),
+                        Err(InvalidUpdateDeckProfile::RoleTarget)
+                    ),
+                    "{bad}"
+                );
+            }
         }
     }
 

@@ -10,6 +10,7 @@ pub mod format;
 pub mod import_mode;
 pub mod power_level;
 pub mod quantity;
+pub mod target_role;
 
 // Entities
 pub mod deck;
@@ -37,4 +38,5 @@ pub use format::{Format, InvalidFormat};
 pub use import_mode::ImportMode;
 pub use power_level::{InvalidPowerLevel, PowerLevel};
 pub use quantity::{InvalidQuantity, Quantity};
+pub use target_role::TargetRole;
 pub use validate_deck::{DeckCommandZone, validate_deck};

@@ -66,6 +66,18 @@ pub struct HttpCreateDeckProfile {
     /// User-set land target. Absent = use the format-derived heuristic.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub land_target: Option<i32>,
+    /// User-set ramp target. Absent = use the format's default; 0 = none wanted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ramp_target: Option<i32>,
+    /// User-set card draw target. Absent = use the format's default; 0 = none wanted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub draw_target: Option<i32>,
+    /// User-set removal target. Absent = use the format's default; 0 = none wanted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub removal_target: Option<i32>,
+    /// User-set board wipe target. Absent = use the format's default; 0 = none wanted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wipe_target: Option<i32>,
     /// User-set deck price target (budget). Absent = no budget.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub price_target: Option<f64>,
@@ -94,6 +106,10 @@ impl HttpCreateDeckProfile {
             other_tags: None,
             oracle_tags: None,
             land_target: None,
+            ramp_target: None,
+            draw_target: None,
+            removal_target: None,
+            wipe_target: None,
             price_target: None,
             price_target_currency: None,
             id: None,
@@ -115,6 +131,10 @@ pub struct HttpCreateDeckProfileBuilder {
     other_tags: Option<Vec<String>>,
     oracle_tags: Option<Vec<String>>,
     land_target: Option<i32>,
+    ramp_target: Option<i32>,
+    draw_target: Option<i32>,
+    removal_target: Option<i32>,
+    wipe_target: Option<i32>,
     price_target: Option<f64>,
     price_target_currency: Option<PriceCurrency>,
     id: Option<Uuid>,
@@ -198,6 +218,34 @@ impl HttpCreateDeckProfileBuilder {
         self
     }
 
+    /// Sets the ramp target.
+    #[must_use]
+    pub fn ramp_target(mut self, ramp_target: Option<i32>) -> Self {
+        self.ramp_target = ramp_target;
+        self
+    }
+
+    /// Sets the card draw target.
+    #[must_use]
+    pub fn draw_target(mut self, draw_target: Option<i32>) -> Self {
+        self.draw_target = draw_target;
+        self
+    }
+
+    /// Sets the removal target.
+    #[must_use]
+    pub fn removal_target(mut self, removal_target: Option<i32>) -> Self {
+        self.removal_target = removal_target;
+        self
+    }
+
+    /// Sets the board wipe target.
+    #[must_use]
+    pub fn wipe_target(mut self, wipe_target: Option<i32>) -> Self {
+        self.wipe_target = wipe_target;
+        self
+    }
+
     /// Sets the price target (budget).
     #[must_use]
     pub fn price_target(mut self, price_target: Option<f64>) -> Self {
@@ -227,6 +275,10 @@ impl HttpCreateDeckProfileBuilder {
             other_tags: self.other_tags,
             oracle_tags: self.oracle_tags,
             land_target: self.land_target,
+            ramp_target: self.ramp_target,
+            draw_target: self.draw_target,
+            removal_target: self.removal_target,
+            wipe_target: self.wipe_target,
             price_target: self.price_target,
             price_target_currency: self.price_target_currency,
             id: self.id,
@@ -283,6 +335,22 @@ pub struct HttpUpdateDeckProfile {
     /// override (back to the format heuristic); absent leaves it unchanged.
     #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
     pub land_target: Patch<i32>,
+    /// Ramp target with partial update semantics. `Set(None)` clears it (back
+    /// to the format's default); absent leaves it unchanged.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub ramp_target: Patch<i32>,
+    /// Card draw target with partial update semantics. `Set(None)` clears it (back
+    /// to the format's default); absent leaves it unchanged.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub draw_target: Patch<i32>,
+    /// Removal target with partial update semantics. `Set(None)` clears it (back
+    /// to the format's default); absent leaves it unchanged.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub removal_target: Patch<i32>,
+    /// Board wipe target with partial update semantics. `Set(None)` clears it (back
+    /// to the format's default); absent leaves it unchanged.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub wipe_target: Patch<i32>,
     /// Price target with partial update semantics. `Set(None)` clears the
     /// budget; absent leaves it unchanged.
     #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
@@ -308,6 +376,10 @@ impl HttpUpdateDeckProfile {
             other_tags: Patch::Unchanged,
             oracle_tags: Patch::Unchanged,
             land_target: Patch::Unchanged,
+            ramp_target: Patch::Unchanged,
+            draw_target: Patch::Unchanged,
+            removal_target: Patch::Unchanged,
+            wipe_target: Patch::Unchanged,
             price_target: Patch::Unchanged,
             price_target_currency: Patch::Unchanged,
         }
@@ -328,6 +400,10 @@ pub struct HttpUpdateDeckProfileBuilder {
     other_tags: Patch<Vec<String>>,
     oracle_tags: Patch<Vec<String>>,
     land_target: Patch<i32>,
+    ramp_target: Patch<i32>,
+    draw_target: Patch<i32>,
+    removal_target: Patch<i32>,
+    wipe_target: Patch<i32>,
     price_target: Patch<f64>,
     price_target_currency: Patch<PriceCurrency>,
 }
@@ -411,6 +487,34 @@ impl HttpUpdateDeckProfileBuilder {
         self
     }
 
+    /// Sets the ramp target update.
+    #[must_use]
+    pub fn ramp_target(mut self, ramp_target: Patch<i32>) -> Self {
+        self.ramp_target = ramp_target;
+        self
+    }
+
+    /// Sets the card draw target update.
+    #[must_use]
+    pub fn draw_target(mut self, draw_target: Patch<i32>) -> Self {
+        self.draw_target = draw_target;
+        self
+    }
+
+    /// Sets the removal target update.
+    #[must_use]
+    pub fn removal_target(mut self, removal_target: Patch<i32>) -> Self {
+        self.removal_target = removal_target;
+        self
+    }
+
+    /// Sets the board wipe target update.
+    #[must_use]
+    pub fn wipe_target(mut self, wipe_target: Patch<i32>) -> Self {
+        self.wipe_target = wipe_target;
+        self
+    }
+
     /// Sets the price target update.
     #[must_use]
     pub fn price_target(mut self, price_target: Patch<f64>) -> Self {
@@ -440,6 +544,10 @@ impl HttpUpdateDeckProfileBuilder {
             other_tags: self.other_tags,
             oracle_tags: self.oracle_tags,
             land_target: self.land_target,
+            ramp_target: self.ramp_target,
+            draw_target: self.draw_target,
+            removal_target: self.removal_target,
+            wipe_target: self.wipe_target,
             price_target: self.price_target,
             price_target_currency: self.price_target_currency,
         }
@@ -862,6 +970,45 @@ mod tests {
         assert!(req.land_target.is_unchanged());
         assert!(req.price_target.is_unchanged());
         assert!(req.price_target_currency.is_unchanged());
+    }
+
+    /// A client without the role targets leaves them out: a create falls back to the defaults and
+    /// an update leaves the saved ones alone.
+    #[test]
+    fn role_targets_are_optional_both_ways() {
+        let create: HttpCreateDeckProfile = serde_json::from_str(r#"{"name":"My Deck"}"#).unwrap();
+        for target in [
+            create.ramp_target,
+            create.draw_target,
+            create.removal_target,
+            create.wipe_target,
+        ] {
+            assert_eq!(target, None);
+        }
+
+        let update: HttpUpdateDeckProfile = serde_json::from_str(r#"{"land_target":33}"#).unwrap();
+        for target in [
+            &update.ramp_target,
+            &update.draw_target,
+            &update.removal_target,
+            &update.wipe_target,
+        ] {
+            assert!(target.is_unchanged());
+        }
+
+        let update: HttpUpdateDeckProfile =
+            serde_json::from_str(r#"{"ramp_target":0,"draw_target":null}"#).unwrap();
+        assert_eq!(update.ramp_target, Patch::Set(Some(0)), "0 is a target");
+        assert_eq!(update.draw_target, Patch::Set(None), "null clears");
+        assert_eq!(
+            serde_json::to_string(
+                &HttpUpdateDeckProfile::builder()
+                    .wipe_target(Patch::Set(Some(2)))
+                    .build()
+            )
+            .unwrap(),
+            r#"{"wipe_target":2}"#
+        );
     }
 
     #[test]

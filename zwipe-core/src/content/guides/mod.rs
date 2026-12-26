@@ -1000,7 +1000,7 @@ pub static GUIDES: &[Guide] = &[
             Block::Lead("Set how many lands you want and Zwipe warns you as the deck fills."),
             Block::H2("Set the target"),
             Block::P(
-                "Once the deck has a format, the Land target stepper shows the format's default, `37 (default)` for 100-card formats and `17 (default)` for 60-card ones. Step it to set your own, and × clears it. With no format it reads `Not set`.",
+                "Once the deck has a format, the Land target stepper shows the format's default, `37 (default)` for 100-card formats and `24 (default)` for 60-card ones. Step it to set your own, and × clears it. With no format it reads `Not set`.",
             ),
             Block::H2("Feedback"),
             Block::P(

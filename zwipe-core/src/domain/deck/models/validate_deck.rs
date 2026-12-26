@@ -68,7 +68,7 @@ pub fn validate_deck(
     };
 
     check_card_count(format, deck_profile, &mut warnings);
-    check_land_target(format, deck_profile, &active_entries, &mut warnings);
+    check_land_target(deck_profile, &active_entries, &mut warnings);
     check_commander_required(format, deck_profile, &mut warnings);
     check_legality(format, &active_entries, &mut warnings);
     check_copy_limits(format, &active_entries, &mut warnings);
@@ -132,12 +132,11 @@ fn check_card_count(format: Format, profile: &DeckProfile, warnings: &mut Vec<De
 /// user's explicit override if set, otherwise the format heuristic. Mirrors the
 /// other format-derived checks, which warn off the format's rules regardless.
 fn check_land_target(
-    format: Format,
     profile: &DeckProfile,
     active_entries: &[DeckEntry],
     warnings: &mut Vec<DeckWarning>,
 ) {
-    let Some(target) = profile.land_target.or_else(|| format.default_land_target()) else {
+    let Some(target) = profile.effective_land_target() else {
         return;
     };
     let land_count: i32 = active_entries
@@ -716,6 +715,10 @@ mod tests {
             other_tags: Vec::new(),
             oracle_tags: Vec::new(),
             land_target: None,
+            ramp_target: None,
+            draw_target: None,
+            removal_target: None,
+            wipe_target: None,
             price_target: None,
             price_target_currency: None,
             share_token: None,
