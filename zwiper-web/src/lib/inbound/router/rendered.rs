@@ -574,3 +574,48 @@ async fn add_and_remove_show_their_from_row_over_the_card_with_no_visible_title(
         );
     }
 }
+
+/// A server on this machine that answers every request with a 500, and its address. It runs until
+/// the test process ends.
+fn failing_server() -> Url {
+    use std::io::{Read, Write};
+
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let mut stream = stream.unwrap();
+            let mut request = [0; 4096];
+            let _read = stream.read(&mut request);
+            let _sent = stream.write_all(
+                b"HTTP/1.1 500 Internal Server Error\r\ncontent-length: 0\r\nconnection: close\r\n\r\n",
+            );
+        }
+    });
+    Url::parse(&format!("http://{address}")).unwrap()
+}
+
+#[tokio::test]
+async fn a_failed_activity_load_is_reported_under_the_activity_screen() {
+    let mut dom = app(Some(test_fixtures::session()));
+    let usage = dom.in_scope(ScopeId::APP, || {
+        consume_context::<Signal<ZwipeClient>>().set(ZwipeClient::new(failing_server()));
+        consume_context::<SharedUsageBuffer>()
+    });
+    go(&mut dom, Route::Activity {});
+    let mut report = None;
+    for _ in 0..100 {
+        let _idle =
+            tokio::time::timeout(std::time::Duration::from_millis(100), dom.wait_for_work()).await;
+        dom.render_immediate_to_vec();
+        report = usage
+            .snapshot_and_zero()
+            .into_iter()
+            .flat_map(|batch| batch.client_errors)
+            .find(|error| error.action == "load_activity");
+        if report.is_some() {
+            break;
+        }
+    }
+    assert_eq!(report.unwrap().screen, "activity");
+}

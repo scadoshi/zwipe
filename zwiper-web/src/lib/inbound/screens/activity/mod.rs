@@ -38,7 +38,6 @@ use crate::inbound::telemetry;
 /// width, every section open.
 #[component]
 fn ActivitySkeleton() -> Element {
-    telemetry::use_telemetry_screen(Screen::Activity);
     rsx! {
         ActivityTotalsGhost {}
         div { class: "web-columns",
@@ -58,6 +57,7 @@ fn ActivitySkeleton() -> Element {
 /// and an account with nothing swiped gets one line.
 #[component]
 pub fn Activity() -> Element {
+    telemetry::use_telemetry_screen(Screen::Activity);
     let authed = use_authed();
     let hint_open = use_one_time_hint(OneTimeHint::Activity);
     let mut hint_again = hint_open;
