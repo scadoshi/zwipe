@@ -10,6 +10,6 @@ Every script for working on zwipe that isn't part of an app. Each folder has a R
 | `android/` | Patches for the Android project `dx bundle` generates, and a debug APK build |
 | `server/` | systemd units installed on the production VPS, and the database roles (the synergy worker's is a prototype) |
 | `metrics/` | Read-only usage reports to run against production |
-| `performance/` | API latency checks and the deck page's Stacks probe |
+| `performance/` | API latency checks, the Add pile's query cost and the deck page's Stacks probe |
 | `wire-diff/` | Compares a candidate zerver's answers with main's before a merge |
 | `themes/` | Renders every theme's colors to review a palette change |

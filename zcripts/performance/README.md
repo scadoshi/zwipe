@@ -1,6 +1,6 @@
 # Performance
 
-Measuring speed: the API's latency from the server or a laptop, and the deck page's Stacks in a throttled browser.
+Measuring speed: the API's latency from the server or a laptop, the Add pile's query, and the deck page's Stacks in a throttled browser.
 
 ## Latency
 
@@ -78,6 +78,15 @@ Exits non-zero if any endpoint fails; chain into CI or git hooks if useful.
 These answer "is the problem even in the backend?" in 60 seconds with no code changes. If the answer is yes, *then* invest in proper per-request tracing middleware in Axum and `pg_stat_statements` for query-level analysis. The verify script likewise saves you from clicking into the CF dashboard to read analytics; it just tells you yes/no, fast.
 
 See `zwipe-context archive/latency_optimization.md` for the broader plan these scripts supported, and the Cache Rules section of `zwipe-context operations/infrastructure/cloudflare.md` for the CF rule shape that `cf_cache_verify.sh` is validating.
+
+## Add pile query cost
+
+`explain_add_pile.sh` explains and times the deck search over an unfiltered pool: the older order with everyone's swipes, today's order with nothing to lift, and today's order with both the shortfall and the swipe leans live. It prints a plan for each and the median times. It needs a database with the full catalog and synergy data, and it only reads.
+
+```bash
+zcripts/performance/explain_add_pile.sh "$DATABASE_URL"
+RUNS=21 COMMANDER='Shorikai, Genesis Engine' zcripts/performance/explain_add_pile.sh "$DATABASE_URL"
+```
 
 ## Stacks probe
 
