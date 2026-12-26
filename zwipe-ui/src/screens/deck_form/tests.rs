@@ -1109,15 +1109,15 @@ fn the_plain_fields_follow_their_chips_and_buttons() {
     assert_eq!(state.values().power_level, None);
 
     let _ = state.update(Action::TapFormat(Format::Commander));
-    let _ = state.update(Action::StepLand(Step::Up));
+    let _ = state.update(Action::StepTarget(CardTarget::Lands, Step::Up));
     assert_eq!(
         state.values().land_target,
         Some(38),
         "+ steps from 37 (default)"
     );
-    let _ = state.update(Action::StepLand(Step::Down));
+    let _ = state.update(Action::StepTarget(CardTarget::Lands, Step::Down));
     assert_eq!(state.values().land_target, Some(37));
-    let _ = state.update(Action::ClearLand);
+    let _ = state.update(Action::ClearTarget(CardTarget::Lands));
     assert_eq!(state.values().land_target, None);
 
     let _ = state.update(Action::TypePrice("$12.5a".to_owned()));
@@ -1155,7 +1155,7 @@ fn the_copy_matches_the_app() {
             DECK_NAME,
             FORMAT,
             POWER_LEVEL,
-            LAND_TARGET,
+            CARD_TARGETS,
             PRICE_TARGET,
             DECK_TAGS,
             ORACLE_TAGS,
@@ -1165,7 +1165,7 @@ fn the_copy_matches_the_app() {
             "Deck name",
             "Format",
             "Power level",
-            "Land target",
+            "Card targets",
             "Price target",
             "Deck tags",
             "Oracle tags",
@@ -1194,7 +1194,7 @@ fn a_fresh_create_has_nothing_to_lose_until_a_field_changes() {
         !state.has_unsaved_changes(),
         "back to empty is back to nothing"
     );
-    let _ = state.update(Action::StepLand(Step::Up));
+    let _ = state.update(Action::StepTarget(CardTarget::Lands, Step::Up));
     assert!(state.has_unsaved_changes(), "a budget field counts");
 }
 
@@ -1308,8 +1308,8 @@ fn a_format_switch_moves_an_untouched_land_target_and_discard_puts_it_back() {
     let _ = state.update(Action::OpenPicker(Picker::Format));
     let _ = state.update(Action::TapFormat(Format::Commander));
     let _ = state.update(Action::SavePicker);
-    let _ = state.update(Action::StepLand(Step::Up));
-    let _ = state.update(Action::StepLand(Step::Down));
+    let _ = state.update(Action::StepTarget(CardTarget::Lands, Step::Up));
+    let _ = state.update(Action::StepTarget(CardTarget::Lands, Step::Down));
     assert_eq!(
         state.values().land_target,
         Some(37),
@@ -1320,13 +1320,13 @@ fn a_format_switch_moves_an_untouched_land_target_and_discard_puts_it_back() {
     let _ = state.update(Action::TapFormat(Format::Oathbreaker));
     assert_eq!(
         state.values().land_target,
-        Some(17),
+        Some(24),
         "it follows to Oathbreaker's"
     );
     let _ = state.update(Action::DiscardPicker);
     assert_eq!(state.values().land_target, Some(37), "Discard puts it back");
 
-    let _ = state.update(Action::StepLand(Step::Up));
+    let _ = state.update(Action::StepTarget(CardTarget::Lands, Step::Up));
     let _ = state.update(Action::OpenPicker(Picker::Format));
     let _ = state.update(Action::TapFormat(Format::Oathbreaker));
     assert_eq!(
@@ -1457,29 +1457,20 @@ fn a_save_after_a_failed_one_sends_the_same_deck_id_until_the_form_changes() {
 /// An unset land target shows the count the warnings use, the format's default, marked as one.
 #[test]
 fn an_unset_land_target_shows_the_format_s_default() {
+    let row = |own, format| CardTargetRow::new(CardTarget::Lands, own, format);
+    assert_eq!(row(None, Some(Format::Commander)).value, "37 (default)");
+    assert_eq!(row(None, Some(Format::Standard)).value, "24 (default)");
+    assert_eq!(row(None, None).value, NOT_SET, "no format, no count");
+    assert!(row(None, None).is_placeholder);
+    assert!(!row(None, Some(Format::Commander)).is_placeholder);
+    assert!(!row(Some(36), None).is_placeholder);
     assert_eq!(
-        land_target_label(None, Some(Format::Commander)),
-        "37 (default)"
-    );
-    assert_eq!(
-        land_target_label(None, Some(Format::Standard)),
-        "17 (default)"
-    );
-    assert_eq!(
-        land_target_label(None, None),
-        LAND_DEFAULT,
-        "no format, no count"
-    );
-    assert!(land_target_is_placeholder(None, None));
-    assert!(!land_target_is_placeholder(None, Some(Format::Commander)));
-    assert!(!land_target_is_placeholder(Some(36), None));
-    assert_eq!(
-        land_target_label(Some(36), Some(Format::Commander)),
+        row(Some(36), Some(Format::Commander)).value,
         "36",
         "the user's own"
     );
     assert_eq!(
-        land_target_label(Some(37), Some(Format::Commander)),
+        row(Some(37), Some(Format::Commander)).value,
         "37",
         "set to the default is still set"
     );

@@ -37,6 +37,7 @@ impl AppForm {
             land_target: self.land_target,
             price_text: self.price_target.clone(),
             currency: self.price_target_currency,
+            ..FormValues::default()
         }
     }
 }

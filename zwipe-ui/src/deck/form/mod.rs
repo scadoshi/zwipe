@@ -545,32 +545,32 @@ mod tests {
         let commander = Some(Format::Commander);
         let oathbreaker = Some(Format::Oathbreaker);
         assert_eq!(
-            super::follow_land_target(Some(37), commander, oathbreaker),
-            Some(17),
-            "Commander's 37 becomes Oathbreaker's 17"
+            CardTarget::Lands.follow_format(Some(37), commander, oathbreaker),
+            Some(24),
+            "Commander's 37 becomes Oathbreaker's 24"
         );
         assert_eq!(
-            super::follow_land_target(Some(17), oathbreaker, commander),
+            CardTarget::Lands.follow_format(Some(24), oathbreaker, commander),
             Some(37),
             "and back"
         );
         assert_eq!(
-            super::follow_land_target(Some(36), commander, oathbreaker),
+            CardTarget::Lands.follow_format(Some(36), commander, oathbreaker),
             Some(36),
             "a target the user set stays"
         );
         assert_eq!(
-            super::follow_land_target(None, commander, oathbreaker),
+            CardTarget::Lands.follow_format(None, commander, oathbreaker),
             None,
             "unset stays unset"
         );
         assert_eq!(
-            super::follow_land_target(Some(37), commander, None),
+            CardTarget::Lands.follow_format(Some(37), commander, None),
             Some(37),
             "clearing the format keeps it"
         );
         assert_eq!(
-            super::follow_land_target(Some(37), None, oathbreaker),
+            CardTarget::Lands.follow_format(Some(37), None, oathbreaker),
             Some(37),
             "with no format before, nothing was a default"
         );
@@ -579,19 +579,19 @@ mod tests {
     #[test]
     fn the_land_stepper_steps_from_the_formats_count_and_stays_in_range() {
         assert_eq!(
-            step_land_target(None, Some(Format::Commander), Step::Up),
+            CardTarget::Lands.step(None, Some(Format::Commander), Step::Up),
             38,
             "+ on 37 (default) is 38"
         );
         assert_eq!(
-            step_land_target(None, Some(Format::Modern), Step::Down),
-            16,
-            "- on 17 (default) is 16"
+            CardTarget::Lands.step(None, Some(Format::Modern), Step::Down),
+            23,
+            "- on 24 (default) is 23"
         );
-        assert_eq!(step_land_target(None, None, Step::Up), 0);
-        assert_eq!(step_land_target(Some(0), None, Step::Down), 0);
-        assert_eq!(step_land_target(Some(100), None, Step::Up), 100);
-        assert_eq!(step_land_target(Some(36), None, Step::Up), 37);
+        assert_eq!(CardTarget::Lands.step(None, None, Step::Up), 0);
+        assert_eq!(CardTarget::Lands.step(Some(0), None, Step::Down), 0);
+        assert_eq!(CardTarget::Lands.step(Some(100), None, Step::Up), 100);
+        assert_eq!(CardTarget::Lands.step(Some(36), None, Step::Up), 37);
     }
 
     #[test]
