@@ -527,25 +527,42 @@ button {
     .deck-form .form-field:has(> :is(.option-row, .tag-selector)) > .label-row {
         min-height: 1.625rem;
     }
-
-    /* Beside the stepper it is the stepper's height. */
-    .deck-form .form-field:has(> .stepper) > .label-row {
-        min-height: 2.25rem;
-    }
 }
 
-/* The land target's stepper starts at the field's left edge. */
-.deck-form .stepper {
-    justify-content: flex-start;
+/* The Card targets drawer: the names, the steppers and the clears line up in three columns, and
+   the value holds room for "10 (default)" so no row's + sits apart from the rest. */
+.card-targets {
+    display: grid;
+    grid-template-columns: max-content max-content max-content;
+    align-items: center;
+    column-gap: 0.75rem;
+    row-gap: 1rem;
 }
 
-.deck-form .land-value {
-    min-width: 2rem;
-    /* Room on both sides, so "37 (default)" never crowds the − and +. */
-    padding-inline: var(--space-3);
+.card-target {
+    display: contents;
+}
+
+.card-target > .label {
+    grid-column: 1;
+    margin: 0;
+}
+
+.card-target > .clear-x {
+    margin: 0;
+}
+
+.card-target-value {
+    min-width: 12ch;
+    padding-inline: var(--space-1);
     text-align: center;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
+}
+
+/* The loading Card targets box keeps its chips' room and draws only the box. */
+.card-targets-ghost > * {
+    visibility: hidden;
 }
 
 /* The one tag selector: every choice its own squircle, 8px apart, the neutral fill to pick and

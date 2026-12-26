@@ -1,5 +1,5 @@
 //! The deck form's Format, Deck tags and Oracle tags pickers: side drawers on the one tag
-//! selector, with the ask before a Back throws picks away.
+//! selector, with Card targets beside them and the ask before a Back throws changes away.
 
 use dioxus::prelude::*;
 use zwipe_core::domain::card::oracle_tag::{self, OracleTag};
@@ -8,14 +8,15 @@ use zwipe_ui::deck::form::format_details;
 use zwipe_ui::deck::pickers::{self, Picker, TagPicker};
 use zwipe_ui::screens::deck_form::{Action, State};
 
+use super::card_targets::CardTargetsDrawer;
 use crate::hint::{ContentHintDialog, guide_for_screen};
 use crate::{
     AlertDialog, DialogAction, PickOrder, PickerSheet, TagChoice, TagSearch, TagSelector,
     use_overlay_back_action, use_picker_search,
 };
 
-/// The form's three pickers as side drawers, each open while the model's picker is it, with the
-/// ask before a Back throws picks away. `deck_tags` and `oracle_tags` are the catalogs, `None`
+/// The form's pickers and its Card targets as side drawers, each open while the model's picker is
+/// it, with the ask before a Back throws changes away. `deck_tags` and `oracle_tags` are the catalogs, `None`
 /// while they load; `on_dictionary` opens the oracle tag dictionary.
 #[component]
 pub fn DeckFormPickers(
@@ -35,6 +36,7 @@ pub fn DeckFormPickers(
             on_action,
             on_dictionary,
         }
+        CardTargetsDrawer { model, on_action }
         DiscardAsk { model, on_action }
     }
 }
@@ -139,12 +141,14 @@ impl Catalog {
     }
 }
 
-/// The search field's id and what a screen reader calls it, for `picker`.
+/// The search field's id and what a screen reader calls it, for `picker`. Card targets has steppers
+/// and no search.
 fn search_of(picker: Picker) -> (&'static str, &'static str) {
     match picker {
         Picker::Format => ("format-search", "Search formats"),
         Picker::DeckTags => ("tag-search", "Search tags"),
         Picker::OracleTags => ("oracle-tag-search", "Search all oracle tags"),
+        Picker::CardTargets => ("", ""),
     }
 }
 
@@ -159,6 +163,7 @@ fn picked_in(state: &State, picker: Picker) -> Vec<String> {
             .collect(),
         Picker::DeckTags => state.tags(TagPicker::DeckTags).to_vec(),
         Picker::OracleTags => state.tags(TagPicker::OracleTags).to_vec(),
+        Picker::CardTargets => Vec::new(),
     }
 }
 
@@ -177,7 +182,21 @@ fn tap(picker: Picker, key: String) -> Option<Action> {
             picker: TagPicker::OracleTags,
             slug: key,
         }),
+        Picker::CardTargets => None,
     }
+}
+
+/// Whether `picker` is the one open in `model`, as the signal its drawer opens on.
+pub(super) fn use_picker_open(model: ReadSignal<State>, picker: Picker) -> Signal<bool> {
+    let mut open = use_signal(|| false);
+    use_effect(move || {
+        // Set only on a change, so an edit in the open drawer never reruns what opening does.
+        let now = model.read().picker() == Some(picker);
+        if *open.peek() != now {
+            open.set(now);
+        }
+    });
+    open
 }
 
 /// One picker: the side drawer at every width, its count, its selector, and Save in its dock.
@@ -189,14 +208,7 @@ fn PickerDrawer(
     on_action: EventHandler<Action>,
     #[props(default)] on_dictionary: Option<EventHandler<()>>,
 ) -> Element {
-    let mut open = use_signal(|| false);
-    use_effect(move || {
-        // Set only on a change, so a pick in the open drawer never reruns what opening does.
-        let now = model.read().picker() == Some(picker);
-        if *open.peek() != now {
-            open.set(now);
-        }
-    });
+    let open = use_picker_open(model, picker);
     let query = use_picker_search(open.into());
     let mut focused: Signal<Option<String>> = use_signal(|| None);
     use_effect(move || {
@@ -222,7 +234,7 @@ fn PickerDrawer(
     });
     let view = catalog.view(&picked, &typed, shown.as_deref());
     let tags = match picker {
-        Picker::Format => None,
+        Picker::Format | Picker::CardTargets => None,
         Picker::DeckTags => Some(TagPicker::DeckTags),
         Picker::OracleTags => Some(TagPicker::OracleTags),
     };

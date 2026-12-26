@@ -1,7 +1,9 @@
 //! The deck create and edit form, drawn from the shared form model: Profile, Tags and Targets as
-//! full-width sections in one column, and the Format, Deck tags and Oracle tags pickers as side
-//! drawers on the one tag selector. Every tap goes out as the model's [`Action`].
+//! full-width sections in one column, the Format, Deck tags and Oracle tags pickers as side
+//! drawers on the one tag selector, and Card targets as a drawer of steppers. Every tap goes out
+//! as the model's [`Action`].
 
+mod card_targets;
 mod pickers;
 mod skeleton;
 mod slot_field;
@@ -10,17 +12,17 @@ use dioxus::prelude::*;
 use zwipe_core::domain::card::oracle_tag;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::{self, DeckOtherTag, Format, PowerLevel, deck_name};
-use zwipe_ui::deck::form::{Slot, Step};
+use zwipe_ui::deck::form::Slot;
 use zwipe_ui::deck::pickers::{Picker, TagPicker};
 use zwipe_ui::hint::HintTopic;
 use zwipe_ui::screens::deck_form::{self as model, Action, State};
 use zwipe_ui::text::sentence_case;
 
+use self::card_targets::CardTargetsField;
 pub use self::pickers::DeckFormPickers;
 pub use self::skeleton::DeckFormSkeleton;
 use self::slot_field::SlotField;
 use crate::hint::HintButton;
-use crate::step_glyph::{StepGlyph, StepSign};
 use crate::{ClearWrap, ClearX, Pressable, TagChoice, TagSelector, TextInput};
 
 /// One option button: a squircle in the neutral fill, the accent fill while `on`.
@@ -108,6 +110,7 @@ pub fn DeckFields(
     let state = model.read();
     let values = state.values().clone();
     let name_error = state.name_error().map(sentence_case);
+    let card_targets = state.card_targets();
     drop(state);
     let format = values.format;
     let deck_tags = values
@@ -208,33 +211,7 @@ pub fn DeckFields(
             }
             section { class: "form-section",
                 h2 { {model::TARGETS} }
-                div { class: "form-field",
-                    LabelRow { text: model::LAND_TARGET, topic: HintTopic::LandTarget,
-                        if values.land_target.is_some() {
-                            ClearX { label: "Clear the land target", onclick: move |()| on_action.call(Action::ClearLand) }
-                        }
-                    }
-                    div { class: "stepper",
-                        button {
-                            class: "stepper-btn",
-                            r#type: "button",
-                            "aria-label": "Fewer lands",
-                            onclick: move |_| on_action.call(Action::StepLand(Step::Down)),
-                            StepGlyph { sign: StepSign::Minus }
-                        }
-                        span {
-                            class: if model::land_target_is_placeholder(values.land_target, format) { "land-value text-muted" } else { "land-value" },
-                            {model::land_target_label(values.land_target, format)}
-                        }
-                        button {
-                            class: "stepper-btn",
-                            r#type: "button",
-                            "aria-label": "More lands",
-                            onclick: move |_| on_action.call(Action::StepLand(Step::Up)),
-                            StepGlyph { sign: StepSign::Plus }
-                        }
-                    }
-                }
+                CardTargetsField { rows: card_targets, on_action }
                 div { class: "form-field",
                     LabelRow { text: model::PRICE_TARGET, topic: HintTopic::PriceTarget }
                     div { class: "price-row",

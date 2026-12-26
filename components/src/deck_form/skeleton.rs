@@ -11,8 +11,8 @@ enum Ghost {
     TagField,
     /// A row of chips, each this many ch wide.
     Chips(Vec<u8>),
-    /// The land target's stepper: minus, the count, plus.
-    Stepper,
+    /// The Card targets box, as tall as chips this many ch wide make it at the page's width.
+    Targets(Vec<u8>),
     /// The price box and its clear x, then its currency chips, each this many ch wide.
     Price(Vec<u8>),
 }
@@ -53,14 +53,8 @@ fn GhostField(label: u8, ghost: Ghost) -> Element {
                 Ghost::Chips(chips) => rsx! {
                     div { class: "option-row", GhostChips { chips } }
                 },
-                Ghost::Stepper => rsx! {
-                    div { class: "stepper",
-                        span { class: "stepper-btn ghost-box" }
-                        span { class: "land-value",
-                            span { class: "skeleton-bar ghost-text", style: "width: 2ch;" }
-                        }
-                        span { class: "stepper-btn ghost-box" }
-                    }
+                Ghost::Targets(chips) => rsx! {
+                    div { class: "tag-field skeleton-box card-targets-ghost", GhostChips { chips } }
                 },
                 Ghost::Price(chips) => rsx! {
                     div { class: "price-row",
@@ -104,7 +98,7 @@ pub fn DeckFormSkeleton() -> Element {
                 GhostField { label: 10, ghost: Ghost::Chips(vec![9, 7, 7, 9, 17]) }
             }
             GhostSection { heading: 6,
-                GhostField { label: 11, ghost: Ghost::Stepper }
+                GhostField { label: 12, ghost: Ghost::Targets(vec![11, 10, 10, 12, 10]) }
                 GhostField { label: 12, ghost: Ghost::Price(vec![4, 4, 4]) }
             }
         }
