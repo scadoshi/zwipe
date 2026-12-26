@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT dc.created_at AS \"at!\", cp.card_roles AS \"roles!\"\n               FROM deck_cards dc\n               JOIN card_profiles cp ON cp.scryfall_data_id = dc.scryfall_data_id\n               WHERE dc.deck_id = $1 AND dc.board = 'deck'\n                 AND cp.card_roles <> '[]'::jsonb\n                 AND NOT EXISTS (SELECT 1 FROM deck_cards twin\n                                  WHERE twin.deck_id = dc.deck_id\n                                    AND twin.created_at = dc.created_at\n                                    AND twin.scryfall_data_id <> dc.scryfall_data_id)\n               ORDER BY dc.created_at DESC\n               LIMIT $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "at!",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "deck_cards",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "roles!",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "card_profiles",
+            "name": "card_roles"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "8493d02c3c49f998d4a7fd2674abd63615dd40b9fff80b4d7a75fd60fab99a61"
+}

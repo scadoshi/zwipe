@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT dcs.suppressed_at AS \"at!\", cp.card_roles AS \"roles!\"\n               FROM deck_card_suppressions dcs\n               JOIN latest_cards lc ON lc.oracle_id = dcs.oracle_id\n               JOIN card_profiles cp ON cp.scryfall_data_id = lc.id\n               WHERE dcs.deck_id = $1 AND dcs.source = 'skip'\n                 AND cp.card_roles <> '[]'::jsonb\n               ORDER BY dcs.suppressed_at DESC, dcs.oracle_id\n               LIMIT $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "at!",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "deck_card_suppressions",
+            "name": "suppressed_at"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "roles!",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "card_profiles",
+            "name": "card_roles"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "fb35f089e558fde6374f9f33964cf801e9090ea7a86fa237b893e595568eb705"
+}
