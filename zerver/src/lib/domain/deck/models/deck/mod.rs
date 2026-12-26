@@ -30,6 +30,8 @@ pub mod home;
 pub mod import_archidekt;
 /// Activity grouped into the days of the viewer's own time zone.
 pub mod local_days;
+/// How a deck's own state moves card roles up or down in its swipe pile.
+pub mod role_lifts;
 /// Deck-aware card search (exclusion + synergy ordering).
 pub mod search_deck_cards;
 /// Deck share operations (share token create/revoke, public shared read).

@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Debug;
 use std::iter;
 
@@ -55,6 +55,7 @@ use crate::domain::deck::models::deck::home::{self, Home, LastAdded, MostUsed};
 use crate::domain::deck::models::deck::import_archidekt::{
     ArchidektDeck, OpenSlots, ProfileFill, ResolvedCommander,
 };
+use crate::domain::deck::models::deck::role_lifts::{self, SWIPE_WINDOW, Shortfalls};
 use crate::domain::deck::models::deck::search_deck_cards::{DeckCardServe, SearchDeckCardsError};
 use crate::domain::deck::models::deck::share_deck::{
     GetSharedDeckError, ShareDeckError, SharedDeck,
@@ -206,6 +207,37 @@ where
                 })
             })
             .collect())
+    }
+
+    /// What `profile`'s deck is short on, and which roles today's swipes in it lean toward, in
+    /// `zone`'s day. A read that fails counts as nothing to steer by.
+    async fn role_lifts(
+        &self,
+        request: &GetDeckProfile,
+        profile: &DeckProfile,
+        zone: Option<Tz>,
+    ) -> (Shortfalls, BTreeMap<String, f64>) {
+        let shortfalls = match self.deck_repo.fetch_board_counts(request).await {
+            Ok(counts) => role_lifts::shortfalls(profile, &counts),
+            Err(e) => {
+                tracing::warn!(
+                    "board counts failed, ranking without what the deck is short on: {e}"
+                );
+                Shortfalls::default()
+            }
+        };
+        let leans = match self
+            .deck_repo
+            .fetch_deck_swipes(request, SWIPE_WINDOW)
+            .await
+        {
+            Ok(swipes) => role_lifts::leans(swipes, Utc::now(), zone, &shortfalls),
+            Err(e) => {
+                tracing::warn!("deck swipes failed, ranking without them: {e}");
+                BTreeMap::new()
+            }
+        };
+        (shortfalls, leans)
     }
 
     /// The set names a user's Universes Beyond exceptions let through when their setting hides
@@ -487,6 +519,7 @@ where
         request: &GetDeckProfile,
         filter: &CardQuery,
         universes_beyond: UniversesBeyond,
+        zone: Option<Tz>,
     ) -> Result<DeckCardServe, SearchDeckCardsError> {
         let deck_profile = self.deck_repo.fetch_deck_profile(request).await?;
         if request.user_id != deck_profile.user_id {
@@ -600,6 +633,15 @@ where
             .await
             .unwrap_or_default();
 
+        // What the deck is short on, and which roles today's swipes in it lean toward. Both only
+        // reorder the default serve, so any other search skips the reads, and a failed read
+        // drops its term rather than the page.
+        let (shortfalls, role_leans) = if synergy_scores.is_some() && filter.sort().is_none() {
+            self.role_lifts(request, &deck_profile, zone).await
+        } else {
+            (Shortfalls::default(), BTreeMap::new())
+        };
+
         // Universes Beyond setting: Add's pile follows the user's stored setting; Quick add asks
         // to show every card.
         let (exclude_universes_beyond, universes_beyond_exception_set_names) =
@@ -614,6 +656,8 @@ where
             neighbor_weights: neighbor_weights.as_ref(),
             deck_oracle_tags,
             mvp_card_roles: &mvp_card_roles,
+            shortfalls: Some(&shortfalls),
+            role_leans: Some(&role_leans),
             exclude_universes_beyond,
             universes_beyond_exception_set_names,
             ..Default::default()

@@ -124,11 +124,13 @@ impl Endpoint for CloneDeck {
 
 /// Deck-aware card search. Scoped to a deck, so cards already in it are
 /// excluded and results default to synergy ordering. The third field says
-/// whether the user's Universes Beyond setting applies.
+/// whether the user's Universes Beyond setting applies. The default order
+/// follows the user's swipes in the deck today, in the device's time zone.
 #[derive(Debug)]
 pub struct SearchDeckCards(pub Uuid, pub CardQuery, pub UniversesBeyond);
 impl Endpoint for SearchDeckCards {
     const METHOD: Method = Method::Post;
+    const TIME_ZONE: bool = true;
     type Request = CardQuery;
     type Response = HttpDeckCardSearch;
     fn path(&self) -> Cow<'static, str> {

@@ -43,6 +43,7 @@ use crate::domain::deck::models::deck::get_deck_profile::GetDeckProfileError;
 use crate::domain::deck::models::deck::get_deck_tokens::GetDeckTokensError;
 use crate::domain::deck::models::deck::home::{Home, HomeCounts};
 use crate::domain::deck::models::deck::import_archidekt::ArchidektDeck;
+use crate::domain::deck::models::deck::role_lifts::{BoardCounts, DeckSwipe};
 use crate::domain::deck::models::deck::search_deck_cards::{DeckCardServe, SearchDeckCardsError};
 use crate::domain::deck::models::deck::share_deck::{
     GetSharedDeckError, ShareDeckError, SharedDeck,
@@ -116,6 +117,22 @@ pub trait DeckRepository: Clone + Send + Sync + 'static {
         &self,
         request: &GetDeckProfile,
     ) -> impl Future<Output = Result<Vec<String>, GetDeckCardError>> + Send;
+
+    /// What the deck's main board holds, in copies: its cards, its lands and each card role.
+    fn fetch_board_counts(
+        &self,
+        request: &GetDeckProfile,
+    ) -> impl Future<Output = Result<BoardCounts, GetDeckCardError>> + Send;
+
+    /// The deck's newest adds and skips, at most `limit` of each, in no set order.
+    ///
+    /// An add is a main board card that joined the deck in a write of its own, by swipe or by
+    /// search. Cards that joined together (an import, a copied deck) are left out.
+    fn fetch_deck_swipes(
+        &self,
+        request: &GetDeckProfile,
+        limit: usize,
+    ) -> impl Future<Output = Result<Vec<DeckSwipe>, GetDeckCardError>> + Send;
 
     // == update ==
 
@@ -362,12 +379,14 @@ pub trait DeckService: Clone + Send + Sync + 'static {
     /// (cold), so the search fell back to the full pool.
     ///
     /// The user's Universes Beyond setting applies unless `universes_beyond` says to show every
-    /// card, as Quick add's typed search does.
+    /// card, as Quick add's typed search does. `zone` is where the user's day starts, UTC without
+    /// one: only today's swipes in the deck steer it.
     fn search_deck_cards(
         &self,
         request: &GetDeckProfile,
         filter: &CardQuery,
         universes_beyond: UniversesBeyond,
+        zone: Option<Tz>,
     ) -> impl Future<Output = Result<DeckCardServe, SearchDeckCardsError>> + Send;
 
     /// Retrieves all token cards produced by the cards in a deck.

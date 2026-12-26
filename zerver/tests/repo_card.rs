@@ -13,10 +13,13 @@
 
 mod common;
 
+use std::collections::{BTreeMap, HashMap};
+
 use common::{card, refresh_card_views, seed_cards};
 use serde_json::json;
 use uuid::Uuid;
 use zwipe::domain::card::ports::{CardRepository, DeckServeContext};
+use zwipe::domain::deck::models::deck::role_lifts::{BoardCounts, Shortfalls, SwipeOutcome};
 use zwipe::domain::deck::ports::DeckRepository;
 use zwipe::outbound::sqlx::postgres::Postgres;
 use zwipe_core::domain::card::scryfall_data::universe;
@@ -461,6 +464,310 @@ async fn mvp_roles_lift_matching_cards(pool: sqlx::PgPool) {
         names,
         vec!["Aaa Plain", "Zzz Ramp"],
         "a deck with no MVPs must order exactly as before"
+    );
+}
+
+/// Names served to a deck with `context` on top of an empty score map, so every card sits on the
+/// unscored anchor and the lifts alone decide the order.
+async fn unscored_order(repo: &Postgres, context: DeckServeContext<'_>) -> Vec<String> {
+    let scores = json!({});
+    repo.search_scryfall_data_deck_aware(
+        &default_query(),
+        DeckServeContext {
+            synergy_scores: Some(&scores),
+            ..context
+        },
+    )
+    .await
+    .unwrap()
+    .into_iter()
+    .map(|card| card.name)
+    .collect()
+}
+
+/// `W_SHORT` lifts what the deck is short on, the shorter kind first, lands included, and leaves
+/// the order alone for a deck on pace.
+#[sqlx::test]
+async fn a_shortfall_lifts_matching_cards(pool: sqlx::PgPool) {
+    seed_cards(
+        &pool,
+        &[
+            card("Aaa Plain"),
+            card("Bbb Removal").categories(&["removal"]),
+            card("Ccc Land").type_line("Land"),
+            card("Ddd Wipe").categories(&["wipe", "burn"]),
+        ],
+    )
+    .await;
+    let repo = Postgres::from_pool(pool);
+    let short = Shortfalls {
+        lands: 0.3,
+        roles: BTreeMap::from([("removal".to_owned(), 0.1), ("wipe".to_owned(), 0.6)]),
+    };
+    let served = unscored_order(
+        &repo,
+        DeckServeContext {
+            shortfalls: Some(&short),
+            ..Default::default()
+        },
+    )
+    .await;
+    assert_eq!(served, ["Ddd Wipe", "Ccc Land", "Bbb Removal", "Aaa Plain"]);
+
+    let on_pace = Shortfalls::default();
+    let served = unscored_order(
+        &repo,
+        DeckServeContext {
+            shortfalls: Some(&on_pace),
+            role_leans: Some(&BTreeMap::new()),
+            ..Default::default()
+        },
+    )
+    .await;
+    assert_eq!(
+        served,
+        ["Aaa Plain", "Bbb Removal", "Ccc Land", "Ddd Wipe"],
+        "a deck on pace keeps the plain order"
+    );
+}
+
+/// `W_LEAN` moves a role up or down with today's swipes, never lowers a card that fills a gap,
+/// and gives way to a real shortfall.
+#[sqlx::test]
+async fn todays_swipes_lean_the_order(pool: sqlx::PgPool) {
+    seed_cards(
+        &pool,
+        &[
+            card("Aaa Burn").categories(&["burn"]),
+            card("Bbb Removal And Burn").categories(&["removal", "burn"]),
+            card("Ccc Plain"),
+            card("Ddd Ramp").categories(&["ramp"]),
+        ],
+    )
+    .await;
+    let repo = Postgres::from_pool(pool);
+    let leans = BTreeMap::from([("burn".to_owned(), -0.3), ("ramp".to_owned(), 0.3)]);
+    let served = unscored_order(
+        &repo,
+        DeckServeContext {
+            role_leans: Some(&leans),
+            ..Default::default()
+        },
+    )
+    .await;
+    assert_eq!(
+        served,
+        ["Ddd Ramp", "Ccc Plain", "Bbb Removal And Burn", "Aaa Burn"],
+        "up with ramp, down with burn, half as far down when burn is one role of two"
+    );
+
+    // The gap's lift alone (0.005) is smaller than the drop burn would bring (0.03), so the card
+    // stays above the plain one only while its lean is held at 0.
+    let slightly_short = Shortfalls {
+        lands: 0.0,
+        roles: BTreeMap::from([("removal".to_owned(), 0.01)]),
+    };
+    let served = unscored_order(
+        &repo,
+        DeckServeContext {
+            shortfalls: Some(&slightly_short),
+            role_leans: Some(&leans),
+            ..Default::default()
+        },
+    )
+    .await;
+    assert_eq!(
+        served,
+        ["Ddd Ramp", "Bbb Removal And Burn", "Ccc Plain", "Aaa Burn"],
+        "a card filling a gap is not lowered"
+    );
+
+    let short = Shortfalls {
+        lands: 0.0,
+        roles: BTreeMap::from([("removal".to_owned(), 0.3)]),
+    };
+    let served = unscored_order(
+        &repo,
+        DeckServeContext {
+            shortfalls: Some(&short),
+            role_leans: Some(&leans),
+            ..Default::default()
+        },
+    )
+    .await;
+    assert_eq!(
+        served.first().map(String::as_str),
+        Some("Bbb Removal And Burn"),
+        "a gap outweighs a lean: {served:?}"
+    );
+}
+
+/// Everyone's swipes have no part in the order: a card the whole pool adds ranks no higher than
+/// one it skips.
+#[sqlx::test]
+async fn pooled_swipes_leave_the_order_alone(pool: sqlx::PgPool) {
+    let skipped = card("Aaa Skipped");
+    let loved = card("Zzz Loved");
+    let commander = Uuid::from_u128(0xc001);
+    insert_signal(&pool, commander, skipped.oracle_id().unwrap(), 500, 0, 0, 0).await;
+    insert_signal(&pool, commander, loved.oracle_id().unwrap(), 500, 500, 0, 0).await;
+    seed_cards(&pool, &[skipped, loved]).await;
+    let served = unscored_order(&Postgres::from_pool(pool), DeckServeContext::default()).await;
+    assert_eq!(served, ["Aaa Skipped", "Zzz Loved"]);
+}
+
+/// A user with one Commander deck, for the reads behind the lifts.
+async fn owner_and_deck(pool: &sqlx::PgPool) -> GetDeckProfile {
+    let user_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO users (username, email, password_hash) VALUES ('lifts', 'lifts@x.co', 'x') RETURNING id",
+    )
+    .fetch_one(pool)
+    .await
+    .unwrap();
+    let deck_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO decks (name, format, user_id) VALUES ('Lifts', 'commander', $1) RETURNING id",
+    )
+    .bind(user_id)
+    .fetch_one(pool)
+    .await
+    .unwrap();
+    GetDeckProfile { user_id, deck_id }
+}
+
+/// Puts `quantity` of a card on `board`, as if it joined `minutes_ago`.
+async fn put_card(
+    pool: &sqlx::PgPool,
+    deck_id: Uuid,
+    fixture: (Uuid, Uuid),
+    board: &str,
+    quantity: i32,
+    minutes_ago: i32,
+) {
+    sqlx::query(
+        "INSERT INTO deck_cards (deck_id, scryfall_data_id, oracle_id, quantity, board, created_at)
+         VALUES ($1, $2, $3, $4, $5, TIMESTAMPTZ '2026-12-25 12:00:00+00' - make_interval(mins => $6))",
+    )
+    .bind(deck_id)
+    .bind(fixture.0)
+    .bind(fixture.1)
+    .bind(quantity)
+    .bind(board)
+    .bind(minutes_ago)
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+/// The counts are copies on the main board: a two-role card counts under both, and the
+/// maybeboard is left out.
+#[sqlx::test]
+async fn board_counts_tally_main_board_copies(pool: sqlx::PgPool) {
+    let forest = card("Forest").type_line("Basic Land \u{2014} Forest");
+    let two_roles = card("Two Roles").categories(&["ramp", "draw"]);
+    let ramp = card("Ramp").categories(&["ramp"]);
+    let maybe = card("Maybe").categories(&["wipe"]);
+    let ids = [&forest, &two_roles, &ramp, &maybe].map(|c| (c.id(), c.oracle_id().unwrap()));
+    seed_cards(&pool, &[forest, two_roles, ramp, maybe]).await;
+    let request = owner_and_deck(&pool).await;
+    let repo = Postgres::from_pool(pool.clone());
+    assert_eq!(
+        repo.fetch_board_counts(&request).await.unwrap(),
+        BoardCounts::default(),
+        "an empty deck counts nothing"
+    );
+
+    for (fixture, board, quantity) in [
+        (ids[0], "deck", 9),
+        (ids[1], "deck", 1),
+        (ids[2], "deck", 2),
+        (ids[3], "maybeboard", 1),
+    ] {
+        put_card(&pool, request.deck_id, fixture, board, quantity, 0).await;
+    }
+    assert_eq!(
+        repo.fetch_board_counts(&request).await.unwrap(),
+        BoardCounts {
+            cards: 12,
+            lands: 9,
+            roles: HashMap::from([("ramp".to_owned(), 3), ("draw".to_owned(), 1)]),
+        }
+    );
+
+    let stranger = GetDeckProfile {
+        user_id: Uuid::nil(),
+        ..request
+    };
+    assert!(repo.fetch_board_counts(&stranger).await.is_err());
+    assert!(repo.fetch_deck_swipes(&stranger, 50).await.is_err());
+}
+
+/// Adds are main board cards that joined alone and skips are skip suppressions, newest first up to
+/// the limit. An import, a maybe and a removal are not swipes that steer.
+#[sqlx::test]
+async fn deck_swipes_leave_out_imports_maybes_and_removals(pool: sqlx::PgPool) {
+    let fixtures = [
+        card("Old Add").categories(&["draw"]),
+        card("New Add").categories(&["ramp"]),
+        card("Import One").categories(&["mill"]),
+        card("Import Two").categories(&["mill"]),
+        card("Maybe").categories(&["burn"]),
+        card("Skipped").categories(&["wipe"]),
+        card("Removed").categories(&["stax"]),
+    ];
+    let ids = fixtures
+        .each_ref()
+        .map(|c| (c.id(), c.oracle_id().unwrap()));
+    seed_cards(&pool, &fixtures).await;
+    let request = owner_and_deck(&pool).await;
+    for (fixture, board, minutes_ago) in [
+        (ids[0], "deck", 30),
+        (ids[1], "deck", 10),
+        (ids[2], "deck", 5),
+        (ids[3], "deck", 5),
+        (ids[4], "maybeboard", 2),
+    ] {
+        put_card(&pool, request.deck_id, fixture, board, 1, minutes_ago).await;
+    }
+    for (fixture, source) in [(ids[5], "skip"), (ids[6], "removal")] {
+        sqlx::query(
+            "INSERT INTO deck_card_suppressions (deck_id, oracle_id, source) VALUES ($1, $2, $3)",
+        )
+        .bind(request.deck_id)
+        .bind(fixture.1)
+        .bind(source)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+
+    let repo = Postgres::from_pool(pool);
+    let swipes = async |limit: usize| {
+        let mut found: Vec<(SwipeOutcome, Vec<String>)> = repo
+            .fetch_deck_swipes(&request, limit)
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|swipe| (swipe.outcome, swipe.roles))
+            .collect();
+        found.sort_by(|a, b| a.1.cmp(&b.1));
+        found
+    };
+    let of = |outcome, role: &str| (outcome, vec![role.to_owned()]);
+    assert_eq!(
+        swipes(50).await,
+        [
+            of(SwipeOutcome::Added, "draw"),
+            of(SwipeOutcome::Added, "ramp"),
+            of(SwipeOutcome::Skipped, "wipe"),
+        ]
+    );
+    assert_eq!(
+        swipes(1).await,
+        [
+            of(SwipeOutcome::Added, "ramp"),
+            of(SwipeOutcome::Skipped, "wipe"),
+        ],
+        "the newest of each"
     );
 }
 

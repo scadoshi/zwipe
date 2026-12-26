@@ -65,7 +65,7 @@ pub trait Endpoint {
     /// read when [`AUTH`](Self::AUTH) is off.
     const AUTH_OPTIONAL: bool = false;
     /// Whether the call names the device's time zone in [`TIME_ZONE_HEADER`], for an answer
-    /// that groups by day.
+    /// that depends on where the user's day starts.
     const TIME_ZONE: bool = false;
     /// Whether a browser sends and stores cookies on the call. Only the web
     /// session endpoints set it; every other call stays cookie-free.

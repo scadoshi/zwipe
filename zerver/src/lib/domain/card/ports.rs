@@ -4,7 +4,7 @@
 //! All card data originates from the Scryfall API and is synced to the local database
 //! for fast querying.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::future::Future;
 
 use chrono::{DateTime, Utc};
@@ -41,6 +41,7 @@ use crate::domain::deck::models::deck::commander_deal::{CommanderDeal, DealSigna
 use crate::domain::deck::models::deck::commander_suggestions::{
     CommanderSuggestionsError, DeckTagProfile, ScoredCommander,
 };
+use crate::domain::deck::models::deck::role_lifts::Shortfalls;
 use crate::inbound::external::scryfall::bulk::BulkSource;
 use crate::inbound::external::scryfall::oracle_tag::OracleTag as ScryfallOracleTag;
 use crate::inbound::external::scryfall::sets::{ScryfallSet, SetSource};
@@ -73,6 +74,12 @@ pub struct DeckServeContext<'a> {
     /// Distinct `card_roles` of the deck's mainboard MVPs, for the `W_STEER`
     /// term. Empty (the default) leaves ordering byte-identical.
     pub mvp_card_roles: &'a [String],
+    /// What the deck is short on, for the `W_SHORT` term. `None` or empty leaves ordering
+    /// byte-identical.
+    pub shortfalls: Option<&'a Shortfalls>,
+    /// Role slug → how today's swipes in the deck lean, for the `W_LEAN` term. `None` or empty
+    /// leaves ordering byte-identical.
+    pub role_leans: Option<&'a BTreeMap<String, f64>>,
     /// User setting: hide cards with no in-universe printing. The pick
     /// preference in `latest_cards` makes the picked printing's stamp/set a
     /// card-level truth, so the predicate reads the row directly.

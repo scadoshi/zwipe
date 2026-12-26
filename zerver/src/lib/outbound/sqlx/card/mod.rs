@@ -119,25 +119,15 @@ impl WildcardWindow {
 }
 
 // Default-synergy-ordering dials.
-// `W_SIGNAL = 0.0` and `BAND_SIZE = 1` together give plain score ordering.
+// `BAND_SIZE = 1` gives plain score ordering.
 
-/// Weight of the pooled add-rate term (centered on the global rate, so a
-/// card with no data contributes exactly zero). Units are synergy-score
-/// points (scores span roughly -0.6..1.0); enough to
-/// migrate a proven card across a band boundary over time.
-const W_SIGNAL: f64 = 0.15;
-
-/// Band size for the default-ordering shuffle: cards ranked by
-/// (base + signal) score are cut into hands of this many, bands served in
-/// strict order, position within a band purely the (card, deck, day) hash.
+/// Band size for the default-ordering shuffle: cards ranked by score are cut
+/// into hands of this many, bands served in strict order, position within a
+/// band purely the (card, deck, day) hash.
 /// 25 matches the client page size, so each page is exactly one shuffled
 /// hand; cast-level variety per deck per day without a band-2 card ever
 /// leading band 1. 1 = pure score ordering (no shuffle).
 const BAND_SIZE: i64 = 25;
-
-/// Shrinkage pseudo-count: impressions a card needs before its own add-rate
-/// outweighs the global prior.
-const SHRINK_K: f64 = 10.0;
 
 /// Weight of the oracle-tag correlation term: a fixed lift for cards
 /// whose `card_profiles.oracle_tags` overlap the deck's selected otags. Units
@@ -158,12 +148,24 @@ const W_ORACLE_TAG: f64 = 0.20;
 /// revert lever).
 const W_STEER: f64 = 0.12;
 
+/// Weight of what the deck is short on: a card takes the worst shortfall (0..1) among its roles
+/// and, for a land, the land count, times this. A half full deck with none of a role is 0.5 short
+/// on it, a lift of 0.25, just above `W_ORACLE_TAG`; a deck a card or two behind sees far less.
+/// The worst one rather than the sum, so a card filling two gaps doesn't jump the pile. The term
+/// is dormant when the deck is on pace, and `0.0` disables it exactly.
+const W_SHORT: f64 = 0.5;
+
+/// Weight of the user's own swipes in the deck today: a card takes the average lean across its
+/// roles, times this. Leans seldom pass 0.4 either way, so the term stays within about 0.08,
+/// under `W_STEER`. A card filling a gap in the deck is never lowered by it. The term is dormant
+/// with no swipes today, and `0.0` disables it exactly.
+const W_LEAN: f64 = 0.2;
+
 /// Base score for cards absent from the commander's synergy map. Sits below
 /// the scoreless-list floor (-10, see `SynergyPayload::into_scores`) so the
 /// unscored tail stays below every scored card; at zero dials this exactly
-/// matches plain `NULLS LAST` ordering. Signal and jitter still shuffle
-/// the tail internally; letting strong signal lift tail cards into the scored
-/// region is a deliberate future retune (raise this anchor), not v1.
+/// matches plain `NULLS LAST` ordering. The lifts and the shuffle still order the
+/// tail internally.
 const UNSCORED_ANCHOR: f64 = -10.5;
 
 // Wildcard slot dials.
@@ -678,15 +680,10 @@ const WORDS_NAME: &str = "regexp_replace(regexp_replace(regexp_replace(f_unaccen
 /// columns ambiguous. Keyed on the real card's `oracle_id`.
 const POPULARITY_JOIN: &str = "LEFT JOIN (SELECT oracle_id AS pop_oracle_id, decks AS pop_decks FROM commander_popularity) pop ON pop.pop_oracle_id = latest_cards.oracle_id";
 
-/// The signal rollup join plus the global net-rate the signal term centers on.
-/// The rate is a scalar subquery so Postgres runs it once per statement as an
-/// `InitPlan`. As a plain derived table it can land on the inner side of a
-/// nested loop when a text filter drives the row estimate down to one, and
-/// then it rescans the whole rollup for every candidate card.
-const SIGNAL_JOIN: &str =
-    "LEFT JOIN card_signal_rollup sig ON sig.card_oracle_id = latest_cards.oracle_id
-             CROSS JOIN (SELECT (SELECT COALESCE(SUM(net) / NULLIF(SUM(shown), 0), 0)
-                                 FROM card_signal_rollup) AS rate) g";
+/// The exposure join for the wildcard's least-shown deep slice. How often a card was shown is all
+/// it reads: whether people kept the card has no part in the ranking.
+const EXPOSURE_JOIN: &str =
+    "LEFT JOIN card_signal_rollup sig ON sig.card_oracle_id = latest_cards.oracle_id";
 
 /// First-party select-signal join for the commander-select wildcard's
 /// least-shown deep slice, aliased for the same ambiguity reason as
@@ -1896,6 +1893,8 @@ impl CardRepository for MyPostgres {
             commander_seed,
             deck_oracle_tags,
             mvp_card_roles,
+            shortfalls,
+            role_leans,
             exclude_universes_beyond,
             universes_beyond_exception_set_names,
         } = context;
@@ -1913,10 +1912,8 @@ impl CardRepository for MyPostgres {
             qb.push_bind(deck_id);
             qb.push(" AND ret.oracle_id = latest_cards.oracle_id)");
         };
-        // Default synergy ordering (no explicit sort, score map present) gets
-        // the signal + jitter terms, which need the pooled rollup and the
-        // global rate in scope; every other path keeps the plain FROM.
-        let signal_ordering = request.sort().is_none() && synergy_scores.is_some();
+        // Default synergy ordering: no explicit sort, score map present.
+        let synergy_ordering = request.sort().is_none() && synergy_scores.is_some();
         // Commander-select mode: caller (search_commanders) supplied a shuffle
         // seed. Token/emblem exclusion applies whenever this is set; popularity
         // ordering + banding + wildcard apply only when the user hasn't pinned
@@ -1928,13 +1925,16 @@ impl CardRepository for MyPostgres {
         // ranked pool twice (band + deep slice), so the query becomes a CTE.
         // Synergy seeds by deck; commander-select seeds by `commander_seed`.
         let wildcard_serving =
-            WILDCARD_SLOTS > 0 && ((signal_ordering && deck_id.is_some()) || popularity_ordering);
-        // The (base + signal) score expression, shared by the wildcard CTE
-        // header and the plain signal ORDER BY below:
-        //   base: the commander's synergy score (unscored cards anchor below
-        //         the scored floor, see UNSCORED_ANCHOR)
-        //   signal: the pooled net-rate, shrunk toward and centered on the
-        //         global rate; a card with no impressions adds zero.
+            WILDCARD_SLOTS > 0 && ((synergy_ordering && deck_id.is_some()) || popularity_ordering);
+        // The score expression, shared by the wildcard CTE header and the plain
+        // synergy ORDER BY below: the commander's synergy score (unscored cards
+        // anchor below the scored floor, see UNSCORED_ANCHOR) plus the lifts.
+        let short_roles = shortfalls
+            .filter(|short| !short.is_empty())
+            .map(|short| (short.lands, serde_json::json!(short.roles)));
+        let leans = role_leans
+            .filter(|leans| !leans.is_empty())
+            .map(|leans| serde_json::json!(leans));
         let push_score = |qb: &mut QueryBuilder<Postgres>, scores: &serde_json::Value| {
             qb.push("COALESCE((");
             qb.push_bind(scores.clone());
@@ -1953,10 +1953,6 @@ impl CardRepository for MyPostgres {
             }
             qb.push(format!(
                 " + {W_POPULAR} / (1.0 + COALESCE(latest_cards.edhrec_rank, 1000000) / 1000.0))"
-            ));
-            qb.push(format!(
-                " + {W_SIGNAL} * ((COALESCE(sig.net, 0) + {SHRINK_K} * g.rate) \
-                   / (COALESCE(sig.shown, 0) + {SHRINK_K}) - g.rate)"
             ));
             // Oracle-tag term: a flat lift for cards whose otags overlap
             // the deck's selected otags. Dormant when the deck selected none, so
@@ -1980,18 +1976,51 @@ impl CardRepository for MyPostgres {
                 qb.push_bind(mvp_card_roles.to_vec());
                 qb.push(")::int");
             }
+            // How short the deck is on this card's kind, 0 when it is on pace.
+            let push_short =
+                |qb: &mut QueryBuilder<Postgres>, lands: f64, roles: &serde_json::Value| {
+                    qb.push("GREATEST(CASE WHEN latest_cards.type_line ILIKE '%land%' THEN ");
+                    qb.push_bind(lands);
+                    qb.push(" ELSE 0 END, (SELECT COALESCE(MAX((");
+                    qb.push_bind(roles.clone());
+                    qb.push(
+                        " ->> role)::float8), 0) \
+                     FROM jsonb_array_elements_text(card_profiles.card_roles) role))",
+                    );
+                };
+            if let Some((lands, roles)) = &short_roles {
+                qb.push(format!(" + {W_SHORT} * "));
+                push_short(qb, *lands, roles);
+            }
+            // The average lean over the card's roles, one with no lean counting as 0. A card that
+            // fills a gap keeps its place however its other roles lean.
+            if let Some(leans) = &leans {
+                qb.push(format!(
+                    " + {W_LEAN} * (SELECT GREATEST(COALESCE(AVG(COALESCE(("
+                ));
+                qb.push_bind(leans.clone());
+                qb.push(" ->> role)::float8, 0)), 0), ");
+                if let Some((lands, roles)) = &short_roles {
+                    qb.push("CASE WHEN ");
+                    push_short(qb, *lands, roles);
+                    qb.push(" > 0 THEN 0 ELSE -1 END");
+                } else {
+                    qb.push("-1");
+                }
+                qb.push(") FROM jsonb_array_elements_text(card_profiles.card_roles) role)");
+            }
         };
         // Banding/wildcard shuffle seed: synergy serves seed by deck+day,
         // commander-select by the caller's `commander_seed` (user+day, no deck).
         let band_seed: Option<String> = if popularity_ordering {
             commander_seed.clone()
-        } else if signal_ordering {
+        } else if synergy_ordering {
             deck_id.map(|d| format!("{d}:{}", Utc::now().date_naive()))
         } else {
             None
         };
         let mut qb: QueryBuilder<Postgres> = if wildcard_serving
-            && signal_ordering
+            && synergy_ordering
             && let (Some(scores), Some(seed)) = (synergy_scores, band_seed.clone())
         {
             // Synergy wildcard CTE: rank + shuffle + exposure computed once; the
@@ -2018,7 +2047,7 @@ impl CardRepository for MyPostgres {
                 " AS pool_returned, COALESCE(sig.shown, 0) AS pool_shown
              FROM latest_cards
              JOIN card_profiles ON latest_cards.id = card_profiles.scryfall_data_id
-             {SIGNAL_JOIN}
+             {EXPOSURE_JOIN}
              WHERE "
             ));
             qb
@@ -2054,13 +2083,6 @@ impl CardRepository for MyPostgres {
              WHERE "
             ));
             qb
-        } else if signal_ordering {
-            QueryBuilder::new(format!(
-                "SELECT latest_cards.* FROM latest_cards
-             JOIN card_profiles ON latest_cards.id = card_profiles.scryfall_data_id
-             {SIGNAL_JOIN}
-             WHERE "
-            ))
         } else if popularity_ordering {
             // Non-wildcard commander-select (WILDCARD_SLOTS = 0 revert lever):
             // popularity join for the banded ORDER BY below, no deep-probe CTE.
@@ -2286,16 +2308,11 @@ impl CardRepository for MyPostgres {
                 ));
             }
         } else if let Some(scores) = synergy_scores {
-            // Default synergy ordering: band shuffle over (base + signal).
-            //   score: the commander's synergy score (unscored cards anchor
-            //          below the scored floor, see UNSCORED_ANCHOR) + the
-            //          pooled net-rate, shrunk toward and centered on the
-            //          global rate; a card with no impressions adds zero.
-            //   bands: cards ranked by score are cut into BAND_SIZE hands.
-            //          Bands stay in strict order; position *within* a band
-            //          is purely the (card, deck, day) hash; a different
-            //          opening hand per deck per day, while a band-2 card
-            //          can never lead band 1.
+            // Default synergy ordering: band shuffle over the score.
+            // Cards ranked by score are cut into BAND_SIZE hands. Bands stay in
+            // strict order, and position *within* a band is purely the
+            // (card, deck, day) hash: a different opening hand per deck per day,
+            // while a band-2 card can never lead band 1.
             qb.push(" ORDER BY ");
             if let Some(d) = returned_deck {
                 push_returned(&mut qb, d);

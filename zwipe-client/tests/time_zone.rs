@@ -13,6 +13,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use zwipe_client::ZwipeClient;
 use zwipe_core::http::endpoint::{Endpoint, Method, TIME_ZONE_HEADER};
+use zwipe_core::http::endpoints::deck::SearchDeckCards;
 use zwipe_core::http::endpoints::suggestions::{GetActivity, GetHome};
 
 #[derive(Debug)]
@@ -76,5 +77,12 @@ fn home_and_activity_group_by_day() {
     const {
         assert!(GetHome::TIME_ZONE);
         assert!(GetActivity::TIME_ZONE);
+    }
+}
+
+#[test]
+fn a_decks_swipe_pile_names_the_zone() {
+    const {
+        assert!(SearchDeckCards::TIME_ZONE);
     }
 }

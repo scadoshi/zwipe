@@ -11,7 +11,7 @@ use zwipe_core::http::contracts::deck::HttpDeckCardSearch;
 
 use crate::domain::deck::models::deck::search_deck_cards::SearchDeckCardsError;
 use crate::domain::deck::ports::DeckService;
-use crate::inbound::http::middleware::AuthenticatedUser;
+use crate::inbound::http::middleware::{AuthenticatedUser, ViewerZone};
 use crate::inbound::http::{ApiError, AppState};
 
 impl From<SearchDeckCardsError> for ApiError {
@@ -32,7 +32,8 @@ impl From<SearchDeckCardsError> for ApiError {
 /// explicit `order_by` is set. `offset` is ignored: every page is the top of
 /// what is left, since swiped cards leave the pool before the next request.
 /// The user's Universes Beyond setting applies unless the query string says
-/// `universes_beyond=show`.
+/// `universes_beyond=show`. The default order also follows what the deck is short
+/// on and the user's swipes in it today, in the time zone the client names.
 ///
 /// # Errors
 ///
@@ -40,6 +41,7 @@ impl From<SearchDeckCardsError> for ApiError {
 /// search fails.
 pub async fn search_deck_cards(
     user: AuthenticatedUser,
+    ViewerZone(zone): ViewerZone,
     State(state): State<AppState>,
     Path(deck_id): Path<Uuid>,
     Query(query): Query<HttpUniversesBeyondQuery>,
@@ -49,7 +51,7 @@ pub async fn search_deck_cards(
 
     state
         .deck_service
-        .search_deck_cards(&request, &filter, query.universes_beyond)
+        .search_deck_cards(&request, &filter, query.universes_beyond, zone)
         .await
         .map_err(ApiError::from)
         .map(|serve| {

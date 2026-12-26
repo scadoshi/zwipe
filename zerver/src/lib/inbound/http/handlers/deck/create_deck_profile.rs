@@ -66,9 +66,9 @@ impl From<InvalidCreateDeckProfile> for ApiError {
             InvalidCreateDeckProfile::TooManyOracleTags => {
                 Self::UnprocessableEntity("a deck may have at most 30 oracle tags".to_string())
             }
-            e @ (InvalidCreateDeckProfile::LandTarget | InvalidCreateDeckProfile::PriceTarget) => {
-                Self::UnprocessableEntity(e.to_string())
-            }
+            e @ (InvalidCreateDeckProfile::LandTarget
+            | InvalidCreateDeckProfile::RoleTarget
+            | InvalidCreateDeckProfile::PriceTarget) => Self::UnprocessableEntity(e.to_string()),
         }
     }
 }
@@ -104,6 +104,10 @@ pub async fn create_deck_profile(
         .other_tags(body.other_tags.unwrap_or_default())
         .oracle_tags(body.oracle_tags.unwrap_or_default())
         .land_target(body.land_target)
+        .ramp_target(body.ramp_target)
+        .draw_target(body.draw_target)
+        .removal_target(body.removal_target)
+        .wipe_target(body.wipe_target)
         .price_target(body.price_target)
         .price_target_currency(body.price_target_currency)
         .id(body.id)

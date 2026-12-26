@@ -63,9 +63,9 @@ impl From<InvalidUpdateDeckProfile> for ApiError {
             InvalidUpdateDeckProfile::TooManyOracleTags => {
                 Self::UnprocessableEntity("a deck may have at most 30 oracle tags".to_string())
             }
-            e @ (InvalidUpdateDeckProfile::LandTarget | InvalidUpdateDeckProfile::PriceTarget) => {
-                Self::UnprocessableEntity(e.to_string())
-            }
+            e @ (InvalidUpdateDeckProfile::LandTarget
+            | InvalidUpdateDeckProfile::RoleTarget
+            | InvalidUpdateDeckProfile::PriceTarget) => Self::UnprocessableEntity(e.to_string()),
             InvalidUpdateDeckProfile::NoUpdates => {
                 Self::UnprocessableEntity("must update at least one field".to_string())
             }
@@ -106,6 +106,10 @@ pub async fn update_deck_profile(
         .power_level(power_level_option)
         .other_tags(body.other_tags.into_option())
         .land_target(body.land_target.into_option())
+        .ramp_target(body.ramp_target.into_option())
+        .draw_target(body.draw_target.into_option())
+        .removal_target(body.removal_target.into_option())
+        .wipe_target(body.wipe_target.into_option())
         .price_target(body.price_target.into_option())
         .price_target_currency(body.price_target_currency.into_option())
         .build()?;
