@@ -192,8 +192,10 @@ fn dispatch_latest(
 }
 
 /// Plays a dynamic throw of `card` toward `dir`: a down throw is the undo, and any other flies its
-/// exiting card on from the throw as the handler runs.
+/// exiting card on from the throw as the handler runs. A return under way ends first
+/// ([`take_hold`]), so the card that comes up has none of its own.
 fn throw_card(
+    mut entering: Signal<Option<Direction>>,
     mut exiting_overlay: Signal<Vec<ExitingCard>>,
     mut throws: Signal<ThrowCounts>,
     handlers: &SwipeHandlers,
@@ -202,6 +204,7 @@ fn throw_card(
     throw: Throw,
 ) {
     handlers.fire(dir);
+    take_hold(&mut entering);
     let on_exit = match dir {
         Direction::Down => {
             handlers.down.call(card.clone());
@@ -373,7 +376,15 @@ pub fn SwipeStack(
             Gesture::Thrown(swipe, throw) => {
                 let dir = Direction::from(swipe);
                 if allowed.contains(&dir) {
-                    throw_card(exiting_overlay, throws, &handlers, &card, dir, throw);
+                    throw_card(
+                        entering,
+                        exiting_overlay,
+                        throws,
+                        &handlers,
+                        &card,
+                        dir,
+                        throw,
+                    );
                 }
             }
             Gesture::Leaned(_) => {}
@@ -408,7 +419,6 @@ pub fn SwipeStack(
     // A dock button swipes the top card as a drag would, from rest.
     let top_for_press = visible.first().cloned();
     let press_allowed = config.allowed_directions.clone();
-    let dynamic_on = dynamic.on;
     use_effect(use_reactive!(|top_for_press| {
         let Some(swipe) = control.and_then(SwipeControl::take_press) else {
             return;
@@ -417,22 +427,15 @@ pub fn SwipeStack(
         let Some(card) = top_for_press.filter(|_| press_allowed.contains(&dir)) else {
             return;
         };
-        if dynamic_on && dir != Direction::Down {
-            throw_card(
-                exiting_overlay,
-                throws,
-                &handlers,
-                &card,
-                dir,
-                Throw::from_rest(swipe),
-            );
-        } else {
-            let mut s = state.write();
-            s.latest_swipe = Some(dir);
-            s.release_delta = None;
-            drop(s);
-            dispatch_latest(state, exiting_overlay, throws, &handlers, &card);
-        }
+        throw_card(
+            entering,
+            exiting_overlay,
+            throws,
+            &handlers,
+            &card,
+            dir,
+            Throw::from_rest(swipe),
+        );
     }));
     let top_touch = visible.first().map(|c| (c.clone(), config.clone()));
     let top_mouse = top_touch.clone();
@@ -535,9 +538,8 @@ pub fn SwipeStack(
     rsx! {
         div {
             class: format!(
-                "swipe-stack{}{}",
+                "swipe-stack{} dynamic-swipe",
                 if held { " ghost-held" } else { "" },
-                if dynamic.on { " dynamic-swipe" } else { "" },
             ),
             // A held card is the top layer while it follows the finger, as on the web.
             "data-leaning": state().is_swiping.then_some("true"),

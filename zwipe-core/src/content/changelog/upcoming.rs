@@ -37,6 +37,7 @@ pub const UPCOMING: &[Release] = &[
             "A card opened from the Home hand settles back into its own gap when you close it, and clicking another card right away opens that one",
             "An opened card's Flip or Meld sits beside its page button",
             "With Reduce Motion on, swiping cards works the way it does everywhere else",
+            "In the app, swiping a card away while Undo is still bringing it back no longer slides the next card in too",
             "Card images have the printed card's own rounded corners, with no light specks at the edges",
             "Every dock's Filter button has an x beside it while a filter is on, which clears it at once",
             "Playstyle colors on Home show their symbol and percent wherever they fit",
