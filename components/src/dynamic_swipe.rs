@@ -75,7 +75,10 @@ const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
     root.style.setProperty('--dyn-y', y.toFixed(1) + 'px');
     root.style.setProperty('--dyn-rot', rot.toFixed(2) + 'deg');
   };
-  const draw = () => { raf = 0; if (drag) place(drag.root, drag.x, drag.y, drag.rot); };
+  // Whether the card a drag began on is still the top one. A key, a dock button or an undo can
+  // take it from under the finger; a card out of the page keeps its `top` class.
+  const holds = (d) => d.el.isConnected && d.el.classList.contains('top');
+  const draw = () => { raf = 0; if (drag && holds(drag)) place(drag.root, drag.x, drag.y, drag.rot); };
   // A held card is the top layer (the sheet's `data-held`) from its press until it springs home.
   const spring = (root) => {
     root.classList.add('dyn-spring');
@@ -123,6 +126,7 @@ const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
     e.stopPropagation();
     drag.x = e.clientX - drag.px; drag.y = e.clientY - drag.py; drag.rot = drag.x * drag.turn;
     M.note(drag, e);
+    if (!holds(drag)) return;
     lean(drag, drag.x, drag.y);
     if (!raf) raf = requestAnimationFrame(draw);
   }, true);
@@ -136,14 +140,15 @@ const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
     if (!up) { spring(d.root); return; }
     d.x = e.clientX - d.px; d.y = e.clientY - d.py; d.rot = d.x * d.turn;
     const dist = Math.hypot(d.x, d.y);
-    if (up && dist < TAP) { delete d.el.dataset.held; place(d.root, 0, 0, 0); tell(d.root, [1, d.touch ? 1 : 0, d.px, d.py, e.clientX, e.clientY, 0, 0]); return; }
+    if (up && dist < TAP) { delete d.el.dataset.held; place(d.root, 0, 0, 0); if (holds(d)) tell(d.root, [1, d.touch ? 1 : 0, d.px, d.py, e.clientX, e.clientY, 0, 0]); return; }
     const f = up ? M.flickOf(d, e) : null;
     const v = f ? [f.vx, f.vy] : dist >= COMMIT_PX ? [d.x, d.y] : null;
     const dir = v && sector(v[0], v[1]);
     if (!dir || !(d.root.dataset.allowed || '').split(' ').includes(dir)) { spring(d.root); return; }
-    // An earlier undo can take the card off the top mid-swipe. A down swipe still undoes; any
-    // other would act on a card nobody touched.
+    // Once its card is off the top, or out of the page, a drag can only undo: any other swipe
+    // would act on a card nobody touched.
     if (dir !== 'down' && !d.el.classList.contains('top')) { spring(d.root); return; }
+    if (dir !== 'down' && !d.el.isConnected) { spring(d.root); return; }
     if (dir === 'down') { spring(d.root); tell(d.root, [0, 3, 0, 0, 0, 0, 0, 0]); return; }
     const vx = f ? f.vx : (d.x / dist) * THROW, vy = f ? f.vy : (d.y / dist) * THROW;
     // The thrown card flies at once, from where it was let go, still the top layer
@@ -197,6 +202,8 @@ const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
     play(el, path(el, x, y, rot, vx, vy, turn), now).onfinish = end;
   };
   new MutationObserver((records) => {
+    // The card that comes up under a drag whose own card was taken stays at rest.
+    if (drag && !holds(drag)) { place(drag.root, 0, 0, 0); lean(drag, 0, 0); }
     for (const r of records) for (const n of r.addedNodes) {
       if (!(n instanceof Element)) continue;
       if (n.matches('.dynamic-exit')) fly(n);
@@ -418,6 +425,42 @@ mod tests {
             .unwrap_or_else(|| panic!("the release measures the drag"));
         assert!(cancel < distance, "a cancel returns before the throw math");
         assert!(SWIPE_JS.contains("addEventListener('pointercancel', release, true);"));
+    }
+
+    /// A key, a dock button or an undo can take the card from under the finger. The drag then
+    /// moves nothing and only undoes, also once the card is out of the page, where it keeps its
+    /// `top` class.
+    #[test]
+    fn a_swipe_acts_only_on_the_card_it_began_on() {
+        assert!(
+            SWIPE_JS.contains(
+                "const holds = (d) => d.el.isConnected && d.el.classList.contains('top');"
+            )
+        );
+        let (_, release) = SWIPE_JS
+            .split_once("const release = (e) => {")
+            .unwrap_or_else(|| panic!("the release handler"));
+        let guard = release
+            .find("if (dir !== 'down' && !d.el.isConnected) { spring(d.root); return; }")
+            .unwrap_or_else(|| panic!("a taken card's release springs back: {release}"));
+        let throw = release
+            .find("tell(d.root, [0, DIRS.indexOf(dir)")
+            .unwrap_or_else(|| panic!("the release tells the stack"));
+        assert!(guard < throw, "the guard comes before the throw");
+        assert!(
+            release.contains("if (holds(d)) tell(d.root, [1,"),
+            "no tap counts on the next card: {release}"
+        );
+        assert!(
+            SWIPE_JS.contains("if (drag && holds(drag)) place("),
+            "the next card never follows the finger"
+        );
+        assert!(
+            SWIPE_JS.contains(
+                "if (drag && !holds(drag)) { place(drag.root, 0, 0, 0); lean(drag, 0, 0); }"
+            ),
+            "the next card comes up at rest"
+        );
     }
 
     #[test]

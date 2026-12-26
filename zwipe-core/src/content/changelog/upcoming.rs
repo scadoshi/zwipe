@@ -39,6 +39,7 @@ pub const UPCOMING: &[Release] = &[
             "With Reduce Motion on, swiping cards works the way it does everywhere else",
             "On the web, undoing several swipes in quick succession brings back every card",
             "In the app, swiping a card away while Undo is still bringing it back no longer slides the next card in too",
+            "Skipping or adding a card with a key or the dock while you're dragging it no longer swipes the next card too",
             "Card images have the printed card's own rounded corners, with no light specks at the edges",
             "Every dock's Filter button has an x beside it while a filter is on, which clears it at once",
             "Playstyle colors on Home show their symbol and percent wherever they fit",
