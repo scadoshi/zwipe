@@ -41,9 +41,33 @@ pub enum RowPrinting {
     /// The import named this printing (a decklist's `(SET) number`, an
     /// Archidekt card id). It replaces the deck's printing of the card.
     Named,
-    /// The card's default printing, picked by name. A card the deck already
+    /// The printing picked for the card by its name and the finish the import marks. A card the deck already
     /// holds keeps its printing.
     Default,
+}
+
+/// The printings an import lands for cards whose lines name none it can use, by card
+/// and finish.
+#[derive(Debug, Clone, Default)]
+pub struct CheapestPrintings {
+    by_finish: HashMap<(Uuid, CardFinish), Uuid>,
+}
+
+impl CheapestPrintings {
+    /// Records `scryfall_data_id` as the cheapest printing of `oracle_id` sold in `finish`.
+    pub fn insert(&mut self, oracle_id: Uuid, finish: CardFinish, scryfall_data_id: Uuid) {
+        self.by_finish.insert((oracle_id, finish), scryfall_data_id);
+    }
+
+    /// The printing a line for `oracle_id` marked `mark` lands: the cheapest sold in that
+    /// finish, or the card's cheapest nonfoil one when nothing is sold in it or the line has
+    /// no mark. `None` when neither has a price.
+    #[must_use]
+    pub fn pick(&self, oracle_id: Uuid, mark: Option<CardFinish>) -> Option<Uuid> {
+        mark.and_then(|finish| self.by_finish.get(&(oracle_id, finish)))
+            .or_else(|| self.by_finish.get(&(oracle_id, CardFinish::Nonfoil)))
+            .copied()
+    }
 }
 
 /// One deck card an import writes. Rows are unique by `oracle_id`.

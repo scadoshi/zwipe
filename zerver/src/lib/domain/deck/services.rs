@@ -63,7 +63,7 @@ use crate::domain::deck::models::deck::update_deck_profile::UpdateDeckProfileErr
 use crate::domain::deck::models::deck_card::create_deck_card::CreateDeckCardError;
 use crate::domain::deck::models::deck_card::delete_deck_card::DeleteDeckCardError;
 use crate::domain::deck::models::deck_card::import_deck_cards::{
-    CardsByName, ImportDeckCardsError, ImportRow, NamedPrintings, RowPrinting,
+    CardsByName, CheapestPrintings, ImportDeckCardsError, ImportRow, NamedPrintings, RowPrinting,
 };
 use crate::domain::deck::models::deck_card::update_deck_card::UpdateDeckCardError;
 use crate::domain::deck::ports::{DeckRepository, DeckService};
@@ -107,20 +107,35 @@ where
         }
     }
 
-    /// The printing an import lands for each of `oracle_ids` when it names none it can
-    /// use, by oracle id. A card with no priced normal printing is left out.
-    async fn fetch_cheapest_by_oracle(
+    /// The printings an import lands for lines that name none it can use, for the oracle id
+    /// and marked finish of each in `wanted`. Every card's nonfoil pick is fetched, and a foil
+    /// or etched one only for the cards marked with it. A card with no priced normal printing
+    /// in a finish has no pick there.
+    async fn fetch_cheapest(
         &self,
-        oracle_ids: &[Uuid],
-    ) -> Result<HashMap<Uuid, Uuid>, ImportDeckCardsError> {
-        Ok(self
-            .card_repo
-            .fetch_cheapest_printings(oracle_ids)
-            .await
-            .map_err(|e| ImportDeckCardsError::Database(e.into()))?
-            .into_iter()
-            .filter_map(|printing| printing.oracle_id.map(|oracle| (oracle, printing.id)))
-            .collect())
+        wanted: &[(Uuid, Option<CardFinish>)],
+    ) -> Result<CheapestPrintings, ImportDeckCardsError> {
+        let mut cheapest = CheapestPrintings::default();
+        for finish in CardFinish::ALL {
+            let oracle_ids: Vec<Uuid> = wanted
+                .iter()
+                .filter(|(_, mark)| finish == CardFinish::Nonfoil || *mark == Some(finish))
+                .map(|(oracle_id, _)| *oracle_id)
+                .collect::<HashSet<_>>()
+                .into_iter()
+                .collect();
+            let printings = self
+                .card_repo
+                .fetch_cheapest_printings(&oracle_ids, finish)
+                .await
+                .map_err(|e| ImportDeckCardsError::Database(e.into()))?;
+            for printing in printings {
+                if let Some(oracle_id) = printing.oracle_id {
+                    cheapest.insert(oracle_id, finish, printing.id);
+                }
+            }
+        }
+        Ok(cheapest)
     }
 
     /// The printings the import's lines name with `(SET) number`, for the
@@ -1092,17 +1107,19 @@ where
             .collect();
         let printings = self.fetch_named_printings(&request.lines, &matched).await?;
         // A line that names no printing, or names one the card lacks, lands
-        // the card's cheapest normal printing, or the default when none has
-        // a price.
-        let matched_oracles: Vec<Uuid> = matched
+        // the card's cheapest normal printing sold in the finish it marks, then
+        // the cheapest nonfoil one, or the default when none has a price.
+        let wanted: Vec<(Uuid, Option<CardFinish>)> = request
+            .lines
             .iter()
-            .copied()
-            .flatten()
-            .filter_map(|card| card.scryfall_data.oracle_id)
-            .collect::<std::collections::HashSet<_>>()
-            .into_iter()
+            .zip(&matched)
+            .flat_map(|(line, cards)| {
+                cards
+                    .iter()
+                    .filter_map(|card| Some((card.scryfall_data.oracle_id?, line.finish)))
+            })
             .collect();
-        let cheapest = self.fetch_cheapest_by_oracle(&matched_oracles).await?;
+        let cheapest = self.fetch_cheapest(&wanted).await?;
 
         // Classify lines, deduplicating by oracle_id (summing quantities).
         let mut unresolved: Vec<UnresolvedCard> = request.rejected.clone();
@@ -1142,8 +1159,7 @@ where
                 let (scryfall_data_id, printing) = picked.map_or_else(
                     || {
                         let default = cheapest
-                            .get(&oracle_id)
-                            .copied()
+                            .pick(oracle_id, line.finish)
                             .unwrap_or(card.scryfall_data.id);
                         (default, RowPrinting::Default)
                     },
@@ -1294,9 +1310,10 @@ where
             .collect();
 
         // For anything the id lookup couldn't resolve, fall back to the card
-        // name → the printing a pasted list lands, the cheapest normal one or the
-        // default when none has a price (recovers reversible/Secret Lair printings,
-        // swapping the fancy printing for a standard one with a valid oracle_id).
+        // name → the printing a pasted list lands, the cheapest normal one in the
+        // card's finish or the default when none has a price (recovers
+        // reversible/Secret Lair printings, swapping the fancy printing for a
+        // standard one with a valid oracle_id).
         let fallback_names: Vec<String> = cards
             .iter()
             .chain(&deck.commanders)
@@ -1313,15 +1330,6 @@ where
                 .await
                 .map_err(|e| ImportDeckCardsError::Database(e.into()))?
         };
-        let fallback_oracles: Vec<Uuid> = name_matches
-            .iter()
-            .filter_map(|c| c.scryfall_data.oracle_id)
-            .collect();
-        let cheapest = if fallback_oracles.is_empty() {
-            HashMap::new()
-        } else {
-            self.fetch_cheapest_by_oracle(&fallback_oracles).await?
-        };
         // Cards that share a name come best first and the last entry stays, so the
         // rows go in backwards.
         let by_name: HashMap<String, (Uuid, Uuid)> = name_matches
@@ -1329,11 +1337,27 @@ where
             .rev()
             .filter_map(|c| {
                 c.scryfall_data.oracle_id.map(|oracle| {
-                    let printing = cheapest.get(&oracle).copied().unwrap_or(c.scryfall_data.id);
-                    (c.scryfall_data.name.to_lowercase(), (printing, oracle))
+                    let name = c.scryfall_data.name.to_lowercase();
+                    (name, (c.scryfall_data.id, oracle))
                 })
             })
             .collect();
+        // The deck stores no finish for a commander, so its mark picks nothing.
+        let wanted: Vec<(Uuid, Option<CardFinish>)> = cards
+            .iter()
+            .map(|c| (c, c.finish))
+            .chain(deck.commanders.iter().map(|c| (c, None)))
+            .filter(|(c, _)| !oracle_by_id.contains_key(&c.scryfall_id))
+            .filter_map(|(c, mark)| {
+                let (_, oracle) = by_name.get(&c.name.to_lowercase())?;
+                Some((*oracle, mark))
+            })
+            .collect();
+        let cheapest = self.fetch_cheapest(&wanted).await?;
+        let find_by_name = |name: &str, mark: Option<CardFinish>| {
+            let &(default, oracle) = by_name.get(&name.to_lowercase())?;
+            Some((cheapest.pick(oracle, mark).unwrap_or(default), oracle))
+        };
 
         // The deck's empty format and commander slots take Archidekt's. The
         // commanders' copies in the card list are skipped, as an existing
@@ -1350,7 +1374,7 @@ where
                 let (scryfall_id, oracle_id) = oracle_by_id
                     .get(&c.scryfall_id)
                     .map(|&oracle| (c.scryfall_id, oracle))
-                    .or_else(|| by_name.get(&c.name.to_lowercase()).copied())?;
+                    .or_else(|| find_by_name(&c.name, None))?;
                 Some(ResolvedCommander {
                     scryfall_id,
                     oracle_id,
@@ -1378,7 +1402,7 @@ where
             let resolved = oracle_by_id
                 .get(&card.scryfall_id)
                 .map(|&oracle| (card.scryfall_id, oracle))
-                .or_else(|| by_name.get(&card.name.to_lowercase()).copied());
+                .or_else(|| find_by_name(&card.name, card.finish));
             let Some((scryfall_id, oracle_id)) = resolved else {
                 unresolved.push(UnresolvedCard {
                     name: if card.name.is_empty() {

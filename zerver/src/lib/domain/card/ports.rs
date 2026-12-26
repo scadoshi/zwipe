@@ -9,6 +9,7 @@ use std::future::Future;
 
 use chrono::{DateTime, Utc};
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::card_profile::CardProfile;
 use zwipe_core::domain::card::oracle_tag::OracleTag;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
@@ -147,7 +148,7 @@ pub trait CardRepository: Clone + Send + Sync + 'static {
     fn fetch_stored_printings(&self) -> impl Future<Output = anyhow::Result<Vec<Printing>>> + Send;
 
     /// The cheapest regular printing of each of `oracle_ids`, by the same pick
-    /// [`fetch_cheapest_printings`](Self::fetch_cheapest_printings) makes, and the printing
+    /// [`fetch_cheapest_printings`](Self::fetch_cheapest_printings) makes for nonfoil, and the printing
     /// `latest_cards` would show for each, both among printings not in `removed`.
     fn fetch_printing_survivors(
         &self,
@@ -356,15 +357,17 @@ pub trait CardRepository: Clone + Send + Sync + 'static {
         names: &[String],
     ) -> impl Future<Output = Result<Vec<Card>, SearchCardsError>> + Send;
 
-    /// The cheapest normal printing of each of `oracle_ids` by its USD price:
-    /// English, paper, regular size, not a promo, sold in nonfoil, and never an
-    /// Art Series, token or memorabilia printing. A USD price under a tenth of
-    /// the printing's EUR price is a bad figure and that printing is skipped.
-    /// A card with no such printing that has a USD price is left out. Import
-    /// lands these for a line that names no printing.
+    /// The cheapest normal printing of each of `oracle_ids` sold in `finish`, by
+    /// the USD price of that finish: English, paper, regular size, and never an
+    /// Art Series, token or memorabilia printing. A promo is never the nonfoil
+    /// pick, and the foil or etched one only where no other printing qualifies.
+    /// A USD price under a tenth of the printing's EUR price is a bad figure and
+    /// that printing is skipped. A card with no such printing that has a USD
+    /// price is left out. Import lands these for a line that names no printing.
     fn fetch_cheapest_printings(
         &self,
         oracle_ids: &[uuid::Uuid],
+        finish: CardFinish,
     ) -> impl Future<Output = Result<Vec<ScryfallData>, SearchCardsError>> + Send;
 
     /// Every printing of the cards `oracle_ids` in the sets `set_codes`

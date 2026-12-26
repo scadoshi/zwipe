@@ -7,6 +7,7 @@ use std::collections::HashMap;
 
 use sqlx::{PgPool, Postgres, Transaction, query, query_as};
 use uuid::Uuid;
+use zwipe_core::domain::card::card_finish::CardFinish;
 
 use super::IMPORTABLE_PRINTING;
 use crate::domain::card::models::printing_removal::{
@@ -17,27 +18,47 @@ use crate::domain::card::models::printing_removal::{
 /// that a backlog of thousands takes a few dozen round trips.
 const BATCH: usize = 100;
 
+/// Scryfall's price keys for a copy in `finish`, USD then EUR.
+const fn price_keys(finish: CardFinish) -> (&'static str, &'static str) {
+    match finish {
+        CardFinish::Nonfoil => ("usd", "eur"),
+        CardFinish::Foil => ("usd_foil", "eur_foil"),
+        CardFinish::Etched => ("usd_etched", "eur_etched"),
+    }
+}
+
 /// The printings import and Quick add land for a card with no named printing, over `sd`
-/// (`scryfall_data`): English, paper, regular size, not a promo, sold in nonfoil, never an Art
-/// Series, token or memorabilia printing, with a USD price. A USD price under a tenth of the
-/// printing's EUR price reads as a bad figure and that printing is skipped; with no EUR price
-/// the USD price stands. CASE keeps the casts behind the checks.
-pub(super) fn cheapest_regular_filter() -> String {
+/// (`scryfall_data`), for a copy in `finish`: English, paper, regular size, sold in that finish,
+/// never an Art Series, token or memorabilia printing, with a USD price for the finish. A nonfoil
+/// pick is never a promo. A foil or etched one can be, since some cards are sold in the finish
+/// only as a promo, and [`cheapest_order`] puts those last. A USD price under a tenth of the
+/// printing's EUR price reads as a bad figure and that printing is skipped; with no EUR price the
+/// USD price stands. CASE keeps the casts behind the checks.
+pub(super) fn cheapest_filter(finish: CardFinish) -> String {
+    let (usd, eur) = price_keys(finish);
+    let promo = match finish {
+        CardFinish::Nonfoil => "AND NOT sd.promo",
+        CardFinish::Foil | CardFinish::Etched => "",
+    };
     format!(
         "{IMPORTABLE_PRINTING} \
          AND sd.lang = 'en' AND NOT sd.digital AND NOT sd.oversized \
-         AND NOT sd.promo AND 'nonfoil' = ANY(sd.finishes) \
-         AND sd.prices->>'usd' ~ '^[0-9]+(\\.[0-9]+)?$' \
-         AND CASE WHEN sd.prices->>'eur' ~ '^[0-9]+(\\.[0-9]+)?$' \
-             THEN (sd.prices->>'usd')::numeric >= (sd.prices->>'eur')::numeric / 10 \
-             ELSE true END"
+         {promo} AND '{finish}' = ANY(sd.finishes) \
+         AND sd.prices->>'{usd}' ~ '^[0-9]+(\\.[0-9]+)?$' \
+         AND CASE WHEN sd.prices->>'{eur}' ~ '^[0-9]+(\\.[0-9]+)?$' \
+             THEN (sd.prices->>'{usd}')::numeric >= (sd.prices->>'{eur}')::numeric / 10 \
+             ELSE true END",
+        finish = finish.as_str()
     )
 }
 
-/// Cheapest first, after a `DISTINCT ON (sd.oracle_id)` key: the lowest USD price, then the newest
-/// release, then the id so a tie always picks the same printing.
-pub(super) const CHEAPEST_REGULAR_ORDER: &str =
-    "(sd.prices->>'usd')::numeric, sd.released_at DESC, sd.id";
+/// Cheapest first, after a `DISTINCT ON (sd.oracle_id)` key: promos last, then the lowest USD price
+/// for a copy in `finish`, then the newest release, then the id so a tie always picks the same
+/// printing.
+pub(super) fn cheapest_order(finish: CardFinish) -> String {
+    let (usd, _) = price_keys(finish);
+    format!("sd.promo, (sd.prices->>'{usd}')::numeric, sd.released_at DESC, sd.id")
+}
 
 /// The printing `latest_cards` shows for a card, after a `DISTINCT ON (sd.oracle_id)` key: the
 /// same keys as the view (migration 20260922120000), then the id.
@@ -107,8 +128,8 @@ pub(super) async fn survivors(
         pool,
         oracle_ids,
         removed,
-        &cheapest_regular_filter(),
-        CHEAPEST_REGULAR_ORDER,
+        &cheapest_filter(CardFinish::Nonfoil),
+        &cheapest_order(CardFinish::Nonfoil),
     )
     .await?;
     let preferred = pick(pool, oracle_ids, removed, "true", PREFERRED_ORDER).await?;

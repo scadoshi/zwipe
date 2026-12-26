@@ -15,6 +15,7 @@ use sqlx::query_builder::Separated;
 use sqlx::types::Json;
 use sqlx::{Postgres, QueryBuilder, Row, query, query_as, query_scalar};
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::card_profile::CardProfile;
 use zwipe_core::domain::card::oracle_tag::OracleTag;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
@@ -2915,18 +2916,19 @@ impl CardRepository for MyPostgres {
     async fn fetch_cheapest_printings(
         &self,
         oracle_ids: &[uuid::Uuid],
+        finish: CardFinish,
     ) -> Result<Vec<ScryfallData>, SearchCardsError> {
         if oracle_ids.is_empty() {
             return Ok(vec![]);
         }
-        // The pick the printing removal shares (`printing_removal::cheapest_regular_filter`).
+        // The pick the printing removal shares (`printing_removal::cheapest_filter`).
         let sql = format!(
             "SELECT DISTINCT ON (sd.oracle_id) sd.* FROM scryfall_data sd \
              JOIN card_profiles cp ON sd.id = cp.scryfall_data_id \
              WHERE sd.oracle_id = ANY($1) AND {} \
              ORDER BY sd.oracle_id, {}",
-            printing_removal::cheapest_regular_filter(),
-            printing_removal::CHEAPEST_REGULAR_ORDER
+            printing_removal::cheapest_filter(finish),
+            printing_removal::cheapest_order(finish)
         );
         // Built from string constants only; every value is bound.
         let db_rows: Vec<DatabaseScryfallData> = query_as(sqlx::AssertSqlSafe(sql))
