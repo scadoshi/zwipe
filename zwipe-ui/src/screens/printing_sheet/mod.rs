@@ -309,6 +309,11 @@ impl State {
             return Vec::new();
         };
         if self.cached_for == Some(oracle_id) {
+            // Ends a fetch still out for another card, whose reply would replace these.
+            self.generation.next_ticket();
+            self.loading = false;
+            self.pending = None;
+            self.failed = None;
             self.printings = shown_printings(&self.fetched, printing_id);
             self.initial = position(&self.printings, printing_id);
             return vec![Effect::Rewind(self.initial)];

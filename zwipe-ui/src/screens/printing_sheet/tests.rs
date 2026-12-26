@@ -620,3 +620,45 @@ fn with_no_nonfoil_turning_one_toggle_off_turns_the_other_on() {
     assert_eq!(toggle_finish(Etched, Etched, &pair), Foil);
     assert_eq!(toggle_finish(Foil, Etched, &pair), Etched);
 }
+
+/// Sol Ring loaded, Arcane Signet asked for, then Sol Ring opened again with Signet's reply out.
+fn reopened() -> (State, Ticket) {
+    let rings = printings();
+    let mut state = loaded_on(Mode::Pick, &rings, 0);
+    let late = ticket_of(&open(&mut state, &card("Arcane Signet")));
+    let _ = open(&mut state, &rings[0]);
+    (state, late)
+}
+
+#[test]
+fn a_reopened_cached_card_shows_at_once() {
+    let (state, _) = reopened();
+    assert_eq!(state.status(), Status::Several);
+}
+
+#[test]
+fn another_cards_late_reply_leaves_the_reopened_cards_printings() {
+    let (mut state, late) = reopened();
+    let _ = state.update(Action::Loaded {
+        ticket: late,
+        printings: vec![card("Arcane Signet"), card("Arcane Signet")],
+    });
+    let names: Vec<&str> = state
+        .printings()
+        .iter()
+        .map(|c| c.scryfall_data.name.as_str())
+        .collect();
+    assert_eq!(names, ["Sol Ring"; 3]);
+    let saved = state.update(Action::Save { at: 1 });
+    assert!(
+        matches!(&saved[..], [Effect::Pick(c), ..] if c.scryfall_data.name == "Sol Ring"),
+        "{saved:?}"
+    );
+}
+
+#[test]
+fn another_cards_late_failure_leaves_the_reopened_card_up() {
+    let (mut state, late) = reopened();
+    let _ = state.update(Action::Failed { ticket: late });
+    assert_eq!(state.status(), Status::Several);
+}
