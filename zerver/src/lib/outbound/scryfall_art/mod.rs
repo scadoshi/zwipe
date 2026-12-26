@@ -126,13 +126,120 @@ async fn download(client: &reqwest::Client, url: &str) -> Option<Bytes> {
             return None;
         }
     };
-    let body = response.bytes().await.ok()?;
-    (body.len() <= MAX_ART_BYTES).then_some(body)
+    read_capped(response, url).await
+}
+
+/// The body of `response`, or `None` when it is larger than `MAX_ART_BYTES`
+/// or the read fails. Reading stops at the cap, whatever size the response
+/// declares.
+async fn read_capped(mut response: reqwest::Response, url: &str) -> Option<Bytes> {
+    let declared = response.content_length();
+    if declared.is_some_and(|len| usize::try_from(len).map_or(true, |len| len > MAX_ART_BYTES)) {
+        tracing::warn!(declared, url, "share preview art too large");
+        return None;
+    }
+    let mut body = Vec::new();
+    loop {
+        match response.chunk().await {
+            Ok(Some(chunk)) if body.len().saturating_add(chunk.len()) > MAX_ART_BYTES => {
+                tracing::warn!(cap = MAX_ART_BYTES, url, "share preview art too large");
+                return None;
+            }
+            Ok(Some(chunk)) => body.extend_from_slice(&chunk),
+            // Boxed so the cache doesn't hold the spare capacity.
+            Ok(None) => return Some(Bytes::from(body.into_boxed_slice())),
+            Err(e) => {
+                tracing::warn!(error = %e, url, "share preview art read failed");
+                return None;
+            }
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::net::TcpListener;
+    use tokio::task::JoinHandle;
+
     use super::*;
+
+    /// How much one write of the test server sends.
+    const PIECE: usize = 64 * 1024;
+
+    /// A reply far past the cap, and past what socket buffers can hold.
+    const HUGE: usize = 20 * MAX_ART_BYTES;
+
+    /// Serves one reply of `size` bytes in pieces, naming `declared` as its
+    /// Content-Length when there is one. Returns the image's URL, and a task
+    /// that ends with the bytes sent before the client went away.
+    async fn serve(size: usize, declared: Option<usize>) -> (String, JoinHandle<usize>) {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/art.jpg", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut request = Vec::new();
+            while !request.ends_with(b"\r\n\r\n") {
+                assert_ne!(socket.read_buf(&mut request).await.unwrap(), 0);
+            }
+            let length = declared.map_or_else(String::new, |n| format!("Content-Length: {n}\r\n"));
+            let head = format!("HTTP/1.1 200 OK\r\nConnection: close\r\n{length}\r\n");
+            socket.write_all(head.as_bytes()).await.unwrap();
+            let mut sent = 0;
+            while sent < size {
+                let piece = vec![b'x'; PIECE.min(size.saturating_sub(sent))];
+                if socket.write_all(&piece).await.is_err() {
+                    break;
+                }
+                sent = sent.saturating_add(piece.len());
+            }
+            sent
+        });
+        (url, server)
+    }
+
+    /// What `download` makes of that reply, and the bytes the server sent.
+    async fn download_from(size: usize, declared: Option<usize>) -> (Option<Bytes>, usize) {
+        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+        let (url, server) = serve(size, declared).await;
+        let image = download(&client, &url).await;
+        (image, server.await.unwrap())
+    }
+
+    #[tokio::test]
+    async fn a_declared_size_over_the_cap_is_refused_unread() {
+        let (image, sent) = download_from(HUGE, Some(HUGE)).await;
+        assert!(image.is_none());
+        assert!(sent < HUGE / 2, "the server sent {sent} of {HUGE} bytes");
+    }
+
+    #[tokio::test]
+    async fn an_undeclared_size_stops_being_read_at_the_cap() {
+        let (image, sent) = download_from(HUGE, None).await;
+        assert!(image.is_none());
+        assert!(sent < HUGE / 2, "the server sent {sent} of {HUGE} bytes");
+    }
+
+    #[tokio::test]
+    async fn an_image_of_exactly_the_cap_passes_and_one_byte_more_does_not() {
+        for declares in [true, false] {
+            for (size, passes) in [(MAX_ART_BYTES, true), (MAX_ART_BYTES + 1, false)] {
+                let (image, _) = download_from(size, declares.then_some(size)).await;
+                let want = passes.then_some(size);
+                assert_eq!(
+                    image.map(|b| b.len()),
+                    want,
+                    "size {size}, declared {declares}"
+                );
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn a_read_that_fails_midway_gives_no_image() {
+        let (image, _) = download_from(PIECE, Some(2 * PIECE)).await;
+        assert!(image.is_none());
+    }
 
     #[tokio::test]
     async fn a_fixed_source_answers_every_url() {
