@@ -1,9 +1,13 @@
 //! The outreach service: unsubscribing by link, and sending a campaign email exactly once.
 
+use chrono::{DateTime, Utc};
+use uuid::Uuid;
+
 use crate::domain::email::models::{SendEmail, SendEmailError};
 use crate::domain::email::ports::EmailSender;
 use crate::domain::outreach::models::campaign::{Campaign, Recipient, SendStatus};
 use crate::domain::outreach::models::unsubscribe::{UnsubscribeLink, UnsubscribeSecret};
+use crate::domain::outreach::models::verify_again::{self, UnusedLinks};
 use crate::domain::outreach::ports::{OutreachError, OutreachRepository};
 
 /// Why an unsubscribe did not go through.
@@ -99,19 +103,84 @@ impl<R: OutreachRepository> Service<R> {
         recipient: &Recipient,
         email: SendEmail,
     ) -> Result<SendOutcome, OutreachError> {
-        if !self.repo.claim_send(campaign, recipient.user_id).await? {
+        if !self.claim(campaign, recipient.user_id).await? {
             return Ok(SendOutcome::AlreadyClaimed);
         }
+        self.send_claimed(sender, campaign, recipient.user_id, email)
+            .await
+    }
+
+    /// The accounts `campaign` can send a new verification link: see
+    /// [`OutreachRepository::fetch_unverified_since`].
+    ///
+    /// # Errors
+    ///
+    /// A database failure.
+    pub async fn fetch_unverified_since(
+        &self,
+        campaign: &Campaign,
+        since: DateTime<Utc>,
+    ) -> Result<Vec<verify_again::Recipient>, OutreachError> {
+        self.repo.fetch_unverified_since(campaign, since).await
+    }
+
+    /// The email change and password reset links made at or after `since` and not used.
+    ///
+    /// # Errors
+    ///
+    /// A database failure.
+    pub async fn count_unused_links_since(
+        &self,
+        since: DateTime<Utc>,
+    ) -> Result<UnusedLinks, OutreachError> {
+        self.repo.count_unused_links_since(since).await
+    }
+
+    /// Claims `user_id` for `campaign`, for an email that can only be written once the claim
+    /// holds. `true` when this call claimed it; [`Self::send_claimed`] or [`Self::release`] comes
+    /// next.
+    ///
+    /// # Errors
+    ///
+    /// A database failure.
+    pub async fn claim(&self, campaign: &Campaign, user_id: Uuid) -> Result<bool, OutreachError> {
+        self.repo.claim_send(campaign, user_id).await
+    }
+
+    /// Marks a claim whose email was never sent as failed, so a rerun tries the account again.
+    ///
+    /// # Errors
+    ///
+    /// A database failure.
+    pub async fn release(&self, campaign: &Campaign, user_id: Uuid) -> Result<(), OutreachError> {
+        self.repo
+            .finish_send(campaign, user_id, SendStatus::Failed)
+            .await
+    }
+
+    /// Sends `email` to `user_id`, claimed for `campaign` by [`Self::claim`], and marks the row as
+    /// [`Self::send_once`] does.
+    ///
+    /// # Errors
+    ///
+    /// A database failure marking the row, which then stays pending.
+    pub async fn send_claimed(
+        &self,
+        sender: &dyn EmailSender,
+        campaign: &Campaign,
+        user_id: Uuid,
+        email: SendEmail,
+    ) -> Result<SendOutcome, OutreachError> {
         match sender.send_email(email).await {
             Ok(()) => {
                 self.repo
-                    .finish_send(campaign, recipient.user_id, SendStatus::Sent)
+                    .finish_send(campaign, user_id, SendStatus::Sent)
                     .await?;
                 Ok(SendOutcome::Sent)
             }
             Err(e @ SendEmailError::ApiError(..)) => {
                 self.repo
-                    .finish_send(campaign, recipient.user_id, SendStatus::Failed)
+                    .finish_send(campaign, user_id, SendStatus::Failed)
                     .await?;
                 Ok(SendOutcome::Failed(e))
             }

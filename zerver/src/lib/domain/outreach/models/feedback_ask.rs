@@ -171,7 +171,7 @@ pub fn compose(recipient: &Recipient, urls: &UnsubscribeUrls, reply_to: &str) ->
 }
 
 /// Escapes the characters HTML gives meaning to. Usernames have no character whitelist.
-fn escape_html(value: &str) -> String {
+pub(super) fn escape_html(value: &str) -> String {
     value
         .replace('&', "&amp;")
         .replace('<', "&lt;")

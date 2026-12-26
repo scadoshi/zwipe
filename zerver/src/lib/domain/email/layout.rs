@@ -94,6 +94,16 @@ pub fn link_line(href: &str) -> String {
     )
 }
 
+/// [`link_line`] with `gap` under it, for a link the text goes on after.
+#[must_use]
+pub fn link_line_above(href: &str, gap: Gap) -> String {
+    format!(
+        r#"    <p style="font-family:{FONT};font-size:0.85rem;line-height:1.6;margin:0 0 {} 0;word-break:break-all;">{}</p>"#,
+        gap.margin(),
+        link(href, href)
+    )
+}
+
 /// A bulleted list of `items` (each HTML) in the body style, with `gap` under it.
 #[must_use]
 pub fn list(items: &[String], gap: Gap) -> String {

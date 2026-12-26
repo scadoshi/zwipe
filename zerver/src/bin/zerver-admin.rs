@@ -5,8 +5,8 @@
 //! through zerver's own services, as the app's requests do. Each one that runs writes an
 //! `admin_action_log` row. It reads its settings from the environment or a `.env` in the working
 //! directory: `DATABASE_URL` for every command, and `RESEND_API_KEY` and `RESEND_EMAIL_FROM` for
-//! the ones that send mail (`rename` without `--no-notice`, `resend-verification` and
-//! `change-email`). `WEB_BASE_URL` and `SUPPORT_EMAIL_ADDRESS` are optional, as in zerver.
+//! the ones that send mail (`rename` without `--no-notice`, `resend-verification`,
+//! `change-email`, and `feedback-ask` and `verify-again` with `--confirm`). `WEB_BASE_URL` and `SUPPORT_EMAIL_ADDRESS` are optional, as in zerver.
 //! `zerver-admin --help` lists the commands and `zerver-admin <command> --help` their options.
 //!
 //! - `show <account>` prints the account at a glance and changes nothing.
@@ -34,6 +34,15 @@
 //!   default) and a link signed with `EMAIL_UNSUBSCRIBE_SECRET`, required then. Each account's
 //!   row is claimed before its email goes, so a rerun never sends twice, and each send writes an
 //!   `admin_action_log` row.
+//! - `verify-again --campaign <name> --since <instant> [--confirm]` lists the accounts a new
+//!   verification link would go to: not verified, not locked, not already sent the campaign, and
+//!   signed up or sent a verification link at or after the instant (`2026-12-18T21:40:00-08:00`).
+//!   It is account email, so an account that opted out of Scotty's emails gets it too. It also
+//!   prints, and does nothing about, how many email changes and password reset links made since
+//!   then were not used. With `--confirm` it sends them one at a time, from Scotty, with replies
+//!   going to the support address. Each link replaces the account's last one and is good for 7
+//!   days. An account verified, locked or deleted after the list is skipped, a rerun never sends
+//!   twice, and each send writes the rows `resend-verification` writes.
 //!
 //! A command that takes something away asks for the account's username to be typed back before
 //! it acts; `--yes` skips that and `--dry-run` says what it would do and changes nothing. An error
@@ -45,7 +54,7 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use anyhow::{Context, bail};
-use chrono::Duration;
+use chrono::{DateTime, Duration, Utc};
 use clap::{Args, Parser, Subcommand};
 use zwipe::config::{AdminConfig, AdminMail};
 use zwipe::domain::auth::models::access_token::JwtSecret;
@@ -58,10 +67,13 @@ use zwipe::domain::email::ports::{EmailSender, SendEmailFuture};
 use zwipe::domain::outreach::models::campaign::{Campaign, InvalidCampaign, Recipient};
 use zwipe::domain::outreach::models::feedback_ask::{self, UnsubscribeUrls};
 use zwipe::domain::outreach::models::unsubscribe::{UnsubscribeLink, UnsubscribeSecret};
+use zwipe::domain::outreach::models::verify_again;
 use zwipe::domain::outreach::services::SendOutcome;
 use zwipe::domain::user::models::account_summary::AccountSummary;
 use zwipe::domain::{auth, card, metrics, outreach, user};
-use zwipe::inbound::admin::{self, NoticeOutcome, RenameNotice};
+use zwipe::inbound::admin::{
+    self, NoticeOutcome, RenameNotice, VerifyAgainOutcome, VerifyAgainSkip,
+};
 use zwipe::inbound::external::scryfall::bulk::{self, BulkEndpoint, BulkSource, Scryfall};
 use zwipe::outbound::resend::Resend;
 use zwipe::outbound::sqlx::postgres::{Jit, Postgres};
@@ -104,6 +116,8 @@ enum Command {
     RemovedPrintings,
     /// List the accounts Scotty's feedback email would go to, and with --confirm send it
     FeedbackAsk(FeedbackAskArgs),
+    /// List the unverified accounts a new verification link would go to, and with --confirm send it
+    VerifyAgain(VerifyAgainArgs),
 }
 
 /// What `feedback-ask` asks for.
@@ -121,13 +135,29 @@ struct FeedbackAskArgs {
     confirm: bool,
 }
 
+/// What `verify-again` asks for.
+#[derive(Debug, Args)]
+struct VerifyAgainArgs {
+    /// The campaign's name, which keeps it from reaching an account twice: lowercase letters,
+    /// digits and hyphens
+    #[arg(long, value_parser = parse_campaign)]
+    campaign: Campaign,
+    /// Reach accounts that signed up or were sent a verification link at or after this instant,
+    /// with its offset: 2026-12-18T21:40:00-08:00
+    #[arg(long, value_name = "INSTANT")]
+    since: DateTime<Utc>,
+    /// Send the emails; without it, only list who would get one
+    #[arg(long)]
+    confirm: bool,
+}
+
 /// Reads a campaign name.
 fn parse_campaign(raw: &str) -> Result<Campaign, InvalidCampaign> {
     raw.parse()
 }
 
-/// Time between two feedback emails, inside Resend's default limit of two requests a second.
-const FEEDBACK_SEND_GAP: std::time::Duration = std::time::Duration::from_millis(600);
+/// Time between two campaign emails, inside Resend's default limit of two requests a second.
+const CAMPAIGN_SEND_GAP: std::time::Duration = std::time::Duration::from_millis(600);
 
 /// A command that names one account.
 #[derive(Debug, Args)]
@@ -490,7 +520,9 @@ impl Command {
                 AdminMail::Sends
             }
             Self::FeedbackAsk(ask) if ask.confirm => AdminMail::Sends,
+            Self::VerifyAgain(verify) if verify.confirm => AdminMail::Sends,
             Self::FeedbackAsk(_)
+            | Self::VerifyAgain(_)
             | Self::Show(_)
             | Self::Lock(_)
             | Self::Unlock(_)
@@ -512,9 +544,7 @@ async fn run(command: Command) -> anyhow::Result<()> {
         Command::Show(AccountArgs { account }) => {
             let user = s.fetch(&account).await?;
             let summary = admin::show_account(&s.users, &s.metrics, &user).await?;
-            for line in summary_lines(&summary) {
-                report(&line);
-            }
+            report(&summary_lines(&summary).join("\n"));
         }
         Command::Rename(rename) => {
             let user = s.fetch(&rename.account).await?;
@@ -603,6 +633,7 @@ async fn run(command: Command) -> anyhow::Result<()> {
         }
         Command::RemovedPrintings => preview_removed_printings(&s.cards).await?,
         Command::FeedbackAsk(ask) => feedback_ask(&s, &ask).await?,
+        Command::VerifyAgain(verify) => verify_again(&s, &verify).await?,
     }
     Ok(())
 }
@@ -636,6 +667,54 @@ fn recipient_line(recipient: &Recipient) -> String {
     )
 }
 
+/// How a campaign's sends have ended so far.
+#[derive(Debug, Default)]
+struct Tally {
+    /// The provider took them.
+    sent: usize,
+    /// Passed over without a send.
+    skipped: usize,
+    /// Refused, or broken off partway.
+    failed: usize,
+}
+
+impl Tally {
+    /// Counts `outcome` and prints it for the account `line` describes.
+    fn record(&mut self, line: &str, outcome: SendOutcome) {
+        match outcome {
+            SendOutcome::Sent => {
+                self.sent = self.sent.saturating_add(1);
+                report(&format!("sent     {line}"));
+            }
+            SendOutcome::AlreadyClaimed => self.skip(line, "already claimed"),
+            SendOutcome::Failed(e) => {
+                self.failed = self.failed.saturating_add(1);
+                report(&format!("failed   {line}: {e}; a rerun tries again"));
+            }
+            SendOutcome::Unknown(e) => {
+                self.failed = self.failed.saturating_add(1);
+                report(&format!(
+                    "unknown  {line}: {e}; it may have gone, so the row stays pending and a rerun skips it"
+                ));
+            }
+        }
+    }
+
+    /// Counts an account passed over and prints `why`.
+    fn skip(&mut self, line: &str, why: &str) {
+        self.skipped = self.skipped.saturating_add(1);
+        report(&format!("skipped  {line} ({why})"));
+    }
+
+    /// The closing line for `campaign`.
+    fn summary(&self, campaign: &Campaign) -> String {
+        format!(
+            "{campaign}: {} sent, {} skipped, {} failed or unknown",
+            self.sent, self.skipped, self.failed
+        )
+    }
+}
+
 /// `feedback-ask`: lists who the campaign would reach and, under `--confirm`, sends to each.
 ///
 /// # Errors
@@ -667,10 +746,10 @@ async fn feedback_ask(s: &Services, ask: &FeedbackAskArgs) -> anyhow::Result<()>
         .secret()
         .context("EMAIL_UNSUBSCRIBE_SECRET is not set; nothing sent")?;
     let reply_to = s.support.as_ref();
-    let (mut sent, mut skipped, mut failed) = (0_usize, 0_usize, 0_usize);
+    let mut tally = Tally::default();
     for (i, recipient) in recipients.iter().enumerate() {
         if i > 0 {
-            tokio::time::sleep(FEEDBACK_SEND_GAP).await;
+            tokio::time::sleep(CAMPAIGN_SEND_GAP).await;
         }
         let urls = unsubscribe_urls(s, secret, recipient.user_id);
         let email = feedback_ask::compose(recipient, &urls, reply_to);
@@ -685,32 +764,79 @@ async fn feedback_ask(s: &Services, ask: &FeedbackAskArgs) -> anyhow::Result<()>
         .await
         .with_context(|| format!("sending to {}", recipient.username))?;
         let line = recipient_line(recipient);
+        tally.record(&line, outcome);
+    }
+    report(&tally.summary(&ask.campaign));
+    Ok(())
+}
+
+/// `verify-again`: lists who a new verification link would go to and the other links left unused
+/// and, under `--confirm`, sends to each.
+///
+/// # Errors
+///
+/// A database failure.
+async fn verify_again(s: &Services, verify: &VerifyAgainArgs) -> anyhow::Result<()> {
+    let recipients = s
+        .outreach
+        .fetch_unverified_since(&verify.campaign, verify.since)
+        .await?;
+    if !verify.confirm {
+        for recipient in &recipients {
+            report(&unverified_line(recipient));
+        }
+        let unused = s.outreach.count_unused_links_since(verify.since).await?;
+        report(&format!(
+            "also since {}, left alone: {} email change(s) still waiting, {} account(s) with an unused password reset link",
+            verify.since, unused.email_changes, unused.password_resets
+        ));
+        report(&format!(
+            "dry run: {} account(s) would get \"{}\" for {}; nothing sent, --confirm sends",
+            recipients.len(),
+            verify_again::SUBJECT,
+            verify.campaign
+        ));
+        return Ok(());
+    }
+    let mut tally = Tally::default();
+    for (i, recipient) in recipients.iter().enumerate() {
+        if i > 0 {
+            tokio::time::sleep(CAMPAIGN_SEND_GAP).await;
+        }
+        let outcome = admin::verify_again(
+            &s.auth,
+            &s.outreach,
+            &s.metrics,
+            s.sender.as_ref(),
+            &verify.campaign,
+            recipient.user_id,
+            &s.support,
+        )
+        .await
+        .with_context(|| format!("sending to {}", recipient.username))?;
+        let line = unverified_line(recipient);
         match outcome {
-            SendOutcome::Sent => {
-                sent = sent.saturating_add(1);
-                report(&format!("sent     {line}"));
-            }
-            SendOutcome::AlreadyClaimed => {
-                skipped = skipped.saturating_add(1);
-                report(&format!("skipped  {line} (already claimed)"));
-            }
-            SendOutcome::Failed(e) => {
-                failed = failed.saturating_add(1);
-                report(&format!("failed   {line}: {e}; a rerun tries again"));
-            }
-            SendOutcome::Unknown(e) => {
-                failed = failed.saturating_add(1);
-                report(&format!(
-                    "unknown  {line}: {e}; it may have gone, so the row stays pending and a rerun skips it"
-                ));
-            }
+            VerifyAgainOutcome::Send(outcome) => tally.record(&line, outcome),
+            VerifyAgainOutcome::Skipped(skip) => tally.skip(
+                &line,
+                match skip {
+                    VerifyAgainSkip::Verified => "verified since",
+                    VerifyAgainSkip::Locked => "locked since",
+                    VerifyAgainSkip::Gone => "deleted since",
+                },
+            ),
         }
     }
-    report(&format!(
-        "{}: {sent} sent, {skipped} skipped, {failed} failed or unknown",
-        ask.campaign
-    ));
+    report(&tally.summary(&verify.campaign));
     Ok(())
+}
+
+/// One unverified recipient's line in the list.
+fn unverified_line(recipient: &verify_again::Recipient) -> String {
+    format!(
+        "{}  {}  signed up {}",
+        recipient.username, recipient.email, recipient.signed_up_at
+    )
 }
 
 /// `removed-printings`: downloads today's `default_cards` bulk file and prints what zervice's
@@ -791,7 +917,8 @@ mod tests {
             | Command::Delete(_)
             | Command::ChangeEmail(_)
             | Command::RemovedPrintings
-            | Command::FeedbackAsk(_)) => Err(clap::Error::raw(
+            | Command::FeedbackAsk(_)
+            | Command::VerifyAgain(_)) => Err(clap::Error::raw(
                 ErrorKind::InvalidSubcommand,
                 format!("not a rename: {other:?}"),
             )),
@@ -1195,6 +1322,35 @@ mod tests {
             &["feedback-ask", "--campaign", "x", "--min-swipes", "-1"][..],
         ] {
             assert!(command(args).is_err(), "{args:?}");
+        }
+    }
+
+    #[test]
+    fn verify_again_reads_its_campaign_and_instant_and_sends_only_with_confirm() {
+        let args = [
+            "verify-again",
+            "--campaign",
+            "verify-2026-12",
+            "--since",
+            "2026-12-18T21:40:00-08:00",
+        ];
+        let listing = command(&args).unwrap();
+        assert_eq!(listing.mail(), AdminMail::Silent, "a list can't send");
+        let Command::VerifyAgain(verify) = listing else {
+            panic!("a verify-again");
+        };
+        assert_eq!(verify.campaign.as_ref(), "verify-2026-12");
+        assert_eq!(verify.since.to_rfc3339(), "2026-12-19T05:40:00+00:00");
+        assert!(!verify.confirm, "a dry run unless --confirm");
+
+        let sending = command(&[&args[..], &["--confirm"]].concat()).unwrap();
+        assert_eq!(sending.mail(), AdminMail::Sends);
+
+        for bad in ["2026-12-18T21:40:00", "yesterday"] {
+            assert!(
+                command(&["verify-again", "--campaign", "x", "--since", bad]).is_err(),
+                "{bad}: an instant names its offset"
+            );
         }
     }
 }

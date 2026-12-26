@@ -909,17 +909,17 @@ where
 
     // == email verification ==
 
-    async fn send_verification_email(
+    async fn issue_verification_link(
         &self,
         user_id: Uuid,
-        to_email: &str,
-    ) -> Result<(), anyhow::Error> {
+        lifetime: Duration,
+    ) -> Result<String, anyhow::Error> {
         self.auth_repo
             .delete_email_verification_tokens(user_id)
             .await?;
 
         let (raw, hash) = generate_hex_token();
-        let expires_at = expiry_from_now(VERIFY_EMAIL_LINK_LIFETIME)?;
+        let expires_at = expiry_from_now(lifetime)?;
 
         self.auth_repo
             .store_email_verification_token(user_id, hash, expires_at)
@@ -938,6 +938,17 @@ where
             raw_token = %raw,
             "DEV ONLY: email verification link (or POST the raw_token to /api/auth/verify-email)"
         );
+        Ok(link)
+    }
+
+    async fn send_verification_email(
+        &self,
+        user_id: Uuid,
+        to_email: &str,
+    ) -> Result<(), anyhow::Error> {
+        let link = self
+            .issue_verification_link(user_id, VERIFY_EMAIL_LINK_LIFETIME)
+            .await?;
         let html = verification_html(&link);
 
         self.email_sender

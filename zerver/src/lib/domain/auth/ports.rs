@@ -5,7 +5,7 @@
 
 use std::future::Future;
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, Duration, Utc};
 use uuid::Uuid;
 use zwipe_core::domain::Email;
 use zwipe_core::domain::auth::models::platform::ClientPlatform;
@@ -563,6 +563,14 @@ pub trait AuthService: Clone + Send + Sync + 'static {
     ) -> impl Future<Output = Result<Option<Uuid>, RevokeSessionsError>> + Send;
 
     // == email verification ==
+
+    /// Makes a verification link good for `lifetime`, replacing any earlier one the account has,
+    /// and sends nothing.
+    fn issue_verification_link(
+        &self,
+        user_id: Uuid,
+        lifetime: Duration,
+    ) -> impl Future<Output = Result<String, anyhow::Error>> + Send;
 
     /// Generates and stores a verification token, then sends the verification email.
     ///

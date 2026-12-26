@@ -2,9 +2,11 @@
 
 use std::future::Future;
 
+use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use crate::domain::outreach::models::campaign::{Campaign, Recipient, SendStatus};
+use crate::domain::outreach::models::verify_again::{self, UnusedLinks};
 
 /// A database failure in an outreach operation.
 #[derive(Debug, thiserror::Error)]
@@ -29,6 +31,21 @@ pub trait OutreachRepository: Clone + Send + Sync + 'static {
         campaign: &Campaign,
         min_swipes: u64,
     ) -> impl Future<Output = Result<Vec<Recipient>, OutreachError>> + Send;
+
+    /// The accounts `campaign` can send a new verification link, oldest sign-up first: not
+    /// verified, not locked, with no pending or sent row for it, and signed up or sent a
+    /// verification link at or after `since`. An opted-out account is included.
+    fn fetch_unverified_since(
+        &self,
+        campaign: &Campaign,
+        since: DateTime<Utc>,
+    ) -> impl Future<Output = Result<Vec<verify_again::Recipient>, OutreachError>> + Send;
+
+    /// Counts the email change and password reset links made at or after `since` and not used.
+    fn count_unused_links_since(
+        &self,
+        since: DateTime<Utc>,
+    ) -> impl Future<Output = Result<UnusedLinks, OutreachError>> + Send;
 
     /// Claims `user_id` for `campaign` as pending, unless a pending or sent row holds it already.
     /// A failed row is claimed again. `true` when this call claimed it.

@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n                   (SELECT COUNT(*) FROM email_change_requests\n                    WHERE created_at >= $1 AND expires_at > NOW()) AS \"email_changes!\",\n                   (SELECT COUNT(DISTINCT user_id) FROM password_reset_tokens\n                    WHERE created_at >= $1) AS \"password_resets!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "email_changes!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "password_resets!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Timestamptz"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "500003dd45b1a3ed407b55b3f9cc6b8ed155c9da41bb223ae5b6e5947535c64c"
+}

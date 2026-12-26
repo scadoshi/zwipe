@@ -10,6 +10,7 @@ use zwipe_core::domain::Email;
 use zwipe_core::domain::user::User;
 use zwipe_core::domain::user::username::Username;
 
+use crate::domain::auth::models::account_ref::{AccountRef, FetchAccountError};
 use crate::domain::auth::ports::AuthService;
 use crate::domain::auth::requests::admin_change_email::AdminChangeEmailError;
 use crate::domain::auth::requests::change_username::ChangeUsernameError;
@@ -20,6 +21,7 @@ use crate::domain::email::ports::EmailSender;
 use crate::domain::metrics::models::kinds::{AdminAction, AuditAction};
 use crate::domain::metrics::ports::MetricsService;
 use crate::domain::outreach::models::campaign::{Campaign, Recipient};
+use crate::domain::outreach::models::verify_again;
 use crate::domain::outreach::ports::{OutreachError, OutreachRepository};
 use crate::domain::outreach::services::{self as outreach, SendOutcome};
 use crate::domain::user::models::account_summary::AccountSummary;
@@ -310,4 +312,84 @@ pub async fn send_feedback_ask<R: OutreachRepository>(
         log_action(metrics, recipient.user_id, AdminAction::FeedbackAsk).await;
     }
     Ok(outcome)
+}
+
+/// What [`verify_again`] did for one account.
+#[derive(Debug)]
+pub enum VerifyAgainOutcome {
+    /// The account was claimed or already held, as the [`SendOutcome`] says.
+    Send(SendOutcome),
+    /// The account no longer needs the email or can't have it, so nothing was claimed or sent.
+    Skipped(VerifyAgainSkip),
+}
+
+/// Why [`verify_again`] passed an account over.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VerifyAgainSkip {
+    /// Its email is verified.
+    Verified,
+    /// An admin locked it.
+    Locked,
+    /// It was deleted.
+    Gone,
+}
+
+/// Sends `user_id` a new verification link good for [`verify_again::LINK_LIFETIME`], at most once
+/// for `campaign`, with replies going to `reply_to`.
+///
+/// The account is read again first, so one verified, locked or deleted since it was listed is
+/// skipped, and the email goes to the address it has at that moment. The row is claimed before
+/// the link is made: a link replaces the account's last one, and an account already sent the
+/// campaign must keep the link it holds. A send the provider took writes the
+/// `verification_email_sent` audit row and the `resend_verification` action, as
+/// [`resend_verification`] does.
+///
+/// # Errors
+///
+/// A database failure. One while making the link marks the row failed, so a rerun tries the
+/// account again.
+pub async fn verify_again<R: OutreachRepository>(
+    auth: &impl AuthService,
+    outreach: &outreach::Service<R>,
+    metrics: &impl MetricsService,
+    sender: &dyn EmailSender,
+    campaign: &Campaign,
+    user_id: Uuid,
+    reply_to: &Email,
+) -> anyhow::Result<VerifyAgainOutcome> {
+    let user = match auth.fetch_account(&AccountRef::Id(user_id)).await {
+        Ok(user) => user,
+        Err(FetchAccountError::NotFound(_)) => {
+            return Ok(VerifyAgainOutcome::Skipped(VerifyAgainSkip::Gone));
+        }
+        Err(e @ FetchAccountError::Database(_)) => return Err(e.into()),
+    };
+    if user.email_verified_at.is_some() {
+        return Ok(VerifyAgainOutcome::Skipped(VerifyAgainSkip::Verified));
+    }
+    if auth.fetch_account_lock(user_id).await?.is_some() {
+        return Ok(VerifyAgainOutcome::Skipped(VerifyAgainSkip::Locked));
+    }
+    if !outreach.claim(campaign, user_id).await? {
+        return Ok(VerifyAgainOutcome::Send(SendOutcome::AlreadyClaimed));
+    }
+    let link = match auth
+        .issue_verification_link(user_id, verify_again::LINK_LIFETIME)
+        .await
+    {
+        Ok(link) => link,
+        Err(e) => {
+            outreach.release(campaign, user_id).await?;
+            return Err(e);
+        }
+    };
+    let email = verify_again::compose(&user.username, &user.email, &link, reply_to);
+    let outcome = outreach
+        .send_claimed(sender, campaign, user_id, email)
+        .await?;
+    if matches!(outcome, SendOutcome::Sent) {
+        audit(metrics, user_id, AuditAction::VerificationEmailSent).await;
+        log_action(metrics, user_id, AdminAction::ResendVerification).await;
+    }
+    Ok(VerifyAgainOutcome::Send(outcome))
 }

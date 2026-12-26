@@ -1,5 +1,6 @@
 //! Outreach repository: email opt-outs and campaign sends.
 
+use chrono::{DateTime, Utc};
 use sqlx::query;
 use uuid::Uuid;
 use zwipe_core::domain::Email;
@@ -7,6 +8,7 @@ use zwipe_core::domain::user::username::Username;
 
 use crate::domain::outreach::models::campaign::{Campaign, Recipient, SendStatus};
 use crate::domain::outreach::models::feedback_ask;
+use crate::domain::outreach::models::verify_again::{self, UnusedLinks};
 use crate::domain::outreach::ports::{OutreachError, OutreachRepository};
 use crate::outbound::sqlx::postgres::Postgres;
 
@@ -86,6 +88,71 @@ impl OutreachRepository for Postgres {
             });
         }
         Ok(recipients)
+    }
+
+    async fn fetch_unverified_since(
+        &self,
+        campaign: &Campaign,
+        since: DateTime<Utc>,
+    ) -> Result<Vec<verify_again::Recipient>, OutreachError> {
+        let rows = query!(
+            r#"SELECT u.id, u.username, u.email, u.created_at
+               FROM users u
+               WHERE u.email_verified_at IS NULL
+                 AND u.locked_at IS NULL
+                 AND (
+                     u.created_at >= $2
+                     OR EXISTS (
+                         SELECT 1 FROM email_verification_tokens t
+                         WHERE t.user_id = u.id AND t.created_at >= $2
+                     )
+                 )
+                 AND NOT EXISTS (
+                     SELECT 1 FROM email_campaign_send s
+                     WHERE s.campaign = $1 AND s.user_id = u.id AND s.status <> 'failed'
+                 )
+               ORDER BY u.created_at, u.username"#,
+            campaign.as_ref(),
+            since,
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(db)?;
+        let mut recipients = Vec::with_capacity(rows.len());
+        for row in rows {
+            let username = Username::new(&row.username)
+                .map_err(|e| OutreachError::Database(anyhow::anyhow!("stored username: {e}")))?;
+            let email = Email::new(&row.email)
+                .map_err(|e| OutreachError::Database(anyhow::anyhow!("stored email: {e}")))?;
+            recipients.push(verify_again::Recipient {
+                user_id: row.id,
+                username,
+                email,
+                signed_up_at: row.created_at,
+            });
+        }
+        Ok(recipients)
+    }
+
+    async fn count_unused_links_since(
+        &self,
+        since: DateTime<Utc>,
+    ) -> Result<UnusedLinks, OutreachError> {
+        let counts = query!(
+            r#"SELECT
+                   (SELECT COUNT(*) FROM email_change_requests
+                    WHERE created_at >= $1 AND expires_at > NOW()) AS "email_changes!",
+                   (SELECT COUNT(DISTINCT user_id) FROM password_reset_tokens
+                    WHERE created_at >= $1) AS "password_resets!""#,
+            since,
+        )
+        .fetch_one(&self.pool)
+        .await
+        .map_err(db)?;
+        Ok(UnusedLinks {
+            email_changes: counts.email_changes,
+            password_resets: counts.password_resets,
+        })
     }
 
     async fn claim_send(&self, campaign: &Campaign, user_id: Uuid) -> Result<bool, OutreachError> {
