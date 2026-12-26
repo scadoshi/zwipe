@@ -36,6 +36,7 @@ pub const UPCOMING: &[Release] = &[
             "Two-faced cards in the Home hand flip or meld in place, and the card opens on the side you left showing",
             "A card opened from the Home hand settles back into its own gap when you close it, and clicking another card right away opens that one",
             "An opened card's Flip or Meld sits beside its page button",
+            "With Reduce Motion on, swiping cards works the way it does everywhere else",
             "Card images have the printed card's own rounded corners, with no light specks at the edges",
             "Every dock's Filter button has an x beside it while a filter is on, which clears it at once",
             "Playstyle colors on Home show their symbol and percent wherever they fit",

@@ -4,7 +4,8 @@
 //!
 //! The gesture runs in [`SWIPE_JS`], on a stack whose root has the `dynamic-swipe` class and the
 //! `data-dynamic-host` and `data-allowed` attributes from [`DynamicSwipe`]. It takes the top
-//! card's pointer from the stack, so the stack's own drag never starts, and reports to Rust only
+//! card's pointer from the page, and a press that lands beside that card while it comes back from
+//! an undo, so no swipe made during a return is lost. It reports to Rust only
 //! what the gesture came to ([`Gesture`]): a throw, which the stack plays as a swipe whose exiting
 //! card carries the [`Throw`], or a tap, which the stack reads for its double tap. A release reads
 //! as a direction by its angle, within [`SECTOR_DEG`] of an axis; between two is a dead zone,
@@ -14,8 +15,8 @@
 //!
 //! An exiting card with a throw (`dynamic-exit`, its `data-throw` from [`Throw::data`]) is flown by
 //! the script from where the throw left it, at the throw's velocity, turning on as it goes, and
-//! ends with an `animationend`, as a keyframe exit does. Reduced motion turns it all off: the stack
-//! swipes as it always has.
+//! ends with an `animationend`, as a keyframe exit does. It is every stack's only swipe, so it
+//! plays the same under reduced motion.
 //!
 //! A mouse over the stack, with no button down, has the whole stack lean toward it: the root takes
 //! the `dyn-hover` class and the pointer's offset from the top card's center as `--dyn-hx` and
@@ -54,8 +55,15 @@ const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
   // starts within EDGE px of the left edge is the system's back swipe, never a drag.
   const TURN_PER_WIDTH = 24, COMMIT_PX = __COMMIT__, SECTOR = __SECTOR__, THROW = 1400, FLY_MS = 420, TAP = 10, STEPS = 24, EDGE = 24;
   const DIRS = ['left', 'right', 'up', 'down'];
-  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const topOf = (t) => (t instanceof Element && !t.closest('button') ? t.closest('.dynamic-swipe > .swipe-stack-card.top') : null);
+  // The card a press at `t` takes: the top one, also when the press lands on the stack beside it
+  // while it comes back from an undo, still on its way in.
+  const topOf = (t) => {
+    if (!(t instanceof Element) || t.closest('button')) return null;
+    const card = t.closest('.dynamic-swipe > .swipe-stack-card.top');
+    if (card) return card;
+    const root = t.closest('.dynamic-swipe');
+    return root && root.querySelector(':scope > .swipe-stack-card.top[class*=card-stack-enter-]');
+  };
   // The direction a release points, or null in the dead zone between two.
   const sector = (x, y) => {
     const a = (Math.atan2(-y, x) * 180) / Math.PI;
@@ -91,14 +99,14 @@ const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
   for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mousemove', 'mouseup']) {
     addEventListener(type, (e) => {
       if (type === 'touchstart' && e.touches.length === 1) edge = e.touches[0].clientX < EDGE;
-      if (!(drag || (!edge && topOf(e.target) && !still()))) return;
+      if (!(drag || (!edge && topOf(e.target)))) return;
       e.stopPropagation();
       if (type === 'touchmove' && e.cancelable) e.preventDefault();
     }, { capture: true, passive: false });
   }
   addEventListener('pointerdown', (e) => {
     const el = topOf(e.target);
-    if (!el || e.button !== 0 || still() || drag || e.clientX < EDGE) return;
+    if (!el || e.button !== 0 || drag || e.clientX < EDGE) return;
     e.stopPropagation();
     el.setPointerCapture(e.pointerId);
     const r = el.getBoundingClientRect(), root = el.parentElement;
@@ -134,6 +142,9 @@ const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
     const v = f ? [f.vx, f.vy] : dist >= COMMIT_PX ? [d.x, d.y] : null;
     const dir = v && sector(v[0], v[1]);
     if (!dir || !(d.root.dataset.allowed || '').split(' ').includes(dir)) { spring(d.root); return; }
+    // An earlier undo can take the card off the top mid-swipe. A down swipe still undoes; any
+    // other would act on a card nobody touched.
+    if (dir !== 'down' && !d.el.classList.contains('top')) { spring(d.root); return; }
     if (dir === 'down') { spring(d.root); tell(d.root, [0, 3, 0, 0, 0, 0, 0, 0]); return; }
     const vx = f ? f.vx : (d.x / dist) * THROW, vy = f ? f.vy : (d.y / dist) * THROW;
     // The thrown card flies at once, from where it was let go, still the top layer
@@ -142,10 +153,8 @@ const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
     d.el.dataset.flung = '';
     d.el.style.translate = d.x.toFixed(1) + 'px ' + d.y.toFixed(1) + 'px';
     d.el.style.rotate = d.rot.toFixed(2) + 'deg';
-    if (!still()) {
-      const frames = path(d.el, d.x, d.y, d.rot, vx, vy, d.turn), start = document.timeline.currentTime;
-      flight = { frames, start, anim: play(d.el, frames, start) };
-    }
+    const frames = path(d.el, d.x, d.y, d.rot, vx, vy, d.turn), start = document.timeline.currentTime;
+    flight = { frames, start, anim: play(d.el, frames, start) };
     place(d.root, 0, 0, 0);
     tell(d.root, [0, DIRS.indexOf(dir), d.x, d.y, d.rot, vx, vy, d.turn]);
   };
@@ -181,7 +190,7 @@ const SWIPE_JS: &str = r"if (!window.__zwipeDynamic) {
     const now = document.timeline.currentTime, taken = flight, age = taken ? now - taken.start : Infinity;
     flight = null;
     if (taken) taken.anim.cancel();
-    if (still() || !Math.hypot(vx, vy)) { end(); return; }
+    if (!Math.hypot(vx, vy)) { end(); return; }
     // The exiting card of the throw just let go goes on with its flight; one that came after the
     // flight was over has already gone.
     if (age < FLY_MS) { play(el, taken.frames, taken.start).onfinish = end; return; }
@@ -381,7 +390,7 @@ fn swipe_of(flag: u8) -> Option<Swipe> {
 /// A stack's dynamic swipe, from [`use_dynamic_swipe`]: what its root carries.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DynamicSwipe {
-    /// Whether dynamic is on: asked for, and motion not reduced.
+    /// Whether the stack takes the dynamic swipe: always.
     pub on: bool,
     /// The root's `data-dynamic-host`.
     pub host: u32,
@@ -407,11 +416,10 @@ impl DynamicSwipe {
 /// The next host's number, one per stack, so each stack hears its own gestures.
 static NEXT_HOST: AtomicU32 = AtomicU32::new(1);
 
-/// Turns dynamic on for a stack unless motion is reduced, calling `on_gesture` with what each
-/// gesture on its top card comes to. Call it every render.
+/// Sets a stack up for the dynamic swipe, calling `on_gesture` with what each gesture on its top
+/// card comes to. Call it every render.
 pub fn use_dynamic_swipe(on_gesture: Callback<Gesture>) -> DynamicSwipe {
     crate::use_card_motion();
-    let reduced = crate::media::use_media("(prefers-reduced-motion: reduce)".to_owned());
     let host = use_hook(|| NEXT_HOST.fetch_add(1, Ordering::Relaxed));
     use_hook(move || {
         let script = SWIPE_JS
@@ -433,10 +441,7 @@ pub fn use_dynamic_swipe(on_gesture: Callback<Gesture>) -> DynamicSwipe {
             "if (window.__zwipeDynamic) delete window.__zwipeDynamic.hosts[{host}];"
         ));
     });
-    DynamicSwipe {
-        on: !reduced(),
-        host,
-    }
+    DynamicSwipe { on: true, host }
 }
 
 #[cfg(test)]

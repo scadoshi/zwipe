@@ -178,18 +178,6 @@
     cursor: grabbing;
 }
 
-/* A leaving card flies off slower than the app's. swipe_stack.rs's EXIT_MS
-   holds the same length, for when the next press plays. */
-.web-swipe-stack {
-    --web-swipe-exit: 0.32s;
-}
-
-.web-swipe-stack .swipe-stack-card.swipe-stack-exiting.card-stack-exit-left,
-.web-swipe-stack .swipe-stack-card.swipe-stack-exiting.card-stack-exit-right,
-.web-swipe-stack .swipe-stack-card.swipe-stack-exiting.card-stack-exit-up {
-    animation-duration: var(--web-swipe-exit);
-}
-
 /* ---- Large overlays (Oracle tag examples, the dictionary) ---- */
 
 /* Below the breakpoint these are the app's full-screen overlays. On a wide

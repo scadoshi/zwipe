@@ -2,7 +2,8 @@
 //! and shuts at once, nothing pulses, and nothing slides, drops or eases in on a transform or a
 //! layout property. Each sheet answers for its own rules with a reduced-motion rule naming the
 //! same selector. An animation the code waits on to end runs for 1ms there, so its
-//! `animationend` still comes.
+//! `animationend` still comes. The swipe is the one exception, the same for everyone
+//! ([`SWIPE_MOVES`]).
 
 #![expect(
     clippy::string_slice,
@@ -39,6 +40,16 @@ const SHEETS: [(&str, &str); 11] = [
 /// Keyframes that place a dock as the page scrolls (scroll-driven), which is position rather
 /// than motion, and the spinner, whose turning is the message.
 const KEPT: [&str; 3] = ["footer-rise", "web-dock-panel-rise", "spin"];
+
+/// The swipe's own moves: the card springing home after a short swipe, and coming back in on an
+/// undo. Everyone gets the one swipe, and there is no still version of it. Each must be a
+/// moving rule with no reduced-motion answer, so a name that stops needing this fails the test.
+const SWIPE_MOVES: [&str; 4] = [
+    ".dynamic-swipe.dyn-spring > .swipe-stack-card.top",
+    ".swipe-stack-card.top.card-stack-enter-left",
+    ".swipe-stack-card.top.card-stack-enter-right",
+    ".swipe-stack-card.top.card-stack-enter-up",
+];
 
 /// Properties whose transition moves something or makes the page lay out again.
 const MOVING: [&str; 14] = [
@@ -217,6 +228,7 @@ fn every_moving_rule_in_zwipe_s_sheets_has_a_reduced_motion_answer() {
         .flat_map(|(_, css)| moving_keyframes(css))
         .collect();
     let mut missing = Vec::new();
+    let mut swipe_moves = HashSet::new();
     for (sheet, css) in SHEETS {
         let rules = rules(css);
         let mut answered: HashMap<String, Vec<&Rule>> = HashMap::new();
@@ -245,6 +257,12 @@ fn every_moving_rule_in_zwipe_s_sheets_has_a_reduced_motion_answer() {
                     a.value("transition")
                         .is_some_and(|v| v == "none" || !moves(v))
                 });
+                let unanswered =
+                    (animates && !stills_animation) || (transitions && !stills_transition);
+                if unanswered && let Some(name) = SWIPE_MOVES.iter().find(|m| *m == selector) {
+                    swipe_moves.insert(*name);
+                    continue;
+                }
                 if animates && !stills_animation {
                     missing.push(format!(
                         "{sheet}: {selector} (animation: {})",
@@ -265,6 +283,14 @@ fn every_moving_rule_in_zwipe_s_sheets_has_a_reduced_motion_answer() {
         "{} without a reduced-motion answer:\n{}",
         missing.len(),
         missing.join("\n")
+    );
+    let unneeded: Vec<&str> = SWIPE_MOVES
+        .into_iter()
+        .filter(|name| !swipe_moves.contains(name))
+        .collect();
+    assert!(
+        unneeded.is_empty(),
+        "no longer moving without an answer, so drop them from SWIPE_MOVES: {unneeded:?}"
     );
 }
 

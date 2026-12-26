@@ -1,13 +1,13 @@
-//! The swipe surface for a browser: the app's stack of cards, dragged with
+//! The swipe surface for a browser: the app's stack of cards, swiped with
 //! the mouse or a finger, plus arrow keys and one button per direction.
 //!
-//! A drag commits past [`COMMIT_PX`] along its axis; a shorter one springs
-//! back. A committed card flies off on the app's exit keyframes while the
-//! host's handler runs at once, so the next card takes a drag right away. A
-//! down swipe never moves the card: it is the host's undo. The keys and the
-//! dock's buttons ([`SwipeDock`]) go through [`SwipeControl`], so they
-//! animate the same way a drag does, and a press before the last card is half way out is dropped, so
-//! two exits overlap at most by half.
+//! The dynamic swipe ([`use_dynamic_swipe`](crate::use_dynamic_swipe)) is its
+//! only drag. A thrown card flies off while the host's handler runs at once,
+//! so the next card takes a drag right away. A down swipe never throws the
+//! card: it is the host's undo. The keys and the dock's buttons
+//! ([`SwipeDock`]) go through [`SwipeControl`] and throw the card from rest,
+//! and a press before the last card is half way out is dropped, so two exits
+//! overlap at most by half.
 
 use std::collections::{HashMap, HashSet};
 
@@ -29,24 +29,8 @@ use crate::swipe_lean::Lean;
 /// A drag this far along its axis, in pixels, commits; the app's distance.
 pub const COMMIT_PX: f64 = 90.0;
 
-/// Degrees of tilt per pixel of horizontal drag, as in the app.
-const TILT_PER_PX: f64 = 0.06;
-
-/// Installs, once per page, a capture of a mouse or pen press on a web swipe stack's top card (or
-/// the stack, during an undo's return) to that element, so the drag keeps its moves, its release
-/// and no leave while the pointer runs past the card's box or over what sits beside it. A touch is
-/// captured by the browser already.
-const DRAG_CAPTURE_JS: &str = r"if (!window.__zwipeDragCapture) {
-  window.__zwipeDragCapture = true;
-  document.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'touch' || !(e.target instanceof Element) || e.target.closest('button')) return;
-    const el = e.target.closest('.web-swipe-stack > .swipe-stack-card.top') || e.target.closest('.web-swipe-stack');
-    if (el) try { el.setPointerCapture(e.pointerId); } catch (_) {}
-  }, true);
-}";
-
-/// How long a card's exit runs on the web, in milliseconds: `web.css`'s
-/// `--web-swipe-exit`.
+/// How long a card takes to leave, in milliseconds, as key and button presses
+/// are paced.
 const EXIT_MS: i64 = 320;
 
 /// How long after a card starts flying off a key or button press plays:
@@ -100,8 +84,7 @@ impl Swipe {
         }
     }
 
-    /// The direction a card leaves by, for the exit keyframe and the screen's model; `None` for
-    /// down, which undoes.
+    /// The direction a card leaves by, for the screen's model; `None` for down, which undoes.
     #[must_use]
     pub fn exit(self) -> Option<Direction> {
         match self {
@@ -118,27 +101,6 @@ impl Swipe {
     /// overlap. Down always plays, having no exit.
     fn plays_after(self, since_last_exit_ms: Option<i64>) -> bool {
         self == Self::Down || since_last_exit_ms.is_none_or(|ms| ms >= PRESS_GAP_MS)
-    }
-
-    /// The swipe a drag of `(dx, dy)` pixels makes, if it went far enough.
-    /// The longer axis decides.
-    #[must_use]
-    pub fn of_drag(dx: f64, dy: f64) -> Option<Self> {
-        if dx.abs() >= dy.abs() {
-            if dx >= COMMIT_PX {
-                Some(Self::Right)
-            } else if dx <= -COMMIT_PX {
-                Some(Self::Left)
-            } else {
-                None
-            }
-        } else if dy <= -COMMIT_PX {
-            Some(Self::Up)
-        } else if dy >= COMMIT_PX {
-            Some(Self::Down)
-        } else {
-            None
-        }
     }
 }
 
@@ -310,9 +272,8 @@ pub fn use_swipe_control() -> SwipeControl {
     }
 }
 
-/// A swipe the stack plays: the direction, the card, where it was let go, and the dynamic throw
-/// it flies on, if any.
-type Thrown = (Swipe, Card, (f64, f64), Option<crate::Throw>);
+/// A swipe the stack plays: the direction, the card and the throw it flies on.
+type Thrown = (Swipe, Card, crate::Throw);
 
 /// One committed card on its way off the stack.
 #[derive(Debug, Clone, PartialEq)]
@@ -321,24 +282,8 @@ struct Exiting {
     /// The face it shows as it goes.
     face: usize,
     card: Card,
-    direction: Direction,
-    from_x: f64,
-    from_y: f64,
-    /// The dynamic throw it flies on, or none for the keyframe exit.
-    throw: Option<crate::Throw>,
-}
-
-/// Where a drag started and where it is now, in window pixels.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-struct Drag {
-    start: (f64, f64),
-    now: (f64, f64),
-}
-
-impl Drag {
-    fn delta(self) -> (f64, f64) {
-        (self.now.0 - self.start.0, self.now.1 - self.start.1)
-    }
+    /// The throw it flies on.
+    throw: crate::Throw,
 }
 
 /// The stack: `cards` top first, of which only the top takes input. A swipe
@@ -357,9 +302,9 @@ impl Drag {
 /// ([`CardLift`](crate::CardLift)) to fill most of the screen; a tap never
 /// moves the card far enough to swipe, and nothing waits on a single tap,
 /// which does nothing. The top card takes the
-/// dynamic swipe ([`use_dynamic_swipe`](crate::use_dynamic_swipe)) unless
-/// motion is reduced: it moves and turns with the finger and flies off as
-/// thrown, and keys and buttons throw it from rest.
+/// dynamic swipe ([`use_dynamic_swipe`](crate::use_dynamic_swipe)): it moves
+/// and turns with the finger and flies off as thrown, and keys and buttons
+/// throw it from rest.
 ///
 /// A host that clips the stack can pass `lift_target` and render [`StackLift`] outside the clip
 /// with the same signal. Otherwise the stack renders the lifted card beside the pile.
@@ -377,10 +322,6 @@ pub fn SwipeStack(
     #[props(default)] faces: Option<Signal<HashMap<Uuid, usize>>>,
     #[props(default)] lift_target: Option<Signal<Option<(ScryfallData, usize)>>>,
 ) -> Element {
-    let mut drag: Signal<Option<Drag>> = use_signal(|| None);
-    use_hook(|| {
-        document::eval(DRAG_CAPTURE_JS);
-    });
     let mut taps = use_signal(DoubleTap::new);
     let local_lift = use_signal(|| None);
     let mut lifted = lift_target.unwrap_or(local_lift);
@@ -395,7 +336,7 @@ pub fn SwipeStack(
     let top = cards.first().cloned();
     let allowed_for_control = allowed.clone();
 
-    let commit = use_callback(move |(swipe, card, from, throw): Thrown| {
+    let commit = use_callback(move |(swipe, card, throw): Thrown| {
         control.fire(swipe);
         // A swipe while the top card enters takes that card where it is: its
         // enter ends now, so the card under it comes up without one.
@@ -404,7 +345,7 @@ pub fn SwipeStack(
         {
             handler.call(());
         }
-        if let Some(direction) = swipe.exit() {
+        if swipe.exit().is_some() {
             throws.write().thrown(card.scryfall_data.id);
             exiting.write().push(Exiting {
                 key: Uuid::new_v4(),
@@ -412,9 +353,6 @@ pub fn SwipeStack(
                     f.peek().get(&card.scryfall_data.id).copied().unwrap_or(0)
                 }),
                 card: card.clone(),
-                direction,
-                from_x: from.0,
-                from_y: from.1,
                 throw,
             });
         }
@@ -436,8 +374,7 @@ pub fn SwipeStack(
         };
         match gesture {
             crate::Gesture::Thrown(swipe, throw) if allowed_for_gesture.contains(&swipe) => {
-                let thrown = swipe.exit().map(|_| throw);
-                commit.call((swipe, card, (throw.x, throw.y), thrown));
+                commit.call((swipe, card, throw));
             }
             crate::Gesture::Thrown(..) | crate::Gesture::Leaned(_) => {}
             crate::Gesture::Tapped { from, to, touch } => {
@@ -458,7 +395,6 @@ pub fn SwipeStack(
     // Only the start and end of a lean redraw the stack; the dock's buttons read each step.
     let leaning = use_memo(move || control.leaning().is_some());
     use_drop(move || control.end_lean());
-    let dynamic_on = dynamic.on;
     let dynamic_allowed = crate::DynamicSwipe::allowed(&allowed);
 
     // The details' Image button or its key: lift the top card, as a double tap does.
@@ -486,16 +422,12 @@ pub fn SwipeStack(
             return;
         }
         if let Some(card) = top {
-            let throw = dynamic_on.then(|| crate::Throw::from_rest(swipe));
-            commit.call((swipe, card, (0.0, 0.0), throw));
+            commit.call((swipe, card, crate::Throw::from_rest(swipe)));
         }
     }));
 
-    let allowed_for_release = allowed.clone();
-    let top_for_release = top;
     let shown: Vec<Card> = cards.into_iter().take(STACK_DEPTH).collect();
     let count = shown.len();
-    let allowed_up = allowed.contains(&Swipe::Up);
     let top_id = shown.first().map(|c| c.scryfall_data.id);
     let held = hold || ghost_held(top_id, &shown_cards.read(), painting());
     // A top whose image came in while it was the top has the grace to paint
@@ -515,27 +447,6 @@ pub fn SwipeStack(
     let layers = shown.into_iter().enumerate().rev().map(|(i, card)| {
         let is_top = i == 0;
         let z = count.saturating_sub(i);
-        let style = if is_top {
-            let (dx, dy) = drag().map_or_default(Drag::delta);
-            let horizontal = dx.abs() >= dy.abs();
-            let tx = if horizontal { dx } else { 0.0 };
-            let ty = if !horizontal && allowed_up {
-                dy.min(0.0)
-            } else {
-                0.0
-            };
-            let rot = tx * TILT_PER_PX;
-            let transition = if drag().is_some() {
-                "transition: transform 0s;"
-            } else {
-                "transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);"
-            };
-            format!(
-                "transform: translate({tx}px, {ty}px) rotate({rot}deg); {transition} z-index: {z};"
-            )
-        } else {
-            format!("z-index: {z};")
-        };
         let entering_class = match (is_top, entering) {
             (true, Some(Direction::Left)) => " card-stack-enter-left",
             (true, Some(Direction::Right)) => " card-stack-enter-right",
@@ -552,39 +463,21 @@ pub fn SwipeStack(
                 "swipe-stack-card{}{entering_class}",
                 if is_top { " top" } else { "" }
             ),
-            style,
+            style: format!("z-index: {z};"),
             loaded: shown_cards.read().contains(&id),
             card,
-            allowed: allowed.clone(),
         }
     });
 
     rsx! {
         div {
             class: format!(
-                "swipe-stack web-swipe-stack{}{}",
+                "swipe-stack web-swipe-stack{} dynamic-swipe",
                 if held { " ghost-held" } else { "" },
-                if dynamic_on { " dynamic-swipe" } else { "" },
             ),
             "data-leaning": leaning().then_some("true"),
             "data-dynamic-host": "{dynamic.host}",
             "data-allowed": "{dynamic_allowed}",
-            // The cards under the top take no pointer, so a press that misses
-            // the top card while it comes back from an undo lands here. It
-            // ends the return, the card at rest under the pointer, and drags
-            // the top card, so no swipe made during a return is lost.
-            onpointerdown: move |e: Event<PointerData>| {
-                let Some(handler) = on_entered.filter(|_| entering.is_some()) else {
-                    return;
-                };
-                handler.call(());
-                let p = e.client_coordinates();
-                drag.set(Some(Drag { start: (p.x, p.y), now: (p.x, p.y) }));
-            },
-            onpointermove: move |e: Event<PointerData>| follow(&mut drag, &e, control),
-            onpointerup: move |_| release(&mut drag, &allowed_for_release, top_for_release.clone(), commit, control),
-            onpointerleave: move |_| let_go(&mut drag, control),
-            onpointercancel: move |_| let_go(&mut drag, control),
             if held && ghost {
                 crate::GhostCard {}
             }
@@ -596,49 +489,6 @@ pub fn SwipeStack(
                     class: "{layer.class}",
                     style: "{layer.style}",
                     "aria-label": "{layer.name}",
-                    // Only the top card takes the pointer (the cards under it
-                    // have none), and the stack under it never sees its events.
-                    onpointerdown: move |e: Event<PointerData>| {
-                        e.stop_propagation();
-                        if !layer.is_top {
-                            return;
-                        }
-                        // A grab while the card comes back from an undo ends
-                        // the return, the card at rest, so the drag counts.
-                        if entering.is_some()
-                            && let Some(handler) = on_entered
-                        {
-                            handler.call(());
-                        }
-                        let p = e.client_coordinates();
-                        drag.set(Some(Drag { start: (p.x, p.y), now: (p.x, p.y) }));
-                    },
-                    onpointermove: move |e: Event<PointerData>| {
-                        e.stop_propagation();
-                        follow(&mut drag, &e, control);
-                    },
-                    onpointerup: move |e: Event<PointerData>| {
-                        e.stop_propagation();
-                        let start = (*drag.peek()).map(|d| d.start);
-                        if layer.is_top && let Some(start) = start {
-                            let p = e.client_coordinates();
-                            let pointer = if e.pointer_type() == "touch" { Pointer::Touch } else { Pointer::Mouse };
-                            if taps.write().release(pointer, start, (p.x, p.y), Utc::now()) {
-                                let id = layer.card.scryfall_data.id;
-                                let face = faces.map_or(0, |f| f.peek().get(&id).copied().unwrap_or(0));
-                                lifted.set(Some((layer.card.scryfall_data.clone(), face)));
-                            }
-                        }
-                        release(&mut drag, &layer.allowed, Some(layer.card.clone()), commit, control);
-                    },
-                    onpointerleave: move |e: Event<PointerData>| {
-                        e.stop_propagation();
-                        let_go(&mut drag, control);
-                    },
-                    onpointercancel: move |e: Event<PointerData>| {
-                        e.stop_propagation();
-                        let_go(&mut drag, control);
-                    },
                     onanimationend: move |_| {
                         if layer.is_top && entering.is_some()
                             && let Some(handler) = on_entered
@@ -728,50 +578,6 @@ struct Layer {
     /// Whether this stack already had the card's image in.
     loaded: bool,
     card: Card,
-    allowed: Vec<Swipe>,
-}
-
-/// Moves a drag in progress to the pointer in `e`, and notes its lean on `control`.
-fn follow(drag: &mut Signal<Option<Drag>>, e: &Event<PointerData>, control: SwipeControl) {
-    let current = *drag.peek();
-    if let Some(mut d) = current {
-        let p = e.client_coordinates();
-        d.now = (p.x, p.y);
-        drag.set(Some(d));
-        let (dx, dy) = d.delta();
-        control.lean(Lean::of_drag(dx, dy, COMMIT_PX));
-    }
-}
-
-/// Drops a drag in progress without a swipe.
-fn let_go(drag: &mut Signal<Option<Drag>>, control: SwipeControl) {
-    drag.set(None);
-    control.lean(None);
-}
-
-/// Ends a drag in progress: a swipe in `allowed` commits `card`; any other springs back.
-fn release(
-    drag: &mut Signal<Option<Drag>>,
-    allowed: &[Swipe],
-    card: Option<Card>,
-    commit: Callback<Thrown>,
-    control: SwipeControl,
-) {
-    control.lean(None);
-    let Some(d) = drag.take() else {
-        return;
-    };
-    let (dx, dy) = d.delta();
-    if let Some(swipe) = Swipe::of_drag(dx, dy).filter(|s| allowed.contains(s))
-        && let Some(card) = card
-    {
-        let from = if swipe == Swipe::Up {
-            (0.0, dy.min(0.0))
-        } else {
-            (dx, 0.0)
-        };
-        commit.call((swipe, card, from, None));
-    }
 }
 
 /// One stack card's image, the top one flippable, on its face in `faces` when
@@ -805,29 +611,17 @@ fn StackCardImage(
     }
 }
 
-/// One card flying off on its exit keyframe, keyed by its own id so the
+/// One card flying off on its throw, keyed by its own id so the
 /// cards still flying keep their place when another one lands. `on_end`
 /// takes the id once the flight ends.
 #[component]
 fn ExitingCard(gone: Exiting, on_end: EventHandler<Uuid>) -> Element {
     let key = gone.key;
-    let rot = gone.from_x * TILT_PER_PX;
-    let crate::ExitLook {
-        class: exit_class,
-        style,
-        throw,
-    } = crate::ExitLook::new(
-        gone.throw,
-        Some(gone.direction),
-        gone.from_x,
-        gone.from_y,
-        rot,
-    );
     rsx! {
         div {
-            class: "swipe-stack-card swipe-stack-exiting {exit_class}",
-            style: "{style}",
-            "data-throw": throw,
+            class: "swipe-stack-card swipe-stack-exiting dynamic-exit",
+            style: "{gone.throw.style()}",
+            "data-throw": "{gone.throw.data()}",
             onanimationend: move |_| on_end.call(key),
             crate::FlippableCardImage {
                 sd: gone.card.scryfall_data.clone(),
@@ -1042,15 +836,6 @@ window.__zwipeSwipe = (window.__zwipeSwipe || []).filter((id) => id !== '__ID__'
 mod tests {
     use super::*;
 
-    /// A mouse press on the top card captures the pointer, so a drag past the card's box still
-    /// ends in a swipe; a touch is left to the browser's own capture.
-    #[test]
-    fn a_mouse_drag_is_captured_to_the_top_card() {
-        assert!(DRAG_CAPTURE_JS.contains("el.setPointerCapture(e.pointerId)"));
-        assert!(DRAG_CAPTURE_JS.contains("e.pointerType === 'touch'"));
-        assert!(DRAG_CAPTURE_JS.contains("'.web-swipe-stack > .swipe-stack-card.top'"));
-    }
-
     #[test]
     fn u_undoes_with_the_vim_letters() {
         let down = swipe_keys(&[Swipe::Down], Letters::Vim);
@@ -1069,12 +854,6 @@ mod tests {
         assert_eq!(browse_swipe(Swipe::Up), Swipe::Left);
         assert_eq!(browse_swipe(Swipe::Down), Swipe::Down);
         assert_eq!(browse_swipe(Swipe::Right), Swipe::Down);
-    }
-
-    #[test]
-    fn a_short_drag_springs_back() {
-        assert_eq!(Swipe::of_drag(89.0, 0.0), None);
-        assert_eq!(Swipe::of_drag(0.0, -89.0), None);
     }
 
     #[test]
@@ -1112,19 +891,6 @@ mod tests {
         assert!(Swipe::Down.plays_after(None));
         assert!(Swipe::Down.plays_after(Some(0)));
     }
-
-    #[test]
-    fn the_longer_axis_decides() {
-        assert_eq!(Swipe::of_drag(120.0, 100.0), Some(Swipe::Right));
-        assert_eq!(Swipe::of_drag(-120.0, 30.0), Some(Swipe::Left));
-        assert_eq!(Swipe::of_drag(40.0, -95.0), Some(Swipe::Up));
-        assert_eq!(Swipe::of_drag(-20.0, 95.0), Some(Swipe::Down));
-    }
-}
-
-#[cfg(test)]
-mod swipe_key_tests {
-    use super::*;
 
     #[test]
     fn the_swipe_letters_are_exactly_the_letters_that_swipe() {

@@ -745,7 +745,8 @@ img.card-ghost {
 
 /* ---- Reduced motion ----
    Under prefers-reduced-motion: reduce, this sheet's folds open and shut at
-   once and nothing pulses, slides or drops in. An animation the code waits
+   once and nothing pulses, slides or drops in, except the swipe, which is the
+   same for everyone. An animation the code waits
    on to end runs for 1ms, so its animationend still comes. */
 @media (prefers-reduced-motion: reduce) {
     .collapsible,
@@ -764,16 +765,9 @@ img.card-ghost {
         opacity: 0;
     }
 
-    .swipe-stack-card.top.card-stack-enter-left,
-    .swipe-stack-card.top.card-stack-enter-right,
-    .swipe-stack-card.top.card-stack-enter-up,
     .swipe-stack-card.swipe-stack-exiting.card-stack-exit-left,
     .swipe-stack-card.swipe-stack-exiting.card-stack-exit-right,
     .swipe-stack-card.swipe-stack-exiting.card-stack-exit-up {
         animation-duration: 1ms;
-    }
-
-    .dynamic-swipe.dyn-spring > .swipe-stack-card.top {
-        transition: none;
     }
 }
