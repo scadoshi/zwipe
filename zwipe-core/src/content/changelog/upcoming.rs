@@ -8,7 +8,7 @@ use crate::version::Version;
 /// version holds the big features; each patch over it groups the smaller
 /// changes that belong together.
 pub const UPCOMING: &[Release] = &[
-    // Themes, the menu, dialogs, hints and pressed buttons.
+    // Themes, the menu, dialogs, hints, pressed buttons and small fixes.
     Release {
         version: Version::new(1, 38, 1),
         date: None,
@@ -25,6 +25,7 @@ pub const UPCOMING: &[Release] = &[
             "A double tap on Send to only opens it, instead of also sending the card to a deck that came up under it",
             "Dragging beside an open drawer leaves the page behind it still",
             "Every button has the same gray and answers a press the same way, close buttons stay still under the pointer, and light and dark sit apart in Themes",
+            "Buy links keep every card in the list when a name has an & in it",
         ],
     },
     // The Home hand and card fixes.

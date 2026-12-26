@@ -138,10 +138,15 @@ fn front_face(name: &str) -> &str {
     name.split(" // ").next().unwrap_or(name)
 }
 
-/// The front face with spaces as `+` and commas and apostrophes escaped. Nothing else is escaped, as in the app.
+/// The front face with spaces as `+`, and every character a link's query reads as its own escaped,
+/// along with commas and apostrophes. `%` goes first, so no escape is escaped again.
 #[must_use]
 pub fn encode_name(name: &str) -> String {
     front_face(name)
+        .replace('%', "%25")
+        .replace('&', "%26")
+        .replace('#', "%23")
+        .replace('+', "%2B")
         .replace(' ', "+")
         .replace(',', "%2C")
         .replace('\'', "%27")
@@ -478,5 +483,83 @@ mod tests {
         unpriced.card.scryfall_data.prices.usd = None;
         assert_eq!(group_price(&[unpriced], PriceCurrency::Usd, printed), None);
         assert_eq!(group_price(&[], PriceCurrency::Usd, printed), None);
+    }
+
+    /// The `c` parameter as a store's server reads it: the query split at `&` and cut at `#`, then
+    /// `+` and `%XX` decoded.
+    fn store_reads(url: &str) -> String {
+        let url = url.split('#').next().unwrap();
+        let query = url.split_once('?').unwrap().1;
+        let raw = query
+            .split('&')
+            .find_map(|pair| pair.strip_prefix("c="))
+            .unwrap()
+            .replace('+', " ");
+        let mut pieces = raw.split('%');
+        let mut out = pieces.next().unwrap().to_owned();
+        for piece in pieces {
+            let byte = piece
+                .get(..2)
+                .and_then(|hex| u8::from_str_radix(hex, 16).ok());
+            if let (Some(byte), Some(rest)) = (byte, piece.get(2..)) {
+                out.push(char::from(byte));
+                out.push_str(rest);
+            } else {
+                out.push('%');
+                out.push_str(piece);
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn card_kingdom_gets_every_card_after_an_ampersand() {
+        let built = deck(
+            deck_profile("Boo"),
+            vec![
+                card("Sol Ring"),
+                card("Minsc & Boo, Timeless Heroes"),
+                card("Lightning Bolt"),
+                card("Opt"),
+            ],
+        );
+        let (_, ck) = links(&built);
+        assert_eq!(
+            store_reads(&ck).lines().collect::<Vec<_>>(),
+            [
+                "1 Sol Ring",
+                "1 Minsc & Boo, Timeless Heroes",
+                "1 Lightning Bolt",
+                "1 Opt"
+            ],
+            "{ck}"
+        );
+    }
+
+    #[test]
+    fn tcgplayer_gets_every_card_after_an_ampersand_with_no_id() {
+        let url = cards_links([
+            (1, "Minsc & Boo, Timeless Heroes", None),
+            (1, "Lightning Bolt", None),
+        ])
+        .remove(0)
+        .url;
+        assert_eq!(
+            store_reads(&url),
+            "1 Minsc & Boo, Timeless Heroes||1 Lightning Bolt",
+            "{url}"
+        );
+    }
+
+    #[test]
+    fn a_plus_in_a_name_survives() {
+        let url = cardkingdom_card_url("+2 Mace");
+        assert_eq!(store_reads(&url), "1 +2 Mace", "{url}");
+    }
+
+    #[test]
+    fn a_percent_or_a_hash_in_a_name_survives() {
+        let url = cardkingdom_card_url("100% #1 Opt");
+        assert_eq!(store_reads(&url), "1 100% #1 Opt", "{url}");
     }
 }
