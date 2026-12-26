@@ -11,6 +11,7 @@ use uuid::Uuid;
 
 use crate::domain::card::card_finish::CardFinish;
 use crate::domain::deck::{Board, Format, ImportMode};
+use crate::domain::user::models::username::ZERO_WIDTH;
 
 /// Most copies one import line may ask for. Far above any real deck, low
 /// enough that summing every line of a request-sized body stays inside `i32`.
@@ -82,6 +83,8 @@ impl ImportDeckCards {
     ///
     /// Format: `[qty] [card name]` per line.
     /// Quantity defaults to 1 if the first word is not a number.
+    /// Zero-width characters at either end of a line, such as a file's
+    /// byte-order mark, are dropped with the whitespace.
     /// Empty and whitespace-only lines are skipped. A line asking for more than
     /// [`MAX_IMPORT_LINE_QUANTITY`] copies lands in `rejected` with its line
     /// number instead of `lines`.
@@ -109,7 +112,7 @@ impl ImportDeckCards {
         let mut card_lines: usize = 0;
 
         for (index, line) in text.lines().enumerate() {
-            let trimmed = line.trim();
+            let trimmed = line.trim_matches(|c: char| c.is_whitespace() || ZERO_WIDTH.contains(&c));
             if trimmed.is_empty() {
                 continue;
             }
@@ -417,6 +420,28 @@ mod tests {
 
     fn parse_lines(text: &str) -> Vec<ImportLine> {
         parse_text(text).unwrap().lines
+    }
+
+    #[test]
+    fn zero_width_characters_around_a_line_are_not_part_of_it() {
+        for zero_width in ZERO_WIDTH {
+            let text = format!(
+                "{zero_width}1 Sol Ring\n{zero_width}Sideboard{zero_width}\n2 Island {zero_width}\n{zero_width}\n"
+            );
+            let lines = parse_lines(&text);
+            let read: Vec<(i32, &str, Board)> = lines
+                .iter()
+                .map(|line| (line.quantity, line.card_name.as_str(), line.board))
+                .collect();
+            assert_eq!(
+                read,
+                [
+                    (1, "Sol Ring", Board::Deck),
+                    (2, "Island", Board::Sideboard)
+                ],
+                "{zero_width:?}"
+            );
+        }
     }
 
     #[test]

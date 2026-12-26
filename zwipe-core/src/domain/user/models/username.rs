@@ -20,7 +20,8 @@ pub const MAX_LENGTH: usize = 20;
 
 /// Zero-width characters that `char::is_whitespace` misses but that render as
 /// nothing, so a username containing one would look like another user's.
-const ZERO_WIDTH: [char; 5] = ['\u{200B}', '\u{200C}', '\u{200D}', '\u{2060}', '\u{FEFF}'];
+pub(crate) const ZERO_WIDTH: [char; 5] =
+    ['\u{200B}', '\u{200C}', '\u{200D}', '\u{2060}', '\u{FEFF}'];
 
 /// Validation errors when creating a username.
 ///
