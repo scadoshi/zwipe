@@ -299,3 +299,95 @@ async fn a_card_with_no_priced_printing_lands_the_default_printing(pool: sqlx::P
     let default = default_printing(&pool, oracle).await;
     assert_eq!(deck_rows(&pool, deck_id).await, vec![(oracle, default)]);
 }
+
+/// Imports `text` and returns the names the import couldn't resolve.
+async fn unresolved(app: &TestApp, token: &str, deck_id: Uuid, text: &str) -> Vec<String> {
+    let (status, body) = app
+        .post(
+            &import_deck_cards_route(deck_id),
+            json!({ "text": text }),
+            Some(token),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "import {text:?}: {body}");
+    let cards = body.get("unresolved").and_then(|cards| cards.as_array());
+    cards
+        .unwrap()
+        .iter()
+        .map(|card| card.get("name").unwrap().as_str().unwrap().to_string())
+        .collect()
+}
+
+#[sqlx::test]
+async fn a_card_whose_newest_printing_is_memorabilia_lands_a_real_one(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (token, deck_id) = deck_for(&app, "cradle").await;
+    let oracle = Uuid::from_u128(0x9ae);
+    let real = card("Gaea's Cradle")
+        .oracle(Some(oracle))
+        .set("usg", "Urza's Saga")
+        .collector_number("321");
+    let gold_border = card("Gaea's Cradle")
+        .oracle(Some(oracle))
+        .set("wc99", "World Championship Decks 1999")
+        .collector_number("ml321")
+        .set_type("memorabilia");
+    seed_cards(&pool, &[real.clone(), gold_border.clone()]).await;
+    // `latest_cards` prefers the newest printing.
+    sqlx::query("UPDATE scryfall_data SET released_at = '1998-10-12' WHERE id = $1")
+        .bind(real.id())
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query("REFRESH MATERIALIZED VIEW latest_cards")
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(
+        default_printing(&pool, oracle).await,
+        gold_border.id(),
+        "latest_cards picks the memorabilia printing"
+    );
+
+    for line in [
+        "1 Gaea's Cradle",
+        "1 Gaea's Cradle (USG) 321",
+        "1 Gaea's Cradle (WC99) ml321",
+    ] {
+        sqlx::query("DELETE FROM deck_cards WHERE deck_id = $1")
+            .bind(deck_id)
+            .execute(&pool)
+            .await
+            .unwrap();
+        assert_eq!(
+            unresolved(&app, &token, deck_id, line).await,
+            Vec::<String>::new(),
+            "{line:?} resolves"
+        );
+        assert_eq!(
+            deck_rows(&pool, deck_id).await,
+            vec![(oracle, real.id())],
+            "{line:?} lands the real printing"
+        );
+    }
+}
+
+#[sqlx::test]
+async fn a_card_with_only_memorabilia_printings_stays_unresolved(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (token, deck_id) = deck_for(&app, "memorabilia").await;
+    let gold_border = card("Heroes of the Realm")
+        .set("htr", "Heroes of the Realm")
+        .collector_number("1")
+        .set_type("memorabilia");
+    seed_cards(&pool, &[gold_border]).await;
+
+    for line in ["1 Heroes of the Realm", "1 Heroes of the Realm (HTR) 1"] {
+        assert_eq!(
+            unresolved(&app, &token, deck_id, line).await,
+            vec!["Heroes of the Realm"],
+            "{line:?} has no printing to land"
+        );
+    }
+    assert_eq!(deck_rows(&pool, deck_id).await, vec![]);
+}

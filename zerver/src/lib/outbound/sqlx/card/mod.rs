@@ -2863,14 +2863,27 @@ impl CardRepository for MyPostgres {
             lowered.insert(lower);
         }
         let lowered: Vec<String> = lowered.into_iter().collect();
+        // `latest_cards` holds one printing per card and prefers the newest, which
+        // can be a memorabilia one. That pick stays when an import may land it;
+        // otherwise the card's next importable printing takes its place.
+        // A name whose pick is a token, or with no importable printing, stays unmatched.
         // ORDER BY makes the row order stable, so when an entry is ambiguous
         // (two double-faced cards share a front face) resolution is deterministic.
         let sql = format!(
-            "SELECT * FROM latest_cards \
-             WHERE (LOWER(name) = ANY($1) \
-                OR LOWER(split_part(name, ' // ', 1)) = ANY($1)) \
-               AND {IMPORTABLE_PRINTING} \
-             ORDER BY name"
+            "SELECT printing.* FROM latest_cards \
+             CROSS JOIN LATERAL ( \
+                 SELECT sd.* FROM scryfall_data sd \
+                 JOIN card_profiles cp ON sd.id = cp.scryfall_data_id \
+                 WHERE (sd.id = latest_cards.id OR sd.oracle_id = latest_cards.oracle_id) \
+                   AND {IMPORTABLE_PRINTING} \
+                 ORDER BY (sd.id = latest_cards.id) DESC, {} \
+                 LIMIT 1 \
+             ) printing \
+             WHERE (LOWER(latest_cards.name) = ANY($1) \
+                OR LOWER(split_part(latest_cards.name, ' // ', 1)) = ANY($1)) \
+               AND {COMMANDER_CANDIDATE_LAYOUT} \
+             ORDER BY latest_cards.name",
+            printing_removal::PREFERRED_ORDER
         );
         // Built from string constants only; every value is bound.
         let db_rows: Vec<DatabaseScryfallData> = query_as(sqlx::AssertSqlSafe(sql))

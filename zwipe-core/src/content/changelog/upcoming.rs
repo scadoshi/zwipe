@@ -29,7 +29,7 @@ pub const UPCOMING: &[Release] = &[
             "Links from Zwipe emails say when the server is busy instead of calling a working link expired, and on the web a changed username stays after a reload",
             "In the app, Printings no longer shows another card's printings when you reopen a card",
             "A card or commander goes back in the Quick add results when adding it fails, and Share says copied only when the link was",
-            "Typing a format's whole name and pressing Enter picks that format, and importing a list keeps cards with parentheses in their names, and an exported list has no double blank lines",
+            "Typing a format's whole name and pressing Enter picks that format, and importing a list finds the older cards it was missing and keeps cards with parentheses in their names, and an exported list has no double blank lines",
         ],
     },
     // The Home hand and card fixes.

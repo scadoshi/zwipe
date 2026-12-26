@@ -41,7 +41,7 @@ pub(super) const CHEAPEST_REGULAR_ORDER: &str =
 
 /// The printing `latest_cards` shows for a card, after a `DISTINCT ON (sd.oracle_id)` key: the
 /// same keys as the view (migration 20260922120000), then the id.
-const PREFERRED_ORDER: &str = "sd.digital, sd.promo, sd.oversized, \
+pub(super) const PREFERRED_ORDER: &str = "sd.digital, sd.promo, sd.oversized, \
      COALESCE(sd.content_warning, false), (sd.lang IS DISTINCT FROM 'en'), \
      (COALESCE(sd.security_stamp, '') = 'triangle' OR sd.set IN (SELECT code FROM oou_sets)), \
      (sd.layout = 'reversible_card'), sd.released_at DESC, sd.id";
