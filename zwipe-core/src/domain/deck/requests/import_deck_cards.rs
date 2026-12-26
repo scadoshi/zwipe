@@ -118,7 +118,7 @@ impl ImportDeckCards {
             }
 
             // MTGA marks its sideboard with a bare "Sideboard" line.
-            if trimmed.eq_ignore_ascii_case("sideboard") {
+            if without_colon(trimmed).eq_ignore_ascii_case("sideboard") {
                 if board_override.is_none() {
                     current_board = Board::Sideboard;
                 }
@@ -128,7 +128,9 @@ impl ImportDeckCards {
             // Detect section headers: "// Sideboard", "// Maybeboard", "//Sideboard", etc.
             // Skip header detection entirely when a board override is active.
             if board_override.is_none() {
-                let header = trimmed.strip_prefix("//").map(|s| s.trim().to_lowercase());
+                let header = trimmed
+                    .strip_prefix("//")
+                    .map(|s| without_colon(s).to_lowercase());
                 if let Some(ref h) = header {
                     match h.as_str() {
                         "sideboard" => {
@@ -205,6 +207,12 @@ impl ImportDeckCards {
             mode,
         })
     }
+}
+
+/// A section header's words, trimmed, without the colon some lists end one with.
+fn without_colon(header: &str) -> &str {
+    let header = header.trim();
+    header.strip_suffix(':').unwrap_or(header).trim_end()
 }
 
 /// A pair of parentheses on an import line, split at its edges.
@@ -442,6 +450,26 @@ mod tests {
                 "{zero_width:?}"
             );
         }
+    }
+
+    #[test]
+    fn a_section_header_may_end_in_a_colon() {
+        let text = "1 Sol Ring\nSideboard:\n1 Island\n// Maybeboard:\n1 Forest\n//Deck :\n1 Swamp\nSIDEBOARD :\n1 Plains\n";
+        let lines = parse_lines(text);
+        let read: Vec<(&str, Board)> = lines
+            .iter()
+            .map(|line| (line.card_name.as_str(), line.board))
+            .collect();
+        assert_eq!(
+            read,
+            [
+                ("Sol Ring", Board::Deck),
+                ("Island", Board::Sideboard),
+                ("Forest", Board::Maybeboard),
+                ("Swamp", Board::Deck),
+                ("Plains", Board::Sideboard)
+            ]
+        );
     }
 
     #[test]
