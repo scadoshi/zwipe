@@ -8,6 +8,7 @@
 //!
 //! All operations work within existing transactions (caller commits).
 
+use std::collections::HashSet;
 use std::future::Future;
 
 use sqlx::postgres::PgDatabaseError;
@@ -96,11 +97,24 @@ impl SingleUpsertWithTx for ScryfallData {
     }
 }
 
+/// One entry per card id. Of several copies the last is kept, in its own place, which is the
+/// copy a card-by-card upsert leaves stored.
+fn last_copies(cards: &[ScryfallData]) -> Vec<&ScryfallData> {
+    let mut seen = HashSet::with_capacity(cards.len());
+    let mut kept: Vec<&ScryfallData> = cards
+        .iter()
+        .rev()
+        .filter(|card| seen.insert(card.id))
+        .collect();
+    kept.reverse();
+    kept
+}
+
 /// Bulk insert/update of multiple cards in a single query.
 ///
-/// Deduplicates input by `id` before insertion to avoid constraint conflicts
-/// within the same batch. Most efficient for large imports when all cards
-/// are expected to succeed.
+/// Of several copies of one card, wherever they sit in the input, only the last is upserted
+/// and returned: Postgres refuses a statement that touches a row twice. Most efficient for
+/// large imports when all cards are expected to succeed.
 pub trait BulkUpsertWithTx
 where
     Self: Sized,
@@ -120,8 +134,7 @@ impl BulkUpsertWithTx for &[ScryfallData] {
         &self,
         tx: &mut PgTransaction<'_>,
     ) -> Result<Vec<Card>, CreateCardError> {
-        let mut scryfall_data: Vec<ScryfallData> = self.to_vec();
-        scryfall_data.dedup_by_key(|scryfall| scryfall.id);
+        let scryfall_data: Vec<ScryfallData> = last_copies(self).into_iter().cloned().collect();
         let mut scryfall_data_query_builder = QueryBuilder::new("INSERT INTO scryfall_data (");
         scryfall_data_query_builder
             .push(scryfall_data_fields::scryfall_data_fields())
@@ -343,6 +356,7 @@ impl BatchUpsertWithTx for &[ScryfallData] {
 ///
 /// Fetches existing records by ID, compares with input, and only upserts the
 /// diff. Returns both the upserted cards and a count of skipped (unchanged) cards.
+/// Of several copies of one card only the last is compared; the others count as neither.
 /// Ideal for incremental sync operations.
 pub trait BulkDeltaUpsertWithTx
 where
@@ -373,13 +387,15 @@ impl BulkDeltaUpsertWithTx for &[ScryfallData] {
             .map(ScryfallData::try_from)
             .collect::<Result<_, _>>()
             .map_err(CreateCardError::ScryfallDataFromDb)?;
-        let delta: Vec<ScryfallData> = self
-            .iter()
+        let unique = last_copies(self);
+        let unique_count = unique.len();
+        let delta: Vec<ScryfallData> = unique
+            .into_iter()
             .filter(|x| !existing.contains(x))
-            .map(ToOwned::to_owned)
+            .cloned()
             .collect();
-        // The delta is drawn from self, so this never saturates.
-        let skipped_count = self.len().saturating_sub(delta.len());
+        // The delta is drawn from unique, so this never saturates.
+        let skipped_count = unique_count.saturating_sub(delta.len());
         if delta.is_empty() {
             return Ok((Vec::new(), skipped_count));
         }
