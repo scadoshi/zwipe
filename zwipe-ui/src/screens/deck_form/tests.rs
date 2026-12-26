@@ -1482,3 +1482,15 @@ fn an_unset_land_target_shows_the_format_s_default() {
         "set to the default is still set"
     );
 }
+
+#[test]
+fn a_short_query_is_measured_in_letters_not_bytes() {
+    let mut state = create();
+    let _ = state.update(Action::TapFormat(Format::Commander));
+    let effects = state.update(Action::Type {
+        slot: Slot::Commander,
+        text: "éa".to_owned(),
+    });
+    assert!(effects.is_empty(), "two letters, three bytes: {effects:?}");
+    assert_eq!(state.results(Slot::Commander), None);
+}

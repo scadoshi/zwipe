@@ -431,7 +431,7 @@ pub enum Action {
         /// Whether they end up collapsed.
         collapsed: bool,
     },
-    /// The Quick add input reads `query`. A trimmed query of [`timing::QUICK_ADD_MIN_CHARS`] bytes or more waits out the debounce and searches; a shorter one closes the results.
+    /// The Quick add input reads `query`. A trimmed query of [`timing::QUICK_ADD_MIN_CHARS`] characters or more waits out the debounce and searches; a shorter one closes the results.
     Type(String),
     /// The Quick add clear button: empties the input and the results.
     ClearQuickAdd,
@@ -1330,7 +1330,7 @@ impl State {
     }
 
     fn type_query(&mut self, query: String) -> Vec<Effect> {
-        let long_enough = query.trim().len() >= timing::QUICK_ADD_MIN_CHARS;
+        let long_enough = timing::quick_add_searches(&query);
         self.quick.query = query;
         let ticket = self.tickets.next_ticket();
         if !long_enough {

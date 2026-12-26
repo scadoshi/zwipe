@@ -25,7 +25,7 @@ use zwipe_ui::card::default_printing;
 use zwipe_ui::generation::Generation;
 use zwipe_ui::screens::{add_cards, deck_cards};
 use zwipe_ui::stores::undo::UndoAction;
-use zwipe_ui::timing::{QUICK_ADD_DEBOUNCE, QUICK_ADD_MIN_CHARS};
+use zwipe_ui::timing::{QUICK_ADD_DEBOUNCE, quick_add_searches};
 use zwipe_ui::write_repeat::{self, WriteKey, Written};
 
 use crate::inbound::card_stores::CardStores;
@@ -72,7 +72,7 @@ pub(crate) fn QuickAdd(
         let ticket = searches.write().next_ticket();
         highlight.set(0);
         let trimmed = q.trim().to_owned();
-        if trimmed.len() < QUICK_ADD_MIN_CHARS {
+        if !quick_add_searches(&q) {
             show.set(false);
             return;
         }

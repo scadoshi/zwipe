@@ -25,6 +25,12 @@ pub const CARD_SEARCH_RATE_LIMIT_WAIT: Duration = Duration::from_secs(2);
 /// Characters a quick add search needs before it runs.
 pub const QUICK_ADD_MIN_CHARS: usize = 2;
 
+/// Whether `query`, trimmed, has the [`QUICK_ADD_MIN_CHARS`] characters a quick add search needs.
+#[must_use]
+pub fn quick_add_searches(query: &str) -> bool {
+    query.trim().chars().count() >= QUICK_ADD_MIN_CHARS
+}
+
 /// Cards the deck cards view's quick add offers at most.
 pub const QUICK_ADD_LIMIT: u32 = 5;
 

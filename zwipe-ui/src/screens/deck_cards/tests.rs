@@ -3005,3 +3005,11 @@ fn a_refused_write_says_what_did_not_happen() {
         "Couldn't change Sol Ring's copies"
     );
 }
+
+#[test]
+fn one_accented_letter_is_too_short_for_quick_add() {
+    let (mut state, _) = loaded();
+    let effects = state.update(Action::Type("é".to_owned()));
+    assert!(effects.is_empty(), "one letter, two bytes: {effects:?}");
+    assert!(state.quick_add().is_none());
+}

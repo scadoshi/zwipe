@@ -752,3 +752,10 @@ fn a_failed_add_adds_nothing_to_a_newer_searchs_results() {
     };
     assert_eq!(names(&found), ["Atraxa"]);
 }
+
+#[test]
+fn one_accented_letter_is_too_short_to_search() {
+    let mut state = loaded(Vec::new());
+    assert_eq!(state.update(Action::Type("é".to_owned())), []);
+    assert_eq!(state.quick_add(), None);
+}

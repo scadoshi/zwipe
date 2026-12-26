@@ -1324,7 +1324,7 @@ impl State {
     fn query_changed(&mut self, slot: Slot) -> Vec<Effect> {
         let ticket = self.tickets.next_ticket();
         let search = self.searches.get_mut(slot);
-        if search.query.len() < slot.min_chars() {
+        if search.query.chars().count() < slot.min_chars() {
             search.waiting = None;
             search.open = false;
             search.searching = false;

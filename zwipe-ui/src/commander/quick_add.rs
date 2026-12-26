@@ -156,7 +156,7 @@ impl QuickAdd {
     /// Whether the trimmed query is long enough to search.
     #[must_use]
     pub fn searching_catalog(&self) -> bool {
-        self.query.trim().len() >= timing::QUICK_ADD_MIN_CHARS
+        timing::quick_add_searches(&self.query)
     }
 
     /// What floats under the input, leaving out what is in `saved`, or `None` while the query is
