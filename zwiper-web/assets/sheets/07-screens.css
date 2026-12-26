@@ -556,11 +556,17 @@ button {
 .card-target-value {
     box-sizing: content-box;
     min-width: 12ch;
-    padding-inline: 2px;
+    padding-inline: var(--space-2);
     font-size: var(--row-label-size);
     text-align: center;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 374px) {
+    .card-target-value {
+        padding-inline: 2px;
+    }
 }
 
 /* The loading Card targets box keeps its chips' room and draws only the box. */

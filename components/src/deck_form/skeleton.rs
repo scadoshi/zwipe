@@ -98,7 +98,7 @@ pub fn DeckFormSkeleton() -> Element {
                 GhostField { label: 10, ghost: Ghost::Chips(vec![9, 7, 7, 9, 17]) }
             }
             GhostSection { heading: 6,
-                GhostField { label: 12, ghost: Ghost::Targets(vec![11, 10, 10, 12, 10]) }
+                GhostField { label: 12, ghost: Ghost::Targets(vec![9, 8, 8, 9, 8]) }
                 GhostField { label: 12, ghost: Ghost::Price(vec![4, 4, 4]) }
             }
         }
