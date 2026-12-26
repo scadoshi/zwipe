@@ -33,12 +33,12 @@ fn one_form_js() -> String {
 const KEYBOARD: &str = "M3 7h18v10H3zM7 10.5h.01M10.5 10.5h.01M14 10.5h.01M17.5 10.5h.01M8 14h8";
 
 /// The keyboard button's name for a screen reader and its tooltip.
-pub const SHORTCUTS_LABEL: &str = "Keyboard shortcuts";
+const SHORTCUTS_LABEL: &str = "Keyboard shortcuts";
 
 /// Whether the shortcuts sheet is open, shared by the frame that draws it and everything that
 /// opens it.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct ShortcutsOpen(pub Signal<bool>);
+struct ShortcutsOpen(pub Signal<bool>);
 
 /// The keys one screen lists in the shortcuts sheet, in groups under small headings, the keys
 /// every screen answers among them ([`shortcuts::sheet_groups`]), and the line above them, if
@@ -56,7 +56,7 @@ pub struct ShortcutsList {
 /// The mounted screens that offer the sheet, newest last, which [`use_offer_shortcuts`] keeps:
 /// Shift+H opens the sheet only while one is mounted, and the sheet lists the newest one's keys.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct ShortcutsOffered(pub Signal<Vec<ShortcutsList>>);
+struct ShortcutsOffered(pub Signal<Vec<ShortcutsList>>);
 
 /// Every live [`use_global_keys`] registration in mount order, each with whether its page has a
 /// hint. The newest answers `?`, so the sheet lists the hint key only while it has one.
@@ -68,7 +68,7 @@ fn newest_has_hint(hints: Option<PageHints>) -> bool {
     hints.is_some_and(|PageHints(stack)| stack.read().last().is_some_and(|(_, hint)| *hint))
 }
 
-/// Provides [`ShortcutsOpen`] and [`ShortcutsOffered`] to the routes under it and answers the
+/// Provides `ShortcutsOpen` and `ShortcutsOffered` to the routes under it and answers the
 /// keys of a page with no hint of its own. Call once, above every route. Every page offers the
 /// keys it answers anywhere ([`shortcuts::everywhere_groups`], the theme sheet's among them), so
 /// Shift+H and the hint's keyboard button work on every page, and a screen with keys of its own
@@ -303,11 +303,7 @@ pub fn ShortcutsSheet(open: Signal<bool>) -> Element {
 /// runs `on_click`: only while a screen with keys is `offered` and a `keyboard` is likely (a
 /// pointer that hovers and is precise, at any width; not touch).
 #[must_use]
-pub fn shortcuts_action(
-    offered: bool,
-    keyboard: bool,
-    on_click: Callback<()>,
-) -> Option<DialogAction> {
+fn shortcuts_action(offered: bool, keyboard: bool, on_click: Callback<()>) -> Option<DialogAction> {
     (offered && keyboard).then(|| DialogAction::Icon {
         label: SHORTCUTS_LABEL.to_owned(),
         path: KEYBOARD,
@@ -315,7 +311,7 @@ pub fn shortcuts_action(
     })
 }
 
-/// The keyboard button for the hint of the screen on top ([`shortcuts_action`]), opening the
+/// The keyboard button for the hint of the screen on top (`shortcuts_action`), opening the
 /// shortcuts sheet, kept current as screens mount and the window changes.
 #[must_use]
 pub fn use_shortcuts_action() -> Option<DialogAction> {

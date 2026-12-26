@@ -96,8 +96,7 @@ fn remove(entry: &mut Option<HoverEntry>, id: u64) {
 }
 
 /// A screen's hover preview: the one card previewed, which [`HoverStackHost`]
-/// draws outside the rows. A row that starts to drag
-/// fades the preview through [`leave_held`](Self::leave_held).
+/// draws outside the rows.
 /// `Copy`; from [`use_hover_stack`].
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct HoverStack {
@@ -128,19 +127,6 @@ impl HoverStack {
         let released = entry.try_write().is_ok_and(|mut e| release(&mut e, id));
         if released {
             self.retire(id);
-        }
-    }
-
-    /// Fades out the held card, as when a row starts to drag.
-    pub fn leave_held(self) {
-        let held = self
-            .entry
-            .peek()
-            .as_ref()
-            .filter(|e| e.phase == HoverPhase::Held)
-            .map(|e| e.id);
-        if let Some(id) = held {
-            self.leave(id);
         }
     }
 

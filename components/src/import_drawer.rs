@@ -21,10 +21,10 @@ use crate::{
 };
 
 /// The decklist field's id, which the deck page's keys and the tests find it by.
-pub const IMPORT_TEXT_ID: &str = "import-text";
+const IMPORT_TEXT_ID: &str = "import-text";
 
 /// The link field's id.
-pub const IMPORT_URL_ID: &str = "import-url";
+const IMPORT_URL_ID: &str = "import-url";
 
 /// Import's drawer, shown while `open`, drawing `model`. The decklist is `text` and the link
 /// `url`, typed into by the drawer and refilled by the host. Each pick, submit, edit and Back

@@ -8,10 +8,10 @@ use dioxus::prelude::*;
 pub const FOLD_AT: usize = 6;
 
 /// The Show more chip's text while the fold is shut.
-pub const SEE_MORE: &str = "Show more";
+const SEE_MORE: &str = "Show more";
 
 /// The Show more chip's text while the fold is open.
-pub const SEE_LESS: &str = "Show less";
+const SEE_LESS: &str = "Show less";
 
 /// `items` split at `fold_at`: the rows always shown, then the rows behind
 /// the fold, `None` when nothing needs folding. With `fold_at` rows or fewer

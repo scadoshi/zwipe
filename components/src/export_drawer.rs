@@ -15,7 +15,7 @@ use crate::icons::{CHECK, COPY as COPY_ICON};
 use crate::{Chip, ChipGhost, DockAction, DrawerSheet, use_overlay_back};
 
 /// The decklist box's id.
-pub const EXPORT_TEXT_ID: &str = "export-text";
+const EXPORT_TEXT_ID: &str = "export-text";
 
 /// Export's drawer, shown while `open`: the boards `on` as chips (several may be on, so they keep
 /// normal spacing) over `text`, the decklist, which `status` says is still loading or failed.

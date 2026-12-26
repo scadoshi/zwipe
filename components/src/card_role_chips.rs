@@ -32,11 +32,6 @@ pub fn CardRoleChips(
     roles: Vec<String>,
     tags_by_role: BTreeMap<String, Vec<String>>,
     other_tags: Vec<String>,
-    /// Optional help affordance rendered beside the "Card roles" label (e.g.
-    /// an `InfoButton`). Left to the consumer since this crate can't depend
-    /// on zwiper's session-aware hint plumbing.
-    #[props(default)]
-    help: Option<Element>,
     /// Resolve an oracle tag's plain-language description (from the host's catalog
     /// cache). When set, exposed tags become tappable and reveal their definition
     /// inline. `None` from the callback renders as "No description yet".
@@ -101,9 +96,6 @@ pub fn CardRoleChips(
 
     rsx! {
         div { class: "card-roles", "data-reveal": "{roles_block}",
-            if let Some(help) = help {
-                {help}
-            }
             div { class: "keyword-chips",
                 if show_label {
                     span { class: "chip-row-label", "Card roles" }

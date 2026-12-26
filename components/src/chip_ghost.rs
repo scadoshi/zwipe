@@ -50,12 +50,6 @@ impl ChipGhostItem {
             Self::Text(words.into())
         }
     }
-
-    /// A chip whose label is `chars` characters wide.
-    #[must_use]
-    pub fn chars(chars: u16, selected: bool) -> Self {
-        Self::words("0".repeat(usize::from(chars)), selected)
-    }
 }
 
 /// A `chip-row` while its screen loads: the plain `label` as a line of ghost text (none when

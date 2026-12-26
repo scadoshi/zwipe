@@ -20,7 +20,7 @@ use crate::{
 
 /// A chip's stable key: the identity's codes, `C` for colorless.
 #[must_use]
-pub fn identity_key(identity: &[Color]) -> String {
+fn identity_key(identity: &[Color]) -> String {
     if identity.is_empty() {
         "C".to_string()
     } else {

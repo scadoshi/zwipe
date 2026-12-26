@@ -225,18 +225,17 @@ pub fn use_printing_face(
 /// never light, and nothing for a card that does not turn.
 #[component]
 pub fn PrintingFaceButton(printing_face: PrintingFace) -> Element {
-    let (label, action, path, pressed) = match printing_face.turn {
-        FaceTurn::Flip(_) => ("Flip", data_action::FLIP, FLIP, None),
-        FaceTurn::Meld => ("Meld", data_action::MELD, MELD, None),
+    let (label, action, path) = match printing_face.turn {
+        FaceTurn::Flip(_) => ("Flip", data_action::FLIP, FLIP),
+        FaceTurn::Meld => ("Meld", data_action::MELD, MELD),
         FaceTurn::None => return rsx! {},
     };
     rsx! {
         button {
             r#type: "button",
-            class: if pressed == Some(true) { "action-dock-btn action-dock-on" } else { "action-dock-btn" },
+            class: "action-dock-btn",
             "data-action": action,
             "aria-label": label,
-            "aria-pressed": pressed.map(|on| on.to_string()),
             title: label,
             onclick: move |_| printing_face.turn(),
             onkeydown: crate::printing_sheet::keep_enter_here,

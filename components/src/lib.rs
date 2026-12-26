@@ -309,15 +309,15 @@ pub use dock_filter::DockFilter;
 pub use drawer_sheet::{DrawerEdge, DrawerSheet, use_content_held};
 pub use dynamic_swipe::{DynamicSwipe, Gesture, Throw, use_dynamic_swipe};
 pub use entry_ease::{ENTRY_MS, Entry, EntryEase, EntryPhase, keyed_by_text, use_entries};
-pub use export_drawer::{EXPORT_TEXT_ID, ExportDrawer};
+pub use export_drawer::ExportDrawer;
 pub use flagged::{Flagged, is_flagged};
 pub use flippable_card_image::{FlipControls, FlippableCardImage, reset_image_ease};
-pub use fold::{FOLD_AT, Fold, SEE_LESS, SEE_MORE, SeeMore, fold_split};
+pub use fold::{FOLD_AT, Fold, SeeMore, fold_split};
 pub use from_row::{FromRow, FromSource, LastRow};
 pub use ghost_card::{CardGhost, CardImageGhost, CardPageDockGhost, CardRowGhost, GhostCard};
 pub use group_buy::{GroupBuy, GroupBuyDialog, use_group_buy};
 pub use guides::{GuideArticle, GuideIndex};
-pub use head_fade_hold::{HEAD_FADE_MS, use_after_head_fade};
+pub use head_fade_hold::use_after_head_fade;
 pub use heat_cells_ghost::HeatCellsGhost;
 pub use held_confirm_dialog::HeldConfirmDialog;
 pub use home_colors::{ColorsEmpty, HomeColors};
@@ -330,7 +330,7 @@ pub use home_week::HomeWeek;
 pub use hover_stack::{HoverStack, HoverStackHost, use_hover_stack};
 pub use hover_tilt::{HOVER_TILT_CLASS, use_hover_tilt};
 pub use identity_pips::{IdentityPips, PipChipFace};
-pub use import_drawer::{IMPORT_TEXT_ID, IMPORT_URL_ID, ImportDrawer};
+pub use import_drawer::ImportDrawer;
 pub use kept::{KeptChips, KeptHistory, use_kept, use_kept_if, use_kept_open};
 pub use kept_scroll::use_kept_scroll;
 pub use keyword_chips::{KeywordChips, KeywordReminders};
@@ -397,7 +397,6 @@ pub use playstyle_empty::PlaystyleEmpty;
 pub use playstyle_parts::{
     IdentityName, ProfileSectionGhost, RoleTable, RoleTableGhost, StapleColorChips,
     StapleTypeChips, StaplesControlsGhost, SummaryGhost, SummaryRows, TagTable, TagTableGhost,
-    identity_key,
 };
 pub use pressable::{Pressable, is_press};
 pub use printing_face::{
@@ -495,7 +494,7 @@ const MAGIC_BYTES: &[u8; orangui::MORE_MENU_CSS.len() + MAGIC_OWN_CSS.len()] = &
 
 /// The screen rules the app and the web both draw with, in `main.css`'s
 /// order. zwiper and zwiper-web load it right after [`APP_CSS`] and before
-/// their own stylesheets; zite does not load it.
+/// their own stylesheets; zite loads it scoped to its screens.
 pub const SCREENS_CSS: &str = concat!(
     include_str!("../assets/screens/base.css"),
     include_str!("../assets/screens/components.css"),
@@ -503,11 +502,6 @@ pub const SCREENS_CSS: &str = concat!(
     include_str!("../assets/screens/screens-b.css"),
     include_str!("../assets/card_lift.css"),
 );
-
-/// The card lift's rules ([`CardLift`]): the layer it sits in, the card, its faces, sheen and
-/// Flip. [`SCREENS_CSS`] carries them for the app and the web; zite, which has no
-/// [`SCREENS_CSS`], loads this after `SITE_CSS`.
-pub const CARD_LIFT_CSS: &str = include_str!("../assets/card_lift.css");
 
 /// The card filter's rules, for the app's filter sheet and for
 /// [`DrawerSheet`] and [`CardFilterPanel`]: the label rows, compact boxes,

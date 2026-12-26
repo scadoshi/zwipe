@@ -9,7 +9,7 @@ use dioxus::prelude::*;
 use crate::sleep::sleep_ms;
 
 /// How long the head's fade takes, in milliseconds; `deck-swap-in` in the stylesheet takes 0.3s.
-pub const HEAD_FADE_MS: u32 = 300;
+const HEAD_FADE_MS: u32 = 300;
 
 /// Whether the deck's rows may show: `loaded` (the deck is in) and the head's fade over its
 /// ghosts has run, counted from when `head_in` (the head has its facts) first turns true. A page
