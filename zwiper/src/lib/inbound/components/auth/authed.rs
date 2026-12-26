@@ -9,9 +9,6 @@
 //! and the hint recorder have shapes that don't fit a screen-scoped facade
 //! and keep calling `ensure_fresh` directly. The facade is for screens.
 
-use std::sync::Mutex;
-
-use chrono::Utc;
 use components::{TOAST_NORMAL, ToastOptions, Toasts, use_toast};
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -19,7 +16,6 @@ use zwipe_client::{ClientError, ZwipeClient};
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::deck::DeckCard;
 use zwipe_core::http::contracts::deck_card::HttpCreateDeckCard;
-use zwipe_ui::toast::RepeatGate;
 use zwipe_ui::write_repeat::{self, Answer, Unconfirmed, Verdict, WriteKey, Written};
 
 use crate::inbound::components::auth::ensure_session::EnsureFresh;
@@ -383,16 +379,14 @@ impl Authed {
         }
     }
 
-    /// Raises the error toast for `e`, unless one saying the same is up. It carries over to the
+    /// Raises the error toast for `e`, or restarts the one saying the same. It carries over to the
     /// next screen, as every failure does.
     pub(crate) fn toast_error(&self, e: &ClientError) {
         let message = e.to_user_message();
-        if admit_error_toast(&message) {
-            self.toast.error(
-                components::carry_title(&message),
-                ToastOptions::default().duration(TOAST_NORMAL),
-            );
-        }
+        self.toast.error(
+            components::carry_title(&message),
+            ToastOptions::default().duration(TOAST_NORMAL),
+        );
     }
 }
 
@@ -404,15 +398,4 @@ pub(crate) fn answer_of<T>(result: &Result<T, ClientError>) -> Answer {
         Err(ClientError::Network(_)) => Answer::Network,
         Err(e) => e.status().map_or(Answer::Failed, Answer::Status),
     }
-}
-
-/// The error toasts up across every screen, so a failure retried shows once.
-static ERROR_TOASTS: Mutex<RepeatGate> = Mutex::new(RepeatGate::new());
-
-/// Whether an error toast saying `message` shows: not while one with the same
-/// words is still up. A poisoned gate lets the toast through.
-fn admit_error_toast(message: &str) -> bool {
-    ERROR_TOASTS.lock().map_or(true, |mut gate| {
-        gate.admit(message, Utc::now(), TOAST_NORMAL)
-    })
 }

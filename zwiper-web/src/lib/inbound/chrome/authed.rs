@@ -6,9 +6,7 @@
 //! same way.
 
 use std::fmt;
-use std::sync::Mutex;
 
-use chrono::Utc;
 use components::TOAST_NORMAL;
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, Toasts, use_toast};
@@ -19,7 +17,6 @@ use zwipe_core::domain::deck::DeckCard;
 use zwipe_core::http::contracts::deck_card::HttpCreateDeckCard;
 use zwipe_ui::telemetry::SharedUsageBuffer;
 use zwipe_ui::telemetry::vocabulary::component;
-use zwipe_ui::toast::RepeatGate;
 use zwipe_ui::write_repeat::{self, Answer, Unconfirmed, Verdict, WriteKey, Written};
 
 use crate::inbound::session::ensure_fresh::ensure_fresh;
@@ -300,7 +297,7 @@ impl Authed {
         }
     }
 
-    /// Raises the error toast for `e`, unless one saying the same is up. It carries over to the
+    /// Raises the error toast for `e`, or restarts the one saying the same. It carries over to the
     /// next screen, as every failure does.
     fn toast_error(&self, e: &ClientError) {
         self.toast_failed(e, None);
@@ -309,12 +306,10 @@ impl Authed {
     /// Toasts `e`, or `failed` where `e` would only say something went wrong.
     pub fn toast_failed(&self, e: &ClientError, failed: Option<&str>) {
         let message = failed.map_or_else(|| e.to_user_message(), |f| e.user_message_or(f));
-        if admit_error_toast(&message) {
-            self.toast.error(
-                components::carry_title(&message),
-                ToastOptions::default().duration(TOAST_NORMAL),
-            );
-        }
+        self.toast.error(
+            components::carry_title(&message),
+            ToastOptions::default().duration(TOAST_NORMAL),
+        );
     }
 }
 
@@ -326,15 +321,4 @@ pub(crate) fn answer_of<T>(result: &Result<T, ClientError>) -> Answer {
         Err(ClientError::Network(_)) => Answer::Network,
         Err(e) => e.status().map_or(Answer::Failed, Answer::Status),
     }
-}
-
-/// The error toasts up across every screen, so a failure retried shows once.
-static ERROR_TOASTS: Mutex<RepeatGate> = Mutex::new(RepeatGate::new());
-
-/// Whether an error toast saying `message` shows: not while one with the same
-/// words is still up. A poisoned gate lets the toast through.
-fn admit_error_toast(message: &str) -> bool {
-    ERROR_TOASTS.lock().map_or(true, |mut gate| {
-        gate.admit(message, Utc::now(), TOAST_NORMAL)
-    })
 }
