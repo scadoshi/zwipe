@@ -1,6 +1,7 @@
-//! The deck form's rules, ported from the app's `deck_fields.rs`, `format_select.rs`, `create.rs` and `edit.rs`: the form's values with Create's request and Edit's sparse update, the knock-on clears and which slots show (`values`), the land stepper, the price box, the format details, the oracle tag seeding, and the four command-zone searches.
+//! The deck form's rules, ported from the app's `deck_fields.rs`, `format_select.rs`, `create.rs` and `edit.rs`: the form's values with Create's request and Edit's sparse update, the knock-on clears and which slots show (`values`), the card targets (`targets`), the price box, the format details, the oracle tag seeding, and the four command-zone searches.
 
 mod left_zones;
+mod targets;
 mod values;
 
 use zwipe_core::domain::card::Card;
@@ -10,10 +11,10 @@ use zwipe_core::domain::card::search_card::card_filter::error::InvalidCardCriter
 use zwipe_core::domain::card::search_card::commander_eligibility::{
     self, PARTNER_VARIANT_PREFIX, PartnerKind, partner_kind,
 };
-use zwipe_core::domain::deck::deck_profile::MAX_LAND_TARGET;
 use zwipe_core::domain::deck::{Format, MAX_DECK_ORACLE_TAGS};
 
 pub use self::left_zones::LeftZones;
+pub use self::targets::{CardTarget, TargetCounts};
 pub use self::values::{Cascade, FormValues, clears_mates, shows};
 pub use crate::deck::command_zone::Slot;
 use crate::timing;
@@ -25,38 +26,6 @@ pub enum Step {
     Down,
     /// One more.
     Up,
-}
-
-/// The land target after pressing a stepper button. An unset target steps from the format's usual count as a set one would; with no format either button lands on 0. It stays within 0 and [`MAX_LAND_TARGET`].
-#[must_use]
-pub fn step_land_target(current: Option<i32>, format: Option<Format>, step: Step) -> i32 {
-    let Some(v) = current.or_else(|| format.and_then(|f| f.default_land_target())) else {
-        return 0;
-    };
-    match step {
-        Step::Down => v.saturating_sub(1).max(0),
-        Step::Up => v.saturating_add(1).min(MAX_LAND_TARGET),
-    }
-}
-
-/// The land target after the format changes from `old` to `new`. A target
-/// still at `old`'s usual count moves to `new`'s, since the user never set
-/// it; a target the user set, an unset one, and any target when the format
-/// is cleared stay as they are.
-#[must_use]
-pub fn follow_land_target(
-    current: Option<i32>,
-    old: Option<Format>,
-    new: Option<Format>,
-) -> Option<i32> {
-    let (Some(target), Some(new)) = (current, new) else {
-        return current;
-    };
-    if old.and_then(|f| f.default_land_target()) == Some(target) {
-        new.default_land_target().or(current)
-    } else {
-        current
-    }
 }
 
 /// Whether `c` may be typed into the price box: digits and dots only, as the app's filter keeps.

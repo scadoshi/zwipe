@@ -58,7 +58,7 @@ impl HintTopic {
             | Self::Partner
             | Self::Background
             | Self::SignatureSpell => Some("commander-and-formats"),
-            Self::LandTarget => Some("land-targets"),
+            Self::CardTargets => Some("land-targets"),
             Self::PriceTarget => Some("budgeting"),
             Self::RoleChart | Self::SuggestionRoleChart | Self::RoleRates => Some("card-roles"),
             Self::TypeChart
@@ -168,7 +168,7 @@ mod tests {
         HintTopic::Background,
         HintTopic::SignatureSpell,
         HintTopic::PowerLevel,
-        HintTopic::LandTarget,
+        HintTopic::CardTargets,
         HintTopic::PriceTarget,
         HintTopic::OtherTags,
         HintTopic::TypeChart,

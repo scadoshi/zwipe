@@ -1,4 +1,4 @@
-//! Create deck and Edit deck: one form in two modes, with every field, the name check, the knock-on clears, the four command-zone searches, the format, deck tag and oracle tag pickers, and the save.
+//! Create deck and Edit deck: one form in two modes, with every field, the name check, the knock-on clears, the four command-zone searches, the format, deck tag, oracle tag and card target pickers, and the save.
 //!
 //! The client keeps a [`State`] while the screen is up and sends [`Action::Load`] once with [`Open::Create`] (and the commander the maybeboard seeded, if any) or [`Open::Edit`] with the deck's id. The values, the request and the knock-on clears come from [`crate::deck::form`], the picker drafts, caps and toasts from [`crate::deck::pickers`]. Text inputs, the picker grids and search boxes, the swipe overlays and which one is up stay in the client.
 
@@ -19,7 +19,8 @@ use zwipe_core::domain::deck::{
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::deck::{HttpCreateDeckProfile, HttpUpdateDeckProfile};
 
-use crate::deck::form::{self, Cascade, FormValues, LeftZones, Slot, Step};
+pub use crate::deck::form::CardTarget;
+use crate::deck::form::{self, Cascade, FormValues, LeftZones, Slot, Step, TargetCounts};
 use crate::deck::pickers::{self, Draft, PartnerAutofill, Picker, TagPicker, Tapped};
 use crate::generation::{Generation, Ticket};
 use crate::hint::HintTopic;
@@ -78,7 +79,7 @@ pub const LEAVE: &str = "Leave";
 /// The first section's title: name, format, command zone and power level.
 pub const PROFILE: &str = "Profile";
 
-/// The second section's title: land and price targets.
+/// The second section's title: card and price targets.
 pub const TARGETS: &str = "Targets";
 
 /// The third section's title: deck, oracle and other tags.
@@ -93,8 +94,8 @@ pub const FORMAT: &str = "Format";
 /// The power level field's label.
 pub const POWER_LEVEL: &str = "Power level";
 
-/// The land target field's label.
-pub const LAND_TARGET: &str = "Land target";
+/// The card targets field's label.
+pub const CARD_TARGETS: &str = "Card targets";
 
 /// The price target field's label.
 pub const PRICE_TARGET: &str = "Price target";
@@ -111,25 +112,41 @@ pub const OTHER_TAGS: &str = "Other tags";
 /// What an empty field shows, and every input's placeholder.
 pub const NOT_SET: &str = "Not set";
 
-/// The land target stepper's value with no target and no format to take a default count from.
-pub const LAND_DEFAULT: &str = "Default";
-
-/// The land target stepper's value: the user's own target, else the format's usual count marked
-/// `(default)`, since that is the count the deck's warnings use and the stepper steps from;
-/// [`LAND_DEFAULT`] with no format or a format without one.
-#[must_use]
-pub fn land_target_label(target: Option<i32>, format: Option<Format>) -> String {
-    match (target, format.and_then(|f| f.default_land_target())) {
-        (Some(target), _) => target.to_string(),
-        (None, Some(default)) => format!("{default} (default)"),
-        (None, None) => LAND_DEFAULT.to_owned(),
-    }
+/// One card target as the drawer's stepper row and the form's field show it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct CardTargetRow {
+    /// The target, for [`Action::StepTarget`] and [`Action::ClearTarget`].
+    pub target: CardTarget,
+    /// The target's name.
+    pub name: &'static str,
+    /// The stepper's value: the user's own number, else the format's usual count marked `(default)`, since the stepper steps from it, else [`NOT_SET`].
+    pub value: String,
+    /// Whether [`value`](Self::value) is [`NOT_SET`], which reads muted since it holds no count.
+    pub is_placeholder: bool,
+    /// Whether the user set a number, which shows the × that clears it.
+    pub is_set: bool,
+    /// The name and count for the form's field, such as `Ramp 10`, or `None` with no count.
+    pub summary: Option<String>,
 }
 
-/// Whether [`land_target_label`] shows [`LAND_DEFAULT`], which reads muted since it holds no count.
-#[must_use]
-pub fn land_target_is_placeholder(target: Option<i32>, format: Option<Format>) -> bool {
-    target.is_none() && format.and_then(|f| f.default_land_target()).is_none()
+impl CardTargetRow {
+    /// `target`'s row in a deck of `format`, where the user's own number is `own`.
+    fn new(target: CardTarget, own: Option<i32>, format: Option<Format>) -> Self {
+        let name = target.name();
+        let count = own.or_else(|| target.default_count(format));
+        Self {
+            target,
+            name,
+            value: match (own, count) {
+                (Some(own), _) => own.to_string(),
+                (None, Some(default)) => format!("{default} (default)"),
+                (None, None) => NOT_SET.to_owned(),
+            },
+            is_placeholder: count.is_none(),
+            is_set: own.is_some(),
+            summary: count.map(|count| format!("{name} {count}")),
+        }
+    }
 }
 
 /// A command-zone field's chip that narrows its search to cards that fit the slot.
@@ -334,10 +351,12 @@ pub enum Action {
     TogglePowerLevel(PowerLevel),
     /// The power level's ×.
     ClearPowerLevel,
-    /// A land target stepper button.
-    StepLand(Step),
-    /// The land target's ×: back to Not set.
-    ClearLand,
+    /// Opens the card targets drawer, as [`Action::OpenPicker`] with [`Picker::CardTargets`] does.
+    OpenCardTargets,
+    /// A card target's stepper button.
+    StepTarget(CardTarget, Step),
+    /// A card target's ×: back to the format's usual count, or Not set where it has none.
+    ClearTarget(CardTarget),
     /// The price box reads `text`; anything but digits and dots is dropped.
     TypePrice(String),
     /// The price target's ×.
@@ -552,10 +571,10 @@ impl Searches {
     }
 }
 
-/// The land target and the command zone as the format picker opened on them, which its Discard puts back: a format pick clears the commander and, with it, the partner and the background.
+/// The card targets and the command zone as the format picker opened on them, which its Discard puts back: a format pick clears the commander and, with it, the partner and the background.
 #[derive(Debug, Clone, PartialEq)]
 struct ZoneSnapshot {
-    land_target: Option<i32>,
+    targets: TargetCounts,
     commander: Option<Card>,
     commander_display: String,
     partner: Option<Card>,
@@ -579,6 +598,9 @@ enum OpenPicker {
         /// The oracle tags and the seed they last took from the deck tags, as the picker opened on them.
         oracle_tags: Vec<String>,
         applied_seed: Vec<String>,
+    },
+    CardTargets {
+        draft: Draft<TargetCounts>,
     },
 }
 
@@ -745,8 +767,9 @@ impl State {
             | Action::PickSwiped { .. }) => self.command_zone(command_zone),
             field @ (Action::TogglePowerLevel(_)
             | Action::ClearPowerLevel
-            | Action::StepLand(_)
-            | Action::ClearLand
+            | Action::OpenCardTargets
+            | Action::StepTarget(..)
+            | Action::ClearTarget(_)
             | Action::TypePrice(_)
             | Action::ClearPrice
             | Action::PickCurrency(_)
@@ -839,6 +862,7 @@ impl State {
         match &self.picker {
             Some(OpenPicker::Format { .. }) => Some(Picker::Format),
             Some(OpenPicker::Tags { picker, .. }) => Some((*picker).into()),
+            Some(OpenPicker::CardTargets { .. }) => Some(Picker::CardTargets),
             None => None,
         }
     }
@@ -851,6 +875,9 @@ impl State {
             Some(OpenPicker::Tags { picker, draft, .. }) => {
                 draft.is_unchanged(self.tag_list(*picker))
             }
+            Some(OpenPicker::CardTargets { draft }) => {
+                draft.is_unchanged(&self.values.target_counts())
+            }
             None => true,
         }
     }
@@ -859,6 +886,17 @@ impl State {
     #[must_use]
     pub fn is_asking_discard(&self) -> bool {
         self.asking_discard && self.picker.is_some()
+    }
+
+    /// A row per card target, in the order they show.
+    #[must_use]
+    pub fn card_targets(&self) -> Vec<CardTargetRow> {
+        CardTarget::ALL
+            .into_iter()
+            .map(|target| {
+                CardTargetRow::new(target, self.values.target(target), self.values.format)
+            })
+            .collect()
     }
 
     /// The tags in `picker`'s field.
@@ -1055,14 +1093,12 @@ impl State {
                 self.values.power_level = (self.values.power_level != Some(level)).then_some(level);
             }
             Action::ClearPowerLevel => self.values.power_level = None,
-            Action::StepLand(step) => {
-                self.values.land_target = Some(form::step_land_target(
-                    self.values.land_target,
-                    self.values.format,
-                    step,
-                ));
+            Action::OpenCardTargets => self.open_picker(Picker::CardTargets),
+            Action::StepTarget(target, step) => {
+                let stepped = target.step(self.values.target(target), self.values.format, step);
+                *self.values.target_mut(target) = Some(stepped);
             }
-            Action::ClearLand => self.values.land_target = None,
+            Action::ClearTarget(target) => *self.values.target_mut(target) = None,
             Action::TypePrice(text) => {
                 self.values.price_text = text.chars().filter(|&c| form::price_char(c)).collect();
             }
@@ -1155,8 +1191,9 @@ impl State {
             | Action::PartnerSearched { .. }
             | Action::TogglePowerLevel(_)
             | Action::ClearPowerLevel
-            | Action::StepLand(_)
-            | Action::ClearLand
+            | Action::OpenCardTargets
+            | Action::StepTarget(..)
+            | Action::ClearTarget(_)
             | Action::TypePrice(_)
             | Action::ClearPrice
             | Action::PickCurrency(_)
@@ -1235,8 +1272,9 @@ impl State {
             | Action::PartnerSearched { .. }
             | Action::TogglePowerLevel(_)
             | Action::ClearPowerLevel
-            | Action::StepLand(_)
-            | Action::ClearLand
+            | Action::OpenCardTargets
+            | Action::StepTarget(..)
+            | Action::ClearTarget(_)
             | Action::TypePrice(_)
             | Action::ClearPrice
             | Action::PickCurrency(_)
@@ -1375,10 +1413,10 @@ impl State {
         }
     }
 
-    /// The command zone and what its fields show, with the land target.
+    /// The command zone and what its fields show, with the card targets.
     fn zone_snapshot(&self) -> ZoneSnapshot {
         ZoneSnapshot {
-            land_target: self.values.land_target,
+            targets: self.values.target_counts(),
             commander: self.values.commander.clone(),
             commander_display: self.searches.commander.display.clone(),
             partner: self.values.partner.clone(),
@@ -1390,11 +1428,11 @@ impl State {
         }
     }
 
-    /// Puts the command zone in `zone` back, with what its fields showed. The land target stays as
+    /// Puts the command zone in `zone` back, with what its fields showed. The card targets stay as
     /// the format change left it.
     fn restore_zone(&mut self, zone: ZoneSnapshot) {
         let ZoneSnapshot {
-            land_target: _,
+            targets: _,
             commander,
             commander_display,
             partner,
@@ -1470,6 +1508,9 @@ impl State {
             },
             Picker::DeckTags => self.tag_draft(TagPicker::DeckTags),
             Picker::OracleTags => self.tag_draft(TagPicker::OracleTags),
+            Picker::CardTargets => OpenPicker::CardTargets {
+                draft: Draft::card_targets(self.values.target_counts()),
+            },
         });
     }
 
@@ -1508,13 +1549,13 @@ impl State {
         Vec::new()
     }
 
-    /// Puts back what the open picker opened on and closes it, so the form compares equal to how it stood before. The format picker also puts back the land target its picks moved and the command zone its picks cleared, which a pick and a pick back can leave changed under the same format; a tag picker puts back the oracle tags and their seed as well.
+    /// Puts back what the open picker opened on and closes it, so the form compares equal to how it stood before. The format picker also puts back the card targets its picks moved and the command zone its picks cleared, which a pick and a pick back can leave changed under the same format; a tag picker puts back the oracle tags and their seed as well.
     fn revert_picker(&mut self) -> Vec<Effect> {
         self.asking_discard = false;
         match self.picker.take() {
             Some(OpenPicker::Format { draft, zone }) => {
                 let ZoneSnapshot {
-                    land_target,
+                    targets,
                     commander,
                     commander_display,
                     partner,
@@ -1525,7 +1566,7 @@ impl State {
                     signature_spell_display,
                 } = *zone;
                 self.values.format = draft.into_snapshot();
-                self.values.land_target = land_target;
+                self.values.set_target_counts(targets);
                 self.values.commander = commander;
                 self.searches.commander.display = commander_display;
                 self.values.partner = partner;
@@ -1546,6 +1587,10 @@ impl State {
                 *self.tags_mut(picker) = draft.into_snapshot();
                 self.values.oracle_tags = oracle_tags;
                 self.applied_seed = applied_seed;
+                Vec::new()
+            }
+            Some(OpenPicker::CardTargets { draft }) => {
+                self.values.set_target_counts(draft.into_snapshot());
                 Vec::new()
             }
             None => Vec::new(),

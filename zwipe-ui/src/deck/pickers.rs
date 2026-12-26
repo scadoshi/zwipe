@@ -1,4 +1,4 @@
-//! The deck form's three pickers, format, deck tags and oracle tags, as the app has them: the draft each opens on, what its grid lists, the bar's words before a tap, its `?` dialog, every toast it raises, and the partner autofill a commander pick starts.
+//! The deck form's pickers, format, deck tags, oracle tags and card targets: the draft each opens on, what its grid lists, the bar's words before a tap, its `?` dialog, every toast it raises, and the partner autofill a commander pick starts.
 //!
 //! A picker edits the form's value in place and keeps a [`Draft`] of what it opened on. Save stays off while the value matches the draft. Back puts the draft back, asking first ([`Picker::discard_title`]) when that throws a change away.
 
@@ -7,7 +7,7 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::oracle_tag::{self, OracleTag};
 use zwipe_core::domain::deck::{DeckTagView, Format, MAX_DECK_ORACLE_TAGS, MAX_DECK_TAGS};
 
-use crate::deck::form;
+use crate::deck::form::{self, TargetCounts};
 use crate::filter::fields;
 use crate::hint::{Block, HintContent, HintTopic, Span};
 use crate::timing;
@@ -47,6 +47,8 @@ pub enum Picker {
     DeckTags,
     /// The oracle tag picker, over the oracle tag catalog.
     OracleTags,
+    /// The card targets drawer: a stepper per target, with no search and no bar.
+    CardTargets,
 }
 
 impl Picker {
@@ -57,16 +59,18 @@ impl Picker {
             Self::Format => "Format",
             Self::DeckTags => "Deck tags",
             Self::OracleTags => "Oracle tags",
+            Self::CardTargets => "Card targets",
         }
     }
 
-    /// The bar's text under [`PICKER_BAR_HINT`] before a chip is tapped.
+    /// The bar's text under [`PICKER_BAR_HINT`] before a chip is tapped. Empty for the card targets, which have no bar.
     #[must_use]
     pub fn bar_empty(self) -> &'static str {
         match self {
             Self::Format => FORMAT_BAR_EMPTY,
             Self::DeckTags => DECK_TAG_BAR_EMPTY,
             Self::OracleTags => ORACLE_TAG_BAR_EMPTY,
+            Self::CardTargets => "",
         }
     }
 
@@ -76,6 +80,7 @@ impl Picker {
         match self {
             Self::Format => "Discard format change?",
             Self::DeckTags | Self::OracleTags => "Discard tag changes?",
+            Self::CardTargets => "Discard target changes?",
         }
     }
 
@@ -86,6 +91,7 @@ impl Picker {
             Self::Format => HintTopic::Format,
             Self::DeckTags => HintTopic::DeckTags,
             Self::OracleTags => HintTopic::OracleTags,
+            Self::CardTargets => HintTopic::CardTargets,
         }
     }
 
@@ -105,6 +111,7 @@ impl Picker {
                 blocks
             }
             Self::OracleTags => HintTopic::OracleTags.blocks(),
+            Self::CardTargets => HintTopic::CardTargets.blocks(),
         };
         HintContent {
             title: self.title().to_owned(),
@@ -198,6 +205,12 @@ impl Selection for Vec<String> {
     }
 }
 
+impl Selection for TargetCounts {
+    fn same(&self, other: &Self) -> bool {
+        self == other
+    }
+}
+
 /// What a picker opened on. The form keeps the live value; the draft keeps the snapshot, so Save knows whether anything moved and Back knows what to put back.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Draft<T> {
@@ -222,6 +235,17 @@ impl Draft<Vec<String>> {
     pub fn tags(picker: TagPicker, current: Vec<String>) -> Self {
         Self {
             picker: picker.into(),
+            snapshot: current,
+        }
+    }
+}
+
+impl Draft<TargetCounts> {
+    /// The card targets drawer's draft, opened on `current`.
+    #[must_use]
+    pub fn card_targets(current: TargetCounts) -> Self {
+        Self {
+            picker: Picker::CardTargets,
             snapshot: current,
         }
     }
@@ -783,5 +807,20 @@ mod tests {
             Some("voltron")
         );
         assert_eq!(deck_tag_on_enter(&tags, ""), None);
+    }
+
+    #[test]
+    fn the_card_targets_drawer_has_its_own_copy_and_draft() {
+        assert_eq!(Picker::CardTargets.title(), "Card targets");
+        assert_eq!(
+            Picker::CardTargets.discard_title(),
+            "Discard target changes?"
+        );
+        assert_eq!(Picker::CardTargets.hint(), HintTopic::CardTargets.content());
+        let opened = [None, Some(10), None, None, None];
+        let draft = Draft::card_targets(opened);
+        assert_eq!(draft.picker(), Picker::CardTargets);
+        assert!(draft.is_unchanged(&opened));
+        assert!(!draft.is_unchanged(&[None; 5]), "a clear is a change");
     }
 }

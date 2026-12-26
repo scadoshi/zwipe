@@ -65,8 +65,8 @@ pub enum HintTopic {
     SignatureSpell,
     /// The power level field.
     PowerLevel,
-    /// The land target field.
-    LandTarget,
+    /// The card targets field and its drawer.
+    CardTargets,
     /// The price target field.
     PriceTarget,
     /// A deck's other tags.
@@ -134,7 +134,7 @@ impl HintTopic {
         Self::Background,
         Self::SignatureSpell,
         Self::PowerLevel,
-        Self::LandTarget,
+        Self::CardTargets,
         Self::PriceTarget,
         Self::OtherTags,
         Self::TypeChart,
@@ -186,7 +186,7 @@ impl HintTopic {
             Self::Background => "Background",
             Self::SignatureSpell => "Signature spell",
             Self::PowerLevel => "Power level",
-            Self::LandTarget => "Land target",
+            Self::CardTargets => "Card targets",
             Self::PriceTarget => "Price target",
             Self::OtherTags => "Other tags",
             Self::TypeChart => "Types",
@@ -378,12 +378,16 @@ impl HintTopic {
             Self::PowerLevel => vec![line(vec![text(
                 "The Commander bracket the deck aims for, 1 to 5",
             )])],
-            Self::LandTarget => vec![
+            Self::CardTargets => vec![
                 bullet(vec![text(
-                    "How many lands the deck should run. Running fewer warns on the deck",
+                    "How many of each kind of card you want. When the deck is short on one, those cards come up sooner as you swipe",
                 )]),
+                bullet(vec![text("Set 0 for a kind you want none of")]),
                 bullet(vec![text(
                     "Until you pick a number, it uses the format's usual count, marked (default), and the buttons step from there",
+                )]),
+                bullet(vec![text(
+                    "Running fewer lands than the target also warns on the deck",
                 )]),
             ],
             Self::PriceTarget => vec![line(vec![text(

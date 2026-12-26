@@ -1,5 +1,7 @@
 use zwipe_core::domain::card::Card;
-use zwipe_core::domain::deck::{DeckOtherTag, DeckTagView, Format, MAX_DECK_TAGS, PowerLevel};
+use zwipe_core::domain::deck::{
+    DeckOtherTag, DeckTagView, Format, MAX_DECK_TAGS, PowerLevel, TargetRole,
+};
 use zwipe_core::http::helpers::Patch;
 
 use super::*;
@@ -1493,4 +1495,143 @@ fn a_short_query_is_measured_in_letters_not_bytes() {
     });
     assert!(effects.is_empty(), "two letters, three bytes: {effects:?}");
     assert_eq!(state.results(Slot::Commander), None);
+}
+
+const RAMP: CardTarget = CardTarget::Role(TargetRole::Ramp);
+
+/// What the card targets field shows.
+fn target_summaries(state: &State) -> Vec<String> {
+    state
+        .card_targets()
+        .into_iter()
+        .filter_map(|row| row.summary)
+        .collect()
+}
+
+#[test]
+fn the_card_target_rows_show_the_users_number_then_the_default() {
+    let mut state = create();
+    assert!(
+        state
+            .card_targets()
+            .iter()
+            .all(|row| row.value == NOT_SET && row.is_placeholder && !row.is_set),
+        "no format, no counts"
+    );
+    assert!(target_summaries(&state).is_empty());
+
+    let _ = state.update(Action::TapFormat(Format::Commander));
+    assert_eq!(
+        target_summaries(&state),
+        ["Lands 37", "Ramp 10", "Draw 10", "Removal 8", "Wipes 3"]
+    );
+    let _ = state.update(Action::StepTarget(RAMP, Step::Up));
+    let _ = state.update(Action::StepTarget(RAMP, Step::Down));
+    let rows = state.card_targets();
+    assert_eq!(rows[0].value, "37 (default)");
+    assert!(!rows[0].is_set && !rows[0].is_placeholder);
+    assert_eq!(rows[1].name, "Ramp");
+    assert_eq!(rows[1].value, "10", "set to the default is still set");
+    assert!(rows[1].is_set);
+
+    let _ = state.update(Action::ClearTarget(RAMP));
+    assert_eq!(state.card_targets()[1].value, "10 (default)");
+
+    let _ = state.update(Action::TapFormat(Format::Modern));
+    assert_eq!(
+        target_summaries(&state),
+        ["Lands 24"],
+        "a 60-card format has only a usual land count"
+    );
+    assert_eq!(state.card_targets()[1].value, NOT_SET);
+    let _ = state.update(Action::StepTarget(RAMP, Step::Up));
+    assert_eq!(
+        target_summaries(&state),
+        ["Lands 24", "Ramp 0"],
+        "0 is a number"
+    );
+}
+
+#[test]
+fn the_card_targets_drawer_keeps_on_save_and_puts_back_on_discard() {
+    let mut state = create();
+    let _ = state.update(Action::TapFormat(Format::Commander));
+    let _ = state.update(Action::OpenCardTargets);
+    assert_eq!(state.picker(), Some(Picker::CardTargets));
+    assert!(state.picker_unchanged());
+
+    for target in CardTarget::ALL {
+        let _ = state.update(Action::StepTarget(target, Step::Up));
+    }
+    assert!(!state.picker_unchanged());
+    let _ = state.update(Action::BackPicker);
+    assert!(state.is_asking_discard(), "Back asks before losing a step");
+    let _ = state.update(Action::KeepPicker);
+    assert_eq!(state.picker(), Some(Picker::CardTargets));
+    let _ = state.update(Action::BackPicker);
+    let _ = state.update(Action::DiscardPicker);
+    assert_eq!(state.picker(), None);
+    assert_eq!(
+        state.values().target_counts(),
+        [None; 5],
+        "Discard puts back all five"
+    );
+
+    let _ = state.update(Action::OpenPicker(Picker::CardTargets));
+    let _ = state.update(Action::StepTarget(RAMP, Step::Up));
+    let _ = state.update(Action::SavePicker);
+    assert_eq!(state.picker(), None);
+    assert_eq!(state.values().ramp_target, Some(11));
+
+    let _ = state.update(Action::OpenCardTargets);
+    let _ = state.update(Action::BackPicker);
+    assert_eq!(
+        state.picker(),
+        None,
+        "with nothing changed Back just closes"
+    );
+    assert_eq!(state.values().ramp_target, Some(11));
+}
+
+#[test]
+fn a_format_switch_moves_untouched_targets_and_discard_puts_them_back() {
+    let mut state = create();
+    let _ = state.update(Action::TapFormat(Format::Commander));
+    let _ = state.update(Action::StepTarget(RAMP, Step::Up));
+    let _ = state.update(Action::StepTarget(RAMP, Step::Down));
+    let draw = CardTarget::Role(TargetRole::Draw);
+    let _ = state.update(Action::StepTarget(draw, Step::Up));
+
+    let _ = state.update(Action::OpenPicker(Picker::Format));
+    let _ = state.update(Action::TapFormat(Format::Modern));
+    assert_eq!(state.values().ramp_target, None, "10 was Commander's");
+    assert_eq!(state.values().draw_target, Some(11), "11 was the user's");
+    let _ = state.update(Action::DiscardPicker);
+    assert_eq!(state.values().ramp_target, Some(10));
+    assert_eq!(state.values().draw_target, Some(11));
+}
+
+#[test]
+fn edit_loads_the_targets_and_sends_only_the_ones_changed() {
+    let mut profile = deck_profile("Targets");
+    profile.format = Some(Format::Commander);
+    profile.ramp_target = Some(12);
+    profile.wipe_target = Some(0);
+    let saved = FormValues::saved(&profile);
+    assert_eq!(saved.target_counts(), [None, Some(12), None, None, Some(0)]);
+
+    let mut current = saved.clone();
+    current.ramp_target = None;
+    current.removal_target = Some(6);
+    let request = current.update_request(&saved).unwrap();
+    assert_eq!(request.ramp_target, Patch::Set(None), "a clear is sent");
+    assert_eq!(request.removal_target, Patch::Set(Some(6)));
+    assert!(request.draw_target.is_unchanged());
+    assert!(request.wipe_target.is_unchanged());
+    assert!(request.land_target.is_unchanged());
+
+    let request = saved.create_request();
+    assert_eq!(request.ramp_target, Some(12));
+    assert_eq!(request.wipe_target, Some(0), "0 is sent");
+    assert_eq!(request.draw_target, None);
 }

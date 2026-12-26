@@ -6,11 +6,11 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::card::search_card::commander_eligibility;
-use zwipe_core::domain::deck::{DeckOtherTag, DeckProfile, Format, PowerLevel};
+use zwipe_core::domain::deck::{DeckOtherTag, DeckProfile, Format, PowerLevel, TargetRole};
 use zwipe_core::http::contracts::deck::{HttpCreateDeckProfile, HttpUpdateDeckProfile};
 use zwipe_core::http::helpers::Patch;
 
-use super::{follow_land_target, parse_price, price_text};
+use super::{CardTarget, TargetCounts, parse_price, price_text};
 use crate::deck::command_zone::{self, Slot};
 
 /// Every field the Create and Edit forms hold.
@@ -40,6 +40,14 @@ pub struct FormValues {
     pub power_level: Option<PowerLevel>,
     /// The land target. `None` is Not set, which falls back to the format's usual count.
     pub land_target: Option<i32>,
+    /// The ramp target. `None` is Not set, which falls back to the format's usual count; 0 wants none.
+    pub ramp_target: Option<i32>,
+    /// The card draw target, read as [`FormValues::ramp_target`] is.
+    pub draw_target: Option<i32>,
+    /// The removal target, read as [`FormValues::ramp_target`] is.
+    pub removal_target: Option<i32>,
+    /// The board wipe target, read as [`FormValues::ramp_target`] is.
+    pub wipe_target: Option<i32>,
     /// The price box's text. Empty, zero, negative or unparsable is no budget ([`parse_price`]).
     pub price_text: String,
     /// The price target's currency.
@@ -74,6 +82,10 @@ impl FormValues {
             other_tags: profile.other_tags.clone(),
             power_level: profile.power_level,
             land_target: profile.land_target,
+            ramp_target: profile.ramp_target,
+            draw_target: profile.draw_target,
+            removal_target: profile.removal_target,
+            wipe_target: profile.wipe_target,
             price_text: profile.price_target.map_or_default(price_text),
             currency: profile.price_target_currency.unwrap_or(PriceCurrency::Usd),
         }
@@ -100,15 +112,54 @@ impl FormValues {
         }
     }
 
+    /// The user's own number for `target`, `None` when unset.
+    #[must_use]
+    pub fn target(&self, target: CardTarget) -> Option<i32> {
+        match target {
+            CardTarget::Lands => self.land_target,
+            CardTarget::Role(TargetRole::Ramp) => self.ramp_target,
+            CardTarget::Role(TargetRole::Draw) => self.draw_target,
+            CardTarget::Role(TargetRole::Removal) => self.removal_target,
+            CardTarget::Role(TargetRole::Wipe) => self.wipe_target,
+        }
+    }
+
+    /// `target`'s number, to set or clear.
+    pub fn target_mut(&mut self, target: CardTarget) -> &mut Option<i32> {
+        match target {
+            CardTarget::Lands => &mut self.land_target,
+            CardTarget::Role(TargetRole::Ramp) => &mut self.ramp_target,
+            CardTarget::Role(TargetRole::Draw) => &mut self.draw_target,
+            CardTarget::Role(TargetRole::Removal) => &mut self.removal_target,
+            CardTarget::Role(TargetRole::Wipe) => &mut self.wipe_target,
+        }
+    }
+
+    /// Every target's number, for [`FormValues::set_target_counts`] to put back.
+    #[must_use]
+    pub fn target_counts(&self) -> TargetCounts {
+        CardTarget::ALL.map(|target| self.target(target))
+    }
+
+    /// Sets every target from `counts`.
+    pub fn set_target_counts(&mut self, counts: TargetCounts) {
+        for (target, count) in CardTarget::ALL.into_iter().zip(counts) {
+            *self.target_mut(target) = count;
+        }
+    }
+
     /// Whether `slot`'s field shows, from the format and the commander ([`shows`]).
     #[must_use]
     pub fn shows(&self, slot: Slot) -> bool {
         shows(slot, self.format, self.commander.as_ref())
     }
 
-    /// Picks `format` from the format picker: the commander goes, and the signature spell unless the new format has one. Clearing a commander that was set also clears its partner and background ([`FormValues::set_commander`]), and every Filter goes back on. A land target still at the old format's usual count moves to the new one's ([`follow_land_target`]).
+    /// Picks `format` from the format picker: the commander goes, and the signature spell unless the new format has one. Clearing a commander that was set also clears its partner and background ([`FormValues::set_commander`]), and every Filter goes back on. A card target still at the old format's usual count takes the new one's ([`CardTarget::follow_format`]).
     pub fn pick_format(&mut self, format: Format) -> Cascade {
-        self.land_target = follow_land_target(self.land_target, self.format, Some(format));
+        for target in CardTarget::ALL {
+            let followed = target.follow_format(self.target(target), self.format, Some(format));
+            *self.target_mut(target) = followed;
+        }
         self.format = Some(format);
         let mut cleared = vec![Slot::Commander];
         if !format.has_signature_spell() {
@@ -168,6 +219,10 @@ impl FormValues {
             .other_tags(non_empty(other_tag_strings(&self.other_tags)))
             .oracle_tags(non_empty(self.oracle_tags.clone()))
             .land_target(self.land_target)
+            .ramp_target(self.ramp_target)
+            .draw_target(self.draw_target)
+            .removal_target(self.removal_target)
+            .wipe_target(self.wipe_target)
             .price_target(price)
             .price_target_currency(price.map(|_| self.currency))
             .build()
@@ -193,7 +248,15 @@ impl FormValues {
             self.format.map(legality_key)
         });
         let tags = patch(&saved.tags, &self.tags, || Some(self.tags.clone()));
-        let land_target = patch(&saved.land_target, &self.land_target, || self.land_target);
+        let target_patch = |target: CardTarget| {
+            let now = self.target(target);
+            patch(&saved.target(target), &now, || now)
+        };
+        let land_target = target_patch(CardTarget::Lands);
+        let ramp_target = target_patch(CardTarget::Role(TargetRole::Ramp));
+        let draw_target = target_patch(CardTarget::Role(TargetRole::Draw));
+        let removal_target = target_patch(CardTarget::Role(TargetRole::Removal));
+        let wipe_target = target_patch(CardTarget::Role(TargetRole::Wipe));
         let price_now = parse_price(&self.price_text);
         let price = patch(&parse_price(&saved.price_text), &price_now, || price_now);
         let currency = patch(&saved.currency, &self.currency, || Some(self.currency));
@@ -215,6 +278,10 @@ impl FormValues {
                 format.is_changed(),
                 tags.is_changed(),
                 land_target.is_changed(),
+                ramp_target.is_changed(),
+                draw_target.is_changed(),
+                removal_target.is_changed(),
+                wipe_target.is_changed(),
                 price.is_changed(),
                 currency.is_changed(),
                 power_level.is_changed(),
@@ -232,6 +299,10 @@ impl FormValues {
                 .format(format)
                 .tags(tags)
                 .land_target(land_target)
+                .ramp_target(ramp_target)
+                .draw_target(draw_target)
+                .removal_target(removal_target)
+                .wipe_target(wipe_target)
                 .price_target(price)
                 .price_target_currency(currency)
                 .power_level(power_level)
