@@ -505,14 +505,55 @@ where
 {
     let value: Option<Value> = Option::deserialize(deserializer)?;
     match value {
-        Some(Value::Array(arr)) => Ok(Some(arr.into_iter().map(|v| v.to_string()).collect())),
+        Some(Value::Array(arr)) => Ok(Some(arr.into_iter().map(plain_text).collect())),
         _ => Ok(None),
     }
+}
+
+/// The text of one array entry: a string's own, without the quotes a value can hold as JSON
+/// inside its text, and anything else as its JSON.
+fn plain_text(value: Value) -> String {
+    let Value::String(mut text) = value else {
+        return value.to_string();
+    };
+    while let Ok(inner) = serde_json::from_str::<String>(&text) {
+        text = inner;
+    }
+    text
 }
 
 #[cfg(test)]
 mod tests {
     use crate::test_utils::make_card;
+
+    #[test]
+    fn attraction_lights_read_the_same_after_every_round_trip() {
+        let mut card = serde_json::to_value(make_card("Bounce Chamber").scryfall_data).unwrap();
+        let mut lights_of = |lights: serde_json::Value| {
+            card.as_object_mut()
+                .unwrap()
+                .insert("attraction_lights".to_owned(), lights);
+            serde_json::from_value::<super::ScryfallData>(card.clone())
+                .unwrap()
+                .attraction_lights
+        };
+        let want = Some(vec!["2".to_owned(), "6".to_owned()]);
+        assert_eq!(
+            lights_of(serde_json::json!([2, 6])),
+            want,
+            "as Scryfall sends them"
+        );
+        let mut held = want.clone();
+        for trip in 1..=3 {
+            held = lights_of(serde_json::to_value(&held).unwrap());
+            assert_eq!(held, want, "round trip {trip}");
+        }
+        assert_eq!(
+            lights_of(serde_json::json!(["\"2\"", "\"\\\"6\\\"\""])),
+            want,
+            "values that gained quotes before"
+        );
+    }
 
     /// Gisela as Scryfall sends her: a checklist card, Brisela as the result,
     /// and both halves as meld parts, herself among them.
