@@ -61,7 +61,7 @@ impl CheapestPrintings {
 
     /// The printing a line for `oracle_id` marked `mark` lands: the cheapest sold in that
     /// finish, or the card's cheapest nonfoil one when nothing is sold in it or the line has
-    /// no mark. `None` when neither has a price.
+    /// no mark. `None` when neither has a pick.
     #[must_use]
     pub fn pick(&self, oracle_id: Uuid, mark: Option<CardFinish>) -> Option<Uuid> {
         mark.and_then(|finish| self.by_finish.get(&(oracle_id, finish)))

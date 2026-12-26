@@ -171,3 +171,76 @@ async fn a_promo_lands_only_where_no_other_printing_is_sold_in_the_finish(pool: 
         (promo, "etched".to_owned())
     );
 }
+
+/// Moves the printing in `set` to `released`, with `prices` merged over the ones it has.
+async fn revise(pool: &sqlx::PgPool, set: &str, released: &str, prices: serde_json::Value) {
+    sqlx::query(
+        "UPDATE scryfall_data SET released_at = $2::text::date, prices = prices || $3 WHERE set = $1",
+    )
+    .bind(set)
+    .bind(released)
+    .bind(prices)
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+#[sqlx::test]
+async fn a_finish_sold_only_unpriced_lands_its_newest_regular_printing(pool: sqlx::PgPool) {
+    let all = printings([
+        ("aaa", |c| c.usd("1.00")),
+        ("bbb", |c| c.finishes(&["foil", "etched"])),
+        ("ccc", |c| c.finishes(&["foil", "etched"])),
+        ("ddd", |c| c.promo(true).finishes(&["foil", "etched"])),
+    ]);
+    seed_cards(&pool, &all).await;
+    // The newest regular one carries a price too low to believe, which must not rank it.
+    revise(&pool, "bbb", "2021-01-01", json!({})).await;
+    let bad = json!({ "usd_foil": "1.00", "eur_foil": "50.00" });
+    revise(&pool, "ccc", "2022-01-01", bad).await;
+    revise(&pool, "ddd", "2023-01-01", json!({})).await;
+    let [nonfoil, _, newest, _] = all.map(|c| c.id());
+
+    for (n, line, want) in [
+        (0, "1 Mox Diamond", (nonfoil, "nonfoil")),
+        (1, "1 Mox Diamond *F*", (newest, "foil")),
+        (2, "1 Mox Diamond *E*", (newest, "etched")),
+    ] {
+        let got = paste(&pool, &format!("pastes{n}"), line).await;
+        assert_eq!((got.0, got.1.as_str()), want, "{line}");
+    }
+    assert_eq!(
+        link(&pool, "linked", Some(CardFinish::Foil)).await,
+        (newest, "foil".to_owned())
+    );
+}
+
+#[sqlx::test]
+async fn a_priced_printing_lands_before_an_unpriced_one(pool: sqlx::PgPool) {
+    let all = printings([
+        ("aaa", |c| c.usd("1.00")),
+        ("bbb", |c| {
+            c.promo(true)
+                .finishes(&["foil"])
+                .usd_finished(Some("9.00"), None)
+        }),
+        ("ccc", |c| c.finishes(&["foil"])),
+        ("ddd", |c| c.finishes(&["foil"])),
+    ]);
+    seed_cards(&pool, &all).await;
+    let bad = json!({ "usd_foil": "1.00", "eur_foil": "50.00" });
+    revise(&pool, "ddd", "2022-01-01", bad).await;
+    let want = (all[1].id(), "foil".to_owned());
+    assert_eq!(paste(&pool, "pasted", "1 Mox Diamond *F*").await, want);
+}
+
+#[sqlx::test]
+async fn an_unpriced_promo_lands_when_it_is_the_only_one_in_the_finish(pool: sqlx::PgPool) {
+    let all = printings([
+        ("aaa", |c| c.usd("1.00")),
+        ("bbb", |c| c.promo(true).finishes(&["foil"])),
+    ]);
+    seed_cards(&pool, &all).await;
+    let want = (all[1].id(), "foil".to_owned());
+    assert_eq!(paste(&pool, "pasted", "1 Mox Diamond *F*").await, want);
+}

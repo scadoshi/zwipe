@@ -360,10 +360,11 @@ pub trait CardRepository: Clone + Send + Sync + 'static {
     /// The cheapest normal printing of each of `oracle_ids` sold in `finish`, by
     /// the USD price of that finish: English, paper, regular size, and never an
     /// Art Series, token or memorabilia printing. A promo is never the nonfoil
-    /// pick, and the foil or etched one only where no other printing qualifies.
-    /// A USD price under a tenth of the printing's EUR price is a bad figure and
-    /// that printing is skipped. A card with no such printing that has a USD
-    /// price is left out. Import lands these for a line that names no printing.
+    /// pick, and the foil or etched one only where no other priced printing
+    /// qualifies. A USD price under a tenth of the printing's EUR price is a bad
+    /// figure and counts as none. With no priced printing a card has no nonfoil
+    /// pick, and its foil or etched one is the newest sold in the finish, promos
+    /// last. Import lands these for a line that names no printing.
     fn fetch_cheapest_printings(
         &self,
         oracle_ids: &[uuid::Uuid],

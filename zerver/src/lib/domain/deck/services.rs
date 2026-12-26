@@ -110,7 +110,8 @@ where
     /// The printings an import lands for lines that name none it can use, for the oracle id
     /// and marked finish of each in `wanted`. Every card's nonfoil pick is fetched, and a foil
     /// or etched one only for the cards marked with it. A card with no priced normal printing
-    /// in a finish has no pick there.
+    /// has no nonfoil pick, and one with no normal printing sold in foil or etched has no pick
+    /// there.
     async fn fetch_cheapest(
         &self,
         wanted: &[(Uuid, Option<CardFinish>)],

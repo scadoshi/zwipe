@@ -27,37 +27,54 @@ const fn price_keys(finish: CardFinish) -> (&'static str, &'static str) {
     }
 }
 
+/// Whether a printing's USD price for a copy in `finish` is one to rank by, over `sd`
+/// (`scryfall_data`). A USD price under a tenth of the printing's EUR price reads as a bad figure;
+/// with no EUR price the USD price stands. CASE keeps the casts behind the checks.
+fn believable_price(finish: CardFinish) -> String {
+    let (usd, eur) = price_keys(finish);
+    format!(
+        "sd.prices->>'{usd}' ~ '^[0-9]+(\\.[0-9]+)?$' \
+         AND CASE WHEN sd.prices->>'{eur}' ~ '^[0-9]+(\\.[0-9]+)?$' \
+             THEN (sd.prices->>'{usd}')::numeric >= (sd.prices->>'{eur}')::numeric / 10 \
+             ELSE true END"
+    )
+}
+
 /// The printings import and Quick add land for a card with no named printing, over `sd`
 /// (`scryfall_data`), for a copy in `finish`: English, paper, regular size, sold in that finish,
-/// never an Art Series, token or memorabilia printing, with a USD price for the finish. A nonfoil
-/// pick is never a promo. A foil or etched one can be, since some cards are sold in the finish
-/// only as a promo, and [`cheapest_order`] puts those last. A USD price under a tenth of the
-/// printing's EUR price reads as a bad figure and that printing is skipped; with no EUR price the
-/// USD price stands. CASE keeps the casts behind the checks.
+/// never an Art Series, token or memorabilia printing. A nonfoil pick also has a believable USD
+/// price and is never a promo. A foil or etched one can be unpriced or a promo, since some cards
+/// are sold in the finish no other way, and [`cheapest_order`] puts those last.
 pub(super) fn cheapest_filter(finish: CardFinish) -> String {
-    let (usd, eur) = price_keys(finish);
-    let promo = match finish {
-        CardFinish::Nonfoil => "AND NOT sd.promo",
-        CardFinish::Foil | CardFinish::Etched => "",
+    let only = match finish {
+        CardFinish::Nonfoil => format!("AND NOT sd.promo AND {}", believable_price(finish)),
+        CardFinish::Foil | CardFinish::Etched => String::new(),
     };
     format!(
         "{IMPORTABLE_PRINTING} \
          AND sd.lang = 'en' AND NOT sd.digital AND NOT sd.oversized \
-         {promo} AND '{finish}' = ANY(sd.finishes) \
-         AND sd.prices->>'{usd}' ~ '^[0-9]+(\\.[0-9]+)?$' \
-         AND CASE WHEN sd.prices->>'{eur}' ~ '^[0-9]+(\\.[0-9]+)?$' \
-             THEN (sd.prices->>'{usd}')::numeric >= (sd.prices->>'{eur}')::numeric / 10 \
-             ELSE true END",
+         AND '{finish}' = ANY(sd.finishes) {only}",
         finish = finish.as_str()
     )
 }
 
 /// Cheapest first, after a `DISTINCT ON (sd.oracle_id)` key: promos last, then the lowest USD price
 /// for a copy in `finish`, then the newest release, then the id so a tie always picks the same
-/// printing.
+/// printing. A foil or etched printing with no believable price goes after every priced one,
+/// promos included.
 pub(super) fn cheapest_order(finish: CardFinish) -> String {
     let (usd, _) = price_keys(finish);
-    format!("sd.promo, (sd.prices->>'{usd}')::numeric, sd.released_at DESC, sd.id")
+    let price = format!("(sd.prices->>'{usd}')::numeric");
+    match finish {
+        CardFinish::Nonfoil => format!("sd.promo, {price}, sd.released_at DESC, sd.id"),
+        CardFinish::Foil | CardFinish::Etched => {
+            let priced = believable_price(finish);
+            format!(
+                "({priced}) IS NOT TRUE, sd.promo, CASE WHEN {priced} THEN {price} END, \
+                 sd.released_at DESC, sd.id"
+            )
+        }
+    }
 }
 
 /// The printing `latest_cards` shows for a card, after a `DISTINCT ON (sd.oracle_id)` key: the
