@@ -175,7 +175,10 @@ fn decklist(command_zone: Vec<String>, entries: &[DeckEntry], boards: Boards) ->
     ] {
         let cards = board_lines(entries, board);
         if on && !cards.is_empty() {
-            lines.push(String::new());
+            // The command zone already ends in a blank line.
+            if lines.last().is_none_or(|line| !line.is_empty()) {
+                lines.push(String::new());
+            }
             lines.push(heading.to_owned());
             lines.extend(cards);
         }
@@ -382,5 +385,22 @@ mod tests {
     fn empty_boards_and_a_missing_command_zone_leave_no_headings() {
         let built = deck(deck_profile("Empty"), Vec::new());
         assert_eq!(text(&built, Boards::default()), "");
+    }
+
+    #[test]
+    fn one_blank_line_parts_the_command_zone_from_a_later_board() {
+        let mut profile = deck_profile("Krenko");
+        profile.commander_name = Some("Krenko, Mob Boss".to_owned());
+        let mut built = deck(profile, vec![card("Opt")]);
+        built.entries[0].deck_card.board = Board::Maybeboard;
+        let boards = Boards {
+            deck: true,
+            maybe: true,
+            side: false,
+        };
+        assert_eq!(
+            text(&built, boards),
+            "// Commander\n1 Krenko, Mob Boss\n\n// Maybeboard\n1 Opt (M15) 77"
+        );
     }
 }
