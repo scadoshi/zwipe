@@ -647,25 +647,16 @@ impl DeckRepository for Postgres {
             sep.push("oracle_tags = ")
                 .push_bind_unseparated(deck_oracle_tags_to_json(oracle_tags));
         }
-        if let Some(land_target) = &request.land_target {
-            sep.push("land_target = ")
-                .push_bind_unseparated(*land_target);
-        }
-        if let Some(ramp_target) = &request.ramp_target {
-            sep.push("ramp_target = ")
-                .push_bind_unseparated(*ramp_target);
-        }
-        if let Some(draw_target) = &request.draw_target {
-            sep.push("draw_target = ")
-                .push_bind_unseparated(*draw_target);
-        }
-        if let Some(removal_target) = &request.removal_target {
-            sep.push("removal_target = ")
-                .push_bind_unseparated(*removal_target);
-        }
-        if let Some(wipe_target) = &request.wipe_target {
-            sep.push("wipe_target = ")
-                .push_bind_unseparated(*wipe_target);
+        for (column, target) in [
+            ("land_target = ", request.land_target),
+            ("ramp_target = ", request.ramp_target),
+            ("draw_target = ", request.draw_target),
+            ("removal_target = ", request.removal_target),
+            ("wipe_target = ", request.wipe_target),
+        ] {
+            if let Some(target) = target {
+                sep.push(column).push_bind_unseparated(target);
+            }
         }
         if let Some(price_target) = &request.price_target {
             sep.push("price_target = ")
