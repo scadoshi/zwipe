@@ -619,3 +619,33 @@ async fn a_failed_activity_load_is_reported_under_the_activity_screen() {
     }
     assert_eq!(report.unwrap().screen, "activity");
 }
+
+/// Runs what the last move queued: the router's repaint, then the gate's effect.
+fn settle(dom: &mut VirtualDom) {
+    for _ in 0..8 {
+        dom.process_events();
+        dom.render_immediate_to_vec();
+    }
+}
+
+#[tokio::test]
+async fn back_from_the_login_the_gate_opened_leaves_the_gated_page_behind() {
+    let mut dom = app(None);
+    settle(&mut dom);
+    let history = dom.in_scope(ScopeId::APP, consume_context::<Rc<dyn History>>);
+    go(&mut dom, Route::PrivacyPolicy {});
+    settle(&mut dom);
+    go(&mut dom, Route::Activity {});
+    settle(&mut dom);
+    assert_eq!(
+        history.current_route(),
+        "/login",
+        "the gate asks for a login"
+    );
+
+    dom.in_scope(ScopeId::APP, || {
+        dioxus::router::root_router().unwrap().go_back();
+    });
+    settle(&mut dom);
+    assert_eq!(history.current_route(), "/privacy", "one Back leaves Login");
+}

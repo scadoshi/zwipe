@@ -34,7 +34,7 @@ pub const UPCOMING: &[Release] = &[
             "Importing a list reads card names typed with curly quotes or extra spaces",
             "A card marked foil or etched in an imported list lands a printing sold in that finish",
             "A tag's example cards offer Retry when more can't load, instead of saying none are left",
-            "In the app, going back from Log in returns to the screen you came from instead of opening Log in again",
+            "Going back from Log in returns to the screen you came from instead of opening Log in again",
         ],
     },
     // The Home hand and card fixes.

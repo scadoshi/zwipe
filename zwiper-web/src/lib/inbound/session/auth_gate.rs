@@ -10,7 +10,9 @@ use crate::inbound::session::return_to;
 /// Renders the matched authed route while a live session exists, and sends
 /// the user to Login, silently, the moment it does not. A gate that opens
 /// with no live session (a signed-out load or link) saves the route first,
-/// so sign-in returns to it; a logout from inside does not.
+/// so sign-in returns to it; a logout from inside does not. Login takes the
+/// gated page's place in the history, so Back from it doesn't land on the
+/// gate again.
 #[component]
 pub fn AuthGate() -> Element {
     let navigator = use_navigator();
@@ -25,7 +27,7 @@ pub fn AuthGate() -> Element {
             if opened_signed_out {
                 return_to::remember(&route);
             }
-            navigator.push(Route::Login {});
+            navigator.replace(Route::Login {});
         }
     });
 
