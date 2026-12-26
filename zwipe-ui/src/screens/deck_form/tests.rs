@@ -1509,7 +1509,7 @@ fn the_card_target_rows_show_the_users_number_then_the_default() {
             .all(|row| row.value == NOT_SET && row.is_placeholder && !row.is_set),
         "no format, no counts"
     );
-    assert!(target_summaries(&state).is_empty());
+    assert_eq!(target_summaries(&state), Vec::<String>::new());
 
     let _ = state.update(Action::TapFormat(Format::Commander));
     assert_eq!(
