@@ -13,6 +13,7 @@ use dioxus::prelude::*;
 use zwipe_core::domain::card::{Card, oracle_tag};
 use zwipe_core::domain::user::models::hints::OneTimeHint;
 use zwipe_ui::hint::one_time;
+use zwipe_ui::screens::oracle_tag_examples as model;
 use zwipe_ui::shortcuts::{self, CardReadKey};
 use zwipe_ui::stack::{CardStack, Direction, StackAction};
 use zwipe_ui::timing::{EXAMPLES_MAX_CARDS, LOAD_MORE_AT, PAGE_SIZE};
@@ -24,8 +25,8 @@ use crate::keys::{self, ShortcutsList, use_offer_shortcuts, use_page_keys};
 use crate::media::use_wide;
 use crate::swipe_stack::{self, Swipe, SwipeDock, SwipeStack, use_browse_keys, use_swipe_control};
 use crate::{
-    CardDetailsPanel, CardDetailsPanelSkeleton, CardDetailsSheet, CardStatsFolds, PrintingSheet,
-    use_kept, use_overlay_back,
+    CardDetailsPanel, CardDetailsPanelSkeleton, CardDetailsSheet, CardStatsFolds, LoadFailed,
+    PrintingSheet, use_kept, use_overlay_back,
 };
 
 /// One page of a tag's examples the screen asks its host for: the tag's slug, how many examples
@@ -285,8 +286,14 @@ pub fn OracleTagExamples(
                             CardSkeleton {}
                         } else {
                             div { class: "flex-col flex-center", style: "flex: 1; min-height: 0; width: 100%;",
-                                div { class: "dict-empty",
-                                    span { class: "chip-note", "No cards left. Swipe down to go back." }
+                                // Each step near the end asks for more, so a pile that has not
+                                // ended with no page out had its page fail.
+                                if exhausted() {
+                                    div { class: "dict-empty",
+                                        span { class: "chip-note", {model::END} }
+                                    }
+                                } else {
+                                    LoadFailed { message: model::LOAD_FAILED, on_retry: move |()| load_more() }
                                 }
                             }
                         }

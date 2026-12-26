@@ -322,7 +322,7 @@ Routes: none; the side drawer from a dock's funnel, `f` or `/`, on Add, Remove a
 
 ## Oracle tags `card.oracle-tags`
 
-Routes: none; the dictionary drawer from the filter or a picker, and the examples over the screen from a tag's Examples. Purpose: look up Oracle tags, use one in the filter, and see example cards for it. States: dictionary loading (ghost rows), error ("Couldn't load the dictionary. Close it and try again." and a toast); examples loading (a ghost card), empty ("No example cards for this tag yet."), end ("No cards left. Swipe down to go back."), in the app a failed next page past the last card ("Couldn't load cards" with Retry), "Already at the first card" toast. The examples' one-time hint opens on first use.
+Routes: none; the dictionary drawer from the filter or a picker, and the examples over the screen from a tag's Examples. Purpose: look up Oracle tags, use one in the filter, and see example cards for it. States: dictionary loading (ghost rows), error ("Couldn't load the dictionary. Close it and try again." and a toast); examples loading (a ghost card), empty ("No example cards for this tag yet."), end ("No cards left. Swipe down to go back."), a failed next page past the last card ("Couldn't load cards" with Retry), "Already at the first card" toast. The examples' one-time hint opens on first use.
 
 | id | control | does | where | flag |
 |---|---|---|---|---|
@@ -335,7 +335,7 @@ Routes: none; the dictionary drawer from the filter or a picker, and the example
 | card.oracle-tags.key.letter | A letter key | Jumps to that letter while the search is empty and unfocused | web | - |
 | card.oracle-tags.examples.next | Swipe left, Next, `←` `h` | Next example card | both | - |
 | card.oracle-tags.examples.back | Swipe down, Back one, `↓` `j` `u` | Previous example card | both | - |
-| card.oracle-tags.examples.retry | Retry past the last card | Asks for the failed page again | app | - |
+| card.oracle-tags.examples.retry | Retry past the last card | Asks for the failed page again | both | - |
 | card.oracle-tags.examples.eye | Card details (eye) | Opens the card's details; beside the card on wide | phone | - |
 | card.oracle-tags.examples.keys | `p`, Shift+P, `d`, `v`, `i` | Printings, Send to, details, flip, lift | web | - |
 | card.oracle-tags.examples.close | Back, Esc | Closes the examples | both | - |
