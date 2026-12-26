@@ -67,7 +67,12 @@ impl Driver {
                     });
                 });
             }
-            Effect::Copy(text) => browser::copy_to_clipboard(&text),
+            Effect::Copy(text) => {
+                let copied = browser::copy_to_clipboard(&text);
+                spawn(async move {
+                    copied.await;
+                });
+            }
             Effect::DeckGone => {
                 open.set(false);
                 self.navigator.replace(Route::DeckList {});
@@ -137,7 +142,12 @@ pub fn SharedExportDrawer(deck: HttpSharedDeck, open: Signal<bool>) -> Element {
                     Board::Side => on.toggle_side(),
                 }
             },
-            on_copy: move |()| browser::copy_to_clipboard(&held),
+            on_copy: move |()| {
+                let copied = browser::copy_to_clipboard(&held);
+                spawn(async move {
+                    copied.await;
+                });
+            },
             on_hint: move |()| hint_open.set(true),
         }
         OneTimeHintDialog { hint: OneTimeHint::Export, open: hint_open }

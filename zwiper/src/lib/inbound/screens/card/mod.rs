@@ -37,6 +37,7 @@ use crate::inbound::router::Router;
 use crate::inbound::screens::deck::card::components::card_info::CardDetailsSheet;
 use crate::inbound::screens::deck::card::components::printing_sheet::PrintingSheet;
 use crate::inbound::screens::oracle_tag_examples::OracleTagExamples;
+use crate::outbound::clipboard;
 
 /// `/card/<slug>`: every card with the name.
 #[component]
@@ -144,12 +145,12 @@ impl Driver {
                 });
             }
             Effect::Copy { text, done } => {
-                let js = format!(
-                    "navigator.clipboard.writeText({})",
-                    serde_json::to_string(&text).unwrap_or_default()
-                );
-                document::eval(&js);
-                ui_toast::raise(toasts, done);
+                let copied = clipboard::copy(&text);
+                spawn(async move {
+                    if copied.await {
+                        ui_toast::raise(toasts, done);
+                    }
+                });
             }
         }
     }

@@ -171,8 +171,12 @@ impl Driver {
                 });
             }
             Effect::Copy { text, done } => {
-                browser::copy_to_clipboard(&text);
-                toast::raise(toasts, &done);
+                let copied = browser::copy_to_clipboard(&text);
+                spawn(async move {
+                    if copied.await {
+                        toast::raise(toasts, &done);
+                    }
+                });
             }
         }
     }

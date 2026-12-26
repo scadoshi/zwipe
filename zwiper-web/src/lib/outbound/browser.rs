@@ -14,11 +14,14 @@ pub fn open_here(url: &str) {
 }
 
 /// Puts `text` on the clipboard, as the app does, through the page's
-/// `navigator.clipboard`. A refusal, such as from a page without focus, is
-/// logged to the console.
-pub fn copy_to_clipboard(text: &str) {
+/// `navigator.clipboard`. The write starts at the call, inside the tap that
+/// asked for it, and the future says whether it landed. A refusal, such as
+/// from a page without focus, is logged to the console.
+pub fn copy_to_clipboard(text: &str) -> impl Future<Output = bool> + use<> {
     let quoted = serde_json::to_string(text).unwrap_or_default();
-    dioxus::document::eval(&format!(
-        "navigator.clipboard.writeText({quoted}).catch(e => console.warn('clipboard write refused: ' + e))"
+    let write = dioxus::document::eval(&format!(
+        "try {{ await navigator.clipboard.writeText({quoted}); return true; }} \
+         catch (e) {{ console.warn('clipboard write refused: ' + e); return false; }}"
     ));
+    async move { write.join::<bool>().await.unwrap_or(false) }
 }

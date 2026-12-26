@@ -28,6 +28,7 @@ pub const UPCOMING: &[Release] = &[
             "Buy links keep every card in the list when a name has an & in it",
             "Links from Zwipe emails say when the server is busy instead of calling a working link expired",
             "In the app, Printings no longer shows another card's printings when you reopen a card",
+            "A commander goes back in the Quick add results when adding it fails, and Share says copied only when the link was",
         ],
     },
     // The Home hand and card fixes.

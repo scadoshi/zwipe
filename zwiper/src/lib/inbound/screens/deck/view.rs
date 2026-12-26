@@ -53,7 +53,7 @@ use crate::inbound::components::{hint_dialog, ui_toast};
 use crate::inbound::router::Router;
 use crate::inbound::screens::deck::card::view::View as CardsScreen;
 use crate::inbound::screens::oracle_tag_examples::OracleTagExamples;
-use crate::outbound::open_url;
+use crate::outbound::{clipboard, open_url};
 
 /// The deck and commander card the deck view last showed, kept above the router so a return to
 /// the same deck, as from Edit deck, shows its head and chips at once while the refetch is out.
@@ -210,13 +210,12 @@ impl Driver {
             Effect::ClearSkips { ticket, deck_id } => self.clear_skips(ticket, deck_id),
             Effect::DeleteDeck { ticket, deck_id } => self.delete(ticket, deck_id),
             Effect::Copy { text, done } => {
-                // The link holds only a UUID, but it is serialized anyway.
-                let js = format!(
-                    "navigator.clipboard.writeText({})",
-                    serde_json::to_string(&text).unwrap_or_default()
-                );
-                document::eval(&js);
-                ui_toast::raise(self.toast, done);
+                let copied = clipboard::copy(&text);
+                spawn(async move {
+                    if copied.await {
+                        ui_toast::raise(self.toast, done);
+                    }
+                });
             }
             Effect::OpenDialog(dialog) => self.dialogs.open(dialog),
             Effect::OpenDrawer(drawer) => {

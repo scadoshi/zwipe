@@ -84,11 +84,15 @@ pub fn DeckDialogsHost(
         shared_deck_url(&owner, deck, token)
     };
     let copy_link = move |token: Uuid| {
-        browser::copy_to_clipboard(&link(&name.peek(), token));
-        toast.info(
-            components::carry_title("Share link copied"),
-            ToastOptions::default().duration(TOAST_QUICK),
-        );
+        let copied = browser::copy_to_clipboard(&link(&name.peek(), token));
+        spawn(async move {
+            if copied.await {
+                toast.info(
+                    components::carry_title("Share link copied"),
+                    ToastOptions::default().duration(TOAST_QUICK),
+                );
+            }
+        });
     };
     // The dialog stays open until the link lands, so it can't be reopened over a link still on
     // its way; a failure keeps it open. A request lost on its way back may still have made the

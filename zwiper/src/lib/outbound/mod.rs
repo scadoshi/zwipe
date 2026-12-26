@@ -15,6 +15,8 @@ pub mod app_icon;
 pub mod buy_links;
 /// The deck cards screen's List | Stacks choice, kept across launches.
 pub mod cards_view_store;
+/// Text put on the clipboard.
+pub mod clipboard;
 /// Whether the home hero shows everyone's counts or the user's own.
 pub mod count_scope_store;
 /// Local cache of the public counters so a launch without signal still shows them.
