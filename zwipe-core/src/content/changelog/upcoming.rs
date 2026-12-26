@@ -26,7 +26,7 @@ pub const UPCOMING: &[Release] = &[
             "Dragging beside an open drawer leaves the page behind it still",
             "Every button has the same gray and answers a press the same way, close buttons stay still under the pointer, and light and dark sit apart in Themes",
             "Buy links keep every card in the list when a name has an & in it",
-            "Links from Zwipe emails say when the server is busy instead of calling a working link expired",
+            "Links from Zwipe emails say when the server is busy instead of calling a working link expired, and on the web a changed username stays after a reload",
             "In the app, Printings no longer shows another card's printings when you reopen a card",
             "A commander goes back in the Quick add results when adding it fails, and Share says copied only when the link was",
             "Typing a format's whole name and pressing Enter picks that format, and importing a list keeps cards with parentheses in their names, and an exported list has no double blank lines",

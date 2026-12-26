@@ -15,6 +15,7 @@ use zwipe_ui::telemetry::vocabulary::{ProfileScreen, Screen};
 use crate::inbound::chrome::authed::use_authed;
 use crate::inbound::chrome::enter_submit::EnterSubmit;
 use crate::inbound::telemetry;
+use crate::outbound::session_store::SessionStore;
 
 /// How `sheet`'s new value is judged: an email on Change email, else a username.
 fn value_error(sheet: Sheet) -> fn(&str) -> Option<String> {
@@ -101,6 +102,7 @@ pub(super) fn ChangeFieldSheet(sheet: Sheet, mut open: Signal<bool>) -> Element 
                 let latest = session.peek().clone();
                 if let Some(mut latest) = latest {
                     latest.user = user;
+                    SessionStore::browser().infallible_save(&latest);
                     session.set(Some(latest));
                 }
                 // The link goes to the new inbox, which nothing on Account can show.
