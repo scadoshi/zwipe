@@ -18,6 +18,8 @@ use zwipe::domain::auth::models::access_token::JwtSecret;
 use zwipe::domain::auth::models::account_ref::{AccountRef, FetchAccountError};
 use zwipe::domain::auth::ports::AuthService;
 use zwipe::domain::auth::requests::admin_change_email::AdminChangeEmailError;
+use zwipe::domain::email::models::{SendEmail, SendEmailError};
+use zwipe::domain::email::ports::{EmailSender, SendEmailFuture};
 use zwipe::domain::{auth, metrics, user};
 use zwipe::inbound::admin::{self, NoticeOutcome, ResendVerificationError};
 use zwipe::outbound::sqlx::postgres::Postgres;
@@ -376,4 +378,62 @@ async fn change_email_switches_at_once_verifies_the_new_address_and_tells_the_ol
         Err(AdminChangeEmailError::Unchanged)
     ));
     assert_eq!(emails.count(), 2, "a refused change mails nothing");
+}
+
+/// An email provider that refuses every send.
+#[derive(Clone, Debug)]
+struct RefusingProvider;
+
+impl EmailSender for RefusingProvider {
+    fn send_email(&self, _email: SendEmail) -> SendEmailFuture<'_> {
+        Box::pin(async { Err(SendEmailError::ApiError(422, "bad address".to_owned())) })
+    }
+}
+
+#[sqlx::test]
+async fn change_email_names_what_stopped_the_verification_email(pool: PgPool) {
+    let app = TestApp::new(pool.clone());
+    let _ = app.register("quinn").await;
+    let db = Postgres::from_pool(pool.clone());
+    let auth = auth::services::Service::new(
+        db.clone(),
+        db.clone(),
+        Arc::new(RefusingProvider),
+        JwtSecret::new(TEST_JWT_SECRET).unwrap(),
+        chrono::Duration::hours(24),
+        "http://localhost".to_owned(),
+        "support@zwipe.net".to_owned(),
+    );
+    let metrics = metrics::services::Service::new(db);
+    let reply_to = Email::new("support@zwipe.net").unwrap();
+
+    let quinn = find(&auth, "quinn").await;
+    let new = Email::new("quinn.new@test.local").unwrap();
+    let switched = admin::change_email(&auth, &metrics, &quinn, &new, &reply_to)
+        .await
+        .unwrap();
+    let NoticeOutcome::Failed(refused) = switched.verification else {
+        panic!("the provider refused it");
+    };
+    assert_eq!(
+        refused.to_string(),
+        "resend api error 422: bad address",
+        "the provider's refusal"
+    );
+
+    sqlx::query("DROP TABLE email_verification_tokens")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let quinn = find(&auth, "quinn").await;
+    let newer = Email::new("quinn.newer@test.local").unwrap();
+    let switched = admin::change_email(&auth, &metrics, &quinn, &newer, &reply_to)
+        .await
+        .unwrap();
+    let NoticeOutcome::Failed(unstored) = switched.verification else {
+        panic!("the link could not be stored");
+    };
+    let said = unstored.to_string();
+    assert!(!said.contains("network error"), "{said}");
+    assert!(said.contains("email_verification_tokens"), "{said}");
 }

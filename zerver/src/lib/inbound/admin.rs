@@ -15,7 +15,7 @@ use crate::domain::auth::requests::admin_change_email::AdminChangeEmailError;
 use crate::domain::auth::requests::change_username::ChangeUsernameError;
 use crate::domain::auth::requests::delete_user::DeleteUserError;
 use crate::domain::auth::requests::revoke_sessions::{RevokeSessions, RevokeSessionsError};
-use crate::domain::email::models::{SendEmail, SendEmailError};
+use crate::domain::email::models::SendEmail;
 use crate::domain::email::ports::EmailSender;
 use crate::domain::metrics::models::kinds::{AdminAction, AuditAction};
 use crate::domain::metrics::ports::MetricsService;
@@ -45,15 +45,15 @@ pub enum NoticeOutcome {
     Sent,
     /// The command asked for none.
     Skipped,
-    /// The email failed; the change stands.
-    Failed(SendEmailError),
+    /// The email failed, or the link it carries wasn't stored; the change stands.
+    Failed(anyhow::Error),
 }
 
-impl From<Result<(), SendEmailError>> for NoticeOutcome {
-    fn from(sent: Result<(), SendEmailError>) -> Self {
+impl<E: Into<anyhow::Error>> From<Result<(), E>> for NoticeOutcome {
+    fn from(sent: Result<(), E>) -> Self {
         match sent {
             Ok(()) => Self::Sent,
-            Err(e) => Self::Failed(e),
+            Err(e) => Self::Failed(e.into()),
         }
     }
 }
@@ -275,7 +275,6 @@ pub async fn change_email(
     let verification = auth
         .send_verification_email(switched.id, switched.email.as_ref())
         .await
-        .map_err(SendEmailError::Network)
         .into();
     let notice = auth
         .send_email_changed_notice(&switched, &user.email, reply_to)
