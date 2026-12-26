@@ -20,6 +20,7 @@ use crate::inbound::screens::account::change_field::ChangeFieldSheet;
 use crate::inbound::screens::account::change_password::ChangePasswordSheet;
 use crate::inbound::screens::account::delete_account::DeleteAccountDialog;
 use crate::inbound::screens::account::verification::{PendingActions, VerificationActions};
+use crate::inbound::session::change_session::change_session;
 use crate::inbound::session::ensure_fresh::ensure_fresh;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
@@ -44,7 +45,7 @@ pub(crate) fn OpenChangeDrawers() -> Element {
 #[component]
 pub fn Account() -> Element {
     telemetry::use_telemetry_screen(Screen::Profile(ProfileScreen::Main));
-    let mut session: Signal<Option<Session>> = use_context();
+    let session: Signal<Option<Session>> = use_context();
     let client: Signal<ZwipeClient> = use_context();
     let hint_open = use_one_time_hint(OneTimeHint::Profile);
     let mut delete_open = use_signal(|| false);
@@ -67,13 +68,7 @@ pub fn Account() -> Element {
                 Err(e) => Err(e),
             };
             match fetched {
-                Ok(user) => {
-                    let latest = session.peek().clone();
-                    if let Some(mut latest) = latest {
-                        latest.user = user;
-                        session.set(Some(latest));
-                    }
-                }
+                Ok(user) => change_session(session, |session| session.user = user.clone()),
                 Err(e) => tracing::warn!("account user fetch failed: {e}"),
             }
         });

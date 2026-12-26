@@ -14,6 +14,7 @@ use zwipe_ui::timing::RESEND_COOLDOWN;
 
 use crate::inbound::chrome::authed::use_authed;
 use crate::inbound::chrome::toast::raise;
+use crate::inbound::session::change_session::change_session;
 use crate::inbound::session::ensure_fresh::ensure_fresh;
 use crate::inbound::telemetry;
 use crate::outbound::timer;
@@ -24,7 +25,7 @@ use crate::outbound::timer;
 /// which asks first and then drops the change, taking the row with it.
 #[component]
 pub(super) fn PendingActions(email: String) -> Element {
-    let mut session: Signal<Option<Session>> = use_context();
+    let session: Signal<Option<Session>> = use_context();
     let client: Signal<ZwipeClient> = use_context();
     let toast = use_toast();
     let authed = use_authed();
@@ -104,11 +105,7 @@ pub(super) fn PendingActions(email: String) -> Element {
                 .await
             {
                 let found = account_screen::pending_check_toast(&waited_for, &user);
-                let latest = session.peek().clone();
-                if let Some(mut latest) = latest {
-                    latest.user = user;
-                    session.set(Some(latest));
-                }
+                change_session(session, |session| session.user = user.clone());
                 raise(toast, &found);
             }
             is_checking.set(false);
@@ -134,12 +131,10 @@ pub(super) fn PendingActions(email: String) -> Element {
                 account_screen::CHANGE_CANCELLED.to_string(),
                 ToastOptions::default().duration(TOAST_NORMAL),
             );
-            let latest = session.peek().clone();
-            if let Some(mut latest) = latest {
-                latest.user.pending_email = None;
-                latest.user.pending_email_expires_at = None;
-                session.set(Some(latest));
-            }
+            change_session(session, |session| {
+                session.user.pending_email = None;
+                session.user.pending_email_expires_at = None;
+            });
         });
     });
     let dialog = account_screen::Dialog::CancelChange;
@@ -200,7 +195,7 @@ pub(super) fn PendingActions(email: String) -> Element {
 /// is verified.
 #[component]
 pub(super) fn VerificationActions() -> Element {
-    let mut session: Signal<Option<Session>> = use_context();
+    let session: Signal<Option<Session>> = use_context();
     let client: Signal<ZwipeClient> = use_context();
     let toast = use_toast();
     let authed = use_authed();
@@ -279,11 +274,7 @@ pub(super) fn VerificationActions() -> Element {
                 .await
             {
                 let verified = user.email_verified_at.is_some();
-                let latest = session.peek().clone();
-                if let Some(mut latest) = latest {
-                    latest.user = user;
-                    session.set(Some(latest));
-                }
+                change_session(session, |session| session.user = user.clone());
                 if verified {
                     toast.success(
                         "Email verified".to_string(),
