@@ -1,10 +1,7 @@
 //! Whether the window is at least a width, for the few places where a wide
 //! window changes what a screen does and not only how it looks.
 
-pub use components::{
-    COMPUTER_QUERY, DECK_SIDE_PX, KIT_MODAL_PX, STATS_COLUMN_PX, WIDE_PX, use_computer,
-    use_min_width, use_wide,
-};
+pub use components::{COMPUTER_QUERY, DECK_SIDE_PX, WIDE_PX, use_min_width};
 
 /// The widest window whose header folds behind the hamburger. The full bar
 /// signed in, with the Sets pill and a screen's `?`, needs about 1215px on one

@@ -10,9 +10,6 @@ use zwipe_ui::screens::suggested_commanders as suggested;
 use crate::inbound::cards::card_row::ShowRowArt;
 use crate::inbound::screens::playstyle::{SuggestedSection, Suggestions};
 
-/// The list's header.
-const LIST_TITLE: &str = suggested::LIST_TITLE;
-
 /// The Suggested list over the screen's `list`, which the screen's filter narrows; its rows open
 /// into `expanded_card`. Its Show row's Art chip shows or hides this list's art only. Its
 /// overlays render at the screen's root.
@@ -29,13 +26,13 @@ pub(super) fn SuggestedPanel(list: Suggestions, expanded_card: Signal<Option<Uui
                     components::SuggestedGhost { art: show_row_art() }
                 } else if list.load_failed() {
                     // The heading stays over the error, so the list keeps its place and name.
-                    PlainSection { title: LIST_TITLE,
+                    PlainSection { title: suggested::LIST_TITLE,
                         LoadFailed { message: suggested::LOAD_FAILED, on_retry: move |()| list.retry() }
                     }
                 } else {
                     SuggestedSection {
                         list,
-                        title: LIST_TITLE,
+                        title: suggested::LIST_TITLE,
                         expanded_card,
                         controls: rsx! {
                             components::ShowArtRow { art: show_row_art(), on_toggle: move |()| show_row_art.toggle() }

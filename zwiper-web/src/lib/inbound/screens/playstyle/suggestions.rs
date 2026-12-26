@@ -49,8 +49,6 @@ pub(crate) struct Suggestions {
     model: Signal<State>,
     /// The user's deck count, which the reasons count against; 0 before it loads.
     pub(crate) deck_count: Signal<u32>,
-    /// The user's decks, for the create gate; `None` until loaded.
-    pub(crate) deck_profiles: Signal<Option<Vec<DeckProfile>>>,
     filter: Signal<CardQueryBuilder>,
     swipe_open: Signal<bool>,
     clear_open: Signal<bool>,
@@ -98,8 +96,6 @@ pub(crate) struct Held {
     pub(crate) load_failed: Signal<bool>,
     reload: Signal<u32>,
     loads: Signal<Generation>,
-    /// Whether the newest load's reply is still out.
-    load_out: Signal<bool>,
 }
 
 impl Held {
@@ -126,7 +122,6 @@ pub(crate) fn use_held() -> Held {
         load_failed: use_signal(|| false),
         reload: use_signal(|| 0u32),
         loads: use_signal(Generation::default),
-        load_out: use_signal(|| false),
     };
     let Held {
         mut deck_count,
@@ -135,11 +130,9 @@ pub(crate) fn use_held() -> Held {
         mut load_failed,
         reload,
         mut loads,
-        mut load_out,
     } = load;
     use_effect(move || {
         let _tick = reload();
-        load_out.set(true);
         let ticket = loads.write().next_ticket();
         spawn(async move {
             // Quiet: the list says it failed inline, with Retry, so a toast would only repeat it.
@@ -151,7 +144,6 @@ pub(crate) fn use_held() -> Held {
             if !loads.peek().is_current(ticket) {
                 return;
             }
-            load_out.set(false);
             match reply {
                 Ok(found) => {
                     deck_count.set(found.deck_count);
@@ -189,9 +181,9 @@ pub(crate) fn use_deck_profiles_load() -> (Signal<Option<Vec<DeckProfile>>>, Cal
     (deck_profiles, load)
 }
 
-/// The user's decks and Create deck from a suggestion: the create gate the deck list's Create
+/// Create deck from a suggestion: the create gate the deck list's Create
 /// shares, an unverified account having one deck at most.
-fn use_create_gate() -> (Signal<Option<Vec<DeckProfile>>>, Callback<Card>) {
+fn use_create_gate() -> Callback<Card> {
     let navigator = use_navigator();
     let session: Signal<Option<Session>> = use_context();
     let toast = use_toast();
@@ -203,7 +195,7 @@ fn use_create_gate() -> (Signal<Option<Vec<DeckProfile>>>, Callback<Card>) {
                 && deck_profiles.read().as_ref().is_some_and(|p| !p.is_empty())
         })
     };
-    let create_with = use_callback(move |card: Card| {
+    use_callback(move |card: Card| {
         if at_deck_limit() {
             toast.warning(
                 components::carry_title("Verify your email to create more than one deck"),
@@ -214,8 +206,7 @@ fn use_create_gate() -> (Signal<Option<Vec<DeckProfile>>>, Callback<Card>) {
             slot.set(Some(card));
             navigator.push(Route::CreateDeck {});
         }
-    });
-    (deck_profiles, create_with)
+    })
 }
 
 /// The list's model with the handles that perform its effects. Copy, so every handler and task
@@ -370,12 +361,11 @@ pub(crate) fn use_suggestions(filter: Signal<CardQueryBuilder>) -> Suggestions {
         }
     });
 
-    let (deck_profiles, create_with) = use_create_gate();
+    let create_with = use_create_gate();
 
     Suggestions {
         model,
         deck_count: held.deck_count,
-        deck_profiles,
         filter,
         swipe_open,
         clear_open,

@@ -10,13 +10,3 @@ use dioxus::prelude::*;
 pub fn use_root_signal<T: 'static>(init: impl FnOnce() -> T) -> Signal<T> {
     use_hook(|| Signal::new_in_scope(init(), ScopeId::ROOT))
 }
-
-/// A component's own signal that root tasks also write, made once from
-/// `init`. It is owned by [`ScopeId::ROOT`] like [`use_root_signal`], but
-/// dropped with the calling component as a `use_signal` would be, so a root
-/// task's `try_write` after the component is gone fails as it would there.
-pub fn use_signal_for_root_tasks<T: 'static>(init: impl FnOnce() -> T) -> Signal<T> {
-    let signal = use_root_signal(init);
-    use_drop(move || signal.manually_drop());
-    signal
-}

@@ -27,8 +27,8 @@ use crate::inbound::screens::playstyle::{SuggestedOverlays, use_suggestions};
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
 
-/// The screen's title, which the nav's entry also reads.
-pub const TITLE: &str = "Commanders";
+/// The screen's title.
+const TITLE: &str = "Commanders";
 
 /// What a key does on the Commanders screen, past the card keys.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

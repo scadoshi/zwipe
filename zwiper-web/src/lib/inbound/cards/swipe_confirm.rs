@@ -28,8 +28,7 @@ impl PartialEq for SwipeConfirm {
 }
 
 impl SwipeConfirm {
-    /// The chip's words and their count, as [`components::FromRow`] and [`SwipeConfirmPair`]
-    /// draw them.
+    /// The chip's words and their count, as [`components::FromRow`] draws them.
     pub fn said(self) -> Option<(u32, String)> {
         (self.said)()
     }
@@ -70,13 +69,5 @@ pub fn use_swipe_confirm(slot: &str) -> SwipeConfirm {
     SwipeConfirm {
         // Kept per screen, so Back from a page opened over it (a set chip, a card) finds the chips as they were.
         said: use_kept(&format!("{slot} said"), || None),
-    }
-}
-
-/// The last confirmation, [`components::ConfirmWords`], for this screen's confirmations.
-#[component]
-pub fn SwipeConfirmPair(confirm: SwipeConfirm, #[props(default)] at_end: bool) -> Element {
-    rsx! {
-        components::ConfirmWords { said: confirm.said(), at_end }
     }
 }

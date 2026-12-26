@@ -3,9 +3,7 @@
 //! acts, so no screen sets a note above them.
 
 use components::keys::{self, ShortcutsList};
-pub use components::keys::{
-    ShortcutsSheet, use_global_keys, use_shortcuts_action, use_shortcuts_root,
-};
+pub use components::keys::{ShortcutsSheet, use_global_keys, use_shortcuts_root};
 use components::use_wide;
 
 use crate::inbound::chrome::shortcuts::{self, ShortcutsScreen};
