@@ -1,6 +1,6 @@
 //! Oracle tag examples: real cards that carry one tag, most played first, browsed one at a time. It opens over the dictionary or any screen that shows a tag's definition.
 //!
-//! The browse is read only: Next (the app's left swipe) moves to the next card and Back one (its down swipe) steps back. Cards come from `search_cards` in pages of [`timing::PAGE_SIZE`] by EDHREC rank, fetched again when [`timing::LOAD_MORE_AT`] or fewer are left ahead, up to [`timing::EXAMPLES_MAX_CARDS`]. An empty page ends it.
+//! The browse is read only: Next (the app's left swipe) moves to the next card and Back one (its down swipe) steps back. Cards come from `search_cards` in pages of [`timing::PAGE_SIZE`] by EDHREC rank, fetched again when [`timing::LOAD_MORE_AT`] or fewer are left ahead, up to [`timing::EXAMPLES_MAX_CARDS`]. An empty page ends it. Past the last card, a failed next page shows [`LOAD_FAILED`] with a Retry.
 //!
 //! The model holds the cards, the cursor and the paging. Gestures, the card's exit and entrance animations, the details and printings sheets stay in the client.
 
@@ -14,6 +14,7 @@ use zwipe_core::domain::card::search_card::card_filter::{CardQuery, CardSortKey}
 use zwipe_core::domain::user::hints::OneTimeHint;
 
 use crate::generation::{Generation, Ticket};
+use crate::screens::swipe_select;
 use crate::stack::{CardStack, Direction, StackAction};
 use crate::timing;
 use crate::toast::{Toast, ToastKind};
@@ -29,6 +30,9 @@ pub const END: &str = "No cards left. Swipe down to go back.";
 
 /// The line when the tag has no cards, or the first page failed.
 pub const EMPTY: &str = "No example cards for this tag yet.";
+
+/// The line past the last card, with a Retry, when the next page could not load.
+pub const LOAD_FAILED: &str = swipe_select::LOAD_FAILED;
 
 /// The toast for stepping back from the first card.
 pub const AT_FIRST: &str = "Already at the first card";
@@ -52,6 +56,8 @@ pub enum Status {
     Showing,
     /// Past the last card with nothing more coming: [`END`].
     End,
+    /// Past the last card and the next page failed: [`LOAD_FAILED`] with a Retry.
+    Failed,
     /// No card at all: [`EMPTY`].
     Empty,
 }
@@ -86,6 +92,8 @@ pub enum Action {
         /// The ticket from the [`Effect::SearchCards`] this answers.
         ticket: Ticket,
     },
+    /// Asks for the failed page again, from the Retry in place of the card. Does nothing outside [`Status::Failed`].
+    Retry,
     /// Moves past the card on screen, as its exit commits.
     Next,
     /// Steps back one card.
@@ -122,6 +130,18 @@ enum HintOffer {
     Offered,
 }
 
+/// How the newest page asked for stands.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
+enum Paging {
+    /// It landed, or none has been asked for.
+    #[default]
+    Idle,
+    /// It is out.
+    Out,
+    /// It failed.
+    Failed,
+}
+
 /// The examples for one visit. Starts loading with no card; send [`Action::Load`] with the tag.
 #[derive(Debug, Clone, PartialEq)]
 pub struct State {
@@ -131,8 +151,7 @@ pub struct State {
     offset: u32,
     /// The first page has not settled.
     first_page: bool,
-    /// A page is out.
-    paging: bool,
+    paging: Paging,
     /// An empty page came back, the offset ran out or the cap was reached.
     exhausted: bool,
     hint: HintOffer,
@@ -146,7 +165,7 @@ impl Default for State {
             stack: CardStack::default(),
             offset: 0,
             first_page: true,
-            paging: false,
+            paging: Paging::Idle,
             exhausted: false,
             hint: HintOffer::Waiting,
             generation: Generation::default(),
@@ -186,15 +205,17 @@ impl State {
             Action::Loaded { ticket, cards } => {
                 if self.generation.is_current(ticket) {
                     self.land(cards);
+                    self.settle(Paging::Idle);
                 }
                 Vec::new()
             }
             Action::Failed { ticket } => {
                 if self.generation.is_current(ticket) {
-                    self.settle();
+                    self.settle(Paging::Failed);
                 }
                 Vec::new()
             }
+            Action::Retry => self.retry(),
             Action::Next => self.next(),
             Action::BackOne => self.back_one(),
             Action::Back => vec![Effect::Navigate(Destination::Previous)],
@@ -203,7 +224,7 @@ impl State {
 
     /// Asks for the page at the offset unless one is out, the end was reached or the browse holds [`timing::EXAMPLES_MAX_CARDS`].
     fn page(&mut self, ticket: Ticket) -> Option<Effect> {
-        if self.paging || self.exhausted {
+        if self.paging == Paging::Out || self.exhausted {
             return None;
         }
         if self.stack.len() >= timing::EXAMPLES_MAX_CARDS {
@@ -215,7 +236,7 @@ impl State {
             self.first_page = false;
             return None;
         };
-        self.paging = true;
+        self.paging = Paging::Out;
         Some(Effect::SearchCards {
             ticket,
             query: Box::new(query),
@@ -233,13 +254,21 @@ impl State {
             }
             self.stack.append(cards);
         }
-        self.settle();
     }
 
-    /// Marks the page out as settled, either way.
-    fn settle(&mut self) {
-        self.paging = false;
+    /// Marks the page out as settled, landed or failed.
+    fn settle(&mut self, paging: Paging) {
+        self.paging = paging;
         self.first_page = false;
+    }
+
+    /// Asks for the failed page again while its line shows.
+    fn retry(&mut self) -> Vec<Effect> {
+        if self.status() != Status::Failed {
+            return Vec::new();
+        }
+        let ticket = self.generation.current();
+        self.page(ticket).into_iter().collect()
     }
 
     /// Moves past the card on screen and asks for more when few are left ahead.
@@ -286,10 +315,10 @@ impl State {
         if self.current().is_some() {
             Status::Showing
         } else if !self.stack.is_empty() {
-            if self.paging {
-                Status::Loading
-            } else {
-                Status::End
+            match self.paging {
+                Paging::Out => Status::Loading,
+                Paging::Failed => Status::Failed,
+                Paging::Idle => Status::End,
             }
         } else if self.first_page {
             Status::Loading
@@ -298,11 +327,12 @@ impl State {
         }
     }
 
-    /// The line in place of the card: [`END`] or [`EMPTY`]. `None` while loading or with a card up.
+    /// The line in place of the card: [`END`], [`LOAD_FAILED`] or [`EMPTY`]. `None` while loading or with a card up.
     #[must_use]
     pub fn message(&self) -> Option<&'static str> {
         match self.status() {
             Status::End => Some(END),
+            Status::Failed => Some(LOAD_FAILED),
             Status::Empty => Some(EMPTY),
             Status::Loading | Status::Showing => None,
         }

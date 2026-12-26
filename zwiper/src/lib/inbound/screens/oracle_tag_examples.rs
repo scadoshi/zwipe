@@ -15,7 +15,7 @@
 
 use components::icons::EyeIcon;
 use components::swipe_stack::{Swipe, SwipeDock, use_swipe_control};
-use components::{Toasts, use_overlay_back, use_toast};
+use components::{LoadFailed, Toasts, use_overlay_back, use_toast};
 use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
@@ -147,7 +147,7 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
         driver.dispatch(Action::Load { slug });
     });
 
-    // Gesture start point for the end-of-stack panel, which accepts a down-swipe
+    // Gesture start point for the panel past the last card, which accepts a down-swipe
     // to step back into the pile (no card there, so no `SwipeStack`).
     let mut end_swipe_start: Signal<Option<(f64, f64)>> = use_signal(|| None);
     // Eyeball → card details sheet (same util as Add/Remove swipe screens).
@@ -214,8 +214,9 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
                             CardSkeleton {}
                         },
                         // Cursor past the last card. Still keep it down-swipeable
-                        // so "back" leads into the pile from the end panel.
-                        Status::End => rsx! {
+                        // so "back" leads into the pile, whether the pile ended or the
+                        // next page failed.
+                        Status::End | Status::Failed => rsx! {
                             div {
                                 class: "flex-col flex-center",
                                 style: "flex: 1; min-height: 0; width: 100%;",
@@ -251,8 +252,12 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
                                         go_back();
                                     }
                                 },
-                                div { class: "dict-empty",
-                                    span { class: "chip-note", {model::END} }
+                                if status == Status::Failed {
+                                    LoadFailed { message: model::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
+                                } else {
+                                    div { class: "dict-empty",
+                                        span { class: "chip-note", {model::END} }
+                                    }
                                 }
                             }
                         },

@@ -262,3 +262,78 @@ fn the_copy_matches_the_app() {
         ]
     );
 }
+
+/// A browse of six cards swiped past its last one while every next page fails.
+fn spent_with_every_page_failing() -> State {
+    let (mut state, _) = landed(6);
+    for _ in 0..6 {
+        let effects = state.update(Action::Next);
+        let (ticket, query) = searched(&effects);
+        assert_eq!(query, query_for("ramp", 25).unwrap(), "the same page");
+        let _ = state.update(Action::Failed { ticket });
+    }
+    assert_eq!(state.current(), None, "past the last card");
+    state
+}
+
+#[test]
+fn past_the_last_card_a_failed_page_says_so_instead_of_the_end() {
+    let state = spent_with_every_page_failing();
+    assert_eq!(state.message(), Some("Couldn't load cards"));
+    assert_eq!(state.status(), Status::Failed);
+}
+
+#[test]
+fn retry_asks_for_the_failed_page_once_and_its_cards_clear_the_failure() {
+    let mut state = spent_with_every_page_failing();
+    let effects = state.update(Action::Retry);
+    let (ticket, query) = searched(&effects);
+    assert_eq!(query, query_for("ramp", 25).unwrap());
+    assert_eq!(state.status(), Status::Loading);
+    assert_eq!(state.message(), None);
+    assert_eq!(state.update(Action::Retry), [], "one page out at a time");
+
+    let _ = state.update(Action::Loaded {
+        ticket,
+        cards: page(2),
+    });
+    assert_eq!(state.status(), Status::Showing);
+    assert_eq!(state.index(), 6, "the new page's first card");
+    assert_eq!(state.update(Action::Retry), [], "nothing failed");
+}
+
+#[test]
+fn a_retry_that_fails_offers_retry_again() {
+    let mut state = spent_with_every_page_failing();
+    let (ticket, _) = searched(&state.update(Action::Retry));
+    let _ = state.update(Action::Failed { ticket });
+    assert_eq!(state.status(), Status::Failed);
+    let effects = state.update(Action::Retry);
+    assert_eq!(searched(&effects).1, query_for("ramp", 25).unwrap());
+}
+
+#[test]
+fn an_empty_page_after_a_retry_is_the_end() {
+    let mut state = spent_with_every_page_failing();
+    let (ticket, _) = searched(&state.update(Action::Retry));
+    let _ = state.update(Action::Loaded {
+        ticket,
+        cards: Vec::new(),
+    });
+    assert_eq!(state.status(), Status::End);
+    assert_eq!(state.message(), Some(END));
+    assert_eq!(state.update(Action::Retry), [], "nothing failed");
+}
+
+#[test]
+fn back_one_from_a_failed_page_returns_to_the_last_card() {
+    let mut state = spent_with_every_page_failing();
+    assert_eq!(
+        state.update(Action::BackOne),
+        [Effect::Enter(Direction::Left)]
+    );
+    assert_eq!(state.status(), Status::Showing);
+    assert_eq!(state.index(), 5);
+    let effects = state.update(Action::Next);
+    assert_eq!(searched(&effects).1, query_for("ramp", 25).unwrap());
+}
