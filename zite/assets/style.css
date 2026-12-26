@@ -663,7 +663,6 @@ code {
 .home-demo-screen .web-swipe-stack {
     flex: 1 0 auto;
     min-height: var(--web-swipe-h);
-    --web-swipe-exit: 0.32s;
 }
 
 .home-demo-screen .web-swipe-stack .swipe-stack-card .flippable-card-wrapper.card-image img {
@@ -672,10 +671,6 @@ code {
     height: auto;
     max-width: 100%;
     max-height: calc(var(--web-swipe-h) - 3.25rem);
-}
-
-.home-demo-screen .web-swipe-stack .swipe-stack-card.swipe-stack-exiting:is(.card-stack-exit-left, .card-stack-exit-right, .card-stack-exit-up) {
-    animation-duration: var(--web-swipe-exit);
 }
 
 .home-demo-screen .swipe-bottom-row {
@@ -1954,7 +1949,6 @@ nav > .zite-nav-back .app-nav-back-icon {
 }
 
 .zite-swipe .web-swipe-stack {
-    --web-swipe-exit: 0.32s;
     flex: 1 0 auto;
     min-height: var(--web-swipe-h);
 }
@@ -1972,10 +1966,6 @@ nav > .zite-nav-back .app-nav-back-icon {
 .zite-swipe .web-swipe-stack .swipe-stack-card.top > * {
     touch-action: none;
     cursor: grab;
-}
-
-.zite-swipe .web-swipe-stack .swipe-stack-card.swipe-stack-exiting:is(.card-stack-exit-left, .card-stack-exit-right, .card-stack-exit-up) {
-    animation-duration: var(--web-swipe-exit);
 }
 
 /* The sheets start under the site's header, as the demo's do. */

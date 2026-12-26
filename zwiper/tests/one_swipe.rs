@@ -20,7 +20,6 @@ use dioxus::prelude::*;
 use serde_json::{Value, json};
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
-use zwiper::inbound::components::interactions::swipe::config::SwipeConfig;
 use zwiper::inbound::components::interactions::swipe::direction::Direction;
 use zwiper::inbound::components::interactions::swipe::stack::SwipeStack;
 
@@ -115,16 +114,11 @@ fn app() -> Element {
         control,
     });
     let window: Vec<Card> = cards.get(index()..).map_or_else(Vec::new, <[Card]>::to_vec);
-    let config = SwipeConfig::new(
-        vec![Direction::Left, Direction::Right, Direction::Down],
-        90.0,
-        2.5,
-    );
     let none = move |_: Card| {};
     rsx! {
         SwipeStack {
             cards: window,
-            config,
+            allowed: vec![Direction::Left, Direction::Right, Direction::Down],
             on_swipe_left: none,
             on_swipe_right: move |card: Card| {
                 rights.write().push(card.scryfall_data.name);

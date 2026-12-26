@@ -42,7 +42,6 @@ use crate::inbound::components::auth::ensure_session::EnsureFresh;
 use crate::inbound::components::card_filter::CardFilterPanel;
 use crate::inbound::components::hint_dialog::{self, OneTimeHintDialog};
 use crate::inbound::components::interactions::swipe::SwipeStack;
-use crate::inbound::components::interactions::swipe::config::SwipeConfig;
 use crate::inbound::components::interactions::swipe::direction::Direction;
 use crate::inbound::components::on_bump::use_on_bump;
 use crate::inbound::components::screen_header::ScreenHeader;
@@ -63,10 +62,6 @@ use crate::inbound::screens::deck::card::components::undo_log::{UndoAction, Undo
 use crate::inbound::screens::deck::missing_deck;
 use crate::outbound::timer;
 
-/// Pixels a swipe travels to commit.
-const SWIPE_DISTANCE_PX: f64 = 90.0;
-/// Pixels per millisecond a flick needs to commit.
-const SWIPE_SPEED_PX_PER_MS: f64 = 2.5;
 /// Pixels a downward pull on the end card travels to undo the last swipe.
 const BACK_PULL_PX: f64 = 60.0;
 
@@ -723,11 +718,8 @@ fn AddFor(deck_id: Uuid) -> Element {
         }
     });
 
-    // Swipe config: the stack owns its own SwipeState internally.
-    // Thresholds tuned for responsive rapid swiping: a drag past 90px OR a
-    // flick faster than 2.5 px/ms (after the 32px minimum) commits.
     // The maybeboard pile takes no up swipe: its cards are on the maybeboard already.
-    let directions = if driver.model.read().takes_up() {
+    let allowed = if driver.model.read().takes_up() {
         vec![
             Direction::Left,
             Direction::Right,
@@ -737,7 +729,6 @@ fn AddFor(deck_id: Uuid) -> Element {
     } else {
         vec![Direction::Left, Direction::Right, Direction::Down]
     };
-    let swipe_config = SwipeConfig::new(directions, SWIPE_DISTANCE_PX, SWIPE_SPEED_PX_PER_MS);
 
     // A committed swipe: telemetry first, then the model.
     let on_swipe = move |direction: Direction, card: &Card| {
@@ -878,7 +869,7 @@ fn AddFor(deck_id: Uuid) -> Element {
                                     lift: Some(lift_top),
                                     faces: Some(faces),
                                     cards: window,
-                                    config: swipe_config,
+                                    allowed,
                                     entering,
                                     on_swipe_left: move |card: Card| on_swipe(Direction::Left, &card),
                                     on_swipe_right: move |card: Card| on_swipe(Direction::Right, &card),
@@ -942,7 +933,7 @@ fn AddFor(deck_id: Uuid) -> Element {
                                 lift: Some(lift_top),
                                 faces: Some(faces),
                                 cards: window,
-                                config: swipe_config,
+                                allowed,
                                 entering,
                                 on_swipe_left: move |card: Card| on_swipe(Direction::Left, &card),
                                 on_swipe_right: move |card: Card| on_swipe(Direction::Right, &card),

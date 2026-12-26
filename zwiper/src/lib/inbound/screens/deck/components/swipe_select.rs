@@ -48,7 +48,6 @@ use zwipe_ui::toast::{Toast, ToastKind};
 use crate::inbound::components::auth::ensure_session::EnsureFresh;
 use crate::inbound::components::card_filter::CardFilterPanel;
 use crate::inbound::components::interactions::swipe::SwipeStack;
-use crate::inbound::components::interactions::swipe::config::SwipeConfig;
 use crate::inbound::components::interactions::swipe::direction::Direction;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::swipe_confirm::{self, Said, SwipeConfirmChip};
@@ -61,11 +60,6 @@ use crate::inbound::screens::deck::card::components::card_info::{
 };
 use crate::inbound::screens::deck::card::components::card_row::OtagExamplesOpen;
 use crate::inbound::screens::deck::card::components::printing_sheet::PrintingSheet;
-
-/// Pixels a drag travels to commit a swipe.
-const SWIPE_DISTANCE_PX: f64 = 90.0;
-/// Pixels per millisecond a flick needs to commit.
-const SWIPE_SPEED_PX_PER_MS: f64 = 2.5;
 
 /// The overlay's model with the handles that perform its effects. Copy, so
 /// every handler and task holds its own.
@@ -575,11 +569,10 @@ pub(crate) fn SwipeSelect(
     } else {
         hint_mode.title()
     };
-    let mut directions = vec![Direction::Left, Direction::Right, Direction::Down];
+    let mut allowed = vec![Direction::Left, Direction::Right, Direction::Down];
     if maybe_enabled {
-        directions.push(Direction::Up);
+        allowed.push(Direction::Up);
     }
-    let swipe_config = SwipeConfig::new(directions, SWIPE_DISTANCE_PX, SWIPE_SPEED_PX_PER_MS);
     let control = use_swipe_control();
 
     // While cards are on their way and none shows, the From row and the docks are ghosts too.
@@ -663,7 +656,7 @@ pub(crate) fn SwipeSelect(
                             faces: Some(faces),
                             ghost: true,
                             cards: window,
-                            config: swipe_config,
+                            allowed,
                             entering,
                             on_swipe_left: move |card: Card| {
                                 usage_buffer().record_swipe(Direction::Left);

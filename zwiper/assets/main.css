@@ -127,26 +127,11 @@ body {
   specific - swipe stack
  ============================= */
 
-@keyframes card-stack-enter-down {
-    from {
-        transform: translateY(120vh);
-        opacity: 0;
-    }
-    to {
-        transform: translate(0, 0);
-        opacity: 1;
-    }
-}
-
 /* Every drag on the app's stack is a swipe (down undoes, up saves), so the
    browser gets none of them as a pan: offered one, Android can take it and
    cancel the touch, losing the swipe. */
 .swipe-stack {
     touch-action: none;
-}
-
-.swipe-stack-card.top.card-stack-enter-down {
-    animation: card-stack-enter-down 0.2s ease-out;
 }
 
 /* ===============
@@ -226,16 +211,6 @@ body {
    ?view=cards, at its place on the overlay stack. */
 .app-cards-layer > .screen {
     z-index: var(--overlay-z, 200);
-}
-
-/* ---- Reduced motion ----
-   Under prefers-reduced-motion: reduce, this sheet's folds open and shut at
-   once and nothing pulses, slides or drops in. An animation the code waits
-   on to end runs for 1ms, so its animationend still comes. */
-@media (prefers-reduced-motion: reduce) {
-    .swipe-stack-card.top.card-stack-enter-down {
-        animation-duration: 1ms;
-    }
 }
 
 /* ---- Card page ----

@@ -557,19 +557,6 @@ fn RemoveFor(deck_id: Uuid) -> Element {
         driver.dispatch(Action::Filter(filter));
     });
 
-    // Swipe config: the stack owns its own SwipeState internally.
-    // Thresholds tuned for responsive rapid swiping: a drag past 90px OR a
-    // flick faster than 2.5 px/ms (after the 32px minimum) commits.
-    let swipe_config = SwipeConfig::new(
-        vec![
-            Direction::Left,
-            Direction::Right,
-            Direction::Up,
-            Direction::Down,
-        ],
-        SWIPE_DISTANCE_PX,
-        SWIPE_SPEED_PX_PER_MS,
-    );
     // The empty end takes only the down swipe, which undoes.
     let down_config = SwipeConfig::new(
         vec![Direction::Down],
@@ -631,7 +618,12 @@ fn RemoveFor(deck_id: Uuid) -> Element {
                             faces: Some(faces),
                             ghost: true,
                             cards: window,
-                            config: swipe_config,
+                            allowed: vec![
+                                Direction::Left,
+                                Direction::Right,
+                                Direction::Up,
+                                Direction::Down,
+                            ],
                             entering,
                             on_swipe_left: move |_card: Card| {
                                 usage_buffer().record_swipe(Direction::Left);

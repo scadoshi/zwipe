@@ -9,17 +9,11 @@ use zwipe_ui::screens::printing_sheet::PrintingsMode;
 use zwipe_ui::stack::browse::{self, Pile};
 
 use crate::inbound::components::interactions::swipe::SwipeStack;
-use crate::inbound::components::interactions::swipe::config::SwipeConfig;
 use crate::inbound::components::interactions::swipe::direction::Direction;
 use crate::inbound::components::swipe_screen::SwipeScreenBody;
 use crate::inbound::components::telemetry::vocabulary::screen;
 use crate::inbound::screens::deck::card::components::card_info::{CardDetailsSheet, CardSkeleton};
 use crate::inbound::screens::deck::card::components::printing_sheet::PrintingSheet;
-
-/// Pixels a swipe travels to commit.
-const SWIPE_DISTANCE_PX: f64 = 90.0;
-/// Pixels per millisecond a flick needs to commit.
-const SWIPE_SPEED_PX_PER_MS: f64 = 2.5;
 
 /// What a browse pile shows: the model's answers, read once a render.
 #[derive(Debug, Clone, PartialEq)]
@@ -64,11 +58,6 @@ pub fn BrowseSwipe(
     let send_offered = try_use_context::<SendTo>().is_some_and(SendTo::offered);
     // While a page is out with no card to show, the dock is a ghost too.
     let ghost = view.pile == Pile::Loading;
-    let swipe_config = SwipeConfig::new(
-        vec![Direction::Left, Direction::Down],
-        SWIPE_DISTANCE_PX,
-        SWIPE_SPEED_PX_PER_MS,
-    );
     rsx! {
         SwipeScreenBody {
             // A browse pile has no sources and says nothing after a swipe; its top row keeps the
@@ -90,7 +79,7 @@ pub fn BrowseSwipe(
                             control: Some(control),
                             lift: Some(lift_top),
                             cards: view.window,
-                            config: swipe_config,
+                            allowed: vec![Direction::Left, Direction::Down],
                             entering,
                             on_swipe_left: move |_card: Card| on_next.call(()),
                             on_swipe_right: move |_card: Card| {},

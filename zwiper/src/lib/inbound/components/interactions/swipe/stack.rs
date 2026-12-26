@@ -37,7 +37,6 @@ use zwipe_ui::stack::throws::ThrowCounts;
 use zwipe_ui::timing::TOP_PAINT_GRACE;
 
 use crate::inbound::components::interactions::gesture_math;
-use crate::inbound::components::interactions::swipe::config::SwipeConfig;
 use crate::inbound::components::interactions::swipe::direction::Direction;
 use crate::inbound::screens::deck::card::components::flippable_card_image::FlippableCardImage;
 use crate::inbound::screens::deck::card::components::image_preview::ImagePreview;
@@ -150,8 +149,8 @@ pub fn SwipeStack(
     /// Window of cards to render, top-first. Typically
     /// `cards[current_index..].take(STACK_DEPTH)`.
     cards: Vec<Card>,
-    /// Gesture thresholds and allowed directions.
-    config: SwipeConfig,
+    /// The directions a swipe or a dock press may take.
+    allowed: Vec<Direction>,
     /// Fires immediately on left-swipe commit (skip).
     on_swipe_left: EventHandler<Card>,
     /// Fires immediately on right-swipe commit (add/remove).
@@ -244,7 +243,7 @@ pub fn SwipeStack(
     // A dynamic gesture: a throw plays as a swipe whose exiting card flies on from it, and a tap
     // counts toward the double tap that lifts the card.
     let top_for_gesture = visible.first().cloned();
-    let allowed = config.allowed_directions.clone();
+    let gesture_allowed = allowed.clone();
     let on_gesture = use_callback(move |gesture: Gesture| {
         // A lean clears even with no card left to throw.
         if let Gesture::Leaned(lean) = gesture {
@@ -259,7 +258,7 @@ pub fn SwipeStack(
         match gesture {
             Gesture::Thrown(swipe, throw) => {
                 let dir = Direction::from(swipe);
-                if allowed.contains(&dir) {
+                if gesture_allowed.contains(&dir) {
                     throw_card(
                         entering,
                         exiting_overlay,
@@ -293,22 +292,16 @@ pub fn SwipeStack(
             control.end_lean();
         }
     });
-    let dynamic_allowed = DynamicSwipe::allowed(
-        &config
-            .allowed_directions
-            .iter()
-            .map(|&d| Swipe::from(d))
-            .collect::<Vec<_>>(),
-    );
+    let dynamic_allowed =
+        DynamicSwipe::allowed(&allowed.iter().map(|&d| Swipe::from(d)).collect::<Vec<_>>());
     // A dock button swipes the top card as a drag would, from rest.
     let top_for_press = visible.first().cloned();
-    let press_allowed = config.allowed_directions;
     use_effect(use_reactive!(|top_for_press| {
         let Some(swipe) = control.and_then(SwipeControl::take_press) else {
             return;
         };
         let dir = Direction::from(swipe);
-        let Some(card) = top_for_press.filter(|_| press_allowed.contains(&dir)) else {
+        let Some(card) = top_for_press.filter(|_| allowed.contains(&dir)) else {
             return;
         };
         throw_card(
@@ -347,8 +340,8 @@ pub fn SwipeStack(
                 Some(Direction::Left) => " card-stack-enter-left",
                 Some(Direction::Right) => " card-stack-enter-right",
                 Some(Direction::Up) => " card-stack-enter-up",
-                Some(Direction::Down) => " card-stack-enter-down",
-                None => "",
+                // No card leaves downward, so none comes back from there.
+                Some(Direction::Down) | None => "",
             }
         } else {
             ""
@@ -445,22 +438,11 @@ fn ExitingLayer(
     on_end: EventHandler<Uuid>,
 ) -> Element {
     let (key, id) = (exiting.key, exiting.id);
-    let components::ExitLook {
-        class: exit_class,
-        style,
-        throw,
-    } = components::ExitLook::new(
-        Some(exiting.throw),
-        components::swipe_stack::Swipe::from(exiting.direction).exit(),
-        exiting.throw.x,
-        exiting.throw.y,
-        exiting.throw.rot,
-    );
     rsx! {
         div {
-            class: "swipe-stack-card swipe-stack-exiting {exit_class}",
-            style: "{style}",
-            "data-throw": throw,
+            class: "swipe-stack-card swipe-stack-exiting dynamic-exit",
+            style: "{exiting.throw.style()}",
+            "data-throw": "{exiting.throw.data()}",
             onanimationend: move |_| on_end.call(key),
             // Same element as the resting/peek cards (non-flippable here) so the fly-off matches,
             // and image-less cards show their text frame instead of going blank.

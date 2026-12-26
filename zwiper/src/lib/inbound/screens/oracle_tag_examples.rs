@@ -4,7 +4,7 @@
 //! carry the tag so you can see what it catches, most-iconic first (EDHREC rank).
 //! Read-only: there is no deck to collect into, so the gesture grammar is
 //! reduced to navigation: swipe **left** for the next card, **down** to go back
-//! one. Right/up are not allowed by the `SwipeConfig`, so those gestures return
+//! one. Right/up are not among the stack's `allowed` directions, so those gestures return
 //! the card to center instead of committing. The action dock carries the same
 //! eye as the other swipe screens for full card details.
 //!
@@ -30,7 +30,6 @@ use zwipe_ui::stack;
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::hint_dialog::{self, OneTimeHintDialog};
 use crate::inbound::components::interactions::swipe::SwipeStack;
-use crate::inbound::components::interactions::swipe::config::SwipeConfig;
 use crate::inbound::components::interactions::swipe::direction::Direction;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::swipe_screen::SwipeScreenBody;
@@ -40,10 +39,6 @@ use crate::inbound::components::ui_toast;
 use crate::inbound::screens::deck::card::components::card_info::{CardDetailsSheet, CardSkeleton};
 use crate::inbound::screens::deck::card::components::printing_sheet::PrintingSheet;
 
-/// Pixels a swipe travels to commit.
-const SWIPE_DISTANCE_PX: f64 = 90.0;
-/// Pixels per millisecond a flick needs to commit.
-const SWIPE_SPEED_PX_PER_MS: f64 = 2.5;
 /// Pixels a downward pull on the end card travels to go back.
 const BACK_PULL_PX: f64 = 60.0;
 
@@ -163,13 +158,6 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
     // deck-free, so switching printings changes nothing.
     let mut printing_open = use_signal(|| false);
 
-    // Only left (next) and down (back) commit; right/up return to center.
-    let swipe_config = SwipeConfig::new(
-        vec![Direction::Left, Direction::Down],
-        SWIPE_DISTANCE_PX,
-        SWIPE_SPEED_PX_PER_MS,
-    );
-
     let (status, window, current, has_history) = {
         let model = driver.model.read();
         (
@@ -209,11 +197,11 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
                                 control: Some(control),
                                 lift: Some(lift_top),
                                 cards: window,
-                                config: swipe_config,
+                                allowed: vec![Direction::Left, Direction::Down],
                                 entering: driver.entering,
                                 on_swipe_left: move |_card: Card| driver.dispatch(Action::Next),
                                 // Right / up are inert in a read-only browse (also
-                                // blocked by SwipeConfig, so they never commit).
+                                // left out of `allowed`, so they never commit).
                                 on_swipe_right: move |_card: Card| {},
                                 on_swipe_up: move |_card: Card| {},
                                 on_swipe_down: move |_card: Card| {

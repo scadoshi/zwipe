@@ -237,62 +237,6 @@ img.card-ghost {
     animation: card-stack-enter-up 0.2s ease-out;
 }
 
-/* Exit animations: overlay cards play these one-shot keyframes when a swipe
-   commits, then remove themselves on animationend. Duration is intentionally
-   slightly longer than the 0.12s peek→top transition so the exiting card is
-   still mid-flight when the new top has finished growing into place, so the two
-   animations layer instead of cutting. */
-/* The `from` frames read the release-position custom properties the stack
-   sets on each exiting overlay card, so the fly-off starts where the finger
-   let go instead of snapping back to rest. Defaults keep unseeded cards on
-   the old behavior. */
-@keyframes card-stack-exit-left {
-    from {
-        transform: translate(var(--exit-from-x, 0px), var(--exit-from-y, 0px))
-            rotate(var(--exit-from-rot, 0deg));
-        opacity: 1;
-    }
-    to {
-        transform: translateX(-120vw) rotate(-25deg);
-        opacity: 0;
-    }
-}
-
-@keyframes card-stack-exit-right {
-    from {
-        transform: translate(var(--exit-from-x, 0px), var(--exit-from-y, 0px))
-            rotate(var(--exit-from-rot, 0deg));
-        opacity: 1;
-    }
-    to {
-        transform: translateX(120vw) rotate(25deg);
-        opacity: 0;
-    }
-}
-
-@keyframes card-stack-exit-up {
-    from {
-        transform: translate(var(--exit-from-x, 0px), var(--exit-from-y, 0px));
-        opacity: 1;
-    }
-    to {
-        transform: translateY(-120vh);
-        opacity: 0;
-    }
-}
-
-.swipe-stack-card.swipe-stack-exiting.card-stack-exit-left {
-    animation: card-stack-exit-left 0.18s ease-out forwards;
-}
-
-.swipe-stack-card.swipe-stack-exiting.card-stack-exit-right {
-    animation: card-stack-exit-right 0.18s ease-out forwards;
-}
-
-.swipe-stack-card.swipe-stack-exiting.card-stack-exit-up {
-    animation: card-stack-exit-up 0.18s ease-out forwards;
-}
-
 /* A card in motion is the top layer, in the app and on the web: dragged
    (`data-leaning`, or held by the dynamic swipe's script), springing back,
    flying off or coming back on Undo, it draws over the header, the panels
@@ -746,8 +690,7 @@ img.card-ghost {
 /* ---- Reduced motion ----
    Under prefers-reduced-motion: reduce, this sheet's folds open and shut at
    once and nothing pulses, slides or drops in, except the swipe, which is the
-   same for everyone. An animation the code waits
-   on to end runs for 1ms, so its animationend still comes. */
+   same for everyone. */
 @media (prefers-reduced-motion: reduce) {
     .collapsible,
     .swipe-stack-card {
@@ -763,11 +706,5 @@ img.card-ghost {
     .image-preview-container.dismissing .card-image {
         animation: none;
         opacity: 0;
-    }
-
-    .swipe-stack-card.swipe-stack-exiting.card-stack-exit-left,
-    .swipe-stack-card.swipe-stack-exiting.card-stack-exit-right,
-    .swipe-stack-card.swipe-stack-exiting.card-stack-exit-up {
-        animation-duration: 1ms;
     }
 }
