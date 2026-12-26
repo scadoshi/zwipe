@@ -714,6 +714,123 @@
    ]
   },
   {
+   "name": "set card targets",
+   "method": "PATCH",
+   "route": "/api/deck/{deck_id}",
+   "path": "/api/deck/{{new_deck}}",
+   "as": "tester",
+   "body": {
+    "name": "Wire Diff Two",
+    "ramp_target": 12,
+    "draw_target": 8,
+    "removal_target": 0,
+    "wipe_target": 2
+   },
+   "mask": [
+    "/created_at",
+    "/id",
+    "/updated_at"
+   ]
+  },
+  {
+   "name": "save the deck as an older client does, card targets left out",
+   "method": "PATCH",
+   "route": "/api/deck/{deck_id}",
+   "path": "/api/deck/{{new_deck}}",
+   "as": "tester",
+   "body": {
+    "name": "Wire Diff Three",
+    "format": "commander",
+    "land_target": 36
+   },
+   "mask": [
+    "/created_at",
+    "/id",
+    "/updated_at"
+   ]
+  },
+  {
+   "name": "deck profile after the older client's save",
+   "method": "GET",
+   "route": "/api/deck/profile/{deck_id}",
+   "path": "/api/deck/profile/{{new_deck}}",
+   "as": "tester",
+   "mask": [
+    "/created_at",
+    "/id",
+    "/updated_at"
+   ]
+  },
+  {
+   "name": "zero every card target",
+   "method": "PATCH",
+   "route": "/api/deck/{deck_id}",
+   "path": "/api/deck/{{new_deck}}",
+   "as": "tester",
+   "body": {
+    "name": "Wire Diff Three",
+    "ramp_target": 0,
+    "draw_target": 0,
+    "removal_target": 0,
+    "wipe_target": 0
+   },
+   "mask": [
+    "/created_at",
+    "/id",
+    "/updated_at"
+   ]
+  },
+  {
+   "name": "clear the card targets",
+   "method": "PATCH",
+   "route": "/api/deck/{deck_id}",
+   "path": "/api/deck/{{new_deck}}",
+   "as": "tester",
+   "body": {
+    "name": "Wire Diff Two",
+    "land_target": null,
+    "ramp_target": null,
+    "draw_target": null,
+    "removal_target": null,
+    "wipe_target": null
+   },
+   "mask": [
+    "/created_at",
+    "/id",
+    "/updated_at"
+   ]
+  },
+  {
+   "name": "create deck with card targets",
+   "method": "POST",
+   "route": "/api/deck",
+   "path": "/api/deck",
+   "as": "tester",
+   "body": {
+    "name": "Wire Diff Targets",
+    "format": "commander",
+    "ramp_target": 12,
+    "draw_target": 8,
+    "removal_target": 0,
+    "wipe_target": 2
+   },
+   "capture": {
+    "target_deck": "/id"
+   },
+   "mask": [
+    "/created_at",
+    "/id",
+    "/updated_at"
+   ]
+  },
+  {
+   "name": "delete the deck with card targets",
+   "method": "DELETE",
+   "route": "/api/deck/{deck_id}",
+   "path": "/api/deck/{{target_deck}}",
+   "as": "tester"
+  },
+  {
    "name": "add card",
    "method": "POST",
    "route": "/api/deck/{deck_id}/card",
