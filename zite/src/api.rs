@@ -24,12 +24,17 @@ pub(crate) fn client() -> ZwipeClient {
         .clone()
 }
 
-/// Returns in the browser and never anywhere else. The build prerenders each per-token page once
-/// for every link, so its render on the server holds its request back here instead of sending a
-/// stand-in token to the API.
-pub(crate) async fn in_browser() {
-    #[cfg(not(target_arch = "wasm32"))]
-    std::future::pending::<()>().await;
+/// What the build prerenders each per-token page with in place of a link's token.
+pub(crate) const SHELL_TOKEN: &str = "_shell";
+
+/// Returns in the browser once `token` is the link's own, and never otherwise. The build
+/// prerenders each per-token page once for every link, and the browser's first render repeats that
+/// one, stand-in included; the link's token comes with the next render. A page asks again for each
+/// token it is given, so only the link's own reaches the API.
+pub(crate) async fn link_token(token: &str) {
+    if cfg!(not(target_arch = "wasm32")) || token == SHELL_TOKEN {
+        std::future::pending::<()>().await;
+    }
 }
 
 #[cfg(test)]

@@ -40,10 +40,9 @@ fn failure_of(error: &ClientError) -> Failure {
 
 #[component]
 pub fn Verify(token: String) -> Element {
-    let result: Resource<Result<(), Failure>> = use_resource(move || {
-        let token = token.clone();
+    let result: Resource<Result<(), Failure>> = use_resource(use_reactive!(|token| {
         async move {
-            api::in_browser().await;
+            api::link_token(&token).await;
             if token.is_empty() {
                 return Err(Failure::Other(
                     "This link is missing its code. Open it from the email again.".to_string(),
@@ -55,7 +54,7 @@ pub fn Verify(token: String) -> Element {
                 .await
                 .map_err(|e| failure_of(&e))
         }
-    });
+    }));
 
     rsx! {
         PageMeta {

@@ -595,6 +595,10 @@ mod tests {
         let paths = prerendered_paths();
         for shell in TOKEN_SHELL_PATHS {
             assert!(paths.iter().any(|p| p == shell), "{shell} in {paths:?}");
+            assert!(
+                shell.trim_end_matches('/').ends_with(api::SHELL_TOKEN),
+                "the pages know {shell}'s stand-in from a link's token"
+            );
         }
         let routes: Vec<Result<Route, String>> = TOKEN_SHELL_PATHS
             .iter()

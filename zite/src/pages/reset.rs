@@ -109,14 +109,12 @@ pub fn Reset(token: String) -> Element {
     // Whether an earlier submit's answer was lost, so its retry's dead link may be that try.
     let mut repeat = use_signal(FormRepeat::<Password>::default);
 
-    // The link's token is checked once on load. Only the server's word that
+    // The link's token is checked once, when the page has it. Only the server's word that
     // it is dead (a 400) replaces the form; any other answer, a rate limit or
     // a failed request leaves the form up, and the submit says what it finds.
-    let check_token = token.clone();
-    use_future(move || {
-        let token = check_token.clone();
-        async move {
-            api::in_browser().await;
+    use_effect(use_reactive!(|token| {
+        spawn(async move {
+            api::link_token(&token).await;
             if token.is_empty() {
                 return;
             }
@@ -124,8 +122,8 @@ pub fn Reset(token: String) -> Element {
             if link_is_dead(&answer) && *state.peek() == ResetState::Form {
                 state.set(ResetState::DeadLink);
             }
-        }
-    });
+        });
+    }));
 
     let on_submit = move |e: FormEvent| {
         e.prevent_default();
