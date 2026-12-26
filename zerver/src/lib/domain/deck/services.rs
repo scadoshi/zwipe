@@ -1,5 +1,6 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
+use std::iter;
 
 use chrono::Utc;
 use chrono_tz::Tz;
@@ -1024,7 +1025,8 @@ where
         let names: Vec<String> = request
             .lines
             .iter()
-            .map(|l| l.card_name.to_lowercase())
+            .flat_map(|l| iter::once(&l.card_name).chain(&l.other_name))
+            .map(|name| name.to_lowercase())
             .collect::<std::collections::HashSet<_>>()
             .into_iter()
             .collect();
@@ -1081,18 +1083,22 @@ where
             .lines
             .iter()
             .map(|line| {
-                let key = line.card_name.to_lowercase();
-                // Try the entry as written, then its front face (before a
-                // slash), so "A // B", "A / B", and "A" all resolve to the
-                // same card.
-                card_map.get(&key).or_else(|| {
-                    let front = import_deck_cards::entry_front_face(&key);
-                    if front.is_empty() || front == key {
-                        None
-                    } else {
-                        card_map.get(front)
-                    }
-                })
+                iter::once(&line.card_name)
+                    .chain(&line.other_name)
+                    .find_map(|name| {
+                        let key = name.to_lowercase();
+                        // Try the entry as written, then its front face (before a
+                        // slash), so "A // B", "A / B", and "A" all resolve to the
+                        // same card.
+                        card_map.get(&key).or_else(|| {
+                            let front = import_deck_cards::entry_front_face(&key);
+                            if front.is_empty() || front == key {
+                                None
+                            } else {
+                                card_map.get(front)
+                            }
+                        })
+                    })
             })
             .collect();
         let printings = self.fetch_named_printings(&request.lines, &matched).await?;

@@ -33,6 +33,10 @@ pub struct ImportLine {
     pub quantity: i32,
     /// Card name (as entered by the user).
     pub card_name: String,
+    /// The line's other possible name, for when no card is called `card_name`: parentheses can
+    /// be part of a name, a set code or a note, and the text alone can't always say which. `None`
+    /// when the line reads only one way.
+    pub other_name: Option<String>,
     /// The printing the line names after the card name, if any.
     pub printing: Option<NamedPrinting>,
     /// The finish the line marks, if any: Moxfield's and Archidekt's `*F*` for foil and `*E*`
@@ -164,6 +168,7 @@ impl ImportDeckCards {
                 None => (1, trimmed),
             };
             let card_name = strip_trailing_metadata(rest);
+            let other_name = other_reading(rest, &card_name);
             let printing = named_printing(rest);
             let finish = marked_finish(rest);
             if card_name.is_empty() || quantity < 1 {
@@ -182,6 +187,7 @@ impl ImportDeckCards {
             lines.push(ImportLine {
                 quantity,
                 card_name,
+                other_name,
                 printing,
                 finish,
                 board: current_board,
@@ -198,44 +204,110 @@ impl ImportDeckCards {
     }
 }
 
-/// Strips trailing metadata from a card name.
+/// A pair of parentheses on an import line, split at its edges.
+struct Parens<'line> {
+    /// Everything before the opening parenthesis.
+    before: &'line str,
+    /// What the parentheses hold, trimmed.
+    inside: &'line str,
+    /// Everything after the closing parenthesis.
+    after: &'line str,
+}
+
+impl Parens<'_> {
+    /// Whether they hold what could be a set code: letters and digits alone.
+    fn could_be_set(&self) -> bool {
+        !self.inside.is_empty() && self.inside.chars().all(|c| c.is_ascii_alphanumeric())
+    }
+
+    /// The word after them, unless it is a `*F*` marker.
+    fn number(&self) -> Option<&str> {
+        self.after
+            .split_whitespace()
+            .next()
+            .filter(|word| !word.starts_with('*'))
+    }
+}
+
+/// The part of a line before its `[Tag]`s, whose own text can hold parentheses.
+fn before_tags(s: &str) -> &str {
+    s.split_once('[').map_or(s, |(head, _)| head)
+}
+
+/// The parentheses in `head` that name a set: the last ones that could and have a collector
+/// number after them, else the first ones that could. The number tells `(UST) 57` from the name's
+/// own `(Used)` in `"Hazmat Suit (Used) (UST) 57"`.
+fn set_parens(head: &str) -> Option<Parens<'_>> {
+    let candidates: Vec<Parens<'_>> = head
+        .match_indices('(')
+        .filter_map(|(open, _)| {
+            let (before, rest) = head.split_at_checked(open)?;
+            let (inside, after) = rest.strip_prefix('(')?.split_once(')')?;
+            Some(Parens {
+                before,
+                inside: inside.trim(),
+                after,
+            })
+        })
+        .filter(Parens::could_be_set)
+        .collect();
+    let numbered = candidates.iter().rposition(|parens| {
+        parens
+            .number()
+            .is_some_and(|word| word.contains(|c: char| c.is_ascii_digit()))
+    });
+    candidates.into_iter().nth(numbered.unwrap_or(0))
+}
+
+/// Strips trailing metadata from a card name, keeping parentheses that can't be a set code.
 ///
 /// Handles formats like:
 /// - Moxfield: `"Aether Hub"` (no metadata)
 /// - Archidekt: `"Aether Hub (drc) 145 [Land]"` → `"Aether Hub"`
 /// - Archidekt foil: `"Dr. Madison Li (pip) 531 *F* [Draw]"` → `"Dr. Madison Li"`
 /// - A bare marked line: `"Sol Ring *F*"` → `"Sol Ring"`
+/// - A name with its own: `"B.F.M. (Big Furry Monster) (ugl) 28"` → `"B.F.M. (Big Furry Monster)"`
+///
+/// Empty for a line that opens with a parenthesis: a note, since no card's name does.
 fn strip_trailing_metadata(s: &str) -> String {
-    let name = s
-        .split_once('(')
-        .or_else(|| s.split_once('['))
-        .or_else(|| s.split_once(" *"))
-        .map_or(s, |(name, _)| name);
-    name.trim().to_string()
+    let head = before_tags(s);
+    if head.trim_start().starts_with('(') {
+        return String::new();
+    }
+    let name = set_parens(head).map_or(head, |set| set.before);
+    name.split_once(" *")
+        .map_or(name, |(name, _)| name)
+        .trim()
+        .to_string()
 }
 
-/// The printing named after a card name: the set code in the first
-/// parentheses, then the collector number when the next word is one (not a
-/// `*F*` foil marker or a `[Tag]`).
+/// The other name a line could mean beside `card_name`: the text before its first parenthesis
+/// (`"Sol Ring (Extended Art)"` -> `"Sol Ring"`), or, when that is `card_name` already, the text
+/// through the parentheses read as a set (`"Hazmat Suit (Used)"`).
+fn other_reading(s: &str, card_name: &str) -> Option<String> {
+    let head = before_tags(s);
+    let short = head.split_once('(')?.0.trim();
+    let other = if short == card_name {
+        let set = set_parens(head)?;
+        format!("{}({})", set.before, set.inside)
+    } else {
+        short.to_string()
+    };
+    (!other.is_empty()).then_some(other)
+}
+
+/// The printing named after a card name: the set code in parentheses, then
+/// the collector number when the next word is one (not a `*F*` foil marker or
+/// a `[Tag]`).
 ///
 /// - `"Aether Hub (drc) 145 [Land]"` -> `drc`, `145`
 /// - `"Sol Ring (C21)"` -> `c21`, no number
 /// - `"Aether Hub [Land]"` -> `None`
 fn named_printing(s: &str) -> Option<NamedPrinting> {
-    let (_, after_paren) = s.split_once('(')?;
-    let (code, after_code) = after_paren.split_once(')')?;
-    let code = code.trim();
-    if code.is_empty() || !code.chars().all(|c| c.is_ascii_alphanumeric()) {
-        return None;
-    }
-    let collector_number = after_code
-        .split_whitespace()
-        .next()
-        .filter(|word| !word.starts_with('*') && !word.starts_with('['))
-        .map(str::to_string);
+    let set = set_parens(before_tags(s))?;
     Some(NamedPrinting {
-        set_code: code.to_ascii_lowercase(),
-        collector_number,
+        set_code: set.inside.to_ascii_lowercase(),
+        collector_number: set.number().map(str::to_string),
     })
 }
 
@@ -462,6 +534,47 @@ mod tests {
             ]
         );
         assert_eq!(lines[0].card_name, "Delver of Secrets");
+    }
+
+    #[test]
+    fn a_name_keeps_its_own_parentheses_and_loses_the_metadata() {
+        for name in [
+            "B.F.M. (Big Furry Monster)",
+            "Erase (Not the Urza's Legacy One)",
+            "Hazmat Suit (Used)",
+        ] {
+            for (suffix, finish) in [
+                (" (UST) 57", None),
+                (" (ust) 57 [Land]", None),
+                (" (ust) 57 [Ramp (Fast)]", None),
+                (" (UST) 57 *F*", Some(CardFinish::Foil)),
+                (" (ust) 57 *E* [Draw]", Some(CardFinish::Etched)),
+            ] {
+                let text = format!("2x {name}{suffix}");
+                let lines = parse_lines(&text);
+                assert_eq!(lines[0].card_name, name, "{text:?}");
+                assert_eq!(lines[0].quantity, 2, "{text:?}");
+                assert_eq!(lines[0].finish, finish, "{text:?}");
+                assert_eq!(
+                    lines[0].printing,
+                    Some(NamedPrinting {
+                        set_code: "ust".to_owned(),
+                        collector_number: Some("57".to_owned()),
+                    }),
+                    "{text:?}"
+                );
+            }
+        }
+        for suffix in ["", " *F*", " [Land]", " *F* [Land]"] {
+            let text = format!("Erase (Not the Urza's Legacy One){suffix}");
+            let lines = parse_lines(&text);
+            assert_eq!(
+                lines[0].card_name, "Erase (Not the Urza's Legacy One)",
+                "{text:?}"
+            );
+            assert_eq!(lines[0].printing, None, "{text:?}");
+        }
+        assert!(parse_lines("(a note, no card)").is_empty());
     }
 
     #[test]
