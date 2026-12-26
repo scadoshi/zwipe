@@ -713,3 +713,42 @@ fn quick_add_matches_a_name_typed_with_punctuation() {
         assert_eq!(built.criteria().name_contains(), Some(sent), "{typed:?}");
     }
 }
+
+#[test]
+fn a_failed_add_puts_the_chip_back_where_it_was() {
+    let krenko = commander("Krenko", &[Color::Red]);
+    let mut state = loaded(Vec::new());
+    searched(
+        &mut state,
+        "kre",
+        vec![
+            commander("Kresh", &[]),
+            krenko.clone(),
+            commander("Kreios", &[]),
+        ],
+    );
+    let ticket = edit_ticket(&mut state, Action::Add(oracle(&krenko)));
+    assert_eq!(state.update(Action::Failed { ticket }), []);
+    let Some(QuickAddResults::Found(found)) = state.quick_add() else {
+        panic!("{:?}", state.quick_add());
+    };
+    assert_eq!(names(&found), ["Kresh", "Krenko", "Kreios"]);
+
+    let again = edit_ticket(&mut state, Action::Add(oracle(&krenko)));
+    assert_eq!(state.update(Action::Added { ticket: again }).len(), 2);
+    assert_eq!(shown(&state), ["Krenko"], "the second tap saves it");
+}
+
+#[test]
+fn a_failed_add_adds_nothing_to_a_newer_searchs_results() {
+    let krenko = commander("Krenko", &[Color::Red]);
+    let mut state = loaded(Vec::new());
+    searched(&mut state, "kre", vec![krenko.clone()]);
+    let ticket = edit_ticket(&mut state, Action::Add(oracle(&krenko)));
+    searched(&mut state, "atr", vec![commander("Atraxa", &[])]);
+    let _ = state.update(Action::Failed { ticket });
+    let Some(QuickAddResults::Found(found)) = state.quick_add() else {
+        panic!("{:?}", state.quick_add());
+    };
+    assert_eq!(names(&found), ["Atraxa"]);
+}

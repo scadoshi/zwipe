@@ -368,7 +368,7 @@ pub(super) fn MaybeboardPanel(
 
     // A result chip: dropped from the chips at once, put at the top of the
     // list when the server confirms, then a silent refetch for the server's
-    // order and preferred printing.
+    // order and preferred printing. A failed add puts the chip back.
     let add_from_search = use_callback(move |oracle_id: Uuid| {
         let Some(card) = quick.write().take(oracle_id) else {
             return;
@@ -400,6 +400,8 @@ pub(super) fn MaybeboardPanel(
                     format!("Added {name}"),
                     ToastOptions::default().duration(TOAST_QUICK),
                 );
+            } else if mounted.get() {
+                quick.write().put_back(oracle_id);
             }
         });
     });

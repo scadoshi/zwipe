@@ -249,7 +249,7 @@ pub enum Effect {
 /// A request that changes the list, waiting for its reply.
 #[derive(Debug, Clone, PartialEq)]
 enum Edit {
-    /// The commander leaves the Quick add results when the add goes out and joins the list when it lands.
+    /// The commander leaves the Quick add results when the add goes out, joins the list when it lands and goes back to the results when it fails.
     Add {
         oracle_id: Uuid,
         card: Box<Card>,
@@ -455,7 +455,11 @@ impl State {
         if self.settle_load(ticket) {
             self.failed = self.entries.is_empty();
         } else if !self.quick.settle(ticket) {
-            self.edits.retain(|(t, _)| *t != ticket);
+            for (_, edit) in self.edits.extract_if(.., |(t, _)| *t == ticket) {
+                if let Edit::Add { oracle_id, .. } = edit {
+                    self.quick.put_back(oracle_id);
+                }
+            }
         }
     }
 

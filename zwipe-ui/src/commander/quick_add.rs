@@ -47,6 +47,8 @@ pub struct QuickAdd {
     searching: bool,
     /// The last search's commanders, saved ones included.
     results: Vec<Card>,
+    /// The results on their way to being saved, by oracle id: left out until the add fails.
+    taken: HashSet<Uuid>,
     highlight: Option<usize>,
     /// Escape closed the pane; the next edit opens it again.
     closed: bool,
@@ -65,6 +67,7 @@ impl QuickAdd {
         self.searching = searches;
         if !searches {
             self.results.clear();
+            self.taken.clear();
         }
         searches
     }
@@ -86,6 +89,7 @@ impl QuickAdd {
     pub fn searched(&mut self, ticket: Ticket, cards: Vec<Card>) {
         if self.settle(ticket) {
             self.results = cards;
+            self.taken.clear();
         }
     }
 
@@ -115,14 +119,26 @@ impl QuickAdd {
     }
 
     /// Takes the result with `oracle_id` out of the results, to be saved, and clears the
-    /// highlight.
+    /// highlight. [`Self::put_back`] returns it when the save fails.
     pub fn take(&mut self, oracle_id: Uuid) -> Option<Card> {
-        let at = self
+        let card = self
             .results
             .iter()
-            .position(|c| c.scryfall_data.oracle_id == Some(oracle_id))?;
+            .find(|c| c.scryfall_data.oracle_id == Some(oracle_id))?
+            .clone();
+        if !self.taken.insert(oracle_id) {
+            return None;
+        }
         self.highlight = None;
-        Some(self.results.remove(at))
+        Some(card)
+    }
+
+    /// Shows the result [`Self::take`] took in its old place, for another try, and clears the
+    /// highlight. Does nothing once a newer search has replaced the results.
+    pub fn put_back(&mut self, oracle_id: Uuid) {
+        if self.taken.remove(&oracle_id) {
+            self.highlight = None;
+        }
     }
 
     /// Closes the pane and keeps the text, as Escape does; the next edit opens it again.
@@ -167,11 +183,16 @@ impl QuickAdd {
         self.highlight
     }
 
-    /// The results that can still be added: an oracle id, not in `saved`.
+    /// The results that can still be added: an oracle id, not in `saved`, no add on its way.
     fn addable(&self, saved: &HashSet<Uuid>) -> Vec<Card> {
         self.results
             .iter()
             .filter(|c| maybeboard::is_addable(c.scryfall_data.oracle_id, saved))
+            .filter(|c| {
+                c.scryfall_data
+                    .oracle_id
+                    .is_none_or(|id| !self.taken.contains(&id))
+            })
             .cloned()
             .collect()
     }
