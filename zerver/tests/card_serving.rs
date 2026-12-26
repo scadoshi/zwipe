@@ -278,7 +278,7 @@ async fn search_requires_auth(pool: sqlx::PgPool) {
 /// cards through the real serve endpoint (`POST /api/deck/{id}/card/search`).
 /// Proves the whole path: `search_deck_cards` loading `deck_profile.oracle_tags`
 /// and threading them into the banded synergy serve. A spoofed commander synergy
-/// payload activates the signal-ordering path (its one scored entry is the
+/// payload activates the synergy-ordering path (its one scored entry is the
 /// commander itself, which the serve excludes, so every servable card is
 /// unscored and the otag term is the sole differentiator).
 #[sqlx::test]
@@ -305,7 +305,7 @@ async fn deck_selected_otags_lift_matching_cards_end_to_end(pool: sqlx::PgPool) 
     seed_cards(&pool, &fixtures).await;
 
     // Spoof the commander's synergy cache so the deck serve enters the banded
-    // signal-ordering path (shape per SynergyPayload::into_scores).
+    // synergy-ordering path (shape per SynergyPayload::into_scores).
     let payload = json!({
         "lists": [ { "tag": "hi", "cards": [ { "name": "Otag Commander", "synergy": 0.9 } ] } ]
     });
