@@ -44,6 +44,9 @@ impl std::fmt::Debug for SendEmail {
 /// Errors that can occur when sending an email.
 #[derive(Debug, thiserror::Error)]
 pub enum SendEmailError {
+    /// No connection to the provider was made, so the email was not sent.
+    #[error("could not reach the email provider: {0}")]
+    Unreachable(anyhow::Error),
     /// Network or I/O failure calling the email provider.
     #[error("network error: {0}")]
     Network(#[from] anyhow::Error),

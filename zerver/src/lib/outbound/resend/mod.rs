@@ -2,9 +2,13 @@
 //! via the [Resend](https://resend.com) HTTP API.
 
 use std::collections::BTreeMap;
+use std::time::Duration;
 
 use crate::domain::email::models::{SendEmail, SendEmailError};
 use crate::domain::email::ports::{EmailSender, SendEmailFuture};
+
+/// How long one send may take before it counts as broken off.
+const SEND_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// The body `POST /emails` takes; the plain text, reply-to and headers go only when set.
 #[derive(Debug, serde::Serialize)]
@@ -97,9 +101,16 @@ impl Resend {
             .post("https://api.resend.com/emails")
             .bearer_auth(&self.api_key)
             .json(&body)
+            .timeout(SEND_TIMEOUT)
             .send()
             .await
-            .map_err(|e| SendEmailError::Network(e.into()))?;
+            .map_err(|e| {
+                if e.is_connect() {
+                    SendEmailError::Unreachable(e.into())
+                } else {
+                    SendEmailError::Network(e.into())
+                }
+            })?;
 
         if !response.status().is_success() {
             let status = response.status().as_u16();

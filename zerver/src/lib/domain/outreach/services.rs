@@ -181,7 +181,7 @@ impl<R: OutreachRepository> Service<R> {
                     .await?;
                 Ok(SendOutcome::Sent)
             }
-            Err(e @ SendEmailError::ApiError(..)) => {
+            Err(e @ (SendEmailError::ApiError(..) | SendEmailError::Unreachable(_))) => {
                 self.repo
                     .finish_send(campaign, user_id, SendStatus::Failed)
                     .await?;

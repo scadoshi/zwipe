@@ -306,6 +306,19 @@ async fn a_refused_send_is_retried_and_one_that_may_have_gone_is_not(pool: PgPoo
 }
 
 #[sqlx::test]
+async fn a_send_that_never_reached_the_provider_is_retried(pool: PgPool) {
+    let s = Services::new(&pool);
+    let unreached = account(&pool, "unreached", AFTER).await;
+    let down = Refusing(|| SendEmailError::Unreachable(anyhow::anyhow!("connection refused")));
+    let outcome = s.send_with(&down, unreached).await;
+    assert!(
+        matches!(outcome, VerifyAgainOutcome::Send(SendOutcome::Failed(_))),
+        "{outcome:?}"
+    );
+    assert_eq!(s.listed().await, ["unreached"]);
+}
+
+#[sqlx::test]
 async fn an_account_verified_locked_or_deleted_after_the_list_is_skipped(pool: PgPool) {
     let s = Services::new(&pool);
     for (name, sql, skip) in [

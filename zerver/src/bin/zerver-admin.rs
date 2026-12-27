@@ -44,7 +44,8 @@
 //!   `--since` were not used. With `--confirm` it sends them one at a time, from Scotty, with replies
 //!   going to the support address. Each link replaces the account's last one and is good for 7
 //!   days. An account verified, locked or deleted after the list is skipped, a rerun never sends
-//!   twice, and each send writes the rows `resend-verification` writes.
+//!   twice, and each send writes the rows `resend-verification` writes. It stops at the first email
+//!   that may or may not have gone, and names that account.
 //!
 //! A command that takes something away asks for the account's username to be typed back before
 //! it acts; `--yes` skips that and `--dry-run` says what it would do and changes nothing. An error
@@ -800,10 +801,11 @@ async fn verify_again(s: &Services, verify: &VerifyAgainArgs) -> anyhow::Result<
             verify.since, unused.email_changes, unused.password_resets
         ));
         report(&format!(
-            "dry run: {} account(s) would get \"{}\" for {}; nothing sent, --confirm sends",
+            "dry run: {} account(s) would get \"{}\" for {}, with a link to {}; nothing sent, --confirm sends",
             recipients.len(),
             verify_again::SUBJECT,
-            verify.campaign
+            verify.campaign,
+            s.web_base_url
         ));
         return Ok(());
     }
@@ -825,7 +827,17 @@ async fn verify_again(s: &Services, verify: &VerifyAgainArgs) -> anyhow::Result<
         .with_context(|| format!("sending to {}", recipient.username))?;
         let line = unverified_line(recipient);
         match outcome {
-            VerifyAgainOutcome::Send(outcome) => tally.record(&line, outcome),
+            VerifyAgainOutcome::Send(outcome) => {
+                let broke_off = matches!(outcome, SendOutcome::Unknown(_));
+                tally.record(&line, outcome);
+                if broke_off {
+                    report(&tally.summary(&verify.campaign));
+                    bail!(
+                        "stopped at {}: that email may or may not have gone; a rerun goes on with the accounts after it",
+                        recipient.username
+                    );
+                }
+            }
             VerifyAgainOutcome::Skipped(skip) => tally.skip(
                 &line,
                 match skip {
