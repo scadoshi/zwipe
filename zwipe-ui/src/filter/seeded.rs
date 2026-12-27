@@ -68,12 +68,12 @@ impl Seeded {
                 drop_land_exclude(b);
                 LandExclude::NotOurs
             }
+            (_, false, LandExclude::Ours | LandExclude::TakenOut) => LandExclude::TakenOut,
             (false, ..) => LandExclude::NotOurs,
             (true, true, lands) => match lands {
                 LandExclude::Ours => LandExclude::Ours,
                 LandExclude::NotOurs | LandExclude::TakenOut => LandExclude::NotOurs,
             },
-            (true, false, LandExclude::Ours | LandExclude::TakenOut) => LandExclude::TakenOut,
             (true, false, LandExclude::NotOurs) => {
                 if includes_lands(b) {
                     return LandExclude::NotOurs;
@@ -84,11 +84,14 @@ impl Seeded {
         }
     }
 
-    /// Notes that `next` replaced the filter `prev` on a deck that is `now` so. A Reset at the land target puts the Land exclude in, which makes it Add's.
+    /// Notes that `next` replaced the filter `prev` on a deck that is `now` so. A Reset at the land target puts the Land exclude in, which makes it Add's. A Reset under it leaves none taken out.
     pub fn applied(&mut self, prev: &CardQueryBuilder, next: &CardQueryBuilder, now: &AddContext) {
         let came_in = excludes_lands(next) && !excludes_lands(prev);
         if now.lands_at_target && came_in && !now.filter_on(next) {
             self.lands = LandExclude::Ours;
+        }
+        if !now.lands_at_target && now.filter_on(prev) && !now.filter_on(next) {
+            self.lands = LandExclude::NotOurs;
         }
     }
 }
@@ -173,6 +176,34 @@ mod tests {
         let reset = modern(true).fresh_search();
         seeded.applied(&taken_out, &reset, &modern(true));
         assert_eq!(seeded.lands, LandExclude::Ours, "Reset gives it back");
+    }
+
+    #[test]
+    fn a_land_exclude_taken_out_stays_out_across_a_higher_target() {
+        for moved_while_at in [false, true] {
+            let (mut taken_out, mut seeded) = start(&modern(true));
+            drop_land_exclude(&mut taken_out);
+            if moved_while_at {
+                seeded = seeded.moved_to(modern(true), &mut taken_out);
+            }
+            let under = seeded.moved_to(modern(false), &mut taken_out);
+            let at = under.moved_to(modern(true), &mut taken_out);
+            assert!(!excludes_lands(&taken_out), "{taken_out:?}");
+            assert_eq!(at.lands, LandExclude::TakenOut);
+        }
+    }
+
+    #[test]
+    fn a_reset_under_the_target_lets_the_land_exclude_back_in() {
+        let (mut b, seeded) = start(&modern(true));
+        drop_land_exclude(&mut b);
+        let mut under = seeded.moved_to(modern(false), &mut b);
+        b.set_name_contains("elf");
+        let reset = modern(false).fresh_search();
+        under.applied(&b, &reset, &modern(false));
+        b = reset;
+        let _ = under.moved_to(modern(true), &mut b);
+        assert!(excludes_lands(&b), "{b:?}");
     }
 
     #[test]
