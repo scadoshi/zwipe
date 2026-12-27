@@ -386,6 +386,16 @@ impl HintTopic {
                 bullet(vec![text(
                     "Until you pick a number, it uses the format's usual count, and the buttons step from there",
                 )]),
+                bullet(vec![
+                    key("×"),
+                    text(" puts your number back to the format's usual one"),
+                ]),
+                bullet(vec![
+                    key("Off"),
+                    text(
+                        " keeps the count and drops the target: no bar, no warning, no pull on the swipe pile",
+                    ),
+                ]),
                 bullet(vec![text(
                     "Running fewer lands than the target also warns on the deck",
                 )]),
