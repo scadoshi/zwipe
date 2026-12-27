@@ -55,7 +55,7 @@ Routes: web `/decks/new`; app `Router::CreateDeck` at `/deck/create`. Purpose: a
 | deck-new.power | Power level option buttons | Picks the power level; tapping the picked one clears it | both | - |
 | deck-new.power.clear | × on the Power level label row | Clears the power level | both | - |
 | deck-new.deck-tags | Deck tags field | Opens the Deck tags picker; the count shows picks against the cap | both | - |
-| deck-new.oracle-tags | Oracle tags field | Opens the Oracle tags picker | both | - |
+| deck-new.oracle-tags | Oracle tags field | Opens the Oracle tags picker, which says "Couldn't load Oracle tags" with Retry when its list can't load | both | - |
 | deck-new.tags.remove | × on a picked tag chip in a tag field | Removes that tag | both | - |
 | deck-new.tags.clear | × on a tag field's label row | Clears all of that field's tags | both | - |
 | deck-new.tag-picker.search | Tag picker's Search field | Narrows the tags. Enter adds the top match and keeps the picker open; `/` focuses the field | both | - |

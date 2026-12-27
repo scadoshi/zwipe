@@ -366,6 +366,8 @@ fn DeckForm(open: Open) -> Element {
     });
     let deck_tags = use_memo(move || cache.0.read().deck_tags.ready().cloned());
     let oracle_tags = use_memo(move || cache.0.read().oracle_tags.ready().cloned());
+    let oracle_tags_failed = use_memo(move || cache.0.read().oracle_tags.answer() == Some(None));
+    let retry_oracle_tags = use_callback(move |(): ()| cache.ensure_oracle_tags(driver.client));
     use_effect(move || driver.dispatch(Action::Catalog(deck_tags().unwrap_or_default())));
     let mut dictionary_open = use_signal(|| false);
     let swipes: Swipes = [
@@ -431,6 +433,7 @@ fn DeckForm(open: Open) -> Element {
             oracle_tags: oracle_tags(),
             on_action: dispatch,
             on_dictionary: move |()| dictionary_open.set(true),
+            on_retry_oracle_tags: oracle_tags_failed().then_some(retry_oracle_tags),
         }
         OracleTagDictionary {
             open: dictionary_open,
