@@ -8,7 +8,7 @@ use zwipe_core::domain::user::hints::OneTimeHint;
 
 use super::{Block, HintContent, KeyIcon, Role, bullet, emph, example, icon_key, key, line, text};
 use crate::deck::form::Slot;
-use crate::screens::set_list;
+use crate::screens::{deck_form, set_list};
 
 /// Which overlay the Swipe select hint opens over; its copy changes with it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -53,12 +53,12 @@ impl SwipeSelectMode {
 fn building_a_deck() -> Vec<Block> {
     vec![
         bullet(vec![
-            emph("Profile", Role::Primary),
+            emph(deck_form::PROFILE, Role::Primary),
             text(" is what the deck is, "),
-            emph("Tags", Role::Primary),
+            emph(deck_form::TAGS, Role::Primary),
             text(" what it does, "),
-            emph("Budget", Role::Primary),
-            text(" what it may cost"),
+            emph(deck_form::TARGETS, Role::Primary),
+            text(" what to aim for"),
         ]),
         bullet(vec![text(
             "Deck tags and Oracle tags shape which cards we suggest",

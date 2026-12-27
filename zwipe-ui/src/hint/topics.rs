@@ -250,7 +250,7 @@ impl HintTopic {
             Self::AccountPassword => vec![line(vec![text(
                 "What you log in with, along with your username or email",
             )])],
-            Self::Email => vec![line(vec![text("For log in and password resets")])],
+            Self::Email => vec![line(vec![text("For logging in and password resets")])],
             Self::Verification => vec![line(vec![
                 text("Confirms the email is yours. "),
                 key("Resend"),
@@ -334,7 +334,7 @@ impl HintTopic {
                     text(" of your picks are left out"),
                 ]),
                 bullet(vec![
-                    key("Browse"),
+                    icon_key(KeyIcon::Book),
                     text(" lists every tag and what it means"),
                 ]),
             ],
@@ -622,6 +622,14 @@ mod tests {
             "{tags}"
         );
         assert!(!tags.contains("rate"), "{tags}");
+    }
+
+    #[test]
+    fn the_filters_oracle_tags_topic_draws_the_book_its_button_shows() {
+        let content = HintTopic::FilterOracleTags.content();
+        let last = content.blocks.last().unwrap();
+        assert_eq!(last.spans()[0], icon_key(KeyIcon::Book));
+        assert!(!content.plain().contains("Browse"), "{}", content.plain());
     }
 
     #[test]

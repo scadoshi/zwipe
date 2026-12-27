@@ -68,6 +68,8 @@ pub enum KeyIcon {
     Minus,
     /// The filter button's funnel.
     Funnel,
+    /// The open book that opens the Oracle tags dictionary from the filter.
+    Book,
     /// The undo and reset button's arrow turning back.
     Undo,
     /// The swipe dock's down arrow, which undoes.
@@ -134,10 +136,11 @@ pub enum KeyIcon {
 
 impl KeyIcon {
     /// Every icon, in [`KeyIcon::name`] order.
-    pub const ALL: [Self; 34] = [
+    pub const ALL: [Self; 35] = [
         Self::Plus,
         Self::Minus,
         Self::Funnel,
+        Self::Book,
         Self::Undo,
         Self::ArrowDown,
         Self::ArrowLeft,
@@ -186,6 +189,7 @@ impl KeyIcon {
             Self::Plus => "plus",
             Self::Minus => "minus",
             Self::Funnel => "funnel",
+            Self::Book => "book",
             Self::Undo => "undo",
             Self::ArrowDown => "arrow-down",
             Self::ArrowLeft => "arrow-left",

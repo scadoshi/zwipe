@@ -115,6 +115,7 @@ pub fn KeyGlyph(icon: KeyIcon) -> Element {
         KeyIcon::Plus => PLUS,
         KeyIcon::Minus => MINUS,
         KeyIcon::Funnel => FUNNEL,
+        KeyIcon::Book => crate::card_filter::BOOK,
         KeyIcon::Cart => crate::CART,
         KeyIcon::Image => crate::IMAGE_ICON,
         KeyIcon::Flip => orangui::icons::FLIP,
