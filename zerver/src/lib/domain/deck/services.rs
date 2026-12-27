@@ -471,8 +471,7 @@ where
         } else {
             self.card_repo
                 .fetch_cards(&cz_ids)
-                .await
-                .unwrap_or_default()
+                .await?
                 .into_iter()
                 .map(|c| (c.scryfall_data.id, c))
                 .collect()

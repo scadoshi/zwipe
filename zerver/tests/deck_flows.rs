@@ -394,3 +394,51 @@ async fn a_mismatched_partner_pair_saves_with_a_warning(pool: sqlx::PgPool) {
         "no partner warning: {warnings:?}"
     );
 }
+
+#[sqlx::test]
+async fn a_deck_whose_commander_cannot_be_read_fails_to_open(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (token, _) = app.register_verified("unread").await;
+    let commander = card("Unread Captain")
+        .type_line("Legendary Creature")
+        .commander_legal();
+    let commander_id = commander.id();
+    seed_cards(&pool, &[commander]).await;
+    let deck_id = app.create_deck(&token, "Unread", "commander").await;
+    let route = deck_route(deck_id);
+
+    let (status, deck) = app.get(&route, Some(&token)).await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "a deck with no commander opens: {deck}"
+    );
+
+    let (status, body) = app
+        .patch(
+            &route,
+            json!({ "commander_id": commander_id.to_string() }),
+            Some(&token),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "set the commander: {body}");
+    let (status, deck) = app.get(&route, Some(&token)).await;
+    assert_eq!(status, StatusCode::OK, "{deck}");
+    assert_eq!(
+        deck["command_zone_cards"][0]["scryfall_data"]["name"],
+        "Unread Captain"
+    );
+
+    // Only the commander's own row fails to read; the deck's other reads still work.
+    sqlx::query("UPDATE scryfall_data SET legalities = '1'::jsonb WHERE id = $1")
+        .bind(commander_id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let (status, deck) = app.get(&route, Some(&token)).await;
+    assert_eq!(
+        status,
+        StatusCode::INTERNAL_SERVER_ERROR,
+        "a failed read is an error, not a deck without its commander: {deck}"
+    );
+}
