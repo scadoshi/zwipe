@@ -589,3 +589,26 @@ async fn sync_overlays_authored_descriptions(pool: sqlx::PgPool) {
         "a slug we don't author keeps Scryfall's description"
     );
 }
+
+#[sqlx::test]
+async fn a_failed_unknown_slug_check_returns_its_own_error(pool: sqlx::PgPool) {
+    // Once the descriptions are written the tables can't be found, so the next statement, the
+    // check for unknown slugs, is the one that fails.
+    for sql in [
+        "CREATE FUNCTION lose_the_tables() RETURNS trigger LANGUAGE plpgsql AS \
+         $$ BEGIN PERFORM set_config('search_path', 'pg_catalog', true); RETURN NULL; END $$",
+        "CREATE TRIGGER lose_the_tables AFTER UPDATE ON oracle_tags \
+         FOR EACH STATEMENT EXECUTE FUNCTION lose_the_tables()",
+    ] {
+        sqlx::query(sql).execute(&pool).await.unwrap();
+    }
+    let repo = Postgres::from_pool(pool);
+    let tags = [tag(0x1, "removal", None, &[Uuid::from_u128(0xa)])];
+
+    let error = repo.sync_oracle_tags(&tags, None).await.unwrap_err();
+    let error = format!("{error:#}");
+    assert!(
+        error.contains("relation \"oracle_tags\" does not exist"),
+        "the statement that failed is the one reported: {error}"
+    );
+}

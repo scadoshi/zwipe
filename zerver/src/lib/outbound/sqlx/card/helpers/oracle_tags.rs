@@ -134,7 +134,7 @@ pub async fn sync_oracle_tags(
         .bind(&desc_slugs)
         .fetch_all(&mut *tx)
         .await
-        .unwrap_or_default();
+        .context("failed to check authored oracle-tag slugs against the catalog")?;
         if !unknown.is_empty() {
             unknown_count = unknown.len();
             tracing::warn!(
