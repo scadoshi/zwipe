@@ -32,7 +32,7 @@ pub struct ProxyFace {
     pub set_name: Option<String>,
     /// The face's rules text.
     pub oracle_text: Option<String>,
-    /// Power and toughness as `2/2`, or loyalty, when the face has either.
+    /// Power and toughness as `2/2`, loyalty or defense, when the face has one.
     pub stats: Option<String>,
 }
 
@@ -50,9 +50,10 @@ impl ProxyFace {
             sd.toughness.as_ref(),
         );
         let loyalty = pick(side.and_then(|f| f.loyalty.as_ref()), sd.loyalty.as_ref());
+        let defense = pick(side.and_then(|f| f.defense.as_ref()), sd.defense.as_ref());
         let stats = match (power, toughness) {
             (Some(p), Some(t)) => Some(format!("{p}/{t}")),
-            _ => loyalty,
+            _ => loyalty.or(defense),
         };
         Self {
             name: side.map_or_else(|| sd.name.clone(), |f| f.name.clone()),
@@ -236,4 +237,25 @@ pub fn use_card_proxy_fit() {
     use_hook(|| {
         document::eval(FIT_JS);
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A real card, as the API serves it.
+    const CARD_JSON: &str = include_str!("../../zwipe-ui/src/test_support/card.json");
+
+    #[test]
+    fn a_battle_shows_its_defense_where_a_planeswalker_shows_loyalty() {
+        let card: zwipe_core::domain::card::Card = serde_json::from_str(CARD_JSON).unwrap();
+        let mut sd = card.scryfall_data;
+        (sd.power, sd.toughness, sd.loyalty) = (None, None, None);
+        sd.defense = Some("5".to_owned());
+        assert_eq!(ProxyFace::of(&sd, 0).stats.as_deref(), Some("5"));
+        sd.loyalty = Some("4".to_owned());
+        assert_eq!(ProxyFace::of(&sd, 0).stats.as_deref(), Some("4"));
+        (sd.power, sd.toughness) = (Some("2".to_owned()), Some("3".to_owned()));
+        assert_eq!(ProxyFace::of(&sd, 0).stats.as_deref(), Some("2/3"));
+    }
 }

@@ -45,6 +45,7 @@ pub const UPCOMING: &[Release] = &[
             "Typing a format's whole name and pressing Enter picks that format, and importing a list finds the older cards it was missing, picks the real card when a playtest card has the same name and keeps cards with parentheses in their names, and an exported list has no double blank lines",
             "Importing a list reads card names typed with curly quotes or extra spaces",
             "A card marked foil or etched in an imported list lands a printing sold in that finish",
+            "A battle's defense shows in its details and on a card with no picture",
             "Importing a list counts every board toward the deck's card limit, and a card already in the deck counts once",
             "A tag's example cards offer Retry when more can't load, instead of saying none are left",
             "Going back from Log in returns to the screen you came from instead of opening Log in again",

@@ -78,7 +78,7 @@ fn build_rules(card: &Card) -> Option<Vec<FaceRules>> {
                     f.power.as_deref(),
                     f.toughness.as_deref(),
                     f.loyalty.as_deref(),
-                    None,
+                    f.defense.as_deref(),
                 ),
                 oracle: f.oracle_text.clone().unwrap_or_default(),
             })
@@ -922,6 +922,22 @@ mod tests {
             }
         ]);
         serde_json::from_value(card).unwrap()
+    }
+
+    #[test]
+    fn a_two_faced_battle_says_its_defense() {
+        let mut battle: Value = serde_json::to_value(delver()).unwrap();
+        battle["scryfall_data"]["card_faces"][0] = json!({
+            "object": "card_face",
+            "name": "Invasion of Zendikar",
+            "mana_cost": "{3}{G}",
+            "type_line": "Battle — Siege",
+            "oracle_text": "When this Siege enters, search your library for up to two basic lands.",
+            "defense": "3"
+        });
+        let faces = build_rules(&serde_json::from_value(battle).unwrap()).unwrap();
+        let stats: Vec<_> = faces.iter().map(|f| f.stats.as_deref()).collect();
+        assert_eq!(stats, [Some("Defense 3"), Some("3/2")]);
     }
 
     fn render(app: fn() -> Element) -> String {
