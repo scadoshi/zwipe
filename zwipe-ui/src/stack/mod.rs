@@ -6,7 +6,7 @@ pub mod browse;
 pub mod double_tap;
 pub mod throws;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::hash::BuildHasher;
 use std::mem;
 
@@ -262,6 +262,37 @@ impl<A> CardStack<A> {
         self.cards = cards;
         self.index = 0;
         self.kept = 0;
+    }
+
+    /// Takes in the pile as it now stands, in the order it had, with cards new to it last. The cursor stays on its card, or goes to the next one still there, and the history stays, so a cycling stack picks up where it was left.
+    pub fn renew(&mut self, mut cards: Vec<Card>) {
+        let places: HashMap<Uuid, usize> = self
+            .cards
+            .iter()
+            .enumerate()
+            .map(|(at, c)| (c.scryfall_data.id, at))
+            .collect();
+        cards.sort_by_key(|c| {
+            places
+                .get(&c.scryfall_data.id)
+                .copied()
+                .unwrap_or(usize::MAX)
+        });
+        let index = self
+            .cards
+            .iter()
+            .cycle()
+            .skip(self.index)
+            .take(self.cards.len())
+            .find_map(|old| {
+                cards
+                    .iter()
+                    .position(|c| c.scryfall_data.id == old.scryfall_data.id)
+            })
+            .unwrap_or_default();
+        self.replace(cards);
+        self.index = index;
+        self.entering = None;
     }
 
     /// Swaps the cards ahead of the cursor for new ones and moves the cursor to the first of them. The swiped cards stay behind it with the history, so undo still reaches them; a new card already among them is dropped.

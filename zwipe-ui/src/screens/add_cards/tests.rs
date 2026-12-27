@@ -1,3 +1,4 @@
+use zwipe_core::domain::card::search_card::card_filter::card_sort_key::CardSortKey;
 use zwipe_core::domain::card::search_card::card_type::CardType;
 use zwipe_core::domain::deck::{Format, Quantity};
 
@@ -2153,4 +2154,91 @@ fn a_resumed_stack_forgets_adds_the_deck_no_longer_holds() {
             assert_eq!(words(&effects), [NOTHING_TO_UNDO]);
         }
     }
+}
+
+/// Off to Search and back to Maybe.
+fn trip(state: &mut State) {
+    let _search = state.update(Action::PickSource {
+        source: Source::Search,
+        remembered: None,
+    });
+    on_maybe(state);
+}
+
+#[test]
+fn undo_reaches_a_promote_across_a_trip_to_search() {
+    let mut state = dealing_maybes(&deck_with_maybes(&["A", "B", "C"]));
+    let before = standing(&state);
+    let _skipped = state.update(Action::Swipe(Direction::Left));
+    let moved = state.update(Action::Swipe(Direction::Right));
+    let _landed = state.update(Action::Landed {
+        ticket: ticket_of(&moved),
+    });
+    trip(&mut state);
+    assert_eq!(top(&state).as_deref(), Some("C"), "the pile where it was");
+    assert!(state.can_undo());
+
+    let undo = state.update(Action::Undo);
+    let moving = state.update(Action::Taken {
+        ticket: ticket_of(&undo),
+        taken: None,
+    });
+    assert_eq!(moves(&moving), 1, "{moving:?}");
+    let _back = state.update(Action::Landed {
+        ticket: ticket_of(&moving),
+    });
+    assert_eq!(top(&state).as_deref(), Some("B"));
+    trip(&mut state);
+    let _undone = state.update(Action::Undo);
+    assert_eq!(top(&state).as_deref(), Some("A"), "the skip under it");
+    assert_eq!(standing(&state), before);
+    assert!(!state.can_undo());
+}
+
+#[test]
+fn a_new_maybe_filter_still_deals_from_the_first_card() {
+    let mut state = dealing_maybes(&deck_with_maybes(&["A", "B"]));
+    let _skipped = state.update(Action::Swipe(Direction::Left));
+    let _search = state.update(Action::PickSource {
+        source: Source::Search,
+        remembered: None,
+    });
+    let mut named = CardQueryBuilder::default();
+    named.set_sort(CardSortKey::Name);
+    let _maybe = state.update(Action::PickSource {
+        source: Source::Maybeboard,
+        remembered: Some(named),
+    });
+    let _filtered = state.update(Action::Filter(state.filter().clone()));
+    assert_eq!(top(&state).as_deref(), Some("A"));
+}
+
+#[test]
+fn a_card_taken_off_the_deck_from_search_leaves_maybe_nothing_to_undo() {
+    let maybe = card("Maybe");
+    let mut state = serving_on(&commander_deck(&["Main"]), &[maybe.clone(), card("Next")]);
+    let sent = state.update(Action::Swipe(Direction::Up));
+    let _added = state.update(Action::Added {
+        ticket: ticket_of(&sent),
+        deck_card: Box::new(serving_deck_card(&maybe)),
+    });
+    on_maybe(&mut state);
+    let moved = state.update(Action::Swipe(Direction::Right));
+    let _landed = state.update(Action::Landed {
+        ticket: ticket_of(&moved),
+    });
+    let _search = state.update(Action::PickSource {
+        source: Source::Search,
+        remembered: None,
+    });
+    let undo = state.update(Action::Undo);
+    let deleting = state.update(Action::Taken {
+        ticket: ticket_of(&undo),
+        taken: None,
+    });
+    let _deleted = state.update(Action::Landed {
+        ticket: ticket_of(&deleting),
+    });
+    on_maybe(&mut state);
+    assert!(!state.can_undo());
 }

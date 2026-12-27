@@ -669,6 +669,8 @@ pub struct State {
     remembered: bool,
     stack: CardStack<AddAction>,
     maybeboard: CardStack<MaybeboardAction>,
+    /// The filter the maybeboard pile stood under when Search was last picked over it. Coming back under the same one picks the pile up where it was left.
+    left_maybeboard: Option<CardQueryBuilder>,
     /// The ticket of the search that started the stack.
     epoch: Option<Ticket>,
     /// The ticket of a search whose pile landed but whose top card is not on screen yet.
@@ -1071,6 +1073,8 @@ impl State {
                             add_deck.count_out(&card);
                         }
                     }
+                    // Off the deck, its move there is no longer the maybeboard pile's to undo.
+                    self.drop_promote(card_id);
                     vec![confirm(ToastKind::Success, UNDID_MAYBEBOARD)]
                 } else {
                     self.rewind_counts(&card);
@@ -1233,9 +1237,7 @@ impl State {
                 card, undone: None, ..
             }) => {
                 let card_id = card.scryfall_data.id;
-                self.maybeboard.retain_history(|action| {
-                    !matches!(action, MaybeboardAction::Promote { card } if card.scryfall_data.id == card_id)
-                });
+                self.drop_promote(card_id);
                 let dealt = self
                     .maybeboard
                     .cards()
@@ -1261,6 +1263,13 @@ impl State {
         }
     }
 
+    /// Drops the move of the card `card_id` to the deck from the maybeboard pile's history.
+    fn drop_promote(&mut self, card_id: Uuid) {
+        self.maybeboard.retain_history(|action| {
+            !matches!(action, MaybeboardAction::Promote { card } if card.scryfall_data.id == card_id)
+        });
+    }
+
     /// Settles a refused move of `card` to the deck, undone while it was out. The card is on the
     /// maybeboard still, where the undo already shows it, so nothing is sent. The chip says so,
     /// unless the card has been swiped to the deck again since.
@@ -1276,12 +1285,15 @@ impl State {
         vec![Effect::Quiet(Toast::quick(ToastKind::Error, NOT_ADDED))]
     }
 
-    /// Switches source: remembers the leaving filter and takes the entering one, or its default.
+    /// Switches source: remembers the leaving filter and takes the entering one, or its default. Each pile keeps its swipes for undo.
     fn pick_source(&mut self, source: Source, remembered: Option<CardQueryBuilder>) -> Vec<Effect> {
         if source == self.source {
             return Vec::new();
         }
         let leaving = std::mem::take(&mut self.filter);
+        if self.source == Source::Maybeboard {
+            self.left_maybeboard = Some(leaving.clone());
+        }
         self.filter = match source {
             Source::Search => remembered.unwrap_or_else(|| self.context().fresh_search()),
             Source::Maybeboard => remembered.unwrap_or_default(),
@@ -1296,11 +1308,10 @@ impl State {
             Effect::Rerun,
         ];
         self.source = source;
-        self.maybeboard.rewind();
         effects
     }
 
-    /// Builds the maybeboard stack from the deck's maybeboard, then the filter and its sort, from the first card. The swipes stay for undo.
+    /// Builds the maybeboard stack from the deck's maybeboard, then the filter and its sort, from the first card, or from where the pile was left when the user comes back to it from Search. The swipes stay for undo.
     fn refilter_maybeboard(&mut self) {
         let cards: Vec<Card> = self
             .deck
@@ -1317,7 +1328,12 @@ impl State {
         let sorted: Vec<Card> = Cards::from(matching)
             .sorted(self.filter.sort(), self.filter.direction())
             .into();
-        self.maybeboard.replace(sorted);
+        let left = self.left_maybeboard.take();
+        if left.as_ref() == Some(&self.filter) {
+            self.maybeboard.renew(sorted);
+        } else {
+            self.maybeboard.replace(sorted);
+        }
     }
 
     /// Commits the top card's exit to `side`.
