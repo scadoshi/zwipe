@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Fails when a link from an email doesn't work on a built zwipe.net: opens a verify, confirm
 // email, reset and unsubscribe link, each with a fresh token, and checks that its page sends the
-// API that token, once per action. A reset link sends it twice, on load and with the password.
+// API exactly the request it should, once per action. A reset link's page sends two: one on load
+// and one with the password.
 //
 //   links_check.mjs [public folder]
 //
@@ -83,27 +84,31 @@ process.on("uncaughtException", (e) => finish(e.stack));
 process.on("unhandledRejection", (e) => finish(e?.stack ?? String(e)));
 
 const token = () => randomBytes(32).toString("hex");
-const auth = (path, value) => `POST /api/auth/${path} ${value}`;
+const auth = (path, body) => `POST /api/auth/${path} ${JSON.stringify(body)}`;
 const verify = token();
 const confirm = token();
 const reset = token();
 const user = randomUUID();
 const tag = token();
+const password = `Links-${randomBytes(9).toString("hex")}!x`;
 // `sends` is every API request the page may make, in order. `act` runs once the first
 // `beforeAct` of them are in.
 const links = [
-  { name: "verify", path: `/verify/${verify}`, shell: "verify/_shell", sends: [auth("verify-email", verify)] },
+  { name: "verify", path: `/verify/${verify}`, shell: "verify/_shell", sends: [auth("verify-email", { token: verify })] },
   {
     name: "confirm email",
     path: `/confirm-email/${confirm}`,
     shell: "confirm-email/_shell",
-    sends: [auth("confirm-email-change", confirm)],
+    sends: [auth("confirm-email-change", { token: confirm })],
   },
   {
     name: "reset",
     path: `/reset/${reset}`,
     shell: "reset/_shell",
-    sends: [auth("reset-password/check", reset), auth("reset-password", reset)],
+    sends: [
+      auth("reset-password/check", { token: reset }),
+      auth("reset-password", { new_password: password, token: reset }),
+    ],
     beforeAct: 1,
     act: submitPassword,
   },
@@ -111,7 +116,7 @@ const links = [
     name: "unsubscribe",
     path: `/unsubscribe/${user}/${tag}`,
     shell: "unsubscribe/_shell/_shell",
-    sends: [`POST /api/email/unsubscribe ${user} ${tag}`],
+    sends: [`POST /api/email/unsubscribe?u=${user}&t=${tag}`],
     beforeAct: 0,
     act: pressUnsubscribe,
   },
@@ -227,18 +232,20 @@ function openChrome() {
   return { send, listen: (session, handler) => handlers.set(session, handler) };
 }
 
-// What a request sent, as `links` writes it.
+// What a request sent, as `links` writes it: the query as it is, a body's fields by name. A body
+// the API wouldn't read as JSON says so.
 function describe(request) {
-  const { pathname, searchParams } = new URL(request.url);
-  let values = [...searchParams.values()];
-  if (request.postData) {
-    try {
-      values = [JSON.parse(request.postData).token ?? "no token", ...values];
-    } catch {
-      values = ["a body that isn't JSON", ...values];
-    }
+  const { pathname, search } = new URL(request.url);
+  const start = `${request.method} ${pathname}${search}`;
+  if (!request.postData) return start;
+  const type = Object.entries(request.headers).find(([name]) => name.toLowerCase() === "content-type")?.[1];
+  const as = /^application\/json\b/i.test(type ?? "") ? "" : ` sent as ${type ?? "no content type"}`;
+  try {
+    const body = JSON.parse(request.postData);
+    return `${start} ${JSON.stringify(Object.fromEntries(Object.entries(body).sort()))}${as}`;
+  } catch {
+    return `${start} a body that isn't JSON${as}`;
   }
-  return [request.method, pathname, ...values].join(" ");
 }
 
 // Opens one link in a browser context of its own and returns what was wrong with it.
@@ -293,8 +300,8 @@ async function check(link, origin, chrome) {
   };
   if (link.act && (await until(link.beforeAct))) {
     // The request the action sends is the link's last one.
-    const [method, path] = link.sends.at(-1).split(" ");
-    const page = { send, end, hasSent: () => sent.some((r) => r.startsWith(`${method} ${path} `)) };
+    const route = (request) => request.split(/[ ?]/, 2).join(" ");
+    const page = { send, end, hasSent: () => sent.some((r) => route(r) === route(link.sends.at(-1))) };
     const problem = await link.act(page);
     if (problem) problems.push(problem);
   }
@@ -341,7 +348,6 @@ async function pressUntilSent(page, selector) {
   return pressed ? undefined : `has no enabled button at ${selector}`;
 }
 async function submitPassword(page) {
-  const password = `Links-${randomBytes(9).toString("hex")}!x`;
   for (const id of ["reset-password", "reset-confirm"]) {
     const found = await evaluate(page, `(() => { const i = document.getElementById("${id}"); i?.focus(); return !!i; })()`);
     if (!found) return `has no #${id} field`;
