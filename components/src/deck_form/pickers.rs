@@ -62,6 +62,19 @@ struct View {
 
 impl Catalog {
     fn view(&self, picked: &[String], typed: &str, focused: Option<&str>) -> View {
+        self.view_keeping(picked, &[], typed, focused)
+    }
+
+    /// [`Self::view`] with `kept`, the tags unpicked under this search, whose chips hold their
+    /// places unlit.
+    fn view_keeping(
+        &self,
+        picked: &[String],
+        kept: &[String],
+        typed: &str,
+        focused: Option<&str>,
+    ) -> View {
+        let held: Vec<String> = picked.iter().chain(kept).cloned().collect();
         let choice = |key: String, label: String| TagChoice {
             picked: picked.contains(&key),
             key,
@@ -88,11 +101,11 @@ impl Catalog {
             Self::DeckTags(catalog) => {
                 let all = catalog.as_deref().unwrap_or_default();
                 let mut shown = pickers::deck_tags_matching(all, typed);
-                let held: Vec<&DeckTagView> = all
+                let unmatched: Vec<&DeckTagView> = all
                     .iter()
-                    .filter(|t| picked.contains(&t.slug) && !shown.contains(t))
+                    .filter(|t| held.contains(&t.slug) && !shown.contains(t))
                     .collect();
-                shown.extend(held);
+                shown.extend(unmatched);
                 View {
                     choices: shown
                         .into_iter()
@@ -108,13 +121,13 @@ impl Catalog {
             }
             Self::OracleTags(catalog) => {
                 let all = catalog.as_deref().unwrap_or_default();
-                let mut shown = pickers::oracle_tag_results(all, picked, typed);
-                let held: Vec<OracleTag> = all
+                let mut shown = pickers::oracle_tag_results(all, &held, typed);
+                let unmatched: Vec<OracleTag> = all
                     .iter()
-                    .filter(|t| picked.contains(&t.slug) && !shown.contains(t))
+                    .filter(|t| held.contains(&t.slug) && !shown.contains(t))
                     .cloned()
                     .collect();
-                shown.extend(held);
+                shown.extend(unmatched);
                 View {
                     choices: shown
                         .into_iter()
@@ -199,6 +212,12 @@ pub(super) fn use_picker_open(model: ReadSignal<State>, picker: Picker) -> Signa
     open
 }
 
+/// Scrolls the drawer's body, and nothing outside it, until the chip Enter just took sits midway
+/// down what shows between the body's top and the dock or keyboard; a chip already in there stays
+/// put. The chip carries `data-enter-pick` only once the whole list is back, so it waits for that,
+/// up to 60 frames.
+const SHOW_ENTER_PICK_JS: &str = "(function seek(tries) { const chip = document.querySelector('.picker-body [data-enter-pick]'); if (!chip) { if (tries > 0) requestAnimationFrame(() => seek(tries - 1)); return; } const box = chip.closest('.picker-body'); const area = box.getBoundingClientRect(); const view = window.visualViewport; const bottom = Math.min(area.bottom - parseFloat(getComputedStyle(box).paddingBottom), view ? view.offsetTop + view.height - 8 : window.innerHeight); const rect = chip.getBoundingClientRect(); if (rect.top >= area.top && rect.bottom <= bottom) return; box.scrollBy({ top: (rect.top + rect.bottom - area.top - bottom) / 2 }); })(60);";
+
 /// One picker: the side drawer at every width, its count, its selector, and Save in its dock.
 #[component]
 fn PickerDrawer(
@@ -214,6 +233,20 @@ fn PickerDrawer(
     use_effect(move || {
         if open() {
             focused.set(None);
+        }
+    });
+    let mut kept: Signal<Vec<String>> = use_signal(Vec::new);
+    let mut enter_pick: Signal<Option<String>> = use_signal(|| None);
+    use_effect(move || {
+        // Both last until the search changes or the picker closes. Enter's own emptying of the
+        // search leaves its pick marked.
+        let searching = !query.read().is_empty();
+        let shut = !open();
+        if !kept.peek().is_empty() {
+            kept.set(Vec::new());
+        }
+        if (searching || shut) && enter_pick.peek().is_some() {
+            enter_pick.set(None);
         }
     });
     let hint_open = use_signal(|| false);
@@ -232,7 +265,7 @@ fn PickerDrawer(
             .then(|| picked.first().cloned())
             .flatten()
     });
-    let view = catalog.view(&picked, &typed, shown.as_deref());
+    let view = catalog.view_keeping(&picked, &kept.read(), &typed, shown.as_deref());
     let tags = match picker {
         Picker::Format | Picker::CardTargets => None,
         Picker::DeckTags => Some(TagPicker::DeckTags),
@@ -247,8 +280,8 @@ fn PickerDrawer(
     });
     let full = cap.is_some_and(|cap| picked.len() >= cap);
     let (id, name) = search_of(picker);
-    // Enter takes the top match: a format is picked and the drawer saves; a tag goes in once and
-    // the drawer stays for the next.
+    // Enter takes the top match and empties the search: a format is picked and the drawer saves; a
+    // tag goes in once and the drawer stays for the next, scrolled to the pick.
     let on_enter = move |typed: String| {
         let picked = picked_in(&model.peek(), picker);
         let Some(key) = catalog.view(&picked, &typed, None).target else {
@@ -257,15 +290,17 @@ fn PickerDrawer(
         focused.set(Some(key.clone()));
         let mut query = query;
         query.set(String::new());
-        if picked.contains(&key) {
-            return;
+        if !picked.contains(&key) {
+            if let Some(action) = tap(picker, key.clone()) {
+                on_action.call(action);
+            }
+            if picker == Picker::Format {
+                on_action.call(Action::SavePicker);
+                return;
+            }
         }
-        if let Some(action) = tap(picker, key) {
-            on_action.call(action);
-        }
-        if picker == Picker::Format {
-            on_action.call(Action::SavePicker);
-        }
+        enter_pick.set(Some(key));
+        document::eval(SHOW_ENTER_PICK_JS);
     };
     let content = picker.hint();
     rsx! {
@@ -300,6 +335,7 @@ fn PickerDrawer(
                             "aria-label": format!("Clear {}", picker.title().to_lowercase()),
                             onclick: move |_| {
                                 focused.set(None);
+                                kept.write().extend(picked_in(&model.peek(), picker));
                                 on_action.call(Action::ClearTags(tags));
                             },
                             "Clear"
@@ -311,8 +347,7 @@ fn PickerDrawer(
                 choices: view.choices,
                 on_toggle: move |key: String| {
                     focused.set(Some(key.clone()));
-                    let mut query = query;
-                    query.set(String::new());
+                    kept.write().push(key.clone());
                     if let Some(action) = tap(picker, key) {
                         on_action.call(action);
                     }
@@ -320,6 +355,7 @@ fn PickerDrawer(
                 search: TagSearch { id, name, query, on_enter: Some(EventHandler::new(on_enter)) },
                 full,
                 target: view.target,
+                enter_pick: enter_pick(),
                 definition,
                 loading: view.loading,
                 facts: view.facts,

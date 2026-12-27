@@ -70,7 +70,8 @@ fn split_match<'a>(label: &'a str, query: &str) -> (&'a str, &'a str, &'a str) {
 /// keyed `target` marked as what Enter takes; without, they keep their order. `full` dims the
 /// unpicked. `definition` is the last tapped choice's name and meaning, one muted line under the
 /// search, or its name over `facts` as a dotted list when there are any. `order` says whether
-/// a search's picks lead or stay in place.
+/// a search's picks lead or stay in place. The chip keyed `enter_pick`, the one Enter just took,
+/// carries `data-enter-pick` for a script to find it by.
 #[component]
 pub fn TagSelector(
     choices: Vec<TagChoice>,
@@ -78,6 +79,7 @@ pub fn TagSelector(
     #[props(default)] search: Option<TagSearch>,
     #[props(default)] full: bool,
     #[props(default)] target: Option<String>,
+    #[props(default)] enter_pick: Option<String>,
     #[props(default)] definition: Option<(String, String)>,
     #[props(default)] loading: bool,
     #[props(default)] facts: Vec<String>,
@@ -99,12 +101,14 @@ pub fn TagSelector(
         let (before, hit, after) = (before.to_owned(), hit.to_owned(), after.to_owned());
         let key = choice.key.clone();
         let on_enter = target.as_deref() == Some(choice.key.as_str());
+        let just_entered = enter_pick.as_deref() == Some(choice.key.as_str());
         rsx! {
             PickerChoice { key: "{choice.key}", target: on_enter,
                 button {
                     r#type: "button",
                     class: if choice.picked { "tag-chip picked" } else { "tag-chip" },
                     "aria-pressed": choice.picked,
+                    "data-enter-pick": just_entered.then_some("true"),
                     disabled: full && !choice.picked,
                     onclick: move |_| on_toggle.call(key.clone()),
                     // One inline box for the label: Firefox drops the text after a match at the
