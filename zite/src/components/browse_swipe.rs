@@ -13,9 +13,9 @@ use components::swipe_stack::{
     Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    CardDetailsPanel, CardDetailsSheet, CardGhost, CardSkeleton, CardStatsFolds, DockButtonGhost,
-    DockEye, LastRow, MeldSource, PanelSide, PrintingSheet, Remount, SwipePanel, SwipePile,
-    focus_card_search, share_face, turn_face, use_details_eye, use_shared_face, use_wide,
+    CardDetailsSheet, CardGhost, CardSkeleton, DockButtonGhost, DockEye, DockedDetails, LastRow,
+    MeldSource, PanelSide, PrintingSheet, Remount, SwipePanel, SwipePile, focus_card_search,
+    share_face, turn_face, use_details_eye, use_wide,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -184,6 +184,7 @@ pub(crate) fn BrowseSwipe(
                             card,
                             next,
                             faces,
+                            send_to: false,
                             on_printings: move |()| printing_open.set(true),
                             on_image: move |()| control.lift(),
                         }
@@ -222,36 +223,6 @@ pub(crate) fn BrowseSwipe(
                 }
                 PrintingSheet { card, open: printing_open }
             }
-        }
-    }
-}
-
-/// The card's details docked beside it, on the face `faces` holds for it, which their Flip turns,
-/// with the card's stats at their end, as on the web. `next`, the card under it, has its stats
-/// fetched too.
-#[component]
-fn DockedDetails(
-    card: Card,
-    next: Option<Card>,
-    faces: Signal<HashMap<Uuid, usize>>,
-    on_printings: EventHandler<()>,
-    on_image: EventHandler<()>,
-) -> Element {
-    let id = card.scryfall_data.id;
-    let face = use_shared_face(Some(faces), id);
-    rsx! {
-        CardDetailsPanel {
-            card: card.clone(),
-            send_to: false,
-            on_printings,
-            on_image,
-            face,
-            on_face_change: share_face(Some(faces), id),
-            body_end: rsx! {
-                div { class: "card-details-stats",
-                    CardStatsFolds { card, next }
-                }
-            },
         }
     }
 }

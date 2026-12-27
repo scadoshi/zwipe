@@ -1,9 +1,12 @@
 //! A browse pile's swipe mode in the app, which a set's page and the card search results both open from a card in their grid: the pile in the swipe stack, a left swipe to the next card and a down swipe back one, and the dock's Send to and the details eye. The screen's model holds the pile; this draws it and hands every move back.
 
+use std::collections::HashMap;
+
 use components::icons::{DockIcon, EyeIcon, SEND};
 use components::swipe_stack::{Swipe, SwipeDock, use_swipe_control};
 use components::{DockButtonGhost, SEND_TO_ACTION, SendTo, SwipePile};
 use dioxus::prelude::*;
+use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_ui::screens::printing_sheet::PrintingsMode;
 use zwipe_ui::stack::browse::{self, Pile};
@@ -50,6 +53,9 @@ pub fn BrowseSwipe(
 ) -> Element {
     let show_details = use_signal(|| false);
     let mut printing_open = use_signal(|| false);
+    // The face each card shows, the front where it has none: its stack image and its drawer show
+    // it, and either's Flip turns it.
+    let faces: Signal<HashMap<Uuid, usize>> = use_signal(HashMap::new);
     let lift_top = use_signal(|| false);
     let control = use_swipe_control();
     let current = view.current();
@@ -85,6 +91,7 @@ pub fn BrowseSwipe(
                             on_swipe_right: move |_card: Card| {},
                             on_swipe_up: move |_card: Card| {},
                             on_swipe_down: move |_card: Card| on_back_one.call(()),
+                            faces: Some(faces),
                         }
                     },
                 }
@@ -133,6 +140,7 @@ pub fn BrowseSwipe(
                     let mut lift = lift_top;
                     lift.set(true);
                 },
+                faces: Some(faces),
                 open: show_details,
                 card: card.clone(),
                 on_printings: move |()| printing_open.set(true),

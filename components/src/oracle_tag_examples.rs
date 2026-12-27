@@ -9,7 +9,10 @@
 //! of a tag's examples and replies with it, and a [`PrintingsSource`](crate::PrintingsSource)
 //! for the Printings sheet.
 
+use std::collections::HashMap;
+
 use dioxus::prelude::*;
+use uuid::Uuid;
 use zwipe_core::domain::card::{Card, oracle_tag};
 use zwipe_core::domain::user::models::hints::OneTimeHint;
 use zwipe_ui::hint::one_time;
@@ -23,10 +26,11 @@ use crate::details_eye::{DockEye, use_details_eye};
 use crate::hint::{ContentHintDialog, guide_for_one_time};
 use crate::keys::{self, ShortcutsList, use_offer_shortcuts, use_page_keys};
 use crate::media::use_wide;
-use crate::swipe_stack::{self, Swipe, SwipeDock, SwipeStack, use_browse_keys, use_swipe_control};
+use crate::swipe_stack::{Swipe, SwipeDock, SwipeStack, use_browse_keys, use_swipe_control};
 use crate::{
-    CardDetailsPanel, CardDetailsPanelSkeleton, CardDetailsSheet, CardStatsFolds, LoadFailed,
-    PrintingSheet, use_kept, use_overlay_back,
+    CardDetailsPanelSkeleton, CardDetailsSheet, CardStatsFolds, DockedDetails, LoadFailed,
+    MeldSource, PrintingSheet, PrintingsFace, open_on_shown_face, share_face, turn_face, use_kept,
+    use_overlay_back,
 };
 
 /// One page of a tag's examples the screen asks its host for: the tag's slug, how many examples
@@ -100,6 +104,11 @@ pub fn OracleTagExamples(
     let mut exhausted = use_kept(&slot("exhausted"), || false);
     let show_details = use_signal(|| false);
     let eye = use_details_eye(show_details);
+    // The face each card shows, the front where it has none: its stack image, its docked details
+    // and its drawer show it, and Flip and `v` turn it.
+    let faces: Signal<HashMap<Uuid, usize>> = use_signal(HashMap::new);
+    let handed = try_use_context::<PrintingsFace>();
+    let melds = try_use_context::<MeldSource>();
     let mut printing_open = use_signal(|| false);
     let control = use_swipe_control();
 
@@ -178,14 +187,16 @@ pub fn OracleTagExamples(
             return;
         };
         match pressed {
-            CardReadKey::Printings => printing_open.set(true),
+            CardReadKey::Printings => {
+                open_on_shown_face(handed, faces, card.scryfall_data.id, printing_open);
+            }
             CardReadKey::SendTo => {
                 if let Some(send_to) = send_to {
                     send_to.open_for(card);
                 }
             }
             CardReadKey::Image => control.lift(),
-            CardReadKey::Flip => swipe_stack::flip_top_card(),
+            CardReadKey::Flip => turn_face(faces, &card, melds),
             CardReadKey::Details => eye.press(),
         }
     }));
@@ -280,6 +291,7 @@ pub fn OracleTagExamples(
                             entering,
                             on_entered: move |()| stack.write().cancel_entering(),
                             on_swipe,
+                            faces,
                         }
                     } else if past_end {
                         if loading_more() {
@@ -308,16 +320,14 @@ pub fn OracleTagExamples(
                 if let Some(card) = current.clone() {
                     div { class: "web-examples-details",
                         crate::Remount { id: "{card.scryfall_data.id}",
-                            CardDetailsPanel {
-                                card: card.clone(),
+                            DockedDetails {
+                                card,
+                                next,
+                                faces,
+                                stats: docked(),
                                 describe_tag,
                                 on_printings: move |()| printing_open.set(true),
                                 on_image: move |()| control.lift(),
-                                body_end: docked().then(|| rsx! {
-                                    div { class: "card-details-stats",
-                                        CardStatsFolds { card, next }
-                                    }
-                                }),
                             }
                         }
                     }
@@ -345,6 +355,8 @@ pub fn OracleTagExamples(
                     open: show_details,
                     card: card.clone(),
                     on_printings: move |()| printing_open.set(true),
+                    face: faces.read().get(&card.scryfall_data.id).copied().unwrap_or(0),
+                    on_face_change: share_face(Some(faces), card.scryfall_data.id),
                     describe_tag,
                     body_end: rsx! {
                         div { class: "card-details-stats",

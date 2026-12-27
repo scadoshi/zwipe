@@ -13,10 +13,13 @@
 //! cards, the cursor, paging) is `zwipe_ui::screens::oracle_tag_examples`; this
 //! file draws it through the same `SwipeStack` as the add screen.
 
+use std::collections::HashMap;
+
 use components::icons::EyeIcon;
 use components::swipe_stack::{Swipe, SwipeDock, use_swipe_control};
 use components::{LoadFailed, Toasts, use_overlay_back, use_toast};
 use dioxus::prelude::*;
+use uuid::Uuid;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::{Card, oracle_tag};
@@ -152,6 +155,9 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
     let mut end_swipe_start: Signal<Option<(f64, f64)>> = use_signal(|| None);
     // Eyeball → card details sheet (same util as Add/Remove swipe screens).
     let show_details = use_signal(|| false);
+    // The face each card shows, the front where it has none: its stack image and its drawer show
+    // it, and either's Flip turns it.
+    let faces: Signal<HashMap<Uuid, usize>> = use_signal(HashMap::new);
     // The dock's Image button asks the stack to lift its top card.
     let lift_top = use_signal(|| false);
     // Printings browse from the details sheet. View-only: this browse is
@@ -207,6 +213,7 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
                                 on_swipe_down: move |_card: Card| {
                                     go_back();
                                 },
+                                faces: Some(faces),
                             }
 
                         },
@@ -303,6 +310,7 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
                         let mut lift = lift_top;
                         lift.set(true);
                     },
+                    faces: Some(faces),
                     open: show_details,
                     card: card.clone(),
                     on_printings: move |()| printing_open.set(true),

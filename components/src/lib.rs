@@ -104,6 +104,7 @@ mod deck_warning_row;
 mod details_eye;
 mod dock_count;
 mod dock_filter;
+mod docked_details;
 mod drawer_sheet;
 mod drawer_swap;
 mod dynamic_focus;
@@ -310,6 +311,7 @@ pub use deck_warning_row::{DeckUnpricedRow, DeckWarningFix, DeckWarningRow, Warn
 pub use details_eye::{DetailsEye, DockEye, use_details_eye};
 pub use dock_count::{DockButtonGhost, DockCountGhost};
 pub use dock_filter::DockFilter;
+pub use docked_details::DockedDetails;
 pub use drawer_sheet::{DrawerEdge, DrawerSheet, use_content_held};
 pub use dynamic_swipe::{DynamicSwipe, Gesture, Throw, use_dynamic_swipe};
 pub use entry_ease::{ENTRY_MS, Entry, EntryEase, EntryPhase, keyed_by_text, use_entries};

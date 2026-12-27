@@ -26,9 +26,9 @@ use components::swipe_stack::{
     Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    ADD_LABELS, CardDetailsPanel, CardDetailsSheet, CardFilterPanel, CardGhost, CardStatsFolds,
-    CardStatsSource, DeckDrawerBody, DockEye, DockFilter, FromRow, PanelSide, PileEnd,
-    PrintingSheet, ScreenHint, SwipePanel, open_at_name, raise_toast, swipe_stack, use_details_eye,
+    ADD_LABELS, CardDetailsSheet, CardFilterPanel, CardGhost, CardStatsSource, DeckDrawerBody,
+    DockEye, DockFilter, DockedDetails, FromRow, PanelSide, PileEnd, PrintingSheet, ScreenHint,
+    SwipePanel, open_at_name, raise_toast, share_face, swipe_stack, use_details_eye,
     use_stat_hints, use_toast, use_wide,
 };
 use dioxus::prelude::*;
@@ -659,6 +659,9 @@ fn DemoScreen(
     let mut filter_open = use_signal(|| false);
     // The top card's printings, from `p`, fetched as the sheet asks.
     use_printings_source();
+    // The face each card shows, the front where it has none: its stack image, its docked details
+    // and its drawer show it, and Flip and `v` turn it.
+    let faces: Signal<HashMap<Uuid, usize>> = use_signal(HashMap::new);
     let mut printing_open = use_signal(|| false);
     // The pickers' lists and the oracle tag dictionary read the site's catalog, fetched as the
     // filter asks.
@@ -885,6 +888,7 @@ fn DemoScreen(
                                     let mut swiped = swiped;
                                     swiped.set(true);
                                 },
+                                faces,
                             }
                         }
                     } else {
@@ -896,17 +900,14 @@ fn DemoScreen(
             }
             SwipePanel { side: PanelSide::Right,
                 if let Some(card) = top.clone() {
-                    CardDetailsPanel {
+                    DockedDetails {
                         key: "{card.scryfall_data.id}",
-                        card: card.clone(),
+                        card,
+                        next,
+                        faces,
                         on_image: move |()| control.lift(),
                         describe_tag,
                         on_examples,
-                        body_end: rsx! {
-                            div { class: "card-details-stats",
-                                CardStatsFolds { card, next }
-                            }
-                        },
                     }
                 }
             }
@@ -960,6 +961,8 @@ fn DemoScreen(
                     on_image: move |_| control.lift(),
                     open: show_details,
                     card: card.clone(),
+                    face: faces.read().get(&card.scryfall_data.id).copied().unwrap_or(0),
+                    on_face_change: share_face(Some(faces), card.scryfall_data.id),
                     describe_tag,
                     on_examples,
                 }

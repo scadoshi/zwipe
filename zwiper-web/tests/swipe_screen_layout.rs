@@ -176,3 +176,42 @@ fn a_card_turned_on_a_swipe_screen_is_turned_in_its_details_too() {
         }
     }
 }
+
+/// The swipe surfaces outside [`SWIPE_SCREENS`] that open a card's details: the shared tag
+/// examples, zwipe.net's demo, and the app's own browse pile and tag examples.
+const OTHER_SWIPES: [(&str, &str); 4] = [
+    (
+        "the shared tag examples",
+        include_str!("../../components/src/oracle_tag_examples.rs"),
+    ),
+    (
+        "zwipe.net's demo",
+        include_str!("../../zite/src/components/home_demo.rs"),
+    ),
+    (
+        "the app's browse pile",
+        include_str!("../../zwiper/src/lib/inbound/components/browse_swipe.rs"),
+    ),
+    (
+        "the app's tag examples",
+        include_str!("../../zwiper/src/lib/inbound/screens/oracle_tag_examples.rs"),
+    ),
+];
+
+#[test]
+fn a_card_turned_in_a_browse_or_the_demo_is_turned_in_its_details_too() {
+    for (name, source) in OTHER_SWIPES {
+        for part in ["SwipeStack", "CardDetailsSheet"] {
+            let drawn = blocks(source, part);
+            assert!(!drawn.is_empty(), "{name} draws a {part}");
+            for block in drawn {
+                assert!(
+                    block.contains(" faces,")
+                        || block.contains(" faces: Some(faces)")
+                        || (block.contains(" face:") && block.contains(" on_face_change")),
+                    "{name}'s {part} shares the face each card shows: {block}"
+                );
+            }
+        }
+    }
+}
