@@ -51,7 +51,7 @@ pub const UPCOMING: &[Release] = &[
             "Forgot password says when what you typed isn't an email address",
             "Going back from Log in returns to the screen you came from instead of opening Log in again",
             "A card's row opens the card wherever you press it, right out to its edges",
-            "A deck that can't load, or can't read its commander, offers Retry, from Edit, Remove, Add and Export too, and one already on screen stays there when it can't refresh, with no notice repeating what the page says",
+            "A deck that can't load, or can't read its commander, offers Retry, from Edit, Remove, Add and Export too, with no notice repeating what the page says, and one already on screen stays there and says so when it can't refresh",
             "A tag picked for a deck lights up where it is in the list instead of moving to the top, and on a phone its × takes it off again",
             "A new account's Home opens on the cards and Create deck, and the counts, Playstyle and This week join in once there's something to show",
             "Switching Activity between You and All on Home glides what sits beside the counts instead of jerking it sideways, and a count of zero shows as 0",

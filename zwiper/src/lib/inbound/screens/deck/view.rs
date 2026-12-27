@@ -58,6 +58,27 @@ use crate::inbound::screens::deck::card::view::View as CardsScreen;
 use crate::inbound::screens::oracle_tag_examples::OracleTagExamples;
 use crate::outbound::clipboard;
 
+/// Whether the page says a failure itself, so it raises no toast.
+type SaidOnPage = fn(&ClientError) -> bool;
+
+/// Which failures of the profile's fetch raise no toast, since the page says them: any but a gone
+/// deck, which leaves for the deck list. A profile already `shown` stays on the page, so a refresh
+/// of it that fails always toasts.
+fn profile_failure_said(shown: bool) -> SaidOnPage {
+    if shown {
+        |_| false
+    } else {
+        |e| !e.is_deck_gone()
+    }
+}
+
+/// [`profile_failure_said`] for the fetch of the deck's cards beside it: the first load leaves
+/// every failure to the profile's. When both refreshes fail their toasts say the same, and the
+/// toaster shows one.
+fn cards_failure_said(shown: bool) -> SaidOnPage {
+    if shown { |_| false } else { |_| true }
+}
+
 /// The deck and commander card the deck view last showed, kept above the router so a return to
 /// the same deck, as from Edit deck, shows its head and chips at once while the refetch is out.
 #[derive(Debug, Clone, PartialEq)]
@@ -277,13 +298,8 @@ impl Driver {
     }
 
     fn fetch_profile(self, ticket: Ticket, deck_id: Uuid) {
-        // The page says a load failed. A deck already on it stays there, so a refresh toasts, and
-        // so does a gone deck, which leaves for the deck list.
-        let said = if self.model.peek().profile().is_none() {
-            |e: &ClientError| !e.is_deck_gone()
-        } else {
-            |_: &ClientError| false
-        };
+        let shown = self.model.peek().profile().is_some();
+        let said = profile_failure_said(shown);
         spawn(async move {
             let reply = self
                 .authed
@@ -299,11 +315,12 @@ impl Driver {
     }
 
     fn fetch_deck(self, ticket: Ticket, deck_id: Uuid) {
+        let shown = self.model.peek().deck().is_some();
+        let said = cards_failure_said(shown);
         spawn(async move {
-            // Quiet: the profile fetch beside it reports for the visit.
             let reply = self
                 .authed
-                .try_run_quiet("load_deck", |c, s| async move {
+                .try_run_on_page("load_deck", said, |c, s| async move {
                     c.fetch_deck(deck_id, &s).await
                 })
                 .await;
@@ -1004,6 +1021,29 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_refused_refresh_toasts_over_the_deck_it_leaves_shown() {
+        let refused = ClientError::InternalServerError(String::new());
+        let gone = ClientError::NotFound("deck not found".to_owned());
+        for (fetch, refresh, first) in [
+            (
+                "profile",
+                profile_failure_said(true),
+                profile_failure_said(false),
+            ),
+            ("cards", cards_failure_said(true), cards_failure_said(false)),
+        ] {
+            assert!(!refresh(&refused), "{fetch}: nothing on the page says it");
+            assert!(!refresh(&gone), "{fetch}: the deck list doesn't say it");
+            assert!(first(&refused), "{fetch}: the page says it");
+        }
+        assert!(!profile_failure_said(false)(&gone));
+        assert!(
+            cards_failure_said(false)(&gone),
+            "the profile's toast says it"
+        );
+    }
 
     #[test]
     fn every_destination_has_the_app_route() {
