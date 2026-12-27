@@ -29,8 +29,8 @@ pub mod edge_effect;
 pub mod font_store;
 /// The places of the hand Home last dealt, kept across launches.
 pub mod hand_places_store;
-/// Platform keyring entry (v1 wrapper on desktop, keyring-core + protected
-/// store on iOS), shared by `session` + `theme_store`.
+/// Platform credential entry (keyring-core over each platform's own store),
+/// shared by `session` + `theme_store`.
 #[cfg(not(target_os = "android"))]
 pub mod keyring_entry;
 /// The commander maybeboard's sort, kept across launches.

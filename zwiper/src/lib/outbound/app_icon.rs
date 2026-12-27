@@ -174,7 +174,7 @@ mod platform {
         Ok(())
     }
 
-    fn follows_entry() -> Result<crate::outbound::keyring_entry::Entry, keyring::Error> {
+    fn follows_entry() -> Result<crate::outbound::keyring_entry::Entry, keyring_core::Error> {
         crate::outbound::keyring_entry::entry(
             concat!(env!("CARGO_PKG_NAME"), "-service"),
             concat!(env!("CARGO_PKG_NAME"), "-icon-follows-theme"),
@@ -191,7 +191,7 @@ mod platform {
             entry.set_secret(b"1")?;
         } else {
             match entry.delete_credential() {
-                Ok(()) | Err(keyring::Error::NoEntry) => {}
+                Ok(()) | Err(keyring_core::Error::NoEntry) => {}
                 Err(e) => return Err(e.into()),
             }
         }

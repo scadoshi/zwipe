@@ -1,12 +1,10 @@
 //! Session persistence.
 //!
-//! On Apple/desktop platforms the session lives in the OS secure store via the
-//! `keyring` crate (Keychain on iOS/macOS, Credential Manager on Windows,
-//! Secret Service on Linux).
+//! On Apple platforms and Windows the session lives in the OS secure store via
+//! `keyring-core` (Keychain on iOS/macOS, Credential Manager on Windows). A
+//! Linux build has no store, so it keeps no session across launches.
 //!
-//! `keyring` has **no Android backend**: there it silently falls back to an
-//! in-memory mock store that's lost on app restart. So on Android we persist
-//! the session to a file in the app's **private internal storage**
+//! On Android we persist the session to a file in the app's **private internal storage**
 //! (`/data/data/<pkg>/files/session.json`), sealed under an Android Keystore
 //! AES key (`outbound/android_keystore.rs`). The path is resolved through JNI
 //! from the Android `Context` that `ndk-context` exposes.
@@ -77,7 +75,7 @@ impl Persist for Session {
     }
 }
 
-// Apple / desktop: OS secure store via keyring.
+// Apple / desktop: OS secure store via keyring-core.
 #[cfg(not(target_os = "android"))]
 mod platform {
     use super::Session;
@@ -88,7 +86,7 @@ mod platform {
 
     /// `SERVICE` and `USERNAME` name the Keychain item existing installs hold;
     /// changing either logs every user out.
-    fn entry() -> Result<Entry, keyring::Error> {
+    fn entry() -> Result<Entry, keyring_core::Error> {
         keyring_entry::entry(SERVICE, USERNAME)
     }
 
@@ -101,7 +99,7 @@ mod platform {
     pub(crate) fn load() -> anyhow::Result<Option<Session>> {
         let entry = entry()?;
         match entry.get_secret() {
-            Err(keyring::Error::NoEntry) => Ok(None),
+            Err(keyring_core::Error::NoEntry) => Ok(None),
             Err(e) => Err(e.into()),
             Ok(bytes) => {
                 let session: Session = serde_json::from_slice(&bytes)?;

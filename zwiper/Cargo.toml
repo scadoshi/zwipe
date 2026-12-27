@@ -26,7 +26,6 @@ chrono = { workspace = true }
 anyhow = { workspace = true }
 thiserror = { workspace = true }
 once_cell = { workspace = true }
-keyring = { version = "4" }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 uuid = { workspace = true }
@@ -46,20 +45,28 @@ tokio = { workspace = true }
 gloo-timers.workspace = true
 tokio = { version = "1.54.1", default-features = false, features = ["macros", "rt", "sync", "time"] }
 
-# Android-only: keyring has no Android backend, so we persist the session to a
+# Android-only: no credential store is used there, so we persist the session to a
 # file in the app's private internal storage, reached via JNI (Context.getFilesDir()).
 [target.'cfg(target_os = "android")'.dependencies]
 ndk-context = "0.1"
 jni = "0.21"
 
-# keyring-core + the protected store: keyring's v1 wrapper has no iOS arm (it
-# errors at runtime), and iOS requires the store crate's `protected` feature
-# (enabled here, unified into the copy keyring already pulls) — see
-# `outbound/keyring_entry.rs`.
+# The credential stores behind `outbound/keyring_entry.rs`, one per platform, on
+# keyring-core. The keyring crate wraps the same stores but always brings its
+# Linux one, whose zbus 5 has RUSTSEC-2026-0724, and no Linux app ships.
+[target.'cfg(not(target_os = "android"))'.dependencies]
+keyring-core = "1.0"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+apple-native-keyring-store = { version = "1.0", features = ["keychain"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-native-keyring-store = "1.1"
+
+# iOS compiles the Apple store only with its `protected` feature.
 [target.'cfg(target_os = "ios")'.dependencies]
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString"] }
-keyring-core = "1.0"
 apple-native-keyring-store = { version = "1.0", features = ["protected"] }
 
 [build-dependencies]

@@ -20,7 +20,7 @@ mod platform {
 
     const SERVICE: &str = concat!(env!("CARGO_PKG_NAME"), "-service");
 
-    fn entry(key: Key) -> Result<Entry, keyring::Error> {
+    fn entry(key: Key) -> Result<Entry, keyring_core::Error> {
         keyring_entry::entry(SERVICE, key.keyring)
     }
 
@@ -31,7 +31,7 @@ mod platform {
 
     pub(super) fn load(key: Key) -> anyhow::Result<Option<Vec<u8>>> {
         match entry(key)?.get_secret() {
-            Err(keyring::Error::NoEntry) => Ok(None),
+            Err(keyring_core::Error::NoEntry) => Ok(None),
             Err(e) => Err(e.into()),
             Ok(bytes) => Ok(Some(bytes)),
         }
@@ -39,7 +39,7 @@ mod platform {
 
     pub(super) fn delete(key: Key) -> anyhow::Result<()> {
         match entry(key)?.delete_credential() {
-            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+            Ok(()) | Err(keyring_core::Error::NoEntry) => Ok(()),
             Err(e) => Err(e.into()),
         }
     }
