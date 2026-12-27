@@ -121,7 +121,7 @@ pub struct CardTargetRow {
     pub target: CardTarget,
     /// The target's name.
     pub name: &'static str,
-    /// The stepper's value: the user's own number, else the format's usual count marked `(default)`, since the stepper steps from it, else [`NOT_SET`].
+    /// The stepper's value: the user's own number, else the format's usual count, else [`NOT_SET`].
     pub value: String,
     /// Whether [`value`](Self::value) is [`NOT_SET`], which reads muted since it holds no count.
     pub is_placeholder: bool,
@@ -139,11 +139,7 @@ impl CardTargetRow {
         Self {
             target,
             name,
-            value: match (own, count) {
-                (Some(own), _) => own.to_string(),
-                (None, Some(default)) => format!("{default} (default)"),
-                (None, None) => NOT_SET.to_owned(),
-            },
+            value: count.map_or_else(|| NOT_SET.to_owned(), |count| count.to_string()),
             is_placeholder: count.is_none(),
             is_set: own.is_some(),
             summary: count.map(|count| format!("{name} {count}")),

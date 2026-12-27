@@ -384,7 +384,7 @@ impl HintTopic {
                 )]),
                 bullet(vec![text("Set 0 for a kind you want none of")]),
                 bullet(vec![text(
-                    "Until you pick a number, it uses the format's usual count, marked (default), and the buttons step from there",
+                    "Until you pick a number, it uses the format's usual count, and the buttons step from there",
                 )]),
                 bullet(vec![text(
                     "Running fewer lands than the target also warns on the deck",

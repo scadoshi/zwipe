@@ -1519,14 +1519,14 @@ fn the_card_target_rows_show_the_users_number_then_the_default() {
     let _ = state.update(Action::StepTarget(RAMP, Step::Up));
     let _ = state.update(Action::StepTarget(RAMP, Step::Down));
     let rows = state.card_targets();
-    assert_eq!(rows[0].value, "37 (default)");
+    assert_eq!(rows[0].value, "37", "a default reads as its number alone");
     assert!(!rows[0].is_set && !rows[0].is_placeholder);
     assert_eq!(rows[1].name, "Ramp");
     assert_eq!(rows[1].value, "10", "set to the default is still set");
     assert!(rows[1].is_set);
 
     let _ = state.update(Action::ClearTarget(RAMP));
-    assert_eq!(state.card_targets()[1].value, "10 (default)");
+    assert_eq!(state.card_targets()[1].value, "10");
 
     let _ = state.update(Action::TapFormat(Format::Modern));
     assert_eq!(

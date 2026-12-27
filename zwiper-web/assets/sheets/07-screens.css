@@ -530,8 +530,8 @@ button {
 }
 
 /* The Card targets drawer: the names, the steppers and the clears line up in three columns, and
-   the value holds room for "10 (default)" in a row label's size, so every - and + lines up and a
-   row with its × fits the drawer of a phone 360px wide. */
+   the value holds room for "Not set" in a row label's size, so every - and + lines up and a number
+   that takes its place moves nothing. */
 .card-targets {
     display: grid;
     grid-template-columns: max-content max-content max-content;
@@ -555,7 +555,7 @@ button {
 
 .card-target-value {
     box-sizing: content-box;
-    min-width: 12ch;
+    min-width: 7ch;
     padding-inline: var(--space-2);
     font-size: var(--row-label-size);
     text-align: center;
@@ -563,10 +563,18 @@ button {
     font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 374px) {
-    .card-target-value {
-        padding-inline: 2px;
-    }
+/* The drawer ends after its Save button, as the menu drawer ends after its foot. In a window too
+   short for the rows it stops at its usual foot and the rows scroll. */
+.sheet-form-drawer > .bottom-sheet:has(.card-targets) {
+    --sheet-room: calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px) + 2 * var(--space-3) + var(--sheet-drawer-floor, 0px));
+    bottom: auto;
+    max-height: calc(100vh - var(--sheet-room));
+    max-height: calc(100dvh - var(--sheet-room));
+}
+
+/* The room under the last row: the gap above a form's button, the button, then its 1rem inset. */
+.picker-body.picker-body-inset:has(> .card-targets) {
+    padding-bottom: calc(1.5rem + var(--button-h) + 1rem);
 }
 
 /* The loading Card targets box keeps its chips' room and draws only the box. */
