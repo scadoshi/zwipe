@@ -37,7 +37,7 @@ Routes: web `/decks/:deck_id/add`; app `/deck/card/add/:deck_id` (`Router::AddDe
 | add.deck-column | Deck drawer column | The same Deck drawer standing at the left of the card, no opener | web from 1280px | - |
 | add.details-pane | Details pane beside the card | The top card's details (`card.details`) always shown, with its stats folded at the end and Printings on the Search pile | wide | - |
 | add.printings.swap | Printings, Save | Search only: swaps the top card to the printing picked, so the next right swipe adds that printing; closes the details drawer. The app toasts "Printing swapped" | both | - |
-| add.toast.stack-limit | Stack limit toasts | "Approaching the card stack limit" and "Stack limit reached. Start a new search"; read only | both | - |
+| add.toast.stack-limit | Stack limit toasts | "Almost at the stack limit. Start a new search" and "Stack limit reached. Start a new search"; read only | both | - |
 | add.toast.signals | Land and budget toasts | Info or warning toasts when the deck crosses a land or budget target; read only | both | - |
 | add.key.right | `→` or `l` | Add, as the right swipe | web | writes |
 | add.key.left | `←` or `h` | Skip, as the left swipe | web | writes |
@@ -322,7 +322,7 @@ Routes: none; the side drawer from a dock's funnel, `f` or `/`, on Add, Remove a
 
 ## Oracle tags `card.oracle-tags`
 
-Routes: none; the dictionary drawer from the filter or a picker, and the examples over the screen from a tag's Examples. Purpose: look up Oracle tags, use one in the filter, and see example cards for it. States: dictionary loading (ghost rows), error ("Couldn't load the dictionary. Close it and try again." and a toast); examples loading (a ghost card), empty ("No examples yet"), end ("No cards left. Swipe down to go back."), a failed next page past the last card ("Couldn't load cards" with Retry), "Already at the first card" toast. The examples' one-time hint opens on first use.
+Routes: none; the dictionary drawer from the filter or a picker, and the examples over the screen from a tag's Examples. Purpose: look up Oracle tags, use one in the filter, and see example cards for it. States: dictionary loading (ghost rows), error ("Couldn't load Oracle tags. Close this and try again." and a toast); examples loading (a ghost card), empty ("No examples yet"), end ("No cards left. Swipe down to go back."), a failed next page past the last card ("Couldn't load cards" with Retry), "Already at the first card" toast. The examples' one-time hint opens on first use.
 
 | id | control | does | where | flag |
 |---|---|---|---|---|

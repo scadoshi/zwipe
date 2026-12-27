@@ -30,7 +30,7 @@ pub fn UpdateRequired() -> Element {
                 div { class: "update-required",
                     h1 { class: "update-required-title", "Update required" }
                     p { class: "update-required-line",
-                        "This version of Zwipe is no longer supported. Update to keep building."
+                        "This version of Zwipe is no longer supported."
                     }
                     a {
                         class: "btn update-required-store",

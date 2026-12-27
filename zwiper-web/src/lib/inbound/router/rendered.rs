@@ -396,7 +396,10 @@ async fn the_not_found_page_says_where_it_ended_without_a_second_title() {
     );
     // A phone's header carries the title, so the page itself holds no h1 beside it.
     assert!(html.matches("<h1").count() <= 1, "{html}");
-    assert!(html.contains("Nothing lives at this address."), "{html}");
+    assert!(
+        html.contains("The link may be old or incomplete."),
+        "{html}"
+    );
 }
 
 #[tokio::test]

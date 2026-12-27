@@ -16,8 +16,7 @@ pub fn UpdateRequired() -> Element {
                         p { class: "text-muted",
                             "This version of "
                             strong { style: "color: var(--palette-3);", "Zwipe" }
-                            " is no longer supported. "
-                            strong { style: "color: var(--accent-primary);", "Update to keep building." }
+                            " is no longer supported."
                         }
                     }
                     button {

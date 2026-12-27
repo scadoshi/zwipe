@@ -1384,7 +1384,7 @@ fn the_copy_matches_the_app() {
     );
     assert_eq!(
         STACK_LIMIT_NEAR,
-        "Approaching the card stack limit. Start a new search to continue."
+        "Almost at the stack limit. Start a new search"
     );
     assert_eq!(SYNERGY_WARMING, "Synergy isn't ready. Showing all cards");
     assert_eq!(

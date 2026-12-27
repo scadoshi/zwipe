@@ -293,17 +293,19 @@ impl<K: PartialEq> FormRepeat<K> {
 }
 
 /// Register, its answer lost.
-pub const REGISTER_LOST: &str = "We couldn't confirm your sign-up. Check your inbox for a verification email before trying again.";
+pub const REGISTER_LOST: &str =
+    "Couldn't confirm your sign-up. Check your email before trying again.";
 
 /// Register, its repeat answered that the username is taken after a lost answer.
-pub const REGISTER_LANDED: &str =
-    "This account may already exist. Check your email for a verification link, or log in.";
+pub const REGISTER_LANDED: &str = "This account may already exist. Check your email, or log in.";
 
 /// Change password, its answer lost or its repeat refused as a wrong current password.
-pub const PASSWORD_UNCONFIRMED: &str = "We couldn't confirm the change. It may have gone through, so try your new password next time you log in.";
+pub const PASSWORD_UNCONFIRMED: &str =
+    "Couldn't confirm the change. Try your new password next time you log in.";
 
 /// Reset password, its answer lost or its repeat refused as a used link.
-pub const RESET_UNCONFIRMED: &str = "We couldn't confirm the reset. Try logging in with your new password, and if that fails, ask for a new link.";
+pub const RESET_UNCONFIRMED: &str =
+    "Couldn't confirm the reset. Try your new password, or ask for a new link.";
 
 /// The title over a link page's line when its answer was lost (Verify email, Confirm email
 /// change).

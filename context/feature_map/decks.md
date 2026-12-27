@@ -44,7 +44,7 @@ Routes: web `/decks/new`; app `Router::CreateDeck` at `/deck/create`. Purpose: a
 | deck-new.format-picker.search | Format picker's Search field | Narrows the formats. Enter takes the top match, picks it and saves the picker; `/` focuses the field | both | - |
 | deck-new.format-picker.choice | A format chip | Picks that format, its details shown in the bar under the chips; tapping the picked one clears it. A change of format clears the command zone picks that no longer fit | both | - |
 | deck-new.picker.save | ✓ in the picker's dock (Save) | Keeps the picker's picks and closes it; off until something changed | both | - |
-| deck-new.picker.close | × in the picker's title bar, or the backdrop | Closes the picker. With changes it asks: Keep editing, or Discard ("The form goes back to how it was when you opened this.") | both | - |
+| deck-new.picker.close | × in the picker's title bar, or the backdrop | Closes the picker. With changes it asks: Keep editing, or Discard | both | - |
 | deck-new.picker.hint | `?` in the picker's title bar | Opens the picker's hint | both | - |
 | deck-new.slot.input | Commander, Partner, Background, Signature spell fields | Type to search cards for that slot; results drop down under the field as chips. Each slot shows only when the format has it. In the app a tap on a filled field clears its card | both | - |
 | deck-new.slot.result | A result chip | Fills the slot. A "Partner with" commander also searches for its partner and fills it ("Partner found and selected: name") | both | - |
@@ -214,7 +214,7 @@ Routes: web `/decks/:deck_id` with `?view=profile` or `?view=cards` (`/decks/:de
 
 ## Shared deck `shared-deck`
 
-Routes: web `/:owner/deck/:slug/:token` with `?view=profile` or `?view=cards`; no app route. Only the token names the deck: a stale owner or slug is rewritten in place to the deck's current one. Purpose: a deck someone shared, read only, open to everyone (signed in or out). It is the deck page with every edit control left out. States: loading (the deck page's ghosts), dead end ("Deck not shared", "This deck is no longer shared. The owner may have stopped sharing it, or the link may be incomplete." with a back arrow to the screen before or Home), error ("Couldn't load this deck" with Retry). Wide is 1200px and up on the web (`DECK_SIDE_PX`); under it the web shows the Cards layer with a Cards/Profile switch.
+Routes: web `/:owner/deck/:slug/:token` with `?view=profile` or `?view=cards`; no app route. Only the token names the deck: a stale owner or slug is rewritten in place to the deck's current one. Purpose: a deck someone shared, read only, open to everyone (signed in or out). It is the deck page with every edit control left out. States: loading (the deck page's ghosts), dead end ("Deck not shared", "The owner may have stopped sharing it, or the link may be incomplete." with a back arrow to the screen before or Home), error ("Couldn't load this deck" with Retry). Wide is 1200px and up on the web (`DECK_SIDE_PX`); under it the web shows the Cards layer with a Cards/Profile switch.
 
 | id | control | does | where | flag |
 |---|---|---|---|---|

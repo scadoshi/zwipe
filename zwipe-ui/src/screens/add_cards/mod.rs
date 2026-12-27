@@ -127,8 +127,7 @@ pub const ALREADY_CHANGED: &str = "Already changed";
 pub const STACK_LIMIT_REACHED: &str = "Stack limit reached. Start a new search";
 
 /// The toast as the stack nears its cap.
-pub const STACK_LIMIT_NEAR: &str =
-    "Approaching the card stack limit. Start a new search to continue.";
+pub const STACK_LIMIT_NEAR: &str = "Almost at the stack limit. Start a new search";
 
 /// The toast when Search has nothing to serve without a filter.
 pub const TRY_A_FILTER: &str = "Try a filter to start swiping";

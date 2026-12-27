@@ -62,7 +62,8 @@ const SHARED_DECK_TITLE: &str = "Shared deck";
 pub(crate) const NOT_SHARED_TITLE: &str = "Deck not shared";
 
 /// The dead end's line for a share link that opens no deck.
-pub(crate) const NOT_SHARED_LINE: &str = "This deck is no longer shared. The owner may have stopped sharing it, or the link may be incomplete.";
+pub(crate) const NOT_SHARED_LINE: &str =
+    "The owner may have stopped sharing it, or the link may be incomplete.";
 
 /// How a shared deck's fetch can fail, from the reader's point of view.
 #[derive(Debug, Clone, PartialEq)]

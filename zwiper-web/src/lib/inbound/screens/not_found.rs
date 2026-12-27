@@ -8,7 +8,7 @@ use zwipe_client::ClientError;
 
 use crate::inbound::shell::ScreenFrame;
 
-/// A path no route matches, said as zite says it.
+/// A path no route matches.
 #[component]
 pub fn NotFound(segments: Vec<String>) -> Element {
     let _ = segments;
@@ -16,7 +16,7 @@ pub fn NotFound(segments: Vec<String>) -> Element {
         ScreenFrame { title: "Page not found",
             div { class: "screen-content",
                 DeadEnd {
-                    line: "Nothing lives at this address. It may have moved with a site update, or the link may be incomplete.",
+                    line: "The link may be old or incomplete.",
                 }
             }
         }
@@ -31,7 +31,7 @@ pub(crate) fn DeckMissing() -> Element {
         ScreenFrame { title: DECK_MISSING_TITLE,
             div { class: "screen-content",
                 DeadEnd {
-                    line: "There's no deck at this address. It may have been deleted, or the link may be incomplete.",
+                    line: "It may have been deleted, or the link may be incomplete.",
                 }
             }
         }

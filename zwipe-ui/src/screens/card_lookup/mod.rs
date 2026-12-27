@@ -44,7 +44,7 @@ pub const NOT_FOUND: &str = "No card by that name";
 pub const NOT_FOUND_TITLE: &str = "Card not found";
 
 /// The line when a printing's address names no printing.
-pub const PRINTING_NOT_FOUND: &str = "No printing at this address. The link may be incomplete";
+pub const PRINTING_NOT_FOUND: &str = "The link may be incomplete";
 
 /// The page's title when a printing's address names no printing.
 pub const PRINTING_NOT_FOUND_TITLE: &str = "Printing not found";
