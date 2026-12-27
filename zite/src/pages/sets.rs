@@ -35,6 +35,23 @@ use crate::{EscBack, Footer, Hydrated, Nav, Route, api};
 /// route's code.
 const UNNAMED_TITLE: &str = "Magic sets";
 
+/// The browser tab's title: the set's, or the served page's while its name is on the way, never the
+/// code that stands in for it.
+fn tab_title(title: &str, unnamed: bool) -> String {
+    if unnamed || title.is_empty() {
+        UNNAMED_TITLE.to_owned()
+    } else {
+        title.to_owned()
+    }
+}
+
+/// Whether the grid's Filter dock shows. It waits for the app to be up, since the served page is
+/// one for every address and can't tell a swipe link from the grid, and an unknown set has nothing
+/// to filter.
+fn shows_dock(hydrated: bool, swiping: bool, status: set_cards::Status) -> bool {
+    hydrated && !swiping && status != set_cards::Status::Unknown
+}
+
 /// Scrolls the window back to its top.
 const TO_TOP_JS: &str = "window.scrollTo(0, 0);";
 
@@ -311,6 +328,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     // Empty until the route's code is open, which the served page never is.
     let title = state.title();
     let unnamed = state.is_unnamed();
+    let tab = tab_title(&title, unnamed);
     let facts = state.facts();
     let status = state.status();
     let ghosts = state.first_page_count();
@@ -402,8 +420,8 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         // Keyed on the title, which names the set once the catalog lands: a head element
         // takes no new props, so a new name draws a new one.
         PageMeta {
-            key: "{title}",
-            title: if title.is_empty() { UNNAMED_TITLE.to_owned() } else { title.clone() },
+            key: "{tab}",
+            title: tab,
             description: "A Magic: The Gathering set's cards in collector number order, to browse and swipe through on Zwipe.",
             path,
         }
@@ -428,9 +446,8 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
             }
         }
         // Beside the page, not in it: the page rises as it enters, and a fixed box inside would
-        // sit on the page rather than the window until it lands. An unknown set has nothing to
-        // filter, so it has no dock.
-        if !swiping && status != set_cards::Status::Unknown {
+        // sit on the page rather than the window until it lands.
+        if shows_dock(hydrated(), swiping, status) {
             div { class: "zite-layer",
                 div { class: "action-dock action-dock-right zite-set-dock",
                     DockFilter {
@@ -477,5 +494,32 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
             HintHost {}
             ContentHintDialog { open: hint_open, content: set_hint::content() }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_tab_waits_for_the_set_s_name() {
+        assert_eq!(tab_title("", false), UNNAMED_TITLE, "the served page");
+        assert_eq!(tab_title("NEO", true), UNNAMED_TITLE, "no code on the way");
+        assert_eq!(
+            tab_title("Kamigawa: Neon Dynasty", false),
+            "Kamigawa: Neon Dynasty"
+        );
+    }
+
+    #[test]
+    fn a_swipe_link_never_draws_the_grid_s_filter() {
+        let loading = set_cards::Status::Loading;
+        assert!(
+            !shows_dock(false, false, loading),
+            "the served page is a swipe link's too"
+        );
+        assert!(!shows_dock(true, true, loading));
+        assert!(shows_dock(true, false, loading));
+        assert!(!shows_dock(true, false, set_cards::Status::Unknown));
     }
 }
