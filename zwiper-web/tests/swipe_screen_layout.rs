@@ -127,3 +127,52 @@ fn zwipe_net_s_set_swipe_holds_the_web_app_s_card_box() {
         "zite's sheet places its swipe bottom row itself; it takes the shared bottom row's box"
     );
 }
+
+/// Each `name {` block of `source`, to its closing brace.
+fn blocks<'a>(source: &'a str, name: &str) -> Vec<&'a str> {
+    let opening = format!(" {name} {{");
+    source
+        .split(opening.as_str())
+        .skip(1)
+        .map(|rest| {
+            let mut depth = 1_usize;
+            rest.split_inclusive(['{', '}'])
+                .take_while(|part| {
+                    let inside = depth > 0;
+                    if part.ends_with('{') {
+                        depth = depth.saturating_add(1);
+                    } else {
+                        depth = depth.saturating_sub(1);
+                    }
+                    inside
+                })
+                .map(str::len)
+                .sum::<usize>()
+        })
+        .zip(source.split(opening.as_str()).skip(1))
+        .filter_map(|(len, rest)| rest.get(..len))
+        .collect()
+}
+
+#[test]
+fn a_card_turned_on_a_swipe_screen_is_turned_in_its_details_too() {
+    for (name, source) in SWIPE_SCREENS.into_iter().chain([("zwipe.net", ZITE_SWIPE)]) {
+        let stacks = blocks(source, "SwipeStack");
+        assert!(!stacks.is_empty(), "{name} draws a swipe stack");
+        for stack in stacks {
+            assert!(
+                stack.contains(" faces,") || stack.contains(" faces:"),
+                "{name}'s stack shares the face each card shows: {stack}"
+            );
+        }
+        let drawers = blocks(source, "CardDetailsSheet");
+        assert!(!drawers.is_empty(), "{name} opens a details drawer");
+        for drawer in drawers {
+            assert!(
+                (drawer.contains(" face,") || drawer.contains(" face:"))
+                    && drawer.contains(" on_face_change"),
+                "{name}'s details drawer shows the face its card shows, and turns it: {drawer}"
+            );
+        }
+    }
+}

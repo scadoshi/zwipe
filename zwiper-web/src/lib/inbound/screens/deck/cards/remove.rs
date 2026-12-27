@@ -7,16 +7,18 @@
 //! which board is trimmed. Ctrl+Z also undoes, F flips, P opens the printings to look at and R is
 //! `Refresh`.
 
+use std::collections::HashMap;
 use std::future::Future;
 
 use components::icons::{DockIcon, REFRESH};
 use components::keys::{use_page_keys_through, use_undo_key};
 use components::swipe_stack::{
-    self, Swipe, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
+    Swipe, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    CardGhost, DeckDrawerSheet, DeckOpener, DockButtonGhost, DockEye, DockFilter, FromRow, Mounted,
-    RootModel, use_back_online, use_details_eye, use_mounted,
+    CardGhost, DeckDrawerSheet, DeckOpener, DockButtonGhost, DockEye, DockFilter, FromRow,
+    MeldSource, Mounted, PrintingsFace, RootModel, open_on_shown_face, share_face, turn_face,
+    use_back_online, use_details_eye, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -475,6 +477,11 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
 
     let show_details = use_signal(|| false);
     let eye = use_details_eye(show_details);
+    // The face each card shows, the front where it has none: its stack image, its docked details
+    // and its drawer show it, and Flip and `v` turn it.
+    let faces: Signal<HashMap<Uuid, usize>> = use_signal(HashMap::new);
+    let handed = try_use_context::<PrintingsFace>();
+    let melds = try_use_context::<MeldSource>();
     let mut printing_open = use_signal(|| false);
     let mut filter_open = use_signal(|| false);
     let mut hint_open = driver.hint_open;
@@ -508,8 +515,8 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
         Callback::new(
             move |key: String| match shortcuts::swipe_screen_shortcut(&key) {
                 Some(Shortcut::Printings) => {
-                    if card_on_top() {
-                        printing_open.set(true);
+                    if let Some(card) = model.peek().current() {
+                        open_on_shown_face(handed, faces, card.scryfall_data.id, printing_open);
                     }
                 }
                 Some(Shortcut::SendTo) => {
@@ -524,7 +531,11 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
                     }
                 }
                 Some(Shortcut::Image) => control.lift(),
-                Some(Shortcut::Flip) => swipe_stack::flip_top_card(),
+                Some(Shortcut::Flip) => {
+                    if let Some(card) = model.peek().current() {
+                        turn_face(faces, card, melds);
+                    }
+                }
                 Some(Shortcut::Filter) => filter_open.set(true),
                 Some(Shortcut::FilterByName) => components::open_at_name(filter_open),
                 Some(Shortcut::Refresh) => refresh(),
@@ -608,6 +619,7 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
                             entering: entering(),
                             on_entered: move |()| entering.set(None),
                             on_swipe,
+                            faces,
                             ghost: true,
                         }
                     } else {
@@ -624,6 +636,7 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
                     loading,
                     on_printings: move |()| printing_open.set(true),
                     on_image: move |()| control.lift(),
+                    faces: Some(faces),
                 }
             }
             // The bottom row: the action dock (filter, refresh, card details)
@@ -673,6 +686,8 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
                 open: show_details,
                 card: card.clone(),
                 on_printings: move |()| printing_open.set(true),
+                face: faces.read().get(&card.scryfall_data.id).copied().unwrap_or(0),
+                on_face_change: share_face(Some(faces), card.scryfall_data.id),
             }
             PrintingSheet {
                 card,

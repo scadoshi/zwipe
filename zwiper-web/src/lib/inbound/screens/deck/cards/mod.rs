@@ -126,7 +126,8 @@ pub(crate) fn SwipeDetailsGhost(leads: bool) -> Element {
 /// the face the screen shares in `faces`, which the pane's Flip turns, with `describe_tag`'s Oracle
 /// tag descriptions and `body_end` (a commander suggestion's reasons) under the details. Where the
 /// pane docks beside the card, the card's stats end it, every fold shut at first, with `next`'s
-/// fetched too so the next swipe lands on loaded figures.
+/// fetched too so the next swipe lands on loaded figures. `send_to` is off where the screen's dock
+/// has Send to.
 #[component]
 pub(crate) fn SwipeDetailsPanel(
     card: Card,
@@ -136,6 +137,7 @@ pub(crate) fn SwipeDetailsPanel(
     describe_tag: Option<Callback<String, Option<String>>>,
     #[props(default)] body_end: Option<Element>,
     #[props(default)] next: Option<Card>,
+    #[props(default = true)] send_to: bool,
 ) -> Element {
     let id = card.scryfall_data.id;
     let face = use_shared_face(faces, id);
@@ -147,6 +149,7 @@ pub(crate) fn SwipeDetailsPanel(
             describe_tag,
             on_printings,
             on_image,
+            send_to,
             face,
             on_face_change: share_face(faces, id),
             body_end: rsx! {

@@ -2,17 +2,20 @@
 //!
 //! It draws as Add does: the card, its details and stats docked at the right on a wide window, the eye opening them in a drawer on a phone, with Next and Back one in the swipes' dock, Send to and the eye in the action dock beside it, and the swipe screens' keys. The screen's model holds the pile; this draws it and hands every move back.
 
+use std::collections::HashMap;
+
 use components::icons::{DockIcon, SEND};
 use components::keys::use_page_keys_through;
 use components::swipe_stack::{
-    self, Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
+    Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    CardDetailsPanel, CardGhost, CardSkeleton, CardStatsFolds, DockButtonGhost, DockEye, LastRow,
-    PanelSide, SEND_TO_ACTION, SendTo, SwipePanel, SwipePile, focus_card_search, use_details_eye,
-    use_wide,
+    CardGhost, CardSkeleton, DockButtonGhost, DockEye, LastRow, MeldSource, PanelSide,
+    PrintingsFace, SEND_TO_ACTION, SendTo, SwipePanel, SwipePile, focus_card_search,
+    open_on_shown_face, share_face, turn_face, use_details_eye, use_wide,
 };
 use dioxus::prelude::*;
+use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_ui::screens::printing_sheet::PrintingsMode;
 use zwipe_ui::stack;
@@ -25,7 +28,7 @@ use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::swipe_screen::{SwipeBottomRow, SwipeScreenBody};
 use crate::inbound::chrome::shortcuts::{self, Shortcut, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
-use crate::inbound::screens::deck::cards::SwipeDetailsGhost;
+use crate::inbound::screens::deck::cards::{SwipeDetailsGhost, SwipeDetailsPanel};
 
 /// What a browse pile shows: the model's answers, read once a render.
 #[derive(Debug, Clone, PartialEq)]
@@ -66,6 +69,11 @@ pub fn BrowseSwipe(
     let show_details = use_signal(|| false);
     let eye = use_details_eye(show_details);
     let docked = use_wide();
+    // The face each card shows, the front where it has none: its stack image, its docked details
+    // and its drawer show it, and Flip and `v` turn it.
+    let faces: Signal<HashMap<Uuid, usize>> = use_signal(HashMap::new);
+    let handed = try_use_context::<PrintingsFace>();
+    let melds = try_use_context::<MeldSource>();
     let mut printing_open = use_signal(|| false);
     let control = use_swipe_control();
     // Signed out there are no decks to send to, so the dock leaves Send to out.
@@ -83,18 +91,28 @@ pub fn BrowseSwipe(
     // the card, `v` flips it, `d` shows its details, `p` its printings, Shift+P sends it, and `/`
     // goes to the card search.
     let back_one = use_callback(move |()| on_back_one.call(()));
+    let on_screen = current.clone();
     let on_key = use_callback(move |key: String| {
         let on_top = card_on_top.call(());
         match shortcuts::swipe_screen_shortcut(&key) {
             Some(Shortcut::Image) => control.lift(),
-            Some(Shortcut::Flip) => swipe_stack::flip_top_card(),
+            Some(Shortcut::Flip) if on_top => {
+                if let Some(card) = &on_screen {
+                    turn_face(faces, card, melds);
+                }
+            }
             Some(Shortcut::Details) if on_top => eye.press(),
-            Some(Shortcut::Printings) if on_top => printing_open.set(true),
+            Some(Shortcut::Printings) if on_top => {
+                if let Some(card) = &on_screen {
+                    open_on_shown_face(handed, faces, card.scryfall_data.id, printing_open);
+                }
+            }
             Some(Shortcut::SendTo) if on_top => on_send_to.call(()),
             // No filter here, so `/` is the card search, as on the card page.
             Some(Shortcut::FilterByName) => focus_card_search(),
             Some(
                 Shortcut::Swipe(_)
+                | Shortcut::Flip
                 | Shortcut::Details
                 | Shortcut::Printings
                 | Shortcut::SendTo
@@ -144,6 +162,7 @@ pub fn BrowseSwipe(
                                     Swipe::Down => on_back_one.call(()),
                                     Swipe::Right | Swipe::Up => {}
                                 },
+                                faces,
                             }
                         },
                     }
@@ -153,17 +172,14 @@ pub fn BrowseSwipe(
             if let Some(card) = current.clone().filter(|_| docked()) {
                 SwipePanel { side: PanelSide::Right,
                     components::Remount { id: "{card.scryfall_data.id}",
-                        CardDetailsPanel {
-                            card: card.clone(),
+                        SwipeDetailsPanel {
+                            card,
+                            next,
                             send_to: false,
                             on_printings: move |()| printing_open.set(true),
                             on_image: move |()| control.lift(),
-                            // Docked, the card's stats end the details, as on Add.
-                            body_end: rsx! {
-                                div { class: "card-details-stats",
-                                    CardStatsFolds { card, next }
-                                }
-                            },
+                            faces: Some(faces),
+                            describe_tag: None,
                         }
                     }
                 }
@@ -209,6 +225,8 @@ pub fn BrowseSwipe(
                     card: card.clone(),
                     on_image: move |_| control.lift(),
                     on_printings: move |()| printing_open.set(true),
+                    face: faces.read().get(&card.scryfall_data.id).copied().unwrap_or(0),
+                    on_face_change: share_face(Some(faces), card.scryfall_data.id),
                 }
             }
             PrintingSheet { card, open: printing_open, mode: PrintingsMode::View }
