@@ -1,7 +1,7 @@
 //! The deck page's Targets panel: how many lands, ramp, draw, removal and board wipe cards the main board holds, each against the deck's target.
 
 use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
-use zwipe_core::domain::deck::{DeckProfile, TargetKind};
+use zwipe_core::domain::deck::{Deck, DeckProfile, TargetKind};
 
 use super::form::CardTarget;
 
@@ -78,6 +78,13 @@ pub fn target_bars(profile: &DeckProfile, metrics: Option<&DeckMetrics>) -> Vec<
             }
         })
         .collect()
+}
+
+/// [`target_bars`] of a deck as fetched, for a form that holds no cards of its own.
+#[must_use]
+pub fn deck_target_bars(deck: &Deck) -> Vec<TargetBar> {
+    let metrics = DeckMetrics::from_entries(&deck.entries);
+    target_bars(&deck.deck_profile, Some(&metrics))
 }
 
 /// Puts `saved`'s card targets on `held`, the profile the deck page holds, and leaves the rest of it alone.

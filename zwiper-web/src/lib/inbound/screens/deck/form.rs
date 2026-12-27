@@ -16,6 +16,7 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::CardQuery;
 use zwipe_ui::commander::deal::Door;
 use zwipe_ui::deck::form::Slot;
+use zwipe_ui::deck::targets::{self, TargetBar};
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::deck_form::{
     self as model, Action, Destination, Effect, Mode, Open, State, Status,
@@ -86,6 +87,8 @@ struct Driver {
     usage: Signal<SharedUsageBuffer>,
     /// Whether the server has no such deck, which the screen then says in place of the form.
     missing: Signal<bool>,
+    /// The counts of Edit's deck, for its card targets. Empty for a new deck.
+    target_bars: Signal<Vec<TargetBar>>,
 }
 
 impl Driver {
@@ -194,6 +197,7 @@ impl Driver {
         let toasts = self.toasts;
         let client = self.client;
         let mut missing = self.missing;
+        let mut target_bars = self.target_bars;
         match effect {
             Effect::FetchDeck { ticket, deck_id } => self.answer(
                 async move {
@@ -204,10 +208,13 @@ impl Driver {
                         .await
                 },
                 move |reply| match reply {
-                    Ok(deck) => Action::Loaded {
-                        ticket,
-                        profile: Box::new(deck.deck_profile),
-                    },
+                    Ok(deck) => {
+                        target_bars.set(targets::deck_target_bars(&deck));
+                        Action::Loaded {
+                            ticket,
+                            profile: Box::new(deck.deck_profile),
+                        }
+                    }
                     // A deck the server doesn't have is the deck dead end; any other failure
                     // says so in place of the form.
                     Err(e) => {
@@ -337,6 +344,7 @@ fn DeckForm(open: Open) -> Element {
         guard: use_leave_guard(changed, leave_copy(mode)),
         usage: telemetry::use_usage(),
         missing: use_signal(|| false),
+        target_bars: use_signal(Vec::new),
     };
     use_hook(move || {
         for effect in opening {
@@ -414,6 +422,7 @@ fn DeckForm(open: Open) -> Element {
             model,
             deck_tags: deck_tags(),
             oracle_tags: oracle_tags(),
+            target_bars: (driver.target_bars)(),
             on_action: dispatch,
             on_dictionary: move |()| dictionary_open.set(true),
         }

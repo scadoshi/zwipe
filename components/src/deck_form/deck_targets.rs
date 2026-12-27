@@ -4,6 +4,7 @@
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::deck::DeckProfile;
+use zwipe_ui::deck::targets::TargetBar;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::deck_form::{Action, State, TargetsUpdate};
 
@@ -69,12 +70,12 @@ impl TargetsEditor {
     }
 }
 
-/// The drawer over the page, and its discard question.
+/// The drawer over the page, and its discard question. `bars` holds the deck's counts.
 #[component]
-pub fn DeckTargetsDrawer(editor: TargetsEditor) -> Element {
+pub fn DeckTargetsDrawer(editor: TargetsEditor, bars: Vec<TargetBar>) -> Element {
     let on_action = move |action| editor.dispatch(action);
     rsx! {
-        CardTargetsDrawer { model: editor.model, on_action }
+        CardTargetsDrawer { model: editor.model, bars, on_action }
         DiscardAsk { model: editor.model, on_action }
     }
 }

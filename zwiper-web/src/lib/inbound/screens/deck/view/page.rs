@@ -259,9 +259,9 @@ pub fn DeckWidePage(
     let facts = held_profile
         .as_ref()
         .map(|p| DeckFacts::of_profile(p, metrics.as_ref(), shown).with_warnings(warned));
-    let target_bars = held_profile.as_ref().map_or(Targets::Loading, |p| {
-        Targets::Loaded(targets::target_bars(p, metrics.as_ref()))
-    });
+    let target_bars = held_profile
+        .as_ref()
+        .map(|p| targets::target_bars(p, metrics.as_ref()));
     let land_target = held_profile
         .as_ref()
         .and_then(|p| p.own_target(TargetKind::Lands))
@@ -335,7 +335,7 @@ pub fn DeckWidePage(
             stats,
             metrics,
             land_target,
-            targets: target_bars,
+            targets: target_bars.clone().map_or(Targets::Loading, Targets::Loaded),
             on_edit_targets: move |()| {
                 if let Some(held) = profile.peek().as_ref() {
                     targets_editor.open(held);
@@ -416,7 +416,7 @@ pub fn DeckWidePage(
                 }
             },
             extra: rsx! {
-                DeckTargetsDrawer { editor: targets_editor }
+                DeckTargetsDrawer { editor: targets_editor, bars: target_bars.unwrap_or_default() }
                 OneTimeHintDialog { hint: OneTimeHint::DeckCards, open: hint_open }
                 ImportDeckDrawer { deck_id, open: import_open, on_imported: ed.reload }
                 ExportDeckDrawer { deck_id, open: export_open }

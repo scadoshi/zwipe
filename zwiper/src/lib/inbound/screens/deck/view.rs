@@ -766,6 +766,9 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     let commander = state.commander().cloned();
     let card_count = state.card_count();
     let metrics = state.metrics().cloned();
+    let target_bars = profile
+        .as_ref()
+        .map(|p| targets::target_bars(p, metrics.as_ref()));
     let sections = state.sections();
     let stats_loading = state.stats_loading();
     let warnings = state.warnings().to_vec();
@@ -846,7 +849,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                             }
                                         },
                                         stats: Some(StatsProfile::from(&deck_profile)),
-                                        targets: Targets::Loaded(targets::target_bars(&deck_profile, metrics.as_ref())),
+                                        targets: target_bars.clone().map_or(Targets::Loading, Targets::Loaded),
                                         metrics,
                                         land_target: deck_profile.own_target(TargetKind::Lands).map(i32::from),
                                         on_edit_targets: move |()| {
@@ -964,7 +967,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                 ExportDeckDrawer { deck_id, open: driver.export_open }
             }
 
-            DeckTargetsDrawer { editor: targets_editor }
+            DeckTargetsDrawer { editor: targets_editor, bars: target_bars.unwrap_or_default() }
 
             CloneDeckDialog {
                 driver: driver,

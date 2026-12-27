@@ -116,6 +116,9 @@ pub const OTHER_TAGS: &str = "Other tags";
 /// What an empty field shows, and every input's placeholder.
 pub const NOT_SET: &str = "Not set";
 
+/// What the Card targets field shows with every target off.
+pub const ALL_OFF: &str = "All off";
+
 /// One card target as the drawer's stepper row and the form's field show it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct CardTargetRow {

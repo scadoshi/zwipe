@@ -136,6 +136,19 @@ mod tests {
     }
 
     #[test]
+    fn a_target_that_is_off_is_a_plain_count() {
+        let html = render(vec![TargetBar {
+            off: true,
+            ..bar(7, None)
+        }]);
+        assert!(!html.contains("color-bar-fill"), "{html}");
+        assert!(
+            html.contains(r#"<span class="color-bar-count">7</span>"#),
+            "{html}"
+        );
+    }
+
+    #[test]
     fn a_row_with_no_target_is_a_plain_count() {
         let html = render(vec![bar(2, None)]);
         assert!(!html.contains("color-bar-track"), "{html}");

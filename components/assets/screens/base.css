@@ -529,12 +529,15 @@ button {
     }
 }
 
-/* The Card targets drawer: the names, the steppers and the clears line up in three columns, and
-   the value holds room for "Not set" in a row label's size, so every - and + lines up and a number
-   that takes its place moves nothing. */
+/* The Card targets drawer: the names, the steppers, the clears and the On/Off buttons line up in
+   four columns of their own widths, so turning a target off moves nothing. The value holds room for
+   "Not set" in a row label's size. */
 .card-targets {
+    --target-value: calc(7ch + 2 * var(--space-2));
+    --target-switch: 2.875rem;
     display: grid;
-    grid-template-columns: max-content max-content max-content;
+    grid-template-columns: max-content calc(2 * var(--button-h) + 4px + var(--target-value)) var(--button-h) 1fr;
+    font-size: var(--row-label-size);
     align-items: center;
     column-gap: 8px;
     row-gap: 1rem;
@@ -550,14 +553,49 @@ button {
 }
 
 .card-target > .clear-x {
+    grid-column: 3;
     margin: 0;
 }
 
+.card-target > :is(.stepper, .card-target-count) {
+    grid-column: 2;
+}
+
+/* On or Off: a button's height, and one width for both words. */
+.card-target > .tag-chip {
+    --chip-radius: min(var(--panel-radius), calc(var(--button-h) * 14 / 36 * var(--corner-scale, 1)));
+    grid-column: 4;
+    justify-self: end;
+    justify-content: center;
+    width: var(--target-switch);
+    min-height: var(--button-h);
+    padding: 0;
+}
+
+.card-target > .stepper {
+    justify-content: start;
+}
+
 .card-target-value {
-    box-sizing: content-box;
-    min-width: 7ch;
-    padding-inline: var(--space-2);
-    font-size: var(--row-label-size);
+    flex: none;
+    min-width: var(--target-value);
+}
+
+/* On a narrow phone the value gives up its room, down to two digits. Past that "Not set" runs into
+   the clear's column, which is empty beside it. */
+@media (max-width: 389px) {
+    .card-targets {
+        --target-value: clamp(1.1875rem, calc(100vw - 19rem), calc(7ch + 2 * var(--space-2)));
+        --target-switch: 2.5rem;
+        column-gap: 6px;
+    }
+}
+
+.card-target-count {
+    justify-self: center;
+}
+
+:is(.card-target-value, .card-target-count) {
     text-align: center;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;

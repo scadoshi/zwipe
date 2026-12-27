@@ -27,13 +27,20 @@ use self::slot_field::SlotField;
 use crate::hint::HintButton;
 use crate::{ClearWrap, ClearX, Pressable, TagChoice, TagSelector, TextInput};
 
-/// One option button: a squircle in the neutral fill, the accent fill while `on`.
+/// One option button: a squircle in the neutral fill, the accent fill while `on`. `label` is what a
+/// screen reader calls it where its own words don't say enough.
 #[component]
-fn OptionButton(on: bool, onclick: EventHandler<()>, children: Element) -> Element {
+fn OptionButton(
+    on: bool,
+    #[props(default)] label: Option<String>,
+    onclick: EventHandler<()>,
+    children: Element,
+) -> Element {
     rsx! {
         button {
             r#type: "button",
             class: if on { "tag-chip picked" } else { "tag-chip" },
+            "aria-label": label,
             "aria-pressed": on,
             onclick: move |_| onclick.call(()),
             {children}
