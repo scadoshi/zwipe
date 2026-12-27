@@ -331,7 +331,7 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::Image {
                 file: "swipe-memory/01-clear-skips-2.webp",
-                alt: "The Danger zone panel with the Clear skips row and its Clear button",
+                alt: "The menu beside a deck's name, open, with Clear skips in red",
                 caption: None,
             },
         ],
@@ -427,7 +427,7 @@ pub static GUIDES: &[Guide] = &[
                 "[[send]] sends it to another of your decks.",
                 "[[star]] makes it one of the deck's three MVPs. See [[guide:deck-mvps]].",
                 "[[flag]] marks it for the Flagged chip.",
-                "`Printings` swaps the printing, and picks `Nonfoil`, `Foil` or `Etched` where there's more than one.",
+                "`Printings` swaps the printing, and picks `Foil` or `Etched` where there's a choice.",
             ]),
             Block::H2("Foil copies"),
             Block::P(
@@ -649,7 +649,7 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::Image {
                 file: "playstyle/01-colors-2.webp",
-                alt: "Playstyle's Colors panel: a bar per color with its card count, colorless last, over the Show row of color chips",
+                alt: "Playstyle's Colors panel: a bar per color with its card count, colorless last, over Card roles",
                 caption: None,
             },
             Block::P(
@@ -688,7 +688,7 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::Image {
                 file: "commander-suggestions/01-suggested-list-2.webp",
-                alt: "Suggested commanders as card rows, best fit first, under the Show row of color identities",
+                alt: "Suggested commanders as card rows, best fit first, under the Art chip",
                 caption: None,
             },
             Block::P(
@@ -724,7 +724,7 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::Image {
                 file: "activity/01-heatmap-and-totals-3.webp",
-                alt: "The Activity screen: the counters, a year of days as a heatmap, and Totals for Added, Skipped, Maybeboard and Removed",
+                alt: "The Activity screen: the counters, then a bar each for Added, Skipped, Maybeboard and Removed, over Card roles",
                 caption: None,
             },
             Block::H2("What's on it"),
@@ -734,7 +734,7 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::Image {
                 file: "activity/02-card-roles-3.webp",
-                alt: "Card roles with Added picked in the Show row: each role's share of the cards dealt to you",
+                alt: "Card roles: how each role's swipes split, and how often you removed it",
                 caption: None,
             },
             Block::P(
@@ -1138,6 +1138,18 @@ mod tests {
                 "{slug}"
             );
             assert!(!text.contains("Open Playstyle"), "{slug}");
+        }
+    }
+
+    #[test]
+    fn the_guides_name_no_control_that_left_the_screens() {
+        for guide in GUIDES {
+            for block in guide.all_blocks() {
+                let words = format!("{block:?}");
+                for gone in ["`Nonfoil`", "Danger zone", "Totals", "the Show row of"] {
+                    assert!(!words.contains(gone), "{}: {gone}: {words}", guide.slug);
+                }
+            }
         }
     }
 
