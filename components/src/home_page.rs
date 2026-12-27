@@ -9,7 +9,8 @@ use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_ui::home::{Figures, Scope};
 use zwipe_ui::screens::home::{
-    self, Destination, Explore, Hand, HandCard, PlayStyle, RecentDecks, WeekView,
+    self, Destination, Explore, Hand, HandCard, PlayStyle, Presence, RecentDecks, Sections,
+    WeekView,
 };
 use zwipe_ui::shortcuts::CardReadKey;
 
@@ -26,6 +27,10 @@ use crate::{
 /// `on_retry_play_style` fetch a failed part again, `on_colors_info` opens the colors bar's
 /// hint, `on_inspect` takes the hand card to lift and `on_card_key` the hand's card keys ([`HomeHand`]) with `faces` the face each hand card shows and `on_step` the card a hand key moved to, and `on_flavor_expired` fires
 /// once when the featured card's countdown reaches zero.
+///
+/// `sections` says which of the counts, the colors bar and the week the user has anything for.
+/// One they have nothing for is left out and what follows takes its place; while that is unknown
+/// the hand and all under it stay hidden, so they are first seen where they stay.
 #[component]
 pub fn HomePage(
     figures: Figures,
@@ -47,29 +52,55 @@ pub fn HomePage(
     #[props(default)] on_card_key: Option<EventHandler<(CardReadKey, HandCard)>>,
     #[props(default)] faces: Option<Signal<HashMap<Uuid, usize>>>,
     #[props(default)] on_step: Option<EventHandler<HandCard>>,
+    #[props(default)] sections: Sections,
 ) -> Element {
     let in_header = use_title_in_header();
+    // Until every section's word is in, all of them stand as loading, so they leave together.
+    let waiting = sections.waiting();
+    let has_activity = waiting || sections.activity != Presence::Nothing;
+    let has_play_style = waiting || sections.play_style != Presence::Nothing;
+    let play_style = if waiting && play_style == PlayStyle::Empty {
+        PlayStyle::Loading
+    } else {
+        play_style
+    };
+    let new = sections.none();
+    let class = if new {
+        "home-page home-new"
+    } else if waiting {
+        "home-page home-waiting"
+    } else {
+        "home-page"
+    };
     rsx! {
-        div { class: "home-page",
-            div { class: "home-head",
-                if !in_header {
-                    ScreenTitle { title: home::TITLE, on_hint: move |()| on_hint.call(()) }
-                }
-                HomeCounts { figures, scope, href, on_go, on_scope }
-                HomeColors {
-                    play_style,
-                    href,
-                    on_go,
-                    on_info: on_colors_info,
-                    on_retry: on_retry_play_style,
+        div { class,
+            if !(in_header && new) {
+                div { class: "home-head",
+                    if !in_header {
+                        ScreenTitle { title: home::TITLE, on_hint: move |()| on_hint.call(()) }
+                    }
+                    if has_activity {
+                        HomeCounts { figures, scope, href, on_go, on_scope }
+                    }
+                    if has_play_style {
+                        HomeColors {
+                            play_style,
+                            href,
+                            on_go,
+                            on_info: on_colors_info,
+                            on_retry: on_retry_play_style,
+                        }
+                    }
                 }
             }
             HomeHand { hand, href, on_go, on_inspect, on_flavor_expired, on_card_key, faces, on_step }
             div { class: "home-split",
                 div { class: "home-split-main",
-                    HomeRecentDecks { decks, href, on_go, on_retry: on_retry_decks }
+                    HomeRecentDecks { decks, href, on_go, on_retry: on_retry_decks, plain: new }
                 }
-                HomeWeek { week }
+                if has_activity {
+                    HomeWeek { week }
+                }
                 div { class: "home-split-side",
                     HomeExplore { explore, href, on_go }
                 }
@@ -149,5 +180,88 @@ mod tests {
         let split = html.find(r#"class="home-split""#);
         let week = html.find(r#"class="home-week""#);
         assert!(split.zip(week).is_some_and(|(s, w)| s < w), "{html}");
+    }
+
+    /// The page for `sections`, its title in the header bar when `in_header`.
+    fn with(sections: Sections, in_header: bool) -> String {
+        crate::test_render::render(move || {
+            let held = use_signal(|| in_header);
+            use_context_provider(|| crate::TitleInHeader(held.into()));
+            rsx! {
+                HomePage {
+                    figures: Figures::ZERO,
+                    scope: Scope::OnlyMe,
+                    hand: Hand::Loading,
+                    decks: RecentDecks::Empty,
+                    explore: Explore { guide: None, whats_new: None },
+                    play_style: PlayStyle::Empty,
+                    week: WeekView::Loading,
+                    href: Callback::new(|d: Destination| format!("{d:?}")),
+                    on_hint: move |()| {},
+                    on_go: move |_| {},
+                    on_scope: move |_| {},
+                    on_retry_decks: move |()| {},
+                    on_retry_play_style: move |()| {},
+                    on_colors_info: move |()| {},
+                    on_inspect: move |_| {},
+                    on_flavor_expired: move |()| {},
+                    sections,
+                }
+            }
+        })
+    }
+
+    #[test]
+    fn a_new_accounts_page_starts_with_the_hand_and_says_no_decks_in_plain_text() {
+        let none = Sections {
+            activity: Presence::Nothing,
+            play_style: Presence::Nothing,
+        };
+        let html = with(none, /* in_header */ true);
+        for left_out in [
+            "home-head",
+            "home-counts",
+            "home-colors",
+            "home-week",
+            "chip-note",
+        ] {
+            assert!(!html.contains(left_out), "{left_out}: {html}");
+        }
+        assert!(html.contains("home-new"), "{html}");
+        assert!(html.contains(home::NO_DECKS), "{html}");
+        let wide = with(none, /* in_header */ false);
+        assert_eq!(wide.matches("<h1").count(), 1, "{wide}");
+        assert!(!wide.contains("home-counts"), "{wide}");
+    }
+
+    #[test]
+    fn an_unknown_account_hides_the_hand_until_its_place_is_known() {
+        let html = with(
+            Sections {
+                activity: Presence::Unknown,
+                play_style: Presence::Nothing,
+            },
+            /* in_header */ true,
+        );
+        assert!(html.contains("home-colors"), "they leave together: {html}");
+        assert!(!html.contains(home::NO_PLAY_STYLE), "{html}");
+        assert!(html.contains("home-waiting"), "{html}");
+        assert!(html.contains("home-counts"), "{html}");
+    }
+
+    #[test]
+    fn each_section_goes_on_its_own() {
+        let html = with(
+            Sections {
+                activity: Presence::Something,
+                play_style: Presence::Nothing,
+            },
+            /* in_header */ true,
+        );
+        assert!(html.contains("home-counts"), "{html}");
+        assert!(html.contains("home-week"), "{html}");
+        assert!(!html.contains("home-colors"), "{html}");
+        assert!(html.contains("chip-note"), "{html}");
+        assert!(!html.contains("home-new"), "{html}");
     }
 }

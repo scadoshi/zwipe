@@ -53,6 +53,7 @@ pub const UPCOMING: &[Release] = &[
             "A card's row opens the card wherever you press it, right out to its edges",
             "A deck that can't load, or can't read its commander, offers Retry, from Edit, Remove, Add and Export too, and one already on screen stays there when it can't refresh, with no notice repeating what the page says",
             "A tag picked for a deck lights up where it is in the list instead of moving to the top, and on a phone its × takes it off again",
+            "A new account's Home opens on the cards and Create deck, and the counts, Playstyle and This week join in once there's something to show",
             "Switching Activity between You and All on Home glides what sits beside the counts instead of jerking it sideways, and a count of zero shows as 0",
             "A two-faced card and its details turn together while you swipe",
             "Adding a card from Maybe says when it reaches your land target or moves you through your budget, as adding one from Search does",

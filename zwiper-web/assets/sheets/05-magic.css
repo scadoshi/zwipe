@@ -4237,6 +4237,17 @@ html.keyboard-up .swipe-dock-pair {
     padding: 0;
 }
 
+/* While it is unknown whether the account is new, the hand and all under it
+   keep out of sight, so they are first seen where they stay. */
+.home-waiting > :not(.home-head) {
+    visibility: hidden;
+}
+
+.home-recent-none {
+    margin: 0;
+    color: var(--ink-text-muted, var(--text-muted));
+}
+
 @media (max-width: 599px) {
     .home-head > .screen-title,
     .home-head > .home-colors {
@@ -4450,7 +4461,7 @@ html.keyboard-up .swipe-dock-pair {
    reaches shows itself after a second.
 
    Room above holds a lifted card and its chip, since a lift never moves the
-   page: the card rises 1.5rem and grows 6% from its bottom (0.084 of a
+   page: the card rises 1.5rem (--out-rise) and grows 6% from its bottom (0.084 of a
    card's width, at Scryfall's 488 by 680), and its chip of one 0.75rem line
    (1.175rem with its border) sits 0.75rem over it, both grown 6%, so 3.6rem
    plus 0.084 of a card. Room below holds the outer cards' lowest corners:
@@ -4461,6 +4472,7 @@ html.keyboard-up .swipe-dock-pair {
    sides hold 0.625rem for the shadows, the same in both layouts, since
    the hand's script measures against it. */
 .home-hand {
+    --out-rise: 1.5rem;
     --lift-grow: 1.06;
     --label-font: 0.75rem;
     --chip-pad: var(--control-pad-x-sm);
@@ -4469,7 +4481,7 @@ html.keyboard-up .swipe-dock-pair {
     --over: calc(var(--over-a, 0) * var(--label-font));
     --hand-w: clamp(var(--two-row-least), (100% - var(--row-b) - var(--over)) / var(--row-a), var(--one-row-most));
     --row-extra: calc((100% - var(--row-a) * var(--hand-w) - var(--row-b) - var(--over)) / var(--row-strips));
-    --go-room: calc(var(--space-4) + 2.1875rem - 1.5rem);
+    --go-room: calc(var(--space-4) + 2.1875rem - var(--out-rise));
     isolation: isolate;
     display: flex;
     justify-content: center;
@@ -4479,6 +4491,20 @@ html.keyboard-up .swipe-dock-pair {
     list-style: none;
     overflow-x: clip;
     overflow-y: visible;
+}
+
+/* On a new account's page the hand comes first, a page's own gap under the
+   header. A held card has no room to rise into there: it turns upright and
+   grows where it is, its chip staying across its top edge. Room above holds
+   the resting chip's upper half, and the held card's where that is more than
+   the page's own gap leaves. */
+.home-new > .home-hand:not([data-rows="2"]) {
+    --out-rise: 0rem;
+    padding-top: max(var(--chip-half), var(--hand-w) * 0.084 + var(--chip-half) * var(--lift-grow) - var(--space-4));
+}
+
+.home-new > .home-hand:not([data-rows="2"]) .home-hand-labels {
+    --chip-gap: -50%;
 }
 
 .home-hand:not([data-rows]) {
@@ -4546,7 +4572,7 @@ html.keyboard-up .swipe-dock-pair {
    added weight. */
 :where(.home-hand:not([data-rows="1"])) .home-hand-card.lifted {
     --lift-turn: calc(-1 * var(--pose-turn));
-    --lift-rise: calc(-1 * var(--pose-drop) - 1.5rem);
+    --lift-rise: calc(-1 * var(--pose-drop) - var(--out-rise));
     --lift-scale: var(--lift-grow);
     --lift-z: 4;
     --lift-z-time: 0s;
@@ -4566,7 +4592,7 @@ html.keyboard-up .swipe-dock-pair {
 @media (hover: hover) {
     :where(.home-hand:not([data-rows="1"])) .home-hand-card:hover {
         --lift-turn: calc(-1 * var(--pose-turn));
-        --lift-rise: calc(-1 * var(--pose-drop) - 1.5rem);
+        --lift-rise: calc(-1 * var(--pose-drop) - var(--out-rise));
         --lift-scale: var(--lift-grow);
         --lift-z: 4;
         --lift-z-time: 0s;
@@ -4604,7 +4630,7 @@ html.keyboard-up .swipe-dock-pair {
 
 .home-hand-card[data-lift="out"] {
     --lift-turn: calc(-1 * var(--pose-turn));
-    --lift-rise: calc(-1 * var(--pose-drop) - 1.5rem);
+    --lift-rise: calc(-1 * var(--pose-drop) - var(--out-rise));
     --lift-scale: var(--lift-grow);
     --short-delay: 0ms;
     --full-delay: 110ms;
@@ -4663,7 +4689,7 @@ html.keyboard-up .swipe-dock-pair {
 
 .home-hand-card[data-drag="held"] {
     --lift-turn: calc(-1 * var(--pose-turn));
-    --lift-rise: calc(-1 * var(--pose-drop) - 1.5rem);
+    --lift-rise: calc(-1 * var(--pose-drop) - var(--out-rise));
     --lift-scale: 1.06;
 }
 
@@ -5050,7 +5076,7 @@ html.keyboard-up .swipe-dock-pair {
    or pointer; it comes in as the card lifts and leaves at once when the card
    is put back. */
 .home-hand-go {
-    --go-rise: -1.5rem;
+    --go-rise: calc(-1 * var(--out-rise));
     position: absolute;
     inset: 0;
     z-index: calc(var(--lift-z, 0) + 2);

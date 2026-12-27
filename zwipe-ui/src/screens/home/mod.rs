@@ -399,6 +399,82 @@ pub struct HeldHand {
     pub week: Option<Week>,
 }
 
+/// Whether the user has anything for a section to show.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum Presence {
+    /// The replies that tell are still out.
+    Unknown,
+    /// The user has nothing for it, so the section is left out.
+    Nothing,
+    /// The section is drawn, a load that failed included.
+    #[default]
+    Something,
+}
+
+/// The sections a new account has nothing for yet.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub struct Sections {
+    /// The counts and This week, there once the user has ever created a deck, searched or swiped.
+    pub activity: Presence,
+    /// The Playstyle colors bar, there once a deck has cards.
+    pub play_style: Presence,
+}
+
+impl Sections {
+    /// Whether it is still unknown which sections are drawn, so nothing under them has its place yet.
+    #[must_use]
+    pub fn waiting(self) -> bool {
+        self.activity == Presence::Unknown || self.play_style == Presence::Unknown
+    }
+
+    /// Whether the user has nothing for any of them: a new account's Home.
+    #[must_use]
+    pub fn none(self) -> bool {
+        self.activity == Presence::Nothing && self.play_style == Presence::Nothing
+    }
+}
+
+/// What a client remembers of a user who has activity, so their next Home draws its sections at once.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct KeptSections {
+    /// Whether the Playstyle colors bar had colors.
+    pub play_style: bool,
+}
+
+impl KeptSections {
+    /// These sections and the user they are for, as one line for a client's store.
+    #[must_use]
+    pub fn line(self, user: Uuid) -> String {
+        format!(
+            "{user}|{}",
+            if self.play_style {
+                KEPT_ALL
+            } else {
+                KEPT_ACTIVITY
+            }
+        )
+    }
+
+    /// The sections a [`line`](Self::line) holds for `user`, or `None` when it is another user's or is not one.
+    #[must_use]
+    pub fn from_line(line: &str, user: Uuid) -> Option<Self> {
+        let (owner, kept) = line.split_once('|')?;
+        if owner != user.to_string() {
+            return None;
+        }
+        match kept {
+            KEPT_ALL => Some(Self { play_style: true }),
+            KEPT_ACTIVITY => Some(Self { play_style: false }),
+            _ => None,
+        }
+    }
+}
+
+/// A [`KeptSections::line`]'s word for every section.
+const KEPT_ALL: &str = "all";
+/// A [`KeptSections::line`]'s word for the counts and This week alone.
+const KEPT_ACTIVITY: &str = "activity";
+
 /// What the client holds as Home opens, from its caches above the screens.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Cached {
@@ -420,6 +496,10 @@ pub struct Cached {
     pub hand: Option<HeldHand>,
     /// The places of the hand this user was last dealt ([`Hand::label_chars`]), if the client remembers them, for the card shapes to stand for while the hand loads. Another user's are left out.
     pub places: Option<Vec<usize>>,
+    /// The sections this user's Home last had ([`State::kept_sections`]), if the client remembers them. Another user's are left out.
+    pub sections: Option<KeptSections>,
+    /// Whether the user swiped or searched since the session began, which their counters may not say yet.
+    pub active: bool,
     /// The time Home opens, for the featured card's expiry.
     pub now: DateTime<Utc>,
 }
@@ -1895,6 +1975,14 @@ pub struct State {
     mine_failed: bool,
     play_style: Option<HttpPlayStyleSummary>,
     play_style_failed: bool,
+    /// Whether the user's own counters answered or failed on this visit. Zeros held from an earlier visit may be out of date.
+    mine_settled: bool,
+    /// Whether the playstyle summary answered or failed on this visit.
+    play_style_settled: bool,
+    /// Whether the counts and This week stay for the whole visit: the client remembers them, the user swiped or searched since the session began, or picked a scope on them.
+    keeps_activity: bool,
+    /// Whether the colors bar stays for the whole visit, since the client remembers it.
+    keeps_play_style: bool,
     flavor: Option<FlavorCard>,
     flavor_fetch: FlavorFetch,
     decks: Option<Vec<DeckProfile>>,
@@ -1968,20 +2056,26 @@ impl State {
                 if self.generations.my_counts.is_current(ticket) {
                     self.mine = Some(figures);
                     self.mine_failed = false;
+                    self.mine_settled = true;
                 }
             }
             Action::MyCountsFailed { ticket } => {
-                self.mine_failed |= self.generations.my_counts.is_current(ticket);
+                if self.generations.my_counts.is_current(ticket) {
+                    self.mine_failed = true;
+                    self.mine_settled = true;
+                }
             }
             Action::PlayStyleLoaded { ticket, summary } => {
                 if self.generations.play_style.is_current(ticket) {
                     self.play_style = Some(summary);
                     self.play_style_failed = false;
+                    self.play_style_settled = true;
                 }
             }
             Action::PlayStyleFailed { ticket } => {
                 if self.generations.play_style.is_current(ticket) {
                     self.play_style_failed = true;
+                    self.play_style_settled = true;
                 }
             }
             Action::DecksLoaded { ticket, decks } => {
@@ -2127,6 +2221,7 @@ impl State {
                     return Vec::new();
                 }
                 self.scope = scope;
+                self.keeps_activity = true;
                 let mut effects = vec![Effect::SaveScope(scope)];
                 if !mine_fresh {
                     effects.extend(self.fetch_my_counts());
@@ -2153,9 +2248,12 @@ impl State {
             decks,
             hand,
             places,
+            sections,
+            active,
             now,
         } = cached;
-        let mine_fresh = mine.is_some_and(|m| m.age == Age::Fresh);
+        // Zeros are asked for again however new, since the first deck or swipe ends them.
+        let mine_fresh = mine.is_some_and(|m| m.age == Age::Fresh && m.figures != Figures::ZERO);
         let everybody_fresh = everybody.is_some_and(|e| e.age == Age::Fresh);
         self.user = user;
         self.scope = scope;
@@ -2163,6 +2261,10 @@ impl State {
         self.mine = mine.map(|m| m.figures);
         self.play_style = play_style;
         self.play_style_failed = false;
+        self.mine_settled = false;
+        self.play_style_settled = false;
+        self.keeps_activity = active || sections.is_some();
+        self.keeps_play_style = sections.is_some_and(|kept| kept.play_style);
         self.flavor = flavor;
         self.flavor_fetch = FlavorFetch::Idle;
         self.decks = decks;
@@ -2383,6 +2485,60 @@ impl State {
             (None, true) => WeekView::Failed,
             (None, false) => WeekView::Loading,
         }
+    }
+
+    /// Whether anything held shows the user has ever created a deck, searched or swiped.
+    fn has_activity(&self) -> bool {
+        self.mine.is_some_and(|mine| {
+            [mine.decks_created, mine.searches, mine.cards_swiped]
+                .into_iter()
+                .flatten()
+                .any(|count| count > 0)
+        }) || self.decks.as_ref().is_some_and(|decks| !decks.is_empty())
+            || self.week.as_ref().is_some_and(|week| !week.days.is_empty())
+    }
+
+    /// Which sections the page draws. A section is left out only on this visit's word that the user has nothing for it: a load that failed draws it with its message, and All, everybody's counts, always has something to show. Once drawn, a section stays for the visit.
+    #[must_use]
+    pub fn sections(&self) -> Sections {
+        if self.user.is_none() {
+            return Sections::default();
+        }
+        let activity = if self.keeps_activity
+            || self.scope == Scope::Everybody
+            || self.has_activity()
+            || (self.mine_failed && self.mine.is_none())
+        {
+            Presence::Something
+        } else if self.mine_settled && self.replies.decks != Reply::Pending {
+            Presence::Nothing
+        } else {
+            Presence::Unknown
+        };
+        let play_style = match self.play_style() {
+            PlayStyle::Colors { .. } | PlayStyle::Failed => Presence::Something,
+            _ if self.keeps_play_style => Presence::Something,
+            // A Retry is out: the bar is on the page already.
+            PlayStyle::Loading if self.play_style_settled => Presence::Something,
+            PlayStyle::Empty if self.play_style_settled => Presence::Nothing,
+            PlayStyle::Loading | PlayStyle::Empty => Presence::Unknown,
+        };
+        Sections {
+            activity,
+            play_style,
+        }
+    }
+
+    /// The sections for the client to remember for the user's next Home, `None` until their activity is certain and the playstyle summary has answered. A new account is never remembered as one, since its first deck or swipe ends that.
+    #[must_use]
+    pub fn kept_sections(&self) -> Option<KeptSections> {
+        (self.user.is_some()
+            && self.has_activity()
+            && self.play_style_settled
+            && !self.play_style_failed)
+            .then(|| KeptSections {
+                play_style: matches!(self.play_style(), PlayStyle::Colors { .. }),
+            })
     }
 
     /// What the colors bar draws. A summary held shows even after a failed refetch.

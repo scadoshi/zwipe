@@ -28,7 +28,7 @@ use zwipe_ui::hint::HintTopic;
 use zwipe_ui::home::{Figures, Scope};
 use zwipe_ui::screens::home::{
     self, Action, Age, Cached, CachedFigures, Destination, Effect, Hand, HandCard, HeldHand,
-    SetCard, State,
+    KeptSections, SetCard, State,
 };
 
 use crate::inbound::components::auth::authed::{Authed, use_authed};
@@ -40,6 +40,7 @@ use crate::inbound::components::home_hero::{CachedCounts, CachedMyCounts};
 use crate::inbound::components::home_play_style::CachedPlayStyle;
 use crate::inbound::components::navigation::deck_opener::DeckOpener;
 use crate::inbound::components::screen_header::ScreenHeader;
+use crate::inbound::components::telemetry::usage_buffer::UsageBuffer;
 use crate::inbound::components::telemetry::vocabulary::Screen;
 use crate::inbound::components::{settings_sync, ui_toast};
 use crate::inbound::router::Router;
@@ -68,7 +69,8 @@ struct Caches {
 
 impl Caches {
     /// What the caches hold for `session`'s user now, for [`Action::Load`].
-    fn snapshot(self, session: Option<&Session>) -> Cached {
+    /// `active` is whether `usage` counted a swipe or a search.
+    fn snapshot(self, session: Option<&Session>, usage: Signal<UsageBuffer>) -> Cached {
         let user = session.map(|s| s.user.id);
         let everybody = self.counts.peek().as_ref().map(|c| CachedFigures {
             figures: Figures::from(&c.metrics),
@@ -114,6 +116,7 @@ impl Caches {
         Cached {
             user,
             scope: scope_of(*self.scope.peek()),
+            active: usage.peek().is_active(),
             everybody,
             mine,
             play_style,
@@ -121,6 +124,7 @@ impl Caches {
             decks,
             hand,
             places: remembered_places(user),
+            sections: user.and_then(remembered_sections),
             now: Utc::now(),
         }
     }
@@ -586,6 +590,34 @@ fn remembered_places(user: Option<Uuid>) -> Option<Vec<usize>> {
     Some(places)
 }
 
+/// The sections this launch last read from or wrote to the store, with their user, as [`KEPT_PLACES`] holds the places.
+static KEPT_SECTIONS: Mutex<Option<(Uuid, KeptSections)>> = Mutex::new(None);
+
+/// The sections `user`'s Home last had, from this launch's copy or else the store.
+fn remembered_sections(user: Uuid) -> Option<KeptSections> {
+    let mut kept = KEPT_SECTIONS.lock().ok()?;
+    if let Some((owner, sections)) = *kept
+        && owner == user
+    {
+        return Some(sections);
+    }
+    let sections = hand_places_store::restored_sections(user)?;
+    *kept = Some((user, sections));
+    Some(sections)
+}
+
+/// Remembers `sections` as what `user`'s Home had, for the next visit's first paint.
+fn remember_sections(user: Uuid, sections: KeptSections) {
+    let Ok(mut kept) = KEPT_SECTIONS.lock() else {
+        return;
+    };
+    if *kept == Some((user, sections)) {
+        return;
+    }
+    hand_places_store::infallible_save_sections(user, sections);
+    *kept = Some((user, sections));
+}
+
 /// Remembers `places` as the hand `user` was last dealt, for the next visit's loading hand.
 fn remember_places(user: Option<Uuid>, places: Vec<usize>) {
     let Ok(mut kept) = KEPT_PLACES.lock() else {
@@ -623,12 +655,13 @@ pub fn Home() -> Element {
         decks: use_context(),
         hand: use_context(),
     };
+    let usage: Signal<UsageBuffer> = use_context();
     // Opening Home takes in what the caches hold, so a return draws it on
     // the first frame, and keeps what the model asks for to perform below.
     let mut opening = Vec::new();
     let model = use_signal(|| {
         let mut state = State::new();
-        let cached = caches.snapshot(session.peek().as_ref());
+        let cached = caches.snapshot(session.peek().as_ref(), usage);
         opening = state.update(Action::Load(Box::new(cached)));
         state
     });
@@ -679,10 +712,17 @@ pub fn Home() -> Element {
     // The hand just dealt is what the next visit's loading hand stands for, once every source
     // of it has answered: a failed or unfinished load is not remembered as a short hand.
     let dealt = state.dealt_places();
+    let sections = state.sections();
+    let kept = state.kept_sections();
     drop(state);
     use_effect(use_reactive!(|dealt| {
         if let Some(places) = dealt {
             remember_places(session.peek().as_ref().map(|s| s.user.id), places);
+        }
+    }));
+    use_effect(use_reactive!(|kept| {
+        if let Some((user, kept)) = session.peek().as_ref().map(|s| s.user.id).zip(kept) {
+            remember_sections(user, kept);
         }
     }));
     let explore = home::explore(changelog.read().shown(), None);
@@ -724,6 +764,7 @@ pub fn Home() -> Element {
                     explore,
                     play_style,
                     week,
+                    sections,
                     href: Callback::new(href),
                     on_hint: move |()| first_login_hint_open.set(true),
                     on_go: go,

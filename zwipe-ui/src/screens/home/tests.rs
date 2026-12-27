@@ -2343,3 +2343,240 @@ fn the_summary_weighs_the_week_against_the_same_days_last_week() {
         "19 swipes, 14 more than this time last week"
     );
 }
+
+fn play_style_ticket(e: &Effect) -> Option<Ticket> {
+    if let Effect::FetchPlayStyle(ticket) = e {
+        Some(*ticket)
+    } else {
+        None
+    }
+}
+
+/// Answers a load's playstyle, decks and own counts, the replies the sections wait on, the counts last.
+fn answer(
+    state: &mut State,
+    effects: &[Effect],
+    play_style: HttpPlayStyleSummary,
+    decks: Vec<DeckProfile>,
+    mine: Figures,
+) {
+    let play = ticket_of(effects, play_style_ticket);
+    let _ = state.update(Action::PlayStyleLoaded {
+        ticket: play,
+        summary: play_style,
+    });
+    let _ = state.update(Action::DecksLoaded {
+        ticket: ticket_of(effects, decks_ticket),
+        decks,
+    });
+    assert!(
+        state.sections().activity != Presence::Nothing,
+        "not new until the counts say so"
+    );
+    let _ = state.update(Action::MyCountsLoaded {
+        ticket: ticket_of(effects, my_counts_ticket),
+        figures: mine,
+    });
+}
+
+const NOTHING: Sections = Sections {
+    activity: Presence::Nothing,
+    play_style: Presence::Nothing,
+};
+
+#[test]
+fn a_new_accounts_home_leaves_the_counts_the_week_and_playstyle_out() {
+    let (mut state, effects) = load(cold());
+    assert!(state.sections().waiting(), "nothing is known yet");
+    answer(
+        &mut state,
+        &effects,
+        summary(0, [0; 5], 0),
+        Vec::new(),
+        Figures::ZERO,
+    );
+    assert_eq!(state.sections(), NOTHING);
+    assert!(state.sections().none());
+    assert_eq!(
+        state.kept_sections(),
+        None,
+        "a new account isn't remembered"
+    );
+}
+
+#[test]
+fn a_quiet_week_keeps_the_counts_and_this_week() {
+    let (mut state, effects) = load(cold());
+    answer(
+        &mut state,
+        &effects,
+        summary(0, [0; 5], 0),
+        Vec::new(),
+        figures(2),
+    );
+    let _ = state.update(Action::HomeLoaded {
+        ticket: ticket_of(&effects, home_ticket),
+        home: home_reply(Vec::new()),
+    });
+    assert_eq!(
+        state.sections(),
+        Sections {
+            activity: Presence::Something,
+            play_style: Presence::Nothing,
+        }
+    );
+    assert_eq!(
+        state.kept_sections(),
+        Some(KeptSections { play_style: false })
+    );
+}
+
+#[test]
+fn a_deck_shows_the_sections_before_the_counts_answer() {
+    let (mut state, effects) = load(cold());
+    let _ = state.update(Action::DecksLoaded {
+        ticket: ticket_of(&effects, decks_ticket),
+        decks: vec![deck("Elves", 5, None)],
+    });
+    assert_eq!(state.sections().activity, Presence::Something);
+}
+
+#[test]
+fn a_failed_load_is_not_an_empty_one() {
+    let (mut state, effects) = load(cold());
+    let _ = state.update(Action::MyCountsFailed {
+        ticket: ticket_of(&effects, my_counts_ticket),
+    });
+    let play = ticket_of(&effects, play_style_ticket);
+    let _ = state.update(Action::PlayStyleFailed { ticket: play });
+    assert_eq!(state.sections(), Sections::default());
+    assert_eq!(state.kept_sections(), None, "a failure proves nothing");
+    let _ = state.update(Action::RetryPlayStyle);
+    assert_eq!(
+        state.sections().play_style,
+        Presence::Something,
+        "the bar stays while its Retry is out"
+    );
+}
+
+#[test]
+fn zeros_from_an_earlier_visit_wait_for_this_one() {
+    let earlier = || Cached {
+        mine: Some(CachedFigures {
+            figures: Figures::ZERO,
+            age: Age::Fresh,
+        }),
+        play_style: Some(summary(0, [0; 5], 0)),
+        decks: Some(Vec::new()),
+        ..cold()
+    };
+    let (mut state, effects) = load(earlier());
+    assert!(
+        state.sections().waiting(),
+        "a first deck or swipe since then would bring the sections back"
+    );
+    answer(
+        &mut state,
+        &effects,
+        summary(1, [1, 0, 0, 0, 0], 0),
+        vec![deck("Elves", 5, None)],
+        figures(1),
+    );
+    assert_eq!(state.sections(), Sections::default());
+    let (mut state, effects) = load(earlier());
+    answer(
+        &mut state,
+        &effects,
+        summary(0, [0; 5], 0),
+        Vec::new(),
+        Figures::ZERO,
+    );
+    assert_eq!(state.sections(), NOTHING);
+}
+
+#[test]
+fn a_remembered_home_draws_its_sections_from_the_first_paint() {
+    let (mut state, effects) = load(Cached {
+        sections: Some(KeptSections { play_style: true }),
+        ..cold()
+    });
+    assert_eq!(state.sections(), Sections::default());
+    answer(
+        &mut state,
+        &effects,
+        summary(0, [0; 5], 0),
+        Vec::new(),
+        figures(3),
+    );
+    assert_eq!(
+        state.sections(),
+        Sections::default(),
+        "nothing leaves mid-visit"
+    );
+    assert_eq!(
+        state.kept_sections(),
+        Some(KeptSections { play_style: false })
+    );
+}
+
+#[test]
+fn signed_out_and_everybodys_counts_keep_the_sections() {
+    let (state, _) = load(Cached {
+        user: None,
+        ..cold()
+    });
+    assert_eq!(state.sections(), Sections::default());
+    let (mut state, _) = load(Cached {
+        scope: Scope::Everybody,
+        ..cold()
+    });
+    assert_eq!(state.sections().activity, Presence::Something);
+    let _ = state.update(Action::PickScope {
+        scope: Scope::OnlyMe,
+        mine_fresh: false,
+        everybody_fresh: true,
+    });
+    assert_eq!(
+        state.sections().activity,
+        Presence::Something,
+        "the pair just pressed stays"
+    );
+}
+
+#[test]
+fn kept_sections_read_back_for_their_user_only() {
+    let user = Uuid::from_u128(7);
+    for kept in [
+        KeptSections { play_style: true },
+        KeptSections { play_style: false },
+    ] {
+        let line = kept.line(user);
+        assert_eq!(KeptSections::from_line(&line, user), Some(kept));
+        assert_eq!(KeptSections::from_line(&line, Uuid::from_u128(8)), None);
+    }
+    for line in ["", "???", &format!("{user}|"), &format!("{user}|some")] {
+        assert_eq!(KeptSections::from_line(line, user), None, "{line}");
+    }
+}
+
+#[test]
+fn a_swipe_the_server_has_not_counted_yet_brings_the_counts_back() {
+    let (mut state, effects) = load(Cached {
+        active: true,
+        ..cold()
+    });
+    assert_eq!(state.sections().activity, Presence::Something);
+    answer(
+        &mut state,
+        &effects,
+        summary(0, [0; 5], 0),
+        Vec::new(),
+        Figures::ZERO,
+    );
+    assert_eq!(state.sections().activity, Presence::Something);
+    assert_eq!(
+        state.kept_sections(),
+        None,
+        "not remembered until it is counted"
+    );
+}

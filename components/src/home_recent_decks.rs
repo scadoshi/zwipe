@@ -14,7 +14,8 @@ use crate::{DeckEntry, DeckRowsGhost, DeckUngrouped, LoadFailed};
 const GHOST_NAMES: [&[u8]; LATEST_DECKS] = [&[5, 4, 7], &[7, 9], &[6, 5, 5]];
 
 /// Recent decks for `decks`: the rows, their ghosts while they load, a line with no deck, or the
-/// failure with `on_retry`. `href` gives a destination's address for a link and `on_go` goes
+/// failure with `on_retry`. `plain` sets the no-deck line as text instead of a chip, for a new
+/// account's page. `href` gives a destination's address for a link and `on_go` goes
 /// there.
 #[component]
 pub fn HomeRecentDecks(
@@ -22,6 +23,7 @@ pub fn HomeRecentDecks(
     href: Callback<Destination, String>,
     on_go: EventHandler<Destination>,
     on_retry: EventHandler,
+    #[props(default)] plain: bool,
 ) -> Element {
     let loading = decks == RecentDecks::Loading;
     rsx! {
@@ -61,6 +63,9 @@ pub fn HomeRecentDecks(
                 },
                 RecentDecks::Loading => rsx! {
                     DeckRowsGhost { names: &GHOST_NAMES }
+                },
+                RecentDecks::Empty if plain => rsx! {
+                    p { class: "home-recent-none", {home::NO_DECKS} }
                 },
                 RecentDecks::Empty => rsx! {
                     div { class: "message-empty home-section-line",

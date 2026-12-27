@@ -594,7 +594,7 @@ window.__zwipeHandHover.tell = (index) => dioxus.send(index);";
 /// Under `prefers-reduced-motion` the card switches between its place and the front, and the hand
 /// between closed and parted, with no slide; in two rows nothing here moves.
 const MOTION_JS: &str = r"if (!window.__zwipeHandMotion) {
-  const CLEAR = 0.85, GAP = 3, STEP = 2, EDGE = 2, OUT_REM = 1.5, CHIP_REM = 0.8;
+  const CLEAR = 0.85, GAP = 3, STEP = 2, EDGE = 2, CHIP_REM = 0.8;
   const states = new WeakMap(), seen = new WeakSet();
   const hands = document.getElementsByClassName('home-hand');
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -608,11 +608,12 @@ const MOTION_JS: &str = r"if (!window.__zwipeHandMotion) {
     return hand.querySelector(':scope > .home-hand-card.lifted') || hand.querySelector(':scope > .home-hand-card:focus-within') || (hover?.parentElement === hand ? hover : null);
   };
   const corners = (w, h, chip) => [[-w / 2, 0], [w / 2, 0], [w / 2, -h - chip], [-w / 2, -h - chip]];
+  const outRem = (hand) => parseFloat(getComputedStyle(hand).getPropertyValue('--out-rise')) || 0;
   const path = (li, root, grow, p, dx) => {
     const r = li.getBoundingClientRect(), w = r.width, h = r.height;
     const turn = (parseFloat(li.style.getPropertyValue('--turn')) || 0) * Math.PI / 180;
     const drop = (parseFloat(li.style.getPropertyValue('--drop')) || 0) * root;
-    const a = turn * (1 - p), rise = p * (drop + OUT_REM * root), scale = 1 + p * (grow - 1);
+    const a = turn * (1 - p), rise = p * (drop + outRem(li.parentElement) * root), scale = 1 + p * (grow - 1);
     const ox = r.left + w / 2 + dx, oy = r.bottom + drop, c = Math.cos(a), s = Math.sin(a);
     return corners(w, h, CHIP_REM * root).map(([x, y]) => [x * scale, y * scale - rise])
       .map(([x, y]) => [ox + x * c - y * s, oy + x * s + y * c]);
