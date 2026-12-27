@@ -1454,12 +1454,12 @@ fn a_save_after_a_failed_one_sends_the_same_deck_id_until_the_form_changes() {
     );
 }
 
-/// An unset land target shows the count the warnings use, the format's default, marked as one.
+/// An unset land target shows the count the warnings use, the format's default.
 #[test]
 fn an_unset_land_target_shows_the_format_s_default() {
     let row = |own, format| CardTargetRow::new(CardTarget::Lands, own, format);
-    assert_eq!(row(None, Some(Format::Commander)).value, "37 (default)");
-    assert_eq!(row(None, Some(Format::Standard)).value, "24 (default)");
+    assert_eq!(row(None, Some(Format::Commander)).value, "37");
+    assert_eq!(row(None, Some(Format::Standard)).value, "24");
     assert_eq!(row(None, None).value, NOT_SET, "no format, no count");
     assert!(row(None, None).is_placeholder);
     assert!(!row(None, Some(Format::Commander)).is_placeholder);

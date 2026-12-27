@@ -359,6 +359,7 @@ fn the_deck_lands_with_metrics_and_stats_sections() {
     assert_eq!(
         state.sections(),
         [
+            Section::Targets,
             Section::Budget,
             Section::Distributions,
             Section::Mana,
@@ -371,18 +372,18 @@ fn the_deck_lands_with_metrics_and_stats_sections() {
 }
 
 #[test]
-fn an_empty_deck_shows_no_stats_and_falls_back_to_the_profile_count() {
+fn an_empty_deck_shows_its_targets_alone_and_falls_back_to_the_profile_count() {
     let mut profile = deck_profile("Empty");
     profile.card_count = 3;
     let state = loaded(&profile, deck(profile.clone(), Vec::new()));
     assert_eq!(state.metrics(), None);
     assert!(!state.has_cards());
     assert_eq!(state.card_count(), 3);
-    assert_eq!(state.sections(), []);
+    assert_eq!(state.sections(), [Section::Targets]);
 }
 
 #[test]
-fn a_land_target_shows_mana_and_hides_the_skeleton() {
+fn a_land_target_alone_leaves_the_skeleton_up() {
     let mut profile = deck_profile("Lands");
     profile.land_target = Some(36);
     profile.card_count = 1;
@@ -391,8 +392,8 @@ fn a_land_target_shows_mana_and_hides_the_skeleton() {
         ticket,
         profile: Box::new(profile),
     });
-    assert_eq!(state.sections(), [Section::Mana]);
-    assert!(!state.stats_loading(), "Mana stands in for the skeleton");
+    assert_eq!(state.sections(), [], "Targets waits for the deck's counts");
+    assert!(state.stats_loading());
 }
 
 #[test]
@@ -891,6 +892,7 @@ fn the_copy_matches_the_app() {
     assert_eq!(
         Section::ALL.map(Section::title),
         [
+            "Targets",
             "Budget",
             "Tags",
             "Distributions",
