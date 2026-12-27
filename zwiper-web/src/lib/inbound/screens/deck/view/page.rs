@@ -52,7 +52,8 @@ const DECK_SCROLLERS: [&str; 2] = [".deck-profile-page", ".web-deck-cards-view"]
 /// The page for `deck_id`. `fixes` are the warnings' fixes, and `fixed`
 /// counts the ones that have landed: each reloads the deck. `rows` holds the
 /// deck's rows as the page's editor has them, its edits included, for the host's fixes. The page
-/// sets `cards_failed` when the deck can't load, and the host shows its Retry instead.
+/// sets `cards_failed` when the deck can't load, and the host shows its Retry instead, and
+/// `welcome_open` when this visit's one hint is the host's.
 #[component]
 pub fn DeckWidePage(
     deck_id: Uuid,
@@ -61,6 +62,7 @@ pub fn DeckWidePage(
     fixed: ReadSignal<u32>,
     mut rows: Signal<Vec<DeckEntry>>,
     cards_failed: Signal<bool>,
+    welcome_open: Signal<bool>,
     dialogs: DeckDialogs,
     // Below the side column breakpoint, the view the route shows, what moves between the two,
     // where the Cards layer's back arrow goes, and the Profile's dock before the cart.
@@ -97,7 +99,7 @@ pub fn DeckWidePage(
     let stack_details_state = use_context_provider(|| stack_details);
     // An unpriced card's chip opens its details, where a priced printing can be picked.
     let open_unpriced = use_callback(move |id: Uuid| stack_details_state.feature(id));
-    let ed = use_deck_editor(deck_id, cards_failed);
+    let ed = use_deck_editor(deck_id, cards_failed, welcome_open);
     // Back to the page finds it, and a phone's Cards layer, scrolled where they were left. It waits
     // for the tokens too, whose Show chip can wrap the controls onto another line.
     let (deck_loaded, deck_tokens) = (ed.loaded, ed.tokens);

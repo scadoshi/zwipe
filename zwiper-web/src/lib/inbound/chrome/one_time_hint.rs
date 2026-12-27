@@ -29,6 +29,25 @@ pub fn use_one_time_hint(hint: OneTimeHint) -> Signal<bool> {
     open
 }
 
+/// Whether the signed-in user has seen `hint`; with no one signed in, none is left to show.
+pub fn has_seen(session: Signal<Option<Session>>, hint: OneTimeHint) -> bool {
+    session
+        .peek()
+        .as_ref()
+        .is_none_or(|s| s.user.has_seen_hint(hint.key()))
+}
+
+/// The one hint a visit to a deck's page opens once its deck is in: the cards' while the deck
+/// `has_cards`, else the page's own welcome, each only if the user hasn't `seen` it. The other
+/// waits for the next visit, so two never open at once.
+pub fn deck_page_hint(has_cards: bool, seen: impl Fn(OneTimeHint) -> bool) -> Option<OneTimeHint> {
+    let cards = has_cards.then_some(OneTimeHint::DeckCards);
+    cards
+        .into_iter()
+        .chain([OneTimeHint::FirstDeck])
+        .find(|hint| !seen(*hint))
+}
+
 /// Opens `open` and records `hint` as shown, unless there is no session or
 /// the user has seen it. A caller with a gate guards it to run once.
 pub fn open_and_record_hint(
@@ -38,11 +57,7 @@ pub fn open_and_record_hint(
     mut open: Signal<bool>,
 ) {
     let key = hint.key();
-    let seen = session
-        .peek()
-        .as_ref()
-        .is_none_or(|s| s.user.has_seen_hint(key));
-    if seen {
+    if has_seen(session, hint) {
         return;
     }
     open.set(true);
@@ -133,5 +148,35 @@ pub fn SwipeSelectHint(open: Signal<bool>, mode: SwipeSelectMode) -> Element {
             content: one_time::swipe_select(mode, layout),
             actions: guide_for_swipe_select(mode),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_deck_visit_opens_one_hint_and_the_other_waits_for_the_next() {
+        let mut shown = Vec::new();
+        while let Some(hint) = deck_page_hint(true, |hint| shown.contains(&hint)) {
+            shown.push(hint);
+        }
+        assert_eq!(
+            shown,
+            [OneTimeHint::DeckCards, OneTimeHint::FirstDeck],
+            "one a visit, then none"
+        );
+    }
+
+    #[test]
+    fn a_deck_with_no_cards_keeps_the_cards_hint_for_later() {
+        assert_eq!(
+            deck_page_hint(false, |_| false),
+            Some(OneTimeHint::FirstDeck)
+        );
+        assert_eq!(
+            deck_page_hint(false, |hint| hint == OneTimeHint::FirstDeck),
+            None
+        );
     }
 }

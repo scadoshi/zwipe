@@ -57,6 +57,7 @@ pub const UPCOMING: &[Release] = &[
             "Adding a card from Maybe says when it reaches your land target or moves you through your budget, as adding one from Search does",
             "A card added from Maybe comes back to the pile when it couldn't be added, and the deck's count goes back too",
             "On the web, the browser's Back asks before a drawer drops tags, a format or targets you haven't saved, instead of doing nothing",
+            "On the web, a deck's page opens one hint at a time, so Back leaves without an extra press",
             "Guides, hints, dialogs, notices and empty screens say less, and lines that only repeated their title are gone",
         ],
     },

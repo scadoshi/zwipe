@@ -46,7 +46,7 @@ use crate::inbound::cards::card_row::{CardOverlaysHost, use_card_overlays};
 use crate::inbound::cards::otag::{OtagExamplesHost, use_otag_reveals};
 use crate::inbound::chrome::authed::{answer_of, use_authed};
 use crate::inbound::chrome::media::{DECK_SIDE_PX, use_min_width};
-use crate::inbound::chrome::one_time_hint::{FirstDeckHintDialog, OneTimeHint, use_one_time_hint};
+use crate::inbound::chrome::one_time_hint::FirstDeckHintDialog;
 use crate::inbound::router::Route;
 use crate::inbound::screens::not_found::DeckMissing;
 use crate::inbound::shell::{DeckOpener, ScreenFrame, nav};
@@ -88,7 +88,8 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
     let usage = telemetry::use_usage();
     // The session's writes whose answer was lost, so the warnings' Remove reads a repeat as done.
     let unconfirmed: Option<Signal<Unconfirmed>> = try_use_context();
-    let hint_open = use_one_time_hint(OneTimeHint::FirstDeck);
+    // The page opens it, on a visit that has no hint about the cards to show.
+    let hint_open = use_signal(|| false);
     let on_hint = use_callback(move |()| {
         let mut hint_open = hint_open;
         hint_open.set(true);
@@ -358,6 +359,7 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
                             fixed,
                             rows,
                             cards_failed,
+                            welcome_open: hint_open,
                             dialogs,
                             deck_view: DeckView::of_route(view),
                             profile_loaded,

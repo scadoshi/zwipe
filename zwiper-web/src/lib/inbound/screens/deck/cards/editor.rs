@@ -45,7 +45,9 @@ use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen};
 use crate::inbound::cards::send_to;
 use crate::inbound::cards::stack_view::StackDetails;
 use crate::inbound::chrome::authed::use_authed;
-use crate::inbound::chrome::one_time_hint::{OneTimeHint, open_and_record_hint};
+use crate::inbound::chrome::one_time_hint::{
+    OneTimeHint, deck_page_hint, has_seen, open_and_record_hint,
+};
 use crate::inbound::chrome::shortcuts::{self, CardKey, DeckAction, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::remembered::{deck_slot, use_remembered};
@@ -166,12 +168,17 @@ enum StarBy {
 /// The engine for `deck_id`: fetches the deck and its tokens, parks the
 /// filter on leave, and binds the keys (↑ ↓ move the selection, `+` and `-`
 /// change its quantity, F flips it, `/` focuses Quick add, Ctrl+Z undoes). A first fetch that
-/// fails sets `load_failed`; a later one leaves the deck shown.
+/// fails sets `load_failed`; a later one leaves the deck shown. `welcome_open` opens the deck
+/// page's own hint, on a visit that has none about the cards to show.
 #[expect(
     clippy::too_many_lines,
     reason = "the engine's handlers share its signals and read as one piece"
 )]
-pub(crate) fn use_deck_editor(deck_id: Uuid, mut load_failed: Signal<bool>) -> Editor {
+pub(crate) fn use_deck_editor(
+    deck_id: Uuid,
+    mut load_failed: Signal<bool>,
+    welcome_open: Signal<bool>,
+) -> Editor {
     let toast = use_toast();
     // The screen's image preview, which `i` opens for a card that shows no Image button.
     let overlays = try_use_context::<CardOverlays>();
@@ -295,11 +302,20 @@ pub(crate) fn use_deck_editor(deck_id: Uuid, mut load_failed: Signal<bool>) -> E
         });
     });
 
-    // The hint waits for a deck with cards, so an empty deck keeps it.
+    // One hint a visit, once the deck is in and says whether it has cards for theirs.
     use_effect(move || {
-        if !entries.read().is_empty() && !*hint_fired.peek() {
+        let has_cards = !entries.read().is_empty();
+        if !loaded() || *hint_fired.peek() {
+            return;
+        }
+        if let Some(hint) = deck_page_hint(has_cards, |hint| has_seen(session, hint)) {
             hint_fired.set(true);
-            open_and_record_hint(OneTimeHint::DeckCards, session, client, hint_open);
+            let open = if hint == OneTimeHint::DeckCards {
+                hint_open
+            } else {
+                welcome_open
+            };
+            open_and_record_hint(hint, session, client, open);
         }
     });
 
