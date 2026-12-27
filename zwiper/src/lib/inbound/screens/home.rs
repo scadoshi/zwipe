@@ -286,13 +286,16 @@ impl Driver {
                     }));
                     self.dispatch(Action::CountsLoaded { ticket, figures });
                 }
-                Err(e) => tracing::warn!("public counters not refreshed: {e}"),
+                Err(e) => {
+                    tracing::warn!("public counters not refreshed: {e}");
+                    self.dispatch(Action::CountsFailed { ticket });
+                }
             }
         });
     }
 
     /// Fetches the user's own counters into the cache, reporting a failure
-    /// without a toast and to the model, which settles the figures.
+    /// without a toast and to the model, which says so on the page.
     fn fetch_my_counts(self, ticket: Ticket) {
         let authed = self.authed;
         let mut my_counts = self.caches.my_counts;
@@ -704,6 +707,7 @@ pub fn Home() -> Element {
 
     let state = driver.model.read();
     let figures = state.figures();
+    let counts_failed = state.counts_failed();
     let scope = state.scope();
     let hand = state.hand();
     let decks = state.recent_decks();
@@ -758,6 +762,7 @@ pub fn Home() -> Element {
             div { class: "screen-content",
                 HomePage {
                     figures,
+                    counts_failed,
                     scope,
                     hand,
                     decks,
@@ -778,6 +783,7 @@ pub fn Home() -> Element {
                         let everybody_fresh = caches.everybody_fresh();
                         driver.dispatch(Action::PickScope { scope, mine_fresh, everybody_fresh });
                     },
+                    on_retry_counts: move |()| driver.dispatch(Action::RetryCounts),
                     on_retry_decks: move |()| driver.dispatch(Action::RetryDecks),
                     on_retry_play_style: move |()| driver.dispatch(Action::RetryPlayStyle),
                     on_retry_week: move |()| driver.dispatch(Action::RetryWeek),

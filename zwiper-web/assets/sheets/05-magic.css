@@ -4358,6 +4358,16 @@ html.keyboard-up .swipe-dock-pair {
     gap: var(--space-3) var(--space-5);
 }
 
+/* Counts that failed to load say so in the figures' place, at the strip's height, with Retry
+   beside the words. */
+.home-counts > .load-failed {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    min-height: 3rem;
+    padding: 0;
+}
+
 .home-counts .stats-strip {
     display: flex;
     flex-wrap: wrap;

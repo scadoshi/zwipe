@@ -532,12 +532,17 @@ pub enum Action {
         /// Whether the client has said hello this launch.
         greeted: bool,
     },
-    /// Everybody's counters arrived for the fetch holding `ticket`. A failed fetch keeps the copy on screen, so the client sends nothing.
+    /// Everybody's counters arrived for the fetch holding `ticket`.
     CountsLoaded {
         /// The ticket from the [`Effect::FetchCounts`] this answers.
         ticket: Ticket,
         /// Everybody's counters.
         figures: Figures,
+    },
+    /// Everybody's counters fetch holding `ticket` failed. Figures already held stay; with none, All says so with Retry.
+    CountsFailed {
+        /// The ticket from the [`Effect::FetchCounts`] this answers.
+        ticket: Ticket,
     },
     /// The user's own counters arrived for the fetch holding `ticket`.
     MyCountsLoaded {
@@ -546,7 +551,7 @@ pub enum Action {
         /// The user's own counters.
         figures: Figures,
     },
-    /// The user's own counters fetch holding `ticket` failed. Figures already held stay; with none, You settles on zeros instead of rolling on.
+    /// The user's own counters fetch holding `ticket` failed. Figures already held stay; with none, You says so with Retry.
     MyCountsFailed {
         /// The ticket from the [`Effect::FetchMyCounts`] this answers.
         ticket: Ticket,
@@ -647,6 +652,8 @@ pub enum Action {
         /// The ticket from the [`Effect::FetchHome`] this answers.
         ticket: Ticket,
     },
+    /// Fetches the counters the scope shows again after a failed load, from the counts' Retry.
+    RetryCounts,
     /// Fetches the decks again after a failed load, from Recent decks' Retry.
     RetryDecks,
     /// Fetches the playstyle summary again after a failed load, from the colors bar's Retry.
@@ -673,7 +680,7 @@ pub enum Effect {
     FetchUser(Ticket),
     /// Fetches the settings and applies the theme and pip style. Nothing answers; a failure only logs.
     FetchSettings,
-    /// Fetches everybody's counters, stores them, and answers with [`Action::CountsLoaded`] carrying this ticket. A failure only logs.
+    /// Fetches everybody's counters, stores them, and answers with [`Action::CountsLoaded`] or [`Action::CountsFailed`] carrying this ticket.
     FetchCounts(Ticket),
     /// Fetches the user's own counters, stores them, and answers with [`Action::MyCountsLoaded`] or [`Action::MyCountsFailed`] carrying this ticket.
     FetchMyCounts(Ticket),
@@ -947,6 +954,12 @@ impl Week {
         }
     }
 }
+
+/// The counts' line when the user's own failed to load and none are held.
+pub const MY_COUNTS_FAILED: &str = "Couldn't load your counts";
+
+/// The counts' line when everybody's failed to load and none are held.
+pub const COUNTS_FAILED: &str = "Couldn't load the counts";
 
 /// The week chart's heading.
 pub const THIS_WEEK: &str = "This week";
@@ -1980,6 +1993,7 @@ pub struct State {
     user: Option<Uuid>,
     scope: Scope,
     everybody: Option<Figures>,
+    everybody_failed: bool,
     mine: Option<Figures>,
     mine_failed: bool,
     play_style: Option<HttpPlayStyleSummary>,
@@ -2061,6 +2075,12 @@ impl State {
             Action::CountsLoaded { ticket, figures } => {
                 if self.generations.counts.is_current(ticket) {
                     self.everybody = Some(figures);
+                    self.everybody_failed = false;
+                }
+            }
+            Action::CountsFailed { ticket } => {
+                if self.generations.counts.is_current(ticket) {
+                    self.everybody_failed = true;
                 }
             }
             Action::MyCountsLoaded { ticket, figures } => {
@@ -2221,6 +2241,7 @@ impl State {
                     return self.keep_hand();
                 }
             }
+            Action::RetryCounts => return self.fetch_counts().into_iter().collect(),
             Action::RetryDecks => return self.retry(Part::Decks).into_iter().collect(),
             Action::RetryPlayStyle => return self.retry(Part::PlayStyle).into_iter().collect(),
             Action::RetryWeek => return self.retry(Part::Week).into_iter().collect(),
@@ -2235,11 +2256,12 @@ impl State {
                 self.scope = scope;
                 self.keeps_activity = true;
                 let mut effects = vec![Effect::SaveScope(scope)];
-                if !mine_fresh {
-                    effects.extend(self.fetch_my_counts());
-                }
-                if scope == Scope::Everybody && !everybody_fresh {
-                    effects.push(Effect::FetchCounts(self.generations.counts.next_ticket()));
+                let fresh = match scope {
+                    Scope::Everybody => everybody_fresh,
+                    Scope::OnlyMe => mine_fresh,
+                };
+                if !fresh {
+                    effects.extend(self.fetch_counts());
                 }
                 return effects;
             }
@@ -2271,6 +2293,7 @@ impl State {
         self.scope = scope;
         self.everybody = everybody.map(|e| e.figures);
         self.mine = mine.map(|m| m.figures);
+        self.mine_failed = false;
         self.play_style = play_style;
         self.play_style_failed = false;
         self.mine_settled = false;
@@ -2323,7 +2346,7 @@ impl State {
             effects.push(Effect::FetchSettings);
         }
         if !everybody_fresh {
-            effects.push(Effect::FetchCounts(self.generations.counts.next_ticket()));
+            effects.push(self.fetch_everybody());
         }
         if !mine_fresh {
             effects.extend(self.fetch_my_counts());
@@ -2413,10 +2436,29 @@ impl State {
         }))]
     }
 
+    /// Asks for the counters the scope shows.
+    fn fetch_counts(&mut self) -> Option<Effect> {
+        match self.scope {
+            Scope::Everybody => Some(self.fetch_everybody()),
+            Scope::OnlyMe => self.fetch_my_counts(),
+        }
+    }
+
+    /// Asks for everybody's counters.
+    fn fetch_everybody(&mut self) -> Effect {
+        self.everybody_failed = false;
+        Effect::FetchCounts(self.generations.counts.next_ticket())
+    }
+
     /// Asks for the user's own counters when they show and there is a user to ask for.
     fn fetch_my_counts(&mut self) -> Option<Effect> {
-        (self.scope == Scope::OnlyMe && self.user.is_some())
-            .then(|| Effect::FetchMyCounts(self.generations.my_counts.next_ticket()))
+        if self.scope != Scope::OnlyMe || self.user.is_none() {
+            return None;
+        }
+        self.mine_failed = false;
+        Some(Effect::FetchMyCounts(
+            self.generations.my_counts.next_ticket(),
+        ))
     }
 
     /// Asks for the featured card when none is held or it expired by `now`, unless a fetch is out.
@@ -2459,7 +2501,7 @@ impl State {
         self.scope
     }
 
-    /// The counts line's three figures for the scope, each `None` while it loads. The user's own, never fetched and failed, are zeros.
+    /// The counts line's three figures for the scope, each `None` while it loads. The user's own, never fetched and failed, are zeros, which [`Self::counts_failed`] stands in front of.
     #[must_use]
     pub fn figures(&self) -> Figures {
         match self.scope {
@@ -2469,6 +2511,17 @@ impl State {
                 .or_else(|| self.mine_failed.then_some(Figures::ZERO)),
         }
         .unwrap_or_default()
+    }
+
+    /// What the counts say in their place when the scope's failed to load and none are held. Figures held show even after a failed refetch.
+    #[must_use]
+    pub fn counts_failed(&self) -> Option<&'static str> {
+        match self.scope {
+            Scope::Everybody => {
+                (self.everybody_failed && self.everybody.is_none()).then_some(COUNTS_FAILED)
+            }
+            Scope::OnlyMe => (self.mine_failed && self.mine.is_none()).then_some(MY_COUNTS_FAILED),
+        }
     }
 
     /// What Recent decks draws: the most recently changed decks first. Decks held show even after a failed refetch.
@@ -2537,7 +2590,8 @@ impl State {
         let activity = if self.keeps_activity
             || self.scope == Scope::Everybody
             || self.has_activity()
-            || (self.mine_failed && self.mine.is_none())
+            // They failed, or their Retry is out: the section is on the page already.
+            || (self.mine_settled && self.mine.is_none())
         {
             Presence::Something
         } else if self.mine_settled && self.replies.decks != Reply::Pending {

@@ -9,13 +9,14 @@ use orangui::Chip;
 use zwipe_ui::home::{Figures, Scope};
 use zwipe_ui::screens::home::{self, Destination};
 
-use crate::ChipGhost;
+use crate::{ChipGhost, LoadFailed};
 
 /// The scopes in the pair's order.
 const SCOPES: [Scope; 2] = [Scope::OnlyMe, Scope::Everybody];
 
 /// The counts group for `figures` under `scope`, each figure a ghost until it arrives, and the
-/// heading, the pair and the labels ghosts too until the first one does. Picking
+/// heading, the pair and the labels ghosts too until the first one does. `failed` is what stands
+/// in the figures' place when they could not load, with a Retry that calls `on_retry`. Picking
 /// the other scope calls `on_scope` with it. The heading links to Activity through `href` and
 /// `on_go`.
 #[component]
@@ -25,11 +26,13 @@ pub fn HomeCounts(
     href: Callback<Destination, String>,
     on_go: EventHandler<Destination>,
     on_scope: EventHandler<Scope>,
+    #[props(default)] failed: Option<&'static str>,
+    #[props(default)] on_retry: Option<EventHandler>,
 ) -> Element {
     let figures: Vec<(Option<u64>, &'static str)> =
         figures.values().into_iter().zip(Figures::LABELS).collect();
     // Before any count arrives the whole group is a ghost: heading, pair and labels.
-    let loading = figures.iter().all(|(value, _)| value.is_none());
+    let loading = figures.iter().all(|(value, _)| value.is_none()) && failed.is_none();
     rsx! {
         div { class: "home-counts",
             div { class: "home-group-head",
@@ -67,7 +70,19 @@ pub fn HomeCounts(
                     }
                 }
             }
-            crate::CountsStrip { figures }
+            if let Some(message) = failed {
+                LoadFailed {
+                    message,
+                    on_retry: move |()| {
+                        if let Some(on_retry) = on_retry {
+                            on_retry.call(());
+                        }
+                    },
+                    class: "home-section-line",
+                }
+            } else {
+                crate::CountsStrip { figures }
+            }
         }
     }
 }
@@ -98,6 +113,30 @@ mod tests {
         for label in Figures::LABELS {
             assert!(html.contains(label), "{label}: {html}");
         }
+    }
+
+    #[test]
+    fn counts_that_failed_say_so_once_with_retry_and_show_no_figure() {
+        let html = crate::test_render::render(|| {
+            rsx! {
+                HomeCounts {
+                    figures: Figures::default(),
+                    scope: Scope::OnlyMe,
+                    href: Callback::new(|d: Destination| format!("{d:?}")),
+                    on_go: move |_| {},
+                    on_scope: move |_| {},
+                    failed: Some(home::MY_COUNTS_FAILED),
+                }
+            }
+        });
+        assert_eq!(html.matches(">Retry<").count(), 1, "{html}");
+        assert_eq!(html.matches("load your counts").count(), 1, "{html}");
+        assert!(!html.contains("stats-figures"), "{html}");
+        assert!(
+            html.contains(r#"class="chip">All<"#),
+            "All still opens: {html}"
+        );
+        assert!(html.contains(r#"href="Activity""#), "{html}");
     }
 
     #[test]

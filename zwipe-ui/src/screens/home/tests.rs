@@ -2673,3 +2673,87 @@ fn a_swipe_the_server_has_not_counted_yet_brings_the_counts_back() {
         "not remembered until it is counted"
     );
 }
+
+#[test]
+fn refused_counts_say_so_with_retry_and_a_retry_loads_them() {
+    let (mut state, effects) = load(cold());
+    assert_eq!(state.counts_failed(), None, "they are still loading");
+    let _ = state.update(Action::MyCountsFailed {
+        ticket: ticket_of(&effects, my_counts_ticket),
+    });
+    assert_eq!(state.counts_failed(), Some(MY_COUNTS_FAILED));
+    let again = state.update(Action::RetryCounts);
+    assert_eq!(state.counts_failed(), None, "the Retry is out");
+    assert_eq!(state.figures(), Figures::default(), "a ghost, not zeros");
+    let _ = state.update(Action::MyCountsLoaded {
+        ticket: ticket_of(&again, my_counts_ticket),
+        figures: figures(4),
+    });
+    assert_eq!(state.counts_failed(), None);
+    assert_eq!(state.figures(), figures(4));
+}
+
+#[test]
+fn counts_held_stay_when_a_refresh_is_refused() {
+    let (mut state, effects) = load(Cached {
+        mine: Some(held(4, Age::Stale)),
+        ..cold()
+    });
+    let _ = state.update(Action::MyCountsFailed {
+        ticket: ticket_of(&effects, my_counts_ticket),
+    });
+    assert_eq!(state.counts_failed(), None);
+    assert_eq!(state.figures(), figures(4));
+}
+
+#[test]
+fn everybodys_refused_counts_say_so_instead_of_loading_for_good() {
+    let (mut state, effects) = load(Cached {
+        scope: Scope::Everybody,
+        ..cold()
+    });
+    let _ = state.update(Action::CountsFailed {
+        ticket: ticket_of(&effects, counts_ticket),
+    });
+    assert_eq!(state.counts_failed(), Some(COUNTS_FAILED));
+    let again = state.update(Action::RetryCounts);
+    let _ = state.update(Action::CountsLoaded {
+        ticket: ticket_of(&again, counts_ticket),
+        figures: figures(9),
+    });
+    assert_eq!(state.counts_failed(), None);
+    assert_eq!(state.figures(), figures(9));
+}
+
+#[test]
+fn a_new_account_with_refused_counts_keeps_the_failure_on_the_page_through_a_retry() {
+    let (mut state, effects) = load(Cached {
+        sections: Some(KeptSections::None),
+        ..cold()
+    });
+    let _ = state.update(Action::PlayStyleLoaded {
+        ticket: ticket_of(&effects, play_style_ticket),
+        summary: summary(0, [0; 5], 0),
+    });
+    let _ = state.update(Action::DecksLoaded {
+        ticket: ticket_of(&effects, decks_ticket),
+        decks: Vec::new(),
+    });
+    let _ = state.update(Action::MyCountsFailed {
+        ticket: ticket_of(&effects, my_counts_ticket),
+    });
+    assert_eq!(state.sections().activity, Presence::Something);
+    assert_eq!(state.counts_failed(), Some(MY_COUNTS_FAILED));
+    assert_eq!(state.kept_sections(), None, "a failure proves nothing");
+    let again = state.update(Action::RetryCounts);
+    assert_eq!(state.sections().activity, Presence::Something);
+    let _ = state.update(Action::MyCountsLoaded {
+        ticket: ticket_of(&again, my_counts_ticket),
+        figures: Figures::ZERO,
+    });
+    assert_eq!(
+        state.sections(),
+        NOTHING,
+        "zeros from the server are a new account's"
+    );
+}
