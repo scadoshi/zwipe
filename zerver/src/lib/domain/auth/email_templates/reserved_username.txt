@@ -1,6 +1,6 @@
 Hi,
 
-We've reserved the username "{old_username}" for Zwipe's own use, so your username is now {new_username}.
+We've reserved the username "{old_username}" for Zwipe's own use, so your account's username is now {new_username}.
 
 You can pick another under Account. Nothing else changed, and you can still log in with your email.
 
