@@ -47,6 +47,7 @@ pub const UPCOMING: &[Release] = &[
             "A card marked foil or etched in an imported list lands a printing sold in that finish",
             "A tag's example cards offer Retry when more can't load, instead of saying none are left",
             "Going back from Log in returns to the screen you came from instead of opening Log in again",
+            "A card's row opens the card wherever you press it, right out to its edges",
         ],
     },
     // The Home hand and card fixes.

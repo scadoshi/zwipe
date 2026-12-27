@@ -657,13 +657,16 @@
    on the head's line while it fits and drops under it when it does not. A
    head wider than the row takes the line alone and cuts its name. So a row
    is one line when everything fits and two when it does not, whether the
-   art shows or not. */
+   art shows or not. It takes the row's click, so it lies over the row's
+   padding to the edge and pads its contents back in by the same amount. */
 .card-row-compact {
     position: relative;
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding-right: calc(1.375rem + var(--space-2));
+    margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-4));
+    padding: var(--space-2) var(--space-4);
+    padding-right: calc(var(--space-4) + 1.375rem + var(--space-2));
     font-size: 0.875rem;
     cursor: pointer;
 }
@@ -673,7 +676,7 @@
 .card-row-compact .card-row-arrow {
     position: absolute;
     top: 50%;
-    right: 0;
+    right: var(--space-4);
     margin-top: -0.6875rem;
 }
 
