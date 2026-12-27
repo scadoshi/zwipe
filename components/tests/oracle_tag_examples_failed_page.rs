@@ -187,3 +187,16 @@ fn back_one_leaves_a_failed_page_for_the_last_card() {
     screen.press("Back one");
     assert_eq!(screen.shows(), ON_CARD);
 }
+
+#[test]
+fn a_failed_first_page_offers_retry_instead_of_saying_there_are_none() {
+    let mut screen = Screen::open();
+    screen.answer(0, None);
+    assert_eq!(screen.shows(), ON_FAILED);
+    let html = dioxus_ssr::render(&screen.dom);
+    assert!(!html.contains("No examples yet"), "{html}");
+    screen.press("load-failed-retry");
+    assert_eq!(screen.shows(), WAITING);
+    screen.answer(0, Some(vec![card()]));
+    assert_eq!(screen.shows(), ON_CARD);
+}

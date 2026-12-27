@@ -318,6 +318,9 @@ pub fn OracleTagExamples(
                         }
                     } else if loading() || (empty && loading_more()) {
                         CardSkeleton {}
+                    } else if source.is_some() && !exhausted() {
+                        // Only a landed page with no cards ends an empty pile.
+                        LoadFailed { message: model::LOAD_FAILED, on_retry: move |()| load_more() }
                     } else {
                         div { class: "dict-empty",
                             span { class: "chip-note", "No examples yet" }

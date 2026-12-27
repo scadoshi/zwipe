@@ -1,8 +1,13 @@
 //! A load whose place on the page says it failed, with a Retry, raises no notice as well: the
-//! app's Settings, Send to with no decks held, a tag's example cards in the app and the web's printings.
+//! app's Settings, Send to with no decks held, a tag's example cards and the web's printings.
 
 /// Each load that its own place reports: the source that runs it and its telemetry name.
-const LOADS: [(&str, &str, &str); 4] = [
+const LOADS: [(&str, &str, &str); 5] = [
+    (
+        "examples on the web",
+        include_str!("../src/lib/inbound/screens/oracle_tag_examples.rs"),
+        "\"load_examples\"",
+    ),
     (
         "examples in the app",
         include_str!("../../zwiper/src/lib/inbound/screens/oracle_tag_examples.rs"),
