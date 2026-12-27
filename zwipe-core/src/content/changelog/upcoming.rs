@@ -93,7 +93,7 @@ pub const UPCOMING: &[Release] = &[
             "Playstyle and Activity have a Retry when they can't load, with no notice repeating it, as on Decks, Home and Commanders",
             "Leaving a screen while one of its dialogs is open closes the dialog instead of crashing the app",
             "Activity's loading screen has the same shape as the page that replaces it",
-            "Opening a deck on the web at phone width keeps its commander's place, so what's under it no longer jumps up and back",
+            "Opening a deck on a phone, what's under its name and commander moves little or not at all as it loads",
             "A set's page, on zwipe.net too, no longer shows the set's code before its name, shifts its cards as the name loads or moves its Filter button as the cards do",
         ],
     },

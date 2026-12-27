@@ -32,22 +32,21 @@ pub fn GhostWords(chars: u16) -> Element {
     }
 }
 
-/// The phone head's name ghost, in characters: a typical deck name, a commander's, which leaves
-/// no room on its line for the `?` and dots after it, so they wrap under it as they load.
-const PHONE_TITLE_CHARS: u16 = 22;
+/// The phone head's name ghost, in characters: a name that leaves room on its line for the `?`
+/// and dots after it.
+const PHONE_TITLE_CHARS: u16 = 15;
 
 /// The wide head's name ghost, in characters.
 const WIDE_TITLE_CHARS: u16 = 24;
 
 /// The facts' chip ghosts as a commander deck in the building loads them: its count short of the
-/// format's size, the format, the commander's name, the price and the warnings, each a tone and
-/// a width in characters.
-const FACT_GHOSTS: [(&str, u16); 5] = [
+/// format's size, the format, the commander's name and the price, each a tone and a width in
+/// characters. On a phone they take two lines, as most decks' chips do.
+const FACT_GHOSTS: [(&str, u16); 4] = [
     ("stat-chip stat-chip-warning", 12),
     ("stat-chip", 9),
-    ("stat-chip stat-chip-zone", 29),
+    ("stat-chip stat-chip-zone", 22),
     ("stat-chip stat-chip-money", 7),
-    ("stat-chip stat-chip-warning", 10),
 ];
 
 /// The featured cards' ghosts, each its name and role chips' widths: the commander and the MVP
@@ -56,7 +55,7 @@ const FEATURED_GHOSTS: [(u16, u16); 2] = [(15, 9), (13, 3)];
 
 /// The head: the deck name's words with its `?` and dots after them, over the facts as chips in
 /// their loaded colors, the commander's at a commander name's width, then the featured cards with
-/// their name and role chips. On a `phone` the name is a commander's length, and the featured
+/// their name and role chips. On a `phone` the name and its buttons share one line, and the featured
 /// cards are the strip's own ghost under the head, three cards from the row's left at the
 /// strip's height, which holds one row however many cards the deck features. Without `featured` there are no featured cards.
 /// `switch` sits between the head and the strip, where the loaded page puts its view switch.
@@ -158,6 +157,41 @@ mod head_tests {
             3,
             "three cards at the strip's height: {html}"
         );
+    }
+
+    /// How many lines boxes this wide take in a row this wide, 8px apart.
+    fn lines(widths: &[f32], row: f32) -> usize {
+        const GAP: f32 = 8.0;
+        let mut ends: Vec<f32> = Vec::new();
+        for width in widths {
+            match ends.last_mut() {
+                Some(end) if *end + GAP + width <= row => *end += GAP + width,
+                _ => ends.push(*width),
+            }
+        }
+        ends.len()
+    }
+
+    #[test]
+    fn the_phone_head_is_one_name_line_over_two_lines_of_chips() {
+        // A 12px chip character and the chip's padding, a 21px bold name character, and the `?`
+        // and dots with the gap before them, in px.
+        const CHIP_CHAR: f32 = 7.2;
+        const CHIP_PADDING: f32 = 14.0;
+        const NAME_CHAR: f32 = 13.0;
+        const NAME_TAIL: f32 = 68.0;
+        let chips = FACT_GHOSTS.map(|(_, chars)| f32::from(chars) * CHIP_CHAR + CHIP_PADDING);
+        // The words go on until they hold the characters asked for, so the name can run up to
+        // its longest word past them.
+        let name = f32::from(PHONE_TITLE_CHARS + 2) * NAME_CHAR + NAME_TAIL;
+        for window in [360.0, 390.0, 430.0] {
+            let row = window - 32.0;
+            assert_eq!(lines(&chips, row), 2, "chips in a {window}px window");
+            assert!(
+                name <= row,
+                "the name and its buttons in a {window}px window"
+            );
+        }
     }
 
     #[test]
