@@ -12,7 +12,8 @@ use std::collections::HashSet;
 use components::deck_cursor::use_row_list_cursor;
 use components::icons::{DockIcon, PLUS};
 use components::{
-    CreateDeckButton, DeckGroups, DeckListControls, LoadFailed, TOAST_LONG, use_title_in_header,
+    CreateDeckButton, DeckGroups, DeckListControls, LoadFailed, TOAST_LONG, use_kept,
+    use_kept_scroll, use_title_in_header,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -36,6 +37,9 @@ use crate::inbound::telemetry;
 use crate::outbound::deck_sort_store::DeckSortStore;
 use crate::outbound::session_store::SessionStore;
 
+/// An anchor inside the box the list scrolls in.
+const LIST_SCROLLERS: [&str; 1] = [".deck-list-stack"];
+
 /// The deck list screen.
 #[component]
 pub fn DeckList() -> Element {
@@ -52,16 +56,17 @@ pub fn DeckList() -> Element {
     let title_in_header = use_title_in_header();
     let mut hint_fired = use_signal(|| false);
 
-    let mut group_by = use_signal(GroupBy::default);
+    // Back from a deck finds the list as it was left: its groups, folds, picks and scroll.
+    let mut group_by = use_kept("decks group_by", GroupBy::default);
     // The order Decks was last left in, from browser storage.
     let mut sort = use_signal(|| DeckSortStore::browser().load());
     let mut set_sort = move |next| {
         sort.set(next);
         DeckSortStore::browser().save(next);
     };
-    let mut collapsed: Signal<HashSet<String>> = use_signal(HashSet::new);
-    let mut show = use_signal(Show::default);
-    let mut tags_open = use_signal(|| false);
+    let mut collapsed: Signal<HashSet<String>> = use_kept("decks collapsed", HashSet::new);
+    let mut show = use_kept("decks show", Show::default);
+    let mut tags_open = use_kept("decks tags_open", || false);
 
     // The user, so the Create gate reads a current verification state. A
     // failure only logs.
@@ -101,6 +106,9 @@ pub fn DeckList() -> Element {
                 })
                 .await
         });
+
+    let listed = use_memo(move || matches!(&*decks.read(), Some(Ok(_))));
+    use_kept_scroll("decks scroll", &LIST_SCROLLERS, listed.into());
 
     // The hint teaches the chip rows, which an empty list hides, so it waits
     // for a list with decks.

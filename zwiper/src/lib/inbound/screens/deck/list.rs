@@ -6,8 +6,8 @@
 //! lists the rows alone; a "Sort" row whose key chips and direction chip match
 //! the filter sheet's Sort by and Sort order; and an unlabeled color row seeded
 //! from the decks themselves (color pips, deck tags, descriptive tags) with All
-//! as the reset. Group by and Show last one visit; the sort lasts the session, in
-//! `DeckSortMemory`.
+//! as the reset. Group by, Show and the folds last one visit, which Back from a deck returns
+//! to, scrolled where it was; the sort lasts the session, in `DeckSortMemory`.
 //!
 //! What the screen knows and does is `zwipe_ui::screens::deck_list`; this
 //! file draws its state and performs its effects.
@@ -15,7 +15,9 @@
 use std::collections::HashSet;
 
 use components::icons::{self};
-use components::{DeckGroups, DeckListControls, DockAction, LoadFailed, use_settle};
+use components::{
+    DeckGroups, DeckListControls, DockAction, LoadFailed, use_kept, use_kept_scroll, use_settle,
+};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use dioxus_primitives::toast::{Toasts, use_toast};
@@ -144,13 +146,16 @@ fn route(destination: Destination) -> Router {
     }
 }
 
+/// An anchor inside the box the list scrolls in.
+const LIST_SCROLLERS: [&str; 1] = [".deck-list-stack"];
+
 /// Screen displaying all user's decks with navigation to view/edit.
 #[component]
 pub fn DeckList() -> Element {
     use_settle();
     let sort_memory: DeckSortMemory = use_context();
     let driver = Driver {
-        model: use_signal(|| State::with_sort(*sort_memory.0.peek())),
+        model: use_kept("decks model", || State::with_sort(*sort_memory.0.peek())),
         navigator: use_navigator(),
         toast: use_toast(),
         authed: use_authed(Screen::Deck(DeckScreen::List)),
@@ -164,8 +169,11 @@ pub fn DeckList() -> Element {
     let session = driver.session;
 
     // Refreshes the user, so email_verified_at is current without re-login,
-    // and fetches the decks, once per mount.
-    use_effect(move || driver.dispatch(Action::Load));
+    // and fetches the decks, once per mount and before the first draw, so a list
+    // kept for Back never shows its old decks.
+    use_hook(move || driver.dispatch(Action::Load));
+    let listed = use_memo(move || driver.model.read().status() == Status::Loaded);
+    use_kept_scroll("decks scroll", &LIST_SCROLLERS, listed.into());
 
     // Snapshot the model once per render.
     let state = driver.model.read();
