@@ -137,3 +137,42 @@ fn every_horizontal_chart_cell_carries_its_width_class() {
         );
     }
 }
+
+/// A phone's deck Profile, on the web and in the app.
+const PHONE_ROWS: &[Row] = &[
+    (
+        "",
+        ":is(.deck-page-split, .deck-profile-column)",
+        Want::Has("--chart-count-w: 3.5rem;"),
+        "a phone's charts share one count column, so their bars end together",
+    ),
+    (
+        "",
+        ":is(.deck-page-split, .deck-profile-column)",
+        Want::Has("--color-bar-count-width: var(--chart-count-w);"),
+        "a color row's count takes the shared column",
+    ),
+    (
+        "",
+        ":is(.deck-page-split, .deck-profile-column) .fulfillment-count",
+        Want::Has("calc(var(--chart-count-w) - 1rem - var(--space-2))"),
+        "a fulfillment row's check and share together fill the count column",
+    ),
+    (
+        "",
+        ".chart-label",
+        Want::Has("align-self: flex-start;"),
+        "a chart's heading starts at its chart's left edge",
+    ),
+    (
+        "",
+        ".color-chart",
+        Want::Has("padding: 0 var(--space-4);"),
+        "a chart starts on the edge of the rows over it",
+    ),
+];
+
+#[test]
+fn a_phone_s_bars_end_together_under_headings_at_the_left() {
+    sheet_rows::check("magic.css", include_str!("../assets/magic.css"), PHONE_ROWS);
+}

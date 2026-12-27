@@ -780,3 +780,30 @@ fn a_loading_grid_keeps_the_footer_under_the_window() {
         RESULTS_GHOST_ROWS,
     );
 }
+
+/// A set's and a search's cards, and Home's columns.
+const EDGE_ROWS: &[Row] = &[
+    (
+        "",
+        ".deck-stacks.card-list-results",
+        Want::Has("justify-content: space-between;"),
+        "the cards start under the title and end at the page's right edge",
+    ),
+    (
+        "",
+        ".deck-stacks.card-list-results",
+        Want::Has("repeat(auto-fill,"),
+        "a few results keep to the columns from the left",
+    ),
+    (
+        "@media (min-width: 700px) {",
+        ".home-page:has(> .home-head > .home-colors):has(> .home-split > .home-week) > :is(.home-head, .home-split)",
+        Want::Has("grid-template-columns: subgrid;"),
+        "Home's Playstyle and This week share one left edge",
+    ),
+];
+
+#[test]
+fn a_card_grid_and_home_s_columns_keep_the_page_s_edges() {
+    sheet_rows::check("magic.css", include_str!("../assets/magic.css"), EDGE_ROWS);
+}

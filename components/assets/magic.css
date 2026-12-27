@@ -3410,13 +3410,13 @@ h1.changelog-title {
     padding: 0 var(--space-4);
 }
 
-/* A deck chart of color rows: the label over the rows, in the Mana section's
+/* A deck chart of color rows: the label over the rows, in the section rows'
    side padding. */
 .color-chart {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
-    padding: 0 var(--space-3);
+    padding: 0 var(--space-4);
 }
 
 /* Inside a deck chart the bars take the chart's own side padding. */
@@ -3568,13 +3568,26 @@ h1.changelog-title {
     }
 }
 
-/* A chart's title: an h3 on the type scale (16px bold), centered over its
-   chart with its "?" beside it at the button's own margin. */
+/* A chart's title: an h3 on the type scale (16px bold), at the section
+   rows' left edge, 4px in from the chart's own, with its "?" beside it at
+   the button's own margin. */
 .chart-label {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    align-self: center;
+    align-self: flex-start;
+    margin-left: calc(var(--space-4) - var(--space-3));
+}
+
+/* Draw odds' heading stands between its turn buttons, and the three start at
+   that edge together. */
+:has(> .stepper-btn):has(> .chart-label) {
+    align-self: flex-start;
+    margin-left: calc(var(--space-4) - var(--space-3));
+}
+
+/* A color chart sits in by the full amount itself. */
+:is(.color-chart, :has(> .stepper-btn)) > .chart-label {
+    margin-left: 0;
 }
 
 .chart-title {
@@ -4062,7 +4075,7 @@ html.keyboard-up .swipe-dock-pair {
 /* Where the title is on the page (the wide web), it sits a section's gap
    under the nav like every screen's title, which the screen's content
    padding leaves short. */
-.home-page:has(> .home-head > .screen-title) {
+.home-page:has(> .home-head .screen-title) {
     padding-top: calc(var(--space-5) - var(--space-4));
 }
 
@@ -4078,7 +4091,11 @@ html.keyboard-up .swipe-dock-pair {
     gap: var(--space-3) var(--space-6);
 }
 
-.home-head > .screen-title {
+.home-head-start {
+    display: contents;
+}
+
+.home-head .screen-title {
     flex: none;
     align-self: flex-start;
     margin: 0;
@@ -4088,7 +4105,8 @@ html.keyboard-up .swipe-dock-pair {
 /* While it is unknown whether the account is new, all but the title keeps out
    of sight, so everything is first seen where it stays. */
 .home-waiting > :not(.home-head),
-.home-waiting > .home-head > :not(.screen-title) {
+.home-waiting > .home-head > :not(.home-head-start),
+.home-waiting > .home-head > .home-head-start > :not(.screen-title) {
     visibility: hidden;
 }
 
@@ -4098,9 +4116,57 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 @media (max-width: 599px) {
-    .home-head > .screen-title,
+    .home-head .screen-title,
     .home-head > .home-colors {
         flex-basis: 100%;
+    }
+}
+
+/* From where the foot takes two columns, the header line and the columns at
+   the page's foot share one grid, so Playstyle starts on This week's edge.
+   The first column holds the title and the counts, which may run into half
+   the gap, and is a plain share of the page while they fit it. Nothing else
+   sizes the columns. */
+@media (min-width: 700px) {
+    .home-page:has(> .home-head > .home-colors):has(> .home-split > .home-week) {
+        display: grid;
+        grid-template-columns: minmax(max-content, 1fr) minmax(0, 1fr);
+        column-gap: var(--space-6);
+        align-content: start;
+    }
+
+    .home-page:has(> .home-head > .home-colors):has(> .home-split > .home-week) > * {
+        grid-column: 1 / -1;
+        min-width: 0;
+    }
+
+    .home-page:has(> .home-head > .home-colors):has(> .home-split > .home-week) > :is(.home-head, .home-split) {
+        display: grid;
+        grid-auto-flow: row;
+        grid-template-columns: subgrid;
+    }
+
+    .home-page:has(> .home-head > .home-colors):has(> .home-split > .home-week) > .home-head > .home-head-start {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--space-6);
+        margin-right: calc(-1 * var(--space-3));
+    }
+
+    .home-page:has(> .home-head > .home-colors):has(> .home-split > .home-week) > .home-head > .home-colors {
+        grid-column: 2 / -1;
+        min-width: 0;
+    }
+
+    .home-page:has(> .home-head > .home-colors):has(> .home-split > .home-week) > :not(.home-head, .home-split),
+    .home-page:has(> .home-head > .home-colors):has(> .home-split > .home-week) > .home-split > * {
+        contain: inline-size;
+    }
+}
+
+@media (min-width: 1100px) {
+    .home-page:has(> .home-head > .home-colors):has(> .home-split > .home-week) {
+        grid-template-columns: minmax(max-content, 1fr) minmax(0, 1fr) minmax(0, 1fr);
     }
 }
 
@@ -5942,9 +6008,27 @@ html.keyboard-up .swipe-dock-pair {
 /* On a phone's deck Profile (the web's split page, the app's Profile
    column) the horizontal charts share one label column, as the wide side
    column's do, so Types, Card roles and Oracle tags start their bars at one
-   edge. A word label wraps in it; a chip ends in an ellipsis. */
+   edge, and one count column, so every bar ends at one. A word label wraps in it; a chip ends in an ellipsis. */
 :is(.deck-page-split, .deck-profile-column) {
     --chart-label-w: 7.5rem;
+    --chart-count-w: 3.5rem;
+    --color-bar-count-width: var(--chart-count-w);
+}
+
+/* Color and target rows sit in 4px more than a chart does, so a narrower
+   count ends their bars on the charts' own edge. */
+:is(.deck-page-split, .deck-profile-column) :is(.color-chart, .target-bars) {
+    --chart-count-w: 3.25rem;
+    --color-bar-count-width: 3.25rem;
+}
+
+/* A fulfillment row's check and share fill the count column together. */
+:is(.deck-page-split, .deck-profile-column) .fulfillment-check {
+    width: 1rem;
+}
+
+:is(.deck-page-split, .deck-profile-column) .fulfillment-count {
+    width: calc(var(--chart-count-w) - 1rem - var(--space-2));
 }
 
 :is(.deck-page-split, .deck-profile-column) .chart-row-label {
@@ -6100,9 +6184,9 @@ html.keyboard-up .swipe-dock-pair {
         justify-self: end;
     }
 
-    /* The rows sit in by the panel's padding, a little more than a chart's, so
-       a narrower count ends their tracks on the charts' own edge. */
-    .deck-side .target-bars {
+    /* Color and target rows sit in 4px more than a chart does, so a narrower
+       count ends their bars on the charts' own edge. */
+    .deck-side :is(.color-chart, .target-bars) {
         --chart-count-w: 3.25rem;
     }
 
@@ -8043,15 +8127,16 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
 
 /* Its own grid, so the app, which loads no deck page sheet, lays it out
    too; two columns on a phone, each about half the screen, as the deck's
-   stacks are. Under .deck-stacks, so the deck page's own grid, which loads
-   after this sheet on the web, gives way. */
+   stacks are. The columns spread to both edges of the page, and a short last
+   row keeps to them from the left. Under .deck-stacks, so the deck page's own
+   grid, which loads after this sheet on the web, gives way. */
 .deck-stacks.card-list-results {
     display: grid;
     width: 100%;
-    grid-template-columns: repeat(auto-fit, minmax(12.5rem, 15rem));
+    grid-template-columns: repeat(auto-fill, minmax(12.5rem, 15rem));
     gap: var(--space-2) var(--space-4);
     align-items: start;
-    justify-content: center;
+    justify-content: space-between;
 }
 
 @media (max-width: 599px) {

@@ -79,18 +79,20 @@ pub fn HomePage(
         div { class,
             if !(in_header && new) {
                 div { class: "home-head",
-                    if !in_header {
-                        ScreenTitle { title: home::TITLE, on_hint: move |()| on_hint.call(()) }
-                    }
-                    if has_activity {
-                        HomeCounts {
-                            figures,
-                            scope,
-                            href,
-                            on_go,
-                            on_scope,
-                            failed: counts_failed,
-                            on_retry: on_retry_counts,
+                    div { class: "home-head-start",
+                        if !in_header {
+                            ScreenTitle { title: home::TITLE, on_hint: move |()| on_hint.call(()) }
+                        }
+                        if has_activity {
+                            HomeCounts {
+                                figures,
+                                scope,
+                                href,
+                                on_go,
+                                on_scope,
+                                failed: counts_failed,
+                                on_retry: on_retry_counts,
+                            }
                         }
                     }
                     if has_play_style {

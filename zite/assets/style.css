@@ -1802,13 +1802,12 @@ nav > .zite-nav-back .app-nav-back-icon {
     margin: 0;
 }
 
-/* The grid fits up to five cards at their widest, as the web app's does. */
+/* The cards run the page's width, as the web app's do. */
 .zite-card-list {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
     width: 100%;
-    max-width: calc(5 * 15rem + 4 * var(--space-4) + 2 * var(--space-4));
     margin: 0 auto;
     padding: var(--space-3) 0;
     box-sizing: border-box;
