@@ -40,17 +40,12 @@ pub fn store_actions(links: Vec<BuyLink>) -> Vec<DialogAction> {
         .collect()
 }
 
-/// The one store dialog, open while `open`: `title` and `body`, Close, and each store's link in
+/// The one store dialog, open while `open`: `title`, Close, and each store's link in
 /// `links`, which send the cards there.
 #[component]
-pub fn StoreDialog(
-    open: Signal<bool>,
-    title: String,
-    body: String,
-    links: Vec<BuyLink>,
-) -> Element {
+pub fn StoreDialog(open: Signal<bool>, title: String, links: Vec<BuyLink>) -> Element {
     rsx! {
-        AlertDialog { open, title, actions: store_actions(links), "{body}" }
+        AlertDialog { open, title, actions: store_actions(links) }
     }
 }
 

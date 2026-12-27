@@ -572,7 +572,6 @@ pub(crate) fn DeckPageBody(
             StoreDialog {
                 open: deck_buy_open,
                 title: buy::DECK_TITLE.to_owned(),
-                body: buy::DECK_BODY.to_owned(),
                 links,
             }
         }

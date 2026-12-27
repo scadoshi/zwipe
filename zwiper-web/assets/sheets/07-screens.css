@@ -1763,6 +1763,11 @@ form.deck-form {
     }
 }
 
+/* A dialog with nothing under its title closes the gap its text would take. */
+.alert-dialog-description:empty {
+    display: none;
+}
+
 /* A hint grows to fit its text, up to a margin short of the window. One
    taller than that keeps its title and buttons in place and scrolls its
    body between the rules, which stops at either end with no bounce (iOS

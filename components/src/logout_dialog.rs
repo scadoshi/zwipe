@@ -1,7 +1,7 @@
 //! The Log out confirmation, from the menu on the web and in the app.
 
 use dioxus::prelude::*;
-use zwipe_ui::screens::account::{CANCEL, LOG_OUT, LOG_OUT_BODY};
+use zwipe_ui::screens::account::{CANCEL, LOG_OUT, LOG_OUT_TITLE};
 
 use crate::{AlertDialog, DialogAction};
 
@@ -11,7 +11,7 @@ pub fn LogoutDialog(open: Signal<bool>, on_confirm: Callback<()>) -> Element {
     rsx! {
         AlertDialog {
             open,
-            title: LOG_OUT,
+            title: LOG_OUT_TITLE,
             actions: vec![
                 DialogAction::Dismiss(CANCEL.into()),
                 DialogAction::Confirm {
@@ -20,7 +20,6 @@ pub fn LogoutDialog(open: Signal<bool>, on_confirm: Callback<()>) -> Element {
                     on_confirm,
                 },
             ],
-            {LOG_OUT_BODY}
         }
     }
 }

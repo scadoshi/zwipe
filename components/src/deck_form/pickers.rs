@@ -401,7 +401,6 @@ pub(super) fn DiscardAsk(model: ReadSignal<State>, on_action: EventHandler<Actio
                     on_confirm: Callback::new(move |()| on_action.call(Action::DiscardPicker)),
                 },
             ],
-            {pickers::DISCARD_BODY}
         }
     }
 }

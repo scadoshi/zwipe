@@ -45,8 +45,8 @@ pub const PASSWORD_MASK: &str = "•••••••";
 /// The button that asks to log out, the Account list's last row.
 pub const LOG_OUT: &str = "Log out";
 
-/// The Log out dialog's line.
-pub const LOG_OUT_BODY: &str = "Are you sure you want to log out?";
+/// The Log out dialog's title.
+pub const LOG_OUT_TITLE: &str = "Log out?";
 
 /// The title of the panel at the foot of the screen that holds Delete account.
 pub const DANGER_ZONE: &str = "Danger zone";
@@ -207,7 +207,7 @@ impl Dialog {
         match self {
             Self::ConfirmPassword => "This logs you out on all other devices.",
             Self::DeleteAccount => {
-                "This will permanently delete your account, all decks, and all card data. This can't be undone."
+                "This deletes your account, all decks and all card data. This can't be undone."
             }
             Self::CancelChange => "The link we sent stops working.",
         }

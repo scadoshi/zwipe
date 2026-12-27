@@ -25,17 +25,8 @@ pub const CART_LABEL: &str = "Buy";
 /// The store dialog's title for one card.
 pub const CARD_TITLE: &str = "Buy card";
 
-/// The store dialog's body for one card.
-pub const CARD_BODY: &str = "Buy this card from a retailer.";
-
 /// The store dialog's title for the whole deck.
 pub const DECK_TITLE: &str = "Buy deck";
-
-/// The store dialog's body for the whole deck.
-pub const DECK_BODY: &str = "Buy this deck's cards from a retailer.";
-
-/// The store dialog's body for a card group's cards, a List band's or a stack's.
-pub const GROUP_BODY: &str = "Buy this group's cards from a retailer.";
 
 /// A retailer link in the store dialog.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

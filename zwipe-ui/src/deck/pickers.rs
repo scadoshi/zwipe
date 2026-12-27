@@ -17,20 +17,16 @@ use crate::toast::{Toast, ToastKind};
 pub const PICKER_BAR_HINT: &str = "Hint";
 
 /// The format picker's bar before a tap.
-pub const FORMAT_BAR_EMPTY: &str = "Pick a format to see its details here.";
+pub const FORMAT_BAR_EMPTY: &str = "Pick a format to see its details";
 
 /// The deck tag picker's bar before a tap.
-pub const DECK_TAG_BAR_EMPTY: &str = "Pick a tag to see its definition here.";
+pub const DECK_TAG_BAR_EMPTY: &str = "Pick a tag to see what it means";
 
 /// The oracle tag picker's bar before a tap.
-pub const ORACLE_TAG_BAR_EMPTY: &str =
-    "Pick a tag to see what it means. Picking a deck tag pre-selects some of these for you.";
+pub const ORACLE_TAG_BAR_EMPTY: &str = "Pick a tag to see what it means";
 
 /// The oracle tag picker's bar for a tag the catalog has no description for.
 pub const ORACLE_TAG_NO_DESCRIPTION: &str = "No description for this tag.";
-
-/// The discard dialog's body, under [`Picker::discard_title`].
-pub const DISCARD_BODY: &str = "The form goes back to how it was when you opened this.";
 
 /// The discard dialog's button that keeps the picks and the picker open, so changes still wait for ✓.
 pub const KEEP: &str = "Keep editing";

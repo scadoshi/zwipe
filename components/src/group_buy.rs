@@ -51,7 +51,6 @@ pub fn GroupBuyDialog(group_buy: GroupBuy) -> Element {
         StoreDialog {
             open: group_buy.open,
             title,
-            body: buy::GROUP_BODY.to_owned(),
             links,
         }
     }

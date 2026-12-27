@@ -918,12 +918,9 @@ fn the_copy_matches_the_app() {
     );
     assert_eq!(
         SHARE_SHARED,
-        "Anyone with the link can view this deck. Stop sharing disables the link; sharing again creates a new one."
+        "Anyone with the link can view it. Stopping ends this link for good."
     );
-    assert_eq!(
-        SHARE_UNSHARED,
-        "Anyone with the link can view this deck. You can stop sharing at any time."
-    );
+    assert_eq!(SHARE_UNSHARED, "Anyone with the link can view it.");
     assert_eq!(
         [COPY_LINK, STOP_SHARE, CREATE_LINK],
         ["Copy link", "Stop sharing", "Create link"]

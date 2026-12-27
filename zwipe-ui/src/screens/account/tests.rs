@@ -863,10 +863,7 @@ fn the_copy_matches_the_app() {
             "Confirm"
         )
     );
-    assert_eq!(
-        (LOG_OUT, LOG_OUT_BODY),
-        ("Log out", "Are you sure you want to log out?")
-    );
+    assert_eq!((LOG_OUT, LOG_OUT_TITLE), ("Log out", "Log out?"));
     assert_eq!(
         (
             Dialog::DeleteAccount.title(),
@@ -875,7 +872,7 @@ fn the_copy_matches_the_app() {
         ),
         (
             "Delete account?",
-            "This will permanently delete your account, all decks, and all card data. This can't be undone.",
+            "This deletes your account, all decks and all card data. This can't be undone.",
             "Delete"
         )
     );

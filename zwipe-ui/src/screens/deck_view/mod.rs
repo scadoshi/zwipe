@@ -50,11 +50,11 @@ pub const CLONE_SAVE: &str = "Save";
 pub const CLONE_BUSY: &str = "Cloning…";
 
 /// The Share dialog's line while the deck has a link.
-pub const SHARE_SHARED: &str = "Anyone with the link can view this deck. Stop sharing disables the link; sharing again creates a new one.";
+pub const SHARE_SHARED: &str =
+    "Anyone with the link can view it. Stopping ends this link for good.";
 
 /// The Share dialog's line while the deck has no link.
-pub const SHARE_UNSHARED: &str =
-    "Anyone with the link can view this deck. You can stop sharing at any time.";
+pub const SHARE_UNSHARED: &str = "Anyone with the link can view it.";
 
 /// The Share dialog's button that copies the live link.
 pub const COPY_LINK: &str = "Copy link";

@@ -192,12 +192,12 @@ pub fn DeckDialogsHost(
 
     let (share_body, share_actions) = if share_token().is_some() {
         (
-            "Anyone with the link can view this deck. Stop sharing disables the link; sharing again creates a new one.",
+            deck_view::SHARE_SHARED,
             components::shared_link_actions(copy_shared, stop_share),
         )
     } else {
         (
-            "Anyone with the link can view this deck. You can stop sharing at any time.",
+            deck_view::SHARE_UNSHARED,
             vec![DialogAction::Dismiss("Close".into()), create_link.into()],
         )
     };
