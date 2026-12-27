@@ -443,7 +443,7 @@ body {
    scrollbar gutter the same way: its right edge sits on the bands' edge.
    A pair of docks and a swipe screen's bottom row are the fixed boxes
    there (their docks sit static inside them), so the gutter moves them. */
-.web-scroll-screen .action-dock {
+.web-scroll-screen .action-dock:where(:not(.sheet-dock)) {
     right: var(--scrollbar-w, 0px);
 }
 
