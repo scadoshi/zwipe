@@ -170,17 +170,8 @@ fn color(code: &str, decks: u32) -> HttpColorAffinity {
 #[test]
 fn color_lines_name_each_color_and_count_decks() {
     let lines = color_lines(&[color("R", 3), color("G", 1)], 4);
-    assert_eq!(
-        lines,
-        vec![
-            "You build in red (3 of your 4 decks)",
-            "You build in green (1 of your 4 decks)"
-        ]
-    );
-    assert_eq!(
-        color_lines(&[color("W", 1)], 1),
-        vec!["You build in white (1 of your 1 deck)"]
-    );
+    assert_eq!(lines, vec!["Red, 3 of 4 decks", "Green, 1 of 4 decks"]);
+    assert_eq!(color_lines(&[color("W", 1)], 1), vec!["White, 1 of 1 deck"]);
 }
 
 #[test]

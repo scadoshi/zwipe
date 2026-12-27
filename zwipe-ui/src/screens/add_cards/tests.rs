@@ -283,7 +283,7 @@ fn an_empty_search_says_why_on_the_ghost_alone() {
     );
     assert_eq!(
         state.ghost_synergy_note(),
-        Some("Synergy is on. Turn it off to search everything."),
+        Some("Synergy is on"),
         "and that Synergy may be the reason"
     );
 
@@ -1380,19 +1380,16 @@ fn the_copy_matches_the_app() {
     );
     assert_eq!(
         STACK_LIMIT_REACHED,
-        "Card stack limit reached. Start a new search to continue."
+        "Stack limit reached. Start a new search"
     );
     assert_eq!(
         STACK_LIMIT_NEAR,
         "Approaching the card stack limit. Start a new search to continue."
     );
-    assert_eq!(
-        SYNERGY_WARMING,
-        "Synergy warming up; showing all cards for now"
-    );
+    assert_eq!(SYNERGY_WARMING, "Synergy isn't ready. Showing all cards");
     assert_eq!(
         SYNERGY_SPENT,
-        "That's every synergy pick. Showing cards like your deck"
+        "No synergy picks left. Showing cards like your deck"
     );
     assert_eq!((QUICK, NORMAL), (crate::toast::QUICK, crate::toast::NORMAL));
 }

@@ -717,7 +717,7 @@ fn reasons_draw_nothing_without_a_tag_or_color() {
         reasons(&colors_only, 3),
         Some(Reasons {
             tags: None,
-            colors: vec!["You build in red (2 of your 3 decks)".to_owned()],
+            colors: vec!["Red, 2 of 3 decks".to_owned()],
         })
     );
 
@@ -775,7 +775,7 @@ fn the_copy_matches_the_app() {
     );
     assert_eq!(CANCEL, "Cancel");
     assert_eq!(CLEAR, "Clear");
-    assert_eq!(ADDED, "Added to your commander maybeboard");
+    assert_eq!(ADDED, "Added to maybeboard");
     assert_eq!(SKIPPED, "Skipped for a week");
     assert_eq!(SKIPS_CLEARED, "Skips cleared");
     let titles: Vec<&str> = Section::ALL.into_iter().map(Section::title).collect();

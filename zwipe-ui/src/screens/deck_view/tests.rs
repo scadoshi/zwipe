@@ -913,10 +913,6 @@ fn the_copy_matches_the_app() {
     );
     assert_eq!([CLOSE, CANCEL], ["Close", "Cancel"]);
     assert_eq!(
-        CLONE_BODY,
-        "Make an exact copy of your deck under a new name."
-    );
-    assert_eq!(
         [CLONE_NAME_LABEL, CLONE_SAVE, CLONE_BUSY],
         ["New deck name", "Save", "Cloning…"]
     );
@@ -934,7 +930,7 @@ fn the_copy_matches_the_app() {
     );
     assert_eq!(
         CLEAR_SKIPS_BODY,
-        "Skipped cards come back on their own after a week, and removed cards after a month. Clearing brings them all back now. This can't be undone."
+        "Brings back every skipped and removed card now. This can't be undone."
     );
     assert_eq!([CLEAR_SKIPS, DELETE], ["Clear skips", "Delete"]);
 }

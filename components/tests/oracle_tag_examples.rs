@@ -71,17 +71,11 @@ fn the_examples_ask_for_the_tag_s_first_page_and_deal_it() {
 #[test]
 fn a_failed_reply_says_there_are_no_examples_yet() {
     let html = render(|| examples(None));
-    assert!(
-        html.contains("No example cards for this tag yet."),
-        "{html}"
-    );
+    assert!(html.contains("No examples yet"), "{html}");
 }
 
 #[test]
 fn an_empty_reply_says_there_are_no_examples_yet() {
     let html = render(|| examples(Some(Vec::new())));
-    assert!(
-        html.contains("No example cards for this tag yet."),
-        "{html}"
-    );
+    assert!(html.contains("No examples yet"), "{html}");
 }

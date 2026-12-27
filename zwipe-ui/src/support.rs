@@ -68,10 +68,7 @@ mod tests {
     #[test]
     fn the_copy_matches_the_app() {
         assert_eq!(TITLE, "Help & feedback");
-        assert_eq!(
-            body(),
-            "Reach the team at support@zwipe.net or join the community."
-        );
+        assert_eq!(body(), "support@zwipe.net");
         assert_eq!(GLYPH, "!");
         assert_eq!(BUTTON_LABEL, "Help and feedback");
         assert_eq!(CLOSE, "Close");

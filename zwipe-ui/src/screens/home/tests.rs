@@ -2331,18 +2331,15 @@ fn the_summary_weighs_the_week_against_the_same_days_last_week() {
     };
     assert_eq!(
         with(312, 272),
-        "312 swipes, 40 more than the same days last week"
+        "312 swipes, 40 more than this time last week"
     );
-    assert_eq!(
-        with(10, 12),
-        "10 swipes, 2 fewer than the same days last week"
-    );
-    assert_eq!(with(7, 7), "7 swipes, same as last week by this day");
+    assert_eq!(with(10, 12), "10 swipes, 2 fewer than this time last week");
+    assert_eq!(with(7, 7), "7 swipes, same as this time last week");
     assert_eq!(with(1, 0), "1 swipe", "nothing to weigh against");
     assert_eq!(with(101, 0), "101 swipes", "nothing to weigh against");
     assert_eq!(with(0, 30), NO_SWIPES, "no zeros while the week has none");
     assert_eq!(
         midweek().summary(),
-        "19 swipes, 14 more than the same days last week"
+        "19 swipes, 14 more than this time last week"
     );
 }

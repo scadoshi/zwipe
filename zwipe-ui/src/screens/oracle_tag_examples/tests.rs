@@ -256,7 +256,7 @@ fn the_copy_matches_the_app() {
             "Examples",
             "Example cards",
             "No cards left. Swipe down to go back.",
-            "No example cards for this tag yet.",
+            "No examples yet",
             "Already at the first card",
             "Back"
         ]

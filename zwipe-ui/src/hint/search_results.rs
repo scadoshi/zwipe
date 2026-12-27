@@ -32,7 +32,7 @@ mod tests {
         assert_eq!(hint.title, "Search");
         assert_eq!(
             hint.plain(),
-            "Every card that matches your search.\nSelect one to swipe through the results from it, with its details and stats.\narrow-left goes to the next card, arrow-down back one."
+            "Select a card to swipe on from it.\narrow-left goes to the next card, arrow-down back one."
         );
     }
 }

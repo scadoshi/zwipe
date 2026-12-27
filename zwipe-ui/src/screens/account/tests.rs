@@ -859,7 +859,7 @@ fn the_copy_matches_the_app() {
         ),
         (
             "Change password?",
-            "Changing your password will log you out on all other devices.",
+            "This logs you out on all other devices.",
             "Confirm"
         )
     );
@@ -1105,7 +1105,7 @@ fn the_cancel_copy_reads_as_the_app_s() {
         ),
         (
             "Cancel email change?",
-            "Your email stays as it is. The link sent to the new address stops working.",
+            "The link we sent stops working.",
             "Cancel change"
         )
     );

@@ -660,7 +660,7 @@ fn the_copy_matches_the_app() {
     assert_eq!(LIST_TITLE, "Commanders");
     assert_eq!(NO_COMMANDERS, "No commanders");
     assert_eq!(NO_MATCH, "No commanders match");
-    assert_eq!(LOAD_FAILED, "Couldn't load your commander maybeboard");
+    assert_eq!(LOAD_FAILED, "Couldn't load your maybeboard");
 }
 
 #[test]

@@ -504,10 +504,7 @@ mod tests {
     #[test]
     fn the_synergy_note_says_why_synergy_found_nothing() {
         assert_eq!(synergy_note(false, true), None);
-        assert_eq!(
-            synergy_note(true, false),
-            Some("Synergy is on. Turn it off to search everything.")
-        );
+        assert_eq!(synergy_note(true, false), Some("Synergy is on"));
         assert_eq!(
             synergy_note(true, true),
             Some("Synergy is warming up, so all cards were searched")

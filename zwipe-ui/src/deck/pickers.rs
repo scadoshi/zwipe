@@ -688,10 +688,6 @@ mod tests {
         let deck_tags = Picker::DeckTags.hint();
         assert_eq!(deck_tags.title, "Deck tags");
         assert_eq!(deck_tags.blocks[..3], HintTopic::DeckTags.blocks()[..]);
-        assert_eq!(
-            deck_tags.blocks[3].plain(),
-            "Pick a tag to add or remove it. The bar up top shows what it means"
-        );
         assert_eq!(Picker::OracleTags.hint(), HintTopic::OracleTags.content());
     }
 

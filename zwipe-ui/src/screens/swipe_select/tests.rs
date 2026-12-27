@@ -1074,8 +1074,8 @@ fn the_copy_matches_the_app() {
     assert_eq!(REFRESH, "Refresh");
     assert_eq!(SKIPPED, "Skipped");
     assert_eq!(CANT_SAVE, "This card can't be saved");
-    assert_eq!(SAVED, "Added to your commander maybeboard");
-    assert_eq!(UNSAVED, "Removed from your commander maybeboard");
+    assert_eq!(SAVED, "Added to maybeboard");
+    assert_eq!(UNSAVED, "Removed from maybeboard");
     assert_eq!(NOTHING_TO_UNDO, "Nothing to undo");
     assert_eq!(UNDID_SKIP, "Undid skip");
     assert_eq!(STACK_REFRESHED, "Stack refreshed");

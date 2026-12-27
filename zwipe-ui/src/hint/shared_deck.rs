@@ -25,9 +25,6 @@ mod tests {
     fn the_hint_names_the_cart_by_its_icon() {
         let hint = content();
         assert_eq!(hint.title, "Shared deck");
-        assert_eq!(
-            hint.plain(),
-            "Someone shared this deck with you.\nSelect a card for its details. cart buys the cards you want."
-        );
+        assert_eq!(hint.plain(), "cart buys the cards you want.");
     }
 }

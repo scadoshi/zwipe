@@ -749,7 +749,7 @@ mod tests {
                 "Activity counts your swipes and Playstyle shows the colors your decks lean on",
                 "Recent decks shows your latest three. Create deck starts one; the Decks page in the nav has the full list",
                 "This week charts your swipes by day, and Explore has what's new",
-                "person Account has your email and password, cog Settings sets which cards show, and palette picks your theme",
+                "person Account, cog Settings, palette Theme",
                 "Verify your email in Account to lift the deck and card limits",
             ]
         );
@@ -782,15 +782,11 @@ mod tests {
             [
                 "Cards browses, adds and removes cards",
                 "In the dock, pencil changes the name, format, command zone, tags and targets",
-                "more beside the name shares, buys, clones, imports, exports, clears skips and deletes",
-                "Warnings flag rule problems, each with a quick fix",
             ]
         );
         assert_eq!(
             plain(content_for(OneTimeHint::DeckCards).unwrap()),
             [
-                "Pick a row for details, quantity and printings",
-                "Group groups the rows and Boards picks main, maybe or side",
                 "In the bar, pencil edits the deck, plus adds, minus removes, funnel filters and undo undoes",
                 "star marks up to three MVPs, and suggestions lean toward their roles",
             ]
@@ -799,7 +795,6 @@ mod tests {
             plain(content_for(OneTimeHint::AddDeckCards).unwrap()),
             [
                 "Swipe right adds, left skips for a week, up sends to the maybeboard, down or arrow-down undoes",
-                "From picks where the cards come from: Search or the maybeboard",
                 "bolt Synergy leads with cards that work with your commander. Off shows every legal card",
                 "refresh runs the search again, eye shows the card's details, and the deck count opens the deck",
             ]
@@ -905,15 +900,8 @@ mod tests {
             deck.blocks[1].plain(),
             "In the dock, pencil changes the name, format, command zone, tags and targets"
         );
-        assert_eq!(
-            deck.blocks[2].plain(),
-            "more beside the name shares, buys, clones, imports, exports, clears skips and deletes"
-        );
         let export = content_for(OneTimeHint::Export).unwrap();
-        assert_eq!(
-            export.blocks[1].plain(),
-            "The copy at the bottom right puts the decklist on your clipboard"
-        );
+        assert_eq!(export.blocks[1].plain(), "copy copies the decklist");
         let account = content_for(OneTimeHint::Profile).unwrap();
         assert_eq!(
             account.blocks[1].plain(),
@@ -956,9 +944,7 @@ mod tests {
         );
         assert_eq!(
             lines.get(lines.len().saturating_sub(2)).map(String::as_str),
-            Some(
-                "Best fit first, and it keeps dealing as you swipe. eye shows why each one was suggested"
-            )
+            Some("Best fit first. eye shows why")
         );
         assert_eq!(
             lines.last().map(String::as_str),

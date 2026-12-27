@@ -51,7 +51,7 @@ mod tests {
         assert_eq!(hint.title, "Card");
         assert_eq!(
             hint.plain(),
-            "eye shows its details, with its printings and stats.\nsend puts it in one of your decks.\nshare copies its link."
+            "eye shows its details.\nsend puts it in one of your decks.\nshare copies its link."
         );
     }
 
@@ -60,7 +60,7 @@ mod tests {
         let hint = content(false, /* eye */ true);
         assert_eq!(
             hint.plain(),
-            "eye shows its details, with its printings and stats.\nuser-plus makes an account, so you can put it in your decks.\nshare copies its link."
+            "eye shows its details.\nuser-plus makes an account.\nshare copies its link."
         );
     }
 

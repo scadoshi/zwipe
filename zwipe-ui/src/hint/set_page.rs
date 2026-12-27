@@ -34,7 +34,7 @@ mod tests {
         assert_eq!(hint.title, "Set");
         assert_eq!(
             hint.plain(),
-            "Every card in the set, in collector number order.\nSelect one to swipe through the set from it, with its details and stats.\narrow-left goes to the next card, arrow-down back one."
+            "In collector number order. Select a card to swipe on from it.\narrow-left goes to the next card, arrow-down back one."
         );
     }
 }

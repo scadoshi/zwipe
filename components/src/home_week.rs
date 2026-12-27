@@ -226,7 +226,7 @@ mod tests {
         let html = render(&midweek(16, 10));
         assert!(html.contains("<h2>This week</h2>"), "{html}");
         assert!(
-            html.contains("16 swipes, 6 more than the same days last week"),
+            html.contains("16 swipes, 6 more than this time last week"),
             "{html}"
         );
         assert_eq!(html.matches(r#"role="listitem""#).count(), 7, "{html}");
