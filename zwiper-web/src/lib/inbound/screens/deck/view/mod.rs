@@ -31,7 +31,7 @@ use zwipe_core::domain::deck::{DeckEntry, DeckProfile};
 use zwipe_core::http::contracts::deck_card::HttpPatchDeckCard;
 use zwipe_ui::deck::form::Slot;
 use zwipe_ui::deck::view::DeckView;
-use zwipe_ui::screens::deck_cards::LOAD_FAILED;
+use zwipe_ui::screens::deck_cards::{self, LOAD_FAILED};
 use zwipe_ui::screens::deck_view::{EDIT, delete_body};
 use zwipe_ui::stores::undo::UndoAction;
 use zwipe_ui::telemetry::vocabulary::{DeckScreen, Screen, component};
@@ -318,6 +318,8 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
     let failed = cards_failed() || matches!(loaded_profile, Some(Err(())));
     // Clone and Share wait for the deck: Clone's name and Share's link come from its profile.
     let profile_loaded = matches!(loaded_profile, Some(Ok(_)));
+    let holds_featured =
+        deck_cards::holds_featured(loaded_profile.as_ref().and_then(|r| r.as_ref().ok()), None);
     let clone_name = loaded_profile
         .as_ref()
         .and_then(|r| r.as_ref().ok())
@@ -370,6 +372,7 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
                             dialogs,
                             deck_view: DeckView::of_route(view),
                             profile_loaded,
+                            holds_featured,
                             on_view,
                             on_leave,
                             // The deck's own action; Share, Buy and Clone are in the head's menu.

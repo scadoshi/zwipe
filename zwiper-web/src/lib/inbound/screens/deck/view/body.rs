@@ -74,8 +74,10 @@ pub(crate) fn DeckPageBody(
     #[props(default)] head_menu: Option<Element>,
     // The head's facts; the head is a ghost without them.
     facts: Option<DeckFacts>,
-    // The featured cards with their roles.
+    // The featured cards with their roles, and whether the strip's shapes hold their place below
+    // the breakpoint until the deck is in.
     featured: Vec<(Card, &'static str)>,
+    #[props(default = true)] holds_featured: bool,
     // The deck's format, which orders the groups.
     format: Option<Format>,
     // The rows as listed, and each card's quantity, board and star.
@@ -317,7 +319,9 @@ pub(crate) fn DeckPageBody(
                     DeckViewSwitch { shown, on_pick: move |view| on_view.call(view) }
                     FeaturedStrip {
                         cards: strip.clone(),
-                        loaded,
+                        // The cards are in with the facts, so the strip goes straight over its
+                        // shapes and doesn't wait for the head's fade as the rows do.
+                        loaded: true,
                         deal_key: stack_entries,
                         on_tap: move |card: Card| open_featured.call(card.scryfall_data.id),
                         faces,
@@ -326,7 +330,7 @@ pub(crate) fn DeckPageBody(
             } else {
                 components::DeckHeadGhost {
                     phone: split,
-                    featured: split,
+                    featured: split && holds_featured,
                     switch: split.then(|| rsx! {
                         DeckViewSwitchGhost { shown }
                     }),

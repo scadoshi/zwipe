@@ -298,6 +298,17 @@ pub fn zone_requests(profile: &DeckProfile) -> Vec<(Slot, Uuid)> {
     .collect()
 }
 
+/// Whether a page holds the featured cards' place with shapes. Once the deck is in, `featured` is
+/// how many cards it features. Until then the profile says whether there is a command zone card,
+/// and before the profile a deck is taken to have one, as most do.
+#[must_use]
+pub fn holds_featured(profile: Option<&DeckProfile>, featured: Option<usize>) -> bool {
+    featured.map_or_else(
+        || profile.is_none_or(|profile| !zone_requests(profile).is_empty()),
+        |count| count > 0,
+    )
+}
+
 /// Where an action sends the user. The client maps each to its own route.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Destination {

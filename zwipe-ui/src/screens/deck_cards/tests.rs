@@ -359,6 +359,21 @@ fn zone_requests_follow_the_fetch_order() {
 }
 
 #[test]
+fn the_featured_cards_hold_their_place_only_for_a_deck_that_has_some() {
+    let bare = deck_profile("No commander");
+    let mut commanded = deck_profile("Commander");
+    commanded.commander_id = Some(Uuid::new_v4());
+    assert!(holds_featured(None, None), "nothing known yet");
+    assert!(holds_featured(Some(&commanded), None));
+    assert!(!holds_featured(Some(&bare), None), "no empty space");
+    assert!(
+        holds_featured(Some(&bare), Some(1)),
+        "an MVP is featured with no commander"
+    );
+    assert!(!holds_featured(Some(&commanded), Some(0)));
+}
+
+#[test]
 fn tokens_land_sorted_and_a_failure_reads_as_none() {
     let (mut state, _, _, tokens) = loading(blank());
     let _ = state.update(Action::TokensLoaded {

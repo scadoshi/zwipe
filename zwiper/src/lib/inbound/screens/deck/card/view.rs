@@ -1018,10 +1018,6 @@ pub fn View(deck_id: Uuid) -> Element {
     let deck_in = use_memo(move || driver.model.read().is_loaded());
     let loaded = components::use_after_head_fade(head_in.into(), deck_in.into());
     let model = driver.model.read();
-    // Whether the deck likely features a card: until its profile says otherwise, yes.
-    let featured_ghost = model
-        .profile()
-        .is_none_or(|profile| !zwipe_ui::screens::deck_cards::zone_requests(profile).is_empty());
     let deck_name = model.profile().map(|p| p.name.to_string());
     let deck_format = model.profile().and_then(|p| p.format);
     // The head's facts follow the cards as edited here; until they load, the profile's own.
@@ -1045,6 +1041,10 @@ pub fn View(deck_id: Uuid) -> Element {
         .into_iter()
         .map(|(card, role)| (card, role.to_string()))
         .collect();
+    let featured_ghost = deck_cards::holds_featured(
+        model.profile(),
+        model.is_loaded().then_some(featured_cards.len()),
+    );
     let display = model.display(&filter);
     let group_by = model.group_by();
     let show_deck = model.board_on(Board::Deck);
@@ -1302,9 +1302,9 @@ pub fn View(deck_id: Uuid) -> Element {
                         }
                     }
 
-                    // The featured strip holds its place with one ghost card while the deck
-                    // loads, unless the profile has landed with no command zone card,
-                    // so the controls under it never move when the cards arrive.
+                    // The featured strip holds its place with ghost cards while the deck loads,
+                    // when it has cards to feature, so the controls under it never move when
+                    // the cards arrive.
                     FeaturedStrip {
                         cards: featured_cards,
                         loaded,

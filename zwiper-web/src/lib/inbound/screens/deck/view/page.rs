@@ -72,6 +72,8 @@ pub fn DeckWidePage(
     profile_dock: Element,
     // Whether the deck's profile has loaded, which the menu's Share and Clone wait for.
     profile_loaded: bool,
+    // Whether shapes hold the featured strip's place until the deck is in.
+    holds_featured: bool,
 ) -> Element {
     let navigator = use_navigator();
     let DeckDialogs {
@@ -312,6 +314,7 @@ pub fn DeckWidePage(
             },
             facts,
             featured,
+            holds_featured,
             format,
             listing: listing(),
             meta: meta(),
