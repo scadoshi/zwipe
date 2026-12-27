@@ -157,6 +157,23 @@ fn a_failed_load_keeps_universes_beyond_off_and_says_nothing() {
 }
 
 #[test]
+fn loading_again_after_a_failure_brings_the_account_s_settings_back() {
+    let (mut state, ticket) = loading();
+    let _ = state.update(Action::Failed { ticket });
+    let effects = state.update(Action::Load);
+    let [Effect::FetchSettings(ticket)] = effects.as_slice() else {
+        panic!("{effects:?}");
+    };
+    assert_eq!(state.status(), Status::Loading);
+    let _ = state.update(Action::Loaded {
+        ticket: *ticket,
+        settings: Box::new(account()),
+    });
+    assert_eq!(state.status(), Status::Loaded);
+    assert!(state.universes_beyond_enabled());
+}
+
+#[test]
 fn a_late_reply_is_ignored() {
     let (mut state, old) = loading();
     let effects = state.update(Action::Load);

@@ -641,12 +641,6 @@ body {
 
 /* ---- Settings lists (Account, Config) ---- */
 
-/* Settings' failed load sits over the lists at its own height. */
-.message-empty.load-failed.settings-load-failed {
-    flex: none;
-    padding: var(--space-4) 0;
-}
-
 /* A swipe screen's deck panel whose deck failed to load says so in its middle. */
 .swipe-panel-scroll:has(> .load-failed) {
     display: flex;

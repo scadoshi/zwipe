@@ -7,8 +7,8 @@ pub mod app_icon_sheet;
 
 use app_icon_sheet::AppIconSheet;
 use components::{
-    DarkModeButton, Exception, Font, IconButton, Loaded, SettingRow, SettingsLists, Shown,
-    ThemeConfig, ToastOptions, Toasts, icons, use_toast,
+    DarkModeButton, Exception, Font, IconButton, LoadFailed, Loaded, SettingRow, SettingsLists,
+    Shown, ThemeConfig, ToastOptions, Toasts, icons, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -102,8 +102,8 @@ impl Driver {
             }
             Effect::FetchSettings(ticket) => {
                 spawn(async move {
-                    // Quiet on failure: the Universes Beyond rows stay off, and
-                    // the failure still reaches telemetry through the facade.
+                    // Quiet on failure: the screen says it with a Retry, and the
+                    // failure still reaches telemetry through the facade.
                     let reply = authed
                         .run_quiet("load_preferences", |c, s| async move {
                             c.fetch_settings(&s).await
@@ -170,6 +170,9 @@ fn keep_in_session(mut session: Signal<Option<Session>>, write: impl FnOnce(&mut
 /// Config screen: the account's appearance and card settings. Game colors and
 /// Universes Beyond save through the settings API; the app icon is a device
 /// setting and only shows where the platform supports it.
+///
+/// If the settings fail to load, the failure and a Retry sit over the lists,
+/// with the account's own settings off until a load lands.
 ///
 /// What the screen knows and does is `zwipe_ui::screens::config`; this file
 /// performs its effects. The app icon row is the app's own.
@@ -296,6 +299,13 @@ pub fn Config() -> Element {
             }
             OneTimeHintDialog { open: config_hint_open, hint: OneTimeHint::Config }
             div { class: "screen-content content-enter",
+                if loaded == Loaded::Failed {
+                    LoadFailed {
+                        message: model::LOAD_FAILED,
+                        on_retry: move |()| driver.dispatch(Action::Load),
+                        class: "settings-load-failed",
+                    }
+                }
                 SettingsLists {
                     shown,
                     loaded,
