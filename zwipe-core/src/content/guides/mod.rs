@@ -292,29 +292,22 @@ pub static GUIDES: &[Guide] = &[
         related: &["swipe-to-build", "swipe-memory"],
         blocks: &[
             Block::Lead("The remove flow deals only the cards already in your deck."),
-            Block::H2("The four swipes"),
-            Block::P("A first-visit hint (\"Swipe to trim\") covers them:"),
             Block::Swipe(&[
                 ("right", "remove the card from your deck"),
                 ("left", "keep it"),
                 (
                     "up",
-                    "move it between boards (to the maybeboard, or a maybeboard card up to the mainboard)",
+                    "move it to the maybeboard, or from there to the mainboard",
                 ),
                 ("down", "undo your last swipe"),
             ]),
-            Block::H2("Boards, filter, and refresh"),
-            Block::P(
-                "The board chips at the bottom left pick the pool: Main, Maybe, or Side. The [[funnel]] narrows it. The [[refresh]] restarts the stack and clears your undo history.",
-            ),
+            Block::P("Main, Maybe and Side pick what you swipe through."),
             Block::Image {
                 file: "remove-cards/01-remove-swipe-2.webp",
                 alt: "The Remove screen mid-swipe, with the Main board chip picked",
                 caption: None,
             },
-            Block::Note(
-                "A removed card stays out of this deck's add pile for a month (a skip lasts a week). Clear skips brings it back sooner.",
-            ),
+            Block::Note("A removed card stays out of this deck's Add pile for a month."),
         ],
     },
     Guide {
@@ -828,22 +821,14 @@ pub static GUIDES: &[Guide] = &[
             Block::Lead(
                 "Tags label a deck's game plan: Aggro, Tokens, Reanimator, Stax, and over a hundred more.",
             ),
-            Block::H2("Adding tags"),
-            Block::P(
-                "Open Tags from the edit form, then select a tag to add or remove it; each tag shows its definition up top. Search by name, and use × to clear them all.",
-            ),
             Block::Image {
                 file: "deck-tags/01-tag-picker-2.webp",
                 alt: "The Deck tags picker at five of five, the selected tag's definition above the list",
                 caption: None,
             },
-            Block::H2("How many"),
+            Block::P("Up to five per deck."),
             Block::P(
-                "Up to five per deck (shown as N/5), from one alphabetical list. Tags are never renamed, so old ones keep working.",
-            ),
-            Block::H2("Tags seed Oracle tags"),
-            Block::P(
-                "Picking a deck tag auto-selects the Oracle tags that define that archetype; Aggro pulls in haste and burn. Those Oracle tags sharpen the cards Zwipe suggests. See [[guide:oracle-tags]].",
+                "Many tags pick the Oracle tags that go with them. Aggro picks haste and trample. See [[guide:oracle-tags]].",
             ),
         ],
     },
@@ -918,23 +903,14 @@ pub static GUIDES: &[Guide] = &[
             Block::Lead(
                 "Card roles sum up a card's Oracle tags in broad labels like Removal, Ramp, or Card advantage.",
             ),
-            Block::H2("The chips"),
-            Block::P(
-                "Expand a card's row for its Card roles chips. Roles are computed from the card's Oracle tags; you never pick them.",
-            ),
-            Block::H2("Drilling down"),
-            Block::P(
-                "Select a role chip to see the Oracle tags under it. A trailing \"Other tags\" chip holds tags that fall under no role.",
-            ),
+            Block::P("Expand a card's row to see them. You never pick them."),
+            Block::P("Select a role for the Oracle tags under it."),
             Block::Image {
                 file: "card-roles/01-role-chips-3.webp",
                 alt: "An expanded card row with its Card roles chips, one opened to its Oracle tags",
                 caption: None,
             },
-            Block::H2("Roles"),
-            Block::P(
-                "The deck view's Distributions section has a Card roles chart, the same roles counted across the whole deck. Select a role to see the Oracle tags your cards carry under it.",
-            ),
+            Block::P("Distributions on the deck screen counts the same roles across the deck."),
         ],
     },
     Guide {
@@ -976,28 +952,17 @@ pub static GUIDES: &[Guide] = &[
             Block::Lead(
                 "Star up to three cards as a deck's MVPs and Zwipe leans that deck's suggestions toward them.",
             ),
-            Block::H2("Star a card"),
             Block::P(
-                "In a deck's card list, expand a card's row and press [[star]]. A gold ★ marks the row; pressing [[star]] again frees the slot.",
+                "Expand a card's row and press [[star]]. Press it again to take the star off.",
             ),
             Block::Image {
                 file: "deck-mvps/01-featured-strip-3.webp",
                 alt: "A deck's featured strip: the commander beside three starred MVPs",
                 caption: None,
             },
-            Block::H2("Three per deck"),
             Block::P(
-                "A fourth star is refused (\"This deck already has 3 MVPs\"); unstar one first.",
+                "Taking a card off the mainboard clears its star. Cloning keeps stars, exporting doesn't. Your MVPs also show on your shared deck page.",
             ),
-            Block::H2("What a star does"),
-            Block::P(
-                "MVPs steer this deck's suggestions. Stars are per deck; one deck's MVPs never affect another's.",
-            ),
-            Block::H2("Removing and cloning"),
-            Block::P(
-                "Removing a card, or moving it off the mainboard, clears its star. Cloning a deck carries its MVPs along; exported decklists leave stars out.",
-            ),
-            Block::Note("MVPs also headline your shared deck page, beside the command zone."),
         ],
     },
     Guide {
@@ -1068,34 +1033,28 @@ pub static GUIDES: &[Guide] = &[
         tags: &["Importing", "Deck building"],
         related: &["deck-stats"],
         blocks: &[
-            Block::Lead("Zwipe reads and writes plain decklists."),
-            Block::H2("Importing"),
             Block::P(
-                "Open the deck, press the [[more]] beside its name and pick `Import cards`, then choose a source (Text, or an Archidekt URL), a Mode (add to or replace the board), and a Board (Main, Maybe, or Side). Text is one card per line, like \"1 Sol Ring.\"",
+                "Open the deck, press the [[more]] beside its name and pick `Import cards`. Paste a list, one card per line like \"1 Sol Ring\", or an Archidekt link.",
             ),
             Block::Image {
                 file: "import-export/01-import-paste-2.webp",
                 alt: "The Import screen with a decklist pasted in and the source, mode, and board chips set",
                 caption: None,
             },
-            Block::P(
-                "After importing, matched cards show under Imported and anything unmatched under Failed, each with a reason.",
-            ),
+            Block::P("Anything unmatched shows under Failed, with the reason."),
             Block::Image {
                 file: "import-export/02-imported-2.webp",
                 alt: "A finished import, matched cards listed under Imported with a count",
                 caption: None,
             },
-            Block::H2("Exporting"),
             Block::P(
-                "`Export cards`, under the same [[more]], builds a plain decklist with Commander, Deck, Maybeboard, and Sideboard sections. Toggle which boards to include, then press the [[copy]].",
+                "`Export cards`, under the same [[more]], makes a list that pastes straight back in.",
             ),
             Block::Image {
                 file: "import-export/03-export-2.webp",
                 alt: "The Export screen: board chips above a decklist split into Commander and Deck",
                 caption: None,
             },
-            Block::Note("The export pastes straight back into the importer."),
         ],
     },
     Guide {

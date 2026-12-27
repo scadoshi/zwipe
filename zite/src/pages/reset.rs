@@ -199,7 +199,7 @@ pub fn Reset(token: String) -> Element {
                 ResetState::DeadLink => rsx! {
                     Outcome { title: "Link already used or expired",
                         actions: rsx! { OpenApp { path: "/login", label: "Log in" } },
-                        p { "If you already reset your password, log in with the new one. If not, use " HintKey { "Forgot password" } " on " HintKey { "Log in" } " in the app for a new link." }
+                        p { "Log in with your new password, or use " HintKey { "Forgot password" } " there for a new link." }
                     }
                 },
                 ResetState::Form | ResetState::Loading | ResetState::Error(_) => rsx! {

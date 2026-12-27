@@ -23,13 +23,12 @@ pub fn Contribute() -> Element {
                 FeedSection {
                     h1 { class: "page-title", "Contribute" }
                     p {
-                        "Zwipe is made by one person. If you're enjoying it, support goes straight
-                        to server costs and keeps development moving."
+                        "Zwipe is made by one person. This pays for the servers and development."
                     }
                 }
                 Channel {
                     title: "Stripe",
-                    summary: "Pay what you want. No account required.",
+                    summary: "Any amount, no account needed.",
                     href: STRIPE_URL,
                     place: "with Stripe",
                 }

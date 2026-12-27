@@ -77,7 +77,7 @@ pub fn ConfirmEmail(token: String) -> Element {
                 Some(Err(Failure::DeadLink)) => rsx! {
                     Outcome { title: "Link already used or expired",
                         actions: rsx! { OpenApp { label: "Open the app" } },
-                        p { "If you already confirmed, your new email is active. " HintKey { "Account" } " in the app shows which email your account uses." }
+                        p { HintKey { "Account" } " in the app shows which email your account uses." }
                     }
                 },
                 Some(Err(Failure::Taken)) => rsx! {

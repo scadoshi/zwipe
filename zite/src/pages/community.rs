@@ -19,7 +19,6 @@ pub fn Community() -> Element {
                     h1 { class: "page-title", "Community" }
                 }
                 FeedSection { title: "Discord",
-                    p { "Talk decks with other players and follow what's shipping." }
                     ExternalLinkButton { href: DISCORD_URL, "Join the Discord" }
                 }
                 FeedSection { title: "Email",
