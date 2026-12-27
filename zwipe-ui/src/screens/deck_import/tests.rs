@@ -111,9 +111,9 @@ fn the_explainer_follows_the_mode_and_board() {
     assert_eq!(
         state.explainer(),
         Explainer {
-            before: "Adds imported cards into the ",
+            before: "Adds to the ",
             board: "mainboard",
-            after: ". Existing cards stay but take new quantities if applicable.",
+            after: ". Cards already there take the new quantity.",
             fills: None,
         }
     );
@@ -122,9 +122,9 @@ fn the_explainer_follows_the_mode_and_board() {
     assert_eq!(
         state.explainer(),
         Explainer {
-            before: "Removes all existing cards in the ",
+            before: "Replaces every card on the ",
             board: "maybeboard",
-            after: ", replacing with imported cards.",
+            after: ".",
             fills: None,
         }
     );
@@ -136,7 +136,7 @@ fn an_archidekt_link_says_what_else_it_sets() {
     let _ = state.update(Action::PickSource(Source::Archidekt));
     assert_eq!(
         state.explainer().fills,
-        Some("Also sets the deck's format and commander from Archidekt, if the deck has none yet.")
+        Some("Also sets the format and commander if the deck has none.")
     );
 }
 
@@ -246,7 +246,7 @@ fn the_replace_confirm_names_the_board() {
     assert_eq!(replace_title(Board::Main), "Replace the mainboard?");
     assert_eq!(
         replace_body(Board::Side),
-        "Every card on the sideboard comes off and the imported cards go in their place. You can't undo this."
+        "Every card on the sideboard comes off. You can't undo this."
     );
 }
 

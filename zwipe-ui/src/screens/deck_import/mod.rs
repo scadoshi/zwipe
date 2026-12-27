@@ -26,20 +26,19 @@ pub const MODE: &str = "Mode";
 pub const BOARD: &str = "Board";
 
 /// The explainer's words before the board in [`ImportMode::Add`].
-pub const ADD_BEFORE: &str = "Adds imported cards into the ";
+pub const ADD_BEFORE: &str = "Adds to the ";
 
 /// The explainer's words after the board in [`ImportMode::Add`].
-pub const ADD_AFTER: &str = ". Existing cards stay but take new quantities if applicable.";
+pub const ADD_AFTER: &str = ". Cards already there take the new quantity.";
 
 /// The explainer's words before the board in [`ImportMode::Replace`].
-pub const REPLACE_BEFORE: &str = "Removes all existing cards in the ";
+pub const REPLACE_BEFORE: &str = "Replaces every card on the ";
 
 /// The explainer's words after the board in [`ImportMode::Replace`].
-pub const REPLACE_AFTER: &str = ", replacing with imported cards.";
+pub const REPLACE_AFTER: &str = ".";
 
 /// The explainer's line while the source is [`Source::Archidekt`]: what else the import sets, and when.
-pub const ARCHIDEKT_FILLS: &str =
-    "Also sets the deck's format and commander from Archidekt, if the deck has none yet.";
+pub const ARCHIDEKT_FILLS: &str = "Also sets the format and commander if the deck has none.";
 
 /// The label over what an Archidekt import set on the deck.
 pub const SET_ON_DECK: &str = "Set on the deck";
@@ -101,7 +100,7 @@ pub fn replace_title(board: Board) -> String {
 #[must_use]
 pub fn replace_body(board: Board) -> String {
     format!(
-        "Every card on the {} comes off and the imported cards go in their place. You can't undo this.",
+        "Every card on the {} comes off. You can't undo this.",
         board.word()
     )
 }
