@@ -763,3 +763,20 @@ fn screens_b_css_guards() {
         SCREENS_B_ROWS,
     );
 }
+
+/// While card results load, their one row of ghosts leaves a window's room under it.
+const RESULTS_GHOST_ROWS: &[Row] = &[(
+    "",
+    ".deck-stacks.card-list-results.card-list-ghost:not(.card-list-ghost-counted)",
+    Want::Has("margin-bottom: 100dvh;"),
+    "the footer stays under the window while a set's cards or a search load, so the dock over it never jumps",
+)];
+
+#[test]
+fn a_loading_grid_keeps_the_footer_under_the_window() {
+    sheet_rows::check(
+        "magic.css",
+        include_str!("../assets/magic.css"),
+        RESULTS_GHOST_ROWS,
+    );
+}

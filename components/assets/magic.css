@@ -8084,6 +8084,10 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     grid-auto-rows: 0;
     row-gap: 0;
     overflow: hidden;
+    /* A window's room under the row, so the footer and the dock over it wait
+       where a page of cards puts them. */
+    margin-bottom: 100vh;
+    margin-bottom: 100dvh;
 }
 
 /* ---- Data table (table.data-table) ----
