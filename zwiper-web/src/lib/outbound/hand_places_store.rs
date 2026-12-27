@@ -85,7 +85,7 @@ mod tests {
     fn saved_sections_load_back_for_their_user_only() {
         let store = HandPlacesStore::new(MemoryStorage::default());
         let user = Uuid::from_u128(7);
-        let kept = KeptSections { play_style: true };
+        let kept = KeptSections::All;
         assert_eq!(store.load_sections(user), None);
         store.save_sections(user, kept);
         assert_eq!(store.load_sections(user), Some(kept));

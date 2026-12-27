@@ -93,7 +93,7 @@ mod tests {
     #[test]
     fn sections_read_back_as_they_were_stored_for_their_user() {
         let user = Uuid::from_u128(7);
-        let kept = KeptSections { play_style: true };
+        let kept = KeptSections::All;
         let stored = kept.line(user);
         assert_eq!(sections_from_stored(stored.as_bytes(), user), Some(kept));
         assert_eq!(

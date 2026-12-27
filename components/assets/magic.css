@@ -4080,9 +4080,10 @@ html.keyboard-up .swipe-dock-pair {
     padding: 0;
 }
 
-/* While it is unknown whether the account is new, the hand and all under it
-   keep out of sight, so they are first seen where they stay. */
-.home-waiting > :not(.home-head) {
+/* While it is unknown whether the account is new, all but the title keeps out
+   of sight, so everything is first seen where it stays. */
+.home-waiting > :not(.home-head),
+.home-waiting > .home-head > :not(.screen-title) {
     visibility: hidden;
 }
 

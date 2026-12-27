@@ -434,25 +434,27 @@ impl Sections {
     }
 }
 
-/// What a client remembers of a user who has activity, so their next Home draws its sections at once.
+/// Which sections a user's Home last had, for a client to remember, so their next Home puts everything in its place at once.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct KeptSections {
-    /// Whether the Playstyle colors bar had colors.
-    pub play_style: bool,
+pub enum KeptSections {
+    /// None: a new account's Home.
+    None,
+    /// The counts and This week, with no colors for the Playstyle bar.
+    Activity,
+    /// The counts, This week and the Playstyle colors bar.
+    All,
 }
 
 impl KeptSections {
     /// These sections and the user they are for, as one line for a client's store.
     #[must_use]
     pub fn line(self, user: Uuid) -> String {
-        format!(
-            "{user}|{}",
-            if self.play_style {
-                KEPT_ALL
-            } else {
-                KEPT_ACTIVITY
-            }
-        )
+        let word = match self {
+            Self::None => KEPT_NONE,
+            Self::Activity => KEPT_ACTIVITY,
+            Self::All => KEPT_ALL,
+        };
+        format!("{user}|{word}")
     }
 
     /// The sections a [`line`](Self::line) holds for `user`, or `None` when it is another user's or is not one.
@@ -463,13 +465,16 @@ impl KeptSections {
             return None;
         }
         match kept {
-            KEPT_ALL => Some(Self { play_style: true }),
-            KEPT_ACTIVITY => Some(Self { play_style: false }),
+            KEPT_NONE => Some(Self::None),
+            KEPT_ACTIVITY => Some(Self::Activity),
+            KEPT_ALL => Some(Self::All),
             _ => None,
         }
     }
 }
 
+/// A [`KeptSections::line`]'s word for no section.
+const KEPT_NONE: &str = "none";
 /// A [`KeptSections::line`]'s word for every section.
 const KEPT_ALL: &str = "all";
 /// A [`KeptSections::line`]'s word for the counts and This week alone.
@@ -1987,6 +1992,8 @@ pub struct State {
     keeps_activity: bool,
     /// Whether the colors bar stays for the whole visit, since the client remembers it.
     keeps_play_style: bool,
+    /// Whether the client remembers a new account and nothing held says otherwise: a section stays out until a reply has something for it.
+    keeps_none: bool,
     flavor: Option<FlavorCard>,
     flavor_fetch: FlavorFetch,
     decks: Option<Vec<DeckProfile>>,
@@ -2268,8 +2275,6 @@ impl State {
         self.play_style_failed = false;
         self.mine_settled = false;
         self.play_style_settled = false;
-        self.keeps_activity = active || sections.is_some();
-        self.keeps_play_style = sections.is_some_and(|kept| kept.play_style);
         self.flavor = flavor;
         self.flavor_fetch = FlavorFetch::Idle;
         self.decks = decks;
@@ -2310,6 +2315,7 @@ impl State {
             home: own,
             flavor: Reply::Answered,
         };
+        self.keep_sections(sections, active);
 
         let mut effects = Vec::new();
         if user.is_some() {
@@ -2497,6 +2503,15 @@ impl State {
         }
     }
 
+    /// Takes what the client remembers of the user's sections, and whether they were `active` since the session began. What a load holds already outweighs a remembered new account.
+    fn keep_sections(&mut self, sections: Option<KeptSections>, active: bool) {
+        self.keeps_activity =
+            active || matches!(sections, Some(KeptSections::Activity | KeptSections::All));
+        self.keeps_play_style = sections == Some(KeptSections::All);
+        self.keeps_none =
+            sections == Some(KeptSections::None) && !self.keeps_activity && !self.has_activity();
+    }
+
     /// Whether anything held shows the user has ever created a deck, searched or swiped.
     fn has_activity(&self) -> bool {
         self.mine.is_some_and(|mine| {
@@ -2508,12 +2523,17 @@ impl State {
             || self.week.as_ref().is_some_and(|week| !week.days.is_empty())
     }
 
-    /// Which sections the page draws. A section is left out only on this visit's word that the user has nothing for it: a load that failed draws it with its message, and All, everybody's counts, always has something to show. Once drawn, a section stays for the visit.
+    /// Which sections the page draws. A section is left out only on this visit's word that the user has nothing for it, or the last visit's until this one's lands: a load that failed draws it with its message, and All, everybody's counts, always has something to show. Once drawn, a section stays for the visit.
     #[must_use]
     pub fn sections(&self) -> Sections {
         if self.user.is_none() {
             return Sections::default();
         }
+        let unknown = if self.keeps_none {
+            Presence::Nothing
+        } else {
+            Presence::Unknown
+        };
         let activity = if self.keeps_activity
             || self.scope == Scope::Everybody
             || self.has_activity()
@@ -2523,7 +2543,7 @@ impl State {
         } else if self.mine_settled && self.replies.decks != Reply::Pending {
             Presence::Nothing
         } else {
-            Presence::Unknown
+            unknown
         };
         let play_style = match self.play_style() {
             PlayStyle::Colors { .. } | PlayStyle::Failed => Presence::Something,
@@ -2531,7 +2551,7 @@ impl State {
             // A Retry is out: the bar is on the page already.
             PlayStyle::Loading if self.play_style_settled => Presence::Something,
             PlayStyle::Empty if self.play_style_settled => Presence::Nothing,
-            PlayStyle::Loading | PlayStyle::Empty => Presence::Unknown,
+            PlayStyle::Loading | PlayStyle::Empty => unknown,
         };
         Sections {
             activity,
@@ -2539,16 +2559,20 @@ impl State {
         }
     }
 
-    /// The sections for the client to remember for the user's next Home, `None` until their activity is certain and the playstyle summary has answered. A new account is never remembered as one, since its first deck or swipe ends that.
+    /// The sections for the client to remember for the user's next Home, `None` until the replies that tell have answered. A load that failed tells nothing.
     #[must_use]
     pub fn kept_sections(&self) -> Option<KeptSections> {
-        (self.user.is_some()
-            && self.has_activity()
-            && self.play_style_settled
-            && !self.play_style_failed)
-            .then(|| KeptSections {
-                play_style: matches!(self.play_style(), PlayStyle::Colors { .. }),
-            })
+        if self.user.is_none() || !self.play_style_settled || self.play_style_failed {
+            return None;
+        }
+        if self.has_activity() {
+            return Some(match self.play_style() {
+                PlayStyle::Colors { .. } => KeptSections::All,
+                PlayStyle::Loading | PlayStyle::Empty | PlayStyle::Failed => KeptSections::Activity,
+            });
+        }
+        (self.sections().none() && !self.mine_failed && self.replies.decks != Reply::Failed)
+            .then_some(KeptSections::None)
     }
 
     /// What the colors bar draws. A summary held shows even after a failed refetch.

@@ -2379,6 +2379,7 @@ fn answer(
     decks: Vec<DeckProfile>,
     mine: Figures,
 ) {
+    let remembered_new = state.sections().none();
     let play = ticket_of(effects, play_style_ticket);
     let _ = state.update(Action::PlayStyleLoaded {
         ticket: play,
@@ -2389,7 +2390,7 @@ fn answer(
         decks,
     });
     assert!(
-        state.sections().activity != Presence::Nothing,
+        remembered_new || state.sections().activity != Presence::Nothing,
         "not new until the counts say so"
     );
     let _ = state.update(Action::MyCountsLoaded {
@@ -2418,8 +2419,8 @@ fn a_new_accounts_home_leaves_the_counts_the_week_and_playstyle_out() {
     assert!(state.sections().none());
     assert_eq!(
         state.kept_sections(),
-        None,
-        "a new account isn't remembered"
+        Some(KeptSections::None),
+        "the next Home opens on the hand at once"
     );
 }
 
@@ -2444,10 +2445,7 @@ fn a_quiet_week_keeps_the_counts_and_this_week() {
             play_style: Presence::Nothing,
         }
     );
-    assert_eq!(
-        state.kept_sections(),
-        Some(KeptSections { play_style: false })
-    );
+    assert_eq!(state.kept_sections(), Some(KeptSections::Activity));
 }
 
 #[test]
@@ -2516,7 +2514,7 @@ fn zeros_from_an_earlier_visit_wait_for_this_one() {
 #[test]
 fn a_remembered_home_draws_its_sections_from_the_first_paint() {
     let (mut state, effects) = load(Cached {
-        sections: Some(KeptSections { play_style: true }),
+        sections: Some(KeptSections::All),
         ..cold()
     });
     assert_eq!(state.sections(), Sections::default());
@@ -2532,9 +2530,50 @@ fn a_remembered_home_draws_its_sections_from_the_first_paint() {
         Sections::default(),
         "nothing leaves mid-visit"
     );
+    assert_eq!(state.kept_sections(), Some(KeptSections::Activity));
+}
+
+#[test]
+fn a_remembered_new_account_opens_on_the_hand_with_nothing_to_wait_for() {
+    let remembered = || Cached {
+        sections: Some(KeptSections::None),
+        ..cold()
+    };
+    let (mut state, effects) = load(remembered());
+    assert_eq!(state.sections(), NOTHING, "the hand has its place at once");
+    assert_eq!(state.kept_sections(), None, "nothing has answered yet");
+    answer(
+        &mut state,
+        &effects,
+        summary(0, [0; 5], 0),
+        Vec::new(),
+        Figures::ZERO,
+    );
+    assert_eq!(state.sections(), NOTHING);
+
+    let (mut state, effects) = load(remembered());
+    answer(
+        &mut state,
+        &effects,
+        summary(0, [0; 5], 0),
+        Vec::new(),
+        figures(3),
+    );
     assert_eq!(
-        state.kept_sections(),
-        Some(KeptSections { play_style: false })
+        state.sections().activity,
+        Presence::Something,
+        "activity from another device shows once it answers"
+    );
+    assert_eq!(state.kept_sections(), Some(KeptSections::Activity));
+
+    let (state, _) = load(Cached {
+        active: true,
+        ..remembered()
+    });
+    assert_eq!(state.sections().activity, Presence::Something);
+    assert!(
+        state.sections().waiting(),
+        "a swipe since then makes the memory old"
     );
 }
 
@@ -2566,8 +2605,9 @@ fn signed_out_and_everybodys_counts_keep_the_sections() {
 fn kept_sections_read_back_for_their_user_only() {
     let user = Uuid::from_u128(7);
     for kept in [
-        KeptSections { play_style: true },
-        KeptSections { play_style: false },
+        KeptSections::All,
+        KeptSections::Activity,
+        KeptSections::None,
     ] {
         let line = kept.line(user);
         assert_eq!(KeptSections::from_line(&line, user), Some(kept));
