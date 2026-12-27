@@ -11,6 +11,9 @@
     /* The header runs the full window, logo at its left edge, as on
        zwipe.net. */
     --nav-max-width: none;
+    /* What a page that draws its own title adds over it, so the title's
+       middle stands where ScreenTitle's does. */
+    --web-own-title-top: calc(var(--space-5) - var(--space-4) + (2.25rem - 1.3125rem * 1.25) / 2);
     /* Where a sticky column stops: the page's 1rem gap under the nav. */
     --web-sticky-top: var(--space-4);
     /* How tall a sticky column may be: the window less the nav, the gap
@@ -299,12 +302,6 @@ body {
         max-width: var(--web-page-max);
         margin-inline: auto;
         padding-inline: var(--space-5);
-    }
-
-    /* Create and Edit deck center their 44rem form column, so the title
-       starts on that column's left edge. */
-    .web-scroll-screen:has(.deck-form) > .screen-title {
-        max-width: calc(44rem + 2 * var(--space-5));
     }
 
     /* Pinned to the top even in a column that centers its content, so
@@ -1496,13 +1493,21 @@ body {
 
 /* ---- Deck view ---- */
 
-/* The deck page runs the window's width inside the page gutter, so the
-   stacks fit as many columns as the window holds. */
-@media (min-width: 900px) {
+/* The deck draws its own title, which stands where ScreenTitle's does on
+   every other page while the page holds the titles (media.rs's 1240px
+   fold): a --space-5 under the nav past the screen's own 1rem, centered in
+   the title's 2.25rem line. A guide does the same. */
+@media (min-width: 1240px) {
     .web-page.deck-page-wide {
-        max-width: none;
+        padding-top: var(--web-own-title-top);
     }
 
+    .web-guides.guide-page {
+        padding-top: calc(var(--web-own-title-top) - var(--space-1));
+    }
+}
+
+@media (min-width: 900px) {
     /* The side column's lists run their column, edge to edge with the
        panels above them. */
     .deck-side .settings-list {
@@ -1676,6 +1681,16 @@ body {
         padding-inline: var(--space-5);
     }
 
+    .web-main .settings-feed,
+    .web-main .deck-form .form-section {
+        max-width: none;
+        padding-inline: var(--space-5);
+    }
+
+    .web-main .deck-form .form-section > * {
+        max-width: none;
+    }
+
     /* The kit's lists keep to 40rem; on the page they run the column. */
     .web-main .settings-list:not(.bottom-sheet .settings-list) {
         max-width: none;
@@ -1719,7 +1734,8 @@ body {
 }
 
 /* ---- Text pages ----
-   The privacy policy, About's changelog, the guides and a dead end's line:
+   The privacy policy, About's changelog, the guides, Settings, Account, the
+   deck form and a dead end's line:
    on a wide window one shared reading column in the middle of the page, its
    text left-aligned, and the title on the column's left edge with it. */
 @media (min-width: 900px) {
@@ -1734,8 +1750,24 @@ body {
         box-sizing: border-box;
     }
 
-    .web-scroll-screen:has(> .screen-content > :is(.privacy-content, .changelog-screen, .web-dead-end)) > .screen-title {
+    .web-scroll-screen:has(> .screen-content > :is(.privacy-content, .changelog-screen, .web-dead-end)) > .screen-title,
+    .web-scroll-screen:has(.settings-feed, .deck-form) > .screen-title {
         max-width: calc(var(--reading-max) + 2 * var(--space-5));
+        padding-inline: var(--space-5);
+    }
+
+    /* Settings and Account, and Create and Edit deck's form, take the same
+       column. */
+    .web-main .settings-feed,
+    .web-main .deck-form .form-section {
+        max-width: calc(var(--reading-max) + 2 * var(--space-5));
+        margin-inline: auto;
+        padding-inline: var(--space-5);
+        box-sizing: border-box;
+    }
+
+    .web-main .deck-form .form-section > * {
+        max-width: none;
     }
 
     /* The guides index is a grid of boxes, not a text page, and a guide with

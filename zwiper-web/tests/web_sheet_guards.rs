@@ -307,6 +307,42 @@ fn the_deck_page_keeps_its_full_width_below_the_fold() {
     sheet_rows::check("web.css", include_str!("../assets/web.css"), DECK_PAGE_ROWS);
 }
 
+/// The blocks where the page, not the header, holds each screen's title.
+const TITLED: &str = "@media (min-width: 1240px) {";
+
+/// Where each page starts.
+const START_ROWS: &[Row] = &[
+    (
+        TITLED,
+        ".web-page.deck-page-wide",
+        Want::Has("padding-top: var(--web-own-title-top);"),
+        "a deck's name stands as high as every other page's title",
+    ),
+    (
+        TITLED,
+        ".web-guides.guide-page",
+        Want::Has("padding-top: calc(var(--web-own-title-top) - var(--space-1));"),
+        "a guide's title stands as high as every other page's",
+    ),
+    (
+        WIDE,
+        ".web-main .settings-feed",
+        Want::Has("max-width: calc(var(--reading-max) + 2 * var(--space-5));"),
+        "Settings and Account take About's narrow width",
+    ),
+    (
+        WIDE,
+        ".web-main .deck-form .form-section",
+        Want::Has("max-width: calc(var(--reading-max) + 2 * var(--space-5));"),
+        "Create and Edit deck take About's narrow width",
+    ),
+];
+
+#[test]
+fn every_page_starts_in_the_same_place() {
+    sheet_rows::check("web.css", include_str!("../assets/web.css"), START_ROWS);
+}
+
 /// Commanders between a phone and the wide layout.
 const COMMANDERS_ROWS: &[Row] = &[(
     "@media (min-width: 480px) and (max-width: 899px) {",

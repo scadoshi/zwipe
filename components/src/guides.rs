@@ -342,11 +342,17 @@ pub fn GuideArticle(
 ) -> Element {
     let shots = guides::shots(guide, surface);
     let related: Vec<&'static Guide> = guides::related(guide).collect();
+    let title = rsx! {
+        div { class: "with-hint",
+            h1 { class: "guide-title", "{guide.title}" }
+            ScreenHintButton {}
+        }
+    };
     let article = rsx! {
         div { class: "guide-content section",
-            div { class: "with-hint",
-                h1 { class: "guide-title", "{guide.title}" }
-                ScreenHintButton {}
+            // Beside a gallery the title heads the whole page instead.
+            if shots.is_empty() {
+                {title.clone()}
             }
             {tag_links(guide, "guide-title-tags", &index)}
             for block in guide.blocks_on(surface) {
@@ -359,6 +365,7 @@ pub fn GuideArticle(
             {article}
         } else {
             div { class: "guide-with-gallery",
+                {title}
                 section { class: "guide-gallery-col",
                     h2 { "In the app" }
                     GuideGallery { shots }
@@ -481,6 +488,30 @@ mod tests {
                 page.contains(&format!(r#"href="/base/{}""#, g.slug)),
                 "{}: {page}",
                 g.slug
+            );
+        }
+    }
+
+    #[test]
+    fn a_guide_s_title_comes_first_beside_a_gallery_and_over_text_alone() {
+        let guide = zwipe_core::content::guides::GUIDES
+            .iter()
+            .find(|g| !guides::shots(g, Surface::App).is_empty())
+            .unwrap();
+        let page = html(Page::Article(guide));
+        let title = page.find("<h1").unwrap();
+        assert_eq!(page.matches("<h1").count(), 1, "{page}");
+        assert!(title < page.find("guide-gallery-col").unwrap(), "{page}");
+        assert!(title < page.find("guide-content").unwrap(), "{page}");
+        if let Some(guide) = zwipe_core::content::guides::GUIDES
+            .iter()
+            .find(|g| guides::shots(g, Surface::App).is_empty())
+        {
+            let page = html(Page::Article(guide));
+            assert_eq!(page.matches("<h1").count(), 1, "{page}");
+            assert!(
+                page.find("guide-content").unwrap() < page.find("<h1").unwrap(),
+                "the title stays in the reading column: {page}"
             );
         }
     }

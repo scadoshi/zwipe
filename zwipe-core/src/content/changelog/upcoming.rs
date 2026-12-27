@@ -70,6 +70,7 @@ pub const UPCOMING: &[Release] = &[
             "On the web and zwipe.net, a card's Decks and Swipes headings light up across the whole width you can press",
             "On the web, a card's keys work while its details are open on its page and in an Oracle tag's examples",
             "On a phone, Activity's bars have more room, role names always show whole, and pressing an Oracle tag too long for its row shows its full name",
+            "On the web, every page's title starts in the same place, a guide's title comes first on zwipe.net too, and Settings, Account and the deck form are as wide as About",
             "A deck's page drops its Profile section, which repeated what's under the deck's name",
             "Guides, hints, dialogs, notices and empty screens say less, and lines that only repeated their title are gone",
         ],
