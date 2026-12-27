@@ -234,6 +234,30 @@ fn a_failed_load_reads_failed_until_it_goes_again() {
 }
 
 #[test]
+fn a_loaded_deck_brings_its_own_profile() {
+    let cards = library();
+    let mut profile = deck_profile("Elves");
+    profile.commander_id = Some(id(&cards[1]));
+    let mut d = deck(profile, cards.clone());
+    d.command_zone_cards = vec![cards[1].clone()];
+    let zone = Zone::of_deck(&d);
+    let (mut state, _, ticket, _) = loading(blank());
+    let _ = state.update(Action::Loaded {
+        ticket,
+        deck: Box::new(d),
+        zone: Box::new(zone),
+    });
+    assert!(state.is_loaded());
+    assert_eq!(
+        state.profile().map(|p| p.name.to_string()),
+        Some("Elves".to_owned()),
+        "the head and the rows wait for the profile"
+    );
+    let shown = state.deck().expect("the deck as shown");
+    assert_eq!(shown.deck_profile.commander_id, Some(id(&cards[1])));
+}
+
+#[test]
 fn a_remembered_filter_raises_no_toast_once_the_deck_lands() {
     let (mut state, _, ticket, _) = loading(CardQueryBuilder::with_name_contains("ring"));
     let effects = state.update(Action::Loaded {

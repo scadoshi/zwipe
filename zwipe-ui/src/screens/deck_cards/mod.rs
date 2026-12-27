@@ -284,7 +284,7 @@ pub fn in_deck<'a>(query: &str, entries: &'a [DeckEntry]) -> Option<&'a str> {
         .or_else(|| names().find(|name| name.to_lowercase().contains(&wanted)))
 }
 
-/// The command zone slots a profile names, in the order the client fetches their cards: commander, signature spell, partner, background.
+/// The command zone slots a profile names, each with its card's printing: commander, signature spell, partner, background.
 #[must_use]
 pub fn zone_requests(profile: &DeckProfile) -> Vec<(Slot, Uuid)> {
     [
@@ -389,13 +389,13 @@ pub enum Action {
         /// The deck's profile.
         profile: Box<DeckProfile>,
     },
-    /// The [`Effect::FetchDeck`] holding `ticket` finished, with the command zone cards it resolved from [`zone_requests`].
+    /// The [`Effect::FetchDeck`] holding `ticket` finished. The deck brings its profile, for a load with no [`Action::ProfileLoaded`] before it.
     Loaded {
         /// The ticket from the effect this answers.
         ticket: Ticket,
         /// The deck.
         deck: Box<Deck>,
-        /// The command zone cards it could fetch.
+        /// The deck's command zone, from [`Zone::of_deck`].
         zone: Box<Zone>,
     },
     /// The deck's tokens arrived for the [`Effect::FetchTokens`] holding `ticket`. A failed fetch hands back an empty list.
@@ -547,7 +547,7 @@ pub enum Action {
 pub enum Effect {
     /// Opens this one-time hint if the user hasn't seen it, and records it as seen.
     OfferHint(OneTimeHint),
-    /// Fetches the deck, then its profile quietly, sending [`Action::ProfileLoaded`] when that lands, then each card [`zone_requests`] names, quietly; answers with [`Action::Loaded`], or [`Action::Failed`] when the deck itself fails.
+    /// Fetches the deck, whose reply holds its profile and command zone cards; answers with [`Action::Loaded`] or [`Action::Failed`].
     FetchDeck {
         /// The ticket to hand back.
         ticket: Ticket,
@@ -1218,6 +1218,8 @@ impl State {
                 entries.retain(|e| e.card.scryfall_data.oracle_id != Some(oracle_id));
             }
         }
+        // The head and the rows wait for the profile, so the deck's own stands in for one that never came.
+        self.profile.get_or_insert(deck.deck_profile);
         self.zone = zone;
         self.filter_cards = entries.iter().map(|e| e.card.clone()).collect();
         self.entries = entries;

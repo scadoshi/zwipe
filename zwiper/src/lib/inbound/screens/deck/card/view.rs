@@ -541,10 +541,8 @@ impl Driver {
         true
     }
 
-    /// The whole load rides one facade call: only `fetch_deck`'s failure
-    /// aborts (reported and toasted); the profile and command zone fetches
-    /// keep their tolerant handling inside. The profile goes to the model as
-    /// soon as it lands, so the header draws before the cards.
+    /// Loads the deck with one request, as the web's deck page does: its reply holds the profile
+    /// and the command zone's cards, so the head and the rows land together or the load fails.
     fn fetch_deck(self, ticket: Ticket, deck_id: Uuid) {
         // The deck the route holds answers at once, with no fetch and no ghost.
         if self.take_held(ticket, deck_id) {
@@ -554,19 +552,7 @@ impl Driver {
         spawn(async move {
             let loaded = authed
                 .try_run("load_deck", |c, s| async move {
-                    let deck = c.fetch_deck(deck_id, &s).await?;
-                    let mut zone = Zone::default();
-                    if let Ok(profile) = c.fetch_deck_profile(deck_id, &s).await {
-                        let requests = deck_cards::zone_requests(&profile);
-                        self.dispatch(Action::ProfileLoaded {
-                            ticket,
-                            profile: Box::new(profile),
-                        });
-                        for (slot, card_id) in requests {
-                            *zone.slot_mut(slot) = c.fetch_card(card_id).await.ok();
-                        }
-                    }
-                    Ok((deck, zone))
+                    c.fetch_deck(deck_id, &s).await
                 })
                 .await;
             // The route can come to hold the deck while this fetch is out, as last shown or from
@@ -578,10 +564,10 @@ impl Driver {
             }
             self.dispatch(missing_deck::settle(
                 loaded,
-                |(deck, zone)| Action::Loaded {
+                |deck| Action::Loaded {
                     ticket,
+                    zone: Box::new(Zone::of_deck(&deck)),
                     deck: Box::new(deck),
-                    zone: Box::new(zone),
                 },
                 Action::Gone { ticket },
                 Action::Failed { ticket },
