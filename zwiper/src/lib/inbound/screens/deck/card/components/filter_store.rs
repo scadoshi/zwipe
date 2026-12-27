@@ -11,6 +11,7 @@ use std::collections::HashMap;
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
+use zwipe_ui::filter::seeded::Seeded;
 
 /// Which screen a remembered filter belongs to. The add screen's two sources
 /// are separate scopes: toggling parks one and restores the other.
@@ -32,12 +33,15 @@ pub(crate) enum FilterScope {
 #[derive(Clone, Copy)]
 pub(crate) struct FilterStore {
     entries: Signal<HashMap<(FilterScope, Uuid), CardQueryBuilder>>,
+    /// What Add had filled into each deck's `AddSearch` filter by itself.
+    seeded: Signal<HashMap<Uuid, Seeded>>,
 }
 
 /// Creates the store (provided as context in `spawn_upkeeper`).
 pub(crate) fn use_filter_store() -> FilterStore {
     FilterStore {
         entries: use_signal(HashMap::new),
+        seeded: use_signal(HashMap::new),
     }
 }
 
@@ -50,5 +54,15 @@ impl FilterStore {
     /// Remembers a filter for this (scope, deck), replacing any prior one.
     pub(crate) fn park(&mut self, scope: FilterScope, deck_id: Uuid, filter: CardQueryBuilder) {
         self.entries.write().insert((scope, deck_id), filter);
+    }
+
+    /// What Add had filled into this deck's Search filter by itself when the filter was parked.
+    pub(crate) fn restore_seeded(&self, deck_id: Uuid) -> Option<Seeded> {
+        self.seeded.peek().get(&deck_id).cloned()
+    }
+
+    /// Remembers what Add filled into this deck's Search filter by itself, replacing any prior one.
+    pub(crate) fn park_seeded(&mut self, deck_id: Uuid, seeded: Seeded) {
+        self.seeded.write().insert(deck_id, seeded);
     }
 }

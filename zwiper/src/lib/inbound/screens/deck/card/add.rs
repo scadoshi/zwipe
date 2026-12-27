@@ -652,7 +652,7 @@ fn AddFor(deck_id: Uuid) -> Element {
     let usage_buffer: Signal<UsageBuffer> = use_context();
     let mut driver = Driver {
         mounted: use_mounted(),
-        model: use_signal(State::new),
+        model: use_signal(move || State::remembering(filter_store.restore_seeded(deck_id))),
         deck_id,
         navigator: use_navigator(),
         toast: use_toast(),
@@ -714,6 +714,9 @@ fn AddFor(deck_id: Uuid) -> Element {
             deck_id,
             filter_builder.peek().clone(),
         );
+        if let Some(seeded) = model.seeded() {
+            filter_store.park_seeded(deck_id, seeded.clone());
+        }
         if let Some(parked) = model.parked() {
             stack_cache.park(deck_id, from_shared(parked));
         }

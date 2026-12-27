@@ -9,6 +9,7 @@
 //! them. The rest is not saved; a reload forgets it, as an app restart does.
 
 use dioxus::prelude::*;
+use uuid::Uuid;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_ui::screens::remove_cards::parked::RemoveParking;
@@ -17,7 +18,8 @@ use zwipe_ui::stores::parked::AddStackCache;
 use zwipe_ui::stores::undo::UndoStore;
 
 use crate::inbound::root_signal::use_root_signal;
-use crate::outbound::view_memory::{self, ViewMemory};
+use crate::outbound::storage::SessionStorage;
+use crate::outbound::view_memory::{self, SeededKey, ViewMemory};
 
 /// The shared card stores. `Copy`; read with `stores.undo.read()`.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -61,6 +63,11 @@ fn remembered_filters() -> FilterStore {
             store.park(scope, deck_id, filter);
         }
     }
+    for (rest, key) in ViewMemory::browser().load_all::<SeededKey>(view_memory::SEEDED_PREFIX) {
+        if let Ok(deck_id) = Uuid::parse_str(&rest) {
+            store.park_seeded(deck_id, view_memory::seeded_from_key(key));
+        }
+    }
     store
 }
 
@@ -76,6 +83,12 @@ fn remember_filters(mut filters: Signal<FilterStore>) {
         }
         for (scope, deck_id, filter) in filters.read().entries() {
             memory.save(&view_memory::filter_slot(scope, deck_id), filter);
+        }
+        for (deck_id, seeded) in filters.read().all_seeded() {
+            memory.save(
+                &ViewMemory::<SessionStorage>::slot(view_memory::SEEDED_PREFIX, Some(deck_id)),
+                &view_memory::seeded_key(seeded),
+            );
         }
     });
 }

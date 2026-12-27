@@ -138,6 +138,9 @@ impl Driver {
                 applied.clone(),
             );
         }
+        if let Some(seeded) = self.root.model.peek().seeded() {
+            filters.write().park_seeded(self.deck_id, seeded.clone());
+        }
         if let Some(parked) = self.root.model.peek().parked() {
             stacks.write().park(self.deck_id, parked);
         }
@@ -584,7 +587,9 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     let filter = use_signal(|| restored.clone().unwrap_or_default());
     let usage = telemetry::use_usage();
     let driver = Driver {
-        root: RootModel::use_new(State::new),
+        root: RootModel::use_new(move || {
+            State::remembering(stores.filters.peek().restore_seeded(deck_id))
+        }),
         mounted: use_mounted(),
         deck_id,
         navigator: use_navigator(),
@@ -612,11 +617,16 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     });
     // The filter is parked as it changes, under the live source, so a reload finds it.
     let live_source = use_memo(move || driver.root.model.read().source());
+    let seeded = use_memo(move || driver.root.model.read().seeded().cloned());
     use_effect(move || {
         let source = live_source();
         let applied = filter.read().clone();
         let mut filters = stores.filters;
-        filters.write().park(scope(source), deck_id, applied);
+        let mut filters = filters.write();
+        filters.park(scope(source), deck_id, applied);
+        if let Some(seeded) = seeded() {
+            filters.park_seeded(deck_id, seeded);
+        }
     });
     use_drop(move || driver.leave());
     // A load that failed offline goes again once the connection is back.

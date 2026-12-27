@@ -25,6 +25,7 @@ use crate::add::{self, AddDeck};
 use crate::deck::drawer::DeckDrawer;
 use crate::deck_signals::{self, Crossing, DeckFill, Level};
 use crate::filter::AddContext;
+use crate::filter::seeded::Seeded;
 use crate::generation::{Generation, Ticket};
 use crate::hint::{KeyIcon, Span, icon_key};
 use crate::screens::deck_cards;
@@ -679,6 +680,8 @@ pub struct State {
     filter: CardQueryBuilder,
     /// Whether the Search filter on entry was remembered, which keeps its Synergy pick.
     remembered: bool,
+    /// What Add last filled into the Search filter by itself, from this visit or the one that remembered the filter.
+    seeded: Option<Seeded>,
     seeding: Seeding,
     stack: CardStack<AddAction>,
     maybeboard: CardStack<MaybeboardAction>,
@@ -711,6 +714,15 @@ impl State {
         Self::default()
     }
 
+    /// [`new`](Self::new), with what Add had filled into the Search filter the client remembered, from [`seeded`](Self::seeded).
+    #[must_use]
+    pub fn remembering(seeded: Option<Seeded>) -> Self {
+        Self {
+            seeded,
+            ..Self::default()
+        }
+    }
+
     /// Applies `action` and returns what the client must do, in order. A pile that runs out says
     /// so on its ghost ([`State::end_spans`]), not with a toast.
     ///
@@ -732,7 +744,12 @@ impl State {
             Action::Failed { ticket } => self.failed(ticket),
             Action::Gone { ticket } => self.gone(ticket),
             Action::Filter(filter) => {
-                self.filter = filter;
+                let prev = mem::replace(&mut self.filter, filter);
+                if self.source == Source::Search
+                    && let (Some(deck), Some(seeded)) = (&self.deck, &mut self.seeded)
+                {
+                    seeded.applied(&prev, &self.filter, &deck.context());
+                }
                 match self.source {
                     Source::Search => self.fresh_search(),
                     // The maybeboard filters on the device: nothing is searched, and nothing asks
@@ -792,9 +809,12 @@ impl State {
         parked: Option<Box<ParkedStack>>,
     ) -> Vec<Effect> {
         let hint = self.hint;
+        let same_deck = self.deck_id.is_none_or(|id| id == deck_id);
+        let seeded = self.seeded.take().filter(|_| same_deck && filter.is_some());
         *self = Self {
             deck_id: Some(deck_id),
             remembered: filter.is_some(),
+            seeded,
             filter: filter.unwrap_or_default(),
             hint: HintOffer::Offered,
             generation: self.generation,
@@ -828,16 +848,29 @@ impl State {
         effects
     }
 
-    /// Takes in a fetched deck: the first fills the deck context into the filter and serves an empty stack; a refresh reloads the maybeboard.
+    /// Fills `deck`'s context into the Search filter. Returns whether that moved a remembered filter off what the deck was when it was remembered.
+    fn seed_search(&mut self, deck: &AddDeck) -> bool {
+        let Some(last) = &self.seeded else {
+            deck.seed(&mut self.filter, self.remembered);
+            self.seeded = Some(Seeded::first(deck.context()));
+            return false;
+        };
+        let before = self.filter.clone();
+        self.seeded = Some(deck.reseed(&mut self.filter, last));
+        before != self.filter
+    }
+
+    /// Takes in a fetched deck: the first fills the deck context into the filter and serves an empty stack, or starts the stack over when the deck changed under a remembered filter; a refresh reloads the maybeboard.
     fn deck_loaded(&mut self, ticket: Ticket, deck: &Deck) -> Vec<Effect> {
         match self.take(ticket) {
             Some(Pending::Deck) => {
                 self.failed.deck = false;
                 let add_deck = AddDeck::from_deck(deck);
+                let mut deck_moved = false;
                 // Maybe filters the deck's own cards, so the context waits for Search.
                 self.seeding = match self.source {
                     Source::Search => {
-                        add_deck.seed(&mut self.filter, self.remembered);
+                        deck_moved = self.seed_search(&add_deck);
                         Seeding::Done
                     }
                     Source::Maybeboard => Seeding::OnReturn,
@@ -849,7 +882,7 @@ impl State {
                 });
                 self.deck = Some(add_deck);
                 let mut effects = vec![Effect::SetFilter(self.filter.clone())];
-                if self.seeding == Seeding::OnReturn || !self.stack.has_served() {
+                if self.seeding == Seeding::OnReturn || deck_moved || !self.stack.has_served() {
                     effects.push(Effect::Rerun);
                 }
                 effects
@@ -1320,9 +1353,10 @@ impl State {
         };
         if source == Source::Search
             && mem::take(&mut self.seeding) == Seeding::OnReturn
-            && let Some(deck) = &self.deck
+            && let Some(deck) = self.deck.take()
         {
-            deck.seed(&mut self.filter, self.remembered);
+            self.seed_search(&deck);
+            self.deck = Some(deck);
         }
         let effects = vec![
             Effect::ParkFilter {
@@ -1836,6 +1870,12 @@ impl State {
     #[must_use]
     pub fn deck_id(&self) -> Option<Uuid> {
         self.deck_id
+    }
+
+    /// What Add last filled into the Search filter by itself, to remember beside the filter and hand back to [`remembering`](Self::remembering). `None` until a deck has loaded.
+    #[must_use]
+    pub fn seeded(&self) -> Option<&Seeded> {
+        self.seeded.as_ref()
     }
 
     /// Whether the deck has loaded.

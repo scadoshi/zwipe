@@ -2332,3 +2332,57 @@ fn maybe_offers_retry_when_the_deck_failed_and_deals_once_it_loads() {
         "Search takes the deck's context on the way back"
     );
 }
+
+/// A deck on `format` with no commander and `lands` for its land target.
+fn sixty(format: Format, lands: Option<i32>) -> Deck {
+    let mut built = pile_deck();
+    built.deck_profile.format = Some(format);
+    built.deck_profile.land_target = lands;
+    built
+}
+
+/// Leaves `state` as a client does and opens Add again on `built`, the pile parked: the new state and the effects of the deck landing.
+fn come_back(state: &State, built: &Deck) -> (State, Vec<Effect>) {
+    let mut back = State::remembering(state.seeded().cloned());
+    let effects = back.update(Action::Load {
+        deck_id: built.deck_profile.id,
+        filter: Some(state.filter().clone()),
+        parked: state.parked().map(Box::new),
+    });
+    let ticket = ticket_of(&effects);
+    let effects = back.update(Action::DeckLoaded {
+        ticket,
+        deck: Box::new(built.clone()),
+    });
+    (back, effects)
+}
+
+#[test]
+fn coming_back_to_a_changed_deck_searches_with_the_deck_as_it_is_now() {
+    let mut built = sixty(Format::Modern, Some(0));
+    let (mut state, _) = with_deck(&built);
+    let mut named = state.filter().clone();
+    named.set_name_contains("elf");
+    let ticket = ticket_of(&state.update(Action::Filter(named)));
+    let _ = state.update(Action::Searched {
+        ticket,
+        page: page(vec![card("Elf"), card("Elves")]),
+    });
+    shown(&mut state);
+
+    let (same, effects) = come_back(&state, &built);
+    assert_eq!(same.filter(), state.filter());
+    assert!(!effects.contains(&Effect::Rerun), "the pile resumes");
+
+    built.deck_profile.format = Some(Format::Standard);
+    built.deck_profile.land_target = Some(25);
+    let (back, effects) = come_back(&state, &built);
+    let filter = back.filter();
+    assert_eq!(
+        filter.legalities_contains_any(),
+        Some(&["standard".to_owned()][..])
+    );
+    assert_eq!(filter.card_type_excludes_any(), None);
+    assert_eq!(filter.name_contains(), Some("elf"), "the user's own part");
+    assert!(effects.contains(&Effect::Rerun), "the old pile goes");
+}

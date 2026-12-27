@@ -16,6 +16,7 @@ use zwipe_core::http::contracts::deck::HttpDeckCardSearch;
 
 use crate::deck::drawer::{self, DeckDrawer, Verb};
 use crate::deck_signals::{self, DeckFill, Level, land_count};
+use crate::filter::seeded::Seeded;
 use crate::filter::{AddContext, ensure_lands_excluded};
 use crate::timing;
 
@@ -204,6 +205,18 @@ impl AddDeck {
         if self.lands_at_target() {
             ensure_lands_excluded(filter);
         }
+        self.fill_legality_and_colors(filter);
+    }
+
+    /// Moves a remembered `filter` that Add last filled in as `last` onto the deck as it is now, and returns what to remember with it. What the user set stays.
+    #[must_use]
+    pub fn reseed(&self, filter: &mut CardQueryBuilder, last: &Seeded) -> Seeded {
+        let seeded = last.moved_to(self.context(), filter);
+        self.fill_legality_and_colors(filter);
+        seeded
+    }
+
+    fn fill_legality_and_colors(&self, filter: &mut CardQueryBuilder) {
         if let Some(format) = self.format
             && filter.legalities_contains_any().is_none()
             && filter.legalities_contains_all().is_none()

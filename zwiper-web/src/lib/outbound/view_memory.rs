@@ -9,8 +9,12 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use uuid::Uuid;
+use zwipe_core::domain::card::scryfall_data::colors::Colors;
 use zwipe_core::domain::card::search_card::group_cards::GroupByOption;
+use zwipe_core::domain::deck::Format;
 use zwipe_ui::deck_cards::Boards;
+use zwipe_ui::filter::AddContext;
+use zwipe_ui::filter::seeded::{LandExclude, Seeded};
 use zwipe_ui::stores::filters::FilterScope;
 
 use crate::outbound::storage::{SessionStorage, Storage};
@@ -132,6 +136,50 @@ fn scope_name(scope: FilterScope) -> &'static str {
     }
 }
 
+/// The prefix of every slot holding what Add filled into a deck's Search filter by itself; the deck follows.
+pub const SEEDED_PREFIX: &str = "add-seeded";
+
+/// What Add filled in as saved: the deck's format, commander colors, whether it had a commander and whether its lands were at the target, then whose the Land exclude was (`Some(true)` for Add's, `Some(false)` for one the user took out).
+pub type SeededKey = (Option<Format>, Option<Colors>, bool, bool, Option<bool>);
+
+/// What Add filled in, as saved.
+#[must_use]
+pub fn seeded_key(seeded: &Seeded) -> SeededKey {
+    let Seeded { context, lands } = seeded.clone();
+    let lands = match lands {
+        LandExclude::NotOurs => None,
+        LandExclude::Ours => Some(true),
+        LandExclude::TakenOut => Some(false),
+    };
+    (
+        context.format,
+        context.colors,
+        context.has_commander,
+        context.lands_at_target,
+        lands,
+    )
+}
+
+/// What Add filled in, from what was saved as `key`.
+#[must_use]
+pub fn seeded_from_key(
+    (format, colors, has_commander, lands_at_target, lands): SeededKey,
+) -> Seeded {
+    Seeded {
+        context: AddContext {
+            format,
+            colors,
+            has_commander,
+            lands_at_target,
+        },
+        lands: match lands {
+            None => LandExclude::NotOurs,
+            Some(true) => LandExclude::Ours,
+            Some(false) => LandExclude::TakenOut,
+        },
+    }
+}
+
 /// A grouping as saved: its label, which the picker shows too.
 #[must_use]
 pub fn group_key(group: GroupByOption) -> String {
@@ -242,6 +290,41 @@ mod tests {
             side: true,
         };
         assert_eq!(boards_from_key(boards_key(boards)), boards);
+    }
+
+    #[test]
+    fn what_add_filled_in_round_trips_through_its_slot() {
+        use zwipe_core::domain::card::scryfall_data::colors::Color;
+
+        let memory = ViewMemory::new(MemoryStorage::default());
+        let deck = Uuid::new_v4();
+        let slot = ViewMemory::<MemoryStorage>::slot(SEEDED_PREFIX, Some(deck));
+        for lands in [
+            LandExclude::NotOurs,
+            LandExclude::Ours,
+            LandExclude::TakenOut,
+        ] {
+            let seeded = Seeded {
+                context: AddContext {
+                    format: Some(Format::Commander),
+                    colors: Some(Colors::from(vec![Color::Blue, Color::Green])),
+                    has_commander: true,
+                    lands_at_target: true,
+                },
+                lands,
+            };
+            memory.save(&slot, &seeded_key(&seeded));
+            let all = memory.load_all::<SeededKey>(SEEDED_PREFIX);
+            let (rest, key) = all.first().expect("the slot loads").clone();
+            assert_eq!(rest, deck.to_string());
+            assert_eq!(seeded_from_key(key), seeded);
+        }
+        assert!(
+            memory
+                .load_all::<CardQueryBuilder>(FILTER_PREFIX)
+                .is_empty(),
+            "it is no filter"
+        );
     }
 
     #[test]

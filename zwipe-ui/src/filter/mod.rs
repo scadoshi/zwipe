@@ -5,6 +5,7 @@ pub mod draft;
 pub mod fields;
 pub mod picker;
 pub mod sections;
+pub mod seeded;
 
 use zwipe_core::domain::card::scryfall_data::colors::Colors;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
