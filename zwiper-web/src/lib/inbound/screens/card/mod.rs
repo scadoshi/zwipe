@@ -13,6 +13,7 @@
 
 use components::hint::ContentHintDialog;
 use components::icons::{DockIcon, SEND, ShareIcon};
+use components::keys::use_page_keys_through;
 use components::{
     CardColumn, CardDetailsPanel, CardDetailsPanelSkeleton, CardImageGhost, CardPageDockGhost,
     CardResultsGrid, CardStatsFolds, CardStatsGhost, DockEye, FlippableCardImage, HOVER_TILT_CLASS,
@@ -34,7 +35,9 @@ use zwipe_ui::screens::card_lookup::{self, Action, Ask, Destination, Effect, Ope
 use zwipe_ui::screens::printing_sheet::PrintingsMode;
 use zwipe_ui::telemetry::vocabulary::Screen;
 
-use crate::inbound::cards::card_info::CardDetailsSheet;
+use crate::inbound::cards::card_info::{
+    CardDetailsSheet, DETAILS_DRAWER_CLASS, THROUGH_DRAWER_KEYS,
+};
 use crate::inbound::cards::image_preview::ImagePreview;
 use crate::inbound::cards::otag::{
     OtagDescribe, OtagExamplesHost, OtagExamplesOpen, use_otag_reveals,
@@ -420,7 +423,7 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
 /// The keys of a card page showing one card, while it is mounted: `p` opens its Printings,
 /// Shift+P its Send to, `/` puts the cursor in the card search, `v` turns `card` to its next
 /// `face`, or on a meld half toggles its Meld, `i` lifts the face shown up close into `lifted`, and
-/// Shift+H lists them.
+/// Shift+H lists them. The card's own reach it through its open details drawer too.
 #[component]
 fn CardPageKeys(
     card: Memo<Option<Card>>,
@@ -432,8 +435,10 @@ fn CardPageKeys(
     use_offer_shortcuts(ShortcutsScreen::CardPage);
     let (mut face, mut lifted) = (face, lifted);
     let melds = try_use_context::<MeldSource>();
-    components::keys::use_page_keys(Callback::new(move |key: String| {
-        match card_page_key(&key) {
+    use_page_keys_through(
+        DETAILS_DRAWER_CLASS,
+        &THROUGH_DRAWER_KEYS,
+        Callback::new(move |key: String| match card_page_key(&key) {
             Some(CardPageKey::Printings) => on_printings.call(()),
             Some(CardPageKey::SendTo) => on_send_to.call(()),
             Some(CardPageKey::Search) => focus_card_search(),
@@ -460,8 +465,8 @@ fn CardPageKeys(
                 }
             }
             None => {}
-        }
-    }));
+        }),
+    );
     rsx! {}
 }
 
@@ -499,9 +504,67 @@ fn half_link(name: &str) -> Element {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
     use std::str::FromStr;
 
+    use dioxus::dioxus_core::NoOpMutations;
+    use dioxus::document::{Document, Eval, NoOpDocument};
+
     use super::*;
+
+    /// A page that keeps the scripts it is asked to run.
+    #[derive(Clone, Default)]
+    struct Page(Rc<RefCell<Vec<String>>>);
+
+    impl Document for Page {
+        fn eval(&self, js: String) -> Eval {
+            self.0.borrow_mut().push(js.clone());
+            NoOpDocument.eval(js)
+        }
+    }
+
+    #[test]
+    fn every_card_key_reaches_the_page_through_its_open_details_drawer() {
+        fn app() -> Element {
+            let _open = components::keys::use_shortcuts_root(None);
+            rsx! {
+                CardPageKeys {
+                    card: use_memo(|| None),
+                    face: use_signal(|| 0),
+                    lifted: use_signal(|| None),
+                    on_printings: |()| {},
+                    on_send_to: |()| {},
+                }
+            }
+        }
+        let page = Page::default();
+        let document: Rc<dyn Document> = Rc::new(page.clone());
+        let mut dom = VirtualDom::new(app);
+        dom.provide_root_context(document);
+        dom.rebuild_in_place();
+        for _ in 0..4 {
+            dom.process_events();
+            dom.render_immediate(&mut NoOpMutations);
+        }
+
+        let scripts = page.0.borrow();
+        let keys = scripts
+            .iter()
+            .find(|js| js.contains("__zwipePageKeys.push("))
+            .unwrap();
+        assert!(
+            keys.contains(".bottom-sheet.show:not(.card-details-drawer)"),
+            "its own details drawer lets keys by: {keys}"
+        );
+        for key in zwipe_ui::shortcuts::CARD_READ_KEYS {
+            assert!(keys.contains(&format!("'{key}'")), "{key}: {keys}");
+        }
+        assert!(
+            !keys.contains("'/'"),
+            "the card search stays under the drawer: {keys}"
+        );
+    }
 
     fn slug(name: &str) -> zwipe_core::domain::card::slug::CardSlug {
         zwipe_core::domain::card::slug::card_slug(name).unwrap()

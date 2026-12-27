@@ -24,7 +24,7 @@ use zwipe_ui::timing::{EXAMPLES_MAX_CARDS, LOAD_MORE_AT, PAGE_SIZE};
 use crate::card_skeleton::CardSkeleton;
 use crate::details_eye::{DockEye, use_details_eye};
 use crate::hint::{ContentHintDialog, guide_for_one_time};
-use crate::keys::{self, ShortcutsList, use_offer_shortcuts, use_page_keys};
+use crate::keys::{self, ShortcutsList, use_keyed_modal_keys_through, use_offer_shortcuts};
 use crate::media::use_wide;
 use crate::swipe_stack::{Swipe, SwipeDock, SwipeStack, use_browse_keys, use_swipe_control};
 use crate::{
@@ -50,6 +50,9 @@ pub struct ExamplesPage {
     /// [`PAGE_SIZE`](zwipe_ui::timing::PAGE_SIZE) of them; `None` when the fetch failed.
     pub reply: Callback<Option<Vec<Card>>>,
 }
+
+/// The class of the card's details drawer, the one sheet the card keys pass through.
+const DETAILS_DRAWER_CLASS: &str = "card-details-drawer";
 
 /// The host's examples: fetches the page it is handed and replies with it.
 #[derive(Clone, Copy, PartialEq)]
@@ -177,29 +180,33 @@ pub fn OracleTagExamples(
     });
     // The card keys every card answers ([`shortcuts::card_read_key`]), for the top card: `p` its
     // Printings, Shift+P Send to, `i` the lift, `v` the other face or its meld and `d` its
-    // details, as on every swipe screen.
+    // details, as on every swipe screen, the open details drawer included.
     let send_to = try_use_context::<crate::SendTo>();
-    use_page_keys(Callback::new(move |key: String| {
-        let Some(pressed) = shortcuts::card_read_key(&key) else {
-            return;
-        };
-        let Some(card) = stack.peek().current().cloned() else {
-            return;
-        };
-        match pressed {
-            CardReadKey::Printings => {
-                open_on_shown_face(handed, faces, card.scryfall_data.id, printing_open);
-            }
-            CardReadKey::SendTo => {
-                if let Some(send_to) = send_to {
-                    send_to.open_for(card);
+    use_keyed_modal_keys_through(
+        DETAILS_DRAWER_CLASS,
+        &shortcuts::CARD_READ_KEYS,
+        Callback::new(move |key: String| {
+            let Some(pressed) = shortcuts::card_read_key(&key) else {
+                return;
+            };
+            let Some(card) = stack.peek().current().cloned() else {
+                return;
+            };
+            match pressed {
+                CardReadKey::Printings => {
+                    open_on_shown_face(handed, faces, card.scryfall_data.id, printing_open);
                 }
+                CardReadKey::SendTo => {
+                    if let Some(send_to) = send_to {
+                        send_to.open_for(card);
+                    }
+                }
+                CardReadKey::Image => control.lift(),
+                CardReadKey::Flip => turn_face(faces, &card, melds),
+                CardReadKey::Details => eye.press(),
             }
-            CardReadKey::Image => control.lift(),
-            CardReadKey::Flip => turn_face(faces, &card, melds),
-            CardReadKey::Details => eye.press(),
-        }
-    }));
+        }),
+    );
     use_browse_keys(
         control,
         Callback::new(move |()| stack.peek().current().is_some()),
@@ -351,6 +358,7 @@ pub fn OracleTagExamples(
             ExamplesHint { open: hint_open }
             if let Some(card) = current {
                 CardDetailsSheet {
+                    class: DETAILS_DRAWER_CLASS,
                     on_image: move |_| control.lift(),
                     open: show_details,
                     card: card.clone(),

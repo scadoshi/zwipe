@@ -43,6 +43,21 @@ pub fn use_page_keys_through(
     );
 }
 
+/// [`use_page_keys`] for the [`guard::KEYED_MODAL`], except that while its own sheet with
+/// `sheet_class` is open over it, `keys` still reach `on_key`
+/// ([`guard::keyed_modal_guard_js_through`]). Any other sheet or a dialog keeps every key.
+pub fn use_keyed_modal_keys_through(
+    sheet_class: &'static str,
+    keys: &'static [&'static str],
+    on_key: Callback<String>,
+) {
+    use_keys_under_guard(
+        guard::keyed_modal_guard_js_through(sheet_class, keys),
+        Place::Top,
+        on_key,
+    );
+}
+
 /// Calls `on_key` with each key pressed while this registration is the newest and the modal
 /// `modal` (a selector) is the topmost open one ([`guard::top_modal_guard_js`]), for a modal that
 /// opens over a sheet and answers its own keys, such as the Oracle tags dictionary.

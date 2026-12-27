@@ -125,6 +125,25 @@ pub fn guard_js_through(sheet_class: &str, keys: &[&str]) -> String {
     browser_guard(Modifiers::Refused, &overlays)
 }
 
+/// [`guard_js`] for the [`KEYED_MODAL`], except that while its own sheet with `sheet_class` is the
+/// topmost open modal, `keys` still reach it. A popout, and any other sheet or dialog over it,
+/// keeps every key.
+#[must_use]
+pub fn keyed_modal_guard_js_through(sheet_class: &str, keys: &[&str]) -> String {
+    let keys = keys
+        .iter()
+        .map(|key| format!("'{key}'"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let modals = MODAL_SELECTORS.join(", ");
+    let own_sheet = format!("{KEYED_MODAL} {OPEN_SHEET}.{sheet_class}");
+    let overlays = format!(
+        "({} || (() => {{ const open = [...document.querySelectorAll('{modals}')]; const top = open[open.length - 1]; return !!top && top.matches('{own_sheet}') && !document.querySelector('{OPEN_POPOUT}') && [{keys}].includes({PRESSED_KEY}); }})())",
+        overlays_closed_or_keyed_on_top()
+    );
+    browser_guard(Modifiers::Refused, &overlays)
+}
+
 /// The expression that holds while no overlay in [`OVERLAY_SELECTORS`] is open, a sheet with
 /// `except_class` not counting.
 fn overlays_closed(except_class: Option<&str>) -> String {
