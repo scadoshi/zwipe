@@ -340,6 +340,8 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
                     CardDetailsSheet {
                         open: show_details,
                         card: card.clone(),
+                        face: Some(face()),
+                        on_face_change: move |next| face.set(next),
                         on_printings: move |()| printings_open.set(true),
                         on_examples,
                         // The eye opens it alone, so the keyboard goes into it and back.
