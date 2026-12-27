@@ -603,8 +603,7 @@ enum Pending {
     /// pressed while the move was out: the move's answer then moves it back, once. `held` holds
     /// the toasts of a move that fills the deck, raised once it lands.
     Promote {
-        card_id: Uuid,
-        card_name: String,
+        card: Box<Card>,
         undone: Option<Box<Card>>,
         held: Vec<Toast>,
     },
@@ -1027,15 +1026,14 @@ impl State {
         };
         match self.take(ticket) {
             Some(Pending::Promote {
-                card_id,
-                card_name,
+                card,
                 undone: None,
                 held,
             }) => std::iter::once(Effect::RecordUndo {
                 deck_id,
                 action: UndoAction::MovedBoard {
-                    card_id,
-                    card_name,
+                    card_id: card.scryfall_data.id,
+                    card_name: card.scryfall_data.name,
                     from: Board::Maybeboard,
                     starred: None,
                 },
@@ -1045,10 +1043,9 @@ impl State {
             // Undone while it was out: the move stood, so the one move back goes now, and
             // nothing is logged for an undo already made.
             Some(Pending::Promote {
-                card_id,
-                undone: Some(card),
-                ..
+                undone: Some(card), ..
             }) => {
+                let card_id = card.scryfall_data.id;
                 let ticket = self.wait(Pending::UndoPromote { card, taken: None });
                 vec![Effect::UndoPromote {
                     ticket,
@@ -1234,6 +1231,26 @@ impl State {
             }) => {
                 self.back_on_maybeboard(*card);
                 Vec::new()
+            }
+            // The move never happened: the swipe leaves the history and the card comes back on
+            // top, for another try, unless a Refresh already dealt it.
+            Some(Pending::Promote {
+                card, undone: None, ..
+            }) => {
+                let card_id = card.scryfall_data.id;
+                self.maybeboard.retain_history(|action| {
+                    !matches!(action, MaybeboardAction::Promote { card } if card.scryfall_data.id == card_id)
+                });
+                let dealt = self
+                    .maybeboard
+                    .cards()
+                    .iter()
+                    .any(|c| c.scryfall_data.id == card_id);
+                if !dealt {
+                    self.maybeboard.insert_current((*card).clone());
+                }
+                self.back_on_maybeboard(*card);
+                vec![Effect::Quiet(Toast::quick(ToastKind::Error, NOT_ADDED))]
             }
             Some(
                 Pending::UndoAdd {
@@ -1488,22 +1505,20 @@ impl State {
             return Vec::new();
         };
         let card_id = card.scryfall_data.id;
-        let card_name = card.scryfall_data.name.clone();
         let (full, crossed) = self.counting(|deck| deck.count_move_in(&card));
         if let Some(add_deck) = &mut self.deck
             && let Some(oracle_id) = card.scryfall_data.oracle_id
         {
             add_deck.in_deck.insert(oracle_id);
         }
-        self.maybeboard.record(MaybeboardAction::Promote {
-            card: Box::new(card),
-        });
+        let card = Box::new(card);
+        self.maybeboard
+            .record(MaybeboardAction::Promote { card: card.clone() });
         self.maybeboard.remove_current_wrapping();
         let (held, now) = held_and_now(full, crossed);
         let quiet = !held.is_empty();
         let ticket = self.wait(Pending::Promote {
-            card_id,
-            card_name,
+            card,
             undone: None,
             held,
         });
@@ -1611,11 +1626,11 @@ impl State {
                 // moves it back on the server, once, or finds nothing to undo.
                 if let Some(undone) = self.waiting.iter_mut().find_map(|(_, pending)| {
                     if let Pending::Promote {
-                        card_id: id,
+                        card: out,
                         undone: undone @ None,
                         ..
                     } = pending
-                        && *id == card_id
+                        && out.scryfall_data.id == card_id
                     {
                         Some(undone)
                     } else {

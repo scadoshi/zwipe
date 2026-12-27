@@ -1622,6 +1622,105 @@ fn undoing_a_promote_that_then_fails_sends_nothing() {
     assert_eq!(top(&state).as_deref(), Some("Maybe"));
 }
 
+/// A commander deck of one main deck card with `maybe` on the maybeboard.
+fn deck_with_maybes(maybe: &[&str]) -> Deck {
+    let mut built = commander_deck(&[&["Main"], maybe].concat());
+    for entry in &mut built.entries[1..] {
+        entry.deck_card.board = Board::Maybeboard;
+    }
+    built
+}
+
+/// `built`, dealing from Maybe.
+fn dealing_maybes(built: &Deck) -> State {
+    let (mut state, _) = with_deck(built);
+    on_maybe(&mut state);
+    state
+}
+
+/// The pile's card count, its cards in order from the top, and the names on the maybeboard.
+fn standing(state: &State) -> (usize, Vec<String>, Vec<String>) {
+    let name = |c: &Card| c.scryfall_data.name.clone();
+    let deck = state.deck.as_ref().unwrap();
+    let mut maybes: Vec<String> = deck.maybeboard.iter().map(|e| name(&e.card)).collect();
+    maybes.sort();
+    (
+        usize::try_from(deck.card_count()).unwrap(),
+        state.maybeboard.cards().iter().map(name).collect(),
+        maybes,
+    )
+}
+
+#[test]
+fn a_refused_promote_puts_the_card_and_the_count_back_as_a_refused_add_does() {
+    let mut state = dealing_maybes(&deck_with_maybes(&["A", "B", "C"]));
+    let before = standing(&state);
+    let moved = state.update(Action::Swipe(Direction::Right));
+    assert_ne!(standing(&state), before);
+    let refused = state.update(Action::Failed {
+        ticket: ticket_of(&moved),
+    });
+    assert_eq!(
+        refused,
+        [Effect::Quiet(Toast::quick(ToastKind::Error, NOT_ADDED))]
+    );
+    assert_eq!(standing(&state), before);
+    let undo = state.update(Action::Undo);
+    assert_eq!(moves(&undo), 0, "nothing moved, so nothing to undo");
+    assert_eq!(words(&undo), [NOTHING_TO_UNDO]);
+}
+
+#[test]
+fn refused_promotes_leave_the_ones_that_land_alone() {
+    let mut state = dealing_maybes(&deck_with_maybes(&["A", "B", "C"]));
+    let before = standing(&state);
+    let out: Vec<Ticket> = (0..3)
+        .map(|_| ticket_of(&state.update(Action::Swipe(Direction::Right))))
+        .collect();
+    let _landed = state.update(Action::Landed { ticket: out[0] });
+    for ticket in &out[1..] {
+        let _refused = state.update(Action::Failed { ticket: *ticket });
+    }
+    let (count, mut pile, maybes) = standing(&state);
+    pile.sort();
+    assert_eq!(count, before.0 + 1, "only the one that landed counts");
+    assert_eq!(pile, before.1[1..]);
+    assert_eq!(maybes, before.2[1..]);
+    let undo = state.update(Action::Undo);
+    assert_eq!(moves(&undo), 1, "Undo takes the one that landed: {undo:?}");
+}
+
+#[test]
+fn a_refused_promote_comes_back_once_over_a_rebuilt_pile() {
+    // Off to Search and back while the move is out: the pile is rebuilt and its history is gone.
+    let built = deck_with_maybes(&["A", "B"]);
+    let mut state = dealing_maybes(&built);
+    let before = standing(&state);
+    let moved = state.update(Action::Swipe(Direction::Right));
+    let _search = state.update(Action::PickSource {
+        source: Source::Search,
+        remembered: None,
+    });
+    on_maybe(&mut state);
+    let _refused = state.update(Action::Failed {
+        ticket: ticket_of(&moved),
+    });
+    assert_eq!(standing(&state), before);
+
+    // A Refresh while the move is out brings the card back first: it isn't dealt twice.
+    let moved = state.update(Action::Swipe(Direction::Right));
+    let refresh = state.update(Action::Refresh);
+    let _reloaded = state.update(Action::DeckLoaded {
+        ticket: ticket_of(&refresh),
+        deck: Box::new(built),
+    });
+    let _filtered = state.update(Action::Filter(state.filter().clone()));
+    let _refused = state.update(Action::Failed {
+        ticket: ticket_of(&moved),
+    });
+    assert_eq!(standing(&state), before);
+}
+
 /// A commander deck one card short of 100: 98 copies on the main board, the commander, and `maybe` on the maybeboard.
 fn nearly_full_deck(maybe: &str) -> Deck {
     let mut built = commander_deck(&["Main", maybe]);

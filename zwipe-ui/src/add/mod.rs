@@ -148,13 +148,21 @@ impl AddDeck {
         deck_signals::full_crossing(self.format, before, self.card_count())
     }
 
-    /// Moves `card` from the main deck back to the maybeboard, with the copies it came with.
+    /// Moves `card` from the main deck back to the maybeboard, with the copies it came with. A card
+    /// the maybeboard already holds only leaves the main deck.
     pub fn count_move_out(&mut self, card: Card) {
+        let id = card.scryfall_data.id;
         let mut moved = self
             .count_out(&card)
             .unwrap_or_else(|| entry(self.id, card, Board::Maybeboard));
         moved.deck_card.board = Board::Maybeboard;
-        self.maybeboard.push(moved);
+        if self
+            .maybeboard
+            .iter()
+            .all(|e| e.card.scryfall_data.id != id)
+        {
+            self.maybeboard.push(moved);
+        }
     }
 
     /// Takes the newest entry of `card` off the main deck and returns it, if it is there.
