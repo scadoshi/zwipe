@@ -5,7 +5,7 @@ use zwipe_client::ClientError;
 
 /// Maps a deck request's reply to the screen's action: `landed` with the
 /// value, `gone` when the server has no such deck, `failed` otherwise. The
-/// request runner has already reported a failure and raised its toast.
+/// request runner has already reported a failure and raised any toast it gets.
 pub(crate) fn settle<T, A>(
     reply: Result<T, ClientError>,
     landed: impl FnOnce(T) -> A,

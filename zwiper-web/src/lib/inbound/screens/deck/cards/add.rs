@@ -31,7 +31,7 @@ use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use dioxus_primitives::toast::{ToastOptions, Toasts, use_toast};
 use uuid::Uuid;
-use zwipe_client::ZwipeClient;
+use zwipe_client::{ClientError, ZwipeClient};
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
@@ -40,7 +40,9 @@ use zwipe_core::domain::deck::Board;
 use zwipe_core::http::contracts::card::UniversesBeyond;
 use zwipe_ui::filter::draft::{self, ResetRule, SheetConfig};
 use zwipe_ui::generation::Ticket;
-use zwipe_ui::screens::add_cards::{self, Action, Destination, Effect, Pile, Source, State};
+use zwipe_ui::screens::add_cards::{
+    self, Action, DeckFailure, Destination, Effect, Pile, Source, State,
+};
 use zwipe_ui::screens::printing_sheet::PrintingsMode;
 use zwipe_ui::stack;
 use zwipe_ui::stores::filters::FilterScope;
@@ -102,6 +104,10 @@ struct Driver {
     hint_open: Signal<bool>,
     /// Whether the server has no such deck, which the screen then says in place of the swipes.
     missing: Signal<bool>,
+    /// Why the deck failed to load, until the screen says it or a toast does.
+    deck_error: Signal<Option<ClientError>>,
+    /// Whether the Deck drawer is on screen, open or as the page's column.
+    drawer_shows: Memo<bool>,
 }
 
 impl Driver {
@@ -113,6 +119,30 @@ impl Driver {
             if self.mounted.get() || outlives_screen(&effect) {
                 self.perform(effect);
             }
+        }
+        if self.mounted.get() {
+            self.settle_deck_error();
+        }
+    }
+
+    /// Toasts a failed deck load where nothing on the screen says it, once a search still out has
+    /// answered.
+    fn settle_deck_error(self) {
+        let mut held = self.deck_error;
+        if held.peek().is_none() {
+            return;
+        }
+        let failure = self
+            .root
+            .model
+            .peek()
+            .deck_failure(*self.drawer_shows.peek());
+        if failure == DeckFailure::Waiting {
+            return;
+        }
+        let error = held.write().take();
+        if let Some(e) = error.filter(|_| failure == DeckFailure::Unsaid) {
+            self.authed.toast_failed(&e, None);
         }
     }
 
@@ -282,14 +312,22 @@ impl Driver {
         }
     }
 
-    /// Fetches the deck, for its context or its maybeboard; a failure toasts, except a deck the
-    /// server doesn't have, which the screen says instead.
+    /// Fetches the deck, for its context or its maybeboard. A deck the server doesn't have shows
+    /// on the screen. Any other failure toasts once a deck is in; before that,
+    /// [`Self::settle_deck_error`] sees to it.
     fn fetch_deck(self, ticket: Ticket, deck_id: Uuid) {
         let authed = self.authed;
         let mut missing = self.missing;
+        let mut deck_error = self.deck_error;
+        let first = !self.root.model.peek().is_deck_loaded();
+        let said = if first {
+            |_: &ClientError| true
+        } else {
+            deck_missing
+        };
         spawn(async move {
             let deck = authed
-                .try_run_field("load_deck_context", deck_missing, |c, s| async move {
+                .try_run_on_page("load_deck_context", said, |c, s| async move {
                     c.fetch_deck(deck_id, &s).await
                 })
                 .await;
@@ -301,6 +339,8 @@ impl Driver {
                 Err(e) => {
                     if deck_missing(&e) {
                         missing.set(true);
+                    } else if first {
+                        deck_error.set(Some(e));
                     }
                     Action::Failed { ticket }
                 }
@@ -308,8 +348,8 @@ impl Driver {
         });
     }
 
-    /// Searches from the top, flushing buffered usage first, which feeds synergy ordering. Ahead
-    /// of the deck it is quiet: the deck's own load toasts a failure for both.
+    /// Searches from the top, flushing buffered usage first, which feeds synergy ordering. The
+    /// pile says a failure in place of its cards.
     fn search(self, ticket: Ticket, deck_id: Uuid, query: CardQuery) {
         let Self {
             authed,
@@ -318,18 +358,13 @@ impl Driver {
             usage,
             ..
         } = self;
-        let quiet = !self.root.model.peek().is_deck_loaded();
         spawn(async move {
             telemetry::flush_once(usage, session, client).await;
             let call = |c: ZwipeClient, s: Session| async move {
                 c.search_deck_cards(deck_id, &query, UniversesBeyond::FollowSetting, &s)
                     .await
             };
-            let reply = if quiet {
-                authed.try_run_quiet("search_cards", call).await
-            } else {
-                authed.try_run("search_cards", call).await
-            };
+            let reply = authed.try_run_on_page("search_cards", |_| true, call).await;
             self.dispatch(match reply {
                 Ok(page) => Action::Searched { ticket, page },
                 Err(_) => Action::Failed { ticket },
@@ -586,6 +621,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     });
     let filter = use_signal(|| restored.clone().unwrap_or_default());
     let usage = telemetry::use_usage();
+    let (deck_column, deck_open) = use_deck_drawer_place();
     let driver = Driver {
         root: RootModel::use_new(move || {
             State::remembering(stores.filters.peek().restore_seeded(deck_id))
@@ -605,6 +641,8 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
         maybeboard_entering: use_signal(|| None),
         hint_open: use_signal(|| false),
         missing: use_signal(|| false),
+        deck_error: use_signal(|| None),
+        drawer_shows: use_memo(use_reactive!(|deck_column| deck_column || deck_open())),
     };
     use_hook(move || {
         let mut stacks = stores.stacks;
@@ -757,7 +795,6 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
         driver.dispatch(side.map_or(Action::Undo, Action::Swipe));
     };
 
-    let (deck_column, deck_open) = use_deck_drawer_place();
     let deck_drawer = use_memo(move || driver.root.model.read().drawer());
     let state = model.read();
     let at = state.source();

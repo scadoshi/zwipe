@@ -17,7 +17,7 @@ use components::{
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
-use zwipe_client::ZwipeClient;
+use zwipe_client::{ClientError, ZwipeClient};
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
@@ -259,23 +259,30 @@ impl Driver {
     /// Fetches the deck again for its maybeboard.
     fn refresh_maybeboard(self, ticket: Ticket, deck_id: Uuid) {
         let Self { authed, .. } = self;
+        // With no deck in yet, the pile already says it couldn't load.
+        let said = if self.model.peek().is_deck_loaded() {
+            |_: &ClientError| false
+        } else {
+            |_: &ClientError| true
+        };
         spawn(async move {
             let deck = authed
-                .run("load_deck_context", |c, s| async move {
+                .try_run_on_page("load_deck_context", said, |c, s| async move {
                     c.fetch_deck(deck_id, &s).await
                 })
                 .await;
             self.dispatch(match deck {
-                Some(deck) => Action::DeckLoaded {
+                Ok(deck) => Action::DeckLoaded {
                     ticket,
                     deck: Box::new(deck),
                 },
-                None => Action::Failed { ticket },
+                Err(_) => Action::Failed { ticket },
             });
         });
     }
 
-    /// Searches from the top, flushing buffered usage first.
+    /// Searches from the top, flushing buffered usage first. The pile says a failure in place of
+    /// its cards.
     fn search(self, ticket: Ticket, deck_id: Uuid, query: CardQuery) {
         let Self {
             authed,
@@ -289,10 +296,14 @@ impl Driver {
             // before the search.
             flush_loop::flush_once(&usage_buffer(), &client, &session).await;
             let reply = authed
-                .try_run("search_cards", |c, s| async move {
-                    c.search_deck_cards(deck_id, &query, UniversesBeyond::FollowSetting, &s)
-                        .await
-                })
+                .try_run_on_page(
+                    "search_cards",
+                    |_| true,
+                    |c, s| async move {
+                        c.search_deck_cards(deck_id, &query, UniversesBeyond::FollowSetting, &s)
+                            .await
+                    },
+                )
                 .await;
             self.dispatch(match reply {
                 Ok(page) => Action::Searched { ticket, page },

@@ -33,6 +33,21 @@ enum Toasting {
     /// As [`Toasting::Toast`], except a failure the test picks out, which the caller shows on its
     /// field: a taken deck name, a link Archidekt can't import.
     OnField(fn(&ClientError) -> bool),
+    /// As [`Toasting::Toast`], except a failure the test picks out while the session stands, which the
+    /// screen shows with a Retry.
+    OnPage(fn(&ClientError) -> bool),
+}
+
+impl Toasting {
+    /// Whether the failure `e` raises the toast, `signed_in` being whether a session is left.
+    fn toasts(self, e: &ClientError, signed_in: bool) -> bool {
+        match self {
+            Self::Toast => true,
+            Self::Quiet => false,
+            Self::OnField(on_field) => !on_field(e),
+            Self::OnPage(said) => !(signed_in && said(e)),
+        }
+    }
 }
 
 /// Everything the ceremony needs, in one Copy handle so closures and spawns
@@ -152,6 +167,27 @@ impl Authed {
         Fut: Future<Output = Result<T, ClientError>>,
     {
         self.execute(component, op, Toasting::OnField(on_field), f)
+            .await
+    }
+
+    /// [`try_run`](Self::try_run) for a load whose failure `said` picks out raises no toast, since
+    /// the screen shows it with a Retry. A failure that ended the session toasts all the same:
+    /// Log in takes the screen's place.
+    ///
+    /// # Errors
+    ///
+    /// The refresh's or the call's [`ClientError`], already logged, and toasted unless the screen
+    /// shows it.
+    pub async fn try_run_on_page<T, Fut>(
+        &self,
+        op: &'static str,
+        said: fn(&ClientError) -> bool,
+        f: impl FnOnce(ZwipeClient, Session) -> Fut,
+    ) -> Result<T, ClientError>
+    where
+        Fut: Future<Output = Result<T, ClientError>>,
+    {
+        self.execute(component::NONE, op, Toasting::OnPage(said), f)
             .await
     }
 
@@ -369,12 +405,7 @@ impl Authed {
         self.usage_buffer
             .peek()
             .report_error(self.screen.as_str(), component, op, e);
-        let toast = match toasting {
-            Toasting::Toast => true,
-            Toasting::Quiet => false,
-            Toasting::OnField(on_field) => !on_field(e),
-        };
-        if toast {
+        if toasting.toasts(e, self.session.peek().is_some()) {
             self.toast_error(e);
         }
     }
@@ -397,5 +428,25 @@ pub(crate) fn answer_of<T>(result: &Result<T, ClientError>) -> Answer {
         Ok(_) => Answer::Done,
         Err(ClientError::Network(_)) => Answer::Network,
         Err(e) => e.status().map_or(Answer::Failed, Answer::Status),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_failure_the_page_shows_toasts_only_once_the_session_is_gone() {
+        let refused = ClientError::InternalServerError(String::new());
+        let gone = ClientError::NotFound("deck not found".to_owned());
+        let shown = Toasting::OnPage(|e| !e.is_deck_gone());
+        assert!(!shown.toasts(&refused, true), "the page says it");
+        assert!(
+            shown.toasts(&refused, false),
+            "Log in took the page's place"
+        );
+        assert!(shown.toasts(&gone, true), "the page doesn't say this one");
+        assert!(Toasting::Toast.toasts(&refused, true));
+        assert!(!Toasting::Quiet.toasts(&refused, false));
     }
 }

@@ -82,11 +82,14 @@ impl Driver {
     fn fetch_deck(self, ticket: Ticket, deck_id: Uuid) {
         let authed = self.authed;
         spawn(async move {
-            // try_run reports a failure and raises its error toast.
+            // A deck that can't load says so in place of the form; a gone one toasts, since the
+            // deck list takes the form's place.
             let reply = authed
-                .try_run("load_deck", |c, s| async move {
-                    c.fetch_deck(deck_id, &s).await
-                })
+                .try_run_on_page(
+                    "load_deck",
+                    |e| !e.is_deck_gone(),
+                    |c, s| async move { c.fetch_deck(deck_id, &s).await },
+                )
                 .await;
             self.dispatch(missing_deck::settle(
                 reply,

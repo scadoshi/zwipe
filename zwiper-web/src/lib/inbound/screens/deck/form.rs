@@ -192,39 +192,47 @@ impl Driver {
         }
     }
 
+    /// Fetches Edit's deck. The page says a failure in place of the form.
+    fn fetch_deck(self, ticket: Ticket, deck_id: Uuid) {
+        let authed = self.authed;
+        let mut missing = self.missing;
+        self.answer(
+            async move {
+                authed
+                    .try_run_on_page(
+                        "load_deck",
+                        |_| true,
+                        |c, s| async move { c.fetch_deck(deck_id, &s).await },
+                    )
+                    .await
+            },
+            move |reply| match reply {
+                Ok(deck) => {
+                    self.dispatch(Action::CountCards(targets::deck_target_bars(&deck)));
+                    Action::Loaded {
+                        ticket,
+                        profile: Box::new(deck.deck_profile),
+                    }
+                }
+                // A deck the server doesn't have is the deck dead end; any other failure
+                // says so in place of the form.
+                Err(e) => {
+                    if deck_missing(&e) {
+                        missing.set(true);
+                    }
+                    Action::Failed { ticket }
+                }
+            },
+        );
+    }
+
     /// Performs one of the server calls, handing its reply back.
     fn call(self, effect: Effect) {
         let authed = self.authed;
         let toasts = self.toasts;
         let client = self.client;
-        let mut missing = self.missing;
         match effect {
-            Effect::FetchDeck { ticket, deck_id } => self.answer(
-                async move {
-                    authed
-                        .try_run_field("load_deck", deck_missing, |c, s| async move {
-                            c.fetch_deck(deck_id, &s).await
-                        })
-                        .await
-                },
-                move |reply| match reply {
-                    Ok(deck) => {
-                        self.dispatch(Action::CountCards(targets::deck_target_bars(&deck)));
-                        Action::Loaded {
-                            ticket,
-                            profile: Box::new(deck.deck_profile),
-                        }
-                    }
-                    // A deck the server doesn't have is the deck dead end; any other failure
-                    // says so in place of the form.
-                    Err(e) => {
-                        if deck_missing(&e) {
-                            missing.set(true);
-                        }
-                        Action::Failed { ticket }
-                    }
-                },
-            ),
+            Effect::FetchDeck { ticket, deck_id } => self.fetch_deck(ticket, deck_id),
             Effect::FetchCard {
                 ticket, card_id, ..
             } => self.answer(

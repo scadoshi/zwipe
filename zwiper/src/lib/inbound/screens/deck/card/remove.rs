@@ -17,7 +17,7 @@ use components::{
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
-use zwipe_client::ZwipeClient;
+use zwipe_client::{ClientError, ZwipeClient};
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
@@ -224,6 +224,13 @@ impl Driver {
             mut deck_cards_for_filter,
             ..
         } = self;
+        // The page says a load failed. A deck already on it stays there, so a refresh toasts, and
+        // so does a gone deck, which leaves for the deck list.
+        let said = if self.root.model.peek().status() == Status::Loading {
+            |e: &ClientError| !e.is_deck_gone()
+        } else {
+            |_: &ClientError| false
+        };
         spawn(async move {
             // This deck's writes out land first, so the deck read back holds them, unless one stalls.
             ::components::writes_settled(
@@ -232,7 +239,7 @@ impl Driver {
             )
             .await;
             let deck = authed
-                .try_run("load_deck", |c, s| async move {
+                .try_run_on_page("load_deck", said, |c, s| async move {
                     c.fetch_deck(deck_id, &s).await
                 })
                 .await;

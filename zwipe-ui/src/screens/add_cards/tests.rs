@@ -2300,6 +2300,35 @@ fn a_failed_deck_leaves_the_search_pile_on_show() {
 }
 
 #[test]
+fn a_failed_deck_goes_unsaid_only_under_cards() {
+    let named = || {
+        let mut filter = CardQueryBuilder::new();
+        filter.set_name_contains("bear");
+        Some(filter)
+    };
+    let (mut state, search) = deck_refused(named());
+    assert_eq!(state.deck_failure(false), DeckFailure::Waiting);
+    assert_eq!(state.deck_failure(true), DeckFailure::OnScreen);
+    let _ = state.update(Action::Searched {
+        ticket: search.unwrap(),
+        page: page(vec![card("Bear")]),
+    });
+    assert_eq!(state.deck_failure(false), DeckFailure::Unsaid);
+    assert_eq!(state.deck_failure(true), DeckFailure::OnScreen);
+    let _ = state.update(Action::Retry);
+    assert_eq!(state.deck_failure(false), DeckFailure::Settled);
+
+    let (mut state, search) = deck_refused(named());
+    let _ = state.update(Action::Failed {
+        ticket: search.unwrap(),
+    });
+    assert_eq!(state.deck_failure(false), DeckFailure::OnScreen);
+
+    let (state, _) = deck_refused(None);
+    assert_eq!(state.deck_failure(false), DeckFailure::OnScreen);
+}
+
+#[test]
 fn maybe_offers_retry_when_the_deck_failed_and_deals_once_it_loads() {
     let (mut state, _) = deck_refused(None);
     assert_eq!(state.load_failure(), Some(deck_cards::LOAD_FAILED));

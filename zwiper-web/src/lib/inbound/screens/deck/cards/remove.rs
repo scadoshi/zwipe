@@ -295,6 +295,12 @@ impl Driver {
     fn fetch_deck(self, ticket: Ticket, deck_id: Uuid) {
         let authed = self.authed;
         let mut missing = self.missing;
+        // The page says a load failed. A deck already on it stays there, so a refresh toasts.
+        let said = if self.root.model.peek().status() == Status::Loading {
+            |_: &ClientError| true
+        } else {
+            deck_missing
+        };
         spawn(async move {
             // This deck's writes out land first, so the deck read back holds them, unless one stalls.
             components::writes_settled(
@@ -303,7 +309,7 @@ impl Driver {
             )
             .await;
             let deck = authed
-                .try_run_field("load_deck", deck_missing, |c, s| async move {
+                .try_run_on_page("load_deck", said, |c, s| async move {
                     c.fetch_deck(deck_id, &s).await
                 })
                 .await;

@@ -53,9 +53,11 @@ impl Driver {
             Effect::FetchDeck { ticket, deck_id } => {
                 spawn(async move {
                     let reply = authed
-                        .try_run("load_deck", |c, s| async move {
-                            c.fetch_deck(deck_id, &s).await
-                        })
+                        .try_run_on_page(
+                            "load_deck",
+                            |e| !e.is_deck_gone(),
+                            |c, s| async move { c.fetch_deck(deck_id, &s).await },
+                        )
                         .await;
                     self.dispatch(match reply {
                         Ok(deck) => Action::Loaded {

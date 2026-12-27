@@ -572,6 +572,19 @@ pub fn board_request(board: Board) -> HttpPatchDeckCard {
     HttpPatchDeckCard::new(None, Some(board.display_name().to_owned()))
 }
 
+/// How the screen stands on a deck that failed to load, from [`State::deck_failure`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum DeckFailure {
+    /// The deck is in, or on its way.
+    Settled,
+    /// The pile or the Deck drawer says it with a Retry.
+    OnScreen,
+    /// Search is still out: its cards leave the failure unsaid, and its own failure says it.
+    Waiting,
+    /// Nothing on the screen says it.
+    Unsaid,
+}
+
 /// Whether the visit has offered the one-time hint yet.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
 enum HintOffer {
@@ -1793,6 +1806,21 @@ impl State {
     #[must_use]
     pub fn deck_failed(&self) -> bool {
         self.failed.deck && self.deck.is_none()
+    }
+
+    /// Whether the screen says the deck failed to load, for a client that toasts it where nothing
+    /// does. `drawer_shows` is whether the Deck drawer or its panel is on screen.
+    #[must_use]
+    pub fn deck_failure(&self, drawer_shows: bool) -> DeckFailure {
+        if !self.deck_failed() {
+            DeckFailure::Settled
+        } else if drawer_shows || self.load_failed() {
+            DeckFailure::OnScreen
+        } else if self.source == Source::Search && self.run.searching {
+            DeckFailure::Waiting
+        } else {
+            DeckFailure::Unsaid
+        }
     }
 
     /// Whether the deck is still on its way, which holds the From row and the docks as shapes.
