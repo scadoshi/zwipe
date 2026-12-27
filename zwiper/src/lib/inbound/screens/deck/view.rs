@@ -73,10 +73,16 @@ fn profile_failure_said(shown: bool) -> SaidOnPage {
 }
 
 /// [`profile_failure_said`] for the fetch of the deck's cards beside it: the first load leaves
-/// every failure to the profile's. When both refreshes fail their toasts say the same, and the
-/// toaster shows one.
+/// every failure to the profile's, but a gone deck ([`cards_toast_gone`]). When both refreshes
+/// fail their toasts say the same, and the toaster shows one.
 fn cards_failure_said(shown: bool) -> SaidOnPage {
     if shown { |_| false } else { |_| true }
+}
+
+/// Whether the first load of the deck's cards toasts `e` itself: a gone deck, whose answer leaves
+/// for the deck list and takes the profile's fetch, and its toast, with it.
+fn cards_toast_gone(shown: bool, e: &ClientError) -> bool {
+    !shown && e.is_deck_gone()
 }
 
 /// The deck and commander card the deck view last showed, kept above the router so a return to
@@ -324,6 +330,11 @@ impl Driver {
                     c.fetch_deck(deck_id, &s).await
                 })
                 .await;
+            if let Err(e) = &reply
+                && cards_toast_gone(shown, e)
+            {
+                self.authed.toast_error(e);
+            }
             self.settle_deck(ticket, reply, |deck| Action::DeckLoaded {
                 ticket,
                 deck: Box::new(deck),
@@ -1042,6 +1053,21 @@ mod tests {
         assert!(
             cards_failure_said(false)(&gone),
             "the profile's toast says it"
+        );
+    }
+
+    #[test]
+    fn a_gone_deck_toasts_whichever_answer_lands_first() {
+        let refused = ClientError::InternalServerError(String::new());
+        let gone = ClientError::NotFound("deck not found".to_owned());
+        for shown in [false, true] {
+            let profile = !profile_failure_said(shown)(&gone);
+            let cards = !cards_failure_said(shown)(&gone) || cards_toast_gone(shown, &gone);
+            assert!(profile && cards, "shown {shown}");
+        }
+        assert!(
+            !cards_toast_gone(false, &refused),
+            "the page says a refused load"
         );
     }
 
