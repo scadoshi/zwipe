@@ -1312,7 +1312,7 @@ pub static GUIDES: &[Guide] = &[
             Block::Lead("A deck's stats update as you build. They count the mainboard only."),
             Block::H2("Profile, Budget & Tags"),
             Block::P(
-                "Profile: name, format, command zone, Cards count, and Power level, the Commander bracket from Exhibition (1) to cEDH (5). Budget: price target, Total price, and Average card price, with a USD / EUR / TIX chip in its header. Tags: deck tags and Oracle tags. The land target lives in Mana.",
+                "Profile: name, format, command zone, Cards count, and Power level, the Commander bracket from Exhibition (1) to cEDH (5). Budget: price target, Total price, and Average card price, with a USD / EUR / TIX chip in its header. Tags: deck tags and Oracle tags. Card targets, lands included, sit in Targets, the first section.",
             ),
             Block::H2("Charts"),
             Block::P(
