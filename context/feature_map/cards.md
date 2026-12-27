@@ -8,7 +8,7 @@ There is no Collection route in either router (`zwiper-web/src/lib/inbound/route
 
 ## Add cards `add`
 
-Routes: web `/decks/:deck_id/add`; app `/deck/card/add/:deck_id` (`Router::AddDeckCard`). Signed in only. Purpose: swipe through search results or the deck's maybeboard to build one deck, one card at a time. States: loading (the From row, the card, the docks and the details pane as ghosts until the deck and the first pile land; a new pile stays behind the ghost until its top card's image paints), empty (the card ghost says why: "Try a filter to start swiping", "No cards match", the synergy notes "Synergy warming up; showing all cards for now" or "That's every synergy pick. Showing cards like your deck"; past the last card "No cards left. Change the [funnel] filter or [refresh] to refresh." or "No cards left in the Maybeboard."), error ("Couldn't load cards" with Retry; a load that failed offline retries once the connection is back; a deck the server doesn't have shows the deck missing page). The one-time "Swipe to build" hint opens on the first visit. Leaving parks the stack and the filter per deck, so coming back resumes mid-stack.
+Routes: web `/decks/:deck_id/add`; app `/deck/card/add/:deck_id` (`Router::AddDeckCard`). Signed in only. Purpose: swipe through search results or the deck's maybeboard to build one deck, one card at a time. States: loading (the From row, the card, the docks and the details pane as ghosts until the deck and the first pile land; a new pile stays behind the ghost until its top card's image paints), empty (the card ghost says why: "Try a filter to start swiping", "No cards match", the synergy notes "Synergy isn't ready. Showing all cards" or "No synergy picks left. Showing cards like your deck"; past the last card "No cards left. Change the [funnel] filter or [refresh] to refresh." or "No cards left in the Maybeboard."), error ("Couldn't load cards" with Retry; a load that failed offline retries once the connection is back; a deck the server doesn't have shows the deck missing page). The one-time "Swipe to build" hint opens on the first visit. Leaving parks the stack and the filter per deck, so coming back resumes mid-stack.
 
 | id | control | does | where | flag |
 |---|---|---|---|---|
@@ -37,7 +37,7 @@ Routes: web `/decks/:deck_id/add`; app `/deck/card/add/:deck_id` (`Router::AddDe
 | add.deck-column | Deck drawer column | The same Deck drawer standing at the left of the card, no opener | web from 1280px | - |
 | add.details-pane | Details pane beside the card | The top card's details (`card.details`) always shown, with its stats folded at the end and Printings on the Search pile | wide | - |
 | add.printings.swap | Printings, Save | Search only: swaps the top card to the printing picked, so the next right swipe adds that printing; closes the details drawer. The app toasts "Printing swapped" | both | - |
-| add.toast.stack-limit | Stack limit toasts | "Approaching the card stack limit" and "Card stack limit reached. Start a new search to continue."; read only | both | - |
+| add.toast.stack-limit | Stack limit toasts | "Approaching the card stack limit" and "Stack limit reached. Start a new search"; read only | both | - |
 | add.toast.signals | Land and budget toasts | Info or warning toasts when the deck crosses a land or budget target; read only | both | - |
 | add.key.right | `→` or `l` | Add, as the right swipe | web | writes |
 | add.key.left | `←` or `h` | Skip, as the left swipe | web | writes |
@@ -224,7 +224,7 @@ Routes: web `/guides`; none in the app. Signed in or out. The page names its zwi
 
 ## Guide `guide`
 
-Routes: web `/guides/:slug`; none in the app. Signed in or out. Purpose: one guide's article, its "In the app" screenshots and related guides. States: loading (none), empty (an unknown slug shows "Guide not found" with "Back to all guides"), error (none). Screenshots load from zwipe.net.
+Routes: web `/guides/:slug`; none in the app. Signed in or out. Purpose: one guide's article, its "In the app" screenshots and related guides. States: loading (none), empty (an unknown slug shows "Guide not found" with "All guides"), error (none). Screenshots load from zwipe.net.
 
 | id | control | does | where | flag |
 |---|---|---|---|---|
@@ -233,7 +233,7 @@ Routes: web `/guides/:slug`; none in the app. Signed in or out. Purpose: one gui
 | guide.gallery.next | Gallery: Next screenshot | Steps on, wrapping round | web | - |
 | guide.gallery.keys | `←` `→` or `h` `l` | Step the gallery while focus is in it or on nothing | web | - |
 | guide.related | A related guide link | Opens that guide | web | - |
-| guide.missing.back | Back to all guides | Opens the guides index | web | - |
+| guide.missing.back | All guides | Opens the guides index | web | - |
 
 ## Card details `card.details`
 
@@ -322,7 +322,7 @@ Routes: none; the side drawer from a dock's funnel, `f` or `/`, on Add, Remove a
 
 ## Oracle tags `card.oracle-tags`
 
-Routes: none; the dictionary drawer from the filter or a picker, and the examples over the screen from a tag's Examples. Purpose: look up Oracle tags, use one in the filter, and see example cards for it. States: dictionary loading (ghost rows), error ("Couldn't load the dictionary. Close it and try again." and a toast); examples loading (a ghost card), empty ("No example cards for this tag yet."), end ("No cards left. Swipe down to go back."), a failed next page past the last card ("Couldn't load cards" with Retry), "Already at the first card" toast. The examples' one-time hint opens on first use.
+Routes: none; the dictionary drawer from the filter or a picker, and the examples over the screen from a tag's Examples. Purpose: look up Oracle tags, use one in the filter, and see example cards for it. States: dictionary loading (ghost rows), error ("Couldn't load the dictionary. Close it and try again." and a toast); examples loading (a ghost card), empty ("No examples yet"), end ("No cards left. Swipe down to go back."), a failed next page past the last card ("Couldn't load cards" with Retry), "Already at the first card" toast. The examples' one-time hint opens on first use.
 
 | id | control | does | where | flag |
 |---|---|---|---|---|

@@ -35,13 +35,13 @@ const SHADES: usize = 4;
 const EVEN_ODDS: f64 = 0.5;
 
 /// Card roles' line before any role has enough swipes to show.
-pub const ROLES_EMPTY: &str = "Swipe more cards to see your card roles";
+pub const ROLES_EMPTY: &str = "Swipe more cards";
 
 /// Oracle tags' line before any tag has enough swipes to show.
-pub const TAGS_EMPTY: &str = "Swipe more cards to see your Oracle tags";
+pub const TAGS_EMPTY: &str = "Swipe more cards";
 
 /// Most skipped's line before any card qualifies.
-pub const PASSES_EMPTY: &str = "Skipped cards show here";
+pub const PASSES_EMPTY: &str = "None yet";
 
 /// Oracle tags' line when no tag's share of any outcome beats other players'.
 pub const NO_TAG_STANDS_OUT: &str = "No tags stand out from other players yet";

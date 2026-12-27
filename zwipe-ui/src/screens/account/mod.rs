@@ -205,15 +205,11 @@ impl Dialog {
     #[must_use]
     pub fn body(self) -> &'static str {
         match self {
-            Self::ConfirmPassword => {
-                "Changing your password will log you out on all other devices."
-            }
+            Self::ConfirmPassword => "This logs you out on all other devices.",
             Self::DeleteAccount => {
                 "This will permanently delete your account, all decks, and all card data. This can't be undone."
             }
-            Self::CancelChange => {
-                "Your email stays as it is. The link sent to the new address stops working."
-            }
+            Self::CancelChange => "The link we sent stops working.",
         }
     }
 

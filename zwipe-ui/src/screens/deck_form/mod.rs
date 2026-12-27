@@ -61,7 +61,7 @@ pub const SAVING: &str = "Saving…";
 pub const LEAVE_TITLE: &str = "Leave without saving?";
 
 /// The leave dialog's body on Edit deck.
-pub const LEAVE_BODY: &str = "Your changes to this deck will be lost.";
+pub const LEAVE_BODY: &str = "Your changes will be lost.";
 
 /// The leave dialog's body on Create deck, where there is no deck yet.
 pub const LEAVE_BODY_CREATE: &str = "This deck won't be created.";

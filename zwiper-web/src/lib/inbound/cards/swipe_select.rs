@@ -933,7 +933,7 @@ fn SwipeSelectBody(
                 spawn_write_in_order(oracle_id, async move {
                     if kept.peek().contains(&oracle_id) {
                         if mounted.get() {
-                            confirm.say("Still on your commander maybeboard");
+                            confirm.say("Still on maybeboard");
                         }
                         return;
                     }
@@ -947,7 +947,7 @@ fn SwipeSelectBody(
                         stores.maybeboard_written();
                     }
                     if removed && mounted.get() {
-                        confirm.say("Removed from your commander maybeboard");
+                        confirm.say("Removed from maybeboard");
                     }
                 });
             }
@@ -1119,7 +1119,7 @@ fn SwipeSelectBody(
                     stores.maybeboard_written();
                 }
                 if saved && mounted.get() {
-                    confirm.say("Added to your commander maybeboard");
+                    confirm.say("Added to maybeboard");
                 }
             });
         }

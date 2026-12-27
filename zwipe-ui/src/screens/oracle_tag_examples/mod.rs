@@ -29,7 +29,7 @@ pub const HINT_TITLE: &str = "Example cards";
 pub const END: &str = "No cards left. Swipe down to go back.";
 
 /// The line when the tag has no cards, or the first page failed.
-pub const EMPTY: &str = "No example cards for this tag yet.";
+pub const EMPTY: &str = "No examples yet";
 
 /// The line past the last card, with a Retry, when the next page could not load.
 pub const LOAD_FAILED: &str = swipe_select::LOAD_FAILED;

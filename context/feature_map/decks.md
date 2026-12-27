@@ -82,7 +82,7 @@ Routes: web `/decks/:deck_id/edit`; app `Router::EditDeck` at `/deck/update/:dec
 | id | control | does | where | flag |
 |---|---|---|---|---|
 | deck-edit.hint | `?` in the title | Opens the Edit deck hint | both | - |
-| deck-edit.back | Back arrow | Goes back to the deck. With unsaved changes the leave guard asks "Leave without saving?" ("Your changes to this deck will be lost.") with Stay and Leave | both | - |
+| deck-edit.back | Back arrow | Goes back to the deck. With unsaved changes the leave guard asks "Leave without saving?" ("Your changes will be lost.") with Stay and Leave | both | - |
 | deck-edit.save | ✓ in the dock (Save) | Shows only while something differs from the saved deck; sends only the changed fields, then returns to the deck | both | writes |
 | deck-edit.key.enter | `Enter` | Submits the form; with nothing changed it toasts "No changes to save" | both | writes |
 | deck-edit.key.esc | `Esc` | Closes the open picker or sheet; with nothing open, goes back as Back does | web | - |
@@ -276,7 +276,7 @@ Routes: web `/commanders` (`/maybeboard` redirects here); app `Router::Commander
 | commanders.suggested.row.why | Why this commander? chip | Opens the reasons: shared Oracle tags by card role and shared colors, or the popular line | both | - |
 | commanders.suggested.row.tag | A tag chip in the reasons | Shows its description and Examples, which opens its example cards | both | - |
 | commanders.suggested.row.create | Create deck (open row) | Opens Create deck with this commander, behind the same email gate | both | - |
-| commanders.suggested.row.maybeboard | Maybeboard (open row) | Saves it to the maybeboard ("Added to your commander maybeboard") and drops it from the list | both | writes |
+| commanders.suggested.row.maybeboard | Maybeboard (open row) | Saves it to the maybeboard ("Added to maybeboard") and drops it from the list | both | writes |
 | commanders.suggested.row.remove | Remove (open row) | Skips it for a week ("Skipped for a week") | both | writes |
 | commanders.suggested.more-rows | Show more under the list | Deals the next page of suggestions | both | - |
 | commanders.suggested.retry | Retry (load failed) | Deals the first page again | both | - |
@@ -286,8 +286,8 @@ Routes: web `/commanders` (`/maybeboard` redirects here); app `Router::Commander
 | commanders.dock.filter-reset | `x` left of Filter in the dock (Reset filter) | Clears the filter over both lists; shows only while a filter is on | both | - |
 | commanders.swipe.pick | Swipe right, Pick button, `→` or `l` | Picks the card: on Commanders it starts Create deck with it; in the deck form it fills the slot | both | - |
 | commanders.swipe.skip | Swipe left, Skip button, `←` or `h` | Skips the card. Over the suggestions it is a week's dismissal on the server | both | writes |
-| commanders.swipe.save | Swipe up, Save button, `↑` or `k` | Saves the card to the commander maybeboard ("Added to your commander maybeboard"); not offered for a background or signature spell | both | writes |
-| commanders.swipe.undo | Swipe down, Undo button, `↓`, `j`, `u`, `Ctrl+Z` | Brings back the last card ("Undid skip", "Removed from your commander maybeboard", "Nothing to undo") | both | writes |
+| commanders.swipe.save | Swipe up, Save button, `↑` or `k` | Saves the card to the commander maybeboard ("Added to maybeboard"); not offered for a background or signature spell | both | writes |
+| commanders.swipe.undo | Swipe down, Undo button, `↓`, `j`, `u`, `Ctrl+Z` | Brings back the last card ("Undid skip", "Removed from maybeboard", "Nothing to undo") | both | writes |
 | commanders.swipe.filter | Filter in Swipe select's dock, `f`, `/` | Opens the pile's filter, `/` at its Name field | both | - |
 | commanders.swipe.filter-reset | `x` left of Filter in the dock (Reset filter) | Clears the pile's filter and deals it again; shows only while a filter is on | both | - |
 | commanders.swipe.refresh | Refresh in Swipe select's dock, `r` | Deals the pile again ("Stack refreshed") | both | - |

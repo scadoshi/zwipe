@@ -80,10 +80,10 @@ pub const SKIPPED: &str = "Skipped";
 pub const CANT_SAVE: &str = "This card can't be saved";
 
 /// The toast once an up swipe's save lands.
-pub const SAVED: &str = "Added to your commander maybeboard";
+pub const SAVED: &str = "Added to maybeboard";
 
 /// The toast once an undone save's removal lands.
-pub const UNSAVED: &str = "Removed from your commander maybeboard";
+pub const UNSAVED: &str = "Removed from maybeboard";
 
 /// The toast for an undo with no swipe to undo.
 pub const NOTHING_TO_UNDO: &str = "Nothing to undo";
@@ -92,7 +92,7 @@ pub const NOTHING_TO_UNDO: &str = "Nothing to undo";
 pub const LOAD_FAILED: &str = "Couldn't load cards";
 
 /// The chip once an undone save leaves a commander that was on the maybeboard before the pile saved it.
-pub const STILL_SAVED: &str = "Still on your commander maybeboard";
+pub const STILL_SAVED: &str = "Still on maybeboard";
 
 /// The toast for undoing a skip or a dismissal.
 pub const UNDID_SKIP: &str = "Undid skip";

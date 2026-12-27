@@ -124,7 +124,7 @@ pub const UNDID_MOVE_TO_MAINBOARD: &str = "Undid move to mainboard";
 pub const ALREADY_CHANGED: &str = "Already changed";
 
 /// The toast when paging stops at the stack's cap.
-pub const STACK_LIMIT_REACHED: &str = "Card stack limit reached. Start a new search to continue.";
+pub const STACK_LIMIT_REACHED: &str = "Stack limit reached. Start a new search";
 
 /// The toast as the stack nears its cap.
 pub const STACK_LIMIT_NEAR: &str =
@@ -134,10 +134,10 @@ pub const STACK_LIMIT_NEAR: &str =
 pub const TRY_A_FILTER: &str = "Try a filter to start swiping";
 
 /// The toast when the search falls back to the full pool while synergy warms up.
-pub const SYNERGY_WARMING: &str = "Synergy warming up; showing all cards for now";
+pub const SYNERGY_WARMING: &str = "Synergy isn't ready. Showing all cards";
 
 /// The toast when the first card past the synergy pool reaches the top.
-pub const SYNERGY_SPENT: &str = "That's every synergy pick. Showing cards like your deck";
+pub const SYNERGY_SPENT: &str = "No synergy picks left. Showing cards like your deck";
 
 /// The toast for Refresh on Search with a filter that can't search.
 pub const FILTER_EMPTY: &str = "Filter is empty";

@@ -7,7 +7,7 @@ use super::{HintContent, KeyIcon, icon_key, line, text};
 pub const TITLE: &str = "Card";
 
 /// The card page's hint, naming the dock's buttons as they show: the eye, where the details
-/// aren't already beside the card (`eye`), shows them with the card's printings and stats; Send
+/// aren't already beside the card (`eye`), shows them; Send
 /// to puts it in a deck where a session can (`signed_in`), Create account standing in its place
 /// signed out; and Share copies its link.
 #[must_use]
@@ -20,15 +20,10 @@ pub fn content(signed_in: bool, eye: bool) -> HintContent {
     } else {
         line(vec![
             icon_key(KeyIcon::UserPlus),
-            text(" makes an account, so you can put it in your decks."),
+            text(" makes an account."),
         ])
     };
-    let eye = eye.then(|| {
-        line(vec![
-            icon_key(KeyIcon::Eye),
-            text(" shows its details, with its printings and stats."),
-        ])
-    });
+    let eye = eye.then(|| line(vec![icon_key(KeyIcon::Eye), text(" shows its details.")]));
     let blocks = [
         eye,
         Some(send),

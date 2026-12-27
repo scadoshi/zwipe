@@ -43,7 +43,7 @@ pub const NO_MATCH: &str = "No commanders match";
 pub const SHOW_MORE: &str = crate::commander::more_page::SHOW_MORE;
 
 /// The toast once a row's Maybeboard saved it.
-pub const SAVED: &str = "Added to your commander maybeboard";
+pub const SAVED: &str = "Added to maybeboard";
 
 /// The toast once a row's Remove skipped it.
 pub const SKIPPED: &str = "Skipped for a week";

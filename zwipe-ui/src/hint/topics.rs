@@ -226,15 +226,10 @@ impl HintTopic {
                     text(" switches between the theme's two palettes"),
                 ]),
             ],
-            Self::AppIcon => vec![
-                bullet(vec![text(
-                    "The icon on your home screen, in any theme's colors",
-                )]),
-                bullet(vec![
-                    key("Match theme"),
-                    text(" keeps it in your theme as you change it"),
-                ]),
-            ],
+            Self::AppIcon => vec![bullet(vec![
+                key("Match theme"),
+                text(" keeps it in your theme as you change it"),
+            ])],
             Self::DeckTags => vec![
                 archetypes(),
                 bullet(vec![
@@ -251,27 +246,20 @@ impl HintTopic {
                 archetypes(),
                 bullet(vec![text("Edit the deck to change them")]),
             ],
-            Self::Username => vec![line(vec![text(
-                "Your name in Zwipe. Log in with it or your email",
-            )])],
+            Self::Username => vec![line(vec![text("Log in with it or your email")])],
             Self::AccountPassword => vec![line(vec![text(
                 "What you log in with, along with your username or email",
             )])],
-            Self::Email => vec![line(vec![text(
-                "Where password resets and verification go",
-            )])],
+            Self::Email => vec![line(vec![text("For log in and password resets")])],
             Self::Verification => vec![line(vec![
                 text("Confirms the email is yours. "),
                 key("Resend"),
                 text(" if it never came"),
             ])],
-            Self::FoilEffect => vec![
-                bullet(vec![
-                    key("On"),
-                    text(" adds a sheen to foil and etched copies wherever their image shows"),
-                ]),
-                bullet(vec![key("Off"), text(" shows every card as a nonfoil")]),
-            ],
+            Self::FoilEffect => vec![bullet(vec![
+                key("On"),
+                text(" adds a sheen to foil and etched copies wherever their image shows"),
+            ])],
             Self::Font => vec![
                 bullet(vec![
                     key("JetBrains Mono"),
@@ -323,7 +311,7 @@ impl HintTopic {
                 blocks.push(bullet(vec![
                     text("Your "),
                     emph("deck tags", Role::Primary),
-                    text(" pre-pick a starter set from about 4,600. Fine to leave as is"),
+                    text(" pick a starter set"),
                 ]));
                 blocks
             }
@@ -401,7 +389,7 @@ impl HintTopic {
                 )]),
             ],
             Self::PriceTarget => vec![line(vec![text(
-                "A budget for the mainboard. Going over warns on the deck",
+                "Mainboard only. Going over warns on the deck",
             )])],
             Self::OtherTags => vec![line(vec![text(
                 "Labels that do not change suggestions, like Budget or Jank",
@@ -446,19 +434,8 @@ impl HintTopic {
                     "Random draw only. Mulligans, tutors and card draw are not counted",
                 )]),
             ],
-            Self::HomeColors => vec![
-                bullet(vec![text(
-                    "How many cards across your decks are each color, colorless last",
-                )]),
-                bullet(vec![text(
-                    "A card counts once per deck it is in, and a two-color card counts for both colors",
-                )]),
-                bullet(vec![key("Playstyle"), text(" has the full picture")]),
-            ],
-            Self::Colors => vec![
-                bullet(vec![text(
-                    "How many cards across your decks are each color, by color identity, colorless last",
-                )]),
+            Self::HomeColors | Self::Colors => vec![
+                bullet(vec![text("Cards in your decks by color identity")]),
                 bullet(vec![text(
                     "A card counts once per deck it is in, and a two-color card counts for both colors",
                 )]),

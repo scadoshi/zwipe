@@ -1,21 +1,17 @@
-//! The hint the card search's results page opens on `?`: what the page lists and where a card
-//! leads.
+//! The hint the card search's results page opens on `?`: where a card leads.
 
 use super::{HintContent, KeyIcon, icon_key, line, text};
 
 /// The results page's title in its hint.
 pub const TITLE: &str = "Search";
 
-/// The results page's hint: every card the search matches, each opening its own page.
+/// The results page's hint: a card opens the results' swipe mode on it.
 #[must_use]
 pub fn content() -> HintContent {
     HintContent {
         title: TITLE.to_owned(),
         blocks: vec![
-            line(vec![text("Every card that matches your search.")]),
-            line(vec![text(
-                "Select one to swipe through the results from it, with its details and stats.",
-            )]),
+            line(vec![text("Select a card to swipe on from it.")]),
             line(vec![
                 icon_key(KeyIcon::ArrowLeft),
                 text(" goes to the next card, "),

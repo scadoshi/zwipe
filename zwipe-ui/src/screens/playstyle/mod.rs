@@ -133,7 +133,7 @@ pub const CANCEL: &str = "Cancel";
 pub const CLEAR: &str = "Clear";
 
 /// The toast after Maybeboard saves a suggestion.
-pub const ADDED: &str = "Added to your commander maybeboard";
+pub const ADDED: &str = "Added to maybeboard";
 
 /// The toast after Remove skips a suggestion.
 pub const SKIPPED: &str = "Skipped for a week";

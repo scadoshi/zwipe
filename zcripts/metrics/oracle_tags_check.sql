@@ -1,5 +1,5 @@
 -- Oracle tags check: why would the Activity screen's Oracle tags panel stay empty
--- ("Swipe more cards to see your Oracle tags") while Card roles above it has data?
+-- ("Swipe more cards") while Card roles above it has data?
 --
 -- Both panels read user_card_signal (decks with a commander) through latest_cards into
 -- card_profiles: Card roles reads card_profiles.card_roles, Oracle tags reads

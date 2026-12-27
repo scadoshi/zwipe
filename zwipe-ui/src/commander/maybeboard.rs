@@ -20,7 +20,7 @@ pub const NO_COMMANDERS: &str = "No commanders";
 pub const NO_MATCH: &str = "No commanders match";
 
 /// The empty line when the maybeboard failed to load.
-pub const LOAD_FAILED: &str = "Couldn't load your commander maybeboard";
+pub const LOAD_FAILED: &str = "Couldn't load your maybeboard";
 
 /// The line a pile of saved commanders shows in place of a card: [`LOAD_FAILED`] when the
 /// maybeboard didn't load (`None`), else from how many are `saved` and how many of them `matched`,

@@ -53,6 +53,7 @@ pub const UPCOMING: &[Release] = &[
             "A deck that can't load offers Retry, and one already on screen stays there when it can't refresh",
             "A tag picked for a deck lights up where it is in the list instead of moving to the top, and on a phone its × takes it off again",
             "Switching Activity between You and All on Home glides what sits beside the counts instead of jerking it sideways, and a count of zero shows as 0",
+            "Hints, dialogs, notices and empty screens say less, and lines that only repeated their title are gone",
         ],
     },
     // The Home hand and card fixes.

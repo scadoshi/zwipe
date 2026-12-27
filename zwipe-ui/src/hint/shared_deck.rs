@@ -1,24 +1,19 @@
-//! The hint a shared deck's page opens on `?`: what the page is and what a visitor can do there.
+//! The hint a shared deck's page opens on `?`: what a visitor can do there.
 
 use super::{HintContent, KeyIcon, icon_key, line, text};
 
 /// The shared deck page's title in its hint.
 pub const TITLE: &str = "Shared deck";
 
-/// The shared deck page's hint: someone shared the deck, a card opens its details, and the cart
-/// buys the cards.
+/// The shared deck page's hint: the cart buys the cards.
 #[must_use]
 pub fn content() -> HintContent {
     HintContent {
         title: TITLE.to_owned(),
-        blocks: vec![
-            line(vec![text("Someone shared this deck with you.")]),
-            line(vec![
-                text("Select a card for its details. "),
-                icon_key(KeyIcon::Cart),
-                text(" buys the cards you want."),
-            ]),
-        ],
+        blocks: vec![line(vec![
+            icon_key(KeyIcon::Cart),
+            text(" buys the cards you want."),
+        ])],
     }
 }
 

@@ -19,9 +19,8 @@ pub fn chip_word(text: &str) -> &str {
     match text {
         add_cards::SKIPPED => "Skipped",
         add_cards::ADDED_TO_DECK => "Added",
-        add_cards::ADDED_TO_MAYBEBOARD
-        | remove_cards::MOVED_TO_MAYBEBOARD
-        | swipe_select::SAVED => "Maybe",
+        // `swipe_select::SAVED` reads the same as `ADDED_TO_MAYBEBOARD`.
+        add_cards::ADDED_TO_MAYBEBOARD | remove_cards::MOVED_TO_MAYBEBOARD => "Maybe",
         remove_cards::KEPT => "Kept",
         remove_cards::REMOVED => "Removed",
         deck_cards::MOVED_TO_MAINBOARD => "Main",

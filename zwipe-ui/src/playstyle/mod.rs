@@ -146,14 +146,14 @@ pub fn named_staple_decks(deck_ids: &[Uuid], decks: &[StapleDeck]) -> Vec<Staple
         .collect()
 }
 
-/// A WUBRG code's lowercase name, `None` for anything else.
+/// A WUBRG code's name, capitalized to open a line, `None` for anything else.
 fn color_name(code: &str) -> Option<&'static str> {
     match code {
-        "W" => Some("white"),
-        "U" => Some("blue"),
-        "B" => Some("black"),
-        "R" => Some("red"),
-        "G" => Some("green"),
+        "W" => Some("White"),
+        "U" => Some("Blue"),
+        "B" => Some("Black"),
+        "R" => Some("Red"),
+        "G" => Some("Green"),
         _ => None,
     }
 }
@@ -167,9 +167,7 @@ pub fn color_lines(colors: &[HttpColorAffinity], deck_count: u32) -> Vec<String>
         .filter_map(|c| {
             let name = color_name(&c.color)?;
             let decks = c.decks;
-            Some(format!(
-                "You build in {name} ({decks} of your {deck_count} {noun})"
-            ))
+            Some(format!("{name}, {decks} of {deck_count} {noun}"))
         })
         .collect()
 }

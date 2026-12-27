@@ -9,11 +9,11 @@ use zwipe_core::domain::site::SUPPORT_EMAIL;
 /// The dialog's title.
 pub const TITLE: &str = "Help & feedback";
 
-/// The dialog's body. It names the support address, so a phone with no mail app set up, where
+/// The dialog's body: the support address, so a phone with no mail app set up, where
 /// [`REPORT`] opens nothing, still shows where to write.
 #[must_use]
 pub fn body() -> String {
-    format!("Reach the team at {SUPPORT_EMAIL} or join the community.")
+    SUPPORT_EMAIL.to_owned()
 }
 
 /// The glyph on the button that opens the dialog, mirroring the `?` hint button.

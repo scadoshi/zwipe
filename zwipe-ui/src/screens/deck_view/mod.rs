@@ -40,9 +40,6 @@ pub const CLOSE: &str = "Close";
 /// The button that closes the Clone, Clear skips and Delete dialogs without acting.
 pub const CANCEL: &str = "Cancel";
 
-/// The Clone dialog's line above the name field.
-pub const CLONE_BODY: &str = "Make an exact copy of your deck under a new name.";
-
 /// The Clone dialog's name field label.
 pub const CLONE_NAME_LABEL: &str = "New deck name";
 
@@ -69,7 +66,8 @@ pub const STOP_SHARE: &str = "Stop sharing";
 pub const CREATE_LINK: &str = "Create link";
 
 /// The Clear skips dialog's line.
-pub const CLEAR_SKIPS_BODY: &str = "Skipped cards come back on their own after a week, and removed cards after a month. Clearing brings them all back now. This can't be undone.";
+pub const CLEAR_SKIPS_BODY: &str =
+    "Brings back every skipped and removed card now. This can't be undone.";
 
 /// The Clear skips dialog's button that clears.
 pub const CLEAR_SKIPS: &str = "Clear skips";

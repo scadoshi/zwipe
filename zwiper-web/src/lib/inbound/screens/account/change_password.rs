@@ -219,7 +219,7 @@ pub(super) fn ChangePasswordSheet(mut open: Signal<bool>) -> Element {
                     on_confirm: send,
                 },
             ],
-            "Changing your password will log you out on all other devices."
+            "This logs you out on all other devices."
         }
     }
 }

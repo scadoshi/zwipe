@@ -95,7 +95,7 @@ impl Picker {
         }
     }
 
-    /// The picker's `?` dialog. The deck tag and oracle tag pickers open with the field's explainer ([`HintTopic::DeckTags`], [`HintTopic::OracleTags`]); the deck tag picker then says how its chips work. The oracle tag dialog's `Dictionary` action is the client's to add.
+    /// The picker's `?` dialog. The deck tag and oracle tag pickers open with the field's explainer ([`HintTopic::DeckTags`], [`HintTopic::OracleTags`]). The oracle tag dialog's `Dictionary` action is the client's to add.
     #[must_use]
     pub fn hint(self) -> HintContent {
         let blocks = match self {
@@ -103,13 +103,7 @@ impl Picker {
                 bullet("Pick the current format again to clear it"),
                 bullet("Changing the format clears the commander and signature spell"),
             ],
-            Self::DeckTags => {
-                let mut blocks = HintTopic::DeckTags.blocks();
-                blocks.push(bullet(
-                    "Pick a tag to add or remove it. The bar up top shows what it means",
-                ));
-                blocks
-            }
+            Self::DeckTags => HintTopic::DeckTags.blocks(),
             Self::OracleTags => HintTopic::OracleTags.blocks(),
             Self::CardTargets => HintTopic::CardTargets.blocks(),
         };

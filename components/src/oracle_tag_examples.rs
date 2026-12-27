@@ -301,7 +301,7 @@ pub fn OracleTagExamples(
                         CardSkeleton {}
                     } else {
                         div { class: "dict-empty",
-                            span { class: "chip-note", "No example cards for this tag yet." }
+                            span { class: "chip-note", "No examples yet" }
                         }
                     }
                 }

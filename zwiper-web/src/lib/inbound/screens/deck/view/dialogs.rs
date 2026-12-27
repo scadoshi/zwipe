@@ -375,7 +375,6 @@ fn CloneDeckDialog(source_deck_id: Uuid, default_name: String, open: Signal<bool
             open,
             title: deck_view::Dialog::Clone.title().to_string(),
             actions: vec![DialogAction::Dismiss(deck_view::CANCEL.into()), save.into()],
-            {deck_view::CLONE_BODY}
             components::CloneNameInput { name, taken }
         }
     }

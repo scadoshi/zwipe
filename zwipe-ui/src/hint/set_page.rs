@@ -12,10 +12,7 @@ pub fn content() -> HintContent {
         title: TITLE.to_owned(),
         blocks: vec![
             line(vec![text(
-                "Every card in the set, in collector number order.",
-            )]),
-            line(vec![text(
-                "Select one to swipe through the set from it, with its details and stats.",
+                "In collector number order. Select a card to swipe on from it.",
             )]),
             line(vec![
                 icon_key(KeyIcon::ArrowLeft),

@@ -47,7 +47,6 @@ pub(crate) fn CloneDeckDialog(driver: Driver, default_name: String, open: Signal
             open,
             title: Dialog::Clone.title().to_string(),
             actions: vec![DialogAction::Dismiss(deck_view::CANCEL.into()), save.into()],
-            {deck_view::CLONE_BODY}
             components::CloneNameInput { name: new_name, taken }
         }
     }

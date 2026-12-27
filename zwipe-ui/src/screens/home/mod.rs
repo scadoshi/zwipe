@@ -41,7 +41,7 @@ pub const RECENT_DECKS: &str = "Recent decks";
 pub const NEW_DECK: &str = "Create deck";
 
 /// Recent decks' line while the user has no deck.
-pub const NO_DECKS: &str = "Your decks show here";
+pub const NO_DECKS: &str = "No decks yet";
 
 /// Recent decks' line when the decks failed to load and none are held.
 pub const DECKS_FAILED: &str = "Couldn't load your decks";
@@ -65,7 +65,7 @@ pub const ACTIVITY: &str = crate::screens::activity::TITLE;
 pub const PLAYSTYLE: &str = "Playstyle";
 
 /// The colors bar's line before any deck has a card.
-pub const NO_PLAY_STYLE: &str = "Your playstyle shows here";
+pub const NO_PLAY_STYLE: &str = "No playstyle yet";
 
 /// The colors bar's line when the summary failed to load and none is held.
 pub const PLAY_STYLE_FAILED: &str = "Couldn't load your playstyle";
@@ -865,7 +865,7 @@ impl Week {
 pub const THIS_WEEK: &str = "This week";
 
 /// The week chart's one line while this week has no swipes.
-pub const NO_SWIPES: &str = "No swipes yet this week";
+pub const NO_SWIPES: &str = "No swipes yet";
 
 /// The week chart's line when the week failed to load and none is held.
 pub const WEEK_FAILED: &str = "Couldn't load your week";
@@ -998,7 +998,7 @@ impl WeekTotals {
             .collect()
     }
 
-    /// The line over the chart: the week's swipes against the same days last week, "312 swipes, 40 more than the same days last week", the count alone ("312 swipes") when those days had none, or [`NO_SWIPES`] while this week has none.
+    /// The line over the chart: the week's swipes against the same days last week, "312 swipes, 40 more than this time last week", the count alone ("312 swipes") when those days had none, or [`NO_SWIPES`] while this week has none.
     #[must_use]
     pub fn summary(&self) -> String {
         let this_week = self.this_week;
@@ -1012,12 +1012,12 @@ impl WeekTotals {
         let difference = this_week.abs_diff(self.last_week);
         match this_week.cmp(&self.last_week) {
             Ordering::Greater => {
-                format!("{this_week} {swipes}, {difference} more than the same days last week")
+                format!("{this_week} {swipes}, {difference} more than this time last week")
             }
             Ordering::Less => {
-                format!("{this_week} {swipes}, {difference} fewer than the same days last week")
+                format!("{this_week} {swipes}, {difference} fewer than this time last week")
             }
-            Ordering::Equal => format!("{this_week} {swipes}, same as last week by this day"),
+            Ordering::Equal => format!("{this_week} {swipes}, same as this time last week"),
         }
     }
 }

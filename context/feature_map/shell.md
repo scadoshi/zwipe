@@ -129,12 +129,12 @@ Routes: zwipe.net `/reset/:token` (zite, `zite/src/pages/reset.rs`), from the em
 | auth.reset.password | New password field | The new password | web | - |
 | auth.reset.rules | `?` beside New password | Opens "Password rules" | web | - |
 | auth.reset.confirm | Confirm password field | Must match | web | - |
-| auth.reset.submit | Set new password | Saves the new password and signs out every session | web | writes, auth |
+| auth.reset.submit | Reset password | Saves the new password and signs out every session | web | writes, auth |
 | auth.reset.log-in | Log in (done or dead link) | Opens the web app's Login | web | - |
 
 ## Home `home`
 
-Routes: web `/`; app `Router::Home` (the app's default route). Purpose: the signed-in landing page: counts, playstyle colors, a hand of cards into the rest of the app, recent decks, Explore and the week chart. States: loading (counts, colors, deck rows, hand and week all ghost in their final shapes; a remembered hand ghosts as last visit's places); greeting toast "Hello, <username>!" once per page load or launch for a verified email, or "Verify your email!" on every visit while unverified; first visit opens the Welcome one-time hint; decks empty ("Your decks show here"); decks failed ("Couldn't load your decks" with Retry); colors empty ("Your playstyle shows here"); colors failed ("Couldn't load your playstyle" with Retry); week failed (one line); hand with no card draws nothing; Explore with no entry draws nothing.
+Routes: web `/`; app `Router::Home` (the app's default route). Purpose: the signed-in landing page: counts, playstyle colors, a hand of cards into the rest of the app, recent decks, Explore and the week chart. States: loading (counts, colors, deck rows, hand and week all ghost in their final shapes; a remembered hand ghosts as last visit's places); greeting toast "Hello, <username>!" once per page load or launch for a verified email, or "Verify your email!" on every visit while unverified; first visit opens the Welcome one-time hint; decks empty ("No decks yet"); decks failed ("Couldn't load your decks" with Retry); colors empty ("No playstyle yet"); colors failed ("Couldn't load your playstyle" with Retry); week failed (one line); hand with no card draws nothing; Explore with no entry draws nothing.
 
 | id | control | does | where | flag |
 |---|---|---|---|---|
@@ -237,7 +237,7 @@ Routes: web `/settings` (old `/config` redirects); app `Router::Config` (`/confi
 
 ## Activity `activity`
 
-Routes: web `/activity`; app `Router::Activity`. Purpose: how the user picks, from their swipes: counts, totals, rates by card role and oracle tag, most skipped cards and the year's heatmap. States: loading (counts roll, then ghosts of Totals, both tables, ten card rows and the heatmap); failed ("Couldn't load your activity" with Retry); nothing swiped ("Swipe some cards to see your activity"); per section: no roles ("Swipe more cards to see your card roles"), no tags ("Swipe more cards to see your Oracle tags" or "No tags stand out from other players yet"), no skips ("Skipped cards show here"); Totals and Last year left out when empty. First visit opens the Activity one-time hint. Card roles and Oracle tags sit side by side on a wide web window.
+Routes: web `/activity`; app `Router::Activity`. Purpose: how the user picks, from their swipes: counts, totals, rates by card role and oracle tag, most skipped cards and the year's heatmap. States: loading (counts roll, then ghosts of Totals, both tables, ten card rows and the heatmap); failed ("Couldn't load your activity" with Retry); nothing swiped ("Swipe some cards to see your activity"); per section: no roles ("Swipe more cards"), no tags ("Swipe more cards" or "No tags stand out from other players yet"), no skips ("None yet"); Totals and Last year left out when empty. First visit opens the Activity one-time hint. Card roles and Oracle tags sit side by side on a wide web window.
 
 | id | control | does | where | flag |
 |---|---|---|---|---|

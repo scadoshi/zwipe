@@ -21,7 +21,7 @@ pub const SEARCH_PLACEHOLDER: &str = "Search tags or descriptions";
 pub const LOAD_FAILED: &str = "Couldn't load the dictionary. Close it and try again.";
 
 /// The toast raised when the catalog fails with nothing cached while the dictionary is up.
-pub const LOAD_FAILED_TOAST: &str = "Couldn't load the Oracle tags dictionary";
+pub const LOAD_FAILED_TOAST: &str = "Couldn't load Oracle tags";
 
 /// The toast when the dictionary's tags fail to load: [`LOAD_FAILED_TOAST`], an error that carries
 /// over to the next screen, as every failure does.

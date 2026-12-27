@@ -63,11 +63,6 @@ fn building_a_deck() -> Vec<Block> {
         bullet(vec![text(
             "Deck tags and Oracle tags shape which cards we suggest",
         )]),
-        bullet(vec![
-            text("A field's "),
-            key("?"),
-            text(" says what it does"),
-        ]),
     ]
 }
 
@@ -155,10 +150,6 @@ pub fn add_deck_cards(layout: DeckLayout) -> HintContent {
                 text(" undoes"),
             ]),
             bullet(vec![
-                emph("From", Role::Primary),
-                text(" picks where the cards come from: Search or the maybeboard"),
-            ]),
-            bullet(vec![
                 icon_key(KeyIcon::Bolt),
                 text(
                     " Synergy leads with cards that work with your commander. Off shows every legal card",
@@ -172,7 +163,7 @@ pub fn add_deck_cards(layout: DeckLayout) -> HintContent {
 /// The first-deck hint for the deck page's `layout`.
 #[must_use]
 pub fn first_deck(layout: DeckLayout) -> HintContent {
-    let mut blocks = if layout == DeckLayout::Wide {
+    let blocks = if layout == DeckLayout::Wide {
         vec![
             bullet(vec![
                 icon_key(KeyIcon::Plus),
@@ -203,17 +194,6 @@ pub fn first_deck(layout: DeckLayout) -> HintContent {
             ]),
         ]
     };
-    blocks.extend([
-        bullet(vec![
-            icon_key(KeyIcon::More),
-            text(
-                " beside the name shares, buys, clones, imports, exports, clears skips and deletes",
-            ),
-        ]),
-        bullet(vec![text(
-            "Warnings flag rule problems, each with a quick fix",
-        )]),
-    ]);
     content("Welcome to your deck", blocks)
 }
 
@@ -258,7 +238,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
         OneTimeHint::UniversesBeyondExceptions => content(
             "Franchise exceptions",
             vec![line(vec![text(
-                "Tap a franchise to keep showing its cards while the rest of Universes Beyond is hidden",
+                "Picked franchises still show while the rest is hidden",
             )])],
         ),
         OneTimeHint::DeckList => deck_list(DeckLayout::Narrow),
@@ -266,13 +246,6 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
         OneTimeHint::DeckCards => content(
             "Browsing your deck",
             vec![
-                line(vec![text("Pick a row for details, quantity and printings")]),
-                bullet(vec![
-                    key("Group"),
-                    text(" groups the rows and "),
-                    key("Boards"),
-                    text(" picks main, maybe or side"),
-                ]),
                 bullet(vec![
                     text("In the bar, "),
                     icon_key(KeyIcon::Edit),
@@ -318,11 +291,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                     emph("down", Role::Plain),
                     text(" or "),
                     icon_key(KeyIcon::ArrowDown),
-                    text(" undoes the last swipe, even at the end of the stack"),
-                ]),
-                line(vec![
-                    emph("From", Role::Primary),
-                    text(" picks which board you are trimming: Main, Maybe or Side"),
+                    text(" undoes"),
                 ]),
                 line(vec![
                     icon_key(KeyIcon::Refresh),
@@ -337,11 +306,6 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                     text("Picks which cards show: the ones dealt to "),
                     emph("swipe", Role::Primary),
                     text(", or the deck's cards in the list"),
-                ]),
-                bullet(vec![
-                    text("Open a section to set name, mana, type, color, "),
-                    emph("Oracle tags", Role::Primary),
-                    text(" and more. Stack as many as you want"),
                 ]),
                 bullet(vec![
                     icon_key(KeyIcon::Check),
@@ -382,13 +346,6 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                     key("Archidekt"),
                     text(" also sets the deck's format and commander, if the deck has none yet"),
                 ]),
-                bullet(vec![
-                    key("Add"),
-                    text(" keeps your current cards. "),
-                    key("Replace"),
-                    text(" swaps the board's contents"),
-                ]),
-                bullet(vec![key("Board"), text(" picks where the cards go")]),
                 bullet(vec![text("Importing clears the deck's undo history")]),
             ],
         ),
@@ -396,30 +353,15 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
             "Exporting your deck",
             vec![
                 bullet(vec![key("Export"), text(" picks which boards to include")]),
-                bullet(vec![
-                    text("The "),
-                    icon_key(KeyIcon::Copy),
-                    text(" at the bottom right puts the decklist on your clipboard"),
-                ]),
+                bullet(vec![icon_key(KeyIcon::Copy), text(" copies the decklist")]),
             ],
         ),
         OneTimeHint::OracleTagDictionary => content(
             "Oracle tags",
-            vec![
-                bullet(vec![
-                    text("Pick a "),
-                    key("letter"),
-                    text(" to browse, or "),
-                    emph("search", Role::Primary),
-                    text(" by name or description"),
-                ]),
-                bullet(vec![
-                    key("Examples"),
-                    text(" shows real cards with that tag"),
-                ]),
-                bullet(vec![key("Use"), text(" adds the tag where you came from")]),
-                bullet(vec![text("Some tags have no description yet")]),
-            ],
+            vec![bullet(vec![
+                key("Use"),
+                text(" adds the tag where you came from"),
+            ])],
         ),
         OneTimeHint::OtagExamples => content(
             "Example cards",
@@ -463,9 +405,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
         OneTimeHint::SuggestedCommanders => content(
             "Playstyle",
             vec![
-                line(vec![text(
-                    "Your colors, card roles, top Oracle tags and staples from every deck you own in any format",
-                )]),
+                line(vec![text("Counts every deck you own, in any format")]),
                 line(vec![
                     text("Suggested commanders are on "),
                     key("Commanders"),
@@ -475,45 +415,16 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
         OneTimeHint::Activity => content(
             "Activity",
             vec![
-                bullet(vec![text(
-                    "The counts at the top are your own decks, searches and swipes since you joined, live once they load",
-                )]),
+                bullet(vec![text("Counts run since you joined")]),
                 bullet(vec![
-                    text("The bars under them are what the cards dealt to your decks came to: "),
-                    key("Added"),
-                    text(" and "),
-                    key("Maybeboard"),
-                    text(" you kept, "),
-                    key("Skipped"),
-                    text(" you passed on, and "),
                     key("Removed"),
-                    text(" you later took out"),
-                ]),
-                bullet(vec![
-                    key("Card roles"),
-                    text(" and "),
-                    key("Oracle tags"),
-                    text(" split each one's dealt cards the same way in one bar, with its "),
-                    key("Removed"),
-                    text(" share beside it"),
-                ]),
-                bullet(vec![
-                    key("Most skipped"),
-                    text(" lists cards you skip that other players usually keep"),
+                    text(" is cards you added, then took out"),
                 ]),
                 bullet(vec![
                     key("Last year"),
                     text(
-                        " is your swipes and searches each day, a stronger color for a busier day",
+                        ": a stronger color is a busier day, and a lit square is one of your biggest",
                     ),
-                ]),
-                bullet(vec![text(
-                    "A lit square is one of your biggest days. Select a square to see its counts",
-                )]),
-                line(vec![
-                    text("Each section's "),
-                    key("?"),
-                    text(" explains it"),
                 ]),
             ],
         ),
@@ -618,12 +529,12 @@ pub fn swipe_select(mode: SwipeSelectMode, layout: DeckLayout) -> HintContent {
         SwipeSelectMode::Suggested { has_filter } => {
             let why = match layout {
                 DeckLayout::Narrow => vec![
-                    text("Best fit first, and it keeps dealing as you swipe. "),
+                    text("Best fit first. "),
                     icon_key(KeyIcon::Eye),
-                    text(" shows why each one was suggested"),
+                    text(" shows why"),
                 ],
                 DeckLayout::Wide => vec![text(
-                    "Best fit first, and it keeps dealing as you swipe. Card details show why each one was suggested",
+                    "Best fit first. Card details show why each one was suggested",
                 )],
             };
             blocks.push(line(why));
@@ -636,11 +547,7 @@ pub fn swipe_select(mode: SwipeSelectMode, layout: DeckLayout) -> HintContent {
             "Suggested commanders"
         }
         SwipeSelectMode::Picking(_) | SwipeSelectMode::StartsDeck { .. } => {
-            blocks.push(line(vec![
-                text("Most-played first. "),
-                icon_key(KeyIcon::Funnel),
-                text(" narrows by color or anything else"),
-            ]));
+            blocks.push(line(vec![text("Most-played first")]));
             mode.title()
         }
     };
@@ -725,11 +632,11 @@ fn welcome(ask_to_verify: bool) -> HintContent {
         ]),
         bullet(vec![
             icon_key(KeyIcon::Person),
-            text(" Account has your email and password, "),
+            text(" Account, "),
             icon_key(KeyIcon::Cog),
-            text(" Settings sets which cards show, and "),
+            text(" Settings, "),
             icon_key(KeyIcon::Palette),
-            text(" picks your theme"),
+            text(" Theme"),
         ]),
     ];
     if ask_to_verify {

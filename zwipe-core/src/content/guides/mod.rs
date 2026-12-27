@@ -187,7 +187,7 @@ pub static GUIDES: &[Guide] = &[
     Guide {
         slug: "getting-started",
         title: "Getting started with Zwipe",
-        summary: "Zwipe builds Magic: The Gathering decks with swipes instead of forms. Here's the whole model.",
+        summary: "Zwipe builds Magic: The Gathering decks with swipes instead of forms.",
         tags: &["Getting started"],
         related: &[
             "deck-stats",
@@ -315,7 +315,7 @@ pub static GUIDES: &[Guide] = &[
     Guide {
         slug: "remove-cards",
         title: "Remove cards from a deck",
-        summary: "The remove flow mirrors building: swipe through the cards already in your deck and trim.",
+        summary: "Swipe through the cards already in your deck and trim.",
         tags: &["Swiping", "Deck building"],
         related: &["swipe-to-build", "swipe-memory"],
         blocks: &[
@@ -449,9 +449,6 @@ pub static GUIDES: &[Guide] = &[
         tags: &["Deck building"],
         related: &["deck-card-list", "deck-tags", "filtering"],
         blocks: &[
-            Block::Lead(
-                "Group, the color and tag chips, and Sort keep a long deck list easy to read.",
-            ),
             Block::H2("Group"),
             Block::P(
                 "Group sections your decks by Format, Color, or Tag; a deck with several tags appears under each. None is one collapsible group headed All. Color makes a group per exact color combination, headed by its mana pips.",
@@ -664,7 +661,7 @@ pub static GUIDES: &[Guide] = &[
                 caption: None,
             },
             Block::Note(
-                "If a commander's synergy isn't ready yet, Zwipe shows all cards and says \"Synergy warming up\" once.",
+                "If a commander's synergy isn't ready yet, Zwipe shows all cards and says \"Synergy isn't ready\" once.",
             ),
             Block::H2("What your deck needs"),
             Block::P(
@@ -1185,7 +1182,7 @@ pub static GUIDES: &[Guide] = &[
     Guide {
         slug: "tags-roles-and-oracle-tags",
         title: "Deck tags, card roles, and Oracle tags: how they fit",
-        summary: "One mental model for Zwipe tagging: deck tags seed Oracle tags, Oracle tags sharpen suggestions, card roles show the read.",
+        summary: "Deck tags seed Oracle tags, Oracle tags sharpen suggestions, card roles show the read.",
         tags: &["Oracle tags", "Cards"],
         related: &["deck-tags", "card-roles", "oracle-tags"],
         blocks: &[
@@ -1308,7 +1305,7 @@ pub static GUIDES: &[Guide] = &[
     Guide {
         slug: "deck-stats",
         title: "Read your deck stats and charts",
-        summary: "The deck view fills with live numbers: counts, prices, mana curve, color and type breakdowns, and draw odds.",
+        summary: "Counts, prices, mana curve, color and type breakdowns, and draw odds.",
         tags: &["Deck stats"],
         related: &["budgeting", "land-targets", "import-export"],
         blocks: &[
