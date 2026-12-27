@@ -35,13 +35,13 @@ pub fn Contribute() -> Element {
                 }
                 Channel {
                     title: "Buy Me a Coffee",
-                    summary: "Quick one-off support through Buy Me a Coffee.",
+                    summary: "One-off.",
                     href: BMC_URL,
                     place: "on Buy Me a Coffee",
                 }
                 Channel {
                     title: "GitHub Sponsors",
-                    summary: "Recurring monthly support via GitHub Sponsors.",
+                    summary: "Monthly.",
                     href: GITHUB_SPONSORS_URL,
                     place: "on GitHub Sponsors",
                 }

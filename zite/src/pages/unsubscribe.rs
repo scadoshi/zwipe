@@ -63,9 +63,7 @@ pub fn Unsubscribe(user: String, tag: String) -> Element {
         main { id: "content", class: "page content-enter",
             match current {
                 Stage::Done => rsx! {
-                    Outcome { title: "Unsubscribed",
-                        p { "You won't get these emails again." }
-                    }
+                    Outcome { title: "Unsubscribed" }
                 },
                 Stage::DeadLink => rsx! {
                     Outcome { title: "Link not valid",
@@ -85,8 +83,6 @@ pub fn Unsubscribe(user: String, tag: String) -> Element {
                         },
                         if current == Stage::Failed {
                             p { "That didn't go through. Try again in a minute." }
-                        } else {
-                            p { "Stop these emails from Zwipe?" }
                         }
                     }
                 },

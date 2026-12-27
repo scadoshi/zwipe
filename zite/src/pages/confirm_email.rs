@@ -72,7 +72,6 @@ pub fn ConfirmEmail(token: String) -> Element {
                 Some(Ok(())) => rsx! {
                     Outcome { title: "Email changed",
                         actions: rsx! { OpenApp { label: "Open the app" } },
-                        p { "Your account uses this address now. You can close this page and go back to the app." }
                     }
                 },
                 Some(Err(Failure::DeadLink)) => rsx! {

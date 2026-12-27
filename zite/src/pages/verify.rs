@@ -69,7 +69,6 @@ pub fn Verify(token: String) -> Element {
                 Some(Ok(())) => rsx! {
                     Outcome { title: "Email verified",
                         actions: rsx! { OpenApp { label: "Open the app" } },
-                        p { "You can close this page and go back to the app." }
                     }
                 },
                 // A mail scanner opening the link first spends it and does the

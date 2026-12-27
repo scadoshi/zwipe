@@ -65,9 +65,7 @@ pub fn GuidePage(slug: String) -> Element {
             main { id: "content", class: "page content-enter",
                 Outcome { title: "Guide not found",
                     p {
-                        "That guide doesn't exist. "
-                        Link { to: Route::Guides {}, "Back to all guides" }
-                        "."
+                        Link { to: Route::Guides {}, "All guides" }
                     }
                 }
             }

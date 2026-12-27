@@ -193,7 +193,7 @@ pub fn Reset(token: String) -> Element {
                 ResetState::Success => rsx! {
                     Outcome { title: "Password reset",
                         actions: rsx! { OpenApp { path: "/login", label: "Log in" } },
-                        p { "Your password is updated and every session is signed out." }
+                        p { "Every session is signed out." }
                     }
                 },
                 ResetState::DeadLink => rsx! {
@@ -237,7 +237,7 @@ pub fn Reset(token: String) -> Element {
                                 r#type: "submit",
                                 class: "btn",
                                 disabled: current_state == ResetState::Loading || live.is_some() || !filled,
-                                if current_state == ResetState::Loading { "Updating…" } else { "Set new password" }
+                                if current_state == ResetState::Loading { "Updating…" } else { "Reset password" }
                             }
                         }
                     }

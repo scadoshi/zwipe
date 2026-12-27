@@ -54,7 +54,6 @@ pub fn About() -> Element {
                     AboutCard { title: "One codebase, phone and web",
                         li { "Dioxus, compiled to iOS, Android and WebAssembly" }
                         li { "The app, app.zwipe.net and this site share screens, UI and one API client" }
-                        li { "Screen logic sits in a pure Rust crate, so any client draws the same screens" }
                     }
                     AboutCard { title: "Hexagonal layout",
                         li { "zwipe-core holds the models and filter logic, with no framework in it" }
@@ -63,7 +62,7 @@ pub fn About() -> Element {
                     }
                     AboutCard { title: "The server",
                         li { "Axum on Tokio, PostgreSQL through SQLx" }
-                        li { "Queries are checked at compile time, so a bad one fails the build" }
+                        li { "Queries are checked at compile time" }
                         li { "Auth built in house: Argon2id, short-lived JWTs, rotating refresh tokens stored hashed" }
                         li { "Rate limits, audit logs, nightly backups to Cloudflare R2" }
                     }
@@ -126,7 +125,6 @@ pub fn About() -> Element {
                                 ", {what}"
                             }
                         }
-                        li { "Read it; criticism is welcome" }
                     }
                 }
             }
