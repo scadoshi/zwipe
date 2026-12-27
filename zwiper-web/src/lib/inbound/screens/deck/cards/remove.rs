@@ -17,8 +17,8 @@ use components::swipe_stack::{
 };
 use components::{
     CardGhost, DeckDrawerSheet, DeckOpener, DockButtonGhost, DockEye, DockFilter, FromRow,
-    MeldSource, Mounted, PrintingsFace, RootModel, open_on_shown_face, share_face, turn_face,
-    use_back_online, use_details_eye, use_mounted,
+    LoadFailed, MeldSource, Mounted, PrintingsFace, RootModel, open_on_shown_face, share_face,
+    turn_face, use_back_online, use_details_eye, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -569,6 +569,7 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
     let window = state.window().to_vec();
     let view = state.board();
     let loading = state.status() == Status::Loading;
+    let failed = state.status() == Status::Failed;
     let empty_note = state.empty_note();
     let can_undo = state.can_undo();
     let sources = Sources::deck(
@@ -595,86 +596,92 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
     rsx! {
         ScreenFrame {
             title: remove_cards::TITLE,
-            titled: deck_column,
+            titled: deck_column && !failed,
             on_hint: move |()| hint_open.set(true),
-            SwipeScreenBody {
-                // From and a chip per board on their own line above the card, the current one
-                // picked.
-                top: rsx! {
-                    FromRow {
-                        picked: view,
-                        on_pick: move |board: BoardFilter| driver.dispatch(Action::PickBoard(board)),
-                        said: confirm.said(),
-                        // The last card's Removed or Moved shows beside the empty card's own line.
-                        at_end: false,
-                        loading,
-                    }
-                },
-                card: rsx! {
-                    if current.is_some() {
-                        SwipeStack {
-                            cards: window,
-                            allowed: ALL_SWIPES.to_vec(),
-                            control,
-                            entering: entering(),
-                            on_entered: move |()| entering.set(None),
-                            on_swipe,
-                            faces,
-                            ghost: true,
-                        }
-                    } else {
-                        // Why there is no card, inside the card's own box, as Add says it.
-                        CardGhost { note: empty_note.map(str::to_owned) }
-                    }
-                },
-                if deck_column {
-                    SwipeDeckDrawer { drawer: deck_drawer }
+            if failed {
+                div { class: "screen-content",
+                    LoadFailed { message: deck_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
                 }
-                SwipeDetails {
-                    card: current.clone(),
-                    next,
-                    loading,
-                    on_printings: move |()| printing_open.set(true),
-                    on_image: move |()| control.lift(),
-                    faces: Some(faces),
-                }
-            }
-            // The bottom row: the action dock (filter, refresh, card details)
-            // at the right. Back is the header's arrow.
-            SwipeBottomRow {
-                SwipeDock {
-                    control,
-                    buttons: REMOVE_LABELS.buttons(),
-                    right_tone: REMOVE_LABELS.right_tone,
-                    card_on_top: current.is_some(),
-                    can_undo,
-                    ghost: loading,
-                    on_undo: move |()| undo(),
-                    div { class: "action-dock",
-                        DockFilter {
-                            label: remove_cards::FILTER,
-                            dot,
-                            active: filter_on,
-                            ghost: loading,
-                            onclick: move |()| filter_open.set(true),
-                            on_reset: move |()| {
-                                let blank = draft::plain_reset(&filter.peek());
-                                apply_filter(blank);
-                            },
+            } else {
+                SwipeScreenBody {
+                    // From and a chip per board on their own line above the card, the current one
+                    // picked.
+                    top: rsx! {
+                        FromRow {
+                            picked: view,
+                            on_pick: move |board: BoardFilter| driver.dispatch(Action::PickBoard(board)),
+                            said: confirm.said(),
+                            // The last card's Removed or Moved shows beside the empty card's own line.
+                            at_end: false,
+                            loading,
                         }
-                        if loading {
-                            DockButtonGhost {}
-                        } else {
-                            button {
-                                class: "action-dock-btn",
-                                "aria-label": remove_cards::REFRESH,
-                                onclick: move |_| refresh(),
-                                DockIcon { path: REFRESH }
+                    },
+                    card: rsx! {
+                        if current.is_some() {
+                            SwipeStack {
+                                cards: window,
+                                allowed: ALL_SWIPES.to_vec(),
+                                control,
+                                entering: entering(),
+                                on_entered: move |()| entering.set(None),
+                                on_swipe,
+                                faces,
+                                ghost: true,
                             }
+                        } else {
+                            // Why there is no card, inside the card's own box, as Add says it.
+                            CardGhost { note: empty_note.map(str::to_owned) }
                         }
-                        DockEye { eye, disabled: current.is_none(), ghost: loading }
-                        if !deck_column {
-                            DeckOpener { fill, loading, open: deck_open }
+                    },
+                    if deck_column {
+                        SwipeDeckDrawer { drawer: deck_drawer }
+                    }
+                    SwipeDetails {
+                        card: current.clone(),
+                        next,
+                        loading,
+                        on_printings: move |()| printing_open.set(true),
+                        on_image: move |()| control.lift(),
+                        faces: Some(faces),
+                    }
+                }
+                // The bottom row: the action dock (filter, refresh, card details)
+                // at the right. Back is the header's arrow.
+                SwipeBottomRow {
+                    SwipeDock {
+                        control,
+                        buttons: REMOVE_LABELS.buttons(),
+                        right_tone: REMOVE_LABELS.right_tone,
+                        card_on_top: current.is_some(),
+                        can_undo,
+                        ghost: loading,
+                        on_undo: move |()| undo(),
+                        div { class: "action-dock",
+                            DockFilter {
+                                label: remove_cards::FILTER,
+                                dot,
+                                active: filter_on,
+                                ghost: loading,
+                                onclick: move |()| filter_open.set(true),
+                                on_reset: move |()| {
+                                    let blank = draft::plain_reset(&filter.peek());
+                                    apply_filter(blank);
+                                },
+                            }
+                            if loading {
+                                DockButtonGhost {}
+                            } else {
+                                button {
+                                    class: "action-dock-btn",
+                                    "aria-label": remove_cards::REFRESH,
+                                    onclick: move |_| refresh(),
+                                    DockIcon { path: REFRESH }
+                                }
+                            }
+                            DockEye { eye, disabled: current.is_none(), ghost: loading }
+                            if !deck_column {
+                                DeckOpener { fill, loading, open: deck_open }
+                            }
                         }
                     }
                 }

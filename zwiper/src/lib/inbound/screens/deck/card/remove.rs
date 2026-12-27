@@ -10,8 +10,9 @@ use std::future::Future;
 use components::icons::{self, EyeIcon};
 use components::swipe_stack::{SwipeDock, use_swipe_control};
 use components::{
-    DeckDrawerSheet, DeckOpener, DockAction, DockButtonGhost, DockFilter, FromRow, Mounted,
-    REMOVE_LABELS, RootModel, ToastOptions, Toasts, use_back_online, use_mounted, use_toast,
+    DeckDrawerSheet, DeckOpener, DockAction, DockButtonGhost, DockFilter, FromRow, LoadFailed,
+    Mounted, REMOVE_LABELS, RootModel, ToastOptions, Toasts, use_back_online, use_mounted,
+    use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -27,6 +28,7 @@ use zwipe_core::http::contracts::deck_card::{HttpCreateDeckCard, HttpPatchDeckCa
 use zwipe_ui::filter::draft::{self, SheetConfig};
 use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::generation::Ticket;
+use zwipe_ui::screens::deck_cards;
 use zwipe_ui::screens::printing_sheet::PrintingsMode;
 use zwipe_ui::screens::remove_cards::parked::RemoveParking;
 use zwipe_ui::screens::remove_cards::{
@@ -574,6 +576,7 @@ fn RemoveFor(deck_id: Uuid) -> Element {
     let current = state.current().cloned();
     let board_filter = state.board();
     let loading = state.status() == Status::Loading;
+    let failed = state.status() == Status::Failed;
     drop(state);
 
     let no_card = current.is_none();
@@ -592,134 +595,140 @@ fn RemoveFor(deck_id: Uuid) -> Element {
                     on_hint: move |()| swipe_hint_open.set(true),
                 }
 
-                SwipeScreenBody {
-                // From and a chip per board on their own line above the card,
-                // the current one picked. The last swipe's chips take the
-                // line's right end.
-                top: rsx! {
-                FromRow {
-                    picked: board_filter,
-                    on_pick: move |board: BoardFilter| {
-                        driver.dispatch(Action::PickBoard(board));
-                        driver.bump_filter();
+                if failed {
+                    div { class: "screen-content",
+                        LoadFailed { message: deck_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
+                    }
+                } else {
+                    SwipeScreenBody {
+                    // From and a chip per board on their own line above the card,
+                    // the current one picked. The last swipe's chips take the
+                    // line's right end.
+                    top: rsx! {
+                    FromRow {
+                        picked: board_filter,
+                        on_pick: move |board: BoardFilter| {
+                            driver.dispatch(Action::PickBoard(board));
+                            driver.bump_filter();
+                        },
+                        said: (driver.said)(),
+                        // The last card's Removed or Moved shows beside the empty card's own line.
+                        at_end: false,
+                        loading,
+                    }
                     },
-                    said: (driver.said)(),
-                    // The last card's Removed or Moved shows beside the empty card's own line.
-                    at_end: false,
-                    loading,
-                }
-                },
 
-                card: rsx! {
-                    if !stack_empty {
-                        SwipeStack {
-                            control: Some(control),
-                            lift: Some(lift_top),
-                            faces: Some(faces),
-                            ghost: true,
-                            cards: window,
-                            allowed: vec![
-                                Direction::Left,
-                                Direction::Right,
-                                Direction::Up,
-                                Direction::Down,
-                            ],
-                            entering,
-                            on_swipe_left: move |_card: Card| {
-                                usage_buffer().record_swipe(Direction::Left);
-                                driver.dispatch(Action::Keep);
-                            },
-                            on_swipe_right: move |card: Card| {
-                                usage_buffer().record_swipe(Direction::Right);
-                                // Removal signal (delayed negative) keyed by commander + card.
-                                usage_buffer().record_removal(deck_id, card.scryfall_data.oracle_id);
-                                driver.dispatch(Action::Remove);
-                            },
-                            on_swipe_up: move |_card: Card| {
-                                usage_buffer().record_swipe(Direction::Up);
-                                driver.dispatch(Action::Move);
-                            },
-                            on_swipe_down: move |_card: Card| {
-                                driver.dispatch(Action::Undo);
-                            },
-                        }
+                    card: rsx! {
+                        if !stack_empty {
+                            SwipeStack {
+                                control: Some(control),
+                                lift: Some(lift_top),
+                                faces: Some(faces),
+                                ghost: true,
+                                cards: window,
+                                allowed: vec![
+                                    Direction::Left,
+                                    Direction::Right,
+                                    Direction::Up,
+                                    Direction::Down,
+                                ],
+                                entering,
+                                on_swipe_left: move |_card: Card| {
+                                    usage_buffer().record_swipe(Direction::Left);
+                                    driver.dispatch(Action::Keep);
+                                },
+                                on_swipe_right: move |card: Card| {
+                                    usage_buffer().record_swipe(Direction::Right);
+                                    // Removal signal (delayed negative) keyed by commander + card.
+                                    usage_buffer().record_removal(deck_id, card.scryfall_data.oracle_id);
+                                    driver.dispatch(Action::Remove);
+                                },
+                                on_swipe_up: move |_card: Card| {
+                                    usage_buffer().record_swipe(Direction::Up);
+                                    driver.dispatch(Action::Move);
+                                },
+                                on_swipe_down: move |_card: Card| {
+                                    driver.dispatch(Action::Undo);
+                                },
+                            }
 
-                    } else if can_undo {
-                        // The end of the stack: a down swipe on the ghost
-                        // card undoes the last swipe, as on a card.
-                        SwipeDownArea {
-                            config: down_config,
-                            on_down: move |()| {
-                                driver.dispatch(Action::Undo);
-                            },
+                        } else if can_undo {
+                            // The end of the stack: a down swipe on the ghost
+                            // card undoes the last swipe, as on a card.
+                            SwipeDownArea {
+                                config: down_config,
+                                on_down: move |()| {
+                                    driver.dispatch(Action::Undo);
+                                },
+                                CardSkeleton { note: empty_note.map(str::to_owned) }
+                            }
+                        } else {
+                            // Why there is no card, inside the card's own box, as deck Add says it.
                             CardSkeleton { note: empty_note.map(str::to_owned) }
                         }
-                    } else {
-                        // Why there is no card, inside the card's own box, as deck Add says it.
-                        CardSkeleton { note: empty_note.map(str::to_owned) }
+                    },
                     }
-                },
-                }
 
-            // The bottom row: the swipes' arrows over the action dock (filter, refresh, card
-            // details, the deck's count), at the right.
-            div { class: "swipe-bottom-row",
-                SwipeDock {
-                    control,
-                    buttons: REMOVE_LABELS.buttons(),
-                    right_tone: REMOVE_LABELS.right_tone,
-                    card_on_top: !no_card,
-                    can_undo,
-                    ghost: loading,
-                    labeled: false,
-                    on_undo: move |()| driver.dispatch(Action::Undo),
-                div { class: "action-dock",
-                    DockFilter {
-                        label: remove_cards::FILTER,
-                        dot: !filter_builder.read().is_empty() || filter_builder.read().sort().is_some(),
-                        active: !filter_builder.read().is_empty(),
+                // The bottom row: the swipes' arrows over the action dock (filter, refresh, card
+                // details, the deck's count), at the right.
+                div { class: "swipe-bottom-row",
+                    SwipeDock {
+                        control,
+                        buttons: REMOVE_LABELS.buttons(),
+                        right_tone: REMOVE_LABELS.right_tone,
+                        card_on_top: !no_card,
+                        can_undo,
                         ghost: loading,
-                        onclick: move |()| filters_overlay_open.set(true),
-                        on_reset: move |()| {
-                            let blank = draft::plain_reset(&filter_builder.peek());
-                            apply_filter(blank);
-                        },
-                    }
-                    if loading {
-                        DockButtonGhost {}
-                        DockButtonGhost {}
-                    } else {
-                        DockAction {
-                            label: remove_cards::REFRESH,
-                            icon: icons::REFRESH,
-                            onclick: move |()| {
-                                // Refresh rewinds the stack, which ends any entrance.
-                                entering.set(None);
-                                driver.dispatch(Action::Refresh);
-                                if filter_builder.peek().sort() == Some(CardSortKey::Random) {
-                                    driver.bump_filter();
-                                }
+                        labeled: false,
+                        on_undo: move |()| driver.dispatch(Action::Undo),
+                    div { class: "action-dock",
+                        DockFilter {
+                            label: remove_cards::FILTER,
+                            dot: !filter_builder.read().is_empty() || filter_builder.read().sort().is_some(),
+                            active: !filter_builder.read().is_empty(),
+                            ghost: loading,
+                            onclick: move |()| filters_overlay_open.set(true),
+                            on_reset: move |()| {
+                                let blank = draft::plain_reset(&filter_builder.peek());
+                                apply_filter(blank);
                             },
                         }
-                        button {
-                            class: "action-dock-btn",
-                            "aria-label": "Card details",
-                            disabled: no_card,
-                            onclick: move |_| {
-                                let mut open = show_details;
-                                open.toggle();
-                            },
-                            EyeIcon {}
+                        if loading {
+                            DockButtonGhost {}
+                            DockButtonGhost {}
+                        } else {
+                            DockAction {
+                                label: remove_cards::REFRESH,
+                                icon: icons::REFRESH,
+                                onclick: move |()| {
+                                    // Refresh rewinds the stack, which ends any entrance.
+                                    entering.set(None);
+                                    driver.dispatch(Action::Refresh);
+                                    if filter_builder.peek().sort() == Some(CardSortKey::Random) {
+                                        driver.bump_filter();
+                                    }
+                                },
+                            }
+                            button {
+                                class: "action-dock-btn",
+                                "aria-label": "Card details",
+                                disabled: no_card,
+                                onclick: move |_| {
+                                    let mut open = show_details;
+                                    open.toggle();
+                                },
+                                EyeIcon {}
+                            }
+                        }
+                        DeckOpener {
+                            fill: deck_drawer.read().as_ref().and_then(|d| d.fill),
+                            loading,
+                            open: deck_open,
                         }
                     }
-                    DeckOpener {
-                        fill: deck_drawer.read().as_ref().and_then(|d| d.fill),
-                        loading,
-                        open: deck_open,
                     }
                 }
                 }
-            }
 
             // Root-mounted so the bottom sheets cover the footer, the printing
             // sheet after the details sheet so it draws over it. View-only:

@@ -147,7 +147,7 @@ impl BoardFilter {
 pub enum Status {
     /// The deck is still loading.
     Loading,
-    /// The deck failed to load.
+    /// The deck failed to load: [`crate::screens::deck_cards::LOAD_FAILED`] with a Retry in place of the pile, which sends [`Action::Retry`].
     Failed,
     /// The deck loaded and no card shows under the board and filter.
     Empty,
@@ -257,6 +257,8 @@ pub enum Action {
     },
     /// Brings the stack back to its first card and forgets the swipes; a Random sort deals again.
     Refresh,
+    /// Fetches the deck again after its load failed.
+    Retry,
     /// Goes back to where the user came from.
     Back,
     /// The connection is back: a resync that failed goes out again.
@@ -727,6 +729,7 @@ impl State {
                     STACK_REFRESHED,
                 ))]
             }
+            Action::Retry => self.retry(),
             Action::Back => vec![Effect::Navigate(Destination::Previous)],
             Action::Online if self.owed => {
                 self.owed = false;
@@ -753,6 +756,17 @@ impl State {
         let ticket = self.wait(Pending::Load);
         effects.push(Effect::FetchDeck { ticket, deck_id });
         effects
+    }
+
+    /// Fetches the deck again if its load failed, keeping the board, the filter and the parked
+    /// place. Does nothing otherwise.
+    fn retry(&mut self) -> Vec<Effect> {
+        let Some(deck_id) = self.deck_id.filter(|_| self.status() == Status::Failed) else {
+            return Vec::new();
+        };
+        self.fetch = Fetch::Loading;
+        let ticket = self.wait(Pending::Load);
+        vec![Effect::FetchDeck { ticket, deck_id }]
     }
 
     /// Takes in the deck and builds the stack.

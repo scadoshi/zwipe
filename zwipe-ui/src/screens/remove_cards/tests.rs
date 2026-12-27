@@ -260,6 +260,29 @@ fn a_failed_load_says_so() {
 }
 
 #[test]
+fn retry_fetches_a_deck_that_failed_to_load_until_it_lands() {
+    let built = deck_of(&["Opt"]);
+    let (mut state, first) = loading(&built.deck_profile);
+    assert_eq!(
+        state.update(Action::Retry),
+        NOTHING,
+        "the load is still out"
+    );
+    let _ = state.update(Action::Failed { ticket: first });
+    let second = ticket_of(&state.update(Action::Retry));
+    assert_eq!(state.status(), Status::Loading, "the ghosts are back");
+    let _ = state.update(Action::Failed { ticket: second });
+    assert_eq!(state.status(), Status::Failed, "refused again");
+    let third = ticket_of(&state.update(Action::Retry));
+    let _ = state.update(Action::Loaded {
+        ticket: third,
+        deck: Box::new(built),
+    });
+    assert_eq!(top(&state).as_deref(), Some("Opt"));
+    assert_eq!(state.update(Action::Retry), NOTHING, "the deck is in");
+}
+
+#[test]
 fn a_deck_with_nothing_on_the_board_is_empty() {
     let state = loaded(deck_of(&[]));
     assert_eq!(state.status(), Status::Empty);
