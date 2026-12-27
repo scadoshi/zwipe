@@ -35,11 +35,16 @@
         <link rel="preload" href="/assets/jetbrains-mono-700.woff2" as="font" type="font/woff2" crossorigin>
         <!-- The first frame, before the app's stylesheets and wasm arrive:
              html and body in the stored theme's page color, so the page
-             never flashes white. The selectors weigh nothing, so the app's
-             own rules win however the sheets are ordered. -->
+             never flashes white. A drawer waits hidden, so one drawn before
+             the stylesheets are in doesn't slide away over the page as they
+             land. The selectors weigh nothing, so the app's own rules win
+             however the sheets are ordered. -->
         <style>
             :where(html, body) {
                 background-color: var(--first-paint-bg, #282828);
+            }
+            :where(.bottom-sheet:not(.show)) {
+                visibility: hidden;
             }
         </style>
         <!-- Sets the color above from the stored theme. Its hash is in
