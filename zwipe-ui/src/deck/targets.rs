@@ -21,11 +21,11 @@ pub enum Standing {
 pub struct TargetBar {
     /// What the row counts.
     pub target: CardTarget,
-    /// Whether the user turned the target off, whose row is the name and a plain count.
+    /// Whether the user turned the target off, whose row is an empty track and a plain count.
     pub off: bool,
     /// The main board's copies.
     pub count: usize,
-    /// The count to reach. A target of 0 is one like any other; `None` is a kind that is off, or one with no number set and no format default, whose row is a plain count.
+    /// The count to reach. A target of 0 is one like any other; `None` is a kind that is off, or one with no number set and no format default, whose row is an empty track and a plain count.
     pub goal: Option<usize>,
 }
 
@@ -174,7 +174,7 @@ mod tests {
     }
 
     #[test]
-    fn an_off_row_is_a_count_with_no_bar() {
+    fn an_off_row_is_a_count_with_nothing_in_its_bar() {
         let mut saved = crate::test_support::deck_profile("Off");
         saved.land_target = Some(33);
         saved.targets_off = [zwipe_core::domain::deck::TargetKind::Lands]

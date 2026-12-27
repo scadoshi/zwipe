@@ -393,7 +393,7 @@ impl HintTopic {
                 bullet(vec![
                     key("Off"),
                     text(
-                        " keeps the count and drops the target: no bar, no warning, no pull on the swipe pile",
+                        " keeps the count and drops the target: no warning, no pull on the swipe pile",
                     ),
                 ]),
                 bullet(vec![text(

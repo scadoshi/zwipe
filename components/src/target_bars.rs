@@ -19,16 +19,17 @@ pub enum Targets {
     Loaded(Vec<TargetBar>),
 }
 
-/// The fill of a bar at `standing`: aqua on the way, green at the target, yellow past it.
-fn fill(standing: Standing) -> &'static str {
+/// The fill of a bar at `standing`: aqua on the way, green at the target, yellow past it, none with no target.
+fn fill(standing: Option<Standing>) -> &'static str {
     match standing {
-        Standing::Short => "var(--color-progress)",
-        Standing::Hit => "var(--color-success)",
-        Standing::Over => "var(--color-warning)",
+        Some(Standing::Short) => "var(--color-progress)",
+        Some(Standing::Hit) => "var(--color-success)",
+        Some(Standing::Over) => "var(--color-warning)",
+        None => "transparent",
     }
 }
 
-/// The panel's rows. One with no target is its name and count alone.
+/// The panel's rows. One with no target keeps its track with nothing in it, and a plain count.
 #[component]
 pub(crate) fn TargetBars(bars: Vec<TargetBar>) -> Element {
     rsx! {
@@ -37,15 +38,11 @@ pub(crate) fn TargetBars(bars: Vec<TargetBar>) -> Element {
                 for (index, bar) in bars.into_iter().enumerate() {
                     div { key: "{bar.target.name()}", class: "color-bar-row",
                         span { class: "settings-row-label target-bar-name", {bar.target.name()} }
-                        if let Some(standing) = bar.standing() {
-                            div { class: "color-bar-track",
-                                div {
-                                    class: if bar.pct() > 0 { "color-bar-fill chart-bar" } else { "color-bar-fill chart-bar empty" },
-                                    style: "width: {bar.pct()}%; background-color: {fill(standing)}; {crate::charts::bar_delay(index)}",
-                                }
+                        div { class: "color-bar-track",
+                            div {
+                                class: if bar.pct() > 0 { "color-bar-fill chart-bar" } else { "color-bar-fill chart-bar empty" },
+                                style: "width: {bar.pct()}%; background-color: {fill(bar.standing())}; {crate::charts::bar_delay(index)}",
                             }
-                        } else {
-                            div { class: "target-bar-none" }
                         }
                         span { class: "color-bar-count",
                             "{bar.count}"
@@ -136,12 +133,16 @@ mod tests {
     }
 
     #[test]
-    fn a_target_that_is_off_is_a_plain_count() {
+    fn a_target_that_is_off_keeps_its_track_empty_beside_a_plain_count() {
         let html = render(vec![TargetBar {
             off: true,
             ..bar(7, None)
         }]);
-        assert!(!html.contains("color-bar-fill"), "{html}");
+        assert!(html.contains("color-bar-track"), "{html}");
+        assert!(
+            html.contains("width: 0%; background-color: transparent;"),
+            "{html}"
+        );
         assert!(
             html.contains(r#"<span class="color-bar-count">7</span>"#),
             "{html}"
@@ -149,9 +150,12 @@ mod tests {
     }
 
     #[test]
-    fn a_row_with_no_target_is_a_plain_count() {
+    fn a_row_with_no_target_matches_one_that_is_off() {
         let html = render(vec![bar(2, None)]);
-        assert!(!html.contains("color-bar-track"), "{html}");
+        assert!(
+            html.contains("color-bar-track") && html.contains("width: 0%;"),
+            "{html}"
+        );
         assert!(
             html.contains(r#"<span class="color-bar-count">2</span>"#),
             "{html}"

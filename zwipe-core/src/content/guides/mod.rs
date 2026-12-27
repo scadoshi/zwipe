@@ -1013,7 +1013,7 @@ pub static GUIDES: &[Guide] = &[
                 "Create deck and Edit deck have a Card targets field that shows the deck's numbers. Open it for a stepper per target. Step one to set your own, and × puts the default back.",
             ),
             Block::P(
-                "Turn a target off and Zwipe only counts those cards: no bar, no warning, and the swipe pile stops leaning toward them. Turn it on again and your number is back.",
+                "Turn a target off and Zwipe only counts those cards: no warning, and the swipe pile stops leaning toward them. Turn it on again and your number is back.",
             ),
             Block::P(
                 "A 100-card deck starts at 37 lands, 10 ramp, 10 card draw, 8 removal and 3 board wipes. A 60-card deck starts at 24 lands and the rest read `Not set`, since those counts vary so much from deck to deck. With no format, nothing is set.",

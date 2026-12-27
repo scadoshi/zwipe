@@ -3638,8 +3638,14 @@ h1.changelog-title {
     white-space: nowrap;
 }
 
-.target-bar-none {
-    flex: 1;
+/* A fill that shrinks to nothing, as when its target is turned off, holds its
+   color until it is gone. */
+@media (prefers-reduced-motion: no-preference) {
+    .target-bars .color-bar-fill.empty {
+        transition-property: width, background-color;
+        transition-duration: 0.6s, 0s;
+        transition-delay: 0s, 0.6s;
+    }
 }
 
 /* The ghost rows stand as tall as the real ones: the pip ghost is the pip's
