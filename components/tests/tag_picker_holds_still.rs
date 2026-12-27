@@ -429,6 +429,30 @@ fn enter_empties_the_search_and_scrolls_to_its_pick() {
     }
 }
 
+/// iOS puts the body back at its top when the scroll beats the longer list to the screen, so the
+/// script answers the body's scrolls, and lets go once the reader touches or types.
+#[test]
+fn enters_pick_is_shown_again_when_the_list_is_put_back() {
+    let mut screen = Screen::open(Picker::DeckTags);
+    screen.type_text("ram");
+    SCRIPTS.take();
+    screen.enter();
+    let scripts = SCRIPTS.take();
+    let js = scripts
+        .iter()
+        .find(|js| js.contains("[data-enter-pick]"))
+        .unwrap();
+    assert!(js.contains("box.addEventListener('scroll', show);"), "{js}");
+    assert!(
+        js.contains("box.removeEventListener('scroll', show);"),
+        "{js}"
+    );
+    for act in ["touchstart", "pointerdown", "wheel", "keydown"] {
+        assert!(js.contains(&format!("'{act}'")), "{act} lets go: {js}");
+    }
+    assert!(!js.contains("setTimeout"), "no timer: {js}");
+}
+
 /// The Oracle tags with a blank search: the standard ones, and `held` from outside them.
 const HELD: [&str; 5] = ["aggro", "artifact affinity", "burn", "ramp", "tokens"];
 const STANDARD: [&str; 4] = ["aggro", "burn", "ramp", "tokens"];

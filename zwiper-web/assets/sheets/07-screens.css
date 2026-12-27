@@ -738,10 +738,18 @@ button {
     font-weight: 500;
 }
 
-/* Room for the longest meaning a tag picker's own tags have, three lines, so the chips under it
-   hold still as one tag's meaning gives way to another's. */
+/* Room for three lines of a tag's meaning, and no more: a longer one ends in an ellipsis, so the
+   chips under it hold still as one tag's meaning gives way to another's. */
 .tag-definition-held {
     min-height: calc(3 * 1.45 * 0.75rem);
+}
+
+.tag-definition-held > .tag-definition {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
 }
 
 /* A format's facts, one to a line under its name. */

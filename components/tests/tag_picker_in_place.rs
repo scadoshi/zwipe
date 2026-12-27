@@ -115,6 +115,20 @@ fn what_sits_over_the_chips_holds_its_height() {
 }
 
 #[test]
+fn a_long_meaning_ends_in_an_ellipsis_inside_its_room() {
+    let held = rule(".tag-definition-held");
+    assert!(held.contains("min-height: calc(3 * "), "{held}");
+    let meaning = rule(".tag-definition-held > .tag-definition");
+    for part in [
+        "display: -webkit-box;",
+        "-webkit-line-clamp: 3;",
+        "overflow: hidden;",
+    ] {
+        assert!(meaning.contains(part), "{part} in {meaning}");
+    }
+}
+
+#[test]
 fn a_tag_field_leaves_its_picks_to_their_own_remove_buttons() {
     let touch = BASE.split("@media (pointer: coarse) {").nth(1).unwrap();
     let field = touch
