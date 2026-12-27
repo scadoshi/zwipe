@@ -1080,6 +1080,7 @@ fn drawer_of(commander: &Card, added: &[Card]) -> DeckDrawer {
         verb: Verb::AddTo,
         name: DECK_NAME.to_owned(),
         targets: totals.line(),
+        off_size: !zwipe_ui::deck::count_fits_format(format, cards),
         fill: DeckFill::new(format, cards),
         zone: vec![ZoneCard {
             card: commander.clone(),

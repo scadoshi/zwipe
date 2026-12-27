@@ -12,6 +12,7 @@ use zwipe_ui::deck::drawer::{DeckDrawer, ZoneCard};
 use zwipe_ui::deck_signals::DeckFill;
 use zwipe_ui::screens::deck_cards::LOAD_FAILED;
 
+use crate::deck_entry::count_class;
 use crate::deck_stats::{StatTopic, charted, hint};
 use crate::icons::DockIcon;
 use crate::{
@@ -39,6 +40,7 @@ pub fn DeckDrawerBody(
         verb,
         name,
         targets,
+        off_size,
         zone,
         ..
     } = &drawer;
@@ -61,10 +63,10 @@ pub fn DeckDrawerBody(
                         }
                         ScreenHintButton {}
                     }
-                    DrawerTargets { targets: targets.clone() }
+                    DrawerTargets { targets: targets.clone(), off_size: *off_size }
                 }
             } else {
-                DrawerTargets { targets: targets.clone() }
+                DrawerTargets { targets: targets.clone(), off_size: *off_size }
             }
             for row in zone.iter().cloned() {
                 ZoneRow { key: "{row.card.scryfall_data.id}", row }
@@ -84,26 +86,28 @@ pub fn DeckDrawerBody(
     }
 }
 
-/// The deck's targets as read-only chips: the counts in the info blue, the price last, in the
-/// money green.
+/// The deck's targets as read-only chips: the card count as the deck page shows it, the lands in
+/// plain gray, the price last, in the money green.
 #[component]
-fn DrawerTargets(targets: Vec<String>) -> Element {
+fn DrawerTargets(targets: Vec<String>, off_size: bool) -> Element {
     let price = targets.len().saturating_sub(1);
     rsx! {
         div { class: "chip-row deck-drawer-targets",
             for (i , target) in targets.into_iter().enumerate() {
-                span { key: "{target}", class: "stat-chip {target_tone(i == price)}", "{target}" }
+                span { key: "{target}", class: target_class(i, price, off_size), "{target}" }
             }
         }
     }
 }
 
-/// A target chip's tone class: money for the price, info for a count.
-fn target_tone(is_price: bool) -> &'static str {
-    if is_price {
-        "stat-chip-money"
+/// The class of the target chip at `index`, where the one at `price` is the price.
+fn target_class(index: usize, price: usize, off_size: bool) -> &'static str {
+    if index == price {
+        "stat-chip stat-chip-money"
+    } else if index == 0 {
+        count_class(off_size)
     } else {
-        "stat-chip-info"
+        "stat-chip stat-chip-muted"
     }
 }
 
@@ -206,8 +210,12 @@ pub fn DeckDrawerGhost(#[props(default = true)] titled: bool) -> Element {
                     div { class: "deck-drawer-title", GhostText { chars: 24 } }
                 }
                 div { class: "chip-row deck-drawer-targets",
-                    for chars in [12u16, 10, 7] {
-                        span { key: "{chars}", class: "stat-chip {target_tone(chars == 7)} ghost-box", GhostText { chars } }
+                    for (i, chars) in [12u16, 10, 7].into_iter().enumerate() {
+                        span {
+                            key: "{chars}",
+                            class: "{target_class(i, /* price */ 2, /* off_size */ false)} ghost-box",
+                            GhostText { chars }
+                        }
                     }
                 }
             }
@@ -239,6 +247,7 @@ mod tests {
             verb: Verb::RemoveFrom,
             name: "Ragavan 6".to_owned(),
             targets: vec!["47/100 cards".to_owned(), "$117.96".to_owned()],
+            off_size: true,
             fill: DeckFill::new(Some(Format::Commander), 47),
             zone,
             metrics: DeckMetrics::from_entries(&[]),
@@ -284,6 +293,26 @@ mod tests {
         assert!(
             !html.contains("Mana curve"),
             "an empty deck draws no charts: {html}"
+        );
+    }
+
+    #[test]
+    fn the_card_count_is_marked_as_on_the_deck_page_and_the_lands_are_gray() {
+        let mut deck = drawer(Vec::new());
+        deck.targets.insert(1, "8/37 lands".to_owned());
+        let short = render(body, (deck.clone(), true));
+        for chip in [
+            r#"<span class="stat-chip stat-chip-warning">47/100 cards<"#,
+            r#"<span class="stat-chip stat-chip-muted">8/37 lands<"#,
+            r#"<span class="stat-chip stat-chip-money">$117.96<"#,
+        ] {
+            assert!(short.contains(chip), "{chip}: {short}");
+        }
+        deck.off_size = false;
+        let full = render(body, (deck, true));
+        assert!(
+            full.contains(r#"<span class="stat-chip">47/100 cards<"#),
+            "{full}"
         );
     }
 

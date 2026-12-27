@@ -441,7 +441,7 @@ pub fn DeckHead(
                         span { class: "stat-chip deck-head-byline", "by {owner}" }
                     }
                     span {
-                        class: if facts.off_size { "stat-chip stat-chip-warning" } else { "stat-chip" },
+                        class: crate::deck_entry::count_class(facts.off_size),
                         {count_toward_size(facts.format, facts.cards)}
                     }
                     if let Some(format) = facts.format {

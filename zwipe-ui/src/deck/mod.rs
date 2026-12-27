@@ -101,7 +101,13 @@ pub fn price_label(profile: &DeckProfile) -> Option<String> {
 /// Whether `count` fits the format's minimum and maximum deck size. A deck with no format, or a format with no limit, always fits.
 #[must_use]
 pub fn count_fits(profile: &DeckProfile, count: i64) -> bool {
-    let Some(format) = profile.format else {
+    count_fits_format(profile.format, count)
+}
+
+/// [`count_fits`] from the format alone, for a deck whose profile is not at hand.
+#[must_use]
+pub fn count_fits_format(format: Option<zwipe_core::domain::deck::Format>, count: i64) -> bool {
+    let Some(format) = format else {
         return true;
     };
     let above_min = format.min_cards().is_none_or(|min| count >= i64::from(min));

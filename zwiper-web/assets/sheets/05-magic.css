@@ -1710,8 +1710,10 @@ button.set-chip:focus-visible {
 
 /* A read-only chip stating a plain fact is flat gray in the text color. Only a
    chip marking something worth noticing (Previews on Sets) keeps a tint. The
-   heat map's readout counts are plain facts too. */
+   heat map's readout counts and a featured card's name are plain facts too. */
 .stat-chip.stat-chip-muted,
+.stat-chip.featured-name,
+.stat-chip.deck-head-card-name,
 .tag.heat-readout-tag {
     --tone: var(--text-primary);
     --tone-ink: var(--text-primary);
@@ -2442,6 +2444,11 @@ button.set-chip:focus-visible {
 
 :is(.card-details-drawer, .deck-drawer-sheet) > .sheet-header > .page-header-corner {
     margin-top: calc((var(--button-h) - var(--control-h, 1.625rem)) / 2);
+}
+
+/* A card's name is a page title, in the text color. */
+.card-details-panel .panel-title {
+    color: var(--text-primary);
 }
 
 /* The cost's pips right after the name, centered in the title's line box,

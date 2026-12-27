@@ -13,6 +13,16 @@ use zwipe_ui::deck::{card_count, command_zone, count_fits, count_toward_target, 
 
 use crate::{GroupFold, Pressable};
 
+/// A deck's card count chip, wherever it shows: marked while the count is under or over what the
+/// format allows.
+pub(crate) const fn count_class(off_size: bool) -> &'static str {
+    if off_size {
+        "stat-chip stat-chip-warning"
+    } else {
+        "stat-chip"
+    }
+}
+
 /// The deck's entry. `settle_key` and `row` name it for the page's settling and the keyboard
 /// cursor where the host has them.
 #[component]
@@ -23,11 +33,7 @@ pub fn DeckEntry(
     #[props(default, into)] row: Option<String>,
 ) -> Element {
     let count = card_count(&profile);
-    let count_class = if count_fits(&profile, count) {
-        "stat-chip"
-    } else {
-        "stat-chip stat-chip-warning"
-    };
+    let count_class = count_class(!count_fits(&profile, count));
     let count = count_toward_target(&profile, count);
     let price = price_label(&profile);
     let pips = identity_colors(&profile);
