@@ -93,26 +93,13 @@ impl DeckLayout {
 pub fn deck_list(layout: DeckLayout) -> HintContent {
     let create = match layout {
         DeckLayout::Wide => vec![key("Create deck"), text(" starts a new deck")],
-        DeckLayout::Narrow => vec![
-            text("The "),
-            icon_key(KeyIcon::Plus),
-            text(" at the bottom right starts a new deck"),
-        ],
+        DeckLayout::Narrow => vec![icon_key(KeyIcon::Plus), text(" starts a new deck")],
     };
     content(
         "Your decks",
         vec![
-            bullet(vec![text("Pick a deck to open it")]),
             bullet(vec![
-                key("Group"),
-                text(" groups the list by format, color or tag, and "),
-                key("Sort"),
-                text(
-                    " orders it by name, size, format, last change or price, ascending or descending",
-                ),
-            ]),
-            bullet(vec![
-                text("The color chips and "),
+                text("Color chips and "),
                 key("Tags"),
                 text(" narrow it"),
             ]),
@@ -188,7 +175,6 @@ pub fn first_deck(layout: DeckLayout) -> HintContent {
         vec![
             bullet(vec![key("Cards"), text(" browses, adds and removes cards")]),
             bullet(vec![
-                text("In the dock, "),
                 icon_key(KeyIcon::Edit),
                 text(" changes the name, format, command zone, tags and targets"),
             ]),
@@ -245,25 +231,10 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
         OneTimeHint::FirstDeck => first_deck(DeckLayout::Narrow),
         OneTimeHint::DeckCards => content(
             "Browsing your deck",
-            vec![
-                bullet(vec![
-                    text("In the bar, "),
-                    icon_key(KeyIcon::Edit),
-                    text(" edits the deck, "),
-                    icon_key(KeyIcon::Plus),
-                    text(" adds, "),
-                    icon_key(KeyIcon::Minus),
-                    text(" removes, "),
-                    icon_key(KeyIcon::Funnel),
-                    text(" filters and "),
-                    icon_key(KeyIcon::Undo),
-                    text(" undoes"),
-                ]),
-                bullet(vec![
-                    icon_key(KeyIcon::Star),
-                    text(" marks up to three MVPs, and suggestions lean toward their roles"),
-                ]),
-            ],
+            vec![bullet(vec![
+                icon_key(KeyIcon::Star),
+                text(" marks up to three MVPs, and suggestions lean toward their roles"),
+            ])],
         ),
         OneTimeHint::AddDeckCards => add_deck_cards(DeckLayout::Narrow),
         OneTimeHint::RemoveDeckCards => content(
@@ -282,9 +253,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                 bullet(vec![
                     text("Swipe "),
                     emph("up", Role::Maybe),
-                    text(
-                        " moves it between mainboard and maybeboard; a sideboard card goes to the maybeboard",
-                    ),
+                    text(" moves it to the maybeboard, or back"),
                 ]),
                 bullet(vec![
                     text("Swipe "),
@@ -303,13 +272,6 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
             "Filters",
             vec![
                 bullet(vec![
-                    text("Picks which cards show: the ones dealt to "),
-                    emph("swipe", Role::Primary),
-                    text(", or the deck's cards in the list"),
-                ]),
-                bullet(vec![
-                    icon_key(KeyIcon::Check),
-                    text(" uses it. "),
                     icon_key(KeyIcon::Eraser),
                     text(" then "),
                     icon_key(KeyIcon::Check),
@@ -322,13 +284,7 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
             "Importing cards",
             vec![
                 bullet(vec![
-                    text("Paste a decklist, or switch "),
-                    key("From"),
-                    text(" to an Archidekt deck link, like "),
-                    example("archidekt.com/decks/1234"),
-                ]),
-                bullet(vec![
-                    text("A decklist is one card per line, with or without a count: "),
+                    text("One card per line: "),
                     example("1 Krenko, Mob Boss"),
                     text(", "),
                     example("4x Lightning Bolt"),
@@ -336,15 +292,15 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
                     example("Sol Ring"),
                 ]),
                 bullet(vec![
-                    text("A set and number after the name picks that printing: "),
+                    text("A set and number picks the printing: "),
                     example("1 Opt (XLN) 65"),
                 ]),
                 bullet(vec![text(
-                    "Lists copied from Moxfield, Archidekt or Arena paste in as they are",
+                    "Lists from Moxfield, Archidekt or Arena paste in as they are",
                 )]),
                 bullet(vec![
-                    key("Archidekt"),
-                    text(" also sets the deck's format and commander, if the deck has none yet"),
+                    text("An Archidekt link looks like "),
+                    example("archidekt.com/decks/1234"),
                 ]),
                 bullet(vec![text("Importing clears the deck's undo history")]),
             ],
@@ -431,8 +387,6 @@ pub fn content_for(hint: OneTimeHint) -> Option<HintContent> {
         OneTimeHint::SetList => content(
             set_list::TITLE,
             vec![
-                bullet(vec![text("Every Magic set, newest first, grouped by year")]),
-                bullet(vec![text("Pick a set to swipe through its cards")]),
                 bullet(vec![
                     emph(set_list::YEARS_TITLE, Role::Primary),
                     text(" picks which years show"),
@@ -560,10 +514,7 @@ fn commanders_hint() -> HintContent {
     content(
         "Commanders",
         vec![
-            bullet(vec![
-                key("Maybeboard"),
-                text(" holds the commanders you save"),
-            ]),
+            bullet(vec![key("Maybeboard"), text(" holds saved commanders")]),
             bullet(vec![
                 key("Suggested"),
                 text(" ranks the 10 that fit your decks best, and "),
@@ -572,9 +523,7 @@ fn commanders_hint() -> HintContent {
             ]),
             bullet(vec![
                 key("Swipe"),
-                text(
-                    " deals Suggested's ranking, and on Maybeboard deals commanders you haven't saved",
-                ),
+                text(" on Maybeboard deals commanders you haven't saved"),
             ]),
             bullet(vec![
                 emph("right", Role::Success),
@@ -584,10 +533,7 @@ fn commanders_hint() -> HintContent {
                 emph("left", Role::Plain),
                 text(" skips"),
             ]),
-            bullet(vec![
-                key("From"),
-                text(" on the Maybeboard's Swipe switches to your saved commanders"),
-            ]),
+            bullet(vec![key("From"), text(" switches to saved ones")]),
         ],
     )
 }
@@ -605,31 +551,11 @@ pub fn content_for_user(hint: OneTimeHint, email_verified: bool) -> Option<HintC
 /// Home's welcome, with the line that asks to verify the email when `ask_to_verify`.
 fn welcome(ask_to_verify: bool) -> HintContent {
     use crate::screens::home;
-    let latest = format!(" shows your latest {}. ", number_word(home::LATEST_DECKS));
     let mut blocks = vec![
         bullet(vec![text(
-            "The hand deals your last deck, a suggested commander, the featured card and more. Pick one to hold it, pick it again for a closer look",
+            "Pick a card in the hand to hold it, pick it again for a closer look",
         )]),
-        bullet(vec![
-            key(home::ACTIVITY),
-            text(" counts your swipes and "),
-            key(home::PLAYSTYLE),
-            text(" shows the colors your decks lean on"),
-        ]),
-        bullet(vec![
-            key(home::RECENT_DECKS),
-            text(&latest),
-            key(home::NEW_DECK),
-            text(" starts one; the "),
-            key("Decks"),
-            text(" page in the nav has the full list"),
-        ]),
-        bullet(vec![
-            key(home::THIS_WEEK),
-            text(" charts your swipes by day, and "),
-            key(home::EXPLORE),
-            text(" has what's new"),
-        ]),
+        bullet(vec![key(home::NEW_DECK), text(" starts a deck")]),
         bullet(vec![
             icon_key(KeyIcon::Person),
             text(" Account, "),
@@ -646,16 +572,6 @@ fn welcome(ask_to_verify: bool) -> HintContent {
         ]));
     }
     content("Welcome to Zwipe", blocks)
-}
-
-/// A small count as a word, as copy reads it: "three". Past nine, the digits.
-fn number_word(n: usize) -> String {
-    const WORDS: [&str; 10] = [
-        "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
-    ];
-    WORDS
-        .get(n)
-        .map_or_else(|| n.to_string(), |word| (*word).to_owned())
 }
 
 #[cfg(test)]
@@ -723,7 +639,7 @@ mod tests {
             "an unverified account is told"
         );
         assert!(!lines(true).contains(&verify), "a verified one is not");
-        assert_eq!(lines(true).len(), 5);
+        assert_eq!(lines(true).len(), 3);
         assert_eq!(
             content_for_user(OneTimeHint::Profile, true),
             content_for(OneTimeHint::Profile),
@@ -745,10 +661,8 @@ mod tests {
         assert_eq!(
             lines,
             [
-                "The hand deals your last deck, a suggested commander, the featured card and more. Pick one to hold it, pick it again for a closer look",
-                "Activity counts your swipes and Playstyle shows the colors your decks lean on",
-                "Recent decks shows your latest three. Create deck starts one; the Decks page in the nav has the full list",
-                "This week charts your swipes by day, and Explore has what's new",
+                "Pick a card in the hand to hold it, pick it again for a closer look",
+                "Create deck starts a deck",
                 "person Account, cog Settings, palette Theme",
                 "Verify your email in Account to lift the deck and card limits",
             ]
@@ -781,15 +695,12 @@ mod tests {
             plain(first_deck(DeckLayout::Narrow)),
             [
                 "Cards browses, adds and removes cards",
-                "In the dock, pencil changes the name, format, command zone, tags and targets",
+                "pencil changes the name, format, command zone, tags and targets",
             ]
         );
         assert_eq!(
             plain(content_for(OneTimeHint::DeckCards).unwrap()),
-            [
-                "In the bar, pencil edits the deck, plus adds, minus removes, funnel filters and undo undoes",
-                "star marks up to three MVPs, and suggestions lean toward their roles",
-            ]
+            ["star marks up to three MVPs, and suggestions lean toward their roles",]
         );
         assert_eq!(
             plain(content_for(OneTimeHint::AddDeckCards).unwrap()),
@@ -851,8 +762,6 @@ mod tests {
         assert_eq!(
             sets.plain(),
             [
-                "Every Magic set, newest first, grouped by year",
-                "Pick a set to swipe through its cards",
                 "Year picks which years show",
                 "Previews marks a set that isn't fully revealed yet",
             ]
@@ -860,45 +769,39 @@ mod tests {
         );
         assert!(
             sets.blocks.iter().all(|b| matches!(b, Block::Bullet(_))),
-            "four bullets: {sets:?}"
+            "two bullets: {sets:?}"
         );
-        assert_eq!(sets.blocks[2].spans()[0], emph("Year", Role::Primary));
-        assert_eq!(sets.blocks[3].spans()[0], emph("Previews", Role::Primary));
+        assert_eq!(sets.blocks[0].spans()[0], emph("Year", Role::Primary));
+        assert_eq!(sets.blocks[1].spans()[0], emph("Previews", Role::Primary));
     }
 
     #[test]
     fn the_hints_name_the_shipped_controls() {
         let welcome = content_for(OneTimeHint::FirstLogin).unwrap();
-        assert_eq!(
-            welcome.blocks[1].plain(),
-            "Activity counts your swipes and Playstyle shows the colors your decks lean on"
-        );
+        assert_eq!(welcome.blocks[1].plain(), "Create deck starts a deck");
         let decks = content_for(OneTimeHint::DeckList).unwrap();
         assert_eq!(
-            decks.blocks[2].plain(),
-            "The color chips and Tags narrow it",
+            decks.blocks[0].plain(),
+            "Color chips and Tags narrow it",
             "the color row has no label, so the hint names its chips"
         );
+        assert_eq!(decks.blocks[1].plain(), "plus starts a new deck");
         assert_eq!(
-            decks.blocks[3].plain(),
-            "The plus at the bottom right starts a new deck"
-        );
-        assert_eq!(
-            decks.blocks[3].spans()[1],
+            decks.blocks[1].spans()[0],
             icon_key(KeyIcon::Plus),
             "the add button is an icon, so its key is the icon alone"
         );
         let wide = deck_list(DeckLayout::Wide);
-        assert_eq!(wide.blocks[3].plain(), "Create deck starts a new deck");
+        assert_eq!(wide.blocks[1].plain(), "Create deck starts a new deck");
         assert_eq!(
-            wide.blocks[3].spans()[0],
+            wide.blocks[1].spans()[0],
             key("Create deck"),
             "a text button keeps its word"
         );
         let deck = content_for(OneTimeHint::FirstDeck).unwrap();
         assert_eq!(
             deck.blocks[1].plain(),
-            "In the dock, pencil changes the name, format, command zone, tags and targets"
+            "pencil changes the name, format, command zone, tags and targets"
         );
         let export = content_for(OneTimeHint::Export).unwrap();
         assert_eq!(export.blocks[1].plain(), "copy copies the decklist");
@@ -1045,7 +948,7 @@ mod tests {
         assert!(
             welcome
                 .first()
-                .is_some_and(|hand| hand.contains("a suggested commander")),
+                .is_some_and(|hand| hand.contains("Pick a card in the hand")),
             "{welcome:?}"
         );
         let playstyle = content_for(OneTimeHint::SuggestedCommanders).unwrap();
@@ -1059,7 +962,7 @@ mod tests {
         let lines = plain(commanders);
         assert_eq!(
             lines.first().map(String::as_str),
-            Some("Maybeboard holds the commanders you save")
+            Some("Maybeboard holds saved commanders")
         );
         assert_eq!(
             lines.get(1).map(String::as_str),
@@ -1075,16 +978,14 @@ mod tests {
             swipe,
             Some(
                 &[
-                    "Swipe deals Suggested's ranking, and on Maybeboard deals commanders you haven't saved".to_owned(),
+                    "Swipe on Maybeboard deals commanders you haven't saved".to_owned(),
                     "right starts a deck, up saves, left skips".to_owned(),
                 ][..]
             ),
             "Swipe's bullet names what each list deals, then the directions"
         );
         assert!(
-            lines.contains(
-                &"From on the Maybeboard's Swipe switches to your saved commanders".to_owned()
-            ),
+            lines.contains(&"From switches to saved ones".to_owned()),
             "the hint names From, as the guide does: {lines:?}"
         );
     }

@@ -285,7 +285,7 @@ impl HintTopic {
                 bullet(vec![
                     key("Hide"),
                     text(
-                        " keeps crossover cards out of swipe suggestions: Add, Commanders and Pick a commander. Search, sets, decks and card pages still show them",
+                        " keeps crossover cards out of swipe suggestions. Search, sets and decks still show them",
                     ),
                 ]),
                 bullet(vec![
@@ -367,26 +367,11 @@ impl HintTopic {
                 "The Commander bracket the deck aims for, 1 to 5",
             )])],
             Self::CardTargets => vec![
-                bullet(vec![text(
-                    "How many of each kind of card you want. When the deck is short on one, those cards come up sooner as you swipe",
-                )]),
-                bullet(vec![text("Set 0 for a kind you want none of")]),
-                bullet(vec![text(
-                    "Until you pick a number, it uses the format's usual count, and the buttons step from there",
-                )]),
-                bullet(vec![
-                    key("×"),
-                    text(" puts your number back to the format's usual one"),
-                ]),
-                bullet(vec![
-                    key("Off"),
-                    text(
-                        " keeps the count and drops the target: no warning, no pull on the swipe pile",
-                    ),
-                ]),
-                bullet(vec![text(
-                    "Running fewer lands than the target also warns on the deck",
-                )]),
+                bullet(vec![text("Cards the deck is short on come up sooner as you swipe")]),
+                bullet(vec![text("0 means you want none")]),
+                bullet(vec![key("×"), text(" goes back to the format's usual count")]),
+                bullet(vec![key("Off"), text(" keeps the count and drops the target")]),
+                bullet(vec![text("Running fewer lands than the target warns on the deck")]),
             ],
             Self::PriceTarget => vec![line(vec![text(
                 "Mainboard only. Going over warns on the deck",
@@ -396,7 +381,7 @@ impl HintTopic {
             )])],
             Self::TypeChart => vec![line(vec![text("Mainboard cards by type")])],
             Self::RoleChart => vec![line(vec![text(
-                "Mainboard cards by role, like ramp or removal, lands included. Cards with no role are left out. Select a role to see its tags",
+                "Mainboard cards by role, like ramp. Cards with no role are left out",
             )])],
             Self::OracleTagChart => vec![line(vec![text(
                 "Mainboard cards by Oracle tag, the finer tags under each role. Select a tag for what it means",
@@ -413,12 +398,6 @@ impl HintTopic {
                 bullet(vec![text(
                     "A check means your sources keep up with your spells",
                 )]),
-                bullet(vec![text(
-                    "With a commander, only its colors get a row; Warnings lists cards outside them",
-                )]),
-                bullet(vec![text(
-                    "Whether you have enough lands overall is the land warning's job",
-                )]),
             ],
             Self::DrawOdds => vec![
                 bullet(vec![
@@ -431,7 +410,7 @@ impl HintTopic {
                     text(" step the turn"),
                 ]),
                 bullet(vec![text(
-                    "Random draw only. Mulligans, tutors and card draw are not counted",
+                    "Mulligans, tutors and card draw are not counted",
                 )]),
             ],
             Self::HomeColors | Self::Colors => vec![
@@ -469,11 +448,7 @@ impl HintTopic {
                 bullet(vec![text(
                     "Commanders you haven't built, ranked against all your decks, best fit first",
                 )]),
-                bullet(vec![
-                    text("Select a row to see why it fits. "),
-                    key("Swipe"),
-                    text(" goes further down the same ranking"),
-                ]),
+                bullet(vec![key("Swipe"), text(" goes further down the list")]),
             ],
             Self::SuggestionStaples => vec![
                 bullet(vec![text(
@@ -486,56 +461,28 @@ impl HintTopic {
             Self::RoleRates => vec![
                 bullet(vec![
                     key("Swipes"),
-                    text(" splits the cards dealt to you under each role into "),
+                    text(" splits the cards dealt to you into "),
                     key("Added"),
                     text(", "),
                     key("Skipped"),
                     text(" and "),
                     key("Maybeboard"),
                 ]),
-                bullet(vec![
-                    key("Removed"),
-                    text(
-                        " is the share of added cards you later took out. Select a row's bars for the exact percents",
-                    ),
-                ]),
-                bullet(vec![text(
-                    "The roles you add most come first. Select a role to see the tags you swiped under it. A gray role has none yet",
-                )]),
+                removed_share(),
+                bullet(vec![text("A gray role has no tags yet")]),
                 bullet(vec![text("From your decks with a commander")]),
             ],
             Self::TagRates => vec![
                 bullet(vec![text(
-                    "Up to ten tags you add, skip, save or remove more than other players do, the ones you add most first",
+                    "Tags you add, skip, save or remove more than other players do",
                 )]),
-                bullet(vec![
-                    key("Swipes"),
-                    text(" splits the cards dealt to you under each tag into "),
-                    key("Added"),
-                    text(", "),
-                    key("Skipped"),
-                    text(" and "),
-                    key("Maybeboard"),
-                    text(". "),
-                    key("Removed"),
-                    text(
-                        " is the share of added cards you later took out. Select a row's bars for the exact percents",
-                    ),
-                ]),
-                bullet(vec![text(
-                    "A tag everyone passes on shows only after a lot of skips. Select a tag to see what it means",
-                )]),
+                removed_share(),
                 bullet(vec![text(
                     "From your decks with a commander, for tags dealt at least 10 times",
                 )]),
             ],
             Self::HardPasses => vec![
-                bullet(vec![text(
-                    "Cards you skip and never add or save, when other players usually keep them",
-                )]),
-                bullet(vec![text(
-                    "A card everyone passes on shows only after a lot of skips. The tag counts yours, and an open row names the commanders you skipped it under",
-                )]),
+                bullet(vec![text("Cards you skip that other players usually keep")]),
                 bullet(vec![text("From your decks with a commander")]),
             ],
         }
@@ -574,6 +521,14 @@ fn oracle_tags() -> Vec<Block> {
             emph("shape which cards we suggest", Role::Primary),
         ]),
     ]
+}
+
+/// What the Activity charts' Removed bar measures.
+fn removed_share() -> Block {
+    bullet(vec![
+        key("Removed"),
+        text(" is the share of added cards you later took out"),
+    ])
 }
 
 /// The commander field's copy, the card it sets called `noun`.
@@ -645,11 +600,11 @@ mod tests {
         let roles = HintTopic::RoleRates.content().plain();
         assert!(
             roles.starts_with(
-                "Swipes splits the cards dealt to you under each role into Added, Skipped and Maybeboard"
+                "Swipes splits the cards dealt to you into Added, Skipped and Maybeboard"
             ),
             "{roles}"
         );
-        assert!(roles.contains("A gray role has none yet"), "{roles}");
+        assert!(roles.contains("A gray role has no tags yet"), "{roles}");
         assert!(!roles.contains("dealt at least 10 times"), "{roles}");
         let tags = HintTopic::TagRates.content().plain();
         assert!(
