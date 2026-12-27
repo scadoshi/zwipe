@@ -776,39 +776,28 @@ pub static GUIDES: &[Guide] = &[
         related: &["budgeting", "deck-stats"],
         blocks: &[
             Block::Lead(
-                "Card targets are the counts a deck aims for: lands, ramp, card draw, removal and board wipes.",
-            ),
-            Block::H2("Set the targets"),
-            Block::P(
-                "Create deck and Edit deck have a Card targets field that shows the deck's numbers. Open it for a stepper per target. Step one to set your own, and × puts the default back.",
-            ),
-            Block::P(
-                "Turn a target off and Zwipe only counts those cards: no warning, and the swipe pile stops leaning toward them. Turn it on again and your number is back.",
-            ),
-            Block::P(
-                "A 100-card deck starts at 37 lands, 10 ramp, 10 card draw, 8 removal and 3 board wipes. A 60-card deck starts at 24 lands and the rest read `Not set`, since those counts vary so much from deck to deck. With no format, nothing is set.",
-            ),
-            Block::P(
-                "Set a target to 0 if the deck doesn't want any. A card with two roles counts toward both.",
-            ),
-            Block::H2("What they do"),
-            Block::P(
-                "On a commander deck, cards that fill a gap come up sooner in the swipe pile. See [[guide:synergy]]. Lands also have a warning; the other targets never warn.",
-            ),
-            Block::H2("Land feedback"),
-            Block::P(
-                "Cross the target while editing and Zwipe toasts \"Land target reached\" or \"Below land target\" with your target, like \"Land target reached (37)\", and a standing warning shows whenever you're under.",
+                "How many lands, ramp, card draw, removal and board wipes a deck should hold. Set them in Create deck, Edit deck or the deck page's Targets.",
             ),
             Block::Image {
                 file: "land-targets/01-targets-section.webp",
                 alt: "The Targets section: a bar each for lands, ramp, draw, removal and wipes, with the count against its target",
                 caption: None,
             },
+            Block::H2("The defaults"),
+            Block::P(
+                "A 100-card deck starts at 37 lands, 10 ramp, 10 card draw, 8 removal and 3 board wipes. A 60-card deck starts at 24 lands and nothing else, since the rest vary so much from deck to deck.",
+            ),
+            Block::P(
+                "A card with two roles counts toward both. A target that's off still counts its cards, and your number is back when you turn it on.",
+            ),
+            Block::H2("What they do"),
+            Block::P(
+                "On a commander deck, cards that fill a gap come up sooner in the swipe pile. See [[guide:synergy]]. Only lands also warn when you're under.",
+            ),
             Block::H2("Lands leave the stack"),
             Block::P(
-                "Open the add screen at or past target (yours, or the format default) and lands drop out of the stack: `Land` goes into the `Basic types` exclude filter. Remove that exclude to bring lands back; `Reset` keeps it, since it's the default at target. Reaching the target mid-session takes effect the next time you enter the screen.",
+                "Open Add with your land target met and no more lands are dealt: `Land` goes into the `Basic types` exclude filter. Take it out to bring lands back.",
             ),
-            Block::Note("With no land target set, warnings use your format's default land count."),
         ],
     },
     Guide {

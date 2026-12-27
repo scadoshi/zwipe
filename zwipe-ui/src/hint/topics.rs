@@ -367,11 +367,21 @@ impl HintTopic {
                 "The Commander bracket the deck aims for, 1 to 5",
             )])],
             Self::CardTargets => vec![
-                bullet(vec![text("Cards the deck is short on come up sooner as you swipe")]),
+                bullet(vec![text(
+                    "Cards the deck is short on come up sooner as you swipe",
+                )]),
                 bullet(vec![text("0 means you want none")]),
-                bullet(vec![key("×"), text(" goes back to the format's usual count")]),
-                bullet(vec![key("Off"), text(" keeps the count and drops the target")]),
-                bullet(vec![text("Running fewer lands than the target warns on the deck")]),
+                bullet(vec![
+                    key("×"),
+                    text(" goes back to the format's usual count"),
+                ]),
+                bullet(vec![
+                    key("Off"),
+                    text(" keeps the count and drops the target"),
+                ]),
+                bullet(vec![text(
+                    "Running fewer lands than the target warns on the deck",
+                )]),
             ],
             Self::PriceTarget => vec![line(vec![text(
                 "Mainboard only. Going over warns on the deck",
