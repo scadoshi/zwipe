@@ -306,3 +306,20 @@ const DECK_PAGE_ROWS: &[Row] = &[(
 fn the_deck_page_keeps_its_full_width_below_the_fold() {
     sheet_rows::check("web.css", include_str!("../assets/web.css"), DECK_PAGE_ROWS);
 }
+
+/// Commanders between a phone and the wide layout.
+const COMMANDERS_ROWS: &[Row] = &[(
+    "@media (min-width: 480px) and (max-width: 899px) {",
+    ".web-commanders",
+    Want::Has("width: 100%;"),
+    "the loading shapes and an empty Maybeboard are as wide as the rows",
+)];
+
+#[test]
+fn commanders_is_as_wide_as_the_window_whatever_it_holds() {
+    sheet_rows::check(
+        "web.css",
+        include_str!("../assets/web.css"),
+        COMMANDERS_ROWS,
+    );
+}

@@ -1647,6 +1647,12 @@ body {
         padding-right: var(--space-5);
     }
 
+    /* The page, which its content would otherwise size, so the loading
+       shapes and an empty list run as wide as the rows do. */
+    .web-commanders {
+        width: 100%;
+    }
+
     /* The page columns held to the app's 40rem take the window's width. */
     .web-deck-list,
     .web-playstyle,
