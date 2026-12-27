@@ -26,7 +26,8 @@ use zwipe_core::domain::deck::requests::get_deck_profile::GetDeckProfile;
 use zwipe_core::http::endpoint::TIME_ZONE_HEADER;
 use zwipe_core::http::paths::{
     DECK_ROUTE, clone_deck_route, create_deck_card_route, deck_profile_route, deck_route,
-    delete_deck_card_route, search_deck_cards_route, skip_deck_card_route, unskip_deck_card_route,
+    delete_deck_card_route, search_deck_cards_route, share_deck_route, shared_deck_route,
+    skip_deck_card_route, unskip_deck_card_route,
 };
 
 const TARGETS: [&str; 4] = [
@@ -517,4 +518,32 @@ async fn off_survives_an_older_client_and_a_copy(pool: sqlx::PgPool) {
     let (_, deck) = app.get(&deck_profile_route(id), Some(&token)).await;
     assert_eq!(deck.get("targets_off"), None, "null turns every target on");
     assert_eq!(deck["land_target"], json!(35), "with its number");
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn a_shared_deck_with_lands_off_has_no_land_target(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool);
+    let (token, _) = app.register_verified("landsoff").await;
+    let (_, deck) = app
+        .post(
+            DECK_ROUTE,
+            json!({ "name": "Shared", "format": "commander", "land_target": 33 }),
+            Some(&token),
+        )
+        .await;
+    let id: Uuid = deck["id"].as_str().unwrap().parse().unwrap();
+    let (_, share) = app
+        .post(&share_deck_route(id), json!({}), Some(&token))
+        .await;
+    let share: Uuid = share["share_token"].as_str().unwrap().parse().unwrap();
+
+    for (off, land) in [(json!([]), Some(33)), (json!(["lands"]), None)] {
+        let (status, _) = app
+            .patch(&deck_route(id), json!({ "targets_off": off }), Some(&token))
+            .await;
+        assert_eq!(status, StatusCode::OK);
+        let (status, shared) = app.get(&shared_deck_route(share), None).await;
+        assert_eq!(status, StatusCode::OK, "{shared}");
+        assert_eq!(shared["land_target"].as_i64(), land, "off: {off}");
+    }
 }
