@@ -94,6 +94,7 @@ impl OutreachRepository for Postgres {
         &self,
         campaign: &Campaign,
         since: DateTime<Utc>,
+        until: DateTime<Utc>,
     ) -> Result<Vec<verify_again::Recipient>, OutreachError> {
         let rows = query!(
             r#"SELECT u.id, u.username, u.email, u.created_at
@@ -101,10 +102,14 @@ impl OutreachRepository for Postgres {
                WHERE u.email_verified_at IS NULL
                  AND u.locked_at IS NULL
                  AND (
-                     u.created_at >= $2
+                     (u.created_at >= $2 AND u.created_at < $3)
                      OR EXISTS (
                          SELECT 1 FROM email_verification_tokens t
-                         WHERE t.user_id = u.id AND t.created_at >= $2
+                         WHERE t.user_id = u.id AND t.created_at >= $2 AND t.created_at < $3
+                     )
+                     OR EXISTS (
+                         SELECT 1 FROM email_campaign_send f
+                         WHERE f.campaign = $1 AND f.user_id = u.id AND f.status = 'failed'
                      )
                  )
                  AND NOT EXISTS (
@@ -114,6 +119,7 @@ impl OutreachRepository for Postgres {
                ORDER BY u.created_at, u.username"#,
             campaign.as_ref(),
             since,
+            until,
         )
         .fetch_all(&self.pool)
         .await

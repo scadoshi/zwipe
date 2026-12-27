@@ -120,8 +120,11 @@ impl<R: OutreachRepository> Service<R> {
         &self,
         campaign: &Campaign,
         since: DateTime<Utc>,
+        until: DateTime<Utc>,
     ) -> Result<Vec<verify_again::Recipient>, OutreachError> {
-        self.repo.fetch_unverified_since(campaign, since).await
+        self.repo
+            .fetch_unverified_since(campaign, since, until)
+            .await
     }
 
     /// The email change and password reset links made at or after `since` and not used.

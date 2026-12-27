@@ -16,7 +16,7 @@ use crate::domain::outreach::models::feedback_ask::{FROM_NAME, escape_html};
 /// The subject line.
 pub const SUBJECT: &str = "Your Zwipe verification link works now";
 
-/// How long this email's link stays valid, as [`WHAT_HAPPENED`] tells the reader.
+/// How long this email's link stays valid, as its text tells the reader.
 pub const LINK_LIFETIME: Duration = Duration::days(7);
 
 /// The paragraph before the link.
@@ -33,7 +33,8 @@ const TROUBLE: &str = "If it gives you any trouble, reply to this email.";
 const SIGN_OFF: &str = "Scotty";
 
 /// An account the email can go to: not verified, not locked, with no pending or sent row for the
-/// campaign, and signed up or sent a verification link since the instant asked about.
+/// campaign, and either signed up or sent a verification link in the time asked about, or left with
+/// a failed send of the campaign.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Recipient {
     /// The account.
@@ -61,7 +62,7 @@ pub struct UnusedLinks {
 #[must_use]
 pub fn text_body(username: &Username, link: &str) -> String {
     format!(
-        "Hi {}\n\n{WHAT_HAPPENED}\n\n{link}\n\n{WHAT_YOU_GET}\n\n{TROUBLE}\n\n{SIGN_OFF}",
+        "Hi {},\n\n{WHAT_HAPPENED}\n\n{link}\n\n{WHAT_YOU_GET}\n\n{TROUBLE}\n\n{SIGN_OFF}",
         &**username
     )
 }
@@ -72,7 +73,7 @@ pub fn html_body(username: &Username, link: &str) -> String {
     layout::page(
         SUBJECT,
         &[
-            layout::paragraph(&format!("Hi {}", escape_html(username)), Gap::Line),
+            layout::paragraph(&format!("Hi {},", escape_html(username)), Gap::Line),
             layout::paragraph(WHAT_HAPPENED, Gap::Paragraph),
             layout::link_line_above(&escape_html(link), Gap::Paragraph),
             layout::paragraph(WHAT_YOU_GET, Gap::Paragraph),
@@ -110,5 +111,12 @@ mod tests {
                 assert!(body.contains(part), "{part:?} in {body}");
             }
         }
+    }
+
+    #[test]
+    fn the_greeting_ends_in_a_comma_in_both_bodies() {
+        let username = Username::new("zatest1").unwrap();
+        assert!(text_body(&username, "link").starts_with("Hi zatest1,\n\n"));
+        assert!(html_body(&username, "link").contains(">Hi zatest1,</p>"));
     }
 }

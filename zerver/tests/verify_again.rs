@@ -6,7 +6,8 @@
 
 #![expect(
     clippy::unwrap_used,
-    reason = "a test: helpers outside #[test] fns unwrap, and a panic is the failure report"
+    clippy::arithmetic_side_effects,
+    reason = "a test: helpers outside #[test] fns unwrap, dates are subtracted, and a panic is the failure report"
 )]
 
 mod common;
@@ -35,8 +36,15 @@ use zwipe_core::domain::Email;
 /// The instant the tests ask about.
 const SINCE: &str = "2026-12-18T21:40:00-08:00";
 
+/// The instant links worked again, in the tests.
+const UNTIL: &str = "2026-12-26T12:00:00-08:00";
+
 fn since() -> DateTime<Utc> {
     SINCE.parse().unwrap()
+}
+
+fn until() -> DateTime<Utc> {
+    UNTIL.parse().unwrap()
 }
 
 fn campaign() -> Campaign {
@@ -73,7 +81,7 @@ impl Services {
 
     async fn listed(&self) -> Vec<String> {
         self.outreach
-            .fetch_unverified_since(&campaign(), since())
+            .fetch_unverified_since(&campaign(), since(), until())
             .await
             .unwrap()
             .iter()
@@ -111,14 +119,19 @@ impl EmailSender for Refusing {
     }
 }
 
+/// A well-formed hash of no password: reading an account back refuses anything else.
+const PASSWORD_HASH: &str =
+    "$argon2id$v=19$m=19456,t=2,p=1$bWFkZXVwc2FsdA$bWFkZXVwaGFzaG1hZGV1cGhhc2htYWRldXBoYXNoMTI";
+
 /// An unverified, unlocked account that signed up at `signed_up`.
 async fn account(pool: &PgPool, username: &str, signed_up: &str) -> Uuid {
     sqlx::query_scalar(
         "INSERT INTO users (username, email, password_hash, created_at)
-         VALUES ($1, $1 || '@test.local', 'not-a-hash', $2::timestamptz) RETURNING id",
+         VALUES ($1, $1 || '@test.local', $3, $2::timestamptz) RETURNING id",
     )
     .bind(username)
     .bind(signed_up)
+    .bind(PASSWORD_HASH)
     .fetch_one(pool)
     .await
     .unwrap()
@@ -187,13 +200,13 @@ async fn an_older_account_is_picked_only_for_a_link_sent_since(pool: PgPool) {
 #[sqlx::test]
 async fn a_verified_account_is_not_picked(pool: PgPool) {
     change(&pool, VERIFY, account(&pool, "verified", AFTER).await).await;
-    assert!(Services::new(&pool).listed().await.is_empty());
+    assert_eq!(Services::new(&pool).listed().await, Vec::<String>::new());
 }
 
 #[sqlx::test]
 async fn a_locked_account_is_not_picked(pool: PgPool) {
     change(&pool, LOCK, account(&pool, "locked", AFTER).await).await;
-    assert!(Services::new(&pool).listed().await.is_empty());
+    assert_eq!(Services::new(&pool).listed().await, Vec::<String>::new());
 }
 
 #[sqlx::test]
@@ -252,7 +265,7 @@ async fn a_send_carries_a_working_link_and_records_what_a_single_resend_does(poo
         "the old link is replaced"
     );
     s.auth.verify_email(&VerifyEmail { token }).await.unwrap();
-    assert!(s.listed().await.is_empty());
+    assert_eq!(s.listed().await, Vec::<String>::new());
 }
 
 #[sqlx::test]
@@ -388,6 +401,8 @@ async fn a_list_without_confirm_sends_nothing_and_changes_nothing(pool: PgPool) 
             "verify-test",
             "--since",
             SINCE,
+            "--until",
+            UNTIL,
         ])
         .env_clear()
         .env(
@@ -416,5 +431,88 @@ async fn a_list_without_confirm_sends_nothing_and_changes_nothing(pool: PgPool) 
         "SELECT COUNT(*) FROM admin_action_log WHERE account_id = $1",
     ] {
         assert_eq!(count(&pool, sql, id).await, 0, "{sql}");
+    }
+}
+
+#[sqlx::test]
+async fn an_account_that_signed_up_at_or_after_the_end_is_not_picked(pool: PgPool) {
+    account(&pool, "justbefore", "2026-12-26T11:59:59-08:00").await;
+    account(&pool, "ontheend", UNTIL).await;
+    account(&pool, "later", "2026-12-27T00:00:00Z").await;
+    assert_eq!(Services::new(&pool).listed().await, ["justbefore"]);
+}
+
+#[sqlx::test]
+async fn an_older_account_sent_a_link_at_or_after_the_end_is_not_picked(pool: PgPool) {
+    for (name, sent) in [
+        ("justbefore", "2026-12-26T11:59:59-08:00"),
+        ("ontheend", UNTIL),
+    ] {
+        let id = account(&pool, name, BEFORE).await;
+        sqlx::query(
+            "INSERT INTO email_verification_tokens (user_id, token_hash, created_at, expires_at)
+             VALUES ($1, $2, $3::timestamptz, '2099-01-01T00:00:00Z')",
+        )
+        .bind(id)
+        .bind(name)
+        .bind(sent)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+    assert_eq!(Services::new(&pool).listed().await, ["justbefore"]);
+}
+
+/// A failed try replaces the link that got an older account picked with one made after the end.
+#[sqlx::test]
+async fn an_older_account_whose_send_was_refused_is_picked_again(pool: PgPool) {
+    let s = Services::new(&pool);
+    let id = account(&pool, "older", BEFORE).await;
+    change(
+        &pool,
+        "INSERT INTO email_verification_tokens (user_id, token_hash, created_at, expires_at)
+         VALUES ($1, 'older', '2026-12-20T00:00:00Z', '2026-12-21T00:00:00Z')",
+        id,
+    )
+    .await;
+    let no = Refusing(|| SendEmailError::ApiError(422, "bad".to_owned()));
+    let _ = s.send_with(&no, id).await;
+    change(
+        &pool,
+        "UPDATE email_verification_tokens SET created_at = '2026-12-27T00:00:00Z' WHERE user_id = $1",
+        id,
+    )
+    .await;
+    assert_eq!(s.listed().await, ["older"]);
+
+    let retried = s.send(id).await;
+    assert!(
+        matches!(retried, VerifyAgainOutcome::Send(SendOutcome::Sent)),
+        "{retried:?}"
+    );
+    assert_eq!(s.listed().await, Vec::<String>::new());
+}
+
+#[sqlx::test]
+async fn an_end_at_or_before_the_start_is_refused(pool: PgPool) {
+    account(&pool, "listed", AFTER).await;
+    let dir = std::env::temp_dir().join("zerver-admin-verify-again-window-test");
+    std::fs::create_dir_all(&dir).unwrap();
+    for end in [SINCE, "2026-12-18T21:39:59-08:00"] {
+        let output = Command::new(env!("CARGO_BIN_EXE_zerver-admin"))
+            .args(["verify-again", "--campaign", "verify-test"])
+            .args(["--since", SINCE, "--until", end])
+            .env_clear()
+            .env(
+                "DATABASE_URL",
+                pool.connect_options().to_url_lossy().to_string(),
+            )
+            .current_dir(&dir)
+            .output()
+            .unwrap();
+        assert!(!output.status.success(), "{end}");
+        assert!(output.stdout.is_empty(), "{end} lists no one");
+        let err = String::from_utf8_lossy(&output.stderr);
+        assert!(err.contains("--until must be after --since"), "{err}");
     }
 }

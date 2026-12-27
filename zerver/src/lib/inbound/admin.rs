@@ -314,7 +314,7 @@ pub async fn send_feedback_ask<R: OutreachRepository>(
     Ok(outcome)
 }
 
-/// What [`verify_again`] did for one account.
+/// What [`verify_again()`] did for one account.
 #[derive(Debug)]
 pub enum VerifyAgainOutcome {
     /// The account was claimed or already held, as the [`SendOutcome`] says.
@@ -323,7 +323,7 @@ pub enum VerifyAgainOutcome {
     Skipped(VerifyAgainSkip),
 }
 
-/// Why [`verify_again`] passed an account over.
+/// Why [`verify_again()`] passed an account over.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum VerifyAgainSkip {
     /// Its email is verified.

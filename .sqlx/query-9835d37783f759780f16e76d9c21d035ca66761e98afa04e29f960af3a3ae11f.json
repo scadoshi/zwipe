@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT u.id, u.username, u.email, u.created_at\n               FROM users u\n               WHERE u.email_verified_at IS NULL\n                 AND u.locked_at IS NULL\n                 AND (\n                     u.created_at >= $2\n                     OR EXISTS (\n                         SELECT 1 FROM email_verification_tokens t\n                         WHERE t.user_id = u.id AND t.created_at >= $2\n                     )\n                 )\n                 AND NOT EXISTS (\n                     SELECT 1 FROM email_campaign_send s\n                     WHERE s.campaign = $1 AND s.user_id = u.id AND s.status <> 'failed'\n                 )\n               ORDER BY u.created_at, u.username",
+  "query": "SELECT u.id, u.username, u.email, u.created_at\n               FROM users u\n               WHERE u.email_verified_at IS NULL\n                 AND u.locked_at IS NULL\n                 AND (\n                     (u.created_at >= $2 AND u.created_at < $3)\n                     OR EXISTS (\n                         SELECT 1 FROM email_verification_tokens t\n                         WHERE t.user_id = u.id AND t.created_at >= $2 AND t.created_at < $3\n                     )\n                     OR EXISTS (\n                         SELECT 1 FROM email_campaign_send f\n                         WHERE f.campaign = $1 AND f.user_id = u.id AND f.status = 'failed'\n                     )\n                 )\n                 AND NOT EXISTS (\n                     SELECT 1 FROM email_campaign_send s\n                     WHERE s.campaign = $1 AND s.user_id = u.id AND s.status <> 'failed'\n                 )\n               ORDER BY u.created_at, u.username",
   "describe": {
     "columns": [
       {
@@ -51,6 +51,7 @@
     "parameters": {
       "Left": [
         "Text",
+        "Timestamptz",
         "Timestamptz"
       ]
     },
@@ -61,5 +62,5 @@
       false
     ]
   },
-  "hash": "5e2d2e6789ab65cb400c96705056e011ed574269b3aa749757955e902dec1cc1"
+  "hash": "9835d37783f759780f16e76d9c21d035ca66761e98afa04e29f960af3a3ae11f"
 }

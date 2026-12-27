@@ -34,12 +34,14 @@
 //!   default) and a link signed with `EMAIL_UNSUBSCRIBE_SECRET`, required then. Each account's
 //!   row is claimed before its email goes, so a rerun never sends twice, and each send writes an
 //!   `admin_action_log` row.
-//! - `verify-again --campaign <name> --since <instant> [--confirm]` lists the accounts a new
-//!   verification link would go to: not verified, not locked, not already sent the campaign, and
-//!   signed up or sent a verification link at or after the instant (`2026-12-18T21:40:00-08:00`).
+//! - `verify-again --campaign <name> --since <instant> --until <instant> [--confirm]` lists the
+//!   accounts a new verification link would go to: not verified, not locked, not already sent the
+//!   campaign, and signed up or sent a verification link at or after `--since`
+//!   (`2026-12-18T21:40:00-08:00`) and before `--until`. An account whose send failed is listed
+//!   again whatever its link's date.
 //!   It is account email, so an account that opted out of Scotty's emails gets it too. It also
 //!   prints, and does nothing about, how many email changes and password reset links made since
-//!   then were not used. With `--confirm` it sends them one at a time, from Scotty, with replies
+//!   `--since` were not used. With `--confirm` it sends them one at a time, from Scotty, with replies
 //!   going to the support address. Each link replaces the account's last one and is good for 7
 //!   days. An account verified, locked or deleted after the list is skipped, a rerun never sends
 //!   twice, and each send writes the rows `resend-verification` writes.
@@ -146,6 +148,10 @@ struct VerifyAgainArgs {
     /// with its offset: 2026-12-18T21:40:00-08:00
     #[arg(long, value_name = "INSTANT")]
     since: DateTime<Utc>,
+    /// Leave out sign-ups and links from this instant on, when links worked again; it must be
+    /// after --since
+    #[arg(long, value_name = "INSTANT")]
+    until: DateTime<Utc>,
     /// Send the emails; without it, only list who would get one
     #[arg(long)]
     confirm: bool,
@@ -775,11 +781,14 @@ async fn feedback_ask(s: &Services, ask: &FeedbackAskArgs) -> anyhow::Result<()>
 ///
 /// # Errors
 ///
-/// A database failure.
+/// An `--until` not after `--since`, or a database failure.
 async fn verify_again(s: &Services, verify: &VerifyAgainArgs) -> anyhow::Result<()> {
+    if verify.until <= verify.since {
+        bail!("--until must be after --since; nothing listed or sent");
+    }
     let recipients = s
         .outreach
-        .fetch_unverified_since(&verify.campaign, verify.since)
+        .fetch_unverified_since(&verify.campaign, verify.since, verify.until)
         .await?;
     if !verify.confirm {
         for recipient in &recipients {
@@ -1333,6 +1342,8 @@ mod tests {
             "verify-2026-12",
             "--since",
             "2026-12-18T21:40:00-08:00",
+            "--until",
+            "2026-12-26T12:00:00-08:00",
         ];
         let listing = command(&args).unwrap();
         assert_eq!(listing.mail(), AdminMail::Silent, "a list can't send");
@@ -1348,7 +1359,16 @@ mod tests {
 
         for bad in ["2026-12-18T21:40:00", "yesterday"] {
             assert!(
-                command(&["verify-again", "--campaign", "x", "--since", bad]).is_err(),
+                command(&[
+                    "verify-again",
+                    "--campaign",
+                    "x",
+                    "--since",
+                    bad,
+                    "--until",
+                    "2026-12-26T12:00:00-08:00"
+                ])
+                .is_err(),
                 "{bad}: an instant names its offset"
             );
         }

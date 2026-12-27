@@ -34,11 +34,14 @@ pub trait OutreachRepository: Clone + Send + Sync + 'static {
 
     /// The accounts `campaign` can send a new verification link, oldest sign-up first: not
     /// verified, not locked, with no pending or sent row for it, and signed up or sent a
-    /// verification link at or after `since`. An opted-out account is included.
+    /// verification link at or after `since` and before `until`. An account whose send failed is
+    /// included whatever its link's date, since the failed try replaced the link that got it
+    /// picked. An opted-out account is included.
     fn fetch_unverified_since(
         &self,
         campaign: &Campaign,
         since: DateTime<Utc>,
+        until: DateTime<Utc>,
     ) -> impl Future<Output = Result<Vec<verify_again::Recipient>, OutreachError>> + Send;
 
     /// Counts the email change and password reset links made at or after `since` and not used.
