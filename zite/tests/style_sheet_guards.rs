@@ -36,6 +36,12 @@ const STYLE_ROWS: &[Row] = &[
         Want::Has("border-color: var(--accent-primary);"),
         "focus ring: a focused field keeps its accent border",
     ),
+    (
+        "",
+        ".page.zite-sets:has(~ .zite-layer > .zite-set-dock)",
+        Want::Has("padding-bottom: 5rem;"),
+        "a set page's dock sits beside the page, whose entrance would carry it off the window",
+    ),
 ];
 
 #[test]

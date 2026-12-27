@@ -395,18 +395,6 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                     Some(CardKey::Details | CardKey::Flip) | None => {}
                 },
             }
-            // An unknown set has nothing to filter, so it has no dock.
-            if status != set_cards::Status::Unknown {
-                div { class: "action-dock action-dock-right zite-set-dock",
-                    DockFilter {
-                        label: "Filter",
-                        dot: filter::shows_dot(&applied),
-                        active: !applied.is_empty(),
-                        onclick: move |()| filter_open.set(true),
-                        on_reset: reset_filter,
-                    }
-                }
-            }
         }
     };
 
@@ -437,6 +425,22 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                     ScreenTitle { title, on_hint }
                 }
                 {body}
+            }
+        }
+        // Beside the page, not in it: the page rises as it enters, and a fixed box inside would
+        // sit on the page rather than the window until it lands. An unknown set has nothing to
+        // filter, so it has no dock.
+        if !swiping && status != set_cards::Status::Unknown {
+            div { class: "zite-layer",
+                div { class: "action-dock action-dock-right zite-set-dock",
+                    DockFilter {
+                        label: "Filter",
+                        dot: filter::shows_dot(&applied),
+                        active: !applied.is_empty(),
+                        onclick: move |()| filter_open.set(true),
+                        on_reset: reset_filter,
+                    }
+                }
             }
         }
         // Swipe mode fills the window with its dock at the bottom, so it has no footer.

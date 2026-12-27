@@ -1693,8 +1693,8 @@ body .nav-wrapper {
     width: 100%;
 }
 
-/* The entrance keeps no transform once it ends, so the floating docks stay
-   on the window rather than on the page. */
+/* The entrance keeps no transform once it ends, so swipe mode's floating
+   dock stays on the window rather than on the page. */
 .page.zite-sets.content-enter {
     animation-fill-mode: backwards;
 }
@@ -1831,7 +1831,7 @@ nav > .zite-nav-back .app-nav-back-icon {
    floating dock stops above the footer as it scrolls in (magic.css's footer
    rise), so at the page's end the dock rests between the two and covers no
    footer line, as on the web app. Swipe mode has no footer. */
-.page.zite-sets:has(.zite-set-dock) {
+.page.zite-sets:has(~ .zite-layer > .zite-set-dock) {
     padding-bottom: 5rem;
 }
 
