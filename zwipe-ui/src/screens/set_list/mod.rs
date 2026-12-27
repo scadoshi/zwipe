@@ -65,9 +65,9 @@ pub enum Catalog<'sets> {
 
 impl<'sets> From<&'sets catalog::Catalog> for Catalog<'sets> {
     fn from(cache: &'sets catalog::Catalog) -> Self {
-        match cache.set_catalog.ready() {
-            Some(sets) => Self::Loaded(sets),
-            None if cache.set_catalog.is_failed() => Self::Failed,
+        match cache.set_catalog.answer() {
+            Some(Some(sets)) => Self::Loaded(sets),
+            Some(None) => Self::Failed,
             None => Self::Loading,
         }
     }
