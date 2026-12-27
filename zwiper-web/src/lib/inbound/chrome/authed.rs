@@ -77,6 +77,16 @@ enum Report {
 }
 
 impl Report {
+    /// A load's report: with `shown`, what it loads is on screen and stays there, so its failure
+    /// toasts; otherwise the page says it.
+    fn of_load(shown: bool) -> Self {
+        if shown {
+            Self::Toast
+        } else {
+            Self::OnPage(|_| true)
+        }
+    }
+
     /// Whether the failure `e` raises the toast, `signed_in` being whether a session is left.
     fn toasts(self, e: &ClientError, signed_in: bool) -> bool {
         match self {
@@ -159,6 +169,26 @@ impl Authed {
         Fut: Future<Output = Result<T, ClientError>>,
     {
         self.execute(op, Report::OnPage(said), f).await
+    }
+
+    /// [`try_run`](Self::try_run) for a load whose page says a failure where the content would be.
+    /// `shown` is whether an earlier load's content is on screen: it stays there when a refresh
+    /// fails, so that failure toasts.
+    ///
+    /// # Errors
+    ///
+    /// The refresh's or the call's [`ClientError`], already logged, and toasted unless the page
+    /// says it.
+    pub async fn try_run_load<T, Fut>(
+        &self,
+        op: &'static str,
+        shown: bool,
+        f: impl FnOnce(ZwipeClient, Session) -> Fut,
+    ) -> Result<T, ClientError>
+    where
+        Fut: Future<Output = Result<T, ClientError>>,
+    {
+        self.execute(op, Report::of_load(shown), f).await
     }
 
     /// [`run`](Self::run) with no toast, for loads the user never asked for
@@ -370,5 +400,22 @@ mod tests {
         assert!(shown.toasts(&gone, true), "the page doesn't say this one");
         assert!(Report::Toast.toasts(&refused, true));
         assert!(!Report::Quiet.toasts(&refused, false));
+    }
+
+    #[test]
+    fn a_failed_load_toasts_only_over_what_is_already_on_screen() {
+        let refused = ClientError::InternalServerError(String::new());
+        assert!(
+            !Report::of_load(false).toasts(&refused, true),
+            "the page says it"
+        );
+        assert!(
+            Report::of_load(false).toasts(&refused, false),
+            "no page is left"
+        );
+        assert!(
+            Report::of_load(true).toasts(&refused, true),
+            "nothing on screen says it"
+        );
     }
 }

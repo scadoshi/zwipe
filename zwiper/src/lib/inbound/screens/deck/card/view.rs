@@ -549,9 +549,16 @@ impl Driver {
             return;
         }
         let Self { authed, .. } = self;
+        // The page says a load failed. A deck already on it stays there, so a refresh toasts, and
+        // so does a gone deck, which leaves for the deck list.
+        let said = if self.model.peek().is_loaded() {
+            |_: &ClientError| false
+        } else {
+            |e: &ClientError| !e.is_deck_gone()
+        };
         spawn(async move {
             let loaded = authed
-                .try_run("load_deck", |c, s| async move {
+                .try_run_on_page("load_deck", said, |c, s| async move {
                     c.fetch_deck(deck_id, &s).await
                 })
                 .await;

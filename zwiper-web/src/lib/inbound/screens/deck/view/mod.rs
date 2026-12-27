@@ -48,7 +48,7 @@ use crate::inbound::chrome::authed::{answer_of, use_authed};
 use crate::inbound::chrome::media::{DECK_SIDE_PX, use_min_width};
 use crate::inbound::chrome::one_time_hint::FirstDeckHintDialog;
 use crate::inbound::router::Route;
-use crate::inbound::screens::not_found::DeckMissing;
+use crate::inbound::screens::not_found::{DeckMissing, deck_missing};
 use crate::inbound::shell::{DeckOpener, ScreenFrame, nav};
 use crate::inbound::{remembered, telemetry};
 
@@ -67,6 +67,12 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
             DeckViewScreen { key: "{deck_id}", deck_id, view }
         }
     }
+}
+
+/// Which failures of the profile's load the page says itself: any while it has nothing to show, and
+/// with a deck already `shown` only that the server no longer has it.
+fn said_on_page(shown: bool) -> fn(&ClientError) -> bool {
+    if shown { deck_missing } else { |_| true }
 }
 
 /// The deck view's body for one deck.
@@ -107,10 +113,13 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
     // its own copy of the deck after each.
     let mut fixed = use_signal(|| 0u32);
 
+    // The last profile that loaded, which a reload that fails leaves on screen.
+    let mut last_profile: Signal<Option<DeckProfile>> = use_signal(|| None);
     let mut profile: Resource<Result<DeckProfile, ClientError>> =
         use_resource(use_reactive!(|deck_id| async move {
+            let said = said_on_page(last_profile.peek().is_some());
             authed
-                .try_run("load_deck", |c, s| async move {
+                .try_run_on_page("load_deck", said, |c, s| async move {
                     c.fetch_deck_profile(deck_id, &s).await
                 })
                 .await
@@ -122,8 +131,6 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
 
     // The profile landed but the deck's own fetch, the page's, failed.
     let mut cards_failed = use_signal(|| false);
-    // The last profile that loaded, which a reload that fails leaves on screen.
-    let mut last_profile: Signal<Option<DeckProfile>> = use_signal(|| None);
 
     // Tries a failed load again, from Retry or the connection coming back. The page mounts
     // afresh once `cards_failed` clears, and fetches the deck as it does.
@@ -384,5 +391,20 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
         FirstDeckHintDialog { open: hint_open, wide: side_fits() }
         CardOverlaysHost { overlays }
         OtagExamplesHost { examples }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_page_says_a_first_load_s_failure_and_a_gone_deck_but_not_a_refused_refresh() {
+        let refused = ClientError::InternalServerError(String::new());
+        let gone = ClientError::NotFound("deck not found".to_owned());
+        assert!(said_on_page(false)(&refused));
+        assert!(said_on_page(false)(&gone));
+        assert!(!said_on_page(true)(&refused), "the old deck is still up");
+        assert!(said_on_page(true)(&gone), "Deck not found takes the page");
     }
 }

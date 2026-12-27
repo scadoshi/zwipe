@@ -335,10 +335,10 @@ impl Driver {
                 );
             }
             Effect::FetchSuggestions(ticket) => {
+                let shown = !self.model.peek().entries().is_empty();
                 spawn(async move {
-                    // try_run reports a failure and raises its error toast.
                     let reply = authed
-                        .try_run("load_suggestions", |c, s| async move {
+                        .try_run_load("load_suggestions", shown, |c, s| async move {
                             c.commander_suggestions(model::HELD_SIZE, &s).await
                         })
                         .await;

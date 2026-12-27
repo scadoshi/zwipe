@@ -89,7 +89,7 @@ pub const UPCOMING: &[Release] = &[
             "On Vantablack, menus, drawers, dialogs and notices have a faint edge",
             "On narrow screens, the card search on the web and zwipe.net sits in the header's corner when there is no back arrow",
             "The web's open card search keeps clear of the nav links when the window is resized",
-            "Playstyle and Activity have a Retry when they can't load, with no notice repeating it on the web",
+            "Playstyle and Activity have a Retry when they can't load, with no notice repeating it, as on Decks, Home and Commanders",
             "Leaving a screen while one of its dialogs is open closes the dialog instead of crashing the app",
             "Activity's loading screen has the same shape as the page that replaces it",
         ],

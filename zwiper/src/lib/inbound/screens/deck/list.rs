@@ -100,9 +100,8 @@ impl Driver {
             }
             Effect::FetchDecks(ticket) => {
                 spawn(async move {
-                    // try_run reports a failure and raises its error toast.
                     let reply = authed
-                        .try_run("load_decks", |c, s| async move {
+                        .try_run_load("load_decks", /* shown */ false, |c, s| async move {
                             c.fetch_deck_profiles(&s).await
                         })
                         .await;

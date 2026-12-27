@@ -405,7 +405,7 @@ pub enum Action {
         /// The tokens the deck's cards make.
         tokens: Vec<Card>,
     },
-    /// The request holding `ticket` failed. The client has already reported it, and raised its error toast unless the request was quiet.
+    /// The request holding `ticket` failed. The client has already reported it, and raised its error toast unless the request was quiet or the page says it.
     Failed {
         /// The ticket from the request this answers.
         ticket: Ticket,

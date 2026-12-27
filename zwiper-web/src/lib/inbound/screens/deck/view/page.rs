@@ -87,7 +87,6 @@ pub fn DeckWidePage(
     // The deck's store dialog, from the menu's Buy.
     let mut buy_open = use_signal(|| false);
     let ask_buy = use_callback(move |()| buy_open.set(true));
-    // Quiet: the deck view's own profile fetch raises the one toast.
     // Before the editor, whose `i` opens the image preview.
     let overlays = use_kept_card_overlays("deck view printing");
     // Back finds the rows' and charts' role and tag chips open as they were left.

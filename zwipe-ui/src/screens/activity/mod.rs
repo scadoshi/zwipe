@@ -115,7 +115,7 @@ pub enum Action {
         /// The user's activity.
         activity: Box<HttpActivity>,
     },
-    /// The fetch holding `ticket` failed. The client has already reported it and raised its error toast.
+    /// The fetch holding `ticket` failed. The client has already reported it, and raised its error toast unless the page says it.
     Failed {
         /// The ticket from the [`Effect::FetchActivity`] this answers.
         ticket: Ticket,

@@ -61,15 +61,18 @@ pub fn SendToHost(send_to: SendTo) -> Element {
             }
             return;
         }
-        if !open() && decks.peek().is_some() {
+        let asked = open();
+        if !asked && decks.peek().is_some() {
             return;
         }
         spawn(async move {
-            let loaded = authed
-                .run("send_to_decks", |c, s| async move {
-                    c.fetch_deck_profiles(&s).await
-                })
-                .await;
+            // Ahead of an open nobody waits on the list, and opening Send to asks again.
+            let call = |c: ZwipeClient, s: Session| async move { c.fetch_deck_profiles(&s).await };
+            let loaded = if asked {
+                authed.run("send_to_decks", call).await
+            } else {
+                authed.run_quiet("send_to_decks", call).await
+            };
             if let Some(loaded) = loaded {
                 decks.set(Some(send_to::recent_first(&loaded)));
             }

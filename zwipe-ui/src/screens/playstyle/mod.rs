@@ -239,7 +239,7 @@ pub enum Action {
         /// Every deck the user owns.
         decks: Vec<StapleDeck>,
     },
-    /// The request holding `ticket` failed. The client has already reported it and raised its error toast.
+    /// The request holding `ticket` failed. The client has already reported it, and raised its error toast unless the page says it.
     Failed {
         /// The ticket from the effect this answers.
         ticket: Ticket,

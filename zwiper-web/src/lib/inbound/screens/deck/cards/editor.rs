@@ -271,7 +271,7 @@ pub(crate) fn use_deck_editor(
     let reload = use_callback(move |()| {
         spawn(async move {
             let fetch = |c: ZwipeClient, s: Session| async move { c.fetch_deck(deck_id, &s).await };
-            // Quiet: the deck view's own profile fetch raises the one toast.
+            // Quiet: the page says a first load that failed.
             let fetched = authed.run_quiet("load_deck", fetch).await;
             let Some(fetched) = fetched else {
                 if !*loaded.peek() {

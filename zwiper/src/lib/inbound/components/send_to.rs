@@ -7,7 +7,7 @@
 use components::{SendTo, SendToPopup, TOAST_NORMAL, TOAST_QUICK, ToastOptions, use_toast};
 use dioxus::prelude::*;
 use uuid::Uuid;
-use zwipe_client::ClientError;
+use zwipe_client::{ClientError, ZwipeClient};
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::deck::Board;
@@ -63,17 +63,19 @@ pub(crate) fn SendToHost(send_to: SendTo) -> Element {
             }
             return;
         }
-        if !open() && decks.peek().is_some() {
+        let asked = open();
+        if !asked && decks.peek().is_some() {
             return;
         }
         spawn(async move {
-            let loaded = authed
-                .run_at(
-                    component::SEND_TO_SHEET,
-                    "send_to_decks",
-                    |c, s| async move { c.fetch_deck_profiles(&s).await },
-                )
-                .await;
+            // Ahead of an open nobody waits on the list, and opening Send to asks again.
+            let call = |c: ZwipeClient, s: Session| async move { c.fetch_deck_profiles(&s).await };
+            let (at, op) = (component::SEND_TO_SHEET, "send_to_decks");
+            let loaded = if asked {
+                authed.run_at(at, op, call).await
+            } else {
+                authed.run_quiet_at(at, op, call).await
+            };
             if let Some(loaded) = loaded {
                 decks.set(Some(send_to::recent_first(&loaded)));
             }

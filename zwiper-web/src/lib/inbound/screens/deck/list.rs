@@ -96,7 +96,7 @@ pub fn DeckList() -> Element {
     let mut decks: Resource<Result<Vec<DeckProfile>, ClientError>> =
         use_resource(move || async move {
             authed
-                .try_run("load_decks", |c, s| async move {
+                .try_run_load("load_decks", /* shown */ false, |c, s| async move {
                     c.fetch_deck_profiles(&s).await
                 })
                 .await

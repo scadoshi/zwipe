@@ -277,11 +277,17 @@ impl Driver {
     }
 
     fn fetch_profile(self, ticket: Ticket, deck_id: Uuid) {
+        // The page says a load failed. A deck already on it stays there, so a refresh toasts, and
+        // so does a gone deck, which leaves for the deck list.
+        let said = if self.model.peek().profile().is_none() {
+            |e: &ClientError| !e.is_deck_gone()
+        } else {
+            |_: &ClientError| false
+        };
         spawn(async move {
-            // try_run reports a failure and raises its error toast.
             let reply = self
                 .authed
-                .try_run("load_deck", |c, s| async move {
+                .try_run_on_page("load_deck", said, |c, s| async move {
                     c.fetch_deck_profile(deck_id, &s).await
                 })
                 .await;
@@ -294,8 +300,7 @@ impl Driver {
 
     fn fetch_deck(self, ticket: Ticket, deck_id: Uuid) {
         spawn(async move {
-            // Quiet: the profile fetch beside it raises the one toast a
-            // failed visit gets.
+            // Quiet: the profile fetch beside it reports for the visit.
             let reply = self
                 .authed
                 .try_run_quiet("load_deck", |c, s| async move {

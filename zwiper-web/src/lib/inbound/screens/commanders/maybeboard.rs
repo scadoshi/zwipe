@@ -168,9 +168,10 @@ pub(super) fn use_board(entries: Signal<Vec<Card>>) -> Board {
         let _tick = reload();
         let _written = stores.map(|stores| (stores.maybeboard_writes)());
         let ticket = list.begin_load();
+        let shown = !list.entries.peek().is_empty();
         spawn(async move {
             let reply = authed
-                .try_run("load_maybeboard", |c, s| async move {
+                .try_run_load("load_maybeboard", shown, |c, s| async move {
                     c.fetch_commander_maybeboard(&s).await
                 })
                 .await;

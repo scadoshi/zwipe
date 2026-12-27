@@ -76,9 +76,10 @@ impl Driver {
             Effect::FetchActivity(ticket) => {
                 let authed = self.authed;
                 spawn(async move {
-                    // try_run reports a failure and raises its error toast.
                     let reply = authed
-                        .try_run("load_activity", |c, s| async move { c.activity(&s).await })
+                        .try_run_load("load_activity", /* shown */ false, |c, s| async move {
+                            c.activity(&s).await
+                        })
                         .await;
                     self.dispatch(match reply {
                         Ok(found) => Action::Loaded {

@@ -132,7 +132,7 @@ pub enum Action {
         /// How many decks the user owns.
         count: usize,
     },
-    /// The request holding `ticket` failed. The client has already reported it, and raised its error toast unless the request was a search.
+    /// The request holding `ticket` failed. The client has already reported it, and raised its error toast unless the request was a search or the page says it.
     Failed {
         /// The ticket from the effect this answers.
         ticket: Ticket,
