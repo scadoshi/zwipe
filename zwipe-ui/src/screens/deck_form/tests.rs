@@ -1661,3 +1661,12 @@ fn a_target_turned_off_keeps_its_number_and_is_a_change() {
         "a format change leaves Off alone"
     );
 }
+
+#[test]
+fn edits_deck_keeps_its_counts_for_the_targets_that_are_off() {
+    let mut state = State::new();
+    assert!(state.target_bars().is_empty(), "a new deck has none");
+    let bars = crate::deck::targets::target_bars(&deck_profile("D"), None);
+    let _ = state.update(Action::CountCards(bars.clone()));
+    assert_eq!(state.target_bars(), bars);
+}

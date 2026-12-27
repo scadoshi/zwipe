@@ -26,6 +26,7 @@ use crate::deck::form::{
     self, Cascade, FormValues, LeftZones, Slot, Step, TargetCounts, TargetPicks,
 };
 use crate::deck::pickers::{self, Draft, PartnerAutofill, Picker, TagPicker, Tapped};
+use crate::deck::targets::TargetBar;
 use crate::generation::{Generation, Ticket};
 use crate::hint::HintTopic;
 use crate::timing;
@@ -285,6 +286,8 @@ pub enum Action {
         /// The deck's profile.
         profile: Box<DeckProfile>,
     },
+    /// Edit's deck counted, sent beside its [`Loaded`](Self::Loaded) for the card targets that are off.
+    CountCards(Vec<TargetBar>),
     /// One of Edit's command-zone cards arrived for the fetch holding `ticket`.
     CardLoaded {
         /// The ticket from the [`Effect::FetchCard`] this answers.
@@ -652,6 +655,8 @@ pub struct State {
     /// brings back. Only for as long as the form is open.
     left_zones: LeftZones<ZoneSnapshot>,
     catalog: Vec<DeckTagView>,
+    /// The counts of Edit's deck. Empty for a new one.
+    target_bars: Vec<TargetBar>,
     saving: bool,
     /// The deck id Create sends, kept while the same form is saved again after a failure.
     create_id: WriteId<HttpCreateDeckProfile>,
@@ -682,6 +687,7 @@ impl State {
             applied_seed: Vec::new(),
             left_zones: LeftZones::default(),
             catalog: Vec::new(),
+            target_bars: Vec::new(),
             saving: false,
             create_id: WriteId::new(),
             waiting: Vec::new(),
@@ -701,6 +707,10 @@ impl State {
         match action {
             Action::Load(open) => self.load(open),
             Action::Loaded { ticket, profile } => self.loaded(ticket, &profile),
+            Action::CountCards(bars) => {
+                self.target_bars = bars;
+                Vec::new()
+            }
             Action::CardLoaded { ticket, card } => self.card_loaded(ticket, *card),
             Action::Failed { ticket } => {
                 self.failed(ticket);
@@ -924,6 +934,12 @@ impl State {
             .collect()
     }
 
+    /// The counts of Edit's deck for its card targets. Empty for a new deck, which has no cards.
+    #[must_use]
+    pub fn target_bars(&self) -> &[TargetBar] {
+        &self.target_bars
+    }
+
     /// The tags in `picker`'s field.
     #[must_use]
     pub fn tags(&self, picker: TagPicker) -> &[String] {
@@ -1141,6 +1157,7 @@ impl State {
             Action::ClearOtherTags => self.values.other_tags.clear(),
             Action::Load(_)
             | Action::Loaded { .. }
+            | Action::CountCards(_)
             | Action::CardLoaded { .. }
             | Action::Failed { .. }
             | Action::NameTaken { .. }
@@ -1198,6 +1215,7 @@ impl State {
             }
             Action::Load(_)
             | Action::Loaded { .. }
+            | Action::CountCards(_)
             | Action::CardLoaded { .. }
             | Action::Failed { .. }
             | Action::NameTaken { .. }
@@ -1287,6 +1305,7 @@ impl State {
             Action::PickSwiped { slot, card } => self.pick(slot, *card),
             Action::Load(_)
             | Action::Loaded { .. }
+            | Action::CountCards(_)
             | Action::CardLoaded { .. }
             | Action::Failed { .. }
             | Action::NameTaken { .. }

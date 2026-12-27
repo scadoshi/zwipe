@@ -15,7 +15,7 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::CardQuery;
 use zwipe_core::domain::deck::DeckTagView;
 use zwipe_ui::deck::form::{self, Slot};
-use zwipe_ui::deck::targets::{self, TargetBar};
+use zwipe_ui::deck::targets;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::deck_form::{
     self as model, Action, Destination, Effect, Open, State, Status,
@@ -49,8 +49,6 @@ struct Driver {
     client: Signal<ZwipeClient>,
     usage_buffer: Signal<UsageBuffer>,
     hint_open: Signal<bool>,
-    /// The counts of Edit's deck, for its card targets. Empty for a new deck.
-    target_bars: Signal<Vec<TargetBar>>,
     /// Asks before the form is left with changes not yet saved.
     leave: LeaveGuard,
 }
@@ -82,7 +80,6 @@ impl Driver {
     /// Fetches Edit's deck; a gone deck is [`Action::Gone`].
     fn fetch_deck(self, ticket: Ticket, deck_id: Uuid) {
         let authed = self.authed;
-        let mut target_bars = self.target_bars;
         spawn(async move {
             // try_run reports a failure and raises its error toast.
             let reply = authed
@@ -93,7 +90,7 @@ impl Driver {
             self.dispatch(missing_deck::settle(
                 reply,
                 |deck| {
-                    target_bars.set(targets::deck_target_bars(&deck));
+                    self.dispatch(Action::CountCards(targets::deck_target_bars(&deck)));
                     Action::Loaded {
                         ticket,
                         profile: Box::new(deck.deck_profile),
@@ -305,7 +302,6 @@ pub(crate) fn DeckForm(open: Open) -> Element {
         client,
         usage_buffer: use_context(),
         hint_open: use_signal(|| false),
-        target_bars: use_signal(Vec::new),
         leave: use_leave_guard(LeaveCopy {
             title: model::LEAVE_TITLE,
             body: model::leave_body(model.peek().mode()),
@@ -486,7 +482,6 @@ pub(crate) fn DeckForm(open: Open) -> Element {
                 model,
                 deck_tags: deck_tags_catalog(),
                 oracle_tags: oracle_tags_catalog(),
-                target_bars: (driver.target_bars)(),
                 on_action: dispatch,
                 on_dictionary: move |()| dictionary_open.set(true),
             }

@@ -6,7 +6,6 @@ use zwipe_core::domain::card::oracle_tag::{self, OracleTag};
 use zwipe_core::domain::deck::{DeckTagView, Format};
 use zwipe_ui::deck::form::format_details;
 use zwipe_ui::deck::pickers::{self, Picker, TagPicker};
-use zwipe_ui::deck::targets::TargetBar;
 use zwipe_ui::screens::deck_form::{Action, State};
 
 use super::card_targets::CardTargetsDrawer;
@@ -19,13 +18,11 @@ use crate::{
 /// The form's pickers and its Card targets as side drawers, each open while the model's picker is
 /// it, with the ask before a Back throws changes away. `deck_tags` and `oracle_tags` are the catalogs, `None`
 /// while they load; `on_dictionary` opens the oracle tag dictionary.
-/// `target_bars` holds the counts of the deck being edited, empty for a new one.
 #[component]
 pub fn DeckFormPickers(
     model: ReadSignal<State>,
     deck_tags: Option<Vec<DeckTagView>>,
     oracle_tags: Option<Vec<OracleTag>>,
-    target_bars: Vec<TargetBar>,
     on_action: EventHandler<Action>,
     on_dictionary: EventHandler<()>,
 ) -> Element {
@@ -39,7 +36,7 @@ pub fn DeckFormPickers(
             on_action,
             on_dictionary,
         }
-        CardTargetsDrawer { model, bars: target_bars, on_action }
+        CardTargetsDrawer { model, bars: model.read().target_bars().to_vec(), on_action }
         DiscardAsk { model, on_action }
     }
 }
