@@ -2620,7 +2620,11 @@ impl State {
             self.last_added.settled(),
         )
         else {
-            return self.ghost.clone().map_or(Hand::Loading, Hand::Remembered);
+            return match &self.ghost {
+                Some(places) => Hand::Remembered(places.clone()),
+                None if self.sections().none() => Hand::Remembered(self.new_account_places()),
+                None => Hand::Loading,
+            };
         };
         let featured = featured.and_then(|flavor| {
             let data = &flavor.card.scryfall_data;
@@ -2664,6 +2668,21 @@ impl State {
         .flatten()
         .collect();
         Hand::Dealt { cards }
+    }
+
+    /// The places a new account's hand holds while it loads: the featured card and the newest set's, which everyone is dealt, after whichever commander cards have arrived.
+    fn new_account_places(&self) -> Vec<usize> {
+        let arrived = |slot: &Slot<Card>| slot.settled().flatten().is_some();
+        [
+            (COMMANDERS, arrived(&self.suggested)),
+            (MAYBEBOARD, arrived(&self.maybe)),
+            (FEATURED_SHORT, true),
+            (SET_SHORT, true),
+        ]
+        .into_iter()
+        .filter(|(_, dealt)| *dealt)
+        .map(|(label, _)| label.chars().count())
+        .collect()
     }
 
     /// The places of the hand dealt ([`Hand::label_chars`]), for the client to remember as what the next visit's loading hand stands for. `None` until the hand is dealt and every source it deals from has answered on this visit: a source that failed, or whose fetch is still out behind a card held from an earlier visit, leaves the hand short of what the user has, and a short hand remembered would ghost the next visit wrong.

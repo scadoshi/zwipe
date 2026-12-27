@@ -2578,6 +2578,40 @@ fn a_remembered_new_account_opens_on_the_hand_with_nothing_to_wait_for() {
 }
 
 #[test]
+fn a_new_accounts_loading_hand_holds_the_places_its_dealt_hand_takes() {
+    let (mut state, effects) = load(cold());
+    assert_eq!(state.hand(), Hand::Loading, "not known to be new yet");
+    answer(
+        &mut state,
+        &effects,
+        summary(0, [0; 5], 0),
+        Vec::new(),
+        Figures::ZERO,
+    );
+    assert_eq!(state.sections(), NOTHING);
+    let everyones = vec![FEATURED_SHORT.len(), SET_SHORT.len()];
+    assert_eq!(state.hand(), Hand::Remembered(everyones.clone()));
+    let _ = state.update(Action::MaybeboardLoaded {
+        ticket: ticket_of(&effects, maybe_ticket),
+        card: Some(Box::new(card("Krenko, Mob Boss"))),
+    });
+    let mut with_maybeboard = vec![MAYBEBOARD.len()];
+    with_maybeboard.extend(everyones);
+    assert_eq!(state.hand(), Hand::Remembered(with_maybeboard));
+
+    let (state, _) = load(Cached {
+        sections: Some(KeptSections::None),
+        places: Some(vec![8]),
+        ..cold()
+    });
+    assert_eq!(
+        state.hand(),
+        Hand::Remembered(vec![8]),
+        "a hand remembered says more"
+    );
+}
+
+#[test]
 fn signed_out_and_everybodys_counts_keep_the_sections() {
     let (state, _) = load(Cached {
         user: None,

@@ -15,7 +15,7 @@ const GHOST_NAMES: [&[u8]; LATEST_DECKS] = [&[5, 4, 7], &[7, 9], &[6, 5, 5]];
 
 /// Recent decks for `decks`: the rows, their ghosts while they load, a line with no deck, or the
 /// failure with `on_retry`. `plain` sets the no-deck line as text instead of a chip, for a new
-/// account's page. `href` gives a destination's address for a link and `on_go` goes
+/// account's page, and that line's ghost stands in for the rows'. `href` gives a destination's address for a link and `on_go` goes
 /// there.
 #[component]
 pub fn HomeRecentDecks(
@@ -61,6 +61,11 @@ pub fn HomeRecentDecks(
                         }
                     }
                 },
+                RecentDecks::Loading if plain => rsx! {
+                    p { class: "home-recent-none", "aria-hidden": "true",
+                        span { class: "ghost-box", {home::NO_DECKS} }
+                    }
+                },
                 RecentDecks::Loading => rsx! {
                     DeckRowsGhost { names: &GHOST_NAMES }
                 },
@@ -77,5 +82,34 @@ pub fn HomeRecentDecks(
                 },
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn render(decks: RecentDecks, plain: bool) -> String {
+        crate::test_render::render(move || {
+            rsx! {
+                HomeRecentDecks {
+                    decks: decks.clone(),
+                    href: Callback::new(|d: Destination| format!("{d:?}")),
+                    on_go: move |_| {},
+                    on_retry: move |()| {},
+                    plain,
+                }
+            }
+        })
+    }
+
+    #[test]
+    fn a_new_accounts_ghost_is_the_no_deck_line_and_not_deck_rows() {
+        let new = render(RecentDecks::Loading, /* plain */ true);
+        assert_eq!(new.matches("home-recent-none").count(), 1, "{new}");
+        assert!(!new.contains("deck-list-row"), "{new}");
+        let known = render(RecentDecks::Loading, /* plain */ false);
+        assert!(known.contains("deck-list-row"), "{known}");
+        assert!(!known.contains("home-recent-none"), "{known}");
     }
 }
