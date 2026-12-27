@@ -8,9 +8,8 @@ use components::deck_cursor::use_row_list_cursor;
 use components::hint::{ContentHintDialog, HintButton, HintHost, guide_for_one_time};
 use components::keys::{ShortcutsList, use_global_keys, use_offer_shortcuts, use_page_keys};
 use components::{
-    CardFilterPanel, DockFilter, GhostText, InfoButton, ScreenTitle, SetCardsGrid, SetFacts,
-    SetFactsGhost, SetList, focus_card_search, open_at_name, raise_toast, use_set_page_chips,
-    use_toast,
+    CardFilterPanel, DockFilter, ScreenTitle, SetCardsGrid, SetFacts, SetFactsGhost, SetList,
+    SetTitleGhost, focus_card_search, open_at_name, raise_toast, use_set_page_chips, use_toast,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -35,9 +34,6 @@ use crate::{EscBack, Footer, Hydrated, Nav, Route, api};
 /// The set page's title before it knows its set: the served page's, before the browser opens the
 /// route's code.
 const UNNAMED_TITLE: &str = "Magic sets";
-
-/// The title's ghost width in characters, about a set's name.
-const TITLE_GHOST_CHARS: u16 = 16;
 
 /// Scrolls the window back to its top.
 const TO_TOP_JS: &str = "window.scrollTo(0, 0);";
@@ -314,6 +310,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     let state = driver.model.read();
     // Empty until the route's code is open, which the served page never is.
     let title = state.title();
+    let unnamed = state.is_unnamed();
     let facts = state.facts();
     let status = state.status();
     let ghosts = state.first_page_count();
@@ -370,7 +367,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         rsx! {
             if let Some(row) = facts {
                 div { class: "zite-set-facts", SetFacts { row } }
-            } else if status == set_cards::Status::Loading {
+            } else if unnamed {
                 div { class: "zite-set-facts", SetFactsGhost {} }
             }
             div { class: "zite-card-list",
@@ -429,15 +426,13 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         Nav {
             back: swiping.then_some(back),
             title: swiping.then(|| title.clone()).filter(|t| !t.is_empty()),
+            title_ghost: unnamed,
             on_hint: swiping.then_some(on_hint),
         }
         main { id: "content", class: "page zite-sets content-enter",
             div { class: if swiping { "zite-screen zite-set-swipe" } else { "zite-screen" },
-                if title.is_empty() {
-                    header { class: "screen-title",
-                        h1 { class: "screen-title-text", GhostText { chars: TITLE_GHOST_CHARS } }
-                        InfoButton { onclick: move |_| on_hint.call(()) }
-                    }
+                if unnamed {
+                    SetTitleGhost { on_hint }
                 } else {
                     ScreenTitle { title, on_hint }
                 }

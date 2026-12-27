@@ -77,7 +77,9 @@ pub fn HeaderTitle(
 ) -> Element {
     rsx! {
         div { class: "header-title",
-            if ghost {
+            if ghost && mirrors_page {
+                p { class: "header-title-text", "aria-hidden": "true", TitleGhost { title } }
+            } else if ghost {
                 h1 { class: "header-title-text", TitleGhost { title } }
             } else if mirrors_page {
                 p { class: "header-title-text", "aria-hidden": "true", "{title}" }
@@ -202,6 +204,21 @@ mod tests {
             "{html}"
         );
         assert!(!html.contains("Sol Ring"), "{html}");
+    }
+
+    #[test]
+    fn a_loading_title_that_mirrors_the_page_s_heading_adds_no_second_one() {
+        let mut dom = VirtualDom::new(|| {
+            rsx! { HeaderTitle { title: "NEO", mirrors_page: true, ghost: true } }
+        });
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert!(!html.contains("<h1"), "{html}");
+        assert!(
+            html.contains(r#"class="skeleton-bar ghost-text""#),
+            "{html}"
+        );
+        assert!(!html.contains("NEO"), "no words while it loads: {html}");
     }
 
     #[test]

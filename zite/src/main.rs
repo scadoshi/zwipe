@@ -370,10 +370,12 @@ fn App() -> Element {
 /// the middle of the bar ([`HeaderTitle`](fn@::components::HeaderTitle)) and the page's own
 /// heading leaves the view but stays the page's one `h1` for readers and crawlers. Log in, then the store buttons, leave the bar where the title needs their room;
 /// the drawer holds both in its foot row, beside the theme button, at every folded width.
+/// `title_ghost` draws the title as a bar while the page waits for its name.
 #[component]
 pub fn Nav(
     #[props(default)] back: Option<Callback<()>>,
     #[props(default)] title: Option<String>,
+    #[props(default)] title_ghost: bool,
     #[props(default)] on_hint: Option<Callback<()>>,
 ) -> Element {
     let theme = use_context::<Signal<ThemeConfig>>();
@@ -440,7 +442,7 @@ pub fn Nav(
             // doesn't fit them wraps to a second row, which the bar clips, so Log in leaves first.
             persistent: rsx! {
                 if let Some(title) = title {
-                    ::components::HeaderTitle { title, on_hint, mirrors_page: true }
+                    ::components::HeaderTitle { title, on_hint, mirrors_page: true, ghost: title_ghost }
                 }
                 div { class: "nav-bar-ctas",
                     div { class: "nav-stores",
