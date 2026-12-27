@@ -323,8 +323,8 @@ fn PickerDrawer(
                 definition,
                 loading: view.loading,
                 facts: view.facts,
-                // Formats keep their fixed order and light the pick where it sits.
-                order: if picker == Picker::Format { PickOrder::InPlace } else { PickOrder::PicksLead },
+                // Every picker keeps its fixed order and lights a pick where it sits.
+                order: if picker == Picker::Format { PickOrder::InPlace } else { PickOrder::InPlaceLong },
             }
         }
         ContentHintDialog { open: hint_open, content, actions: guide_for_screen(picker.topic()) }

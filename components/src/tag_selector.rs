@@ -1,8 +1,8 @@
 //! The one tag selector: deck tags, oracle tags, other tags and formats on the deck form, and
 //! the filter's tags. Picked chips lead in the accent fill and stay while a search filters the
 //! rest, the options follow in the neutral fill with the typed match in bold, every chip its own
-//! squircle. At the cap the options dim. A list with no search keeps its picks in place in the
-//! list's order. A search that matches nothing says so.
+//! squircle. At the cap the options dim. A list with no search, and a picker's ([`PickOrder`]),
+//! keeps its picks in place in the list's order. A search that matches nothing says so.
 
 use dioxus::prelude::*;
 
@@ -40,8 +40,12 @@ pub enum PickOrder {
     #[default]
     PicksLead,
     /// Every choice keeps its place in the list and a pick lights where it sits, for a
-    /// one-pick list (formats) whose order the reader learns.
+    /// one-pick list (formats) whose order the reader learns. The last tapped choice's meaning
+    /// shows under the chips.
     InPlace,
+    /// [`Self::InPlace`] for a list too long to show anything under it (deck tags, Oracle tags):
+    /// the meaning shows over the chips, in room held for its longest, so a pick moves nothing.
+    InPlaceLong,
 }
 
 /// `label` split around the first match of `query`, ignoring case and reading hyphens as spaces,
@@ -121,7 +125,7 @@ pub fn TagSelector(
         }
     };
     // The last tapped choice's name and meaning. A list whose picks stay in place shows it
-    // under the chips, so its growing never moves them.
+    // under the chips, or over them in held room, so its growing never moves them.
     let about = rsx! {
         if let Some((name, _)) = definition.as_ref().filter(|_| !facts.is_empty()) {
             div { class: "tag-definition",
@@ -149,8 +153,12 @@ pub fn TagSelector(
                     on_enter: search.on_enter,
                 }
             }
-            if order == PickOrder::PicksLead {
-                {about.clone()}
+            match order {
+                PickOrder::PicksLead => about.clone(),
+                PickOrder::InPlaceLong => rsx! {
+                    div { class: "tag-definition-held", {about.clone()} }
+                },
+                PickOrder::InPlace => rsx! {},
             }
             if !picked.is_empty() {
                 div { class: "tag-chips",

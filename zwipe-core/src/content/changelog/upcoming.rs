@@ -49,6 +49,7 @@ pub const UPCOMING: &[Release] = &[
             "Going back from Log in returns to the screen you came from instead of opening Log in again",
             "A card's row opens the card wherever you press it, right out to its edges",
             "A deck that can't load offers Retry, and one already on screen stays there when it can't refresh",
+            "A tag picked for a deck lights up where it is in the list instead of moving to the top, and on a phone its × takes it off again",
         ],
     },
     // The Home hand and card fixes.

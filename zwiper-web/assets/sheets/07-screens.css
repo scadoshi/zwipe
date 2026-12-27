@@ -55,6 +55,12 @@ button {
         transform: translate(-50%, -50%);
     }
 
+    /* A tag field is taller than the box already and holds its picks' ×s, which its own box
+       would lie over. */
+    .form-field > .tag-field::after {
+        content: none;
+    }
+
     /* A field's hidden clear takes no tap, so its area never reaches past
        the field and widens what scrolls around it. */
     .input-clear-wrap:not(.has-text) > .input-clear-btn::after {
@@ -732,6 +738,12 @@ button {
     font-weight: 500;
 }
 
+/* Room for the longest meaning a tag picker's own tags have, three lines, so the chips under it
+   hold still as one tag's meaning gives way to another's. */
+.tag-definition-held {
+    min-height: calc(3 * 1.45 * 0.75rem);
+}
+
 /* A format's facts, one to a line under its name. */
 .tag-definition-facts {
     margin-top: var(--space-1);
@@ -747,10 +759,12 @@ button {
     overflow-y: auto;
 }
 
+/* As tall as its buttons before Clear joins the count, so the first pick moves nothing. */
 .tag-selector-head {
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    min-height: 2.25rem;
 }
 
 .tag-selector-head .field-count {
