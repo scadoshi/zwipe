@@ -136,7 +136,8 @@ impl Driver {
             .root
             .model
             .peek()
-            .deck_failure(*self.drawer_shows.peek());
+            // Read, since peeking a memo gives its last value without running it again.
+            .deck_failure(*self.drawer_shows.read());
         if failure == DeckFailure::Waiting {
             return;
         }
