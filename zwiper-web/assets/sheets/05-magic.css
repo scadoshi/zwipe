@@ -3778,12 +3778,18 @@ h1.changelog-title {
     letter-spacing: 0.1em;
 }
 
-/* A failed load: its chip, then Retry under it, the pair centered. The
-   button is a control, not a note, so the block's fade lifts. */
+/* A failed load: its line in plain muted text, then Retry under it, the
+   pair centered. The button is a control, not a note, so the block's fade
+   lifts. */
 .message-empty.load-failed {
     flex-direction: column;
     gap: var(--space-2);
     opacity: 1;
+    letter-spacing: normal;
+}
+
+.load-failed-line {
+    color: var(--ink-text-muted, var(--text-muted));
 }
 
 /* Settings' failed load sits over the lists at its own height. */
@@ -3793,10 +3799,6 @@ h1.changelog-title {
 }
 
 /* A list a filter emptied says so in plain muted text, not a chip. */
-.message-empty.no-match {
-    letter-spacing: normal;
-}
-
 .no-match-line {
     color: var(--text-subtle);
 }
@@ -6076,7 +6078,7 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 /* ---- Note chip (.chip-note) ----
-   Every empty or error line, on every client: a gray chip that does not
+   Every empty line, on every client: a gray chip that does not
    act, centered by whatever holds it (.message-empty, .deck-empty,
    .activity-total, .dict-empty). Same face as .chip-unselected, minus the
    pointer. */
