@@ -4,6 +4,7 @@
 //! as the model's [`Action`].
 
 mod card_targets;
+mod deck_targets;
 mod pickers;
 mod skeleton;
 mod slot_field;
@@ -19,6 +20,7 @@ use zwipe_ui::screens::deck_form::{self as model, Action, State};
 use zwipe_ui::text::sentence_case;
 
 use self::card_targets::CardTargetsField;
+pub use self::deck_targets::{DeckTargetsDrawer, TargetsEditor, TargetsSave, use_targets_editor};
 pub use self::pickers::DeckFormPickers;
 pub use self::skeleton::DeckFormSkeleton;
 use self::slot_field::SlotField;

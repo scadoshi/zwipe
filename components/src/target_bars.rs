@@ -1,0 +1,146 @@
+//! The deck page's Targets panel: a row per card target, its name, a bar and the count against the target. The rows are [`ColorBars`](crate::ColorBars)' own (`.color-bar*`), so the two read as one kind of bar; the fill's color says short, hit or over.
+
+use dioxus::prelude::*;
+use zwipe_ui::deck::form::CardTarget;
+use zwipe_ui::deck::targets::{Standing, TargetBar};
+
+use crate::GhostText;
+use crate::icons::EditIcon;
+
+/// What the Targets panel draws on a page of stats.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub enum Targets {
+    /// No panel, as on a shared deck, which knows only its land target; Mana counts the lands.
+    #[default]
+    Hidden,
+    /// The panel's ghost: the owner's deck is on its way.
+    Loading,
+    /// A row per target.
+    Loaded(Vec<TargetBar>),
+}
+
+/// The fill of a bar at `standing`: aqua on the way, green at the target, yellow past it.
+fn fill(standing: Standing) -> &'static str {
+    match standing {
+        Standing::Short => "var(--color-progress)",
+        Standing::Hit => "var(--color-success)",
+        Standing::Over => "var(--color-warning)",
+    }
+}
+
+/// The panel's rows. One with no target is its name and count alone.
+#[component]
+pub(crate) fn TargetBars(bars: Vec<TargetBar>) -> Element {
+    rsx! {
+        div { class: "deck-stat-body",
+            div { class: "color-bars target-bars",
+                for (index, bar) in bars.into_iter().enumerate() {
+                    div { key: "{bar.target.name()}", class: "color-bar-row",
+                        span { class: "settings-row-label target-bar-name", {bar.target.name()} }
+                        if let Some(standing) = bar.standing() {
+                            div { class: "color-bar-track",
+                                div {
+                                    class: if bar.pct() > 0 { "color-bar-fill chart-bar" } else { "color-bar-fill chart-bar empty" },
+                                    style: "width: {bar.pct()}%; background-color: {fill(standing)}; {crate::charts::bar_delay(index)}",
+                                }
+                            }
+                        } else {
+                            div { class: "target-bar-none" }
+                        }
+                        span { class: "color-bar-count",
+                            "{bar.count}"
+                            if let Some(goal) = bar.goal {
+                                span { class: "text-muted", "/{goal}" }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// [`TargetBars`] while the deck loads: a row per target, as tall as the loaded one.
+#[component]
+pub(crate) fn TargetBarsGhost() -> Element {
+    rsx! {
+        div { class: "deck-stat-body",
+            div { class: "color-bars target-bars",
+                for target in CardTarget::ALL {
+                    div { key: "{target.name()}", class: "color-bar-row",
+                        span { class: "settings-row-label target-bar-name", GhostText { chars: u16::try_from(target.name().len()).unwrap_or(5) } }
+                        div { class: "skeleton-bar color-bar-track" }
+                        span { class: "color-bar-count", GhostText { chars: 5 } }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The pencil beside the panel's title, which opens the Card targets drawer.
+#[component]
+pub(crate) fn EditTargetsButton(onclick: EventHandler<()>) -> Element {
+    rsx! {
+        button {
+            r#type: "button",
+            class: "btn-action btn-icon heading-edit",
+            "aria-label": "Edit card targets",
+            onclick: move |_| onclick.call(()),
+            EditIcon {}
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn render(bars: Vec<TargetBar>) -> String {
+        let mut dom = VirtualDom::new_with_props(TargetBars, TargetBarsProps { bars });
+        dom.rebuild_in_place();
+        dioxus_ssr::render(&dom)
+    }
+
+    fn bar(count: usize, goal: Option<usize>) -> TargetBar {
+        TargetBar {
+            target: CardTarget::Lands,
+            count,
+            goal,
+        }
+    }
+
+    #[test]
+    fn a_bar_takes_its_color_from_where_the_count_stands() {
+        for (count, width, color) in [
+            (5, 50, "--color-progress"),
+            (10, 100, "--color-success"),
+            (12, 100, "--color-warning"),
+        ] {
+            let html = render(vec![bar(count, Some(10))]);
+            let want = format!("width: {width}%; background-color: var({color});");
+            assert!(html.contains(&want), "{want} in {html}");
+            assert!(html.contains("/10"), "{html}");
+        }
+    }
+
+    #[test]
+    fn a_target_of_zero_fills_its_bar() {
+        let html = render(vec![bar(0, Some(0))]);
+        assert!(
+            html.contains("width: 100%; background-color: var(--color-success);"),
+            "{html}"
+        );
+        assert!(!html.contains("empty") && html.contains("/0"), "{html}");
+    }
+
+    #[test]
+    fn a_row_with_no_target_is_a_plain_count() {
+        let html = render(vec![bar(2, None)]);
+        assert!(!html.contains("color-bar-track"), "{html}");
+        assert!(
+            html.contains(r#"<span class="color-bar-count">2</span>"#),
+            "{html}"
+        );
+    }
+}

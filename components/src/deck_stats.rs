@@ -15,6 +15,7 @@ use zwipe_ui::deck::command_zone::Slot;
 use zwipe_ui::deck::profile::DeckInfo;
 use zwipe_ui::deck::view::StatsProfile;
 
+use crate::target_bars::{EditTargetsButton, TargetBars, TargetBarsGhost, Targets};
 use crate::{Chip, ColorChart, DeckCharts, DrawOdds, ManaCurve, ManaFulfillment};
 
 /// What a stat panel's `?` explains.
@@ -269,21 +270,15 @@ pub fn DistributionsBody(
     }
 }
 
-/// Mana's body: the lands against their target, and with a card to chart the average mana
-/// value, the curve, the colors and the fulfillment.
+/// Mana's body: `lands` as a row when the page has no Targets panel to count them, and with a
+/// card to chart the average mana value, the curve, the colors and the fulfillment.
 #[component]
-pub fn ManaBody(
-    charts: Option<DeckMetrics>,
-    land_count: usize,
-    land_target: Option<i32>,
-) -> Element {
-    let lands = match land_target {
-        Some(target) => format!("{land_count} / {target}"),
-        None => land_count.to_string(),
-    };
+pub fn ManaBody(charts: Option<DeckMetrics>, lands: Option<String>) -> Element {
     rsx! {
         div { class: "deck-stat-body",
-            InfoRow { label: "Lands", value: lands }
+            if let Some(lands) = lands {
+                InfoRow { label: "Lands", value: lands }
+            }
             if let Some(m) = charts {
                 InfoRow { label: "Average mana value", value: format!("{:.1}", m.avg_cmc) }
                 ManaCurve {
@@ -347,8 +342,8 @@ pub fn first_folded() -> std::collections::HashSet<String> {
     std::collections::HashSet::new()
 }
 
-/// A deck's stat folds, in one order at every width and on every client: Mana, Distributions
-/// and Draw odds, then the host's `profile` fold, then Budget (with its currency chips once
+/// A deck's stat folds, in one order at every width and on every client: Targets, Mana,
+/// Distributions and Draw odds, then the host's `profile` fold, then Budget (with its currency chips once
 /// there are cards) and Tags, each shown when it has something to show. `stats` and `metrics`
 /// are `None` until they load; while `loading`, what has not landed draws as ghosts in its
 /// place, open or shut as `folded` holds it.
@@ -357,6 +352,12 @@ pub fn DeckStats(
     stats: Option<StatsProfile>,
     metrics: Option<DeckMetrics>,
     land_target: Option<i32>,
+    /// The Targets panel, whose first row takes the lands from Mana.
+    #[props(default)]
+    targets: Targets,
+    /// Opens the Card targets drawer from the pencil beside Targets.
+    #[props(default)]
+    on_edit_targets: Option<EventHandler<()>>,
     currency: Signal<PriceCurrency>,
     folded: Signal<std::collections::HashSet<String>>,
     #[props(default)] describe_tag: Option<Callback<String, Option<String>>>,
@@ -371,16 +372,42 @@ pub fn DeckStats(
     let land_count = metrics.as_ref().map_or(0, |m| m.land_count);
     let ghost = loading && !has_cards;
     let shut = |key: &str| folded.read().contains(key);
-    let mana = (!ghost && (charts.is_some() || land_target.is_some())).then(|| {
+    let lands = (targets == Targets::Hidden).then(|| match land_target {
+        Some(target) => format!("{land_count} / {target}"),
+        None => land_count.to_string(),
+    });
+    let has_mana = charts.is_some() || (lands.is_some() && land_target.is_some());
+    let mana = (!ghost && has_mana).then(|| {
         let charts = charts.clone();
         rsx! {
             crate::DeckFold { fold_key: "Mana", title: "Mana", folded,
-                ManaBody { charts, land_count, land_target }
+                ManaBody { charts, lands }
             }
         }
     });
     let ghosts = [("Mana", 4), ("Distributions", 13), ("Draw odds", 9)];
+    let targets = match targets {
+        Targets::Hidden => None,
+        Targets::Loaded(bars) if !ghost => Some(rsx! {
+            crate::DeckFold {
+                fold_key: "Targets",
+                title: "Targets",
+                folded,
+                accessory: on_edit_targets.map(|onclick| rsx! { EditTargetsButton { onclick } }),
+                TargetBars { bars }
+            }
+        }),
+        Targets::Loading | Targets::Loaded(_) => Some(rsx! {
+            crate::DeckFoldGhost {
+                chars: 7,
+                folded: shut("Targets"),
+                accessory: rsx! { span { class: "btn-action btn-icon heading-edit ghost-box" } },
+                TargetBarsGhost {}
+            }
+        }),
+    };
     rsx! {
+        {targets}
         {mana}
         if let Some(m) = charts.clone() {
             crate::DeckFold { fold_key: "Distributions", title: "Distributions", folded,

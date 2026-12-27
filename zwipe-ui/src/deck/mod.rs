@@ -9,6 +9,7 @@ pub mod form;
 pub mod list;
 pub mod pickers;
 pub mod profile;
+pub mod targets;
 pub mod view;
 pub mod warning;
 

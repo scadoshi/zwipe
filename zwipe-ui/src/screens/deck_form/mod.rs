@@ -2,6 +2,7 @@
 //!
 //! The client keeps a [`State`] while the screen is up and sends [`Action::Load`] once with [`Open::Create`] (and the commander the maybeboard seeded, if any) or [`Open::Edit`] with the deck's id. The values, the request and the knock-on clears come from [`crate::deck::form`], the picker drafts, caps and toasts from [`crate::deck::pickers`]. Text inputs, the picker grids and search boxes, the swipe overlays and which one is up stay in the client.
 
+mod targets;
 #[cfg(test)]
 mod tests;
 
@@ -19,6 +20,7 @@ use zwipe_core::domain::deck::{
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::deck::{HttpCreateDeckProfile, HttpUpdateDeckProfile};
 
+pub use self::targets::TargetsUpdate;
 pub use crate::deck::form::CardTarget;
 use crate::deck::form::{self, Cascade, FormValues, LeftZones, Slot, Step, TargetCounts};
 use crate::deck::pickers::{self, Draft, PartnerAutofill, Picker, TagPicker, Tapped};

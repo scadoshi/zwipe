@@ -8,9 +8,10 @@ use std::collections::HashSet;
 use ::components::screen_return::{ScreenReturns, use_screen_returns};
 use components::icons::EditIcon;
 use components::{
-    DeckFacts, DeckFold, DeckHead, DeckMoreActions, DeckStats, DeckViewSwitch, HeldConfirmDialog,
-    LoadFailed, MoreMenu, ProfileRows, ScreenHint, ScreenTitle, StoreDialog, TOAST_NORMAL,
-    ToastOptions, Toasts, use_back_online, use_layer_presence, use_overlay_back_action, use_toast,
+    DeckFacts, DeckFold, DeckHead, DeckMoreActions, DeckStats, DeckTargetsDrawer, DeckViewSwitch,
+    HeldConfirmDialog, LoadFailed, MoreMenu, ProfileRows, ScreenHint, ScreenTitle, StoreDialog,
+    TOAST_NORMAL, Targets, TargetsSave, ToastOptions, Toasts, use_back_online, use_layer_presence,
+    use_overlay_back_action, use_targets_editor, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -25,6 +26,7 @@ use zwipe_core::http::contracts::deck_card::HttpPatchDeckCard;
 use zwipe_ui::buy;
 use zwipe_ui::deck::command_zone::Slot;
 use zwipe_ui::deck::profile::DeckInfo;
+use zwipe_ui::deck::targets;
 use zwipe_ui::deck::view::{DeckView, StatsProfile};
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::deck_view::{
@@ -646,6 +648,34 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
         }
     });
 
+    // The Card targets drawer over the Profile. A save lands on the held deck, which the Profile
+    // takes as it takes the Cards' edits.
+    let save_targets = use_callback(move |save: TargetsSave| {
+        let TargetsSave {
+            deck_id,
+            update,
+            editor,
+        } = save;
+        let mut held = held;
+        spawn(async move {
+            let saved = driver
+                .authed
+                .run("save_profile", |c, s| async move {
+                    c.update_deck_profile(deck_id, &update.request, &s).await
+                })
+                .await;
+            let Some(saved) = saved else {
+                editor.failed(update.ticket);
+                return;
+            };
+            if let Some(deck) = held.write().as_mut() {
+                targets::take_targets(&mut deck.deck_profile, &saved);
+            }
+            editor.saved(update.ticket);
+        });
+    });
+    let targets_editor = use_targets_editor(save_targets);
+
     // Fetches the deck on mount and again when the route's deck id changes
     // without a remount, as cloning does (ViewDeck to ViewDeck).
     use_effect(use_reactive!(
@@ -816,8 +846,14 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                             }
                                         },
                                         stats: Some(StatsProfile::from(&deck_profile)),
+                                        targets: Targets::Loaded(targets::target_bars(&deck_profile, metrics.as_ref())),
                                         metrics,
                                         land_target: deck_profile.land_target,
+                                        on_edit_targets: move |()| {
+                                            if let Some(held) = driver.model.peek().profile() {
+                                                targets_editor.open(held);
+                                            }
+                                        },
                                         currency: shown_currency,
                                         folded,
                                         describe_tag,
@@ -863,6 +899,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                     stats: None,
                                     metrics: None,
                                     land_target: None,
+                                    targets: Targets::Loading,
                                     currency: shown_currency,
                                     folded,
                                     loading: true,
@@ -926,6 +963,8 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                 }
                 ExportDeckDrawer { deck_id, open: driver.export_open }
             }
+
+            DeckTargetsDrawer { editor: targets_editor }
 
             CloneDeckDialog {
                 driver: driver,

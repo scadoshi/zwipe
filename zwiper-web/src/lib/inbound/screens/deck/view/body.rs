@@ -20,7 +20,7 @@ use components::{
     CART, Chip, DECK_SIDE_PX, DeckCardsView, DeckControls, DeckEditActions, DeckFacts,
     DeckFeatured, DeckFold, DeckHead, DeckPage, DeckRowHost, DeckStackDrawer, DeckStats,
     DeckViewSwitch, DeckViewSwitchGhost, DockFilter, FeaturedCard, GroupBuyDialog, HoverStackHost,
-    ProfileRows, StackDetails, StoreDialog, deck_sections, use_group_buy, use_hover_stack,
+    ProfileRows, StackDetails, StoreDialog, Targets, deck_sections, use_group_buy, use_hover_stack,
     use_layer_presence, use_min_width, use_stack_details_sync, use_wide_crossing,
 };
 use dioxus::prelude::*;
@@ -115,6 +115,9 @@ pub(crate) fn DeckPageBody(
     stats: Option<StatsProfile>,
     metrics: Option<DeckMetrics>,
     land_target: Option<i32>,
+    // The Targets panel and what its pencil opens; a shared deck has neither.
+    #[props(default)] targets: Targets,
+    #[props(default)] on_edit_targets: Option<EventHandler<()>>,
     // The deck's store links, behind the dock's cart.
     deck_buy: Option<Vec<BuyLink>>,
     // Whether the store links are still on their way, the cart a ghost meanwhile.
@@ -460,7 +463,7 @@ pub(crate) fn DeckPageBody(
                 // The side column, one fold to a row: the stats with the Profile after Draw
                 // odds, then Warnings.
                 side: (!split).then(|| rsx! {
-                    DeckStats { stats: stats.clone(), metrics: metrics.clone(), land_target, currency, folded, describe_tag, on_examples, loading: !loaded, profile: profile_fold.clone() }
+                    DeckStats { stats: stats.clone(), metrics: metrics.clone(), land_target, targets: targets.clone(), on_edit_targets, currency, folded, describe_tag, on_examples, loading: !loaded, profile: profile_fold.clone() }
                     {warnings.clone()}
                 }),
                 // Below the breakpoint, the side column's order: the stats and the Profile two
@@ -473,7 +476,7 @@ pub(crate) fn DeckPageBody(
                         class: if profile_back > 0 { "content-enter deck-profile-body" } else { "deck-profile-body" },
                         style: "display: flex; flex-direction: column; gap: var(--panel-gap);",
                         div { class: "deck-stats",
-                            DeckStats { stats: stats.clone(), metrics: metrics.clone(), land_target, currency, folded, describe_tag, on_examples, loading: !loaded, profile: profile_fold.clone() }
+                            DeckStats { stats: stats.clone(), metrics: metrics.clone(), land_target, targets: targets.clone(), on_edit_targets, currency, folded, describe_tag, on_examples, loading: !loaded, profile: profile_fold.clone() }
                         }
                         {warnings.clone()}
                     }

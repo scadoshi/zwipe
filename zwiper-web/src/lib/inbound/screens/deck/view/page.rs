@@ -11,7 +11,8 @@
 
 use components::icons::{DockIcon, EditIcon, MINUS, PLUS, UNDO};
 use components::{
-    DeckFacts, DeckMoreActions, DeckRowHost, MoreMenu, PickedCopy, use_stack_details,
+    DeckFacts, DeckMoreActions, DeckRowHost, DeckTargetsDrawer, MoreMenu, PickedCopy, Targets,
+    TargetsSave, use_stack_details, use_targets_editor,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -20,6 +21,7 @@ use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::DeckEntry;
 use zwipe_ui::deck::profile::DeckInfo;
+use zwipe_ui::deck::targets;
 use zwipe_ui::deck::view::{DeckView, StatsProfile};
 use zwipe_ui::deck_cards::stacks::Reveal;
 use zwipe_ui::filter::picker::Sources;
@@ -36,6 +38,7 @@ use crate::inbound::cards::card_row::use_kept_card_overlays;
 use crate::inbound::cards::otag::use_otag_reveals;
 use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::stack_view::{use_cards_view, use_stack_details_sync};
+use crate::inbound::chrome::authed::use_authed;
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog};
 use crate::inbound::router::Route;
 use crate::inbound::screens::deck::cards::editor::{Editor, use_deck_editor, use_deck_row_host};
@@ -178,6 +181,35 @@ pub fn DeckWidePage(
         }),
         ..fixes
     };
+    // The Card targets drawer over the page. A save lands on the profile the panel reads.
+    let authed = use_authed();
+    let save_targets = use_callback(move |save: TargetsSave| {
+        let TargetsSave {
+            deck_id,
+            update,
+            editor,
+        } = save;
+        let (mut profile, mut deck) = (profile, deck);
+        spawn(async move {
+            let saved = authed
+                .run("save_profile", |c, s| async move {
+                    c.update_deck_profile(deck_id, &update.request, &s).await
+                })
+                .await;
+            let Some(saved) = saved else {
+                editor.failed(update.ticket);
+                return;
+            };
+            if let Some(held) = profile.write().as_mut() {
+                targets::take_targets(held, &saved);
+            }
+            if let Some(held) = deck.write().as_mut() {
+                targets::take_targets(&mut held.deck_profile, &saved);
+            }
+            editor.saved(update.ticket);
+        });
+    });
+    let targets_editor = use_targets_editor(save_targets);
     let held_profile = profile();
     let format = held_profile.as_ref().and_then(|p| p.format);
     let oathbreaker = format.is_some_and(|f| f.has_signature_spell());
@@ -227,6 +259,9 @@ pub fn DeckWidePage(
     let facts = held_profile
         .as_ref()
         .map(|p| DeckFacts::of_profile(p, metrics.as_ref(), shown).with_warnings(warned));
+    let target_bars = held_profile.as_ref().map_or(Targets::Loading, |p| {
+        Targets::Loaded(targets::target_bars(p, metrics.as_ref()))
+    });
     let land_target = held_profile.as_ref().and_then(|p| p.land_target);
     let stats = held_profile.as_ref().map(StatsProfile::from);
     // On a phone, the Profile, read from the cards as edited here, as the wide page's facts are,
@@ -297,6 +332,12 @@ pub fn DeckWidePage(
             stats,
             metrics,
             land_target,
+            targets: target_bars,
+            on_edit_targets: move |()| {
+                if let Some(held) = profile.peek().as_ref() {
+                    targets_editor.open(held);
+                }
+            },
             deck_buy,
             buy_open: Some(buy_open),
             actions: Some(ed.edit_actions()),
@@ -372,6 +413,7 @@ pub fn DeckWidePage(
                 }
             },
             extra: rsx! {
+                DeckTargetsDrawer { editor: targets_editor }
                 OneTimeHintDialog { hint: OneTimeHint::DeckCards, open: hint_open }
                 ImportDeckDrawer { deck_id, open: import_open, on_imported: ed.reload }
                 ExportDeckDrawer { deck_id, open: export_open }

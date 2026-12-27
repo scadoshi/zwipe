@@ -203,6 +203,7 @@ mod swipe_lean;
 mod swipe_panel;
 pub mod swipe_stack;
 mod tag_selector;
+mod target_bars;
 #[cfg(test)]
 mod test_render;
 mod theme;
@@ -283,7 +284,10 @@ pub use deck_cards_view::{
 pub use deck_drawer::{DeckDrawerBody, DeckDrawerGhost, DeckDrawerSheet, DeckOpener};
 pub use deck_entry::{DeckEntry, DeckGroups, DeckUngrouped};
 pub use deck_fold_ghost::{DeckBandsGhost, DeckFoldGhost, DeckProfileGhost};
-pub use deck_form::{DeckFields, DeckFormPickers, DeckFormSkeleton};
+pub use deck_form::{
+    DeckFields, DeckFormPickers, DeckFormSkeleton, DeckTargetsDrawer, TargetsEditor, TargetsSave,
+    use_targets_editor,
+};
 pub use deck_group::DeckGroupSection;
 pub use deck_head_ghost::{DeckHeadGhost, FeaturedRowGhost, GhostWords};
 pub use deck_hover_keys::{DeckHoverKeys, use_deck_hover_keys};
@@ -438,6 +442,7 @@ pub use swipe_labels::{ADD_LABELS, REMOVE_LABELS, SELECT_LABELS, SwipeLabels, To
 pub use swipe_lean::{Lean, SwipeArrows};
 pub use swipe_panel::{PanelSide, SwipePanel};
 pub use tag_selector::{PickOrder, TagChoice, TagSearch, TagSelector};
+pub use target_bars::Targets;
 pub use theme::{foil_effect_class, game_colors_class, theme_from_settings};
 #[cfg(feature = "toast")]
 pub use toast_bridge::raise_toast;

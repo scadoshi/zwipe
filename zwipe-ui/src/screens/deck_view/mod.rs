@@ -13,6 +13,7 @@ use zwipe_core::domain::deck::{Deck, DeckEntry, DeckProfile, DeckWarning};
 use zwipe_core::domain::user::hints::OneTimeHint;
 
 use crate::buy;
+use crate::deck::targets;
 use crate::deck::view::{self, Done};
 use crate::deck::warning::{self, Fix};
 use crate::generation::{Generation, Ticket};
@@ -107,13 +108,15 @@ pub const KEPT_CHIPS: &str = "deck";
 /// One section under the profile, in the order [`State::sections`] lists them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Section {
+    /// The card targets, a bar each.
+    Targets,
     /// The price target and running prices, with the currency chips.
     Budget,
     /// Deck, oracle and other tags.
     Tags,
     /// Average power and toughness, the type and role charts.
     Distributions,
-    /// Lands, average mana value, curve, colors and mana fulfillment.
+    /// Average mana value, curve, colors and mana fulfillment.
     Mana,
     /// The draw odds table.
     DrawOdds,
@@ -123,7 +126,8 @@ pub enum Section {
 
 impl Section {
     /// Every section, top to bottom.
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
+        Self::Targets,
         Self::Budget,
         Self::Tags,
         Self::Distributions,
@@ -136,6 +140,7 @@ impl Section {
     #[must_use]
     pub fn title(self) -> &'static str {
         match self {
+            Self::Targets => "Targets",
             Self::Budget => "Budget",
             Self::Tags => "Tags",
             Self::Distributions => "Distributions",
@@ -803,6 +808,9 @@ impl State {
                 DeckMetrics::from_entries_and_command_zone(&deck.entries, &deck.command_zone_cards)
             });
         self.warned |= !deck.warnings.is_empty();
+        if let Fetched::Loaded(profile) = &mut self.profile.value {
+            targets::take_targets(profile, &deck.deck_profile);
+        }
         self.deck.value = Fetched::Loaded(Loaded { deck, metrics });
     }
 
@@ -1139,7 +1147,7 @@ impl State {
 
     /// The sections with something to show, in order. Empty until the profile loads.
     ///
-    /// Budget shows with a price target or metrics, Tags with any tag, Distributions and Draw odds with a mainboard card, Mana with a mainboard card or a land target, Warnings with any warning or unpriced card.
+    /// Budget shows with a price target or metrics, Tags with any tag, Targets once the deck loads, Distributions, Mana and Draw odds with a mainboard card, Warnings with any warning or unpriced card.
     #[must_use]
     pub fn sections(&self) -> Vec<Section> {
         let Some(profile) = self.profile() else {
@@ -1151,8 +1159,8 @@ impl State {
             .filter(|section| match section {
                 Section::Budget => view::has_budget(profile, self.metrics().is_some()),
                 Section::Tags => view::tag_count(profile) > 0,
-                Section::Distributions | Section::DrawOdds => charted,
-                Section::Mana => charted || profile.land_target.is_some(),
+                Section::Distributions | Section::Mana | Section::DrawOdds => charted,
+                Section::Targets => self.deck().is_some(),
                 Section::Warnings => {
                     self.warned || !self.warnings().is_empty() || !self.unpriced_cards().is_empty()
                 }
@@ -1175,16 +1183,18 @@ impl State {
         match section {
             Section::Tags => self.profile().map(|p| view::tag_count(p).to_string()),
             Section::Warnings => Some(self.warnings_count().to_string()),
-            Section::Budget | Section::Distributions | Section::Mana | Section::DrawOdds => None,
+            Section::Targets
+            | Section::Budget
+            | Section::Distributions
+            | Section::Mana
+            | Section::DrawOdds => None,
         }
     }
 
-    /// Whether a skeleton stands in for the stats: the deck is on its first fetch, Mana isn't showing, and the deck could have stats.
+    /// Whether a skeleton stands in for the stats: the deck is on its first fetch and the deck could have stats.
     #[must_use]
     pub fn stats_loading(&self) -> bool {
-        self.deck_loading()
-            && !self.sections().contains(&Section::Mana)
-            && self.profile().is_some_and(view::metrics_possible)
+        self.deck_loading() && self.profile().is_some_and(view::metrics_possible)
     }
 
     /// The currency the Budget section's running prices read in.

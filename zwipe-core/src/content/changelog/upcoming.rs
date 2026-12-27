@@ -13,7 +13,7 @@ pub const UPCOMING: &[Release] = &[
         version: Version::new(1, 39, 0),
         date: None,
         entries: &[
-            "Card targets, a count to aim for on a deck's lands, ramp, card draw, removal and board wipes, with defaults you can change",
+            "Card targets, a count to aim for on a deck's lands, ramp, card draw, removal and board wipes, with defaults you can change and a bar for each on the deck page",
             "A commander deck's swipe pile deals more of what the deck is short on",
             "Kinds of cards you keep adding to a commander deck come up more for the rest of the day, and kinds you keep skipping come up less",
             "The swipe pile no longer ranks a card by how often other players keep it",

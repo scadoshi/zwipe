@@ -3622,6 +3622,26 @@ h1.changelog-title {
     color: var(--text-primary);
 }
 
+/* The Targets panel's rows: the target's name in the pip's place, in one
+   column so every track starts and ends together, with room for a fraction
+   at the end. In the side column the names keep their own narrower column. */
+.target-bars {
+    --chart-label-w: 4.5rem;
+    --color-bar-count-width: 3.5rem;
+}
+
+.color-bar-row > .target-bar-name {
+    flex: 0 0 var(--chart-label-w);
+}
+
+.target-bars .color-bar-count {
+    white-space: nowrap;
+}
+
+.target-bar-none {
+    flex: 1;
+}
+
 /* The ghost rows stand as tall as the real ones: the pip ghost is the pip's
    box and the track keeps its height under the app's skeleton rule. */
 .color-bar-pip-ghost,
@@ -6143,6 +6163,16 @@ html.keyboard-up .swipe-dock-pair {
         justify-self: end;
     }
 
+    /* The rows sit in by the panel's padding, a little more than a chart's, so
+       a narrower count ends their tracks on the charts' own edge. */
+    .deck-side .target-bars {
+        --chart-count-w: 3.25rem;
+    }
+
+    .deck-side .target-bars .color-bar-row > .target-bar-name {
+        justify-self: start;
+    }
+
     /* A fulfillment row splits the count column between its check and its
        share, so the share still ends at the counts' right edge. */
     .deck-side .color-bar-row.fulfillment-row {
@@ -7371,6 +7401,12 @@ h3.group-heading {
     align-self: center;
 }
 
+/* The toggle's own padding is the pencil's gap from the title, the gap a
+   chart's ? has from its label. */
+.group-head .deck-fold-accessory:has(> .heading-edit) {
+    margin-left: -0.5rem;
+}
+
 /* A word button in a heading; an icon button keeps its square, or the side
    padding would squeeze its icon. */
 .group-head .btn-action:not(.btn-icon) {
@@ -7397,10 +7433,11 @@ h3.group-heading {
 /* ---- More options (orangui::MoreMenu) ----
    The kit's own rules for the dots button and its menu are the first in this
    sheet; these are Zwipe's additions to them. */
-/* Beside a heading (a deck's name, a section's title) the dots are the size of
+/* Beside a heading (a deck's name, a section's title) the dots, and the pencil
+   of a panel's title, are the size of
    the heading's `?`: the button scale's sm step, with a hit area that reaches
    past the square to 44px tall and half a gap to each side. */
-:is(.deck-head-name-tail, .home-section-head) > .more-menu-button {
+:is(:is(.deck-head-name-tail, .home-section-head) > .more-menu-button, .group-head .heading-edit) {
     --control-h: var(--control-sm, 1.625rem);
     position: relative;
     width: var(--control-h);
@@ -7409,13 +7446,13 @@ h3.group-heading {
     min-height: var(--control-h);
 }
 
-:is(.deck-head-name-tail, .home-section-head) > .more-menu-button::before {
+:is(:is(.deck-head-name-tail, .home-section-head) > .more-menu-button, .group-head .heading-edit)::before {
     content: "";
     position: absolute;
     inset: calc((var(--control-h) - 2.75rem) / 2) calc(-1 * var(--space-1));
 }
 
-:is(.deck-head-name-tail, .home-section-head) > .more-menu-button .action-dock-icon {
+:is(:is(.deck-head-name-tail, .home-section-head) > .more-menu-button, .group-head .heading-edit) .action-dock-icon {
     width: var(--control-icon-sm, 1rem);
     height: var(--control-icon-sm, 1rem);
 }

@@ -334,7 +334,7 @@ fn PickerDrawer(
 /// Asks before a picker's Back throws its picks away, while the model asks: Keep stays in the
 /// picker, Discard puts back what it opened on.
 #[component]
-fn DiscardAsk(model: ReadSignal<State>, on_action: EventHandler<Action>) -> Element {
+pub(super) fn DiscardAsk(model: ReadSignal<State>, on_action: EventHandler<Action>) -> Element {
     let mut open = use_signal(|| false);
     use_effect(move || {
         if model.read().is_asking_discard() {
