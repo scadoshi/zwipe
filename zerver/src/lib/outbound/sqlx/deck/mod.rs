@@ -1623,36 +1623,28 @@ impl DeckRepository for Postgres {
         // The deck's current total, read under the lock.
         let card_count = deck_total(&mut tx, deck_id).await.map_err(db)?;
 
-        // Post-import total: in replace mode a deck board present in the import
-        // becomes exactly the imported list; in add mode the upsert replaces
-        // quantities for re-imported oracle_ids, so subtract that overlap.
-        let import_total: i64 = batch.iter().map(|row| i64::from(row.quantity)).sum();
-        let post_import_total: Option<i64> = if mode.is_replace() {
-            if batch.iter().any(|row| row.board == Board::Deck) {
-                Some(
-                    batch
-                        .iter()
-                        .filter(|row| row.board == Board::Deck)
-                        .map(|row| i64::from(row.quantity))
-                        .sum(),
-                )
-            } else {
-                Some(card_count)
-            }
+        // Copies the import takes away: the upsert overwrites a card it names on whichever board
+        // holds it, and replace mode also clears every board it names.
+        let import_oracle_ids: Vec<uuid::Uuid> = batch.iter().map(|row| row.oracle_id).collect();
+        let cleared_boards: Vec<String> = if mode.is_replace() {
+            batch
+                .iter()
+                .map(|row| row.board.display_name().to_string())
+                .collect()
         } else {
-            let import_oracle_ids: Vec<uuid::Uuid> =
-                batch.iter().map(|row| row.oracle_id).collect();
-            let overlap_qty = sqlx::query_scalar!(
-                "SELECT COALESCE(SUM(quantity), 0) FROM deck_cards WHERE deck_id = $1 AND oracle_id = ANY($2) AND board = 'deck'",
-                deck_id,
-                &import_oracle_ids
-            )
-            .fetch_one(&mut *tx)
-            .await
-            .map_err(db)?
-            .unwrap_or(0);
-            add_mode_total(card_count, overlap_qty, import_total)
+            Vec::new()
         };
+        let outgoing: i64 = sqlx::query_scalar(
+            "SELECT COALESCE(SUM(quantity), 0) FROM deck_cards WHERE deck_id = $1 AND (oracle_id = ANY($2) OR board = ANY($3))",
+        )
+        .bind(deck_id)
+        .bind(&import_oracle_ids)
+        .bind(&cleared_boards)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(db)?;
+        let import_total: i64 = batch.iter().map(|row| i64::from(row.quantity)).sum();
+        let post_import_total = add_mode_total(card_count, outgoing, import_total);
         // A total past i64 is over any limit.
         if post_import_total.is_none_or(|total| total > card_limit) {
             return Err(if email_verified {
@@ -2127,8 +2119,8 @@ fn exceeds_card_limit(card_count: i64, adding: i64, card_limit: i64) -> bool {
         .is_none_or(|total| total > card_limit)
 }
 
-/// A deck's total after an add-mode import: the imported quantities replace
-/// the `overlap` already in the deck. `None` when the total overflows `i64`.
+/// A deck's total after an import in either mode: the imported quantities replace
+/// the `overlap`, the copies the import takes away. `None` when the total overflows `i64`.
 fn add_mode_total(card_count: i64, overlap: i64, import_total: i64) -> Option<i64> {
     card_count.checked_sub(overlap)?.checked_add(import_total)
 }

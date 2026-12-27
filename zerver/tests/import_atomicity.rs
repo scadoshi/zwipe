@@ -358,3 +358,97 @@ async fn an_import_body_past_the_size_limit_is_refused(pool: sqlx::PgPool) {
         .await;
     assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
 }
+
+/// Posts an import of `text` and returns its status.
+async fn import(app: &TestApp, token: &str, deck_id: &str, text: &str, mode: &str) -> StatusCode {
+    let (status, _) = app
+        .post(
+            &import_deck_cards_route(deck_id.parse().unwrap()),
+            json!({ "text": text, "mode": mode }),
+            Some(token),
+        )
+        .await;
+    status
+}
+
+/// Seeds `count` lands named `name 0` and up.
+async fn seed_lands(pool: &sqlx::PgPool, name: &str, count: usize) {
+    let fixtures: Vec<_> = (0..count)
+        .map(|n| card(&format!("{name} {n}")).type_line("Land"))
+        .collect();
+    seed_cards(pool, &fixtures).await;
+}
+
+#[sqlx::test]
+async fn a_full_deck_takes_its_own_other_boards_again(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (token, did) = deck_for(&app, "fullboards").await;
+    seed_lands(&pool, "Main", 5).await;
+    seed_lands(&pool, "Spare", 2).await;
+
+    // 495 on the mainboard and 5 across the other two: exactly the cap of 500.
+    let others = "// Sideboard\n3 Spare 0\n// Maybeboard\n2 Spare 1";
+    let full = format!("{}\n{others}", lines("Main", 5));
+    let status = import(&app, &token, &did, &full, "add").await;
+    assert_eq!(status, StatusCode::OK, "filling the deck");
+    assert_eq!(total_quantity(&pool, &did).await, 500);
+
+    let status = import(&app, &token, &did, others, "add").await;
+    assert_eq!(status, StatusCode::OK, "the same cards add no copies");
+    assert_eq!(total_quantity(&pool, &did).await, 500);
+
+    let one_more = "// Sideboard\n4 Spare 0";
+    let status = import(&app, &token, &did, one_more, "add").await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "501 cards");
+    assert_eq!(total_quantity(&pool, &did).await, 500);
+}
+
+#[sqlx::test]
+async fn replace_counts_the_boards_it_leaves_alone(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (token, did) = deck_for(&app, "otherboards").await;
+    seed_lands(&pool, "Side", 2).await;
+    seed_lands(&pool, "Main", 4).await;
+
+    let side = format!("// Sideboard\n{}", lines("Side", 2));
+    let status = import(&app, &token, &did, &side, "add").await;
+    assert_eq!(status, StatusCode::OK, "198 on the sideboard");
+
+    let status = import(&app, &token, &did, &lines("Main", 4), "replace").await;
+    assert_eq!(
+        status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "396 on the mainboard beside 198 on the sideboard"
+    );
+    assert_eq!(total_quantity(&pool, &did).await, 198, "nothing written");
+
+    let status = import(&app, &token, &did, &lines("Main", 3), "replace").await;
+    assert_eq!(status, StatusCode::OK, "297 beside 198");
+    assert_eq!(total_quantity(&pool, &did).await, 495);
+}
+
+#[sqlx::test]
+async fn replace_counts_a_card_that_changes_boards_once(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (token, did) = deck_for(&app, "boardmover").await;
+    seed_lands(&pool, "Main", 5).await;
+    seed_lands(&pool, "Extra", 1).await;
+    let status = import(&app, &token, &did, &lines("Main", 5), "add").await;
+    assert_eq!(status, StatusCode::OK, "495 on the mainboard");
+
+    // Only the sideboard is named, so the mainboard keeps its other 396.
+    let over = "// Sideboard\n99 Main 0\n6 Extra 0";
+    let status = import(&app, &token, &did, over, "replace").await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "501 cards");
+    assert_eq!(total_quantity(&pool, &did).await, 495, "nothing written");
+
+    let fits = "// Sideboard\n99 Main 0\n5 Extra 0";
+    let status = import(&app, &token, &did, fits, "replace").await;
+    assert_eq!(status, StatusCode::OK, "500 cards, the moved one once");
+    assert_eq!(total_quantity(&pool, &did).await, 500);
+
+    // Back to the mainboard: the moved card leaves the sideboard, Extra stays there.
+    let status = import(&app, &token, &did, &lines("Main", 5), "replace").await;
+    assert_eq!(status, StatusCode::OK, "495 beside Extra's 5");
+    assert_eq!(total_quantity(&pool, &did).await, 500);
+}
