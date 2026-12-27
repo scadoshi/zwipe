@@ -1,5 +1,4 @@
 use super::*;
-use crate::toast::NORMAL;
 
 fn tag(slug: &str, description: Option<&str>) -> OracleTag {
     OracleTag {
@@ -72,18 +71,9 @@ fn a_failed_catalog_says_so_without_controls() {
 }
 
 #[test]
-fn every_failure_raises_the_error_toast() {
+fn retry_fetches_the_catalog_again() {
     let mut state = State::new();
-    let toast = Effect::Toast(Toast::new(ToastKind::Error, LOAD_FAILED_TOAST, NORMAL).carried());
-    assert_eq!(
-        state.update(Action::CatalogFailed),
-        std::slice::from_ref(&toast)
-    );
-    assert_eq!(
-        state.update(Action::CatalogFailed),
-        [toast],
-        "the app raises it each time the catalog lands failed"
-    );
+    assert_eq!(state.update(Action::Retry), [Effect::EnsureCatalog]);
 }
 
 #[test]
@@ -215,7 +205,6 @@ fn the_copy_matches_the_app() {
             TITLE,
             SEARCH_PLACEHOLDER,
             LOAD_FAILED,
-            LOAD_FAILED_TOAST,
             NO_DESCRIPTION,
             EXAMPLES,
             USE,
@@ -224,7 +213,6 @@ fn the_copy_matches_the_app() {
         [
             "Oracle tags",
             "Search tags or descriptions",
-            "Couldn't load Oracle tags. Close this and try again.",
             "Couldn't load Oracle tags",
             "No description yet",
             "Examples",
