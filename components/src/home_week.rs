@@ -8,21 +8,29 @@
 use dioxus::prelude::*;
 use zwipe_ui::screens::home::{self, DayBar, DayFill, Outcome, WeekTotals, WeekView};
 
+use crate::LoadFailed;
+
 /// How many days the chart holds, Monday to Sunday.
 const DAYS: usize = 7;
 
-/// The week chart for `week`: the chart, its ghost while the week loads, one line when it
-/// failed with none held, or nothing at all signed out.
+/// The week chart for `week`: the chart, its ghost while the week loads, the failure with
+/// `on_retry` when none is held, or nothing at all signed out.
 #[component]
-pub fn HomeWeek(week: WeekView) -> Element {
+pub fn HomeWeek(week: WeekView, #[props(default)] on_retry: Option<EventHandler>) -> Element {
     let loading = matches!(week, WeekView::Loading);
     let body = match week {
         WeekView::SignedOut => return rsx! {},
         WeekView::Loaded(totals) => chart(&totals),
         WeekView::Loading => ghost(),
         WeekView::Failed => rsx! {
-            div { class: "message-empty home-section-line",
-                span { class: "chip-note", {home::WEEK_FAILED} }
+            LoadFailed {
+                message: home::WEEK_FAILED,
+                on_retry: move |()| {
+                    if let Some(on_retry) = on_retry {
+                        on_retry.call(());
+                    }
+                },
+                class: "home-section-line",
             }
         },
     };
@@ -332,5 +340,16 @@ mod tests {
             "{html}"
         );
         assert!(!html.contains("home-week-body"), "{html}");
+    }
+
+    #[test]
+    fn a_failed_week_offers_retry_under_its_line() {
+        let html = render(&WeekView::Failed);
+        assert!(html.contains("load-failed"), "{html}");
+        assert!(html.contains(crate::load_failed::RETRY), "{html}");
+        assert!(
+            !render(&midweek(16, 10)).contains(crate::load_failed::RETRY),
+            "only a failed week"
+        );
     }
 }

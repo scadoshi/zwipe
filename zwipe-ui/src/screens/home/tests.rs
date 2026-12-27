@@ -2015,6 +2015,25 @@ fn a_failed_home_fetch_deals_the_hand_without_its_two_cards() {
 }
 
 #[test]
+fn retrying_a_failed_week_fetches_it_again_and_draws_it() {
+    let (mut state, effects) = load(cold());
+    let _ = state.update(Action::HomeFailed {
+        ticket: ticket_of(&effects, home_ticket),
+    });
+    assert_eq!(state.week(december(16)), WeekView::Failed);
+    let retry = state.update(Action::RetryWeek);
+    let [Effect::FetchHome(ticket)] = retry.as_slice() else {
+        panic!("retry: {retry:?}");
+    };
+    assert_eq!(state.week(december(16)), WeekView::Loading);
+    let _ = state.update(Action::HomeLoaded {
+        ticket: *ticket,
+        home: home_reply(vec![outcome_day(14, [1, 2, 3, 4])]),
+    });
+    assert!(matches!(state.week(december(16)), WeekView::Loaded(_)));
+}
+
+#[test]
 fn a_failed_home_refetch_keeps_what_is_held() {
     let (mut state, effects) = load(cold());
     let _ = state.update(Action::HomeLoaded {

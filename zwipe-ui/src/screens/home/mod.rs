@@ -646,6 +646,8 @@ pub enum Action {
     RetryDecks,
     /// Fetches the playstyle summary again after a failed load, from the colors bar's Retry.
     RetryPlayStyle,
+    /// Fetches Home's own data again after a failed load, from the week chart's Retry.
+    RetryWeek,
     /// Shows this scope's counters. Picking the one showing does nothing.
     PickScope {
         /// The scope picked.
@@ -1947,6 +1949,8 @@ enum Part {
     Decks,
     /// The playstyle summary.
     PlayStyle,
+    /// Home's own data, which the week chart draws from.
+    Week,
 }
 
 /// Where the featured card's fetch stands.
@@ -2212,6 +2216,7 @@ impl State {
             }
             Action::RetryDecks => return self.retry(Part::Decks).into_iter().collect(),
             Action::RetryPlayStyle => return self.retry(Part::PlayStyle).into_iter().collect(),
+            Action::RetryWeek => return self.retry(Part::Week).into_iter().collect(),
             Action::PickScope {
                 scope,
                 mine_fresh,
@@ -2433,6 +2438,11 @@ impl State {
                 Some(Effect::FetchPlayStyle(
                     self.generations.play_style.next_ticket(),
                 ))
+            }
+            Part::Week => {
+                self.week_failed = false;
+                self.replies.home = Reply::Pending;
+                Some(Effect::FetchHome(self.generations.home.next_ticket()))
             }
         }
     }

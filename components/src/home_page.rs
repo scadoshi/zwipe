@@ -23,8 +23,8 @@ use crate::{
 /// of its own on the page; where the header bar carries the title
 /// ([`TitleInHeader`](crate::TitleInHeader)) the line starts with the counts and the host puts the
 /// title in the bar. `on_hint` is the title's "?". `href` gives a destination's address for each link
-/// and `on_go` goes there; `on_scope` picks the counts' scope, `on_retry_decks` and
-/// `on_retry_play_style` fetch a failed part again, `on_colors_info` opens the colors bar's
+/// and `on_go` goes there; `on_scope` picks the counts' scope, `on_retry_decks`,
+/// `on_retry_play_style` and `on_retry_week` fetch a failed part again, `on_colors_info` opens the colors bar's
 /// hint, `on_inspect` takes the hand card to lift and `on_card_key` the hand's card keys ([`HomeHand`]) with `faces` the face each hand card shows and `on_step` the card a hand key moved to, and `on_flavor_expired` fires
 /// once when the featured card's countdown reaches zero.
 ///
@@ -49,6 +49,7 @@ pub fn HomePage(
     on_colors_info: EventHandler,
     on_inspect: EventHandler<HandCard>,
     on_flavor_expired: EventHandler,
+    #[props(default)] on_retry_week: Option<EventHandler>,
     #[props(default)] on_card_key: Option<EventHandler<(CardReadKey, HandCard)>>,
     #[props(default)] faces: Option<Signal<HashMap<Uuid, usize>>>,
     #[props(default)] on_step: Option<EventHandler<HandCard>>,
@@ -99,7 +100,7 @@ pub fn HomePage(
                     HomeRecentDecks { decks, href, on_go, on_retry: on_retry_decks, plain: new }
                 }
                 if has_activity {
-                    HomeWeek { week }
+                    HomeWeek { week, on_retry: on_retry_week }
                 }
                 div { class: "home-split-side",
                     HomeExplore { explore, href, on_go }

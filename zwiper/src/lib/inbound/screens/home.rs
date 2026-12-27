@@ -780,6 +780,7 @@ pub fn Home() -> Element {
                     },
                     on_retry_decks: move |()| driver.dispatch(Action::RetryDecks),
                     on_retry_play_style: move |()| driver.dispatch(Action::RetryPlayStyle),
+                    on_retry_week: move |()| driver.dispatch(Action::RetryWeek),
                     on_colors_info: move |()| hint.set(Some(HintTopic::HomeColors)),
                 }
             }
