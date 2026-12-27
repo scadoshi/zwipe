@@ -762,6 +762,52 @@
    ]
   },
   {
+   "name": "turn the lands target off",
+   "method": "PATCH",
+   "route": "/api/deck/{deck_id}",
+   "path": "/api/deck/{{new_deck}}",
+   "as": "tester",
+   "body": {
+    "name": "Wire Diff Three",
+    "targets_off": [
+     "lands"
+    ]
+   },
+   "mask": [
+    "/created_at",
+    "/id",
+    "/updated_at"
+   ]
+  },
+  {
+   "name": "save as an older client with lands off",
+   "method": "PATCH",
+   "route": "/api/deck/{deck_id}",
+   "path": "/api/deck/{{new_deck}}",
+   "as": "tester",
+   "body": {
+    "name": "Wire Diff Three",
+    "land_target": 35
+   },
+   "mask": [
+    "/created_at",
+    "/id",
+    "/updated_at"
+   ]
+  },
+  {
+   "name": "deck profile with lands off after the older client's save",
+   "method": "GET",
+   "route": "/api/deck/profile/{deck_id}",
+   "path": "/api/deck/profile/{{new_deck}}",
+   "as": "tester",
+   "mask": [
+    "/created_at",
+    "/id",
+    "/updated_at"
+   ]
+  },
+  {
    "name": "zero every card target",
    "method": "PATCH",
    "route": "/api/deck/{deck_id}",
