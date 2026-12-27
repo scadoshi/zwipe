@@ -1622,6 +1622,35 @@ fn undoing_a_promote_that_then_fails_sends_nothing() {
     assert_eq!(top(&state).as_deref(), Some("Maybe"));
 }
 
+#[test]
+fn a_promote_refused_after_its_undo_says_not_added() {
+    let mut state = maybeboard_of_one();
+    let promoted = state.update(Action::Swipe(Direction::Right));
+    let _undo = state.update(Action::Undo);
+    let refused = state.update(Action::Failed {
+        ticket: ticket_of(&promoted),
+    });
+    assert_eq!(
+        refused,
+        [Effect::Quiet(Toast::quick(ToastKind::Error, NOT_ADDED))],
+        "the chip gives up Added, as after a refused add"
+    );
+}
+
+#[test]
+fn an_undone_promote_refused_under_a_new_one_leaves_the_word_to_it() {
+    let mut state = maybeboard_of_one();
+    let first = state.update(Action::Swipe(Direction::Right));
+    let _undo = state.update(Action::Undo);
+    let _again = state.update(Action::Swipe(Direction::Right));
+    assert_eq!(
+        state.update(Action::Failed {
+            ticket: ticket_of(&first),
+        }),
+        NOTHING
+    );
+}
+
 /// A commander deck of one main deck card with `maybe` on the maybeboard.
 fn deck_with_maybes(maybe: &[&str]) -> Deck {
     let mut built = commander_deck(&[&["Main"], maybe].concat());

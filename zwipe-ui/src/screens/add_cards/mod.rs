@@ -1224,14 +1224,9 @@ impl State {
                 self.stack.insert_current(*card);
                 vec![Effect::Quiet(Toast::quick(ToastKind::Error, NOT_SKIPPED))]
             }
-            // Undone while it was out, and it never went through: the card is on the
-            // maybeboard still, where the undo already shows it, so nothing is sent.
             Some(Pending::Promote {
                 undone: Some(card), ..
-            }) => {
-                self.back_on_maybeboard(*card);
-                Vec::new()
-            }
+            }) => self.undone_promote_refused(*card),
             // The move never happened: the swipe leaves the history and the card comes back on
             // top, for another try, unless a Refresh already dealt it.
             Some(Pending::Promote {
@@ -1264,6 +1259,21 @@ impl State {
             ) => vec![Effect::RecordUndo { deck_id, action }],
             _ => Vec::new(),
         }
+    }
+
+    /// Settles a refused move of `card` to the deck, undone while it was out. The card is on the
+    /// maybeboard still, where the undo already shows it, so nothing is sent. The chip says so,
+    /// unless the card has been swiped to the deck again since.
+    fn undone_promote_refused(&mut self, card: Card) -> Vec<Effect> {
+        let card_id = card.scryfall_data.id;
+        let again = self.waiting.iter().any(|(_, pending)| {
+            matches!(pending, Pending::Promote { card, .. } if card.scryfall_data.id == card_id)
+        });
+        self.back_on_maybeboard(card);
+        if again {
+            return Vec::new();
+        }
+        vec![Effect::Quiet(Toast::quick(ToastKind::Error, NOT_ADDED))]
     }
 
     /// Switches source: remembers the leaving filter and takes the entering one, or its default.
