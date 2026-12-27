@@ -243,6 +243,14 @@ jobs:
           mv "$public/404/index.html" "$public/404.html"
           rmdir "$public/404"
 
+      - name: Check the links from emails
+        # Opens a verify, confirm email, reset and unsubscribe link on this
+        # build in the runner's own Chrome and fails unless each page sends
+        # its link's own token, so a red check stops the deploy. The script
+        # ends itself after 150 seconds; the step timeout is the backstop.
+        timeout-minutes: 4
+        run: node zcripts/web/links_check.mjs target/dx/zite/release/web/public
+
       - name: Upload the site
         # upload-pages-artifact packs the build as one tarball artifact named
         # github-pages; the Cloudflare job below unpacks it. Nothing deploys to
