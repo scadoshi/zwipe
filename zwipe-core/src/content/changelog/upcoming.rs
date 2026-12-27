@@ -50,7 +50,7 @@ pub const UPCOMING: &[Release] = &[
             "A tag's example cards offer Retry when more can't load, instead of saying none are left",
             "Going back from Log in returns to the screen you came from instead of opening Log in again",
             "A card's row opens the card wherever you press it, right out to its edges",
-            "A deck that can't load, or can't read its commander, offers Retry, from Remove too, and one already on screen stays there when it can't refresh",
+            "A deck that can't load, or can't read its commander, offers Retry, from Edit and Remove too, and one already on screen stays there when it can't refresh",
             "A tag picked for a deck lights up where it is in the list instead of moving to the top, and on a phone its × takes it off again",
             "Switching Activity between You and All on Home glides what sits beside the counts instead of jerking it sideways, and a count of zero shows as 0",
             "A two-faced card and its details turn together while you swipe",

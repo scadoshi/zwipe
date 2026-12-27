@@ -3,7 +3,7 @@
 //! What the form knows and does is `zwipe_ui::screens::deck_form`; this file draws its state, opens the swipe pickers and performs its effects.
 
 use components::{
-    DeckFields, DeckFormPickers, DeckFormSkeleton, DockAction, LeaveCopy, TOAST_NORMAL,
+    DeckFields, DeckFormPickers, DeckFormSkeleton, DockAction, LeaveCopy, LoadFailed, TOAST_NORMAL,
     ToastOptions, Toasts, icons, use_toast,
 };
 use dioxus::prelude::*;
@@ -17,6 +17,7 @@ use zwipe_core::domain::deck::DeckTagView;
 use zwipe_ui::deck::form::{self, Slot};
 use zwipe_ui::deck::targets;
 use zwipe_ui::generation::Ticket;
+use zwipe_ui::screens::deck_cards;
 use zwipe_ui::screens::deck_form::{
     self as model, Action, Destination, Effect, Open, State, Status,
 };
@@ -410,9 +411,7 @@ pub(crate) fn DeckForm(open: Open) -> Element {
                             }
                         },
                         Status::Failed => rsx! {
-                            div { class: "message-empty",
-                                span { class: "chip-note", {model::LOAD_FAILED} }
-                            }
+                            LoadFailed { message: deck_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
                         },
                         Status::Loading => rsx! { DeckFormSkeleton {} }
                     }

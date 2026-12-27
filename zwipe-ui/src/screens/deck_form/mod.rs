@@ -39,7 +39,7 @@ pub const CREATE_TITLE: &str = "Create deck";
 /// Edit's title.
 pub const EDIT_TITLE: &str = "Edit deck";
 
-/// The line in place of the form when Edit's deck failed to load.
+/// Edit's words for a deck that failed to load. The form shows [`crate::screens::deck_cards::LOAD_FAILED`], as every deck screen does.
 pub const LOAD_FAILED: &str = "Couldn't load deck";
 
 /// The toast for Save on Edit deck with nothing changed.
@@ -245,7 +245,7 @@ impl Mode {
 pub enum Status {
     /// The deck, or a command-zone card it names, is on its way: the form ghosts.
     Loading,
-    /// The deck failed to load: [`LOAD_FAILED`] in place of the form.
+    /// The deck failed to load: [`crate::screens::deck_cards::LOAD_FAILED`] with a Retry in place of the form, which sends [`Action::Retry`].
     Failed,
     /// The form draws. Create is always here.
     Ready,
@@ -279,6 +279,8 @@ pub enum Destination {
 pub enum Action {
     /// Opens the form, once, as the screen mounts.
     Load(Open),
+    /// Fetches Edit's deck again after its load failed.
+    Retry,
     /// Edit's deck arrived for the fetch holding `ticket`.
     Loaded {
         /// The ticket from the [`Effect::FetchDeck`] this answers.
@@ -706,6 +708,7 @@ impl State {
     fn dispatch(&mut self, action: Action) -> Vec<Effect> {
         match action {
             Action::Load(open) => self.load(open),
+            Action::Retry => self.retry(),
             Action::Loaded { ticket, profile } => self.loaded(ticket, &profile),
             Action::CountCards(bars) => {
                 self.target_bars = bars;
@@ -720,10 +723,7 @@ impl State {
                 self.name_taken(ticket);
                 Vec::new()
             }
-            Action::Gone { ticket } => {
-                self.failed(ticket);
-                vec![Effect::Replace(Destination::DeckList)]
-            }
+            Action::Gone { ticket } => self.gone(ticket),
             Action::Catalog(catalog) => {
                 self.catalog = catalog;
                 Vec::new()
@@ -1026,6 +1026,16 @@ impl State {
         }
     }
 
+    /// Fetches Edit's deck again if its load failed. Does nothing otherwise.
+    fn retry(&mut self) -> Vec<Effect> {
+        let (Mode::Edit(deck_id), Status::Failed) = (self.mode, self.status) else {
+            return Vec::new();
+        };
+        self.status = Status::Loading;
+        let ticket = self.request(Request::Deck);
+        vec![Effect::FetchDeck { ticket, deck_id }]
+    }
+
     fn loaded(&mut self, ticket: Ticket, profile: &DeckProfile) -> Vec<Effect> {
         if self.take(ticket) != Some(Request::Deck) {
             return Vec::new();
@@ -1098,6 +1108,12 @@ impl State {
         Vec::new()
     }
 
+    /// Settles a request that found no deck: the deck list takes the form's place.
+    fn gone(&mut self, ticket: Ticket) -> Vec<Effect> {
+        self.failed(ticket);
+        vec![Effect::Replace(Destination::DeckList)]
+    }
+
     fn failed(&mut self, ticket: Ticket) {
         if let Some(slot) = self.searches.holding(ticket) {
             let search = self.searches.get_mut(slot);
@@ -1159,6 +1175,7 @@ impl State {
             }
             Action::ClearOtherTags => self.values.other_tags.clear(),
             Action::Load(_)
+            | Action::Retry
             | Action::Loaded { .. }
             | Action::CountCards(_)
             | Action::CardLoaded { .. }
@@ -1217,6 +1234,7 @@ impl State {
                 vec![Effect::Toast(adopted.toast())]
             }
             Action::Load(_)
+            | Action::Retry
             | Action::Loaded { .. }
             | Action::CountCards(_)
             | Action::CardLoaded { .. }
@@ -1307,6 +1325,7 @@ impl State {
             }
             Action::PickSwiped { slot, card } => self.pick(slot, *card),
             Action::Load(_)
+            | Action::Retry
             | Action::Loaded { .. }
             | Action::CountCards(_)
             | Action::CardLoaded { .. }

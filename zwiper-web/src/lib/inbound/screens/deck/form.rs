@@ -5,7 +5,9 @@
 //! performs its effects.
 
 use components::icons::{CHECK, DockIcon};
-use components::{DeckFields, DeckFormPickers, DeckFormSkeleton, LeaveCopy, TOAST_NORMAL};
+use components::{
+    DeckFields, DeckFormPickers, DeckFormSkeleton, LeaveCopy, LoadFailed, TOAST_NORMAL,
+};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use dioxus_primitives::toast::{ToastOptions, Toasts, use_toast};
@@ -18,6 +20,7 @@ use zwipe_ui::commander::deal::Door;
 use zwipe_ui::deck::form::Slot;
 use zwipe_ui::deck::targets;
 use zwipe_ui::generation::Ticket;
+use zwipe_ui::screens::deck_cards;
 use zwipe_ui::screens::deck_form::{
     self as model, Action, Destination, Effect, Mode, Open, State, Status,
 };
@@ -395,7 +398,7 @@ fn DeckForm(open: Open) -> Element {
                         DeckFields { model, name, on_action: dispatch, on_swipe: move |slot| swipe_open(swipes, slot).set(true) }
                     },
                     Status::Failed => rsx! {
-                        p { class: "text-muted", {model::LOAD_FAILED} }
+                        LoadFailed { message: deck_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
                     },
                     Status::Loading => rsx! { DeckFormSkeleton {} },
                 }

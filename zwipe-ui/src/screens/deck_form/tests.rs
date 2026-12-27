@@ -257,6 +257,40 @@ fn a_failed_deck_load_shows_the_failure_line() {
 }
 
 #[test]
+fn retry_fetches_a_deck_that_failed_to_load_until_it_lands() {
+    let profile = deck_profile("Back");
+    let (mut state, first) = edit_loading(profile.id);
+    assert!(
+        state.update(Action::Retry).is_empty(),
+        "the load is still out"
+    );
+    let _ = state.update(Action::Failed { ticket: first });
+    let mut retry = || {
+        let effects = state.update(Action::Retry);
+        let [Effect::FetchDeck { ticket, deck_id }] = effects.as_slice() else {
+            panic!("Retry only fetches the deck: {effects:?}");
+        };
+        assert_eq!(*deck_id, profile.id);
+        assert_eq!(state.status(), Status::Loading, "the ghosts are back");
+        *ticket
+    };
+    let second = retry();
+    let _ = state.update(Action::Failed { ticket: second });
+    assert_eq!(state.status(), Status::Failed, "refused again");
+    let effects = state.update(Action::Retry);
+    let [Effect::FetchDeck { ticket, .. }] = effects.as_slice() else {
+        panic!("{effects:?}");
+    };
+    let _ = state.update(Action::Loaded {
+        ticket: *ticket,
+        profile: Box::new(profile),
+    });
+    assert_eq!(state.status(), Status::Ready);
+    assert_eq!(state.values().name, "Back");
+    assert!(state.update(Action::Retry).is_empty(), "the deck is in");
+}
+
+#[test]
 fn a_late_deck_reply_is_ignored() {
     let (mut state, ticket) = edit_loading(Uuid::new_v4());
     let _ = state.update(Action::Failed { ticket });

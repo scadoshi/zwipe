@@ -3,7 +3,7 @@
 //! Retry.
 
 /// Every source that draws a deck's load failure in place of a screen that changes the deck.
-const SCREENS: [(&str, &str); 2] = [
+const SCREENS: [(&str, &str); 4] = [
     (
         "Remove on the web",
         include_str!("../src/lib/inbound/screens/deck/cards/remove.rs"),
@@ -11,6 +11,14 @@ const SCREENS: [(&str, &str); 2] = [
     (
         "Remove in the app",
         include_str!("../../zwiper/src/lib/inbound/screens/deck/card/remove.rs"),
+    ),
+    (
+        "Edit on the web",
+        include_str!("../src/lib/inbound/screens/deck/form.rs"),
+    ),
+    (
+        "Edit in the app",
+        include_str!("../../zwiper/src/lib/inbound/screens/deck/components/deck_form.rs"),
     ),
 ];
 
