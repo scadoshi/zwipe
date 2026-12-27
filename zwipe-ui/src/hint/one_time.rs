@@ -8,6 +8,7 @@ use zwipe_core::domain::user::hints::OneTimeHint;
 
 use super::{Block, HintContent, KeyIcon, Role, bullet, emph, example, icon_key, key, line, text};
 use crate::deck::form::Slot;
+use crate::screens::add_cards::Source;
 use crate::screens::{deck_form, set_list};
 
 /// Which overlay the Swipe select hint opens over; its copy changes with it.
@@ -145,6 +146,38 @@ pub fn add_deck_cards(layout: DeckLayout) -> HintContent {
             bullet(dock),
         ],
     )
+}
+
+/// The Add swipe hint while the pile is the deck's maybeboard, for its `layout`: that pile has no
+/// up swipe and no Synergy, a skip only cycles, and Refresh reloads it instead of searching.
+fn add_from_maybeboard(layout: DeckLayout) -> HintContent {
+    let mut blocks = vec![bullet(vec![
+        text("Swipe "),
+        emph("right", Role::Success),
+        text(" adds, "),
+        emph("left", Role::Plain),
+        text(" skips, "),
+        emph("down", Role::Plain),
+        text(" or "),
+        icon_key(KeyIcon::ArrowDown),
+        text(" undoes"),
+    ])];
+    if layout == DeckLayout::Narrow {
+        blocks.push(bullet(vec![
+            icon_key(KeyIcon::Eye),
+            text(" shows the card's details, and the deck count opens the deck"),
+        ]));
+    }
+    content("Swipe to build", blocks)
+}
+
+/// The Add swipe hint for the pile `source` deals, for its `layout`.
+#[must_use]
+pub fn add_from(source: Source, layout: DeckLayout) -> HintContent {
+    match source {
+        Source::Search => add_deck_cards(layout),
+        Source::Maybeboard => add_from_maybeboard(layout),
+    }
 }
 
 /// The first-deck hint for the deck page's `layout`.
@@ -735,6 +768,25 @@ mod tests {
                 "refresh runs the search again, eye shows the card's details, and the deck count opens the deck"
             ),
         );
+    }
+
+    #[test]
+    fn the_maybe_pile_s_add_hint_holds_only_what_is_true_there() {
+        assert_eq!(
+            add_from(Source::Maybeboard, DeckLayout::Narrow).plain(),
+            [
+                "Swipe right adds, left skips, down or arrow-down undoes",
+                "eye shows the card's details, and the deck count opens the deck",
+            ]
+            .join("\n")
+        );
+        assert_eq!(
+            add_from(Source::Maybeboard, DeckLayout::Wide).plain(),
+            "Swipe right adds, left skips, down or arrow-down undoes"
+        );
+        for layout in [DeckLayout::Narrow, DeckLayout::Wide] {
+            assert_eq!(add_from(Source::Search, layout), add_deck_cards(layout));
+        }
     }
 
     #[test]

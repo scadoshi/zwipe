@@ -981,6 +981,6 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
             config: panel_config,
             on_apply: apply_filter,
         }
-        AddCardsHintDialog { open: hint_open }
+        AddCardsHintDialog { open: hint_open, source: at }
     }
 }

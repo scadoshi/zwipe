@@ -14,6 +14,7 @@ use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 pub use zwipe_core::domain::user::models::hints::OneTimeHint;
 use zwipe_ui::hint::{SwipeSelectMode, one_time};
+use zwipe_ui::screens::add_cards::Source;
 
 use crate::inbound::session::ensure_fresh::ensure_fresh;
 use crate::outbound::session_store::SessionStore;
@@ -124,15 +125,15 @@ pub fn DeckListHintDialog(open: Signal<bool>, title_on_page: bool) -> Element {
     }
 }
 
-/// The Add swipe hint for the window: the narrow screen's dock holds the eye and the deck count,
-/// the wide page shows the details and the deck beside the card.
+/// The Add swipe hint for the pile `source` deals and the window: the narrow screen's dock holds
+/// the eye and the deck count, the wide page shows the details and the deck beside the card.
 #[component]
-pub fn AddCardsHintDialog(open: Signal<bool>) -> Element {
+pub fn AddCardsHintDialog(open: Signal<bool>, source: Source) -> Element {
     let layout = one_time::DeckLayout::at(use_wide()());
     rsx! {
         ContentHintDialog {
             open,
-            content: one_time::add_deck_cards(layout),
+            content: one_time::add_from(source, layout),
             actions: guide_for_one_time(OneTimeHint::AddDeckCards),
         }
     }

@@ -6,6 +6,7 @@
 
 use std::collections::HashMap;
 
+use components::hint::{ContentHintDialog, guide_for_one_time};
 use components::icons::{self, BoltIcon, EyeIcon};
 use components::swipe_stack::{SwipeDock, use_swipe_control};
 use components::{
@@ -26,6 +27,7 @@ use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::card::UniversesBeyond;
 use zwipe_ui::filter::draft::{self, ResetRule, SheetConfig};
 use zwipe_ui::generation::Ticket;
+use zwipe_ui::hint::one_time::{self, DeckLayout};
 use zwipe_ui::screens::add_cards::{
     self, Action, Destination, Effect, Pile, Source, State, UndoClaim,
 };
@@ -40,7 +42,6 @@ use super::components::printing_sheet::PrintingSheet;
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::auth::ensure_session::EnsureFresh;
 use crate::inbound::components::card_filter::CardFilterPanel;
-use crate::inbound::components::hint_dialog::{self, OneTimeHintDialog};
 use crate::inbound::components::interactions::swipe::SwipeStack;
 use crate::inbound::components::interactions::swipe::direction::Direction;
 use crate::inbound::components::on_bump::use_on_bump;
@@ -50,7 +51,7 @@ use crate::inbound::components::swipe_screen::SwipeScreenBody;
 use crate::inbound::components::telemetry::flush_loop;
 use crate::inbound::components::telemetry::usage_buffer::UsageBuffer;
 use crate::inbound::components::telemetry::vocabulary::{DeckScreen, Screen, component, screen};
-use crate::inbound::components::ui_toast;
+use crate::inbound::components::{hint_dialog, ui_toast};
 use crate::inbound::router::Router;
 use crate::inbound::screens::deck::card::components::action_history::AddAction;
 use crate::inbound::screens::deck::card::components::add_stack_cache::{
@@ -1059,7 +1060,11 @@ fn AddFor(deck_id: Uuid) -> Element {
             }
 
             DeckDrawerSheet { open: deck_open, drawer: deck_drawer }
-            OneTimeHintDialog { open: driver.hint_open, hint: OneTimeHint::AddDeckCards }
+            ContentHintDialog {
+                open: driver.hint_open,
+                content: one_time::add_from(source, DeckLayout::Narrow),
+                actions: guide_for_one_time(OneTimeHint::AddDeckCards),
+            }
 
             CardFilterPanel {
                 open: filters_overlay_open,
