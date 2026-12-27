@@ -615,6 +615,9 @@ pub struct State {
     owed: bool,
     /// The cards whose removal this visit put on the undo log and no undo has taken back.
     logged: Vec<Uuid>,
+    /// The board each keep in the history was made on, oldest first, so its undo steps back only
+    /// the pile it stepped.
+    kept_on: Vec<BoardFilter>,
 }
 
 impl State {
@@ -721,6 +724,7 @@ impl State {
             Action::Restored { ticket, deck_card } => self.restored(ticket, *deck_card),
             Action::Refresh => {
                 self.stack.rewind();
+                self.kept_on.clear();
                 if self.filter.sort() == Some(CardSortKey::Random) {
                     self.rerun();
                 }
@@ -1074,7 +1078,55 @@ impl State {
         let dealt = self.dealt();
         self.stack.replace(dealt);
         if let Some(parked) = self.resume.take() {
+            let keeps = parked
+                .history
+                .iter()
+                .filter(|action| matches!(action, RemoveAction::Keep));
+            self.kept_on = keeps.map(|_| parked.board).collect();
             parked.resume(&mut self.stack);
+        }
+    }
+
+    /// Shows a card an undo sends back to `board`: on top of the pile when that board is the one
+    /// picked, entering from the side it left. Another board's pile keeps its top card and its
+    /// place, and only drops the card if it held it, since the card is leaving.
+    fn send_back(&mut self, card: &Card, board: Board, from: Direction) -> Option<Effect> {
+        if self.board.holds(board) {
+            self.stack.insert_current(card.clone());
+            return Some(Effect::Enter(from));
+        }
+        self.stack.drop_card(card.scryfall_data.id);
+        None
+    }
+
+    /// Brings the pile in line with the row of a card whose undo just landed: a board picked while
+    /// the undo was out was dealt without it, or with it still there. The card joins its own
+    /// board's pile behind the top card. Does nothing while a newer swipe of the card is out.
+    fn settle_on_pile(&mut self, card_id: Uuid) {
+        let swiped = self.waiting.iter().any(|(_, pending)| {
+            matches!(pending, Pending::Move { card_id: id, .. } | Pending::Remove { card_id: id, .. } if *id == card_id)
+        });
+        if swiped {
+            return;
+        }
+        let shown = self
+            .entry(card_id)
+            .is_some_and(|e| self.board.holds(e.deck_card.board));
+        if !shown {
+            self.stack.drop_card(card_id);
+            return;
+        }
+        let is_it = |c: &Card| c.scryfall_data.id == card_id;
+        if self.stack.cards().iter().any(is_it) {
+            return;
+        }
+        if let Some(card) = self.dealt().into_iter().find(is_it) {
+            let top = self.stack.current_wrapping().map(|c| c.scryfall_data.id);
+            self.stack.advance_wrapping();
+            self.stack.insert_current(card);
+            if let Some(top) = top {
+                self.stack.seek(top);
+            }
         }
     }
 
@@ -1107,6 +1159,7 @@ impl State {
             return Vec::new();
         }
         self.stack.record(RemoveAction::Keep);
+        self.kept_on.push(self.board);
         self.stack.advance_wrapping();
         vec![Effect::Confirm(Toast::quick(ToastKind::Info, KEPT))]
     }
@@ -1263,7 +1316,7 @@ impl State {
             else {
                 return Vec::new();
             };
-            self.stack.insert_current((*card).clone());
+            let enter = self.send_back(&card, board, entered);
             if let Some(held) = self.held_remove(card.scryfall_data.id) {
                 *held = Some(HeldUndo {
                     card,
@@ -1274,17 +1327,18 @@ impl State {
                     finish,
                 });
             }
-            return vec![Effect::Enter(entered)];
+            return enter.into_iter().collect();
         }
         let claim = match &action {
             RemoveAction::Keep => {
+                let undid = Effect::Confirm(Toast::quick(ToastKind::Info, UNDID_KEEP));
+                if self.kept_on.pop().is_some_and(|board| board != self.board) {
+                    return vec![undid];
+                }
                 if !self.stack.retreat_wrapping() {
                     return Vec::new();
                 }
-                return vec![
-                    Effect::Enter(action.exited()),
-                    Effect::Confirm(Toast::quick(ToastKind::Info, UNDID_KEEP)),
-                ];
+                return vec![Effect::Enter(action.exited()), undid];
             }
             RemoveAction::Remove { card, .. } => UndoClaim::Removed {
                 card_id: card.scryfall_data.id,
@@ -1329,7 +1383,7 @@ impl State {
                 if taken.is_none() && self.entry(card.scryfall_data.id).is_some() {
                     return already_changed();
                 }
-                self.stack.insert_current((*card).clone());
+                let enter = self.send_back(&card, board, direction);
                 let held = HeldUndo {
                     card,
                     board,
@@ -1342,7 +1396,10 @@ impl State {
                     held: held.clone(),
                     taken,
                 });
-                vec![Effect::Enter(direction), held.restore(ticket, deck_id)]
+                enter
+                    .into_iter()
+                    .chain([held.restore(ticket, deck_id)])
+                    .collect()
             }
             RemoveAction::MoveBoard {
                 card,
@@ -1357,7 +1414,7 @@ impl State {
                 if taken.is_none() && back {
                     return already_changed();
                 }
-                self.stack.insert_current(*card);
+                let enter = self.send_back(&card, from, direction);
                 // Back on the main board its star follows once the move lands, unless the deck already has its three MVPs.
                 let wants_star = starred.filter(|_| from == Board::Deck);
                 let capped = wants_star.is_some()
@@ -1374,18 +1431,16 @@ impl State {
                         crate::screens::deck_cards::MVP_CAP_REACHED,
                     ))
                 });
-                vec![
-                    Effect::Enter(direction),
-                    Effect::RestoreBoard {
+                enter
+                    .into_iter()
+                    .chain([Effect::RestoreBoard {
                         ticket,
                         deck_id,
                         card_id,
                         board: from,
-                    },
-                ]
-                .into_iter()
-                .chain(capped_toast)
-                .collect()
+                    }])
+                    .chain(capped_toast)
+                    .collect()
             }
         }
     }
@@ -1459,6 +1514,7 @@ impl State {
                 {
                     entry.deck_card.board = from;
                 }
+                self.settle_on_pile(card_id);
                 // The star follows in a write of its own, now the card is back.
                 let star = restar.map(|at| {
                     let ticket = self.wait(Pending::Restar { card_id, at });
@@ -1505,6 +1561,7 @@ impl State {
             Some(row) => *row = entry,
             None => self.entries.push(entry),
         }
+        self.settle_on_pile(card_id);
         let flag = reflag.then(|| {
             let ticket = self.wait(Pending::Reflag { card_id });
             Effect::RestoreFlag {

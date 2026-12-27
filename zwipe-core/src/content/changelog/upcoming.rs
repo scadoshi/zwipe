@@ -56,6 +56,7 @@ pub const UPCOMING: &[Release] = &[
             "A two-faced card and its details turn together while you swipe",
             "Adding a card from Maybe says when it reaches your land target or moves you through your budget, as adding one from Search does",
             "A card added from Maybe comes back to the pile when it couldn't be added, and the deck's count goes back too",
+            "On Remove, Undo after switching boards puts the card back on the board it came from and leaves the one you're on alone",
             "On the web, the browser's Back asks before a drawer drops tags, a format or targets you haven't saved, instead of doing nothing",
             "On the web, a deck's page opens one hint at a time, so Back leaves without an extra press",
             "On the web, a card's keys work while its details are open on its page and in an Oracle tag's examples",

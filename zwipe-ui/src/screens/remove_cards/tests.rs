@@ -1673,6 +1673,139 @@ fn an_undone_remove_names_the_tally_to_take_back() {
     );
 }
 
+/// A deck with three cards on each board, the first letter naming the board.
+fn boards_deck() -> Deck {
+    let mut built = deck_of(&["m1", "m2", "m3", "b1", "b2", "b3", "s1", "s2", "s3"]);
+    for (at, entry) in built.entries.iter_mut().enumerate() {
+        entry.deck_card.board = match at {
+            0..=2 => Board::Deck,
+            3..=5 => Board::Maybeboard,
+            _ => Board::Sideboard,
+        };
+    }
+    built
+}
+
+/// Answers an undo's own write in `effects`: the restore of a removed card, or its move back.
+fn land_undo(state: &mut State, effects: &[Effect], row: &DeckCard) {
+    let ticket = ticket_of(effects);
+    let _ = state.update(
+        if effects
+            .iter()
+            .any(|e| matches!(e, Effect::RestoreDeckCard { .. }))
+        {
+            Action::Restored {
+                ticket,
+                deck_card: Box::new(row.clone()),
+            }
+        } else {
+            Action::Landed { ticket }
+        },
+    );
+}
+
+/// Every swipe on every board, undone from every other: the pile on screen keeps its cards and its
+/// top card, less one that is leaving it, and the card is back on the board it left.
+#[test]
+fn an_undo_from_another_board_leaves_its_pile_alone() {
+    for (from, on) in BoardFilter::ALL
+        .into_iter()
+        .flat_map(|from| BoardFilter::ALL.map(|on| (from, on)))
+        .filter(|(from, on)| from != on)
+    {
+        for (swipe, landed_first) in [
+            (Action::Remove, true),
+            (Action::Remove, false),
+            (Action::Move, true),
+        ] {
+            let case = format!("{swipe:?} on {from:?}, undone on {on:?}, landed {landed_first}");
+            let mut state = loaded(boards_deck());
+            let _ = state.update(Action::PickBoard(on));
+            let pile = names(&state);
+            let _ = state.update(Action::PickBoard(from));
+            let own = names(&state);
+            let row = state.entries.iter().find(|e| from.holds(e.deck_card.board));
+            let row = row.unwrap().deck_card.clone();
+            let effects = if landed_first {
+                let logged = swipe_and_land(&mut state, swipe);
+                let _ = state.update(Action::PickBoard(on));
+                undo_with(&mut state, Some(logged))
+            } else {
+                let delete = ticket_of(&state.update(swipe));
+                let _ = state.update(Action::PickBoard(on));
+                assert_eq!(state.update(Action::Undo), NOTHING, "{case}");
+                state.update(Action::Landed { ticket: delete })
+            };
+            assert!(
+                !effects.iter().any(|e| matches!(e, Effect::Enter(_))),
+                "{case}: nothing enters this pile: {effects:?}"
+            );
+            assert_eq!(names(&state), pile, "{case}");
+            assert_eq!(top(&state), pile.first().cloned(), "{case}");
+            land_undo(&mut state, &effects, &row);
+            assert_eq!(names(&state), pile, "{case}: once it lands");
+            let _ = state.update(Action::PickBoard(from));
+            let mut back = names(&state);
+            back.sort();
+            assert_eq!(back, own, "{case}: back where it came from");
+        }
+    }
+}
+
+#[test]
+fn a_board_picked_while_an_undo_is_out_ends_with_the_card_where_it_belongs() {
+    for swipe in [Action::Remove, Action::Move] {
+        for end in [BoardFilter::Deck, BoardFilter::Maybeboard] {
+            let mut state = loaded(boards_deck());
+            let row = state.entries[0].deck_card.clone();
+            let logged = swipe_and_land(&mut state, swipe.clone());
+            let _ = state.update(Action::PickBoard(BoardFilter::Sideboard));
+            let effects = undo_with(&mut state, Some(logged));
+            let _ = state.update(Action::PickBoard(end));
+            let first = top(&state);
+            land_undo(&mut state, &effects, &row);
+            let mut shown = names(&state);
+            shown.sort();
+            let want = if end == BoardFilter::Deck {
+                ["m1", "m2", "m3"]
+            } else {
+                ["b1", "b2", "b3"]
+            };
+            assert_eq!(shown, want, "{swipe:?}, {end:?}");
+            if first.as_deref() != Some("m1") {
+                assert_eq!(top(&state), first, "the top card stays: {swipe:?}, {end:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn undoing_a_keep_steps_back_only_the_pile_it_was_made_on() {
+    let mut state = loaded(boards_deck());
+    let _ = state.update(Action::Keep);
+    let _ = state.update(Action::PickBoard(BoardFilter::Maybeboard));
+    let _ = state.update(Action::Keep);
+    assert_eq!(top(&state).as_deref(), Some("b2"));
+    let effects = state.update(Action::Undo);
+    assert!(matches!(effects.first(), Some(Effect::Enter(_))));
+    assert_eq!(
+        top(&state).as_deref(),
+        Some("b1"),
+        "its own pile steps back"
+    );
+    let effects = state.update(Action::Undo);
+    assert_eq!(
+        effects,
+        [Effect::Confirm(Toast::quick(ToastKind::Info, UNDID_KEEP))]
+    );
+    assert_eq!(
+        top(&state).as_deref(),
+        Some("b1"),
+        "Main's keep moves nothing"
+    );
+    assert!(!state.can_undo());
+}
+
 /// The orderings of one card's remove, its undo and a second remove while the first restore is
 /// out, each reply landing (L) or failing (F): R remove, D its delete, U undo, RS the restore.
 mod orderings {
