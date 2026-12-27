@@ -2,13 +2,19 @@
 //! the value they show to a new one instead of rolling random digits: a count already known when
 //! it mounts sits still, one that arrives rises once from zero, and one that changes (You to
 //! All) eases from the old value to the new. A count that has not arrived is a ghost bar.
+//!
+//! The digits rolling past never set their column's width. Unseen copies of the count it leaves
+//! and the one it heads for do ([`Widths`]), one giving its room to the other on a single curve,
+//! so what sits beside the strip glides once instead of stepping at each new digit.
 
 use dioxus::prelude::*;
 use orangui_core::number;
 
+use crate::drawer_sheet::PAINTED_JS;
 use crate::sleep::sleep_ms;
 
-/// How long a count takes to ease to a new value, in milliseconds.
+/// How long a count takes to ease to a new value, in milliseconds. `.count-room`'s transition in
+/// `magic.css` takes as long, on the same curve.
 const EASE_MS: u32 = 600;
 
 /// How often an easing count redraws, in milliseconds.
@@ -27,7 +33,7 @@ pub fn CountsStrip(
             section { class: "stats-strip",
                 for (value, label) in figures {
                     div { key: "{label}", class: "stat",
-                        span { class: "stat-num", EasedCount { value, compact } }
+                        span { class: "stat-num", EasedCount { value, label, compact } }
                         span { class: "stat-label",
                             if value.is_none() {
                                 span { class: "ghost-box", "aria-hidden": "true", "{label}" }
@@ -45,11 +51,39 @@ pub fn CountsStrip(
     }
 }
 
+/// The counts whose widths make up a column's: the one it rests on, and while it eases the one
+/// it heads for too. `None` is a count still to come.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Widths {
+    counts: Vec<Option<u64>>,
+    /// The count whose width the column has or is easing to. Every other gives up its room.
+    heading: Option<u64>,
+}
+
+impl Widths {
+    /// A column resting on `count`.
+    fn resting(count: Option<u64>) -> Self {
+        Self {
+            counts: vec![count],
+            heading: count,
+        }
+    }
+
+    /// Adds `count` with no room yet, so the page can draw it shut before it opens.
+    fn add(&mut self, count: Option<u64>) {
+        if !self.counts.contains(&count) {
+            self.counts.push(count);
+        }
+    }
+}
+
 /// One count, easing to each new `value` from the one it shows (from zero the first time), or
-/// a ghost bar while it has none. Under reduced motion it shows each value at once.
+/// a ghost bar while it has none. Under reduced motion it shows each value at once. Its column is
+/// as wide as the wider of the count it heads for and its `label`.
 #[component]
-fn EasedCount(value: Option<u64>, compact: bool) -> Element {
+fn EasedCount(value: Option<u64>, label: &'static str, compact: bool) -> Element {
     let mut shown = use_signal(|| value);
+    let mut widths = use_signal(|| Widths::resting(value));
     // Bumped by each new value, so an older ease stops drawing.
     let mut run = use_signal(|| 0u64);
     let reduced = crate::media::use_media("(prefers-reduced-motion: reduce)".to_owned());
@@ -57,17 +91,24 @@ fn EasedCount(value: Option<u64>, compact: bool) -> Element {
         let Some(to) = value else {
             return;
         };
-        let from = shown.peek().unwrap_or(0);
-        if from == to {
-            return;
-        }
         let this = run.peek().wrapping_add(1);
         run.set(this);
-        if *reduced.peek() {
-            shown.set(Some(to));
+        if *shown.peek() == value && widths.peek().heading == value {
             return;
         }
+        if *reduced.peek() {
+            shown.set(value);
+            widths.set(Widths::resting(value));
+            return;
+        }
+        let from = shown.peek().unwrap_or(0);
         spawn(async move {
+            widths.write().add(value);
+            let _ = document::eval(PAINTED_JS).join::<bool>().await;
+            if *run.peek() != this {
+                return;
+            }
+            widths.write().heading = value;
             let frames = EASE_MS / FRAME_MS;
             for frame in 1..=frames {
                 sleep_ms(FRAME_MS).await;
@@ -76,7 +117,8 @@ fn EasedCount(value: Option<u64>, compact: bool) -> Element {
                 }
                 shown.set(Some(eased(from, to, f64::from(frame) / f64::from(frames))));
             }
-            shown.set(Some(to));
+            shown.set(value);
+            widths.set(Widths::resting(value));
         });
     }));
     let print = if compact {
@@ -84,12 +126,28 @@ fn EasedCount(value: Option<u64>, compact: bool) -> Element {
     } else {
         number::with_separators
     };
+    let Widths { counts, heading } = widths();
     rsx! {
-        match shown() {
-            Some(count) => rsx! { "{print(count)}" },
-            None => rsx! {
-                span { class: "skeleton-bar ghost-text", style: "width: 4ch;" }
-            },
+        span { class: "count-rooms", "aria-hidden": "true",
+            for count in counts {
+                span {
+                    key: "{count:?}",
+                    class: if count == heading { "count-room open" } else { "count-room" },
+                    span { class: "count-room-widest",
+                        // A ghost bar is four digits wide.
+                        span { {count.map_or_else(|| "0000".to_owned(), print)} }
+                        span { class: "stat-label", "{label}" }
+                    }
+                }
+            }
+        }
+        span { class: "count-shown",
+            match shown() {
+                Some(count) => rsx! { "{print(count)}" },
+                None => rsx! {
+                    span { class: "skeleton-bar ghost-text", style: "width: 4ch;" }
+                },
+            }
         }
     }
 }
@@ -131,6 +189,44 @@ mod tests {
             assert!(now <= last && now >= 12, "down, step {step}: {now}");
             last = now;
         }
+    }
+
+    /// The body of `magic.css`'s first rule for exactly `selector`.
+    fn rule(selector: &str) -> &'static str {
+        let css = include_str!("../assets/magic.css");
+        css.split_once(&format!("\n{selector} {{"))
+            .and_then(|(_, rest)| rest.split_once("\n}"))
+            .map(|(body, _)| body)
+            .unwrap()
+    }
+
+    #[test]
+    fn the_digits_showing_never_set_their_column_s_width() {
+        let html = crate::test_render::render(|| {
+            rsx! {
+                CountsStrip { figures: vec![(Some(339_390), "Cards swiped")] }
+            }
+        });
+        assert_eq!(html.matches("count-room open").count(), 1, "{html}");
+        assert!(html.contains(r#"class="count-shown">339,390"#), "{html}");
+        assert!(rule(".count-shown").contains("width: 0;"));
+    }
+
+    #[test]
+    fn a_column_s_width_eases_as_long_as_its_count_and_on_the_same_curve() {
+        let ease = rule(".count-room");
+        assert!(ease.contains(&format!("{EASE_MS}ms cubic-bezier(0.215, 0.61, 0.355, 1)")));
+        assert!(ease.contains("minmax(0, 0fr)"), "a count left has no room");
+        assert!(rule(".count-room.open").contains("minmax(0, 1fr)"));
+    }
+
+    #[test]
+    fn a_new_count_starts_with_no_room_and_one_already_there_is_not_added_twice() {
+        let mut widths = Widths::resting(Some(19_608));
+        widths.add(Some(339_390));
+        widths.add(Some(339_390));
+        assert_eq!(widths.counts, [Some(19_608), Some(339_390)]);
+        assert_eq!(widths.heading, Some(19_608));
     }
 
     #[test]

@@ -236,7 +236,7 @@ pub fn DrawerSheet(
 }
 
 /// Answers once the page has painted a frame after this runs: two animation frames.
-const PAINTED_JS: &str = "await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); return true;";
+pub(crate) const PAINTED_JS: &str = "await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); return true;";
 
 /// Whether a sheet's content is mounted: from `open` turning on until the sheet's slide out
 /// has run after it turns off, unless it opened again meanwhile, so the sheet leaves whole at the

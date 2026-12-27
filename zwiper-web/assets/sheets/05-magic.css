@@ -4358,6 +4358,49 @@ html.keyboard-up .swipe-dock-pair {
     text-align: left;
 }
 
+/* A count's column is as wide as the wider of the count it heads for and its label, never the
+   digits rolling past. The count it leaves and the one it heads for each hold a room in a row of
+   no height: one shuts as the other opens, on the count's own ease-out, so the width goes from
+   one to the other in one move. */
+.count-rooms {
+    display: flex;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+}
+
+.count-room {
+    display: grid;
+    flex: none;
+    grid-template-columns: minmax(0, 0fr);
+    transition: grid-template-columns 600ms cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+
+.count-room.open {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.count-room-widest {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.count-shown {
+    display: block;
+    width: 0;
+    white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .count-room {
+        transition: none;
+    }
+}
+
 .home-scope {
     display: flex;
     gap: var(--space-2);
