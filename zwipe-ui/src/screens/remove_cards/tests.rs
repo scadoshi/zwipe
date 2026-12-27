@@ -1752,6 +1752,45 @@ fn an_undo_from_another_board_leaves_its_pile_alone() {
     }
 }
 
+/// Two cards swiped off the same board and undone from another come back on top of their own pile,
+/// the last undone first, as they do when undone with that pile on screen.
+#[test]
+fn cards_undone_from_another_board_are_on_top_of_their_own() {
+    for (from, on) in BoardFilter::ALL
+        .into_iter()
+        .flat_map(|from| BoardFilter::ALL.map(|on| (from, on)))
+        .filter(|(from, on)| from != on)
+    {
+        for swipe in [Action::Remove, Action::Move] {
+            let case = format!("{swipe:?} on {from:?}, undone on {on:?}");
+            let mut state = loaded(boards_deck());
+            let _ = state.update(Action::PickBoard(from));
+            let own = names(&state);
+            let _ = state.update(Action::Keep);
+            let mut swiped = Vec::new();
+            for _ in 0..2 {
+                let id = state.current().unwrap().scryfall_data.id;
+                let row = state.entry(id).unwrap().deck_card.clone();
+                swiped.push((swipe_and_land(&mut state, swipe.clone()), row));
+            }
+            let _ = state.update(Action::PickBoard(on));
+            while let Some((logged, row)) = swiped.pop() {
+                let effects = undo_with(&mut state, Some(logged));
+                land_undo(&mut state, &effects, &row);
+            }
+            let _ = state.update(Action::PickBoard(from));
+            let want = [own[1].clone(), own[2].clone(), own[0].clone()];
+            assert_eq!(names(&state), want, "{case}");
+            assert_eq!(top(&state).as_ref(), want.first(), "{case}");
+            let _ = state.update(Action::PickBoard(on));
+            let _ = state.update(Action::PickBoard(from));
+            let mut dealt = names(&state);
+            dealt.sort();
+            assert_eq!(dealt, own, "{case}: dealt once each after another trip");
+        }
+    }
+}
+
 #[test]
 fn a_board_picked_while_an_undo_is_out_ends_with_the_card_where_it_belongs() {
     for swipe in [Action::Remove, Action::Move] {

@@ -9,6 +9,8 @@ mod tests;
 
 pub mod parked;
 
+use std::mem;
+
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
@@ -618,6 +620,9 @@ pub struct State {
     /// The board each keep in the history was made on, oldest first, so its undo steps back only
     /// the pile it stepped.
     kept_on: Vec<BoardFilter>,
+    /// The cards undone from another board's pile and the board each went back to, oldest first,
+    /// until that board is picked and they come up on top.
+    put_back: Vec<(Board, Uuid)>,
 }
 
 impl State {
@@ -713,6 +718,7 @@ impl State {
             Action::PickBoard(board) => {
                 self.board = board;
                 self.rerun();
+                self.raise_put_back();
                 Vec::new()
             }
             Action::Keep => self.keep(),
@@ -1089,14 +1095,34 @@ impl State {
 
     /// Shows a card an undo sends back to `board`: on top of the pile when that board is the one
     /// picked, entering from the side it left. Another board's pile keeps its top card and its
-    /// place, and only drops the card if it held it, since the card is leaving.
+    /// place, and only drops the card if it held it, since the card is leaving; the card comes up
+    /// on top once `board` is picked.
     fn send_back(&mut self, card: &Card, board: Board, from: Direction) -> Option<Effect> {
         if self.board.holds(board) {
             self.stack.insert_current(card.clone());
             return Some(Effect::Enter(from));
         }
-        self.stack.drop_card(card.scryfall_data.id);
+        let card_id = card.scryfall_data.id;
+        self.stack.drop_card(card_id);
+        self.put_back.push((board, card_id));
         None
+    }
+
+    /// Puts the cards undone onto the picked board from another one on top of its fresh pile, the
+    /// last undone first. A card the pile doesn't hold waits, since its undo may still be out.
+    fn raise_put_back(&mut self) {
+        for (board, card_id) in mem::take(&mut self.put_back) {
+            let mut dealt = self.stack.cards().iter();
+            let card = dealt
+                .find(|c| self.board.holds(board) && c.scryfall_data.id == card_id)
+                .cloned();
+            if let Some(card) = card {
+                self.stack.drop_card(card_id);
+                self.stack.insert_current(card);
+            } else {
+                self.put_back.push((board, card_id));
+            }
+        }
     }
 
     /// Brings the pile in line with the row of a card whose undo just landed: a board picked while
@@ -1124,6 +1150,7 @@ impl State {
             let top = self.stack.current_wrapping().map(|c| c.scryfall_data.id);
             self.stack.advance_wrapping();
             self.stack.insert_current(card);
+            self.put_back.retain(|(_, id)| *id != card_id);
             if let Some(top) = top {
                 self.stack.seek(top);
             }

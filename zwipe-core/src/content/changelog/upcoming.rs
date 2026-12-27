@@ -58,7 +58,7 @@ pub const UPCOMING: &[Release] = &[
             "Adding a card from Maybe says when it reaches your land target or moves you through your budget, as adding one from Search does",
             "A card added from Maybe comes back to the pile when it couldn't be added, and the deck's count goes back too",
             "Looking at Search and coming back to Maybe keeps your place there, and Undo still takes back a card you added",
-            "On Remove, Undo after switching boards puts the card back on the board it came from and leaves the one you're on alone",
+            "On Remove, Undo after switching boards puts the card back on top of the board it came from and leaves the one you're on alone",
             "Add asks for a filter on a deck with no commander once it has the lands it wants, as it does before then",
             "After you change a deck's format, commander or land target, Add deals by the new one and keeps the rest of your filter",
             "On Add, the ? shows only what works there, over your Maybe cards and on a deck with no fixed size",
