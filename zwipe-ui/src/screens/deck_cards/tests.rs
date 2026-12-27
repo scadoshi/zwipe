@@ -3069,3 +3069,23 @@ fn a_refused_quick_add_leaves_a_newer_search_alone() {
     let _ = state.update(Action::Failed { ticket: second });
     assert_eq!(state.quick_query(), "opt");
 }
+
+#[test]
+fn a_land_target_that_is_off_means_no_land_toast() {
+    for off in [false, true] {
+        let cards = vec![typed("Forest", "Basic Land — Forest")];
+        let mut profile = deck_profile("D");
+        profile.land_target = Some(2);
+        if off {
+            profile.targets_off = [zwipe_core::domain::deck::TargetKind::Lands]
+                .into_iter()
+                .collect();
+        }
+        let (mut state, _) = loaded_with(cards.clone(), profile);
+        let effects = state.update(Action::ChangeQuantity {
+            card_id: id(&cards[0]),
+            delta: 1,
+        });
+        assert_eq!(toasts(&effects).is_empty(), off);
+    }
+}

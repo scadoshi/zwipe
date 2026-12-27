@@ -418,6 +418,19 @@ mod tests {
     }
 
     #[test]
+    fn a_land_target_that_is_off_never_holds_lands_back() {
+        let mut deck = commander_deck();
+        deck.deck_profile.land_target = Some(0);
+        assert!(AddDeck::from_deck(&deck).lands_at_target());
+        deck.deck_profile.targets_off = [zwipe_core::domain::deck::TargetKind::Lands]
+            .into_iter()
+            .collect();
+        let add = AddDeck::from_deck(&deck);
+        assert!(!add.lands_at_target());
+        assert_eq!(add.land_target, None, "and the toast has no number");
+    }
+
+    #[test]
     fn lands_stop_at_the_deck_target_or_the_format_default() {
         let mut add = AddDeck::from_deck(&commander_deck());
         let land = |n: usize| {

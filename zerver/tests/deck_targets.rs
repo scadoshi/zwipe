@@ -449,3 +449,72 @@ async fn an_undone_skip_and_a_removed_add_stop_leaning(pool: sqlx::PgPool) {
     assert_eq!(status, StatusCode::NO_CONTENT, "remove the add");
     assert_eq!(leaning().await, (vec![SwipeOutcome::Skipped], Vec::new()));
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn off_survives_an_older_client_and_a_copy(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool);
+    let (token, _) = app.register_verified("targetsoff").await;
+    let (status, deck) = app
+        .post(
+            DECK_ROUTE,
+            json!({ "name": "Off", "format": "commander", "land_target": 33, "targets_off": ["ramp", "sagas"] }),
+            Some(&token),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "create: {deck}");
+    assert_eq!(
+        deck["targets_off"],
+        json!(["ramp"]),
+        "an unknown name is skipped"
+    );
+    let id: Uuid = deck["id"].as_str().unwrap().parse().unwrap();
+
+    for (body, land, off) in [
+        (
+            json!({ "targets_off": ["wipes", "lands"] }),
+            33,
+            json!(["lands", "wipes"]),
+        ),
+        (
+            json!({ "name": "Older", "land_target": 35 }),
+            35,
+            json!(["lands", "wipes"]),
+        ),
+    ] {
+        let (status, saved) = app.patch(&deck_route(id), body, Some(&token)).await;
+        assert_eq!(status, StatusCode::OK, "save: {saved}");
+        let (_, deck) = app.get(&deck_profile_route(id), Some(&token)).await;
+        assert_eq!(
+            (&deck["land_target"], &deck["targets_off"]),
+            (&json!(land), &off)
+        );
+    }
+
+    let (status, copy) = app
+        .post(
+            &clone_deck_route(id),
+            json!({ "new_name": "Off copy" }),
+            Some(&token),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "copy: {copy}");
+    let copy_id: Uuid = copy["deck_id"].as_str().unwrap().parse().unwrap();
+    let (_, copy) = app.get(&deck_profile_route(copy_id), Some(&token)).await;
+    assert_eq!(
+        copy["targets_off"],
+        json!(["lands", "wipes"]),
+        "a copy keeps them off"
+    );
+
+    let (status, _) = app
+        .patch(
+            &deck_route(id),
+            json!({ "targets_off": null }),
+            Some(&token),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let (_, deck) = app.get(&deck_profile_route(id), Some(&token)).await;
+    assert_eq!(deck.get("targets_off"), None, "null turns every target on");
+    assert_eq!(deck["land_target"], json!(35), "with its number");
+}

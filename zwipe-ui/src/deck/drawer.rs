@@ -301,4 +301,17 @@ mod tests {
         assert_eq!(Verb::AddTo.words(), "Add to");
         assert_eq!(Verb::RemoveFrom.words(), "Remove from");
     }
+
+    #[test]
+    fn a_land_target_that_is_off_leaves_the_land_count_alone() {
+        let mut profile = crate::test_support::deck_profile("Off");
+        profile.format = Some(Format::Commander);
+        let lands =
+            |profile: &DeckProfile| of_deck(Verb::AddTo, profile, &[], &[]).targets[1].clone();
+        assert_eq!(lands(&profile), "0/37 lands");
+        profile.targets_off = [zwipe_core::domain::deck::TargetKind::Lands]
+            .into_iter()
+            .collect();
+        assert_eq!(lands(&profile), "0 lands");
+    }
 }

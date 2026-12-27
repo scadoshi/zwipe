@@ -765,6 +765,16 @@ mod tests {
         }
 
         #[test]
+        fn an_off_target_never_warns() {
+            let mut profile = test_profile(Some(Format::Commander));
+            profile.land_target = Some(5);
+            profile.targets_off.toggle(TargetKind::Lands);
+            let warnings =
+                validate_deck(&profile, &[land_entry("Forest", 3)], &empty_command_zone());
+            assert!(!warnings.iter().any(|w| w.contains("land target")));
+        }
+
+        #[test]
         fn warns_when_below_explicit_target() {
             let mut profile = test_profile(Some(Format::Commander));
             profile.land_target = Some(5);

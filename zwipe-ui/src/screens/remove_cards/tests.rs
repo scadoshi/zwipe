@@ -2395,3 +2395,22 @@ fn a_deck_with_its_last_card_taken_off_shows_a_zero_price_with_no_sign() {
     let drawer = state.drawer().expect("the deck is in");
     assert_eq!(drawer.targets.last().map(String::as_str), Some("$0.00"));
 }
+
+#[test]
+fn a_land_target_that_is_off_means_no_land_toast() {
+    for off in [false, true] {
+        let mut built = deck_of(&["Forest"]);
+        built.entries[0].card.scryfall_data.type_line = Some("Basic Land".to_owned());
+        built.deck_profile.land_target = Some(1);
+        if off {
+            built.deck_profile.targets_off = [zwipe_core::domain::deck::TargetKind::Lands]
+                .into_iter()
+                .collect();
+        }
+        let mut state = loaded(built);
+        let warned = toasts(&state.update(Action::Remove))
+            .iter()
+            .any(|toast| toast.kind == ToastKind::Warning);
+        assert_eq!(warned, !off);
+    }
+}

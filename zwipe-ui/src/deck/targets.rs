@@ -100,6 +100,7 @@ mod tests {
     fn bar(count: usize, goal: Option<usize>) -> TargetBar {
         TargetBar {
             target: CardTarget::Lands,
+            off: false,
             count,
             goal,
         }
@@ -163,5 +164,19 @@ mod tests {
                 (CardTarget::Role(TargetRole::Wipe), 0),
             ]
         );
+    }
+
+    #[test]
+    fn an_off_row_is_a_count_with_no_bar() {
+        let mut saved = crate::test_support::deck_profile("Off");
+        saved.land_target = Some(33);
+        saved.targets_off = [zwipe_core::domain::deck::TargetKind::Lands]
+            .into_iter()
+            .collect();
+        let mut held = crate::test_support::deck_profile("Off");
+        take_targets(&mut held, &saved);
+        let row = target_bars(&held, None).remove(0);
+        assert!(row.off);
+        assert_eq!((row.goal, row.standing(), row.pct()), (None, None, 0));
     }
 }

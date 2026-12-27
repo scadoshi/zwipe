@@ -291,6 +291,21 @@ mod tests {
         near(short.lands, 10.0 / 37.0);
     }
 
+    /// Off pulls like a kind with no target at all, and leaves the other kinds' pulls as they are.
+    #[test]
+    fn an_off_target_pulls_nothing() {
+        let held = counts(50, 5, &[]);
+        let pulled = |deck: &DeckProfile| pulls(deck, &shortfalls(deck, &held));
+        let mut none = profile("commander");
+        none.wipe_target = Some(0);
+        none.land_target = Some(0);
+        let mut off = profile("commander");
+        assert_ne!(pulled(&off), pulled(&none));
+        off.targets_off = [TargetKind::Lands, TargetKind::Wipes].into_iter().collect();
+        assert_eq!(pulled(&off), pulled(&none));
+        assert_eq!(shortfalls(&off, &held), shortfalls(&none, &held));
+    }
+
     #[test]
     fn zero_wants_none_and_empty_takes_the_default() {
         let mut deck = profile("commander");

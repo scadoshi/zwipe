@@ -459,6 +459,8 @@ fn bullet(text: &str) -> Block {
 
 #[cfg(test)]
 mod tests {
+    use zwipe_core::domain::deck::{TargetKind, TargetsOff};
+
     use super::*;
     use crate::test_support::card;
     use crate::toast::{NORMAL, QUICK};
@@ -817,10 +819,18 @@ mod tests {
             "Discard target changes?"
         );
         assert_eq!(Picker::CardTargets.hint(), HintTopic::CardTargets.content());
-        let opened = [None, Some(10), None, None, None];
-        let draft = Draft::card_targets(opened);
+        let opened = TargetPicks {
+            counts: [None, Some(10), None, None, None],
+            off: TargetsOff::default(),
+        };
+        let draft = Draft::card_targets(opened.clone());
         assert_eq!(draft.picker(), Picker::CardTargets);
         assert!(draft.is_unchanged(&opened));
-        assert!(!draft.is_unchanged(&[None; 5]), "a clear is a change");
+        let mut cleared = opened.clone();
+        cleared.counts = [None; 5];
+        assert!(!draft.is_unchanged(&cleared), "a clear is a change");
+        let mut off = opened;
+        off.off.toggle(TargetKind::Ramp);
+        assert!(!draft.is_unchanged(&off), "turning one off is a change");
     }
 }

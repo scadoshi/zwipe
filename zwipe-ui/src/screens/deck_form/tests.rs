@@ -1626,3 +1626,38 @@ fn edit_loads_the_targets_and_sends_only_the_ones_changed() {
     assert_eq!(request.wipe_target, Some(0), "0 is sent");
     assert_eq!(request.draw_target, None);
 }
+
+/// Off reaches the row, Save and the request; Back and a second press put it back with its number.
+#[test]
+fn a_target_turned_off_keeps_its_number_and_is_a_change() {
+    let mut profile = crate::test_support::deck_profile("Off");
+    profile.format = Some(Format::Commander);
+    profile.land_target = Some(33);
+    let mut state = State::on_targets(&profile);
+    let saved = FormValues::saved(&profile);
+    assert!(state.values().update_request(&saved).is_none());
+
+    let _ = state.update(Action::ToggleTarget(CardTarget::Lands));
+    let row = state.card_targets().remove(0);
+    assert!(row.is_off && !row.is_set, "no x on an off row");
+    assert_eq!(row.summary, None);
+    let request = state.values().update_request(&saved).unwrap();
+    assert_eq!(
+        serde_json::to_value(&request).unwrap(),
+        serde_json::json!({ "targets_off": ["lands"] })
+    );
+
+    let _ = state.update(Action::ToggleTarget(CardTarget::Lands));
+    let row = state.card_targets().remove(0);
+    assert!(!row.is_off && row.is_set);
+    assert_eq!(row.value, "33");
+    assert!(state.values().update_request(&saved).is_none());
+
+    let mut values = saved.clone();
+    values.targets_off.toggle(CardTarget::Lands.kind());
+    let _ = values.pick_format(Format::Modern);
+    assert!(
+        values.targets_off.contains(CardTarget::Lands.kind()),
+        "a format change leaves Off alone"
+    );
+}

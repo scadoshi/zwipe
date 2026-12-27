@@ -136,22 +136,28 @@ pub struct CardTargetRow {
 }
 
 impl CardTargetRow {
-    /// `target`'s row on a form holding `values`.
-    fn new(target: CardTarget, values: &FormValues) -> Self {
+    /// `target`'s row in a deck of `format`, where the user's own number is `own` and the target is on.
+    fn new(target: CardTarget, own: Option<i32>, format: Option<Format>) -> Self {
         let name = target.name();
-        let own = values.target(target);
-        let is_off = values.targets_off.contains(target.kind());
-        let count = own.or_else(|| target.default_count(values.format));
+        let count = own.or_else(|| target.default_count(format));
         Self {
             target,
             name,
             value: count.map_or_else(|| NOT_SET.to_owned(), |count| count.to_string()),
             is_placeholder: count.is_none(),
-            is_set: own.is_some() && !is_off,
-            is_off,
-            summary: count
-                .filter(|_| !is_off)
-                .map(|count| format!("{name} {count}")),
+            is_set: own.is_some(),
+            is_off: false,
+            summary: count.map(|count| format!("{name} {count}")),
+        }
+    }
+
+    /// The row with the target off: no number to clear, and nothing for the form's field.
+    fn turned_off(self) -> Self {
+        Self {
+            is_set: false,
+            is_off: true,
+            summary: None,
+            ..self
         }
     }
 }
@@ -903,7 +909,15 @@ impl State {
     pub fn card_targets(&self) -> Vec<CardTargetRow> {
         CardTarget::ALL
             .into_iter()
-            .map(|target| CardTargetRow::new(target, &self.values))
+            .map(|target| {
+                let row =
+                    CardTargetRow::new(target, self.values.target(target), self.values.format);
+                if self.values.targets_off.contains(target.kind()) {
+                    row.turned_off()
+                } else {
+                    row
+                }
+            })
             .collect()
     }
 
