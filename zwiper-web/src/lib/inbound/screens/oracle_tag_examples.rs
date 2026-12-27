@@ -68,11 +68,15 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
                 return;
             };
             spawn(async move {
+                // A failed first page reads as no examples, so only its toast says it failed; a
+                // later one has its line and Retry past the last card.
+                let toasts = offset == 0;
                 let cards = authed
-                    .run("load_examples", |c, s| async move {
+                    .try_run_load("load_examples", toasts, |c, s| async move {
                         c.search_cards(&filter, &s).await
                     })
-                    .await;
+                    .await
+                    .ok();
                 reply.call(cards);
             });
         }),

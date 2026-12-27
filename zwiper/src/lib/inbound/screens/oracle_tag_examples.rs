@@ -85,17 +85,17 @@ impl Driver {
             Effect::SearchCards { ticket, query } => {
                 let authed = self.authed;
                 spawn(async move {
-                    // The facade refreshes, reports, and toasts on failure (a
-                    // true auth failure also clears the session and the
-                    // AuthGate redirects).
+                    // The facade refreshes and reports; the browse says a failed
+                    // page itself, with a Retry (a true auth failure also clears
+                    // the session and the AuthGate redirects).
                     let reply = authed
-                        .run("load_examples", |c, s| async move {
+                        .try_run_load("load_examples", /* shown */ false, |c, s| async move {
                             c.search_cards(&query, &s).await
                         })
                         .await;
                     self.dispatch(match reply {
-                        Some(cards) => Action::Loaded { ticket, cards },
-                        None => Action::Failed { ticket },
+                        Ok(cards) => Action::Loaded { ticket, cards },
+                        Err(_) => Action::Failed { ticket },
                     });
                 });
             }
@@ -164,10 +164,11 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
     // deck-free, so switching printings changes nothing.
     let mut printing_open = use_signal(|| false);
 
-    let (status, window, current, has_history) = {
+    let (status, load_failed, window, current, has_history) = {
         let model = driver.model.read();
         (
             model.status(),
+            model.load_failed(),
             model.window().to_vec(),
             model.current().cloned(),
             model.has_history(),
@@ -220,6 +221,10 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
                         Status::Loading => rsx! {
                             CardSkeleton {}
                         },
+                        // The first page failed, so there is no pile to step back into.
+                        Status::Empty if load_failed => rsx! {
+                            LoadFailed { message: model::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
+                        },
                         // Cursor past the last card. Still keep it down-swipeable
                         // so "back" leads into the pile, whether the pile ended or the
                         // next page failed.
@@ -259,7 +264,7 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
                                         go_back();
                                     }
                                 },
-                                if status == Status::Failed {
+                                if load_failed {
                                     LoadFailed { message: model::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
                                 } else {
                                     div { class: "dict-empty",
