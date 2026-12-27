@@ -21,7 +21,7 @@ use zwipe_core::domain::card::search_card::cards::Cards;
 use zwipe_core::domain::card::search_card::group_cards::GroupByOption;
 use zwipe_core::domain::deck::validate_deck::{DeckCommandZone, validate_deck};
 use zwipe_core::domain::deck::{
-    Board, Deck, DeckCard, DeckEntry, DeckProfile, Quantity, deck_metrics,
+    Board, Deck, DeckCard, DeckEntry, DeckProfile, Quantity, TargetKind, deck_metrics,
 };
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::deck::HttpUpdateDeckProfile;
@@ -1746,7 +1746,11 @@ impl State {
 
     /// The land and budget toasts for a change from `before_lands` and `before_price` to the deck as it stands.
     fn crossings(&self, before_lands: i32, before_price: f64) -> Vec<Effect> {
-        let target = self.profile.as_ref().and_then(|p| p.land_target);
+        let target = self
+            .profile
+            .as_ref()
+            .and_then(|p| p.own_target(TargetKind::Lands))
+            .map(i32::from);
         let budget = self.profile.as_ref().and_then(|p| p.price_target);
         let lands = deck_signals::land_crossing(
             target,

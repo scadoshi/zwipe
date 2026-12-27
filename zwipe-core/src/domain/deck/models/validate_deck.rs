@@ -7,7 +7,9 @@ use crate::domain::card::Card;
 use crate::domain::card::scryfall_data::legalities::LegalityKind;
 use crate::domain::card::search_card::commander_eligibility;
 use crate::domain::deck::deck::DeckEntry;
-use crate::domain::deck::{DeckProfile, DeckWarning, Format, WarningAction, deck_metrics};
+use crate::domain::deck::{
+    DeckProfile, DeckWarning, Format, TargetKind, WarningAction, deck_metrics,
+};
 
 /// Cards in the command zone (stored on the profile, not in `deck_cards`).
 #[derive(Debug)]
@@ -136,7 +138,7 @@ fn check_land_target(
     active_entries: &[DeckEntry],
     warnings: &mut Vec<DeckWarning>,
 ) {
-    let Some(target) = profile.effective_land_target() else {
+    let Some(target) = profile.target(TargetKind::Lands).map(i32::from) else {
         return;
     };
     let land_count: i32 = active_entries
@@ -719,6 +721,7 @@ mod tests {
             draw_target: None,
             removal_target: None,
             wipe_target: None,
+            targets_off: crate::domain::deck::TargetsOff::default(),
             price_target: None,
             price_target_currency: None,
             share_token: None,

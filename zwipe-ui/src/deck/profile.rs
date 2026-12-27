@@ -5,7 +5,9 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
 use zwipe_core::domain::deck::validate_deck::{DeckCommandZone, validate_deck};
-use zwipe_core::domain::deck::{Board, DeckName, DeckProfile, DeckWarning, Format, PowerLevel};
+use zwipe_core::domain::deck::{
+    Board, DeckName, DeckProfile, DeckWarning, Format, PowerLevel, TargetsOff,
+};
 use zwipe_core::http::contracts::deck::HttpSharedDeck;
 
 /// The Profile card's rows: the deck's name, card count, format, command zone and power level,
@@ -121,6 +123,7 @@ pub fn shared_warnings(deck: &HttpSharedDeck) -> Vec<DeckWarning> {
         draw_target: None,
         removal_target: None,
         wipe_target: None,
+        targets_off: TargetsOff::default(),
         price_target: deck.price_target,
         price_target_currency: deck.price_target_currency,
         share_token: None,

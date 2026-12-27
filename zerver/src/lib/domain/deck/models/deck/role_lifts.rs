@@ -5,8 +5,8 @@ use std::collections::{BTreeMap, HashMap};
 
 use chrono::{DateTime, Utc};
 use chrono_tz::Tz;
-use zwipe_core::domain::deck::TargetRole;
 use zwipe_core::domain::deck::deck_profile::DeckProfile;
+use zwipe_core::domain::deck::{TargetKind, TargetRole};
 
 use super::local_days;
 
@@ -92,12 +92,15 @@ pub fn shortfalls(profile: &DeckProfile, counts: &BoardCounts) -> Shortfalls {
         .filter_map(|role| {
             let slug = role.card_role().to_string();
             let held = counts.roles.get(&slug).copied().unwrap_or(0);
-            let short = short(profile.role_target(role), held);
+            let short = short(profile.target(role.into()).map(i32::from), held);
             (short > 0.0).then_some((slug, short))
         })
         .collect();
     Shortfalls {
-        lands: short(profile.effective_land_target(), counts.lands),
+        lands: short(
+            profile.target(TargetKind::Lands).map(i32::from),
+            counts.lands,
+        ),
         roles,
     }
 }
@@ -123,11 +126,17 @@ pub fn pulls(profile: &DeckProfile, short: &Shortfalls) -> Shortfalls {
         .filter_map(|role| {
             let slug = role.card_role().to_string();
             let share = short.roles.get(&slug).copied()?;
-            Some((slug, pull(share, profile.role_target(role))))
+            Some((
+                slug,
+                pull(share, profile.target(role.into()).map(i32::from)),
+            ))
         })
         .collect();
     Shortfalls {
-        lands: pull(short.lands, profile.effective_land_target()),
+        lands: pull(
+            short.lands,
+            profile.target(TargetKind::Lands).map(i32::from),
+        ),
         roles,
     }
 }
@@ -335,7 +344,7 @@ mod tests {
         let deck = profile("commander");
         for role in TargetRole::ALL {
             let slug = role.card_role().to_string();
-            let target = i64::from(deck.role_target(role).unwrap());
+            let target = i64::from(i32::from(deck.target(role.into()).unwrap()));
             let mut last = 0.0;
             for held in (0..target).rev() {
                 let short = shortfalls(&deck, &counts(100, 37, &[(slug.as_str(), held)]));

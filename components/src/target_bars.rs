@@ -105,6 +105,7 @@ mod tests {
     fn bar(count: usize, goal: Option<usize>) -> TargetBar {
         TargetBar {
             target: CardTarget::Lands,
+            off: false,
             count,
             goal,
         }

@@ -6,11 +6,13 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::card::search_card::commander_eligibility;
-use zwipe_core::domain::deck::{DeckOtherTag, DeckProfile, Format, PowerLevel, TargetRole};
+use zwipe_core::domain::deck::{
+    DeckOtherTag, DeckProfile, Format, PowerLevel, TargetRole, TargetsOff,
+};
 use zwipe_core::http::contracts::deck::{HttpCreateDeckProfile, HttpUpdateDeckProfile};
 use zwipe_core::http::helpers::Patch;
 
-use super::{CardTarget, TargetCounts, parse_price, price_text};
+use super::{CardTarget, TargetCounts, TargetPicks, parse_price, price_text};
 use crate::deck::command_zone::{self, Slot};
 
 /// Every field the Create and Edit forms hold.
@@ -48,6 +50,8 @@ pub struct FormValues {
     pub removal_target: Option<i32>,
     /// The board wipe target, read as [`FormValues::ramp_target`] is.
     pub wipe_target: Option<i32>,
+    /// The targets turned off. Their numbers stay, and a format change leaves the list alone.
+    pub targets_off: TargetsOff,
     /// The price box's text. Empty, zero, negative or unparsable is no budget ([`parse_price`]).
     pub price_text: String,
     /// The price target's currency.
@@ -86,6 +90,7 @@ impl FormValues {
             draw_target: profile.draw_target,
             removal_target: profile.removal_target,
             wipe_target: profile.wipe_target,
+            targets_off: profile.targets_off.clone(),
             price_text: profile.price_target.map_or_default(price_text),
             currency: profile.price_target_currency.unwrap_or(PriceCurrency::Usd),
         }
@@ -146,6 +151,21 @@ impl FormValues {
         for (target, count) in CardTarget::ALL.into_iter().zip(counts) {
             *self.target_mut(target) = count;
         }
+    }
+
+    /// Every target's number and which are off, for [`FormValues::set_target_picks`] to put back.
+    #[must_use]
+    pub fn target_picks(&self) -> TargetPicks {
+        TargetPicks {
+            counts: self.target_counts(),
+            off: self.targets_off.clone(),
+        }
+    }
+
+    /// Sets every target's number and which are off from `picks`.
+    pub fn set_target_picks(&mut self, picks: TargetPicks) {
+        self.set_target_counts(picks.counts);
+        self.targets_off = picks.off;
     }
 
     /// Whether `slot`'s field shows, from the format and the commander ([`shows`]).
@@ -223,6 +243,7 @@ impl FormValues {
             .draw_target(self.draw_target)
             .removal_target(self.removal_target)
             .wipe_target(self.wipe_target)
+            .targets_off((!self.targets_off.is_empty()).then(|| self.targets_off.clone()))
             .price_target(price)
             .price_target_currency(price.map(|_| self.currency))
             .build()
@@ -257,6 +278,9 @@ impl FormValues {
         let draw_target = target_patch(CardTarget::Role(TargetRole::Draw));
         let removal_target = target_patch(CardTarget::Role(TargetRole::Removal));
         let wipe_target = target_patch(CardTarget::Role(TargetRole::Wipe));
+        let targets_off = patch(&saved.targets_off, &self.targets_off, || {
+            Some(self.targets_off.clone())
+        });
         let price_now = parse_price(&self.price_text);
         let price = patch(&parse_price(&saved.price_text), &price_now, || price_now);
         let currency = patch(&saved.currency, &self.currency, || Some(self.currency));
@@ -282,6 +306,7 @@ impl FormValues {
                 draw_target.is_changed(),
                 removal_target.is_changed(),
                 wipe_target.is_changed(),
+                targets_off.is_changed(),
                 price.is_changed(),
                 currency.is_changed(),
                 power_level.is_changed(),
@@ -303,6 +328,7 @@ impl FormValues {
                 .draw_target(draw_target)
                 .removal_target(removal_target)
                 .wipe_target(wipe_target)
+                .targets_off(targets_off)
                 .price_target(price)
                 .price_target_currency(currency)
                 .power_level(power_level)

@@ -19,7 +19,7 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
-use zwipe_core::domain::deck::DeckEntry;
+use zwipe_core::domain::deck::{DeckEntry, TargetKind};
 use zwipe_ui::deck::profile::DeckInfo;
 use zwipe_ui::deck::targets;
 use zwipe_ui::deck::view::{DeckView, StatsProfile};
@@ -262,7 +262,10 @@ pub fn DeckWidePage(
     let target_bars = held_profile.as_ref().map_or(Targets::Loading, |p| {
         Targets::Loaded(targets::target_bars(p, metrics.as_ref()))
     });
-    let land_target = held_profile.as_ref().and_then(|p| p.land_target);
+    let land_target = held_profile
+        .as_ref()
+        .and_then(|p| p.own_target(TargetKind::Lands))
+        .map(i32::from);
     let stats = held_profile.as_ref().map(StatsProfile::from);
     // On a phone, the Profile, read from the cards as edited here, as the wide page's facts are,
     // so an edit in the Cards layer shows on it at once.

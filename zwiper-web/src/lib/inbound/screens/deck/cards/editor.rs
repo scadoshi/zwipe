@@ -25,7 +25,7 @@ use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilde
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::card::search_card::group_cards::GroupByOption;
 use zwipe_core::domain::deck::deck_metrics::deck_price;
-use zwipe_core::domain::deck::{Board, Deck, DeckEntry, DeckProfile, Quantity};
+use zwipe_core::domain::deck::{Board, Deck, DeckEntry, DeckProfile, Quantity, TargetKind};
 use zwipe_core::http::contracts::deck_card::{HttpCreateDeckCard, HttpPatchDeckCard};
 use zwipe_ui::deck::copies;
 use zwipe_ui::deck::form::Slot;
@@ -236,7 +236,13 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
             .and_then(|p| p.price_target_currency)
             .unwrap_or_default()
     };
-    let land_target = move || profile.peek().as_ref().and_then(|p| p.land_target);
+    let land_target = move || {
+        profile
+            .peek()
+            .as_ref()
+            .and_then(|p| p.own_target(TargetKind::Lands))
+            .map(i32::from)
+    };
     let budget = move || profile.peek().as_ref().and_then(|p| p.price_target);
 
     // The filter and sort are parked as they change, which the root saves for the tab's session, so a reload finds them; leaving

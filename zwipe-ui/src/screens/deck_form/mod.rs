@@ -22,7 +22,9 @@ use zwipe_core::http::contracts::deck::{HttpCreateDeckProfile, HttpUpdateDeckPro
 
 pub use self::targets::TargetsUpdate;
 pub use crate::deck::form::CardTarget;
-use crate::deck::form::{self, Cascade, FormValues, LeftZones, Slot, Step, TargetCounts};
+use crate::deck::form::{
+    self, Cascade, FormValues, LeftZones, Slot, Step, TargetCounts, TargetPicks,
+};
 use crate::deck::pickers::{self, Draft, PartnerAutofill, Picker, TagPicker, Tapped};
 use crate::generation::{Generation, Ticket};
 use crate::hint::HintTopic;
@@ -125,24 +127,31 @@ pub struct CardTargetRow {
     pub value: String,
     /// Whether [`value`](Self::value) is [`NOT_SET`], which reads muted since it holds no count.
     pub is_placeholder: bool,
-    /// Whether the user set a number, which shows the × that clears it.
+    /// Whether the target is on and the user set its number, which shows the × that clears it.
     pub is_set: bool,
-    /// The name and count for the form's field, such as `Ramp 10`, or `None` with no count.
+    /// Whether the user turned the target off, whose row has no stepper. [`value`](Self::value) is then the number that comes back with it.
+    pub is_off: bool,
+    /// The name and count for the form's field, such as `Ramp 10`, or `None` with no count or when off.
     pub summary: Option<String>,
 }
 
 impl CardTargetRow {
-    /// `target`'s row in a deck of `format`, where the user's own number is `own`.
-    fn new(target: CardTarget, own: Option<i32>, format: Option<Format>) -> Self {
+    /// `target`'s row on a form holding `values`.
+    fn new(target: CardTarget, values: &FormValues) -> Self {
         let name = target.name();
-        let count = own.or_else(|| target.default_count(format));
+        let own = values.target(target);
+        let is_off = values.targets_off.contains(target.kind());
+        let count = own.or_else(|| target.default_count(values.format));
         Self {
             target,
             name,
             value: count.map_or_else(|| NOT_SET.to_owned(), |count| count.to_string()),
             is_placeholder: count.is_none(),
-            is_set: own.is_some(),
-            summary: count.map(|count| format!("{name} {count}")),
+            is_set: own.is_some() && !is_off,
+            is_off,
+            summary: count
+                .filter(|_| !is_off)
+                .map(|count| format!("{name} {count}")),
         }
     }
 }
@@ -355,6 +364,8 @@ pub enum Action {
     StepTarget(CardTarget, Step),
     /// A card target's ×: back to the format's usual count, or Not set where it has none.
     ClearTarget(CardTarget),
+    /// Turns a card target off, or on again with the number it had.
+    ToggleTarget(CardTarget),
     /// The price box reads `text`; anything but digits and dots is dropped.
     TypePrice(String),
     /// The price target's ×.
@@ -598,7 +609,7 @@ enum OpenPicker {
         applied_seed: Vec<String>,
     },
     CardTargets {
-        draft: Draft<TargetCounts>,
+        draft: Draft<TargetPicks>,
     },
 }
 
@@ -768,6 +779,7 @@ impl State {
             | Action::OpenCardTargets
             | Action::StepTarget(..)
             | Action::ClearTarget(_)
+            | Action::ToggleTarget(_)
             | Action::TypePrice(_)
             | Action::ClearPrice
             | Action::PickCurrency(_)
@@ -874,7 +886,7 @@ impl State {
                 draft.is_unchanged(self.tag_list(*picker))
             }
             Some(OpenPicker::CardTargets { draft }) => {
-                draft.is_unchanged(&self.values.target_counts())
+                draft.is_unchanged(&self.values.target_picks())
             }
             None => true,
         }
@@ -891,9 +903,7 @@ impl State {
     pub fn card_targets(&self) -> Vec<CardTargetRow> {
         CardTarget::ALL
             .into_iter()
-            .map(|target| {
-                CardTargetRow::new(target, self.values.target(target), self.values.format)
-            })
+            .map(|target| CardTargetRow::new(target, &self.values))
             .collect()
     }
 
@@ -1097,6 +1107,7 @@ impl State {
                 *self.values.target_mut(target) = Some(stepped);
             }
             Action::ClearTarget(target) => *self.values.target_mut(target) = None,
+            Action::ToggleTarget(target) => self.values.targets_off.toggle(target.kind()),
             Action::TypePrice(text) => {
                 self.values.price_text = text.chars().filter(|&c| form::price_char(c)).collect();
             }
@@ -1192,6 +1203,7 @@ impl State {
             | Action::OpenCardTargets
             | Action::StepTarget(..)
             | Action::ClearTarget(_)
+            | Action::ToggleTarget(_)
             | Action::TypePrice(_)
             | Action::ClearPrice
             | Action::PickCurrency(_)
@@ -1273,6 +1285,7 @@ impl State {
             | Action::OpenCardTargets
             | Action::StepTarget(..)
             | Action::ClearTarget(_)
+            | Action::ToggleTarget(_)
             | Action::TypePrice(_)
             | Action::ClearPrice
             | Action::PickCurrency(_)
@@ -1507,7 +1520,7 @@ impl State {
             Picker::DeckTags => self.tag_draft(TagPicker::DeckTags),
             Picker::OracleTags => self.tag_draft(TagPicker::OracleTags),
             Picker::CardTargets => OpenPicker::CardTargets {
-                draft: Draft::card_targets(self.values.target_counts()),
+                draft: Draft::card_targets(self.values.target_picks()),
             },
         });
     }
@@ -1588,7 +1601,7 @@ impl State {
                 Vec::new()
             }
             Some(OpenPicker::CardTargets { draft }) => {
-                self.values.set_target_counts(draft.into_snapshot());
+                self.values.set_target_picks(draft.into_snapshot());
                 Vec::new()
             }
             None => Vec::new(),

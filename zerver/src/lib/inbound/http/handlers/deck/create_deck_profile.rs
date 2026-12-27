@@ -108,6 +108,7 @@ pub async fn create_deck_profile(
         .draw_target(body.draw_target)
         .removal_target(body.removal_target)
         .wipe_target(body.wipe_target)
+        .targets_off(body.targets_off.unwrap_or_default())
         .price_target(body.price_target)
         .price_target_currency(body.price_target_currency)
         .id(body.id)

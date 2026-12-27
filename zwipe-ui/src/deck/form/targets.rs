@@ -1,7 +1,7 @@
 //! The deck form's card targets: how many lands, ramp, draw, removal and board wipe cards the deck aims for. Each is the user's own number, or unset, which falls back to the format's usual count.
 
 use zwipe_core::domain::deck::deck_profile::{MAX_LAND_TARGET, MAX_ROLE_TARGET};
-use zwipe_core::domain::deck::{Format, TargetRole};
+use zwipe_core::domain::deck::{Format, TargetKind, TargetRole, TargetsOff};
 
 use super::Step;
 
@@ -33,6 +33,15 @@ impl CardTarget {
             Self::Role(TargetRole::Draw) => "Draw",
             Self::Role(TargetRole::Removal) => "Removal",
             Self::Role(TargetRole::Wipe) => "Wipes",
+        }
+    }
+
+    /// The kind of card this counts, as the deck stores it when the target is off.
+    #[must_use]
+    pub fn kind(self) -> TargetKind {
+        match self {
+            Self::Lands => TargetKind::Lands,
+            Self::Role(role) => role.into(),
         }
     }
 
@@ -85,6 +94,15 @@ impl CardTarget {
 
 /// The deck's own number for each of [`CardTarget::ALL`], in that order.
 pub type TargetCounts = [Option<i32>; CardTarget::ALL.len()];
+
+/// What the card targets drawer edits: every number, and which targets are off.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct TargetPicks {
+    /// Each target's own number, kept while it is off.
+    pub counts: TargetCounts,
+    /// The targets turned off.
+    pub off: TargetsOff,
+}
 
 #[cfg(test)]
 mod tests {

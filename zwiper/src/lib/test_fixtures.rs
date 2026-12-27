@@ -13,6 +13,7 @@ use uuid::Uuid;
 use zwipe_core::domain::auth::models::access_token::{AccessToken, Jwt};
 use zwipe_core::domain::auth::models::refresh_token::RefreshToken;
 use zwipe_core::domain::auth::models::session::Session;
+use zwipe_core::domain::deck::TargetsOff;
 use zwipe_core::domain::deck::deck_name::DeckName;
 use zwipe_core::domain::deck::deck_profile::DeckProfile;
 use zwipe_core::domain::user::models::User;
@@ -39,6 +40,7 @@ pub(crate) fn deck_profile() -> DeckProfile {
         draw_target: None,
         removal_target: None,
         wipe_target: None,
+        targets_off: TargetsOff::default(),
         price_target: None,
         price_target_currency: None,
         share_token: None,

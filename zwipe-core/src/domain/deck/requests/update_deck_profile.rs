@@ -9,7 +9,7 @@ use crate::domain::deck::format::{Format, InvalidFormat};
 use crate::domain::deck::{
     DeckName, DeckOtherTag, DeckTag, InvalidDeckOtherTag, InvalidDeckTag, InvalidDeckname,
     InvalidPowerLevel, MAX_DECK_ORACLE_TAGS, MAX_DECK_OTHER_TAGS, MAX_DECK_TAGS, PowerLevel,
-    deck_oracle_tags, deck_other_tag, deck_tag,
+    TargetsOff, deck_oracle_tags, deck_other_tag, deck_tag,
 };
 
 /// Errors that can occur while constructing an [`UpdateDeckProfile`] request.
@@ -127,6 +127,8 @@ pub struct UpdateDeckProfile {
     /// Optional board wipe target update. `Some(None)` clears it (back to the format's
     /// default); `None` leaves it untouched.
     pub wipe_target: Option<Option<i32>>,
+    /// The targets turned off, replacing the whole list. `None` leaves it as it is.
+    pub targets_off: Option<TargetsOff>,
     /// Optional price target update. `Some(None)` clears the budget; `None`
     /// leaves it untouched.
     pub price_target: Option<Option<f64>>,
@@ -158,6 +160,7 @@ impl UpdateDeckProfile {
             draw_target: None,
             removal_target: None,
             wipe_target: None,
+            targets_off: None,
             price_target: None,
             price_target_currency: None,
         }
@@ -188,6 +191,7 @@ pub struct UpdateDeckProfileBuilder {
     draw_target: Option<Option<i32>>,
     removal_target: Option<Option<i32>>,
     wipe_target: Option<Option<i32>>,
+    targets_off: Option<TargetsOff>,
     price_target: Option<Option<f64>>,
     price_target_currency: Option<Option<PriceCurrency>>,
 }
@@ -308,6 +312,13 @@ impl UpdateDeckProfileBuilder {
         self
     }
 
+    /// Sets which targets are off.
+    #[must_use]
+    pub fn targets_off(mut self, targets_off: Option<TargetsOff>) -> Self {
+        self.targets_off = targets_off;
+        self
+    }
+
     /// Sets the price target update. Outer `Some` means "update"; inner `None`
     /// clears the budget. `None` leaves it untouched.
     #[must_use]
@@ -350,6 +361,7 @@ impl UpdateDeckProfileBuilder {
             && self.draw_target.is_none()
             && self.removal_target.is_none()
             && self.wipe_target.is_none()
+            && self.targets_off.is_none()
             && self.price_target.is_none()
             && self.price_target_currency.is_none()
         {
@@ -424,6 +436,7 @@ impl UpdateDeckProfileBuilder {
             draw_target: self.draw_target,
             removal_target: self.removal_target,
             wipe_target: self.wipe_target,
+            targets_off: self.targets_off,
             price_target: self.price_target,
             price_target_currency: self.price_target_currency,
             user_id: self.user_id,

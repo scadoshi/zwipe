@@ -19,7 +19,7 @@ use uuid::Uuid;
 use zwipe_client::{ClientError, ZwipeClient};
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
-use zwipe_core::domain::deck::Deck;
+use zwipe_core::domain::deck::{Deck, TargetKind};
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::deck::HttpCloneDeck;
 use zwipe_core::http::contracts::deck_card::HttpPatchDeckCard;
@@ -848,7 +848,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                         stats: Some(StatsProfile::from(&deck_profile)),
                                         targets: Targets::Loaded(targets::target_bars(&deck_profile, metrics.as_ref())),
                                         metrics,
-                                        land_target: deck_profile.land_target,
+                                        land_target: deck_profile.own_target(TargetKind::Lands).map(i32::from),
                                         on_edit_targets: move |()| {
                                             if let Some(held) = driver.model.peek().profile() {
                                                 targets_editor.open(held);

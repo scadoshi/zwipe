@@ -1,7 +1,7 @@
 //! The deck page's Targets panel: how many lands, ramp, draw, removal and board wipe cards the main board holds, each against the deck's target.
 
-use zwipe_core::domain::deck::DeckProfile;
 use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
+use zwipe_core::domain::deck::{DeckProfile, TargetKind};
 
 use super::form::CardTarget;
 
@@ -21,9 +21,11 @@ pub enum Standing {
 pub struct TargetBar {
     /// What the row counts.
     pub target: CardTarget,
+    /// Whether the user turned the target off, whose row is the name and a plain count.
+    pub off: bool,
     /// The main board's copies.
     pub count: usize,
-    /// The count to reach. A target of 0 is one like any other; `None` is a kind with no number set and no format default, whose row is a plain count.
+    /// The count to reach. A target of 0 is one like any other; `None` is a kind that is off, or one with no number set and no format default, whose row is a plain count.
     pub goal: Option<usize>,
 }
 
@@ -58,20 +60,21 @@ pub fn target_bars(profile: &DeckProfile, metrics: Option<&DeckMetrics>) -> Vec<
             let (count, goal) = match target {
                 CardTarget::Lands => (
                     metrics.map_or(0, |m| m.land_count),
-                    profile.effective_land_target(),
+                    profile.target(TargetKind::Lands),
                 ),
                 CardTarget::Role(role) => {
                     let name = role.card_role().to_short_name();
                     let count = metrics
                         .and_then(|m| m.card_role_counts.iter().find(|(role, _)| *role == name))
                         .map_or(0, |(_, count)| *count);
-                    (count, profile.role_target(role))
+                    (count, profile.target(role.into()))
                 }
             };
             TargetBar {
                 target,
+                off: profile.targets_off.contains(target.kind()),
                 count,
-                goal: goal.and_then(|goal| usize::try_from(goal).ok()),
+                goal: goal.and_then(|goal| usize::try_from(i32::from(goal)).ok()),
             }
         })
         .collect()
@@ -84,6 +87,7 @@ pub fn take_targets(held: &mut DeckProfile, saved: &DeckProfile) {
     held.draw_target = saved.draw_target;
     held.removal_target = saved.removal_target;
     held.wipe_target = saved.wipe_target;
+    held.targets_off = saved.targets_off.clone();
 }
 
 #[cfg(test)]

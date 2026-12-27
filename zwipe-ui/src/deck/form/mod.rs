@@ -14,7 +14,7 @@ use zwipe_core::domain::card::search_card::commander_eligibility::{
 use zwipe_core::domain::deck::{Format, MAX_DECK_ORACLE_TAGS};
 
 pub use self::left_zones::LeftZones;
-pub use self::targets::{CardTarget, TargetCounts};
+pub use self::targets::{CardTarget, TargetCounts, TargetPicks};
 pub use self::values::{Cascade, FormValues, clears_mates, shows};
 pub use crate::deck::command_zone::Slot;
 use crate::timing;

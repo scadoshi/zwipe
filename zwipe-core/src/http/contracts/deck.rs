@@ -9,7 +9,7 @@ use crate::domain::card::scryfall_data::colors::{Color, identity_of};
 use crate::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use crate::domain::deck::deck_metrics::{DeckMetrics, deck_price};
 use crate::domain::deck::format::Format;
-use crate::domain::deck::{Board, DeckEntry, DeckOtherTag, ImportMode, PowerLevel};
+use crate::domain::deck::{Board, DeckEntry, DeckOtherTag, ImportMode, PowerLevel, TargetsOff};
 use crate::domain::user::theme::ThemeConfig;
 use crate::http::helpers::Patch;
 
@@ -78,6 +78,9 @@ pub struct HttpCreateDeckProfile {
     /// User-set board wipe target. Absent = use the format's default; 0 = none wanted.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wipe_target: Option<i32>,
+    /// Targets turned off, by name. Absent, `null` or empty = all on; unknown names are skipped.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub targets_off: Option<TargetsOff>,
     /// User-set deck price target (budget). Absent = no budget.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub price_target: Option<f64>,
@@ -110,6 +113,7 @@ impl HttpCreateDeckProfile {
             draw_target: None,
             removal_target: None,
             wipe_target: None,
+            targets_off: None,
             price_target: None,
             price_target_currency: None,
             id: None,
@@ -135,6 +139,7 @@ pub struct HttpCreateDeckProfileBuilder {
     draw_target: Option<i32>,
     removal_target: Option<i32>,
     wipe_target: Option<i32>,
+    targets_off: Option<TargetsOff>,
     price_target: Option<f64>,
     price_target_currency: Option<PriceCurrency>,
     id: Option<Uuid>,
@@ -246,6 +251,13 @@ impl HttpCreateDeckProfileBuilder {
         self
     }
 
+    /// Sets which targets are off.
+    #[must_use]
+    pub fn targets_off(mut self, targets_off: Option<TargetsOff>) -> Self {
+        self.targets_off = targets_off;
+        self
+    }
+
     /// Sets the price target (budget).
     #[must_use]
     pub fn price_target(mut self, price_target: Option<f64>) -> Self {
@@ -279,6 +291,7 @@ impl HttpCreateDeckProfileBuilder {
             draw_target: self.draw_target,
             removal_target: self.removal_target,
             wipe_target: self.wipe_target,
+            targets_off: self.targets_off,
             price_target: self.price_target,
             price_target_currency: self.price_target_currency,
             id: self.id,
@@ -351,6 +364,9 @@ pub struct HttpUpdateDeckProfile {
     /// to the format's default); absent leaves it unchanged.
     #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
     pub wipe_target: Patch<i32>,
+    /// Targets turned off, by name. `Set` replaces the whole list (empty/`null` turns all on); absent leaves it unchanged; unknown names are skipped.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub targets_off: Patch<TargetsOff>,
     /// Price target with partial update semantics. `Set(None)` clears the
     /// budget; absent leaves it unchanged.
     #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
@@ -380,6 +396,7 @@ impl HttpUpdateDeckProfile {
             draw_target: Patch::Unchanged,
             removal_target: Patch::Unchanged,
             wipe_target: Patch::Unchanged,
+            targets_off: Patch::Unchanged,
             price_target: Patch::Unchanged,
             price_target_currency: Patch::Unchanged,
         }
@@ -404,6 +421,7 @@ pub struct HttpUpdateDeckProfileBuilder {
     draw_target: Patch<i32>,
     removal_target: Patch<i32>,
     wipe_target: Patch<i32>,
+    targets_off: Patch<TargetsOff>,
     price_target: Patch<f64>,
     price_target_currency: Patch<PriceCurrency>,
 }
@@ -515,6 +533,13 @@ impl HttpUpdateDeckProfileBuilder {
         self
     }
 
+    /// Sets which targets are off.
+    #[must_use]
+    pub fn targets_off(mut self, targets_off: Patch<TargetsOff>) -> Self {
+        self.targets_off = targets_off;
+        self
+    }
+
     /// Sets the price target update.
     #[must_use]
     pub fn price_target(mut self, price_target: Patch<f64>) -> Self {
@@ -548,6 +573,7 @@ impl HttpUpdateDeckProfileBuilder {
             draw_target: self.draw_target,
             removal_target: self.removal_target,
             wipe_target: self.wipe_target,
+            targets_off: self.targets_off,
             price_target: self.price_target,
             price_target_currency: self.price_target_currency,
         }

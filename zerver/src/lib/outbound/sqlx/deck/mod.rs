@@ -24,7 +24,7 @@ use zwipe_core::domain::deck::requests::skip_deck_card::SkipDeckCard;
 use zwipe_core::domain::deck::requests::update_deck_card::UpdateDeckCard;
 use zwipe_core::domain::deck::requests::update_deck_profile::UpdateDeckProfile;
 use zwipe_core::domain::deck::tag_profile::PROFILE_EXCLUDED_TAG_PREFIX;
-use zwipe_core::domain::deck::{Board, DeckCard, DeckOtherTag, DeckTag, Quantity};
+use zwipe_core::domain::deck::{Board, DeckCard, DeckOtherTag, DeckTag, Quantity, TargetsOff};
 use zwipe_core::http::contracts::suggestions::{
     ACTIVITY_DAYS, ACTIVITY_MIN_SEEN, ACTIVITY_PASSES_SENT, ACTIVITY_TAGS_SENT,
 };
@@ -180,9 +180,9 @@ impl DeckRepository for Postgres {
             .map(|c| c.json_key().to_string());
         let database_deck_profile = query_as!(
             DatabaseDeckProfile,
-            r#"INSERT INTO decks (id, name, commander_id, partner_commander_id, background_id, signature_spell_id, format, tags, power_level, other_tags, oracle_tags, land_target, ramp_target, draw_target, removal_target, wipe_target, price_target, price_target_currency, user_id)
-               VALUES (COALESCE($15, gen_random_uuid()), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $16, $17, $18, $19, $12, $13, $14)
-               RETURNING id, name, commander_id, partner_commander_id, background_id, signature_spell_id, format, tags as "tags?", power_level, other_tags as "other_tags?", oracle_tags as "oracle_tags?", land_target, ramp_target, draw_target, removal_target, wipe_target, price_target, price_target_currency, share_token, user_id,
+            r#"INSERT INTO decks (id, name, commander_id, partner_commander_id, background_id, signature_spell_id, format, tags, power_level, other_tags, oracle_tags, land_target, ramp_target, draw_target, removal_target, wipe_target, targets_off, price_target, price_target_currency, user_id)
+               VALUES (COALESCE($15, gen_random_uuid()), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $16, $17, $18, $19, $20, $12, $13, $14)
+               RETURNING id, name, commander_id, partner_commander_id, background_id, signature_spell_id, format, tags as "tags?", power_level, other_tags as "other_tags?", oracle_tags as "oracle_tags?", land_target, ramp_target, draw_target, removal_target, wipe_target, targets_off, price_target, price_target_currency, share_token, user_id,
                          0::bigint as "card_count",
                          updated_at as "updated_at?",
                          NULL::float8 as "total_price_usd?",
@@ -218,7 +218,8 @@ impl DeckRepository for Postgres {
             request.ramp_target,
             request.draw_target,
             request.removal_target,
-            request.wipe_target
+            request.wipe_target,
+            targets_off_to_json(&request.targets_off)
         )
         .fetch_one(&mut *tx)
         .await?;
@@ -322,7 +323,7 @@ impl DeckRepository for Postgres {
         let database_deck_profile = query_as!(
             DatabaseDeckProfile,
             r#"SELECT d.id, d.name, d.commander_id, d.partner_commander_id, d.background_id, d.signature_spell_id,
-                      d.format, d.tags as "tags?", d.power_level, d.other_tags as "other_tags?", d.oracle_tags as "oracle_tags?", d.land_target, d.ramp_target, d.draw_target, d.removal_target, d.wipe_target, d.price_target, d.price_target_currency, d.share_token, d.user_id,
+                      d.format, d.tags as "tags?", d.power_level, d.other_tags as "other_tags?", d.oracle_tags as "oracle_tags?", d.land_target, d.ramp_target, d.draw_target, d.removal_target, d.wipe_target, d.targets_off, d.price_target, d.price_target_currency, d.share_token, d.user_id,
                       COALESCE(SUM(dc.quantity) FILTER (WHERE dc.board = 'deck'), 0) as "card_count",
                       d.updated_at as "updated_at?",
                       NULL::float8 as "total_price_usd?",
@@ -348,7 +349,7 @@ impl DeckRepository for Postgres {
                LEFT JOIN scryfall_data sd ON d.commander_id = sd.id
                WHERE d.id = $1
                GROUP BY d.id, d.name, d.commander_id, d.partner_commander_id, d.background_id, d.signature_spell_id,
-                        d.format, d.land_target, d.ramp_target, d.draw_target, d.removal_target, d.wipe_target, d.price_target, d.price_target_currency, d.share_token, d.user_id, sd.name"#,
+                        d.format, d.land_target, d.ramp_target, d.draw_target, d.removal_target, d.wipe_target, d.targets_off, d.price_target, d.price_target_currency, d.share_token, d.user_id, sd.name"#,
             request.deck_id
         )
         .fetch_one(&self.pool)
@@ -367,7 +368,7 @@ impl DeckRepository for Postgres {
         let database_deck_profiles = query_as!(
             DatabaseDeckProfile,
             r#"SELECT d.id, d.name, d.commander_id, d.partner_commander_id, d.background_id, d.signature_spell_id,
-                      d.format, d.tags as "tags?", d.power_level, d.other_tags as "other_tags?", d.oracle_tags as "oracle_tags?", d.land_target, d.ramp_target, d.draw_target, d.removal_target, d.wipe_target, d.price_target, d.price_target_currency, d.share_token, d.user_id,
+                      d.format, d.tags as "tags?", d.power_level, d.other_tags as "other_tags?", d.oracle_tags as "oracle_tags?", d.land_target, d.ramp_target, d.draw_target, d.removal_target, d.wipe_target, d.targets_off, d.price_target, d.price_target_currency, d.share_token, d.user_id,
                       COALESCE(SUM(dc.quantity) FILTER (WHERE dc.board = 'deck'), 0) as "card_count",
                       d.updated_at as "updated_at?",
                       totals.usd as "total_price_usd?",
@@ -424,7 +425,7 @@ impl DeckRepository for Postgres {
                LEFT JOIN scryfall_data sd ON d.commander_id = sd.id
                WHERE d.user_id = $1
                GROUP BY d.id, d.name, d.commander_id, d.partner_commander_id, d.background_id, d.signature_spell_id,
-                        d.format, d.land_target, d.ramp_target, d.draw_target, d.removal_target, d.wipe_target, d.price_target, d.price_target_currency, d.share_token, d.user_id, sd.name,
+                        d.format, d.land_target, d.ramp_target, d.draw_target, d.removal_target, d.wipe_target, d.targets_off, d.price_target, d.price_target_currency, d.share_token, d.user_id, sd.name,
                         totals.usd, totals.eur, totals.tix
                ORDER BY d.updated_at DESC, d.id"#,
             request.user_id
@@ -611,21 +612,15 @@ impl DeckRepository for Postgres {
             sep.push("name = ").push_bind_unseparated(name.to_string());
         }
 
-        if let Some(commander_id) = &request.commander_id {
-            sep.push("commander_id = ")
-                .push_bind_unseparated(commander_id);
-        }
-        if let Some(partner_commander_id) = &request.partner_commander_id {
-            sep.push("partner_commander_id = ")
-                .push_bind_unseparated(partner_commander_id);
-        }
-        if let Some(background_id) = &request.background_id {
-            sep.push("background_id = ")
-                .push_bind_unseparated(background_id);
-        }
-        if let Some(signature_spell_id) = &request.signature_spell_id {
-            sep.push("signature_spell_id = ")
-                .push_bind_unseparated(signature_spell_id);
+        for (column, card) in [
+            ("commander_id = ", request.commander_id),
+            ("partner_commander_id = ", request.partner_commander_id),
+            ("background_id = ", request.background_id),
+            ("signature_spell_id = ", request.signature_spell_id),
+        ] {
+            if let Some(card) = card {
+                sep.push(column).push_bind_unseparated(card);
+            }
         }
         if let Some(format) = &request.format {
             sep.push("format = ")
@@ -658,6 +653,10 @@ impl DeckRepository for Postgres {
                 sep.push(column).push_bind_unseparated(target);
             }
         }
+        if let Some(targets_off) = &request.targets_off {
+            sep.push("targets_off = ")
+                .push_bind_unseparated(targets_off_to_json(targets_off));
+        }
         if let Some(price_target) = &request.price_target {
             sep.push("price_target = ")
                 .push_bind_unseparated(*price_target);
@@ -671,7 +670,7 @@ impl DeckRepository for Postgres {
 
         qb.push(" WHERE id = ")
             .push_bind(request.deck_id)
-            .push(r" RETURNING id, name, commander_id, partner_commander_id, background_id, signature_spell_id, format, tags, power_level, other_tags, oracle_tags, land_target, ramp_target, draw_target, removal_target, wipe_target, price_target, price_target_currency, share_token, user_id,
+            .push(r" RETURNING id, name, commander_id, partner_commander_id, background_id, signature_spell_id, format, tags, power_level, other_tags, oracle_tags, land_target, ramp_target, draw_target, removal_target, wipe_target, targets_off, price_target, price_target_currency, share_token, user_id,
                        (SELECT COALESCE(SUM(dc.quantity) FILTER (WHERE dc.board = 'deck'), 0) FROM deck_cards dc WHERE dc.deck_id = decks.id) as card_count,
                        updated_at,
                        NULL::float8 as total_price_usd,
@@ -1825,12 +1824,12 @@ impl DeckRepository for Postgres {
             INSERT INTO decks (
                 id, name, commander_id, partner_commander_id, background_id,
                 signature_spell_id, format, tags, power_level, other_tags, oracle_tags,
-                land_target, ramp_target, draw_target, removal_target, wipe_target, price_target, price_target_currency, user_id
+                land_target, ramp_target, draw_target, removal_target, wipe_target, targets_off, price_target, price_target_currency, user_id
             )
             SELECT
                 COALESCE($4, gen_random_uuid()), $1, commander_id, partner_commander_id, background_id,
                 signature_spell_id, format, tags, power_level, other_tags, oracle_tags,
-                land_target, ramp_target, draw_target, removal_target, wipe_target, price_target, price_target_currency, $2
+                land_target, ramp_target, draw_target, removal_target, wipe_target, targets_off, price_target, price_target_currency, $2
             FROM decks
             WHERE id = $3
             RETURNING id
@@ -2211,6 +2210,11 @@ async fn current_printing<'e, E: sqlx::PgExecutor<'e>>(
     .fetch_optional(executor)
     .await?;
     Ok(replacement.flatten().unwrap_or(id))
+}
+
+/// The off list as stored: a JSON array of names.
+fn targets_off_to_json(off: &TargetsOff) -> serde_json::Value {
+    serde_json::json!(off)
 }
 
 #[cfg(test)]

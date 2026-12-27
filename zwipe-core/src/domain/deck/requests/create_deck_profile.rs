@@ -9,7 +9,7 @@ use crate::domain::deck::format::{Format, InvalidFormat};
 use crate::domain::deck::{
     DeckName, DeckOtherTag, DeckTag, InvalidDeckOtherTag, InvalidDeckTag, InvalidDeckname,
     InvalidPowerLevel, MAX_DECK_ORACLE_TAGS, MAX_DECK_OTHER_TAGS, MAX_DECK_TAGS, PowerLevel,
-    deck_oracle_tags, deck_other_tag, deck_tag,
+    TargetsOff, deck_oracle_tags, deck_other_tag, deck_tag,
 };
 
 /// Errors that can occur while constructing a [`CreateDeckProfile`] request.
@@ -83,6 +83,8 @@ pub struct CreateDeckProfile {
     pub removal_target: Option<i32>,
     /// User-set board wipe target. `None` falls back to the format's default.
     pub wipe_target: Option<i32>,
+    /// The targets turned off.
+    pub targets_off: TargetsOff,
     /// User-set price target (budget). `None` = no budget.
     pub price_target: Option<f64>,
     /// Currency for the price target. `None` = USD.
@@ -121,6 +123,7 @@ impl CreateDeckProfile {
             draw_target: None,
             removal_target: None,
             wipe_target: None,
+            targets_off: TargetsOff::default(),
             price_target: None,
             price_target_currency: None,
             id: None,
@@ -148,6 +151,7 @@ pub struct CreateDeckProfileBuilder {
     draw_target: Option<i32>,
     removal_target: Option<i32>,
     wipe_target: Option<i32>,
+    targets_off: TargetsOff,
     price_target: Option<f64>,
     price_target_currency: Option<PriceCurrency>,
     id: Option<Uuid>,
@@ -259,6 +263,13 @@ impl CreateDeckProfileBuilder {
         self
     }
 
+    /// Sets which targets are off.
+    #[must_use]
+    pub fn targets_off(mut self, targets_off: TargetsOff) -> Self {
+        self.targets_off = targets_off;
+        self
+    }
+
     /// Sets the price target (budget).
     #[must_use]
     pub fn price_target(mut self, price_target: Option<f64>) -> Self {
@@ -345,6 +356,7 @@ impl CreateDeckProfileBuilder {
             draw_target: self.draw_target,
             removal_target: self.removal_target,
             wipe_target: self.wipe_target,
+            targets_off: self.targets_off,
             price_target: self.price_target,
             price_target_currency: self.price_target_currency,
             user_id: self.user_id,

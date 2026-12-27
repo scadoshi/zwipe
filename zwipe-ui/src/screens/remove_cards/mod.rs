@@ -18,7 +18,7 @@ use zwipe_core::domain::card::search_card::card_filter::card_sort_key::CardSortK
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::card::search_card::cards::Cards;
 use zwipe_core::domain::deck::{
-    Board, Deck, DeckCard, DeckEntry, DeckProfile, Quantity, deck_metrics,
+    Board, Deck, DeckCard, DeckEntry, DeckProfile, Quantity, TargetKind, deck_metrics,
 };
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::deck_card::{HttpCreateDeckCard, HttpPatchDeckCard};
@@ -765,7 +765,7 @@ impl State {
     /// Takes in the deck's profile, command zone and rows.
     fn take_deck(&mut self, deck: Deck) {
         let profile = deck.deck_profile;
-        self.land_target = profile.land_target;
+        self.land_target = profile.own_target(TargetKind::Lands).map(i32::from);
         self.budget = profile.price_target;
         self.currency = profile.price_target_currency.unwrap_or(PriceCurrency::Usd);
         self.command_zone_cards = deck.command_zone_cards;

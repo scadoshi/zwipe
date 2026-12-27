@@ -6,26 +6,28 @@ use uuid::Uuid;
 
 use crate::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use crate::domain::deck::format::Format;
-use crate::domain::deck::{DeckName, DeckOtherTag, PowerLevel, TargetRole};
+use crate::domain::deck::{
+    DeckName, DeckOtherTag, PowerLevel, TargetCount, TargetKind, TargetRole, TargetsOff,
+};
 
 /// Highest land target a deck may set. No format plays more than 100 cards.
-pub const MAX_LAND_TARGET: i32 = 100;
+pub const MAX_LAND_TARGET: i32 = TargetCount::MAX;
 
 /// Whether `target` is a land count a deck may set: 0 through
 /// [`MAX_LAND_TARGET`].
 #[must_use]
 pub fn is_valid_land_target(target: i32) -> bool {
-    (0..=MAX_LAND_TARGET).contains(&target)
+    TargetCount::try_from(target).is_ok()
 }
 
 /// Highest card role target a deck may set. No format plays more than 100 cards.
-pub const MAX_ROLE_TARGET: i32 = 100;
+pub const MAX_ROLE_TARGET: i32 = TargetCount::MAX;
 
 /// Whether `target` is a card role count a deck may set: 0 through
 /// [`MAX_ROLE_TARGET`]. 0 means the deck wants none.
 #[must_use]
 pub fn is_valid_role_target(target: i32) -> bool {
-    (0..=MAX_ROLE_TARGET).contains(&target)
+    TargetCount::try_from(target).is_ok()
 }
 
 /// Whether `target` is a budget a deck may set: a finite amount of zero or
@@ -89,6 +91,9 @@ pub struct DeckProfile {
     /// falls back to [`Format::default_role_target`], and is left out of the JSON.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wipe_target: Option<i32>,
+    /// The targets the user turned off, whose numbers stay. Left out of the JSON when all are on. Read a target through [`DeckProfile::target`], which knows about it.
+    #[serde(default, skip_serializing_if = "TargetsOff::is_empty")]
+    pub targets_off: TargetsOff,
     /// User-set deck price target (budget), in `price_target_currency`, never
     /// negative on new input. `None` means no budget is set (no price alerts).
     pub price_target: Option<f64>,
@@ -154,31 +159,42 @@ pub struct DeckProfile {
 }
 
 impl DeckProfile {
-    /// The target the user set for `role`, `None` when they set none.
+    /// How many cards of `kind` the deck aims for: the user's number, else the format's default. `None` when the target is off, or when there is neither.
     #[must_use]
-    pub fn own_role_target(&self, role: TargetRole) -> Option<i32> {
-        match role {
-            TargetRole::Ramp => self.ramp_target,
-            TargetRole::Draw => self.draw_target,
-            TargetRole::Removal => self.removal_target,
-            TargetRole::Wipe => self.wipe_target,
+    pub fn target(&self, kind: TargetKind) -> Option<TargetCount> {
+        if self.targets_off.contains(kind) {
+            return None;
         }
+        self.own_target(kind)
+            .or_else(|| self.default_target(kind).map(TargetCount::clamped))
     }
 
-    /// How many cards of `role` the deck aims for: the user's target, else the format's default,
-    /// else `None`.
+    /// The number the user set for `kind`, `None` when they set none or turned the target off.
     #[must_use]
-    pub fn role_target(&self, role: TargetRole) -> Option<i32> {
-        self.own_role_target(role)
-            .or_else(|| self.format?.default_role_target(role))
+    pub fn own_target(&self, kind: TargetKind) -> Option<TargetCount> {
+        if self.targets_off.contains(kind) {
+            return None;
+        }
+        let own = match kind {
+            TargetKind::Lands => self.land_target,
+            TargetKind::Ramp => self.ramp_target,
+            TargetKind::Draw => self.draw_target,
+            TargetKind::Removal => self.removal_target,
+            TargetKind::Wipes => self.wipe_target,
+        };
+        own.map(TargetCount::clamped)
     }
 
-    /// How many lands the deck aims for: the user's target, else the format's default, else
-    /// `None`.
-    #[must_use]
-    pub fn effective_land_target(&self) -> Option<i32> {
-        self.land_target
-            .or_else(|| self.format?.default_land_target())
+    /// The format's usual count of `kind`.
+    fn default_target(&self, kind: TargetKind) -> Option<i32> {
+        let format = self.format?;
+        match kind {
+            TargetKind::Lands => format.default_land_target(),
+            TargetKind::Ramp => format.default_role_target(TargetRole::Ramp),
+            TargetKind::Draw => format.default_role_target(TargetRole::Draw),
+            TargetKind::Removal => format.default_role_target(TargetRole::Removal),
+            TargetKind::Wipes => format.default_role_target(TargetRole::Wipe),
+        }
     }
 }
 
@@ -257,18 +273,54 @@ mod tests {
                 .is_none(),
             "an unset role target stays out of the JSON"
         );
-        assert_eq!(profile.role_target(TargetRole::Ramp), Some(10));
-        assert_eq!(profile.effective_land_target(), Some(37));
+        assert_eq!(profile.target(TargetKind::Ramp).map(i32::from), Some(10));
+        assert_eq!(profile.target(TargetKind::Lands).map(i32::from), Some(37));
         profile.ramp_target = Some(0);
         profile.land_target = Some(33);
-        assert_eq!(profile.role_target(TargetRole::Ramp), Some(0));
-        assert_eq!(profile.effective_land_target(), Some(33));
+        assert_eq!(profile.target(TargetKind::Ramp).map(i32::from), Some(0));
+        assert_eq!(profile.target(TargetKind::Lands).map(i32::from), Some(33));
 
         profile.format = Some(Format::Modern);
-        assert_eq!(profile.role_target(TargetRole::Ramp), Some(0));
-        assert_eq!(profile.role_target(TargetRole::Draw), None);
+        assert_eq!(profile.target(TargetKind::Ramp).map(i32::from), Some(0));
+        assert_eq!(profile.target(TargetKind::Draw).map(i32::from), None);
         profile.wipe_target = Some(2);
-        assert_eq!(profile.role_target(TargetRole::Wipe), Some(2));
+        assert_eq!(profile.target(TargetKind::Wipes).map(i32::from), Some(2));
+    }
+
+    /// Off answers `None` for both questions and keeps the number for when it is on again; 0 is a target.
+    #[test]
+    fn a_target_that_is_off_is_none_and_keeps_its_number() {
+        let mut profile: DeckProfile = serde_json::from_value(serde_json::json!({
+            "id": Uuid::nil(), "name": "Off", "format": "commander", "land_target": 33, "wipe_target": 0,
+            "user_id": Uuid::nil(), "card_count": 0,
+        }))
+        .unwrap();
+        assert!(
+            profile.targets_off.is_empty(),
+            "a reply without the list has none off"
+        );
+        assert!(
+            serde_json::to_value(&profile)
+                .unwrap()
+                .get("targets_off")
+                .is_none()
+        );
+        assert_eq!(profile.target(TargetKind::Wipes).map(i32::from), Some(0));
+        assert_eq!(
+            profile.own_target(TargetKind::Ramp),
+            None,
+            "a default isn't the user's"
+        );
+
+        for kind in [TargetKind::Lands, TargetKind::Ramp, TargetKind::Wipes] {
+            let before = profile.target(kind);
+            assert!(before.is_some(), "{kind:?}");
+            profile.targets_off.toggle(kind);
+            assert_eq!(profile.target(kind), None, "{kind:?}");
+            assert_eq!(profile.own_target(kind), None, "{kind:?}");
+            profile.targets_off.toggle(kind);
+            assert_eq!(profile.target(kind), before, "{kind:?}");
+        }
     }
 
     #[test]

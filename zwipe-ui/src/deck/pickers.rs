@@ -7,7 +7,7 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::oracle_tag::{self, OracleTag};
 use zwipe_core::domain::deck::{DeckTagView, Format, MAX_DECK_ORACLE_TAGS, MAX_DECK_TAGS};
 
-use crate::deck::form::{self, TargetCounts};
+use crate::deck::form::{self, TargetPicks};
 use crate::filter::fields;
 use crate::hint::{Block, HintContent, HintTopic, Span};
 use crate::timing;
@@ -205,7 +205,7 @@ impl Selection for Vec<String> {
     }
 }
 
-impl Selection for TargetCounts {
+impl Selection for TargetPicks {
     fn same(&self, other: &Self) -> bool {
         self == other
     }
@@ -240,10 +240,10 @@ impl Draft<Vec<String>> {
     }
 }
 
-impl Draft<TargetCounts> {
+impl Draft<TargetPicks> {
     /// The card targets drawer's draft, opened on `current`.
     #[must_use]
-    pub fn card_targets(current: TargetCounts) -> Self {
+    pub fn card_targets(current: TargetPicks) -> Self {
         Self {
             picker: Picker::CardTargets,
             snapshot: current,

@@ -4,6 +4,7 @@ use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use uuid::Uuid;
+use zwipe_core::domain::deck::TargetKind;
 use zwipe_core::domain::user::requests::get_user::GetUser;
 use zwipe_core::domain::user::theme::ThemeConfig;
 use zwipe_core::http::contracts::deck::HttpSharedDeck;
@@ -95,6 +96,7 @@ pub(crate) async fn shared_body(state: &AppState, token: Uuid) -> Result<HttpSha
         }
     };
     let profile = shared.deck.deck_profile;
+    let land_target = profile.own_target(TargetKind::Lands).map(i32::from);
     Ok(HttpSharedDeck {
         name: profile.name.to_string(),
         format: profile.format,
@@ -108,7 +110,7 @@ pub(crate) async fn shared_body(state: &AppState, token: Uuid) -> Result<HttpSha
         signature_spell: shared.signature_spell,
         entries: shared.deck.entries,
         tokens: shared.tokens,
-        land_target: profile.land_target,
+        land_target,
         price_target: profile.price_target,
         price_target_currency: profile.price_target_currency,
         updated_at: profile.updated_at,

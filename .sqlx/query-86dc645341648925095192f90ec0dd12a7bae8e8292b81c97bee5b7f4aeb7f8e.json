@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO decks (id, name, commander_id, partner_commander_id, background_id, signature_spell_id, format, tags, power_level, other_tags, oracle_tags, land_target, ramp_target, draw_target, removal_target, wipe_target, price_target, price_target_currency, user_id)\n               VALUES (COALESCE($15, gen_random_uuid()), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $16, $17, $18, $19, $12, $13, $14)\n               RETURNING id, name, commander_id, partner_commander_id, background_id, signature_spell_id, format, tags as \"tags?\", power_level, other_tags as \"other_tags?\", oracle_tags as \"oracle_tags?\", land_target, ramp_target, draw_target, removal_target, wipe_target, price_target, price_target_currency, share_token, user_id,\n                         0::bigint as \"card_count\",\n                         updated_at as \"updated_at?\",\n                         NULL::float8 as \"total_price_usd?\",\n                         NULL::float8 as \"total_price_eur?\",\n                         NULL::float8 as \"total_price_tix?\",\n                         (SELECT sd.name FROM scryfall_data sd WHERE sd.id = commander_id) as \"commander_name?\",\n                         (SELECT sd.name FROM scryfall_data sd WHERE sd.id = partner_commander_id) as \"partner_commander_name?\",\n                         (SELECT sd.name FROM scryfall_data sd WHERE sd.id = background_id) as \"background_name?\",\n                         (SELECT sd.name FROM scryfall_data sd WHERE sd.id = signature_spell_id) as \"signature_spell_name?\",\n                         (SELECT COALESCE(sd.image_uris->>'art_crop', sd.card_faces->0->'image_uris'->>'art_crop') FROM scryfall_data sd WHERE sd.id = commander_id) as \"commander_art_url?\",\n                         (SELECT COALESCE(sd.image_uris->>'art_crop', sd.card_faces->0->'image_uris'->>'art_crop') FROM scryfall_data sd WHERE sd.id = partner_commander_id) as \"partner_commander_art_url?\",\n                         (SELECT COALESCE(sd.image_uris->>'art_crop', sd.card_faces->0->'image_uris'->>'art_crop') FROM scryfall_data sd WHERE sd.id = background_id) as \"background_art_url?\",\n                         (SELECT COALESCE(sd.image_uris->>'art_crop', sd.card_faces->0->'image_uris'->>'art_crop') FROM scryfall_data sd WHERE sd.id = signature_spell_id) as \"signature_spell_art_url?\",\n                         (SELECT array_agg(DISTINCT ci)\n                            FROM scryfall_data sci, unnest(sci.color_identity) AS ci\n                           WHERE sci.id = ANY(ARRAY[commander_id, partner_commander_id, background_id, signature_spell_id]\n                                              || ARRAY(SELECT dc2.scryfall_data_id FROM deck_cards dc2 WHERE dc2.deck_id = id AND dc2.board = 'deck'))) as \"color_identity?: Vec<String>\"",
+  "query": "INSERT INTO decks (id, name, commander_id, partner_commander_id, background_id, signature_spell_id, format, tags, power_level, other_tags, oracle_tags, land_target, ramp_target, draw_target, removal_target, wipe_target, targets_off, price_target, price_target_currency, user_id)\n               VALUES (COALESCE($15, gen_random_uuid()), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $16, $17, $18, $19, $20, $12, $13, $14)\n               RETURNING id, name, commander_id, partner_commander_id, background_id, signature_spell_id, format, tags as \"tags?\", power_level, other_tags as \"other_tags?\", oracle_tags as \"oracle_tags?\", land_target, ramp_target, draw_target, removal_target, wipe_target, targets_off, price_target, price_target_currency, share_token, user_id,\n                         0::bigint as \"card_count\",\n                         updated_at as \"updated_at?\",\n                         NULL::float8 as \"total_price_usd?\",\n                         NULL::float8 as \"total_price_eur?\",\n                         NULL::float8 as \"total_price_tix?\",\n                         (SELECT sd.name FROM scryfall_data sd WHERE sd.id = commander_id) as \"commander_name?\",\n                         (SELECT sd.name FROM scryfall_data sd WHERE sd.id = partner_commander_id) as \"partner_commander_name?\",\n                         (SELECT sd.name FROM scryfall_data sd WHERE sd.id = background_id) as \"background_name?\",\n                         (SELECT sd.name FROM scryfall_data sd WHERE sd.id = signature_spell_id) as \"signature_spell_name?\",\n                         (SELECT COALESCE(sd.image_uris->>'art_crop', sd.card_faces->0->'image_uris'->>'art_crop') FROM scryfall_data sd WHERE sd.id = commander_id) as \"commander_art_url?\",\n                         (SELECT COALESCE(sd.image_uris->>'art_crop', sd.card_faces->0->'image_uris'->>'art_crop') FROM scryfall_data sd WHERE sd.id = partner_commander_id) as \"partner_commander_art_url?\",\n                         (SELECT COALESCE(sd.image_uris->>'art_crop', sd.card_faces->0->'image_uris'->>'art_crop') FROM scryfall_data sd WHERE sd.id = background_id) as \"background_art_url?\",\n                         (SELECT COALESCE(sd.image_uris->>'art_crop', sd.card_faces->0->'image_uris'->>'art_crop') FROM scryfall_data sd WHERE sd.id = signature_spell_id) as \"signature_spell_art_url?\",\n                         (SELECT array_agg(DISTINCT ci)\n                            FROM scryfall_data sci, unnest(sci.color_identity) AS ci\n                           WHERE sci.id = ANY(ARRAY[commander_id, partner_commander_id, background_id, signature_spell_id]\n                                              || ARRAY(SELECT dc2.scryfall_data_id FROM deck_cards dc2 WHERE dc2.deck_id = id AND dc2.board = 'deck'))) as \"color_identity?: Vec<String>\"",
   "describe": {
     "columns": [
       {
@@ -181,6 +181,17 @@
       },
       {
         "ordinal": 16,
+        "name": "targets_off",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "decks",
+            "name": "targets_off"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
         "name": "price_target",
         "type_info": "Float8",
         "origin": {
@@ -191,7 +202,7 @@
         }
       },
       {
-        "ordinal": 17,
+        "ordinal": 18,
         "name": "price_target_currency",
         "type_info": "Text",
         "origin": {
@@ -202,7 +213,7 @@
         }
       },
       {
-        "ordinal": 18,
+        "ordinal": 19,
         "name": "share_token",
         "type_info": "Uuid",
         "origin": {
@@ -213,7 +224,7 @@
         }
       },
       {
-        "ordinal": 19,
+        "ordinal": 20,
         "name": "user_id",
         "type_info": "Uuid",
         "origin": {
@@ -224,13 +235,13 @@
         }
       },
       {
-        "ordinal": 20,
+        "ordinal": 21,
         "name": "card_count",
         "type_info": "Int8",
         "origin": "Expression"
       },
       {
-        "ordinal": 21,
+        "ordinal": 22,
         "name": "updated_at?",
         "type_info": "Timestamptz",
         "origin": {
@@ -241,73 +252,73 @@
         }
       },
       {
-        "ordinal": 22,
+        "ordinal": 23,
         "name": "total_price_usd?",
         "type_info": "Float8",
         "origin": "Expression"
       },
       {
-        "ordinal": 23,
+        "ordinal": 24,
         "name": "total_price_eur?",
         "type_info": "Float8",
         "origin": "Expression"
       },
       {
-        "ordinal": 24,
+        "ordinal": 25,
         "name": "total_price_tix?",
         "type_info": "Float8",
         "origin": "Expression"
       },
       {
-        "ordinal": 25,
+        "ordinal": 26,
         "name": "commander_name?",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 26,
+        "ordinal": 27,
         "name": "partner_commander_name?",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 27,
+        "ordinal": 28,
         "name": "background_name?",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 28,
+        "ordinal": 29,
         "name": "signature_spell_name?",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 29,
+        "ordinal": 30,
         "name": "commander_art_url?",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 30,
+        "ordinal": 31,
         "name": "partner_commander_art_url?",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 31,
+        "ordinal": 32,
         "name": "background_art_url?",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 32,
+        "ordinal": 33,
         "name": "signature_spell_art_url?",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 33,
+        "ordinal": 34,
         "name": "color_identity?: Vec<String>",
         "type_info": "TextArray",
         "origin": "Expression"
@@ -333,7 +344,8 @@
         "Int4",
         "Int4",
         "Int4",
-        "Int4"
+        "Int4",
+        "Jsonb"
       ]
     },
     "nullable": [
@@ -353,6 +365,7 @@
       true,
       true,
       true,
+      false,
       true,
       true,
       true,
@@ -373,5 +386,5 @@
       null
     ]
   },
-  "hash": "f45752483500749129f6189a721d339f04e210073cdcebe26a44201e18bb7dd5"
+  "hash": "86dc645341648925095192f90ec0dd12a7bae8e8292b81c97bee5b7f4aeb7f8e"
 }

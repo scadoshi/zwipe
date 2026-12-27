@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT d.id, d.name, d.commander_id, d.partner_commander_id, d.background_id, d.signature_spell_id,\n                      d.format, d.tags as \"tags?\", d.power_level, d.other_tags as \"other_tags?\", d.oracle_tags as \"oracle_tags?\", d.land_target, d.ramp_target, d.draw_target, d.removal_target, d.wipe_target, d.price_target, d.price_target_currency, d.share_token, d.user_id,\n                      COALESCE(SUM(dc.quantity) FILTER (WHERE dc.board = 'deck'), 0) as \"card_count\",\n                      d.updated_at as \"updated_at?\",\n                      NULL::float8 as \"total_price_usd?\",\n                      NULL::float8 as \"total_price_eur?\",\n                      NULL::float8 as \"total_price_tix?\",\n                      sd.name as \"commander_name?\",\n                      (SELECT s2.name FROM scryfall_data s2 WHERE s2.id = d.partner_commander_id) as \"partner_commander_name?\",\n                      (SELECT s3.name FROM scryfall_data s3 WHERE s3.id = d.background_id) as \"background_name?\",\n                      (SELECT s4.name FROM scryfall_data s4 WHERE s4.id = d.signature_spell_id) as \"signature_spell_name?\",\n                      -- Command-zone art, as correlated subqueries rather than off the\n                      -- joined `sd` so the GROUP BY below stays as it is. COALESCE is\n                      -- the front-face fallback double-faced cards need.\n                      (SELECT COALESCE(s5.image_uris->>'art_crop', s5.card_faces->0->'image_uris'->>'art_crop') FROM scryfall_data s5 WHERE s5.id = d.commander_id) as \"commander_art_url?\",\n                      (SELECT COALESCE(s6.image_uris->>'art_crop', s6.card_faces->0->'image_uris'->>'art_crop') FROM scryfall_data s6 WHERE s6.id = d.partner_commander_id) as \"partner_commander_art_url?\",\n                      (SELECT COALESCE(s7.image_uris->>'art_crop', s7.card_faces->0->'image_uris'->>'art_crop') FROM scryfall_data s7 WHERE s7.id = d.background_id) as \"background_art_url?\",\n                      (SELECT COALESCE(s8.image_uris->>'art_crop', s8.card_faces->0->'image_uris'->>'art_crop') FROM scryfall_data s8 WHERE s8.id = d.signature_spell_id) as \"signature_spell_art_url?\",\n                      (SELECT array_agg(DISTINCT ci)\n                         FROM scryfall_data sci, unnest(sci.color_identity) AS ci\n                        WHERE sci.id = ANY(ARRAY[d.commander_id, d.partner_commander_id, d.background_id, d.signature_spell_id]\n                                           || ARRAY(SELECT dc2.scryfall_data_id FROM deck_cards dc2 WHERE dc2.deck_id = d.id AND dc2.board = 'deck'))) as \"color_identity?: Vec<String>\"\n               FROM decks d\n               LEFT JOIN deck_cards dc ON d.id = dc.deck_id\n               LEFT JOIN scryfall_data sd ON d.commander_id = sd.id\n               WHERE d.id = $1\n               GROUP BY d.id, d.name, d.commander_id, d.partner_commander_id, d.background_id, d.signature_spell_id,\n                        d.format, d.land_target, d.ramp_target, d.draw_target, d.removal_target, d.wipe_target, d.price_target, d.price_target_currency, d.share_token, d.user_id, sd.name",
+  "query": "SELECT d.id, d.name, d.commander_id, d.partner_commander_id, d.background_id, d.signature_spell_id,\n                      d.format, d.tags as \"tags?\", d.power_level, d.other_tags as \"other_tags?\", d.oracle_tags as \"oracle_tags?\", d.land_target, d.ramp_target, d.draw_target, d.removal_target, d.wipe_target, d.targets_off, d.price_target, d.price_target_currency, d.share_token, d.user_id,\n                      COALESCE(SUM(dc.quantity) FILTER (WHERE dc.board = 'deck'), 0) as \"card_count\",\n                      d.updated_at as \"updated_at?\",\n                      NULL::float8 as \"total_price_usd?\",\n                      NULL::float8 as \"total_price_eur?\",\n                      NULL::float8 as \"total_price_tix?\",\n                      sd.name as \"commander_name?\",\n                      (SELECT s2.name FROM scryfall_data s2 WHERE s2.id = d.partner_commander_id) as \"partner_commander_name?\",\n                      (SELECT s3.name FROM scryfall_data s3 WHERE s3.id = d.background_id) as \"background_name?\",\n                      (SELECT s4.name FROM scryfall_data s4 WHERE s4.id = d.signature_spell_id) as \"signature_spell_name?\",\n                      -- Command-zone art, as correlated subqueries rather than off the\n                      -- joined `sd` so the GROUP BY below stays as it is. COALESCE is\n                      -- the front-face fallback double-faced cards need.\n                      (SELECT COALESCE(s5.image_uris->>'art_crop', s5.card_faces->0->'image_uris'->>'art_crop') FROM scryfall_data s5 WHERE s5.id = d.commander_id) as \"commander_art_url?\",\n                      (SELECT COALESCE(s6.image_uris->>'art_crop', s6.card_faces->0->'image_uris'->>'art_crop') FROM scryfall_data s6 WHERE s6.id = d.partner_commander_id) as \"partner_commander_art_url?\",\n                      (SELECT COALESCE(s7.image_uris->>'art_crop', s7.card_faces->0->'image_uris'->>'art_crop') FROM scryfall_data s7 WHERE s7.id = d.background_id) as \"background_art_url?\",\n                      (SELECT COALESCE(s8.image_uris->>'art_crop', s8.card_faces->0->'image_uris'->>'art_crop') FROM scryfall_data s8 WHERE s8.id = d.signature_spell_id) as \"signature_spell_art_url?\",\n                      (SELECT array_agg(DISTINCT ci)\n                         FROM scryfall_data sci, unnest(sci.color_identity) AS ci\n                        WHERE sci.id = ANY(ARRAY[d.commander_id, d.partner_commander_id, d.background_id, d.signature_spell_id]\n                                           || ARRAY(SELECT dc2.scryfall_data_id FROM deck_cards dc2 WHERE dc2.deck_id = d.id AND dc2.board = 'deck'))) as \"color_identity?: Vec<String>\"\n               FROM decks d\n               LEFT JOIN deck_cards dc ON d.id = dc.deck_id\n               LEFT JOIN scryfall_data sd ON d.commander_id = sd.id\n               WHERE d.id = $1\n               GROUP BY d.id, d.name, d.commander_id, d.partner_commander_id, d.background_id, d.signature_spell_id,\n                        d.format, d.land_target, d.ramp_target, d.draw_target, d.removal_target, d.wipe_target, d.targets_off, d.price_target, d.price_target_currency, d.share_token, d.user_id, sd.name",
   "describe": {
     "columns": [
       {
@@ -181,6 +181,17 @@
       },
       {
         "ordinal": 16,
+        "name": "targets_off",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "decks",
+            "name": "targets_off"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
         "name": "price_target",
         "type_info": "Float8",
         "origin": {
@@ -191,7 +202,7 @@
         }
       },
       {
-        "ordinal": 17,
+        "ordinal": 18,
         "name": "price_target_currency",
         "type_info": "Text",
         "origin": {
@@ -202,7 +213,7 @@
         }
       },
       {
-        "ordinal": 18,
+        "ordinal": 19,
         "name": "share_token",
         "type_info": "Uuid",
         "origin": {
@@ -213,7 +224,7 @@
         }
       },
       {
-        "ordinal": 19,
+        "ordinal": 20,
         "name": "user_id",
         "type_info": "Uuid",
         "origin": {
@@ -224,13 +235,13 @@
         }
       },
       {
-        "ordinal": 20,
+        "ordinal": 21,
         "name": "card_count",
         "type_info": "Int8",
         "origin": "Expression"
       },
       {
-        "ordinal": 21,
+        "ordinal": 22,
         "name": "updated_at?",
         "type_info": "Timestamptz",
         "origin": {
@@ -241,25 +252,25 @@
         }
       },
       {
-        "ordinal": 22,
+        "ordinal": 23,
         "name": "total_price_usd?",
         "type_info": "Float8",
         "origin": "Expression"
       },
       {
-        "ordinal": 23,
+        "ordinal": 24,
         "name": "total_price_eur?",
         "type_info": "Float8",
         "origin": "Expression"
       },
       {
-        "ordinal": 24,
+        "ordinal": 25,
         "name": "total_price_tix?",
         "type_info": "Float8",
         "origin": "Expression"
       },
       {
-        "ordinal": 25,
+        "ordinal": 26,
         "name": "commander_name?",
         "type_info": "Text",
         "origin": {
@@ -270,49 +281,49 @@
         }
       },
       {
-        "ordinal": 26,
+        "ordinal": 27,
         "name": "partner_commander_name?",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 27,
+        "ordinal": 28,
         "name": "background_name?",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 28,
+        "ordinal": 29,
         "name": "signature_spell_name?",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 29,
+        "ordinal": 30,
         "name": "commander_art_url?",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 30,
+        "ordinal": 31,
         "name": "partner_commander_art_url?",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 31,
+        "ordinal": 32,
         "name": "background_art_url?",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 32,
+        "ordinal": 33,
         "name": "signature_spell_art_url?",
         "type_info": "Text",
         "origin": "Expression"
       },
       {
-        "ordinal": 33,
+        "ordinal": 34,
         "name": "color_identity?: Vec<String>",
         "type_info": "TextArray",
         "origin": "Expression"
@@ -340,6 +351,7 @@
       true,
       true,
       true,
+      false,
       true,
       true,
       true,
@@ -360,5 +372,5 @@
       null
     ]
   },
-  "hash": "7a92085f81ede2616492bb567dc3107e408f3701e2199132a3acb5ddf7698487"
+  "hash": "8ddec55f1152602591230da4ca42227aa924987f9d0eb5d730d74fe4dbcfb3d6"
 }

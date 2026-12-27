@@ -9,7 +9,9 @@ use zwipe_core::domain::card::scryfall_data::colors::{Color, Colors};
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::deck_metrics::deck_price;
-use zwipe_core::domain::deck::{Board, Deck, DeckCard, DeckEntry, DeckProfile, Format, Quantity};
+use zwipe_core::domain::deck::{
+    Board, Deck, DeckCard, DeckEntry, DeckProfile, Format, Quantity, TargetKind,
+};
 use zwipe_core::http::contracts::deck::HttpDeckCardSearch;
 
 use crate::deck::drawer::{self, DeckDrawer, Verb};
@@ -38,7 +40,7 @@ pub struct AddDeck {
     pub main: Vec<DeckEntry>,
     /// The command zone's cards.
     pub command_zone: Vec<Card>,
-    /// The deck's own land target, which the toast uses; the format default only stops lands.
+    /// The deck's own land target, which the toast uses, `None` when it is off; the format default only stops lands.
     pub land_target: Option<i32>,
     /// The deck's price target, if set.
     pub budget: Option<f64>,
@@ -81,7 +83,7 @@ impl AddDeck {
                 .cloned()
                 .collect(),
             command_zone: deck.command_zone_cards.clone(),
-            land_target: profile.land_target,
+            land_target: profile.own_target(TargetKind::Lands).map(i32::from),
             budget: profile.price_target,
             currency,
         }
@@ -137,9 +139,12 @@ impl AddDeck {
         }
     }
 
-    /// Whether the main board reached its land target, or the format's default when the deck sets none.
+    /// Whether the main board reached its land target, or the format's default when the deck sets none. Never when the target is off.
     #[must_use]
     pub fn lands_at_target(&self) -> bool {
+        if self.profile.targets_off.contains(TargetKind::Lands) {
+            return false;
+        }
         self.land_target
             .or_else(|| self.format.and_then(|f| f.default_land_target()))
             .is_some_and(|target| self.land_count() >= target)

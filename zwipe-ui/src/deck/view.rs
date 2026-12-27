@@ -6,7 +6,7 @@ use std::str::FromStr;
 use uuid::Uuid;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::deck_metrics::UsdEurOverlap;
-use zwipe_core::domain::deck::{DeckOtherTag, DeckProfile, Format, deck_name};
+use zwipe_core::domain::deck::{DeckOtherTag, DeckProfile, Format, TargetKind, deck_name};
 use zwipe_core::domain::share_link;
 use zwipe_core::http::contracts::deck::HttpSharedDeck;
 
@@ -111,7 +111,7 @@ impl From<&DeckProfile> for StatsProfile {
             tags: profile.tags.clone(),
             oracle_tags: profile.oracle_tags.clone(),
             other_tags: profile.other_tags.clone(),
-            land_target: profile.land_target,
+            land_target: profile.own_target(TargetKind::Lands).map(i32::from),
             price_target: profile.price_target,
             price_target_currency: profile.price_target_currency,
         }

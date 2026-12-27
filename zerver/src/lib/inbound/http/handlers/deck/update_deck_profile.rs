@@ -110,6 +110,11 @@ pub async fn update_deck_profile(
         .draw_target(body.draw_target.into_option())
         .removal_target(body.removal_target.into_option())
         .wipe_target(body.wipe_target.into_option())
+        .targets_off(
+            body.targets_off
+                .into_option()
+                .map(Option::unwrap_or_default),
+        )
         .price_target(body.price_target.into_option())
         .price_target_currency(body.price_target_currency.into_option())
         .build()?;

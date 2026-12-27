@@ -4,7 +4,7 @@
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::deck_metrics::{DeckMetrics, deck_price};
-use zwipe_core::domain::deck::{DeckEntry, DeckProfile, Format};
+use zwipe_core::domain::deck::{DeckEntry, DeckProfile, Format, TargetKind};
 
 use super::command_zone::Slot;
 use crate::deck_signals::{DeckFill, land_count};
@@ -92,17 +92,23 @@ impl Totals {
     /// has no target.
     #[must_use]
     pub fn line(&self) -> Vec<String> {
+        self.line_against(
+            self.land_target
+                .or_else(|| self.format.and_then(|f| f.default_land_target())),
+        )
+    }
+
+    /// [`Totals::line`] with the lands against `land_goal`, or alone when it is `None`, as for a deck with its land target off.
+    #[must_use]
+    pub fn line_against(&self, land_goal: Option<i32>) -> Vec<String> {
         let cards = DeckFill::new(self.format, self.cards).map_or_else(
             || counted(self.cards, "card"),
             |fill| format!("{} cards", fill.label()),
         );
-        let lands = self
-            .land_target
-            .or_else(|| self.format.and_then(|f| f.default_land_target()))
-            .map_or_else(
-                || counted(i64::from(self.lands), "land"),
-                |t| format!("{}/{t} lands", self.lands),
-            );
+        let lands = land_goal.map_or_else(
+            || counted(i64::from(self.lands), "land"),
+            |t| format!("{}/{t} lands", self.lands),
+        );
         let price = self.currency.format_amount(self.price);
         let price = self.budget.filter(|b| *b > 0.0).map_or_else(
             || price.clone(),
@@ -165,7 +171,7 @@ pub fn of_deck(
         format: profile.format,
         cards,
         lands: land_count(entries),
-        land_target: profile.land_target,
+        land_target: profile.own_target(TargetKind::Lands).map(i32::from),
         price: deck_price(entries, zone, currency),
         budget: profile.price_target,
         currency,
@@ -173,7 +179,7 @@ pub fn of_deck(
     DeckDrawer {
         verb,
         name: profile.name.to_string(),
-        targets: totals.line(),
+        targets: totals.line_against(profile.target(TargetKind::Lands).map(i32::from)),
         fill: DeckFill::new(profile.format, cards),
         zone: zone_cards(profile, zone),
         metrics: DeckMetrics::from_entries_and_command_zone(entries, zone),

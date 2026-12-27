@@ -33,6 +33,7 @@ pub struct DatabaseDeckProfile {
     pub draw_target: Option<i32>,
     pub removal_target: Option<i32>,
     pub wipe_target: Option<i32>,
+    pub targets_off: serde_json::Value,
     pub price_target: Option<f64>,
     pub price_target_currency: Option<String>,
     pub share_token: Option<Uuid>,
@@ -107,6 +108,7 @@ impl TryFrom<DatabaseDeckProfile> for DeckProfile {
             draw_target: value.draw_target,
             removal_target: value.removal_target,
             wipe_target: value.wipe_target,
+            targets_off: serde_json::from_value(value.targets_off).unwrap_or_default(),
             price_target: value.price_target,
             // Unrecognized currency strings fall back to None (USD), forward-compatible.
             price_target_currency: value
@@ -197,6 +199,7 @@ mod tests {
             draw_target: None,
             removal_target: None,
             wipe_target: None,
+            targets_off: serde_json::json!([]),
             price_target: None,
             price_target_currency: None,
             share_token: None,
