@@ -750,7 +750,7 @@ fn AddFor(deck_id: Uuid) -> Element {
         ghost_note,
         ghost_detail,
         end_spans,
-        load_failed,
+        load_failure,
         window,
         current,
         printing_card,
@@ -759,6 +759,7 @@ fn AddFor(deck_id: Uuid) -> Element {
         shows_dot,
         filter_on,
         deck_loading,
+        deck_failed,
     ) = {
         let model = driver.model.read();
         (
@@ -767,7 +768,7 @@ fn AddFor(deck_id: Uuid) -> Element {
             model.ghost_note(),
             model.ghost_synergy_note(),
             model.end_spans(),
-            model.load_failed(),
+            model.load_failure(),
             model.window().to_vec(),
             model.current().cloned(),
             model.printing_card().cloned(),
@@ -775,9 +776,13 @@ fn AddFor(deck_id: Uuid) -> Element {
             model.context(),
             model.shows_dot(&filter_builder.read()),
             model.filter_on(&filter_builder.read()),
-            !model.is_deck_loaded(),
+            model.deck_loading(),
+            model.deck_failed(),
         )
     };
+    let load_failed = load_failure.is_some();
+    let deck_retry =
+        deck_failed.then(|| EventHandler::new(move |()| driver.dispatch(Action::Retry)));
     // Only the server search needs intent: Maybeboard filters client-side
     // and its default is a blank filter, so an empty Apply there (e.g. right
     // after Reset) must commit, not warn.
@@ -921,8 +926,8 @@ fn AddFor(deck_id: Uuid) -> Element {
                                 },
                                 CardSkeleton { spans: end_spans }
                             }
-                        } else if load_failed {
-                            LoadFailed { message: add_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
+                        } else if let Some(message) = load_failure {
+                            LoadFailed { message, on_retry: move |()| driver.dispatch(Action::Retry) }
                         } else {
                             CardSkeleton { note: ghost_note.map(str::to_owned), detail: ghost_detail.map(str::to_owned), on_clear }
                         }
@@ -942,6 +947,8 @@ fn AddFor(deck_id: Uuid) -> Element {
                                 on_swipe_down: move |card: Card| on_swipe(Direction::Down, &card),
                             }
 
+                        } else if let Some(message) = load_failure {
+                            LoadFailed { message, on_retry: move |()| driver.dispatch(Action::Retry) }
                         } else {
                             CardSkeleton { note: ghost_note.map(str::to_owned), detail: ghost_detail.map(str::to_owned), spans: end_spans, on_clear }
                         }
@@ -1059,7 +1066,7 @@ fn AddFor(deck_id: Uuid) -> Element {
                 }
             }
 
-            DeckDrawerSheet { open: deck_open, drawer: deck_drawer }
+            DeckDrawerSheet { open: deck_open, drawer: deck_drawer, on_retry: deck_retry }
             ContentHintDialog {
                 open: driver.hint_open,
                 content: one_time::add_from(source, DeckLayout::Narrow),

@@ -760,7 +760,10 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     let dot = state.shows_dot(&filter.read());
     let filter_on = state.filter_on(&filter.read());
     let synergy_on = filter.read().synergy();
-    let deck_loading = !state.is_deck_loaded();
+    let deck_loading = state.deck_loading();
+    let deck_retry = state
+        .deck_failed()
+        .then(|| EventHandler::new(move |()| driver.dispatch(Action::Retry)));
     // Until a card shows the stats and details hold their ghosts, so the page keeps its layout:
     // while the deck or a pile loads, and past the pile's last card.
     let panes_ghost =
@@ -789,7 +792,8 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
         .filter(|_| ghost_note == Some(stack::NO_CARDS_MATCH));
     let ghost_detail = state.ghost_synergy_note();
     let end_spans = state.end_spans();
-    let load_failed = state.load_failed();
+    let load_failure = state.load_failure();
+    let load_failed = load_failure.is_some();
     let shows_synergy = state.shows_synergy();
     let can_undo = state.can_undo();
     let fill = deck_drawer.read().as_ref().and_then(|d| d.fill);
@@ -854,8 +858,8 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                             PileEnd { on_back: move |()| driver.dispatch(Action::Undo), CardGhost { spans: end_spans } }
                         } else if pile == Pile::Loading {
                             CardGhost {}
-                        } else if load_failed {
-                            LoadFailed { message: add_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
+                        } else if let Some(message) = load_failure {
+                            LoadFailed { message, on_retry: move |()| driver.dispatch(Action::Retry) }
                         } else {
                             CardGhost {
                                 note: ghost_note.map(str::to_owned),
@@ -866,7 +870,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                         }
                 },
                 if deck_column {
-                    SwipeDeckDrawer { drawer: deck_drawer }
+                    SwipeDeckDrawer { drawer: deck_drawer, on_retry: deck_retry.filter(|_| !load_failed) }
                 }
                 SwipeDetails {
                     card: current.clone(),
@@ -972,7 +976,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
             }
         }
         if !deck_column {
-            DeckDrawerSheet { open: deck_open, drawer: deck_drawer }
+            DeckDrawerSheet { open: deck_open, drawer: deck_drawer, on_retry: deck_retry }
         }
         // The panel follows a source switch itself, keeping an edited draft over the new filter.
         CardFilterPanel {

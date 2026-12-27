@@ -21,7 +21,7 @@ pub const BOARDS: &str = "Include";
 /// The label over the decklist.
 pub const DECKLIST: &str = "Decklist";
 
-/// The line in place of the decklist when the deck failed to load.
+/// Export's words for a deck that failed to load. The drawer shows [`crate::screens::deck_cards::LOAD_FAILED`], as every deck screen does.
 pub const LOAD_FAILED: &str = "Couldn't load deck";
 
 /// The button that copies the decklist.
@@ -64,7 +64,7 @@ impl Board {
 pub enum Status {
     /// The fetch is out: the chip row and the decklist ghost.
     Loading,
-    /// The fetch failed: the chips over [`LOAD_FAILED`].
+    /// The fetch failed: the chips over [`crate::screens::deck_cards::LOAD_FAILED`] with a Retry, which sends [`Action::Load`] again.
     Failed,
     /// The chips over the decklist, which is empty for a deck with no cards.
     Loaded,

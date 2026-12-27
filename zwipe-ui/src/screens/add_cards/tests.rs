@@ -2242,3 +2242,93 @@ fn a_card_taken_off_the_deck_from_search_leaves_maybe_nothing_to_undo() {
     on_maybe(&mut state);
     assert!(!state.can_undo());
 }
+
+/// Add opened with `filter`, its deck's first fetch refused. Returns the search's ticket too, when one is out.
+fn deck_refused(filter: Option<CardQueryBuilder>) -> (State, Option<Ticket>) {
+    let mut state = State::new();
+    let effects = state.update(Action::Load {
+        deck_id: Uuid::new_v4(),
+        filter,
+        parked: None,
+    });
+    let search = effects.iter().find_map(|e| {
+        if let Effect::Search { ticket, .. } = e {
+            Some(*ticket)
+        } else {
+            None
+        }
+    });
+    assert!(state.deck_loading());
+    let ticket = effects
+        .iter()
+        .find_map(|e| {
+            if let Effect::FetchDeck { ticket, .. } = e {
+                Some(*ticket)
+            } else {
+                None
+            }
+        })
+        .unwrap();
+    assert_eq!(state.update(Action::Failed { ticket }), NOTHING);
+    (state, search)
+}
+
+#[test]
+fn a_failed_deck_leaves_the_search_pile_on_show() {
+    let mut filter = CardQueryBuilder::new();
+    filter.set_name_contains("bear");
+    let (mut state, search) = deck_refused(Some(filter));
+    assert_eq!(state.load_failure(), None, "the search is still out");
+    let _ = state.update(Action::Searched {
+        ticket: search.unwrap(),
+        page: page(vec![card("Bear"), card("Cub")]),
+    });
+    shown(&mut state);
+    assert_eq!(state.pile(), Pile::Cards);
+    assert_eq!(state.load_failure(), None);
+    assert!(state.deck_failed() && !state.deck_loading());
+
+    let ticket = ticket_of(&state.update(Action::Retry));
+    assert!(!state.deck_failed() && state.deck_loading());
+    let effects = state.update(Action::DeckLoaded {
+        ticket,
+        deck: Box::new(commander_deck(&[])),
+    });
+    assert!(!effects.contains(&Effect::Rerun), "{effects:?}");
+    assert_eq!(top(&state).as_deref(), Some("Bear"), "the pile holds still");
+    assert!(state.drawer().is_some());
+}
+
+#[test]
+fn maybe_offers_retry_when_the_deck_failed_and_deals_once_it_loads() {
+    let (mut state, _) = deck_refused(None);
+    assert_eq!(state.load_failure(), Some(deck_cards::LOAD_FAILED));
+    let _ = state.update(Action::PickSource {
+        source: Source::Maybeboard,
+        remembered: None,
+    });
+    let _ = state.update(Action::Filter(state.filter().clone()));
+    assert_eq!(state.load_failure(), Some(deck_cards::LOAD_FAILED));
+
+    let ticket = ticket_of(&state.update(Action::Retry));
+    assert_eq!(state.load_failure(), None, "the ghost while it runs");
+    let mut built = commander_deck(&["Maybe"]);
+    built.entries[0].deck_card.board = Board::Maybeboard;
+    let effects = state.update(Action::DeckLoaded {
+        ticket,
+        deck: Box::new(built),
+    });
+    assert!(effects.contains(&Effect::Rerun), "{effects:?}");
+    assert!(state.filter().is_empty(), "Maybe's filter stays its own");
+    let _ = state.update(Action::Filter(state.filter().clone()));
+    assert_eq!(state.pile(), Pile::Cards);
+
+    let _ = state.update(Action::PickSource {
+        source: Source::Search,
+        remembered: Some(CardQueryBuilder::new()),
+    });
+    assert!(
+        state.context().serves(state.filter()),
+        "Search takes the deck's context on the way back"
+    );
+}

@@ -647,6 +647,11 @@ body {
     padding: var(--space-4) 0;
 }
 
+/* A swipe screen's deck panel whose deck failed to load says so in its middle. */
+.swipe-panel-scroll:has(> .load-failed) {
+    display: flex;
+}
+
 /* ---- Sign-in pane ---- */
 
 /* The sign-in screens: a pane centered over the card sphere, inset 16px on a

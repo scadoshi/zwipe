@@ -7,12 +7,13 @@
 
 use dioxus::prelude::*;
 use orangui::FieldLabel;
+use zwipe_ui::screens::deck_cards::LOAD_FAILED;
 use zwipe_ui::screens::deck_export::{
-    BOARDS, Board, COPIED, COPIED_MS, COPY, DECKLIST, LOAD_FAILED, Status, TITLE,
+    BOARDS, Board, COPIED, COPIED_MS, COPY, DECKLIST, Status, TITLE,
 };
 
 use crate::icons::{CHECK, COPY as COPY_ICON};
-use crate::{Chip, ChipGhost, DockAction, DrawerSheet, use_overlay_back};
+use crate::{Chip, ChipGhost, DockAction, DrawerSheet, LoadFailed, use_overlay_back};
 
 /// The decklist box's id.
 const EXPORT_TEXT_ID: &str = "export-text";
@@ -20,7 +21,8 @@ const EXPORT_TEXT_ID: &str = "export-text";
 /// Export's drawer, shown while `open`: the boards `on` as chips (several may be on, so they keep
 /// normal spacing) over `text`, the decklist, which `status` says is still loading or failed.
 /// A chip tap calls `on_toggle`; Copy calls `on_copy` and shows a check for [`COPIED_MS`]. The `?`
-/// calls `on_hint`.
+/// calls `on_hint`. A deck that failed to load shows [`LOAD_FAILED`] with a Retry, which calls
+/// `on_retry`.
 #[component]
 pub fn ExportDrawer(
     open: Signal<bool>,
@@ -30,6 +32,7 @@ pub fn ExportDrawer(
     on_toggle: EventHandler<Board>,
     on_copy: EventHandler<()>,
     on_hint: EventHandler<()>,
+    #[props(default)] on_retry: Option<EventHandler<()>>,
 ) -> Element {
     let layer = use_overlay_back(open);
     let mut copied = use_signal(|| 0u32);
@@ -92,7 +95,14 @@ pub fn ExportDrawer(
                             value: "{list}",
                         }
                     } else {
-                        p { class: "message-error", {LOAD_FAILED} }
+                        LoadFailed {
+                            message: LOAD_FAILED,
+                            on_retry: move |()| {
+                                if let Some(on_retry) = on_retry {
+                                    on_retry.call(());
+                                }
+                            },
+                        }
                     }
                 }
             }
@@ -135,6 +145,18 @@ mod tests {
         );
         assert!(html.contains("1 Sol Ring"), "{html}");
         assert_eq!(html.matches("chip selected").count(), 1, "{html}");
+    }
+
+    #[test]
+    fn a_deck_that_cant_load_offers_retry_under_the_boards() {
+        let html = render(Status::Failed, None);
+        assert!(
+            html.contains("Couldn't load this deck")
+                || html.contains("Couldn&#39;t load this deck"),
+            "{html}"
+        );
+        assert!(html.contains("load-failed-retry"), "{html}");
+        assert!(html.contains(">Include<"), "{html}");
     }
 
     #[test]

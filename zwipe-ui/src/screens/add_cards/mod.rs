@@ -8,6 +8,7 @@
 mod tests;
 
 use std::collections::HashSet;
+use std::mem;
 
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
@@ -26,6 +27,7 @@ use crate::deck_signals::{self, Crossing, DeckFill, Level};
 use crate::filter::AddContext;
 use crate::generation::{Generation, Ticket};
 use crate::hint::{KeyIcon, Span, icon_key};
+use crate::screens::deck_cards;
 use crate::stack::{
     AddAction, CARDS_WARNING_THRESHOLD, CardStack, Direction, MAX_CARDS_IN_STACK, MaybeboardAction,
     NO_CARDS_MATCH, STACK_WARNING_EVERY, StackAction,
@@ -645,6 +647,16 @@ enum Ask {
     Filter,
 }
 
+/// Whether Search's filter has the deck's context yet.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+enum Seeding {
+    /// It took the context as the deck landed, or the deck is still to come.
+    #[default]
+    Done,
+    /// The deck landed while Maybe was picked, so it takes the context when the user goes back to Search.
+    OnReturn,
+}
+
 /// The loads that failed, which [`Action::Retry`] sends again.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 struct Failed {
@@ -667,6 +679,7 @@ pub struct State {
     filter: CardQueryBuilder,
     /// Whether the Search filter on entry was remembered, which keeps its Synergy pick.
     remembered: bool,
+    seeding: Seeding,
     stack: CardStack<AddAction>,
     maybeboard: CardStack<MaybeboardAction>,
     /// The filter the maybeboard pile stood under when Search was last picked over it. Coming back under the same one picks the pile up where it was left.
@@ -821,7 +834,14 @@ impl State {
             Some(Pending::Deck) => {
                 self.failed.deck = false;
                 let add_deck = AddDeck::from_deck(deck);
-                add_deck.seed(&mut self.filter, self.remembered);
+                // Maybe filters the deck's own cards, so the context waits for Search.
+                self.seeding = match self.source {
+                    Source::Search => {
+                        add_deck.seed(&mut self.filter, self.remembered);
+                        Seeding::Done
+                    }
+                    Source::Maybeboard => Seeding::OnReturn,
+                };
                 // A resumed stack drops the adds taken back elsewhere, such as the deck cards view's Undo.
                 self.stack.retain_swiped(|card, action| match action {
                     AddAction::Skip => true,
@@ -829,7 +849,7 @@ impl State {
                 });
                 self.deck = Some(add_deck);
                 let mut effects = vec![Effect::SetFilter(self.filter.clone())];
-                if !self.stack.has_served() {
+                if self.seeding == Seeding::OnReturn || !self.stack.has_served() {
                     effects.push(Effect::Rerun);
                 }
                 effects
@@ -1290,7 +1310,7 @@ impl State {
         if source == self.source {
             return Vec::new();
         }
-        let leaving = std::mem::take(&mut self.filter);
+        let leaving = mem::take(&mut self.filter);
         if self.source == Source::Maybeboard {
             self.left_maybeboard = Some(leaving.clone());
         }
@@ -1298,6 +1318,12 @@ impl State {
             Source::Search => remembered.unwrap_or_else(|| self.context().fresh_search()),
             Source::Maybeboard => remembered.unwrap_or_default(),
         };
+        if source == Source::Search
+            && mem::take(&mut self.seeding) == Seeding::OnReturn
+            && let Some(deck) = &self.deck
+        {
+            deck.seed(&mut self.filter, self.remembered);
+        }
         let effects = vec![
             Effect::ParkFilter {
                 source: self.source,
@@ -1700,13 +1726,38 @@ impl State {
         effects
     }
 
-    /// Whether the pile shows [`LOAD_FAILED`] with a Retry in place of its ghost: Search's search from the top failed, or the deck never came and nothing is on show.
+    /// Whether the pile shows [`Self::load_failure`] with a Retry in place of its ghost.
     #[must_use]
     pub fn load_failed(&self) -> bool {
-        self.source == Source::Search
-            && !self.stack.has_served()
-            && !self.run.searching
-            && (self.failed.search || (self.failed.deck && self.deck.is_none()))
+        self.load_failure().is_some()
+    }
+
+    /// The line the live pile shows with a Retry when it has no card and none is coming: [`LOAD_FAILED`] when Search's search from the top failed, or [`deck_cards::LOAD_FAILED`] when only the deck did, which holds Maybe's cards and the filter Search starts from.
+    #[must_use]
+    pub fn load_failure(&self) -> Option<&'static str> {
+        let nothing_coming = match self.source {
+            Source::Search => !self.stack.has_served() && !self.run.searching,
+            Source::Maybeboard => self.maybeboard.is_empty(),
+        };
+        if !nothing_coming {
+            return None;
+        }
+        if self.source == Source::Search && self.failed.search {
+            return Some(LOAD_FAILED);
+        }
+        self.deck_failed().then_some(deck_cards::LOAD_FAILED)
+    }
+
+    /// Whether the deck failed to load. The Deck drawer shows [`deck_cards::LOAD_FAILED`] with a Retry, and Search deals on without it.
+    #[must_use]
+    pub fn deck_failed(&self) -> bool {
+        self.failed.deck && self.deck.is_none()
+    }
+
+    /// Whether the deck is still on its way, which holds the From row and the docks as shapes.
+    #[must_use]
+    pub fn deck_loading(&self) -> bool {
+        self.deck.is_none() && !self.failed.deck
     }
 
     /// Searches again from the top on Search, or reloads the maybeboard.

@@ -115,6 +115,7 @@ pub fn ExportDeckDrawer(deck_id: Uuid, open: Signal<bool>) -> Element {
             on_toggle: move |board| driver.dispatch(Action::Toggle(board)),
             on_copy: move |()| driver.dispatch(Action::Copy),
             on_hint: move |()| hint_open.set(true),
+            on_retry: move |()| driver.dispatch(Action::Load(deck_id)),
         }
         OneTimeHintDialog { hint: OneTimeHint::Export, open: hint_open }
     }

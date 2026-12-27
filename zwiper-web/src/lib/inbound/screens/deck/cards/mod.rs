@@ -11,8 +11,8 @@ use std::collections::HashMap;
 
 use components::{
     CardDetailsPanel, CardDetailsPanelSkeleton, CardStatsFolds, CardStatsGhost, DeckDrawerBody,
-    DeckDrawerGhost, PanelSide, STATS_COLUMN_PX, StatsPlace, SwipePanel, TOAST_NORMAL, share_face,
-    use_min_width, use_shared_face, use_wide,
+    DeckDrawerGhost, LoadFailed, PanelSide, STATS_COLUMN_PX, StatsPlace, SwipePanel, TOAST_NORMAL,
+    share_face, use_min_width, use_shared_face, use_wide,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, Toasts};
@@ -20,6 +20,7 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_ui::deck::drawer::DeckDrawer;
 use zwipe_ui::deck_signals::Level;
+use zwipe_ui::screens::deck_cards;
 use zwipe_ui::toast::{Toast, ToastKind};
 
 use crate::inbound::cards::otag::use_describe_tag;
@@ -49,12 +50,19 @@ fn confirm_out_loud(confirm: SwipeConfirm, said: &Toast) {
 
 /// The Deck drawer at the left, where it fits beside the card and its details: the deck's
 /// targets, command zone and charts on the page itself, or their ghost until the deck is in.
+/// `on_retry` is set when the deck failed to load and nothing else on the page says so: the panel
+/// does, with a Retry that calls it.
 #[component]
-fn SwipeDeckDrawer(drawer: ReadSignal<Option<DeckDrawer>>) -> Element {
+fn SwipeDeckDrawer(
+    drawer: ReadSignal<Option<DeckDrawer>>,
+    #[props(default)] on_retry: Option<EventHandler<()>>,
+) -> Element {
     rsx! {
         SwipePanel { side: PanelSide::Left,
             if let Some(drawer) = drawer() {
                 DeckDrawerBody { drawer }
+            } else if let Some(on_retry) = on_retry {
+                LoadFailed { message: deck_cards::LOAD_FAILED, on_retry }
             } else {
                 DeckDrawerGhost {}
             }

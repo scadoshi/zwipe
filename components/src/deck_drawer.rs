@@ -3,20 +3,27 @@
 //! Card roles charts. On a wide window it stands at the left beside the card; narrower, the
 //! dock's [`DeckOpener`] opens it as a [`DeckDrawerSheet`].
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use dioxus::prelude::*;
 use zwipe_ui::colors::ColorCounts;
 use zwipe_ui::deck::drawer::{DeckDrawer, ZoneCard};
 use zwipe_ui::deck_signals::DeckFill;
+use zwipe_ui::screens::deck_cards::LOAD_FAILED;
 
 use crate::deck_stats::{StatTopic, charted, hint};
 use crate::icons::DockIcon;
 use crate::{
     ColorBarsGhost, ColorChart, DeckCharts, DockCountGhost, DrawerEdge, DrawerSheet, GhostText,
-    ManaCurve, ScreenHintButton, SheetDim, Skeleton, SkeletonBar, use_overlay_back,
+    LoadFailed, ManaCurve, ScreenHintButton, SheetDim, Skeleton, SkeletonBar, use_overlay_back,
 };
 
 /// A bar chart: the opener's icon where the deck has no count to show.
 const DECK_CHART: &str = "M4 20h16M7 16v-4M12 16V6M17 16v-7";
+
+/// The opener's name, and the drawer's title while it has no deck to name.
+const DECK: &str = "Deck";
 
 /// The drawer's body for `drawer`. `titled` puts the title in as the page's h1, where the drawer
 /// stands beside the card; over the page the sheet's own title bar carries it. A page with an h1
@@ -102,25 +109,42 @@ fn target_tone(is_price: bool) -> &'static str {
 
 /// The Deck drawer where it doesn't fit beside the card: a drawer from the left over the gray
 /// blurred page, titled with the verb and the deck's name, that the dock's [`DeckOpener`] opens.
-/// Nothing until the deck is in.
+/// `on_retry` is set when the deck failed to load: the drawer says so with a Retry that calls it,
+/// and holds the deck's shapes while that load runs. Nothing before then until the deck is in.
 #[component]
-pub fn DeckDrawerSheet(open: Signal<bool>, drawer: ReadSignal<Option<DeckDrawer>>) -> Element {
+pub fn DeckDrawerSheet(
+    open: Signal<bool>,
+    drawer: ReadSignal<Option<DeckDrawer>>,
+    #[props(default)] on_retry: Option<EventHandler<()>>,
+) -> Element {
     let mut close = open;
     // Escape and the back gesture close it before they leave the screen.
     let layer = use_overlay_back(open);
-    let Some(drawer) = drawer() else {
+    // A load that failed here keeps the drawer up while Retry runs.
+    let failed = use_hook(|| Rc::new(Cell::new(false)));
+    if on_retry.is_some() {
+        failed.set(true);
+    }
+    let drawer = drawer();
+    if drawer.is_none() && !failed.get() {
         return rsx! {};
-    };
+    }
     rsx! {
         DrawerSheet {
             open,
             layer: layer(),
-            title: drawer.title(),
+            title: drawer.as_ref().map_or_else(|| DECK.to_owned(), DeckDrawer::title),
             on_close: move |()| close.set(false),
             class: "deck-drawer-sheet",
             edge: DrawerEdge::Left,
             dim: SheetDim::Always,
-            DeckDrawerBody { drawer, titled: false }
+            if let Some(drawer) = drawer {
+                DeckDrawerBody { drawer, titled: false }
+            } else if let Some(on_retry) = on_retry {
+                LoadFailed { message: LOAD_FAILED, on_retry }
+            } else {
+                DeckDrawerGhost { titled: false }
+            }
         }
     }
 }
@@ -137,7 +161,7 @@ pub fn DeckOpener(fill: Option<DeckFill>, loading: bool, open: Signal<bool>) -> 
     let lit = if open() { " action-dock-on" } else { "" };
     let (class, label) = match fill {
         Some(fill) => (" dock-count", format!("Deck, {}", fill.label())),
-        None => ("", "Deck".to_owned()),
+        None => ("", DECK.to_owned()),
     };
     rsx! {
         button {
@@ -172,13 +196,15 @@ fn ZoneRow(row: ZoneCard) -> Element {
 }
 
 /// The left column while the deck loads: the title, the targets, one command zone row, the mana
-/// curve and the color bars as shapes.
+/// curve and the color bars as shapes. `titled` is as [`DeckDrawerBody`]'s.
 #[component]
-pub fn DeckDrawerGhost() -> Element {
+pub fn DeckDrawerGhost(#[props(default = true)] titled: bool) -> Element {
     rsx! {
         Skeleton { label: "Loading the deck", class: "deck-drawer-body",
             div { class: "deck-drawer-head",
-                div { class: "deck-drawer-title", GhostText { chars: 24 } }
+                if titled {
+                    div { class: "deck-drawer-title", GhostText { chars: 24 } }
+                }
                 div { class: "chip-row deck-drawer-targets",
                     for chars in [12u16, 10, 7] {
                         span { key: "{chars}", class: "stat-chip {target_tone(chars == 7)} ghost-box", GhostText { chars } }
@@ -323,6 +349,21 @@ mod tests {
         );
         assert!(!html.contains("<h1"), "the page keeps its own h1: {html}");
         assert_eq!(render(app, false), "", "nothing before the deck is in");
+    }
+
+    #[test]
+    fn the_sheet_offers_retry_when_the_deck_failed() {
+        let html = render(
+            |(): ()| {
+                let open = use_signal(|| true);
+                let drawer = use_signal(|| None);
+                rsx! { DeckDrawerSheet { open, drawer, on_retry: |()| {} } }
+            },
+            (),
+        );
+        assert!(html.contains(r#"aria-label="Deck""#), "{html}");
+        assert!(html.contains("load-failed-retry"), "{html}");
+        assert!(!html.contains("skeleton"), "{html}");
     }
 
     #[test]
