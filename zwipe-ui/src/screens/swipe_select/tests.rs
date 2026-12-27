@@ -1231,6 +1231,37 @@ fn from_switches_to_the_saved_commanders_matched_for_commander() {
 }
 
 #[test]
+fn retrying_the_saved_pile_loads_the_maybeboard_again() {
+    let mut state = State::new();
+    let _ = state.update(open_with_from());
+    let ticket = maybe_load_of(&state.update(Action::PickSource(Source::Maybeboard)));
+    let _ = state.update(Action::Failed { ticket });
+    assert_eq!(state.load_failure(), Some(maybeboard::LOAD_FAILED));
+
+    let ticket = maybe_load_of(&state.update(Action::Retry));
+    assert_eq!(state.load_failure(), None, "the retry is out");
+    assert_eq!(state.status(), Status::Loading);
+    let _ = state.update(Action::MaybeboardLoaded {
+        ticket,
+        saved: vec![legend("Meren of Clan Nel Toth")],
+    });
+    assert_eq!(names(state.window()), ["Meren of Clan Nel Toth"]);
+    assert_eq!(state.update(Action::Retry), Vec::new(), "nothing failed");
+}
+
+#[test]
+fn leaving_a_failed_saved_pile_for_the_search_drops_its_failure() {
+    let mut state = State::new();
+    let _ = state.update(open_with_from());
+    let ticket = maybe_load_of(&state.update(Action::PickSource(Source::Maybeboard)));
+    let _ = state.update(Action::Failed { ticket });
+    let ticket = ticket_of(&state.update(Action::PickSource(Source::Search)));
+    assert_eq!(state.load_failure(), None);
+    let _ = state.update(Action::Failed { ticket });
+    assert_eq!(state.load_failure(), Some(LOAD_FAILED), "the search's own");
+}
+
+#[test]
 fn the_saved_pile_says_why_it_is_empty() {
     let mut state = State::new();
     let _ = state.update(open_with_from());

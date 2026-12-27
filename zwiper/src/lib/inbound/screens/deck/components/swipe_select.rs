@@ -538,6 +538,7 @@ pub(crate) fn SwipeSelect(
     let can_undo = state.can_undo();
     let printing_card = current_card.clone();
     let status = state.status();
+    let load_failure = state.load_failure();
     let empty_line = (status == Status::Empty).then(|| state.message()).flatten();
     let noun = state.noun();
     let suggested = state.is_suggested();
@@ -680,8 +681,8 @@ pub(crate) fn SwipeSelect(
                                 driver.dispatch(Action::Undo);
                             },
                         }
-                    } else if status == Status::Failed {
-                        LoadFailed { message: model::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
+                    } else if let Some(message) = load_failure {
+                        LoadFailed { message, on_retry: move |()| driver.dispatch(Action::Retry) }
                     } else if let Some(line) = empty_line {
                         // Why there is no card, inside the card's own box, as deck Add says it.
                         CardSkeleton { note: line }

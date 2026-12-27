@@ -346,8 +346,8 @@ struct Pile {
     loading_more: Signal<bool>,
     /// Whether the search's first page has landed since the last deal.
     searched: Signal<bool>,
-    /// Whether the last search or deal failed, its first page or a next one: with no card left
-    /// to show, the pile says so with a Retry in place of its ghost.
+    /// Whether the last search, deal or Maybe load failed, its first page or a next one: with no
+    /// card left to show, the pile says so with a Retry in place of its ghost.
     failed: Signal<bool>,
     loads: Signal<Generation>,
     /// The line Maybe's empty card carries since its last load ([`maybe_note`]).
@@ -685,11 +685,13 @@ pub fn SwipeSelect(
                 loading.set(false);
                 let mut line = pile.maybe_line;
                 line.set(maybe_note(&reply));
-                if let Ok((_, saved)) = reply {
-                    searched.set(true);
-                    exhausted.set(true);
-                    stack.write().replace(saved);
-                }
+                let Ok((_, saved)) = reply else {
+                    failed.set(true);
+                    return;
+                };
+                searched.set(true);
+                exhausted.set(true);
+                stack.write().replace(saved);
             });
             return;
         }
@@ -1250,7 +1252,10 @@ fn SwipeSelectBody(
                 } else if loading() || loading_more() {
                     CardGhost {}
                 } else if failed() {
-                    LoadFailed { message: LOAD_FAILED, on_retry: move |()| on_retry.call(()) }
+                    LoadFailed {
+                        message: if on_maybe { maybeboard::LOAD_FAILED } else { LOAD_FAILED },
+                        on_retry: move |()| on_retry.call(()),
+                    }
                 } else if let Some(line) = maybe_line().filter(|_| on_maybe) {
                     // Maybe's empty card, worded as the commander maybeboard's list words it.
                     CardGhost { note: line }

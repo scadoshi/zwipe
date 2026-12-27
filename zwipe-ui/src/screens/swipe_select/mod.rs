@@ -729,8 +729,11 @@ impl State {
         }
     }
 
-    /// Sends the load that failed again: the first page when none came, else the next one.
+    /// Sends the load that failed again: the saved commanders, the first page when none came, else the next one.
     fn retry(&mut self) -> Vec<Effect> {
+        if self.maybe_failed() {
+            return self.deal();
+        }
         if !self.failed || self.status() == Status::Loading {
             return Vec::new();
         }
@@ -981,6 +984,22 @@ impl State {
             Status::Failed
         } else {
             Status::Empty
+        }
+    }
+
+    /// Whether the saved commanders' last load failed.
+    fn maybe_failed(&self) -> bool {
+        self.maybe_note == Some(maybeboard::LOAD_FAILED)
+    }
+
+    /// The line to show with a Retry in place of the card when what the pile deals from didn't
+    /// load: [`LOAD_FAILED`], or the maybeboard's own on the From chip's Maybe pile.
+    #[must_use]
+    pub fn load_failure(&self) -> Option<&'static str> {
+        if self.maybe_failed() {
+            Some(maybeboard::LOAD_FAILED)
+        } else {
+            (self.status() == Status::Failed).then_some(LOAD_FAILED)
         }
     }
 
