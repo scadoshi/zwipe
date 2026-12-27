@@ -19,7 +19,7 @@ use std::collections::HashSet;
 
 use components::{
     Button, ButtonVariant, COMMANDER_LIST_CLASS, DockFilter, HeldConfirmDialog, ListMore,
-    MoreGhostRows, MoreMenu, MoreMenuItem, PlainSection, Toasts, use_toast,
+    LoadFailed, MoreGhostRows, MoreMenu, MoreMenuItem, PlainSection, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -372,6 +372,7 @@ pub fn Commanders() -> Element {
     let builder = filter_builder.peek().clone();
     let view = driver.model.read();
     let is_loading = view.status() == Status::Loading;
+    let load_failed = view.status() == Status::Failed;
     let sort = view.sort();
     let nothing_saved = view.status() == Status::Empty;
     let saved = view.entries().len();
@@ -459,7 +460,9 @@ pub fn Commanders() -> Element {
                             }
                             components::ShowArtRow { art: show_row_art(), on_toggle: move |()| show_row_art.set(!show_row_art()) }
                             components::SortRow { sort, on_sort: move |next| driver.dispatch(Action::Sort(next)) }
-                            if let Some(message) = message {
+                            if load_failed {
+                                LoadFailed { message: model::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
+                            } else if let Some(message) = message {
                                 div { class: "card-row card-row-note", {message} }
                             }
                             // One keyed run, so the rows an earlier press showed never change

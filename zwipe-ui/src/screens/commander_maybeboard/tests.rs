@@ -193,6 +193,22 @@ fn a_load_after_a_failure_clears_it() {
 }
 
 #[test]
+fn retry_shows_the_shapes_and_says_a_second_failure() {
+    let (mut state, ticket) = loading();
+    let _ = state.update(Action::Failed { ticket });
+    let ticket = fetch_ticket(&state.update(Action::Retry)[0]);
+    assert_eq!(state.status(), Status::Loading);
+    let _ = state.update(Action::Failed { ticket });
+    assert_eq!(state.status(), Status::Failed);
+    let ticket = fetch_ticket(&state.update(Action::Retry)[0]);
+    let _ = state.update(Action::Loaded {
+        ticket,
+        cards: library(),
+    });
+    assert_eq!(state.status(), Status::Loaded);
+}
+
+#[test]
 fn the_pips_keep_identities_holding_every_picked_color() {
     let mut state = loaded(library());
     let _ = state.update(Action::ToggleColor(Color::Red));

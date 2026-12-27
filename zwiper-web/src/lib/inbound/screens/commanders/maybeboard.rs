@@ -10,8 +10,9 @@
 use std::collections::HashSet;
 
 use components::{
-    Button, ButtonVariant, COMMANDER_LIST_CLASS, HeldConfirmDialog, ListMore, MoreGhostRows,
-    MoreMenu, MoreMenuItem, PlainSection, TOAST_LONG, TOAST_QUICK, spawn_write, use_mounted,
+    Button, ButtonVariant, COMMANDER_LIST_CLASS, HeldConfirmDialog, ListMore, LoadFailed,
+    MoreGhostRows, MoreMenu, MoreMenuItem, PlainSection, TOAST_LONG, TOAST_QUICK, spawn_write,
+    use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -93,6 +94,13 @@ impl SavedList {
         self.loads.write().next_ticket();
         let tick = *self.reload.peek();
         self.reload.set(tick.wrapping_add(1));
+    }
+
+    /// Loads again after a failure, as shapes until the reply lands.
+    fn retry(&mut self) {
+        self.load_failed.set(false);
+        self.is_loading.set(true);
+        self.refetch();
     }
 
     /// Restarts a load that went out before a local edit.
@@ -532,7 +540,7 @@ pub(super) fn MaybeboardPanel(
                                 },
                             }
                             if load_failed() {
-                                div { class: "card-row card-row-note", "Couldn't load your maybeboard" }
+                                LoadFailed { message: maybeboard_model::LOAD_FAILED, on_retry: move |()| list.retry() }
                             } else if !has_entries {
                                 div { class: "card-row card-row-note", "No commanders" }
                             } else if filtered.is_empty() {

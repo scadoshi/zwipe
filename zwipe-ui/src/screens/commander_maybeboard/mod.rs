@@ -193,6 +193,8 @@ pub enum Action {
     PickPrinting(Box<Card>),
     /// The Swipe overlay closed. Its up swipes may have saved commanders, so the list fetches again.
     SwipeClosed,
+    /// Loads the saved list again after [`Status::Failed`], as shapes until the reply lands.
+    Retry,
     /// Goes back to the deck list.
     Back,
 }
@@ -414,6 +416,10 @@ impl State {
                 Vec::new()
             }
             Action::SwipeClosed => vec![self.fetch()],
+            Action::Retry => {
+                self.loading = true;
+                vec![self.fetch()]
+            }
             Action::Back => vec![Effect::Navigate(Destination::DeckList)],
         }
     }
