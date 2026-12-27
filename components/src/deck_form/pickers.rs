@@ -368,14 +368,35 @@ fn PickerDrawer(
     }
 }
 
+/// Whether a picker is asking before it throws its picks away. A browser host provides it above
+/// the router, set to false, and keeps its history on the picker the question is about. Without
+/// it, as in the app, nothing is told.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DiscardAsking(pub Signal<bool>);
+
 /// Asks before a picker's Back throws its picks away, while the model asks: Keep stays in the
 /// picker, Discard puts back what it opened on.
 #[component]
 pub(super) fn DiscardAsk(model: ReadSignal<State>, on_action: EventHandler<Action>) -> Element {
     let mut open = use_signal(|| false);
+    let told = try_use_context::<DiscardAsking>();
+    let asking = use_memo(move || model.read().is_asking_discard());
     use_effect(move || {
-        if model.read().is_asking_discard() {
+        let asking = asking();
+        if asking {
             open.set(true);
+        }
+        if let Some(DiscardAsking(mut told)) = told
+            && *told.peek() != asking
+        {
+            told.set(asking);
+        }
+    });
+    use_drop(move || {
+        if let Some(DiscardAsking(mut told)) = told
+            && *told.peek()
+        {
+            told.set(false);
         }
     });
     use_effect(move || {

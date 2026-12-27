@@ -4,6 +4,12 @@
 //! counts each one. An overlay closed another way (its ×, Esc, the backdrop) takes its entry back
 //! out, and that move's pop is the page's own, so it changes nothing.
 //!
+//! A drawer that answers a back with a question stays open under it, so the page goes forward
+//! again onto the drawer's own entry. It adds none: a phone's back skips one added with no tap.
+//!
+//! An entry a closed overlay left ahead is no screen of its own. Each one carries a mark, how many
+//! overlay entries deep it stands, so a forward onto one is told from a back and undone.
+//!
 //! This module only counts. [`leave_guard`](super::leave_guard) applies the moves to the browser
 //! and asks it what each pop means.
 
@@ -19,6 +25,11 @@ pub(crate) struct OverlaySteps {
     /// Whether the last move was the browser's back closing the top overlay, which an overlay
     /// rising in its place, such as a stack's revealed card under its closed drawer, follows.
     after_pop: bool,
+    /// Whether the top overlay is a question about the one under it, which waits for its answer.
+    question: bool,
+    /// The mark of the screen's own entry: zero, but for a screen shown at an entry an overlay
+    /// left behind.
+    base: usize,
 }
 
 /// What the browser's history does to follow the open overlays.
@@ -39,8 +50,9 @@ impl StepMove {
     /// stack makes.
     pub(crate) fn script(self) -> Option<String> {
         Some(match self {
+            // The state is the page's scroll, which the router's history reads, then the mark.
             Self::Push(n) => format!(
-                "for (let i = 0; i < {n}; i++) history.pushState(history.state, '', location.href);"
+                "for (let i = 0; i < {n}; i++) {{ history.pushState(history.state, '', location.href); const s = history.state || []; history.replaceState([s[0] || 0, s[1] || 0, (s[2] || 0) + 1], ''); }}"
             ),
             Self::Back(n) => format!("history.go(-{n});"),
             Self::Close(_) => return None,
@@ -55,6 +67,9 @@ pub(crate) enum PopMeaning {
     Own,
     /// The browser went back over an overlay's entry: the top overlay closes.
     CloseTop,
+    /// The browser went back with a question open: the question closes and the page goes forward
+    /// again, since the overlay it asked about stays.
+    CloseQuestion,
     /// A move between routes, for the router.
     Route,
 }
@@ -86,6 +101,42 @@ impl OverlaySteps {
         None
     }
 
+    /// Marks whether the top overlay is a question about the one under it. Returns whether the
+    /// browser's back raised it, so the page goes forward again: the overlay it asks about is
+    /// still open, and its entry is the next one.
+    pub(crate) fn set_question(&mut self, question: bool) -> bool {
+        let raised = question && !self.question && self.after_pop;
+        self.question = question;
+        if raised {
+            self.after_pop = false;
+            self.owned = self.owned.saturating_add(1);
+            self.swallow = self.swallow.saturating_add(1);
+        }
+        raised
+    }
+
+    /// The mark of the entry the page stands on.
+    const fn mark(&self) -> usize {
+        self.base.saturating_add(self.owned)
+    }
+
+    /// A screen shows at an entry marked `mark`, with no overlay of its own open.
+    pub(crate) fn stand_on(&mut self, mark: usize) {
+        self.owned = 0;
+        self.base = mark;
+    }
+
+    /// Reads a pop that landed at the screen's URL on an entry marked `mark`. Returns how many
+    /// entries past the open overlays' own it went forward, for the page to go back over.
+    pub(crate) fn leftover(&mut self, mark: usize) -> Option<usize> {
+        if self.passing || self.swallow > 0 {
+            return None;
+        }
+        let past = mark.checked_sub(self.mark()).filter(|past| *past > 0)?;
+        self.swallow = self.swallow.saturating_add(1);
+        Some(past)
+    }
+
     /// Reads a pop of the browser's history.
     pub(crate) fn pop(&mut self) -> PopMeaning {
         if self.passing {
@@ -95,6 +146,10 @@ impl OverlaySteps {
         if self.swallow > 0 {
             self.swallow = self.swallow.saturating_sub(1);
             return PopMeaning::Own;
+        }
+        if self.question {
+            self.swallow = self.swallow.saturating_add(1);
+            return PopMeaning::CloseQuestion;
         }
         if self.owned > 0 {
             self.owned = self.owned.saturating_sub(1);
@@ -118,7 +173,7 @@ impl OverlaySteps {
     /// The screen moved to another route: the entries the overlays owned stay behind in the
     /// browser's history as plain entries of the screen left.
     pub(crate) fn route_moved(&mut self) {
-        self.owned = 0;
+        self.stand_on(0);
     }
 }
 
@@ -234,6 +289,79 @@ mod tests {
         steps.pop();
         assert_eq!(steps.follow(0), None);
         assert_eq!(steps.follow(1), Some(StepMove::Push(1)));
+    }
+
+    #[test]
+    fn a_question_the_back_raised_stands_on_the_drawers_entry_each_time() {
+        let mut steps = OverlaySteps::default();
+        steps.follow(1);
+        for round in 0..3 {
+            assert_eq!(steps.pop(), PopMeaning::CloseTop, "back asks, {round}");
+            assert!(steps.set_question(true), "forward again, {round}");
+            assert_eq!(steps.follow(1), None, "no entry is added, {round}");
+            assert_eq!(steps.pop(), PopMeaning::Own, "the forward's pop, {round}");
+            assert_eq!(steps.pop(), PopMeaning::CloseQuestion, "back keeps it");
+            assert!(!steps.set_question(false));
+            assert_eq!(steps.follow(1), None, "the drawer has its entry, {round}");
+            assert_eq!(steps.pop(), PopMeaning::Own, "the forward's pop, {round}");
+        }
+    }
+
+    #[test]
+    fn a_back_over_a_question_escape_raised_leaves_its_entry_to_the_drawer() {
+        let mut steps = OverlaySteps::default();
+        steps.follow(2);
+        assert!(!steps.set_question(true), "no back to undo");
+        assert_eq!(steps.follow(2), None, "it stands on the drawer's entry");
+        assert_eq!(steps.pop(), PopMeaning::CloseQuestion);
+        steps.set_question(false);
+        assert_eq!(steps.pop(), PopMeaning::Own, "the forward's pop");
+        assert_eq!(steps.follow(2), None, "the drawer is back on it");
+        assert_eq!(
+            steps.owned(),
+            2,
+            "the overlay under the drawer keeps its own"
+        );
+    }
+
+    #[test]
+    fn discarding_from_a_question_the_back_raised_takes_the_drawers_entry_out() {
+        let mut steps = OverlaySteps::default();
+        steps.follow(1);
+        steps.pop();
+        steps.set_question(true);
+        steps.follow(1);
+        assert_eq!(steps.pop(), PopMeaning::Own);
+        steps.set_question(false);
+        assert_eq!(steps.follow(0), Some(StepMove::Back(1)));
+        assert_eq!(steps.pop(), PopMeaning::Own);
+        assert_eq!(
+            steps.pop(),
+            PopMeaning::Route,
+            "then back leaves the screen"
+        );
+    }
+
+    #[test]
+    fn a_forward_onto_a_closed_overlays_entry_is_undone_and_a_back_is_not() {
+        let mut steps = OverlaySteps::default();
+        steps.follow(2);
+        assert_eq!(steps.leftover(1), None, "a back over the top one");
+        assert_eq!(steps.pop(), PopMeaning::CloseTop);
+        assert_eq!(steps.follow(1), None);
+        assert_eq!(steps.leftover(2), Some(1), "forward, one still open");
+        assert_eq!(steps.leftover(1), None, "the page's own move back");
+        assert_eq!(steps.pop(), PopMeaning::Own);
+        assert_eq!(steps.leftover(0), None);
+        assert_eq!(steps.pop(), PopMeaning::CloseTop);
+        assert_eq!(steps.leftover(2), Some(2), "forward past both");
+        assert_eq!(steps.pop(), PopMeaning::Own);
+        assert_eq!(steps.follow(0), None);
+
+        steps.stand_on(2);
+        steps.follow(1);
+        assert_eq!(steps.leftover(2), None, "a back to a screen left at a mark");
+        assert_eq!(steps.pop(), PopMeaning::CloseTop);
     }
 
     #[test]

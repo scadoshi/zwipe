@@ -55,6 +55,7 @@ pub const UPCOMING: &[Release] = &[
             "Switching Activity between You and All on Home glides what sits beside the counts instead of jerking it sideways, and a count of zero shows as 0",
             "A two-faced card and its details turn together while you swipe",
             "Adding a card from Maybe says when it reaches your land target or moves you through your budget, as adding one from Search does",
+            "On the web, the browser's Back asks before a drawer drops tags, a format or targets you haven't saved, instead of doing nothing",
             "Guides, hints, dialogs, notices and empty screens say less, and lines that only repeated their title are gone",
         ],
     },

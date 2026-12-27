@@ -21,7 +21,7 @@ use zwipe_ui::text::sentence_case;
 
 use self::card_targets::CardTargetsField;
 pub use self::deck_targets::{DeckTargetsDrawer, TargetsEditor, TargetsSave, use_targets_editor};
-pub use self::pickers::DeckFormPickers;
+pub use self::pickers::{DeckFormPickers, DiscardAsking};
 pub use self::skeleton::DeckFormSkeleton;
 use self::slot_field::SlotField;
 use crate::hint::HintButton;

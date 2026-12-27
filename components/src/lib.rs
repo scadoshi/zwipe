@@ -286,8 +286,8 @@ pub use deck_drawer::{DeckDrawerBody, DeckDrawerGhost, DeckDrawerSheet, DeckOpen
 pub use deck_entry::{DeckEntry, DeckGroups, DeckUngrouped};
 pub use deck_fold_ghost::{DeckBandsGhost, DeckFoldGhost, DeckProfileGhost};
 pub use deck_form::{
-    DeckFields, DeckFormPickers, DeckFormSkeleton, DeckTargetsDrawer, TargetsEditor, TargetsSave,
-    use_targets_editor,
+    DeckFields, DeckFormPickers, DeckFormSkeleton, DeckTargetsDrawer, DiscardAsking, TargetsEditor,
+    TargetsSave, use_targets_editor,
 };
 pub use deck_group::DeckGroupSection;
 pub use deck_head_ghost::{DeckHeadGhost, FeaturedRowGhost, GhostWords};

@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use components::hint::HintHost;
 use components::{
-    DialogHostView, ThemeConfig, ToastStack, use_dialog_host, use_overlay_back_stack,
+    DialogHostView, DiscardAsking, ThemeConfig, ToastStack, use_dialog_host, use_overlay_back_stack,
 };
 use dioxus::prelude::*;
 use zwipe_core::domain::auth::models::session::Session;
@@ -88,6 +88,8 @@ pub fn App() -> Element {
     // overlay that leaves and comes straight back, as one does while it draws again, moves
     // nothing.
     let route_overlays = use_context_provider(|| RouteOverlays(Signal::new(0)));
+    let asking = use_context_provider(|| DiscardAsking(Signal::new(false)));
+    use_effect(move || leave_guard::follow_question(asking.0()));
     use_effect(move || {
         let _ = overlay_back_stack.depth();
         let _ = route_overlays.0();

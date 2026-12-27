@@ -106,6 +106,8 @@ fn hold(held: Held) -> bool {
 
 #[cfg(test)]
 thread_local! {
+    /// The mark [`entry_mark`] reads off the browser.
+    static MARK: Cell<usize> = const { Cell::new(0) };
     /// How many times [`retitle`] ran.
     static RETITLED: Cell<usize> = const { Cell::new(0) };
 }
@@ -180,7 +182,7 @@ fn carry_replace_down() {
         if let Some(inner) = g.inner.borrow().as_ref()
             && inner.current_route() != path
         {
-            inner.replace(path);
+            replace_marked(inner.as_ref(), path);
         }
         if g.steps.get().owned() == 0 {
             *g.replaced_under.borrow_mut() = None;
@@ -204,6 +206,94 @@ pub(crate) fn follow_overlays(depth: usize) -> Option<StepMove> {
     with_steps(|steps| steps.follow(depth))
 }
 
+/// Follows whether a question about the overlay under it is open. One the browser's back raised
+/// sends the page forward again, so it stands on that overlay's own entry.
+pub(crate) fn follow_question(asking: bool) {
+    if with_steps(|steps| steps.set_question(asking)) {
+        go_forward_again();
+    }
+}
+
+/// Undoes the browser's back, onto the entry it left.
+fn go_forward_again() {
+    if let Some(inner) = GUARD.with(|g| g.inner.borrow().clone()) {
+        inner.go_forward();
+    }
+}
+
+/// The browser's history, for what the platform's leaves out.
+#[cfg(target_arch = "wasm32")]
+fn browser_history() -> Option<web_sys::History> {
+    web_sys::window()?.history().ok()
+}
+
+/// The mark on the entry the browser stands on ([`OverlaySteps`]): zero for a screen's own.
+fn entry_mark() -> usize {
+    #[cfg(target_arch = "wasm32")]
+    {
+        browser_history()
+            .and_then(|history| history.state().ok())
+            .and_then(|state| js_sys::Reflect::get_u32(&state, 2).ok())
+            .and_then(|mark| mark.as_f64()?.to_string().parse().ok())
+            .unwrap_or_default()
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        #[cfg(test)]
+        return MARK.with(Cell::get);
+        #[cfg(not(test))]
+        0
+    }
+}
+
+/// Replaces the route of the entry the browser stands on, keeping its mark, which the platform's
+/// history writes over.
+fn replace_marked(inner: &dyn History, path: String) {
+    #[cfg(target_arch = "wasm32")]
+    let mark = entry_mark();
+    inner.replace(path);
+    #[cfg(target_arch = "wasm32")]
+    if mark > 0
+        && let Some(history) = browser_history()
+        && let Ok(state) = history.state()
+        && let Ok(mark) = u32::try_from(mark)
+        && js_sys::Reflect::set_u32(&state, 2, &mark.into()).is_ok()
+        && let Err(error) = history.replace_state(&state, "")
+    {
+        tracing::warn!("history entry mark: {error:?}");
+    }
+}
+
+/// Goes back over `entries` in one move.
+fn go_back_over(inner: &dyn History, entries: usize) {
+    #[cfg(target_arch = "wasm32")]
+    if let Some(history) = browser_history()
+        && let Ok(entries) = i32::try_from(entries)
+        && history.go_with_delta(entries.saturating_neg()).is_ok()
+    {
+        return;
+    }
+    for _ in 0..entries {
+        inner.go_back();
+    }
+}
+
+/// On a pop that went forward onto an entry a closed overlay left behind, goes back to where the
+/// page stood. Returns whether it did.
+fn undo_leftover() -> bool {
+    let Some(inner) = GUARD.with(|g| g.inner.borrow().clone()) else {
+        return false;
+    };
+    if GUARD.with(|g| inner.current_route() != *g.shown.borrow()) {
+        return false;
+    }
+    let Some(past) = with_steps(|steps| steps.leftover(entry_mark())) else {
+        return false;
+    };
+    go_back_over(inner.as_ref(), past);
+    true
+}
+
 /// On a pop of the browser's history, closes the top overlay when the pop went back over its
 /// entry, and swallows the page's own moves. Returns whether the pop is handled.
 fn pop_overlay_step() -> bool {
@@ -213,6 +303,13 @@ fn pop_overlay_step() -> bool {
             if let Some(mut overlays) = GUARD.with(|g| g.overlays.get()) {
                 overlays.close_top();
             }
+            true
+        }
+        PopMeaning::CloseQuestion => {
+            if let Some(mut overlays) = GUARD.with(|g| g.overlays.get()) {
+                overlays.close_top();
+            }
+            go_forward_again();
             true
         }
         PopMeaning::Route => false,
@@ -378,7 +475,7 @@ impl History for GuardedHistory {
 
     fn replace(&self, path: String) {
         if !hold(Held::Replace(path.clone())) {
-            self.inner.replace(path.clone());
+            replace_marked(self.inner.as_ref(), path.clone());
             GUARD.with(|g| {
                 let owned = g.steps.get().owned() > 0;
                 *g.replaced_under.borrow_mut() = owned.then(|| path.clone());
@@ -394,11 +491,16 @@ impl History for GuardedHistory {
 
     fn updater(&self, callback: Arc<dyn Fn() + Send + Sync>) {
         self.inner.updater(Arc::new(move || {
+            if undo_leftover() {
+                return;
+            }
             if pop_overlay_step() {
                 carry_replace_down();
                 return;
             }
-            if close_overlay_on_pop() || undo_pop() {
+            let undone = close_overlay_on_pop() || undo_pop();
+            with_steps(|steps| steps.stand_on(entry_mark()));
+            if undone {
                 return;
             }
             show_current();
@@ -709,6 +811,50 @@ mod tests {
         );
         assert!(undo_pop(), "the guard holds the next back");
         arm(None);
+    }
+
+    #[test]
+    fn a_back_over_a_question_closes_it_and_stands_on_the_drawers_entry_again() {
+        // The drawer's entry has a URL of its own here, so the test can tell where it stands.
+        let inner: Rc<dyn History> = Rc::new(MemoryHistory::with_initial_path("/decks/1"));
+        let _guarded = GuardedHistory::new(Rc::clone(&inner));
+        inner.push("/decks/1?drawer".to_owned());
+        let mut dom = VirtualDom::new(Root);
+        dom.rebuild_in_place();
+        dom.render_immediate_to_vec();
+        let open = OPEN.with(|o| *o.borrow()).unwrap();
+        with_steps(|steps| steps.follow(1));
+        inner.go_back();
+        assert_eq!(with_steps(OverlaySteps::pop), PopMeaning::CloseTop);
+
+        follow_question(true);
+        assert_eq!(inner.current_route(), "/decks/1?drawer", "forward again");
+        assert!(dom.in_runtime(pop_overlay_step), "the forward's own pop");
+        assert!(dom.in_runtime(|| *open.peek()), "the question stays");
+        assert_eq!(follow_overlays(1), None, "no entry is added");
+
+        inner.go_back();
+        assert!(dom.in_runtime(pop_overlay_step), "the pop is handled");
+        assert!(!dom.in_runtime(|| *open.peek()), "the question is shut");
+        assert_eq!(inner.current_route(), "/decks/1?drawer", "forward again");
+        follow_question(false);
+    }
+
+    #[test]
+    fn a_forward_onto_an_entry_a_closed_drawer_left_goes_back() {
+        let inner: Rc<dyn History> = Rc::new(MemoryHistory::with_initial_path("/decks"));
+        let guarded = GuardedHistory::new(Rc::clone(&inner));
+        guarded.push("/decks/1".to_owned());
+        MARK.with(|m| m.set(1));
+        assert!(undo_leftover(), "a closed drawer's entry");
+        assert_eq!(inner.current_route(), "/decks", "one entry back");
+        assert!(!undo_leftover(), "the page's own move");
+        assert!(pop_overlay_step(), "which changes nothing");
+
+        guarded.push("/decks/2".to_owned());
+        show("/decks".to_owned());
+        assert!(!undo_leftover(), "another screen's entry is the router's");
+        MARK.with(|m| m.set(0));
     }
 
     #[test]
