@@ -917,11 +917,17 @@ impl State {
         self.run.exhausted = false;
         self.ask = Ask::Nothing;
         let mut effects = vec![Effect::StopEnter(Source::Search), Effect::EaseImages];
+        // Until the deck is in, a remembered filter is judged by the deck it was remembered from.
+        let context = match &self.deck {
+            Some(add_deck) => Some(add_deck.context()),
+            None => self.seeded.as_ref().map(|seeded| seeded.context.clone()),
+        };
         if self.source == Source::Search
-            && let Some(add_deck) = &self.deck
-            && !add_deck.context().serves(&self.filter)
+            && context.is_some_and(|context| !context.serves(&self.filter))
         {
-            self.ask = Ask::Filter;
+            if self.deck.is_some() {
+                self.ask = Ask::Filter;
+            }
             return effects;
         }
         let Ok(query) = add::normalized(&self.filter).build() else {

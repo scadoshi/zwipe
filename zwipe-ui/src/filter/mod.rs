@@ -112,11 +112,11 @@ impl AddContext {
         !b.is_empty_ignoring_deck_context_and_auto_lands(self.format, self.lands_at_target)
     }
 
-    /// Whether Add serves cards for this filter: a commander deck with a commander always, else only with search intent, which a changed Config flag gives.
+    /// Whether Add serves cards for this filter: a commander deck with a commander always, else only with a filter of the user's own (a changed Config flag counts), a sort or synergy. The automatic land exclusion is none of these.
     #[must_use]
     pub fn serves(&self, b: &CardQueryBuilder) -> bool {
         let commander_format = self.format.is_some_and(|f| f.has_commander());
-        (commander_format && self.has_commander) || b.has_search_intent(self.format)
+        (commander_format && self.has_commander) || self.shows_dot(b) || b.synergy()
     }
 
     /// Puts the deck's legality, commander identity and land exclusion back on `b`.
@@ -364,6 +364,32 @@ mod tests {
         promo.set_promo(true);
         assert!(pile.serves(&promo), "a Config flag is a filter on Add");
         assert!(pile.shows_dot(&promo));
+    }
+
+    #[test]
+    fn the_automatic_land_exclude_alone_serves_nothing_without_a_commander() {
+        for format in [None, Some(Format::Modern), Some(Format::Commander)] {
+            let at_target = AddContext {
+                format,
+                lands_at_target: true,
+                ..AddContext::default()
+            };
+            let auto = at_target.fresh_search();
+            assert_eq!(auto.card_type_excludes_any(), Some(&[CardType::Land][..]));
+            assert!(!at_target.serves(&auto), "{format:?}");
+            let mut sorted = auto.clone();
+            sorted.set_sort(CardSortKey::Name);
+            let mut promo = auto.clone();
+            promo.set_promo(true);
+            let mut typed = auto.clone();
+            typed.set_card_type_excludes_any(vec![CardType::Land, CardType::Creature]);
+            let mut synergy = auto;
+            synergy.set_synergy(true);
+            for own in [sorted, promo, typed, synergy] {
+                assert!(at_target.serves(&own), "{format:?} {own:?}");
+            }
+        }
+        assert!(commander_deck().serves(&commander_deck().fresh_search()));
     }
 
     #[test]

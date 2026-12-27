@@ -2386,3 +2386,24 @@ fn coming_back_to_a_changed_deck_searches_with_the_deck_as_it_is_now() {
     assert_eq!(filter.name_contains(), Some("elf"), "the user's own part");
     assert!(effects.contains(&Effect::Rerun), "the old pile goes");
 }
+
+#[test]
+fn a_remembered_filter_that_asked_waits_for_the_deck_instead_of_searching() {
+    let built = sixty(Format::Modern, Some(0));
+    let (state, _) = with_deck(&built);
+    let mut back = State::remembering(state.seeded().cloned());
+    let effects = back.update(Action::Load {
+        deck_id: built.deck_profile.id,
+        filter: Some(state.filter().clone()),
+        parked: None,
+    });
+    assert!(!has_search(&effects), "{effects:?}");
+    let ticket = ticket_of(&effects);
+    let effects = back.update(Action::DeckLoaded {
+        ticket,
+        deck: Box::new(built),
+    });
+    assert!(effects.contains(&Effect::Rerun));
+    let _ = back.update(Action::Filter(back.filter().clone()));
+    assert_eq!(back.ghost_note(), Some(TRY_A_FILTER));
+}
