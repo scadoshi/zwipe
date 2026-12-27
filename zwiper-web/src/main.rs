@@ -5,6 +5,7 @@ use zwipe_client::ZwipeClient;
 use zwipe_core::domain::logo;
 use zwiper_web::config::{APP_VERSION, BACKEND_URL};
 use zwiper_web::inbound::app::App;
+use zwiper_web::inbound::chrome::leave_guard;
 
 fn main() {
     #[cfg(target_arch = "wasm32")]
@@ -22,6 +23,7 @@ fn main() {
             return;
         }
     };
+    leave_guard::stand_on_loaded_entry();
     dioxus::LaunchBuilder::new()
         .with_context(ZwipeClient::new(url))
         .launch(App);

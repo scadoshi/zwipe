@@ -61,6 +61,7 @@ pub const UPCOMING: &[Release] = &[
             "On Remove, Undo after switching boards puts the card back on the board it came from and leaves the one you're on alone",
             "On Add, the ? over your Maybe cards shows only what works there",
             "On the web, the browser's Back asks before a drawer drops tags, a format or targets you haven't saved, instead of doing nothing",
+            "On the web, one Back leaves a page you reloaded with a drawer open, instead of two",
             "On the web, a deck's page opens one hint at a time, so Back leaves without an extra press",
             "On the web, a card's keys work while its details are open on its page and in an Oracle tag's examples",
             "Guides, hints, dialogs, notices and empty screens say less, and lines that only repeated their title are gone",

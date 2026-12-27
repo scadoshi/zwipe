@@ -190,6 +190,13 @@ fn carry_replace_down() {
     });
 }
 
+/// Stands the page on the browser's entry it loads at: after a reload with a drawer open, that
+/// drawer's own. Call it before the app launches, since the platform's history writes over the
+/// entry's mark as it starts.
+pub fn stand_on_loaded_entry() {
+    with_steps(|steps| steps.stand_on(entry_mark()));
+}
+
 /// Runs `f` on the overlays' history entries.
 fn with_steps<R>(f: impl FnOnce(&mut OverlaySteps) -> R) -> R {
     GUARD.with(|g| {
@@ -253,6 +260,13 @@ fn replace_marked(inner: &dyn History, path: String) {
     let mark = entry_mark();
     inner.replace(path);
     #[cfg(target_arch = "wasm32")]
+    mark_entry(mark);
+}
+
+/// Puts `mark` back on the entry the browser stands on, after the platform's history wrote over
+/// its state.
+#[cfg(target_arch = "wasm32")]
+fn mark_entry(mark: usize) {
     if mark > 0
         && let Some(history) = browser_history()
         && let Ok(state) = history.state()
@@ -278,8 +292,9 @@ fn go_back_over(inner: &dyn History, entries: usize) {
     }
 }
 
-/// On a pop that went forward onto an entry a closed overlay left behind, goes back to where the
-/// page stood. Returns whether it did.
+/// On a pop between entries of the screen on show, one a closed overlay left behind: a forward
+/// onto it goes back to where the page stood, and a back off it goes on past the screen's own
+/// entry. Returns whether it did either.
 fn undo_leftover() -> bool {
     let Some(inner) = GUARD.with(|g| g.inner.borrow().clone()) else {
         return false;
@@ -287,7 +302,9 @@ fn undo_leftover() -> bool {
     if GUARD.with(|g| inner.current_route() != *g.shown.borrow()) {
         return false;
     }
-    let Some(past) = with_steps(|steps| steps.leftover(entry_mark())) else {
+    let mark = entry_mark();
+    let past = with_steps(|steps| steps.leftover(mark).or_else(|| steps.under_leftover(mark)));
+    let Some(past) = past else {
         return false;
     };
     go_back_over(inner.as_ref(), past);
@@ -411,6 +428,8 @@ impl GuardedHistory {
     /// Puts the guard in front of `inner`.
     pub fn new(inner: Rc<dyn History>) -> Self {
         show(inner.current_route());
+        #[cfg(target_arch = "wasm32")]
+        mark_entry(with_steps(|steps| steps.mark()));
         GUARD.with(|g| *g.inner.borrow_mut() = Some(Rc::clone(&inner)));
         Self { inner }
     }
@@ -838,6 +857,21 @@ mod tests {
         assert!(!dom.in_runtime(|| *open.peek()), "the question is shut");
         assert_eq!(inner.current_route(), "/decks/1?drawer", "forward again");
         follow_question(false);
+    }
+
+    #[test]
+    fn one_back_leaves_a_page_reloaded_with_a_drawer_open() {
+        let inner: Rc<dyn History> = Rc::new(MemoryHistory::default());
+        inner.push("/decks".into());
+        // The reload stands on the drawer's own entry, and a back lands on the page's.
+        MARK.with(|m| m.set(1));
+        stand_on_loaded_entry();
+        let _guarded = GuardedHistory::new(Rc::clone(&inner));
+        MARK.with(|m| m.set(0));
+        assert!(undo_leftover(), "the page's own entry, under the drawer's");
+        assert_eq!(inner.current_route(), "/", "and on to the screen before");
+        assert!(!undo_leftover(), "whose pop is the router's");
+        with_steps(|steps| *steps = OverlaySteps::default());
     }
 
     #[test]

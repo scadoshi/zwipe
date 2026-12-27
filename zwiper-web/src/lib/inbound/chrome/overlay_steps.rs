@@ -116,7 +116,7 @@ impl OverlaySteps {
     }
 
     /// The mark of the entry the page stands on.
-    const fn mark(&self) -> usize {
+    pub(crate) const fn mark(&self) -> usize {
         self.base.saturating_add(self.owned)
     }
 
@@ -135,6 +135,17 @@ impl OverlaySteps {
         let past = mark.checked_sub(self.mark()).filter(|past| *past > 0)?;
         self.swallow = self.swallow.saturating_add(1);
         Some(past)
+    }
+
+    /// Reads a pop that landed at the screen's URL on an entry marked `mark`, back from one an
+    /// overlay left behind that the page stood on, as after a reload with a drawer open. Returns
+    /// how many more entries of the screen's own the page goes back over, to leave it in one back.
+    pub(crate) fn under_leftover(&mut self, mark: usize) -> Option<usize> {
+        if self.passing || self.swallow > 0 || self.owned > 0 || mark >= self.base {
+            return None;
+        }
+        self.base = mark;
+        Some(mark.saturating_add(1))
     }
 
     /// Reads a pop of the browser's history.
@@ -362,6 +373,21 @@ mod tests {
         steps.follow(1);
         assert_eq!(steps.leftover(2), None, "a back to a screen left at a mark");
         assert_eq!(steps.pop(), PopMeaning::CloseTop);
+    }
+
+    #[test]
+    fn a_back_off_an_entry_a_reload_stood_on_goes_past_the_screens_own() {
+        let mut steps = OverlaySteps::default();
+        steps.stand_on(2);
+        assert_eq!(steps.leftover(1), None);
+        assert_eq!(steps.under_leftover(1), Some(2), "one drawer under another");
+        assert_eq!(steps.pop(), PopMeaning::Route, "then the screen is left");
+
+        steps.stand_on(1);
+        steps.follow(1);
+        assert_eq!(steps.under_leftover(1), None, "a drawer open over it");
+        assert_eq!(steps.pop(), PopMeaning::CloseTop, "closes first");
+        assert_eq!(steps.under_leftover(0), Some(1));
     }
 
     #[test]
