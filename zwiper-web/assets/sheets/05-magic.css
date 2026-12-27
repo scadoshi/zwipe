@@ -1962,18 +1962,21 @@ button.set-chip:focus-visible {
     fill: currentColor;
 }
 
-/* In a drawer the row sits centered under the centered card. Floating, it
-   spans the sheet's bottom between the corner gaps. The wide flow's row
+/* In a drawer the row sits centered under the centered card. In the app it
+   sits at the sheet's foot, 1rem from its bottom as a drawer's dock does,
+   and takes its own room there, on one line or two, so it never covers
+   the prices.
+   The wide flow's row
    keeps the base rule's bottom-right corner, clear of the centered details. */
 .bottom-sheet:not(.web-flow-sheet) .printing-actions {
     justify-content: center;
 }
 
-.bottom-sheet .printing-actions.sheet-dock {
-    left: var(--corner-gap);
-    right: var(--corner-gap);
-    bottom: calc(var(--corner-gap) + var(--keyboard-inset, 0px));
-    max-width: calc(100% - 2 * var(--corner-gap));
+.sheet-form-drawer > .bottom-sheet.app-printing-sheet .printing-actions.sheet-dock {
+    position: static;
+    flex: none;
+    margin: auto 0 1rem;
+    padding-top: var(--space-2);
 }
 
 /* The details' ghost while the printings load, each line at about its
