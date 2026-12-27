@@ -99,7 +99,7 @@ pub fn login_gate(is_loading: bool, identifier: &str, password: &str) -> LoginGa
     }
 }
 
-/// Forgot password's check: [`EMAIL_REQUIRED`] when nothing but spaces is typed, else none. The address belongs to an existing account, so its form is the server's to judge: one accepted under older rules must still get a link.
+/// Forgot password's check while the address is still being typed, before the first send: [`EMAIL_REQUIRED`] when nothing but spaces is typed, else none. A send is judged by [`email_error`].
 #[must_use]
 pub fn reset_email_error(raw: &str) -> Option<String> {
     raw.trim().is_empty().then(|| EMAIL_REQUIRED.to_owned())

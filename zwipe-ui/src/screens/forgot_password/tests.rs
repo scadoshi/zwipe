@@ -1,5 +1,5 @@
 use super::*;
-use crate::account::EMAIL_REQUIRED;
+use crate::account::{EMAIL_REQUIRED, INVALID_EMAIL};
 
 fn typed(email: &str) -> State {
     let mut state = State::new();
@@ -42,6 +42,20 @@ fn a_failing_submit_shows_the_line_and_sends_nothing() {
     assert_eq!(state.update(Action::Submit), []);
     assert_eq!(state.error().as_deref(), Some(EMAIL_REQUIRED));
     assert!(!state.is_loading());
+}
+
+#[test]
+fn a_send_with_no_address_in_it_says_so_and_asks_for_nothing() {
+    for bad in ["nope", "me@localhost", "me@zwipe.net, you@zwipe.net"] {
+        let mut state = typed(bad);
+        assert_eq!(state.update(Action::Submit), [], "{bad:?}");
+        assert_eq!(state.error().as_deref(), Some(INVALID_EMAIL), "{bad:?}");
+        assert!(state.submit_held(), "{bad:?}");
+        assert!(state.sent_line().is_none(), "{bad:?}");
+        assert_eq!(state.update(Action::EditEmail("a@b.co".to_owned())), []);
+        assert_eq!(state.error(), None, "the line goes as the address is fixed");
+        let _ticket = send(&mut state);
+    }
 }
 
 #[test]

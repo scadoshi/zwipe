@@ -48,6 +48,7 @@ pub const UPCOMING: &[Release] = &[
             "A battle's defense shows in its details and on a card with no picture",
             "Importing a list counts every board toward the deck's card limit, and a card already in the deck counts once",
             "A tag's example cards offer Retry when more can't load, instead of saying none are left",
+            "Forgot password says when what you typed isn't an email address",
             "Going back from Log in returns to the screen you came from instead of opening Log in again",
             "A card's row opens the card wherever you press it, right out to its edges",
             "A deck that can't load, or can't read its commander, offers Retry, from Edit and Remove too, and one already on screen stays there when it can't refresh",
