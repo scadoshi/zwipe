@@ -874,6 +874,13 @@ impl State {
         before != self.filter
     }
 
+    /// Drops the skips from Search's undo, for a deck that changed since: a skipped card may not
+    /// suit it. The adds stay, since those cards are in the deck.
+    fn forget_skips(&mut self) {
+        self.stack
+            .retain_swiped(|_, action| !matches!(action, AddAction::Skip));
+    }
+
     /// Takes in a fetched deck: the first fills the deck context into the filter and serves an empty stack, or starts the stack over when the deck changed under a remembered filter; a refresh reloads the maybeboard.
     fn deck_loaded(&mut self, ticket: Ticket, deck: &Deck) -> Vec<Effect> {
         match self.take(ticket) {
@@ -894,6 +901,9 @@ impl State {
                     AddAction::Skip => true,
                     AddAction::Add | AddAction::Maybe => add_deck.holds(card),
                 });
+                if deck_moved {
+                    self.forget_skips();
+                }
                 self.deck = Some(add_deck);
                 let mut effects = vec![Effect::SetFilter(self.filter.clone())];
                 if self.seeding == Seeding::OnReturn || deck_moved || !self.stack.has_served() {
@@ -1375,7 +1385,9 @@ impl State {
             && mem::take(&mut self.seeding) == Seeding::OnReturn
             && let Some(deck) = self.deck.take()
         {
-            self.seed_search(&deck);
+            if self.seed_search(&deck) {
+                self.forget_skips();
+            }
             self.deck = Some(deck);
         }
         let effects = vec![

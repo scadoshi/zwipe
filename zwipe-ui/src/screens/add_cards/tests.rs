@@ -2416,6 +2416,76 @@ fn coming_back_to_a_changed_deck_searches_with_the_deck_as_it_is_now() {
     assert!(effects.contains(&Effect::Rerun), "the old pile goes");
 }
 
+/// Search on a Modern deck with an add and then a skip behind the cursor, and the deck now.
+fn added_then_skipped() -> (State, Deck) {
+    let mut built = sixty(Format::Modern, None);
+    let (mut state, _) = with_deck(&built);
+    let mut named = state.filter().clone();
+    named.set_name_contains("elf");
+    let ticket = ticket_of(&state.update(Action::Filter(named)));
+    let added = card("Added");
+    let _ = state.update(Action::Searched {
+        ticket,
+        page: page(vec![added.clone(), card("Skipped"), card("Next")]),
+    });
+    shown(&mut state);
+    let effects = state.update(Action::Swipe(Direction::Right));
+    let _ = state.update(Action::Added {
+        ticket: ticket_of(&effects),
+        deck_card: Box::new(serving_deck_card(&added)),
+    });
+    let _ = state.update(Action::Swipe(Direction::Left));
+    built.entries = deck(built.deck_profile.clone(), vec![added]).entries;
+    (state, built)
+}
+
+#[test]
+fn a_changed_deck_leaves_the_old_pile_s_adds_to_undo_and_not_its_skips() {
+    let (state, mut built) = added_then_skipped();
+    let (mut same, _) = come_back(&state, &built);
+    assert_eq!(words(&same.update(Action::Undo)), [UNDID_SKIP]);
+
+    built.deck_profile.format = Some(Format::Standard);
+    let (mut back, _) = come_back(&state, &built);
+    let effects = back.update(Action::Undo);
+    assert!(
+        effects.iter().any(|e| matches!(
+            e,
+            Effect::TakeUndo {
+                claim: UndoClaim::Added { .. },
+                ..
+            }
+        )),
+        "the add is still in the deck: {effects:?}"
+    );
+    assert_eq!(top(&back).as_deref(), Some("Added"));
+    assert!(!back.can_undo());
+}
+
+#[test]
+fn a_changed_deck_that_lands_under_maybe_drops_the_old_skips_on_the_way_back_to_search() {
+    let (state, mut built) = added_then_skipped();
+    built.deck_profile.format = Some(Format::Standard);
+    let mut back = State::remembering(state.seeded().cloned());
+    let effects = back.update(Action::Load {
+        deck_id: built.deck_profile.id,
+        filter: Some(state.filter().clone()),
+        parked: state.parked().map(Box::new),
+    });
+    let ticket = ticket_of(&effects);
+    on_maybe(&mut back);
+    let _ = back.update(Action::DeckLoaded {
+        ticket,
+        deck: Box::new(built),
+    });
+    let _ = back.update(Action::PickSource {
+        source: Source::Search,
+        remembered: Some(state.filter().clone()),
+    });
+    let _ = back.update(Action::Undo);
+    assert_eq!(top(&back).as_deref(), Some("Added"));
+}
+
 #[test]
 fn a_remembered_filter_that_asked_waits_for_the_deck_instead_of_searching() {
     let built = sixty(Format::Modern, Some(0));
