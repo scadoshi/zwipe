@@ -728,11 +728,7 @@ impl State {
                 self.catalog = catalog;
                 Vec::new()
             }
-            Action::SetName(name) => {
-                self.values.name = name;
-                self.check_name();
-                Vec::new()
-            }
+            Action::SetName(name) => self.set_name(name),
             Action::ClearFormat => {
                 self.set_format(None);
                 Vec::new()
@@ -1116,6 +1112,13 @@ impl State {
             Some(Request::Card(_)) => self.ready_once_cards_are_in(),
             None => {}
         }
+    }
+
+    /// Takes the name as typed and checks it.
+    fn set_name(&mut self, name: String) -> Vec<Effect> {
+        self.values.name = name;
+        self.check_name();
+        Vec::new()
     }
 
     /// The save holding `ticket` was turned down as a name the user already has: the name field's line says so, and the save settles as a failure.
