@@ -221,7 +221,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         pile: state.pile(),
         window: state.window().to_vec(),
         message: message.unwrap_or(set_cards::EMPTY),
-        failed: set_cards::MORE_FAILED,
+        failed: state.pile_failed(),
     };
     let filtered = filter::shows_dot(state.filter());
     let filter_on = !state.filter().is_empty();

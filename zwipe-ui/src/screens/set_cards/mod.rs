@@ -474,8 +474,14 @@ impl State {
     pub fn pile(&self) -> Pile {
         self.pile.pile(
             self.status == Status::Loading || self.paging.is_some(),
-            self.page_failed,
+            self.status == Status::Failed || self.page_failed,
         )
+    }
+
+    /// The line beside Retry while [`Self::pile`] is [`Pile::Failed`].
+    #[must_use]
+    pub fn pile_failed(&self) -> &'static str {
+        self.message().unwrap_or(MORE_FAILED)
     }
 
     /// The card on screen in swipe mode.

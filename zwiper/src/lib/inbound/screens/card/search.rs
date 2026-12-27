@@ -175,7 +175,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
         pile: state.pile(),
         window: state.window().to_vec(),
         message: state.message().unwrap_or(card_results::NO_MATCH),
-        failed: card_results::MORE_FAILED,
+        failed: state.pile_failed(),
     };
     drop(state);
 

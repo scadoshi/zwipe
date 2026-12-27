@@ -31,7 +31,7 @@ pub enum Pile {
     End,
     /// No card at all: the screen's own line.
     Empty,
-    /// Past the last card shown while the next page failed: the screen's line with Retry.
+    /// The first load failed, or the next page did past the last card shown: the screen's line with Retry.
     Failed,
 }
 
@@ -183,17 +183,17 @@ impl BrowsePile {
         BackOne::Entered(action.exited())
     }
 
-    /// What the pile shows, given whether its screen is loading cards and whether its next page failed.
+    /// What the pile shows, given whether its screen is loading cards and whether its last load failed, the first or a next page.
     #[must_use]
-    pub fn pile(&self, loading: bool, page_failed: bool) -> Pile {
+    pub fn pile(&self, loading: bool, failed: bool) -> Pile {
         if self.current().is_some() {
             Pile::Showing
         } else if loading {
             Pile::Loading
+        } else if failed {
+            Pile::Failed
         } else if self.pile.is_empty() {
             Pile::Empty
-        } else if page_failed {
-            Pile::Failed
         } else {
             Pile::End
         }

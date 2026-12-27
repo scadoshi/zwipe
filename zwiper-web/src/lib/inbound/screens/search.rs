@@ -257,7 +257,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
         window: state.window().to_vec(),
         can_back_one: state.can_back_one(),
         message: state.message().unwrap_or(card_results::NO_MATCH),
-        failed: card_results::MORE_FAILED,
+        failed: state.pile_failed(),
     };
     drop(state);
     let model = driver.model;

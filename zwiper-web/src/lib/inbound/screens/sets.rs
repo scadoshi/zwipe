@@ -334,7 +334,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         window: state.window().to_vec(),
         can_back_one: state.can_back_one(),
         message: message.unwrap_or(set_cards::EMPTY),
-        failed: set_cards::MORE_FAILED,
+        failed: state.pile_failed(),
     };
     drop(state);
     let applied = filter.read().clone();
