@@ -1,6 +1,6 @@
 //! Forgot password: an email field with Send reset link under it, then Back to log in and Create account. The reset itself happens on the website, from the emailed link.
 //!
-//! The client keeps a [`State`] while the screen is up and hands every keystroke in as [`Action::EditEmail`]. The address is judged once Send reset link is pressed, by [`account::email_error`] as Create account judges it, and from then on as it changes; one that passes is sent as typed. One request is out at a time: Send reset link, or Enter in the field, does nothing until it answers. A success hands the email to Login with [`Effect::Prefill`] and turns the form into Check your email ([`State::sent_line`]), whose Back to log in goes to Login in place of this screen. The text input and its focus stay in the client.
+//! The client keeps a [`State`] while the screen is up and hands every keystroke in as [`Action::EditEmail`]. The address is judged once Send reset link is pressed, by [`account::reset_send_error`], and from then on as it changes: only text that can't be an address is turned down, so an account whose address was accepted under older rules still gets its link. One that passes is sent as typed and the server judges it. One request is out at a time: Send reset link, or Enter in the field, does nothing until it answers. A success hands the email to Login with [`Effect::Prefill`] and turns the form into Check your email ([`State::sent_line`]), whose Back to log in goes to Login in place of this screen. The text input and its focus stay in the client.
 
 #[cfg(test)]
 mod tests;
@@ -138,7 +138,7 @@ impl State {
     #[must_use]
     pub fn error(&self) -> Option<String> {
         if self.attempted {
-            return account::email_error(self.email.trim());
+            return account::reset_send_error(&self.email);
         }
         if self.email.is_empty() {
             return None;

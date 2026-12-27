@@ -99,10 +99,26 @@ pub fn login_gate(is_loading: bool, identifier: &str, password: &str) -> LoginGa
     }
 }
 
-/// Forgot password's check while the address is still being typed, before the first send: [`EMAIL_REQUIRED`] when nothing but spaces is typed, else none. A send is judged by [`email_error`].
+/// Forgot password's check while the address is still being typed, before the first send: [`EMAIL_REQUIRED`] when nothing but spaces is typed, else none. A send is judged by [`reset_send_error`].
 #[must_use]
 pub fn reset_email_error(raw: &str) -> Option<String> {
     raw.trim().is_empty().then(|| EMAIL_REQUIRED.to_owned())
+}
+
+/// Forgot password's check on a send: [`EMAIL_REQUIRED`] when nothing but spaces is typed, and [`INVALID_EMAIL`] when the text can't be an address under any rule, with no @ or nothing before or after it. The address belongs to an existing account, so the rest is the server's to judge: one accepted under older rules must still get a link.
+#[must_use]
+pub fn reset_send_error(raw: &str) -> Option<String> {
+    let address = raw.trim();
+    if address.is_empty() {
+        return Some(EMAIL_REQUIRED.to_owned());
+    }
+    let named = address
+        .split_once('@')
+        .is_some_and(|(name, _)| !name.is_empty());
+    let hosted = address
+        .rsplit_once('@')
+        .is_some_and(|(_, host)| !host.is_empty());
+    (!(named && hosted)).then(|| INVALID_EMAIL.to_owned())
 }
 
 /// The check of a new password and its confirmation, on Register, Change password and the website's reset form: [`PASSWORD_REQUIRED`] once a submit was tried with both empty, then the first rule of zwipe-core's password policy the password breaks (the check the server makes, judged as it is typed), then [`PASSWORDS_DIFFER`]. A confirmation still shorter than the password, and so far the start of it, is not judged until a submit was tried, since mid-typing it cannot match yet; one that already strays from the password is judged at once.

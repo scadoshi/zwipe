@@ -46,7 +46,7 @@ fn a_failing_submit_shows_the_line_and_sends_nothing() {
 
 #[test]
 fn a_send_with_no_address_in_it_says_so_and_asks_for_nothing() {
-    for bad in ["nope", "me@localhost", "me@zwipe.net, you@zwipe.net"] {
+    for bad in ["nope", "@", "@zwipe.net", "me@", " me@ "] {
         let mut state = typed(bad);
         assert_eq!(state.update(Action::Submit), [], "{bad:?}");
         assert_eq!(state.error().as_deref(), Some(INVALID_EMAIL), "{bad:?}");
@@ -55,6 +55,15 @@ fn a_send_with_no_address_in_it_says_so_and_asks_for_nothing() {
         assert_eq!(state.update(Action::EditEmail("a@b.co".to_owned())), []);
         assert_eq!(state.error(), None, "the line goes as the address is fixed");
         let _ticket = send(&mut state);
+    }
+}
+
+#[test]
+fn an_address_older_rules_took_still_asks_for_its_link() {
+    for address in ["me@localhost", "me@[127.0.0.1]", "\"me@home\"@zwipe.net"] {
+        let mut state = typed(address);
+        let _ticket = send(&mut state);
+        assert_eq!(state.error(), None, "{address:?}");
     }
 }
 
