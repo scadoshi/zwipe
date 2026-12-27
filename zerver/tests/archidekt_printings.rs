@@ -198,3 +198,32 @@ async fn unknown_commanders_fill_their_own_slots_with_priced_printings(pool: sql
         "commanders stay off the board"
     );
 }
+
+#[sqlx::test]
+async fn a_count_too_large_to_add_up_is_listed_once(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool.clone());
+    let opt = card("Opt").type_line("Instant");
+    seed_cards(&pool, std::slice::from_ref(&opt)).await;
+    let (_, user_id, deck_id) = blank_deck(&app, "toomany").await;
+    let copies = |quantity| ArchidektCard {
+        quantity,
+        ..entry(opt.id(), "Opt", None)
+    };
+    let deck = ArchidektDeck {
+        cards: vec![copies(i32::MAX), copies(1)],
+        format: None,
+        commanders: vec![],
+    };
+    let db = Postgres::from_pool(pool.clone());
+    let result = Service::new(db.clone(), db)
+        .import_archidekt_deck(user_id, deck_id, &deck, Board::Deck, true, ImportMode::Add)
+        .await
+        .unwrap();
+    let listed: Vec<(&str, &str)> = result
+        .unresolved
+        .iter()
+        .map(|u| (u.name.as_str(), u.reason.as_str()))
+        .collect();
+    assert_eq!(listed, [("Opt", "quantity too large")]);
+    assert_eq!(rows(&pool, deck_id).await, [], "nothing lands");
+}

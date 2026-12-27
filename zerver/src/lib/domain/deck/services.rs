@@ -1462,13 +1462,8 @@ where
             let entry = insert_map
                 .entry(oracle_id)
                 .or_insert_with(|| (scryfall_id, 0, card.name.clone(), card.finish));
-            match entry.1.checked_add(card.quantity) {
-                Some(sum) => entry.1 = sum,
-                None => unresolved.push(UnresolvedCard {
-                    name: card.name.clone(),
-                    reason: "quantity too large".to_string(),
-                }),
-            }
+            // A sum that hits the ceiling is past the cap below, which lists the card.
+            entry.1 = entry.1.saturating_add(card.quantity);
         }
 
         // A card past what a card may hold stays out, named in the unresolved list.
