@@ -26,11 +26,12 @@ enum Move {
     Returned,
 }
 
+// `default()`, as clippy for Android turns down a `const` initializer here as one that could be `const`.
 thread_local! {
     /// The kept values, the latest path first.
-    static KEPT: RefCell<VecDeque<(String, Slots)>> = const { RefCell::new(VecDeque::new()) };
+    static KEPT: RefCell<VecDeque<(String, Slots)>> = RefCell::default();
     /// The router's last move, `None` before the first.
-    static LAST_MOVE: RefCell<Option<Move>> = const { RefCell::new(None) };
+    static LAST_MOVE: RefCell<Option<Move>> = RefCell::default();
 }
 
 /// A signal for `slot`, starting from the value kept for this route's path and slot when the route was returned to, else from `init`. Its value is kept as the component unmounts, under the path it last drew on. Two calls on one screen take distinct slots.
