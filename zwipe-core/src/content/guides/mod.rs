@@ -197,22 +197,15 @@ pub static GUIDES: &[Guide] = &[
             "import-export",
         ],
         blocks: &[
-            Block::Lead(
-                "Zwipe builds Magic: The Gathering decks by swiping through cards one at a time.",
-            ),
-            Block::H2("Create a deck"),
             Block::P(
-                "Name a deck and pick a format. A commander format adds the command-zone fields: commander, plus partner, background, or signature spell where relevant.",
+                "Start a deck from Decks. Give it a name and a format, and a commander if the format uses one.",
             ),
             Block::Image {
                 file: "getting-started/01-create-deck-2.webp",
                 alt: "The Create deck form with the Commander format picked and Krenko, Mob Boss as commander",
                 caption: None,
             },
-            Block::H2("Build by swiping"),
-            Block::P(
-                "Open the deck and press the [[plus]] in its dock, then act on the top card with a flick:",
-            ),
+            Block::P("Open the deck, press the [[plus]] and swipe:"),
             Block::Swipe(&[
                 ("right", "add the card to your deck"),
                 ("left", "skip it"),
@@ -224,16 +217,12 @@ pub static GUIDES: &[Guide] = &[
                 alt: "The Add screen: a Goblin on top of the stack, the From row's Search chip, the bolt lit in the dock",
                 caption: None,
             },
+            Block::P("A skipped card stays out of this deck's pile for a week."),
             Block::P(
-                "Every add saves and syncs across your devices. A skip keeps that card out of this deck for a week, even after you close the app. Each deck keeps your place in the stack.",
+                "On a commander deck, the [[bolt]] puts cards that fit your commander first. The [[funnel]] narrows the stack.",
             ),
-            Block::H2("Shape the stack"),
             Block::P(
-                "On a commander deck, Synergy, the [[bolt]] in the dock, starts the stack with cards that fit your commander. The [[funnel]] narrows by color, type, keyword, price, and more. Sorting reorders without changing which cards are eligible.",
-            ),
-            Block::H2("Review and refine"),
-            Block::P(
-                "The deck view shows live stats, charts, and warnings with quick fixes. Trim with the remove flow, set a budget or card targets, import or export. Each has its own guide below.",
+                "Stats, trimming, budgets, card targets and importing each have a guide below.",
             ),
             Block::Image {
                 file: "getting-started/03-deck-cards-3.webp",
@@ -335,33 +324,23 @@ pub static GUIDES: &[Guide] = &[
         tags: &["Swiping"],
         related: &["swipe-to-build", "remove-cards"],
         blocks: &[
-            Block::Lead("Skip a card and it stays out of that deck's swipe pile for a week."),
-            Block::H2("A skip lasts a week"),
-            Block::P(
-                "A left swipe on the add screen keeps the card out of the pile for 7 days, even after you close and reopen the app. Skip it again when it comes back and the 7 days start over. Quick add still finds it by name.",
+            Block::Lead(
+                "A skipped card stays out of that deck's pile for a week, a removed card for a month. Your other decks still show it.",
             ),
-            Block::H2("A removal lasts a month"),
-            Block::P("Removing a card from a deck keeps it out of the pile for 30 days."),
-            Block::H2("When cards come back"),
             Block::P(
-                "When a skip or removal runs out, the card comes back at the end of the pile, after every card you haven't seen yet.",
+                "When the time is up, the card comes back at the end of the pile. Skipping it again starts the week over. Quick add still finds it by name.",
             ),
-            Block::H2("It's per deck"),
-            Block::P("Skipping a card in one deck never hides it in another."),
-            Block::H2("Pick up where you left off"),
             Block::P(
-                "While the app is open, each deck keeps its place in the stack and your recent swipes for undo. Restarting the app, or changing the filter, deals a fresh stack.",
+                "Each deck keeps its place and your recent swipes while the app is open. Closing the app, changing the filter or pressing the [[refresh]] deals a fresh stack.",
             ),
-            Block::H2("Changed your mind? Clear skips"),
             Block::P(
-                "Open the deck, press the [[more]] beside its name and pick `Clear skips`. Every card you skipped or removed for that deck comes back right away.",
+                "To start over, open the deck, press the [[more]] beside its name and pick `Clear skips`. Every skipped and removed card comes back. This can't be undone.",
             ),
             Block::Image {
                 file: "swipe-memory/01-clear-skips-2.webp",
                 alt: "The Danger zone panel with the Clear skips row and its Clear button",
                 caption: None,
             },
-            Block::Note("Clearing skips can't be undone, and it only affects the one deck."),
         ],
     },
     Guide {
@@ -410,24 +389,15 @@ pub static GUIDES: &[Guide] = &[
         tags: &["Deck building"],
         related: &["deck-card-list", "deck-tags", "filtering"],
         blocks: &[
-            Block::H2("Group"),
-            Block::P(
-                "Group sections your decks by Format, Color, or Tag; a deck with several tags appears under each. None is one collapsible group headed All. Color makes a group per exact color combination, headed by its mana pips.",
-            ),
+            Block::P("Group by Tag, and a deck with several tags shows under each one."),
             Block::Image {
                 file: "organize-and-browse/01-deck-list-by-tag-2.webp",
                 alt: "The deck list grouped by Tag, with the color and tag chips above",
                 caption: None,
             },
-            Block::H2("Narrow and sort"),
             Block::P(
-                "The color chips keep the decks whose identity holds every color you pick, and All clears them. Tags opens a row of your deck tags, and a deck stays if it has any tag you pick.",
+                "The color chips keep decks that hold every color you pick. Tags keeps decks with any tag you pick.",
             ),
-            Block::P(
-                "Sort orders the decks by Name, Size, Format, Last changed, or Price. Ascending and Descending set the direction.",
-            ),
-            Block::H2("Collapse what you're done with"),
-            Block::P("Select a group header to fold it. Collapses last for the visit."),
             Block::Note(
                 "A deck's own card list has its own controls. See [[guide:deck-card-list]].",
             ),
@@ -562,39 +532,28 @@ pub static GUIDES: &[Guide] = &[
         related: &["commander-and-formats", "oracle-tags"],
         blocks: &[
             Block::Lead(
-                "On a commander deck, Synergy leads with the cards that work with your commander.",
-            ),
-            Block::H2("Where and how"),
-            Block::P(
-                "Synergy is the [[bolt]] in the Add screen's dock, there when the source is Search and the deck has a commander. On, the stack starts with fitting cards, best first, 25 at a time, shuffled within each batch per deck per day. Off, you browse everything legal. It's on by default, and toggling it reloads the stack.",
+                "On a commander deck, the [[bolt]] on the Add screen deals the cards that work with your commander first. It's on by default.",
             ),
             Block::Image {
                 file: "synergy/01-synergy-on-2.webp",
                 alt: "The add screen with the Synergy link lit and a Goblin on top for a Goblin commander",
                 caption: None,
             },
-            Block::Note(
-                "If a commander's synergy isn't ready yet, Zwipe shows all cards and says \"Synergy isn't ready\" once.",
+            Block::P(
+                "Cards come in batches of 25, best first. Each batch is shuffled, and the shuffle changes every day.",
             ),
+            Block::P("Oracle tags on the deck shape the order too. See [[guide:oracle-tags]]."),
             Block::H2("What your deck needs"),
             Block::P(
-                "Until you pick a sort, the order also leans toward what the deck is short on. Zwipe compares the deck with its card targets for its size so far, so a half-full deck should hold about half of each. See [[guide:land-targets]].",
+                "Until you pick a sort, cards the deck is short on come up sooner. Zwipe compares it with its card targets for its size so far, so a half-full deck should hold about half of each. See [[guide:land-targets]].",
             ),
             Block::H2("What you're swiping today"),
             Block::P(
-                "Your last 50 adds and skips in the deck today nudge the order by card role. Keep adding ramp and a little more ramp comes up. Keep skipping board wipes and you see fewer, unless the deck is short on them. It starts over the next day, and each deck counts only its own swipes.",
+                "Your last 50 adds and skips in the deck today nudge the order by card role: add ramp and a little more ramp comes up. It starts over the next day, and each deck counts only its own swipes.",
             ),
             Block::H2("When the synergy picks run out"),
             Block::P(
-                "Each commander has a few hundred synergy picks. After them, the stack continues with cards like your deck, where a rare shared trait counts for more than a common one like ramp. Zwipe says so once. With a sort applied, the stack stops at the last synergy pick.",
-            ),
-            Block::H2("Synergy vs. sorting"),
-            Block::P(
-                "Synergy sets which cards appear and their order; Sort only reorders the current set.",
-            ),
-            Block::H2("Oracle tags sharpen the order"),
-            Block::P(
-                "Oracle tags selected on the deck shape the order too. See [[guide:oracle-tags]].",
+                "Each commander has a few hundred picks. After them come cards like your deck. With a sort on, the stack stops at the last pick.",
             ),
         ],
     },
@@ -802,28 +761,17 @@ pub static GUIDES: &[Guide] = &[
         tags: &["Deck building"],
         related: &["land-targets", "deck-stats"],
         blocks: &[
-            Block::Lead(
-                "Give a deck a price target and Zwipe tracks the running total as you build.",
-            ),
-            Block::H2("Set a budget"),
+            Block::P("Set a Price target on Edit deck, in USD, EUR or TIX."),
             Block::P(
-                "On the edit form, pick a currency (USD, EUR, or TIX) and an amount under Price target; leave it blank for no budget. It shows in the deck's Budget section.",
-            ),
-            Block::H2("As it fills up"),
-            Block::P(
-                "Zwipe alerts you once as the deck crosses 50%, 75%, and 100% of the budget (for example, \"Deck at 82% of your $50.00 budget\"), and a standing warning appears if you go over.",
+                "Zwipe tells you as the deck passes 50%, 75% and 100% of it, and warns if you go over. A card with no price in that currency counts as zero.",
             ),
             Block::Image {
                 file: "budgeting/01-budget-section-2.webp",
                 alt: "The Budget section with the currency chips and a total past its price target",
                 caption: None,
             },
-            Block::Note(
-                "Cards with no price in your currency count as zero, so the total is a floor, not an appraisal.",
-            ),
-            Block::H2("Prices and buying"),
             Block::P(
-                "The Budget section shows Total price and Average card price; the currency chip in its header switches USD, EUR, and TIX. Each card lists its prices while you swipe. `Buy deck`, under the [[more]] beside the deck's name, sends the whole deck to TCGplayer or Card Kingdom, and each stack's cart sends that stack's cards.",
+                "`Buy deck`, under the [[more]] beside the deck's name, sends the deck to TCGplayer or Card Kingdom. The [[cart]] on a group of cards sends just that group.",
             ),
         ],
     },
@@ -911,15 +859,10 @@ pub static GUIDES: &[Guide] = &[
         ],
         blocks: &[
             Block::Lead(
-                "Oracle tags say what a card does: `Spot removal`, `Ramp`, `Sacrifice outlet`, and thousands more. Select them on a deck and Zwipe suggests cards that fit.",
+                "Oracle tags say what a card does, like `Spot removal` or `Sacrifice outlet`. Pick some for a commander deck and cards that fit come up sooner.",
             ),
-            Block::H2("Where they come from"),
             Block::P(
-                "Picking a deck tag (Aggro, Reanimator, Voltron) auto-selects a starter set for that archetype. Open Tags on the edit form to add or remove Oracle tags directly.",
-            ),
-            Block::H2("Selecting them"),
-            Block::P(
-                "The Oracle tags field shows a curated set of the most useful tags up front, and search reaches the rest, about 4,600 in all. A deck can hold up to 30.",
+                "A deck tag picks a starter set for you. Change it under Tags on Edit deck, up to 30 Oracle tags.",
             ),
             Block::Image {
                 file: "oracle-tags/01-tag-search-2.webp",
@@ -929,17 +872,14 @@ pub static GUIDES: &[Guide] = &[
             Block::Note(
                 "Press Browse in the picker to look a tag up. See [[guide:oracle-tag-dictionary]].",
             ),
-            Block::H2("What they do"),
-            Block::P(
-                "Selected tags sharpen which cards Zwipe suggests while you swipe, and on a commander deck they shape the synergy order. See [[guide:synergy]].",
-            ),
+            Block::P("They work alongside your commander's synergy picks. See [[guide:synergy]]."),
             Block::Image {
                 file: "oracle-tags/02-tags-section-2.webp",
                 alt: "The deck view's Tags section: deck tags, the Oracle tags they seeded, and other tags below",
                 caption: None,
             },
             Block::Note(
-                "Deck tags are the quick start, Oracle tags the fine-tune. See [[guide:tags-roles-and-oracle-tags]].",
+                "For how they differ from deck tags, see [[guide:tags-roles-and-oracle-tags]].",
             ),
         ],
     },
@@ -1067,39 +1007,23 @@ pub static GUIDES: &[Guide] = &[
         tags: &["Deck building"],
         related: &["deck-mvps", "deck-stats"],
         blocks: &[
-            Block::Lead(
-                "Any deck can go public with one link, viewable in a browser with no account or app.",
+            Block::Lead("Anyone with the link can open the deck, with no account."),
+            Block::P(
+                "Open the deck, press the [[more]] beside its name and pick `Share deck`, then Create link.",
             ),
-            Block::H2("Create the link"),
-            Block::Steps(&[
-                "Open the deck, press the [[more]] beside its name and pick `Share deck`.",
-                "Press Create link.",
-                "The link copies to your clipboard.",
-            ]),
             Block::Image {
                 file: "share-your-deck/01-share-dialog-2.webp",
                 alt: "The Share deck dialog before sharing, with its Create link button",
                 caption: None,
             },
-            Block::P(
-                "The link opens at app.zwipe.net until you turn it off. The same dialog has Copy link.",
-            ),
-            Block::H2("What viewers see"),
-            Block::P(
-                "The page mirrors your deck view: name, format, and tags up top, your commander and starred MVPs as card images (select one for the full art), and the same collapsible sections as the app: Budget, Tags, Distributions, Mana, and Draw odds.",
-            ),
+            Block::P("Viewers see the deck as you last saved it."),
             Block::Image {
                 file: "share-your-deck/02-shared-page-app-2.webp",
                 alt: "A shared deck in a browser at app.zwipe.net: its commander featured, the View and Group controls, the card list below",
                 caption: None,
             },
             Block::P(
-                "Below is the full card list with Group and Show, the [[funnel]] in the dock to filter it, expandable rows, collapsible headers, and a section for the tokens your cards make.",
-            ),
-            Block::Note("The page shows the deck as you last saved it, every time it opens."),
-            Block::H2("Stop sharing"),
-            Block::P(
-                "Same dialog, Stop sharing. The link stops working right away, and sharing again makes a new one.",
+                "Stop sharing, in the same dialog, turns the link off. Sharing again makes a new one.",
             ),
             Block::Image {
                 file: "share-your-deck/03-stop-share-3.webp",
