@@ -27,7 +27,7 @@ use zwipe_core::domain::deck::{Board, DeckEntry, Format, deck_tag_label};
 use zwipe_core::domain::share_link;
 use zwipe_core::http::contracts::deck::HttpSharedDeck;
 use zwipe_ui::deck::form::Slot;
-use zwipe_ui::deck::profile::{DeckInfo, shared_warnings};
+use zwipe_ui::deck::profile::shared_warnings;
 use zwipe_ui::deck::view::{DeckView, StatsProfile};
 use zwipe_ui::deck::warning;
 use zwipe_ui::deck_cards::keys::RowKind;
@@ -511,15 +511,8 @@ fn SharedDeckView(
     let metrics = has_cards(&deck)
         .then(|| DeckMetrics::from_entries_and_command_zone(&deck.entries, &zone_cards));
     let deck_buy = has_cards(&deck).then(|| buy::shared_deck_links(&deck));
-    // The Profile and its panels, as the owner's, with Warnings read only.
+    // The Profile's panels, as the owner's, with Warnings read only.
     let stats = StatsProfile::from(&deck);
-    let info = DeckInfo::of_shared(
-        &deck,
-        metrics.as_ref().map_or_else(
-            || usize::try_from(display_count).unwrap_or(0),
-            |m| m.total_cards,
-        ),
-    );
     // A reader's one action on the deck, Export, in the menu the owner's actions take on their
     // own page.
     let head_menu = rsx! {
@@ -538,7 +531,6 @@ fn SharedDeckView(
     rsx! {
         DeckPageBody {
             loaded: true,
-            info: Some(info),
             name: Some(deck.name.clone()),
             byline: deck.owner.clone(),
             head_menu,

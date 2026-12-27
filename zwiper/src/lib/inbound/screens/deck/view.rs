@@ -9,8 +9,8 @@ use ::components::screen_return::{ScreenReturns, use_screen_returns};
 use components::icons::EditIcon;
 use components::{
     DeckFacts, DeckFold, DeckHead, DeckMoreActions, DeckStats, DeckTargetsDrawer, DeckViewSwitch,
-    HeldConfirmDialog, LoadFailed, MoreMenu, ProfileRows, ScreenHint, ScreenTitle, StoreDialog,
-    TOAST_NORMAL, Targets, TargetsSave, ToastOptions, Toasts, use_back_online, use_layer_presence,
+    HeldConfirmDialog, LoadFailed, MoreMenu, ScreenHint, ScreenTitle, StoreDialog, TOAST_NORMAL,
+    Targets, TargetsSave, ToastOptions, Toasts, use_back_online, use_layer_presence,
     use_overlay_back_action, use_targets_editor, use_toast,
 };
 use dioxus::prelude::*;
@@ -25,7 +25,6 @@ use zwipe_core::http::contracts::deck::HttpCloneDeck;
 use zwipe_core::http::contracts::deck_card::HttpPatchDeckCard;
 use zwipe_ui::buy;
 use zwipe_ui::deck::command_zone::Slot;
-use zwipe_ui::deck::profile::DeckInfo;
 use zwipe_ui::deck::targets;
 use zwipe_ui::deck::view::{DeckView, StatsProfile};
 use zwipe_ui::generation::Ticket;
@@ -800,8 +799,6 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     // The head waits for the deck as well as its profile, so its price and warnings chips are
     // there when it first shows and the switch under them never drops a line after.
     let profile = state.profile().filter(|_| !state.deck_loading()).cloned();
-    let commander = state.commander().cloned();
-    let card_count = state.card_count();
     let metrics = state.metrics().cloned();
     let target_bars = profile
         .as_ref()
@@ -875,16 +872,9 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                 div { class: "content-enter",
                                       style: "display: flex; flex-direction: column; gap: var(--panel-gap);",
                                 // Keyed by deck, so the charts' tabs and the draw odds start over on
-                                // another deck. The Profile sits after Draw odds.
+                                // another deck.
                                 components::Remount { id: "{deck_id}",
                                     DeckStats {
-                                        profile: rsx! {
-                                            DeckFold { fold_key: "Profile", title: "Profile", folded,
-                                                div { class: "deck-stat-body",
-                                                    ProfileRows { info: DeckInfo::of_profile(&deck_profile, card_count, commander.map(|c| c.scryfall_data.name)) }
-                                                }
-                                            }
-                                        },
                                         stats: Some(StatsProfile::from(&deck_profile)),
                                         targets: target_bars.clone().map_or(Targets::Loading, Targets::Loaded),
                                         metrics,
@@ -943,7 +933,6 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                     currency: shown_currency,
                                     folded,
                                     loading: true,
-                                    profile: rsx! { components::DeckProfileGhost { folded: folded.read().contains("Profile") } },
                                 }
                             }
                         }

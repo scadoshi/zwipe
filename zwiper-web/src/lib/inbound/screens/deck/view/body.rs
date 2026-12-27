@@ -18,10 +18,10 @@ use components::icons::DockIcon;
 use components::screen_return::{UNDER_LAYER, replay_entrances, use_screen_returns};
 use components::{
     CART, Chip, DECK_SIDE_PX, DeckCardsView, DeckControls, DeckEditActions, DeckFacts,
-    DeckFeatured, DeckFold, DeckHead, DeckPage, DeckRowHost, DeckStackDrawer, DeckStats,
-    DeckViewSwitch, DeckViewSwitchGhost, DockFilter, FeaturedCard, GroupBuyDialog, HoverStackHost,
-    ProfileRows, StackDetails, StoreDialog, Targets, deck_sections, use_group_buy, use_hover_stack,
-    use_layer_presence, use_min_width, use_stack_details_sync, use_wide_crossing,
+    DeckFeatured, DeckHead, DeckPage, DeckRowHost, DeckStackDrawer, DeckStats, DeckViewSwitch,
+    DeckViewSwitchGhost, DockFilter, FeaturedCard, GroupBuyDialog, HoverStackHost, StackDetails,
+    StoreDialog, Targets, deck_sections, use_group_buy, use_hover_stack, use_layer_presence,
+    use_min_width, use_stack_details_sync, use_wide_crossing,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -33,7 +33,6 @@ use zwipe_core::domain::card::search_card::group_cards::GroupByOption;
 use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
 use zwipe_core::domain::deck::{Board, Format};
 use zwipe_ui::buy::{self, BuyLink};
-use zwipe_ui::deck::profile::DeckInfo;
 use zwipe_ui::deck::view::{DeckView, StatsProfile};
 use zwipe_ui::deck_cards::listing::{Listed, RowMeta};
 use zwipe_ui::deck_cards::stacks::{CardsView, Reveal};
@@ -112,8 +111,7 @@ pub(crate) fn DeckPageBody(
     // The rows' price currency, and the Budget panel's choice.
     row_currency: PriceCurrency,
     currency: Signal<PriceCurrency>,
-    // The stat panels' inputs: the Profile's rows, then the stats.
-    #[props(default)] info: Option<DeckInfo>,
+    // The stat panels' inputs.
     stats: Option<StatsProfile>,
     metrics: Option<DeckMetrics>,
     land_target: Option<i32>,
@@ -357,18 +355,6 @@ pub(crate) fn DeckPageBody(
             }
         }
     };
-    // The Profile's own fold, and its ghost there until the deck lands.
-    let profile_fold: Element = rsx! {
-        if let Some(info) = info {
-            DeckFold { fold_key: "Profile", title: "Profile", folded,
-                div { class: "deck-stat-body",
-                    ProfileRows { info }
-                }
-            }
-        } else {
-            components::DeckProfileGhost { folded: folded.read().contains("Profile") }
-        }
-    };
     // The page's controls, on the wide page or in the Cards layer.
     let controls: Element = rsx! {
         if !loaded {
@@ -464,14 +450,13 @@ pub(crate) fn DeckPageBody(
                         host,
                     }
                 }),
-                // The side column, one fold to a row: the stats with the Profile after Draw
-                // odds, then Warnings.
+                // The side column, one fold to a row: the stats, then Warnings.
                 side: (!split).then(|| rsx! {
-                    DeckStats { stats: stats.clone(), metrics: metrics.clone(), land_target, targets: targets.clone(), on_edit_targets, currency, folded, describe_tag, on_examples, loading: !loaded, profile: profile_fold.clone() }
+                    DeckStats { stats: stats.clone(), metrics: metrics.clone(), land_target, targets: targets.clone(), on_edit_targets, currency, folded, describe_tag, on_examples, loading: !loaded }
                     {warnings.clone()}
                 }),
-                // Below the breakpoint, the side column's order: the stats and the Profile two
-                // across where they fit, then Warnings.
+                // Below the breakpoint, the side column's order: the stats two across where they
+                // fit, then Warnings.
                 // The head and the switch hold still when the Profile comes back from under the
                 // Cards; only this body enters again. The page's own entrance carries it the
                 // first time.
@@ -480,7 +465,7 @@ pub(crate) fn DeckPageBody(
                         class: if profile_back > 0 { "content-enter deck-profile-body" } else { "deck-profile-body" },
                         style: "display: flex; flex-direction: column; gap: var(--panel-gap);",
                         div { class: "deck-stats",
-                            DeckStats { stats: stats.clone(), metrics: metrics.clone(), land_target, targets: targets.clone(), on_edit_targets, currency, folded, describe_tag, on_examples, loading: !loaded, profile: profile_fold.clone() }
+                            DeckStats { stats: stats.clone(), metrics: metrics.clone(), land_target, targets: targets.clone(), on_edit_targets, currency, folded, describe_tag, on_examples, loading: !loaded }
                         }
                         {warnings.clone()}
                     }

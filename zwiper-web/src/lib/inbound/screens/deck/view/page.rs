@@ -4,7 +4,7 @@
 //! Quick add and the Boards row; the bands are the editor's rows, opening
 //! inline with their actions as on the phone, the hover preview pinned to
 //! the side the cursor is not on; and the side column beside the cards holds
-//! Warnings with their fixes, the Profile and the stats. The head's more
+//! the stats, then Warnings with their fixes. The head's more
 //! options menu holds Share and Buy, then Clone, Import and Export, then
 //! Clear skips and Delete deck. The dock floats Edit, then add, remove, the
 //! filter and undo.
@@ -20,7 +20,6 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::{DeckEntry, TargetKind};
-use zwipe_ui::deck::profile::DeckInfo;
 use zwipe_ui::deck::targets;
 use zwipe_ui::deck::view::{DeckView, StatsProfile};
 use zwipe_ui::deck_cards::stacks::Reveal;
@@ -272,27 +271,12 @@ pub fn DeckWidePage(
         .and_then(|p| p.own_target(TargetKind::Lands))
         .map(i32::from);
     let stats = held_profile.as_ref().map(StatsProfile::from);
-    // On a phone, the Profile, read from the cards as edited here, as the wide page's facts are,
-    // so an edit in the Cards layer shows on it at once.
-    let info = held_profile.as_ref().map(|p| {
-        let cards = metrics.as_ref().map_or_else(
-            || usize::try_from(p.card_count).unwrap_or(0),
-            |m| m.total_cards,
-        );
-        let commander = zone
-            .read()
-            .commander
-            .as_ref()
-            .map(|c| c.scryfall_data.name.clone());
-        DeckInfo::of_profile(p, cards, commander)
-    });
     let printing_copy =
         printing().and_then(|(card, _)| deck_cards::copy_finish(&ed.entries.peek(), &card));
 
     rsx! {
         DeckPageBody {
             loaded: rows_loaded,
-            info,
             name,
             head_menu: rsx! {
                 MoreMenu {

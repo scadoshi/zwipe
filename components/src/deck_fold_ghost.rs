@@ -1,5 +1,5 @@
-//! The deck page's folds while the deck loads, in the loaded folds' own blocks: Profile and the
-//! stats as flat group heads, so the loaded page lands on them without moving.
+//! The deck page's folds while the deck loads, in the loaded folds' own blocks: the stats
+//! as flat group heads, so the loaded page lands on them without moving.
 
 use dioxus::prelude::*;
 
@@ -7,10 +7,6 @@ use crate::{CardRowGhost, GhostText, HeadingLevel};
 
 /// Budget's rows while it loads, each its label's and value's widths in ch.
 const BUDGET_ROWS: [(u16, u16); 2] = [(11, 9), (18, 6)];
-
-/// Profile's rows while it loads, a Commander deck's Name, Cards, Format and Commander, each its
-/// label's and value's widths in ch.
-const PROFILE_ROWS: [(u16, u16); 4] = [(4, 12), (5, 2), (6, 9), (9, 16)];
 
 /// A [`crate::DeckFold`] while it loads: the arrow, a title `chars` wide and at the head's end
 /// `accessory`, else a `?` when `hint`, over the body, shut when `folded`. `class` joins the
@@ -69,20 +65,6 @@ fn InfoRowGhost(label: u16, value: u16) -> Element {
         div { class: "settings-row",
             span { class: "settings-row-label", GhostText { chars: label } }
             span { class: "settings-row-value", GhostText { chars: value } }
-        }
-    }
-}
-
-/// Profile while the deck loads: its head over a Commander deck's four rows, shut when `folded`.
-#[component]
-pub fn DeckProfileGhost(folded: bool) -> Element {
-    rsx! {
-        DeckFoldGhost { chars: 7, hint: false, folded,
-            div { class: "deck-stat-body",
-                for (i, (label, value)) in PROFILE_ROWS.into_iter().enumerate() {
-                    InfoRowGhost { key: "{i}", label, value }
-                }
-            }
         }
     }
 }

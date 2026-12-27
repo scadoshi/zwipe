@@ -1100,7 +1100,7 @@ impl State {
         self.profile.loaded()
     }
 
-    /// The commander's card, once it has loaded. The profile row falls back to the profile's commander name without it.
+    /// The commander's card, once it has loaded.
     #[must_use]
     pub fn commander(&self) -> Option<&Card> {
         self.commander.as_ref()
@@ -1152,7 +1152,7 @@ impl State {
         })
     }
 
-    /// The Profile card's card count: [`crate::deck::profile::card_count`], the command zone
+    /// The deck's card count: [`crate::deck::profile::card_count`], the command zone
     /// counted from the first frame.
     #[must_use]
     pub fn card_count(&self) -> usize {
