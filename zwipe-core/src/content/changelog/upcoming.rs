@@ -48,6 +48,7 @@ pub const UPCOMING: &[Release] = &[
             "A tag's example cards offer Retry when more can't load, instead of saying none are left",
             "Going back from Log in returns to the screen you came from instead of opening Log in again",
             "A card's row opens the card wherever you press it, right out to its edges",
+            "A deck that can't load offers Retry, and one already on screen stays there when it can't refresh",
         ],
     },
     // The Home hand and card fixes.

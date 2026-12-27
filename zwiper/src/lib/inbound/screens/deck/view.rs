@@ -29,6 +29,7 @@ use zwipe_ui::deck::profile::DeckInfo;
 use zwipe_ui::deck::targets;
 use zwipe_ui::deck::view::{DeckView, StatsProfile};
 use zwipe_ui::generation::Ticket;
+use zwipe_ui::screens::deck_cards;
 use zwipe_ui::screens::deck_view::{
     self, Action, Destination, Dialog, Drawer, Effect, MoreItem, Section, State,
 };
@@ -502,6 +503,8 @@ pub struct DeckMenu {
     pub buy: Callback<()>,
     /// Whether the deck has store links yet, which it has once it loads with a card.
     pub buy_ready: Memo<bool>,
+    /// Fetches again whatever the Profile failed to load, for the Cards' Retry.
+    pub retry: Callback<()>,
     /// How many imports have landed since the deck opened.
     pub imported: Signal<u32>,
 }
@@ -627,6 +630,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
         pick: Callback::new(move |item: MoreItem| driver.dispatch(Action::More(item))),
         buy: ask_buy,
         buy_ready,
+        retry: Callback::new(move |()| driver.dispatch(Action::Retry)),
         imported,
     });
     use_effect(move || {
@@ -886,7 +890,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                             }
                         },
                         None if failed => rsx! {
-                            LoadFailed { message: deck_view::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
+                            LoadFailed { message: deck_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
                         },
                         None => rsx! {
                             div { class: "content-enter",

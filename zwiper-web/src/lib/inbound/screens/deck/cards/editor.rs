@@ -165,12 +165,13 @@ enum StarBy {
 
 /// The engine for `deck_id`: fetches the deck and its tokens, parks the
 /// filter on leave, and binds the keys (↑ ↓ move the selection, `+` and `-`
-/// change its quantity, F flips it, `/` focuses Quick add, Ctrl+Z undoes).
+/// change its quantity, F flips it, `/` focuses Quick add, Ctrl+Z undoes). A first fetch that
+/// fails sets `load_failed`; a later one leaves the deck shown.
 #[expect(
     clippy::too_many_lines,
     reason = "the engine's handlers share its signals and read as one piece"
 )]
-pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
+pub(crate) fn use_deck_editor(deck_id: Uuid, mut load_failed: Signal<bool>) -> Editor {
     let toast = use_toast();
     // The screen's image preview, which `i` opens for a card that shows no Image button.
     let overlays = try_use_context::<CardOverlays>();
@@ -266,6 +267,9 @@ pub(crate) fn use_deck_editor(deck_id: Uuid) -> Editor {
             // Quiet: the deck view's own profile fetch raises the one toast.
             let fetched = authed.run_quiet("load_deck", fetch).await;
             let Some(fetched) = fetched else {
+                if !*loaded.peek() {
+                    load_failed.set(true);
+                }
                 return;
             };
             let held = Zone::of_deck(&fetched);

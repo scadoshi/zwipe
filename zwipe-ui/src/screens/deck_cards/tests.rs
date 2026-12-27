@@ -212,6 +212,28 @@ fn a_failed_load_keeps_the_skeletons() {
 }
 
 #[test]
+fn a_failed_load_reads_failed_until_it_goes_again() {
+    let (mut state, deck_id, ticket, tokens) = loading(blank());
+    let _ = state.update(Action::Failed { ticket: tokens });
+    assert!(!state.load_failed(), "the tokens are no dead end");
+    let _ = state.update(Action::Failed { ticket });
+    assert!(state.load_failed());
+    assert_eq!(LOAD_FAILED, "Couldn't load this deck");
+
+    let effects = state.update(Action::Load {
+        deck_id,
+        filter: Box::new(blank()),
+    });
+    assert!(!state.load_failed(), "Retry goes back to the skeletons");
+    assert!(
+        effects
+            .iter()
+            .any(|e| matches!(e, Effect::FetchDeck { .. })),
+        "{effects:?}"
+    );
+}
+
+#[test]
 fn a_remembered_filter_raises_no_toast_once_the_deck_lands() {
     let (mut state, _, ticket, _) = loading(CardQueryBuilder::with_name_contains("ring"));
     let effects = state.update(Action::Loaded {

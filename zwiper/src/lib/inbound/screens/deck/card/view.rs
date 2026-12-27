@@ -5,14 +5,15 @@ use components::icons::{self};
 use components::{
     Button, ButtonVariant, CardsViewSwitch, Chip, DeckEditActions, DeckFacts, DeckHead,
     DeckMoreActions, DeckRowHost, DeckSection, DeckStackDrawer, DeckStacks, DockAction, DockFilter,
-    GroupBuyDialog, GroupFold, MoreMenu, PickedCopy, ScreenHint, TailPlace, Toasts, group_tail,
-    use_group_buy, use_settle, use_stack_details, use_stack_details_sync, use_toast,
+    GroupBuyDialog, GroupFold, LoadFailed, MoreMenu, PickedCopy, ScreenHint, ScreenTitle,
+    TailPlace, Toasts, group_tail, use_back_online, use_group_buy, use_settle, use_stack_details,
+    use_stack_details_sync, use_toast,
 };
 use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
-use zwipe_client::ZwipeClient;
+use zwipe_client::{ClientError, ZwipeClient};
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
@@ -515,29 +516,38 @@ impl Driver {
         });
     }
 
+    /// Answers the load holding `ticket` with the deck the deck route holds, when it is
+    /// `deck_id`'s. Returns whether it did.
+    fn take_held(self, ticket: Ticket, deck_id: Uuid) -> bool {
+        let held = self
+            .held
+            .and_then(|held| held.0.peek().clone())
+            .filter(|deck| deck.deck_profile.id == deck_id);
+        let Some(deck) = held else {
+            return false;
+        };
+        let zone = Zone::of_deck(&deck);
+        self.dispatch(Action::ProfileLoaded {
+            ticket,
+            profile: Box::new(deck.deck_profile.clone()),
+        });
+        self.dispatch(Action::Loaded {
+            ticket,
+            deck: Box::new(deck),
+            zone: Box::new(zone),
+        });
+        let mut synced = self.synced;
+        synced.set(self.model.peek().deck());
+        true
+    }
+
     /// The whole load rides one facade call: only `fetch_deck`'s failure
     /// aborts (reported and toasted); the profile and command zone fetches
     /// keep their tolerant handling inside. The profile goes to the model as
     /// soon as it lands, so the header draws before the cards.
     fn fetch_deck(self, ticket: Ticket, deck_id: Uuid) {
         // The deck the route holds answers at once, with no fetch and no ghost.
-        let held = self
-            .held
-            .and_then(|held| held.0.peek().clone())
-            .filter(|deck| deck.deck_profile.id == deck_id);
-        if let Some(deck) = held {
-            let zone = Zone::of_deck(&deck);
-            self.dispatch(Action::ProfileLoaded {
-                ticket,
-                profile: Box::new(deck.deck_profile.clone()),
-            });
-            self.dispatch(Action::Loaded {
-                ticket,
-                deck: Box::new(deck),
-                zone: Box::new(zone),
-            });
-            let mut synced = self.synced;
-            synced.set(self.model.peek().deck());
+        if self.take_held(ticket, deck_id) {
             return;
         }
         let Self { authed, .. } = self;
@@ -559,6 +569,13 @@ impl Driver {
                     Ok((deck, zone))
                 })
                 .await;
+            // The route can come to hold the deck while this fetch is out, as last shown or from
+            // the Profile's own fetch, and that deck stands in for one that failed.
+            if !matches!(loaded, Ok(_) | Err(ClientError::NotFound(_)))
+                && self.take_held(ticket, deck_id)
+            {
+                return;
+            }
             self.dispatch(missing_deck::settle(
                 loaded,
                 |(deck, zone)| Action::Loaded {
@@ -797,7 +814,11 @@ pub fn View(deck_id: Uuid) -> Element {
         };
         let filter = Box::new(filter_builder.peek().clone());
         let (taken, _) = seeded_state(deck_id, &deck, filter.clone());
-        if !driver.model.peek().is_loaded() || taken.deck() == driver.model.peek().deck() {
+        let model = driver.model.peek();
+        let settled = model.is_loaded() || model.load_failed();
+        let same = taken.deck() == model.deck();
+        drop(model);
+        if !settled || same {
             return;
         }
         let place = driver.model.peek().place();
@@ -830,6 +851,21 @@ pub fn View(deck_id: Uuid) -> Element {
             driver.dispatch(Action::Load { deck_id, filter });
         }
     });
+    // Fetches a deck that failed to load again, the Profile's under it too, from Retry or the
+    // connection coming back.
+    let retry = use_callback(move |()| {
+        if !driver.model.peek().load_failed() {
+            return;
+        }
+        let place = driver.model.peek().place();
+        let filter = Box::new(filter_builder.peek().clone());
+        driver.dispatch(Action::Load { deck_id, filter });
+        driver.dispatch(Action::Return(Box::new(place)));
+        if let Some(menu) = menu {
+            menu.retry.call(());
+        }
+    });
+    use_back_online(retry);
     let pick = move |item: MoreItem| {
         if let Some(menu) = menu {
             menu.pick.call(item);
@@ -1198,6 +1234,19 @@ pub fn View(deck_id: Uuid) -> Element {
         let key = key.to_owned();
         move |()| driver.dispatch(Action::ToggleSection(key.clone()))
     };
+
+    if driver.model.read().load_failed() {
+        return rsx! {
+            div { class: "screen",
+                ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
+                div { class: "screen-content",
+                    ScreenTitle { title: deck_view::TITLE, on_hint: move |()| deck_cards_hint_open.set(true) }
+                    LoadFailed { message: deck_cards::LOAD_FAILED, on_retry: retry }
+                }
+                OneTimeHintDialog { open: deck_cards_hint_open, hint: OneTimeHint::DeckCards }
+            }
+        };
+    }
 
     rsx! {
             div {

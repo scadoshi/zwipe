@@ -44,6 +44,9 @@ use crate::{send_to, timing};
 /// The screen's title.
 pub const TITLE: &str = "Cards";
 
+/// The line in place of a deck that failed to load, on its Cards, its Profile and the web's deck page.
+pub const LOAD_FAILED: &str = "Couldn't load this deck";
+
 /// The hint's title.
 pub const HINT_TITLE: &str = "Browsing your deck";
 
@@ -918,6 +921,8 @@ pub struct Place {
 pub struct State {
     deck_id: Option<Uuid>,
     loaded: bool,
+    /// The deck's fetch failed, until the next [`Action::Load`].
+    load_failed: bool,
     profile: Option<DeckProfile>,
     /// Every entry but the command zone's, on every board.
     entries: Vec<DeckEntry>,
@@ -994,6 +999,7 @@ impl Default for State {
         Self {
             deck_id: None,
             loaded: false,
+            load_failed: false,
             profile: None,
             entries: Vec::new(),
             zone: Zone::default(),
@@ -1341,10 +1347,11 @@ impl State {
                 self.entries.retain(|e| e.card.scryfall_data.id != card_id);
                 vec![Effect::Refilter]
             }
-            Pending::Deck
-            | Pending::Printing { .. }
-            | Pending::ZonePrinting { .. }
-            | Pending::Quiet => Vec::new(),
+            Pending::Deck => {
+                self.load_failed = true;
+                Vec::new()
+            }
+            Pending::Printing { .. } | Pending::ZonePrinting { .. } | Pending::Quiet => Vec::new(),
         }
     }
 
@@ -2340,10 +2347,16 @@ impl State {
         self.deck_id
     }
 
-    /// Whether the deck has loaded. Until then the controls and the list draw as skeletons, and a failed load leaves them so.
+    /// Whether the deck has loaded. Until then the controls and the list draw as skeletons, unless [`Self::load_failed`].
     #[must_use]
     pub fn is_loaded(&self) -> bool {
         self.loaded
+    }
+
+    /// Whether the deck's fetch failed, so [`LOAD_FAILED`] and Retry stand in for the skeletons. Retry sends [`Action::Load`] again.
+    #[must_use]
+    pub fn load_failed(&self) -> bool {
+        self.load_failed
     }
 
     /// The deck's profile, for the header, once it has arrived.

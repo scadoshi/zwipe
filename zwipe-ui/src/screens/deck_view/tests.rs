@@ -1239,3 +1239,29 @@ fn a_seed_for_another_deck_or_after_a_reply_changes_nothing() {
     });
     assert_eq!(state.deck(), Some(&built), "a landed deck outranks a seed");
 }
+
+#[test]
+fn a_refresh_that_fails_keeps_the_deck_shown_and_retry_fetches_it() {
+    let (profile, built) = two_cards("Elves");
+    let (mut state, profile_ticket, deck_ticket) = loading(&profile);
+    let _ = state.update(Action::Seeded {
+        deck: Box::new(built.clone()),
+        commander: None,
+    });
+    for ticket in [profile_ticket, deck_ticket] {
+        let _ = state.update(Action::Failed { ticket });
+    }
+    assert_eq!(state.status(), Status::Loaded);
+    assert_eq!(state.profile(), Some(&profile));
+    assert_eq!(state.deck(), Some(&built));
+
+    let effects = state.update(Action::Retry);
+    assert!(
+        matches!(
+            effects.as_slice(),
+            [Effect::FetchProfile { .. }, Effect::FetchDeck { .. }]
+        ),
+        "{effects:?}"
+    );
+    assert_eq!(state.deck(), Some(&built), "shown while both are out");
+}

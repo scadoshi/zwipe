@@ -553,6 +553,8 @@ pub fn can_clone(name: &str, taken: Option<&str>) -> bool {
 #[derive(Debug, Clone, PartialEq)]
 struct Fetch<T> {
     value: Fetched<T>,
+    /// The last reply was a failure, which a loaded value outlives, so Retry fetches again.
+    failed: bool,
     waiting: Option<Ticket>,
 }
 
@@ -560,6 +562,7 @@ impl<T> Default for Fetch<T> {
     fn default() -> Self {
         Self {
             value: Fetched::Loading,
+            failed: false,
             waiting: None,
         }
     }
@@ -571,13 +574,30 @@ impl<T> Fetch<T> {
         self.waiting = Some(ticket);
     }
 
-    /// Lands `value` when `ticket` is the request still out. Returns whether it landed.
+    /// Lands `value` when `ticket` is the request still out. Returns whether it landed. A failure
+    /// leaves a loaded value in place, so what is on screen stays there.
     fn settle(&mut self, ticket: Ticket, value: Fetched<T>) -> bool {
         if self.waiting != Some(ticket) {
             return false;
         }
         self.waiting = None;
-        self.value = value;
+        self.failed = matches!(value, Fetched::Failed);
+        if !(self.failed && matches!(self.value, Fetched::Loaded(_))) {
+            self.value = value;
+        }
+        true
+    }
+
+    /// Makes ready to fetch again after a failure: a value that failed to load goes back to its
+    /// skeleton, and a loaded one stays. Returns whether the last reply was a failure.
+    fn retry(&mut self) -> bool {
+        if !self.failed {
+            return false;
+        }
+        self.failed = false;
+        if matches!(self.value, Fetched::Failed) {
+            self.value = Fetched::Loading;
+        }
         true
     }
 
@@ -954,12 +974,10 @@ impl State {
     /// Fetches again whatever failed, back on its skeleton, and leaves a load that landed alone.
     fn retry(&mut self) -> Vec<Effect> {
         let mut effects = Vec::new();
-        if matches!(self.profile.value, Fetched::Failed) {
-            self.profile.value = Fetched::Loading;
+        if self.profile.retry() {
             effects.extend(self.fetch_profile());
         }
-        if matches!(self.deck.value, Fetched::Failed) {
-            self.deck.value = Fetched::Loading;
+        if self.deck.retry() {
             effects.extend(self.fetch_deck());
         }
         effects

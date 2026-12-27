@@ -31,7 +31,8 @@ use zwipe_core::domain::deck::{DeckEntry, DeckProfile};
 use zwipe_core::http::contracts::deck_card::HttpPatchDeckCard;
 use zwipe_ui::deck::form::Slot;
 use zwipe_ui::deck::view::DeckView;
-use zwipe_ui::screens::deck_view::{EDIT, LOAD_FAILED, delete_body};
+use zwipe_ui::screens::deck_cards::LOAD_FAILED;
+use zwipe_ui::screens::deck_view::{EDIT, delete_body};
 use zwipe_ui::stores::undo::UndoAction;
 use zwipe_ui::telemetry::vocabulary::{DeckScreen, Screen, component};
 use zwipe_ui::write_repeat::{Unconfirmed, Verdict, WriteKey};
@@ -118,8 +119,17 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
     // which the page keeps current: the fixes read a card's row from it before they change it.
     let rows: Signal<Vec<DeckEntry>> = use_signal(Vec::new);
 
-    // Tries a failed load again, from Retry or the connection coming back.
+    // The profile landed but the deck's own fetch, the page's, failed.
+    let mut cards_failed = use_signal(|| false);
+    // The last profile that loaded, which a reload that fails leaves on screen.
+    let mut last_profile: Signal<Option<DeckProfile>> = use_signal(|| None);
+
+    // Tries a failed load again, from Retry or the connection coming back. The page mounts
+    // afresh once `cards_failed` clears, and fetches the deck as it does.
     let retry = use_callback(move |()| {
+        if *cards_failed.peek() {
+            cards_failed.set(false);
+        }
         if matches!(&*profile.peek(), Some(Err(_))) {
             profile.restart();
         }
@@ -133,6 +143,7 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
         let Some(Ok(loaded)) = &*profile.read() else {
             return;
         };
+        last_profile.set(Some(loaded.clone()));
         if *seeded_for.peek() == Some(loaded.id) {
             share_token.set(loaded.share_token);
             return;
@@ -291,10 +302,12 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
         }),
     };
 
-    let loaded_profile: Option<Result<DeckProfile, ()>> = profile
-        .read()
-        .as_ref()
-        .map(|r| r.as_ref().cloned().map_err(|_| ()));
+    let loaded_profile: Option<Result<DeckProfile, ()>> =
+        profile.read().as_ref().map(|r| match r {
+            Ok(loaded) => Ok(loaded.clone()),
+            Err(_) => last_profile.read().clone().ok_or(()),
+        });
+    let failed = cards_failed() || matches!(loaded_profile, Some(Err(())));
     // Clone and Share wait for the deck: Clone's name and Share's link come from its profile.
     let profile_loaded = matches!(loaded_profile, Some(Ok(_)));
     let clone_name = loaded_profile
@@ -332,20 +345,19 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
             on_hint,
             // The deck's head names it in its own h1, and its ghost holds that place while the
             // deck loads; only a failed load shows the screen's title.
-            titled: !matches!(loaded_profile, Some(Err(()))),
+            titled: !failed,
             named: true,
             div { class: "screen-content",
-                match loaded_profile {
-                    Some(Err(())) => rsx! {
-                        LoadFailed { message: LOAD_FAILED, on_retry: retry }
-                    },
-                    _ => rsx! {
+                if failed {
+                    LoadFailed { message: LOAD_FAILED, on_retry: retry }
+                } else {
                         DeckWidePage {
                             deck_id,
                             currency,
                             fixes,
                             fixed,
                             rows,
+                            cards_failed,
                             dialogs,
                             deck_view: DeckView::of_route(view),
                             profile_loaded,
@@ -363,7 +375,6 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                 }
                             },
                         }
-                    },
                 }
             }
         }
