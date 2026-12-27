@@ -698,14 +698,11 @@ impl State {
                 if self.resume.as_ref().is_some_and(|p| p.filter != filter) {
                     self.resume = None;
                 }
-                // The same filter again deals the same cards: the card on top stays on top.
-                let top = (filter == self.filter)
-                    .then(|| self.stack.current_wrapping().map(|c| c.scryfall_data.id))
-                    .flatten();
-                self.filter = filter;
-                self.rerun();
-                if let Some(id) = top {
-                    self.stack.seek(id);
+                // The same filter again leaves the pile as it is, so cards an undo put on top keep
+                // their order.
+                if filter != self.filter {
+                    self.filter = filter;
+                    self.rerun();
                 }
                 Vec::new()
             }

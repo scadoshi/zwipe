@@ -1791,6 +1791,38 @@ fn cards_undone_from_another_board_are_on_top_of_their_own() {
     }
 }
 
+/// The app sends the filter again with every board picked. Cards undone from another board keep
+/// their order over it: the last undone on top, the first undone second, removed or moved.
+#[test]
+fn the_same_filter_again_keeps_undone_cards_on_top() {
+    for swipe in [Action::Remove, Action::Move] {
+        let mut state = loaded(boards_deck());
+        let own = names(&state);
+        let mut swiped = Vec::new();
+        for _ in 0..2 {
+            let id = state.current().unwrap().scryfall_data.id;
+            let row = state.entry(id).unwrap().deck_card.clone();
+            swiped.push((swipe_and_land(&mut state, swipe.clone()), row));
+        }
+        let pick = |state: &mut State, board| {
+            let _ = state.update(Action::PickBoard(board));
+            let _ = state.update(Action::Filter(CardQueryBuilder::default()));
+        };
+        pick(&mut state, BoardFilter::Maybeboard);
+        while let Some((logged, row)) = swiped.pop() {
+            let effects = undo_with(&mut state, Some(logged));
+            land_undo(&mut state, &effects, &row);
+        }
+        pick(&mut state, BoardFilter::Deck);
+        let mut dealt = Vec::new();
+        for _ in 0..own.len() {
+            dealt.extend(top(&state));
+            let _ = state.update(Action::Keep);
+        }
+        assert_eq!(dealt, own, "{swipe:?}");
+    }
+}
+
 #[test]
 fn a_board_picked_while_an_undo_is_out_ends_with_the_card_where_it_belongs() {
     for swipe in [Action::Remove, Action::Move] {
