@@ -7,8 +7,8 @@ use components::hint::ContentHintDialog;
 use components::keys::use_page_keys;
 use components::results_place::{self, use_results_scroll};
 use components::{
-    DockFilter, SendTo, SetCardsGrid, SetFacts, SetList, focus_card_search, use_kept,
-    use_set_page_chips,
+    DockFilter, SendTo, SetCardsGrid, SetFacts, SetFactsGhost, SetList, SetTitleGhost,
+    focus_card_search, use_kept, use_set_page_chips,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -319,6 +319,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     let mut hint_open = use_signal(|| false);
     let state = driver.model.read();
     let title = state.title();
+    let unnamed = state.is_unnamed();
     let facts = state.facts();
     let status = state.status();
     let ghosts = state.first_page_count();
@@ -380,6 +381,8 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
             // The facts sit under the title, on its left edge at every width.
             if let Some(row) = facts {
                 div { class: "web-set-facts", SetFacts { row } }
+            } else if unnamed {
+                div { class: "web-set-facts", SetFactsGhost {} }
             }
             div { class: "screen-content content-enter web-card-list", {shown} }
             CardGridKeys {
@@ -449,8 +452,14 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         ScreenFrame {
             title,
             named: !unknown && !swiping,
+            // Until the set's name is in, a bar holds its place, here or in the header.
+            titled: unnamed && !swiping,
+            title_ghost: unnamed,
             on_back: swiping.then(|| Callback::new(move |()| driver.back_to_grid())),
             on_hint: move |()| hint_open.set(true),
+            if unnamed && !swiping {
+                SetTitleGhost { on_hint: move |()| hint_open.set(true) }
+            }
             {body}
         }
         ContentHintDialog { open: hint_open, content: hint }

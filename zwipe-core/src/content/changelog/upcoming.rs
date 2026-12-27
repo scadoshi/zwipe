@@ -93,6 +93,7 @@ pub const UPCOMING: &[Release] = &[
             "Leaving a screen while one of its dialogs is open closes the dialog instead of crashing the app",
             "Activity's loading screen has the same shape as the page that replaces it",
             "Opening a deck on the web at phone width keeps its commander's place, so what's under it no longer jumps up and back",
+            "A set's page no longer shows the set's code before its name or shifts its cards as the name loads",
         ],
     },
 ];

@@ -9,7 +9,8 @@ use components::hint::{ContentHintDialog, HintButton, HintHost, guide_for_one_ti
 use components::keys::{ShortcutsList, use_global_keys, use_offer_shortcuts, use_page_keys};
 use components::{
     CardFilterPanel, DockFilter, GhostText, InfoButton, ScreenTitle, SetCardsGrid, SetFacts,
-    SetList, focus_card_search, open_at_name, raise_toast, use_set_page_chips, use_toast,
+    SetFactsGhost, SetList, focus_card_search, open_at_name, raise_toast, use_set_page_chips,
+    use_toast,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -37,10 +38,6 @@ const UNNAMED_TITLE: &str = "Magic sets";
 
 /// The title's ghost width in characters, about a set's name.
 const TITLE_GHOST_CHARS: u16 = 16;
-
-/// The fact chips' widths in characters while the catalog loads: a code, a date and a card count,
-/// as the Sets list's ghost rows draw them.
-const GHOST_FACTS: [u16; 3] = [3, 10, 9];
 
 /// Scrolls the window back to its top.
 const TO_TOP_JS: &str = "window.scrollTo(0, 0);";
@@ -230,18 +227,6 @@ impl Driver {
     }
 }
 
-/// The set's fact chips while the catalog loads, as empty chips.
-#[component]
-fn FactsGhost() -> Element {
-    rsx! {
-        div { class: "set-row-chips", "aria-hidden": "true",
-            for chars in GHOST_FACTS {
-                span { key: "{chars}", class: "stat-chip stat-chip-muted ghost-box", GhostText { chars } }
-            }
-        }
-    }
-}
-
 /// `/sets/<code>`, with `?swipe=<card id>` for swipe mode on that card (any other value: where the
 /// pile is).
 #[component]
@@ -386,7 +371,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
             if let Some(row) = facts {
                 div { class: "zite-set-facts", SetFacts { row } }
             } else if status == set_cards::Status::Loading {
-                div { class: "zite-set-facts", FactsGhost {} }
+                div { class: "zite-set-facts", SetFactsGhost {} }
             }
             div { class: "zite-card-list",
                 SetCardsGrid {

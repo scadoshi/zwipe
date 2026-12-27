@@ -467,3 +467,31 @@ fn a_filter_s_every_page_in_counts_what_it_leaves_of_the_set() {
     });
     assert_eq!(state.facts().unwrap().count, "1 of 286 cards");
 }
+
+#[test]
+fn a_set_page_is_unnamed_only_until_the_catalog_answers() {
+    let waiting = || {
+        let mut state = State::new();
+        let _ = state.update(Action::Open("dsk".to_owned()));
+        state
+    };
+    assert!(waiting().is_unnamed(), "a shape, not the code");
+
+    let mut named = State::new();
+    let _ = opened(&mut named);
+    assert_eq!(named.status(), Status::Loading, "its cards are still out");
+    assert!(!named.is_unnamed());
+
+    let mut unknown = waiting();
+    let _ = unknown.update(Action::Set(None));
+    assert!(!unknown.is_unnamed(), "Set not found is its title");
+
+    let mut failed = waiting();
+    let _ = failed.update(Action::CatalogFailed);
+    assert!(
+        !failed.is_unnamed(),
+        "the code names a page that can't load"
+    );
+    let _ = failed.update(Action::Retry);
+    assert!(failed.is_unnamed());
+}

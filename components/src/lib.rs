@@ -430,7 +430,7 @@ pub use set_cards::{PileEnd, SetCardsGrid, SwipePile};
 pub use set_chip::{
     SETS_GLYPH, SetChip, SetChips, SetLabel, SetSymbol, SetsGlyph, use_set_page_chips,
 };
-pub use set_list::{SetFacts, SetList};
+pub use set_list::{SetFacts, SetFactsGhost, SetList, SetTitleGhost};
 pub use settings_lists::{Exception, Loaded, SettingRow, SettingsLists, Shown};
 pub use settle::use_settle;
 pub use share_url::{ShareUrl, shared_link_actions};

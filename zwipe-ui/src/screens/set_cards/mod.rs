@@ -378,7 +378,7 @@ impl State {
     }
 
     /// The page's title: the set's name, [`UNKNOWN_TITLE`] when the catalog has no such set, else
-    /// its code uppercase while the catalog loads.
+    /// its code uppercase. The page shows a shape in its place while [`Self::is_unnamed`].
     #[must_use]
     pub fn title(&self) -> String {
         match &self.set {
@@ -386,6 +386,13 @@ impl State {
             None if self.status == Status::Unknown => UNKNOWN_TITLE.to_owned(),
             None => self.code.to_uppercase(),
         }
+    }
+
+    /// Whether the set's name is still on its way, so shapes hold the title's and the facts'
+    /// places.
+    #[must_use]
+    pub fn is_unnamed(&self) -> bool {
+        self.set.is_none() && self.status == Status::Loading
     }
 
     /// The set's facts as its row on the Sets page shows them, once the catalog has the set. Under

@@ -5,8 +5,8 @@
 use components::hint::ContentHintDialog;
 use components::results_place::{self, use_results_scroll};
 use components::{
-    DockFilter, ScreenTitle, SendTo, SetCardsGrid, SetFacts, SetList, Toasts, use_kept,
-    use_set_page_chips, use_toast,
+    DockFilter, ScreenTitle, SendTo, SetCardsGrid, SetFacts, SetFactsGhost, SetList, SetTitleGhost,
+    Toasts, use_kept, use_set_page_chips, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -208,6 +208,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
 
     let state = driver.model.read();
     let title = state.title();
+    let unnamed = state.is_unnamed();
     let facts = state.facts();
     let status = state.status();
     let ghosts = state.first_page_count();
@@ -266,7 +267,12 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         rsx! {
             div { class: "screen-content content-enter card-page-list",
                 // The header carries no title here, so the page's title holds the set hint's ?.
-                ScreenTitle { title, on_hint: move |()| hint_open.set(true) }
+                if unnamed {
+                    SetTitleGhost { on_hint: move |()| hint_open.set(true) }
+                    SetFactsGhost {}
+                } else {
+                    ScreenTitle { title, on_hint: move |()| hint_open.set(true) }
+                }
                 if let Some(row) = facts {
                     SetFacts { row }
                 }
@@ -306,6 +312,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
             ScreenHeader {
                 back: move |()| navigator.go_back(),
                 title: header_title,
+                title_ghost: unnamed,
                 on_hint: move |()| hint_open.set(true),
             }
             {body}

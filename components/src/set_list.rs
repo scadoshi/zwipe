@@ -6,8 +6,8 @@ use zwipe_ui::screens::set_list::{self, Action, Body, Listing, Row, Year, YearCh
 use crate::icons::{DockIcon, FUNNEL};
 use crate::popout::{Align, Popout, use_popout};
 use crate::{
-    Chip, GhostText, GroupFold, LoadFailed, NoMatch, PickerSearch, Pressable, SetSymbol,
-    use_overlay_back_action,
+    Chip, GhostText, GroupFold, LoadFailed, NoMatch, PickerSearch, Pressable, ScreenTitle,
+    SetSymbol, use_overlay_back_action,
 };
 
 /// The empty search's button, which empties the field.
@@ -287,6 +287,30 @@ pub fn SetFacts(row: Row) -> Element {
     }
 }
 
+/// A set page's title while the catalog loads: a bar about a set's name long, with the page's `?`
+/// after it.
+#[component]
+pub fn SetTitleGhost(#[props(default)] on_hint: Option<Callback<()>>) -> Element {
+    rsx! {
+        ScreenTitle { title: "\u{a0}".repeat(GHOST_NAME_CHARS), on_hint, ghost: true }
+    }
+}
+
+/// A set's facts ([`SetFacts`]) while the catalog loads, as empty chips.
+#[component]
+pub fn SetFactsGhost() -> Element {
+    rsx! {
+        div { class: "set-row-chips", "aria-hidden": "true",
+            for chars in GHOST_FACTS {
+                span { key: "{chars}", class: "{FACT} ghost-box", GhostText { chars } }
+            }
+        }
+    }
+}
+
+/// The set page title's ghost width in characters, about a set's name.
+const GHOST_NAME_CHARS: usize = 16;
+
 /// The controls while the catalog loads: the search and its label, then the Year button and the two picked year
 /// chips the page opens on beside it, as shapes.
 #[component]
@@ -335,5 +359,28 @@ fn SetListGhost() -> Element {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_set_page_loading_shows_its_title_and_facts_as_shapes_in_their_own_elements() {
+        let mut dom = VirtualDom::new(|| {
+            rsx! {
+                SetTitleGhost {}
+                SetFactsGhost {}
+            }
+        });
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert!(
+            html.contains(r#"<h1 class="screen-title-text"><span class="skeleton-bar ghost-text""#),
+            "the title's own heading, holding a bar: {html}"
+        );
+        assert!(html.contains(r#"class="set-row-chips""#), "{html}");
+        assert_eq!(html.matches("ghost-box").count(), 3, "{html}");
     }
 }
