@@ -8160,10 +8160,10 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     overflow-wrap: break-word;
 }
 
-/* A detail row under a row (a tapped tag's description) keeps only the
-   panel's edge padding. */
+/* A detail row under a row (a tapped tag's description) adds no padding of
+   its own. */
 .data-table .data-table-detail > td {
-    padding: 0 var(--space-4);
+    padding: 0;
 }
 
 /* A bar cell (.data-table-bar) holds a DataBar: a thin bar in its column's
@@ -8183,30 +8183,39 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
 /* A profile table (Card roles, Oracle tags) reads its panel's width, not the
    window's, so a narrow panel on a wide window and a phone behave alike. */
 :where(:has(> .tag-data-table)) {
+    container-name: tag-table;
     container-type: inline-size;
+}
+
+/* Its first and last cells stand on its heading's own edges. */
+.tag-data-table :is(th, td):first-child {
+    padding-left: 0;
+}
+
+.tag-data-table :is(th, td):last-child {
+    padding-right: 0;
 }
 
 /* Its columns come from the panel's width alone, never from the names in
    it, so two tables in panels of one width line up column for column, and
    a placeholder table lines up with the loaded one. Each bar column is a
-   third of what the panel has past 17rem, the room the longest name
-   (Repeatable creature tokens) takes on one line with the row's padding,
-   and a fifth of the panel at most, so in a wide panel the names get room
-   too. It never drops under 3rem, a column name's width: on a phone the
+   third of what the panel has past 15rem, the room the longest name
+   (Repeatable creature tokens) takes on one line, and a fifth of the panel
+   at most, so in a wide panel the names get room too. It never drops under 3rem, a column name's width: on a phone the
    name column gives way instead and a long name ends in an ellipsis. */
 .tag-data-table {
-    --data-bar-width: clamp(3rem, (100cqw - 17rem) / 3, 20cqw);
+    --data-bar-width: clamp(3rem, (100cqw - 15rem) / 3, 20cqw);
     table-layout: fixed;
 }
 
 /* A fixed table's column width takes in the cell's padding: a bar's pad
-   either side, and the last cell's edge padding in place of its right pad. */
+   either side, and none on the last cell's right. */
 .tag-data-table thead .data-table-bar {
     width: calc(var(--data-bar-width) + 2 * var(--bar-pad));
 }
 
 .tag-data-table thead .data-table-bar:last-child {
-    width: calc(var(--data-bar-width) + var(--bar-pad) + var(--space-4));
+    width: calc(var(--data-bar-width) + var(--bar-pad));
 }
 
 /* A name stays one line in its chip at every width, a long one ending in an
@@ -8256,7 +8265,7 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
 /* With Decks its only bar column (a profile whose server sends no cards or
    impact), that bar takes the room the other two would. */
 .tag-data-table.data-table-one-bar {
-    --data-bar-width: clamp(3rem, 100cqw - 17rem, 60cqw);
+    --data-bar-width: clamp(3rem, 100cqw - 15rem, 60cqw);
 }
 
 .data-bar {
@@ -8320,38 +8329,33 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     background-color: color-mix(in srgb, var(--data-bar-tone) 14%, transparent);
 }
 
+/* A name cut to its chip's room (components::CutText), and the whole of it in
+   bold over what the chip opens. */
+.cut-text {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.chip-full-name {
+    margin: var(--space-2) 0 0;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
 /* ---- Outcome table (.outcome-table) ----
    Activity's Card roles and Oracle tags: a profile table with two bar
    columns. Removed is as wide as one of a profile table's three bars and
    the split bar takes the other two, so the name column and the table's
-   right edge line up with Playstyle's. In a narrow panel the split bar
-   keeps 8rem, the room three segments need to read, and the name column
-   gives way: a long name wraps inside its chip. */
+   right edge line up with Playstyle's. */
 .outcome-table {
     --outcome-split-width: max(8rem, 2 * var(--data-bar-width) + 2 * var(--bar-pad));
 }
 
 .outcome-table thead .data-table-bar:not(:last-child) {
     width: calc(var(--outcome-split-width) + 2 * var(--bar-pad));
-}
-
-/* In a panel as narrow as a 320 phone's, the split bar gives up some of its
-   room and a name wraps inside its chip between words, never inside one; a
-   single word too long for the chip ends in an ellipsis. */
-@container (max-width: 22rem) {
-    .outcome-table {
-        --outcome-split-width: max(6.5rem, 2 * var(--data-bar-width) + 2 * var(--bar-pad));
-    }
-
-    .outcome-table tbody th > :is(.chip, .stat-chip) {
-        max-width: 100%;
-        overflow: hidden;
-        white-space: normal;
-        overflow-wrap: normal;
-        word-break: normal;
-        text-overflow: ellipsis;
-        text-align: start;
-    }
 }
 
 /* Removed stands a gap off the split bar, so it never reads as the bar's
@@ -8361,15 +8365,44 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
 }
 
 .outcome-table thead .data-table-bar:last-child {
-    width: calc(var(--data-bar-width) + var(--space-3) + var(--space-4));
+    width: calc(var(--data-bar-width) + var(--space-3));
 }
 
-/* Where a bar is at its 3rem least (a phone), the figure beside the track
-   would leave the track a sliver, so the column adds the figure's width and
-   the track keeps a full bar's length. The name column gives way. */
-@container (max-width: 28rem) {
+/* On a phone the names take the room they draw in and the split bar has the
+   rest. A role's short name always shows whole; an Oracle tag's has room for
+   eleven letters and an ellipsis, enough to tell apart names that start
+   alike. Removed keeps a bar's length beside its figure. */
+@container tag-table (max-width: 28rem) {
+    .outcome-table {
+        table-layout: auto;
+    }
+
+    .outcome-table :is(thead, tbody) th:first-child {
+        width: 1px;
+        white-space: nowrap;
+    }
+
+    .outcome-table tbody th > :is(.chip, .stat-chip) {
+        max-width: none;
+    }
+
+    .outcome-tags tbody th :is(.cut-text, .ghost-text) {
+        max-width: calc(12ch + 1px);
+    }
+
+    .outcome-table thead .data-table-bar:not(:last-child) {
+        width: auto;
+    }
+
     .outcome-table thead .data-table-bar:last-child {
-        width: calc(var(--data-bar-width) + 2.5rem + var(--space-3) + var(--space-4));
+        width: calc(3rem + 2.5rem + var(--space-3));
+    }
+}
+
+/* A 320 or 360 phone gives the split bar some of Removed's length. */
+@container tag-table (max-width: 22rem) {
+    .outcome-table thead .data-table-bar:last-child {
+        width: calc(2rem + 2.5rem + var(--space-3));
     }
 }
 
@@ -8460,6 +8493,21 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     }
 }
 
+/* On a phone the segments are short, so a percent of two figures drops its
+   padding and shows wherever its characters fit. */
+@container tag-table (max-width: 28rem) {
+    .outcome-seg-value {
+        padding-inline: 0;
+        text-align: center;
+    }
+
+    @container (min-width: 1.4rem) {
+        .outcome-seg-value {
+            display: block;
+        }
+    }
+}
+
 /* The removed bar: a faint track, the fill a share of the room the
    percent leaves, then the percent in the text color. */
 /* The removed bar: a track the share fills, then the figure beside it at a
@@ -8500,11 +8548,11 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     color: var(--text-primary);
 }
 
-/* The key over the table names the split's colors, on the table's edge
-   padding; the column of key and table sets the room between them. */
+/* The key over the table names the split's colors; the column of key and
+   table sets the room between them. */
 .home-week-key.outcome-key {
     margin-top: 0;
-    padding: 0 var(--space-4);
+    padding: 0;
 }
 
 /* The split bar is a button that toggles its row's percents; it draws as
@@ -8625,9 +8673,9 @@ button.outcome-split:focus-visible {
 
 .skeleton-bar.outcome-key-ghost {
     display: block;
-    width: min(100% - 2 * var(--space-4), 14rem);
+    width: min(100%, 14rem);
     height: 0.75rem;
-    margin: calc((0.75rem * 1.6 - 0.75rem) / 2) var(--space-4);
+    margin: calc((0.75rem * 1.6 - 0.75rem) / 2) 0;
 }
 
 /* A card stats panel with nothing counted yet says so in one muted line

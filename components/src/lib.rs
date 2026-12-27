@@ -82,6 +82,7 @@ mod confirm_words;
 mod copy_room;
 mod counts_strip;
 mod cover_flow;
+mod cut_text;
 pub mod data_action;
 mod data_bar;
 mod deck_cards_view;

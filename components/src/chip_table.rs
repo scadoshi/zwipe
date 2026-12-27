@@ -5,9 +5,12 @@
 //! also carries its longest name's length as `--name-chars`, for a host that sizes the name
 //! column to the names instead.
 
+use std::collections::HashSet;
+
 use dioxus::prelude::*;
 
 use crate::GhostText;
+use crate::cut_text::CutText;
 
 /// One row of a [`ChipTable`].
 #[derive(Debug, Clone, PartialEq)]
@@ -25,15 +28,20 @@ pub struct ChipTableRow {
 
 /// A table with a column named `name` of chips, then a bar column per name in `columns`. `class`
 /// joins the table's classes. Tapping a chip eases `reveal`'s content for its row open under it,
-/// one row at a time; tapping the open chip closes it.
+/// one row at a time; tapping the open chip closes it. With `names_cut` a chip too narrow for its
+/// name ends it in an ellipsis, and what the chip opens starts with the name in full; a name that
+/// fits is not said twice.
 #[component]
 pub fn ChipTable(
     name: &'static str,
     columns: Vec<&'static str>,
     #[props(default)] class: &'static str,
+    #[props(default)] names_cut: bool,
     rows: Vec<ChipTableRow>,
     reveal: Callback<String, Element>,
 ) -> Element {
+    // The rows whose drawn name is cut, by key.
+    let mut cut_keys: Signal<HashSet<String>> = use_signal(HashSet::new);
     let mut open_key: Signal<Option<String>> = use_signal(|| None);
     // The last opened row, kept through a close so what it revealed eases out.
     let mut shown_key: Signal<Option<String>> = use_signal(|| None);
@@ -74,7 +82,23 @@ pub fn ChipTable(
                                         // The full name, which a long one's ellipsis cuts.
                                         title: "{row.label}",
                                         onclick: tap(row.key.clone()),
-                                        "{row.label}"
+                                        if names_cut {
+                                            CutText {
+                                                text: row.label.clone(),
+                                                oncut: {
+                                                    let key = row.key.clone();
+                                                    move |is_cut| {
+                                                        if is_cut {
+                                                            cut_keys.write().insert(key.clone());
+                                                        } else {
+                                                            cut_keys.write().remove(&key);
+                                                        }
+                                                    }
+                                                },
+                                            }
+                                        } else {
+                                            "{row.label}"
+                                        }
                                     }
                                 } else {
                                     span { class: "stat-chip stat-chip-muted", title: "{row.label}", "{row.label}" }
@@ -95,6 +119,9 @@ pub fn ChipTable(
                                 div { class: if is_open(&row.key) { "keyword-reveal open" } else { "keyword-reveal" },
                                     div { class: "keyword-reveal-inner",
                                         if shown.as_deref() == Some(row.key.as_str()) {
+                                            if cut_keys.read().contains(&row.key) {
+                                                p { class: "chip-full-name", "{row.label}" }
+                                            }
                                             {reveal.call(row.key.clone())}
                                         }
                                     }
@@ -234,6 +261,29 @@ mod tests {
             "{html}"
         );
         assert!(!html.contains("keyword-reveal open"), "{html}");
+    }
+
+    #[test]
+    fn a_table_that_cuts_names_keeps_the_whole_name_in_the_button() {
+        let html = crate::test_render::render(move || {
+            rsx! {
+                ChipTable {
+                    name: "Name",
+                    columns: vec!["One", "Two"],
+                    names_cut: true,
+                    rows: vec![row("a", true)],
+                    reveal: |_| rsx! {},
+                }
+            }
+        });
+        assert!(
+            html.contains(r#"title="A"><span class="cut-text">A</span></button>"#),
+            "{html}"
+        );
+        assert!(
+            !html.contains("chip-full-name"),
+            "nothing is measured as cut, so no name is said twice: {html}"
+        );
     }
 
     #[test]
