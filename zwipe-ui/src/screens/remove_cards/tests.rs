@@ -1877,6 +1877,102 @@ fn undoing_a_keep_steps_back_only_the_pile_it_was_made_on() {
     assert!(!state.can_undo());
 }
 
+/// Keeps on Main, a look at every other board and back, then the undos: each puts the card it
+/// kept on top, the last kept first.
+#[test]
+fn an_undone_keep_is_on_top_after_a_trip_to_another_board() {
+    for on in [BoardFilter::Maybeboard, BoardFilter::Sideboard] {
+        for keeps in 1..=3 {
+            let mut state = loaded(boards_deck());
+            let mut kept = Vec::new();
+            for _ in 0..keeps {
+                kept.extend(top(&state));
+                let _ = state.update(Action::Keep);
+            }
+            let _ = state.update(Action::PickBoard(on));
+            let _ = state.update(Action::PickBoard(BoardFilter::Deck));
+            while let Some(want) = kept.pop() {
+                let effects = state.update(Action::Undo);
+                assert_eq!(
+                    effects.first(),
+                    Some(&Effect::Enter(Direction::Left)),
+                    "{on:?}"
+                );
+                assert_eq!(top(&state), Some(want), "{keeps} kept, over {on:?}");
+            }
+            assert!(!state.can_undo());
+        }
+    }
+}
+
+/// A keep undone from another board: that board's pile stays, and the card is on top of its own.
+#[test]
+fn a_keep_undone_from_another_board_is_on_top_of_its_own() {
+    let mut state = loaded(boards_deck());
+    let own = names(&state);
+    let _ = state.update(Action::Keep);
+    let kept = top(&state);
+    let _ = state.update(Action::Keep);
+    let _ = state.update(Action::PickBoard(BoardFilter::Maybeboard));
+    let pile = names(&state);
+    let _ = state.update(Action::Undo);
+    assert_eq!(names(&state), pile);
+    assert_eq!(top(&state), pile.first().cloned());
+    let _ = state.update(Action::PickBoard(BoardFilter::Deck));
+    assert_eq!(top(&state), kept);
+    let mut dealt = names(&state);
+    dealt.sort();
+    assert_eq!(dealt, own, "dealt once each");
+}
+
+/// A keep undone once the filter hides its card leaves the pile on screen alone.
+#[test]
+fn undoing_a_keep_the_filter_hides_moves_nothing() {
+    let mut state = loaded(boards_deck());
+    let _ = state.update(Action::Keep);
+    let mut filter = CardQueryBuilder::default();
+    filter.set_name_contains("m3");
+    let _ = state.update(Action::Filter(filter));
+    assert_eq!(names(&state), ["m3"]);
+    assert_eq!(
+        state.update(Action::Undo),
+        [Effect::Confirm(Toast::quick(ToastKind::Info, UNDID_KEEP))]
+    );
+    assert_eq!(top(&state).as_deref(), Some("m3"));
+}
+
+/// Leaving Remove and coming back keeps which card each keep was of, and on which board.
+#[test]
+fn a_keep_undone_after_coming_back_to_remove_is_on_top() {
+    let deck = boards_deck();
+    let mut state = loaded(deck.clone());
+    let first = top(&state);
+    let _ = state.update(Action::Keep);
+    let second = top(&state);
+    let _ = state.update(Action::Keep);
+    let _ = state.update(Action::PickBoard(BoardFilter::Maybeboard));
+    let _ = state.update(Action::Keep);
+    let parked = state.parked().expect("three swipes park");
+
+    let mut back = State::new();
+    let ticket = ticket_of(&back.update(Action::Load {
+        deck_id: deck.deck_profile.id,
+        filter: CardQueryBuilder::default(),
+    }));
+    let _ = back.update(Action::Resume(Box::new(parked)));
+    let _ = back.update(Action::Loaded {
+        ticket,
+        deck: Box::new(deck),
+    });
+    let _ = back.update(Action::PickBoard(BoardFilter::Deck));
+    let _ = back.update(Action::Undo);
+    assert_eq!(top(&back), first, "Maybe's keep moves nothing on Main");
+    let _ = back.update(Action::Undo);
+    assert_eq!(top(&back), second, "Main's last keep puts its card on top");
+    let _ = back.update(Action::Undo);
+    assert_eq!(top(&back), first, "then the one before it");
+}
+
 /// The orderings of one card's remove, its undo and a second remove while the first restore is
 /// out, each reply landing (L) or failing (F): R remove, D its delete, U undo, RS the restore.
 mod orderings {

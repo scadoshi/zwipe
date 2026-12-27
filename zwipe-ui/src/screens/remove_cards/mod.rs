@@ -142,6 +142,16 @@ impl BoardFilter {
             Self::Sideboard => board.is_sideboard(),
         }
     }
+
+    /// The board whose cards show under this pick.
+    #[must_use]
+    pub fn board(self) -> Board {
+        match self {
+            Self::Deck => Board::Deck,
+            Self::Maybeboard => Board::Maybeboard,
+            Self::Sideboard => Board::Sideboard,
+        }
+    }
 }
 
 /// Where the screen stands, for the client to pick what it draws.
@@ -617,9 +627,9 @@ pub struct State {
     owed: bool,
     /// The cards whose removal this visit put on the undo log and no undo has taken back.
     logged: Vec<Uuid>,
-    /// The board each keep in the history was made on, oldest first, so its undo steps back only
-    /// the pile it stepped.
-    kept_on: Vec<BoardFilter>,
+    /// The card each keep in the history was of and the board it was made on, oldest first, so
+    /// its undo brings that card back on top of its own pile.
+    kept_on: Vec<(BoardFilter, Uuid)>,
     /// The cards undone from another board's pile and the board each went back to, oldest first,
     /// until that board is picked and they come up on top.
     put_back: Vec<(Board, Uuid)>,
@@ -1081,11 +1091,7 @@ impl State {
         let dealt = self.dealt();
         self.stack.replace(dealt);
         if let Some(parked) = self.resume.take() {
-            let keeps = parked
-                .history
-                .iter()
-                .filter(|action| matches!(action, RemoveAction::Keep));
-            self.kept_on = keeps.map(|_| parked.board).collect();
+            self.kept_on.clone_from(&parked.kept);
             parked.resume(&mut self.stack);
         }
     }
@@ -1179,11 +1185,11 @@ impl State {
 
     /// Keeps the top card and cycles past it.
     fn keep(&mut self) -> Vec<Effect> {
-        if self.stack.current_wrapping().is_none() {
+        let Some(card) = self.stack.current_wrapping() else {
             return Vec::new();
-        }
+        };
+        self.kept_on.push((self.board, card.scryfall_data.id));
         self.stack.record(RemoveAction::Keep);
-        self.kept_on.push(self.board);
         self.stack.advance_wrapping();
         vec![Effect::Confirm(Toast::quick(ToastKind::Info, KEPT))]
     }
@@ -1312,7 +1318,7 @@ impl State {
         effects
     }
 
-    /// Undoes the newest swipe. A keep steps back at once; a remove or a move first asks the client for its undo log entry.
+    /// Undoes the newest swipe. A keep's card is back on top at once; a remove or a move first asks the client for its undo log entry.
     fn undo(&mut self) -> Vec<Effect> {
         let Some(deck_id) = self.deck_id else {
             return Vec::new();
@@ -1356,13 +1362,16 @@ impl State {
         let claim = match &action {
             RemoveAction::Keep => {
                 let undid = Effect::Confirm(Toast::quick(ToastKind::Info, UNDID_KEEP));
-                if self.kept_on.pop().is_some_and(|board| board != self.board) {
-                    return vec![undid];
-                }
-                if !self.stack.retreat_wrapping() {
-                    return Vec::new();
-                }
-                return vec![Effect::Enter(action.exited()), undid];
+                return match self.kept_on.pop() {
+                    Some((board, card_id)) if board != self.board => {
+                        self.put_back.push((board.board(), card_id));
+                        vec![undid]
+                    }
+                    // The filter may hide the card by now: the pile stays as it is.
+                    Some((_, card_id)) if !self.stack.seek(card_id) => vec![undid],
+                    Some(_) => vec![Effect::Enter(action.exited()), undid],
+                    None => Vec::new(),
+                };
             }
             RemoveAction::Remove { card, .. } => UndoClaim::Removed {
                 card_id: card.scryfall_data.id,
@@ -1821,9 +1830,10 @@ impl State {
     /// still waiting for the deck stays as it was.
     #[must_use]
     pub fn parked(&self) -> Option<parked::ParkedRemove> {
-        self.resume
-            .clone()
-            .or_else(|| parked::ParkedRemove::of(&self.stack, self.board, &self.filter))
+        self.resume.clone().or_else(|| {
+            let place = parked::ParkedRemove::of(&self.stack, self.board, &self.filter)?;
+            Some(place.with_kept(&self.kept_on))
+        })
     }
 
     /// The deck and oracle id of the card an undo just brought back from `side`, when it came
