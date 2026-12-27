@@ -1653,7 +1653,7 @@ fn a_target_turned_off_keeps_its_number_and_is_a_change() {
     assert_eq!(row.value, "33");
     assert!(state.values().update_request(&saved).is_none());
 
-    let mut values = saved.clone();
+    let mut values = saved;
     values.targets_off.toggle(CardTarget::Lands.kind());
     let _ = values.pick_format(Format::Modern);
     assert!(
