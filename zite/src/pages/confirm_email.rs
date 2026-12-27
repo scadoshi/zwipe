@@ -83,7 +83,7 @@ pub fn ConfirmEmail(token: String) -> Element {
                 Some(Err(Failure::Taken)) => rsx! {
                     Outcome { title: "Email not changed",
                         actions: rsx! { OpenApp { label: "Open the app" } },
-                        p { "Another account started using this address after you asked for it. Your email is the same as before." }
+                        p { "Another account started using this address after you asked for it." }
                     }
                 },
                 Some(Err(Failure::Lost)) => rsx! {

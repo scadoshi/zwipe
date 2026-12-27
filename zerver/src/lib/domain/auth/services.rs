@@ -317,15 +317,13 @@ fn verification_html(link: &str) -> String {
             layout::paragraph("Hi,", Gap::Line),
             layout::paragraph(
                 &format!(
-                    "Click the link below to verify your email address. This link expires in {}.",
+                    "Verify your email with this link. It expires in {}.",
                     layout::emphasis("24 hours")
                 ),
                 Gap::Section,
             ),
             layout::link_line(link),
-            layout::footer(
-                "If you didn't create a Zwipe account, you can safely ignore this email.",
-            ),
+            layout::footer("If you didn't create a Zwipe account, ignore this email."),
         ],
     )
 }
@@ -338,14 +336,14 @@ fn reset_html(link: &str) -> String {
             layout::paragraph("Hi,", Gap::Line),
             layout::paragraph(
                 &format!(
-                    "We received a request to reset your password. Click the link below to choose a new one. This link expires in {}.",
+                    "Choose a new password with this link. It expires in {}.",
                     layout::emphasis("15 minutes")
                 ),
                 Gap::Section,
             ),
             layout::link_line(link),
             layout::footer(
-                "If you didn't request this, you can safely ignore this email. Your password has not been changed.",
+                "If you didn't ask for this, ignore this email. Your password hasn't changed.",
             ),
         ],
     )

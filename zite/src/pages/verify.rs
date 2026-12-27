@@ -76,7 +76,7 @@ pub fn Verify(token: String) -> Element {
                 Some(Err(Failure::DeadLink)) => rsx! {
                     Outcome { title: "Link already used or expired",
                         actions: rsx! { OpenApp { label: "Open the app" } },
-                        p { "If you already verified, you're all set. If not, use " HintKey { "Resend" } " on " HintKey { "Account" } " in the app for a new link." }
+                        p { "If you haven't verified yet, use " HintKey { "Resend" } " on " HintKey { "Account" } " in the app for a new link." }
                     }
                 },
                 Some(Err(Failure::Lost)) => rsx! {
