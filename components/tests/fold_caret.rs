@@ -121,3 +121,15 @@ fn a_fold_chip_centers_its_caret_on_the_label() {
     let body = css[at..].split_once('}').map_or("", |(b, _)| b);
     assert!(body.contains("align-items: center;"), "{body}");
 }
+
+/// A stats fold's head folds from anywhere across it, so its heading fills it and any of it
+/// lights the heading. A ghost, which has no button, stays unlit.
+#[test]
+fn a_stats_folds_heading_lights_across_its_whole_width() {
+    assert!(
+        rule(".deck-fold-head:not(.group-head) > .group-heading").contains("flex: 1 1 auto;"),
+        "the heading fills the head"
+    );
+    let lit = "\n    .deck-fold-head:not(.group-head):hover > .group-heading > .deck-fold-toggle[role=\"button\"] {\n        background-color: ";
+    assert!(MAGIC_CSS.contains(lit), "the whole head lights it");
+}
