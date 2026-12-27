@@ -122,21 +122,48 @@ impl AddDeck {
 
     /// Puts one `card` on the main deck, returning the warning when it fills the deck.
     pub fn count_in(&mut self, card: Card) -> Option<(Level, String)> {
+        self.count_entry_in(entry(self.id, card, Board::Deck))
+    }
+
+    /// Moves `card` from the maybeboard to the main deck with every copy it holds there, returning
+    /// the warning when that fills the deck. A card the main deck already holds isn't counted again.
+    pub fn count_move_in(&mut self, card: &Card) -> Option<(Level, String)> {
+        let id = card.scryfall_data.id;
+        let kept = self
+            .maybeboard
+            .iter()
+            .position(|e| e.card.scryfall_data.id == id)
+            .map(|at| self.maybeboard.remove(at));
+        if self.main.iter().any(|e| e.card.scryfall_data.id == id) {
+            return None;
+        }
+        let mut moved = kept.unwrap_or_else(|| entry(self.id, card.clone(), Board::Deck));
+        moved.deck_card.board = Board::Deck;
+        self.count_entry_in(moved)
+    }
+
+    fn count_entry_in(&mut self, entry: DeckEntry) -> Option<(Level, String)> {
         let before = self.card_count();
-        self.main.push(entry(self.id, card, Board::Deck));
+        self.main.push(entry);
         deck_signals::full_crossing(self.format, before, self.card_count())
     }
 
-    /// Takes the newest copy of `card` off the main deck, if it is there.
-    pub fn count_out(&mut self, card: &Card) {
+    /// Moves `card` from the main deck back to the maybeboard, with the copies it came with.
+    pub fn count_move_out(&mut self, card: Card) {
+        let mut moved = self
+            .count_out(&card)
+            .unwrap_or_else(|| entry(self.id, card, Board::Maybeboard));
+        moved.deck_card.board = Board::Maybeboard;
+        self.maybeboard.push(moved);
+    }
+
+    /// Takes the newest entry of `card` off the main deck and returns it, if it is there.
+    pub fn count_out(&mut self, card: &Card) -> Option<DeckEntry> {
         let id = card.scryfall_data.id;
-        if let Some(at) = self
-            .main
+        self.main
             .iter()
             .rposition(|e| e.card.scryfall_data.id == id)
-        {
-            self.main.remove(at);
-        }
+            .map(|at| self.main.remove(at))
     }
 
     /// Whether the main board reached its land target, or the format's default when the deck sets none. Never when the target is off.

@@ -601,12 +601,12 @@ enum Pending {
     Skip { card: Box<Card> },
     /// A move from the maybeboard to the deck. `undone` holds the card once its undo was
     /// pressed while the move was out: the move's answer then moves it back, once. `held` holds
-    /// the deck full toast the move crossed, raised once it lands.
+    /// the toasts of a move that fills the deck, raised once it lands.
     Promote {
         card_id: Uuid,
         card_name: String,
         undone: Option<Box<Card>>,
-        held: Option<Toast>,
+        held: Vec<Toast>,
     },
     /// An undone add waiting for the client to take its log entry.
     ClaimAdd { card: Box<Card>, board: Board },
@@ -1011,15 +1011,12 @@ impl State {
     }
 
     /// Puts `card` back on the maybeboard this screen keeps of the deck, off the deck and out of its count.
-    fn back_on_maybeboard(&mut self, deck_id: Uuid, card: Card) {
+    fn back_on_maybeboard(&mut self, card: Card) {
         if let Some(add_deck) = &mut self.deck {
             if let Some(oracle_id) = card.scryfall_data.oracle_id {
                 add_deck.in_deck.remove(&oracle_id);
             }
-            add_deck.count_out(&card);
-            add_deck
-                .maybeboard
-                .push(add::entry(deck_id, card, Board::Maybeboard));
+            add_deck.count_move_out(card);
         }
     }
 
@@ -1043,7 +1040,7 @@ impl State {
                     starred: None,
                 },
             })
-            .chain(held.map(Effect::Toast))
+            .chain(held.into_iter().map(Effect::Toast))
             .collect(),
             // Undone while it was out: the move stood, so the one move back goes now, and
             // nothing is logged for an undo already made.
@@ -1084,7 +1081,7 @@ impl State {
                 }
             }
             Some(Pending::UndoPromote { card, .. }) => {
-                self.back_on_maybeboard(deck_id, *card);
+                self.back_on_maybeboard(*card);
                 vec![confirm(ToastKind::Success, UNDID_MOVE_TO_MAINBOARD)]
             }
             _ => Vec::new(),
@@ -1235,7 +1232,7 @@ impl State {
             Some(Pending::Promote {
                 undone: Some(card), ..
             }) => {
-                self.back_on_maybeboard(deck_id, *card);
+                self.back_on_maybeboard(*card);
                 Vec::new()
             }
             Some(
@@ -1358,14 +1355,9 @@ impl State {
         let (full, crossed) = if board.is_maybeboard() {
             (None, Vec::new())
         } else {
-            self.count_add(&card)
+            self.counting(|deck| deck.count_in(card.clone()))
         };
-        // An add that fills the deck may be one the server refuses for its card limit, so its
-        // toasts wait for the reply: a refused add then shows only its failure.
-        let (held, now) = match full {
-            Some(full) => (std::iter::once(full).chain(crossed).collect(), Vec::new()),
-            None => (Vec::new(), crossed),
-        };
+        let (held, now) = held_and_now(full, crossed);
         let quiet = !held.is_empty();
         let ticket = self.wait(Pending::Add {
             card: Box::new(card.clone()),
@@ -1393,15 +1385,16 @@ impl State {
         effects
     }
 
-    /// Raises the card count, the land count and the running price for a main board add, and returns the deck full toast and the other crossing toasts. The price only runs with a budget set.
-    fn count_add(&mut self, card: &Card) -> (Option<Toast>, Vec<Toast>) {
+    /// Puts a card on the main board with `put`, which returns the deck full warning, and returns that toast and the land target and budget toasts it crossed. The price only runs with a budget set.
+    fn counting(
+        &mut self,
+        put: impl FnOnce(&mut AddDeck) -> Option<(Level, String)>,
+    ) -> (Option<Toast>, Vec<Toast>) {
         let Some(add_deck) = &mut self.deck else {
             return (None, Vec::new());
         };
         let (lands, price) = (add_deck.land_count(), add_deck.total_price());
-        let full = add_deck
-            .count_in(card.clone())
-            .map(|(level, text)| Toast::normal(kind_of(level), text));
+        let full = put(add_deck).map(|(level, text)| Toast::normal(kind_of(level), text));
         let mut signals = Vec::new();
         signals.extend(deck_signals::land_crossing(
             add_deck.land_target,
@@ -1496,22 +1489,18 @@ impl State {
         };
         let card_id = card.scryfall_data.id;
         let card_name = card.scryfall_data.name.clone();
-        let mut full = None;
-        if let Some(add_deck) = &mut self.deck {
-            add_deck
-                .maybeboard
-                .retain(|e| e.card.scryfall_data.id != card_id);
-            if let Some(oracle_id) = card.scryfall_data.oracle_id {
-                add_deck.in_deck.insert(oracle_id);
-            }
-            full = add_deck.count_in(card.clone());
+        let (full, crossed) = self.counting(|deck| deck.count_move_in(&card));
+        if let Some(add_deck) = &mut self.deck
+            && let Some(oracle_id) = card.scryfall_data.oracle_id
+        {
+            add_deck.in_deck.insert(oracle_id);
         }
         self.maybeboard.record(MaybeboardAction::Promote {
             card: Box::new(card),
         });
         self.maybeboard.remove_current_wrapping();
-        let held = full.map(|(level, text)| Toast::normal(kind_of(level), text));
-        let quiet = held.is_some();
+        let (held, now) = held_and_now(full, crossed);
+        let quiet = !held.is_empty();
         let ticket = self.wait(Pending::Promote {
             card_id,
             card_name,
@@ -1520,7 +1509,7 @@ impl State {
         });
         let said =
             Toast::quick(ToastKind::Success, MOVED_TO_MAINBOARD).with_chip(MOVED_TO_MAINBOARD_CHIP);
-        vec![
+        let mut effects = vec![
             Effect::PromoteCard {
                 ticket,
                 deck_id,
@@ -1532,7 +1521,9 @@ impl State {
             } else {
                 Effect::Confirm(said)
             },
-        ]
+        ];
+        effects.extend(now.into_iter().map(Effect::Toast));
+        effects
     }
 
     /// Undoes the newest Search swipe: steps back onto its card, then reverses it. An add still in flight is parked for its reply to delete; a landed one first asks the client for its undo log entry.
@@ -1976,6 +1967,16 @@ fn quick(kind: ToastKind, text: &str) -> Effect {
 /// A swipe's confirmation, in a quick toast's words and kind.
 fn confirm(kind: ToastKind, text: &str) -> Effect {
     Effect::Confirm(Toast::quick(kind, text))
+}
+
+/// Splits a main board add's toasts into the ones held for its reply and the ones raised now. An add
+/// that fills the deck may be one the server refuses for its card limit, so it holds them all: a
+/// refused add then shows only its failure.
+fn held_and_now(full: Option<Toast>, crossed: Vec<Toast>) -> (Vec<Toast>, Vec<Toast>) {
+    match full {
+        Some(full) => (std::iter::once(full).chain(crossed).collect(), Vec::new()),
+        None => (Vec::new(), crossed),
+    }
 }
 
 /// The toast for an undone add to `board`.

@@ -1745,6 +1745,104 @@ fn a_promote_that_fills_the_deck_warns_and_its_undo_counts_it_back_out() {
     assert_eq!(state.fill().map(|f| f.label()).as_deref(), Some("99/100"));
 }
 
+/// A deck one land short of its target of 2 and a budget of $10, whose Maybe holds `copies` of a
+/// $20 land.
+fn land_short_deck(copies: i32) -> Deck {
+    let mut built = commander_deck(&[]);
+    let mut maybe = land("Taiga");
+    maybe.scryfall_data.prices.usd = Some("20.00".to_owned());
+    let mut kept = add::entry(built.deck_profile.id, maybe, Board::Maybeboard);
+    kept.deck_card.quantity = Quantity::new(copies).unwrap();
+    built.entries = vec![
+        add::entry(built.deck_profile.id, land("Forest"), Board::Deck),
+        kept,
+    ];
+    built.deck_profile.land_target = Some(2);
+    built.deck_profile.price_target = Some(10.0);
+    built
+}
+
+/// `state` dealing from Maybe.
+fn on_maybe(state: &mut State) {
+    let _picked = state.update(Action::PickSource {
+        source: Source::Maybeboard,
+        remembered: None,
+    });
+    let _filtered = state.update(Action::Filter(state.filter().clone()));
+}
+
+#[test]
+fn a_promote_says_the_crossings_a_search_add_says_and_its_undo_takes_them_back() {
+    for (target, budget) in [(Some(2), None), (None, Some(10.0)), (Some(2), Some(10.0))] {
+        let mut built = land_short_deck(1);
+        built.deck_profile.land_target = target;
+        built.deck_profile.price_target = budget;
+        let maybe = built.entries[1].card.clone();
+        let mut searched = built.clone();
+        searched.entries.truncate(1);
+        let mut search = serving_on(&searched, &[maybe]);
+        let said = toasts(&search.update(Action::Swipe(Direction::Right)));
+        let crossed = if budget.is_some() {
+            "budget"
+        } else {
+            "Land target reached (2)"
+        };
+        assert!(said[0].text.contains(crossed), "{said:?}");
+
+        let (mut state, _) = with_deck(&built);
+        on_maybe(&mut state);
+        for round in 0..2 {
+            let moved = state.update(Action::Swipe(Direction::Right));
+            assert_eq!(toasts(&moved), said, "round {round}");
+            let landed = state.update(Action::Landed {
+                ticket: ticket_of(&moved),
+            });
+            let [Effect::RecordUndo { action, .. }] = landed.as_slice() else {
+                panic!("said once, before the move lands: {landed:?}");
+            };
+            let undo = state.update(Action::Undo);
+            let back = state.update(Action::Taken {
+                ticket: ticket_of(&undo),
+                taken: Some(action.clone()),
+            });
+            let _undone = state.update(Action::Landed {
+                ticket: ticket_of(&back),
+            });
+            let deck = state.deck.as_ref().unwrap();
+            assert_eq!(deck.land_count(), 1, "round {round}");
+            assert!(deck.total_price() < 1.0, "round {round}");
+        }
+    }
+}
+
+#[test]
+fn a_promote_counts_every_copy_and_its_undo_puts_them_all_back() {
+    let (mut state, _) = with_deck(&land_short_deck(3));
+    on_maybe(&mut state);
+    let _moved = state.update(Action::Swipe(Direction::Right));
+    assert_eq!(state.deck.as_ref().unwrap().land_count(), 4);
+    let _undo = state.update(Action::Undo);
+    let failed = state.waiting.last().map(|(ticket, _)| *ticket).unwrap();
+    let _back = state.update(Action::Failed { ticket: failed });
+    let deck = state.deck.as_ref().unwrap();
+    assert_eq!(deck.land_count(), 1);
+    assert_eq!(*deck.maybeboard[0].deck_card.quantity, 3);
+    assert_eq!(deck.maybeboard[0].deck_card.board, Board::Maybeboard);
+}
+
+#[test]
+fn a_promote_of_a_card_the_main_deck_holds_is_not_counted_twice() {
+    let mut built = land_short_deck(1);
+    let mut held = built.entries[1].clone();
+    held.deck_card.board = Board::Deck;
+    built.entries.push(held);
+    let (mut state, _) = with_deck(&built);
+    on_maybe(&mut state);
+    let moved = state.update(Action::Swipe(Direction::Right));
+    assert_eq!(words(&moved), [MOVED_TO_MAINBOARD]);
+    assert_eq!(state.deck.as_ref().unwrap().land_count(), 2);
+}
+
 #[test]
 fn a_format_with_no_fixed_size_has_no_fill() {
     let mut built = commander_deck(&["Main"]);

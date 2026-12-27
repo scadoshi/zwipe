@@ -54,6 +54,7 @@ pub const UPCOMING: &[Release] = &[
             "A tag picked for a deck lights up where it is in the list instead of moving to the top, and on a phone its × takes it off again",
             "Switching Activity between You and All on Home glides what sits beside the counts instead of jerking it sideways, and a count of zero shows as 0",
             "A two-faced card and its details turn together while you swipe",
+            "Adding a card from Maybe says when it reaches your land target or moves you through your budget, as adding one from Search does",
             "Guides, hints, dialogs, notices and empty screens say less, and lines that only repeated their title are gone",
         ],
     },
