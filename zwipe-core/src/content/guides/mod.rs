@@ -1030,8 +1030,8 @@ pub static GUIDES: &[Guide] = &[
                 "Cross the target while editing and Zwipe toasts \"Land target reached\" or \"Below land target\" with your target, like \"Land target reached (37)\", and a standing warning shows whenever you're under.",
             ),
             Block::Image {
-                file: "land-targets/01-mana-section-2.webp",
-                alt: "The Mana section: lands against their target, average mana value, the curve, and cost fulfillment",
+                file: "land-targets/01-targets-section.webp",
+                alt: "The Targets section: a bar each for lands, ramp, draw, removal and wipes, with the count against its target",
                 caption: None,
             },
             Block::H2("Lands leave the stack"),
