@@ -27,6 +27,7 @@ use crate::deck_signals::{self, Crossing, DeckFill, Level};
 use crate::filter::AddContext;
 use crate::filter::seeded::Seeded;
 use crate::generation::{Generation, Ticket};
+use crate::hint::one_time::DeckButton;
 use crate::hint::{KeyIcon, Span, icon_key};
 use crate::screens::deck_cards;
 use crate::stack::{
@@ -1906,6 +1907,16 @@ impl State {
     #[must_use]
     pub fn fill(&self) -> Option<DeckFill> {
         self.deck.as_ref().and_then(AddDeck::fill)
+    }
+
+    /// What the dock's Deck button shows, which the hint names. The count until the deck is in.
+    #[must_use]
+    pub fn deck_button(&self) -> DeckButton {
+        if self.is_deck_loaded() && self.fill().is_none() {
+            DeckButton::Chart
+        } else {
+            DeckButton::Count
+        }
     }
 
     /// What the Deck drawer shows; `None` before the deck is in.

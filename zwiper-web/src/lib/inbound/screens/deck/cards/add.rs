@@ -771,6 +771,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     let filter_on = state.filter_on(&filter.read());
     let synergy_on = filter.read().synergy();
     let deck_loading = state.deck_loading();
+    let deck_button = state.deck_button();
     let deck_retry = state
         .deck_failed()
         .then(|| EventHandler::new(move |()| driver.dispatch(Action::Retry)));
@@ -995,6 +996,6 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
             config: panel_config,
             on_apply: apply_filter,
         }
-        AddCardsHintDialog { open: hint_open, source: at }
+        AddCardsHintDialog { open: hint_open, source: at, deck: deck_button }
     }
 }

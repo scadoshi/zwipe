@@ -132,11 +132,13 @@ pub enum KeyIcon {
     UserPlus,
     /// The more options button's three dots.
     More,
+    /// The Deck button's bar chart, on a deck whose format has no fixed size.
+    Chart,
 }
 
 impl KeyIcon {
     /// Every icon, in [`KeyIcon::name`] order.
-    pub const ALL: [Self; 35] = [
+    pub const ALL: [Self; 36] = [
         Self::Plus,
         Self::Minus,
         Self::Funnel,
@@ -172,6 +174,7 @@ impl KeyIcon {
         Self::Layers,
         Self::UserPlus,
         Self::More,
+        Self::Chart,
     ];
 
     /// The icon whose [`KeyIcon::name`] is `name`, or `None` for a name no
@@ -221,6 +224,7 @@ impl KeyIcon {
             Self::Layers => "layers",
             Self::UserPlus => "user-plus",
             Self::More => "more",
+            Self::Chart => "chart",
         }
     }
 }

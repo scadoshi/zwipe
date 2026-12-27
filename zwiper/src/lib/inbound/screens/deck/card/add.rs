@@ -1072,7 +1072,7 @@ fn AddFor(deck_id: Uuid) -> Element {
             DeckDrawerSheet { open: deck_open, drawer: deck_drawer, on_retry: deck_retry }
             ContentHintDialog {
                 open: driver.hint_open,
-                content: one_time::add_from(source, DeckLayout::Narrow),
+                content: one_time::add_with(source, DeckLayout::Narrow, driver.model.read().deck_button()),
                 actions: guide_for_one_time(OneTimeHint::AddDeckCards),
             }
 

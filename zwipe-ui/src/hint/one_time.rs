@@ -180,6 +180,37 @@ pub fn add_from(source: Source, layout: DeckLayout) -> HintContent {
     }
 }
 
+/// What the narrow Add dock's Deck button shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum DeckButton {
+    /// The deck's count against its format's fixed size.
+    Count,
+    /// A bar chart, for a format with no fixed size.
+    Chart,
+}
+
+/// [`add_from`] for a dock whose Deck button is `deck`: the chart is named by its icon.
+#[must_use]
+pub fn add_with(source: Source, layout: DeckLayout, deck: DeckButton) -> HintContent {
+    let mut hint = add_from(source, layout);
+    if deck == DeckButton::Count || layout == DeckLayout::Wide {
+        return hint;
+    }
+    let mut keys = match source {
+        Source::Search => vec![icon_key(KeyIcon::Refresh), text(" runs the search again, ")],
+        Source::Maybeboard => Vec::new(),
+    };
+    keys.extend([
+        icon_key(KeyIcon::Eye),
+        text(" shows the card's details, and "),
+        icon_key(KeyIcon::Chart),
+        text(" opens the deck"),
+    ]);
+    hint.blocks.pop();
+    hint.blocks.push(bullet(keys));
+    hint
+}
+
 /// The first-deck hint for the deck page's `layout`.
 #[must_use]
 pub fn first_deck(layout: DeckLayout) -> HintContent {
@@ -786,6 +817,37 @@ mod tests {
         );
         for layout in [DeckLayout::Narrow, DeckLayout::Wide] {
             assert_eq!(add_from(Source::Search, layout), add_deck_cards(layout));
+        }
+    }
+
+    #[test]
+    fn the_add_hint_names_the_chart_on_a_deck_with_no_fixed_size() {
+        let last = |source, layout, deck| {
+            let hint = add_with(source, layout, deck);
+            assert_eq!(hint.blocks.len(), add_from(source, layout).blocks.len());
+            hint.blocks.last().map(Block::plain)
+        };
+        let narrow = |source| last(source, DeckLayout::Narrow, DeckButton::Chart);
+        assert_eq!(
+            narrow(Source::Search).as_deref(),
+            Some(
+                "refresh runs the search again, eye shows the card's details, and chart opens the deck"
+            )
+        );
+        assert_eq!(
+            narrow(Source::Maybeboard).as_deref(),
+            Some("eye shows the card's details, and chart opens the deck")
+        );
+        for source in [Source::Search, Source::Maybeboard] {
+            assert_eq!(
+                add_with(source, DeckLayout::Narrow, DeckButton::Count),
+                add_from(source, DeckLayout::Narrow)
+            );
+            assert_eq!(
+                add_with(source, DeckLayout::Wide, DeckButton::Chart),
+                add_from(source, DeckLayout::Wide),
+                "the wide page has no Deck button"
+            );
         }
     }
 

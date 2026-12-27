@@ -20,7 +20,7 @@ use crate::{
 };
 
 /// A bar chart: the opener's icon where the deck has no count to show.
-const DECK_CHART: &str = "M4 20h16M7 16v-4M12 16V6M17 16v-7";
+pub(crate) const DECK_CHART: &str = "M4 20h16M7 16v-4M12 16V6M17 16v-7";
 
 /// The opener's name, and the drawer's title while it has no deck to name.
 const DECK: &str = "Deck";

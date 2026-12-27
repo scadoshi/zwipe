@@ -2407,3 +2407,19 @@ fn a_remembered_filter_that_asked_waits_for_the_deck_instead_of_searching() {
     let _ = back.update(Action::Filter(back.filter().clone()));
     assert_eq!(back.ghost_note(), Some(TRY_A_FILTER));
 }
+
+#[test]
+fn the_deck_button_is_a_chart_only_on_a_deck_with_no_fixed_size() {
+    assert_eq!(
+        State::new().deck_button(),
+        DeckButton::Count,
+        "still loading"
+    );
+    for (built, button) in [
+        (commander_deck(&[]), DeckButton::Count),
+        (sixty(Format::Modern, None), DeckButton::Chart),
+        (pile_deck(), DeckButton::Chart),
+    ] {
+        assert_eq!(with_deck(&built).0.deck_button(), button);
+    }
+}

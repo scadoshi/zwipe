@@ -126,14 +126,19 @@ pub fn DeckListHintDialog(open: Signal<bool>, title_on_page: bool) -> Element {
 }
 
 /// The Add swipe hint for the pile `source` deals and the window: the narrow screen's dock holds
-/// the eye and the deck count, the wide page shows the details and the deck beside the card.
+/// the eye and the Deck button, which shows `deck`, and the wide page shows the details and the deck
+/// beside the card.
 #[component]
-pub fn AddCardsHintDialog(open: Signal<bool>, source: Source) -> Element {
+pub fn AddCardsHintDialog(
+    open: Signal<bool>,
+    source: Source,
+    deck: one_time::DeckButton,
+) -> Element {
     let layout = one_time::DeckLayout::at(use_wide()());
     rsx! {
         ContentHintDialog {
             open,
-            content: one_time::add_from(source, layout),
+            content: one_time::add_with(source, layout, deck),
             actions: guide_for_one_time(OneTimeHint::AddDeckCards),
         }
     }

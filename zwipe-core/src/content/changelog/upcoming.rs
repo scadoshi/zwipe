@@ -61,7 +61,7 @@ pub const UPCOMING: &[Release] = &[
             "On Remove, Undo after switching boards puts the card back on the board it came from and leaves the one you're on alone",
             "Add asks for a filter on a deck with no commander once it has the lands it wants, as it does before then",
             "After you change a deck's format, commander or land target, Add deals by the new one and keeps the rest of your filter",
-            "On Add, the ? over your Maybe cards shows only what works there",
+            "On Add, the ? shows only what works there, over your Maybe cards and on a deck with no fixed size",
             "On the web, the browser's Back asks before a drawer drops tags, a format or targets you haven't saved, instead of doing nothing",
             "On the web, one Back leaves a page you reloaded with a drawer open, instead of two",
             "On the web, a deck's page opens one hint at a time, so Back leaves without an extra press",
