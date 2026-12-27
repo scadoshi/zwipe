@@ -30,6 +30,9 @@ pub const FIRST_GHOSTS: usize = 5;
 /// ghosts fill the popup to the same scroll cap its decks do.
 pub const MOST_GHOSTS: usize = 12;
 
+/// The list's line, with a Retry, when the decks could not load and none are held.
+pub const LOAD_FAILED: &str = "Couldn't load your decks";
+
 /// The list's line when the user has no other deck.
 pub const NO_DECKS: &str = "No other decks yet";
 
