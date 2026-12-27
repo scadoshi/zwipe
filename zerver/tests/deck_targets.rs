@@ -229,6 +229,27 @@ async fn a_short_deck_serves_what_it_lacks_until_the_target_is_zero(pool: sqlx::
     assert_eq!(on_first_page(&app, &token, deck, "UTC", "Zzz").await, 0);
 }
 
+/// A half full deck with no ramp and no wipes is as far behind on both by share, but by 5 ramp and
+/// 2 wipes, so ramp fills the page. The wipes sort first by name, so equal pulls would put them
+/// ahead, and the page's one deep pool card may be a wipe.
+#[sqlx::test]
+async fn a_big_gap_serves_before_a_small_one(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool.clone());
+    let commander = lift_commander();
+    let commander_ids = ids(&commander);
+    let filler = card("Held Forest").type_line("Basic Land");
+    let filler_ids = ids(&filler);
+    let mut fixtures = vec![commander, filler];
+    fixtures.extend((1..=4).map(|i| card(&format!("Aaa{i:02}")).categories(&["wipe"])));
+    fixtures.extend((1..=40).map(|i| card(&format!("Zzz{i:02}")).categories(&["ramp"])));
+    seed_cards(&pool, &fixtures).await;
+    let (token, deck) = synergy_deck(&app, &pool, commander_ids).await;
+    half_fill(&pool, deck, filler_ids).await;
+
+    assert!(on_first_page(&app, &token, deck, "UTC", "Aaa").await <= 1);
+    assert!(on_first_page(&app, &token, deck, "UTC", "Zzz").await >= 24);
+}
+
 /// Lands carry no role, so their own count lifts them: a half full deck with none serves them on
 /// its first page, until its land target is 0.
 #[sqlx::test]

@@ -209,7 +209,7 @@ where
             .collect())
     }
 
-    /// What `profile`'s deck is short on, and which roles today's swipes in it lean toward, in
+    /// How hard what `profile`'s deck is short on pulls, and which roles today's swipes in it lean toward, in
     /// `zone`'s day. A read that fails counts as nothing to steer by.
     async fn role_lifts(
         &self,
@@ -237,7 +237,7 @@ where
                 BTreeMap::new()
             }
         };
-        (shortfalls, leans)
+        (role_lifts::pulls(profile, &shortfalls), leans)
     }
 
     /// The set names a user's Universes Beyond exceptions let through when their setting hides

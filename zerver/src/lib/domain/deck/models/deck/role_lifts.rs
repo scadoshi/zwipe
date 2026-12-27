@@ -16,6 +16,10 @@ pub const SWIPE_WINDOW: usize = 50;
 /// Swipes a role needs before its own add rate outweighs the window's.
 const LEAN_SHRINK: f64 = 10.0;
 
+/// Missing cards at which a gap pulls with its whole share. A target of 3 is far behind in share
+/// when only 2 cards are missing, so a gap under this many pulls less.
+const FULL_PULL_CARDS: f64 = 6.0;
+
 /// The size a deck builds toward when its format names none.
 const DEFAULT_DECK_SIZE: u32 = 100;
 
@@ -50,8 +54,9 @@ pub struct DeckSwipe {
     pub roles: Vec<String>,
 }
 
-/// How far a deck is behind on each kind of card it has a target for, 0 to 1. A kind that is on
-/// pace is left out.
+/// How far a deck is behind on each kind of card it has a target for, 0 to 1: the share missing
+/// from [`shortfalls`], or how hard that gap pulls from [`pulls`]. A kind that is on pace is left
+/// out.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Shortfalls {
     /// Behind on lands.
@@ -105,6 +110,33 @@ fn shortfall(target: i32, held: i64, fullness: f64) -> f64 {
     }
     let target = f64::from(target);
     ((target * fullness - count(held)) / target).clamp(0.0, 1.0)
+}
+
+/// How hard each gap in `short` pulls on the swipe pile, 0 to 1: the share missing, less when that
+/// share is only a few cards. `profile` is the one `short` was measured from.
+///
+/// Every gap keeps some pull, so a kind in `short` is still in the result.
+#[must_use]
+pub fn pulls(profile: &DeckProfile, short: &Shortfalls) -> Shortfalls {
+    let roles = TargetRole::ALL
+        .into_iter()
+        .filter_map(|role| {
+            let slug = role.card_role().to_string();
+            let share = short.roles.get(&slug).copied()?;
+            Some((slug, pull(share, profile.role_target(role))))
+        })
+        .collect();
+    Shortfalls {
+        lands: pull(short.lands, profile.effective_land_target()),
+        roles,
+    }
+}
+
+/// The pull of a gap of `share` of `target`: all of `share` from [`FULL_PULL_CARDS`] missing cards
+/// up, and below that `share` times the square of how near the gap comes to that many.
+fn pull(share: f64, target: Option<i32>) -> f64 {
+    let missing = share * f64::from(target.unwrap_or(0));
+    share * (missing / FULL_PULL_CARDS).clamp(0.0, 1.0).powi(2)
 }
 
 /// A card count as a float. Decks hold far fewer cards than `i32::MAX`, where it stops.
@@ -273,6 +305,63 @@ mod tests {
 
         deck.removal_target = Some(6);
         near(shortfalls(&deck, &held).roles["removal"], 0.5);
+    }
+
+    #[test]
+    fn a_gap_of_a_few_cards_pulls_less_than_a_big_one() {
+        // At 60 of 100 cards with none of either, both are 0.6 short: 6 ramp and 1.8 wipes.
+        let deck = profile("commander");
+        let short = shortfalls(&deck, &counts(60, 23, &[("draw", 6), ("removal", 5)]));
+        near(short.roles["ramp"], short.roles["wipe"]);
+        let pulls = pulls(&deck, &short);
+        near(pulls.roles["ramp"], 0.6);
+        near(pulls.roles["wipe"], 0.6 * 0.3 * 0.3);
+    }
+
+    #[test]
+    fn nothing_missing_pulls_nothing() {
+        let deck = profile("commander");
+        let full = counts(
+            100,
+            37,
+            &[("ramp", 10), ("draw", 10), ("removal", 8), ("wipe", 3)],
+        );
+        assert!(pulls(&deck, &shortfalls(&deck, &full)).is_empty());
+        assert!(pulls(&deck, &Shortfalls::default()).is_empty());
+    }
+
+    #[test]
+    fn more_missing_never_pulls_less() {
+        let deck = profile("commander");
+        for role in TargetRole::ALL {
+            let slug = role.card_role().to_string();
+            let target = i64::from(deck.role_target(role).unwrap());
+            let mut last = 0.0;
+            for held in (0..target).rev() {
+                let short = shortfalls(&deck, &counts(100, 37, &[(slug.as_str(), held)]));
+                let pull = pulls(&deck, &short).roles[&slug];
+                assert!(
+                    pull > last && pull <= short.roles[&slug],
+                    "{slug} holding {held}: {pull} after {last}"
+                );
+                last = pull;
+            }
+        }
+    }
+
+    #[test]
+    fn a_big_land_gap_keeps_its_whole_pull() {
+        let deck = profile("commander");
+        let pull = |held: i64| {
+            let short = shortfalls(&deck, &counts(100, held, &[]));
+            (short.lands, pulls(&deck, &short).lands)
+        };
+        for held in [0, 20, 31] {
+            let (share, pull) = pull(held);
+            near(pull, share);
+        }
+        let (share, pull) = pull(34);
+        near(pull, share / 4.0);
     }
 
     #[test]

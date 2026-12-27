@@ -148,10 +148,11 @@ const W_ORACLE_TAG: f64 = 0.20;
 /// revert lever).
 const W_STEER: f64 = 0.12;
 
-/// Weight of what the deck is short on: a card takes the worst shortfall (0..1) among its roles
-/// and, for a land, the land count, times this. A half full deck with none of a role is 0.5 short
-/// on it, a lift of 0.25, just above `W_ORACLE_TAG`; a deck a card or two behind sees far less.
-/// The worst one rather than the sum, so a card filling two gaps doesn't jump the pile. The term
+/// Weight of what the deck is short on: a card takes the strongest pull (0..1) among its roles
+/// and, for a land, the land count, times this. A deck at 60 of 100 cards with no ramp is 6 cards
+/// and 0.6 short on it, a lift of 0.3, above `W_ORACLE_TAG`. With no wipes it is 0.6 short too, but
+/// by 2 cards, a lift of about 0.03.
+/// The strongest one rather than the sum, so a card filling two gaps doesn't jump the pile. The term
 /// is dormant when the deck is on pace, and `0.0` disables it exactly.
 const W_SHORT: f64 = 0.5;
 
@@ -1934,7 +1935,7 @@ impl CardRepository for MyPostgres {
         // anchor below the scored floor, see UNSCORED_ANCHOR) plus the lifts.
         let short = shortfalls.filter(|short| !short.is_empty());
         let leans = role_leans.filter(|leans| !leans.is_empty());
-        // The land shortfall, the role shortfalls and the role leans, when either term is live.
+        // The land pull, the role pulls and the role leans, when either term is live.
         let lifts = (short.is_some() || leans.is_some()).then(|| {
             let short = short.cloned().unwrap_or_default();
             let leans = leans.cloned().unwrap_or_default();
