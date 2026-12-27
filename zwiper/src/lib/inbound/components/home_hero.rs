@@ -4,7 +4,7 @@
 use std::time::Duration;
 
 use chrono::{DateTime, Utc};
-use components::{CountsStrip, StatsStripGhost};
+use components::MyCounts;
 use dioxus::prelude::*;
 use uuid::Uuid;
 use web_time::Instant;
@@ -93,31 +93,22 @@ fn backdated(fetched_at: Instant) -> Instant {
 
 /// The signed-in user's counters from the cache above the router, fetched
 /// while `scope` is [`CountScope::JustMe`] and the copy is missing, another
-/// user's or older than `COUNTS_FRESH`, and whether the last fetch failed. A
-/// failed fetch is only logged.
+/// user's or older than `COUNTS_FRESH`, and once a fetch failed with no copy to
+/// show, what fetches them again.
 fn use_my_counts(
     scope: Signal<CountScope>,
     screen: Screen,
-) -> (Option<HttpLifetimeCounters>, bool) {
+) -> (Option<HttpLifetimeCounters>, Option<Callback<()>>) {
     let session: Signal<Option<Session>> = use_context();
     let mut cache: Signal<Option<CachedMyCounts>> = use_context();
     let mut failed = use_signal(|| false);
     let authed = use_authed(screen);
     let user_id = session.peek().as_ref().map(|s| s.user.id);
-    use_effect(move || {
-        if scope() != CountScope::JustMe {
-            return;
-        }
+    let fetch = use_callback(move |(): ()| {
         let Some(user_id) = user_id else {
             return;
         };
-        let fresh = cache
-            .peek()
-            .as_ref()
-            .is_some_and(|c| c.user_id == user_id && c.fetched_at.elapsed() < COUNTS_FRESH);
-        if fresh {
-            return;
-        }
+        failed.set(false);
         spawn(async move {
             if let Some(metrics) = authed
                 .run_quiet("my_metrics", |c, s| async move { c.my_metrics(&s).await })
@@ -128,18 +119,30 @@ fn use_my_counts(
                     metrics,
                     fetched_at: Instant::now(),
                 }));
-                failed.set(false);
             } else {
                 failed.set(true);
             }
         });
+    });
+    use_effect(move || {
+        if scope() != CountScope::JustMe {
+            return;
+        }
+        let fresh = cache
+            .peek()
+            .as_ref()
+            .is_some_and(|c| Some(c.user_id) == user_id && c.fetched_at.elapsed() < COUNTS_FRESH);
+        if !fresh {
+            fetch.call(());
+        }
     });
     let mine = cache
         .read()
         .as_ref()
         .filter(|c| Some(c.user_id) == user_id)
         .map(|c| c.metrics.clone());
-    (mine, failed())
+    let retry = (failed() && mine.is_none()).then_some(fetch);
+    (mine, retry)
 }
 
 /// The three figures in the strip's order, `None` while a count is out.
@@ -171,40 +174,15 @@ fn my_figures(metrics: Option<&HttpLifetimeCounters>) -> Vec<(Option<u64>, &'sta
     )
 }
 
-/// The Activity screen's header: the user's own counters as Home's counts
-/// line, unboxed, with a plain note under it, "Only me, live" once they come
-/// from this launch. Shares Home's cached copy, so coming from Home's "Only me"
-/// has them at once. The strip is a ghost until `ready`, which the screen
-/// sets when the rest of it lands, so the counts land together with it;
-/// they are fetched meanwhile all the same.
+/// The Activity screen's header, [`MyCounts`], over the user's own counters. Shares Home's cached
+/// copy, so coming from Home's "Only me" has them at once. They are fetched while it waits for
+/// `ready`, which the screen sets when the rest of it lands, all the same.
 #[component]
 pub fn MyCountsPanel(ready: bool) -> Element {
     let scope = use_signal(|| CountScope::JustMe);
-    let (mine, failed) = use_my_counts(scope, Screen::Activity);
-    let shown = mine.as_ref().filter(|_| ready);
-    let live = shown.is_some();
-    // Counts that could not be fetched settle on zeros with the rest of the screen, untagged.
-    let strip = if shown.is_none() && ready && failed {
-        figures(Some(0), Some(0), Some(0))
-    } else {
-        my_figures(shown)
-    };
+    let (mine, on_retry) = use_my_counts(scope, Screen::Activity);
     rsx! {
-        div { class: "home-counts",
-            if ready {
-                CountsStrip {
-                    figures: strip,
-                    source: rsx! {
-                        span { class: "stats-note", {zwipe_ui::home::Scope::OnlyMe.source_note(live)} }
-                    },
-                }
-            } else {
-                StatsStripGhost {
-                    labels: strip.iter().map(|(_, label)| *label).collect::<Vec<_>>(),
-                    note: zwipe_ui::home::Scope::OnlyMe.source_note(true),
-                }
-            }
-        }
+        MyCounts { live: mine.is_some(), figures: my_figures(mine.as_ref()), ready, on_retry }
     }
 }
 

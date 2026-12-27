@@ -389,7 +389,7 @@ fn signed_out_home_asks_only_for_what_needs_no_session() {
 }
 
 #[test]
-fn you_settles_on_zeros_when_its_counts_fail() {
+fn your_figures_are_zeros_behind_the_failure_until_they_load() {
     let (mut state, effects) = load(cold());
     let ticket = ticket_of(&effects, my_counts_ticket);
     let _ = state.update(Action::MyCountsFailed { ticket });

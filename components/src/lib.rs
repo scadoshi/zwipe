@@ -156,6 +156,7 @@ mod menu_section;
 mod mode_switch;
 mod more_ghost_rows;
 mod more_menu;
+mod my_counts;
 mod no_match;
 mod opening;
 mod opening_art;
@@ -360,6 +361,7 @@ pub use menu_section::MenuSection;
 pub use mode_switch::ModeSwitch;
 pub use more_ghost_rows::MoreGhostRows;
 pub use more_menu::{MORE_DOTS, MORE_OPTIONS, MoreMenu, MoreMenuGhost, MoreMenuItem};
+pub use my_counts::MyCounts;
 pub use no_match::{CLEAR_FILTERS, NoMatch};
 pub use opening::{
     Input as OpeningInput, Motion as OpeningMotion, Opening, OpeningContext, OpeningState,
