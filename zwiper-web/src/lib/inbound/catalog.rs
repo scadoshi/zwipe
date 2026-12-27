@@ -59,8 +59,8 @@ impl CatalogCache {
     }
 
     /// Fetches the deck tag catalog when it needs it, through the authed
-    /// facade since the list needs a session. Quiet: the picker shows
-    /// `No results` until it loads, as in the app.
+    /// facade since the list needs a session. Quiet: the picker says it failed,
+    /// with Retry.
     pub fn ensure_deck_tags(mut self, authed: Authed) {
         if !self.0.write().deck_tags.claim(Utc::now()) {
             return;

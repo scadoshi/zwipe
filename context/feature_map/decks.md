@@ -54,7 +54,7 @@ Routes: web `/decks/new`; app `Router::CreateDeck` at `/deck/create`. Purpose: a
 | deck-new.slot.key | `↑` `↓` and `Enter` in a slot field | Move through the result chips (wrapping) and pick the lit one, else the top one | web | - |
 | deck-new.power | Power level option buttons | Picks the power level; tapping the picked one clears it | both | - |
 | deck-new.power.clear | × on the Power level label row | Clears the power level | both | - |
-| deck-new.deck-tags | Deck tags field | Opens the Deck tags picker; the count shows picks against the cap | both | - |
+| deck-new.deck-tags | Deck tags field | Opens the Deck tags picker, which says "Couldn't load deck tags" with Retry when its list can't load; the count shows picks against the cap | both | - |
 | deck-new.oracle-tags | Oracle tags field | Opens the Oracle tags picker, which says "Couldn't load Oracle tags" with Retry when its list can't load | both | - |
 | deck-new.tags.remove | × on a picked tag chip in a tag field | Removes that tag | both | - |
 | deck-new.tags.clear | × on a tag field's label row | Clears all of that field's tags | both | - |

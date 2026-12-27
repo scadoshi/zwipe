@@ -92,7 +92,7 @@ pub const UPCOMING: &[Release] = &[
             "On Vantablack, menus, drawers, dialogs and notices have a faint edge",
             "On narrow screens, the card search on the web and zwipe.net sits in the header's corner when there is no back arrow",
             "The web's open card search keeps clear of the nav links when the window is resized",
-            "Playstyle, Activity, Home's counts, This week, Send to, swiping commanders from Maybe, swiping a set or a search, the Oracle tag list, a deck's Oracle tags picker and Settings in the app have a Retry when they can't load, with no notice repeating it, as on Decks, Home and Commanders",
+            "Playstyle, Activity, Home's counts, This week, Send to, swiping commanders from Maybe, swiping a set or a search, the Oracle tag list, a deck's tag pickers and Settings in the app have a Retry when they can't load, with no notice repeating it, as on Decks, Home and Commanders",
             "Leaving a screen while one of its dialogs is open closes the dialog instead of crashing the app",
             "Activity's loading screen has the same shape as the page that replaces it",
             "Opening a deck on a phone, what's under its name and commander moves little or not at all as it loads",
