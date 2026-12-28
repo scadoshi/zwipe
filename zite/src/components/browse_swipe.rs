@@ -13,9 +13,9 @@ use components::swipe_stack::{
     Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    CardDetailsSheet, CardGhost, CardSkeleton, DockButtonGhost, DockEye, DockedDetails, LastRow,
-    MeldSource, PanelSide, PrintingSheet, Remount, SwipePanel, SwipePile, focus_card_search,
-    share_face, turn_face, use_details_eye, use_wide,
+    CardDetailsSheet, CardGhost, DockButtonGhost, DockEye, DockedDetails, LastRow, MeldSource,
+    PanelSide, PrintingSheet, Remount, SwipePanel, SwipePile, focus_card_search, share_face,
+    turn_face, use_details_eye, use_wide,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -154,7 +154,7 @@ pub(crate) fn BrowseSwipe(
                         failed: view.failed,
                         on_back_one: move |()| on_back_one.call(()),
                         on_retry: move |()| on_retry.call(()),
-                        loading: rsx! { CardSkeleton {} },
+                        loading: rsx! { CardGhost {} },
                         end: rsx! { CardGhost { note: browse::END.to_owned() } },
                         stack: rsx! {
                             SwipeStack {

@@ -73,7 +73,7 @@ pub const UPCOMING: &[Release] = &[
             "On the web, a search counts in Activity even when you close or reload the page right after it",
             "On the web, one Back leaves a page you reloaded with a drawer open, instead of two",
             "A deck's page opens one hint at a time, so Back leaves without an extra press",
-            "On zwipe.net, a link to swipe a set opens with its heading already in place, and the logo on the home page no longer slips down as the page loads",
+            "On zwipe.net, a link to swipe a set opens with its heading and its card's gray shape already in place, and the logo on the home page no longer slips down as the page loads",
             "On the web and zwipe.net, a card's Decks and Swipes headings light up across the whole width you can press",
             "On the web, a card's keys work while its details are open on its page and in an Oracle tag's examples",
             "On a phone, Activity's bars have more room, role names always show whole, and pressing an Oracle tag too long for its row shows its full name",

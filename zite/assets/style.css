@@ -1943,12 +1943,6 @@ nav > .zite-nav-back .app-nav-back-icon {
     display: none;
 }
 
-/* The app draws the card's ghost again as it starts, so on a swipe link the shape shows whole
-   both times rather than fading in twice. */
-.placed .zite-swipe .skeleton-card {
-    animation: none;
-}
-
 @media (max-width: 60rem) {
     .swipe-link .zite-screen:not(.zite-set-swipe) > .screen-title {
         visibility: hidden;

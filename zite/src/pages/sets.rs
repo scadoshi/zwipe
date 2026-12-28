@@ -8,7 +8,7 @@ use components::deck_cursor::use_row_list_cursor;
 use components::hint::{ContentHintDialog, HintButton, HintHost, guide_for_one_time};
 use components::keys::{ShortcutsList, use_global_keys, use_offer_shortcuts, use_page_keys};
 use components::{
-    CardFilterPanel, CardSkeleton, DockFilter, LastRow, ScreenTitle, SetCardsGrid, SetFacts,
+    CardFilterPanel, CardGhost, DockFilter, LastRow, ScreenTitle, SetCardsGrid, SetFacts,
     SetFactsGhost, SetList, SetTitleGhost, focus_card_search, open_at_name, raise_toast,
     use_set_page_chips, use_toast,
 };
@@ -60,7 +60,8 @@ const OPENED_JS: &str =
 
 /// Swipe mode's column while its first card loads, in the page served for every set. The stylesheet
 /// shows it only under the mark `index.html` puts on a swipe link's page, so the card's shape
-/// stands where [`BrowseSwipe`] draws it before the app is up.
+/// stands where [`BrowseSwipe`] draws it before the app is up. It is [`CardGhost`](fn@CardGhost), sized by the
+/// card's own rules, so the first card takes its box exactly.
 #[component]
 fn SwipeGhost() -> Element {
     rsx! {
@@ -68,7 +69,7 @@ fn SwipeGhost() -> Element {
             div { class: "zite-swipe-main",
                 div { class: "form-container web-set-swipe",
                     LastRow { said: None }
-                    CardSkeleton {}
+                    CardGhost {}
                 }
             }
         }
