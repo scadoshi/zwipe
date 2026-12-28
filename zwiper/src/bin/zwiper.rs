@@ -10,6 +10,7 @@ use zwipe_core::domain::logo;
 use zwipe_core::domain::user::settings::GameColors;
 use zwiper::config::Config;
 use zwiper::inbound::components::auth::session_upkeep;
+use zwiper::inbound::components::hint_dialog::OpenHint;
 use zwiper::inbound::components::navigation::deck_opener::DeckOpener;
 use zwiper::inbound::components::navigation::leave_guard::GuardedHistory;
 use zwiper::inbound::components::navigation::menu::MenuOpen;
@@ -162,6 +163,8 @@ fn App() -> Element {
     let upgrade_required = session_upkeep::spawn_upkeeper();
     let dialogs = use_dialog_host();
     use_context_provider(|| dialogs);
+    // The hint now open, so one that opens itself never covers another.
+    use_context_provider(|| OpenHint(Signal::new(None)));
     // The screen the toast stack is told about, moved as each route lands.
     let screen = use_signal(String::new);
     // The session's writes whose answer was lost, for every screen's run_write.

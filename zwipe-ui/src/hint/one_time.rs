@@ -261,6 +261,18 @@ pub fn add_for_dock(
     hint
 }
 
+/// The one hint a visit to a deck's page opens once its deck is in: the cards' while the deck
+/// `has_cards`, else the page's own welcome, each only if the user hasn't `seen` it. The other
+/// waits for the next visit, so two never open at once.
+#[must_use]
+pub fn deck_page_hint(has_cards: bool, seen: impl Fn(OneTimeHint) -> bool) -> Option<OneTimeHint> {
+    let cards = has_cards.then_some(OneTimeHint::DeckCards);
+    cards
+        .into_iter()
+        .chain([OneTimeHint::FirstDeck])
+        .find(|hint| !seen(*hint))
+}
+
 /// The first-deck hint for the deck page's `layout`.
 #[must_use]
 pub fn first_deck(layout: DeckLayout) -> HintContent {

@@ -28,6 +28,7 @@ use zwipe_ui::deck::command_zone::Slot;
 use zwipe_ui::deck::targets;
 use zwipe_ui::deck::view::{DeckView, StatsProfile};
 use zwipe_ui::generation::Ticket;
+use zwipe_ui::hint::one_time;
 use zwipe_ui::screens::deck_cards;
 use zwipe_ui::screens::deck_view::{
     self, Action, Destination, Dialog, Drawer, Effect, MoreItem, Section, State,
@@ -104,6 +105,8 @@ pub(crate) struct Driver {
     session: Signal<Option<Session>>,
     client: Signal<ZwipeClient>,
     hint_open: Signal<bool>,
+    /// The model has offered the page's hint, and the deck isn't in yet to pick it.
+    hint_offered: Signal<bool>,
     dialogs: DeckDialogs,
     /// Whether Import's drawer is up.
     import_open: Signal<bool>,
@@ -200,13 +203,10 @@ impl Driver {
             Effect::FetchProfile { ticket, deck_id } => self.fetch_profile(ticket, deck_id),
             Effect::FetchDeck { ticket, deck_id } => self.fetch_deck(ticket, deck_id),
             Effect::FetchCommander { ticket, card } => self.fetch_commander(ticket, card),
-            Effect::OfferHint(hint) => {
-                hint_dialog::open_and_record_hint(
-                    hint.key(),
-                    self.session,
-                    self.client,
-                    self.hint_open,
-                );
+            // The deck, once in, says which hint the visit opens.
+            Effect::OfferHint(_) => {
+                let mut offered = self.hint_offered;
+                offered.set(true);
             }
             Effect::RecordUndo { deck_id, action } => {
                 let mut store = self.undo_store;
@@ -616,17 +616,45 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
         session,
         client,
         hint_open: use_signal(|| false),
+        hint_offered: use_signal(|| false),
         dialogs: use_deck_dialogs(),
         import_open: use_signal(|| false),
         export_open: use_signal(|| false),
         opener: use_context(),
         undo_store: use_context(),
     };
-    // First-deck tour: opens once per account when the model offers it on
-    // the first Load; the header "?" reopens it on demand.
+    // First-deck tour: opens once per account, on a visit the Cards have no
+    // hint of their own for; the header "?" reopens it on demand.
     let mut first_deck_hint_open = driver.hint_open;
     // The Cards layer stays up until its closing animation ends.
     let cards_layer = use_layer_presence(DeckView::of_route(view) == DeckView::Cards);
+    use_effect(move || {
+        let mut offered = driver.hint_offered;
+        if !offered() {
+            return;
+        }
+        let model = driver.model.read();
+        let Some(deck) = model.deck() else {
+            return;
+        };
+        offered.set(false);
+        // The Cards open their own hint, once they have a card to list.
+        let has_cards = cards_layer.shown() && !deck.entries.is_empty();
+        let seen = |hint: OneTimeHint| {
+            let session = session.peek();
+            session
+                .as_ref()
+                .is_none_or(|s| s.user.has_seen_hint(hint.key()))
+        };
+        if one_time::deck_page_hint(has_cards, seen) == Some(OneTimeHint::FirstDeck) {
+            hint_dialog::open_and_record_hint(
+                OneTimeHint::FirstDeck.key(),
+                session,
+                client,
+                first_deck_hint_open,
+            );
+        }
+    });
     // While the Cards cover the Profile it is gone, and it comes back as if entered fresh
     // (screen_return): its featured row deals again, and its entrances, off while covered
     // (`profile-covered` in magic.css), start in the frame it shows.

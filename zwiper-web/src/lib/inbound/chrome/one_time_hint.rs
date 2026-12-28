@@ -13,6 +13,7 @@ use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 pub use zwipe_core::domain::user::models::hints::OneTimeHint;
+pub use zwipe_ui::hint::one_time::deck_page_hint;
 use zwipe_ui::hint::{SwipeSelectMode, one_time};
 use zwipe_ui::screens::add_cards::Source;
 
@@ -36,17 +37,6 @@ pub fn has_seen(session: Signal<Option<Session>>, hint: OneTimeHint) -> bool {
         .peek()
         .as_ref()
         .is_none_or(|s| s.user.has_seen_hint(hint.key()))
-}
-
-/// The one hint a visit to a deck's page opens once its deck is in: the cards' while the deck
-/// `has_cards`, else the page's own welcome, each only if the user hasn't `seen` it. The other
-/// waits for the next visit, so two never open at once.
-pub fn deck_page_hint(has_cards: bool, seen: impl Fn(OneTimeHint) -> bool) -> Option<OneTimeHint> {
-    let cards = has_cards.then_some(OneTimeHint::DeckCards);
-    cards
-        .into_iter()
-        .chain([OneTimeHint::FirstDeck])
-        .find(|hint| !seen(*hint))
 }
 
 /// Opens `open` and records `hint` as shown, unless there is no session or

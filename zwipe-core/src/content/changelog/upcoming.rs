@@ -72,7 +72,7 @@ pub const UPCOMING: &[Release] = &[
             "On the web, the browser's Back asks before a drawer drops tags, a format or targets you haven't saved, instead of doing nothing",
             "On the web, a search counts in Activity even when you close or reload the page right after it",
             "On the web, one Back leaves a page you reloaded with a drawer open, instead of two",
-            "On the web, a deck's page opens one hint at a time, so Back leaves without an extra press",
+            "A deck's page opens one hint at a time, so Back leaves without an extra press",
             "On zwipe.net, a link to swipe a set opens with its heading already in place, and the logo on the home page no longer slips down as the page loads",
             "On the web and zwipe.net, a card's Decks and Swipes headings light up across the whole width you can press",
             "On the web, a card's keys work while its details are open on its page and in an Oracle tag's examples",
