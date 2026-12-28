@@ -1252,6 +1252,31 @@
    "body": {}
   },
   {
+   "name": "tune status",
+   "method": "GET",
+   "route": "/api/tune/status",
+   "path": "/api/tune/status",
+   "as": "tester"
+  },
+  {
+   "name": "tune cuts, with Tune off",
+   "method": "POST",
+   "route": "/api/deck/{deck_id}/tune/cuts",
+   "path": "/api/deck/{{deck}}/tune/cuts",
+   "as": "tester"
+  },
+  {
+   "name": "tune event on a run that doesn't exist",
+   "method": "POST",
+   "route": "/api/tune/runs/{run_id}/events",
+   "path": "/api/tune/runs/00000000-0000-0000-0000-000000000000/events",
+   "as": "tester",
+   "body": {
+    "scryfall_data_id": "00000000-0000-0000-0000-000000000000",
+    "action": "keep"
+   }
+  },
+  {
    "name": "log out",
    "method": "POST",
    "route": "/api/auth/logout",
