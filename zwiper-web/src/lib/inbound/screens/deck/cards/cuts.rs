@@ -14,7 +14,7 @@ use components::keys::use_undo_key;
 use components::swipe_stack::{
     Swipe, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
-use components::tune::{RUN_STEPS, ReasonBubble, ReasonCharts, ReasonGhost, ReasonModal};
+use components::tune::{CutsStop, RUN_STEPS, ReasonBubble, ReasonCharts, ReasonGhost, ReasonModal};
 use components::{
     CUTS_LABELS, CardGhost, DeckDrawerSheet, DeckOpener, DockEye, LoadFailed, RootModel,
     share_face, use_back_online, use_details_eye, use_mounted,
@@ -165,22 +165,6 @@ impl Driver {
 pub fn TuneCuts(deck_id: Uuid) -> Element {
     rsx! {
         components::Remount { id: "{deck_id}", TuneCutsFor { deck_id } }
-    }
-}
-
-/// A stop or the end in the card's place: `heading`, and one button that calls `on_action`.
-#[component]
-fn CutsStop(heading: String, action: &'static str, on_action: EventHandler<()>) -> Element {
-    rsx! {
-        div { class: "cuts-stop",
-            h2 { "{heading}" }
-            button {
-                r#type: "button",
-                class: "btn",
-                onclick: move |_| on_action.call(()),
-                {action}
-            }
-        }
     }
 }
 
