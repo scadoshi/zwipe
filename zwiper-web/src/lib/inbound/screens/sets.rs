@@ -102,6 +102,7 @@ pub fn Sets() -> Element {
     rsx! {
         ScreenFrame {
             title: set_list::TITLE.to_owned(),
+            rows_in: listed(),
             on_hint: move |()| hint_again.set(true),
             div { class: "screen-content content-enter",
                 SetList {

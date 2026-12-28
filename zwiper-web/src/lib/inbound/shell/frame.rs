@@ -155,6 +155,8 @@ fn is_open(route: &Route) -> bool {
 /// `title_action` is the title's button, after the `?` wherever the title is drawn.
 /// `title_ghost` says the screen is loading: the title shows as a bar its length wherever it is
 /// drawn, and names the tab in words.
+/// `rows_in` says the screen's list has its rows: the first ones it gets take their ghosts' place
+/// without easing in, and later ones, a new search's too, ease in.
 /// While `covered`, a screen of its own is over it (a form's picker on a
 /// phone): it is not painted, focused or tapped, and when the cover comes
 /// off its entrances run again, as a route coming back would.
@@ -169,9 +171,14 @@ pub fn ScreenFrame(
     #[props(default)] title_tail: Option<Element>,
     #[props(default)] title_action: Option<TitleAction>,
     #[props(default)] title_ghost: bool,
+    #[props(default)] rows_in: bool,
     children: Element,
 ) -> Element {
     let returns = use_screen_returns(covered);
+    let mut landed = use_hook(|| CopyValue::new(false));
+    if rows_in && !*landed.peek() {
+        landed.set(true);
+    }
     use_effect(move || {
         if returns() > 0 {
             replay_entrances(FRAME_ROOT);
@@ -208,6 +215,7 @@ pub fn ScreenFrame(
         document::Title { "{title} | Zwipe" }
         div {
             class: if covered { "screen web-screen web-scroll-screen {UNDER_LAYER}" } else { "screen web-screen web-scroll-screen" },
+            class: if *landed.peek() { "rows-land" },
             "inert": covered.then_some(""),
             // A titled screen draws its own h1, with the `?` after it from the
             // shell's ScreenHint; the header draws a section's while it carries it.

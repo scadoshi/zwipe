@@ -163,6 +163,7 @@ pub fn DeckList() -> Element {
     rsx! {
         ScreenFrame {
             title: "Decks",
+            rows_in: show_rows,
             on_hint: move |()| {
                 let mut hint_open = hint_open;
                 hint_open.set(true);

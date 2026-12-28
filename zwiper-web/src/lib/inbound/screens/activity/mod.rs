@@ -119,6 +119,7 @@ pub fn Activity() -> Element {
     rsx! {
         ScreenFrame {
             title: "Activity",
+            rows_in: activity.read().is_some(),
             on_hint: move |()| hint_again.set(true),
             div {
                 class: "screen-content",

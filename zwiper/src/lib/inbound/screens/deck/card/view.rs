@@ -1280,7 +1280,7 @@ pub fn View(deck_id: Uuid) -> Element {
 
                 div { class: "screen-content",
 
-                div { class: "deck-cards-column", style: "max-width: 40rem; width: 100%; padding: 0 var(--space-4);",
+                div { class: if loaded { "deck-cards-column rows-land" } else { "deck-cards-column" }, style: "max-width: 40rem; width: 100%; padding: 0 var(--space-4);",
                     // The deck's name with its `?` and More menu over its facts, then the switch
                     // to the deck's Profile, which pushes its route so the OS back returns here.
                     if let Some(facts) = facts {

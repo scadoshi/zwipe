@@ -9,10 +9,24 @@
     margin-right: var(--space-1);
 }
 
+/* A list's first rows take its ghosts' place in full: a `row-enter` inside a container that just
+   got `rows-land` starts from its end state. After the longest row's delay and ease the container
+   lets go, and a row that comes in later, from a chip, a sort or a search, eases in. */
+.rows-land {
+    --rows-landing: 1;
+    animation: rows-land 0s 0.7s forwards;
+}
+
+@keyframes rows-land {
+    to {
+        --rows-landing: 0;
+    }
+}
+
 @keyframes row-enter {
     from {
-        opacity: 0;
-        transform: translateY(-2px);
+        opacity: var(--rows-landing, 0);
+        transform: translateY(calc(-2px * (1 - var(--rows-landing, 0))));
     }
     to {
         opacity: 1;
