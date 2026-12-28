@@ -14,14 +14,19 @@ use crate::LoadFailed;
 const DAYS: usize = 7;
 
 /// The week chart for `week`: the chart, its ghost while the week loads, the failure with
-/// `on_retry` when none is held, or nothing at all signed out.
+/// `on_retry` when none is held, or nothing at all signed out. The ghost has the key's shape when
+/// `ghost_key`, which is for a week expected to have a swipe.
 #[component]
-pub fn HomeWeek(week: WeekView, #[props(default)] on_retry: Option<EventHandler>) -> Element {
+pub fn HomeWeek(
+    week: WeekView,
+    #[props(default = true)] ghost_key: bool,
+    #[props(default)] on_retry: Option<EventHandler>,
+) -> Element {
     let loading = matches!(week, WeekView::Loading);
     let body = match week {
         WeekView::SignedOut => return rsx! {},
         WeekView::Loaded(totals) => chart(&totals),
-        WeekView::Loading => ghost(),
+        WeekView::Loading => ghost(ghost_key),
         WeekView::Failed => rsx! {
             LoadFailed {
                 message: home::WEEK_FAILED,
@@ -165,9 +170,9 @@ fn tone(outcome: Outcome) -> &'static str {
     }
 }
 
-/// The chart's ghost while the week loads: the line, seven slots with their letters and the key,
-/// each a bare shape in its place.
-fn ghost() -> Element {
+/// The chart's ghost while the week loads: the line, seven slots with their letters and, when
+/// `key`, the key, each a bare shape in its place.
+fn ghost(key: bool) -> Element {
     rsx! {
         div { class: "home-week-body", "aria-hidden": "true",
             div { class: "home-week-head",
@@ -181,7 +186,9 @@ fn ghost() -> Element {
                     }
                 }
             }
-            span { class: "skeleton-bar ghost-text home-week-key-ghost" }
+            if key {
+                span { class: "skeleton-bar ghost-text home-week-key-ghost" }
+            }
         }
     }
 }
@@ -308,6 +315,19 @@ mod tests {
             "no key without a swipe: {html}"
         );
         assert!(!html.contains("0 swipes"), "{html}");
+    }
+
+    #[test]
+    fn a_week_expected_to_have_no_swipe_loads_with_no_key() {
+        let ghost = |ghost_key| {
+            dioxus_ssr::render_element(rsx! {
+                HomeWeek { week: WeekView::Loading, ghost_key }
+            })
+        };
+        let without = ghost(false);
+        assert!(!without.contains("home-week-key"), "{without}");
+        assert!(without.contains("home-week-line-ghost"), "{without}");
+        assert!(ghost(true).contains("home-week-key-ghost"));
     }
 
     #[test]

@@ -28,7 +28,7 @@ use zwipe_ui::hint::HintTopic;
 use zwipe_ui::home::{Figures, Scope};
 use zwipe_ui::screens::home::{
     self, Action, Age, Cached, CachedFigures, DeckShape, Destination, Effect, Hand, HandCard,
-    HeldHand, KeptSections, SetCard, State,
+    HeldHand, KeptSections, KeptWeek, SetCard, State,
 };
 
 use crate::inbound::components::auth::authed::{Authed, use_authed};
@@ -665,6 +665,34 @@ fn remember_deck_shapes(user: Uuid, shapes: Vec<DeckShape>) {
     *kept = Some((user, shapes));
 }
 
+/// Whether the week had a swipe, as this launch last read it from or wrote it to the store, with its user, as [`KEPT_PLACES`] holds the places.
+static KEPT_WEEK: Mutex<Option<(Uuid, KeptWeek)>> = Mutex::new(None);
+
+/// Whether `user`'s week last had a swipe, from this launch's copy or else the store.
+fn remembered_week(user: Uuid) -> Option<KeptWeek> {
+    let mut kept = KEPT_WEEK.lock().ok()?;
+    if let Some((owner, week)) = *kept
+        && owner == user
+    {
+        return Some(week);
+    }
+    let week = hand_places_store::restored_week(user)?;
+    *kept = Some((user, week));
+    Some(week)
+}
+
+/// Remembers `week` as whether `user`'s had a swipe, for the next visit's loading chart.
+fn remember_week(user: Uuid, week: KeptWeek) {
+    let Ok(mut kept) = KEPT_WEEK.lock() else {
+        return;
+    };
+    if *kept == Some((user, week)) {
+        return;
+    }
+    hand_places_store::infallible_save_week(user, week);
+    *kept = Some((user, week));
+}
+
 /// Remembers `places` as the hand `user` was last dealt, for the next visit's loading hand.
 fn remember_places(user: Option<Uuid>, places: Vec<usize>) {
     let Ok(mut kept) = KEPT_PLACES.lock() else {
@@ -773,6 +801,7 @@ pub fn Home() -> Element {
     let kept = state.kept_sections();
     let kept_rows = state.kept_deck_rows();
     let kept_shapes = state.kept_deck_shapes();
+    let kept_week = state.kept_week();
     drop(state);
     use_effect(use_reactive!(|dealt| {
         if let Some(places) = dealt {
@@ -794,6 +823,18 @@ pub fn Home() -> Element {
             remember_deck_shapes(user, shapes);
         }
     }));
+    use_effect(use_reactive!(|kept_week| {
+        if let Some((user, week)) = session.peek().as_ref().map(|s| s.user.id).zip(kept_week) {
+            remember_week(user, week);
+        }
+    }));
+    // Whether the week loads with its key: as it last stood, or with one when none is remembered.
+    let week_key = use_hook(|| {
+        let user = session.peek().as_ref().map(|s| s.user.id);
+        let today = Local::now().date_naive();
+        user.and_then(remembered_week)
+            .is_none_or(|kept| kept.swiped_by(today))
+    });
     // The rows as they stood on the last visit, for this one's ghosts.
     let deck_shapes = use_hook(|| {
         let user = session.peek().as_ref().map(|s| s.user.id);
@@ -841,6 +882,7 @@ pub fn Home() -> Element {
                     explore,
                     play_style,
                     week,
+                    week_key,
                     sections,
                     hand_unplaced,
                     href: Callback::new(href),

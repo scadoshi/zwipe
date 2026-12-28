@@ -8,6 +8,7 @@
 mod tests;
 
 mod deck_shape;
+mod kept_week;
 
 use std::cmp::{Ordering, Reverse};
 
@@ -26,6 +27,7 @@ use zwipe_core::http::contracts::suggestions::{
 };
 
 pub use self::deck_shape::{DeckChip, DeckShape, deck_shapes_from_line, deck_shapes_line};
+pub use self::kept_week::KeptWeek;
 use crate::colors::{ColorCounts, Share};
 use crate::generation::{Generation, Ticket};
 use crate::home::{self, Figures, Scope, UserSource};
@@ -2626,6 +2628,14 @@ impl State {
             (None, true) => WeekView::Failed,
             (None, false) => WeekView::Loading,
         }
+    }
+
+    /// Whether this week had a swipe, for the client to remember, so the next Home's chart loads at the height it lands at. `None` until the week arrives on this visit.
+    #[must_use]
+    pub fn kept_week(&self) -> Option<KeptWeek> {
+        self.user?;
+        let week = self.week.as_ref().filter(|_| self.week_fresh)?;
+        Some(KeptWeek::of(&week.totals()))
     }
 
     /// Takes what the client remembers of the user's sections, and whether they were `active` since the session began. What a load holds already outweighs a remembered new account.

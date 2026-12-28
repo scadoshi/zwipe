@@ -1,6 +1,7 @@
 //! The places of the hand Home last dealt, the sections it had, how many
-//! rows its Recent decks stood and their shapes, kept across launches so the next launch loads
-//! in the shape it will settle in.
+//! rows its Recent decks stood and their shapes, and whether its week had a
+//! swipe, kept across launches so the next launch loads in the shape it will
+//! settle in.
 //!
 //! Same backends as [`count_scope_store`]: the keyring on Apple and desktop,
 //! a file in Android private storage. Never deleted on logout; the value
@@ -10,7 +11,7 @@
 
 use uuid::Uuid;
 use zwipe_ui::screens::home::{
-    DeckShape, KeptSections, deck_rows_from_line, deck_rows_line, deck_shapes_from_line,
+    DeckShape, KeptSections, KeptWeek, deck_rows_from_line, deck_rows_line, deck_shapes_from_line,
     deck_shapes_line, places_from_line, places_line,
 };
 
@@ -93,6 +94,32 @@ pub fn restored_deck_shapes(user: Uuid) -> Option<Vec<DeckShape>> {
     }
 }
 
+/// Saves `week` for `user`, logging errors instead of returning them.
+pub fn infallible_save_week(user: Uuid, week: KeptWeek) {
+    if let Err(e) = device_store::save(WEEK_KEY, week.line(user).as_bytes()) {
+        tracing::error!("failed to save whether the week had a swipe: {e}");
+    }
+}
+
+/// Whether `user`'s week last had a swipe, or none when nothing is saved,
+/// another user's is, or it cannot be read.
+pub fn restored_week(user: Uuid) -> Option<KeptWeek> {
+    match device_store::load(WEEK_KEY) {
+        Ok(bytes) => bytes.and_then(|b| week_from_stored(&b, user)),
+        Err(e) => {
+            tracing::error!("failed to load whether the week had a swipe: {e}");
+            None
+        }
+    }
+}
+
+/// Reads the week's stored form; anything unreadable is nothing.
+fn week_from_stored(bytes: &[u8], user: Uuid) -> Option<KeptWeek> {
+    std::str::from_utf8(bytes)
+        .ok()
+        .and_then(|line| KeptWeek::from_line(line, user))
+}
+
 /// Reads the shapes' stored form; anything unreadable is nothing.
 fn deck_shapes_from_stored(bytes: &[u8], user: Uuid) -> Option<Vec<DeckShape>> {
     std::str::from_utf8(bytes)
@@ -145,6 +172,12 @@ const DECK_SHAPES_KEY: device_store::Key = device_store::Key {
     file: "home_deck_shapes",
 };
 
+/// Where whether the week had a swipe is kept.
+const WEEK_KEY: device_store::Key = device_store::Key {
+    keyring: concat!(env!("CARGO_PKG_NAME"), "-home-week"),
+    file: "home_week",
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -192,6 +225,17 @@ mod tests {
             Some(shapes)
         );
         assert_eq!(deck_shapes_from_stored(&[0xff, 0xfe], user), None);
+    }
+
+    #[test]
+    fn a_week_reads_back_as_it_was_stored_for_its_user() {
+        let user = Uuid::from_u128(7);
+        let week = KeptWeek::from_line(&format!("{user}|2026-12-21|swiped"), user).unwrap();
+        assert_eq!(
+            week_from_stored(week.line(user).as_bytes(), user),
+            Some(week)
+        );
+        assert_eq!(week_from_stored(&[0xff, 0xfe], user), None);
     }
 
     #[test]

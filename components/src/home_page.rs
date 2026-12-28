@@ -31,7 +31,7 @@ use crate::{
 /// once when the featured card's countdown reaches zero.
 ///
 /// `deck_ghosts` is how many rows Recent decks loads as and `deck_shapes` what they stand like
-/// ([`HomeRecentDecks`]).
+/// ([`HomeRecentDecks`]). `week_key` is whether the week chart loads with its key ([`HomeWeek`]).
 ///
 /// `sections` says which of the counts, the colors bar and the week the user has anything for.
 /// One they have nothing for is left out and what follows takes its place; while that is unknown
@@ -50,6 +50,7 @@ pub fn HomePage(
     explore: Explore,
     play_style: PlayStyle,
     week: WeekView,
+    #[props(default = true)] week_key: bool,
     href: Callback<Destination, String>,
     on_hint: EventHandler,
     on_go: EventHandler<Destination>,
@@ -136,7 +137,7 @@ pub fn HomePage(
                     }
                 }
                 if has_activity {
-                    HomeWeek { week, on_retry: on_retry_week }
+                    HomeWeek { week, ghost_key: week_key, on_retry: on_retry_week }
                 }
                 div { class: "home-split-side",
                     HomeExplore { explore, href, on_go }

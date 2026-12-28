@@ -182,6 +182,26 @@ fn december(day: u32) -> NaiveDate {
     NaiveDate::from_ymd_opt(2026, 12, day).unwrap()
 }
 
+#[test]
+fn whether_the_week_had_a_swipe_is_kept_once_it_arrives() {
+    for (week, swiped) in [
+        (Vec::new(), false),
+        // Last Wednesday's.
+        (vec![outcome_day(9, [1, 0, 0, 0])], false),
+        (vec![outcome_day(14, [0, 1, 0, 0])], true),
+    ] {
+        let (mut state, effects) = load(cold());
+        assert_eq!(state.kept_week(), None, "not here yet");
+        let _ = state.update(Action::HomeLoaded {
+            ticket: ticket_of(&effects, home_ticket),
+            home: home_reply(week),
+        });
+        let kept = state.kept_week().expect("the week is here");
+        assert_eq!(kept.swiped_by(december(16)), swiped);
+        assert!(!kept.swiped_by(december(21)), "the next week's Monday");
+    }
+}
+
 /// One day's outcomes as the server sends them.
 fn outcome_day(day: u32, [added, skipped, maybed, removed]: [u64; 4]) -> HttpOutcomeDay {
     HttpOutcomeDay {
