@@ -87,9 +87,9 @@ async fn run() -> anyhow::Result<()> {
     let advisor: Option<Arc<dyn DeckAdvisor>> =
         if let Some(api_key) = &config.tune.anthropic_api_key {
             Some(Arc::new(Anthropic::new(
-                api_key,
+                api_key.clone(),
                 config.tune.model.clone(),
-            )?))
+            )))
         } else {
             tracing::info!("ANTHROPIC_API_KEY is unset: Tune is off");
             None

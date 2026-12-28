@@ -11,7 +11,6 @@ tower = { version = "0.5", features = ["util"] }   # ServiceExt::oneshot
 http-body-util = "0.1"                             # collect response bodies
 zwipe-client = { path = "../zwipe-client" }       # the reset check round trip
 tokio = { workspace = true, features = ["test-util"] } # paused time in unit tests
-anthropic = { version = "0.5.0", default-features = false, features = ["rustls", "test-util"] } # a mock HTTP client for the adapter's tests
 
 [lib]
 name = "zwipe"
@@ -70,5 +69,4 @@ flate2 = "1"
 clap = { version = "4.6", features = ["derive"] }   # zerver-admin's command line
 # Draws shared decks' preview images. Only the embedded fonts: no system font scan.
 resvg = { version = "0.49", default-features = false, features = ["text", "raster-images"] }
-anthropic = { version = "0.5.0", default-features = false, features = ["rustls"] }   # Tune asks Claude through the official SDK
 regex = "1"                                         # Tune finds a card's real cost in its rules text
