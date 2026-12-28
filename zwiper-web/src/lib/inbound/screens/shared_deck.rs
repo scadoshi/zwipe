@@ -490,7 +490,7 @@ fn SharedDeckView(
     };
     let facts = DeckFacts {
         cards: display_count,
-        off_size: false,
+        off_size: !zwipe_ui::deck::count_fits_format(deck.format, display_count),
         format: deck.format,
         power_level: deck.power_level,
         zone_names: zone
