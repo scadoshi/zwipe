@@ -8,7 +8,6 @@
 //! `Refresh`.
 
 use std::collections::HashMap;
-use std::future::Future;
 
 use components::icons::{DockIcon, REFRESH};
 use components::keys::{use_page_keys_through, use_undo_key};
@@ -17,34 +16,23 @@ use components::swipe_stack::{
 };
 use components::{
     CardGhost, DeckDrawerSheet, DeckOpener, DockButtonGhost, DockEye, DockFilter, FromRow,
-    LoadFailed, MeldSource, Mounted, PrintingsFace, RootModel, open_on_shown_face, share_face,
-    turn_face, use_back_online, use_details_eye, use_mounted,
+    LoadFailed, MeldSource, PrintingsFace, RootModel, open_on_shown_face, share_face, turn_face,
+    use_back_online, use_details_eye, use_mounted,
 };
 use dioxus::prelude::*;
-use dioxus::router::Navigator;
-use dioxus_primitives::toast::{ToastOptions, Toasts, use_toast};
+use dioxus_primitives::toast::use_toast;
 use uuid::Uuid;
-use zwipe_client::{ClientError, ZwipeClient};
-use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
-use zwipe_core::domain::deck::Board;
-use zwipe_core::http::contracts::deck_card::{HttpCreateDeckCard, HttpPatchDeckCard};
 use zwipe_ui::filter::draft::{self, SheetConfig};
 use zwipe_ui::filter::picker::Sources;
-use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::deck_cards;
 use zwipe_ui::screens::printing_sheet::PrintingsMode;
-use zwipe_ui::screens::remove_cards::{
-    self, Action, BoardFilter, Destination, Effect, State, Status,
-};
-use zwipe_ui::stack;
+use zwipe_ui::screens::remove_cards::{self, Action, BoardFilter, Effect, State, Status};
 use zwipe_ui::stores::filters::FilterScope;
-use zwipe_ui::stores::undo;
-use zwipe_ui::telemetry::SharedUsageBuffer;
 use zwipe_ui::telemetry::vocabulary::{DeckScreen, Screen};
-use zwipe_ui::write_repeat::WriteKey;
 
+use super::pile::{Chrome, Pile};
 use super::{SwipeDeckDrawer, SwipeDetails, confirm_out_loud, use_deck_drawer_place};
 use crate::inbound::card_filter::CardFilterPanel;
 use crate::inbound::card_stores::CardStores;
@@ -54,14 +42,11 @@ use crate::inbound::cards::card_info::{
 use crate::inbound::cards::printing_sheet::PrintingSheet;
 use crate::inbound::cards::swipe_confirm::{SwipeConfirm, use_swipe_confirm};
 use crate::inbound::cards::swipe_screen::{SwipeBottomRow, SwipeScreenBody};
-use crate::inbound::chrome::authed::{Authed, use_authed};
+use crate::inbound::chrome::authed::use_authed;
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, open_and_record_hint};
 use crate::inbound::chrome::shortcuts::{self, REMOVE_LABELS, Shortcut, ShortcutsScreen};
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
-use crate::inbound::chrome::toast;
-use crate::inbound::router::Route;
-use crate::inbound::screens::not_found::{DeckMissing, deck_missing};
-use crate::inbound::session::ensure_fresh::ensure_fresh;
+use crate::inbound::screens::not_found::DeckMissing;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
 
@@ -73,21 +58,10 @@ const ALL_SWIPES: [Swipe; 4] = [Swipe::Left, Swipe::Right, Swipe::Up, Swipe::Dow
 #[derive(Clone, Copy)]
 struct Driver {
     root: RootModel<State>,
-    /// Whether this screen is still up: once it goes, only the effects a landing write needs run.
-    mounted: Mounted,
-    navigator: Navigator,
-    toasts: Toasts,
+    /// The pile's writes, undo log and deck fetch.
+    pile: Pile<State>,
     confirm: SwipeConfirm,
-    authed: Authed,
-    session: Signal<Option<Session>>,
-    client: Signal<ZwipeClient>,
-    usage: Signal<SharedUsageBuffer>,
-    stores: CardStores,
-    /// The side the card on top enters from after an undo, until the stack says it is in.
-    entering: Signal<Option<stack::Direction>>,
     hint_open: Signal<bool>,
-    /// Whether the server has no such deck, which the screen then says in place of the swipes.
-    missing: Signal<bool>,
 }
 
 impl Driver {
@@ -96,304 +70,28 @@ impl Driver {
         let mut model = self.root.model;
         let effects = model.write().update(action);
         for effect in effects {
-            if self.mounted.get() || effect.outlives_screen() {
+            if self.pile.mounted.get() || effect.outlives_screen() {
                 self.perform(effect);
             }
         }
     }
 
-    /// Runs `write` and hands its answer to the model, even once the screen has gone; keyed by
-    /// deck and card so a card's writes reach the server in order.
-    fn write(self, deck_id: Uuid, card_id: Uuid, write: impl Future<Output = Action> + 'static) {
-        self.root.write(Some((deck_id, card_id)), async move {
-            self.dispatch(write.await);
-        });
-    }
-
     /// Performs one effect, feeding any answer back through [`Self::dispatch`].
-    #[expect(
-        clippy::too_many_lines,
-        reason = "a flat dispatch with one short arm per effect; the work lives in the methods it calls"
-    )]
     fn perform(self, effect: Effect) {
-        let Self {
-            navigator,
-            toasts,
-            confirm,
-            usage,
-            stores,
-            mut entering,
-            ..
-        } = self;
-        let mut undo = stores.undo;
-        match effect {
-            Effect::OfferHint(hint) => {
-                open_and_record_hint(hint, self.session, self.client, self.hint_open);
+        let Pile {
+            session, client, ..
+        } = self.pile;
+        match self
+            .pile
+            .perform(effect, move |action| self.dispatch(action))
+        {
+            Some(Chrome::Hint(hint)) => {
+                open_and_record_hint(hint, session, client, self.hint_open);
             }
-            Effect::FetchDeck { ticket, deck_id } => self.fetch_deck(ticket, deck_id),
-            Effect::DeleteDeckCard {
-                ticket,
-                deck_id,
-                card_id,
-            } => self.delete_card(ticket, deck_id, card_id),
-            Effect::MoveDeckCard {
-                ticket,
-                deck_id,
-                card_id,
-                to,
-            } => self.move_card(ticket, deck_id, card_id, to),
-            Effect::TakeUndo {
-                ticket,
-                deck_id,
-                claim,
-            } => {
-                let taken = undo.write().take_newest(deck_id, |a| claim.matches(a));
-                self.dispatch(Action::Taken { ticket, taken });
-            }
-            Effect::RestoreDeckCard {
-                ticket,
-                deck_id,
-                card,
-                board,
-                quantity,
-                mvp_at,
-                finish,
-            } => {
-                let request = remove_cards::restore_request(&card, board, quantity, mvp_at, finish);
-                self.restore_card(ticket, deck_id, card.scryfall_data.id, request);
-            }
-            Effect::RestoreBoard {
-                ticket,
-                deck_id,
-                card_id,
-                board,
-            } => self.patch(
-                ticket,
-                deck_id,
-                card_id,
-                remove_cards::board_request(board),
-                Some(undo::UNDO_FAILED),
-            ),
-            Effect::RestoreStar {
-                ticket,
-                deck_id,
-                card_id,
-            } => self.patch(
-                ticket,
-                deck_id,
-                card_id,
-                HttpPatchDeckCard::with_mvp(true),
-                None,
-            ),
-            Effect::RestoreFlag {
-                ticket,
-                deck_id,
-                card_id,
-            } => self.patch(
-                ticket,
-                deck_id,
-                card_id,
-                HttpPatchDeckCard::with_flagged(true),
-                None,
-            ),
-            Effect::RecordUndo { deck_id, action } => undo.write().push(deck_id, action),
-            Effect::PruneUndo { deck_id, in_deck } => {
-                undo.write().drop_removals_of(deck_id, &in_deck);
-            }
-            Effect::Enter(side) => {
-                // An undo brought the card back: its swipe, and a remove's tally, leave the
-                // counts they made, if they haven't flushed yet.
-                usage.peek().take_back_swipe(side.into());
-                if let Some((deck_id, oracle_id)) = self.root.model.peek().undone_removal(side) {
-                    usage.peek().take_back_removal(deck_id, oracle_id);
-                }
-                entering.set(Some(side));
-            }
-            Effect::Navigate(Destination::Previous) | Effect::Replace(Destination::Previous) => {
-                navigator.go_back();
-            }
-            Effect::Navigate(Destination::DeckList) | Effect::Replace(Destination::DeckList) => {
-                navigator.replace(Route::DeckList {});
-            }
-            Effect::Toast(raised) => toast::raise(toasts, &raised),
-            Effect::Confirm(said) => confirm_out_loud(confirm, &said),
-            Effect::Quiet(said) => confirm.say_as(&said.text, said.chip),
+            Some(Chrome::Confirm(said)) => confirm_out_loud(self.confirm, &said),
+            Some(Chrome::Quiet(said)) => self.confirm.say_as(&said.text, said.chip),
+            None => {}
         }
-    }
-
-    /// Deletes the card from the deck.
-    fn delete_card(self, ticket: Ticket, deck_id: Uuid, card_id: Uuid) {
-        let authed = self.authed;
-        let failed = self
-            .card_name(card_id)
-            .map(|name| remove_cards::remove_failed(&name));
-        self.write(deck_id, card_id, async move {
-            // A lost earlier try that removed it reads as removed.
-            let deleted = authed
-                .run_write_named(
-                    "remove_card",
-                    WriteKey::remove_card(deck_id, card_id),
-                    failed.as_deref(),
-                    |c, s| async move { c.delete_deck_card(deck_id, card_id, &s).await },
-                )
-                .await
-                .or_landed(|| ());
-            landed_or_failed(ticket, deleted.is_some())
-        });
-    }
-
-    /// Moves the card to the board `to`.
-    fn move_card(self, ticket: Ticket, deck_id: Uuid, card_id: Uuid, to: Board) {
-        let authed = self.authed;
-        let failed = self
-            .card_name(card_id)
-            .map(|name| deck_cards::move_failed(&name, to));
-        self.write(deck_id, card_id, async move {
-            let request = remove_cards::board_request(to);
-            let moved = authed
-                .try_run_quiet("move_card", |c, s| async move {
-                    c.update_deck_card(deck_id, card_id, &request, &s).await
-                })
-                .await;
-            if let Err(e) = &moved {
-                authed.toast_failed(e, failed.as_deref());
-            }
-            landed_or_failed(ticket, moved.is_ok())
-        });
-    }
-
-    /// The name of the deck's card `card_id`, for an error toast that names it.
-    fn card_name(self, card_id: Uuid) -> Option<String> {
-        self.root.model.peek().card_name(card_id).map(str::to_owned)
-    }
-
-    /// Undoes a remove: creates the card again as `request` has it.
-    fn restore_card(
-        self,
-        ticket: Ticket,
-        deck_id: Uuid,
-        card_id: Uuid,
-        request: HttpCreateDeckCard,
-    ) {
-        self.undo_write(
-            ticket,
-            (deck_id, card_id),
-            Some(undo::UNDO_FAILED),
-            async move |c, s| {
-                c.create_deck_card(deck_id, &request, &s)
-                    .await
-                    .map(|deck_card| Action::Restored {
-                        ticket,
-                        deck_card: Box::new(deck_card),
-                    })
-            },
-        );
-    }
-
-    /// Fetches the deck: a deck the server doesn't have is [`DeckMissing`], said in place of the
-    /// swipes with no toast.
-    fn fetch_deck(self, ticket: Ticket, deck_id: Uuid) {
-        let authed = self.authed;
-        let mut missing = self.missing;
-        // The page says a load failed. A deck already on it stays there, so a refresh toasts.
-        let said = if self.root.model.peek().status() == Status::Loading {
-            |_: &ClientError| true
-        } else {
-            deck_missing
-        };
-        spawn(async move {
-            // This deck's writes out land first, so the deck read back holds them, unless one stalls.
-            components::writes_settled(
-                deck_id,
-                crate::outbound::timer::sleep(components::SETTLE_WAIT),
-            )
-            .await;
-            let deck = authed
-                .try_run_on_page("load_deck", said, |c, s| async move {
-                    c.fetch_deck(deck_id, &s).await
-                })
-                .await;
-            self.dispatch(match deck {
-                Ok(deck) => Action::Loaded {
-                    ticket,
-                    deck: Box::new(deck),
-                },
-                Err(ClientError::NotFound(_)) => {
-                    missing.set(true);
-                    return;
-                }
-                Err(_) => Action::Failed { ticket },
-            });
-        });
-    }
-
-    /// Patches the card back as an undo left it: its board, or its star or flag. A failure toasts
-    /// `failed`, or the server's word without one.
-    fn patch(
-        self,
-        ticket: Ticket,
-        deck_id: Uuid,
-        card_id: Uuid,
-        request: HttpPatchDeckCard,
-        failed: Option<&'static str>,
-    ) {
-        self.undo_write(ticket, (deck_id, card_id), failed, async move |c, s| {
-            c.update_deck_card(deck_id, card_id, &request, &s)
-                .await
-                .map(|_| Action::Landed { ticket })
-        });
-    }
-
-    /// An undo's call: refreshes the session, then runs `call`. A refresh that fails toasts and
-    /// stops the card's entrance; a call that fails toasts `failed`, or the server's word.
-    fn undo_write<Fut>(
-        self,
-        ticket: Ticket,
-        (deck_id, card_id): (Uuid, Uuid),
-        failed: Option<&'static str>,
-        call: impl FnOnce(ZwipeClient, Session) -> Fut + 'static,
-    ) where
-        Fut: Future<Output = Result<Action, ClientError>>,
-    {
-        let Self {
-            toasts,
-            session,
-            client,
-            mounted,
-            mut entering,
-            ..
-        } = self;
-        self.write(deck_id, card_id, async move {
-            let fresh = match ensure_fresh(session, client).await {
-                Ok(fresh) => fresh,
-                Err(e) => {
-                    toasts.error(
-                        components::carry_title(&e.to_user_message()),
-                        ToastOptions::default(),
-                    );
-                    if mounted.get() {
-                        entering.set(None);
-                    }
-                    return Action::Failed { ticket };
-                }
-            };
-            let http = client.peek().clone();
-            call(http, fresh).await.unwrap_or_else(|e| {
-                tracing::warn!("undo failed: {e}");
-                let said = failed.map_or_else(|| e.to_user_message(), str::to_owned);
-                toasts.error(components::carry_title(&said), ToastOptions::default());
-                Action::Failed { ticket }
-            })
-        });
-    }
-}
-
-/// [`Action::Landed`] for a write that `landed`, else [`Action::Failed`].
-fn landed_or_failed(ticket: Ticket, landed: bool) -> Action {
-    if landed {
-        Action::Landed { ticket }
-    } else {
-        Action::Failed { ticket }
     }
 }
 
@@ -421,20 +119,25 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
             .unwrap_or_default()
     });
     let usage = telemetry::use_usage();
+    let root = RootModel::use_new(State::new);
     let driver = Driver {
-        root: RootModel::use_new(State::new),
-        mounted: use_mounted(),
-        navigator: use_navigator(),
-        toasts: use_toast(),
+        root,
+        pile: Pile {
+            root,
+            state_of: |state| state,
+            mounted: use_mounted(),
+            navigator: use_navigator(),
+            toasts: use_toast(),
+            authed: use_authed(),
+            session: use_context(),
+            client: use_context(),
+            usage,
+            stores,
+            entering: use_signal(|| None),
+            missing: use_signal(|| false),
+        },
         confirm: use_swipe_confirm("remove"),
-        authed: use_authed(),
-        session: use_context(),
-        client: use_context(),
-        usage,
-        stores,
-        entering: use_signal(|| None),
         hint_open: use_signal(|| false),
-        missing: use_signal(|| false),
     };
     use_back_online(Callback::new(move |()| driver.dispatch(Action::Online)));
     let model = driver.root.model;
@@ -491,7 +194,7 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
     let mut printing_open = use_signal(|| false);
     let mut filter_open = use_signal(|| false);
     let mut hint_open = driver.hint_open;
-    let mut entering = driver.entering;
+    let mut entering = driver.pile.entering;
     let control = use_swipe_control();
     // A swipe screen: Shift+H opens the shortcuts sheet here.
     use_offer_shortcuts(ShortcutsScreen::Swipe(REMOVE_LABELS));
@@ -593,7 +296,7 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
         driver.dispatch(Action::Filter(applied));
     };
     let fill = deck_drawer.read().as_ref().and_then(|d| d.fill);
-    if (driver.missing)() {
+    if (driver.pile.missing)() {
         return rsx! {
             DeckMissing {}
         };

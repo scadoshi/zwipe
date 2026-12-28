@@ -5,6 +5,7 @@
 pub mod add;
 pub(crate) mod editor;
 pub(crate) mod quick_add;
+mod pile;
 pub mod remove;
 
 use std::collections::HashMap;
