@@ -2737,7 +2737,9 @@ impl State {
         else {
             return match &self.ghost {
                 Some(places) => Hand::Remembered(places.clone()),
-                None if self.sections().none() => Hand::Remembered(self.new_account_places()),
+                None if self.sections().none() || self.has_no_deck() => {
+                    Hand::Remembered(self.new_account_places())
+                }
                 None => Hand::Loading,
             };
         };
@@ -2783,6 +2785,28 @@ impl State {
         .flatten()
         .collect();
         Hand::Dealt { cards }
+    }
+
+    /// Whether the user's playstyle summary counts no deck, so the hand deals no card of one.
+    fn has_no_deck(&self) -> bool {
+        self.play_style
+            .as_ref()
+            .is_some_and(|summary| summary.deck_count == 0)
+    }
+
+    /// Whether the hand's loading shape is still a guess the next replies could change, so the page
+    /// waits to show it and all under it. That is with no deck, where a hand of two stands taller
+    /// than one of three or four, until the commander cards say how many it holds. A page the
+    /// client remembers shows at once.
+    #[must_use]
+    pub fn hand_unplaced(&self) -> bool {
+        let remembered = self.ghost.is_some()
+            || self.keeps_none
+            || self.keeps_play_style
+            || self.keeps_no_play_style;
+        !remembered
+            && self.has_no_deck()
+            && (self.suggested.settled().is_none() || self.maybe.settled().is_none())
     }
 
     /// The places a new account's hand holds while it loads: the featured card and the newest set's, which everyone is dealt, after whichever commander cards have arrived.

@@ -32,7 +32,8 @@ use crate::{
 ///
 /// `sections` says which of the counts, the colors bar and the week the user has anything for.
 /// One they have nothing for is left out and what follows takes its place; while that is unknown
-/// the hand and all under it stay hidden, so they are first seen where they stay.
+/// the hand and all under it stay hidden, so they are first seen where they stay. `hand_unplaced`
+/// hides them too, while the hand's own size is unknown ([`home::State::hand_unplaced`]).
 #[component]
 pub fn HomePage(
     figures: Figures,
@@ -59,10 +60,11 @@ pub fn HomePage(
     #[props(default)] faces: Option<Signal<HashMap<Uuid, usize>>>,
     #[props(default)] on_step: Option<EventHandler<HandCard>>,
     #[props(default)] sections: Sections,
+    #[props(default)] hand_unplaced: bool,
 ) -> Element {
     let in_header = use_title_in_header();
     // Until every section's word is in, all of them stand as loading, so they leave together.
-    let waiting = sections.waiting();
+    let waiting = sections.waiting() || hand_unplaced;
     let has_activity = waiting || sections.activity != Presence::Nothing;
     let has_play_style = waiting || sections.play_style != Presence::Nothing;
     let play_style = if waiting && play_style == PlayStyle::Empty {
@@ -70,7 +72,7 @@ pub fn HomePage(
     } else {
         play_style
     };
-    let new = sections.none();
+    let new = sections.none() && !waiting;
     let class = if new {
         "home-page home-new"
     } else if waiting {
@@ -286,5 +288,40 @@ mod tests {
         assert!(!html.contains("home-colors"), "{html}");
         assert!(html.contains("chip-note"), "{html}");
         assert!(!html.contains("home-new"), "{html}");
+    }
+
+    #[test]
+    fn a_hand_with_no_place_yet_keeps_a_new_accounts_page_waiting() {
+        let page = |hand_unplaced| {
+            crate::test_render::render(move || {
+                rsx! {
+                    HomePage {
+                        figures: Figures::ZERO,
+                        scope: Scope::OnlyMe,
+                        hand: Hand::Loading,
+                        decks: RecentDecks::Empty,
+                        explore: Explore { guide: None, whats_new: None },
+                        play_style: PlayStyle::Empty,
+                        week: WeekView::Loading,
+                        href: Callback::new(|d: Destination| format!("{d:?}")),
+                        on_hint: move |()| {},
+                        on_go: move |_| {},
+                        on_scope: move |_| {},
+                        on_retry_decks: move |()| {},
+                        on_retry_play_style: move |()| {},
+                        on_colors_info: move |()| {},
+                        on_inspect: move |_| {},
+                        on_flavor_expired: move |()| {},
+                        sections: Sections {
+                            activity: Presence::Nothing,
+                            play_style: Presence::Nothing,
+                        },
+                        hand_unplaced,
+                    }
+                }
+            })
+        };
+        assert!(page(true).contains("home-page home-waiting"));
+        assert!(page(false).contains("home-page home-new"));
     }
 }

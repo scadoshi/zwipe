@@ -741,6 +741,7 @@ pub fn Home() -> Element {
     // of it has answered: a failed or unfinished load is not remembered as a short hand.
     let dealt = state.dealt_places();
     let sections = state.sections();
+    let hand_unplaced = state.hand_unplaced();
     let kept = state.kept_sections();
     let kept_rows = state.kept_deck_rows();
     drop(state);
@@ -801,6 +802,7 @@ pub fn Home() -> Element {
                     play_style,
                     week,
                     sections,
+                    hand_unplaced,
                     href: Callback::new(href),
                     on_hint: move |()| first_login_hint_open.set(true),
                     on_go: go,

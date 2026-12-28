@@ -2827,6 +2827,80 @@ fn a_new_account_with_refused_counts_keeps_the_failure_on_the_page_through_a_ret
     );
 }
 
+/// With no deck and nothing remembered, the hand holds two cards or up to four, which stand at
+/// different heights, so the page waits for the two that vary.
+#[test]
+fn a_first_open_with_no_deck_waits_for_the_commander_cards_to_place_the_hand() {
+    for active in [false, true] {
+        let (mut state, effects) = load(Cached { active, ..cold() });
+        assert!(!state.hand_unplaced(), "the sections hold the page so far");
+        answer(
+            &mut state,
+            &effects,
+            summary(0, [0; 5], 0),
+            Vec::new(),
+            Figures::ZERO,
+        );
+        assert!(state.hand_unplaced(), "active {active}");
+        let _ = state.update(Action::MaybeboardLoaded {
+            ticket: ticket_of(&effects, maybe_ticket),
+            card: Some(Box::new(card("Krenko, Mob Boss"))),
+        });
+        assert!(state.hand_unplaced(), "the suggested card is still out");
+        let _ = state.update(Action::SuggestedLoaded {
+            ticket: ticket_of(&effects, suggested_ticket),
+            card: None,
+        });
+        assert!(!state.hand_unplaced());
+        assert_eq!(
+            state.hand(),
+            Hand::Remembered(vec![
+                MAYBEBOARD.len(),
+                FEATURED_SHORT.len(),
+                SET_SHORT.len()
+            ]),
+            "active {active}"
+        );
+    }
+}
+
+#[test]
+fn a_hand_never_holds_the_page_back_once_a_visit_is_remembered_or_there_is_a_deck() {
+    let no_deck = || summary(0, [0; 5], 0);
+    let remembered = vec![
+        Cached {
+            places: Some(vec![8, 3]),
+            ..cold()
+        },
+        Cached {
+            sections: Some(KeptSections::None),
+            ..cold()
+        },
+        Cached {
+            sections: Some(KeptSections::Activity),
+            ..cold()
+        },
+        Cached {
+            sections: Some(KeptSections::All),
+            ..cold()
+        },
+    ];
+    for cached in remembered {
+        let (mut state, effects) = load(cached.clone());
+        answer(&mut state, &effects, no_deck(), Vec::new(), Figures::ZERO);
+        assert!(!state.hand_unplaced(), "{cached:?}");
+    }
+    let (mut state, effects) = load(cold());
+    answer(
+        &mut state,
+        &effects,
+        summary(1, [4; 5], 0),
+        vec![deck("Elves", 5, None)],
+        Figures::ZERO,
+    );
+    assert!(!state.hand_unplaced(), "a deck fills the hand");
+}
+
 #[test]
 fn a_deck_list_read_elsewhere_stands_in_for_a_failed_load() {
     let (mut state, effects) = load(cold());
