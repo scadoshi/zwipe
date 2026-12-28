@@ -37,13 +37,18 @@ pub fn GhostWords(chars: u16) -> Element {
     }
 }
 
-/// `text`'s own shape: a bar as wide as each of its words, wrapping where the words would.
+/// `text`'s own shape: a bar as wide as each of its words, wrapping where the words would. Where
+/// the text's letters are spaced, its sheet sets that space on the bars as `--ghost-tracking`.
 #[component]
 pub fn GhostPhrase(text: String) -> Element {
     let count = text.split_whitespace().count();
     rsx! {
         for (i, word) in text.split_whitespace().enumerate() {
-            GhostText { key: "{i}", chars: u16::try_from(word.chars().count()).unwrap_or(u16::MAX) }
+            span {
+                key: "{i}",
+                class: "skeleton-bar ghost-text",
+                style: "width: calc({word.chars().count()} * (1ch + var(--ghost-tracking, 0em)))",
+            }
             if i.saturating_add(1) < count {
                 " "
             }
@@ -331,6 +336,23 @@ mod head_tests {
         });
         assert!(words.is_sorted(), "the commander's name, word by word");
         assert!(!html.contains("Sai"), "shapes only, no text: {html}");
+    }
+
+    #[test]
+    fn a_name_s_bars_are_as_wide_as_its_spaced_letters() {
+        let html = render(|| rsx! { GhostPhrase { text: "Night Creatures!" } });
+        for chars in [5, 10] {
+            let width = format!("width: calc({chars} * (1ch + var(--ghost-tracking, 0em)))");
+            assert_eq!(html.matches(&width).count(), 1, "{width}: {html}");
+        }
+        let sheet = include_str!("../assets/magic.css");
+        let title = sheet
+            .split_once("\n.deck-head-title {")
+            .and_then(|(_, rest)| rest.split_once('}'))
+            .map_or("", |(rule, _)| rule);
+        for spacing in ["letter-spacing: 0.02em;", "--ghost-tracking: 0.02em;"] {
+            assert!(title.contains(spacing), "{spacing} in {title}");
+        }
     }
 
     #[test]

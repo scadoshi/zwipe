@@ -6837,6 +6837,9 @@ html.keyboard-up .swipe-dock-pair {
     font-size: 1.3125rem;
     font-weight: 700;
     letter-spacing: 0.02em;
+    /* A loading name's bars take the letters' spacing, so its lines break
+       where the name's do. */
+    --ghost-tracking: 0.02em;
     overflow-wrap: anywhere;
 }
 
