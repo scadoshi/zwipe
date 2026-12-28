@@ -1002,6 +1002,40 @@ mod tests {
         }
     }
 
+    /// Types with a basic type picked, its Any left as it was.
+    fn types_section_picked() -> Element {
+        let mut picked = CardQueryBuilder::default();
+        filter_chips::tap(
+            ChipSet::BasicIncludes,
+            &mut picked,
+            &Modes::default(),
+            "Creature",
+        );
+        let draft = use_signal(|| FilterDraft::new(&picked, SheetConfig::default()));
+        let epoch = use_signal(|| 0u32);
+        let catalog = use_signal(Catalog::default);
+        rsx! {
+            SectionRows {
+                section: Section::Types,
+                show_format: false,
+                draft,
+                epoch,
+                sources: Sources::Catalog,
+                catalog,
+                on_toast: None,
+                on_dictionary: None,
+            }
+        }
+    }
+
+    /// Each mode chip in `html` as drawn, from its opening tag to its end.
+    fn mode_chips(html: &str) -> Vec<&str> {
+        html.split("<span class=\"mode-pair")
+            .skip(1)
+            .filter_map(|rest| rest.split("</span>").next())
+            .collect()
+    }
+
     /// A row's mode chip shows both its words before anything is picked, so
     /// the row looks the same before and after its first pick; its × keeps
     /// its place hidden until then.
@@ -1012,6 +1046,13 @@ mod tests {
         let html = dioxus_ssr::render(&dom);
         assert!(html.contains(">Any<") && html.contains(">All<"), "{html}");
         assert!(!html.contains("label-chip-folded"), "{html}");
+        // Nothing folds, hides or turns off the chip until the first pick.
+        let mut picked = VirtualDom::new(types_section_picked);
+        picked.rebuild_in_place();
+        let picked = dioxus_ssr::render(&picked);
+        assert_eq!(shown_clears(&picked), 1, "{picked}");
+        assert!(!mode_chips(&html).is_empty(), "{html}");
+        assert_eq!(mode_chips(&html), mode_chips(&picked));
         assert!(html.contains("clear-x-held"), "{html}");
         assert_eq!(shown_clears(&html), 0, "{html}");
     }
