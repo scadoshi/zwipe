@@ -3592,6 +3592,11 @@ h1.changelog-title {
     margin-left: calc(var(--space-4) - var(--space-3));
 }
 
+/* The heading and the buttons beside it share one center line. */
+.stepper-btn ~ .chart-label {
+    align-self: center;
+}
+
 /* Under 370px the heading's one-line width would push the later button off
    the screen, so the row keeps to its column and the heading wraps. It holds the
    heading's two lines at every turn, so stepping moves nothing under it. */
