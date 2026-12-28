@@ -1,0 +1,467 @@
+use chrono::Utc;
+use zwipe_core::domain::deck::Deck;
+use zwipe_core::http::contracts::tune::TuneChart;
+
+use super::*;
+use crate::test_support::{card, deck, deck_profile};
+
+/// A deck of `names`, one copy each on the main board.
+fn deck_of(names: &[&str]) -> Deck {
+    deck(
+        deck_profile("Trim"),
+        names.iter().map(|name| card(name)).collect(),
+    )
+}
+
+/// The printing ID of the deck's card `name`.
+fn id_of(built: &Deck, name: &str) -> Uuid {
+    let mut entries = built.entries.iter();
+    entries
+        .find(|e| e.card.scryfall_data.name == name)
+        .map_or_else(
+            || panic!("no {name} in the deck"),
+            |e| e.card.scryfall_data.id,
+        )
+}
+
+/// A cut of the deck's card `name`.
+fn cut(built: &Deck, name: &str) -> HttpTuneCut {
+    HttpTuneCut {
+        scryfall_data_id: id_of(built, name),
+        reason: format!("{name} does little here, so it rarely earns its slot."),
+        charts: vec![TuneChart::ManaCurve],
+    }
+}
+
+/// A reading of a run in state `ended` and `stage` with `cuts` passed so far.
+fn reading(ended: TuneRunState, stage: TuneStage, cuts: Vec<HttpTuneCut>) -> HttpTuneRun {
+    HttpTuneRun {
+        state: ended,
+        stage,
+        candidates: 7,
+        checked: 2,
+        to_check: 6,
+        started_at: Utc::now(),
+        cuts,
+        runs_left: 2,
+    }
+}
+
+/// The ticket of the request in `effects` that asks for cuts or reads a run.
+fn run_ticket(effects: &[Effect]) -> Ticket {
+    effects
+        .iter()
+        .find_map(|e| match e {
+            Effect::AskCuts { ticket, .. } | Effect::ReadRun { ticket, .. } => Some(*ticket),
+            Effect::Record { .. } | Effect::Pile(_) => None,
+        })
+        .unwrap_or_else(|| panic!("no run request in {effects:?}"))
+}
+
+/// The ticket of the pile's first request in `effects`.
+fn pile_ticket(effects: &[Effect]) -> Ticket {
+    effects
+        .iter()
+        .find_map(|e| match e {
+            Effect::Pile(
+                remove_cards::Effect::FetchDeck { ticket, .. }
+                | remove_cards::Effect::DeleteDeckCard { ticket, .. }
+                | remove_cards::Effect::TakeUndo { ticket, .. },
+            ) => Some(*ticket),
+            Effect::Pile(_)
+            | Effect::AskCuts { .. }
+            | Effect::ReadRun { .. }
+            | Effect::Record { .. } => None,
+        })
+        .unwrap_or_else(|| panic!("no pile request in {effects:?}"))
+}
+
+/// What the screen told the server, in order.
+fn recorded(effects: &[Effect]) -> Vec<(Uuid, TuneAction)> {
+    effects
+        .iter()
+        .filter_map(|e| match e {
+            Effect::Record {
+                card_id, action, ..
+            } => Some((*card_id, *action)),
+            Effect::Pile(_) | Effect::AskCuts { .. } | Effect::ReadRun { .. } => None,
+        })
+        .collect()
+}
+
+/// A screen opened on `built` with the deck in and the cuts asked for, and the ask's ticket.
+fn opened(built: &Deck) -> (State, Ticket) {
+    let mut state = State::new();
+    let effects = state.update(Action::Open {
+        deck_id: built.deck_profile.id,
+        parked: None,
+    });
+    assert!(
+        !effects
+            .iter()
+            .any(|e| matches!(e, Effect::Pile(remove_cards::Effect::OfferHint(_)))),
+        "Remove's hint is not offered here: {effects:?}"
+    );
+    let asked = run_ticket(&effects);
+    let loaded = state.update(Action::Pile(Box::new(remove_cards::Action::Loaded {
+        ticket: pile_ticket(&effects),
+        deck: Box::new(built.clone()),
+    })));
+    assert_eq!(loaded, Vec::new());
+    (state, asked)
+}
+
+/// A screen showing the saved answer `names` for `built`.
+fn with_saved(built: &Deck, names: &[&str]) -> State {
+    let (mut state, ticket) = opened(built);
+    let effects = state.update(Action::Asked {
+        ticket,
+        reply: Box::new(HttpTuneCuts::Cuts {
+            run_id: Uuid::from_u128(7),
+            cuts: names.iter().map(|name| cut(built, name)).collect(),
+            runs_left: 2,
+            fresh: false,
+        }),
+    });
+    assert_eq!(effects, Vec::new(), "a saved answer asks for nothing more");
+    state
+}
+
+/// The name of the card the view shows.
+fn top(state: &State) -> Option<String> {
+    state.current().map(|c| c.scryfall_data.name.clone())
+}
+
+#[test]
+fn a_saved_answer_shows_its_first_cut_with_the_count_and_no_bar() {
+    let built = deck_of(&["Ant", "Bat", "Cat", "Dog"]);
+    let state = with_saved(&built, &["Cat", "Ant"]);
+    assert_eq!(top(&state).as_deref(), Some("Cat"));
+    assert_eq!(state.view(), View::Card(Box::new(cut(&built, "Cat"))));
+    assert_eq!(state.count(), Some((1, 2)));
+    assert_eq!(state.steps(), None);
+    assert_eq!(state.status_line(), None);
+    assert!(!state.running());
+}
+
+#[test]
+fn keeping_and_cutting_walk_the_list_to_the_end_and_tell_the_server() {
+    let built = deck_of(&["Ant", "Bat", "Cat", "Dog"]);
+    let mut state = with_saved(&built, &["Cat", "Ant", "Dog"]);
+    let kept = state.update(Action::Keep);
+    assert_eq!(recorded(&kept), [(id_of(&built, "Cat"), TuneAction::Keep)]);
+    assert_eq!(top(&state).as_deref(), Some("Ant"));
+    assert_eq!(state.count(), Some((2, 3)));
+
+    let cut_it = state.update(Action::Cut);
+    assert!(
+        cut_it.iter().any(|e| matches!(
+            e,
+            Effect::Pile(remove_cards::Effect::DeleteDeckCard { card_id, .. })
+                if *card_id == id_of(&built, "Ant")
+        )),
+        "a cut is Remove's delete: {cut_it:?}"
+    );
+    assert_eq!(recorded(&cut_it), [(id_of(&built, "Ant"), TuneAction::Cut)]);
+    assert!(
+        !cut_it
+            .iter()
+            .any(|e| matches!(e, Effect::Pile(remove_cards::Effect::Confirm(_)))),
+        "Remove's Boards row word is not said here: {cut_it:?}"
+    );
+    assert_eq!(top(&state).as_deref(), Some("Dog"));
+
+    drop(state.update(Action::Cut));
+    assert_eq!(state.view(), View::End { cut: 2 });
+    assert_eq!(top(&state), None, "a kept card doesn't come round again");
+    assert!(state.can_undo());
+    assert_eq!(state.parked(), None, "nothing is left to pick up");
+}
+
+#[test]
+fn undoing_a_keep_brings_the_card_back_and_says_so() {
+    let built = deck_of(&["Ant", "Bat", "Cat"]);
+    let mut state = with_saved(&built, &["Cat", "Ant"]);
+    drop(state.update(Action::Keep));
+    drop(state.update(Action::Keep));
+    assert_eq!(state.view(), View::End { cut: 0 });
+    let undone = state.update(Action::Undo);
+    assert_eq!(
+        recorded(&undone),
+        [(id_of(&built, "Ant"), TuneAction::Undo)]
+    );
+    assert_eq!(top(&state).as_deref(), Some("Ant"));
+    assert_eq!(state.count(), Some((2, 2)));
+}
+
+#[test]
+fn undo_with_nothing_decided_tells_the_server_nothing() {
+    let built = deck_of(&["Ant", "Bat"]);
+    let mut state = with_saved(&built, &["Ant"]);
+    assert_eq!(recorded(&state.update(Action::Undo)), []);
+    assert_eq!(top(&state).as_deref(), Some("Ant"));
+}
+
+#[test]
+fn opening_the_reason_is_recorded_for_the_card_on_top() {
+    let built = deck_of(&["Ant", "Bat"]);
+    let mut state = with_saved(&built, &["Bat"]);
+    assert_eq!(
+        recorded(&state.update(Action::More)),
+        [(id_of(&built, "Bat"), TuneAction::More)]
+    );
+}
+
+#[test]
+fn a_run_is_read_until_it_ends_and_its_cuts_show_as_they_land() {
+    let built = deck_of(&["Ant", "Bat", "Cat"]);
+    let (mut state, ticket) = opened(&built);
+    assert_eq!(state.view(), View::Waiting);
+    assert_eq!(state.status_line().as_deref(), Some(READING));
+
+    let effects = state.update(Action::Asked {
+        ticket,
+        reply: Box::new(HttpTuneCuts::Running {
+            run_id: Uuid::from_u128(9),
+            runs_left: 2,
+        }),
+    });
+    let [Effect::ReadRun { ticket, wait, .. }] = effects.as_slice() else {
+        panic!("a new run is read at once: {effects:?}");
+    };
+    assert!(!wait);
+    assert_eq!(state.count(), None, "no count while more may come");
+
+    let picking = reading(TuneRunState::Running, TuneStage::Picking, Vec::new());
+    let effects = state.update(Action::Read {
+        ticket: *ticket,
+        run: Box::new(HttpTuneRun {
+            candidates: 4,
+            ..picking
+        }),
+    });
+    let [Effect::ReadRun { ticket, wait, .. }] = effects.as_slice() else {
+        panic!("a running run is read again: {effects:?}");
+    };
+    assert!(wait, "a second apart");
+    assert_eq!(state.status_line().as_deref(), Some(PICKING));
+    let steps = state.steps().expect("a run shows its bar");
+    assert_eq!(steps.map(|s| s.done), [true, false, false]);
+    assert_eq!(steps.map(|s| s.percent), [100, 50, 0]);
+
+    let effects = state.update(Action::Read {
+        ticket: *ticket,
+        run: Box::new(reading(
+            TuneRunState::Running,
+            TuneStage::Checking,
+            vec![cut(&built, "Bat")],
+        )),
+    });
+    assert_eq!(top(&state).as_deref(), Some("Bat"));
+    assert_eq!(state.status_line(), None, "the words go once a card lands");
+    assert!(state.running(), "its row stays");
+    assert_eq!(state.count(), None);
+    assert_eq!(
+        state.steps().map(|s| s.map(|s| s.percent)),
+        Some([100, 100, 33])
+    );
+
+    // Swiped past everything that has arrived: the ghosts show until the next one lands.
+    drop(state.update(Action::Keep));
+    assert_eq!(state.view(), View::Waiting);
+    assert_eq!(
+        state.parked().map(|p| (p.shown.len(), p.decided)),
+        Some((1, 1))
+    );
+
+    let done = state.update(Action::Read {
+        ticket: run_ticket(&effects),
+        run: Box::new(reading(
+            TuneRunState::Done,
+            TuneStage::Checking,
+            vec![cut(&built, "Bat"), cut(&built, "Cat")],
+        )),
+    });
+    assert_eq!(done, Vec::new(), "a finished run is read no more");
+    assert_eq!(top(&state).as_deref(), Some("Cat"));
+    assert_eq!(state.count(), Some((2, 2)));
+    assert_eq!(state.steps().map(|s| s.map(|s| s.done)), Some([true; 3]));
+}
+
+#[test]
+fn the_bar_never_moves_backward() {
+    let built = deck_of(&["Ant"]);
+    let (mut state, ticket) = opened(&built);
+    let effects = state.update(Action::Asked {
+        ticket,
+        reply: Box::new(HttpTuneCuts::Running {
+            run_id: Uuid::from_u128(9),
+            runs_left: 2,
+        }),
+    });
+    let effects = state.update(Action::Read {
+        ticket: run_ticket(&effects),
+        run: Box::new(reading(
+            TuneRunState::Running,
+            TuneStage::Checking,
+            Vec::new(),
+        )),
+    });
+    let before = state.steps();
+    drop(state.update(Action::Read {
+        ticket: run_ticket(&effects),
+        run: Box::new(HttpTuneRun {
+            checked: 0,
+            ..reading(TuneRunState::Running, TuneStage::Picking, Vec::new())
+        }),
+    }));
+    assert_eq!(state.steps(), before);
+    assert_eq!(state.status_line().as_deref(), Some("Checking 2/6"));
+}
+
+#[test]
+fn a_failed_run_keeps_its_cuts_usable_then_offers_retry() {
+    let built = deck_of(&["Ant", "Bat"]);
+    let (mut state, ticket) = opened(&built);
+    let effects = state.update(Action::Asked {
+        ticket,
+        reply: Box::new(HttpTuneCuts::Running {
+            run_id: Uuid::from_u128(9),
+            runs_left: 2,
+        }),
+    });
+    drop(state.update(Action::Read {
+        ticket: run_ticket(&effects),
+        run: Box::new(reading(
+            TuneRunState::Failed,
+            TuneStage::Checking,
+            vec![cut(&built, "Ant")],
+        )),
+    }));
+    assert_eq!(top(&state).as_deref(), Some("Ant"));
+    assert!(!state.running());
+    drop(state.update(Action::Keep));
+    assert_eq!(state.view(), View::Failed);
+
+    let retried = state.update(Action::Retry);
+    assert!(
+        matches!(retried.last(), Some(Effect::AskCuts { .. })),
+        "Retry asks again: {retried:?}"
+    );
+    assert_eq!(state.view(), View::Waiting);
+    assert_eq!(state.steps(), None);
+}
+
+#[test]
+fn a_failed_ask_offers_retry() {
+    let built = deck_of(&["Ant"]);
+    let (mut state, ticket) = opened(&built);
+    assert_eq!(state.update(Action::AskFailed { ticket }), Vec::new());
+    assert_eq!(state.view(), View::Failed);
+}
+
+#[test]
+fn each_refusal_is_its_own_line() {
+    let built = deck_of(&["Ant"]);
+    for (reply, why) in [
+        (HttpTuneCuts::NoRunsLeft, Stopped::NoRunsLeft),
+        (HttpTuneCuts::Paused, Stopped::Paused),
+        (HttpTuneCuts::Off, Stopped::Off),
+    ] {
+        let (mut state, ticket) = opened(&built);
+        drop(state.update(Action::Asked {
+            ticket,
+            reply: Box::new(reply),
+        }));
+        assert_eq!(state.view(), View::Stopped(why));
+        assert!(!state.running());
+    }
+    assert_eq!(Stopped::NoRunsLeft.line(), "No runs left today");
+}
+
+#[test]
+fn a_finished_run_with_no_cuts_says_so() {
+    let built = deck_of(&["Ant"]);
+    let state = with_saved(&built, &[]);
+    assert_eq!(state.view(), View::NoCuts);
+    assert_eq!(state.count(), None);
+}
+
+#[test]
+fn a_cut_whose_card_left_the_deck_is_not_shown() {
+    let built = deck_of(&["Ant", "Bat"]);
+    let (mut state, ticket) = opened(&built);
+    let gone = HttpTuneCut {
+        scryfall_data_id: Uuid::from_u128(404),
+        reason: "A card the deck no longer holds, named by an older answer.".to_owned(),
+        charts: Vec::new(),
+    };
+    drop(state.update(Action::Asked {
+        ticket,
+        reply: Box::new(HttpTuneCuts::Cuts {
+            run_id: Uuid::from_u128(7),
+            cuts: vec![gone, cut(&built, "Bat")],
+            runs_left: 2,
+            fresh: false,
+        }),
+    }));
+    assert_eq!(top(&state).as_deref(), Some("Bat"));
+    assert_eq!(state.count(), Some((1, 1)));
+}
+
+#[test]
+fn a_parked_run_is_read_by_its_id_and_picks_up_after_the_decided_cuts() {
+    let built = deck_of(&["Ant", "Bat", "Cat"]);
+    let mut state = State::new();
+    let effects = state.update(Action::Open {
+        deck_id: built.deck_profile.id,
+        parked: Some(Parked {
+            run_id: Uuid::from_u128(9),
+            shown: vec![id_of(&built, "Ant")],
+            decided: 1,
+        }),
+    });
+    assert!(
+        !effects.iter().any(|e| matches!(e, Effect::AskCuts { .. })),
+        "no second run is asked for: {effects:?}"
+    );
+    drop(
+        state.update(Action::Pile(Box::new(remove_cards::Action::Loaded {
+            ticket: pile_ticket(&effects),
+            deck: Box::new(built.clone()),
+        }))),
+    );
+    drop(state.update(Action::Read {
+        ticket: run_ticket(&effects),
+        run: Box::new(reading(
+            TuneRunState::Done,
+            TuneStage::Checking,
+            vec![cut(&built, "Ant"), cut(&built, "Cat")],
+        )),
+    }));
+    assert_eq!(top(&state).as_deref(), Some("Cat"));
+    assert_eq!(state.count(), Some((2, 2)));
+}
+
+#[test]
+fn a_late_reply_changes_nothing() {
+    let built = deck_of(&["Ant"]);
+    let (mut state, ticket) = opened(&built);
+    drop(state.update(Action::AskFailed { ticket }));
+    let before = state.clone();
+    let effects = state.update(Action::Asked {
+        ticket,
+        reply: Box::new(HttpTuneCuts::Off),
+    });
+    assert_eq!(effects, Vec::new());
+    assert_eq!(state, before);
+}
+
+#[test]
+fn the_copy_is_one_short_line_each() {
+    assert_eq!(checking(2, 6), "Checking 2/6");
+    assert_eq!(checking(7, 6), "Checking 6/6");
+    assert_eq!(cut_count(3), "3 cut");
+    assert_eq!(runs_left(2), "2 left today");
+    assert_eq!(DID_NOT_FINISH, "Cuts didn't finish");
+}

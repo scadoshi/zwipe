@@ -230,6 +230,14 @@ pub enum Action {
     Filter(CardQueryBuilder),
     /// Picks the board to trim; the stack is built again from the first card.
     PickBoard(BoardFilter),
+    /// Deals only the cards `only` names from the picked board, in that order, in place of the
+    /// filter and its sort, with `top` under the cursor when the pile holds it. The swipes stay.
+    Deal {
+        /// The printing IDs to deal, in the order they show.
+        only: Vec<Uuid>,
+        /// The card to put on top.
+        top: Option<Uuid>,
+    },
     /// Keeps the card on top and cycles past it, as its left exit commits.
     Keep,
     /// Removes every copy of the card on top, as its right exit commits.
@@ -596,6 +604,8 @@ pub struct State {
     fetch: Fetch,
     filter: CardQueryBuilder,
     board: BoardFilter,
+    /// The printings [`Action::Deal`] narrows the pile to, in the order they show.
+    only: Option<Vec<Uuid>>,
     entries: Vec<DeckEntry>,
     command_zone_cards: Vec<Card>,
     /// The deck's profile, which the Deck drawer and the dock's count read.
@@ -719,6 +729,14 @@ impl State {
                 self.board = board;
                 self.rerun();
                 self.raise_put_back();
+                Vec::new()
+            }
+            Action::Deal { only, top } => {
+                self.only = Some(only);
+                self.rerun();
+                if let Some(top) = top {
+                    self.stack.seek(top);
+                }
                 Vec::new()
             }
             Action::Keep => self.keep(),
@@ -1166,6 +1184,13 @@ impl State {
             .filter(|e| board.holds(e.deck_card.board))
             .map(|e| e.card.clone())
             .collect();
+        if let Some(only) = &self.only {
+            let dealt = only.iter().filter_map(|id| {
+                let mut cards = on_board.iter();
+                cards.find(|c| c.scryfall_data.id == *id).cloned()
+            });
+            return dealt.collect();
+        }
         let matching: Vec<Card> = if self.filter.is_empty() {
             on_board
         } else {
@@ -1884,6 +1909,12 @@ impl State {
     #[must_use]
     pub fn can_undo(&self) -> bool {
         self.stack.has_history()
+    }
+
+    /// How many swipes this visit stand, an undone one no longer counted.
+    #[must_use]
+    pub fn swipes(&self) -> usize {
+        self.stack.history().len()
     }
 
     /// The card the details sheet and the card info describe, wrapping round the stack; `None` only when it is empty.

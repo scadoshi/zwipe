@@ -1,0 +1,764 @@
+//! Cuts: swipe through the few cards a Tune run says the deck would miss least, each with its reason.
+//!
+//! Right cuts the card, left keeps it and down undoes, as on Remove. The deck, the pile and every
+//! write belong to a [`remove_cards::State`] this model holds, dealt only the run's cuts in the
+//! order they arrived, so a cut is Remove's own remove and its undo is Remove's own undo. This
+//! model adds the run: asking for it, reading its progress until it ends, and telling the server
+//! what the player did with each cut. A cut can be swiped while later ones are still on their way.
+
+#[cfg(test)]
+mod tests;
+
+use uuid::Uuid;
+use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
+use zwipe_core::http::contracts::tune::{
+    HttpTuneCut, HttpTuneCuts, HttpTuneRun, TuneAction, TuneRunState, TuneStage,
+};
+
+use crate::generation::{Generation, Ticket};
+use crate::screens::remove_cards;
+use crate::stack::NO_CARDS_LEFT;
+
+/// The screen's title.
+pub const TITLE: &str = "Cuts";
+
+/// The popup the deck page's wrench opens, and its title.
+pub const TUNE: &str = "Tune";
+
+/// The status line while the server reads the deck.
+pub const READING: &str = "Reading cards";
+
+/// The status line while the first pass picks candidates.
+pub const PICKING: &str = "Picking cuts";
+
+/// The heading a run that failed shows in place of the card.
+pub const DID_NOT_FINISH: &str = "Cuts didn't finish";
+
+/// The button that asks for a run again.
+pub const RETRY: &str = "Retry";
+
+/// The line when the day's runs are used up.
+pub const NO_RUNS_LEFT: &str = "No runs left today";
+
+/// The line when the month's spend has paused Tune for everyone.
+pub const PAUSED: &str = "Tune is paused for now";
+
+/// The line when the server has Tune switched off.
+pub const OFF: &str = "Tune is off";
+
+/// The line when a run finished and found no card to cut.
+pub const NO_CUTS: &str = "Nothing worth cutting";
+
+/// The button that leaves the screen from a line with nothing else to do.
+pub const BACK: &str = "Back";
+
+/// The button that leaves the screen once every cut is decided.
+pub const DONE: &str = "Done";
+
+/// The button at the end of a clipped reason, and the modal it opens.
+pub const MORE: &str = "More";
+
+/// The modal's left button: keeps the card, as a left swipe does.
+pub const KEEP: &str = "Keep";
+
+/// The modal's right button: cuts the card, as a right swipe does.
+pub const CUT: &str = "Cut";
+
+/// How many candidates the first pass is asked for, which fills the bar's second step.
+const CANDIDATES_ASKED: u32 = 8;
+
+/// How full the bar's first step draws while the deck is being read, in percent: the server
+/// reports no count for that stage.
+const READING_FILL: u8 = 60;
+
+/// The status line while the second pass checks reasons: "Checking 2/6".
+#[must_use]
+pub fn checking(checked: u32, to_check: u32) -> String {
+    format!("Checking {}/{to_check}", checked.min(to_check))
+}
+
+/// The end screen's line: "3 cut".
+#[must_use]
+pub fn cut_count(cut: usize) -> String {
+    format!("{cut} cut")
+}
+
+/// The popup's runs line: "2 left today".
+#[must_use]
+pub fn runs_left(runs: u32) -> String {
+    format!("{runs} left today")
+}
+
+/// One of the progress bar's three steps: read, pick, check.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Step {
+    /// How much of the step is filled, 0 to 100.
+    pub percent: u8,
+    /// Whether the step is finished, which turns it from the info color to the success color.
+    pub done: bool,
+}
+
+impl Step {
+    const EMPTY: Self = Self {
+        percent: 0,
+        done: false,
+    };
+    const DONE: Self = Self {
+        percent: 100,
+        done: true,
+    };
+
+    /// A running step `part` of `whole` full.
+    fn part(part: u32, whole: u32) -> Self {
+        let percent = part
+            .min(whole)
+            .saturating_mul(100)
+            .checked_div(whole)
+            .unwrap_or(0);
+        Self {
+            percent: u8::try_from(percent).unwrap_or(100),
+            done: false,
+        }
+    }
+}
+
+/// Why no run was made, each a line with one way back.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Stopped {
+    /// The day's runs are used up.
+    NoRunsLeft,
+    /// The month's spend paused Tune.
+    Paused,
+    /// The server has Tune off.
+    Off,
+}
+
+impl Stopped {
+    /// The line the screen says.
+    #[must_use]
+    pub fn line(self) -> &'static str {
+        match self {
+            Self::NoRunsLeft => NO_RUNS_LEFT,
+            Self::Paused => PAUSED,
+            Self::Off => OFF,
+        }
+    }
+}
+
+/// What the screen draws under its header.
+#[derive(Debug, Clone, PartialEq)]
+pub enum View {
+    /// No card to show yet: the ghost bubble and ghost card, the swipe buttons off.
+    Waiting,
+    /// A cut to decide: its card on top of [`State::window`] and its reason in the bubble.
+    Card(Box<HttpTuneCut>),
+    /// The deck failed to load: [`crate::screens::deck_cards::LOAD_FAILED`] with a Retry that
+    /// sends [`Action::Retry`].
+    DeckFailed,
+    /// The run failed, or asking for it did, with no cut left to decide: [`DID_NOT_FINISH`] and
+    /// a Retry that sends [`Action::Retry`].
+    Failed,
+    /// No run was made.
+    Stopped(Stopped),
+    /// The run finished with nothing to cut: [`NO_CUTS`].
+    NoCuts,
+    /// Every cut is decided: [`cut_count`] of this many, and [`DONE`]. Undo still works.
+    End {
+        /// How many of the cuts the player cut.
+        cut: usize,
+    },
+}
+
+/// A run left mid-visit, for the client to hand back when the deck's Cuts opens again.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Parked {
+    /// The run.
+    pub run_id: Uuid,
+    /// The cuts shown so far, in order.
+    pub shown: Vec<Uuid>,
+    /// How many of them were decided.
+    pub decided: usize,
+}
+
+/// What a user does on Cuts, and each reply the client hands back.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Action {
+    /// Opens the screen for `deck_id`, picking up `parked` when this deck's Cuts was left with a
+    /// run under way or cuts undecided.
+    Open {
+        /// The deck.
+        deck_id: Uuid,
+        /// The place this deck's Cuts was left.
+        parked: Option<Parked>,
+    },
+    /// The server answered the [`Effect::AskCuts`] holding `ticket`.
+    Asked {
+        /// The ticket from the request this answers.
+        ticket: Ticket,
+        /// The answer.
+        reply: Box<HttpTuneCuts>,
+    },
+    /// The [`Effect::AskCuts`] holding `ticket` failed.
+    AskFailed {
+        /// The ticket from the request this answers.
+        ticket: Ticket,
+    },
+    /// The run's state arrived for the [`Effect::ReadRun`] holding `ticket`.
+    Read {
+        /// The ticket from the request this answers.
+        ticket: Ticket,
+        /// The reading.
+        run: Box<HttpTuneRun>,
+    },
+    /// The [`Effect::ReadRun`] holding `ticket` failed; `gone` when the server has no such run.
+    ReadFailed {
+        /// The ticket from the request this answers.
+        ticket: Ticket,
+        /// Whether the server answered that the run doesn't exist.
+        gone: bool,
+    },
+    /// Keeps the card on top, as its left exit commits or the modal's Keep is pressed.
+    Keep,
+    /// Cuts the card on top, as its right exit commits or the modal's Cut is pressed.
+    Cut,
+    /// Undoes the newest decision.
+    Undo,
+    /// The full reason was opened for the card on top.
+    More,
+    /// Asks for a run again after one failed, or fetches the deck again after its load failed.
+    Retry,
+    /// A reply or event for the pile: a deck that loaded, a write that landed, an undo log entry
+    /// taken, the connection coming back, Back.
+    Pile(Box<remove_cards::Action>),
+}
+
+/// What an action asks the client to do, in the order it should do it.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Effect {
+    /// Asks the server for the deck's cuts and answers with [`Action::Asked`] or
+    /// [`Action::AskFailed`].
+    AskCuts {
+        /// The ticket to hand back with the reply.
+        ticket: Ticket,
+        /// The deck.
+        deck_id: Uuid,
+    },
+    /// Reads the run and answers with [`Action::Read`] or [`Action::ReadFailed`], after about a
+    /// second when `wait` is set.
+    ReadRun {
+        /// The ticket to hand back with the reply.
+        ticket: Ticket,
+        /// The run.
+        run_id: Uuid,
+        /// Whether to wait a second first, as every reading after the first does.
+        wait: bool,
+    },
+    /// Tells the server what the player did with a cut. A failure is ignored.
+    Record {
+        /// The run the cut belongs to.
+        run_id: Uuid,
+        /// The cut's card.
+        card_id: Uuid,
+        /// What the player did.
+        action: TuneAction,
+    },
+    /// One of the pile's own effects, performed as Remove performs it.
+    Pile(remove_cards::Effect),
+}
+
+impl Effect {
+    /// Whether the client must still perform this once the screen has gone: a landed write's
+    /// bookkeeping, as [`remove_cards::Effect::outlives_screen`] has it.
+    #[must_use]
+    pub fn outlives_screen(&self) -> bool {
+        match self {
+            Self::Pile(effect) => effect.outlives_screen(),
+            Self::Record { .. } => true,
+            Self::AskCuts { .. } | Self::ReadRun { .. } => false,
+        }
+    }
+}
+
+/// Where the run stands.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+enum Run {
+    /// The server hasn't answered yet.
+    #[default]
+    Asking,
+    /// A run is at work and being read.
+    Running,
+    /// The cuts are final.
+    Done,
+    /// The run failed; the cuts that arrived stay.
+    Failed,
+    /// No run was made.
+    Stopped(Stopped),
+}
+
+/// The newest reading's progress numbers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Progress {
+    stage: TuneStage,
+    candidates: u32,
+    checked: u32,
+    to_check: u32,
+}
+
+/// Cuts for one visit. Starts waiting with no card; send [`Action::Open`] with the deck.
+///
+/// A reply whose ticket is older than the newest request changes nothing.
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct State {
+    deck_id: Option<Uuid>,
+    pile: remove_cards::State,
+    run: Run,
+    run_id: Option<Uuid>,
+    /// The run's cuts as last read.
+    cuts: Vec<HttpTuneCut>,
+    /// The cuts dealt to the pile, in order: each one's card was in the deck when it arrived.
+    shown: Vec<Uuid>,
+    /// How many cuts were decided before this visit.
+    base: usize,
+    /// The progress of a run that was read while it worked; `None` for a saved answer.
+    progress: Option<Progress>,
+    generation: Generation,
+    /// The ticket of the request whose reply is awaited.
+    awaited: Option<Ticket>,
+}
+
+impl State {
+    /// The screen as it first draws: waiting, no card.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Applies `action` and returns what the client must do, in order.
+    #[must_use = "the client performs the effects"]
+    pub fn update(&mut self, action: Action) -> Vec<Effect> {
+        let mut effects = self.apply(action);
+        self.deal();
+        effects.retain(|effect| !is_remove_chrome(effect));
+        effects
+    }
+
+    fn apply(&mut self, action: Action) -> Vec<Effect> {
+        match action {
+            Action::Open { deck_id, parked } => self.open(deck_id, parked),
+            Action::Asked { ticket, reply } if self.take(ticket) => self.asked(*reply),
+            Action::AskFailed { ticket } if self.take(ticket) => {
+                self.run = Run::Failed;
+                Vec::new()
+            }
+            Action::Read { ticket, run } if self.take(ticket) => self.read(*run),
+            Action::ReadFailed { ticket, gone } if self.take(ticket) => {
+                if gone {
+                    self.run = Run::Failed;
+                    return Vec::new();
+                }
+                // A reading lost on the way is read again; the run itself is still at work.
+                self.read_run(/* wait */ true)
+            }
+            Action::Asked { .. }
+            | Action::AskFailed { .. }
+            | Action::Read { .. }
+            | Action::ReadFailed { .. } => Vec::new(),
+            Action::Keep => self.decide(remove_cards::Action::Keep, TuneAction::Keep),
+            Action::Cut => self.decide(remove_cards::Action::Remove, TuneAction::Cut),
+            Action::Undo => self.undo(),
+            Action::More => {
+                let card = self.current_cut().map(|cut| cut.scryfall_data_id);
+                self.record(card, TuneAction::More).into_iter().collect()
+            }
+            Action::Retry => self.retry(),
+            Action::Pile(action) => self.pile(*action),
+        }
+    }
+
+    /// Starts the visit: the deck is fetched and the cuts asked for, or a parked run read.
+    fn open(&mut self, deck_id: Uuid, parked: Option<Parked>) -> Vec<Effect> {
+        *self = Self {
+            deck_id: Some(deck_id),
+            generation: self.generation,
+            ..Self::default()
+        };
+        let mut effects = self.pile(remove_cards::Action::Load {
+            deck_id,
+            filter: CardQueryBuilder::default(),
+        });
+        if let Some(parked) = parked {
+            self.run = Run::Running;
+            self.run_id = Some(parked.run_id);
+            self.base = parked.decided.min(parked.shown.len());
+            self.shown = parked.shown;
+            effects.extend(self.read_run(/* wait */ false));
+        } else {
+            effects.push(self.ask(deck_id));
+        }
+        effects
+    }
+
+    fn ask(&mut self, deck_id: Uuid) -> Effect {
+        self.run = Run::Asking;
+        let ticket = self.generation.next_ticket();
+        self.awaited = Some(ticket);
+        Effect::AskCuts { ticket, deck_id }
+    }
+
+    fn read_run(&mut self, wait: bool) -> Vec<Effect> {
+        let Some(run_id) = self.run_id else {
+            return Vec::new();
+        };
+        let ticket = self.generation.next_ticket();
+        self.awaited = Some(ticket);
+        vec![Effect::ReadRun {
+            ticket,
+            run_id,
+            wait,
+        }]
+    }
+
+    /// Whether `ticket` is the awaited reply, which is then no longer awaited.
+    fn take(&mut self, ticket: Ticket) -> bool {
+        if self.awaited == Some(ticket) {
+            self.awaited = None;
+            true
+        } else {
+            false
+        }
+    }
+
+    fn asked(&mut self, reply: HttpTuneCuts) -> Vec<Effect> {
+        match reply {
+            HttpTuneCuts::Cuts { run_id, cuts, .. } => {
+                self.run_id = Some(run_id);
+                self.run = Run::Done;
+                self.take_cuts(cuts);
+                Vec::new()
+            }
+            HttpTuneCuts::Running { run_id, .. } => {
+                self.run_id = Some(run_id);
+                self.run = Run::Running;
+                self.progress = Some(Progress {
+                    stage: TuneStage::Reading,
+                    candidates: 0,
+                    checked: 0,
+                    to_check: 0,
+                });
+                self.read_run(/* wait */ false)
+            }
+            HttpTuneCuts::NoRunsLeft => self.stop(Stopped::NoRunsLeft),
+            HttpTuneCuts::Paused => self.stop(Stopped::Paused),
+            HttpTuneCuts::Off => self.stop(Stopped::Off),
+        }
+    }
+
+    fn stop(&mut self, why: Stopped) -> Vec<Effect> {
+        self.run = Run::Stopped(why);
+        Vec::new()
+    }
+
+    fn read(&mut self, run: HttpTuneRun) -> Vec<Effect> {
+        // A run only moves forward, so a reading never takes the bar back.
+        let before = self.progress;
+        self.progress = Some(Progress {
+            stage: before.map_or(run.stage, |p| later(p.stage, run.stage)),
+            candidates: before.map_or(run.candidates, |p| p.candidates.max(run.candidates)),
+            checked: before.map_or(run.checked, |p| p.checked.max(run.checked)),
+            to_check: before.map_or(run.to_check, |p| p.to_check.max(run.to_check)),
+        });
+        self.take_cuts(run.cuts);
+        match run.state {
+            TuneRunState::Running => self.read_run(/* wait */ true),
+            TuneRunState::Done => {
+                self.run = Run::Done;
+                Vec::new()
+            }
+            TuneRunState::Failed => {
+                self.run = Run::Failed;
+                Vec::new()
+            }
+        }
+    }
+
+    /// Takes the run's cuts as now read. The list only grows on the server; one shorter than the
+    /// list held is ignored.
+    fn take_cuts(&mut self, cuts: Vec<HttpTuneCut>) {
+        if cuts.len() >= self.cuts.len() {
+            self.cuts = cuts;
+        }
+    }
+
+    /// Brings the pile in line with the cuts: each one whose card the deck holds joins the pile
+    /// once, in order, and the first undecided one sits on top.
+    fn deal(&mut self) {
+        if self.pile.status() == remove_cards::Status::Loading
+            || self.pile.status() == remove_cards::Status::Failed
+        {
+            return;
+        }
+        let before = self.shown.len();
+        for cut in &self.cuts {
+            let id = cut.scryfall_data_id;
+            if !self.shown.contains(&id) && self.in_deck(id) {
+                self.shown.push(id);
+            }
+        }
+        let top = self.shown.get(self.decided()).copied();
+        let on_top = self.pile.current().map(|c| c.scryfall_data.id);
+        if self.shown.len() != before || (top.is_some() && top != on_top) {
+            // Dealing asks the client for nothing.
+            drop(self.pile.update(remove_cards::Action::Deal {
+                only: self.shown.clone(),
+                top,
+            }));
+        }
+    }
+
+    /// How many of the shown cuts are decided.
+    fn decided(&self) -> usize {
+        self.base
+            .saturating_add(self.pile.swipes())
+            .min(self.shown.len())
+    }
+
+    fn decide(&mut self, swipe: remove_cards::Action, said: TuneAction) -> Vec<Effect> {
+        let Some(card_id) = self.current_cut().map(|cut| cut.scryfall_data_id) else {
+            return Vec::new();
+        };
+        let mut effects = self.pile(swipe);
+        effects.extend(self.record(Some(card_id), said));
+        effects
+    }
+
+    fn undo(&mut self) -> Vec<Effect> {
+        let decided = self.decided();
+        let undone = (self.pile.can_undo())
+            .then(|| decided.checked_sub(1).and_then(|at| self.shown.get(at)))
+            .flatten()
+            .copied();
+        let mut effects = self.pile(remove_cards::Action::Undo);
+        effects.extend(self.record(undone, TuneAction::Undo));
+        effects
+    }
+
+    fn retry(&mut self) -> Vec<Effect> {
+        if self.pile.status() == remove_cards::Status::Failed {
+            return self.pile(remove_cards::Action::Retry);
+        }
+        let (Run::Failed, Some(deck_id)) = (self.run, self.deck_id) else {
+            return Vec::new();
+        };
+        // A new run is a new list: the cuts decided so far stay decided in the deck.
+        self.cuts.clear();
+        self.shown.clear();
+        self.base = 0;
+        self.run_id = None;
+        self.progress = None;
+        let asked = self.ask(deck_id);
+        let mut effects = self.pile(remove_cards::Action::Load {
+            deck_id,
+            filter: CardQueryBuilder::default(),
+        });
+        effects.push(asked);
+        effects
+    }
+
+    fn pile(&mut self, action: remove_cards::Action) -> Vec<Effect> {
+        let effects = self.pile.update(action);
+        effects.into_iter().map(Effect::Pile).collect()
+    }
+
+    fn record(&self, card_id: Option<Uuid>, action: TuneAction) -> Option<Effect> {
+        Some(Effect::Record {
+            run_id: self.run_id?,
+            card_id: card_id?,
+            action,
+        })
+    }
+
+    /// The cut waiting to be decided, once its card is on top of the pile.
+    fn current_cut(&self) -> Option<&HttpTuneCut> {
+        let id = *self.shown.get(self.decided())?;
+        let on_top = self.pile.current()?.scryfall_data.id;
+        if on_top != id {
+            return None;
+        }
+        self.cuts.iter().find(|cut| cut.scryfall_data_id == id)
+    }
+
+    /// What the screen draws under its header.
+    #[must_use]
+    pub fn view(&self) -> View {
+        if self.pile.status() == remove_cards::Status::Failed {
+            return View::DeckFailed;
+        }
+        if let Run::Stopped(why) = self.run {
+            return View::Stopped(why);
+        }
+        if let Some(cut) = self.current_cut() {
+            return View::Card(Box::new(cut.clone()));
+        }
+        let deck_in = self.pile.status() != remove_cards::Status::Loading;
+        match self.run {
+            Run::Failed => View::Failed,
+            Run::Done if deck_in && self.shown.is_empty() => View::NoCuts,
+            Run::Done if deck_in => View::End {
+                cut: self.cut_so_far(),
+            },
+            Run::Asking | Run::Running | Run::Done | Run::Stopped(_) => View::Waiting,
+        }
+    }
+
+    /// How many of the decided cuts left the deck.
+    fn cut_so_far(&self) -> usize {
+        let decided = self.shown.iter().take(self.decided());
+        decided.filter(|id| !self.in_deck(**id)).count()
+    }
+
+    /// Whether the deck holds the printing `id` now.
+    fn in_deck(&self, id: Uuid) -> bool {
+        let mut entries = self.pile.entries().iter();
+        entries.any(|e| e.card.scryfall_data.id == id)
+    }
+
+    /// The count beside the title, the card on top's place and how many cuts there are: `None`
+    /// until the run is done, since more may come.
+    #[must_use]
+    pub fn count(&self) -> Option<(usize, usize)> {
+        if self.run != Run::Done || self.shown.is_empty() {
+            return None;
+        }
+        let at = self.decided().saturating_add(1).min(self.shown.len());
+        Some((at, self.shown.len()))
+    }
+
+    /// The status line under the header: what the run is doing, until its first cut lands.
+    #[must_use]
+    pub fn status_line(&self) -> Option<String> {
+        if !matches!(self.run, Run::Asking | Run::Running) || !self.cuts.is_empty() {
+            return None;
+        }
+        Some(match self.progress {
+            None => READING.to_owned(),
+            Some(p) => match p.stage {
+                TuneStage::Reading => READING.to_owned(),
+                TuneStage::Picking => PICKING.to_owned(),
+                TuneStage::Checking => checking(p.checked, p.to_check),
+            },
+        })
+    }
+
+    /// Whether a run is being waited on, which holds the status line's row and shows the bar.
+    #[must_use]
+    pub fn running(&self) -> bool {
+        matches!(self.run, Run::Asking | Run::Running)
+    }
+
+    /// The progress bar's three steps (read, pick, check): `None` when no run was read while it
+    /// worked, as with a saved answer. Once every step is done the bar fades.
+    #[must_use]
+    pub fn steps(&self) -> Option<[Step; 3]> {
+        let progress = self.progress?;
+        if self.run == Run::Done {
+            return Some([Step::DONE; 3]);
+        }
+        Some(match progress.stage {
+            TuneStage::Reading => [
+                Step {
+                    percent: READING_FILL,
+                    done: false,
+                },
+                Step::EMPTY,
+                Step::EMPTY,
+            ],
+            TuneStage::Picking => [
+                Step::DONE,
+                Step::part(progress.candidates, CANDIDATES_ASKED),
+                Step::EMPTY,
+            ],
+            TuneStage::Checking => [
+                Step::DONE,
+                Step::DONE,
+                Step::part(progress.checked, progress.to_check),
+            ],
+        })
+    }
+
+    /// The pile's cards from the one on top, for the swipe stack. Draw them only under
+    /// [`View::Card`].
+    #[must_use]
+    pub fn window(&self) -> &[Card] {
+        self.pile.window()
+    }
+
+    /// The card on top, under [`View::Card`].
+    #[must_use]
+    pub fn current(&self) -> Option<&Card> {
+        self.current_cut().and_then(|_| self.pile.current())
+    }
+
+    /// Whether a decision this visit can still be undone.
+    #[must_use]
+    pub fn can_undo(&self) -> bool {
+        self.pile.can_undo()
+    }
+
+    /// The pile: the deck, its drawer and its entries, as Remove reads them.
+    #[must_use]
+    pub fn pile_state(&self) -> &remove_cards::State {
+        &self.pile
+    }
+
+    /// The run being shown.
+    #[must_use]
+    pub fn run_id(&self) -> Option<Uuid> {
+        self.run_id
+    }
+
+    /// The place to come back to: `None` once there is nothing left to pick up, when the run
+    /// was never made, failed, or has every cut decided.
+    #[must_use]
+    pub fn parked(&self) -> Option<Parked> {
+        let run_id = self.run_id?;
+        let open = match self.run {
+            Run::Running => true,
+            Run::Done => self.decided() < self.shown.len(),
+            Run::Asking | Run::Failed | Run::Stopped(_) => false,
+        };
+        open.then(|| Parked {
+            run_id,
+            shown: self.shown.clone(),
+            decided: self.decided(),
+        })
+    }
+}
+
+/// The later of two stages.
+fn later(a: TuneStage, b: TuneStage) -> TuneStage {
+    let rank = |stage| match stage {
+        TuneStage::Reading => 0,
+        TuneStage::Picking => 1,
+        TuneStage::Checking => 2,
+    };
+    if rank(b) > rank(a) { b } else { a }
+}
+
+/// Whether `effect` is something Remove's own screen shows and Cuts doesn't: its one-time hint,
+/// the word its Boards row says after a swipe, and the toast for a pile that ran out, which the
+/// end screen says here.
+fn is_remove_chrome(effect: &Effect) -> bool {
+    match effect {
+        Effect::Pile(
+            remove_cards::Effect::OfferHint(_)
+            | remove_cards::Effect::Confirm(_)
+            | remove_cards::Effect::Quiet(_),
+        ) => true,
+        Effect::Pile(remove_cards::Effect::Toast(toast)) => toast.text == NO_CARDS_LEFT,
+        Effect::Pile(_)
+        | Effect::AskCuts { .. }
+        | Effect::ReadRun { .. }
+        | Effect::Record { .. } => false,
+    }
+}
