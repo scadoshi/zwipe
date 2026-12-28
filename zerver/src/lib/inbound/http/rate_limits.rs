@@ -133,8 +133,8 @@ pub struct RateLimits {
     /// burst 5, then 1 req/min: each import is a fetch from Archidekt made
     /// from this origin's address, so one user cannot spend its reputation.
     pub archidekt_import: Limit,
-    /// burst 5, then 1 req/min: a request for a deck's cuts can start a paid model run, and a
-    /// run that fails gives the account its run back.
+    /// burst 30, then 2 req/s: every visit to a deck's cuts asks once, and a visit served a
+    /// saved answer is one read. The daily run cap bounds what paid model runs cost.
     pub tune_run: Limit,
     /// burst 30, then 2 req/s: a client reads its run about once a second while it works, and
     /// the read is one row.
@@ -229,7 +229,7 @@ impl Default for RateLimits {
             resend_email_change: limit(Duration::from_secs(60), 1),
             metrics_usage: limit(Duration::from_secs(5), 12),
             archidekt_import: limit(Duration::from_secs(60), 5),
-            tune_run: limit(Duration::from_secs(60), 5),
+            tune_run: limit(Duration::from_millis(500), 30),
             tune_progress: limit(Duration::from_millis(500), 30),
         }
     }
@@ -558,7 +558,7 @@ mod tests {
                 Duration::from_secs(60),
                 5,
             ),
-            ("tune_run", limits.tune_run, Duration::from_secs(60), 5),
+            ("tune_run", limits.tune_run, Duration::from_millis(500), 30),
             (
                 "tune_progress",
                 limits.tune_progress,
