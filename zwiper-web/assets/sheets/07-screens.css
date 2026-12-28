@@ -4945,18 +4945,16 @@ img.card-ghost {
     margin-bottom: var(--space-2);
 }
 
-/* Narrow, the card starts right under the reason: Cuts draws no confirmation chip over the
-   stack, so the stack keeps no room for one, and its card sits at the top of its box. */
-@media (max-width: 899px) {
-    .cuts-top + .web-swipe-stack .swipe-stack-card {
-        justify-content: flex-start;
-        padding-top: 0;
-    }
+/* The card starts right under the reason at every width: Cuts draws no confirmation chip over
+   the stack, so the stack keeps no room for one, and its card sits at the top of its box. */
+.cuts-top + .web-swipe-stack .swipe-stack-card {
+    justify-content: flex-start;
+    padding-top: 0;
+}
 
-    .cuts-top + .web-swipe-stack .swipe-stack-card .flippable-card-wrapper.card-image {
-        align-items: flex-start;
-        margin-top: 0;
-    }
+.cuts-top + .web-swipe-stack .swipe-stack-card .flippable-card-wrapper.card-image {
+    align-items: flex-start;
+    margin-top: 0;
 }
 
 .cuts-status {
