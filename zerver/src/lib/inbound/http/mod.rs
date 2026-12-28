@@ -35,7 +35,7 @@ use zwipe_core::http::paths::CHANGELOG_ROUTE;
 use crate::domain::auth::access_token::JwtSecret;
 use crate::domain::auth::ports::AuthService;
 use crate::inbound::http::rate_limits::RateLimits;
-use crate::wiring::{Auth, Cards, Decks, Health, Metrics, Outreach, Users};
+use crate::wiring::{Auth, Cards, Decks, Health, Metrics, Outreach, Tune, Users};
 
 // == error ==
 
@@ -192,6 +192,8 @@ pub struct HttpServerConfig<'a> {
     pub web_base_url: String,
     /// Outreach email's opt-outs, which the unsubscribe route writes.
     pub outreach_service: Outreach,
+    /// Tune: a deck's cuts, within the run limits.
+    pub tune_service: Tune,
 }
 
 /// Shared application state holding all service implementations.
@@ -211,6 +213,7 @@ pub struct AppState {
     pub deck_service: Arc<Decks>,
     pub metrics_service: Arc<Metrics>,
     pub outreach_service: Arc<Outreach>,
+    pub tune_service: Arc<Tune>,
     /// Per-user debounce cache for `users.last_active_at` bumps.
     pub last_active_cache: Arc<DashMap<Uuid, Instant>>,
     /// The hour's featured flavor card, deadline-pinned to the top of the
@@ -353,6 +356,7 @@ impl HttpServer {
             deck_service: Arc::new(deck_service),
             metrics_service: Arc::new(metrics_service),
             outreach_service: Arc::new(config.outreach_service),
+            tune_service: Arc::new(config.tune_service),
             last_active_cache: Arc::new(DashMap::new()),
             featured_flavor: Arc::new(cache::TtlSlot::new()),
             web_base_url: Arc::from(config.web_base_url.as_str()),

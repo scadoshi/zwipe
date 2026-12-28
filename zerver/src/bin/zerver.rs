@@ -7,8 +7,11 @@ use tracing_subscriber::EnvFilter;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 use zwipe::config::Config;
-use zwipe::domain::{auth, card, deck, health, metrics, outreach, user};
+use zwipe::domain::tune::models::Limits;
+use zwipe::domain::tune::ports::DeckAdvisor;
+use zwipe::domain::{auth, card, deck, health, metrics, outreach, tune, user};
 use zwipe::inbound::http::{HttpServer, HttpServerConfig};
+use zwipe::outbound::anthropic::Anthropic;
 use zwipe::outbound::resend::Resend;
 use zwipe::outbound::sqlx::postgres::{Jit, Postgres};
 use zwipe_core::domain::logo;
@@ -81,11 +84,30 @@ async fn run() -> anyhow::Result<()> {
         tracing::warn!("EMAIL_UNSUBSCRIBE_SECRET is unset: unsubscribe links answer 500");
     }
     let outreach_service = outreach::services::Service::new(db.clone(), config.unsubscribe_secret);
+    let advisor: Option<Arc<dyn DeckAdvisor>> =
+        if let Some(api_key) = &config.tune.anthropic_api_key {
+            Some(Arc::new(Anthropic::new(
+                api_key,
+                config.tune.model.clone(),
+            )?))
+        } else {
+            tracing::info!("ANTHROPIC_API_KEY is unset: Tune is off");
+            None
+        };
+    let tune_service = tune::services::Service::new(
+        db.clone(),
+        deck_service.clone(),
+        db.clone(),
+        advisor,
+        config.tune.model,
+        Limits::new(config.tune.daily_runs, config.tune.monthly_usd),
+    );
     let server_config = HttpServerConfig {
         bind_address: &config.bind_address,
         allowed_origins: config.allowed_origins,
         web_base_url: config.web_base_url,
         outreach_service,
+        tune_service,
     };
     let http_server = HttpServer::new(
         auth_service,

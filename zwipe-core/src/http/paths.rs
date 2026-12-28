@@ -360,6 +360,7 @@ pub const FIXED_ROUTES: &[(Method, &str, bool)] = &[
     (Method::Get, ACTIVITY_ROUTE, true),
     (Method::Get, HOME_ROUTE, true),
     (Method::Get, SETTINGS_ROUTE, true),
+    (Method::Get, TUNE_STATUS_ROUTE, true),
     (Method::Patch, SETTINGS_ROUTE, true),
     (Method::Get, PUBLIC_METRICS_ROUTE, false),
     (Method::Post, RECORD_ANONYMOUS_EVENT_ROUTE, false),

@@ -133,6 +133,9 @@ pub struct RateLimits {
     /// burst 5, then 1 req/min: each import is a fetch from Archidekt made
     /// from this origin's address, so one user cannot spend its reputation.
     pub archidekt_import: Limit,
+    /// burst 5, then 1 req/min: a request for a deck's cuts can start a paid model run, and a
+    /// run that fails gives the account its run back.
+    pub tune_run: Limit,
 }
 
 /// `burst` requests at once, then one more each `period`.
@@ -223,6 +226,7 @@ impl Default for RateLimits {
             resend_email_change: limit(Duration::from_secs(60), 1),
             metrics_usage: limit(Duration::from_secs(5), 12),
             archidekt_import: limit(Duration::from_secs(60), 5),
+            tune_run: limit(Duration::from_secs(60), 5),
         }
     }
 }
@@ -308,6 +312,7 @@ impl RateLimits {
             resend_email_change: every(self.resend_email_change),
             metrics_usage: every(self.metrics_usage),
             archidekt_import: every(self.archidekt_import),
+            tune_run: every(self.tune_run),
         }
     }
 }
@@ -548,6 +553,7 @@ mod tests {
                 Duration::from_secs(60),
                 5,
             ),
+            ("tune_run", limits.tune_run, Duration::from_secs(60), 5),
         ];
         for (name, limit, period, burst) in pinned {
             assert_eq!(limit, Limit { period, burst }, "{name}");
