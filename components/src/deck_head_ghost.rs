@@ -5,7 +5,7 @@ use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::deck::DeckProfile;
 
-use crate::deck_page::{DeckFacts, use_deck_head_tail_wrap};
+use crate::deck_page::DeckFacts;
 use crate::featured_strip::FeaturedStrip;
 use crate::known_decks::KnownDeck;
 use crate::{GhostText, deck_entry};
@@ -26,10 +26,13 @@ pub fn GhostWords(chars: u16) -> Element {
         words.push(width);
         total = total.saturating_add(width).saturating_add(1);
     }
+    let count = words.len();
     rsx! {
         for (i, chars) in words.into_iter().enumerate() {
             GhostText { key: "{i}", chars }
-            " "
+            if i.saturating_add(1) < count {
+                " "
+            }
         }
     }
 }
@@ -37,10 +40,13 @@ pub fn GhostWords(chars: u16) -> Element {
 /// `text`'s own shape: a bar as wide as each of its words, wrapping where the words would.
 #[component]
 pub fn GhostPhrase(text: String) -> Element {
+    let count = text.split_whitespace().count();
     rsx! {
         for (i, word) in text.split_whitespace().enumerate() {
             GhostText { key: "{i}", chars: u16::try_from(word.chars().count()).unwrap_or(u16::MAX) }
-            " "
+            if i.saturating_add(1) < count {
+                " "
+            }
         }
     }
 }
@@ -111,7 +117,6 @@ pub fn DeckHeadGhost(
     #[props(default)] switch: Option<Element>,
     #[props(default)] known: Option<KnownDeck>,
 ) -> Element {
-    use_deck_head_tail_wrap();
     let title_chars = if phone {
         PHONE_TITLE_CHARS
     } else {
@@ -122,7 +127,7 @@ pub fn DeckHeadGhost(
             div { class: "deck-head-text",
                 div { class: "deck-head-title-row",
                     // The loaded name's own boxes: its words, then the `?` and dots as one unit
-                    // that wraps where the loaded tail would.
+                    // beside the last of them.
                     div { class: "deck-head-name",
                         div { class: "deck-head-title",
                             if let Some(known) = &known {
@@ -131,7 +136,6 @@ pub fn DeckHeadGhost(
                                 GhostWords { chars: title_chars }
                             }
                         }
-                        wbr {}
                         div { class: "deck-head-name-tail",
                             span { class: "info-button ghost-box", "?" }
                             crate::MoreMenuGhost {}

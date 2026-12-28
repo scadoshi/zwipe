@@ -6740,11 +6740,14 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 /* The deck's name takes the whole row and wraps only when it runs out of
-   room. Its `?` and dots are one box after the name's last word: on that
-   line when they fit, together on the next when they do not. The name's end
-   padding is the gap before them, so on a line of their own they start at
-   the row's left edge. */
+   room. Its `?` and dots are one box beside the name's last word: a joiner
+   glued to that word holds the gap and their room, so the word wraps with
+   them, and they are drawn back over that room, taking none on the line
+   themselves. The room is the joiner's and not the name's own end padding,
+   which Firefox takes from every line. Only a last word too long to share a
+   line with them leaves them on the next, since a word never breaks to fit. */
 .deck-head-name {
+    --tail-w: var(--control-sm, 1.625rem);
     flex: 1 1 auto;
     min-width: 0;
     line-height: 1.25;
@@ -6752,7 +6755,21 @@ html.keyboard-up .swipe-dock-pair {
 
 .deck-head-name > .deck-head-title {
     display: inline;
-    padding-inline-end: var(--space-2);
+}
+
+.deck-head-name > h1.deck-head-title::after {
+    content: "\2060";
+    letter-spacing: 0;
+    padding-inline-end: calc(var(--space-2) + var(--tail-w));
+}
+
+/* A loading name's last bar holds the same room. */
+.deck-head-name > .deck-head-title > .ghost-text:last-child {
+    margin-inline-end: calc(var(--space-2) + var(--tail-w));
+}
+
+.deck-head-name:has(> .deck-head-name-tail > .more-menu-button) {
+    --tail-w: calc(2 * var(--control-sm, 1.625rem) + var(--space-2));
 }
 
 .deck-head-name-tail {
@@ -6765,19 +6782,12 @@ html.keyboard-up .swipe-dock-pair {
        popout are laid out in, so the layer would cover the tail alone. */
     position: relative;
     top: -0.2rem;
+    margin-left: calc(-1 * var(--tail-w));
     white-space: nowrap;
 }
 
 .deck-head-name-tail > :first-child {
     margin-left: 0;
-}
-
-/* On a line of its own (the name's script marks it) the tail drops the
-   raise, which would tuck it up under the words, and takes the regular gap
-   below them instead. */
-.deck-head-name[data-tail-wrapped] > .deck-head-name-tail {
-    top: 0;
-    margin-top: var(--space-2);
 }
 
 .deck-head-title {
