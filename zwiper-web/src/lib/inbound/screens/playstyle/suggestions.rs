@@ -171,7 +171,7 @@ pub(crate) fn use_deck_profiles_load() -> (Signal<Option<Vec<DeckProfile>>>, Cal
         spawn(async move {
             let found = authed
                 .run_quiet("load_deck_profiles", |c, s| async move {
-                    c.fetch_deck_profiles(&s).await
+                    components::known_decks::note(s.user.id, c.fetch_deck_profiles(&s).await)
                 })
                 .await;
             deck_profiles.set(found);

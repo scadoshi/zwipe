@@ -105,14 +105,14 @@ impl Driver {
                 spawn(async move {
                     let reply = authed
                         .try_run_load("load_decks", /* shown */ false, |c, s| async move {
-                            c.fetch_deck_profiles(&s).await
+                            components::known_decks::note(
+                                s.user.id,
+                                c.fetch_deck_profiles(&s).await,
+                            )
                         })
                         .await;
                     self.dispatch(match reply {
-                        Ok(decks) => {
-                            components::known_decks::learn(&decks);
-                            Action::Loaded { ticket, decks }
-                        }
+                        Ok(decks) => Action::Loaded { ticket, decks },
                         Err(_) => Action::Failed { ticket },
                     });
                 });

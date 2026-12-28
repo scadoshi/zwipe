@@ -593,6 +593,12 @@ pub enum Action {
         /// Every deck of the user's.
         decks: Vec<DeckProfile>,
     },
+    /// Another place read the deck list. It stands in for a fetch of Home's own that failed or is
+    /// still out with none held, and is left alone otherwise.
+    DecksListed {
+        /// Every deck of the user's.
+        decks: Vec<DeckProfile>,
+    },
     /// The deck fetch holding `ticket` failed. Decks already held stay on screen.
     DecksFailed {
         /// The ticket from the [`Effect::FetchDecks`] this answers.
@@ -2157,6 +2163,16 @@ impl State {
                     self.decks = Some(decks);
                     self.decks_failed = false;
                     self.replies.decks = Reply::Answered;
+                    return self.find_last_deck();
+                }
+            }
+            Action::DecksListed { decks } => {
+                if self.user.is_some() && (self.decks.is_none() || self.decks_failed) {
+                    self.decks = Some(decks);
+                    self.decks_failed = false;
+                    if self.replies.decks == Reply::Failed {
+                        self.replies.decks = Reply::Answered;
+                    }
                     return self.find_last_deck();
                 }
             }

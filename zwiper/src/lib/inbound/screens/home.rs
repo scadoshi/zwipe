@@ -35,7 +35,7 @@ use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::auth::session_upkeep::FlavorCard;
 use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::hint_dialog::{self, OneTimeHintDialog};
-use crate::inbound::components::home_decks::{CachedDecks, CachedHand};
+use crate::inbound::components::home_decks::CachedHand;
 use crate::inbound::components::home_hero::{CachedCounts, CachedMyCounts};
 use crate::inbound::components::home_play_style::CachedPlayStyle;
 use crate::inbound::components::navigation::deck_opener::DeckOpener;
@@ -63,7 +63,6 @@ struct Caches {
     play_style: Signal<Option<CachedPlayStyle>>,
     flavor: Signal<Option<FlavorCard>>,
     scope: Signal<CountScope>,
-    decks: Signal<Option<CachedDecks>>,
     hand: Signal<Option<CachedHand>>,
 }
 
@@ -101,12 +100,7 @@ impl Caches {
             card: f.card.clone(),
             expires_at: f.expires_at,
         });
-        let decks = self
-            .decks
-            .peek()
-            .as_ref()
-            .filter(|c| Some(c.user_id) == user)
-            .map(|c| c.decks.clone());
+        let decks = components::known_decks::peek_listed(user);
         let hand = self
             .hand
             .peek()
@@ -349,29 +343,21 @@ impl Driver {
         });
     }
 
-    /// Fetches the user's decks into the cache, reporting a failure without
+    /// Fetches the user's decks, reporting a failure without
     /// a toast.
     fn fetch_decks(self, ticket: Ticket) {
         let authed = self.authed;
-        let mut cache = self.caches.decks;
-        let Some(user_id) = self.session.peek().as_ref().map(|s| s.user.id) else {
+        if self.session.peek().is_none() {
             return;
-        };
+        }
         spawn(async move {
             let action = match authed
                 .run_quiet("deck_profiles", |c, s| async move {
-                    c.fetch_deck_profiles(&s).await
+                    components::known_decks::note(s.user.id, c.fetch_deck_profiles(&s).await)
                 })
                 .await
             {
-                Some(decks) => {
-                    components::known_decks::learn(&decks);
-                    cache.set(Some(CachedDecks {
-                        user_id,
-                        decks: decks.clone(),
-                    }));
-                    Action::DecksLoaded { ticket, decks }
-                }
+                Some(decks) => Action::DecksLoaded { ticket, decks },
                 None => Action::DecksFailed { ticket },
             };
             self.dispatch(action);
@@ -685,7 +671,6 @@ pub fn Home() -> Element {
         play_style: use_context(),
         flavor: use_context(),
         scope: use_context(),
-        decks: use_context(),
         hand: use_context(),
     };
     let usage: Signal<UsageBuffer> = use_context();
@@ -726,6 +711,14 @@ pub fn Home() -> Element {
     use_effect(move || {
         let _ = driver.catalog.0.read();
         driver.deal_newest_set();
+    });
+
+    // The deck list read anywhere else on the page stands in for a load of Home's own that failed.
+    use_effect(move || {
+        let user = session.peek().as_ref().map(|s| s.user.id);
+        if let Some(decks) = components::known_decks::listed(user) {
+            driver.dispatch(Action::DecksListed { decks });
+        }
     });
 
     // The hour's card is checked again each time the session refreshes,

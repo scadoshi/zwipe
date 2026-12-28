@@ -33,7 +33,7 @@ use zwipe_ui::telemetry::SharedUsageBuffer;
 use zwipe_ui::telemetry::vocabulary::Screen;
 
 use crate::domain::counts::CachedCounts;
-use crate::inbound::caches::{CachedDecks, CachedHand, CachedMyCounts, CachedPlayStyle};
+use crate::inbound::caches::{CachedHand, CachedMyCounts, CachedPlayStyle};
 use crate::inbound::cards::card_grid::{CardGridHost, use_card_grid, use_card_keys};
 use crate::inbound::cards::image_preview::ImagePreview;
 use crate::inbound::cards::send_to::{SendToHost, use_send_to};
@@ -65,7 +65,6 @@ struct Caches {
     my_counts: Signal<Option<CachedMyCounts>>,
     play_style: Signal<Option<CachedPlayStyle>>,
     flavor: Signal<Option<FlavorCard>>,
-    decks: Signal<Option<CachedDecks>>,
     hand: Signal<Option<CachedHand>>,
 }
 
@@ -109,12 +108,7 @@ impl Caches {
             .as_ref()
             .filter(|c| Some(c.user_id) == user)
             .map(|c| c.summary.clone());
-        let decks = self
-            .decks
-            .peek()
-            .as_ref()
-            .filter(|c| Some(c.user_id) == user)
-            .map(|c| c.decks.clone());
+        let decks = components::known_decks::peek_listed(user);
         let hand = self
             .hand
             .peek()
@@ -349,29 +343,21 @@ impl Driver {
         });
     }
 
-    /// Fetches the user's decks into the cache, reporting a failure without
+    /// Fetches the user's decks, reporting a failure without
     /// a toast.
     fn fetch_decks(self, ticket: Ticket) {
         let authed = self.authed;
-        let mut cache = self.caches.decks;
-        let Some(user_id) = self.session.peek().as_ref().map(|s| s.user.id) else {
+        if self.session.peek().is_none() {
             return;
-        };
+        }
         spawn(async move {
             let action = match authed
                 .run_quiet("deck_profiles", |c, s| async move {
-                    c.fetch_deck_profiles(&s).await
+                    components::known_decks::note(s.user.id, c.fetch_deck_profiles(&s).await)
                 })
                 .await
             {
-                Some(decks) => {
-                    components::known_decks::learn(&decks);
-                    cache.set(Some(CachedDecks {
-                        user_id,
-                        decks: decks.clone(),
-                    }));
-                    Action::DecksLoaded { ticket, decks }
-                }
+                Some(decks) => Action::DecksLoaded { ticket, decks },
                 None => Action::DecksFailed { ticket },
             };
             self.dispatch(action);
@@ -668,7 +654,6 @@ pub fn Home() -> Element {
         my_counts: use_context(),
         play_style: use_context(),
         flavor: use_context(),
-        decks: use_context(),
         hand: use_context(),
     };
     let usage = telemetry::use_usage();
@@ -709,6 +694,14 @@ pub fn Home() -> Element {
     use_effect(move || {
         let _ = driver.catalog.0.read();
         driver.deal_newest_set();
+    });
+
+    // The deck list read anywhere else on the page stands in for a load of Home's own that failed.
+    use_effect(move || {
+        let user = session.peek().as_ref().map(|s| s.user.id);
+        if let Some(decks) = components::known_decks::listed(user) {
+            driver.dispatch(Action::DecksListed { decks });
+        }
     });
 
     // The hour's card is checked again whenever the session refreshes, not

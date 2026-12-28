@@ -7,7 +7,6 @@ use uuid::Uuid;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::universe::UbFranchiseView;
-use zwipe_core::domain::deck::deck_profile::DeckProfile;
 use zwipe_core::http::contracts::metrics::HttpLifetimeCounters;
 use zwipe_core::http::contracts::suggestions::HttpPlayStyleSummary;
 use zwipe_ui::changelog::ChangelogCache;
@@ -109,16 +108,6 @@ pub struct CachedPlayStyle {
     pub summary: HttpPlayStyleSummary,
 }
 
-/// The last deck list Home fetched, so a return to Home lists the decks
-/// at once while the refetch is out.
-#[derive(Debug, Clone, PartialEq)]
-pub struct CachedDecks {
-    /// The user the decks belong to; another user's copy is never shown.
-    pub user_id: Uuid,
-    /// What the server answered.
-    pub decks: Vec<DeckProfile>,
-}
-
 /// The hand Home last dealt, so a return to Home fans it at once while its
 /// cards are fetched again.
 #[derive(Debug, Clone, PartialEq)]
@@ -140,7 +129,7 @@ pub struct CachedHand {
 ///   fetches run in.
 /// - [`CreateDeckSeed`], empty.
 /// - `Signal<Option<CachedMyCounts>>`, `Signal<Option<CachedPlayStyle>>`,
-///   `Signal<Option<CachedDecks>>`, `Signal<Option<CachedHand>>` and
+///   `Signal<Option<CachedHand>>` and
 ///   `Signal<Option<FlavorCard>>` (the featured card, held until the top of
 ///   the next hour), empty.
 pub fn use_root_caches() {
@@ -174,8 +163,6 @@ pub fn use_root_caches() {
     use_context_provider(|| my_counts);
     let play_style: Signal<Option<CachedPlayStyle>> = use_signal(|| None);
     use_context_provider(|| play_style);
-    let decks: Signal<Option<CachedDecks>> = use_signal(|| None);
-    use_context_provider(|| decks);
     let hand: Signal<Option<CachedHand>> = use_signal(|| None);
     use_context_provider(|| hand);
     let flavor: Signal<Option<FlavorCard>> = use_signal(|| None);

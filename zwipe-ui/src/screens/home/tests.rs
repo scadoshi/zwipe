@@ -2826,3 +2826,30 @@ fn a_new_account_with_refused_counts_keeps_the_failure_on_the_page_through_a_ret
         "zeros from the server are a new account's"
     );
 }
+
+#[test]
+fn a_deck_list_read_elsewhere_stands_in_for_a_failed_load() {
+    let (mut state, effects) = load(cold());
+    let _ = state.update(Action::DecksFailed {
+        ticket: ticket_of(&effects, decks_ticket),
+    });
+    assert_eq!(state.recent_decks(), RecentDecks::Failed);
+    let _ = state.update(Action::DecksListed {
+        decks: vec![deck("Elves", 5, None)],
+    });
+    assert!(
+        matches!(state.recent_decks(), RecentDecks::Loaded(rows) if rows.len() == 1),
+        "the list another place loaded"
+    );
+
+    let (mut state, effects) = load(cold());
+    let _ = state.update(Action::DecksLoaded {
+        ticket: ticket_of(&effects, decks_ticket),
+        decks: vec![deck("Elves", 5, None)],
+    });
+    let _ = state.update(Action::DecksListed { decks: Vec::new() });
+    assert!(
+        matches!(state.recent_decks(), RecentDecks::Loaded(_)),
+        "Home's own load stays"
+    );
+}

@@ -357,7 +357,10 @@ impl Driver {
                     // gate open and telemetry records it.
                     let found = authed
                         .run_quiet("load_deck_profiles", |c, s| async move {
-                            c.fetch_deck_profiles(&s).await
+                            components::known_decks::note(
+                                s.user.id,
+                                c.fetch_deck_profiles(&s).await,
+                            )
                         })
                         .await;
                     if let Some(profiles) = found {

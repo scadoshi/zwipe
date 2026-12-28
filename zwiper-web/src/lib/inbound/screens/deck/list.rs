@@ -102,10 +102,9 @@ pub fn DeckList() -> Element {
         use_resource(move || async move {
             authed
                 .try_run_load("load_decks", /* shown */ false, |c, s| async move {
-                    c.fetch_deck_profiles(&s).await
+                    components::known_decks::note(s.user.id, c.fetch_deck_profiles(&s).await)
                 })
                 .await
-                .inspect(|decks| components::known_decks::learn(decks))
         });
 
     let listed = use_memo(move || matches!(&*decks.read(), Some(Ok(_))));

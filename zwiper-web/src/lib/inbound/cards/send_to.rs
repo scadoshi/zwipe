@@ -60,7 +60,9 @@ pub fn SendToHost(send_to: SendTo) -> Element {
         failed.set(false);
         spawn(async move {
             // Ahead of an open nobody waits on the list, and opening Send to asks again.
-            let call = |c: ZwipeClient, s: Session| async move { c.fetch_deck_profiles(&s).await };
+            let call = |c: ZwipeClient, s: Session| async move {
+                components::known_decks::note(s.user.id, c.fetch_deck_profiles(&s).await)
+            };
             let loaded = if asked {
                 let held = decks.peek().is_some();
                 authed.try_run_load("send_to_decks", held, call).await.ok()

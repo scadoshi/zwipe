@@ -195,7 +195,7 @@ pub(super) fn use_board(entries: Signal<Vec<Card>>) -> Board {
     let deck_profiles = use_resource(move || async move {
         authed
             .run_quiet("load_deck_profiles", |c, s| async move {
-                c.fetch_deck_profiles(&s).await
+                components::known_decks::note(s.user.id, c.fetch_deck_profiles(&s).await)
             })
             .await
     });

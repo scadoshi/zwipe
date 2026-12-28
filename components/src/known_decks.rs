@@ -86,7 +86,47 @@ impl Known {
     }
 }
 
-/// Notes each of `decks` as a deck list, a save or the deck's own page read it.
+/// The last deck list read and the user it is for.
+static LISTED: GlobalSignal<Option<(Uuid, Vec<DeckProfile>)>> = Signal::global(|| None);
+
+/// Passes on a `reply` to a request for every deck `user` has, noting the decks when they came, so
+/// a place whose own request failed can show them.
+///
+/// # Errors
+///
+/// The error `reply` holds, as it came.
+pub fn note<E>(user: Uuid, reply: Result<Vec<DeckProfile>, E>) -> Result<Vec<DeckProfile>, E> {
+    if let Ok(decks) = &reply {
+        learn(decks);
+        *LISTED.write() = Some((user, decks.clone()));
+    }
+    reply
+}
+
+/// Every deck `user` has as last read, if any place has read them. An effect that calls it runs
+/// again with each new list.
+#[must_use]
+pub fn listed(user: Option<Uuid>) -> Option<Vec<DeckProfile>> {
+    of_user(LISTED.read().as_ref(), user)
+}
+
+/// [`listed`] without following the lists still to come.
+#[must_use]
+pub fn peek_listed(user: Option<Uuid>) -> Option<Vec<DeckProfile>> {
+    of_user(LISTED.peek().as_ref(), user)
+}
+
+/// The decks of `listed` when they are `user`'s.
+fn of_user(
+    listed: Option<&(Uuid, Vec<DeckProfile>)>,
+    user: Option<Uuid>,
+) -> Option<Vec<DeckProfile>> {
+    listed
+        .filter(|(owner, _)| Some(*owner) == user)
+        .map(|(_, decks)| decks.clone())
+}
+
+/// Notes each of `decks` as a save or the deck's own page read it.
 pub fn learn<'deck>(decks: impl IntoIterator<Item = &'deck DeckProfile>) {
     let mut known = KNOWN.write();
     for deck in decks {
@@ -167,5 +207,20 @@ pub(crate) mod tests {
         let profile = deck(user).profile;
         known.learn(&profile);
         assert!(known.of(profile.id, Uuid::new_v4()).is_none());
+    }
+
+    #[test]
+    fn a_list_read_anywhere_is_there_for_its_user_and_a_failed_one_leaves_it() {
+        let dom = VirtualDom::new(|| rsx! {});
+        dom.in_runtime(|| {
+            let user = Uuid::new_v4();
+            assert_eq!(peek_listed(Some(user)), None);
+            let decks = vec![deck(user).profile];
+            assert!(note(user, Ok::<_, ()>(decks.clone())).is_ok());
+            assert!(note(user, Err(())).is_err());
+            assert_eq!(listed(Some(user)), Some(decks));
+            assert_eq!(listed(Some(Uuid::new_v4())), None, "another user's");
+            assert_eq!(listed(None), None, "signed out");
+        });
     }
 }
