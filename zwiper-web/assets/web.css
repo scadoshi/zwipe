@@ -1652,6 +1652,17 @@ body {
         padding-right: var(--space-5);
     }
 
+    /* The page's title keeps that gutter at every width here, so the cards
+       under it start there too and run to the other edge: past the phone's
+       two columns, as many as fit, sharing the width. */
+    .web-scroll-screen .web-card-list {
+        max-width: none;
+    }
+
+    .web-scroll-screen .web-card-list .deck-stacks.card-list-results {
+        grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    }
+
     /* The page, which its content would otherwise size, so the loading
        shapes and an empty list run as wide as the rows do. */
     .web-commanders {
