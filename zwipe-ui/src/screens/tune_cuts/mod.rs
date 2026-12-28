@@ -695,8 +695,8 @@ impl State {
 
     /// Brings the pile in line with the cuts: each one whose card the main board holds joins the
     /// pile once, in order, and the first undecided one sits on top. A cut whose card has left
-    /// the main board is never dealt, so a list read again after some of it was cut or moved
-    /// goes on with the rest.
+    /// the main board is never dealt, and one dealt whose card has gone since is taken out, so
+    /// a list read again after some of it was cut or moved goes on with the rest.
     fn deal(&mut self) {
         if self.pile.status() == remove_cards::Status::Loading
             || self.pile.status() == remove_cards::Status::Failed
@@ -704,6 +704,7 @@ impl State {
             return;
         }
         let before = self.shown.len();
+        self.drop_gone();
         for cut in &self.cuts {
             let id = cut.scryfall_data_id;
             if !self.shown.contains(&id) && self.in_deck(id) {
@@ -715,6 +716,19 @@ impl State {
         if self.shown.len() != before || (top.is_some() && top != on_top) {
             self.deal_shown();
         }
+    }
+
+    /// Drops the undecided cuts whose card has gone from the deck's rows with no write or undo
+    /// of it still out: a card that left the deck elsewhere, which the deck read again after a
+    /// refused cut shows. The list goes on with the next cut.
+    fn drop_gone(&mut self) {
+        let decided = self.decided();
+        let shown = mem::take(&mut self.shown);
+        let dealable = shown
+            .into_iter()
+            .enumerate()
+            .filter(|(at, id)| *at < decided || self.in_deck(*id) || self.pile.unsettled(*id));
+        self.shown = dealable.map(|(_, id)| id).collect();
     }
 
     /// Deals the pile the shown cuts with the first undecided one on top. A cut that stands

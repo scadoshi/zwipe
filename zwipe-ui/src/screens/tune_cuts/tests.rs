@@ -1106,3 +1106,71 @@ fn a_cut_put_back_keeps_the_place_through_a_second_leave() {
     assert_eq!(again.count(), Some((1, 2)));
     assert!(!again.can_undo());
 }
+
+/// Fails the delete in `cut`, as the server does for a card the deck no longer holds, and
+/// returns the fetch the pile reads the deck again with.
+fn refuse_cut(state: &mut State, cut: &[Effect]) -> Vec<Effect> {
+    state.update(Action::Pile(Box::new(remove_cards::Action::Failed {
+        ticket: pile_ticket(cut),
+    })))
+}
+
+/// Ant was cut elsewhere while this screen still showed it. Its cut here is refused, the deck
+/// read again no longer holds Ant, and the list goes on with Bat, as Remove's pile does.
+#[test]
+fn a_refused_cut_of_a_card_already_gone_goes_on_with_the_next_cut() {
+    let then = deck_of(&["Ant", "Bat", "Cat", "Dog"]);
+    let mut state = with_saved(&then, &["Ant", "Bat", "Cat"]);
+    let cut = state.update(Action::Cut);
+    let refused = refuse_cut(&mut state, &cut);
+    assert_eq!(top(&state).as_deref(), Some("Ant"), "back for another try");
+    assert!(!state.can_undo(), "the cut that never happened has no undo");
+
+    drop(load(&mut state, &refused, &without(&then, &["Ant"])));
+    assert_eq!(top(&state).as_deref(), Some("Bat"));
+    assert_eq!(state.count(), Some((1, 2)));
+    assert!(!state.can_undo());
+    assert_eq!(
+        keep_the_rest(&mut state),
+        [
+            ("Bat".to_owned(), Some((1, 2))),
+            ("Cat".to_owned(), Some((2, 2))),
+        ]
+    );
+    assert_eq!(
+        state.view(),
+        View::End { cut: 1 },
+        "Ant is gone, as a cut is"
+    );
+}
+
+/// The same after an earlier swipe: the keep stays decided and undoable, and the refused cut's
+/// card leaves the list from under it.
+#[test]
+fn a_refused_cut_after_a_keep_leaves_the_keep_standing() {
+    let then = deck_of(&["Ant", "Bat", "Cat", "Dog"]);
+    let mut state = with_saved(&then, &["Ant", "Bat", "Cat"]);
+    drop(state.update(Action::Keep));
+    let cut = state.update(Action::Cut);
+    let refused = refuse_cut(&mut state, &cut);
+    drop(load(&mut state, &refused, &without(&then, &["Bat"])));
+    assert_eq!(top(&state).as_deref(), Some("Cat"));
+    assert_eq!(state.count(), Some((2, 2)));
+
+    let undone = state.update(Action::Undo);
+    assert_eq!(recorded(&undone), [(id_of(&then, "Ant"), TuneAction::Undo)]);
+    assert_eq!(top(&state).as_deref(), Some("Ant"));
+    assert_eq!(state.count(), Some((1, 2)));
+}
+
+/// A cut that failed while the deck still holds the card puts it back on top for another try.
+#[test]
+fn a_failed_cut_of_a_card_still_in_the_deck_comes_back_on_top() {
+    let then = deck_of(&["Ant", "Bat", "Cat", "Dog"]);
+    let mut state = with_saved(&then, &["Ant", "Bat", "Cat"]);
+    let cut = state.update(Action::Cut);
+    let refused = refuse_cut(&mut state, &cut);
+    drop(load(&mut state, &refused, &then));
+    assert_eq!(top(&state).as_deref(), Some("Ant"));
+    assert_eq!(state.count(), Some((1, 3)));
+}

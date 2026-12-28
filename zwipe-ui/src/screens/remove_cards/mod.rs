@@ -1911,6 +1911,24 @@ impl State {
         unlanded
     }
 
+    /// Whether a write or an undo of `card_id` is still out, so the rows don't yet say where the
+    /// card ends up.
+    #[must_use]
+    pub fn unsettled(&self, card_id: Uuid) -> bool {
+        self.waiting.iter().any(|(_, pending)| match pending {
+            Pending::Remove { card_id: id, .. }
+            | Pending::Move { card_id: id, .. }
+            | Pending::UndoMove { card_id: id, .. }
+            | Pending::Reflag { card_id: id }
+            | Pending::Restar { card_id: id, .. } => *id == card_id,
+            Pending::UndoRemove { held, .. } => held.card.scryfall_data.id == card_id,
+            Pending::Claim(
+                RemoveAction::Remove { card, .. } | RemoveAction::MoveBoard { card, .. },
+            ) => card.scryfall_data.id == card_id,
+            Pending::Claim(RemoveAction::Keep) | Pending::Load | Pending::Resync { .. } => false,
+        })
+    }
+
     /// The deck and oracle id of the card an undo just brought back from `side`, when it came
     /// back from a remove: the removal tally the client takes back, if it hasn't flushed yet.
     #[must_use]
