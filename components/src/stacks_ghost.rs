@@ -106,7 +106,13 @@ mod tests {
     use super::*;
 
     fn html(touch: bool) -> String {
-        let mut dom = VirtualDom::new_with_props(DeckStacksGhost, DeckStacksGhostProps { touch });
+        let mut dom = VirtualDom::new_with_props(
+            DeckStacksGhost,
+            DeckStacksGhostProps {
+                touch,
+                by_type: false,
+            },
+        );
         dom.rebuild_in_place();
         dioxus_ssr::render(&dom)
     }
