@@ -1055,9 +1055,14 @@ pub fn View(deck_id: Uuid) -> Element {
         .into_iter()
         .map(|(card, role)| (card, role.to_string()))
         .collect();
-    // What a list or an earlier visit read of the deck shapes the page until the deck is in.
+    // What a list or an earlier visit read of the deck shapes the page until the deck is in, and
+    // the deck itself from then until its rows show.
     let user = session.peek().as_ref().map(|s| s.user.id);
     let known = components::known_decks::known(deck_id, user).filter(|_| !model.is_loaded());
+    let zone_ghost = known.as_ref().map_or_else(
+        || deck_cards::holds_zone_chip(model.profile()),
+        components::KnownDeck::holds_zone_chip,
+    );
     let featured_ghost = known.as_ref().map_or_else(
         || {
             deck_cards::holds_featured(
@@ -1067,9 +1072,15 @@ pub fn View(deck_id: Uuid) -> Element {
         },
         components::KnownDeck::holds_featured,
     );
-    let ghost_names = known
-        .as_ref()
-        .map_or_default(components::KnownDeck::featured_names);
+    let ghost_names = known.as_ref().map_or_else(
+        || {
+            let names = featured_cards.iter().map(|(c, _)| &c.scryfall_data.name);
+            names
+                .map(|name| components::known_decks::front_name(name))
+                .collect()
+        },
+        components::KnownDeck::featured_names,
+    );
     let display = model.display(&filter);
     let group_by = model.group_by();
     let show_deck = model.board_on(Board::Deck);
@@ -1459,7 +1470,7 @@ pub fn View(deck_id: Uuid) -> Element {
                             maybe: show_maybe,
                             side: show_side,
                             tokens: Some(show_tokens),
-                            command_zone: Some(show_command_zone),
+                            command_zone: zone_ghost.then_some(show_command_zone),
                             art: show_row_art(),
                             flagged: Some(flagged_only),
                         }

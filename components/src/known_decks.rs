@@ -19,6 +19,8 @@ pub struct KnownDeck {
     pub profile: DeckProfile,
     /// The names of the cards its page featured, `None` until the page has shown them.
     featured: Option<Vec<String>>,
+    /// Whether it makes tokens, `None` until its page has read them.
+    tokens: Option<bool>,
 }
 
 impl KnownDeck {
@@ -27,6 +29,19 @@ impl KnownDeck {
     #[must_use]
     pub fn holds_featured(&self) -> bool {
         deck_cards::holds_featured(Some(&self.profile), self.featured.as_ref().map(Vec::len))
+    }
+
+    /// Whether the deck's page holds the Command zone chip's place while it loads.
+    #[must_use]
+    pub fn holds_zone_chip(&self) -> bool {
+        deck_cards::holds_zone_chip(Some(&self.profile))
+    }
+
+    /// Whether a page that shows the Tokens chip only for a deck that makes some holds its place
+    /// while it loads: as its page last found, else as if it does.
+    #[must_use]
+    pub fn holds_tokens_chip(&self) -> bool {
+        self.tokens.unwrap_or(true)
     }
 
     /// The names under the featured cards, each a card's front, in the strip's order: as the page
@@ -50,9 +65,15 @@ impl KnownDeck {
             .clone()
             .unwrap_or_else(zone)
             .iter()
-            .map(|name| name.split(" // ").next().unwrap_or(name).to_owned())
+            .map(|name| front_name(name))
             .collect()
     }
+}
+
+/// The front face's name of the card `name`, as a featured card shows it.
+#[must_use]
+pub fn front_name(name: &str) -> String {
+    name.split(" // ").next().unwrap_or(name).to_owned()
 }
 
 /// The decks read so far, by id.
@@ -65,8 +86,10 @@ impl Known {
     fn learn(&mut self, profile: &DeckProfile) {
         let mut profile = profile.clone();
         let mut featured = None;
+        let mut tokens = None;
         if let Some(held) = self.0.remove(&profile.id) {
             let last = held.profile;
+            tokens = held.tokens;
             if deck_cards::zone_requests(&last) == deck_cards::zone_requests(&profile) {
                 featured = held.featured;
             }
@@ -74,7 +97,12 @@ impl Known {
             profile.total_price_eur = profile.total_price_eur.or(last.total_price_eur);
             profile.total_price_tix = profile.total_price_tix.or(last.total_price_tix);
         }
-        self.0.insert(profile.id, KnownDeck { profile, featured });
+        let known = KnownDeck {
+            profile,
+            featured,
+            tokens,
+        };
+        self.0.insert(known.profile.id, known);
     }
 
     /// The deck `id` when it is `user`'s own.
@@ -141,6 +169,13 @@ pub fn learn_featured(id: Uuid, names: Vec<String>) {
     }
 }
 
+/// Notes whether deck `id` makes `tokens`, as its page read them.
+pub fn learn_tokens(id: Uuid, tokens: bool) {
+    if let Some(deck) = KNOWN.write().0.get_mut(&id) {
+        deck.tokens = Some(tokens);
+    }
+}
+
 /// The deck `id` as last read, when it is `user`'s own.
 #[must_use]
 pub fn known(id: Uuid, user: Option<Uuid>) -> Option<KnownDeck> {
@@ -162,6 +197,7 @@ pub(crate) mod tests {
         KnownDeck {
             profile,
             featured: None,
+            tokens: None,
         }
     }
 
@@ -198,6 +234,24 @@ pub(crate) mod tests {
         let held = known.of(profile.id, user).expect("known");
         assert!(held.holds_featured());
         assert_eq!(held.featured_names(), ["Sai, Master Thopterist"]);
+    }
+
+    #[test]
+    fn a_deck_holds_the_show_chips_its_format_zone_and_tokens_call_for() {
+        let user = Uuid::new_v4();
+        let mut known = Known::default();
+        let mut bare = deck(user).profile;
+        known.learn(&bare);
+        let held = known.of(bare.id, user).expect("known");
+        assert!(held.holds_zone_chip() && held.holds_tokens_chip());
+        bare.format = None;
+        assert!(deck_cards::holds_zone_chip(Some(&bare)), "a commander");
+        bare.commander_id = None;
+        known.0.get_mut(&bare.id).expect("held").tokens = Some(false);
+        known.learn(&bare);
+        let held = known.of(bare.id, user).expect("known");
+        assert!(!held.holds_zone_chip(), "no zone and no format with one");
+        assert!(!held.holds_tokens_chip(), "a save keeps what the page read");
     }
 
     #[test]

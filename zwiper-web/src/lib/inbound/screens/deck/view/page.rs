@@ -244,6 +244,11 @@ pub fn DeckWidePage(
             components::known_decks::learn_featured(deck_id, names);
         }
     }));
+    use_effect(move || {
+        if let Some(tokens) = tokens.read().as_ref() {
+            components::known_decks::learn_tokens(deck_id, !tokens.is_empty());
+        }
+    });
     let undo_ready = !undo.read().is_empty(deck_id);
 
     // The owner's facts, stats and warnings follow the cards as edited here;

@@ -308,6 +308,13 @@ pub(crate) fn DeckPageBody(
         .map(|(card, role)| (card.clone(), role.to_string()))
         .collect();
     let has_facts = facts.is_some();
+    // Which Show chips' places the ghost holds: the known deck's, else, until the deck says which
+    // it offers, all of them.
+    let zone_ghost = known.as_ref().map_or_else(
+        || !has_facts || show_zone.is_some(),
+        KnownDeck::holds_zone_chip,
+    );
+    let tokens_ghost = known.as_ref().is_none_or(KnownDeck::holds_tokens_chip);
     let featured_names = known.as_ref().map_or_default(KnownDeck::featured_names);
     // The head with its more options menu, or without it. The menu's popout goes by its id, so
     // while the Cards layer covers the page only the layer's head carries the menu.
@@ -369,10 +376,8 @@ pub(crate) fn DeckPageBody(
                 main: shown_boards.main,
                 maybe: shown_boards.maybe,
                 side: shown_boards.side,
-                // Before the deck says which Show chips it offers, the ghost draws all four, as a
-                // commander deck with tokens and flagged cards shows them.
-                tokens: Some(show_tokens.is_some_and(|on| on())),
-                command_zone: Some(show_zone.is_some_and(|on| on())),
+                tokens: tokens_ghost.then(|| show_tokens.is_some_and(|on| on())),
+                command_zone: zone_ghost.then(|| show_zone.is_some_and(|on| on())),
                 art: show_art(),
                 flagged: Some(show_flagged.is_some_and(|(on, _)| on())),
                 quick_add: quick_add.is_some(),

@@ -309,6 +309,18 @@ pub fn holds_featured(profile: Option<&DeckProfile>, featured: Option<usize>) ->
     )
 }
 
+/// Whether the Show row's shapes hold the Command zone chip's place while the deck loads: its
+/// `profile` says the format has a command zone, or that the zone holds a card anyway, as
+/// [`Zone::offers_chip`] says once the zone is in. Before the profile a deck is taken to have one,
+/// as most do.
+#[must_use]
+pub fn holds_zone_chip(profile: Option<&DeckProfile>) -> bool {
+    profile.is_none_or(|profile| {
+        profile.format.is_some_and(|format| format.has_commander())
+            || !zone_requests(profile).is_empty()
+    })
+}
+
 /// Where an action sends the user. The client maps each to its own route.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Destination {
