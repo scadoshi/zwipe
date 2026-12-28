@@ -93,6 +93,7 @@ pub const UPCOMING: &[Release] = &[
             "A deck's page drops its Profile section, which repeated what's under the deck's name",
             "Guides, hints, dialogs, notices and empty screens say less, and lines that only repeated their title are gone",
             "On Android, pressing Back while the app is still opening no longer crashes it",
+            "On Android, pressing Back on the opening screen leaves the app instead of crashing it, and it opens again where you were",
         ],
     },
     // The Home hand and card fixes.

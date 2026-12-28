@@ -1064,27 +1064,35 @@ textarea.input {
     color: var(--text-primary);
 }
 
-/* The close: a plain × in the corner, no fill and no square. */
+/* A hint's close is a filled square button, like every other clear x. */
 .hint-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     flex: none;
+    width: var(--control-h);
+    height: var(--control-h);
     padding: 0;
     border: none;
-    background: none;
-    color: var(--ink-text-muted, var(--text-muted));
+    border-radius: var(--chip-radius);
+    background: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
+    color: var(--text-primary);
     font-family: inherit;
     font-size: 1.25rem;
     line-height: 1;
     cursor: pointer;
 }
 
-.hint-close:focus-visible {
-    color: var(--text-primary);
-}
-
 @media (hover: hover) {
     .hint-close:hover {
+        background: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
         color: var(--text-primary);
     }
+}
+
+/* After the hover, so a held × shows the press and not the hover. */
+.hint-close:active {
+    background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
 .hint-foot {
@@ -1135,30 +1143,5 @@ textarea.input {
 }
 
 .hint-foot > :is(a, button):active {
-    background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
-}
-
-/* A hint's close is a filled square button, like every other clear x. */
-.hint-close {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: var(--control-h);
-    height: var(--control-h);
-    padding: 0;
-    border-radius: var(--chip-radius);
-    background: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
-    color: var(--text-primary);
-}
-
-@media (hover: hover) {
-    .hint-close:hover {
-        background: color-mix(in srgb, var(--text-primary) var(--gray-hover), transparent);
-        color: var(--text-primary);
-    }
-}
-
-/* After the hover, so a held × shows the press and not the hover. */
-.hint-close:active {
     background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }

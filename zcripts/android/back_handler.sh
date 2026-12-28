@@ -8,8 +8,8 @@
 # unified OnBackPressedDispatcher catches both the gesture and the button; we
 # forward it to the app as a `zwipe:back` DOM event, and the Rust side
 # (orangui's use_os_back, called from zwiper's
-# components/navigation/back_handler.rs) decides: go_back, or finish the
-# Activity at a root screen.
+# components/navigation/back_handler.rs) decides: go_back, or open the home
+# screen from a root screen, which leaves the app in Recents, still running.
 #
 # dx REGENERATES MainActivity.kt on every `dx bundle`, so run this AFTER
 # `dx bundle` and BEFORE the Gradle repackage — the same window as
@@ -47,8 +47,8 @@ class MainActivity : WryActivity() {
         // Intercept the OS back intent (edge-swipe gesture AND hardware button)
         // via the unified dispatcher and hand it to the Dioxus router by
         // dispatching a DOM event the app listens for. Always enabled: the Rust
-        // side owns the decision (navigate back, or finish this Activity to exit
-        // from a root screen).
+        // side owns the decision (navigate back, or open the home screen from a
+        // root screen).
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 appWebView?.evaluateJavascript(

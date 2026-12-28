@@ -23,7 +23,7 @@ Routes: web layouts `SignedOutGate` and `AuthFrame` over `/login`, `/register`, 
 | shell.leave.leave | Leave (Leave without saving dialog) | Disarms the guard and makes the held move (link, back arrow, browser or OS back) | both | destructive |
 | shell.leave.unload | Browser's own leave prompt | Reloading or closing the tab while a screen holds unsaved changes asks through the browser | web | - |
 | shell.browser-back | Browser back | Closes the top open sheet or dialog first; with none open, leaves the screen (through the leave guard when armed) | web | - |
-| shell.os-back | Edge swipe (iOS) or system back (Android) | Closes the top open overlay first, else goes back in the app's history; on a root screen Android leaves the app | app | - |
+| shell.os-back | Edge swipe (iOS) or system back (Android) | Closes the top open overlay first, else goes back in the app's history; on a root screen Android opens the home screen and the app stays in Recents, still running | app | - |
 | shell.hint.close | Hint dialog close (x, click outside) | Closes the `?` hint | both | - |
 | shell.hint.see-guide | See guide (hint and one-time hint dialogs) | Opens the matching guide: the web app's `/guides/...` page on the web, app.zwipe.net's in the app | both | external |
 | shell.hint.shortcuts | Keyboard button in a hint dialog | Opens the shortcuts sheet; not drawn on a touch screen | web | - |
