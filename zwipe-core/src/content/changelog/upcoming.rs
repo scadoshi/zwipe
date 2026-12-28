@@ -73,7 +73,7 @@ pub const UPCOMING: &[Release] = &[
             "On Add, the ? shows only what works there, over your Maybe cards and on a deck with no commander or no fixed size, and on Decks it names Tags only once a deck has a tag",
             "On the web, the browser's Back asks before a drawer drops tags, a format or targets you haven't saved, instead of doing nothing",
             "On the web, a search counts in Activity even when you close or reload the page right after it",
-            "On the web, one Back leaves a page you reloaded with a drawer open, instead of two",
+            "On the web, one Back leaves a page you opened from the menu, a drawer or a card's details, or reloaded with a drawer open, instead of two",
             "A deck's page opens one hint at a time, so Back leaves without an extra press",
             "On zwipe.net, a link to swipe a set opens with its heading and its card's gray shape already in place, which holds still as the card lands, and the logo on the home page no longer slips down as the page loads",
             "On zwipe.net, a link to a set that can't load says so and offers Retry, instead of staying gray",

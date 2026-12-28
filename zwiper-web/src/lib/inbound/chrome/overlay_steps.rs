@@ -7,6 +7,8 @@
 //! A drawer that answers a back with a question stays open under it, so the page goes forward
 //! again onto the drawer's own entry. It adds none: a phone's back skips one added with no tap.
 //!
+//! A page opened from inside an overlay takes that overlay's entry, so one back returns from it.
+//!
 //! An entry a closed overlay left ahead is no screen of its own. Each one carries a mark, how many
 //! overlay entries deep it stands, so a forward onto one is told from a back and undone.
 //!
@@ -181,10 +183,13 @@ impl OverlaySteps {
         owned
     }
 
-    /// The screen moved to another route: the entries the overlays owned stay behind in the
-    /// browser's history as plain entries of the screen left.
-    pub(crate) fn route_moved(&mut self) {
+    /// The screen moves to another route from inside its overlays. Returns whether the page stood
+    /// on an overlay's entry, which the new route takes, so one back returns from it. Any under
+    /// that one keep their marks, and the back goes past them.
+    pub(crate) fn route_moved(&mut self) -> bool {
+        let takes_entry = self.mark() > 0;
         self.stand_on(0);
+        takes_entry
     }
 }
 
@@ -250,6 +255,26 @@ mod tests {
             "the closing sheet does not undo the move"
         );
         assert_eq!(steps.pop(), PopMeaning::Route);
+    }
+
+    #[test]
+    fn a_route_opened_from_an_overlay_takes_its_entry_and_one_back_passes_the_rest() {
+        let mut steps = OverlaySteps::default();
+        assert!(!steps.route_moved(), "nothing open, an entry of its own");
+        steps.follow(2);
+        assert!(steps.route_moved(), "a link in a dialog over the menu");
+        assert!(!steps.route_moved(), "the next link has nothing to take");
+
+        // Back from the new page lands on the menu's entry, which the page shows at.
+        assert_eq!(steps.pop(), PopMeaning::Route);
+        steps.stand_on(1);
+        assert_eq!(steps.under_leftover(0), Some(1), "one back leaves the page");
+        assert_eq!(steps.pop(), PopMeaning::Route);
+        steps.stand_on(1);
+        assert!(
+            steps.route_moved(),
+            "a link from the page shown there takes the entry too"
+        );
     }
 
     #[test]

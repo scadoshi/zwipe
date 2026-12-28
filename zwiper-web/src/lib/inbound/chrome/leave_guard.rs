@@ -482,11 +482,19 @@ impl History for GuardedHistory {
 
     fn push(&self, route: String) {
         if route == self.inner.current_route() || !hold(Held::Push(route.clone())) {
-            if route != self.inner.current_route() {
-                with_steps(OverlaySteps::route_moved);
-                GUARD.with(|g| *g.replaced_under.borrow_mut() = None);
+            // A route opened from inside an overlay takes that overlay's entry, unless the entry
+            // holds a route picked there that the screen's own doesn't have yet.
+            let takes_entry = route != self.inner.current_route() && {
+                let picked = GUARD
+                    .with(|g| g.replaced_under.borrow_mut().take())
+                    .is_some();
+                with_steps(OverlaySteps::route_moved) && !picked
+            };
+            if takes_entry {
+                self.inner.replace(route.clone());
+            } else {
+                self.inner.push(route.clone());
             }
-            self.inner.push(route.clone());
             show(route);
             fresh_build::after_move();
         }
@@ -889,6 +897,24 @@ mod tests {
         show("/decks".to_owned());
         assert!(!undo_leftover(), "another screen's entry is the router's");
         MARK.with(|m| m.set(0));
+    }
+
+    #[test]
+    fn a_page_opened_from_a_drawer_is_one_back_from_the_page_under_it() {
+        let inner: Rc<dyn History> = Rc::new(MemoryHistory::with_initial_path("/guides"));
+        let guarded = GuardedHistory::new(Rc::clone(&inner));
+        for page in ["/decks", "/sets"] {
+            // The menu's own entry has a URL of its own here, since this history drops a repeat.
+            with_steps(|steps| steps.follow(1));
+            inner.push("/menu".to_owned());
+            guarded.push(page.to_owned());
+            assert_eq!(follow_overlays(0), None, "the menu closing moves nothing");
+        }
+
+        inner.go_back();
+        assert_eq!(inner.current_route(), "/decks");
+        inner.go_back();
+        assert_eq!(inner.current_route(), "/guides");
     }
 
     #[test]
