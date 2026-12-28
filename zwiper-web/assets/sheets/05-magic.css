@@ -518,33 +518,75 @@
     align-items: center;
 }
 
-/* A horizontal chart's label and count cells take a host's shared widths,
-   --chart-label-w and --chart-count-w, or else their own chart's, which the
-   chart sets inline as --chart-own-label-w and --chart-own-count-w. */
+/* ---- Horizontal bar rows (.chart-rows) ----
+   Every chart of horizontal bars is one grid of rows: a label column as wide
+   as the chart's own widest label, the bar, and a count column as wide as
+   its widest count. The bar keeps at least half the chart, so a longer label
+   ends in an ellipsis. A row's height, its bar's height, its type and its
+   gaps are the four variables here, and no chart or host sets its own. */
+:root {
+    /* A chip's height and a gap under it, so a chart of chips and a chart
+       of words step alike. */
+    --chart-row-h: calc(var(--chip-h) + var(--space-1));
+    --chart-bar-h: 1rem;
+    /* Small on the type scale. */
+    --chart-text: 0.75rem;
+    --chart-gap: var(--space-2);
+}
+
+.chart-rows {
+    display: grid;
+    grid-template-columns: var(--chart-label-w, minmax(0, max-content)) minmax(0, 1fr) auto;
+    column-gap: var(--chart-gap);
+}
+
+.chart-row {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+    box-sizing: border-box;
+    height: var(--chart-row-h);
+}
+
+.chart-row-label,
+.chart-row-count {
+    color: var(--text-primary);
+    font-size: var(--chart-text);
+    font-weight: 400;
+    white-space: nowrap;
+}
+
 .chart-row-label {
-    width: var(--chart-label-w, var(--chart-own-label-w));
+    min-width: 0;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
 }
 
 .chart-row-count {
-    width: var(--chart-count-w, var(--chart-own-count-w));
+    text-align: right;
+    font-variant-numeric: tabular-nums;
 }
 
-/* A chip chart's columns: the chips, as wide as the widest up to half the
-   chart, then the bar, then the counts as wide as the widest. */
-.chart-chip-grid {
-    grid-template-columns: var(--chart-label-w, fit-content(50%)) minmax(0, 1fr) var(--chart-count-w, auto);
+/* A chip label's cell. The chip stays one line, a long name ending in an
+   ellipsis with its full name in the chip's title. */
+.chart-chip-label {
+    display: flex;
+    min-width: 0;
 }
 
-/* A chip stays one line at every width, a long name ending in an ellipsis
-   with its full name in the chip's title, so every row is one chip tall. Its
-   cap is fixed, not a share of the column, so it also caps the column. */
-.chart-chip-grid .chart-chip-label > * {
-    max-width: min(14rem, 45vw);
+.chart-chip-label > * {
+    max-width: 100%;
     box-sizing: border-box;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    vertical-align: middle;
+}
+
+/* A row's reveal spans the chart under its row. */
+.chart-rows .keyword-reveal {
+    grid-column: 1 / -1;
 }
 
 /* A fulfillment row's track holds the notch at the color's share of pips. */
@@ -564,11 +606,18 @@
     pointer-events: none;
 }
 
-/* A fulfillment row's check, then its share of sources. The check is the kit's
-   check icon at its standard stroke, in the success green; a row that falls
-   short leaves the cell empty. */
+/* A fulfillment row's count cell: its check, then its share of sources. The
+   check is the kit's check icon at its standard stroke, in the success green;
+   a row that falls short leaves its place empty. */
+.fulfillment-count {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-1);
+}
+
 .fulfillment-check {
-    width: 1.25rem;
+    width: 1rem;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -579,10 +628,6 @@
 .fulfillment-check .action-dock-icon {
     width: 1rem;
     height: 1rem;
-}
-
-.fulfillment-count {
-    width: 6ch;
 }
 
 .chart-see-more {
@@ -3562,16 +3607,13 @@ h1.changelog-title {
 }
 
 /* The pips and fills read `--mana-white` through `--mana-green`, so the bars
-   follow the pip style like every other pip. The panel's own padding is the
-   room above and below them. */
+   follow the pip style like every other pip. The rows are .chart-rows. */
 .color-bars {
-    display: flex;
-    flex-direction: column;
     padding: 0 var(--space-4);
 }
 
-/* A deck chart of color rows: the label over the rows, in the Mana section's
-   side padding. */
+/* A deck chart: the label over the bars, in its section's side padding. */
+.chart-block,
 .color-chart {
     display: flex;
     flex-direction: column;
@@ -3581,64 +3623,24 @@ h1.changelog-title {
 
 /* Inside a deck chart the bars take the chart's own side padding. */
 .color-chart .color-bars {
-    padding: var(--space-1) 0 0;
+    padding: 0;
 }
 
-/* Rows space by their own padding, like the deck charts' Roles rows. The
-   pip, the bar's thickness and the count read --color-bar-pip,
-   --color-bar-thickness, --color-bar-text and --color-bar-count-width, so a
-   host with room can scale them; the defaults are the compact bars. */
-.color-bar-row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: 0.125rem 0;
+/* The Targets panel's bars share the deck charts' edges. */
+.target-bars {
+    padding: 0 var(--space-3);
 }
 
+/* A color row's label is its pip, at the label column's left edge. */
 .color-bar-row > .ms {
-    flex: 0 0 auto;
+    justify-self: start;
     font-size: var(--color-bar-pip, 0.85rem);
 }
 
-/* The deck charts' bar: a track the fill spans at full height, the fill
-   solid in its color with no outline, as the Playstyle colors bar's segments
-   are. The track shows under a short fill. Both take --bar-round of their
-   height, as the Playstyle bar does, the fill inheriting the track's clip. */
-.color-bar-track {
-    flex: 1;
-    height: var(--color-bar-thickness, 1.1rem);
-    border-radius: calc(var(--color-bar-thickness, 1.1rem) * var(--bar-round));
-    background-color: var(--border-secondary);
-    overflow: hidden;
-}
-
+/* A colored fill spans its track at full height, solid in its color. */
 .color-bar-fill {
     height: 100%;
     border-radius: inherit;
-}
-
-.color-bar-count {
-    flex: 0 0 var(--color-bar-count-width, 2.2rem);
-    text-align: right;
-    font-size: var(--color-bar-text, 0.85rem);
-    font-variant-numeric: tabular-nums;
-    color: var(--text-primary);
-}
-
-/* The Targets panel's rows: the target's name in the pip's place, in one
-   column so every track starts and ends together, with room for a fraction
-   at the end. In the side column the names keep their own narrower column. */
-.target-bars {
-    --chart-label-w: 4.5rem;
-    --color-bar-count-width: 3.5rem;
-}
-
-.color-bar-row > .target-bar-name {
-    flex: 0 0 var(--chart-label-w);
-}
-
-.target-bars .color-bar-count {
-    white-space: nowrap;
 }
 
 /* A fill that shrinks to nothing, as when its target is turned off, holds its
@@ -3666,9 +3668,9 @@ h1.changelog-title {
     background-color: color-mix(in srgb, var(--tone) 45%, transparent);
 }
 
-.skeleton-bar.color-bar-track {
-    height: var(--color-bar-thickness, 1.1rem);
-    border-radius: calc(var(--color-bar-thickness, 1.1rem) * var(--bar-round));
+.skeleton-bar.chart-track {
+    height: var(--chart-bar-h);
+    border-radius: calc(var(--chart-bar-h) * var(--bar-round));
 }
 
 /* A ghost bar keeps its color: the row's mana fill, faint, as the role
@@ -3680,32 +3682,27 @@ h1.changelog-title {
 }
 
 .color-bar-count-ghost {
-    flex: 0 0 auto;
+    justify-self: end;
     width: 1.6rem;
     height: 0.75rem;
-    margin-left: var(--space-2);
 }
 
-/* One corner for every bar the charts draw, the type charts' own: a row bar's
-   track and fill, the Colors and Mana cost fulfillment bars, all take
-   --bar-radius. A column (the Mana curve) is a wide bar and takes
-   --bar-column-radius on its top corners, the same proportion of its width. */
+/* One corner for every bar the charts draw: a row's track and its fill take
+   --bar-round of the bar's height, the control grade's corner (14/36), as the
+   Playstyle colors bar does. A column (the Mana curve) is a wide bar and
+   takes --bar-column-radius on its top corners. */
 :root {
-    --bar-radius: 0.15rem;
-    /* The colored bars (Profile's Colors and Mana cost fulfillment, the
-       Playstyle colors bar) take the control grade's corner, 14/36 of their
-       height, so each reads as the same squircle at its own thickness. */
     --bar-round: calc(14 / 36 * var(--corner-scale, 1));
     --bar-column-radius: 0.4rem;
 }
 
-/* A bar chart's row: the track fills the row beside its label, and the fill
-   is the bar, its width set inline from the row's share. */
+/* A row's bar: the track fills the row between its label and its count, and
+   the fill is the bar, its width set inline from the row's share. */
 .chart-track {
-    flex: 1;
-    height: 0.9rem;
-    background: var(--border-secondary);
-    border-radius: var(--bar-radius);
+    min-width: 0;
+    height: var(--chart-bar-h);
+    background-color: var(--border-secondary);
+    border-radius: calc(var(--chart-bar-h) * var(--bar-round));
     overflow: hidden;
 }
 
@@ -3713,7 +3710,7 @@ h1.changelog-title {
     height: 100%;
     background: var(--text-primary);
     opacity: 0.65;
-    border-radius: var(--bar-radius);
+    border-radius: inherit;
 }
 
 /* A bar that changes in place, as the Draw odds bars do on a turn step,
@@ -6021,14 +6018,6 @@ html.keyboard-up .swipe-dock-pair {
     margin: calc(var(--space-3) + (0.75rem * 1.6 - 0.75rem) / 2) 0 calc((0.75rem * 1.6 - 0.75rem) / 2);
 }
 
-/* A color bar ghost's count (a 0.65rem bar) holds the count's text line,
-   0.85rem at the page's 1.6 line height, so a ghost row is as tall as a
-   real one. */
-.color-bar-row > .color-bar-count-ghost {
-    margin-top: calc((0.85rem * 1.6 - 0.65rem) / 2);
-    margin-bottom: calc((0.85rem * 1.6 - 0.65rem) / 2);
-}
-
 /* ---- Note chip (.chip-note) ----
    Every empty or error line, on every client: a gray chip that does not
    act, centered by whatever holds it (.message-empty, .deck-empty,
@@ -6054,21 +6043,11 @@ html.keyboard-up .swipe-dock-pair {
     min-width: 0;
 }
 
+
 /* On a phone's deck Profile (the web's split page, the app's Profile
-   column) the horizontal charts share one label column, as the wide side
-   column's do, so Types, Card roles and Oracle tags start their bars at one
-   edge. A word label wraps in it; a chip ends in an ellipsis. */
+   column) the horizontal charts share one label column. */
 :is(.deck-page-split, .deck-profile-column) {
     --chart-label-w: 7.5rem;
-}
-
-:is(.deck-page-split, .deck-profile-column) .chart-row-label {
-    white-space: normal;
-    overflow-wrap: anywhere;
-}
-
-:is(.deck-page-split, .deck-profile-column) .chart-chip-label > * {
-    max-width: 100%;
 }
 
 /* A split page (DeckPage's `split`) is the deck's profile alone: the head,
@@ -6166,74 +6145,9 @@ html.keyboard-up .swipe-dock-pair {
         flex-wrap: nowrap;
     }
 
-    /* Every horizontal chart in the side column shares one label column and
-       one count column, so all their bars start and end at the same edges.
-       The count column fits "12/34", "87%" and a check beside "100%". */
+    /* Every horizontal chart in the side column shares one label column. */
     .deck-side {
         --chart-label-w: 7.5rem;
-        --chart-count-w: 3.5rem;
-        --chart-count-align: left;
-    }
-
-    /* A count starts right after its bar, so a short one never floats at
-       the far edge of the shared column. */
-    .deck-side .color-bar-count {
-        text-align: left;
-    }
-
-    .deck-side .color-bar-row > .color-bar-count,
-    .deck-side .color-bar-row > .fulfillment-count {
-        justify-self: stretch;
-    }
-
-    /* A word label wraps inside the shared column. A chip hugs its text on
-       one line up to the column's width, and a longer name ends in an
-       ellipsis, its full name in the chip's title, so every row stays one
-       chip tall. */
-    .deck-side .chart-row-label {
-        white-space: normal;
-        overflow-wrap: anywhere;
-    }
-
-    .deck-side .chart-chip-label > * {
-        max-width: 100%;
-        box-sizing: border-box;
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-        vertical-align: middle;
-    }
-
-    /* Color and fulfillment rows take the same columns, the mana pip at the
-       label column's right end, beside its bar. */
-    .deck-side .color-bar-row {
-        display: grid;
-        grid-template-columns: var(--chart-label-w) minmax(0, 1fr) var(--chart-count-w);
-    }
-
-    .deck-side .color-bar-row > :first-child {
-        justify-self: end;
-    }
-
-    /* The rows sit in by the panel's padding, a little more than a chart's, so
-       a narrower count ends their tracks on the charts' own edge. */
-    .deck-side .target-bars {
-        --chart-count-w: 3.25rem;
-    }
-
-    .deck-side .target-bars .color-bar-row > .target-bar-name {
-        justify-self: start;
-    }
-
-    /* A fulfillment row splits the count column between its check and its
-       share, so the share still ends at the counts' right edge. */
-    .deck-side .color-bar-row.fulfillment-row {
-        grid-template-columns: var(--chart-label-w) minmax(0, 1fr) 1rem calc(var(--chart-count-w) - 1rem - var(--space-2));
-    }
-
-    .deck-side .fulfillment-check,
-    .deck-side .fulfillment-count {
-        width: auto;
     }
 }
 
