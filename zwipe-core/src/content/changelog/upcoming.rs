@@ -52,6 +52,7 @@ pub const UPCOMING: &[Release] = &[
             "Going back from Log in returns to the screen you came from instead of opening Log in again",
             "A card's row opens the card wherever you press it, right out to its edges",
             "Back from a deck finds Decks scrolled where you left it, with the same groups folded and the same colors and tags picked, and Back finds Sets, a set and a search where you left them too, without gliding to the card you opened",
+            "On a phone, Back on Search and on a card opened from it answers the first press",
             "A deck that can't load, or can't read its commander, offers Retry, from Edit, Remove, Add and Export too, with no notice repeating what the page says, one already on screen stays there and says so when it can't refresh, and in the app one that's gone always says so on the way back to Decks",
             "A tag picked for a deck lights up where it is in the list instead of moving to the top, and on a phone its × takes it off again",
             "Home's Recent decks loads with as many rows as you have decks, each as tall as it was last time, so This week and Explore no longer jump when it lands, and shows your decks once any other page has loaded them",

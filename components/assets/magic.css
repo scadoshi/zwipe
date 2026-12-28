@@ -8066,6 +8066,12 @@ nav.card-search-covers:has(.card-search-nav .card-search-slot:focus-within) .nav
         opacity 120ms ease-in;
 }
 
+/* Closed, nothing in the field takes a press: a filled field's ✕ keeps its
+   size at no width and would lie unseen over the header's Back. */
+.card-search-header .card-search-slot:not(:focus-within) .card-search-field * {
+    pointer-events: none;
+}
+
 .card-search-header .card-search-slot:focus-within .card-search-field {
     width: 100%;
     opacity: 1;
