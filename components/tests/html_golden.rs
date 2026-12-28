@@ -14,9 +14,9 @@ use std::fs;
 use std::path::PathBuf;
 
 use components::{
-    Bar, BarChart, CardEditButtons, CardStack, ChangelogCollapseAll, ChangelogFilter,
-    ChangelogFilters, ChangelogReleases, DeckFacts, DeckHead, FlippableCardImage, IdentityPips,
-    Pressable, StackCard, use_collapse_set,
+    CardEditButtons, CardStack, ChangelogCollapseAll, ChangelogFilter, ChangelogFilters,
+    ChangelogReleases, DeckFacts, DeckHead, FlippableCardImage, IdentityPips, Pressable, StackCard,
+    use_collapse_set,
 };
 use dioxus::dioxus_core::NoOpMutations;
 use dioxus::prelude::*;
@@ -163,30 +163,6 @@ fn changelog_anchored_upcoming() {
             rsx! {
                 ChangelogFilters { data: two_years(), selection, anchor: "v1-16-0" }
                 ChangelogReleases { data: two_years(), selection, collapse }
-            }
-        }),
-    );
-}
-
-fn bars() -> Vec<Bar> {
-    vec![
-        Bar::new("Kept", 12, 100),
-        Bar::new("Passed", 7, 58),
-        Bar::new("Maybe", 0, 0),
-    ]
-}
-
-#[test]
-fn bar_chart_vertical() {
-    golden(
-        "bar_chart_vertical",
-        &dioxus_ssr::render_element(rsx! {
-            BarChart {
-                label: "Totals",
-                bars: bars(),
-                hint: rsx! {
-                    button { "?" }
-                },
             }
         }),
     );

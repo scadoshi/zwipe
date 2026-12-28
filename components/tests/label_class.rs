@@ -14,8 +14,7 @@ const LABELS: [&str; 3] = ["chip-row-label", "label-xs", "settings-row-label"];
 const ROOTS: [&str; 4] = ["components/src", "zwiper-web/src", "zwiper/src", "zite/src"];
 
 /// Classes named `*-label` that mark something other than a control's label: (class, what).
-const NOT_ROW_LABELS: [(&str, &str); 16] = [
-    ("activity-ghost-label", "a skeleton bar"),
+const NOT_ROW_LABELS: [(&str, &str); 15] = [
     ("card-details-ghost-label", "a skeleton bar"),
     ("card-group-label", "a deck group's heading over its cards"),
     (

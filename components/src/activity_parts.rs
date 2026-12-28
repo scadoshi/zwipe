@@ -442,6 +442,8 @@ fn outcome(tone: Option<Tone>) -> RateKind {
 
 #[cfg(test)]
 mod tests {
+    use zwipe_core::http::contracts::suggestions::HttpSwipeOutcomes;
+
     use super::*;
 
     fn render(app: fn() -> Element) -> String {
@@ -464,7 +466,8 @@ mod tests {
             "as many rows as the table holds: {html}"
         );
         assert_eq!(
-            html.matches("skeleton-bar outcome-removed-track").count(),
+            html.matches("skeleton-bar data-bar data-bar-removed")
+                .count(),
             activity::TAG_ROWS,
             "each row ghosts its removed bar: {html}"
         );
@@ -519,18 +522,21 @@ mod tests {
             "{html}"
         );
         assert_eq!(
-            html.matches(r#"class="outcome-removed-value">25%<"#)
-                .count(),
+            html.matches(r#"animation-delay:0ms;">25%<"#).count(),
             1,
             "{html}"
         );
         assert_eq!(
-            html.matches(r#"class="outcome-removed-value"></span>"#)
+            html.matches(r#"animation-delay:45ms;"></span></span>"#)
                 .count(),
             1,
             "nothing added, no removed share: {html}"
         );
-        assert_eq!(html.matches("home-week-swatch").count(), 3, "{html}");
+        assert_eq!(
+            html.matches("home-week-swatch").count(),
+            0,
+            "Totals' key names Card roles' colors: {html}"
+        );
         assert_eq!(
             html.matches(r#"class="outcome-tip""#).count(),
             2,
@@ -547,6 +553,46 @@ mod tests {
             "only each row's name carries a title, never its bars: {html}"
         );
         assert_eq!(html.matches("stat-chip-muted").count(), 1, "{html}");
+    }
+
+    #[test]
+    fn totals_names_each_part_with_its_count_and_an_outcome_of_none_has_no_part() {
+        let html = crate::test_render::render(|| {
+            let outcomes = HttpSwipeOutcomes {
+                added: 2_431,
+                skipped: 3_038,
+                maybed: 0,
+                removed: 642,
+            };
+            rsx! { OutcomeTotals { bars: activity::outcome_bars(&outcomes) } }
+        });
+        for want in [
+            r#"class="home-colors-seg outcome-added""#,
+            r#"class="home-colors-seg outcome-skipped""#,
+            r#"class="home-colors-seg empty outcome-maybed""#,
+            r#"class="home-colors-seg outcome-removed""#,
+            r#"aria-label="Added, 2,431""#,
+            r#"aria-label="Removed, 642""#,
+            ">3,038</span>",
+        ] {
+            assert!(html.contains(want), "{want}: {html}");
+        }
+        assert_eq!(html.matches("home-week-swatch").count(), 4, "{html}");
+    }
+
+    #[test]
+    fn oracle_tags_alone_names_its_colors_and_so_does_its_ghost() {
+        for (name, section, swatches) in [
+            (model::ROLE_COLUMN, model::Section::Roles, 0),
+            (model::TAG_COLUMN, model::Section::Tags, 3),
+        ] {
+            let html = crate::test_render::render(move || {
+                rsx! { OutcomeTable { name, rows: vec![], reveal: |_| rsx! {} } }
+            });
+            assert_eq!(html.matches("home-week-swatch").count(), swatches, "{html}");
+            let html = crate::test_render::render(move || rsx! { ActivityRatesGhost { section } });
+            assert_eq!(html.contains("outcome-key-ghost"), swatches > 0, "{html}");
+        }
     }
 
     #[test]
@@ -614,18 +660,15 @@ mod tests {
             model::READOUT_GHOST_TAGS.len(),
             "{html}"
         );
-        assert!(!html.contains("activity-ghost-column"), "{html}");
+        assert!(!html.contains("outcome-totals"), "{html}");
     }
 
     #[test]
-    fn the_totals_ghost_draws_a_column_per_outcome_and_no_heading() {
+    fn the_totals_ghost_draws_one_bar_its_key_and_no_heading() {
         let html = render(|| rsx! { ActivityTotalsGhost {} });
         assert!(!html.contains("home-section-head"), "{html}");
-        assert_eq!(
-            html.matches("activity-ghost-column").count(),
-            TOTALS_GHOST_COLUMNS.len(),
-            "{html}"
-        );
+        assert_eq!(html.matches("segments-ghost").count(), 1, "{html}");
+        assert_eq!(html.matches("outcome-key-ghost").count(), 1, "{html}");
         assert!(!html.contains("deck-fold folded"), "{html}");
     }
 }

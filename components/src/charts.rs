@@ -106,31 +106,3 @@ pub fn ManaCurve(
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_column_fills_in_its_action_color_and_a_skip_stays_gray() {
-        for (tone, color) in [
-            (Tone::Add, "success"),
-            (Tone::SetAside, "maybe"),
-            (Tone::Remove, "error"),
-        ] {
-            assert_eq!(
-                column_fill(Some(tone)),
-                format!("background-color:var(--color-{color})")
-            );
-        }
-        assert_eq!(
-            column_fill(None),
-            "background-color:var(--text-primary);opacity:0.65"
-        );
-        assert_eq!(
-            column_fill(Some(Tone::Pass)),
-            "background-color:var(--chart-pass-fill, var(--text-primary));opacity:var(--chart-pass-opacity, 0.65)",
-            "a skip is the same gray unless its theme draws it hollow"
-        );
-    }
-}
