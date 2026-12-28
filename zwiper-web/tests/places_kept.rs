@@ -99,3 +99,9 @@ fn the_other_long_pages_keep_their_place_once_they_load() {
         );
     }
 }
+
+#[test]
+fn a_guide_opened_from_another_starts_over() {
+    let source = include_str!("../src/lib/inbound/screens/guides.rs");
+    assert!(source.contains("Remount { id: slug.clone(), Guide { slug } }"));
+}
