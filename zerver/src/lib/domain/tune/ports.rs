@@ -4,11 +4,12 @@ use std::future::Future;
 use std::pin::Pin;
 
 use serde_json::Value;
+use tokio::sync::mpsc::UnboundedSender;
 use uuid::Uuid;
 use zwipe_core::http::contracts::tune::TuneAction;
 
 use crate::domain::tune::models::{
-    CheckedAnswer, Limits, Reservation, RunKey, SavedRun, TokenUsage, UsedSoFar,
+    CheckedAnswer, KeyedRun, Limits, Progress, Reservation, RunKey, RunView, TokenUsage, UsedSoFar,
 };
 
 /// One question for the model.
@@ -54,6 +55,12 @@ pub enum NoAnswer {
     /// The model stopped for another reason.
     #[error("the model stopped early: {0}")]
     Stopped(String),
+    /// The answer's stream ended before the message did, or carried an error.
+    #[error("the answer's stream broke: {0}")]
+    StreamBroke(String),
+    /// The call ran past the time one call may take.
+    #[error("the call ran out of time")]
+    TimedOut,
 }
 
 /// A failed run.
@@ -72,6 +79,19 @@ pub enum AdvisorError {
     Call(#[source] anyhow::Error),
 }
 
+/// What an advisor reports while a call is under way.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CallEvent {
+    /// The question is on its way to the model.
+    Sent,
+    /// The next piece of the answer's text, in order. The pieces together are the whole answer.
+    Text(String),
+}
+
+/// Where an advisor reports a call's [`CallEvent`]s. A closed channel is not an error: the
+/// advisor goes on and returns its answer.
+pub type CallEvents = UnboundedSender<CallEvent>;
+
 /// Future returned by [`DeckAdvisor::advise`], boxed so the port is object safe.
 pub type AdviseFuture<'a> = Pin<Box<dyn Future<Output = Result<Advice, AdvisorError>> + Send + 'a>>;
 
@@ -82,34 +102,55 @@ pub type AdviseFuture<'a> = Pin<Box<dyn Future<Output = Result<Advice, AdvisorEr
 /// from a script. Each call is billed, so the service makes one only after a run is reserved.
 /// A Cuts run makes two: one to propose cuts, one to check their reasons.
 pub trait DeckAdvisor: std::fmt::Debug + Send + Sync + 'static {
-    /// Asks the model one question and returns its parsed answer.
-    fn advise(&self, request: AdvisorRequest) -> AdviseFuture<'_>;
+    /// Asks the model one question and returns its parsed answer. The answer is read as a
+    /// stream: `events` gets [`CallEvent::Sent`] once, then the answer's text as it arrives.
+    fn advise(&self, request: AdvisorRequest, events: CallEvents) -> AdviseFuture<'_>;
 }
 
 /// Where Tune's runs and what players did with them are kept.
 pub trait TuneRepository: Clone + Send + Sync + 'static {
     /// What `user_id` has run today and what every account's runs cost this month, both by UTC.
-    /// A run still pending counts toward today for two minutes, then no longer.
+    /// A run still pending counts toward today until it is older than
+    /// [`RUN_LIMIT`](crate::domain::tune::models::RUN_LIMIT), then no longer.
     fn fetch_used(
         &self,
         user_id: Uuid,
     ) -> impl Future<Output = Result<UsedSoFar, anyhow::Error>> + Send;
 
-    /// The newest finished run with `key`, whose answer can be served again.
-    fn fetch_saved_run(
+    /// The newest run with `key` that can be served again: a finished one, or one still running
+    /// and no older than [`RUN_LIMIT`](crate::domain::tune::models::RUN_LIMIT).
+    fn fetch_keyed_run(
         &self,
         key: &RunKey,
-    ) -> impl Future<Output = Result<Option<SavedRun>, anyhow::Error>> + Send;
+    ) -> impl Future<Output = Result<Option<KeyedRun>, anyhow::Error>> + Send;
 
-    /// Stores run `run_id` with `key` as pending, unless the month's cap is reached or the
-    /// account has no runs left under `limits`. An account's reservations are taken one at a
-    /// time, so two requests at once can't both take the last run.
+    /// Run `run_id` as it stands, when it is `user_id`'s. A pending run older than
+    /// [`RUN_LIMIT`](crate::domain::tune::models::RUN_LIMIT) reads as failed.
+    fn fetch_run(
+        &self,
+        user_id: Uuid,
+        run_id: Uuid,
+    ) -> impl Future<Output = Result<Option<RunView>, anyhow::Error>> + Send;
+
+    /// Stores run `run_id` with `key` as pending, unless a run with `key` is already at work,
+    /// the month's cap is reached, or the account has no runs left under `limits`. An account's
+    /// reservations are taken one at a time, so two requests at once can't both take the last
+    /// run or start two runs on one deck.
     fn reserve_run(
         &self,
         run_id: Uuid,
         key: &RunKey,
         limits: Limits,
     ) -> impl Future<Output = Result<Reservation, anyhow::Error>> + Send;
+
+    /// Stores how far pending run `run_id` has come, and with `answer` the cuts that have passed
+    /// so far. A count never goes down and a stage never goes back, whatever `progress` holds.
+    fn save_progress(
+        &self,
+        run_id: Uuid,
+        progress: Progress,
+        answer: Option<&CheckedAnswer>,
+    ) -> impl Future<Output = Result<(), anyhow::Error>> + Send;
 
     /// Finishes run `run_id` with its checked answer, token usage and cost in millionths of a US
     /// dollar.
@@ -121,8 +162,9 @@ pub trait TuneRepository: Clone + Send + Sync + 'static {
         answer: &CheckedAnswer,
     ) -> impl Future<Output = Result<(), anyhow::Error>> + Send;
 
-    /// Marks run `run_id` failed, with what it used and cost all the same. A failed run doesn't
-    /// count against the account's day; its cost counts toward the month.
+    /// Marks run `run_id` failed, with what it used and cost all the same. The cuts it has
+    /// stored stay. A failed run doesn't count against the account's day; its cost counts toward
+    /// the month.
     fn fail_run(
         &self,
         run_id: Uuid,
@@ -131,8 +173,8 @@ pub trait TuneRepository: Clone + Send + Sync + 'static {
     ) -> impl Future<Output = Result<(), anyhow::Error>> + Send;
 
     /// Records what the player did with the cut of card `scryfall_data_id` in run `run_id`.
-    /// `false`, and nothing recorded, when the run isn't `user_id`'s, isn't finished, or doesn't
-    /// cut that card.
+    /// `false`, and nothing recorded, when the run isn't `user_id`'s or hasn't shown a cut of
+    /// that card. The run may still be running, or have failed after showing the cut.
     fn record_event(
         &self,
         user_id: Uuid,

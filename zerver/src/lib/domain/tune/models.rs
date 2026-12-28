@@ -1,11 +1,23 @@
 //! What a Tune run is made of: its key, its limits, its stored answer and how it can end.
 
+use std::time::Duration;
+
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 use zwipe_core::http::contracts::tune::TuneChart;
 
 use crate::domain::deck::models::deck::get_deck::GetDeckError;
 use crate::domain::tune::ports::AdvisorError;
+
+/// How long one model call of a run may take. No request waits on a call, so this only bounds
+/// the run's own task.
+pub const CALL_LIMIT: Duration = Duration::from_secs(120);
+
+/// How long a run may stay pending: its two calls and the work between them. A pending run
+/// older than this was lost with its task, reads as failed, and no longer counts against the
+/// account's day.
+pub const RUN_LIMIT: Duration = Duration::from_secs(300);
 
 /// A Tune feature. Every feature draws on the same daily runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -109,6 +121,8 @@ pub struct RunKey {
 pub enum Reservation {
     /// The run is stored as pending and counts against today.
     Reserved,
+    /// Nothing was stored: this run is already at work under the same key.
+    AlreadyRunning(Uuid),
     /// The account has used today's runs.
     NoRunsLeft,
     /// The month's spend has reached its cap.
@@ -142,13 +156,111 @@ pub struct CheckedAnswer {
     pub notes: Vec<String>,
 }
 
-/// A finished run whose answer can be served again.
+/// Where a run is in its work. The order is the order a run moves through them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Stage {
+    /// Before the first call is sent.
+    Reading,
+    /// The first call is under way: the model is proposing cuts.
+    Picking,
+    /// The second call is under way: the model is checking each cut's reason.
+    Checking,
+}
+
+impl Stage {
+    /// The name a run stores its stage under.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Reading => "reading",
+            Self::Picking => "picking",
+            Self::Checking => "checking",
+        }
+    }
+
+    /// The stage stored as `name`. An unknown name reads as the first stage.
+    #[must_use]
+    pub fn from_stored(name: &str) -> Self {
+        match name {
+            "picking" => Self::Picking,
+            "checking" => Self::Checking,
+            _ => Self::Reading,
+        }
+    }
+}
+
+/// How far a run has come, from what the server has seen of the model's answers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Progress {
+    /// Where the run is.
+    pub stage: Stage,
+    /// Candidate cuts the first call has written so far.
+    pub candidates: u32,
+    /// Verdicts the second call has given so far.
+    pub checked: u32,
+    /// Candidates sent to the second call. Zero until it is sent.
+    pub to_check: u32,
+}
+
+impl Default for Progress {
+    fn default() -> Self {
+        Self {
+            stage: Stage::Reading,
+            candidates: 0,
+            checked: 0,
+            to_check: 0,
+        }
+    }
+}
+
+/// How a run stands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RunState {
+    /// Its task is still at work.
+    Running,
+    /// It finished, and its cuts are all it will show.
+    Done,
+    /// It failed, or was lost with its task. The cuts it had shown stay.
+    Failed,
+}
+
+/// A run with the same key as a new request, which is served in place of a new run.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SavedRun {
-    /// The run's id.
-    pub id: Uuid,
-    /// Its checked answer.
-    pub answer: CheckedAnswer,
+pub enum KeyedRun {
+    /// A finished run and its checked answer.
+    Finished {
+        /// The run's id.
+        id: Uuid,
+        /// Its checked answer.
+        answer: CheckedAnswer,
+    },
+    /// A run still at work.
+    Running {
+        /// The run's id.
+        id: Uuid,
+    },
+}
+
+/// One run as a reader sees it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunView {
+    /// How the run stands.
+    pub state: RunState,
+    /// How far it has come.
+    pub progress: Progress,
+    /// When it started.
+    pub started_at: DateTime<Utc>,
+    /// The cuts that have passed so far, in the order they passed.
+    pub cuts: Vec<CheckedCut>,
+}
+
+/// A run with what its account has left, which a reader is shown together.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunReport {
+    /// The run.
+    pub run: RunView,
+    /// Fresh runs the account has left today.
+    pub runs_left: u32,
 }
 
 /// How Tune stands for one account.
@@ -165,7 +277,7 @@ pub struct TuneStatus {
 /// How a request for cuts ended.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CutsOutcome {
-    /// The deck's cuts.
+    /// The deck's cuts, from a saved answer. No run was used.
     Cuts {
         /// The run the cuts come from.
         run_id: Uuid,
@@ -173,8 +285,13 @@ pub enum CutsOutcome {
         cuts: Vec<CheckedCut>,
         /// Fresh runs the account has left today.
         runs_left: u32,
-        /// Whether this request ran the model, or was served a saved answer.
-        fresh: bool,
+    },
+    /// A run is at work on the deck: one this request started, or one already under way.
+    Running {
+        /// The run to read for progress and cuts.
+        run_id: Uuid,
+        /// Fresh runs the account has left today, this run taken off.
+        runs_left: u32,
     },
     /// The account has used today's runs.
     NoRunsLeft,
@@ -196,7 +313,10 @@ pub enum TuneError {
     /// The model gave no usable answer.
     #[error(transparent)]
     Advisor(#[from] AdvisorError),
-    /// The run isn't the caller's, isn't finished, or doesn't hold the card.
+    /// The run isn't the caller's or hasn't shown a cut of the card.
     #[error("no such cut")]
     UnknownCut,
+    /// The run doesn't exist or isn't the caller's.
+    #[error("no such run")]
+    UnknownRun,
 }

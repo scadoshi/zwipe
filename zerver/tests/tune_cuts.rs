@@ -1,6 +1,7 @@
-//! Tune's Cuts through the real router, with a scripted advisor in place of the model: what a
-//! run returns, what the checks and the second pass drop, the saved answer, the daily and
-//! monthly limits, ownership, the feature turned off, and the events a player sends back.
+//! Tune's Cuts through the real router, with a scripted advisor in place of the model: a run
+//! that answers at once and is read while it works, what the checks and the second pass drop,
+//! the saved answer, the daily and monthly limits, ownership, the feature turned off, runs that
+//! fail or are lost, and the events a player sends back.
 //!
 //! Requires `DATABASE_URL`: `set -a; source zerver/.env; set +a`.
 
@@ -12,18 +13,21 @@
 mod common;
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use axum::http::StatusCode;
 use common::{CardFixture, TUNE_TEST_MODEL, TestApp, card, seed_cards};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
-use zwipe::domain::tune::models::Limits;
-use zwipe::domain::tune::ports::NoAnswer;
-use zwipe::inbound::http::rate_limits::RateLimits;
-use zwipe::outbound::scripted_advisor::{Scripted, ScriptedAdvisor};
+use zwipe::domain::tune::models::{Feature, Limits, Reservation, RunKey};
+use zwipe::domain::tune::ports::{NoAnswer, TuneRepository};
+use zwipe::inbound::http::rate_limits::{Limit, RateLimits};
+use zwipe::outbound::scripted_advisor::{Scripted, ScriptedAdvisor, pieces};
+use zwipe::outbound::sqlx::postgres::Postgres;
 use zwipe_core::http::paths::{
     TUNE_STATUS_ROUTE, create_deck_card_route, tune_cuts_route, tune_run_events_route,
+    tune_run_route,
 };
 
 const COMMANDER: &str = "Isshin, Two Heavens as One";
@@ -34,6 +38,9 @@ const STUDY: &str = "Quiet Study";
 
 /// A reason long enough to keep.
 const REASON: &str = "Your attack triggers give this nothing, so it rarely earns its slot here.";
+
+/// How long a test waits for a run to get somewhere before it gives up.
+const PATIENCE: Duration = Duration::from_secs(10);
 
 /// What one scripted call costs at the test model's price, in millionths of a US dollar.
 const CALL_COST: i64 = 1_950;
@@ -80,12 +87,32 @@ struct Tune {
     cards: Vec<(String, Uuid, Uuid)>,
 }
 
+/// Limits that never refill within a test, except on reading a run, which a test does as often
+/// as it likes.
+fn rate_limits() -> RateLimits {
+    RateLimits {
+        tune_progress: Limit {
+            period: Duration::from_millis(1),
+            burst: 10_000,
+        },
+        ..RateLimits::default().with_every_period(Duration::from_secs(3600))
+    }
+}
+
 impl Tune {
     async fn new(pool: PgPool, limits: Limits) -> Self {
-        let advisor = ScriptedAdvisor::new();
+        Self::with_advisor(pool, limits, ScriptedAdvisor::new()).await
+    }
+
+    /// A Tune whose advisor takes no step until the test lets it.
+    async fn held(pool: PgPool) -> Self {
+        Self::with_advisor(pool, default_limits(), ScriptedAdvisor::held()).await
+    }
+
+    async fn with_advisor(pool: PgPool, limits: Limits, advisor: ScriptedAdvisor) -> Self {
         let app = TestApp::with_tune(
             pool.clone(),
-            &RateLimits::default().with_every_period(std::time::Duration::from_secs(3600)),
+            &rate_limits(),
             Some(Arc::new(advisor.clone())),
             limits,
         );
@@ -155,6 +182,47 @@ impl Tune {
             .await
     }
 
+    /// Run `run_id` as its owner reads it.
+    async fn run(&self, token: &str, run_id: &str) -> Value {
+        let run_id: Uuid = run_id.parse().unwrap();
+        let (status, body) = self.app.get(&tune_run_route(run_id), Some(token)).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        body
+    }
+
+    /// Reads run `run_id` until `there` holds for it, and returns that reading.
+    async fn wait_for(&self, token: &str, run_id: &str, there: impl Fn(&Value) -> bool) -> Value {
+        let started = std::time::Instant::now();
+        loop {
+            let run = self.run(token, run_id).await;
+            if there(&run) {
+                return run;
+            }
+            assert!(
+                started.elapsed() < PATIENCE,
+                "the run never got there: {run}"
+            );
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    }
+
+    /// Starts a run on `deck_id` and reads it until it is no longer running. Returns the run's
+    /// id and its last reading.
+    async fn finished(&self, token: &str, deck_id: Uuid) -> (String, Value) {
+        let (status, body) = self.cuts(token, deck_id).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body.get("outcome"), Some(&json!("running")), "{body}");
+        let run_id = body
+            .get("run_id")
+            .and_then(Value::as_str)
+            .unwrap()
+            .to_owned();
+        let run = self
+            .wait_for(token, &run_id, |run| run["state"] != "running")
+            .await;
+        (run_id, run)
+    }
+
     async fn status(&self, token: &str) -> Value {
         let (status, body) = self.app.get(TUNE_STATUS_ROUTE, Some(token)).await;
         assert_eq!(status, StatusCode::OK, "{body}");
@@ -189,7 +257,7 @@ fn default_limits() -> Limits {
 }
 
 #[sqlx::test]
-async fn a_run_asks_twice_and_returns_the_cuts_that_pass(pool: PgPool) {
+async fn a_run_asks_twice_and_shows_the_cuts_that_pass(pool: PgPool) {
     let tune = Tune::new(pool, default_limits()).await;
     let (token, _) = tune.app.register_verified("tuner").await;
     let deck_id = tune
@@ -201,18 +269,27 @@ async fn a_run_asks_twice_and_returns_the_cuts_that_pass(pool: PgPool) {
     );
 
     tune.script(&[charge(), stone()], &[CHARGE, STONE]);
-    let (status, body) = tune.cuts(&token, deck_id).await;
-    assert_eq!(status, StatusCode::OK, "{body}");
-    assert_eq!(body["outcome"], "cuts");
-    assert_eq!(body["fresh"], true);
-    assert_eq!(body["runs_left"], 2);
-    assert!(body["run_id"].as_str().unwrap().parse::<Uuid>().is_ok());
+    let (_, run) = tune.finished(&token, deck_id).await;
+    let started_at = run["started_at"].as_str().unwrap();
+    assert!(
+        started_at.parse::<chrono::DateTime<chrono::Utc>>().is_ok(),
+        "{started_at}"
+    );
     assert_eq!(
-        body["cuts"],
-        json!([
-            {"scryfall_data_id": tune.id(CHARGE), "reason": REASON, "charts": ["mana_curve"]},
-            {"scryfall_data_id": tune.id(STONE), "reason": REASON, "charts": ["card_roles", "card_targets"]},
-        ])
+        run,
+        json!({
+            "state": "done",
+            "stage": "checking",
+            "candidates": 2,
+            "checked": 2,
+            "to_check": 2,
+            "started_at": started_at,
+            "cuts": [
+                {"scryfall_data_id": tune.id(CHARGE), "reason": REASON, "charts": ["mana_curve"]},
+                {"scryfall_data_id": tune.id(STONE), "reason": REASON, "charts": ["card_roles", "card_targets"]},
+            ],
+            "runs_left": 2,
+        })
     );
 
     let requests = tune.advisor.requests();
@@ -307,10 +384,15 @@ async fn the_checks_and_the_second_pass_drop_what_does_not_hold_up(pool: PgPool)
         ],
         &["#1 CAPTAIN'S CHARGE", SENTINEL],
     );
-    let (status, body) = tune.cuts(&token, deck_id).await;
-    assert_eq!(status, StatusCode::OK, "{body}");
+    let (_, run) = tune.finished(&token, deck_id).await;
+    assert_eq!(run["state"], "done", "{run}");
     assert_eq!(
-        body["cuts"],
+        (&run["candidates"], &run["to_check"], &run["checked"]),
+        (&json!(7), &json!(3), &json!(2)),
+        "seven proposed, three left after the checks, two verdicts: {run}"
+    );
+    assert_eq!(
+        run["cuts"],
         json!([
             {"scryfall_data_id": tune.id(CHARGE), "reason": REASON, "charts": ["mana_curve"]},
             {"scryfall_data_id": tune.id(SENTINEL), "reason": REASON, "charts": []},
@@ -360,13 +442,19 @@ async fn an_unchanged_deck_is_served_its_saved_answer_and_uses_no_run(pool: PgPo
     let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE, STONE]).await;
 
     tune.script(&[charge()], &[CHARGE]);
-    let (_, first) = tune.cuts(&token, deck_id).await;
+    let (first_id, first) = tune.finished(&token, deck_id).await;
     let (status, second) = tune.cuts(&token, deck_id).await;
     assert_eq!(status, StatusCode::OK, "{second}");
-    assert_eq!(second["fresh"], false);
-    assert_eq!(second["run_id"], first["run_id"]);
-    assert_eq!(second["cuts"], first["cuts"]);
-    assert_eq!(second["runs_left"], 2);
+    assert_eq!(
+        second,
+        json!({
+            "outcome": "cuts",
+            "run_id": first_id,
+            "cuts": first["cuts"],
+            "runs_left": 2,
+            "fresh": false,
+        })
+    );
     assert_eq!(
         tune.advisor.requests().len(),
         2,
@@ -377,8 +465,11 @@ async fn an_unchanged_deck_is_served_its_saved_answer_and_uses_no_run(pool: PgPo
     tune.add(&token, deck_id, SENTINEL).await;
     tune.script(&[stone()], &[STONE]);
     let (_, changed) = tune.cuts(&token, deck_id).await;
-    assert_eq!(changed["fresh"], true, "{changed}");
-    assert_ne!(changed["run_id"], first["run_id"]);
+    assert_eq!(
+        changed["outcome"], "running",
+        "a changed deck is a new run: {changed}"
+    );
+    assert_ne!(changed["run_id"], json!(first_id));
     assert_eq!(changed["runs_left"], 1);
 }
 
@@ -398,8 +489,9 @@ async fn the_fourth_run_in_a_day_is_refused(pool: PgPool) {
     }
     for (left, deck_id) in [2, 1, 0].into_iter().zip(&decks) {
         tune.script(&[charge()], &[CHARGE]);
-        let (_, body) = tune.cuts(&token, *deck_id).await;
-        assert_eq!(body["runs_left"], left, "{body}");
+        let (_, run) = tune.finished(&token, *deck_id).await;
+        assert_eq!(run["state"], "done", "{run}");
+        assert_eq!(run["runs_left"], left, "{run}");
     }
 
     let (status, body) = tune.cuts(&token, decks[3]).await;
@@ -451,7 +543,7 @@ async fn the_monthly_cap_pauses_tune_for_everyone(pool: PgPool) {
     let roomy = Tune {
         app: TestApp::with_tune(
             tune.pool.clone(),
-            &RateLimits::default().with_every_period(std::time::Duration::from_secs(3600)),
+            &rate_limits(),
             Some(Arc::new(tune.advisor.clone())),
             Limits::new(3, 1),
         ),
@@ -539,33 +631,36 @@ async fn with_no_key_tune_is_off(pool: PgPool) {
 }
 
 #[sqlx::test]
-async fn a_failed_run_shows_no_cuts_keeps_its_cost_and_gives_the_run_back(pool: PgPool) {
+async fn a_failed_run_keeps_its_cost_and_gives_the_run_back(pool: PgPool) {
     let tune = Tune::new(pool, default_limits()).await;
     let (token, _) = tune.app.register_verified("tuner").await;
     let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE, STONE]).await;
     let proposal = json!({"plan": "p", "cuts": [charge()]});
+    let failed = async || {
+        let (_, run) = tune.finished(&token, deck_id).await;
+        assert_eq!(run["state"], "failed", "{run}");
+        assert_eq!(run["cuts"], json!([]), "nothing is shown unchecked");
+        assert_eq!(run["runs_left"], 3, "a failed run uses none");
+        run
+    };
 
-    // The second call's answer doesn't parse: nothing is shown unchecked.
+    // The second call's answer doesn't parse.
     tune.advisor.push(Scripted::Answer(proposal.clone()));
     tune.advisor
         .push(Scripted::Answer(json!({"verdicts": "all fine"})));
-    let (status, body) = tune.cuts(&token, deck_id).await;
-    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR, "{body}");
+    assert_eq!(failed().await["stage"], "checking");
 
     // The second call is refused.
     tune.advisor.push(Scripted::Answer(proposal.clone()));
     tune.advisor.push(Scripted::NoAnswer(NoAnswer::Refused));
-    let (status, _) = tune.cuts(&token, deck_id).await;
-    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    failed().await;
 
     // The first call is cut off, so there is no second.
     tune.advisor.push(Scripted::NoAnswer(NoAnswer::CutOff));
-    let (status, _) = tune.cuts(&token, deck_id).await;
-    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(failed().await["stage"], "picking");
 
     // The script is empty: the service can't be reached.
-    let (status, _) = tune.cuts(&token, deck_id).await;
-    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    failed().await;
 
     assert_eq!(
         tune.runs().await,
@@ -576,20 +671,293 @@ async fn a_failed_run_shows_no_cuts_keeps_its_cost_and_gives_the_run_back(pool: 
             ("failed".to_owned(), 0, 0, 0),
         ]
     );
-    assert_eq!(
-        tune.status(&token).await["runs_left"],
-        3,
-        "a failed run uses none"
-    );
+    assert_eq!(tune.status(&token).await["runs_left"], 3);
 
     // A first pass that proposes nothing worth keeping is a finished run with no second call.
     tune.advisor
         .push(Scripted::Answer(json!({"plan": "p", "cuts": []})));
-    let (status, body) = tune.cuts(&token, deck_id).await;
-    assert_eq!(status, StatusCode::OK, "{body}");
-    assert_eq!(body["cuts"], json!([]));
-    assert_eq!(body["runs_left"], 2);
+    let (_, run) = tune.finished(&token, deck_id).await;
+    assert_eq!(run["state"], "done", "{run}");
+    assert_eq!(run["stage"], "picking");
+    assert_eq!(run["cuts"], json!([]));
+    assert_eq!(run["runs_left"], 2);
     assert_eq!(tune.advisor.requests().len(), 7);
+}
+
+/// Where `stage` comes in a run.
+fn stage_order(stage: &Value) -> usize {
+    ["reading", "picking", "checking"]
+        .iter()
+        .position(|name| stage == name)
+        .unwrap()
+}
+
+#[sqlx::test]
+async fn a_new_run_answers_before_the_model_is_asked_and_only_moves_forward(pool: PgPool) {
+    let tune = Tune::held(pool).await;
+    let (token, _) = tune.app.register_verified("tuner").await;
+    let (stranger, _) = tune.app.register_verified("stranger").await;
+    let deck_id = tune
+        .deck(&token, "Two Heavens", &[CHARGE, STONE, SENTINEL])
+        .await;
+    tune.advisor.push(Scripted::Answer(json!({
+        "plan": "Attack with many creatures.",
+        "cuts": [charge(), stone(), cut(SENTINEL, &[])],
+    })));
+    let verdict =
+        |name: &str, verdict: &str| json!({"name": name, "checked": "c", "verdict": verdict});
+    tune.advisor.push(Scripted::Answer(json!({"cuts": [
+        verdict(CHARGE, "pass"),
+        verdict(STONE, "fail"),
+        verdict(SENTINEL, "pass"),
+    ]})));
+
+    let (status, started) = tune.cuts(&token, deck_id).await;
+    assert_eq!(status, StatusCode::OK, "{started}");
+    let run_id = started["run_id"].as_str().unwrap().to_owned();
+    assert_eq!(
+        started,
+        json!({"outcome": "running", "run_id": run_id, "runs_left": 2})
+    );
+    assert_eq!(
+        tune.advisor.requests().len(),
+        0,
+        "the reply came before the model was asked"
+    );
+    let (_, again) = tune.cuts(&token, deck_id).await;
+    assert_eq!(again, started, "asking again names the run already at work");
+    assert_eq!(tune.runs().await.len(), 1);
+
+    let mut readings = vec![tune.run(&token, &run_id).await];
+    assert_eq!(
+        readings[0],
+        json!({
+            "state": "running",
+            "stage": "reading",
+            "candidates": 0,
+            "checked": 0,
+            "to_check": 0,
+            "started_at": readings[0]["started_at"],
+            "cuts": [],
+            "runs_left": 2,
+        })
+    );
+
+    // Each step lets the advisor go one further: take a request, send a piece, or end a call.
+    let charge_cut =
+        json!({"scryfall_data_id": tune.id(CHARGE), "reason": REASON, "charts": ["mana_curve"]});
+    let sentinel_cut =
+        json!({"scryfall_data_id": tune.id(SENTINEL), "reason": REASON, "charts": []});
+    let steps: [(usize, &str, [u64; 3], Vec<&Value>); 9] = [
+        (1, "picking", [0, 0, 0], vec![]),
+        (2, "picking", [1, 0, 0], vec![]),
+        (1, "picking", [2, 0, 0], vec![]),
+        (1, "picking", [3, 0, 0], vec![]),
+        (3, "checking", [3, 3, 0], vec![]),
+        (2, "checking", [3, 3, 1], vec![&charge_cut]),
+        (1, "checking", [3, 3, 2], vec![&charge_cut]),
+        (1, "checking", [3, 3, 3], vec![&charge_cut, &sentinel_cut]),
+        (2, "checking", [3, 3, 3], vec![&charge_cut, &sentinel_cut]),
+    ];
+    let last = steps.len().saturating_sub(1);
+    for (at, (through, stage, [candidates, to_check, checked], cuts)) in
+        steps.into_iter().enumerate()
+    {
+        tune.advisor.let_through(through);
+        let state = if at == last { "done" } else { "running" };
+        let cuts = json!(cuts);
+        let reading = tune
+            .wait_for(&token, &run_id, |run| {
+                run["state"] == state
+                    && run["stage"] == stage
+                    && run["candidates"] == candidates
+                    && run["to_check"] == to_check
+                    && run["checked"] == checked
+                    && run["cuts"] == cuts
+            })
+            .await;
+        readings.push(reading);
+        if at == 0 {
+            assert_eq!(tune.advisor.requests().len(), 1);
+        }
+        if at == 5 {
+            let (status, body) = tune
+                .app
+                .post(
+                    &tune_run_events_route(run_id.parse().unwrap()),
+                    json!({"scryfall_data_id": tune.id(CHARGE), "action": "cut"}),
+                    Some(&token),
+                )
+                .await;
+            assert_eq!(
+                status,
+                StatusCode::NO_CONTENT,
+                "a shown cut can be acted on while the rest are checked: {body}"
+            );
+        }
+    }
+    for pair in readings.windows(2) {
+        let (before, after) = (&pair[0], &pair[1]);
+        assert!(stage_order(&before["stage"]) <= stage_order(&after["stage"]));
+        for count in ["candidates", "to_check", "checked"] {
+            assert!(before[count].as_u64() <= after[count].as_u64(), "{count}");
+        }
+        let (shown, now) = (
+            before["cuts"].as_array().unwrap(),
+            after["cuts"].as_array().unwrap(),
+        );
+        assert_eq!(&now[..shown.len()], &shown[..], "a shown cut stays put");
+        assert_eq!(after["started_at"], before["started_at"]);
+    }
+    assert_eq!(
+        tune.runs().await,
+        [("ok".to_owned(), 24_000, 3_000, CALL_COST * 2)]
+    );
+
+    let route = tune_run_route(run_id.parse().unwrap());
+    let (status, _) = tune.app.get(&route, Some(&stranger)).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "another account's run");
+    let (status, _) = tune
+        .app
+        .get(&tune_run_route(Uuid::new_v4()), Some(&token))
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let (status, _) = tune.app.get(&route, None).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+}
+
+#[sqlx::test]
+async fn a_broken_stream_fails_the_run_and_keeps_the_cuts_that_arrived(pool: PgPool) {
+    let tune = Tune::new(pool, default_limits()).await;
+    let (token, _) = tune.app.register_verified("tuner").await;
+    let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE, STONE]).await;
+    tune.advisor.push(Scripted::Answer(
+        json!({"plan": "p", "cuts": [charge(), stone()]}),
+    ));
+    let verdicts = json!({"cuts": [
+        {"name": CHARGE, "checked": "c", "verdict": "pass"},
+        {"name": STONE, "checked": "c", "verdict": "pass"},
+    ]});
+    let mut arrived = pieces(&verdicts);
+    arrived.truncate(2);
+    arrived.push(r#",{"name": "Slow St"#.to_owned());
+    tune.advisor.push(Scripted::Broken(arrived));
+
+    let (run_id, run) = tune.finished(&token, deck_id).await;
+    assert_eq!(
+        run,
+        json!({
+            "state": "failed",
+            "stage": "checking",
+            "candidates": 2,
+            "checked": 1,
+            "to_check": 2,
+            "started_at": run["started_at"],
+            "cuts": [
+                {"scryfall_data_id": tune.id(CHARGE), "reason": REASON, "charts": ["mana_curve"]},
+            ],
+            "runs_left": 3,
+        }),
+        "the cut that passed before the break stays, and the day's run is given back"
+    );
+    assert_eq!(
+        tune.runs().await,
+        [("failed".to_owned(), 24_000, 3_000, CALL_COST * 2)]
+    );
+    let (status, body) = tune
+        .app
+        .post(
+            &tune_run_events_route(run_id.parse().unwrap()),
+            json!({"scryfall_data_id": tune.id(CHARGE), "action": "keep"}),
+            Some(&token),
+        )
+        .await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+
+    tune.script(&[charge()], &[CHARGE]);
+    let (again_id, again) = tune.finished(&token, deck_id).await;
+    assert_ne!(
+        again_id, run_id,
+        "a failed run is never served as the saved answer"
+    );
+    assert_eq!(again["state"], "done", "{again}");
+}
+
+#[sqlx::test]
+async fn two_reservations_for_one_deck_at_once_start_one_run(pool: PgPool) {
+    let tune = Tune::held(pool).await;
+    let (token, user_id) = tune.app.register_verified("tuner").await;
+    let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE]).await;
+    let repo = Postgres::from_pool(tune.pool.clone());
+    let key = RunKey {
+        user_id: user_id.parse().unwrap(),
+        deck_id,
+        feature: Feature::Cuts,
+        fingerprint: "f".to_owned(),
+        prompt_version: "cuts-0",
+        model: "m".to_owned(),
+    };
+    let (first, second) = (Uuid::new_v4(), Uuid::new_v4());
+    let (a, b) = tokio::join!(
+        repo.reserve_run(first, &key, default_limits()),
+        repo.reserve_run(second, &key, default_limits()),
+    );
+    let mut outcomes = [a.unwrap(), b.unwrap()];
+    outcomes.sort_by_key(|outcome| *outcome != Reservation::Reserved);
+    let [Reservation::Reserved, Reservation::AlreadyRunning(named)] = outcomes else {
+        panic!("{outcomes:?}");
+    };
+    assert!(named == first || named == second);
+    assert_eq!(tune.runs().await.len(), 1);
+    assert_eq!(tune.status(&token).await["runs_left"], 2);
+
+    let other_deck = RunKey {
+        fingerprint: "g".to_owned(),
+        ..key
+    };
+    assert_eq!(
+        repo.reserve_run(Uuid::new_v4(), &other_deck, default_limits())
+            .await
+            .unwrap(),
+        Reservation::Reserved,
+        "a deck in another state is another run"
+    );
+}
+
+#[sqlx::test]
+async fn a_pending_run_past_its_limit_reads_as_failed_and_gives_its_run_back(pool: PgPool) {
+    let tune = Tune::held(pool).await;
+    let (token, _) = tune.app.register_verified("tuner").await;
+    let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE]).await;
+
+    let (_, started) = tune.cuts(&token, deck_id).await;
+    let run_id = started["run_id"].as_str().unwrap().to_owned();
+    assert_eq!(tune.status(&token).await["runs_left"], 2);
+    sqlx::query("UPDATE tune_runs SET created_at = created_at - INTERVAL '4 minutes'")
+        .execute(&tune.pool)
+        .await
+        .unwrap();
+    let run = tune.run(&token, &run_id).await;
+    assert_eq!(run["state"], "running", "four minutes is within the limit");
+    assert_eq!(run["runs_left"], 2);
+
+    sqlx::query("UPDATE tune_runs SET created_at = created_at - INTERVAL '2 minutes'")
+        .execute(&tune.pool)
+        .await
+        .unwrap();
+    let run = tune.run(&token, &run_id).await;
+    assert_eq!(run["state"], "failed", "its task is taken for lost: {run}");
+    assert_eq!(run["runs_left"], 3);
+    assert_eq!(tune.status(&token).await["runs_left"], 3);
+
+    let (_, again) = tune.cuts(&token, deck_id).await;
+    assert_eq!(again["outcome"], "running", "{again}");
+    assert_ne!(
+        again["run_id"],
+        json!(run_id),
+        "a lost run is not named again"
+    );
+    assert_eq!(again["runs_left"], 2);
 }
 
 #[sqlx::test]
@@ -599,8 +967,8 @@ async fn events_are_recorded_for_the_owners_own_cuts_only(pool: PgPool) {
     let (stranger, _) = tune.app.register_verified("stranger").await;
     let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE, STONE]).await;
     tune.script(&[charge()], &[CHARGE]);
-    let (_, body) = tune.cuts(&token, deck_id).await;
-    let run_id: Uuid = body["run_id"].as_str().unwrap().parse().unwrap();
+    let (run_id, _) = tune.finished(&token, deck_id).await;
+    let run_id: Uuid = run_id.parse().unwrap();
     let events = tune_run_events_route(run_id);
     let event =
         |name: &str, action: &str| json!({"scryfall_data_id": tune.id(name), "action": action});

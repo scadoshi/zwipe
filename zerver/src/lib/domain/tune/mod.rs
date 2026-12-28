@@ -15,3 +15,4 @@ pub mod ports;
 pub mod pricing;
 pub mod prompt;
 pub mod services;
+pub mod stream;

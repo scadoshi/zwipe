@@ -1,6 +1,6 @@
 //! Keeps the cuts of a model's answer that hold up against the deck, and notes why each other
 //! one was dropped or flagged. The first pass's cuts go through [`check`], and the ones the
-//! second pass then passes come out of [`verify`].
+//! second pass then passes come out of [`Verifying`].
 
 use std::collections::HashSet;
 use std::sync::LazyLock;
@@ -59,7 +59,7 @@ struct RawCut {
 /// card was already cut, or when its reason is under [`MIN_REASON_CHARS`] characters or one
 /// word. Its charts are the ones it names that exist, [`MAX_CHARTS`] at most. A number the
 /// model wasn't shown and a dash in a reason are noted, not dropped. At most
-/// [`MAX_CANDIDATES`] cuts are kept, for [`verify`] to narrow down. An answer that isn't the
+/// [`MAX_CANDIDATES`] cuts are kept, for [`Verifying`] to narrow down. An answer that isn't the
 /// expected shape keeps nothing.
 #[must_use]
 pub fn check(brief: &Brief, answer: &Value) -> CheckedAnswer {
@@ -153,45 +153,97 @@ struct RawVerdict {
 #[error("the verdicts don't parse")]
 pub struct UnreadableVerdicts;
 
-/// The cuts of `checked` that the second pass's `verdicts` pass, the first [`MAX_CUTS`] of them,
-/// with a note for each one dropped. A verdict's card is matched by name in any case, with any
-/// leading card number stripped. A cut with no verdict, or any verdict but a pass, is dropped.
-/// A card given two verdicts goes by the later one.
+/// The second pass under way: the candidate cuts still waiting on a verdict, and the answer
+/// made of the ones that have passed so far.
 ///
-/// # Errors
-///
-/// [`UnreadableVerdicts`] when `verdicts` isn't the expected shape. Nothing is kept then: a cut
-/// is never shown unchecked.
-pub fn verify(
-    mut checked: CheckedAnswer,
-    verdicts: &Value,
-) -> Result<CheckedAnswer, UnreadableVerdicts> {
-    let raw = RawVerdicts::deserialize(verdicts).map_err(|_| UnreadableVerdicts)?;
-    let mut passed: HashSet<String> = HashSet::new();
-    for verdict in &raw.cuts {
+/// Verdicts are judged one at a time as they arrive, so a cut can be shown while later ones are
+/// still being checked. A verdict's card is matched by name in any case, with any leading card
+/// number stripped. A cut that has passed stays passed whatever a later verdict says, and only
+/// the first [`MAX_CUTS`] that pass are kept.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Verifying {
+    waiting: Vec<CheckedCut>,
+    passed: CheckedAnswer,
+    judged: usize,
+}
+
+impl Verifying {
+    /// The second pass over the cuts of `checked`, none of them judged yet.
+    #[must_use]
+    pub fn new(mut checked: CheckedAnswer) -> Self {
+        Self {
+            waiting: std::mem::take(&mut checked.cuts),
+            passed: checked,
+            judged: 0,
+        }
+    }
+
+    /// The verdicts judged so far, readable or not.
+    #[must_use]
+    pub fn judged(&self) -> usize {
+        self.judged
+    }
+
+    /// The answer so far: the cuts that have passed, in the order they passed.
+    #[must_use]
+    pub fn passed(&self) -> &CheckedAnswer {
+        &self.passed
+    }
+
+    /// Judges one verdict, given as the JSON text of its object, and returns whether it added a
+    /// cut to the ones that have passed. Text that isn't a verdict counts as judged and passes
+    /// nothing.
+    pub fn judge(&mut self, verdict: &str) -> bool {
+        self.judged = self.judged.saturating_add(1);
+        serde_json::from_str(verdict).is_ok_and(|verdict: RawVerdict| self.apply(&verdict))
+    }
+
+    /// Passes the waiting cut `verdict` names, when it is a pass and there is room.
+    fn apply(&mut self, verdict: &RawVerdict) -> bool {
+        if !verdict.verdict.eq_ignore_ascii_case(VERDICT_PASS) {
+            return false;
+        }
         let name = verdict.name.trim();
         let name = CARD_NUMBER
             .as_ref()
             .map_or_else(|| name.into(), |number| number.replace(name, ""))
             .to_lowercase();
-        if verdict.verdict.eq_ignore_ascii_case(VERDICT_PASS) {
-            passed.insert(name);
-        } else {
-            passed.remove(&name);
-        }
-    }
-    let (kept, dropped): (Vec<CheckedCut>, Vec<CheckedCut>) = checked
-        .cuts
-        .into_iter()
-        .partition(|cut| passed.contains(&cut.name.to_lowercase()));
-    checked.notes.extend(
-        dropped
+        let Some(at) = self
+            .waiting
             .iter()
-            .map(|cut| format!("verify dropped: {}", cut.name)),
-    );
-    checked.cuts = kept;
-    checked.cuts.truncate(MAX_CUTS);
-    Ok(checked)
+            .position(|cut| cut.name.to_lowercase() == name)
+        else {
+            return false;
+        };
+        let cut = self.waiting.remove(at);
+        if self.passed.cuts.len() >= MAX_CUTS {
+            return false;
+        }
+        self.passed.cuts.push(cut);
+        true
+    }
+
+    /// Ends the pass with the model's whole answer, `verdicts`: judges any verdict in it that
+    /// wasn't judged as it arrived, and notes each cut that never passed.
+    ///
+    /// # Errors
+    ///
+    /// [`UnreadableVerdicts`] when `verdicts` isn't the expected shape. The cuts that passed as
+    /// they arrived are still in [`Verifying::passed`]; no other cut is shown unchecked.
+    pub fn finish(&mut self, verdicts: &Value) -> Result<CheckedAnswer, UnreadableVerdicts> {
+        let raw = RawVerdicts::deserialize(verdicts).map_err(|_| UnreadableVerdicts)?;
+        for verdict in raw.cuts.iter().skip(self.judged) {
+            self.apply(verdict);
+        }
+        self.judged = self.judged.max(raw.cuts.len());
+        let mut answer = self.passed.clone();
+        answer.notes.extend(
+            self.waiting
+                .iter()
+                .map(|cut| format!("verify dropped: {}", cut.name)),
+        );
+        Ok(answer)
+    }
 }
 
 /// Every number the model was shown, as digits and, up to twelve, as a word.
@@ -406,40 +458,72 @@ mod tests {
     }
 
     #[test]
-    fn the_second_pass_keeps_the_first_five_that_pass() {
+    fn the_second_pass_keeps_the_first_five_that_pass_in_the_order_they_pass() {
         let brief = prototype_brief();
         let checked = check(&brief, &answer(&first_cuts(&brief, 8)));
         let all: Vec<String> = checked.cuts.iter().map(|cut| cut.name.clone()).collect();
         let verdict =
             |name: &str, verdict: &str| json!({"name": name, "checked": "c", "verdict": verdict});
         let mut verdicts = vec![
+            verdict(&all[3], "pass"),
             verdict(&format!("#12 {}", all[0].to_uppercase()), "Pass"),
             verdict(&all[1], "fail"),
             verdict("Black Lotus", "pass"),
+            verdict(&all[3], "fail"),
         ];
         verdicts.extend(all.iter().skip(2).map(|name| verdict(name, "pass")));
-        let verified = verify(checked, &json!({"cuts": verdicts})).unwrap();
+
+        let mut streamed = Verifying::new(checked.clone());
+        assert_eq!(streamed.passed().cuts.len(), 0);
+        let added: Vec<bool> = verdicts
+            .iter()
+            .map(|verdict| streamed.judge(&verdict.to_string()))
+            .collect();
+        assert_eq!(
+            added,
+            [
+                true, true, false, false, false, true, false, true, true, false, false
+            ],
+            "a fail, an unknown card, a repeat and a pass past the fifth add nothing"
+        );
+        assert_eq!(streamed.judged(), verdicts.len());
+        let verified = streamed.finish(&json!({"cuts": verdicts})).unwrap();
         assert_eq!(
             names(&verified),
-            [&all[0], &all[2], &all[3], &all[4], &all[5]],
-            "a numbered name matches, a fail is dropped, the order is the first pass's"
+            [&all[3], &all[0], &all[2], &all[4], &all[5]],
+            "a numbered name matches, a fail is dropped, a pass stays passed"
         );
         assert_eq!(verified.notes, [format!("verify dropped: {}", all[1])]);
+
+        let mut at_once = Verifying::new(checked);
+        assert_eq!(
+            at_once.finish(&json!({"cuts": verdicts})).unwrap(),
+            verified,
+            "verdicts that never streamed are judged at the end, the same way"
+        );
     }
 
     #[test]
-    fn a_cut_without_a_verdict_is_dropped_and_unreadable_verdicts_keep_nothing() {
+    fn a_cut_without_a_verdict_is_dropped_and_unreadable_verdicts_keep_what_passed() {
         let brief = prototype_brief();
         let checked = check(&brief, &answer(&first_cuts(&brief, 3)));
-        let none = verify(checked.clone(), &json!({"cuts": []})).unwrap();
+        let first = checked.cuts[0].name.clone();
+        let none = Verifying::new(checked.clone())
+            .finish(&json!({"cuts": []}))
+            .unwrap();
         assert_eq!(none.cuts.len(), 0);
         assert_eq!(none.notes.len(), 3);
         for verdicts in [json!("pass"), json!({}), json!({"cuts": [{"name": "x"}]})] {
+            let mut verifying = Verifying::new(checked.clone());
+            assert!(verifying.judge(&json!({"name": first, "verdict": "pass"}).to_string()));
+            assert!(!verifying.judge(r#"{"name": "x"}"#), "not a verdict");
             assert_eq!(
-                verify(checked.clone(), &verdicts),
+                verifying.finish(&verdicts),
                 Err(UnreadableVerdicts),
                 "{verdicts}"
             );
+            assert_eq!(names(verifying.passed()), [&first]);
+            assert_eq!(verifying.judged(), 2);
         }
     }
 }

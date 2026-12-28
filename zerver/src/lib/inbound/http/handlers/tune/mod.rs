@@ -4,9 +4,13 @@ use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use uuid::Uuid;
-use zwipe_core::http::contracts::tune::{HttpTuneCut, HttpTuneCuts, HttpTuneEvent, HttpTuneStatus};
+use zwipe_core::http::contracts::tune::{
+    HttpTuneCut, HttpTuneCuts, HttpTuneEvent, HttpTuneRun, HttpTuneStatus, TuneRunState, TuneStage,
+};
 
-use crate::domain::tune::models::{CheckedCut, CutsOutcome, TuneError, TuneStatus};
+use crate::domain::tune::models::{
+    CheckedCut, CutsOutcome, RunReport, RunState, Stage, TuneError, TuneStatus,
+};
 use crate::inbound::http::middleware::AuthenticatedUser;
 use crate::inbound::http::{ApiError, AppState, To500};
 
@@ -17,6 +21,7 @@ impl From<TuneError> for ApiError {
             TuneError::Database(e) => ApiError::from(e),
             TuneError::Advisor(e) => e.to_500(),
             TuneError::UnknownCut => Self::NotFound("cut not found".to_string()),
+            TuneError::UnknownRun => Self::NotFound("run not found".to_string()),
         }
     }
 }
@@ -48,16 +53,40 @@ impl From<CutsOutcome> for HttpTuneCuts {
                 run_id,
                 cuts,
                 runs_left,
-                fresh,
             } => Self::Cuts {
                 run_id,
                 cuts: cuts.into_iter().map(HttpTuneCut::from).collect(),
                 runs_left,
-                fresh,
+                fresh: false,
             },
+            CutsOutcome::Running { run_id, runs_left } => Self::Running { run_id, runs_left },
             CutsOutcome::NoRunsLeft => Self::NoRunsLeft,
             CutsOutcome::Paused => Self::Paused,
             CutsOutcome::Off => Self::Off,
+        }
+    }
+}
+
+impl From<RunReport> for HttpTuneRun {
+    fn from(value: RunReport) -> Self {
+        let RunReport { run, runs_left } = value;
+        Self {
+            state: match run.state {
+                RunState::Running => TuneRunState::Running,
+                RunState::Done => TuneRunState::Done,
+                RunState::Failed => TuneRunState::Failed,
+            },
+            stage: match run.progress.stage {
+                Stage::Reading => TuneStage::Reading,
+                Stage::Picking => TuneStage::Picking,
+                Stage::Checking => TuneStage::Checking,
+            },
+            candidates: run.progress.candidates,
+            checked: run.progress.checked,
+            to_check: run.progress.to_check,
+            started_at: run.started_at,
+            cuts: run.cuts.into_iter().map(HttpTuneCut::from).collect(),
+            runs_left,
         }
     }
 }
@@ -80,14 +109,14 @@ pub async fn get_tune_status(
         .map(|status| (StatusCode::OK, Json(status.into())))
 }
 
-/// Returns the cards the authenticated user's deck would miss least: a saved answer when the
-/// deck hasn't changed, else a fresh run. Answers 200 with an outcome of its own when nothing
-/// ran: no runs left today, paused for the month, or Tune off.
+/// Starts finding the cards the authenticated user's deck would miss least and answers at once:
+/// the saved cuts when the deck hasn't changed, else the id of the run now at work. Answers 200
+/// with an outcome of its own when nothing ran: no runs left today, paused for the month, or
+/// Tune off.
 ///
 /// # Errors
 ///
-/// Returns 404 when the deck is missing or isn't the caller's, and 500 when the run fails or on
-/// a database failure.
+/// Returns 404 when the deck is missing or isn't the caller's, and 500 on a database failure.
 pub async fn create_tune_cuts(
     user: AuthenticatedUser,
     State(state): State<AppState>,
@@ -101,11 +130,30 @@ pub async fn create_tune_cuts(
         .map(|outcome| (StatusCode::OK, Json(outcome.into())))
 }
 
+/// Returns one of the authenticated user's runs as it stands: its state, how far it has come and
+/// the cuts that have passed so far.
+///
+/// # Errors
+///
+/// Returns 404 when the run doesn't exist or isn't the caller's, and 500 on a database failure.
+pub async fn get_tune_run(
+    user: AuthenticatedUser,
+    State(state): State<AppState>,
+    Path(run_id): Path<Uuid>,
+) -> Result<(StatusCode, Json<HttpTuneRun>), ApiError> {
+    state
+        .tune_service
+        .run(user.id, run_id)
+        .await
+        .map_err(ApiError::from)
+        .map(|run| (StatusCode::OK, Json(run.into())))
+}
+
 /// Records what the authenticated user did with one cut of one of their runs.
 ///
 /// # Errors
 ///
-/// Returns 404 when the run isn't the caller's, isn't finished or doesn't cut that card, 422
+/// Returns 404 when the run isn't the caller's or hasn't shown a cut of that card, 422
 /// for a malformed body, and 500 on a database failure.
 pub async fn create_tune_event(
     user: AuthenticatedUser,

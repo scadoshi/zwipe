@@ -6,7 +6,8 @@ use uuid::Uuid;
 use zwipe_core::http::contracts::tune::TuneAction;
 
 use crate::domain::tune::models::{
-    CheckedAnswer, Limits, Reservation, RunKey, SavedRun, TokenUsage, UsedSoFar,
+    CheckedAnswer, KeyedRun, Limits, Progress, RUN_LIMIT, Reservation, RunKey, RunState, RunView,
+    Stage, TokenUsage, UsedSoFar,
 };
 use crate::domain::tune::ports::TuneRepository;
 use crate::outbound::sqlx::postgres::Postgres;
@@ -15,9 +16,19 @@ use crate::outbound::sqlx::postgres::Postgres;
 /// second key is a hash of the account's id.
 const RESERVE_LOCK: i32 = 0x7475_6e65;
 
-/// A token count as its column stores it.
-fn stored(tokens: u32) -> i32 {
-    i32::try_from(tokens).unwrap_or(i32::MAX)
+/// A token count or a progress count as its column stores it.
+fn stored(count: u32) -> i32 {
+    i32::try_from(count).unwrap_or(i32::MAX)
+}
+
+/// A stored progress count as the domain holds it.
+fn counted(count: i32) -> u32 {
+    u32::try_from(count).unwrap_or(0)
+}
+
+/// How long a run may stay pending, in seconds, as the queries take it.
+fn run_limit_secs() -> f64 {
+    RUN_LIMIT.as_secs_f64()
 }
 
 /// What `user_id` has run today and what every run cost this month, on `executor`.
@@ -31,12 +42,14 @@ where
                  WHERE user_id = $1
                    AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
                    AND (status = 'ok'
-                        OR (status = 'pending' AND created_at > now() - INTERVAL '2 minutes'))
+                        OR (status = 'pending'
+                            AND created_at > now() - make_interval(secs => $2)))
                ) AS "runs_today!",
                (SELECT COALESCE(SUM(cost_micro_usd), 0)::BIGINT FROM tune_runs
                  WHERE created_at >= date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
                ) AS "month_micro_usd!""#,
         user_id,
+        run_limit_secs(),
     )
     .fetch_one(executor)
     .await?;
@@ -51,13 +64,14 @@ impl TuneRepository for Postgres {
         Ok(used(&self.pool, user_id).await?)
     }
 
-    async fn fetch_saved_run(&self, key: &RunKey) -> Result<Option<SavedRun>, anyhow::Error> {
+    async fn fetch_keyed_run(&self, key: &RunKey) -> Result<Option<KeyedRun>, anyhow::Error> {
         let row = query!(
-            r#"SELECT id, answer AS "answer!: Json<CheckedAnswer>"
+            r#"SELECT id, status, answer AS "answer: Json<CheckedAnswer>"
                FROM tune_runs
                WHERE deck_id = $1 AND user_id = $2 AND feature = $3 AND deck_fingerprint = $4
                  AND prompt_version = $5 AND model = $6
-                 AND status = 'ok' AND answer IS NOT NULL
+                 AND ((status = 'ok' AND answer IS NOT NULL)
+                      OR (status = 'pending' AND created_at > now() - make_interval(secs => $7)))
                ORDER BY created_at DESC
                LIMIT 1"#,
             key.deck_id,
@@ -66,12 +80,50 @@ impl TuneRepository for Postgres {
             key.fingerprint,
             key.prompt_version,
             key.model,
+            run_limit_secs(),
         )
         .fetch_optional(&self.pool)
         .await?;
-        Ok(row.map(|row| SavedRun {
-            id: row.id,
-            answer: row.answer.0,
+        Ok(row.map(|row| match row.answer {
+            Some(answer) if row.status == "ok" => KeyedRun::Finished {
+                id: row.id,
+                answer: answer.0,
+            },
+            Some(_) | None => KeyedRun::Running { id: row.id },
+        }))
+    }
+
+    async fn fetch_run(
+        &self,
+        user_id: Uuid,
+        run_id: Uuid,
+    ) -> Result<Option<RunView>, anyhow::Error> {
+        let row = query!(
+            r#"SELECT status, stage, candidates, checked, to_check, created_at,
+                      answer AS "answer: Json<CheckedAnswer>",
+                      (created_at <= now() - make_interval(secs => $3)) AS "over_age!"
+               FROM tune_runs
+               WHERE id = $1 AND user_id = $2"#,
+            run_id,
+            user_id,
+            run_limit_secs(),
+        )
+        .fetch_optional(&self.pool)
+        .await?;
+        Ok(row.map(|row| RunView {
+            state: match row.status.as_str() {
+                "ok" => RunState::Done,
+                "pending" if !row.over_age => RunState::Running,
+                _ => RunState::Failed,
+            },
+            progress: Progress {
+                stage: Stage::from_stored(&row.stage),
+                candidates: counted(row.candidates),
+                checked: counted(row.checked),
+                to_check: counted(row.to_check),
+            },
+            started_at: row.created_at,
+            cuts: row.answer.map_or_default(|answer| answer.0.cuts),
         }))
     }
 
@@ -89,6 +141,26 @@ impl TuneRepository for Postgres {
         )
         .execute(&mut *tx)
         .await?;
+        let at_work = query!(
+            "SELECT id FROM tune_runs
+             WHERE deck_id = $1 AND user_id = $2 AND feature = $3 AND deck_fingerprint = $4
+               AND prompt_version = $5 AND model = $6
+               AND status = 'pending' AND created_at > now() - make_interval(secs => $7)
+             ORDER BY created_at DESC
+             LIMIT 1",
+            key.deck_id,
+            key.user_id,
+            key.feature.as_str(),
+            key.fingerprint,
+            key.prompt_version,
+            key.model,
+            run_limit_secs(),
+        )
+        .fetch_optional(&mut *tx)
+        .await?;
+        if let Some(run) = at_work {
+            return Ok(Reservation::AlreadyRunning(run.id));
+        }
         let used = used(&mut *tx, key.user_id).await?;
         if used.paused(limits) {
             return Ok(Reservation::Paused);
@@ -112,6 +184,35 @@ impl TuneRepository for Postgres {
         .await?;
         tx.commit().await?;
         Ok(Reservation::Reserved)
+    }
+
+    async fn save_progress(
+        &self,
+        run_id: Uuid,
+        progress: Progress,
+        answer: Option<&CheckedAnswer>,
+    ) -> Result<(), anyhow::Error> {
+        query!(
+            "UPDATE tune_runs
+             SET stage = CASE
+                     WHEN array_position(ARRAY['reading', 'picking', 'checking'], $2)
+                          > array_position(ARRAY['reading', 'picking', 'checking'], stage)
+                     THEN $2 ELSE stage END,
+                 candidates = GREATEST(candidates, $3),
+                 checked = GREATEST(checked, $4),
+                 to_check = GREATEST(to_check, $5),
+                 answer = COALESCE($6, answer)
+             WHERE id = $1 AND status = 'pending'",
+            run_id,
+            progress.stage.as_str(),
+            stored(progress.candidates),
+            stored(progress.checked),
+            stored(progress.to_check),
+            answer.map(Json) as _,
+        )
+        .execute(&self.pool)
+        .await?;
+        Ok(())
     }
 
     async fn complete_run(
@@ -167,7 +268,7 @@ impl TuneRepository for Postgres {
             "INSERT INTO tune_events (run_id, scryfall_data_id, action)
              SELECT r.id, $3::uuid, $4
              FROM tune_runs r
-             WHERE r.id = $1 AND r.user_id = $2 AND r.status = 'ok'
+             WHERE r.id = $1 AND r.user_id = $2
                AND r.answer @> jsonb_build_object(
                        'cuts', jsonb_build_array(jsonb_build_object('scryfall_data_id', $3::uuid::text)))",
             run_id,

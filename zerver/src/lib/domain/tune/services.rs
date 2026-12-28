@@ -2,6 +2,8 @@
 
 use std::sync::Arc;
 
+use tokio::sync::mpsc;
+use tokio::time;
 use uuid::Uuid;
 use zwipe_core::domain::deck::requests::get_deck_profile::GetDeckProfile;
 use zwipe_core::http::contracts::tune::TuneAction;
@@ -10,13 +12,16 @@ use crate::domain::card::models::synergy::SynergyPayload;
 use crate::domain::card::ports::CardRepository;
 use crate::domain::deck::ports::DeckService;
 use crate::domain::tune::brief::Brief;
+use crate::domain::tune::checks::{self, Verifying};
 use crate::domain::tune::models::{
-    CutsOutcome, Feature, Limits, Reservation, RunKey, TokenUsage, TuneError, TuneStatus,
+    CALL_LIMIT, CutsOutcome, Feature, KeyedRun, Limits, Progress, Reservation, RunKey, RunReport,
+    Stage, TokenUsage, TuneError, TuneStatus,
 };
 use crate::domain::tune::ports::{
-    AdvisorError, AdvisorRequest, DeckAdvisor, NoAnswer, TuneRepository,
+    Advice, AdvisorError, AdvisorRequest, CallEvent, DeckAdvisor, NoAnswer, TuneRepository,
 };
-use crate::domain::tune::{checks, pricing, prompt};
+use crate::domain::tune::stream::ArrayItems;
+use crate::domain::tune::{pricing, prompt};
 
 /// Tune over its run store, the deck service that loads and guards decks, and the card
 /// repository that knows how often a commander's decks play each card.
@@ -75,21 +80,19 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository> Service<R, D, C> {
         })
     }
 
-    /// The cards `user_id`'s deck `deck_id` would miss least.
+    /// Starts finding the cards `user_id`'s deck `deck_id` would miss least, and answers at
+    /// once: no model call is waited on.
     ///
     /// A finished run for the same deck in the same state, asked with the same prompt version
-    /// and model, is served again and uses no run. Otherwise a run is reserved against the day
-    /// and the month, the model is asked for cuts and then asked to check their reasons, and the
-    /// cuts that pass are stored. A run that
-    /// started finishes and is stored even when the caller stops waiting, so asking again
-    /// serves it.
+    /// and model, is served again and uses no run. A run already at work on it is named again.
+    /// Otherwise a run is reserved against the day and the month and starts in a task of its
+    /// own, which [`Service::run`] reads. A run that started goes on whether or not anyone
+    /// reads it.
     ///
     /// # Errors
     ///
-    /// [`TuneError::Deck`] when the deck is missing, isn't the caller's or fails to load,
-    /// [`TuneError::Advisor`] when the model gives no usable answer (the run is stored as
-    /// failed and doesn't count against the day), and [`TuneError::Database`] on a database
-    /// failure.
+    /// [`TuneError::Deck`] when the deck is missing, isn't the caller's or fails to load, and
+    /// [`TuneError::Database`] on a database failure.
     pub async fn cuts(&self, user_id: Uuid, deck_id: Uuid) -> Result<CutsOutcome, TuneError> {
         let Some(advisor) = self.advisor.as_ref() else {
             return Ok(CutsOutcome::Off);
@@ -112,40 +115,80 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository> Service<R, D, C> {
             model: self.model.clone(),
         };
 
-        if let Some(saved) = self.repo.fetch_saved_run(&key).await? {
-            let used = self.repo.fetch_used(user_id).await?;
-            return Ok(CutsOutcome::Cuts {
-                run_id: saved.id,
-                cuts: saved.answer.cuts,
-                runs_left: used.runs_left(self.limits),
-                fresh: false,
-            });
+        match self.repo.fetch_keyed_run(&key).await? {
+            Some(KeyedRun::Finished { id, answer }) => {
+                return Ok(CutsOutcome::Cuts {
+                    run_id: id,
+                    cuts: answer.cuts,
+                    runs_left: self.runs_left(user_id).await?,
+                });
+            }
+            Some(KeyedRun::Running { id }) => {
+                return Ok(CutsOutcome::Running {
+                    run_id: id,
+                    runs_left: self.runs_left(user_id).await?,
+                });
+            }
+            None => {}
         }
 
         let run_id = Uuid::new_v4();
         match self.repo.reserve_run(run_id, &key, self.limits).await? {
             Reservation::Reserved => {}
+            Reservation::AlreadyRunning(id) => {
+                return Ok(CutsOutcome::Running {
+                    run_id: id,
+                    runs_left: self.runs_left(user_id).await?,
+                });
+            }
             Reservation::NoRunsLeft => return Ok(CutsOutcome::NoRunsLeft),
             Reservation::Paused => return Ok(CutsOutcome::Paused),
         }
 
         let run = Run {
+            id: run_id,
             repo: self.repo.clone(),
             advisor: Arc::clone(advisor),
             model: self.model.clone(),
-            limits: self.limits,
         };
-        tokio::spawn(async move { run.finish(run_id, user_id, &brief).await })
-            .await
-            .map_err(|e| TuneError::Database(anyhow::anyhow!("the run's task ended early: {e}")))?
+        tokio::spawn(async move { run.finish(&brief).await });
+        Ok(CutsOutcome::Running {
+            run_id,
+            runs_left: self.runs_left(user_id).await?,
+        })
+    }
+
+    /// Run `run_id` as it stands, with what `user_id` has left today: its state, how far it has
+    /// come, and the cuts that have passed so far.
+    ///
+    /// # Errors
+    ///
+    /// [`TuneError::UnknownRun`] when the run doesn't exist or isn't the caller's, and
+    /// [`TuneError::Database`] on a database failure.
+    pub async fn run(&self, user_id: Uuid, run_id: Uuid) -> Result<RunReport, TuneError> {
+        let run = self
+            .repo
+            .fetch_run(user_id, run_id)
+            .await?
+            .ok_or(TuneError::UnknownRun)?;
+        Ok(RunReport {
+            run,
+            runs_left: self.runs_left(user_id).await?,
+        })
+    }
+
+    /// Fresh runs `user_id` has left today.
+    async fn runs_left(&self, user_id: Uuid) -> Result<u32, TuneError> {
+        let used = self.repo.fetch_used(user_id).await?;
+        Ok(used.runs_left(self.limits))
     }
 
     /// Records what `user_id` did with the cut of card `scryfall_data_id` in run `run_id`.
     ///
     /// # Errors
     ///
-    /// [`TuneError::UnknownCut`] when the run isn't the caller's, isn't finished or doesn't cut
-    /// that card, and [`TuneError::Database`] on a database failure.
+    /// [`TuneError::UnknownCut`] when the run isn't the caller's or hasn't shown a cut of that
+    /// card, and [`TuneError::Database`] on a database failure.
     pub async fn record_event(
         &self,
         user_id: Uuid,
@@ -179,31 +222,53 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository> Service<R, D, C> {
 
 /// One reserved run and what finishing it needs, owned so it outlives the request.
 struct Run<R> {
+    id: Uuid,
     repo: R,
     advisor: Arc<dyn DeckAdvisor>,
     model: String,
-    limits: Limits,
+}
+
+/// What a run has learned from its calls so far.
+#[derive(Debug, Default)]
+struct Work {
+    /// How far the run has come. Its stage and counts only go up.
+    progress: Progress,
+    /// Finds each object of the answer now streaming.
+    items: ArrayItems,
+    /// The second pass, once the first has left cuts to check.
+    verifying: Option<Verifying>,
 }
 
 impl<R: TuneRepository> Run<R> {
     /// Asks the model for cuts, checks them against `brief`, asks it again to check each
-    /// reason, and stores the run as finished with the cuts that passed. When either call gives
-    /// nothing to use the run is stored as failed, with what both calls used, and no cut is
-    /// returned. An answer with no cut left after the first checks skips the second call.
-    async fn finish(
-        self,
-        run_id: Uuid,
-        user_id: Uuid,
-        brief: &Brief,
-    ) -> Result<CutsOutcome, TuneError> {
+    /// reason, and stores the run as finished with the cuts that passed. Both answers are read
+    /// as they stream: the run's stored progress follows the first, and each cut is stored the
+    /// moment the second passes it. When either call gives nothing to use the run is stored as
+    /// failed, with what both calls used; the cuts already stored stay. An answer with no cut
+    /// left after the first checks skips the second call.
+    async fn finish(self, brief: &Brief) {
+        let mut work = Work::default();
+        match self.work(brief, &mut work).await {
+            Ok(()) => {}
+            Err(TuneError::Advisor(error)) => {
+                tracing::warn!(event = "tune_run_failed", run_id = %self.id, "{error}");
+            }
+            Err(error) => {
+                tracing::error!(event = "tune_run_failed", run_id = %self.id, "{error:#}");
+            }
+        }
+    }
+
+    /// The run itself. An error is one the run couldn't store or already has stored.
+    async fn work(&self, brief: &Brief, work: &mut Work) -> Result<(), TuneError> {
         let proposal = AdvisorRequest {
             system: prompt::system(),
             user: prompt::user(brief),
             schema: prompt::schema(),
         };
-        let proposed = match self.advisor.advise(proposal).await {
+        let proposed = match self.ask(proposal, work).await {
             Ok(advice) => advice,
-            Err(error) => return self.fail(run_id, TokenUsage::default(), error).await,
+            Err(error) => return self.fail(TokenUsage::default(), error).await,
         };
         let mut usage = proposed.usage;
         let mut answer = checks::check(brief, &proposed.answer);
@@ -213,24 +278,31 @@ impl<R: TuneRepository> Run<R> {
                 user: prompt::verify_user(brief, &answer.cuts),
                 schema: prompt::verify_schema(),
             };
-            let verdicts = match self.advisor.advise(verification).await {
+            work.progress.to_check = count(answer.cuts.len());
+            work.items = ArrayItems::new();
+            work.verifying = Some(Verifying::new(answer));
+            let verdicts = match self.ask(verification, work).await {
                 Ok(advice) => advice,
-                Err(error) => return self.fail(run_id, usage, error).await,
+                Err(error) => return self.fail(usage, error).await,
             };
             usage = usage.plus(verdicts.usage);
-            let Ok(verified) = checks::verify(answer, &verdicts.answer) else {
+            let verified = work
+                .verifying
+                .as_mut()
+                .map(|verifying| verifying.finish(&verdicts.answer));
+            let Some(Ok(verified)) = verified else {
                 let error = AdvisorError::NoAnswer {
                     reason: NoAnswer::UnreadableVerdicts,
                     usage: TokenUsage::default(),
                 };
-                return self.fail(run_id, usage, error).await;
+                return self.fail(usage, error).await;
             };
             answer = verified;
         }
         let cost = pricing::cost_micro_usd(&self.model, usage);
         tracing::info!(
             event = "tune_run",
-            %run_id,
+            run_id = %self.id,
             feature = Feature::Cuts.as_str(),
             prompt_version = prompt::PROMPT_VERSION,
             model = %proposed.model,
@@ -240,30 +312,97 @@ impl<R: TuneRepository> Run<R> {
             kept = answer.cuts.len(),
             notes = answer.notes.len(),
         );
-        self.repo.complete_run(run_id, usage, cost, &answer).await?;
-        let used = self.repo.fetch_used(user_id).await?;
-        Ok(CutsOutcome::Cuts {
-            run_id,
-            cuts: answer.cuts,
-            runs_left: used.runs_left(self.limits),
-            fresh: true,
-        })
+        self.repo
+            .complete_run(self.id, usage, cost, &answer)
+            .await?;
+        Ok(())
     }
 
-    /// Stores run `run_id` as failed with `error`, which it returns. The run's cost is what the
+    /// Makes one call, following its events into `work` and the run's stored progress while it
+    /// is under way. A call still going after [`CALL_LIMIT`] is dropped and counts as failed.
+    async fn ask(&self, request: AdvisorRequest, work: &mut Work) -> Result<Advice, AdvisorError> {
+        let (events, mut arriving) = mpsc::unbounded_channel();
+        let call = time::timeout(CALL_LIMIT, self.advisor.advise(request, events));
+        tokio::pin!(call);
+        let outcome = loop {
+            tokio::select! {
+                biased;
+                Some(event) = arriving.recv() => self.follow(event, work).await,
+                outcome = &mut call => break outcome,
+            }
+        };
+        while let Ok(event) = arriving.try_recv() {
+            self.follow(event, work).await;
+        }
+        outcome.unwrap_or(Err(AdvisorError::NoAnswer {
+            reason: NoAnswer::TimedOut,
+            usage: TokenUsage::default(),
+        }))
+    }
+
+    /// Takes one event of a call into `work`, and stores the run's progress when it moved. A
+    /// call that is sent moves the stage on. Text is scanned for finished objects: each one of
+    /// the first call is a candidate, and each one of the second is a verdict, whose cut is
+    /// stored at once when it passes. Progress that fails to store is logged and the run goes
+    /// on, since the finished run stores its whole answer again.
+    async fn follow(&self, event: CallEvent, work: &mut Work) {
+        let mut passed = false;
+        match event {
+            CallEvent::Sent => {
+                let stage = if work.verifying.is_some() {
+                    Stage::Checking
+                } else {
+                    Stage::Picking
+                };
+                work.progress.stage = work.progress.stage.max(stage);
+            }
+            CallEvent::Text(text) => {
+                let items = work.items.feed(&text);
+                if items.is_empty() {
+                    return;
+                }
+                match work.verifying.as_mut() {
+                    Some(verifying) => {
+                        for verdict in &items {
+                            passed |= verifying.judge(verdict);
+                        }
+                        work.progress.checked = count(verifying.judged());
+                    }
+                    None => {
+                        work.progress.candidates =
+                            work.progress.candidates.saturating_add(count(items.len()));
+                    }
+                }
+            }
+        }
+        let answer = work
+            .verifying
+            .as_ref()
+            .filter(|_| passed)
+            .map(Verifying::passed);
+        if let Err(error) = self
+            .repo
+            .save_progress(self.id, work.progress, answer)
+            .await
+        {
+            tracing::warn!(run_id = %self.id, "tune: progress not stored: {error:#}");
+        }
+    }
+
+    /// Stores the run as failed with `error`, which it returns. The run's cost is what the
     /// calls before the failing one used, `used`, plus what the failing call itself used.
-    async fn fail(
-        &self,
-        run_id: Uuid,
-        used: TokenUsage,
-        error: AdvisorError,
-    ) -> Result<CutsOutcome, TuneError> {
+    async fn fail(&self, used: TokenUsage, error: AdvisorError) -> Result<(), TuneError> {
         let usage = match &error {
             AdvisorError::NoAnswer { usage, .. } => used.plus(*usage),
             AdvisorError::Call(_) => used,
         };
         let cost = pricing::cost_micro_usd(&self.model, usage);
-        self.repo.fail_run(run_id, usage, cost).await?;
+        self.repo.fail_run(self.id, usage, cost).await?;
         Err(TuneError::Advisor(error))
     }
+}
+
+/// `number` as a stored count.
+fn count(number: usize) -> u32 {
+    u32::try_from(number).unwrap_or(u32::MAX)
 }

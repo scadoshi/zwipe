@@ -1,0 +1,109 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT status, stage, candidates, checked, to_check, created_at,\n                      answer AS \"answer: Json<CheckedAnswer>\",\n                      (created_at <= now() - make_interval(secs => $3)) AS \"over_age!\"\n               FROM tune_runs\n               WHERE id = $1 AND user_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tune_runs",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "stage",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tune_runs",
+            "name": "stage"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "candidates",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "tune_runs",
+            "name": "candidates"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "checked",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "tune_runs",
+            "name": "checked"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "to_check",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "tune_runs",
+            "name": "to_check"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "tune_runs",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "answer: Json<CheckedAnswer>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "tune_runs",
+            "name": "answer"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "over_age!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Float8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "75e77fb6899fe701d4c1472aaea67803c44bba8d7de62d52d4492cf3235cb781"
+}

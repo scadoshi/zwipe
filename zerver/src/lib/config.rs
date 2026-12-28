@@ -132,7 +132,7 @@ pub enum ScriptedState {
     Cuts,
     /// A finished run that found nothing to cut.
     ZeroCuts,
-    /// A run that fails.
+    /// A run that shows one cut, then fails while checking the rest.
     Failed,
     /// The account has used today's runs.
     NoRunsLeft,

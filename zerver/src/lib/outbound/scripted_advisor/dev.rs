@@ -1,14 +1,30 @@
 //! A [`DeckAdvisor`] for local work: it reads the deck out of the prompt and answers with a
-//! few of that deck's own cards, so a local server shows believable cuts with no key and no
-//! spend.
+//! few of that deck's own cards, at about the pace a model would, so a local server shows
+//! believable cuts and progress with no key and no spend.
+
+use std::time::Duration;
 
 use serde_json::{Value, json};
+use tokio::time;
 
 use crate::config::ScriptedState;
 use crate::domain::tune::ports::{
-    Advice, AdviseFuture, AdvisorError, AdvisorRequest, DeckAdvisor, NoAnswer,
+    Advice, AdviseFuture, AdvisorError, AdvisorRequest, CallEvent, CallEvents, DeckAdvisor,
+    NoAnswer,
 };
-use crate::outbound::scripted_advisor::ScriptedAdvisor;
+use crate::outbound::scripted_advisor::{self, ScriptedAdvisor};
+
+/// How long the first call waits before it is sent, which a client sees as reading the deck.
+const READING: Duration = Duration::from_secs(1);
+
+/// How long the first call thinks before its first candidate.
+const BEFORE_CANDIDATES: Duration = Duration::from_millis(1500);
+
+/// The pause before each candidate of the first call.
+const PER_CANDIDATE: Duration = Duration::from_millis(600);
+
+/// The pause before each verdict of the second call.
+const PER_VERDICT: Duration = Duration::from_millis(1500);
 
 /// Fewest cuts an answer holds, when the deck has that many nonland cards.
 const MIN_CUTS: usize = 3;
@@ -43,14 +59,26 @@ const REASONS: [(&str, &[&str]); 5] = [
     ),
 ];
 
-/// An advisor that answers both passes of a Cuts run from the prompt alone.
+/// An advisor that answers both passes of a Cuts run from the prompt alone, streaming each
+/// answer with pauses.
 ///
-/// The first pass cuts the deck's most expensive nonland cards, three to five of them, with
-/// reasons and charts that differ from deck to deck. The second pass passes every cut it is
-/// shown. A [`ScriptedState`] can make every first pass find nothing or fail instead.
+/// The first pass waits about a second before it is sent, then cuts the deck's most expensive
+/// nonland cards, three to five of them, one candidate at a time, with reasons and charts that
+/// differ from deck to deck. The second pass passes every cut it is shown, a second or two
+/// apart. A [`ScriptedState`] can make every first pass find nothing, or break the second pass
+/// after its first verdict.
 #[derive(Debug, Clone, Copy)]
 pub struct DevAdvisor {
     state: ScriptedState,
+}
+
+/// Which of a run's two calls a request is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Pass {
+    /// The first: propose cuts.
+    Propose,
+    /// The second: check each cut's reason.
+    Verify,
 }
 
 impl DevAdvisor {
@@ -60,8 +88,8 @@ impl DevAdvisor {
         Self { state }
     }
 
-    /// The answer to `request`, whichever pass it is.
-    fn answer(self, request: &AdvisorRequest) -> Result<Value, NoAnswer> {
+    /// Which pass `request` is, and the whole answer to it.
+    fn answer(self, request: &AdvisorRequest) -> (Pass, Value) {
         if let Some((_, cuts)) = request.user.split_once(CUTS_TO_CHECK) {
             let verdicts: Vec<Value> = cuts
                 .split("<cut>\n")
@@ -69,36 +97,64 @@ impl DevAdvisor {
                 .filter_map(|cut| listed_card(cut.lines().next()?))
                 .map(|card| json!({"name": card.name, "checked": "holds", "verdict": "pass"}))
                 .collect();
-            return Ok(json!({"cuts": verdicts}));
+            return (Pass::Verify, json!({"cuts": verdicts}));
         }
-        match self.state {
-            ScriptedState::Failed => Err(NoAnswer::Refused),
-            ScriptedState::ZeroCuts => Ok(json!({
+        let proposal = match self.state {
+            ScriptedState::ZeroCuts => json!({
                 "plan": "The deck does one thing and every card helps it.",
                 "cuts": [],
-            })),
-            ScriptedState::Cuts | ScriptedState::NoRunsLeft | ScriptedState::Paused => {
-                Ok(proposal(&request.user))
+            }),
+            ScriptedState::Cuts
+            | ScriptedState::Failed
+            | ScriptedState::NoRunsLeft
+            | ScriptedState::Paused => proposal(&request.user),
+        };
+        (Pass::Propose, proposal)
+    }
+
+    /// Answers `request` at a model's pace, reporting to `events`.
+    async fn ask(
+        self,
+        request: AdvisorRequest,
+        events: CallEvents,
+    ) -> Result<Advice, AdvisorError> {
+        let (pass, answer) = self.answer(&request);
+        let (before_sent, before_first, before_each) = match pass {
+            Pass::Propose => (READING, BEFORE_CANDIDATES, PER_CANDIDATE),
+            Pass::Verify => (Duration::ZERO, Duration::ZERO, PER_VERDICT),
+        };
+        time::sleep(before_sent).await;
+        // A closed channel only means nobody follows the call any more.
+        let _unfollowed = events.send(CallEvent::Sent);
+        time::sleep(before_first).await;
+        let breaks = pass == Pass::Verify && self.state == ScriptedState::Failed;
+        for (at, piece) in scripted_advisor::pieces(&answer).into_iter().enumerate() {
+            if at > 0 {
+                time::sleep(before_each).await;
             }
+            if breaks && at == BREAKS_AT {
+                return Err(AdvisorError::NoAnswer {
+                    reason: NoAnswer::StreamBroke("TUNE_SCRIPTED_STATE=failed".to_owned()),
+                    usage: ScriptedAdvisor::USAGE,
+                });
+            }
+            let _unfollowed = events.send(CallEvent::Text(piece));
         }
+        Ok(Advice {
+            answer,
+            model: ScriptedAdvisor::MODEL.to_owned(),
+            usage: ScriptedAdvisor::USAGE,
+        })
     }
 }
 
+/// The piece of the second pass's answer a failing run breaks before: its head and first
+/// verdict have gone out, so one cut is already shown.
+const BREAKS_AT: usize = 2;
+
 impl DeckAdvisor for DevAdvisor {
-    fn advise(&self, request: AdvisorRequest) -> AdviseFuture<'_> {
-        Box::pin(async move {
-            match self.answer(&request) {
-                Ok(answer) => Ok(Advice {
-                    answer,
-                    model: ScriptedAdvisor::MODEL.to_owned(),
-                    usage: ScriptedAdvisor::USAGE,
-                }),
-                Err(reason) => Err(AdvisorError::NoAnswer {
-                    reason,
-                    usage: ScriptedAdvisor::USAGE,
-                }),
-            }
-        })
+    fn advise(&self, request: AdvisorRequest, events: CallEvents) -> AdviseFuture<'_> {
+        Box::pin(self.ask(request, events))
     }
 }
 
@@ -172,7 +228,9 @@ fn proposal(prompt: &str) -> Value {
 mod tests {
     use super::*;
     use crate::domain::tune::brief::tests::prototype_brief;
-    use crate::domain::tune::{checks, prompt};
+    use crate::domain::tune::checks::{self, Verifying};
+    use crate::domain::tune::prompt;
+    use crate::domain::tune::stream::ArrayItems;
 
     fn request(user: String) -> AdvisorRequest {
         AdvisorRequest {
@@ -182,11 +240,39 @@ mod tests {
         }
     }
 
-    #[tokio::test]
+    /// The outcome of asking `advisor` for `user`, and the events it reported.
+    async fn ask(
+        advisor: DevAdvisor,
+        user: String,
+    ) -> (Result<Advice, AdvisorError>, Vec<CallEvent>) {
+        let (events, mut reported) = tokio::sync::mpsc::unbounded_channel();
+        let outcome = advisor.advise(request(user), events).await;
+        let mut seen = Vec::new();
+        while let Ok(event) = reported.try_recv() {
+            seen.push(event);
+        }
+        (outcome, seen)
+    }
+
+    /// How many finished items the text in `events` holds.
+    fn items(events: &[CallEvent]) -> usize {
+        let mut scanner = ArrayItems::new();
+        events
+            .iter()
+            .map(|event| match event {
+                CallEvent::Sent => 0,
+                CallEvent::Text(text) => scanner.feed(text).len(),
+            })
+            .sum()
+    }
+
+    #[tokio::test(start_paused = true)]
     async fn a_run_cuts_the_decks_dearest_nonlands_and_every_cut_survives_both_checks() {
         let brief = prototype_brief();
         let advisor = DevAdvisor::new(ScriptedState::Cuts);
-        let proposed = advisor.advise(request(prompt::user(&brief))).await.unwrap();
+        let started = time::Instant::now();
+        let (proposed, events) = ask(advisor, prompt::user(&brief)).await;
+        let proposed = proposed.unwrap();
         let checked = checks::check(&brief, &proposed.answer);
         assert_eq!(checked.notes.len(), 0, "{:?}", checked.notes);
         assert!(
@@ -201,37 +287,45 @@ mod tests {
             .find(|card| !card.type_line.contains("Land"))
             .unwrap();
         assert_eq!(checked.cuts[0].name, dearest.name);
+        assert_eq!(events[0], CallEvent::Sent);
+        assert_eq!(items(&events), checked.cuts.len(), "one candidate a piece");
+        assert!(
+            started.elapsed() >= Duration::from_secs(4),
+            "reading, then picking, take a few seconds: {:?}",
+            started.elapsed()
+        );
 
-        let verdicts = advisor
-            .advise(request(prompt::verify_user(&brief, &checked.cuts)))
-            .await
+        let (verdicts, events) = ask(advisor, prompt::verify_user(&brief, &checked.cuts)).await;
+        assert_eq!(items(&events), checked.cuts.len(), "one verdict a piece");
+        let verified = Verifying::new(checked.clone())
+            .finish(&verdicts.unwrap().answer)
             .unwrap();
-        let verified = checks::verify(checked.clone(), &verdicts.answer).unwrap();
         assert_eq!(verified.cuts, checked.cuts);
         assert_eq!(verified.notes.len(), 0);
     }
 
-    #[tokio::test]
-    async fn the_other_states_find_nothing_or_fail() {
-        let user = prompt::user(&prototype_brief());
-        let none = DevAdvisor::new(ScriptedState::ZeroCuts)
-            .advise(request(user.clone()))
-            .await
-            .unwrap();
-        assert_eq!(none.answer["cuts"], json!([]));
-        let failed = DevAdvisor::new(ScriptedState::Failed)
-            .advise(request(user))
-            .await;
+    #[tokio::test(start_paused = true)]
+    async fn the_other_states_find_nothing_or_break_after_the_first_verdict() {
+        let brief = prototype_brief();
+        let user = prompt::user(&brief);
+        let (none, _) = ask(DevAdvisor::new(ScriptedState::ZeroCuts), user.clone()).await;
+        assert_eq!(none.unwrap().answer["cuts"], json!([]));
+
+        let failing = DevAdvisor::new(ScriptedState::Failed);
+        let (proposed, _) = ask(failing, user).await;
+        let checked = checks::check(&brief, &proposed.unwrap().answer);
+        let (failed, events) = ask(failing, prompt::verify_user(&brief, &checked.cuts)).await;
         assert!(
             matches!(
                 failed,
                 Err(AdvisorError::NoAnswer {
-                    reason: NoAnswer::Refused,
+                    reason: NoAnswer::StreamBroke(_),
                     ..
                 })
             ),
             "{failed:?}"
         );
+        assert_eq!(items(&events), 1, "one verdict arrived before the break");
     }
 
     #[test]

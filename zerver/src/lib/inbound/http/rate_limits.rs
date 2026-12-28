@@ -136,6 +136,9 @@ pub struct RateLimits {
     /// burst 5, then 1 req/min: a request for a deck's cuts can start a paid model run, and a
     /// run that fails gives the account its run back.
     pub tune_run: Limit,
+    /// burst 30, then 2 req/s: a client reads its run about once a second while it works, and
+    /// the read is one row.
+    pub tune_progress: Limit,
 }
 
 /// `burst` requests at once, then one more each `period`.
@@ -227,6 +230,7 @@ impl Default for RateLimits {
             metrics_usage: limit(Duration::from_secs(5), 12),
             archidekt_import: limit(Duration::from_secs(60), 5),
             tune_run: limit(Duration::from_secs(60), 5),
+            tune_progress: limit(Duration::from_millis(500), 30),
         }
     }
 }
@@ -313,6 +317,7 @@ impl RateLimits {
             metrics_usage: every(self.metrics_usage),
             archidekt_import: every(self.archidekt_import),
             tune_run: every(self.tune_run),
+            tune_progress: every(self.tune_progress),
         }
     }
 }
@@ -554,6 +559,12 @@ mod tests {
                 5,
             ),
             ("tune_run", limits.tune_run, Duration::from_secs(60), 5),
+            (
+                "tune_progress",
+                limits.tune_progress,
+                Duration::from_millis(500),
+                30,
+            ),
         ];
         for (name, limit, period, burst) in pinned {
             assert_eq!(limit, Limit { period, burst }, "{name}");
