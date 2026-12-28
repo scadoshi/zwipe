@@ -35,10 +35,11 @@ const CUT_COUNTS: usize = 3;
 /// What marks the second pass's prompt, and opens its list of cuts.
 const CUTS_TO_CHECK: &str = "<cuts_to_check>";
 
-/// The reasons an answer cycles through, each with the charts it names.
+/// The reasons an answer cycles through, each with the charts it names. The first runs long
+/// and the last names two charts, so a client can be seen clipping one and drawing both.
 const REASONS: [(&str, &[&str]); 5] = [
     (
-        "Your commander gives this nothing to work with. It costs a lot for what it adds here, and the deck plays the same without it.",
+        "Your commander gives this nothing to work with. It costs a lot for what it adds here, and the deck plays the same without it. Most turns you would cast something cheaper first, so it waits in your hand while the game moves on. When it does land it needs a full turn before it matters, and by then the board is usually decided. The cards beside it at the same cost each do more on the turn they arrive.",
         &["mana_curve"],
     ),
     (
@@ -55,7 +56,7 @@ const REASONS: [(&str, &[&str]); 5] = [
     ),
     (
         "You have more of this kind of card than your own target asks for. Cutting the most expensive one costs you the least.",
-        &["card_targets"],
+        &["types", "card_targets"],
     ),
 ];
 
