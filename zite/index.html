@@ -21,7 +21,7 @@
             (function () {
                 var root = document.documentElement;
                 root.classList.add("js");
-                if (/^\/sets\/[^/]+/.test(location.pathname) && /[?&]swipe=/.test(location.search)) root.classList.add("swipe-link", "placed");
+                if (/^\/sets\/[^/]+\/?$/.test(location.pathname) && /[?&]swipe=/.test(location.search)) root.classList.add("swipe-link", "placed");
                 setTimeout(function () {
                     if (root.classList.contains("hydrated")) return;
                     root.classList.add("hydrated", "late");

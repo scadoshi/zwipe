@@ -1336,7 +1336,7 @@ nav .card-search-label.nav-icon svg {
        pair. A clip, not a scroller, so focus never scrolls a clipped link
        into view. The padding keeps the squares' shadows and focus rings
        inside the clip, and the row gap keeps the second row out of it. */
-    .nav-wrapper nav > .nav-persistent:has(> .header-title) {
+    .nav-wrapper nav > .nav-persistent:is(:has(> .header-title), .swipe-link *) {
         --title-even: calc(3.375rem - var(--nav-square));
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, max-content) minmax(0, 1fr);
@@ -1352,7 +1352,7 @@ nav .card-search-label.nav-icon svg {
         pointer-events: auto;
     }
 
-    .nav-persistent:has(> .header-title) > .nav-bar-ctas {
+    .nav-persistent:is(:has(> .header-title), .swipe-link *) > .nav-bar-ctas {
         grid-column: 3;
         display: flex;
         flex-wrap: wrap;
@@ -1370,7 +1370,7 @@ nav .card-search-label.nav-icon svg {
 
     /* An empty first item, so a pair or a Log in that doesn't fit beside
        the title leaves the row instead of standing over it alone. */
-    .nav-persistent:has(> .header-title) > .nav-bar-ctas::before {
+    .nav-persistent:is(:has(> .header-title), .swipe-link *) > .nav-bar-ctas::before {
         content: "";
     }
 
@@ -1927,15 +1927,67 @@ nav > .zite-nav-back .app-nav-back-icon {
     }
 }
 
-/* The page served for a swipe link is the grid's: until swipe mode opens it keeps only the title's
-   shape, where swipe mode has it, and none where the bar takes it. */
-.swipe-link .zite-screen:not(.zite-set-swipe) > :not(.screen-title) {
-    visibility: hidden;
+/* The page served for a swipe link is the grid's, with swipe mode's column in it as a ghost: until
+   swipe mode opens, the page shows only the ghost and the title's shape, both where swipe mode has
+   them. Below the fold the bar has the title's shape. */
+.zite-swipe-ghost {
+    display: none;
+}
+
+.swipe-link .zite-swipe-ghost {
+    display: flex;
+}
+
+.swipe-link .zite-screen:not(.zite-set-swipe) > :not(.screen-title, .zite-swipe-ghost),
+.swipe-link .page.zite-sets ~ .site-footer {
+    display: none;
+}
+
+/* The app draws the card's ghost again as it starts, so on a swipe link the shape shows whole
+   both times rather than fading in twice. */
+.placed .zite-swipe .skeleton-card {
+    animation: none;
 }
 
 @media (max-width: 60rem) {
     .swipe-link .zite-screen:not(.zite-set-swipe) > .screen-title {
         visibility: hidden;
+    }
+
+    /* The title's ghost in the bar, HeaderTitle's as swipe mode first has it, a set code long, with
+       room for its pads and its ?. The bar is served without a title, so the shape is drawn here. */
+    .swipe-link .nav-wrapper nav > .nav-persistent {
+        grid-column: 2;
+        justify-self: stretch;
+        min-width: 0;
+    }
+
+    .swipe-link .nav-persistent:not(:has(> .header-title))::before {
+        content: "";
+        position: relative;
+        top: 0.05em;
+        grid-column: 2;
+        width: 3ch;
+        height: 0.8em;
+        margin-inline: calc(2.25rem + var(--space-1)) calc(2.25rem + var(--space-1) + 1.625rem + var(--space-2));
+        border-radius: var(--chip-radius);
+        corner-shape: squircle;
+        background-color: color-mix(in srgb, var(--text-primary) 10%, transparent);
+        font-size: 1.0625rem;
+        font-weight: 700;
+        animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+}
+
+@media (max-width: 359px) {
+    .swipe-link .nav-persistent:not(:has(> .header-title))::before {
+        margin-inline-end: calc(1.625rem + var(--space-2));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .swipe-link .nav-persistent:not(:has(> .header-title))::before {
+        animation: none;
     }
 }
 
@@ -1946,12 +1998,12 @@ nav > .zite-nav-back .app-nav-back-icon {
 }
 
 /* Swipe mode fills the window under the nav, with no footer below it. */
-.page.zite-sets:has(> .zite-set-swipe) {
+:is(.page.zite-sets:has(> .zite-set-swipe), .swipe-link .page.zite-sets) {
     display: flex;
     flex-direction: column;
 }
 
-.zite-set-swipe {
+:is(.zite-set-swipe, .swipe-link .zite-screen) {
     flex: 1 0 auto;
 }
 
@@ -2029,7 +2081,7 @@ nav > .zite-nav-back .app-nav-back-icon {
 @media (max-width: 56.24rem) {
     /* The room the web app's swipe screens keep for their two stacked dock rows, so the card ends
        where theirs does though this dock is one row. */
-    .page.zite-sets:has(> .zite-set-swipe) {
+    :is(.page.zite-sets:has(> .zite-set-swipe), .swipe-link .page.zite-sets) {
         padding-bottom: 8.6rem;
     }
 

@@ -8,8 +8,9 @@ use components::deck_cursor::use_row_list_cursor;
 use components::hint::{ContentHintDialog, HintButton, HintHost, guide_for_one_time};
 use components::keys::{ShortcutsList, use_global_keys, use_offer_shortcuts, use_page_keys};
 use components::{
-    CardFilterPanel, DockFilter, ScreenTitle, SetCardsGrid, SetFacts, SetFactsGhost, SetList,
-    SetTitleGhost, focus_card_search, open_at_name, raise_toast, use_set_page_chips, use_toast,
+    CardFilterPanel, CardSkeleton, DockFilter, LastRow, ScreenTitle, SetCardsGrid, SetFacts,
+    SetFactsGhost, SetList, SetTitleGhost, focus_card_search, open_at_name, raise_toast,
+    use_set_page_chips, use_toast,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -56,6 +57,23 @@ fn shows_dock(hydrated: bool, swiping: bool, status: set_cards::Status) -> bool 
 /// page until swipe mode is up.
 const OPENED_JS: &str =
     "window.scrollTo(0, 0); document.documentElement.classList.remove('swipe-link');";
+
+/// Swipe mode's column while its first card loads, in the page served for every set. The stylesheet
+/// shows it only under the mark `index.html` puts on a swipe link's page, so the card's shape
+/// stands where [`BrowseSwipe`] draws it before the app is up.
+#[component]
+fn SwipeGhost() -> Element {
+    rsx! {
+        div { class: "zite-swipe zite-swipe-ghost", "aria-hidden": "true",
+            div { class: "zite-swipe-main",
+                div { class: "form-container web-set-swipe",
+                    LastRow { said: None }
+                    CardSkeleton {}
+                }
+            }
+        }
+    }
+}
 
 /// Drops a bare trailing `?` from the address in place, keeping the history entry's state.
 const BARE_QUERY_JS: &str = "if (location.href.endsWith('?')) history.replaceState(history.state, '', location.href.slice(0, -1));";
@@ -445,6 +463,9 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                     ScreenTitle { title, on_hint }
                 }
                 {body}
+                if !hydrated() {
+                    SwipeGhost {}
+                }
             }
         }
         // Beside the page, not in it: the page rises as it enters, and a fixed box inside would
@@ -548,5 +569,20 @@ mod tests {
     fn a_swipe_link_keeps_its_heading_s_place_while_a_slow_app_starts() {
         let html = include_str!("../../index.html");
         assert!(!html.contains(r#"classList.remove("swipe-link""#), "{html}");
+    }
+
+    #[test]
+    fn the_served_page_holds_the_swipe_card_s_ghost_for_a_swipe_link() {
+        let mut dom = VirtualDom::new(SwipeGhost);
+        dom.rebuild_in_place();
+        let ghost = dioxus_ssr::render(&dom);
+        assert!(ghost.contains("zite-swipe-ghost"), "{ghost}");
+        assert!(ghost.contains("skeleton-image"), "{ghost}");
+        let css = include_str!("../../assets/style.css");
+        assert!(
+            css.contains(".zite-swipe-ghost {\n    display: none;"),
+            "a plain set link's page keeps it out"
+        );
+        assert!(css.contains(".swipe-link .zite-swipe-ghost {\n    display: flex;"));
     }
 }
