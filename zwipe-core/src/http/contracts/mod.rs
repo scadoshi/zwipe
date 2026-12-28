@@ -8,4 +8,5 @@ pub mod deck;
 pub mod deck_card;
 pub mod metrics;
 pub mod suggestions;
+pub mod tune;
 pub mod user;

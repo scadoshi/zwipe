@@ -118,6 +118,13 @@ pub const COMMANDER_DEAL_ROUTE: &str = "/api/commander/deal";
 /// POST dismisses one commander for a week; DELETE clears every dismissal.
 pub const COMMANDER_DISMISSALS_ROUTE: &str = "/api/commander/suggestions/dismissals";
 
+// == tune ==
+
+/// Whether Tune can run for the user: on or off, runs left today, paused or not.
+pub const TUNE_STATUS_ROUTE: &str = "/api/tune/status";
+/// A Tune run's events hang under its id.
+const TUNE_RUNS_ROUTE: &str = "/api/tune/runs";
+
 // == metrics ==
 
 pub const RECORD_USAGE_ROUTE: &str = "/api/metrics/usage";
@@ -259,6 +266,18 @@ pub fn import_archidekt_deck_route(deck_id: Uuid) -> String {
 #[must_use]
 pub fn undismiss_commander_route(oracle_id: Uuid) -> String {
     format!("{COMMANDER_DISMISSALS_ROUTE}/{oracle_id}")
+}
+
+/// The cards deck `deck_id` would miss least.
+#[must_use]
+pub fn tune_cuts_route(deck_id: Uuid) -> String {
+    format!("{DECK_ROUTE}/{deck_id}/tune/cuts")
+}
+
+/// What the player did with a cut of Tune run `run_id`.
+#[must_use]
+pub fn tune_run_events_route(run_id: Uuid) -> String {
+    format!("{TUNE_RUNS_ROUTE}/{run_id}/events")
 }
 
 #[must_use]
@@ -404,6 +423,11 @@ mod tests {
         assert_eq!(
             clear_deck_suppressions_route(a),
             format!("/api/deck/{sa}/suppressions")
+        );
+        assert_eq!(tune_cuts_route(a), format!("/api/deck/{sa}/tune/cuts"));
+        assert_eq!(
+            tune_run_events_route(a),
+            format!("/api/tune/runs/{sa}/events")
         );
         assert_eq!(
             skip_deck_card_route(a),
