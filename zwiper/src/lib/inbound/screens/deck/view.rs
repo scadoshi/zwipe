@@ -48,6 +48,7 @@ use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::hint_dialog::OneTimeHintDialog;
 use crate::inbound::components::navigation::back_handler;
 use crate::inbound::components::navigation::deck_opener::DeckOpener;
+use crate::inbound::components::navigation::menu::use_own_menu;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::telemetry::flush_loop;
 use crate::inbound::components::telemetry::usage_buffer::UsageBuffer;
@@ -549,6 +550,8 @@ pub struct DeckMenu {
 fn CardsLayer(deck_id: Uuid, leaving: bool, on_animation_end: Callback<String>) -> Element {
     let navigator = use_navigator();
     let open = use_signal(|| true);
+    // The Profile's header stays mounted under this one, and its drawer must not open too.
+    use_own_menu();
     let layer = use_overlay_back_action(open.into(), Callback::new(move |()| navigator.go_back()));
     rsx! {
         div {
@@ -1052,7 +1055,23 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
 
 #[cfg(test)]
 mod tests {
+    use std::rc::Rc;
+
+    use dioxus::history::{History, MemoryHistory};
+    use reqwest::Url;
+    use zwipe_core::domain::user::models::settings::GameColors;
+    use zwipe_ui::hint::HintTopic;
+
     use super::*;
+    use crate::inbound::components::catalog_cache::use_catalog_cache;
+    use crate::inbound::components::navigation::menu::MenuOpen;
+    use crate::inbound::components::navigation::menu_theme::ThemeSheetOpen;
+    use crate::inbound::screens::auth::login::LoginPrefill;
+    use crate::inbound::screens::deck::card::components::filter_store::use_filter_store;
+    use crate::inbound::screens::deck::card::components::undo_log::use_undo_store;
+    use crate::inbound::screens::deck::components::budget_pick::use_budget_picks;
+    use crate::inbound::screens::deck::create::CreateDeckCommanderSeed;
+    use crate::test_fixtures::session;
 
     #[test]
     fn a_refused_refresh_toasts_over_the_deck_it_leaves_shown() {
@@ -1090,6 +1109,79 @@ mod tests {
             !cards_toast_gone(false, &refused),
             "the page says a refused load"
         );
+    }
+
+    /// Whether the main menu is open for the app's headers, reached from the test.
+    #[derive(Clone, Copy)]
+    struct Menu(Signal<bool>);
+
+    /// The app's router signed in, and the contexts its layouts and the deck's screens read.
+    fn deck_app() -> Element {
+        use_context_provider(|| Signal::new(Some(session())));
+        use_context_provider(|| {
+            Signal::new(ZwipeClient::new(Url::parse("http://127.0.0.1:9").unwrap()))
+        });
+        use_context_provider(|| Signal::new(UsageBuffer::new()));
+        use_context_provider(|| Signal::new(components::ThemeConfig::default()));
+        use_context_provider(|| Signal::new(GameColors::default()));
+        use_context_provider(|| Signal::new(components::Font::default()));
+        let catalog = use_catalog_cache();
+        use_context_provider(|| catalog);
+        let overlays = components::use_overlay_back_stack();
+        use_context_provider(|| overlays);
+        let dialogs = components::use_dialog_host();
+        use_context_provider(|| dialogs);
+        let undo_store = use_undo_store();
+        use_context_provider(|| undo_store);
+        let filters = use_filter_store();
+        use_context_provider(|| filters);
+        let picks = use_budget_picks();
+        use_context_provider(|| picks);
+        use_context_provider(|| Signal::new(None::<ShownDeck>));
+        use_context_provider(|| CreateDeckCommanderSeed(Signal::new(None)));
+        use_context_provider(|| Signal::new(None::<HintTopic>));
+        use_context_provider(|| LoginPrefill(Signal::new(None)));
+        let menu = use_signal(|| false);
+        use_context_provider(|| Menu(menu));
+        use_context_provider(|| MenuOpen(menu));
+        use_context_provider(|| ThemeSheetOpen(Signal::new(false)));
+        DeckOpener::use_provider();
+        rsx! {
+            components::ToastStack { default_duration: components::TOAST_NORMAL,
+                Router::<Router> {}
+            }
+        }
+    }
+
+    // Off a phone, screens start their timers on tokio.
+    #[tokio::test]
+    async fn the_menu_opens_once_on_a_deck_whose_cards_cover_its_profile() {
+        let history: Rc<dyn History> = Rc::new(MemoryHistory::with_initial_path(format!(
+            "/deck/get/{}",
+            Uuid::nil()
+        )));
+        let mut dom = VirtualDom::new(deck_app);
+        dom.provide_root_context(Rc::clone(&history));
+        dom.rebuild_in_place();
+        let settle = |dom: &mut VirtualDom| {
+            for _ in 0..8 {
+                dom.process_events();
+                dom.render_immediate_to_vec();
+            }
+        };
+        settle(&mut dom);
+        let html = dioxus_ssr::render(&dom);
+        assert_eq!(
+            html.matches("class=\"nav-toggle\"").count(),
+            2,
+            "both headers are mounted: {html}"
+        );
+
+        let Menu(mut menu) = dom.in_scope(ScopeId::APP, consume_context);
+        dom.in_scope(ScopeId::APP, || menu.set(true));
+        settle(&mut dom);
+        let html = dioxus_ssr::render(&dom);
+        assert_eq!(html.matches("nav-toggle-open").count(), 1, "{html}");
     }
 
     #[test]
