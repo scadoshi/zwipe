@@ -1,0 +1,418 @@
+//! Facts about a card the code can see and a model tends to miss, written as one line each
+//! above the card's text: its real cost, its modes, its role's count against the deck's target,
+//! and the creature types it shares with the deck.
+
+use std::sync::LazyLock;
+
+use regex::Regex;
+use zwipe_core::domain::deck::{TargetKind, TargetRole};
+
+use crate::domain::tune::brief::{Brief, BriefCard};
+use crate::domain::tune::cost_note;
+
+/// Fewest creatures of one type for the deck to count as having that type.
+const MIN_OF_A_TYPE: u32 = 4;
+
+/// Highest mana value at which ramp counts as early.
+const EARLY_RAMP_MANA_VALUE: f64 = 2.0;
+
+/// A card that lets its player pick among modes.
+static MODES: LazyLock<Option<Regex>> = LazyLock::new(|| {
+    Regex::new(r"(?i)\bchoose (one|two|three|one or more|one or both|up to \w+)\b ?[—-]").ok()
+});
+
+/// A card that asks its player to name a creature type.
+static CHOOSES_A_TYPE: LazyLock<Option<Regex>> =
+    LazyLock::new(|| Regex::new(r"(?i)choose a creature type").ok());
+
+/// The subtypes on a type line: the words after its dash.
+#[must_use]
+pub fn subtypes(type_line: &str) -> Vec<&str> {
+    type_line
+        .split_once('—')
+        .map_or_default(|(_, subtypes)| subtypes.split_whitespace().collect())
+}
+
+/// Whether a type line is a creature's: it says Creature before any dash.
+fn is_creature(type_line: &str) -> bool {
+    type_line
+        .split('—')
+        .next()
+        .is_some_and(|types| types.contains("Creature"))
+}
+
+/// The creature types four or more of the deck's creatures have, the command zone
+/// included, with how many have each: most first, and among equals the type met first.
+#[must_use]
+pub fn creature_types(brief: &Brief) -> Vec<(String, u32)> {
+    let mut counts: Vec<(String, u32)> = Vec::new();
+    let cards = brief
+        .cards
+        .iter()
+        .map(|card| (card.type_line.as_str(), card.quantity));
+    let commanders = brief
+        .commanders
+        .iter()
+        .map(|card| (card.type_line.as_str(), 1));
+    for (type_line, quantity) in cards.chain(commanders) {
+        if !is_creature(type_line) {
+            continue;
+        }
+        for subtype in subtypes(type_line) {
+            match counts.iter_mut().find(|(name, _)| name == subtype) {
+                Some((_, count)) => *count = count.saturating_add(quantity),
+                None => counts.push((subtype.to_owned(), quantity)),
+            }
+        }
+    }
+    counts.retain(|(_, count)| *count >= MIN_OF_A_TYPE);
+    counts.sort_by_key(|(_, count)| std::cmp::Reverse(*count));
+    counts
+}
+
+/// The deck's colors in WUBRG order, read from the mana symbols in the command zone's costs
+/// and text, or `colorless`.
+#[must_use]
+pub fn colors(brief: &Brief) -> String {
+    let shown: Vec<String> = brief
+        .commanders
+        .iter()
+        .map(|card| format!("{} {}", card.cost, card.text))
+        .collect();
+    let shown = shown.join(" ");
+    let colors: String = ['W', 'U', 'B', 'R', 'G']
+        .into_iter()
+        .filter(|color| {
+            shown.contains(&format!("{{{color}")) || shown.contains(&format!("/{color}}}"))
+        })
+        .collect();
+    if colors.is_empty() {
+        "colorless".to_owned()
+    } else {
+        colors
+    }
+}
+
+/// The note lines for `card` in the deck of `brief`, whose creature types are `types` as
+/// [`creature_types`] gives them. In order: the cost note, the mode note, a count against its
+/// target for each role that has one, the early ramp note, the creature types the card shares
+/// with the deck, the deck's creature types its text names, and the deck's largest type when
+/// the card asks for one.
+#[must_use]
+pub fn notes_for(card: &BriefCard, brief: &Brief, types: &[(String, u32)]) -> Vec<String> {
+    let mut notes = Vec::new();
+    if !card.cost.is_empty()
+        && let Some(note) = cost_note::cost_note(&card.text)
+    {
+        notes.push(note);
+    }
+    if MODES
+        .as_ref()
+        .is_some_and(|modes| modes.is_match(&card.text))
+    {
+        notes.push(
+            "mode note: you choose which modes happen each time; a drawback in one mode is avoided by not choosing it"
+                .to_owned(),
+        );
+    }
+    for role in &card.roles {
+        let target = TargetRole::ALL
+            .into_iter()
+            .find(|target| target.card_role().to_string() == *role)
+            .and_then(|target| brief.target(TargetKind::from(target)));
+        if let Some(target) = target {
+            let have = i64::try_from(target.have).unwrap_or(i64::MAX);
+            let state = match have.cmp(&i64::from(target.target)) {
+                std::cmp::Ordering::Greater => "over target",
+                std::cmp::Ordering::Equal => "at target",
+                std::cmp::Ordering::Less => "under target",
+            };
+            notes.push(format!(
+                "{role} count: the deck has {} against a target of {}, {state}",
+                target.have, target.target
+            ));
+        }
+    }
+    if card.roles.iter().any(|role| role == "ramp")
+        && card.mana_value <= EARLY_RAMP_MANA_VALUE
+        && !card.type_line.contains("Land")
+    {
+        notes
+            .push("early ramp: at this cost it speeds the deck up from the first turns".to_owned());
+    }
+    let listed = |found: &[&(String, u32)]| {
+        found
+            .iter()
+            .map(|(name, count)| format!("{count} {name}"))
+            .collect::<Vec<String>>()
+            .join(", ")
+    };
+    let own = if is_creature(&card.type_line) {
+        subtypes(&card.type_line)
+    } else {
+        Vec::new()
+    };
+    let shared: Vec<&(String, u32)> = own
+        .iter()
+        .filter_map(|subtype| types.iter().find(|(name, _)| name == subtype))
+        .collect();
+    if !shared.is_empty() {
+        notes.push(format!(
+            "shares a creature type with the deck: {}",
+            listed(&shared)
+        ));
+    }
+    let named: Vec<&(String, u32)> = types
+        .iter()
+        .filter(|(name, _)| !shared.iter().any(|(mine, _)| mine == name))
+        .filter(|(name, _)| names_type(&card.text, name))
+        .collect();
+    if !named.is_empty() {
+        notes.push(format!(
+            "its text names a creature type the deck has: {}",
+            listed(&named)
+        ));
+    }
+    if let Some((name, count)) = types.first()
+        && CHOOSES_A_TYPE
+            .as_ref()
+            .is_some_and(|chooses| chooses.is_match(&card.text))
+    {
+        notes.push(format!(
+            "you choose the creature type: the deck's largest is {count} {name}"
+        ));
+    }
+    notes
+}
+
+/// Whether `text` names the creature type `name` as a word of its own, alone or with an `s`.
+fn names_type(text: &str, name: &str) -> bool {
+    Regex::new(&format!(r"\b{}s?\b", regex::escape(name))).is_ok_and(|named| named.is_match(text))
+}
+
+#[cfg(test)]
+mod tests {
+    use uuid::Uuid;
+
+    use super::*;
+    use crate::domain::tune::brief::tests::prototype_brief;
+
+    fn card(cost: &str, mana_value: f64, type_line: &str, text: &str, roles: &[&str]) -> BriefCard {
+        BriefCard {
+            scryfall_data_id: Uuid::nil(),
+            name: "Test Card".to_owned(),
+            cost: cost.to_owned(),
+            mana_value,
+            type_line: type_line.to_owned(),
+            text: text.to_owned(),
+            roles: roles.iter().map(ToString::to_string).collect(),
+            quantity: 1,
+            played_in_percent: None,
+        }
+    }
+
+    fn notes(card: &BriefCard) -> Vec<String> {
+        let brief = prototype_brief();
+        notes_for(card, &brief, &creature_types(&brief))
+    }
+
+    #[test]
+    fn the_prototype_deck_has_two_creature_types_and_three_colors() {
+        let brief = prototype_brief();
+        assert_eq!(
+            creature_types(&brief),
+            [("Human".to_owned(), 11), ("Soldier".to_owned(), 4)]
+        );
+        assert_eq!(colors(&brief), "WBR");
+    }
+
+    #[test]
+    fn colors_read_hybrid_symbols_and_the_text_and_fall_back_to_colorless() {
+        let mut brief = prototype_brief();
+        brief.commanders[0].cost = "{2}{G/U}".to_owned();
+        brief.commanders[0].text = "{B/P}: Draw a card.".to_owned();
+        assert_eq!(colors(&brief), "UBG");
+        brief.commanders[0].cost = "{4}".to_owned();
+        brief.commanders[0].text = String::new();
+        assert_eq!(colors(&brief), "colorless");
+        brief.commanders.clear();
+        assert_eq!(colors(&brief), "colorless");
+    }
+
+    #[test]
+    fn subtypes_are_the_words_after_the_dash() {
+        assert_eq!(
+            subtypes("Legendary Creature — Human Samurai"),
+            ["Human", "Samurai"]
+        );
+        assert_eq!(subtypes("Instant").len(), 0);
+    }
+
+    #[test]
+    fn a_type_counts_copies_and_the_commander_and_needs_four() {
+        let mut brief = prototype_brief();
+        brief.cards.truncate(1);
+        brief.cards[0].type_line = "Creature — Samurai Fox".to_owned();
+        brief.cards[0].quantity = 3;
+        assert_eq!(creature_types(&brief), [("Samurai".to_owned(), 4)]);
+        brief.cards[0].type_line = "Kindred Enchantment — Samurai".to_owned();
+        assert_eq!(creature_types(&brief).len(), 0, "only creatures count");
+    }
+
+    #[test]
+    fn a_card_with_nothing_to_note_has_no_notes() {
+        let plain = card(
+            "{1}{R}",
+            2.0,
+            "Instant",
+            "Deal 3 damage to any target.",
+            &["burn"],
+        );
+        assert_eq!(notes(&plain).len(), 0);
+    }
+
+    #[test]
+    fn the_cost_note_needs_a_cost() {
+        let text = "Convoke\nDraw two cards.";
+        assert_eq!(
+            notes(&card("{4}{W}", 5.0, "Sorcery", text, &[])),
+            [
+                "cost note: not always its printed cost. convoke: your creatures can be tapped to help pay"
+            ]
+        );
+        assert_eq!(notes(&card("", 0.0, "Sorcery", text, &[])).len(), 0);
+    }
+
+    #[test]
+    fn the_mode_note_marks_a_choice_of_modes() {
+        let mode_note = "mode note: you choose which modes happen each time; a drawback in one mode is avoided by not choosing it";
+        for text in [
+            "Choose one —\n• Destroy target artifact.\n• Each player discards a card.",
+            "Choose one or both -\n• A\n• B",
+            "choose up to two —\n• A\n• B",
+        ] {
+            assert_eq!(
+                notes(&card("{1}{B}", 2.0, "Instant", text, &[])),
+                [mode_note],
+                "{text}"
+            );
+        }
+        let no_modes = card(
+            "{1}{B}",
+            2.0,
+            "Instant",
+            "Choose one of your creatures. It fights.",
+            &[],
+        );
+        assert_eq!(notes(&no_modes).len(), 0);
+    }
+
+    #[test]
+    fn a_role_with_a_target_carries_its_count() {
+        // The prototype deck: ramp 18 of 10, draw 4 of 10, removal 13 of 8, wipes 2 of 3.
+        let roles = ["tokens", "draw", "removal", "wipe"];
+        assert_eq!(
+            notes(&card("{3}{W}", 4.0, "Sorcery", "Text.", &roles)),
+            [
+                "draw count: the deck has 4 against a target of 10, under target",
+                "removal count: the deck has 13 against a target of 8, over target",
+                "wipe count: the deck has 2 against a target of 3, under target",
+            ]
+        );
+        let mut brief = prototype_brief();
+        brief
+            .metrics
+            .card_targets
+            .retain(|target| target.kind != TargetKind::Draw);
+        let wipes = brief
+            .metrics
+            .card_targets
+            .iter_mut()
+            .find(|target| target.kind == TargetKind::Wipes)
+            .unwrap();
+        wipes.target = 2;
+        assert_eq!(
+            notes_for(
+                &card("{3}{W}", 4.0, "Sorcery", "Text.", &["draw", "wipe"]),
+                &brief,
+                &[]
+            ),
+            ["wipe count: the deck has 2 against a target of 2, at target"],
+            "a role whose target is off has no count"
+        );
+    }
+
+    #[test]
+    fn cheap_nonland_ramp_is_early_ramp() {
+        let count = "ramp count: the deck has 18 against a target of 10, over target";
+        let early = "early ramp: at this cost it speeds the deck up from the first turns";
+        assert_eq!(
+            notes(&card("{2}", 2.0, "Artifact", "{T}: Add {C}.", &["ramp"])),
+            [count, early]
+        );
+        assert_eq!(
+            notes(&card("{3}", 3.0, "Artifact", "{T}: Add {C}.", &["ramp"])),
+            [count]
+        );
+        assert_eq!(
+            notes(&card("", 0.0, "Land", "{T}: Add {C}{C}.", &["ramp"])),
+            [count]
+        );
+    }
+
+    #[test]
+    fn a_creature_shares_the_decks_types_and_text_can_name_them() {
+        let soldier = card(
+            "{W}",
+            1.0,
+            "Creature — Soldier Human Cat",
+            "Other Humans you control get +1/+1.",
+            &[],
+        );
+        assert_eq!(
+            notes(&soldier),
+            ["shares a creature type with the deck: 4 Soldier, 11 Human"],
+            "in the card's own order, and a shared type isn't also named"
+        );
+        let anthem = card(
+            "{1}{W}",
+            2.0,
+            "Enchantment — Human",
+            "Soldiers and Human creatures you control have vigilance. Inhuman acts.",
+            &[],
+        );
+        assert_eq!(
+            notes(&anthem),
+            ["its text names a creature type the deck has: 11 Human, 4 Soldier"],
+            "a subtype on a noncreature isn't shared"
+        );
+        let unrelated = card(
+            "{1}{W}",
+            2.0,
+            "Creature — Cat",
+            "Inhumans and soldiers beware.",
+            &[],
+        );
+        assert_eq!(
+            notes(&unrelated).len(),
+            0,
+            "whole words in the card's own case"
+        );
+    }
+
+    #[test]
+    fn a_card_that_asks_for_a_creature_type_is_told_the_largest() {
+        let banner = card(
+            "{3}",
+            3.0,
+            "Artifact",
+            "As this enters, choose a creature type.",
+            &[],
+        );
+        assert_eq!(
+            notes(&banner),
+            ["you choose the creature type: the deck's largest is 11 Human"]
+        );
+        assert_eq!(notes_for(&banner, &prototype_brief(), &[]).len(), 0);
+    }
+}
