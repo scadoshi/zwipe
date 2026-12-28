@@ -98,6 +98,21 @@ Routes: web `/decks/:deck_id/remove`; app `/deck/card/remove/:deck_id` (`Router:
 | remove.key.r | `r` | Refresh | web | - |
 | remove.key.esc | Esc | Closes the open sheet, else goes back | web | - |
 
+## Cuts `cuts`
+
+Routes: web `/decks/:deck_id/cuts`; app none yet. Signed in only. Opened from the deck page's wrench (shown only where the server says Tune is on) through the Tune popup, whose `?` says AI is used and the deck's cards are sent to Anthropic, and whose foot says how many runs the day has left. Purpose: swipe through the few cards a Tune run says the deck would miss least, each with its reason. States: waiting (a status line "Reading cards", "Picking cuts" or "Checking 2/6", a ghost reason and a ghost card, the swipe buttons off, the header's rule drawn as three progress steps), a card (its reason in a bubble over it), failed ("Cuts didn't finish" and Retry), no runs left, paused, off and nothing to cut (one line and Back each), end ("3 cut" and Done, undo still on), error (a deck that failed to load offers Retry; a deck the server doesn't have shows the deck missing page). Leaving with a run under way or cuts undecided comes back to the same run.
+
+| id | control | does | where | flag |
+|---|---|---|---|---|
+| cuts.swipe.right | Swipe right, right arrow or Cut | Cuts the card from the deck, as Remove's right swipe does | web | - |
+| cuts.swipe.left | Swipe left, left arrow or Keep | Keeps the card and shows the next cut | web | - |
+| cuts.swipe.down | Swipe down, down arrow or Undo | Undoes the newest decision | web | - |
+| cuts.reason | The reason bubble | Opens the full reason, with the Profile charts it points at and Keep and Cut | web | - |
+| cuts.details | The eye | Opens the card's details | web | - |
+| cuts.deck | The deck count | Opens the Deck drawer on narrow screens | web | - |
+| cuts.retry | Retry | Asks for a new run after one failed | web | - |
+| cuts.done | Done or Back | Goes back to the deck's cards | web | - |
+
 ## Search `search`
 
 Routes: web `/search?q=<text>&swipe=<card id>`; app `/search?q=<text>&swipe=1` (`Router::Search`). Signed in or out. Reached from the nav's card search (see `shell.md`) with Enter when several cards match; a text only one card matches opens that card's page in place. Purpose: every card the card search matches, as a grid, with a swipe mode to go through them one at a time. States: loading (a ghost grid with a ghost summary line), empty ("Search for a card by name" with no text; "No cards match"), error ("Couldn't search" or "Too many searches, try again in a moment", each with Retry; in swipe mode a failed next page says "Couldn't load more results" with Retry). Swipe mode past the last card shows "No cards left. Swipe down to go back." Back from a card finds the results, every page loaded, scrolled where they were.

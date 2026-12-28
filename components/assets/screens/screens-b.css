@@ -1878,7 +1878,8 @@
     position: absolute;
     left: 0;
     right: 0;
-    bottom: -1px;
+    /* Its lower half lies on the header's own rule, hidden under it. */
+    bottom: 0;
     display: flex;
     gap: var(--space-1);
     height: 2px;
