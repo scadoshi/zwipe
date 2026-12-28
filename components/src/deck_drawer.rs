@@ -18,8 +18,8 @@ use crate::deck_entry::count_class;
 use crate::deck_stats::{StatTopic, average_pt, charted, hint};
 use crate::icons::DockIcon;
 use crate::{
-    DeckCharts, DeckColors, DockCountGhost, DrawerEdge, DrawerSheet, GhostText, LoadFailed,
-    ManaCurve, ScreenHintButton, SheetDim, Skeleton, SkeletonBar, TypesLine, use_overlay_back,
+    DeckColors, DockCountGhost, DrawerEdge, DrawerSheet, GhostText, LoadFailed, ManaCurve,
+    RoleOdds, ScreenHintButton, SheetDim, Skeleton, SkeletonBar, TypesLine, use_overlay_back,
 };
 
 /// A bar chart: the opener's icon where the deck has no count to show.
@@ -89,11 +89,7 @@ pub fn DeckDrawerBody(
                     hint: hint(StatTopic::TypeChart),
                     aside: average_pt(&m),
                 }
-                DeckCharts {
-                    category_bars: m.card_role_bars(),
-                    role_tags: m.card_role_tags.clone(),
-                    role_hint: hint(StatTopic::RoleChart),
-                }
+                RoleOdds { hint: hint(StatTopic::RoleChart), metrics: m }
             }
         }
     }

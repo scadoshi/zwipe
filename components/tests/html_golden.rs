@@ -10,15 +10,13 @@
     reason = "test helpers: a failed read or render fails the test"
 )]
 
-use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
 
 use components::{
     Bar, BarChart, BarOrientation, CardEditButtons, CardStack, ChangelogCollapseAll,
     ChangelogFilter, ChangelogFilters, ChangelogReleases, ColorBars, DeckCharts, DeckFacts,
-    DeckHead, DrawOdds, FlippableCardImage, IdentityPips, LabelCase, Pressable, StackCard,
-    use_collapse_set,
+    DeckHead, FlippableCardImage, IdentityPips, LabelCase, Pressable, StackCard, use_collapse_set,
 };
 use dioxus::dioxus_core::NoOpMutations;
 use dioxus::prelude::*;
@@ -275,45 +273,12 @@ fn bar_chart_chip_rows() {
     );
 }
 
-#[test]
-fn deck_charts_with_role_tags() {
-    golden(
-        "deck_charts",
-        &render(|| {
-            let role_tags = BTreeMap::from([
-                ("ramp", vec!["mana-rock".to_string()]),
-                ("draw", Vec::new()),
-            ]);
-            rsx! {
-                DeckCharts {
-                    category_bars: vec![("ramp", 10, 100), ("draw", 6, 60)],
-                    role_tags,
-                }
-                DeckCharts {
-                    category_bars: vec![("ramp", 10, 100)],
-                }
-            }
-        }),
-    );
-}
-
-/// Eight roles: six show and two fold behind Show more, in the role grid and
-/// in the oracle tag grid under it.
+/// Seven Oracle tags: six show and one folds behind Show more.
 #[test]
 fn deck_charts_fold_past_six_rows() {
     golden(
         "deck_charts_folded",
         &render(|| {
-            let roles = vec![
-                ("ramp", 12, 100),
-                ("draw", 10, 83),
-                ("remov", 8, 67),
-                ("wipe", 4, 33),
-                ("tutor", 3, 25),
-                ("recur", 2, 17),
-                ("stax", 1, 8),
-                ("hate", 1, 8),
-            ];
             let tags = vec![
                 ("mana-rock".to_string(), 9, 100),
                 ("cantrip".to_string(), 6, 67),
@@ -324,36 +289,7 @@ fn deck_charts_fold_past_six_rows() {
                 ("bounce".to_string(), 1, 11),
             ];
             rsx! {
-                DeckCharts {
-                    category_bars: roles,
-                    oracle_tag_bars: tags,
-                    role_tags: BTreeMap::from([("ramp", vec!["mana-rock".to_string()])]),
-                }
-            }
-        }),
-    );
-}
-
-/// Seven buckets: the stepper, six rows, then the seventh behind Show more.
-#[test]
-fn draw_odds_fold_past_six_rows() {
-    golden(
-        "draw_odds_folded",
-        &render(|| {
-            rsx! {
-                DrawOdds {
-                    deck_size: 99,
-                    buckets: vec![
-                        ("Land", 36),
-                        ("ramp", 12),
-                        ("draw", 10),
-                        ("remov", 8),
-                        ("wipe", 4),
-                        ("tutor", 3),
-                        ("stax", 1),
-                    ],
-                }
-                DrawOdds { deck_size: 60, buckets: vec![("Land", 24), ("ramp", 4)] }
+                DeckCharts { oracle_tag_bars: tags }
             }
         }),
     );

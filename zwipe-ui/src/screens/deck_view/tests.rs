@@ -361,9 +361,8 @@ fn the_deck_lands_with_metrics_and_stats_sections() {
         [
             Section::Targets,
             Section::Budget,
-            Section::Distributions,
-            Section::Mana,
-            Section::DrawOdds
+            Section::Cards,
+            Section::Mana
         ],
         "several sections show at once"
     );
@@ -891,15 +890,7 @@ fn the_copy_matches_the_app() {
     );
     assert_eq!(
         Section::ALL.map(Section::title),
-        [
-            "Targets",
-            "Budget",
-            "Tags",
-            "Distributions",
-            "Mana",
-            "Draw odds",
-            "Warnings"
-        ]
+        ["Targets", "Budget", "Tags", "Cards", "Mana", "Warnings"]
     );
     assert_eq!(
         [

@@ -61,11 +61,9 @@ impl HintTopic {
             Self::CardTargets => Some("land-targets"),
             Self::PriceTarget => Some("budgeting"),
             Self::RoleChart | Self::SuggestionRoleChart | Self::RoleRates => Some("card-roles"),
-            Self::TypeChart
-            | Self::OracleTagChart
-            | Self::ColorChart
-            | Self::ManaCurve
-            | Self::DrawOdds => Some("deck-stats"),
+            Self::TypeChart | Self::OracleTagChart | Self::ColorChart | Self::ManaCurve => {
+                Some("deck-stats")
+            }
             Self::HomeColors
             | Self::Colors
             | Self::SuggestionTagChart
@@ -142,7 +140,7 @@ mod tests {
             .collect()
     }
 
-    const TOPICS: [HintTopic; 42] = [
+    const TOPICS: [HintTopic; 41] = [
         HintTopic::Password,
         HintTopic::Email,
         HintTopic::Verification,
@@ -175,7 +173,6 @@ mod tests {
         HintTopic::OracleTagChart,
         HintTopic::ColorChart,
         HintTopic::ManaCurve,
-        HintTopic::DrawOdds,
         HintTopic::HomeColors,
         HintTopic::Colors,
         HintTopic::SuggestionRoleChart,
@@ -260,7 +257,7 @@ mod tests {
             HintTopic::Partner.guide_slug(),
             Some("commander-and-formats")
         );
-        assert_eq!(HintTopic::DrawOdds.guide_slug(), Some("deck-stats"));
+        assert_eq!(HintTopic::ManaCurve.guide_slug(), Some("deck-stats"));
         assert_eq!(HintTopic::SuggestionStaples.guide_slug(), Some("playstyle"));
         assert_eq!(one_time_slug(OneTimeHint::Export), Some("import-export"));
         assert_eq!(HintTopic::FilterOracleTags.guide_slug(), Some("filtering"));

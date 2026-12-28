@@ -7,6 +7,7 @@ use zwipe_core::domain::card::scryfall_data::colors::Color;
 use zwipe_core::domain::deck::deck_metrics::ManaBalanceRow;
 use zwipe_ui::colors::{Bar, ColorCounts};
 
+use crate::GhostText;
 use crate::charts::ChartLabel;
 use crate::color_bars::pip_and_fill;
 use crate::entry_ease::{EntryEase, use_entries};
@@ -140,7 +141,7 @@ pub(crate) fn DeckColorsGhost() -> Element {
             div { class: "deck-colors-bars",
                 for label in LABELS {
                     span { key: "{label}", class: "chart-row-label",
-                        span { class: "ghost-box", {label} }
+                        GhostText { chars: u16::try_from(label.len()).unwrap_or(5) }
                     }
                     div { class: "skeleton-bar segments-ghost" }
                 }

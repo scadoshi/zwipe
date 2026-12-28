@@ -7,7 +7,7 @@
 //! [`CardRoleChips`], [`RoleTags`], [`OtagDef`], [`KeywordChips`],
 //! [`OracleText`], [`FlippableCardImage`], [`ChangelogFilters`] and
 //! [`ChangelogReleases`], the deck charts ([`BarChart`], [`DeckCharts`], [`DeckColors`], [`TypesLine`], [`ManaCurve`],
-//! [`DrawOdds`], [`ChartLabel`], with [`Fold`] and [`SeeMore`] behind their
+//! [`RoleOdds`], [`ChartLabel`], with [`Fold`] and [`SeeMore`] behind their
 //! long rows), the [`ColorBars`], the deck page the sites share ([`DeckPage`],
 //! [`DeckHead`], [`FeaturedCard`], [`DeckControls`], [`DeckBand`],
 //! [`DeckFold`] and [`sections`]), [`ZwipeArchitecture`] and the [`hint`]
@@ -86,6 +86,7 @@ mod cut_text;
 pub mod data_action;
 mod data_bar;
 mod deck_cards_view;
+mod deck_charts_ghost;
 mod deck_colors;
 pub mod deck_cursor;
 mod deck_drawer;
@@ -182,6 +183,7 @@ mod remount;
 pub mod render_count;
 mod result_chips_ghost;
 pub mod results_place;
+mod role_odds;
 mod role_tags;
 mod root_model;
 pub mod screen_return;
@@ -268,9 +270,7 @@ pub use changelog::{
     Changelog, ChangelogCollapseAll, ChangelogFilters, ChangelogReleases,
     Filter as ChangelogFilter, Revealed as ChangelogRevealed,
 };
-pub use charts::{
-    Bar, BarChart, BarOrientation, ChartLabel, DeckCharts, DrawOdds, LabelCase, ManaCurve,
-};
+pub use charts::{Bar, BarChart, BarOrientation, ChartLabel, DeckCharts, LabelCase, ManaCurve};
 pub use chip_ghost::{ChipGhost, ChipGhostItem, ChipRowGhost, IconButtonGhost};
 pub use chip_table::{ChipTable, ChipTableGhost, ChipTableGhostRow, ChipTableRow};
 pub use clear_x::ClearX;
@@ -310,9 +310,8 @@ pub use deck_page::{
     NO_CARDS, sections,
 };
 pub use deck_stats::{
-    BudgetBody, CurrencyChips, DeckStats, DistributionsBody, DrawOddsStepper, InfoRow, ManaBody,
-    StatHints, StatTopic, TagsBody, average_pt, charted, draw_odds_hint, first_folded,
-    use_stat_hints,
+    BudgetBody, CardsBody, CurrencyChips, DeckStats, InfoRow, ManaBody, StatHints, StatTopic,
+    TagsBody, average_pt, charted, first_folded, use_stat_hints,
 };
 pub use deck_warning_row::{DeckUnpricedRow, DeckWarningFix, DeckWarningRow, WarningRowKind};
 pub use details_eye::{DetailsEye, DockEye, use_details_eye};
@@ -424,6 +423,7 @@ pub use printing_sheet::{
 };
 pub use remount::Remount;
 pub use result_chips_ghost::ResultChipsGhost;
+pub use role_odds::RoleOdds;
 pub use role_tags::{NoRoleTags, OtagDef, RoleTags};
 pub use root_model::RootModel;
 pub use screen_task::{

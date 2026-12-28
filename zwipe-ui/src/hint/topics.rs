@@ -82,8 +82,6 @@ pub enum HintTopic {
     ColorChart,
     /// The deck view's mana curve.
     ManaCurve,
-    /// The deck view's draw odds.
-    DrawOdds,
     /// Home's Colors bars.
     HomeColors,
     /// Playstyle's Colors bars.
@@ -121,7 +119,7 @@ fn type_symbols() -> Vec<Span> {
 
 impl HintTopic {
     /// Every topic, in the app's order.
-    pub const ALL: [Self; 44] = [
+    pub const ALL: [Self; 43] = [
         Self::Username,
         Self::Password,
         Self::AccountPassword,
@@ -156,7 +154,6 @@ impl HintTopic {
         Self::OracleTagChart,
         Self::ColorChart,
         Self::ManaCurve,
-        Self::DrawOdds,
         Self::HomeColors,
         Self::Colors,
         Self::SuggestionRoleChart,
@@ -207,7 +204,6 @@ impl HintTopic {
             // Home's colors bar sits under its Playstyle heading.
             Self::HomeColors => "Playstyle",
             Self::ManaCurve => "Mana curve",
-            Self::DrawOdds => "Draw odds",
             Self::RoleChart | Self::SuggestionRoleChart | Self::RoleRates => "Card roles",
             Self::SuggestionList => "Suggested commanders",
             Self::SuggestionStaples => "Staples",
@@ -405,9 +401,23 @@ impl HintTopic {
                 line(vec![text("Mainboard cards by type")]),
                 line(type_symbols()),
             ],
-            Self::RoleChart => vec![line(vec![text(
-                "Mainboard cards by role, like ramp. Cards with no role are left out",
-            )])],
+            Self::RoleChart => vec![
+                bullet(vec![text(
+                    "Mainboard cards by role, like ramp: the lands, then your top seven roles",
+                )]),
+                bullet(vec![
+                    text(
+                        "The bar is the chance of drawing at least one by a turn; turn 0 is the opening hand. ",
+                    ),
+                    key("-"),
+                    text(" and "),
+                    key("+"),
+                    text(" step the turn"),
+                ]),
+                bullet(vec![text(
+                    "Mulligans, tutors and card draw are not counted",
+                )]),
+            ],
             Self::OracleTagChart => vec![line(vec![text(
                 "Mainboard cards by Oracle tag, the finer tags under each role. Select a tag for what it means",
             )])],
@@ -423,20 +433,6 @@ impl HintTopic {
                 )]),
             ],
             Self::ManaCurve => vec![line(vec![text("Nonland mainboard cards by mana value")])],
-            Self::DrawOdds => vec![
-                bullet(vec![
-                    text(
-                        "Chance of at least one card from each group by a turn; turn 0 is the opening hand. ",
-                    ),
-                    key("-"),
-                    text(" and "),
-                    key("+"),
-                    text(" step the turn"),
-                ]),
-                bullet(vec![text(
-                    "Mulligans, tutors and card draw are not counted",
-                )]),
-            ],
             Self::HomeColors | Self::Colors => vec![
                 bullet(vec![text("Cards in your decks by color identity")]),
                 bullet(vec![text(

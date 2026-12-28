@@ -1,18 +1,15 @@
-//! Deck distribution charts, shared by the app's Distributions section and
+//! Deck charts, shared by the app's Cards section and
 //! the web's deck page, the owner's and a shared deck's.
 //!
 //! Pure div-bar charts (no canvas, no JS) styled against the theme variables,
 //! fed the chart-ready tuples `DeckMetrics` produces (`mana_curve_bars`,
-//! `card_role_bars`, `oracle_tag_bars`). Shared so both surfaces render the same picture. A horizontal chart with more than
+//! `oracle_tag_bars`). Shared so both surfaces render the same picture. A horizontal chart with more than
 //! [`FOLD_AT`] rows shows that many and folds the rest behind a [`SeeMore`]
 //! chip.
 
-use std::collections::BTreeMap;
-
 use dioxus::prelude::*;
 use orangui_core::number;
-use zwipe_core::domain::card::{card_role, oracle_tag};
-use zwipe_core::domain::deck::draw_odds;
+use zwipe_core::domain::card::oracle_tag;
 /// One bar of a [`BarChart`], zwipe-ui's chart bar, so a client hands the
 /// bars zwipe-ui computes straight to the chart.
 pub use zwipe_ui::activity::Bar;
@@ -20,8 +17,7 @@ use zwipe_ui::tone::Tone;
 
 use crate::fold::{FOLD_AT, Fold, SeeMore, fold_split};
 use crate::kept::{KeptChips, use_kept_if};
-use crate::role_tags::{OtagDef, RoleTags};
-use crate::step_glyph::{StepGlyph, StepSign};
+use crate::role_tags::OtagDef;
 
 /// A chart's title, a sentence-case h3 centered over each flattened chart
 /// block, one level under the fold or section heading that holds the chart.
@@ -81,9 +77,6 @@ fn shown_label(label: &str, case: LabelCase) -> String {
         LabelCase::AsIs => label.to_owned(),
     }
 }
-
-/// The Draw odds bucket that is the deck's lands, not a card role.
-const LAND_BUCKET: &str = "Land";
 
 /// The fewest columns a vertical chart lays out: a chart with fewer bars
 /// draws them at this many columns' width, centered, so one bar reads as a
@@ -399,68 +392,21 @@ fn column_fill(tone: Option<Tone>) -> String {
     }
 }
 
-/// A `DeckMetrics` tuple as a bar.
-fn tuple_bar((label, count, pct): (&'static str, usize, u32)) -> Bar {
-    Bar::new(label, u64::try_from(count).unwrap_or(u64::MAX), pct)
-}
-
-/// Role bars, every one revealing: a role's tags, or the note that it has none.
-fn role_bars(bars: &[(&'static str, usize, u32)]) -> Vec<Bar> {
-    bars.iter()
-        .copied()
-        .map(|(key, count, pct)| Bar {
-            label: card_role::label_for_short_name(key).to_owned(),
-            ..tuple_bar((key, count, pct))
-        })
-        .collect()
-}
-
-/// Count-based distribution charts (roles, oracle tags), rendered as
-/// flat sub-blocks: horizontal [`BarChart`]s, the role and oracle tag ones
-/// folded past their first [`FOLD_AT`] rows.
-///
-/// With `role_tags` set, the role chart's labels are chips and a tapped role
-/// eases its tags open under its row as [`RoleTags`], one role at a time, the
-/// way the Playstyle screen's Card roles table does. The oracle tag chart's
-/// labels are chips too, and a tapped tag opens its [`OtagDef`]. `describe_tag`
-/// and `on_examples` go to both.
+/// The deck's Oracle tags by count, each name a chip whose tapped tag opens its [`OtagDef`] under
+/// its row, the rows past the first [`FOLD_AT`] folded.
 #[component]
 pub fn DeckCharts(
-    category_bars: Option<Vec<(&'static str, usize, u32)>>,
     /// The deck's oracle tags by count (`DeckMetrics::oracle_tag_bars`).
     #[props(default)]
     oracle_tag_bars: Option<Vec<(String, usize, u32)>>,
-    /// "?" beside each label; the site passes none.
-    role_hint: Option<Element>,
     /// "?" beside the Oracle tags label.
     #[props(default)]
     oracle_tag_hint: Option<Element>,
-    /// Each role's oracle tags, keyed by the role bar's label
-    /// (`DeckMetrics::card_role_tags`).
-    #[props(default)]
-    role_tags: Option<BTreeMap<&'static str, Vec<String>>>,
     #[props(default)] describe_tag: Option<Callback<String, Option<String>>>,
     #[props(default)] on_examples: Option<Callback<String>>,
 ) -> Element {
-    // A screen that provides [`KeptChips`] gets its open role, role tag and oracle tag back on Back.
+    // A screen that provides [`KeptChips`] gets its open tag back on Back.
     let chips = try_use_context::<KeptChips>();
-    let mut selected_role: Signal<Option<String>> =
-        use_kept_if(chips.map(|c| c.slot("charts role")), || None);
-    let reveal_tags = role_tags.clone().unwrap_or_default();
-    let role_reveal = use_callback(move |role: String| {
-        let tags = reveal_tags.get(role.as_str()).cloned().unwrap_or_default();
-        let kept = chips.map(|c| c.slot(&format!("charts {role} tag")));
-        rsx! {
-            RoleTags { tags, describe_tag, on_examples, kept }
-        }
-    });
-    let toggle_role = use_callback(move |key: String| {
-        if selected_role().as_deref() == Some(key.as_str()) {
-            selected_role.set(None);
-        } else {
-            selected_role.set(Some(key));
-        }
-    });
     let mut selected_tag: Signal<Option<String>> =
         use_kept_if(chips.map(|c| c.slot("charts tag")), || None);
     let tag_reveal = use_callback(move |slug: String| {
@@ -476,31 +422,6 @@ pub fn DeckCharts(
         }
     });
     rsx! {
-        if let Some(cat_bars) = category_bars.as_ref() {
-            if !cat_bars.is_empty() {
-                if role_tags.is_some() {
-                    BarChart {
-                        label: "Card roles",
-                        bars: role_bars(cat_bars),
-                        hint: role_hint,
-                        orientation: BarOrientation::Horizontal,
-                        on_bar: toggle_role,
-                        selected: selected_role(),
-                        reveal: role_reveal,
-                        fold: true,
-                    }
-                } else {
-                    BarChart {
-                        label: "Card roles",
-                        bars: role_bars(cat_bars),
-                        hint: role_hint,
-                        orientation: BarOrientation::Horizontal,
-                        fold: true,
-                    }
-                }
-            }
-        }
-
         if let Some(tag_bars) = oracle_tag_bars.as_ref() {
             if !tag_bars.is_empty() {
                 BarChart {
@@ -596,220 +517,6 @@ pub fn ManaCurve(
     }
 }
 
-/// Draw odds: `P(>=1)` per category as horizontal bars, with - and + to step
-/// the draw window from turn 0, the opening hand, through later turns. On the
-/// draw: `draws = 7 + turn`. `buckets` is `(label, count K)` in the order to
-/// show; probabilities recompute live for the selected turn from the deck's
-/// engine. The first [`FOLD_AT`] buckets show under the stepper and the rest
-/// fold behind a [`SeeMore`] chip.
-#[component]
-pub fn DrawOdds(
-    deck_size: u32,
-    buckets: Vec<(&'static str, u32)>,
-    hint: Option<Element>,
-    /// Each role's oracle tags, keyed by short name (`DeckMetrics::card_role_tags`). Set, a
-    /// role's name is the same chip the Distributions chart draws and opens its tags under the
-    /// row; unset, every name is plain text. The Land row is plain text either way.
-    #[props(default)]
-    role_tags: Option<BTreeMap<&'static str, Vec<String>>>,
-    #[props(default)] describe_tag: Option<Callback<String, Option<String>>>,
-    #[props(default)] on_examples: Option<Callback<String>>,
-) -> Element {
-    const MAX_TURN: u32 = 20;
-    let mut turn = use_signal(|| 0u32);
-    // After the first step the rows ease to their new odds instead of growing
-    // in again.
-    let mut stepped = use_signal(|| false);
-    let mut fold_open = use_signal(|| false);
-    let toggle_fold = use_callback(move |()| fold_open.toggle());
-    // The stepper holds `turn` at MAX_TURN or below, so this never saturates.
-    let draws = turn().saturating_add(7);
-    // Turn 0 is the opening hand. The label holds the longest heading's
-    // width, so the stepper's buttons stay put as the turn steps.
-    let heading = match turn() {
-        0 => "Odds of \u{2265}1 in opening hand".to_owned(),
-        t => format!("Odds of \u{2265}1 by turn {t}"),
-    };
-    // Map each bucket to its odds in the loop header rather than a
-    // `{ let …; rsx! }` block inside the `for` (which confuses Dioxus node
-    // diffing and drops the bar-width style on alternating turns).
-    let rows: Vec<(&'static str, u32)> = buckets
-        .iter()
-        .map(|(label, k)| {
-            (
-                *label,
-                whole_percent(draw_odds::p_at_least_one(deck_size, *k, draws)),
-            )
-        })
-        .collect();
-    let (shown_rows, folded_rows) = fold_split(&rows, FOLD_AT);
-    // A screen that provides [`KeptChips`] gets its open role and role tag back on Back.
-    let chips = try_use_context::<KeptChips>();
-    let mut selected_role: Signal<Option<String>> =
-        use_kept_if(chips.map(|c| c.slot("odds role")), || None);
-    // The last opened role, kept through a close so its reveal can ease out.
-    let mut shown_role: Signal<Option<String>> = use_signal(|| None);
-    let shown_key = shown_role();
-    let selected_key = selected_role();
-    let reveal_row = reveal_at(selected_key.as_deref(), shown_key.as_deref());
-    let chip_row = |index: usize, label: &'static str, pct: u32| {
-        let (fill_class, fill_delay) = odds_fill((!stepped()).then_some(index));
-        let name = zwipe_core::text::sentence_case(label);
-        let at = reveal_row.filter(|at| at.key == label);
-        let reveal_class = if at.is_some_and(|at| at.open) {
-            "keyword-reveal open"
-        } else {
-            "keyword-reveal"
-        };
-        let tags = role_tags
-            .as_ref()
-            .and_then(|by_short| {
-                by_short
-                    .iter()
-                    .find(|(short, _)| card_role::label_for_short_name(short) == label)
-                    .map(|(_, tags)| tags.clone())
-            })
-            .unwrap_or_default();
-        rsx! {
-            ChipBarRow {
-                label: rsx! {
-                    if label == LAND_BUCKET {
-                        span { class: "chart-row-label", "{name}" }
-                    } else {
-                        button {
-                            class: if selected_role().as_deref() == Some(label) { "chip selected" } else { "chip" },
-                            title: "{name}",
-                            onclick: move |evt: MouseEvent| {
-                                evt.stop_propagation();
-                                shown_role.set(Some(label.to_owned()));
-                                if selected_role().as_deref() == Some(label) {
-                                    selected_role.set(None);
-                                } else {
-                                    selected_role.set(Some(label.to_owned()));
-                                }
-                            },
-                            "{name}"
-                        }
-                    }
-                },
-                pct,
-                fill_class,
-                fill_delay,
-                count: format!("{pct}%"),
-                reveal_class,
-                reveal: at.map(|_| {
-                    let kept = chips.map(|c| c.slot(&format!("odds {label} tag")));
-                    rsx! {
-                        RoleTags { tags, describe_tag, on_examples, kept }
-                    }
-                }),
-            }
-        }
-    };
-    rsx! {
-        div { class: "chart-block",
-            div { style: "display:flex;align-items:center;justify-content:center;gap:var(--space-2);",
-                // Reuse the combat-filter stepper button: solid background gives
-                // native press feedback and suppresses WKWebView's focus ring.
-                // Each step is off at its bound, turn 0 or the last turn.
-                button {
-                    class: "stepper-btn",
-                    disabled: turn() == 0,
-                    onclick: move |_| { let t = turn(); if t > 0 { turn.set(t - 1); stepped.set(true); } },
-                    "aria-label": "Earlier turn",
-                    StepGlyph { sign: StepSign::Minus }
-                }
-                div { class: "chart-label", style: "min-width:26ch;",
-                    h3 { class: "chart-title", "{heading}" }
-                    if let Some(h) = hint { {h} }
-                }
-                button {
-                    class: "stepper-btn",
-                    disabled: turn() >= MAX_TURN,
-                    onclick: move |_| { let t = turn(); if t < MAX_TURN { turn.set(t + 1); stepped.set(true); } },
-                    "aria-label": "Later turn",
-                    StepGlyph { sign: StepSign::Plus }
-                }
-            }
-            if role_tags.is_some() {
-                div { class: "chart-rows chart-chip-grid",
-                    for (index, (label, pct)) in shown_rows.iter().copied().enumerate() {
-                        {chip_row(index, label, pct)}
-                    }
-                    if let Some(rest) = folded_rows {
-                        Fold { open: fold_open(), subgrid: true,
-                            for (index, (label, pct)) in rest.iter().copied().enumerate() {
-                                {chip_row(index, label, pct)}
-                            }
-                        }
-                    }
-                }
-                if folded_rows.is_some() {
-                    SeeMore { open: fold_open(), on_toggle: toggle_fold }
-                }
-            } else {
-                div { class: "chart-rows",
-                    for (index, (label, pct)) in shown_rows.iter().copied().enumerate() {
-                        OddsRow { label, pct, entrance: (!stepped()).then_some(index) }
-                    }
-                    if let Some(rest) = folded_rows {
-                        Fold { open: fold_open(), subgrid: true,
-                            for (index, (label, pct)) in rest.iter().copied().enumerate() {
-                                OddsRow { label, pct, entrance: (!stepped()).then_some(index) }
-                            }
-                        }
-                    }
-                }
-                if folded_rows.is_some() {
-                    SeeMore { open: fold_open(), on_toggle: toggle_fold }
-                }
-            }
-        }
-    }
-}
-
-/// One draw odds bar. A step restyles the bar in place, and its width eases
-/// to the new odds.
-#[component]
-fn OddsRow(
-    label: &'static str,
-    pct: u32,
-    /// The row's place in the entrance's stagger; `None` for a row after a
-    /// step, whose bar eases from its last width.
-    entrance: Option<usize>,
-) -> Element {
-    let (class, delay) = odds_fill(entrance);
-    let name = zwipe_core::text::sentence_case(label);
-    rsx! {
-        div { class: "chart-row",
-            span { class: "chart-row-label", title: "{name}", "{name}" }
-            div { class: "chart-track",
-                div { class: "{class}", style: "width:{pct}%;{delay}" }
-            }
-            span { class: "chart-row-count", "{pct}%" }
-        }
-    }
-}
-
-/// A draw odds bar's class and inline delay: it grows in at its place in the
-/// stagger, and after a step it eases from its last width instead.
-fn odds_fill(entrance: Option<usize>) -> (&'static str, String) {
-    match entrance {
-        Some(index) => ("chart-fill chart-bar", bar_delay(index)),
-        None => ("chart-fill chart-fill-step", String::new()),
-    }
-}
-
-/// `probability`, from 0 to 1, as a whole percent rounded half away from
-/// zero. NaN and anything below 0 read 0; anything above 1 reads 100.
-fn whole_percent(probability: f64) -> u32 {
-    let rounded = (probability * 100.0).round();
-    (0..=100)
-        .rev()
-        .find(|&percent| f64::from(percent) <= rounded)
-        .unwrap_or(0)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -838,45 +545,6 @@ mod tests {
     }
 
     #[test]
-    fn a_stepped_odds_bar_eases_instead_of_growing_in() {
-        let (class, delay) = odds_fill(Some(2));
-        assert!(
-            class.contains("chart-bar"),
-            "the first render grows in: {class}"
-        );
-        assert_eq!(delay, bar_delay(2));
-        let (class, delay) = odds_fill(None);
-        assert!(class.contains("chart-fill-step"), "a step eases: {class}");
-        assert!(
-            !class.contains("chart-bar"),
-            "a step never grows in again: {class}"
-        );
-        assert_eq!(delay, "");
-    }
-
-    #[test]
-    fn whole_percent_rounds_probabilities() {
-        let cases = [
-            (0.0, 0),
-            (1.0, 100),
-            (0.5, 50),
-            (0.125, 13),
-            (0.004, 0),
-            (0.996, 100),
-            (0.334, 33),
-            (f64::NAN, 0),
-            (-0.2, 0),
-        ];
-        for (probability, want) in cases {
-            assert_eq!(
-                whole_percent(probability),
-                want,
-                "probability {probability}"
-            );
-        }
-    }
-
-    #[test]
     fn reveal_follows_the_selected_row() {
         assert_eq!(
             reveal_at(Some("ramp"), Some("removal")),
@@ -898,24 +566,6 @@ mod tests {
             })
         );
         assert_eq!(reveal_at(None, None), None, "nothing opened yet");
-    }
-
-    #[test]
-    fn every_role_reveals() {
-        let bars = role_bars(&[("ramp", 5, 100), ("draw", 3, 60), ("remov", 2, 40)]);
-        let got: Vec<(&str, u64, u32, bool)> = bars
-            .iter()
-            .map(|b| (b.key.as_str(), b.count, b.pct, b.revealable))
-            .collect();
-        assert_eq!(
-            got,
-            vec![
-                ("ramp", 5, 100, true),
-                ("draw", 3, 60, true),
-                ("remov", 2, 40, true)
-            ],
-            "the bars keep their order and sizes"
-        );
     }
 
     #[test]

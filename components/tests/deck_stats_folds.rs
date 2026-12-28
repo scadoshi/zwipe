@@ -64,7 +64,9 @@ fn stats(shut: &[&str], loaded: bool) -> String {
 #[test]
 fn a_fold_key_the_page_has_no_fold_for_changes_nothing() {
     for loaded in [false, true] {
-        assert_eq!(stats(&["Profile"], loaded), stats(&[], loaded));
+        for gone in ["Profile", "Distributions", "Draw odds"] {
+            assert_eq!(stats(&[gone], loaded), stats(&[], loaded), "{gone}");
+        }
         assert_ne!(stats(&["Budget"], loaded), stats(&[], loaded), "a real key");
     }
 }
@@ -73,7 +75,7 @@ fn a_fold_key_the_page_has_no_fold_for_changes_nothing() {
 fn the_loaded_folds_run_from_targets_to_budget_and_the_ghosts_match_them() {
     let html = stats(&[], true);
     let at = |title: &str| html.find(&format!(">{title}<")).unwrap();
-    let titles = ["Targets", "Mana", "Distributions", "Draw odds", "Budget"];
+    let titles = ["Targets", "Mana", "Cards", "Budget"];
     assert!(titles.map(at).is_sorted(), "{html}");
     let heads = |html: &str| html.matches("deck-fold-head group-head").count();
     assert_eq!(heads(&html), titles.len(), "{html}");

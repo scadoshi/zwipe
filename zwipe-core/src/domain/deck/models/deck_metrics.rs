@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::domain::card::Card;
 use crate::domain::card::card_finish::CardFinish;
-use crate::domain::card::card_role::{self, CardRole};
+use crate::domain::card::card_role::CardRole;
 use crate::domain::card::scryfall_data::ScryfallData;
 use crate::domain::card::scryfall_data::colors::{self, Color};
 use crate::domain::card::search_card::card_filter::price_currency::PriceCurrency;
@@ -318,27 +318,6 @@ impl DeckMetrics {
         )
     }
 
-    /// Chart-ready card-role distribution: `(label, count, width pct)`, `None`
-    /// when the deck has no role-tagged cards.
-    #[must_use]
-    pub fn card_role_bars(&self) -> Option<Vec<(&'static str, usize, u32)>> {
-        if self.card_role_counts.is_empty() {
-            return None;
-        }
-        let max = self
-            .card_role_counts
-            .iter()
-            .map(|(_, c)| *c)
-            .max()
-            .unwrap_or(0);
-        Some(
-            self.card_role_counts
-                .iter()
-                .map(|(label, count)| (*label, *count, Self::bar_pct(*count, max)))
-                .collect(),
-        )
-    }
-
     /// Chart-ready per-color mana cost fulfillment, one row per color the
     /// deck's spells consume within the commander's color identity (see
     /// [`mana_shares`]).
@@ -368,21 +347,19 @@ impl DeckMetrics {
         )
     }
 
-    /// Draw-odds inputs: `(library size, [(bucket label, count)])`, lands
-    /// plus each card role by its display name, the largest bucket first and Land ahead of a role
-    /// it ties. Library size is the mainboard (the commander sits in the
-    /// command zone, not the library).
+    /// The groups a draw's odds are shown for, `rows` of them at most, with the library's size:
+    /// the lands, `None`, then each card role by its short name, the largest first. The library
+    /// is the mainboard (the commander sits in the command zone, not the library).
     #[must_use]
-    pub fn draw_odds_buckets(&self) -> (u32, Vec<(&'static str, u32)>) {
-        let deck_size = display_count(self.land_count.saturating_add(self.nonland_count));
-        let mut buckets: Vec<(&'static str, u32)> = vec![("Land", display_count(self.land_count))];
-        buckets.extend(
-            self.card_role_counts
-                .iter()
-                .map(|(key, count)| (card_role::label_for_short_name(key), display_count(*count))),
-        );
-        buckets.sort_by_key(|(_, count)| std::cmp::Reverse(*count));
-        (deck_size, buckets)
+    pub fn draw_groups(&self, rows: usize) -> (u32, Vec<(Option<&'static str>, u32)>) {
+        let library = display_count(self.land_count.saturating_add(self.nonland_count));
+        let lands = (None, display_count(self.land_count));
+        let roles = self
+            .card_role_counts
+            .iter()
+            .map(|(role, count)| (Some(*role), display_count(*count)));
+        let groups = std::iter::once(lands).chain(roles).take(rows).collect();
+        (library, groups)
     }
 
     /// Computes metrics from deck entries, counting each card by its quantity.
@@ -1252,19 +1229,17 @@ mod tests {
     }
 
     #[test]
-    fn draw_odds_buckets_lead_with_the_largest() {
+    fn draw_groups_are_the_lands_then_the_largest_roles() {
         let mut land = make_entry("Forest", 3);
         land.card.scryfall_data.type_line = Some("Basic Land — Forest".to_string());
         let bolt = tagged("Lightning Bolt", 4, &[("removal", &["burn-creature"])]);
         let ring = tagged("Sol Ring", 3, &[("ramp", &[])]);
-        let metrics = DeckMetrics::from_entries(&[land, bolt, ring]);
-        let (deck_size, buckets) = metrics.draw_odds_buckets();
-        assert_eq!(deck_size, 10);
+        let metrics = DeckMetrics::from_entries(&[land, ring, bolt]);
         assert_eq!(
-            buckets,
-            vec![("Removal", 4), ("Land", 3), ("Ramp", 3)],
-            "Land stays ahead of a role it ties"
+            metrics.draw_groups(8),
+            (10, vec![(None, 3), (Some("remov"), 4), (Some("ramp"), 3)])
         );
+        assert_eq!(metrics.draw_groups(2).1.len(), 2, "no more than asked for");
     }
 
     #[test]

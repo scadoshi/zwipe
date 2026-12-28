@@ -3567,37 +3567,57 @@ h1.changelog-title {
     font-variant-numeric: tabular-nums;
 }
 
-/* Draw odds' heading stands between its turn buttons, and the three start at
-   that edge together. */
-:has(> .stepper-btn):has(> .chart-label) {
-    align-self: flex-start;
+/* Card roles' turn: the two buttons at the ends of a line of plain text, which
+   holds its place as the turn steps. */
+.odds-stepper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    max-width: 23rem;
 }
 
-/* The heading and the buttons beside it share one center line. */
-.stepper-btn ~ .chart-label {
-    align-self: center;
+.odds-stepper > .stepper-btn {
+    flex: none;
 }
 
-/* On one line the row is 337.6px: two 36px buttons, two 8px gaps and the
-   heading's 26ch. A phone's chart column is the screen less 64px, so under
-   402px the row would run past the chart's right edge. There the row keeps to
-   its column and the heading wraps. It holds the heading's two lines at every
-   turn, so stepping moves nothing under it. */
-@media (max-width: 401.98px) {
-    :has(> .stepper-btn):has(> .chart-label) {
-        align-self: stretch;
-        min-height: 3.2rem;
-    }
+.odds-line {
+    color: var(--text-primary);
+    font-size: var(--chart-text);
+    text-align: center;
+}
 
-    .stepper-btn:has(~ .chart-label),
-    .chart-label ~ .stepper-btn {
-        flex: none;
-    }
+/* A role's row has its count beside its name and the odds after the bar, so
+   its bar gives the two a little of its half. */
+.odds-rows {
+    grid-template-columns: minmax(0, max-content) auto minmax(30%, 1fr) auto;
+}
 
-    .stepper-btn ~ .chart-label {
-        flex: 1 1 0;
-        min-width: 0 !important;
-    }
+/* The mana curve's ghost, its columns over the row of mana values. */
+.curve-ghost {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-1);
+    height: 6rem;
+    margin-bottom: 1.25rem;
+}
+
+.curve-ghost > .skeleton-bar {
+    flex: 1;
+    margin: 0;
+}
+
+.skeleton-bar.types-ghost {
+    height: var(--chip-h);
+    margin: 0;
+    border-radius: calc(var(--chip-h) * var(--bar-round));
+}
+
+/* A deck's Oracle tags with their counts. */
+.tag-counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
 }
 
 .chart-title {

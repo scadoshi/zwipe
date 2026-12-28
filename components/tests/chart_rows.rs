@@ -10,10 +10,11 @@ mod sheet_rows;
 use std::fs;
 use std::path::Path;
 
-use components::{Bar, BarChart, BarOrientation, ColorBars, ColorBarsGhost, DrawOdds};
+use components::{Bar, BarChart, BarOrientation, ColorBars, ColorBarsGhost, RoleOdds};
 use dioxus::prelude::*;
 use sheet_rows::{Row, Want};
 use zwipe_core::domain::card::scryfall_data::colors::Color;
+use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
 use zwipe_ui::colors::Bar as ColorBar;
 
 /// The variables every row reads.
@@ -161,12 +162,7 @@ fn charts() -> String {
                 orientation: BarOrientation::Horizontal,
                 on_bar: Callback::new(|_: String| {}),
             }
-            DrawOdds { deck_size: 99, buckets: vec![("Land", 36)] }
-            DrawOdds {
-                deck_size: 99,
-                buckets: vec![("Land", 36), ("Ramp", 10)],
-                role_tags: std::collections::BTreeMap::new(),
-            }
+            RoleOdds { metrics: DeckMetrics { land_count: 36, card_role_counts: vec![("ramp", 10)], ..DeckMetrics::from_entries(&[]) } }
             ColorBars { bars: vec![ColorBar { color: Some(Color::Green), count: 12, pct: 100 }] }
             ColorBarsGhost {}
         }
