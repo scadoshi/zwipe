@@ -16,12 +16,28 @@
              still blank gets its art written in. A swipe link to a set gets
              the grid's page, the one served for every set, so the root is
              marked `swipe-link` until the app opens swipe mode, and `placed`,
-             which leaves the page's entrance out. -->
+             which leaves the page's entrance out.
+             The app's own script or wasm failing to load marks the root
+             `app-failed`, and a swipe link then says so with a Retry that
+             reloads the page. Only the browser's own word that one failed
+             counts, never a wait, so a slow load keeps its gray card. -->
         <script>
             (function () {
                 var root = document.documentElement;
                 root.classList.add("js");
                 if (/^\/sets\/[^/]+\/?$/.test(location.pathname) && /[?&]swipe=/.test(location.search)) root.classList.add("swipe-link", "placed");
+                var failed = function () {
+                    if (!window.__dx_mainWasm) root.classList.add("app-failed");
+                };
+                // A script's failed load reaches the window only on the way down. The app is the
+                // page's one module, and the module's own fetch of the wasm fails as a rejection.
+                addEventListener("error", function (e) {
+                    if (e.target instanceof HTMLScriptElement && e.target.type === "module") failed();
+                }, true);
+                addEventListener("unhandledrejection", failed);
+                document.addEventListener("click", function (e) {
+                    if (root.classList.contains("app-failed") && e.target.closest(".zite-swipe-failed button")) location.reload();
+                });
                 setTimeout(function () {
                     if (root.classList.contains("hydrated")) return;
                     root.classList.add("hydrated", "late");

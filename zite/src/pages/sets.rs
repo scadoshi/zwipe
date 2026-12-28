@@ -8,8 +8,8 @@ use components::deck_cursor::use_row_list_cursor;
 use components::hint::{ContentHintDialog, HintButton, HintHost, guide_for_one_time};
 use components::keys::{ShortcutsList, use_global_keys, use_offer_shortcuts, use_page_keys};
 use components::{
-    CardFilterPanel, CardGhost, DockFilter, LastRow, ScreenTitle, SetCardsGrid, SetFacts,
-    SetFactsGhost, SetList, SetTitleGhost, focus_card_search, open_at_name, raise_toast,
+    CardFilterPanel, CardGhost, DockFilter, LastRow, ScreenLoadFailed, ScreenTitle, SetCardsGrid,
+    SetFacts, SetFactsGhost, SetList, SetTitleGhost, focus_card_search, open_at_name, raise_toast,
     use_set_page_chips, use_toast,
 };
 use dioxus::prelude::*;
@@ -70,6 +70,24 @@ fn SwipeGhost() -> Element {
                 div { class: "form-container web-set-swipe",
                     LastRow { said: None }
                     CardGhost {}
+                }
+            }
+        }
+    }
+}
+
+/// What stands in [`SwipeGhost`]'s place when the app itself can't load, in the page served for
+/// every set: the failed screen every page shows, where a failed pile draws it. The stylesheet
+/// shows it only on a swipe link's page `index.html` has marked `app-failed`, and with no app to
+/// answer the press, `index.html` reloads the page for its Retry.
+#[component]
+fn SwipeFailed() -> Element {
+    rsx! {
+        div { class: "zite-swipe zite-swipe-failed",
+            div { class: "zite-swipe-main",
+                div { class: "form-container web-set-swipe",
+                    LastRow { said: None }
+                    ScreenLoadFailed { message: set_cards::LOAD_FAILED, on_retry: move |()| {} }
                 }
             }
         }
@@ -466,6 +484,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                 {body}
                 if !hydrated() {
                     SwipeGhost {}
+                    SwipeFailed {}
                 }
             }
         }
@@ -585,5 +604,35 @@ mod tests {
             "a plain set link's page keeps it out"
         );
         assert!(css.contains(".swipe-link .zite-swipe-ghost {\n    display: flex;"));
+    }
+
+    #[test]
+    fn a_swipe_link_whose_app_can_t_load_says_so_and_offers_retry() {
+        let mut dom = VirtualDom::new(SwipeFailed);
+        dom.rebuild_in_place();
+        let page = dioxus_ssr::render(&dom);
+        assert!(page.contains("zite-swipe-failed"), "{page}");
+        assert!(page.contains("screen-load-failed"), "{page}");
+        let said = set_cards::LOAD_FAILED.replace('\'', "&#39;");
+        assert!(page.contains(&said), "{page}");
+        assert_eq!(page.matches("<button").count(), 1, "{page}");
+        let css = include_str!("../../assets/style.css");
+        assert!(css.contains(".zite-swipe-failed {\n    display: none;"));
+        assert!(css.contains(".swipe-link.app-failed .zite-swipe-failed {\n    display: flex;"));
+        let html = include_str!("../../index.html");
+        assert!(html.contains(r#"e.target.closest(".zite-swipe-failed button")"#));
+    }
+
+    #[test]
+    fn only_a_failed_load_marks_the_app_failed_never_a_wait() {
+        let html = include_str!("../../index.html");
+        assert_eq!(html.matches(r#"classList.add("app-failed")"#).count(), 1);
+        assert!(html.contains(r#"addEventListener("unhandledrejection", failed)"#));
+        let timed = html
+            .split("setTimeout(")
+            .skip(1)
+            .filter_map(|rest| rest.split("3000);").next())
+            .any(|body| body.contains("failed"));
+        assert!(!timed, "a slow load is no failure");
     }
 }

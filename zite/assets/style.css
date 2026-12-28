@@ -1938,8 +1938,23 @@ nav > .zite-nav-back .app-nav-back-icon {
     display: flex;
 }
 
-.swipe-link .zite-screen:not(.zite-set-swipe) > :not(.screen-title, .zite-swipe-ghost),
+.swipe-link .zite-screen:not(.zite-set-swipe) > :not(.screen-title, .zite-swipe-ghost, .zite-swipe-failed),
 .swipe-link .page.zite-sets ~ .site-footer {
+    display: none;
+}
+
+/* The app's script or wasm couldn't load: the failed screen takes the gray card's place, and the
+   title's shape, which stands for a name that isn't coming, goes too. */
+.zite-swipe-failed {
+    display: none;
+}
+
+.swipe-link.app-failed .zite-swipe-failed {
+    display: flex;
+}
+
+.swipe-link.app-failed :is(.zite-swipe-ghost, .screen-title),
+.swipe-link.app-failed .nav-persistent::before {
     display: none;
 }
 
