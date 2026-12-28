@@ -6,9 +6,12 @@ use std::fmt::Write as _;
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::card_role::CardRole;
 use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
-use zwipe_core::domain::deck::{Deck, DeckEntry, TargetKind, TargetRole};
+use zwipe_core::domain::deck::{
+    Board, Deck, DeckCard, DeckEntry, Quantity, TargetKind, TargetRole,
+};
 
 use crate::domain::card::models::synergy::SynergyPayload;
 use crate::domain::tune::notes;
@@ -205,6 +208,32 @@ impl Brief {
             },
             cards,
         }
+    }
+
+    /// The brief `deck` would have with one copy of each of `cards` on its main board as well:
+    /// the deck as it was before those cards left it. `None` when one of them has no oracle id,
+    /// which a deck's card always has.
+    #[must_use]
+    pub fn from_deck_with(
+        deck: &Deck,
+        play_rates: Option<&SynergyPayload>,
+        cards: Vec<Card>,
+    ) -> Option<Self> {
+        let mut deck = deck.clone();
+        for card in cards {
+            let deck_card = DeckCard {
+                deck_id: deck.deck_profile.id,
+                scryfall_data_id: card.scryfall_data.id,
+                oracle_id: card.scryfall_data.oracle_id?,
+                quantity: Quantity::one(),
+                board: Board::Deck,
+                mvp_at: None,
+                flagged: false,
+                finish: CardFinish::default(),
+            };
+            deck.entries.push(DeckEntry { card, deck_card });
+        }
+        Some(Self::from_deck(&deck, play_rates))
     }
 
     /// How many cards the brief holds besides the commanders, every copy counted.

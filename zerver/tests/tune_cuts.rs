@@ -15,7 +15,7 @@ mod common;
 use std::sync::Arc;
 use std::time::Duration;
 
-use axum::http::StatusCode;
+use axum::http::{Method, StatusCode};
 use common::{CardFixture, TUNE_TEST_MODEL, TestApp, card, seed_cards};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -26,8 +26,8 @@ use zwipe::inbound::http::rate_limits::{Limit, RateLimits};
 use zwipe::outbound::scripted_advisor::{Scripted, ScriptedAdvisor, pieces};
 use zwipe::outbound::sqlx::postgres::Postgres;
 use zwipe_core::http::paths::{
-    TUNE_STATUS_ROUTE, create_deck_card_route, tune_cuts_route, tune_run_events_route,
-    tune_run_route,
+    TUNE_STATUS_ROUTE, create_deck_card_route, delete_deck_card_route, tune_cuts_route,
+    tune_run_events_route, tune_run_route,
 };
 
 const COMMANDER: &str = "Isshin, Two Heavens as One";
@@ -207,6 +207,15 @@ impl Tune {
             )
             .await;
         assert_eq!(status, StatusCode::CREATED, "add {name}: {body}");
+    }
+
+    async fn remove(&self, token: &str, deck_id: Uuid, name: &str) {
+        let route = delete_deck_card_route(deck_id, self.id(name));
+        let (status, body) = self
+            .app
+            .send(Method::DELETE, &route, None, Some(token))
+            .await;
+        assert!(status.is_success(), "remove {name}: {status} {body}");
     }
 
     /// Scripts one run: the first pass proposing `cuts`, the second passing every name in
@@ -1112,5 +1121,112 @@ async fn a_deck_under_ten_cards_has_no_cuts_and_uses_no_run(pool: PgPool) {
     tune.script(&[charge()], &[CHARGE]);
     let (_, run) = tune.finished(&token, deck_id).await;
     assert_eq!(run["state"], "done", "{run}");
+    assert_eq!(tune.runs().await.len(), 1);
+}
+
+/// The saved answer for a deck holding Charge, Stone and Sentinel that proposed Charge and
+/// Stone, with the deck and the run's id.
+async fn saved_cuts_of_charge_and_stone(tune: &Tune, token: &str) -> (Uuid, String, Value) {
+    let deck_id = tune
+        .deck(token, "Two Heavens", &[CHARGE, STONE, SENTINEL])
+        .await;
+    tune.script(&[charge(), stone()], &[CHARGE, STONE]);
+    let (run_id, run) = tune.finished(token, deck_id).await;
+    let cuts = run.get("cuts").cloned().unwrap();
+    assert_eq!(cuts.as_array().map(Vec::len), Some(2), "{run}");
+    (deck_id, run_id, cuts)
+}
+
+#[sqlx::test]
+async fn a_deck_short_only_its_runs_own_cuts_is_served_that_run(pool: PgPool) {
+    let tune = Tune::new(pool, default_limits()).await;
+    let (token, _) = tune.app.register_verified("tuner").await;
+    let (deck_id, run_id, cuts) = saved_cuts_of_charge_and_stone(&tune, &token).await;
+    let saved = json!({
+        "outcome": "cuts",
+        "run_id": run_id,
+        "cuts": cuts,
+        "runs_left": 2,
+        "fresh": false,
+    });
+
+    tune.remove(&token, deck_id, CHARGE).await;
+    let (_, one_gone) = tune.cuts(&token, deck_id).await;
+    assert_eq!(one_gone, saved, "one proposed cut gone");
+
+    tune.remove(&token, deck_id, STONE).await;
+    let (_, all_gone) = tune.cuts(&token, deck_id).await;
+    assert_eq!(all_gone, saved, "every proposed cut gone");
+
+    tune.add(&token, deck_id, CHARGE).await;
+    let (_, one_back) = tune.cuts(&token, deck_id).await;
+    assert_eq!(one_back, saved, "one of them put back");
+
+    assert_eq!(tune.advisor.requests().len(), 2, "no model was asked again");
+    assert_eq!(tune.runs().await.len(), 1, "no run was stored");
+    assert_eq!(tune.status(&token).await["runs_left"], 2);
+}
+
+#[sqlx::test]
+async fn a_deck_short_a_card_its_run_did_not_propose_is_a_new_run(pool: PgPool) {
+    let tune = Tune::new(pool, default_limits()).await;
+    let (token, _) = tune.app.register_verified("tuner").await;
+    let (deck_id, run_id, _) = saved_cuts_of_charge_and_stone(&tune, &token).await;
+
+    // A proposed cut gone as well doesn't excuse the card the run never named.
+    tune.remove(&token, deck_id, CHARGE).await;
+    tune.remove(&token, deck_id, SENTINEL).await;
+    tune.script(&[stone()], &[STONE]);
+    let (_, changed) = tune.cuts(&token, deck_id).await;
+    assert_eq!(changed["outcome"], "running", "{changed}");
+    assert_ne!(changed["run_id"], json!(run_id));
+    assert_eq!(changed["runs_left"], 1);
+}
+
+#[sqlx::test]
+async fn a_deck_with_a_card_added_since_its_run_is_a_new_run(pool: PgPool) {
+    let tune = Tune::new(pool, default_limits()).await;
+    let (token, _) = tune.app.register_verified("tuner").await;
+    let (deck_id, run_id, _) = saved_cuts_of_charge_and_stone(&tune, &token).await;
+
+    tune.remove(&token, deck_id, CHARGE).await;
+    tune.add(&token, deck_id, STUDY).await;
+    tune.script(&[stone()], &[STONE]);
+    let (_, changed) = tune.cuts(&token, deck_id).await;
+    assert_eq!(changed["outcome"], "running", "{changed}");
+    assert_ne!(changed["run_id"], json!(run_id));
+    assert_eq!(changed["runs_left"], 1);
+}
+
+#[sqlx::test]
+async fn a_run_still_checking_is_named_again_once_its_first_cut_is_gone(pool: PgPool) {
+    let tune = Tune::held(pool).await;
+    let (token, _) = tune.app.register_verified("tuner").await;
+    let deck_id = tune
+        .deck(&token, "Two Heavens", &[CHARGE, STONE, SENTINEL])
+        .await;
+    tune.script(&[charge(), stone()], &[CHARGE, STONE]);
+    let (_, started) = tune.cuts(&token, deck_id).await;
+    let run_id = started["run_id"].as_str().unwrap().to_owned();
+    // One step at a time until the second pass has passed the first cut.
+    let started_at = std::time::Instant::now();
+    let shown = loop {
+        tune.advisor.let_through(1);
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        let run = tune.run(&token, &run_id).await;
+        if run["cuts"].as_array().is_some_and(|cuts| !cuts.is_empty()) {
+            break run;
+        }
+        assert!(started_at.elapsed() < PATIENCE, "no cut ever showed: {run}");
+    };
+    assert_eq!(shown["state"], "running", "{shown}");
+    assert_eq!(shown["cuts"][0]["scryfall_data_id"], json!(tune.id(CHARGE)));
+
+    tune.remove(&token, deck_id, CHARGE).await;
+    let (_, again) = tune.cuts(&token, deck_id).await;
+    assert_eq!(
+        again,
+        json!({"outcome": "running", "run_id": run_id, "runs_left": 2})
+    );
     assert_eq!(tune.runs().await.len(), 1);
 }

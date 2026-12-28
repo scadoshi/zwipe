@@ -9,7 +9,8 @@ use uuid::Uuid;
 use zwipe_core::http::contracts::tune::TuneAction;
 
 use crate::domain::tune::models::{
-    CheckedAnswer, KeyedRun, Limits, Progress, Reservation, RunKey, RunView, TokenUsage, UsedSoFar,
+    CheckedAnswer, KeyedRun, Limits, Progress, Reservation, RunKey, RunToday, RunView, TokenUsage,
+    UsedSoFar,
 };
 
 /// One question for the model.
@@ -123,6 +124,14 @@ pub trait TuneRepository: Clone + Send + Sync + 'static {
         &self,
         key: &RunKey,
     ) -> impl Future<Output = Result<Option<KeyedRun>, anyhow::Error>> + Send;
+
+    /// The runs of this UTC day with `key` in everything but its fingerprint that have shown a
+    /// cut, newest first: finished ones, and ones still running and no older than
+    /// [`RUN_LIMIT`](crate::domain::tune::models::RUN_LIMIT). The newest few only.
+    fn fetch_runs_today(
+        &self,
+        key: &RunKey,
+    ) -> impl Future<Output = Result<Vec<RunToday>, anyhow::Error>> + Send;
 
     /// Run `run_id` as it stands, when it is `user_id`'s. A pending run older than
     /// [`RUN_LIMIT`](crate::domain::tune::models::RUN_LIMIT) reads as failed.

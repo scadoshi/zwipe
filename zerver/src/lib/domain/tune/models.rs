@@ -245,6 +245,19 @@ pub enum KeyedRun {
     },
 }
 
+/// A run of today on the same deck, whatever the deck held when it started.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunToday {
+    /// The run's id.
+    pub id: Uuid,
+    /// The deck's state when the run started, from its brief.
+    pub fingerprint: String,
+    /// How the run stands: running or done, never failed.
+    pub state: RunState,
+    /// The cuts it has shown so far.
+    pub cuts: Vec<CheckedCut>,
+}
+
 /// One run as a reader sees it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RunView {

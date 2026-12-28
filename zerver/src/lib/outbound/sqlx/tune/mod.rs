@@ -6,8 +6,8 @@ use uuid::Uuid;
 use zwipe_core::http::contracts::tune::TuneAction;
 
 use crate::domain::tune::models::{
-    CheckedAnswer, KeyedRun, Limits, Progress, RUN_LIMIT, Reservation, RunKey, RunState, RunView,
-    Stage, TokenUsage, UsedSoFar,
+    CheckedAnswer, KeyedRun, Limits, Progress, RUN_LIMIT, Reservation, RunKey, RunState, RunToday,
+    RunView, Stage, TokenUsage, UsedSoFar,
 };
 use crate::domain::tune::ports::TuneRepository;
 use crate::outbound::sqlx::postgres::Postgres;
@@ -15,6 +15,10 @@ use crate::outbound::sqlx::postgres::Postgres;
 /// The first key of the advisory lock that takes an account's reservations one at a time. The
 /// second key is a hash of the account's id.
 const RESERVE_LOCK: i32 = 0x7475_6e65;
+
+/// How many of a day's runs on one deck [`TuneRepository::fetch_runs_today`] returns: more than
+/// an account's daily runs ever come to on one deck.
+const RUNS_TODAY_READ: i64 = 8;
 
 /// A token count or a progress count as its column stores it.
 fn stored(count: u32) -> i32 {
@@ -91,6 +95,41 @@ impl TuneRepository for Postgres {
             },
             Some(_) | None => KeyedRun::Running { id: row.id },
         }))
+    }
+
+    async fn fetch_runs_today(&self, key: &RunKey) -> Result<Vec<RunToday>, anyhow::Error> {
+        let rows = query!(
+            r#"SELECT id, status, deck_fingerprint, answer AS "answer!: Json<CheckedAnswer>"
+               FROM tune_runs
+               WHERE deck_id = $1 AND user_id = $2 AND feature = $3
+                 AND prompt_version = $4 AND model = $5
+                 AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+                 AND answer IS NOT NULL
+                 AND (status = 'ok'
+                      OR (status = 'pending' AND created_at > now() - make_interval(secs => $6)))
+               ORDER BY created_at DESC
+               LIMIT $7"#,
+            key.deck_id,
+            key.user_id,
+            key.feature.as_str(),
+            key.prompt_version,
+            key.model,
+            run_limit_secs(),
+            RUNS_TODAY_READ,
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        let runs = rows.into_iter().map(|row| RunToday {
+            id: row.id,
+            fingerprint: row.deck_fingerprint,
+            state: if row.status == "ok" {
+                RunState::Done
+            } else {
+                RunState::Running
+            },
+            cuts: row.answer.0.cuts,
+        });
+        Ok(runs.collect())
     }
 
     async fn fetch_run(

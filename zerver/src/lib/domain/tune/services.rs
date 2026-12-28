@@ -5,17 +5,19 @@ use std::sync::Arc;
 use tokio::sync::mpsc;
 use tokio::time;
 use uuid::Uuid;
+use zwipe_core::domain::deck::Deck;
 use zwipe_core::domain::deck::requests::get_deck_profile::GetDeckProfile;
 use zwipe_core::http::contracts::tune::TuneAction;
 
 use crate::domain::card::models::synergy::SynergyPayload;
 use crate::domain::card::ports::CardRepository;
+use crate::domain::card::requests::get_scryfall_data::ScryfallDataIds;
 use crate::domain::deck::ports::DeckService;
 use crate::domain::tune::brief::Brief;
 use crate::domain::tune::checks::{self, Verifying};
 use crate::domain::tune::models::{
     CALL_LIMIT, CutsOutcome, Feature, KeyedRun, Limits, MIN_CARDS_FOR_CUTS, Progress, Reservation,
-    RunKey, RunReport, Stage, TokenUsage, TuneError, TuneStatus,
+    RunKey, RunReport, RunState, RunToday, Stage, TokenUsage, TuneError, TuneStatus,
 };
 use crate::domain::tune::ports::{
     Advice, AdvisorError, AdvisorRequest, CallEvent, DeckAdvisor, NoAnswer, TuneRepository,
@@ -85,6 +87,8 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository> Service<R, D, C> {
     ///
     /// A finished run for the same deck in the same state, asked with the same prompt version
     /// and model, is served again and uses no run. A run already at work on it is named again.
+    /// So is a run of today whose deck differed from this one only by cards it proposed to cut
+    /// that have left the deck since: its whole list is served, the cards now gone included.
     /// A deck with fewer than [`MIN_CARDS_FOR_CUTS`] cards besides its commanders has nothing to
     /// cut and uses no run. Otherwise a run is reserved against the day and the month and starts in a task of its
     /// own, which [`Service::run`] reads. A run that started goes on whether or not anyone
@@ -132,6 +136,23 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository> Service<R, D, C> {
             }
             None => {}
         }
+        if let Some(run) = self
+            .run_before_its_cuts(&deck, play_rates.as_ref(), &brief, &key)
+            .await?
+        {
+            let runs_left = self.runs_left(user_id).await?;
+            return Ok(match run.state {
+                RunState::Done => CutsOutcome::Cuts {
+                    run_id: run.id,
+                    cuts: run.cuts,
+                    runs_left,
+                },
+                RunState::Running | RunState::Failed => CutsOutcome::Running {
+                    run_id: run.id,
+                    runs_left,
+                },
+            });
+        }
         if brief.card_count() < MIN_CARDS_FOR_CUTS {
             return Ok(CutsOutcome::TooSmall {
                 runs_left: self.runs_left(user_id).await?,
@@ -162,6 +183,43 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository> Service<R, D, C> {
             run_id,
             runs_left: self.runs_left(user_id).await?,
         })
+    }
+
+    /// The newest run of today that saw this deck before the player took out cards it proposed:
+    /// the deck with one copy of each of the run's cuts it no longer holds put back has the
+    /// fingerprint the run was keyed by. A deck that changed any other way matches no run. A
+    /// card that can't be read back is logged and its run passed over.
+    async fn run_before_its_cuts(
+        &self,
+        deck: &Deck,
+        play_rates: Option<&SynergyPayload>,
+        brief: &Brief,
+        key: &RunKey,
+    ) -> Result<Option<RunToday>, TuneError> {
+        for run in self.repo.fetch_runs_today(key).await? {
+            let gone: ScryfallDataIds = run
+                .cuts
+                .iter()
+                .map(|cut| cut.scryfall_data_id)
+                .filter(|id| brief.cards.iter().all(|card| card.scryfall_data_id != *id))
+                .collect();
+            if gone.is_empty() {
+                continue;
+            }
+            let cards = match self.cards.fetch_cards(&gone).await {
+                Ok(cards) if cards.len() == gone.len() => cards,
+                Ok(_) => continue,
+                Err(e) => {
+                    tracing::warn!(run_id = %run.id, "tune: a cut card wasn't read back: {e}");
+                    continue;
+                }
+            };
+            let before = Brief::from_deck_with(deck, play_rates, cards);
+            if before.is_some_and(|before| before.fingerprint() == run.fingerprint) {
+                return Ok(Some(run));
+            }
+        }
+        Ok(None)
     }
 
     /// Run `run_id` as it stands, with what `user_id` has left today: its state, how far it has

@@ -212,9 +212,10 @@ pub enum View {
     Stopped(Stopped),
     /// The run finished with nothing to cut: [`NO_CUTS`].
     NoCuts,
-    /// Every cut is decided: [`cut_count`] of this many, and [`DONE`]. Undo still works.
+    /// Every cut is decided: [`cut_count`] of this many, and [`DONE`]. Undo still works. A cut
+    /// whose card left the deck on an earlier visit is decided, and counted.
     End {
-        /// How many of the cuts the player cut.
+        /// How many of the run's cuts the player cut.
         cut: usize,
     },
 }
@@ -540,7 +541,8 @@ impl State {
     }
 
     /// Brings the pile in line with the cuts: each one whose card the deck holds joins the pile
-    /// once, in order, and the first undecided one sits on top.
+    /// once, in order, and the first undecided one sits on top. A cut whose card has left the
+    /// deck is never dealt, so a list read again after some of it was cut goes on with the rest.
     fn deal(&mut self) {
         if self.pile.status() == remove_cards::Status::Loading
             || self.pile.status() == remove_cards::Status::Failed
@@ -652,7 +654,7 @@ impl State {
         let deck_in = self.pile.status() != remove_cards::Status::Loading;
         match self.run {
             Run::Failed => View::Failed,
-            Run::Done if deck_in && self.shown.is_empty() => View::NoCuts,
+            Run::Done if deck_in && self.cuts.is_empty() => View::NoCuts,
             Run::Done if deck_in => View::End {
                 cut: self.cut_so_far(),
             },
@@ -660,10 +662,16 @@ impl State {
         }
     }
 
-    /// How many of the decided cuts left the deck.
+    /// How many of the run's cuts have left the deck: the decided ones, and the ones never dealt
+    /// because their card had gone before this visit.
     fn cut_so_far(&self) -> usize {
-        let decided = self.shown.iter().take(self.decided());
-        decided.filter(|id| !self.in_deck(**id)).count()
+        let decided = self.shown.iter().take(self.decided()).copied();
+        let cuts = self.cuts.iter().map(|cut| cut.scryfall_data_id);
+        let never_dealt = cuts.filter(|id| !self.shown.contains(id));
+        decided
+            .chain(never_dealt)
+            .filter(|id| !self.in_deck(*id))
+            .count()
     }
 
     /// Whether the deck holds the printing `id` now.

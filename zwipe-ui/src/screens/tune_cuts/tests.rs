@@ -456,6 +456,57 @@ fn a_parked_run_is_read_by_its_id_and_picks_up_after_the_decided_cuts() {
     assert_eq!(state.count(), Some((2, 2)));
 }
 
+/// `built` without its cards `names`.
+fn without(built: &Deck, names: &[&str]) -> Deck {
+    let mut smaller = built.clone();
+    smaller
+        .entries
+        .retain(|e| !names.contains(&e.card.scryfall_data.name.as_str()));
+    smaller
+}
+
+/// A screen opened on `now` showing the saved answer `names`, whose cuts name `then`'s cards.
+fn with_saved_from(then: &Deck, now: &Deck, names: &[&str]) -> State {
+    let (mut state, ticket) = opened(now);
+    drop(state.update(Action::Asked {
+        ticket,
+        reply: Box::new(HttpTuneCuts::Cuts {
+            run_id: Uuid::from_u128(7),
+            cuts: names.iter().map(|name| cut(then, name)).collect(),
+            runs_left: 2,
+            fresh: false,
+        }),
+    }));
+    state
+}
+
+#[test]
+fn a_saved_list_goes_on_with_the_cuts_whose_cards_are_still_in_the_deck() {
+    let then = deck_of(&["Ant", "Bat", "Cat", "Dog"]);
+    let now = without(&then, &["Ant"]);
+    let mut state = with_saved_from(&then, &now, &["Ant", "Bat", "Cat"]);
+    assert_eq!(top(&state).as_deref(), Some("Bat"), "Ant was cut before");
+    assert_eq!(state.count(), Some((1, 2)));
+
+    drop(state.update(Action::Keep));
+    drop(state.update(Action::Keep));
+    assert_eq!(
+        state.view(),
+        View::End { cut: 1 },
+        "the cut made before this visit is counted"
+    );
+}
+
+#[test]
+fn a_saved_list_with_every_card_gone_shows_the_end() {
+    let then = deck_of(&["Ant", "Bat", "Cat"]);
+    let now = without(&then, &["Ant", "Bat"]);
+    let state = with_saved_from(&then, &now, &["Ant", "Bat"]);
+    assert_eq!(state.view(), View::End { cut: 2 });
+    assert_eq!(state.count(), None);
+    assert_eq!(state.parked(), None, "nothing is left to pick up");
+}
+
 #[test]
 fn a_late_reply_changes_nothing() {
     let built = deck_of(&["Ant"]);
