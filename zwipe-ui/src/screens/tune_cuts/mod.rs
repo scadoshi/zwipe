@@ -214,7 +214,7 @@ pub enum View {
     /// The run finished with nothing to cut: [`NO_CUTS`].
     NoCuts,
     /// Every cut is decided: [`cut_count`] of this many, and [`DONE`]. Undo still works. A cut
-    /// whose card left the deck on an earlier visit is decided, and counted.
+    /// whose card left the main board on an earlier visit is decided, and counted.
     End {
         /// How many of the run's cuts the player cut.
         cut: usize,
@@ -370,7 +370,7 @@ pub struct State {
     run_id: Option<Uuid>,
     /// The run's cuts as last read.
     cuts: Vec<HttpTuneCut>,
-    /// The cuts dealt to the pile, in order: each one's card was in the deck when it arrived.
+    /// The cuts dealt to the pile, in order: each one's card was on the main board when it arrived.
     shown: Vec<Uuid>,
     /// How many cuts were decided on earlier visits whose swipes didn't come back with the pile.
     base: usize,
@@ -550,9 +550,10 @@ impl State {
         }
     }
 
-    /// Brings the pile in line with the cuts: each one whose card the deck holds joins the pile
-    /// once, in order, and the first undecided one sits on top. A cut whose card has left the
-    /// deck is never dealt, so a list read again after some of it was cut goes on with the rest.
+    /// Brings the pile in line with the cuts: each one whose card the main board holds joins the
+    /// pile once, in order, and the first undecided one sits on top. A cut whose card has left
+    /// the main board is never dealt, so a list read again after some of it was cut or moved
+    /// goes on with the rest.
     fn deal(&mut self) {
         if self.pile.status() == remove_cards::Status::Loading
             || self.pile.status() == remove_cards::Status::Failed
@@ -672,8 +673,8 @@ impl State {
         }
     }
 
-    /// How many of the run's cuts have left the deck: the decided ones, and the ones never dealt
-    /// because their card had gone before this visit.
+    /// How many of the run's cuts have left the main board: the decided ones, and the ones never
+    /// dealt because their card had gone before this visit.
     fn cut_so_far(&self) -> usize {
         let decided = self.shown.iter().take(self.decided()).copied();
         let cuts = self.cuts.iter().map(|cut| cut.scryfall_data_id);
@@ -684,10 +685,12 @@ impl State {
             .count()
     }
 
-    /// Whether the deck holds the printing `id` now.
+    /// Whether the board the pile deals holds the printing `id` now. A card moved to another
+    /// board is as gone as one removed: the pile would never deal it.
     fn in_deck(&self, id: Uuid) -> bool {
+        let board = self.pile.board();
         let mut entries = self.pile.entries().iter();
-        entries.any(|e| e.card.scryfall_data.id == id)
+        entries.any(|e| e.card.scryfall_data.id == id && board.holds(e.deck_card.board))
     }
 
     /// The count beside the title, the card on top's place and how many cuts there are: `None`

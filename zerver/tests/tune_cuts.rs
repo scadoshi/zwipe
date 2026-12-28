@@ -27,7 +27,7 @@ use zwipe::outbound::scripted_advisor::{Scripted, ScriptedAdvisor, pieces};
 use zwipe::outbound::sqlx::postgres::Postgres;
 use zwipe_core::http::paths::{
     TUNE_STATUS_ROUTE, create_deck_card_route, delete_deck_card_route, tune_cuts_route,
-    tune_run_events_route, tune_run_route,
+    tune_run_events_route, tune_run_route, update_deck_card_route,
 };
 
 const COMMANDER: &str = "Isshin, Two Heavens as One";
@@ -216,6 +216,23 @@ impl Tune {
             .send(Method::DELETE, &route, None, Some(token))
             .await;
         assert!(status.is_success(), "remove {name}: {status} {body}");
+    }
+
+    async fn move_to(&self, token: &str, deck_id: Uuid, name: &str, board: &str) {
+        let route = update_deck_card_route(deck_id, self.id(name));
+        let (status, body) = self
+            .app
+            .send(
+                Method::PATCH,
+                &route,
+                Some(json!({"board": board})),
+                Some(token),
+            )
+            .await;
+        assert!(
+            status.is_success(),
+            "move {name} to {board}: {status} {body}"
+        );
     }
 
     /// Scripts one run: the first pass proposing `cuts`, the second passing every name in
@@ -1161,6 +1178,36 @@ async fn a_deck_short_only_its_runs_own_cuts_is_served_that_run(pool: PgPool) {
     tune.add(&token, deck_id, CHARGE).await;
     let (_, one_back) = tune.cuts(&token, deck_id).await;
     assert_eq!(one_back, saved, "one of them put back");
+
+    assert_eq!(tune.advisor.requests().len(), 2, "no model was asked again");
+    assert_eq!(tune.runs().await.len(), 1, "no run was stored");
+    assert_eq!(tune.status(&token).await["runs_left"], 2);
+}
+
+#[sqlx::test]
+async fn a_proposed_cut_moved_off_the_main_board_is_served_that_run(pool: PgPool) {
+    let tune = Tune::new(pool, default_limits()).await;
+    let (token, _) = tune.app.register_verified("tuner").await;
+    let (deck_id, run_id, cuts) = saved_cuts_of_charge_and_stone(&tune, &token).await;
+    let saved = json!({
+        "outcome": "cuts",
+        "run_id": run_id,
+        "cuts": cuts,
+        "runs_left": 2,
+        "fresh": false,
+    });
+
+    tune.move_to(&token, deck_id, CHARGE, "maybeboard").await;
+    let (_, on_maybe) = tune.cuts(&token, deck_id).await;
+    assert_eq!(on_maybe, saved, "one proposed cut on the maybeboard");
+
+    tune.move_to(&token, deck_id, STONE, "sideboard").await;
+    let (_, both_off) = tune.cuts(&token, deck_id).await;
+    assert_eq!(both_off, saved, "every proposed cut off the main board");
+
+    tune.move_to(&token, deck_id, CHARGE, "deck").await;
+    let (_, one_back) = tune.cuts(&token, deck_id).await;
+    assert_eq!(one_back, saved, "one of them moved back");
 
     assert_eq!(tune.advisor.requests().len(), 2, "no model was asked again");
     assert_eq!(tune.runs().await.len(), 1, "no run was stored");

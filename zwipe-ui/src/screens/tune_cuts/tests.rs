@@ -1,5 +1,5 @@
 use chrono::Utc;
-use zwipe_core::domain::deck::Deck;
+use zwipe_core::domain::deck::{Board, Deck};
 use zwipe_core::http::contracts::tune::TuneChart;
 
 use super::*;
@@ -502,6 +502,73 @@ fn a_saved_list_goes_on_with_the_cuts_whose_cards_are_still_in_the_deck() {
 fn a_saved_list_with_every_card_gone_shows_the_end() {
     let then = deck_of(&["Ant", "Bat", "Cat"]);
     let now = without(&then, &["Ant", "Bat"]);
+    let state = with_saved_from(&then, &now, &["Ant", "Bat"]);
+    assert_eq!(state.view(), View::End { cut: 2 });
+    assert_eq!(state.count(), None);
+    assert_eq!(state.parked(), None, "nothing is left to pick up");
+}
+
+/// `built` with its cards `names` moved to the maybeboard.
+fn with_on_maybeboard(built: &Deck, names: &[&str]) -> Deck {
+    let mut moved = built.clone();
+    for entry in &mut moved.entries {
+        if names.contains(&entry.card.scryfall_data.name.as_str()) {
+            entry.deck_card.board = Board::Maybeboard;
+        }
+    }
+    moved
+}
+
+#[test]
+fn a_first_cut_moved_to_the_maybeboard_is_gone_and_the_list_goes_on() {
+    let then = deck_of(&["Ant", "Bat", "Cat", "Dog", "Eel"]);
+    let now = with_on_maybeboard(&then, &["Ant"]);
+    let mut state = with_saved_from(&then, &now, &["Ant", "Bat", "Cat", "Dog"]);
+    assert_eq!(
+        top(&state).as_deref(),
+        Some("Bat"),
+        "Ant is off the main board"
+    );
+    assert_eq!(state.count(), Some((1, 3)));
+
+    for (at, name) in [(2, "Cat"), (3, "Dog")] {
+        drop(state.update(Action::Keep));
+        assert_eq!(top(&state).as_deref(), Some(name));
+        assert_eq!(state.count(), Some((at, 3)));
+    }
+    drop(state.update(Action::Keep));
+    assert_eq!(
+        state.view(),
+        View::End { cut: 1 },
+        "a card off the main board counts as one removed does"
+    );
+}
+
+#[test]
+fn a_middle_cut_moved_to_the_maybeboard_is_passed_over() {
+    let then = deck_of(&["Ant", "Bat", "Cat", "Dog", "Eel"]);
+    let now = with_on_maybeboard(&then, &["Bat"]);
+    let mut state = with_saved_from(&then, &now, &["Ant", "Bat", "Cat", "Dog"]);
+    let mut seen = Vec::new();
+    while let Some(name) = top(&state) {
+        seen.push((name, state.count()));
+        drop(state.update(Action::Keep));
+    }
+    assert_eq!(
+        seen,
+        [
+            ("Ant".to_owned(), Some((1, 3))),
+            ("Cat".to_owned(), Some((2, 3))),
+            ("Dog".to_owned(), Some((3, 3))),
+        ]
+    );
+    assert_eq!(state.view(), View::End { cut: 1 });
+}
+
+#[test]
+fn a_saved_list_with_every_card_on_the_maybeboard_shows_the_end() {
+    let then = deck_of(&["Ant", "Bat", "Cat"]);
+    let now = with_on_maybeboard(&then, &["Ant", "Bat"]);
     let state = with_saved_from(&then, &now, &["Ant", "Bat"]);
     assert_eq!(state.view(), View::End { cut: 2 });
     assert_eq!(state.count(), None);
