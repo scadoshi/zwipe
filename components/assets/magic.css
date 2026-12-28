@@ -2188,8 +2188,9 @@ button.set-chip:focus-visible {
 }
 
 /* The compact button: a chip tall at a chip's text size, its corner scaled
-   to that height, answering a press 44px across. */
-.otag-examples-btn {
+   to that height, answering a press 44px across. A tag's Examples, and the
+   button after a screen's title (Decks' Create deck) with its ghost. */
+:is(.otag-examples-btn, .screen-title > .btn-action) {
     --control-h: var(--chip-h);
     --chip-radius: min(var(--panel-radius), calc(var(--control-h) * 14 / 36 * var(--corner-scale, 1)));
     position: relative;
@@ -2199,7 +2200,7 @@ button.set-chip:focus-visible {
     font-size: 0.75rem;
 }
 
-.otag-examples-btn::after {
+:is(.otag-examples-btn, .screen-title > button.btn-action)::after {
     content: "";
     position: absolute;
     top: 50%;
