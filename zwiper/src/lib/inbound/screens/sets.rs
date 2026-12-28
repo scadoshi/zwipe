@@ -3,10 +3,10 @@
 //! The Sets page lists every set newest first by year, from the app's catalog cache, and is open signed out. A set's page shows its cards in the card results grid in collector number order, with the dock's funnel opening the card filter; a card tapped opens swipe mode (`?swipe=1`) on it to go through the set one card at a time, Back returning to the grid, where the dock carries Send to and the details eye. A set's page is open signed out too, Send to asking for a login. Back to it finds its cards, filter and place as they were.
 
 use components::hint::ContentHintDialog;
-use components::results_place::{self, use_results_scroll};
+use components::results_place::{self, use_grid_place};
 use components::{
     DockFilter, ScreenTitle, SendTo, SetCardsGrid, SetFacts, SetFactsGhost, SetList, SetTitleGhost,
-    Toasts, use_kept, use_set_page_chips, use_toast,
+    Toasts, use_kept, use_kept_scroll, use_set_page_chips, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -31,6 +31,9 @@ use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::ui_toast;
 use crate::inbound::router::Router;
 
+/// An anchor inside the box the Sets list scrolls in.
+const LIST_SCROLLERS: [&str; 1] = [".set-list"];
+
 /// `/sets`: every set, newest first by year.
 #[component]
 pub fn Sets() -> Element {
@@ -54,6 +57,9 @@ pub fn Sets() -> Element {
         }
     };
     use_hook(move || dispatch(set_list::Action::Load));
+    // Back from a set finds the list scrolled where it was.
+    let listed = use_memo(move || matches!(Catalog::from(&*cache.0.read()), Catalog::Loaded(_)));
+    use_kept_scroll("set-list scroll", &LIST_SCROLLERS, listed.into());
 
     let body = model
         .read()
@@ -187,8 +193,8 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     );
 
     // Back to the page finds the cards it kept, scrolled where they were; another set starts fresh.
-    let mut scroll = use_kept("set-cards scroll", || 0.0_f64);
-    use_results_scroll(Callback::new(move |y: f64| scroll.set(y)));
+    let scroll = use_kept("set-cards scroll", || 0.0_f64);
+    use_grid_place(scroll, swiping);
     use_effect(use_reactive!(|code| {
         if driver.model.peek().code().eq_ignore_ascii_case(&code) {
             results_place::restore_place(*scroll.peek());
