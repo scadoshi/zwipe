@@ -105,6 +105,7 @@ pub fn DeckList() -> Element {
                     c.fetch_deck_profiles(&s).await
                 })
                 .await
+                .inspect(|decks| components::known_decks::learn(decks))
         });
 
     let listed = use_memo(move || matches!(&*decks.read(), Some(Ok(_))));

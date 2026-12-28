@@ -18,7 +18,8 @@ use std::iter;
 
 use components::icons::EditIcon;
 use components::{
-    ScreenLoadFailed, TOAST_NORMAL, TOAST_QUICK, spawn_write, use_back_online, use_mounted,
+    KnownDeck, ScreenLoadFailed, TOAST_NORMAL, TOAST_QUICK, spawn_write, use_back_online,
+    use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -152,6 +153,7 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
             return;
         };
         last_profile.set(Some(loaded.clone()));
+        components::known_decks::learn([loaded]);
         if *seeded_for.peek() == Some(loaded.id) {
             share_token.set(loaded.share_token);
             return;
@@ -318,8 +320,13 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
     let failed = cards_failed() || matches!(loaded_profile, Some(Err(())));
     // Clone and Share wait for the deck: Clone's name and Share's link come from its profile.
     let profile_loaded = matches!(loaded_profile, Some(Ok(_)));
-    let holds_featured =
-        deck_cards::holds_featured(loaded_profile.as_ref().and_then(|r| r.as_ref().ok()), None);
+    // What a list or an earlier visit read of the deck shapes the page until the deck is in.
+    let user = session.peek().as_ref().map(|s| s.user.id);
+    let known = components::known_decks::known(deck_id, user);
+    let holds_featured = known.as_ref().map_or_else(
+        || deck_cards::holds_featured(loaded_profile.as_ref().and_then(|r| r.as_ref().ok()), None),
+        KnownDeck::holds_featured,
+    );
     let clone_name = loaded_profile
         .as_ref()
         .and_then(|r| r.as_ref().ok())
@@ -373,6 +380,7 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
                             deck_view: DeckView::of_route(view),
                             profile_loaded,
                             holds_featured,
+                            known,
                             on_view,
                             on_leave,
                             // The deck's own action; Share, Buy and Clone are in the head's menu.

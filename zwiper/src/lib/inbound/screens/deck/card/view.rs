@@ -883,6 +883,20 @@ pub fn View(deck_id: Uuid) -> Element {
             kept_place.set(Some(place));
         }
     });
+    // The cards it features are noted, so the next opening holds their place as they are.
+    use_effect(move || {
+        let model = driver.model.read();
+        if model.is_loaded() {
+            if let Some(profile) = model.profile() {
+                components::known_decks::learn([profile]);
+            }
+            let names = model.featured().into_iter();
+            components::known_decks::learn_featured(
+                deck_id,
+                names.map(|(card, _)| card.scryfall_data.name).collect(),
+            );
+        }
+    });
     let ready = use_memo(move || driver.model.read().is_loaded());
     components::use_kept_scroll("deck scroll", &DECK_SCROLLERS, ready.into());
 
@@ -1041,10 +1055,21 @@ pub fn View(deck_id: Uuid) -> Element {
         .into_iter()
         .map(|(card, role)| (card, role.to_string()))
         .collect();
-    let featured_ghost = deck_cards::holds_featured(
-        model.profile(),
-        model.is_loaded().then_some(featured_cards.len()),
+    // What a list or an earlier visit read of the deck shapes the page until the deck is in.
+    let user = session.peek().as_ref().map(|s| s.user.id);
+    let known = components::known_decks::known(deck_id, user).filter(|_| !model.is_loaded());
+    let featured_ghost = known.as_ref().map_or_else(
+        || {
+            deck_cards::holds_featured(
+                model.profile(),
+                model.is_loaded().then_some(featured_cards.len()),
+            )
+        },
+        components::KnownDeck::holds_featured,
     );
+    let ghost_names = known
+        .as_ref()
+        .map_or_default(components::KnownDeck::featured_names);
     let display = model.display(&filter);
     let group_by = model.group_by();
     let show_deck = model.board_on(Board::Deck);
@@ -1299,6 +1324,7 @@ pub fn View(deck_id: Uuid) -> Element {
                                     components::DeckViewSwitchGhost { shown: DeckView::Cards }
                                 }
                             },
+                            known,
                         }
                     }
 
@@ -1310,6 +1336,7 @@ pub fn View(deck_id: Uuid) -> Element {
                         loaded,
                         faces: Some(stack_faces),
                         ghost: featured_ghost,
+                        ghost_names,
                         // The first tap opens the card's details, as a click does on the web:
                         // nothing covers a featured card, so there is nothing to float clear
                         // first. A card no listed row has opens its image.

@@ -292,7 +292,10 @@ impl Driver {
                         .await
                 },
                 move |reply| match reply {
-                    Ok(_) => Action::Updated { ticket },
+                    Ok(saved) => {
+                        components::known_decks::learn([&saved]);
+                        Action::Updated { ticket }
+                    }
                     Err(e) => Self::save_failed(ticket, &e),
                 },
             ),

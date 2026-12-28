@@ -11,8 +11,8 @@
 
 use components::icons::{DockIcon, EditIcon, MINUS, PLUS, UNDO};
 use components::{
-    DeckFacts, DeckMoreActions, DeckRowHost, DeckTargetsDrawer, MoreMenu, PickedCopy, Targets,
-    TargetsSave, use_stack_details, use_targets_editor,
+    DeckFacts, DeckMoreActions, DeckRowHost, DeckTargetsDrawer, KnownDeck, MoreMenu, PickedCopy,
+    Targets, TargetsSave, use_stack_details, use_targets_editor,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -71,8 +71,10 @@ pub fn DeckWidePage(
     profile_dock: Element,
     // Whether the deck's profile has loaded, which the menu's Share and Clone wait for.
     profile_loaded: bool,
-    // Whether shapes hold the featured strip's place until the deck is in.
+    // Whether shapes hold the featured cards' place until the deck is in, and the deck as last
+    // read, which sizes the head's shapes.
     holds_featured: bool,
+    known: Option<KnownDeck>,
 ) -> Element {
     let navigator = use_navigator();
     let DeckDialogs {
@@ -233,6 +235,15 @@ pub fn DeckWidePage(
             .map(|e| e.card.clone())
             .collect::<Vec<_>>(),
     );
+    let names: Vec<String> = featured
+        .iter()
+        .map(|(card, _)| card.scryfall_data.name.clone())
+        .collect();
+    use_effect(use_reactive!(|names| {
+        if loaded() {
+            components::known_decks::learn_featured(deck_id, names);
+        }
+    }));
     let undo_ready = !undo.read().is_empty(deck_id);
 
     // The owner's facts, stats and warnings follow the cards as edited here;
@@ -299,6 +310,7 @@ pub fn DeckWidePage(
             facts,
             featured,
             holds_featured,
+            known,
             format,
             listing: listing(),
             meta: meta(),

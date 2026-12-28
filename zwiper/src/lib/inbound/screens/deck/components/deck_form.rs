@@ -186,7 +186,10 @@ impl Driver {
                         })
                         .await;
                     self.dispatch(match reply {
-                        Ok(_) => Action::Updated { ticket },
+                        Ok(saved) => {
+                            components::known_decks::learn([&saved]);
+                            Action::Updated { ticket }
+                        }
                         Err(e) if e.is_deck_name_taken() => Action::NameTaken { ticket },
                         Err(_) => Action::Failed { ticket },
                     });

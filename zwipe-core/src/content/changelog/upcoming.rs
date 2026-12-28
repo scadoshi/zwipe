@@ -110,7 +110,7 @@ pub const UPCOMING: &[Release] = &[
             "A screen that can't load says so in a bold heading in the middle of the page, with a wide Retry under it",
             "Leaving a screen while one of its dialogs is open closes the dialog instead of crashing the app",
             "Activity's loading screen has the same shape as the page that replaces it",
-            "Opening a deck on a phone, what's under its name and commander moves little or not at all as it loads",
+            "Opening a deck, what's under its name and commander moves little or not at all as it loads, with no gap left for a commander it doesn't have",
             "A set's page, on zwipe.net too, no longer shows the set's code before its name, shifts its cards as the name loads or moves its Filter button as the cards do",
         ],
     },

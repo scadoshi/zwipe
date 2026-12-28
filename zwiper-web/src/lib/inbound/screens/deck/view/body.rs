@@ -19,9 +19,9 @@ use components::screen_return::{UNDER_LAYER, replay_entrances, use_screen_return
 use components::{
     CART, Chip, DECK_SIDE_PX, DeckCardsView, DeckControls, DeckEditActions, DeckFacts,
     DeckFeatured, DeckHead, DeckPage, DeckRowHost, DeckStackDrawer, DeckStats, DeckViewSwitch,
-    DeckViewSwitchGhost, DockFilter, FeaturedCard, GroupBuyDialog, HoverStackHost, StackDetails,
-    StoreDialog, Targets, deck_sections, use_group_buy, use_hover_stack, use_layer_presence,
-    use_min_width, use_stack_details_sync, use_wide_crossing,
+    DeckViewSwitchGhost, DockFilter, FeaturedCard, GroupBuyDialog, HoverStackHost, KnownDeck,
+    StackDetails, StoreDialog, Targets, deck_sections, use_group_buy, use_hover_stack,
+    use_layer_presence, use_min_width, use_stack_details_sync, use_wide_crossing,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -73,10 +73,11 @@ pub(crate) fn DeckPageBody(
     #[props(default)] head_menu: Option<Element>,
     // The head's facts; the head is a ghost without them.
     facts: Option<DeckFacts>,
-    // The featured cards with their roles, and whether the strip's shapes hold their place below
-    // the breakpoint until the deck is in.
+    // The featured cards with their roles, whether shapes hold their place until the deck is in,
+    // and the deck as last read, which sizes the head's shapes.
     featured: Vec<(Card, &'static str)>,
     #[props(default = true)] holds_featured: bool,
+    #[props(default)] known: Option<KnownDeck>,
     // The deck's format, which orders the groups.
     format: Option<Format>,
     // The rows as listed, and each card's quantity, board and star.
@@ -307,6 +308,7 @@ pub(crate) fn DeckPageBody(
         .map(|(card, role)| (card.clone(), role.to_string()))
         .collect();
     let has_facts = facts.is_some();
+    let featured_names = known.as_ref().map_or_default(KnownDeck::featured_names);
     // The head with its more options menu, or without it. The menu's popout goes by its id, so
     // while the Cards layer covers the page only the layer's head carries the menu.
     let head_with = move |menu: Option<Element>| -> Element {
@@ -332,6 +334,7 @@ pub(crate) fn DeckPageBody(
                     switch: split.then(|| rsx! {
                         DeckViewSwitchGhost { shown }
                     }),
+                    known: known.clone(),
                 }
             }
         }
@@ -339,7 +342,9 @@ pub(crate) fn DeckPageBody(
     // The wide page's featured cards, atop its main column.
     let featured_row: Element = rsx! {
         if !has_facts {
-            components::FeaturedRowGhost {}
+            if holds_featured {
+                components::FeaturedRowGhost { names: featured_names }
+            }
         } else if !featured.is_empty() {
             DeckFeatured { featured_class: featured_class.to_string(),
                 for (card, role) in featured.iter().cloned() {

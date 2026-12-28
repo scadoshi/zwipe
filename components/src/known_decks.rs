@@ -1,0 +1,171 @@
+//! What the app already knows about a deck before its page loads, so the page's loading shape is
+//! the deck's own: each deck's profile as a list, a save or its page last read it, and the cards
+//! its page last featured. Kept in memory for the session.
+
+use std::collections::HashMap;
+
+use dioxus::prelude::*;
+use uuid::Uuid;
+use zwipe_core::domain::deck::DeckProfile;
+use zwipe_ui::screens::deck_cards;
+
+/// The decks read so far.
+static KNOWN: GlobalSignal<Known> = Signal::global(Known::default);
+
+/// A deck as last read.
+#[derive(Debug, Clone, PartialEq)]
+pub struct KnownDeck {
+    /// The deck's profile.
+    pub profile: DeckProfile,
+    /// The names of the cards its page featured, `None` until the page has shown them.
+    featured: Option<Vec<String>>,
+}
+
+impl KnownDeck {
+    /// Whether the deck's page holds the featured cards' place while it loads: as its page last
+    /// showed them, else when the deck has a command zone card.
+    #[must_use]
+    pub fn holds_featured(&self) -> bool {
+        deck_cards::holds_featured(Some(&self.profile), self.featured.as_ref().map(Vec::len))
+    }
+
+    /// The names under the featured cards, each a card's front, in the strip's order: as the page
+    /// last showed them, else the command zone's.
+    #[must_use]
+    pub fn featured_names(&self) -> Vec<String> {
+        let zone = || {
+            let p = &self.profile;
+            [
+                &p.commander_name,
+                &p.signature_spell_name,
+                &p.partner_commander_name,
+                &p.background_name,
+            ]
+            .into_iter()
+            .flatten()
+            .cloned()
+            .collect()
+        };
+        self.featured
+            .clone()
+            .unwrap_or_else(zone)
+            .iter()
+            .map(|name| name.split(" // ").next().unwrap_or(name).to_owned())
+            .collect()
+    }
+}
+
+/// The decks read so far, by id.
+#[derive(Debug, Default)]
+struct Known(HashMap<Uuid, KnownDeck>);
+
+impl Known {
+    /// Takes `profile` in place of the one held. The featured names go when the command zone
+    /// changed, and a price the reply leaves out stays as last read.
+    fn learn(&mut self, profile: &DeckProfile) {
+        let mut profile = profile.clone();
+        let mut featured = None;
+        if let Some(held) = self.0.remove(&profile.id) {
+            let last = held.profile;
+            if deck_cards::zone_requests(&last) == deck_cards::zone_requests(&profile) {
+                featured = held.featured;
+            }
+            profile.total_price_usd = profile.total_price_usd.or(last.total_price_usd);
+            profile.total_price_eur = profile.total_price_eur.or(last.total_price_eur);
+            profile.total_price_tix = profile.total_price_tix.or(last.total_price_tix);
+        }
+        self.0.insert(profile.id, KnownDeck { profile, featured });
+    }
+
+    /// The deck `id` when it is `user`'s own.
+    fn of(&self, id: Uuid, user: Uuid) -> Option<KnownDeck> {
+        self.0
+            .get(&id)
+            .filter(|deck| deck.profile.user_id == user)
+            .cloned()
+    }
+}
+
+/// Notes each of `decks` as a deck list, a save or the deck's own page read it.
+pub fn learn<'deck>(decks: impl IntoIterator<Item = &'deck DeckProfile>) {
+    let mut known = KNOWN.write();
+    for deck in decks {
+        known.learn(deck);
+    }
+}
+
+/// Notes the `names` of the cards the page of deck `id` features.
+pub fn learn_featured(id: Uuid, names: Vec<String>) {
+    if let Some(deck) = KNOWN.write().0.get_mut(&id) {
+        deck.featured = Some(names);
+    }
+}
+
+/// The deck `id` as last read, when it is `user`'s own.
+#[must_use]
+pub fn known(id: Uuid, user: Option<Uuid>) -> Option<KnownDeck> {
+    KNOWN.peek().of(id, user?)
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+
+    /// A deck of the user `user`, 40 of 100 cards at $12.50, led by a double-faced commander.
+    pub(crate) fn deck(user: Uuid) -> KnownDeck {
+        let profile = serde_json::from_value(serde_json::json!({
+            "id": Uuid::new_v4(), "name": "Sai Thopters", "user_id": user,
+            "commander_id": Uuid::new_v4(), "commander_name": "Sai, Master Thopterist // Sai",
+            "format": "commander", "card_count": 40, "total_price_usd": 12.5
+        }))
+        .expect("a deck's profile");
+        KnownDeck {
+            profile,
+            featured: None,
+        }
+    }
+
+    #[test]
+    fn a_deck_holds_the_featured_place_by_its_zone_until_its_page_has_shown() {
+        let user = Uuid::new_v4();
+        let mut known = Known::default();
+        let mut bare = deck(user).profile;
+        bare.commander_id = None;
+        bare.commander_name = None;
+        known.learn(&bare);
+        let held = known.of(bare.id, user).expect("known");
+        assert!(!held.holds_featured(), "nothing to feature");
+        known.0.get_mut(&bare.id).expect("held").featured = Some(vec!["Sol Ring".to_owned()]);
+        let held = known.of(bare.id, user).expect("known");
+        assert!(held.holds_featured(), "an MVP the page showed");
+        assert_eq!(held.featured_names(), ["Sol Ring"]);
+    }
+
+    #[test]
+    fn a_new_command_zone_drops_the_featured_names_and_a_missing_price_stays() {
+        let user = Uuid::new_v4();
+        let mut known = Known::default();
+        let mut profile = deck(user).profile;
+        known.learn(&profile);
+        known.0.get_mut(&profile.id).expect("held").featured = Some(Vec::new());
+        profile.total_price_usd = None;
+        known.learn(&profile);
+        let held = known.of(profile.id, user).expect("known");
+        assert_eq!(held.profile.total_price_usd, Some(12.5));
+        assert!(!held.holds_featured(), "the page showed none");
+        profile.commander_id = Some(Uuid::new_v4());
+        known.learn(&profile);
+        let held = known.of(profile.id, user).expect("known");
+        assert!(held.holds_featured());
+        assert_eq!(held.featured_names(), ["Sai, Master Thopterist"]);
+    }
+
+    #[test]
+    fn only_the_deck_s_owner_is_told_of_it() {
+        let user = Uuid::new_v4();
+        let mut known = Known::default();
+        let profile = deck(user).profile;
+        known.learn(&profile);
+        assert!(known.of(profile.id, Uuid::new_v4()).is_none());
+    }
+}

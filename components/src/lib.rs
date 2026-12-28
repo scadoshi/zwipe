@@ -140,6 +140,7 @@ mod kept;
 mod kept_scroll;
 pub mod keys;
 mod keyword_chips;
+pub mod known_decks;
 mod layer_presence;
 mod leave_prompt;
 pub mod list_end;
@@ -293,7 +294,7 @@ pub use deck_form::{
     TargetsSave, use_targets_editor,
 };
 pub use deck_group::DeckGroupSection;
-pub use deck_head_ghost::{DeckHeadGhost, FeaturedRowGhost, GhostWords};
+pub use deck_head_ghost::{DeckHeadGhost, FeaturedRowGhost, GhostPhrase, GhostWords};
 pub use deck_hover_keys::{DeckHoverKeys, use_deck_hover_keys};
 pub use deck_list_controls::DeckListControls;
 pub use deck_list_create::CreateDeckButton;
@@ -342,6 +343,7 @@ pub use import_drawer::ImportDrawer;
 pub use kept::{KeptChips, KeptHistory, use_kept, use_kept_if, use_kept_open};
 pub use kept_scroll::use_kept_scroll;
 pub use keyword_chips::{KeywordChips, KeywordReminders};
+pub use known_decks::KnownDeck;
 pub use layer_presence::{LAYER_OUT, LayerPresence, use_layer_presence};
 pub use leave_prompt::{LeaveCopy, LeavePrompt};
 pub use list_more::{ListMore, ends_list_more_leave};

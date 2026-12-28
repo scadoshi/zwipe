@@ -365,6 +365,7 @@ impl Driver {
                 .await
             {
                 Some(decks) => {
+                    components::known_decks::learn(&decks);
                     cache.set(Some(CachedDecks {
                         user_id,
                         decks: decks.clone(),

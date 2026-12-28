@@ -3,10 +3,12 @@
 
 use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::deck::DeckProfile;
 
-use crate::GhostText;
-use crate::deck_page::use_deck_head_tail_wrap;
+use crate::deck_page::{DeckFacts, use_deck_head_tail_wrap};
 use crate::featured_strip::FeaturedStrip;
+use crate::known_decks::KnownDeck;
+use crate::{GhostText, deck_entry};
 
 /// The word widths, in ch, a [`GhostWords`] cycles through.
 const GHOST_WORD_CHARS: [u16; 9] = [5, 3, 7, 4, 6, 2, 8, 4, 5];
@@ -32,6 +34,17 @@ pub fn GhostWords(chars: u16) -> Element {
     }
 }
 
+/// `text`'s own shape: a bar as wide as each of its words, wrapping where the words would.
+#[component]
+pub fn GhostPhrase(text: String) -> Element {
+    rsx! {
+        for (i, word) in text.split_whitespace().enumerate() {
+            GhostText { key: "{i}", chars: u16::try_from(word.chars().count()).unwrap_or(u16::MAX) }
+            " "
+        }
+    }
+}
+
 /// The phone head's name ghost, in characters: a name that leaves room on its line for the `?`
 /// and dots after it.
 const PHONE_TITLE_CHARS: u16 = 15;
@@ -49,6 +62,36 @@ const FACT_GHOSTS: [(&str, u16); 4] = [
     ("stat-chip stat-chip-money", 7),
 ];
 
+/// The chips `profile`'s own facts take, each a class and its text: its count, format, power
+/// level, command zone, tags and price, and one warning when the count is off its format's size.
+fn known_facts(profile: &DeckProfile) -> Vec<(&'static str, String)> {
+    let currency = profile.price_target_currency.unwrap_or_default();
+    let facts = DeckFacts::of_profile(profile, None, currency);
+    let muted = "stat-chip stat-chip-muted";
+    let mut chips = vec![(
+        deck_entry::count_class(facts.off_size),
+        zwipe_ui::deck::count_toward_size(facts.format, facts.cards),
+    )];
+    chips.extend(facts.format.map(|f| (muted, f.display_name().to_owned())));
+    chips.extend(
+        facts
+            .power_level
+            .map(|p| (muted, p.display_name().to_owned())),
+    );
+    let zone = facts.zone_names.into_iter();
+    chips.extend(zone.map(|name| ("stat-chip stat-chip-zone", name)));
+    chips.extend(facts.tags.into_iter().map(|tag| (muted, tag)));
+    chips.extend(facts.other_tags.into_iter().map(|tag| ("stat-chip", tag)));
+    let price = zwipe_ui::deck::price_label(profile);
+    chips.extend(price.map(|price| ("stat-chip stat-chip-money", price)));
+    let warning = facts
+        .off_size
+        .then(|| zwipe_ui::deck::warnings_label(1))
+        .flatten();
+    chips.extend(warning.map(|line| ("stat-chip stat-chip-warning", line)));
+    chips
+}
+
 /// The featured cards' ghosts, each its name and role chips' widths: the commander and the MVP
 /// a commander deck shows, so on a phone they share the row at the size loaded cards take.
 const FEATURED_GHOSTS: [(u16, u16); 2] = [(15, 9), (13, 3)];
@@ -59,11 +102,14 @@ const FEATURED_GHOSTS: [(u16, u16); 2] = [(15, 9), (13, 3)];
 /// cards are the strip's own ghost under the head, three cards from the row's left at the
 /// strip's height, which holds one row however many cards the deck features. Without `featured` there are no featured cards.
 /// `switch` sits between the head and the strip, where the loaded page puts its view switch.
+/// With the deck `known` from a list or an earlier visit, the name, the chips and the featured
+/// cards' names take that deck's own shape, so nothing under them moves as the deck lands.
 #[component]
 pub fn DeckHeadGhost(
     phone: bool,
     #[props(default = true)] featured: bool,
     #[props(default)] switch: Option<Element>,
+    #[props(default)] known: Option<KnownDeck>,
 ) -> Element {
     use_deck_head_tail_wrap();
     let title_chars = if phone {
@@ -71,6 +117,7 @@ pub fn DeckHeadGhost(
     } else {
         WIDE_TITLE_CHARS
     };
+    let names = known.as_ref().map_or_default(KnownDeck::featured_names);
     rsx! {
         div { class: "deck-head",
             div { class: "deck-head-text",
@@ -78,7 +125,13 @@ pub fn DeckHeadGhost(
                     // The loaded name's own boxes: its words, then the `?` and dots as one unit
                     // that wraps where the loaded tail would.
                     div { class: "deck-head-name",
-                        div { class: "deck-head-title", GhostWords { chars: title_chars } }
+                        div { class: "deck-head-title",
+                            if let Some(known) = &known {
+                                GhostPhrase { text: known.profile.name.to_string() }
+                            } else {
+                                GhostWords { chars: title_chars }
+                            }
+                        }
                         wbr {}
                         div { class: "deck-head-name-tail",
                             span { class: "info-button ghost-box", "?" }
@@ -87,26 +140,33 @@ pub fn DeckHeadGhost(
                     }
                 }
                 div { class: "deck-head-meta",
-                    for (i, (class, chars)) in FACT_GHOSTS.into_iter().enumerate() {
-                        span { key: "{i}", class: "{class} ghost-box", GhostText { chars } }
+                    if let Some(known) = &known {
+                        for (i, (class, text)) in known_facts(&known.profile).into_iter().enumerate() {
+                            span { key: "{i}", class: "{class} ghost-box", GhostPhrase { text } }
+                        }
+                    } else {
+                        for (i, (class, chars)) in FACT_GHOSTS.into_iter().enumerate() {
+                            span { key: "{i}", class: "{class} ghost-box", GhostText { chars } }
+                        }
                     }
                 }
             }
             if !phone && featured {
-                FeaturedRowGhost {}
+                FeaturedRowGhost { names: names.clone() }
             }
         }
         {switch}
         if phone && featured {
-            FeaturedStrip { cards: Vec::new(), loaded: false, ghost: true, on_tap: move |_: Card| {} }
+            FeaturedStrip { cards: Vec::new(), loaded: false, ghost: true, ghost_names: names, on_tap: move |_: Card| {} }
         }
     }
 }
 
 /// The wide page's featured row while the deck loads: the commander's and the MVP's cards with
-/// their name and role chips, in the loaded row's own elements.
+/// their name and role chips, in the loaded row's own elements. The first cards take `names`, the
+/// deck's own where they are known.
 #[component]
-pub fn FeaturedRowGhost() -> Element {
+pub fn FeaturedRowGhost(#[props(default)] names: Vec<String>) -> Element {
     rsx! {
         div { class: "deck-head-featured",
             for (i, (name, role)) in FEATURED_GHOSTS.into_iter().enumerate() {
@@ -115,7 +175,13 @@ pub fn FeaturedRowGhost() -> Element {
                         div { class: "skeleton-bar deck-head-card-ghost" }
                     }
                     div { class: "deck-head-card-chips",
-                        span { class: "stat-chip deck-head-card-name ghost-box", GhostText { chars: name } }
+                        span { class: "stat-chip deck-head-card-name ghost-box",
+                            if let Some(text) = names.get(i) {
+                                GhostPhrase { text: text.clone() }
+                            } else {
+                                GhostText { chars: name }
+                            }
+                        }
                         span { class: "stat-chip deck-head-card-role-zone ghost-box", GhostText { chars: role } }
                     }
                 }
@@ -238,5 +304,56 @@ mod head_tests {
         let html = render(|| rsx! { DeckHeadGhost { phone: false } });
         assert!(html.contains("deck-head-featured"), "{html}");
         assert!(!html.contains("deck-featured-row"), "{html}");
+    }
+
+    #[test]
+    fn a_known_deck_s_head_ghosts_its_own_words() {
+        let html = render(|| {
+            rsx! {
+                DeckHeadGhost {
+                    phone: true,
+                    known: crate::known_decks::tests::deck(uuid::Uuid::nil()),
+                }
+            }
+        });
+        for class in [
+            "stat-chip stat-chip-zone ghost-box",
+            "stat-chip stat-chip-money ghost-box",
+        ] {
+            assert_eq!(html.matches(class).count(), 1, "{class}: {html}");
+        }
+        // The count and its warning are both off the format's size.
+        let warnings = html.matches("stat-chip-warning ghost-box").count();
+        assert_eq!(warnings, 2, "{html}");
+        let strip = html
+            .find("featured-name deck-featured-name")
+            .and_then(|at| html.get(at..))
+            .unwrap_or_default();
+        let words = ["Sai,", "Master", "Thopterist"].map(|word| {
+            strip
+                .find(&format!("width: {}ch", word.len()))
+                .unwrap_or_else(|| panic!("{word}: {strip}"))
+        });
+        assert!(words.is_sorted(), "the commander's name, word by word");
+        assert!(!html.contains("Sai"), "shapes only, no text: {html}");
+    }
+
+    #[test]
+    fn known_facts_are_the_loaded_head_s_chips_in_their_order() {
+        let deck = crate::known_decks::tests::deck(uuid::Uuid::nil());
+        let texts: Vec<String> = known_facts(&deck.profile)
+            .into_iter()
+            .map(|(_, text)| text)
+            .collect();
+        assert_eq!(
+            texts,
+            [
+                "41/100 cards",
+                "Commander",
+                "Sai, Master Thopterist // Sai",
+                "$12.50",
+                "1 warning"
+            ]
+        );
     }
 }

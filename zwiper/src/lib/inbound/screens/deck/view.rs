@@ -924,6 +924,10 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                     switch: rsx! {
                                         components::DeckViewSwitchGhost { shown: DeckView::Profile }
                                     },
+                                    known: components::known_decks::known(
+                                        deck_id,
+                                        session.peek().as_ref().map(|s| s.user.id),
+                                    ),
                                 }
                                 DeckStats {
                                     stats: None,

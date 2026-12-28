@@ -109,7 +109,10 @@ impl Driver {
                         })
                         .await;
                     self.dispatch(match reply {
-                        Ok(decks) => Action::Loaded { ticket, decks },
+                        Ok(decks) => {
+                            components::known_decks::learn(&decks);
+                            Action::Loaded { ticket, decks }
+                        }
                         Err(_) => Action::Failed { ticket },
                     });
                 });
