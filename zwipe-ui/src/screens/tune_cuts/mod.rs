@@ -6,6 +6,9 @@
 //! model adds the run: asking for it, reading its progress until it ends, and telling the server
 //! what the player did with each cut. A cut can be swiped while later ones are still on their way.
 //! Nothing is asked of Tune until the deck is in, so a deck that can't load uses no run.
+//!
+//! A run left and come back to goes on as one read again would: a cut whose card left the main
+//! board in between is dropped from the list, and the swipes made before the leave stay for Undo.
 
 #[cfg(test)]
 mod tests;
@@ -24,7 +27,7 @@ use crate::generation::{Generation, Ticket};
 use crate::hint::{Block, HintContent, Role, Span};
 use crate::screens::remove_cards;
 use crate::screens::remove_cards::parked::ParkedRemove;
-use crate::stack::NO_CARDS_LEFT;
+use crate::stack::{NO_CARDS_LEFT, RemoveAction};
 
 /// The screen's title.
 pub const TITLE: &str = "Cuts";
@@ -366,6 +369,15 @@ enum Pending {
     Reading,
 }
 
+/// A parked place between [`Action::Open`] and the deck coming in.
+#[derive(Debug, Clone, PartialEq)]
+struct Returning {
+    /// How many of the shown cuts were decided at the leave.
+    decided: usize,
+    /// The pile's place with the swipes made before the leave.
+    pile: Option<Box<ParkedRemove>>,
+}
+
 /// The newest reading's progress numbers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Progress {
@@ -392,6 +404,12 @@ pub struct State {
     shown: Vec<Uuid>,
     /// How many cuts were decided on earlier visits whose swipes didn't come back with the pile.
     base: usize,
+    /// The place the visit came back to, held until the deck is in and the list can be checked
+    /// against it.
+    returning: Option<Returning>,
+    /// The cuts made before a leave whose card the deck still held when it was read on the way
+    /// back, the delete not having landed yet. Each stays cut: out of the pile and counted.
+    standing: Vec<Uuid>,
     /// The progress of a run that was read while it worked; `None` for a saved answer.
     progress: Option<Progress>,
     generation: Generation,
@@ -410,6 +428,7 @@ impl State {
     #[must_use = "the client performs the effects"]
     pub fn update(&mut self, action: Action) -> Vec<Effect> {
         let mut effects = self.apply(action);
+        effects.extend(self.come_back());
         effects.extend(self.start());
         self.deal();
         effects.retain(|effect| !is_remove_chrome(effect));
@@ -445,37 +464,107 @@ impl State {
                 self.record(card, TuneAction::More).into_iter().collect()
             }
             Action::Retry => self.retry(),
-            Action::Pile(action) => self.pile(*action),
+            Action::Pile(action) => {
+                let undo_taken = matches!(*action, remove_cards::Action::Taken { .. });
+                let effects = self.pile(*action);
+                if undo_taken {
+                    self.release_undone();
+                }
+                effects
+            }
         }
     }
 
     /// Starts the visit: the deck is fetched, and once it is in the cuts are asked for or a
-    /// parked run is read.
+    /// parked run is picked up and read.
     fn open(&mut self, deck_id: Uuid, parked: Option<Parked>) -> Vec<Effect> {
         *self = Self {
             deck_id: Some(deck_id),
             generation: self.generation,
             ..Self::default()
         };
-        let mut effects = self.pile(remove_cards::Action::Load {
-            deck_id,
-            filter: CardQueryBuilder::default(),
-        });
         if let Some(parked) = parked {
             self.run = Run::Running;
             self.run_id = Some(parked.run_id);
-            // The swipes that come back with the pile count as decided again there.
-            let swipes = parked.pile.as_ref().map_or(0, |pile| pile.history.len());
-            let decided = parked.decided.min(parked.shown.len());
-            self.base = decided.saturating_sub(swipes);
+            self.returning = Some(Returning {
+                decided: parked.decided.min(parked.shown.len()),
+                pile: parked.pile,
+            });
             self.shown = parked.shown;
-            if let Some(pile) = parked.pile {
-                effects.extend(self.pile(remove_cards::Action::Resume(pile)));
-            }
             self.pending = Pending::Reading;
         } else {
             self.pending = Pending::Cuts;
         }
+        self.pile(remove_cards::Action::Load {
+            deck_id,
+            filter: CardQueryBuilder::default(),
+        })
+    }
+
+    /// Picks the parked place up once the deck is in, as a list read again would stand: a cut
+    /// whose card has left the main board is dropped from the list, with its keep if it was
+    /// kept, so the count, the card on top and Undo all speak of cards the pile can deal. A cut
+    /// made before the leave stays whatever the deck says, since its own delete is why the card
+    /// is gone, or is still on its way.
+    fn come_back(&mut self) -> Vec<Effect> {
+        if matches!(
+            self.pile.status(),
+            remove_cards::Status::Loading | remove_cards::Status::Failed
+        ) {
+            return Vec::new();
+        }
+        let Some(Returning { decided, mut pile }) = self.returning.take() else {
+            return Vec::new();
+        };
+        let swipes = pile.as_mut().map(|pile| mem::take(&mut pile.history));
+        let mut swipes = swipes.unwrap_or_default().into_iter();
+        // The swipes are the newest decisions, one for each decided cut after the first `base`.
+        let base = decided.saturating_sub(swipes.len());
+        let shown = mem::take(&mut self.shown);
+        let mut still_decided = 0_usize;
+        let mut standing = Vec::new();
+        let mut dropped_keeps = Vec::new();
+        let mut history = Vec::with_capacity(swipes.len());
+        for (at, id) in shown.into_iter().enumerate() {
+            let on_board = self.in_deck(id);
+            let swipe = if (base..decided).contains(&at) {
+                swipes.next()
+            } else {
+                None
+            };
+            let stays = match &swipe {
+                Some(RemoveAction::Remove { .. }) => {
+                    if on_board {
+                        standing.push(id);
+                    }
+                    true
+                }
+                Some(RemoveAction::Keep) => {
+                    if !on_board {
+                        dropped_keeps.push(id);
+                    }
+                    on_board
+                }
+                Some(RemoveAction::MoveBoard { .. }) | None => on_board,
+            };
+            if !stays {
+                continue;
+            }
+            history.extend(swipe);
+            self.shown.push(id);
+            if at < decided {
+                still_decided = still_decided.saturating_add(1);
+            }
+        }
+        self.base = still_decided.saturating_sub(history.len());
+        self.standing = standing;
+        let mut effects = Vec::new();
+        if let Some(mut pile) = pile.filter(|_| !history.is_empty()) {
+            pile.history = history;
+            pile.kept.retain(|(_, id)| !dropped_keeps.contains(id));
+            effects.extend(self.pile(remove_cards::Action::Resume(pile)));
+        }
+        self.deal_shown();
         effects
     }
 
@@ -608,19 +697,38 @@ impl State {
         let top = self.shown.get(self.decided()).copied();
         let on_top = self.pile.current().map(|c| c.scryfall_data.id);
         if self.shown.len() != before || (top.is_some() && top != on_top) {
-            // Dealing asks the client for nothing.
-            drop(self.pile.update(remove_cards::Action::Deal {
-                only: self.shown.clone(),
-                top,
-            }));
+            self.deal_shown();
         }
+    }
+
+    /// Deals the pile the shown cuts with the first undecided one on top. A cut that stands
+    /// against the deck's rows is left out, so the pile can't deal a card already cut.
+    fn deal_shown(&mut self) {
+        let standing = &self.standing;
+        let shown = self.shown.iter().copied();
+        let only = shown.filter(|id| !standing.contains(id)).collect();
+        let top = self.shown.get(self.decided()).copied();
+        // Dealing asks the client for nothing.
+        drop(self.pile.update(remove_cards::Action::Deal { only, top }));
+    }
+
+    /// Lets go of a standing cut once its undo has gone through the pile, which by then has put
+    /// the card back on top or found the deck's row and left the pile alone. From here the card
+    /// is dealt as any other.
+    fn release_undone(&mut self) {
+        let decided = self.decided();
+        let shown = &self.shown;
+        self.standing
+            .retain(|id| shown.iter().take(decided).any(|cut| cut == id));
     }
 
     /// How many of the shown cuts are decided.
     fn decided(&self) -> usize {
-        self.base
-            .saturating_add(self.pile.swipes())
-            .min(self.shown.len())
+        let decided = match &self.returning {
+            Some(back) => back.decided,
+            None => self.base.saturating_add(self.pile.swipes()),
+        };
+        decided.min(self.shown.len())
     }
 
     fn decide(&mut self, swipe: remove_cards::Action, said: TuneAction) -> Vec<Effect> {
@@ -654,6 +762,8 @@ impl State {
         self.cuts.clear();
         self.shown.clear();
         self.base = 0;
+        self.returning = None;
+        self.standing.clear();
         self.run_id = None;
         self.progress = None;
         self.run = Run::Asking;
@@ -711,15 +821,16 @@ impl State {
         }
     }
 
-    /// How many of the run's cuts have left the main board: the decided ones, and the ones never
-    /// dealt because their card had gone before this visit.
+    /// How many of the run's cuts have left the main board: the decided ones, and the ones not
+    /// in the list because their card had gone before the deck was last read. A cut that stands
+    /// against the deck's rows counts as gone.
     fn cut_so_far(&self) -> usize {
         let decided = self.shown.iter().take(self.decided()).copied();
         let cuts = self.cuts.iter().map(|cut| cut.scryfall_data_id);
         let never_dealt = cuts.filter(|id| !self.shown.contains(id));
         decided
             .chain(never_dealt)
-            .filter(|id| !self.in_deck(*id))
+            .filter(|id| !self.in_deck(*id) || self.standing.contains(id))
             .count()
     }
 
@@ -846,13 +957,18 @@ impl State {
             Run::Done => self.decided() < self.shown.len(),
             Run::Asking | Run::Failed | Run::Stopped(_) => false,
         };
+        // Left again before the deck came in, the place is the one the visit came back to.
+        let pile = match &self.returning {
+            Some(back) => back.pile.clone(),
+            None => (self.pile.parked())
+                .filter(|pile| !pile.history.is_empty())
+                .map(Box::new),
+        };
         open.then(|| Parked {
             run_id,
             shown: self.shown.clone(),
             decided: self.decided(),
-            pile: (self.pile.parked())
-                .filter(|pile| !pile.history.is_empty())
-                .map(Box::new),
+            pile,
         })
     }
 }

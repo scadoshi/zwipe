@@ -725,6 +725,261 @@ fn a_parked_run_brings_its_swipes_back_for_undo() {
     assert!(!back.can_undo());
 }
 
+/// The screen `state` left and opened again on the deck as it is `now`, the run read again as
+/// done with the cuts `names` of `then`. No second run is asked for.
+fn back_in(state: &State, then: &Deck, now: &Deck, names: &[&str]) -> State {
+    let parked = state.parked().expect("a cut is still undecided");
+    let mut back = State::new();
+    let effects = back.update(Action::Open {
+        deck_id: then.deck_profile.id,
+        parked: Some(parked),
+    });
+    let loaded = load(&mut back, &effects, now);
+    assert!(
+        !(effects.iter().chain(&loaded)).any(|e| matches!(e, Effect::AskCuts { .. })),
+        "no second run is asked for: {effects:?} {loaded:?}"
+    );
+    drop(back.update(Action::Read {
+        ticket: run_ticket(&loaded),
+        run: Box::new(reading(
+            TuneRunState::Done,
+            TuneStage::Checking,
+            names.iter().map(|name| cut(then, name)).collect(),
+        )),
+    }));
+    back
+}
+
+/// Keeps every cut left and returns each card's name with the count it showed under.
+fn keep_the_rest(state: &mut State) -> Vec<(String, Option<(usize, usize)>)> {
+    let mut seen = Vec::new();
+    while let Some(name) = top(state) {
+        seen.push((name, state.count()));
+        drop(state.update(Action::Keep));
+    }
+    seen
+}
+
+#[test]
+fn a_parked_first_cut_moved_to_the_maybeboard_is_dropped_on_the_way_back() {
+    let then = deck_of(&["Ant", "Bat", "Cat", "Dog", "Eel"]);
+    let names = ["Ant", "Bat", "Cat", "Dog"];
+    let state = with_saved(&then, &names);
+    let now = with_on_maybeboard(&then, &["Ant"]);
+    let mut back = back_in(&state, &then, &now, &names);
+    assert_eq!(
+        keep_the_rest(&mut back),
+        [
+            ("Bat".to_owned(), Some((1, 3))),
+            ("Cat".to_owned(), Some((2, 3))),
+            ("Dog".to_owned(), Some((3, 3))),
+        ],
+        "Ant left the main board while the run was parked"
+    );
+    assert_eq!(back.view(), View::End { cut: 1 });
+}
+
+#[test]
+fn a_parked_first_cut_deleted_is_dropped_on_the_way_back() {
+    let then = deck_of(&["Ant", "Bat", "Cat", "Dog", "Eel"]);
+    let names = ["Ant", "Bat", "Cat", "Dog"];
+    let state = with_saved(&then, &names);
+    let mut back = back_in(&state, &then, &without(&then, &["Ant"]), &names);
+    assert_eq!(
+        keep_the_rest(&mut back),
+        [
+            ("Bat".to_owned(), Some((1, 3))),
+            ("Cat".to_owned(), Some((2, 3))),
+            ("Dog".to_owned(), Some((3, 3))),
+        ]
+    );
+    assert_eq!(back.view(), View::End { cut: 1 });
+}
+
+/// Ant kept, then the leave; Cat goes while away. The list goes on past Cat and the keep still
+/// undoes.
+#[test]
+fn a_parked_middle_cut_gone_is_passed_over_and_the_swipes_stay() {
+    let then = deck_of(&["Ant", "Bat", "Cat", "Dog", "Eel"]);
+    let names = ["Ant", "Bat", "Cat", "Dog"];
+    let mut state = with_saved(&then, &names);
+    drop(state.update(Action::Keep));
+    let mut back = back_in(&state, &then, &without(&then, &["Cat"]), &names);
+    assert_eq!(top(&back).as_deref(), Some("Bat"));
+    assert_eq!(back.count(), Some((2, 3)));
+    drop(back.update(Action::Keep));
+    assert_eq!(top(&back).as_deref(), Some("Dog"), "Cat is passed over");
+    assert_eq!(back.count(), Some((3, 3)));
+
+    drop(back.update(Action::Undo));
+    let undone = back.update(Action::Undo);
+    assert_eq!(
+        recorded(&undone),
+        [(id_of(&then, "Ant"), TuneAction::Undo)],
+        "the keep made before the leave is undone"
+    );
+    assert_eq!(top(&back).as_deref(), Some("Ant"));
+    assert_eq!(back.count(), Some((1, 3)));
+    assert!(!back.can_undo());
+}
+
+#[test]
+fn a_parked_list_with_every_card_gone_shows_the_end() {
+    let then = deck_of(&["Ant", "Bat", "Cat"]);
+    let names = ["Ant", "Bat"];
+    let state = with_saved(&then, &names);
+    let now = with_on_maybeboard(&without(&then, &["Ant"]), &["Bat"]);
+    let back = back_in(&state, &then, &now, &names);
+    assert_eq!(back.view(), View::End { cut: 2 });
+    assert_eq!(back.count(), None);
+    assert_eq!(back.parked(), None, "nothing is left to pick up");
+}
+
+/// Ant cut, then the leave; Bat goes while away. Undoing the cut brings Ant back to the head of
+/// a list that no longer holds Bat.
+#[test]
+fn a_cut_undone_after_another_card_went_returns_to_the_shorter_list() {
+    let then = deck_of(&["Ant", "Bat", "Cat", "Dog"]);
+    let names = ["Ant", "Bat", "Cat"];
+    let mut state = with_saved(&then, &names);
+    drop(state.update(Action::Cut));
+    let now = with_on_maybeboard(&without(&then, &["Ant"]), &["Bat"]);
+    let mut back = back_in(&state, &then, &now, &names);
+    assert_eq!(top(&back).as_deref(), Some("Cat"));
+    assert_eq!(back.count(), Some((2, 2)));
+
+    let undone = back.update(Action::Undo);
+    assert_eq!(recorded(&undone), [(id_of(&then, "Ant"), TuneAction::Undo)]);
+    let taken = back.update(Action::Pile(Box::new(remove_cards::Action::Taken {
+        ticket: pile_ticket(&undone),
+        taken: None,
+    })));
+    let restore = taken.iter().find_map(|e| match e {
+        Effect::Pile(remove_cards::Effect::RestoreDeckCard { ticket, .. }) => Some(*ticket),
+        Effect::Pile(_)
+        | Effect::AskCuts { .. }
+        | Effect::ReadRun { .. }
+        | Effect::Record { .. } => None,
+    });
+    let row = (then.entries.iter())
+        .find(|e| e.card.scryfall_data.name == "Ant")
+        .map(|e| e.deck_card.clone());
+    drop(
+        back.update(Action::Pile(Box::new(remove_cards::Action::Restored {
+            ticket: restore.expect("the undo puts the card back"),
+            deck_card: Box::new(row.expect("Ant was in the deck")),
+        }))),
+    );
+    assert_eq!(top(&back).as_deref(), Some("Ant"), "the cut card is back");
+    assert_eq!(back.count(), Some((1, 2)));
+    assert_eq!(
+        keep_the_rest(&mut back),
+        [
+            ("Ant".to_owned(), Some((1, 2))),
+            ("Cat".to_owned(), Some((2, 2))),
+        ]
+    );
+    assert_eq!(back.view(), View::End { cut: 1 }, "only Bat is gone");
+}
+
+/// Ant and Bat kept, then the leave; Bat goes while away. Bat's keep goes with it, so the one
+/// Undo left takes back Ant's.
+#[test]
+fn a_kept_card_gone_takes_its_keep_with_it() {
+    let then = deck_of(&["Ant", "Bat", "Cat", "Dog"]);
+    let names = ["Ant", "Bat", "Cat"];
+    let mut state = with_saved(&then, &names);
+    drop(state.update(Action::Keep));
+    drop(state.update(Action::Keep));
+    let mut back = back_in(&state, &then, &without(&then, &["Bat"]), &names);
+    assert_eq!(top(&back).as_deref(), Some("Cat"));
+    assert_eq!(back.count(), Some((2, 2)));
+
+    let undone = back.update(Action::Undo);
+    assert_eq!(recorded(&undone), [(id_of(&then, "Ant"), TuneAction::Undo)]);
+    assert_eq!(top(&back).as_deref(), Some("Ant"));
+    assert_eq!(back.count(), Some((1, 2)));
+    assert!(!back.can_undo(), "Bat's keep went with Bat");
+}
+
+/// A screen that cut Ant and was left before the delete landed, back in on a deck read that
+/// still holds Ant, with the undo log entry the delete records once it lands.
+fn back_in_before_the_cut_landed(then: &Deck, names: &[&str]) -> (State, Effect) {
+    let mut state = with_saved(then, names);
+    let cut = state.update(Action::Cut);
+    let back = back_in(&state, then, then, names);
+    let landed = state.update(Action::Pile(Box::new(remove_cards::Action::Landed {
+        ticket: pile_ticket(&cut),
+    })));
+    let logged = landed
+        .into_iter()
+        .find(|e| matches!(e, Effect::Pile(remove_cards::Effect::RecordUndo { .. })))
+        .unwrap_or_else(|| panic!("a landed cut records its undo entry"));
+    (back, logged)
+}
+
+/// The cut stands though the deck read on the way back still holds the card: it is not dealt
+/// again, the count goes on past it and the end counts it.
+#[test]
+fn a_cut_in_flight_at_the_leave_stands() {
+    let then = deck_of(&["Ant", "Bat", "Cat", "Dog"]);
+    let (mut back, _) = back_in_before_the_cut_landed(&then, &["Ant", "Bat", "Cat"]);
+    assert!(back.can_undo());
+    assert_eq!(
+        keep_the_rest(&mut back),
+        [
+            ("Bat".to_owned(), Some((2, 3))),
+            ("Cat".to_owned(), Some((3, 3))),
+        ],
+        "Ant is not dealt a second time"
+    );
+    assert_eq!(back.view(), View::End { cut: 1 });
+}
+
+/// Its undo puts the card back on top once, whether the undo log holds the cut's entry (the
+/// delete landed) or not (it never did, and the deck's row is the card).
+#[test]
+fn a_cut_in_flight_at_the_leave_undoes_to_one_card_on_top() {
+    let then = deck_of(&["Ant", "Bat", "Cat", "Dog"]);
+    for landed in [true, false] {
+        let (mut back, logged) = back_in_before_the_cut_landed(&then, &["Ant", "Bat", "Cat"]);
+        let Effect::Pile(remove_cards::Effect::RecordUndo { action, .. }) = logged else {
+            panic!("not an undo entry: {logged:?}");
+        };
+        let undone = back.update(Action::Undo);
+        assert_eq!(recorded(&undone), [(id_of(&then, "Ant"), TuneAction::Undo)]);
+        drop(
+            back.update(Action::Pile(Box::new(remove_cards::Action::Taken {
+                ticket: pile_ticket(&undone),
+                taken: landed.then_some(action),
+            }))),
+        );
+        assert_eq!(top(&back).as_deref(), Some("Ant"), "landed {landed}");
+        assert_eq!(back.count(), Some((1, 3)), "landed {landed}");
+        let names: Vec<&str> = (back.window().iter())
+            .map(|c| c.scryfall_data.name.as_str())
+            .collect();
+        assert_eq!(names, ["Ant", "Bat", "Cat"], "landed {landed}");
+    }
+}
+
+/// A keep has no write to wait for: it stands, the next cut is on top and Undo takes it back.
+#[test]
+fn a_keep_made_just_before_the_leave_stands_and_undoes() {
+    let then = deck_of(&["Ant", "Bat", "Cat", "Dog"]);
+    let names = ["Ant", "Bat", "Cat"];
+    let mut state = with_saved(&then, &names);
+    drop(state.update(Action::Keep));
+    let mut back = back_in(&state, &then, &then, &names);
+    assert_eq!(top(&back).as_deref(), Some("Bat"));
+    assert_eq!(back.count(), Some((2, 3)));
+
+    let undone = back.update(Action::Undo);
+    assert_eq!(recorded(&undone), [(id_of(&then, "Ant"), TuneAction::Undo)]);
+    assert_eq!(top(&back).as_deref(), Some("Ant"));
+    assert_eq!(back.count(), Some((1, 3)));
+}
+
 #[test]
 fn a_late_reply_changes_nothing() {
     let built = deck_of(&["Ant"]);
