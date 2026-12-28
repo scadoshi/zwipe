@@ -5756,13 +5756,15 @@ html.keyboard-up .swipe-dock-pair {
     }
 }
 
-/* A bar with its values inside: a deck's Colors and its Types, and Playstyle's Colors. No segment is
-   narrower than its symbol and its value (--chars, inline), and one with no
+/* A bar with its values inside: a deck's Colors and its Types, Playstyle's
+   Colors and Activity's totals. No segment is narrower than its value (--chars,
+   inline) and the symbol beside it (--segment-pad), and one with no
    share stands at no width, its gap taken back, so it eases in and out. Its
    ink is black, or white on a fill whose luminance is under 0.179, where the
    two read alike, so it is always at least 4.5 to 1. */
 .segments-inside {
     --segment-h: 1.375rem;
+    --segment-pad: 1.45rem;
     --segment-neutral: color-mix(in srgb, var(--text-primary) 14%, var(--bg-primary));
     /* Segments at their least widths that still don't fit take a second line. */
     flex-wrap: wrap;
@@ -5770,7 +5772,7 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 .segments-inside > .home-colors-seg {
-    min-width: calc(var(--chars) * 1ch + 1.45rem);
+    min-width: calc(var(--chars) * 1ch + var(--segment-pad));
     container-type: normal;
     overflow: hidden;
     font-size: var(--chart-text);
@@ -5848,6 +5850,25 @@ html.keyboard-up .swipe-dock-pair {
 /* Playstyle's Colors bar is a chip tall. */
 .profile-colors > :is(.segments-inside, .segments-ghost) {
     --segment-h: var(--chip-h);
+}
+
+/* Activity's totals: the bar a chip tall, its counts with no symbols, over the
+   key that names its colors, in one line on the narrowest phone too. */
+.outcome-totals {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.outcome-totals > :is(.segments-inside, .segments-ghost) {
+    --segment-h: var(--chip-h);
+    --segment-pad: 0.5rem;
+}
+
+@media (max-width: 339px) {
+    .outcome-totals > .outcome-key {
+        column-gap: 0.375rem;
+    }
 }
 
 /* Types' line is a chip tall, its symbols and counts in the text color. */
@@ -7382,8 +7403,7 @@ footer.site-footer .site-footer-note {
 }
 
 .chart-bar,
-.home-week-bar,
-.outcome-removed-fill {
+.home-week-bar {
     transition-property: width, height, left, border-width;
     transition-duration: 0.6s;
     transition-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
@@ -7406,7 +7426,6 @@ footer.site-footer .site-footer-note {
 
     .chart-bar,
     .home-week-bar,
-        .outcome-removed-fill,
     .home-week-seg,
     .home-colors-seg,
     .segments-inside > .home-colors-seg,
@@ -8512,6 +8531,25 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     --data-bar-tone: var(--hue-purple, var(--accent-primary));
 }
 
+/* Activity's Removed, the one bar whose color is its job. Its red is thinned so
+   the number reads on it at 4.5:1; the themes whose red is too light or whose
+   text is too dim for that thin it more and draw the number near white. */
+.data-bar-removed {
+    --data-bar-tone: var(--color-error);
+}
+
+.data-bar-removed > .data-bar-fill {
+    background-color: color-mix(in srgb, var(--data-bar-tone) var(--removed-wash, 45%), transparent);
+}
+
+:is(.theme-achromatopsia-dark, .theme-ayu-dark, .theme-catppuccin-dark, .theme-everforest-dark, .theme-miasma-dark, .theme-neovim-dark, .theme-one-dark-dark, .theme-tokyo-night-dark) .data-bar-removed {
+    --removed-wash: 32%;
+}
+
+:is(.theme-achromatopsia-dark, .theme-ayu-dark, .theme-catppuccin-dark, .theme-everforest-dark, .theme-miasma-dark, .theme-neovim-dark, .theme-one-dark-dark, .theme-tokyo-night-dark) .data-bar-removed > .data-bar-value {
+    color: color-mix(in srgb, var(--text-primary) 30%, white);
+}
+
 /* A loading bar is its own bar in its own color, its fill a ghost
    length, pulsing as every ghost does. */
 .skeleton-bar.data-bar-ghost {
@@ -8562,7 +8600,7 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
 /* On a phone the names take the room they draw in and the split bar has the
    rest. A role's short name always shows whole; an Oracle tag's has room for
    eleven letters and an ellipsis, enough to tell apart names that start
-   alike. Removed keeps a bar's length beside its figure. */
+   alike. */
 @container tag-table (max-width: 28rem) {
     .outcome-table {
         table-layout: auto;
@@ -8597,7 +8635,7 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     }
 }
 
-/* Each outcome in its Totals column's color. */
+/* Each outcome's color, in Totals, the tables and their keys. */
 .outcome-added {
     --tone: var(--color-success);
 }
@@ -8653,14 +8691,10 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     --seg-ink: var(--on-color-maybe);
 }
 
-.outcome-removed {
-    --seg-ink: var(--on-color-error);
-}
-
 /* Achromatopsia draws Added, Skipped and Maybeboard in near grays, so
    Skipped is drawn hollow there, an outline with the text color inside, in
-   the split, the key and the heatmap's key alike. */
-:is(.theme-achromatopsia-dark, .theme-achromatopsia-light) :is(.outcome-seg.outcome-skipped, .outcome-skipped > .home-week-swatch) {
+   Totals, the split and the key alike. */
+:is(.theme-achromatopsia-dark, .theme-achromatopsia-light) :is(.outcome-seg.outcome-skipped, .outcome-skipped > .home-colors-fill, .outcome-skipped > .home-week-swatch) {
     background-color: transparent;
     box-shadow: inset 0 0 0 2px var(--text-muted);
 }
@@ -8669,11 +8703,8 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     --seg-ink: var(--text-primary);
 }
 
-/* Totals' Skipped column is hollow there too. */
-:is(.theme-achromatopsia-dark, .theme-achromatopsia-light) .chart-bar-pass {
-    --chart-pass-fill: transparent;
-    --chart-pass-opacity: 1;
-    box-shadow: inset 0 0 0 2px var(--text-muted);
+:is(.theme-achromatopsia-dark, .theme-achromatopsia-light) .outcome-skipped > .home-colors-fill {
+    --segment-ink: var(--text-primary);
 }
 
 /* Three figures and a percent sign need 2rem with their padding; a
@@ -8697,46 +8728,6 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
             display: block;
         }
     }
-}
-
-/* The removed bar: a faint track, the fill a share of the room the
-   percent leaves, then the percent in the text color. */
-/* The removed bar: a track the share fills, then the figure beside it at a
-   fixed width, so every row's track is the same length and its fill reads
-   as the share at any width. */
-.outcome-removed-bar {
-    display: flex;
-    align-items: center;
-    height: 1.15rem;
-}
-
-.outcome-removed-track {
-    display: flex;
-    flex: 1 1 auto;
-    min-width: 0;
-    height: 100%;
-    overflow: hidden;
-    border-radius: 4px;
-    background-color: color-mix(in srgb, var(--tone) 14%, transparent);
-}
-
-.outcome-removed-fill {
-    flex: none;
-    width: calc(var(--share) * 1%);
-    min-width: 2px;
-    height: 100%;
-    border-radius: 4px;
-    background-color: var(--tone);
-}
-
-.outcome-removed-value {
-    flex: none;
-    width: 2.5rem;
-    padding-left: var(--space-1);
-    font-size: 0.75rem;
-    line-height: 1.15rem;
-    text-align: right;
-    color: var(--text-primary);
 }
 
 /* The key over the table names the split's colors; the column of key and
@@ -8792,7 +8783,9 @@ button.outcome-split:focus-visible {
     outline-offset: 2px;
 }
 
-.outcome-table .outcome-removed-bar {
+/* The removed bar is Playstyle's, in the red softened so its figure reads. */
+.outcome-removed-bar {
+    display: block;
     cursor: pointer;
 }
 
@@ -8844,21 +8837,15 @@ button.outcome-split:focus-visible {
     }
 }
 
-/* Loading, the bars keep their shapes and colors, faint: the split's
-   segments on no track and with no figures, the removed fill on its track
-   with its figure a bar beside it. The key is a bar on its text line. */
-.skeleton-bar.outcome-split,
-.skeleton-bar.outcome-removed-track {
+/* Loading, the split bar keeps its shape and colors, faint: its segments on
+   no track and with no figures. The key is a bar on its text line. */
+.skeleton-bar.outcome-split {
     height: 1.15rem;
     border-radius: 4px;
     background-color: transparent;
 }
 
-.skeleton-bar.outcome-removed-track {
-    background-color: color-mix(in srgb, var(--tone) 14%, transparent);
-}
-
-.skeleton-bar :is(.outcome-seg, .outcome-removed-fill) {
+.skeleton-bar .outcome-seg {
     background-color: color-mix(in srgb, var(--tone) 45%, transparent);
 }
 

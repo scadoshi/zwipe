@@ -11,7 +11,7 @@ use crate::GhostText;
 use crate::charts::ChartLabel;
 use crate::entry_ease::{EntryEase, use_entries};
 use crate::mana_fill::pip_and_fill;
-use crate::segment_bar::{Segment, SegmentBar, Values};
+use crate::segment_bar::{Mark, Segment, SegmentBar, Values};
 
 /// The three bars' names, in order.
 const LABELS: [&str; 3] = ["Cards", "Costs", "Sources"];
@@ -21,7 +21,7 @@ fn segment(color: Option<Color>, weight: u32, value: String, name: &str) -> Segm
     let (pip, fill) = pip_and_fill(color);
     let color = color.map_or_else(|| "Colorless".to_owned(), |color| color.to_long_name());
     Segment {
-        glyph: format!("ms ms-{pip} ms-cost"),
+        mark: Mark::Symbol(format!("ms ms-{pip} ms-cost")),
         key: pip,
         fill,
         weight,

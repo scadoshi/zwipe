@@ -11,7 +11,7 @@ use orangui::InfoButton;
 use zwipe_ui::colors::Share;
 use zwipe_ui::screens::home::{self, Destination, PlayStyle};
 
-use crate::segment_bar::{Segment, SegmentBar, Values};
+use crate::segment_bar::{Mark, Segment, SegmentBar, Values};
 use crate::{LoadFailed, mana_fill};
 
 /// The colors bar for `play_style`: the bar, its ghost in the bar's shape while the summary
@@ -91,7 +91,7 @@ fn segments(shares: Vec<Share>) -> Vec<Segment> {
         .map(|share| {
             let (pip, fill) = mana_fill::pip_and_fill(share.color);
             Segment {
-                glyph: format!("ms ms-{pip} ms-cost"),
+                mark: Mark::Symbol(format!("ms ms-{pip} ms-cost")),
                 key: pip,
                 fill,
                 weight: share.count,

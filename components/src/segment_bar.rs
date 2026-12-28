@@ -1,5 +1,5 @@
 //! One bar split into segments, each as wide as its share: Home's Playstyle colors, a deck's
-//! Colors bars and its Types line. The `.home-colors-bar` and `.segments-inside` rules in
+//! Colors bars and its Types line, and Activity's totals. The `.home-colors-bar` and `.segments-inside` rules in
 //! `magic.css` draw it.
 
 use dioxus::prelude::*;
@@ -9,8 +9,8 @@ use dioxus::prelude::*;
 pub(crate) struct Segment {
     /// The segment's key, unique in its bar.
     pub(crate) key: String,
-    /// The classes of its symbol, such as `ms ms-w ms-cost`.
-    pub(crate) glyph: String,
+    /// What marks it besides its value.
+    pub(crate) mark: Mark,
     /// Its fill as a CSS color.
     pub(crate) fill: String,
     /// Its share of the bar. A bar with its values inside keeps a segment of none at no width,
@@ -20,6 +20,39 @@ pub(crate) struct Segment {
     pub(crate) value: String,
     /// What it stands for in words, such as `Red: 23 cards`.
     pub(crate) name: String,
+}
+
+/// What marks a [`Segment`] besides its value.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Mark {
+    /// A symbol, by its classes, such as `ms ms-w ms-cost`.
+    Symbol(String),
+    /// Its color alone, by the class that sets the color, such as `outcome-added`. A key beside
+    /// the bar names it.
+    Tone(&'static str),
+}
+
+impl Mark {
+    /// The symbol's classes.
+    fn symbol(&self) -> Option<&str> {
+        match self {
+            Self::Symbol(classes) => Some(classes),
+            Self::Tone(_) => None,
+        }
+    }
+}
+
+/// The classes of a segment with its value inside: `empty` with no share, and its [`Mark::Tone`].
+fn segment_class(mark: &Mark, weight: u32) -> String {
+    let base = if weight > 0 {
+        "home-colors-seg"
+    } else {
+        "home-colors-seg empty"
+    };
+    match mark {
+        Mark::Symbol(_) => base.to_owned(),
+        Mark::Tone(tone) => format!("{base} {tone}"),
+    }
 }
 
 /// Where a [`SegmentBar`] puts its values.
@@ -41,10 +74,12 @@ pub(crate) fn SegmentBar(
     match values {
         Values::Under => rsx! {
             div { class: "home-colors-bar",
-                for Segment { key, glyph, fill, weight, value, .. } in segments {
+                for Segment { key, mark, fill, weight, value, .. } in segments {
                     div { key: "{key}", class: "home-colors-seg", style: "--share: {weight}; --fill: {fill};",
                         span { class: "home-colors-fill",
-                            i { class: glyph }
+                            if let Some(symbol) = mark.symbol() {
+                                i { class: symbol }
+                            }
                         }
                         span { class: "home-colors-pct", "{value}" }
                     }
@@ -53,17 +88,19 @@ pub(crate) fn SegmentBar(
         },
         Values::Inside => rsx! {
             div { class: "home-colors-bar segments-inside", role: "group", "aria-label": label,
-                for Segment { key, glyph, fill, weight, value, name } in segments {
+                for Segment { key, mark, fill, weight, value, name } in segments {
                     div {
                         key: "{key}",
-                        class: if weight > 0 { "home-colors-seg" } else { "home-colors-seg empty" },
+                        class: segment_class(&mark, weight),
                         style: "--share: {weight}; --fill: {fill}; --chars: {value.chars().count()};",
                         role: "img",
                         "aria-label": name.clone(),
                         "aria-hidden": (weight == 0).then_some("true"),
                         title: name,
                         span { class: "home-colors-fill",
-                            i { class: glyph }
+                            if let Some(symbol) = mark.symbol() {
+                                i { class: symbol }
+                            }
                             span { "{value}" }
                         }
                     }
@@ -80,7 +117,7 @@ mod tests {
     fn segment(key: &str, weight: u32) -> Segment {
         Segment {
             key: key.to_owned(),
-            glyph: format!("ms ms-{key} ms-cost"),
+            mark: Mark::Symbol(format!("ms ms-{key} ms-cost")),
             fill: "var(--mana-red)".to_owned(),
             weight,
             value: weight.to_string(),

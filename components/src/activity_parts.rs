@@ -1,14 +1,17 @@
-//! Activity's pieces, the same on the web and in the app: the year's heatmap, the table behind
+//! Activity's pieces, the same on the web and in the app: Totals' bar, the year's heatmap, the table behind
 //! Card roles and Oracle tags, and Totals' and the sections' ghosts while the screen loads.
 
 use chrono::Local;
 use dioxus::prelude::*;
-use zwipe_ui::activity::{self, HeatLayout, OutcomeRow, RateKind, Split, WEEKDAY_LABELS};
+use orangui_core::number;
+use zwipe_ui::activity::{self, Bar, HeatLayout, OutcomeRow, RateKind, Split, WEEKDAY_LABELS};
 use zwipe_ui::screens::activity as model;
+use zwipe_ui::tone::Tone;
 
+use crate::segment_bar::{Mark, Segment, SegmentBar, Values};
 use crate::{
-    CardRowGhost, ChipTable, ChipTableGhost, ChipTableGhostRow, ChipTableRow, GhostText, HeatCell,
-    HeatCellsGhost, Heatmap, PlainSectionGhost,
+    CardRowGhost, ChipTable, ChipTableGhost, ChipTableGhostRow, ChipTableRow, DataBar,
+    DataBarGhost, HeatCell, HeatCellsGhost, Heatmap, PlainSectionGhost,
 };
 
 /// The Card roles table's ghost names, as wide as the roles' short labels, one per role an
@@ -38,9 +41,6 @@ const PASS_GHOST_NAMES: [&[u16]; 10] = [
 /// Words as wide as a Most skipped row's count of skips.
 const PASS_GHOST_SKIPS: &str = "18 skips";
 
-/// Words as wide as a row's removed share.
-const REMOVED_GHOST_CHARS: u16 = 3;
-
 /// A ghost row's split, a typical spread of the three outcomes.
 const GHOST_SPLIT: Split = Split {
     added: 35,
@@ -48,38 +48,61 @@ const GHOST_SPLIT: Split = Split {
     maybed: 10,
 };
 
+/// The [`DataBar`] color a removed share draws in.
+const REMOVED_BAR: &str = "removed";
+
 /// A ghost row's removed bar, a typical share.
 const GHOST_REMOVED: u32 = 25;
 
-/// The Totals chart's ghost columns, as tall as a typical spread of outcomes, each in its
-/// outcome's fill as the loaded column: Added, Skipped (a skip's gray), Maybeboard, Removed.
-const TOTALS_GHOST_COLUMNS: [(u8, &str); 4] = [
-    (70, "var(--color-success)"),
-    (100, "var(--chart-pass-fill, var(--text-primary))"),
-    (20, "var(--color-maybe)"),
-    (35, "var(--color-error)"),
-];
+/// The colors a rates table's split bar holds, in the bar's order.
+const SPLIT_KEY: [RateKind; 3] = [RateKind::Added, RateKind::Skipped, RateKind::Maybed];
 
-/// The Totals chart's ghost labels, as wide as the four outcomes' labels.
-const TOTALS_GHOST_LABELS: [u16; 4] = [5, 7, 10, 7];
+/// Totals, under the counts with no heading of its own: `bars`, what the user's swipes came to,
+/// as one bar with each count in its part, over the key that names its colors.
+#[component]
+pub fn OutcomeTotals(bars: Vec<Bar>) -> Element {
+    let segments: Vec<Segment> = bars
+        .into_iter()
+        .map(|bar| {
+            let value = number::with_separators(bar.count);
+            Segment {
+                mark: Mark::Tone(tone(outcome(bar.tone))),
+                fill: "var(--tone)".to_owned(),
+                weight: u32::try_from(bar.count).unwrap_or(u32::MAX),
+                name: format!("{}, {value}", bar.label),
+                key: bar.key,
+                value,
+            }
+        })
+        .collect();
+    rsx! {
+        div { class: "row-enter outcome-totals",
+            SegmentBar { segments, values: Values::Inside, label: model::TOTALS }
+            OutcomeKey { kinds: RateKind::ALL.to_vec() }
+        }
+    }
+}
 
-/// Totals while it loads, under the counts with no heading as when loaded: the chart's
-/// columns, each under its value, and labels.
+/// [`OutcomeTotals`] while the screen loads: one bar and the key's line, the loaded one's size.
 #[component]
 pub fn ActivityTotalsGhost() -> Element {
     rsx! {
-        div { class: "row-enter activity-ghost-chart",
-            div { class: "activity-ghost-bars",
-                for (i, (pct, fill)) in TOTALS_GHOST_COLUMNS.into_iter().enumerate() {
-                    div { key: "{i}", class: "activity-ghost-column",
-                        span { class: "skeleton-bar activity-ghost-value" }
-                        div { class: "skeleton-bar activity-ghost-bar", style: "height:{pct}%;--ghost-fill:{fill};" }
-                    }
-                }
-            }
-            div { class: "activity-ghost-labels",
-                for (i, chars) in TOTALS_GHOST_LABELS.into_iter().enumerate() {
-                    span { key: "{i}", class: "activity-ghost-label", GhostText { chars } }
+        div { class: "row-enter outcome-totals",
+            div { class: "skeleton-bar segments-ghost" }
+            span { class: "skeleton-bar ghost-text outcome-key-ghost" }
+        }
+    }
+}
+
+/// The key naming the colors of `kinds`. A screen reader hears each part named instead.
+#[component]
+fn OutcomeKey(kinds: Vec<RateKind>) -> Element {
+    rsx! {
+        div { class: "home-week-key outcome-key", "aria-hidden": "true",
+            for kind in kinds {
+                span { key: "{kind.label()}", class: "home-week-key-item {tone(kind)}",
+                    span { class: "home-week-swatch" }
+                    {kind.label()}
                 }
             }
         }
@@ -119,7 +142,7 @@ pub fn ActivityYearGhost() -> Element {
     }
 }
 
-/// Card roles or Oracle tags (`section`) while the screen loads: its head, the key's line, then
+/// Card roles or Oracle tags (`section`) while the screen loads: its head, Oracle tags' key line, then
 /// the table as [`OutcomeTable`] draws it, as many rows as it typically holds, each a name, a
 /// split bar and a removed bar in their outcomes' colors.
 #[component]
@@ -143,14 +166,7 @@ pub fn ActivityRatesGhost(section: model::Section) -> Element {
                     }
                 },
                 rsx! {
-                    span { class: "outcome-removed-bar {tone(RateKind::Removed)}",
-                        span { class: "skeleton-bar outcome-removed-track",
-                            span { class: "outcome-removed-fill", style: "--share: {GHOST_REMOVED};" }
-                        }
-                        span { class: "outcome-removed-value",
-                            GhostText { chars: REMOVED_GHOST_CHARS }
-                        }
-                    }
+                    DataBarGhost { percent: GHOST_REMOVED, tone: REMOVED_BAR }
                 },
             ],
         })
@@ -158,7 +174,9 @@ pub fn ActivityRatesGhost(section: model::Section) -> Element {
     rsx! {
         PlainSectionGhost { chars: section.title().len(), hint: true, class: "row-enter",
             div { class: "activity-rates",
-                span { class: "skeleton-bar ghost-text outcome-key-ghost" }
+                if names_its_colors(name) {
+                    span { class: "skeleton-bar ghost-text outcome-key-ghost" }
+                }
                 ChipTableGhost {
                     name,
                     columns: vec![model::SWIPES_COLUMN, model::REMOVED_COLUMN],
@@ -213,8 +231,9 @@ pub fn ActivityHeatmap(layout: HeatLayout, rest: Vec<String>, label: String) -> 
 
 /// The table behind Card roles and Oracle tags, in Playstyle's tables' columns: a column named
 /// `name` of chips, then per row one bar split into the dealt cards added, skipped and saved to
-/// a maybeboard, each segment in its Totals column's color with its percent inside where it
-/// fits, and a bar of the added cards later removed. Over it a key names the split's colors.
+/// a maybeboard, each segment in its Totals part's color with its percent inside where it
+/// fits, and a bar of the added cards later removed. Totals' key right over Card roles names the
+/// colors for it; Oracle tags, a table further down where the two stack, has a key of its own.
 /// Tapping a row's bars floats every percent in a bubble just under the row, one row at a time;
 /// a tap anywhere else, the same bars again or Escape closes it. Tapping a name's chip eases
 /// `reveal`'s content for its row open under it, one row at a time, under the whole name when
@@ -244,7 +263,8 @@ pub fn OutcomeTable(
     let open = tip_key();
     let rows: Vec<ChipTableRow> = rows
         .into_iter()
-        .map(|row| {
+        .enumerate()
+        .map(|(i, row)| {
             let detail = row.detail();
             let is_open = open.as_deref() == Some(row.key.as_str());
             let toggle = move |key: String| {
@@ -266,7 +286,7 @@ pub fn OutcomeTable(
                     }
                 }),
                 Some(rsx! {
-                    RemovedBar { removed: row.removed, ontoggle: toggle(row.key.clone()) }
+                    RemovedBar { removed: row.removed, index: i, ontoggle: toggle(row.key.clone()) }
                     span {
                         class: if is_open { "outcome-tip open" } else { "outcome-tip" },
                         "data-key": "{row.key}",
@@ -285,13 +305,8 @@ pub fn OutcomeTable(
         .collect();
     rsx! {
         div { class: "activity-rates",
-            div { class: "home-week-key outcome-key", "aria-hidden": "true",
-                for (kind , _) in GHOST_SPLIT.segments() {
-                    span { key: "{kind.label()}", class: "home-week-key-item {tone(kind)}",
-                        span { class: "home-week-swatch" }
-                        {kind.label()}
-                    }
-                }
+            if names_its_colors(name) {
+                OutcomeKey { kinds: SPLIT_KEY.to_vec() }
             }
             ChipTable {
                 name,
@@ -369,29 +384,29 @@ fn OutcomeSplit(
     }
 }
 
-/// A row's removed share as a short bar with the percent after it; an empty track with nothing
-/// added to take a share of. A tap toggles its row's percents bubble as the split bar does; the
-/// keyboard reaches the bubble through the split bar alone, one stop a row.
+/// A row's removed share as Playstyle's bar with the percent inside, `index` the row's place; an
+/// empty track with nothing added to take a share of. A tap toggles its row's percents bubble as
+/// the split bar does; the keyboard reaches the bubble through the split bar alone, one stop a
+/// row.
 #[component]
-fn RemovedBar(removed: Option<u32>, ontoggle: EventHandler<MouseEvent>) -> Element {
+fn RemovedBar(removed: Option<u32>, index: usize, ontoggle: EventHandler<MouseEvent>) -> Element {
     rsx! {
         span {
-            class: "outcome-removed-bar {tone(RateKind::Removed)}",
+            class: "outcome-removed-bar",
             onclick: move |evt| ontoggle.call(evt),
-            // The share fills its track, and the figure sits beside the track, so the fill
-            // reads as the share of the bar at every width.
-            span { class: "outcome-removed-track",
-                if let Some(pct) = removed.filter(|pct| *pct > 0) {
-                    span { class: "outcome-removed-fill", style: "--share: {pct};" }
-                }
-            }
-            span { class: "outcome-removed-value",
-                if let Some(pct) = removed {
-                    "{pct}%"
-                }
+            DataBar {
+                percent: removed.unwrap_or(0),
+                tone: REMOVED_BAR,
+                value: removed.map_or_default(|pct| format!("{pct}%")),
+                index,
             }
         }
     }
+}
+
+/// Whether the table whose first column is `name` draws the key to its split's colors.
+fn names_its_colors(name: &str) -> bool {
+    name == model::TAG_COLUMN
 }
 
 /// The classes of the table whose first column is `name`: Oracle tags' takes one more, for the
@@ -404,13 +419,24 @@ fn table_class(name: &str) -> &'static str {
     }
 }
 
-/// The class that colors an outcome's segment, bar and key swatch as its Totals column.
+/// The class that colors an outcome's segment, bar and key swatch, in Totals and the tables alike.
 fn tone(kind: RateKind) -> &'static str {
     match kind {
         RateKind::Added => "outcome-added",
         RateKind::Skipped => "outcome-skipped",
         RateKind::Maybed => "outcome-maybed",
         RateKind::Removed => "outcome-removed",
+    }
+}
+
+/// The outcome a Totals bar in `tone` counts. Every bar zwipe-ui hands Totals has one of the
+/// first four tones; any other reads as a skip's gray.
+fn outcome(tone: Option<Tone>) -> RateKind {
+    match tone {
+        Some(Tone::Add) => RateKind::Added,
+        Some(Tone::SetAside) => RateKind::Maybed,
+        Some(Tone::Remove) => RateKind::Removed,
+        Some(Tone::Pass | Tone::Skip | Tone::Undo) | None => RateKind::Skipped,
     }
 }
 

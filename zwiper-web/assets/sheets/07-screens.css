@@ -4438,63 +4438,11 @@ img.card-ghost {
     overflow-x: auto;
 }
 
-/* A rates section's body: the key over its table. */
+/* A rates section's body: its table, Oracle tags' under a key. */
 .activity-rates {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-}
-
-/* Totals as BarChart lays it out: the title, 6rem of columns, the labels. */
-.activity-ghost-chart {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    padding: 0 var(--space-3);
-}
-
-.activity-ghost-bars {
-    display: flex;
-    align-items: flex-end;
-    gap: var(--space-1);
-    height: 6rem;
-}
-
-/* A full column gives its value's line up, as BarChart's does, so the tallest
-   ghost stands as tall as the bar that replaces it. */
-.activity-ghost-column {
-    flex: 1;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 0.15rem;
-}
-
-.skeleton-bar.activity-ghost-value {
-    flex: none;
-    width: 2rem;
-    height: 0.75rem;
-}
-
-/* Each column ghosts faint in its outcome's fill, as the role table's bars do. */
-.skeleton-bar.activity-ghost-bar {
-    width: 100%;
-    border-radius: var(--bar-column-radius) var(--bar-column-radius) 0 0;
-    background-color: color-mix(in srgb, var(--ghost-fill, var(--text-primary)) 22%, transparent);
-}
-
-.activity-ghost-labels {
-    display: flex;
-    gap: var(--space-1);
-}
-
-/* A Totals column label's ghost, centered on the label's own text line. */
-.activity-ghost-label {
-    flex: 1;
-    text-align: center;
-    font-size: 0.65rem;
 }
 
 /* A section's one-line note, such as a rate with nothing to show. */

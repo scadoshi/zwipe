@@ -5,7 +5,7 @@ use dioxus::prelude::*;
 use zwipe_ui::deck::type_symbol::TypeSymbol;
 
 use crate::charts::ChartLabel;
-use crate::segment_bar::{Segment, SegmentBar, Values};
+use crate::segment_bar::{Mark, Segment, SegmentBar, Values};
 
 /// The chart's title.
 const TYPES: &str = "Types";
@@ -23,7 +23,7 @@ pub fn TypesLine(
             let cards = if count == 1 { "card" } else { "cards" };
             Segment {
                 key: symbol.name().to_owned(),
-                glyph: symbol.class().to_owned(),
+                mark: Mark::Symbol(symbol.class().to_owned()),
                 fill: "var(--segment-neutral)".to_owned(),
                 weight: u32::try_from(count).unwrap_or(u32::MAX),
                 value: count.to_string(),

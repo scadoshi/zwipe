@@ -297,7 +297,7 @@ impl State {
         activity::year_line(self.activity().map_or(&[], |a| &a.days))
     }
 
-    /// Totals' four columns, while [`Self::shows_totals`]; empty otherwise.
+    /// Totals' four parts, while [`Self::shows_totals`]; empty otherwise.
     #[must_use]
     pub fn totals(&self) -> Vec<Bar> {
         self.activity()

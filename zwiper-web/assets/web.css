@@ -908,11 +908,10 @@ body {
         --outcome-split-width: max(8rem, 3 * var(--data-bar-width));
     }
 
-    /* Side by side, Card roles' key names the colors for both tables.
-       Oracle tags' keeps its line, unseen, so the two tables' rows stay
-       level; loading, its ghost does the same. */
+    /* Side by side, Totals' key right over both tables names their colors, so
+       Oracle tags has none and the two tables' rows stand level. */
     .web-column + .web-column :is(.outcome-key, .outcome-key-ghost) {
-        visibility: hidden;
+        display: none;
     }
 }
 

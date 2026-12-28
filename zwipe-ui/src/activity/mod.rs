@@ -92,7 +92,7 @@ impl HeatLayout {
     }
 }
 
-/// One bar of a chart, the type components' `BarChart` draws, in the deck, Activity and Playstyle charts alike.
+/// One bar of a chart: Activity's four totals.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Bar {
     /// What a tap on the bar reports and reveals: the label, or a role or tag slug behind an abbreviated label.
@@ -271,7 +271,7 @@ pub fn year_line(days: &[HttpActivityDay]) -> String {
     format!("{swipes} and {searches} in the last year")
 }
 
-/// The four outcomes as columns: added, skipped, saved and removed, each against the largest.
+/// The four outcomes as Totals' parts: added, skipped, saved and removed, each against the largest.
 #[must_use]
 pub fn outcome_bars(outcomes: &HttpSwipeOutcomes) -> Vec<Bar> {
     let values = [
@@ -335,10 +335,10 @@ pub enum RateKind {
 }
 
 impl RateKind {
-    /// Every kind, in the Totals columns' order.
+    /// Every kind, in the Totals bar's order.
     pub const ALL: [Self; 4] = [Self::Added, Self::Skipped, Self::Maybed, Self::Removed];
 
-    /// The outcome's name, the Totals column's.
+    /// The outcome's name, as Totals and the tables' keys name it.
     #[must_use]
     pub fn label(self) -> &'static str {
         match self {
