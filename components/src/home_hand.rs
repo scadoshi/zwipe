@@ -2120,4 +2120,11 @@ mod tests {
         assert_eq!(page_press("p"), PagePress::Card(CardReadKey::Printings));
         assert_eq!(page_press("x"), PagePress::None);
     }
+    #[test]
+    fn nothing_in_the_hand_anchors_the_page_s_scroll() {
+        let css = include_str!("../assets/magic.css");
+        let rule = css.split("\n.home-hand {").nth(1).expect("the hand's rule");
+        let rule = rule.split('}').next().expect("its end");
+        assert!(rule.contains("overflow-anchor: none;"), "{rule}");
+    }
 }

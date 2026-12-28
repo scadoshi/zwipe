@@ -56,6 +56,7 @@ pub const UPCOMING: &[Release] = &[
             "A deck that can't load, or can't read its commander, offers Retry, from Edit, Remove, Add and Export too, with no notice repeating what the page says, one already on screen stays there and says so when it can't refresh, and in the app one that's gone always says so on the way back to Decks",
             "A tag picked for a deck lights up where it is in the list instead of moving to the top, and on a phone its × takes it off again",
             "Home's Recent decks loads with as many rows as you have decks, each as tall as it was last time, so This week and Explore no longer jump when it lands, and shows your decks once any other page has loaded them",
+            "On an iPhone and in Safari, Home stays where you scrolled it while its cards load",
             "A new account's Home opens on the cards and Create deck, and the counts, Playstyle and This week join in once there's something to show, with nothing moving as the cards land",
             "Switching Activity between You and All on Home glides what sits beside the counts instead of jerking it sideways, and a count of zero shows as 0",
             "A two-faced card and its details turn together while you swipe",

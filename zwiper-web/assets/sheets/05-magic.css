@@ -4614,8 +4614,12 @@ html.keyboard-up .swipe-dock-pair {
    sits 1.5rem over its slot's, the button --space-4 under it and 2.1875rem
    tall), selected or not, so selecting moves nothing below the hand. The
    sides hold 0.625rem for the shadows, the same in both layouts, since
-   the hand's script measures against it. */
+   the hand's script measures against it.
+
+   Nothing in the hand anchors the page's scroll: the ghost gives way to cards
+   that move as they are dealt, and WebKit would scroll the page to follow one. */
 .home-hand {
+    overflow-anchor: none;
     --out-rise: 1.5rem;
     --lift-grow: 1.06;
     --label-font: 0.75rem;
