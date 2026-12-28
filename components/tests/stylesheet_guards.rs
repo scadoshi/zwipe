@@ -459,6 +459,18 @@ const MAGIC_ROWS: &[Row] = &[
         "a swipe card's ghost keeps the image's box while the image eases in, though the face is shorter",
     ),
     (
+        "",
+        ".flippable-card-wrapper img.card-image-ghost.covered",
+        Want::Has("visibility: hidden;"),
+        "a covered ghost goes once its image has eased in: left there, its paused fade kept two layers a card, more than Android draws for a swipe pile",
+    ),
+    (
+        "",
+        ".flippable-card-wrapper img.card-image-ghost.covered",
+        Want::Has("transition: visibility 0s var(--image-ready-ms);"),
+        "a covered ghost goes once its image has eased in: left there, its paused fade kept two layers a card, more than Android draws for a swipe pile",
+    ),
+    (
         REDUCED,
         ".flippable-card-wrapper img.card-image-ghost",
         Want::Has("animation: none;"),

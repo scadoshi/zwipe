@@ -2659,6 +2659,14 @@ button.set-chip:focus-visible {
     position: relative;
 }
 
+/* The ghost goes once the image has eased in over it. A paused fade still holds a layer of its
+   own and lifts the image into another, two a card, and a swipe pile's ten pass what Android's
+   web view may draw. */
+.flippable-card-wrapper img.card-image-ghost.covered {
+    visibility: hidden;
+    transition: visibility 0s var(--image-ready-ms);
+}
+
 /* A swipe card's image can stand taller than its face, whose box leaves out the card's
    margins while the image's cap is its whole layer. So the ghost under it takes the face's
    width and the card's own shape, centered as the image is, and covers the same box while

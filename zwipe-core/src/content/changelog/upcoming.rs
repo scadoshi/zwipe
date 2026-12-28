@@ -102,6 +102,7 @@ pub const UPCOMING: &[Release] = &[
             "On Android, pressing Back while the app is still opening no longer crashes it",
             "On Android, pressing Back on the opening screen leaves the app instead of crashing it, and it opens again where you were",
             "On Android, picking a new wallpaper or system color no longer closes the app",
+            "On Android, the menu opens whole over a swipe screen, and no card there is left half drawn",
         ],
     },
     // The Home hand and card fixes.
