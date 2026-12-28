@@ -1,7 +1,9 @@
 """Render every theme in themes.css as a card: bg, text, accents, status, palette.
 
 usage: gen.py <themes.css> <palette.json|-> <out.html> [dark|light|all]
-palette.json: {"gruvbox-dark": ["#..", ...6], ...}; "-" means no palette data yet.
+palette.json: {"palette": {"gruvbox-dark": ["#..", ...6], ...}, "notes": {"gruvbox-dark": "..", ...}}.
+"notes" may be left out, and a theme missing from "palette" shows the sheet's own six; "-" does
+that for every theme.
 """
 import json, re, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
