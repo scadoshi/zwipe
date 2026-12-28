@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO tune_events (run_id, scryfall_data_id, action)\n             SELECT r.id, $3::uuid, $4\n             FROM tune_runs r\n             WHERE r.id = $1 AND r.user_id = $2 AND r.status = 'ok'\n               AND r.answer @> jsonb_build_object(\n                       'cuts', jsonb_build_array(jsonb_build_object('scryfall_data_id', $3::uuid::text)))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bbb999ef158ca21dfccd6d34711a8ebeb189d23d54add706421b48b8ac268006"
+}

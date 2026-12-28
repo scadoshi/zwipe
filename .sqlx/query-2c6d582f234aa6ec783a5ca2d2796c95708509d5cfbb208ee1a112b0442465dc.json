@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tune_runs\n             SET status = 'failed', tokens_in = $2, tokens_out = $3, cost_micro_usd = $4\n             WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Int4",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2c6d582f234aa6ec783a5ca2d2796c95708509d5cfbb208ee1a112b0442465dc"
+}

@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n               (SELECT COUNT(*) FROM tune_runs\n                 WHERE user_id = $1\n                   AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'\n                   AND (status = 'ok'\n                        OR (status = 'pending' AND created_at > now() - INTERVAL '2 minutes'))\n               ) AS \"runs_today!\",\n               (SELECT COALESCE(SUM(cost_micro_usd), 0)::BIGINT FROM tune_runs\n                 WHERE created_at >= date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'\n               ) AS \"month_micro_usd!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "runs_today!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "month_micro_usd!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "7e1d7476e866d0f359a17df96e36d4ac0ae586c2e9b80994381eecb70a2bcaef"
+}

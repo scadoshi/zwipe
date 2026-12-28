@@ -7,5 +7,6 @@ pub mod health;
 pub mod metrics;
 pub mod outreach;
 pub mod postgres;
+pub mod tune;
 pub mod upkeep;
 pub mod user;
