@@ -300,7 +300,9 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     // Swipe mode waits for the app to be up: the served page, prerendered once for every set, is
     // the grid's, and the browser's first render has to match it to hydrate.
     let hydrated = use_context::<Hydrated>().0;
-    let swiping = swipe.is_some() && hydrated();
+    // No set has the code: there is nothing to swipe, so the page is the plain address's.
+    let unknown = driver.model.read().status() == set_cards::Status::Unknown;
+    let swiping = swipe.is_some() && hydrated() && !unknown;
     // A chip of this set on a card here goes back to the set's page, as the header's Back does.
     use_set_page_chips(
         swiping,
