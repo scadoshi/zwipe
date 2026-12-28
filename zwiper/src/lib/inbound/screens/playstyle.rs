@@ -15,7 +15,8 @@
 use components::hint::HintButton;
 use components::{
     CardRowGhost, ColorBars, PlainSection, PlainSectionGhost, RoleTable, ScreenLoadFailed,
-    StapleColorChips, StapleDecksChip, StapleTypeChips, SummaryRows, TagTable, Toasts, use_toast,
+    StapleColorChips, StapleDecksChip, StapleTypeChips, SummaryRows, TagTable, Toasts,
+    use_kept_scroll, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -298,6 +299,9 @@ pub(crate) fn SuggestionRow(
     }
 }
 
+/// What the screen scrolls with, so Back to it finds it where it was.
+const PLAYSTYLE_SCROLLERS: [&str; 1] = [".app-playstyle"];
+
 /// Playstyle's model with the handles that perform its effects. Copy, so
 /// every handler and task holds its own.
 #[derive(Clone, Copy)]
@@ -447,6 +451,8 @@ pub fn Playstyle() -> Element {
         hint_open: use_signal(|| false),
         seed: use_context(),
     };
+    let listed = use_memo(move || driver.model.read().status() == Status::Loaded);
+    use_kept_scroll("playstyle scroll", &PLAYSTYLE_SCROLLERS, listed.into());
     let auth_client = driver.client;
     // Auto-opens once per account, reopenable from the header "?".
     let mut hint_open = driver.hint_open;
@@ -520,7 +526,7 @@ pub fn Playstyle() -> Element {
                 // its children, so an unbounded column would grow to content
                 // width and overflow the viewport on long rows.
                 div {
-                    class: "flex-col",
+                    class: "flex-col app-playstyle",
                     style: "max-width: 40rem; width: 100%; padding: 0 var(--space-4);",
                     if status == Status::Loading {
                         // First load only: a refetch keeps the data in place.

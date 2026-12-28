@@ -22,6 +22,9 @@ use crate::inbound::shell::ScreenFrame;
 /// What the index scrolls with, so Back from a guide finds it where it was.
 const INDEX_SCROLLERS: [&str; 1] = [".guide-list"];
 
+/// What a guide's page scrolls with, so Back to it finds it where it was.
+const GUIDE_SCROLLERS: [&str; 1] = [".guide-page"];
+
 /// A guide's page in the web app.
 fn guide_href(slug: &'static str) -> String {
     Route::GuidePage {
@@ -94,6 +97,9 @@ pub fn GuidePage(slug: String) -> Element {
     let guide = find(&slug);
     let gallery = guide.is_some_and(|g| guides::shots(g, Surface::Web).len() > 1);
     use_offer_shortcuts(ShortcutsScreen::Guide { gallery });
+    // The guide is in the build, so it is up from the first draw.
+    let listed = use_signal(|| true);
+    use_kept_scroll("guide scroll", &GUIDE_SCROLLERS, listed.into());
     use_canonical(&canonical(&guide.map_or_else(
         || "/guides/".to_owned(),
         |g| format!("/guides/{}/", g.slug),

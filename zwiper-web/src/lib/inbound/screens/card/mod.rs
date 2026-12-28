@@ -19,7 +19,7 @@ use components::{
     CardResultsGrid, CardStatsFolds, CardStatsGhost, DockEye, FlippableCardImage, HOVER_TILT_CLASS,
     MeldSource, MeldToggle, OpenFocus, SEND_TO_ACTION, STATS_COLUMN_PX, ScreenLoadFailed, SendTo,
     SheenMotion, StatsPlace, USER_PLUS, focus_card_search, prints_sideways, use_details_eye,
-    use_hover_tilt, use_min_width, use_wide,
+    use_hover_tilt, use_kept_scroll, use_min_width, use_wide,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -96,6 +96,9 @@ fn route_of(to: Destination) -> Route {
         Destination::Register => Route::Register {},
     }
 }
+
+/// What one card's page scrolls with, so Back to it finds it where it was.
+const CARD_SCROLLERS: [&str; 1] = [".web-card-page"];
 
 /// The card screen's model with the handles that perform its effects. Copy, so every handler and
 /// task holds its own.
@@ -201,6 +204,8 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
     // opens on its front.
     let mut face = use_signal(|| 0usize);
     let shown_card = use_memo(move || model.read().card().cloned());
+    let listed = use_memo(move || shown_card.read().is_some());
+    use_kept_scroll("card scroll", &CARD_SCROLLERS, listed.into());
     let shown_id = use_memo(move || shown_card.read().as_ref().map(|c| c.scryfall_data.id));
     use_effect(move || {
         let _ = shown_id();

@@ -13,7 +13,7 @@ mod skeleton;
 mod suggestions;
 
 use components::deck_cursor::use_card_list_cursor;
-use components::{HoverStackHost, ScreenLoadFailed, use_hover_stack};
+use components::{HoverStackHost, ScreenLoadFailed, use_hover_stack, use_kept_scroll};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::http::contracts::suggestions::HttpStaple;
@@ -38,6 +38,9 @@ use crate::inbound::router::Route;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
 
+/// What the screen scrolls with, so Back to it finds it where it was.
+const PLAYSTYLE_SCROLLERS: [&str; 1] = [".web-playstyle"];
+
 /// The Playstyle screen.
 #[component]
 pub fn Playstyle() -> Element {
@@ -59,6 +62,8 @@ pub fn Playstyle() -> Element {
         ..
     } = held;
     let (deck_profiles, load_deck_profiles) = use_deck_profiles_load();
+    let listed = use_memo(move || !is_loading());
+    use_kept_scroll("playstyle scroll", &PLAYSTYLE_SCROLLERS, listed.into());
     use_row_faces();
     // Every card the screen lists, which the card keys act on.
     let listed_cards = use_memo(move || {
