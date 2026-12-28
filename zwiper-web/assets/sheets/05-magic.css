@@ -2795,10 +2795,6 @@ button.set-chip:focus-visible {
     max-height: none;
 }
 
-.flippable-card-wrapper :is(div.flip-face, .two-sided-face) > img.card-image-ghost.covered {
-    animation-play-state: paused;
-}
-
 .flippable-card-wrapper :is(div.flip-face, .two-sided-face) > img.card-image-ghost + img.img-loaded {
     position: relative;
 }
@@ -2814,20 +2810,25 @@ button.set-chip:focus-visible {
     max-height: none;
 }
 
-.flippable-card-wrapper .flip-spin > img.card-image-ghost.covered {
-    animation-play-state: paused;
-}
-
 .flippable-card-wrapper .flip-spin > img.card-image-ghost + img.img-loaded {
     position: relative;
 }
 
-/* The ghost goes once the image has eased in over it. A paused fade still holds a layer of its
-   own and lifts the image into another, two a card, and a swipe pile's ten pass what Android's
-   web view may draw. */
+/* Its pulse held still, the ghost goes once the image has eased in over it. A paused fade
+   still holds a layer of its own and lifts the image into another, two a card, and a swipe
+   pile's ten pass what Android's web view may draw. The wait is an animation: a transition
+   needs the ghost to have shown first, and a swipe stack hides its cards until the top one's
+   image is in, so their ghosts would go as the image starts. */
+@keyframes card-image-ghost-gone {
+    to {
+        visibility: hidden;
+    }
+}
+
 .flippable-card-wrapper img.card-image-ghost.covered {
-    visibility: hidden;
-    transition: visibility 0s var(--image-ready-ms);
+    animation:
+        skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite paused,
+        card-image-ghost-gone 0s var(--image-ready-ms) forwards;
 }
 
 /* A swipe card's image can stand taller than its face, whose box leaves out the card's
@@ -2842,6 +2843,11 @@ button.set-chip:focus-visible {
 @media (prefers-reduced-motion: reduce) {
     .flippable-card-wrapper img.card-image-ghost {
         animation: none;
+    }
+
+    .flippable-card-wrapper img.card-image-ghost.covered {
+        animation: none;
+        visibility: hidden;
     }
 }
 

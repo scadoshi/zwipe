@@ -467,14 +467,20 @@ const MAGIC_ROWS: &[Row] = &[
     (
         "",
         ".flippable-card-wrapper img.card-image-ghost.covered",
-        Want::Has("visibility: hidden;"),
+        Want::Has("card-image-ghost-gone 0s var(--image-ready-ms) forwards;"),
         "a covered ghost goes once its image has eased in: left there, its paused fade kept two layers a card, more than Android draws for a swipe pile",
     ),
     (
         "",
         ".flippable-card-wrapper img.card-image-ghost.covered",
-        Want::Has("transition: visibility 0s var(--image-ready-ms);"),
-        "a covered ghost goes once its image has eased in: left there, its paused fade kept two layers a card, more than Android draws for a swipe pile",
+        Want::Lacks("transition"),
+        "QW428: a card its stack hides until its image is in has no shown ghost for a transition to start from, so the ghost went as the image began to ease in",
+    ),
+    (
+        REDUCED,
+        ".flippable-card-wrapper img.card-image-ghost.covered",
+        Want::Has("visibility: hidden;"),
+        "reduced motion: a covered ghost goes at once, as its image shows at once",
     ),
     (
         REDUCED,
