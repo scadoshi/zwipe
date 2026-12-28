@@ -881,12 +881,12 @@ fn the_copy_matches_the_app() {
     assert_eq!(
         MoreItem::ALL.map(MoreItem::label),
         [
-            "Share deck",
-            "Clone deck",
-            "Import cards",
-            "Export cards",
+            "Share",
+            "Clone",
+            "Import",
+            "Export",
             "Clear skips",
-            "Delete deck"
+            "Delete"
         ]
     );
     assert_eq!(

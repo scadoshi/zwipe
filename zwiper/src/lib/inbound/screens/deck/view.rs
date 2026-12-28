@@ -531,7 +531,7 @@ pub struct OpenOnCards(pub Signal<Option<Uuid>>);
 pub struct DeckMenu {
     /// Opens a menu item's dialog or drawer.
     pub pick: Callback<MoreItem>,
-    /// Opens the deck's store dialog, the menu's Buy deck.
+    /// Opens the deck's store dialog, the menu's Buy.
     pub buy: Callback<()>,
     /// Whether the deck has store links yet, which it has once it loads with a card.
     pub buy_ready: Memo<bool>,
@@ -654,7 +654,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     let open_on_cards = use_signal(|| None::<Uuid>);
     use_context_provider(|| OpenOnCards(open_on_cards));
     let mut imported = use_signal(|| 0_u32);
-    // The deck's store dialog, from the head's Buy deck.
+    // The deck's store dialog, from the head's Buy.
     let mut deck_buy_open = use_signal(|| false);
     let buy_ready = use_memo(move || driver.model.read().store_links().is_some());
     let ask_buy = use_callback(move |()| deck_buy_open.set(true));

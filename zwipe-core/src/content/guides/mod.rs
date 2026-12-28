@@ -764,7 +764,7 @@ pub static GUIDES: &[Guide] = &[
                 caption: None,
             },
             Block::P(
-                "`Buy deck`, under the [[more]] beside the deck's name, sends the deck to TCGplayer or Card Kingdom. The [[cart]] on a group of cards sends just that group.",
+                "`Buy`, under the [[more]] beside the deck's name, sends the deck to TCGplayer or Card Kingdom. The [[cart]] on a group of cards sends just that group.",
             ),
         ],
     },
@@ -963,7 +963,7 @@ pub static GUIDES: &[Guide] = &[
         blocks: &[
             Block::Lead("Anyone with the link can open the deck, with no account."),
             Block::P(
-                "Open the deck, press the [[more]] beside its name and pick `Share deck`, then Create link.",
+                "Open the deck, press the [[more]] beside its name and pick `Share`, then Create link.",
             ),
             Block::Image {
                 file: "share-your-deck/01-share-dialog-2.webp",
@@ -1023,7 +1023,7 @@ pub static GUIDES: &[Guide] = &[
         related: &["deck-stats"],
         blocks: &[
             Block::P(
-                "Open the deck, press the [[more]] beside its name and pick `Import cards`. Paste a list, one card per line like \"1 Sol Ring\", or an Archidekt link.",
+                "Open the deck, press the [[more]] beside its name and pick `Import`. Paste a list, one card per line like \"1 Sol Ring\", or an Archidekt link.",
             ),
             Block::Image {
                 file: "import-export/01-import-paste-2.webp",
@@ -1037,7 +1037,7 @@ pub static GUIDES: &[Guide] = &[
                 caption: None,
             },
             Block::P(
-                "`Export cards`, under the same [[more]], makes a list that pastes straight back in.",
+                "`Export`, under the same [[more]], makes a list that pastes straight back in.",
             ),
             Block::Image {
                 file: "import-export/03-export-2.webp",

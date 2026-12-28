@@ -79,6 +79,7 @@ pub const UPCOMING: &[Release] = &[
             "On the web and zwipe.net, a guide's topics are plain gray chips",
             "An open card's prices put a comma in the thousands, Import lists what came in count first, and a deck's average power and toughness reads 2.1/2.2",
             "On the web, the Deck tags and Oracle tags boxes on Edit and Create deck lighten under the mouse",
+            "The deck's menu says Share, Buy, Clone, Import, Export and Delete, without repeating deck or cards",
             "A deck's page drops its Profile section, which repeated what's under the deck's name",
             "Guides, hints, dialogs, notices and empty screens say less, and lines that only repeated their title are gone",
         ],

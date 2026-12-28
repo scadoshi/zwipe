@@ -94,14 +94,14 @@ Routes: web `/decks/:deck_id` with `?view=profile` or `?view=cards` (`/decks/:de
 | id | control | does | where | flag |
 |---|---|---|---|---|
 | deck.hint | `?` beside the deck's name | Opens the deck's hint, which also opens once on a user's first deck | both | - |
-| deck.more | More options button beside the name | Opens the deck's menu: Share deck, Buy deck, then Clone deck, Import cards, Export cards, then Clear skips and Delete deck in the danger color | both | - |
-| deck.more.share | Share deck | Opens the Share dialog; off until the profile loads | both | - |
-| deck.more.buy | Buy deck | Opens the store dialog for the whole deck; off until the store links load | both | - |
-| deck.more.clone | Clone deck | Opens the Clone dialog; off until the profile loads | both | - |
-| deck.more.import | Import cards | Opens the Import drawer | both | - |
-| deck.more.export | Export cards | Opens the Export drawer; off while the deck has no cards | both | - |
+| deck.more | More options button beside the name | Opens the deck's menu: Share, Buy, then Clone, Import, Export, then Clear skips and Delete in the danger color | both | - |
+| deck.more.share | Share | Opens the Share dialog; off until the profile loads | both | - |
+| deck.more.buy | Buy | Opens the store dialog for the whole deck; off until the store links load | both | - |
+| deck.more.clone | Clone | Opens the Clone dialog; off until the profile loads | both | - |
+| deck.more.import | Import | Opens the Import drawer | both | - |
+| deck.more.export | Export | Opens the Export drawer; off while the deck has no cards | both | - |
 | deck.more.clear-skips | Clear skips | Opens the Clear skips dialog | both | - |
-| deck.more.delete | Delete deck | Opens the Delete dialog | both | - |
+| deck.more.delete | Delete | Opens the Delete dialog | both | - |
 | deck.head.facts | Head chips (count toward the format's size, format, power level, command zone, tags, price, warnings) | Read only. The count and warnings chips take the warning color; all follow edits with no reload | both | - |
 | deck.view-switch | Cards and Profile chips under the head | Moves between the Cards layer and the Profile through the route (`?view=profile`) | phone | - |
 | deck.featured | A featured card (commander, MVPs) | Opens its details as the same card in the list does, else its image. On the web it is a keyboard stop: `↑` or `k` from a column's top card reaches it, Enter opens it. Under 1200px they show as a strip under the switch | both | - |
@@ -219,8 +219,8 @@ Routes: web `/:owner/deck/:slug/:token` with `?view=profile` or `?view=cards`; n
 | id | control | does | where | flag |
 |---|---|---|---|---|
 | shared-deck.hint | `?` beside the name | Opens the shared deck's hint | web | - |
-| shared-deck.more | More options button | Opens a menu with Export cards alone | web | - |
-| shared-deck.more.export | Export cards | Opens the Export drawer (same controls as `deck.export.*`); off while the deck has no cards | web | - |
+| shared-deck.more | More options button | Opens a menu with Export alone | web | - |
+| shared-deck.more.export | Export | Opens the Export drawer (same controls as `deck.export.*`); off while the deck has no cards | web | - |
 | shared-deck.head | Head chips with "by owner" | Read only, as `deck.head.facts` | web | - |
 | shared-deck.dead-end.back | Back arrow on the dead end | Goes to the screen before, or Home | web | - |
 | shared-deck.error.retry | Retry | Loads the deck again | web | - |

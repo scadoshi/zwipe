@@ -6,7 +6,7 @@
 //! the side the cursor is not on; and the side column beside the cards holds
 //! the stats, then Warnings with their fixes. The head's more
 //! options menu holds Share and Buy, then Clone, Import and Export, then
-//! Clear skips and Delete deck. The dock floats Edit, then add, remove, the
+//! Clear skips and Delete. The dock floats Edit, then add, remove, the
 //! filter and undo.
 
 use components::icons::{DockIcon, EditIcon, MINUS, PLUS, UNDO};
