@@ -6,7 +6,7 @@
 //! zwipe.net twin as canonical, so search engines credit zwipe.net.
 
 use components::hint::ContentHintDialog;
-use components::{GuideArticle, GuideIndex};
+use components::{GuideArticle, GuideIndex, Remount, use_kept_scroll};
 use dioxus::prelude::*;
 use zwipe_core::content::Surface;
 use zwipe_core::content::guides::find;
@@ -18,6 +18,12 @@ use crate::inbound::chrome::shortcuts::ShortcutsScreen;
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::router::Route;
 use crate::inbound::shell::ScreenFrame;
+
+/// What the index scrolls with, so Back from a guide finds it where it was.
+const INDEX_SCROLLERS: [&str; 1] = [".guide-list"];
+
+/// What a guide's page scrolls with, so Back to it finds it where it was.
+const GUIDE_SCROLLERS: [&str; 1] = [".guide-page"];
 
 /// A guide's page in the web app.
 fn guide_href(slug: &'static str) -> String {
@@ -71,6 +77,9 @@ pub fn Guides(tag: Option<String>, q: Option<String>) -> Element {
     drop((tag, q));
     use_canonical(&canonical("/guides/"));
     let mut hint_open = use_signal(|| false);
+    // The guides are in the build, so the list is up from the first draw.
+    let listed = use_signal(|| true);
+    use_kept_scroll("guides scroll", &INDEX_SCROLLERS, listed.into());
     rsx! {
         // The shell draws the shared page title, as every other nav page's.
         ScreenFrame { title: guide_index::TITLE.to_owned(), on_hint: move |()| hint_open.set(true),
@@ -82,12 +91,26 @@ pub fn Guides(tag: Option<String>, q: Option<String>) -> Element {
     }
 }
 
-/// The guide named `slug`, or a page saying there is none.
+/// The guide named `slug`, or a page saying there is none, mounted afresh for each guide.
+///
+/// A link from one guide to another keeps the route and changes only `slug`. Keyed on the slug,
+/// the second guide starts at its top and Back finds the first where it was.
 #[component]
 pub fn GuidePage(slug: String) -> Element {
+    rsx! {
+        Remount { id: slug.clone(), Guide { slug } }
+    }
+}
+
+/// [`GuidePage`] for one guide: every hook in it belongs to `slug`.
+#[component]
+fn Guide(slug: String) -> Element {
     let guide = find(&slug);
     let gallery = guide.is_some_and(|g| guides::shots(g, Surface::Web).len() > 1);
     use_offer_shortcuts(ShortcutsScreen::Guide { gallery });
+    // The guide is in the build, so it is up from the first draw.
+    let listed = use_signal(|| true);
+    use_kept_scroll("guide scroll", &GUIDE_SCROLLERS, listed.into());
     use_canonical(&canonical(&guide.map_or_else(
         || "/guides/".to_owned(),
         |g| format!("/guides/{}/", g.slug),

@@ -27,7 +27,7 @@ Routes: web layouts `SignedOutGate` and `AuthFrame` over `/login`, `/register`, 
 | shell.hint.close | Hint dialog close (x, click outside) | Closes the `?` hint | both | - |
 | shell.hint.see-guide | See guide (hint and one-time hint dialogs) | Opens the matching guide: the web app's `/guides/...` page on the web, app.zwipe.net's in the app | both | external |
 | shell.hint.shortcuts | Keyboard button in a hint dialog | Opens the shortcuts sheet; not drawn on a touch screen | web | - |
-| shell.one-time-hint | One-time hint dialog | Opens by itself the first time an account reaches a screen and records it on the server so it never opens again; the screen's `?` reopens it without recording | both | writes |
+| shell.one-time-hint | One-time hint dialog | Opens by itself the first time an account reaches a screen and records it on the server so it never opens again; the screen's `?` reopens it without recording. A deck's page opens one a visit, the cards' first when it has cards. In the app one never opens over another hint; it waits for the next visit | both | writes |
 | shell.shortcuts.close | Shortcuts sheet close (Esc, close button) | Closes "Keyboard shortcuts" | web | - |
 | shell.key.hint | `?` | Opens the topmost open modal's hint, else the page's own hint | web | - |
 | shell.key.shortcuts | `Shift+H` | Opens the shortcuts sheet, listing the page's own keys plus the ones every page has; lowercase `h` does not | web | - |

@@ -6,7 +6,8 @@
 use zwipe_core::domain::auth::models::password;
 use zwipe_core::domain::deck::MAX_DECK_TAGS;
 
-use super::{Block, HintContent, KeyIcon, Role, bullet, emph, icon_key, key, line, text};
+use super::{Block, HintContent, KeyIcon, Role, Span, bullet, emph, icon_key, key, line, text};
+use crate::deck::type_symbol::TypeSymbol;
 
 /// A `?` beside a row, a field label or a chart.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -81,10 +82,6 @@ pub enum HintTopic {
     ColorChart,
     /// The deck view's mana curve.
     ManaCurve,
-    /// The deck view's mana cost fulfillment.
-    ManaFulfillment,
-    /// The deck view's draw odds.
-    DrawOdds,
     /// Home's Colors bars.
     HomeColors,
     /// Playstyle's Colors bars.
@@ -105,9 +102,21 @@ pub enum HintTopic {
     HardPasses,
 }
 
+/// Every card type's symbol with its name.
+fn type_symbols() -> Vec<Span> {
+    TypeSymbol::ALL
+        .into_iter()
+        .enumerate()
+        .flat_map(|(index, symbol)| {
+            let gap = (index > 0).then(|| text("  "));
+            gap.into_iter().chain([Span::Symbol(symbol)])
+        })
+        .collect()
+}
+
 impl HintTopic {
     /// Every topic, in the app's order.
-    pub const ALL: [Self; 45] = [
+    pub const ALL: [Self; 43] = [
         Self::Username,
         Self::Password,
         Self::AccountPassword,
@@ -142,8 +151,6 @@ impl HintTopic {
         Self::OracleTagChart,
         Self::ColorChart,
         Self::ManaCurve,
-        Self::ManaFulfillment,
-        Self::DrawOdds,
         Self::HomeColors,
         Self::Colors,
         Self::SuggestionRoleChart,
@@ -194,8 +201,6 @@ impl HintTopic {
             // Home's colors bar sits under its Playstyle heading.
             Self::HomeColors => "Playstyle",
             Self::ManaCurve => "Mana curve",
-            Self::ManaFulfillment => "Mana cost fulfillment",
-            Self::DrawOdds => "Draw odds",
             Self::RoleChart | Self::SuggestionRoleChart | Self::RoleRates => "Card roles",
             Self::SuggestionList => "Suggested commanders",
             Self::SuggestionStaples => "Staples",
@@ -389,30 +394,17 @@ impl HintTopic {
             Self::OtherTags => vec![line(vec![text(
                 "Labels that do not change suggestions, like Budget or Jank",
             )])],
-            Self::TypeChart => vec![line(vec![text("Mainboard cards by type")])],
-            Self::RoleChart => vec![line(vec![text(
-                "Mainboard cards by role, like ramp. Cards with no role are left out",
-            )])],
-            Self::OracleTagChart => vec![line(vec![text(
-                "Mainboard cards by Oracle tag, the finer tags under each role. Select a tag for what it means",
-            )])],
-            Self::ColorChart => vec![line(vec![text(
-                "Mainboard cards by color identity; a two-color card counts for both",
-            )])],
-            Self::ManaCurve => vec![line(vec![text("Nonland mainboard cards by mana value")])],
-            Self::ManaFulfillment => vec![
-                bullet(vec![text(
-                    "The bar is this color's share of your colored sources",
-                )]),
-                bullet(vec![text("The notch is its share of your colored pips")]),
-                bullet(vec![text(
-                    "A check means your sources keep up with your spells",
-                )]),
+            Self::TypeChart => vec![
+                line(vec![text("Mainboard cards by type")]),
+                line(type_symbols()),
             ],
-            Self::DrawOdds => vec![
+            Self::RoleChart => vec![
+                bullet(vec![text(
+                    "Mainboard cards by role, like ramp: the lands, then your top seven roles",
+                )]),
                 bullet(vec![
                     text(
-                        "Chance of at least one card from each group by a turn; turn 0 is the opening hand. ",
+                        "The bar is the chance of drawing at least one by a turn; turn 0 is the opening hand. ",
                     ),
                     key("-"),
                     text(" and "),
@@ -423,6 +415,21 @@ impl HintTopic {
                     "Mulligans, tutors and card draw are not counted",
                 )]),
             ],
+            Self::OracleTagChart => vec![line(vec![text(
+                "Mainboard cards by Oracle tag, the finer tags under each role. Select a tag for what it means",
+            )])],
+            Self::ColorChart => vec![
+                bullet(vec![text(
+                    "Cards counts mainboard cards by color identity; a two-color card counts for both",
+                )]),
+                bullet(vec![text(
+                    "Costs is each color's share of your colored pips",
+                )]),
+                bullet(vec![text(
+                    "Sources is each color's share of your mana sources. A color that can't keep up with its costs is named under the bars",
+                )]),
+            ],
+            Self::ManaCurve => vec![line(vec![text("Nonland mainboard cards by mana value")])],
             Self::HomeColors | Self::Colors => vec![
                 bullet(vec![text("Cards in your decks by color identity")]),
                 bullet(vec![text(

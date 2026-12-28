@@ -22,7 +22,8 @@ use crate::screen_return::ScreenReturns;
 /// The deal's keyframes, as the stylesheet names them (`.deck-featured.dealing`).
 const DEAL_ANIMATION: &str = "deck-featured-deal";
 
-/// One labeled featured card: its image (when it has one) over its name and role chips.
+/// One labeled featured card: its image over its role chip, the card's name in the image's alt
+/// text. A card with no image, or whose image fails to load, draws its text there, name first.
 /// Tapping it fires `on_tap` with the card, and the tap stops at the card so the screen's tap-off
 /// doesn't see it. Nothing covers a featured card, so it never floats: the first tap acts. It
 /// carries the card's `data-row` and is a stop of the keyboard cursor, Enter acting as a tap.
@@ -38,10 +39,8 @@ fn StripCard(
     let has_image = sd.primary_image_url(ImageSize::Normal).is_some();
     let id = sd.id;
     let keyed = card.clone();
-    // Flip and Meld follow the role chip under the name, as on the deck page's featured cards.
+    // Flip and Meld follow the role chip, as on the deck page's featured cards.
     let flip = use_label_flip(&sd, faces);
-    // The name follows the image: the face turned to, or the melded card.
-    let shown_name = flip.shown_name(&sd);
     rsx! {
         div {
             class: "deck-featured-card",
@@ -63,19 +62,16 @@ fn StripCard(
                 event.stop_propagation();
                 on_tap.call(card.clone());
             },
-            if has_image {
-                FlippableCardImage {
-                    sd,
-                    size: ImageSize::Normal,
-                    class: "deck-featured-image".to_string(),
-                    draggable: false,
-                    face: Some(flip.face()),
-                    on_face_change: flip.on_face_change(),
-                    controls: FlipControls::Host,
-                }
+            FlippableCardImage {
+                sd,
+                size: ImageSize::Normal,
+                class: "deck-featured-image".to_string(),
+                draggable: false,
+                face: Some(flip.face()),
+                on_face_change: flip.on_face_change(),
+                controls: FlipControls::Host,
             }
             div { class: "deck-featured-chips",
-                span { class: "stat-chip featured-name deck-featured-name", "{shown_name}" }
                 div { class: "featured-label deck-featured-label",
                     if !role.is_empty() {
                         span {
@@ -108,9 +104,6 @@ pub fn FeaturedStrip(
     /// Whether to hold the strip's place with a ghost while the deck loads.
     #[props(default)]
     ghost: bool,
-    /// The names under the ghost's cards, first to last, where the deck's own are known.
-    #[props(default)]
-    ghost_names: Vec<String>,
     /// A host's count of entries: each change deals the cards again.
     #[props(default)]
     deal_key: u32,
@@ -145,7 +138,7 @@ pub fn FeaturedStrip(
     }));
     if !loaded {
         return if ghost {
-            rsx! { FeaturedGhost { names: ghost_names } }
+            rsx! { FeaturedGhost {} }
         } else {
             rsx! {}
         };
@@ -178,24 +171,18 @@ pub fn FeaturedStrip(
     }
 }
 
-/// The strip's ghost: three cards' image boxes with their name and role chips, from the row's
-/// left, the commander's role tint first and the MVP's after, as most decks feature a commander
-/// and MVPs. The first cards take `names`.
+/// The strip's ghost: three cards' image boxes with their role chips, from the row's left, the
+/// commander's role tint first and the MVP's after, as most decks feature a commander and MVPs.
 #[component]
-fn FeaturedGhost(names: Vec<String>) -> Element {
+fn FeaturedGhost() -> Element {
     rsx! {
         section { class: "deck-featured", "aria-hidden": "true",
             div { class: "deck-featured-row scroll-fade-x",
-                for (i, (name, role, role_class)) in FEATURED_GHOST_CARDS.into_iter().enumerate() {
+                for (i, (role, role_class)) in FEATURED_GHOST_CARDS.into_iter().enumerate() {
                     div { key: "{i}", class: "deck-featured-card",
                         div { class: "deck-featured-image" }
-                        // The loaded chips' own boxes in their colors, the name over its role.
+                        // The loaded chip's own box in its color.
                         div { class: "deck-featured-chips",
-                            if let Some(text) = names.get(i) {
-                                span { class: "stat-chip featured-name deck-featured-name ghost-box", crate::GhostPhrase { text: text.clone() } }
-                            } else {
-                                span { class: "stat-chip featured-name deck-featured-name ghost-box", style: "width: {name};", "\u{a0}" }
-                            }
                             div { class: "featured-label deck-featured-label",
                                 span { class: "stat-chip {role_class} ghost-box", style: "width: {role};", "\u{a0}" }
                             }
@@ -207,11 +194,11 @@ fn FeaturedGhost(names: Vec<String>) -> Element {
     }
 }
 
-/// The ghost strip's cards: each name chip's width, its role chip's width and the role's tint.
-const FEATURED_GHOST_CARDS: [(&str, &str, &str); 3] = [
-    ("7rem", "4.5rem", "deck-featured-role-zone"),
-    ("6rem", "2.75rem", "deck-featured-role-mvp"),
-    ("6.5rem", "2.75rem", "deck-featured-role-mvp"),
+/// The ghost strip's cards: each role chip's width and the role's tint.
+const FEATURED_GHOST_CARDS: [(&str, &str); 3] = [
+    ("4.5rem", "deck-featured-role-zone"),
+    ("2.75rem", "deck-featured-role-mvp"),
+    ("2.75rem", "deck-featured-role-mvp"),
 ];
 
 #[cfg(test)]
@@ -257,7 +244,7 @@ mod tests {
     /// On a phone, the name has its line to itself, and Flip follows the role chip under it,
     /// never over the image or the name.
     #[test]
-    fn a_double_faced_strip_card_puts_flip_after_its_role_under_the_name() {
+    fn a_double_faced_strip_card_puts_flip_after_its_role() {
         fn app() -> Element {
             rsx! {
                 StripCard { card: two_faced(), role: "MVP".to_owned(), on_tap: |_: Card| {} }
@@ -268,20 +255,38 @@ mod tests {
         let html = dioxus_ssr::render(&dom);
         let (above, line) = html
             .split_once(r#"class="featured-label deck-featured-label""#)
-            .expect("the line under the name");
+            .expect("the line under the image");
         assert!(
             !above.contains(r#"data-action="flip""#),
-            "nothing over the image or the name: {above}"
-        );
-        assert!(
-            above.contains("deck-featured-name"),
-            "the name above: {above}"
+            "nothing over the image: {above}"
         );
         let role = line.find("deck-featured-role").expect("the role chip");
         let flip = line
             .find(r#"data-action="flip""#)
             .expect("Flip on the line");
         assert!(role < flip, "the role, then Flip: {line}");
+    }
+
+    /// A card with no image has nothing else to say which card it is, so its text stands in the
+    /// image's place, its name first.
+    #[test]
+    fn a_strip_card_with_no_image_shows_its_name_in_the_image_s_place() {
+        fn app() -> Element {
+            let json = include_str!("../../zwipe-ui/src/test_support/card.json");
+            let mut card: Card = serde_json::from_str(json).expect("the fixture card parses");
+            card.scryfall_data.image_uris = None;
+            card.scryfall_data.name = "Atraxa".to_owned();
+            rsx! {
+                StripCard { card, role: "MVP".to_owned(), on_tap: |_: Card| {} }
+            }
+        }
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert!(
+            html.contains(r#"<span class="card-proxy-name">Atraxa</span>"#),
+            "{html}"
+        );
     }
 
     #[test]

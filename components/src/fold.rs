@@ -1,11 +1,11 @@
-//! The fold under a long chart: the rows past the first few ease open from a
+//! The fold under a long list: what is past the first few eases open from a
 //! Show more chip and shut again from Show less. Shared by the deck charts so
 //! the app and the shared deck page fold the same way.
 
 use dioxus::prelude::*;
 
-/// How many rows a chart shows before the rest fold away.
-pub const FOLD_AT: usize = 6;
+/// How many entries a list shows before the rest fold away.
+pub const FOLD_AT: usize = 8;
 
 /// The Show more chip's text while the fold is shut.
 const SEE_MORE: &str = "Show more";
@@ -29,20 +29,14 @@ pub fn fold_split<T>(items: &[T], fold_at: usize) -> (&[T], Option<&[T]>) {
 /// content inside so opening is a class change the transition can ease.
 /// Shut, it is inert.
 ///
-/// Inside a grid of chart rows, `subgrid` makes the fold and its inner span
-/// and share the grid's columns, so the rows behind it line up with the rows
-/// before it and size the columns while shut.
-///
-/// The fold's height eases from a script ([`FOLD_JS`]) rather than the rows' transition, since
-/// the iOS web view drew a subgrid fold's rows at full height in one frame, and a shut needs the
-/// page's scroll moved in step.
+/// The fold's height eases from a script ([`FOLD_JS`]) rather than the rows' transition, since a
+/// shut needs the page's scroll moved in step.
 #[component]
-pub fn Fold(open: bool, #[props(default)] subgrid: bool, children: Element) -> Element {
-    let class = match (open, subgrid) {
-        (true, true) => "chart-fold open subgrid",
-        (true, false) => "chart-fold open",
-        (false, true) => "chart-fold subgrid",
-        (false, false) => "chart-fold",
+pub fn Fold(open: bool, children: Element) -> Element {
+    let class = if open {
+        "chart-fold open"
+    } else {
+        "chart-fold"
     };
     // A shut fold is inert, as every fold is: Tab and screen readers pass
     // over its rows, and its charts' entrance waits for it to open.
@@ -85,12 +79,11 @@ const FOLD_JS: &str = r"if (!window.__zwipeFold) {
     }
     return document.scrollingElement;
   };
-  // A fold's Show more key comes right after it, or after the chart grid a subgrid fold sits in.
-  const keyOf = (el) => [el.nextElementSibling, el.parentElement?.nextElementSibling].find((k) => k?.matches('.chart-see-more')) ?? null;
+  // A fold's Show more key comes right after it.
+  const keyOf = (el) => el.nextElementSibling?.matches('.chart-see-more') ? el.nextElementSibling : null;
   const foldOf = (key) => {
     const before = key.previousElementSibling;
-    if (before?.matches('.chart-fold.open')) return before;
-    return before?.querySelector(':scope > .chart-fold.subgrid.open') ?? null;
+    return before?.matches('.chart-fold.open') ? before : null;
   };
   // Holds a fold at height `h` with its rows at their open height `full` inside.
   const pin = (el, h, full) => {
@@ -200,20 +193,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn six_or_fewer_rows_do_not_fold() {
-        let six = [1, 2, 3, 4, 5, 6];
-        assert_eq!(fold_split(&six, FOLD_AT), (&six[..], None));
+    fn eight_or_fewer_entries_do_not_fold() {
+        let eight = [1, 2, 3, 4, 5, 6, 7, 8];
+        assert_eq!(fold_split(&eight, FOLD_AT), (&eight[..], None));
         let none: [i32; 0] = [];
         assert_eq!(fold_split(&none, FOLD_AT), (&none[..], None));
     }
 
     #[test]
-    fn a_seventh_row_folds_alone() {
-        let seven = [1, 2, 3, 4, 5, 6, 7];
+    fn a_ninth_entry_folds_alone() {
+        let nine = [1, 2, 3, 4, 5, 6, 7, 8, 9];
         assert_eq!(
-            fold_split(&seven, FOLD_AT),
-            (&seven[..6], Some(&seven[6..])),
-            "the first six show, the seventh is behind the fold"
+            fold_split(&nine, FOLD_AT),
+            (&nine[..8], Some(&nine[8..])),
+            "the first eight show, the ninth is behind the fold"
         );
     }
 }

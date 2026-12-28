@@ -14,8 +14,9 @@
 
 use components::hint::HintButton;
 use components::{
-    CardRowGhost, ColorBars, PlainSection, PlainSectionGhost, RoleTable, ScreenLoadFailed,
-    StapleColorChips, StapleDecksChip, StapleTypeChips, SummaryRows, TagTable, Toasts, use_toast,
+    CardRowGhost, PlainSection, PlainSectionGhost, ProfileColors, RoleTable, ScreenLoadFailed,
+    StapleColorChips, StapleDecksChip, StapleTypeChips, SummaryRows, TagTable, Toasts,
+    use_kept_scroll, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -168,9 +169,8 @@ fn StaplesPanel(
 
 /// What the user builds, as sections over the suggestions list in the deck
 /// profile's grammar: Summary first (the deck count, the most common color
-/// set and color, side by side on one line), then Home's [`ColorBars`] and
-/// two tables, each always open. Colors
-/// are a bar per color, or
+/// set and color, side by side on one line), then the [`ProfileColors`]
+/// bar and two tables, each always open. Colors is
 /// Home's empty line when no deck has a card; card roles are a [`RoleTable`]
 /// drawing `role_columns`, a tapped role revealing its oracle tags (from
 /// `role_tags`) under its row; oracle tags are a [`TagTable`].
@@ -201,7 +201,7 @@ pub(crate) fn BuilderProfileSections(
                     HintButton { topic: HintTopic::Colors }
                 },
                 if let Some(counts) = color_counts {
-                    ColorBars { bars: counts.bars() }
+                    ProfileColors { counts }
                 } else {
                     ColorsEmpty {}
                 }
@@ -297,6 +297,9 @@ pub(crate) fn SuggestionRow(
         }
     }
 }
+
+/// What the screen scrolls with, so Back to it finds it where it was.
+const PLAYSTYLE_SCROLLERS: [&str; 1] = [".app-playstyle"];
 
 /// Playstyle's model with the handles that perform its effects. Copy, so
 /// every handler and task holds its own.
@@ -447,6 +450,8 @@ pub fn Playstyle() -> Element {
         hint_open: use_signal(|| false),
         seed: use_context(),
     };
+    let listed = use_memo(move || driver.model.read().status() == Status::Loaded);
+    use_kept_scroll("playstyle scroll", &PLAYSTYLE_SCROLLERS, listed.into());
     let auth_client = driver.client;
     // Auto-opens once per account, reopenable from the header "?".
     let mut hint_open = driver.hint_open;
@@ -520,7 +525,7 @@ pub fn Playstyle() -> Element {
                 // its children, so an unbounded column would grow to content
                 // width and overflow the viewport on long rows.
                 div {
-                    class: "flex-col",
+                    class: "flex-col app-playstyle",
                     style: "max-width: 40rem; width: 100%; padding: 0 var(--space-4);",
                     if status == Status::Loading {
                         // First load only: a refetch keeps the data in place.

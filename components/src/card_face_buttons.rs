@@ -12,6 +12,7 @@ use zwipe_ui::card::turn::turn_faces;
 
 use crate::icons::{DockIcon, FLIP};
 use crate::meld::{MeldToggle, use_meld};
+use crate::printing_sheet::keep_enter_here;
 use crate::{MELD, data_action, share_face, use_shared_face};
 
 /// A featured card's Flip and Meld for its label row, from [`use_label_flip`]: the image takes
@@ -58,16 +59,6 @@ impl LabelFlip {
         self.on_face_change
     }
 
-    /// The name of what the image shows: the face turned to, or the melded card while Meld is
-    /// on, else `sd`'s own name.
-    pub(crate) fn shown_name(&self, sd: &ScryfallData) -> String {
-        let view = self.meld.as_ref().and_then(MeldToggle::shown).unwrap_or(sd);
-        view.card_faces
-            .as_ref()
-            .and_then(|faces| faces.get(self.cur))
-            .map_or_else(|| view.name.clone(), |face| face.name.clone())
-    }
-
     /// Whether the card turns at all: it has another face, or it is a meld half.
     pub(crate) fn turns(&self) -> bool {
         self.total > 1 || self.meld.is_some()
@@ -89,7 +80,8 @@ impl LabelFlip {
 /// Flip with classes `class`: turns a card with `total` faces from face `cur` to the next,
 /// writing it to `face` and handing it to `on_face_change`. It is a plain action button, never
 /// lit, and the card it turns keeps turning the same way ([`Turn`](zwipe_ui::card::turn::Turn)).
-/// Its presses stop at the button, so a flip never opens or swipes the card under it.
+/// Its presses stop at the button, so a flip never opens or swipes the card under it, and Enter
+/// stays at it too, since the card around it opens on Enter.
 pub(crate) fn flip_button(
     class: &'static str,
     mut face: Signal<usize>,
@@ -112,6 +104,7 @@ pub(crate) fn flip_button(
                     handler.call(next);
                 }
             },
+            onkeydown: keep_enter_here,
             onpointerdown: move |e| e.stop_propagation(),
             onmousedown: move |e| e.stop_propagation(),
             ontouchstart: move |e| e.stop_propagation(),
@@ -121,7 +114,7 @@ pub(crate) fn flip_button(
 }
 
 /// Meld for a meld half: shows the melded card in its place. A plain action button, never lit.
-/// Its presses stop at the button, as Flip's do.
+/// Its presses and Enter stop at the button, as Flip's do.
 pub(crate) fn meld_button(meld: MeldToggle) -> Element {
     rsx! {
         button {
@@ -134,6 +127,7 @@ pub(crate) fn meld_button(meld: MeldToggle) -> Element {
                 e.stop_propagation();
                 meld.toggle();
             },
+            onkeydown: keep_enter_here,
             onpointerdown: move |e| e.stop_propagation(),
             onmousedown: move |e| e.stop_propagation(),
             ontouchstart: move |e| e.stop_propagation(),

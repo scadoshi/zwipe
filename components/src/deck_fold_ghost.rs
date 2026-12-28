@@ -130,10 +130,7 @@ mod tests {
 
     /// Every chart fold shut, Budget left open.
     fn charts_shut() -> HashSet<String> {
-        ["Mana", "Distributions", "Draw odds"]
-            .into_iter()
-            .map(String::from)
-            .collect()
+        ["Mana", "Cards"].into_iter().map(String::from).collect()
     }
 
     /// The stats while nothing has loaded, with `folded` shut.
@@ -161,16 +158,16 @@ mod tests {
     }
 
     #[test]
-    fn the_loading_stats_are_four_flat_heads_with_budget_open_over_its_rows() {
+    fn the_loading_stats_are_three_flat_heads_with_budget_open_over_its_rows() {
         let html = loading(charts_shut());
         assert_eq!(
             html.matches(r#"class="deck-fold-head group-head""#).count(),
-            4,
+            3,
             "{html}"
         );
         assert_eq!(
             html.matches(r#"class="deck-fold folded""#).count(),
-            3,
+            2,
             "{html}"
         );
         assert!(
@@ -199,7 +196,7 @@ mod tests {
         let html = loading(shut);
         assert_eq!(
             html.matches(r#"class="deck-fold folded""#).count(),
-            4,
+            3,
             "{html}"
         );
         let mut dom = VirtualDom::new(|| {
@@ -212,7 +209,7 @@ mod tests {
     }
 
     #[test]
-    fn the_stats_ghost_mana_before_distributions() {
+    fn the_stats_ghost_mana_before_cards() {
         let mut dom = VirtualDom::new(|| {
             let folded = use_signal(first_folded);
             let currency = use_signal(PriceCurrency::default);
@@ -220,9 +217,9 @@ mod tests {
         });
         dom.rebuild_in_place();
         let html = dioxus_ssr::render(&dom);
-        // The folds' title bars, Mana's 4ch wide and Distributions' 13ch.
+        // The folds' title bars, Mana's 4ch wide and Cards' 5ch.
         let at = |chars: u16| html.find(&format!("width: {chars}ch")).expect("the bar");
-        assert!(at(4) < at(13), "Mana, then Distributions: {html}");
+        assert!(at(4) < at(5), "Mana, then Cards: {html}");
     }
 
     #[test]
@@ -234,7 +231,7 @@ mod tests {
         );
         assert_eq!(
             html.matches(r#"class="deck-fold-head group-head""#).count(),
-            4,
+            3,
             "{html}"
         );
     }

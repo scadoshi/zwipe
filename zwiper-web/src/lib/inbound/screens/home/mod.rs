@@ -10,7 +10,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use chrono::{DateTime, Local, Utc};
-use components::{HAND_REFOCUS, HandLiftGo, HandLiftLabel, HomePage};
+use components::{HAND_REFOCUS, HandLiftGo, HandLiftLabel, HomePage, use_kept_scroll};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use dioxus_primitives::toast::{Toasts, use_toast};
@@ -26,7 +26,7 @@ use zwipe_ui::hint::HintTopic;
 use zwipe_ui::home::Figures;
 use zwipe_ui::screens::home::{
     self, Action, Age, Cached, CachedFigures, DeckShape, Destination, Effect, FlavorCard, Hand,
-    HandCard, HeldHand, KeptSections, KeptWeek, SetCard, State,
+    HandCard, HeldHand, KeptSections, KeptWeek, RecentDecks, SetCard, State,
 };
 use zwipe_ui::shortcuts::CardReadKey;
 use zwipe_ui::telemetry::SharedUsageBuffer;
@@ -57,6 +57,9 @@ use crate::outbound::session_store::SessionStore;
 /// to it; the hello shows once per page load, the verify-email nudge on every
 /// visit while the email is unverified.
 static GREETED: AtomicBool = AtomicBool::new(false);
+
+/// What Home scrolls with, so Back to it finds it where it was.
+const HOME_SCROLLERS: [&str; 1] = [".home-page"];
 
 /// What the root keeps for Home, so a return draws it at once.
 #[derive(Clone, Copy)]
@@ -739,6 +742,9 @@ pub fn Home() -> Element {
     };
     let mut hint: Signal<Option<HintTopic>> = use_context();
     use_offer_shortcuts(ShortcutsScreen::Home);
+
+    let listed = use_memo(move || driver.model.read().recent_decks() != RecentDecks::Loading);
+    use_kept_scroll("home scroll", &HOME_SCROLLERS, listed.into());
 
     use_hook(move || {
         for effect in opening {

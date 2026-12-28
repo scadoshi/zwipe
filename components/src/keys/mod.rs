@@ -4,6 +4,7 @@
 //! and live in `zwipe_ui::shortcuts`.
 
 mod guard;
+mod held_escape;
 mod page_keys;
 mod sheet_enter;
 mod sheet_focus;
@@ -16,6 +17,7 @@ pub use guard::{
     guard_js_with_modifiers, hint_guard_js, keyed_modal_guard_js_through, modal_hint_js,
     press_first_js, top_modal_guard_js,
 };
+pub use held_escape::HELD_ESCAPE_JS;
 pub use page_keys::{
     focus_by_id, use_fallback_page_keys, use_keyed_modal_keys_through, use_modal_keys,
     use_page_keys, use_page_keys_through, use_scoped_keys, use_scoped_keys_through, use_undo_key,

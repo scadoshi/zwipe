@@ -5,6 +5,7 @@
 
 mod card_targets;
 mod deck_targets;
+mod name_field;
 mod pickers;
 mod skeleton;
 mod slot_field;
@@ -12,7 +13,7 @@ mod slot_field;
 use dioxus::prelude::*;
 use zwipe_core::domain::card::oracle_tag;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
-use zwipe_core::domain::deck::{self, DeckOtherTag, Format, PowerLevel, deck_name};
+use zwipe_core::domain::deck::{self, DeckOtherTag, Format, PowerLevel};
 use zwipe_ui::deck::form::Slot;
 use zwipe_ui::deck::pickers::{Picker, TagPicker};
 use zwipe_ui::hint::HintTopic;
@@ -21,11 +22,12 @@ use zwipe_ui::text::sentence_case;
 
 use self::card_targets::CardTargetsField;
 pub use self::deck_targets::{DeckTargetsDrawer, TargetsEditor, TargetsSave, use_targets_editor};
+use self::name_field::NameField;
 pub use self::pickers::{DeckFormPickers, DiscardAsking};
 pub use self::skeleton::DeckFormSkeleton;
 use self::slot_field::SlotField;
 use crate::hint::HintButton;
-use crate::{ClearWrap, ClearX, Pressable, TagChoice, TagSelector, TextInput};
+use crate::{ClearWrap, ClearX, Pressable, TagChoice, TagSelector};
 
 /// One option button: a squircle in the neutral fill, the accent fill while `on`. `label` is what a
 /// screen reader calls it where its own words don't say enough.
@@ -152,14 +154,8 @@ pub fn DeckFields(
             section { class: "form-section",
                 h2 { {model::PROFILE} }
                 div { class: "form-field",
-                    LabelRow { text: model::DECK_NAME, topic: HintTopic::DeckName, for_id: "deck_name" }
-                    TextInput {
-                        value: name,
-                        id: "deck_name",
-                        maxlength: deck_name::MAX_LENGTH,
-                        error: name_error,
-                        on_clear: |()| {},
-                    }
+                    LabelRow { text: model::DECK_NAME, topic: HintTopic::DeckName, for_id: name_field::ID }
+                    NameField { name, error: name_error }
                 }
                 div { class: "form-field",
                     LabelRow { text: model::FORMAT, topic: HintTopic::Format }

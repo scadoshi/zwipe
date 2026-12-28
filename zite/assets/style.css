@@ -465,7 +465,7 @@ code {
    stroke on the page color, then a soft one so no edge shows. Over a busy
    card the counts, the accent words and the chips measured about 3:1 with a
    thin one. The mark carries none. */
-.home-intro-hero :is(.tagline, .home-counts-line, .hero-chip, .link-btn) {
+.home-intro-hero :is(.tagline, .home-counts-line, .hero-chip, .nav-cta) {
     text-shadow:
         0 0 1px var(--bg-primary),
         0 0 2px var(--bg-primary),
@@ -1938,15 +1938,67 @@ nav > .zite-nav-back .app-nav-back-icon {
     display: flex;
 }
 
-.swipe-link .zite-screen:not(.zite-set-swipe) > :not(.screen-title, .zite-swipe-ghost),
+.swipe-link .zite-screen:not(.zite-set-swipe) > :not(.screen-title, .zite-swipe-ghost, .zite-swipe-failed),
 .swipe-link .page.zite-sets ~ .site-footer {
     display: none;
 }
 
-/* The app draws the card's ghost again as it starts, so on a swipe link the shape shows whole
-   both times rather than fading in twice. */
-.placed .zite-swipe .skeleton-card {
-    animation: none;
+/* A page that is nothing without the app keeps the failed screen just before what the screen
+   replaces, shown once the app's script or wasm couldn't load. */
+.zite-app-failed {
+    display: none;
+}
+
+.app-failed .zite-app-failed {
+    display: block;
+}
+
+.app-failed .zite-app-failed + * {
+    display: none;
+}
+
+/* The page's own padding is room enough, and the account links' pane has its top too. */
+.zite-app-failed > .screen-load-failed {
+    padding: 0;
+}
+
+/* Where the heading needs two lines they share its words evenly. */
+.zite-app-failed .screen-load-failed-title {
+    text-wrap: balance;
+}
+
+.auth-pane .screen-load-failed {
+    margin-top: 0;
+}
+
+.auth-pane .screen-load-failed > .btn {
+    margin-bottom: 0;
+}
+
+/* The app's script or wasm couldn't load: the failed screen takes the gray card's place, and the
+   title's shape, which stands for a name that isn't coming, goes too. */
+.zite-swipe-failed {
+    display: none;
+}
+
+.swipe-link.app-failed .zite-swipe-failed {
+    display: flex;
+}
+
+.swipe-link.app-failed :is(.zite-swipe-ghost, .screen-title),
+.swipe-link.app-failed .nav-persistent::before {
+    display: none;
+}
+
+/* A set's plain link says the same in the grid's place, across the whole page: no details panel
+   will stand beside it, so the panel's room goes. */
+.app-failed:not(.swipe-link) .zite-swipe-failed {
+    display: flex;
+    padding-inline: 0;
+}
+
+.app-failed:not(.swipe-link) .zite-screen:has(> .zite-swipe-failed) > :not(.zite-swipe-failed) {
+    display: none;
 }
 
 @media (max-width: 60rem) {

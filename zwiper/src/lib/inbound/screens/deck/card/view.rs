@@ -1073,15 +1073,6 @@ pub fn View(deck_id: Uuid) -> Element {
         },
         components::KnownDeck::holds_featured,
     );
-    let ghost_names = known.as_ref().map_or_else(
-        || {
-            let names = featured_cards.iter().map(|(c, _)| &c.scryfall_data.name);
-            names
-                .map(|name| components::known_decks::front_name(name))
-                .collect()
-        },
-        components::KnownDeck::featured_names,
-    );
     let display = model.display(&filter);
     let group_by = model.group_by();
     let show_deck = model.board_on(Board::Deck);
@@ -1290,7 +1281,7 @@ pub fn View(deck_id: Uuid) -> Element {
 
                 div { class: "screen-content",
 
-                div { class: "deck-cards-column", style: "max-width: 40rem; width: 100%; padding: 0 var(--space-4);",
+                div { class: if loaded { "deck-cards-column rows-land" } else { "deck-cards-column" }, style: "max-width: 40rem; width: 100%; padding: 0 var(--space-4);",
                     // The deck's name with its `?` and More menu over its facts, then the switch
                     // to the deck's Profile, which pushes its route so the OS back returns here.
                     if let Some(facts) = facts {
@@ -1348,7 +1339,6 @@ pub fn View(deck_id: Uuid) -> Element {
                         loaded,
                         faces: Some(stack_faces),
                         ghost: featured_ghost,
-                        ghost_names,
                         // The first tap opens the card's details, as a click does on the web:
                         // nothing covers a featured card, so there is nothing to float clear
                         // first. A card no listed row has opens its image.

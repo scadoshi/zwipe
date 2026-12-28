@@ -1,3 +1,4 @@
+mod app_failed;
 pub(crate) mod browse_swipe;
 pub(crate) mod card_grid;
 mod card_search;
@@ -10,6 +11,7 @@ mod oracle_tags;
 mod outcome;
 mod page_meta;
 mod screen_style;
+pub(crate) use app_failed::{AppFailed, PAGE_LOAD_FAILED};
 pub(crate) use card_search::NavCardSearch;
 pub(crate) use counts_line::CountsLine;
 pub(crate) use home_demo::{HomeDemo, use_demo_keep};

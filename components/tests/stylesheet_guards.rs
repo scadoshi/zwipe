@@ -447,10 +447,58 @@ const MAGIC_ROWS: &[Row] = &[
         "e909b8470: a loaded image paints over its ghost and takes the box",
     ),
     (
+        "",
+        ".swipe-stack-card .flippable-card-wrapper .flip-face img.card-image-ghost.covered",
+        Want::Has("height: auto;"),
+        "a swipe card's ghost keeps the image's box while the image eases in, though the face is shorter",
+    ),
+    (
+        "",
+        ".swipe-stack-card .flippable-card-wrapper .flip-face img.card-image-ghost.covered",
+        Want::Has("margin-block: auto;"),
+        "a swipe card's ghost keeps the image's box while the image eases in, though the face is shorter",
+    ),
+    (
+        "",
+        ":is(.web-commanders-list, .commanders-lists) .home-section-head:has(> .more-menu.nav-dropdown-open)",
+        Want::Has("z-index: 240;"),
+        "a sticky head keeps its menu's click-away layer inside it, so the head goes over the dock while the menu is open",
+    ),
+    (
+        "",
+        ".flippable-card-wrapper img.card-image-ghost.covered",
+        Want::Has("card-image-ghost-gone 0s var(--image-ready-ms) forwards;"),
+        "a covered ghost goes once its image has eased in: left there, its paused fade kept two layers a card, more than Android draws for a swipe pile",
+    ),
+    (
+        "",
+        ".flippable-card-wrapper img.card-image-ghost.covered",
+        Want::Lacks("transition"),
+        "QW428: a card its stack hides until its image is in has no shown ghost for a transition to start from, so the ghost went as the image began to ease in",
+    ),
+    (
+        REDUCED,
+        ".flippable-card-wrapper img.card-image-ghost.covered",
+        Want::Has("visibility: hidden;"),
+        "reduced motion: a covered ghost goes at once, as its image shows at once",
+    ),
+    (
         REDUCED,
         ".flippable-card-wrapper img.card-image-ghost",
         Want::Has("animation: none;"),
         "reduced motion: a loading image's ghost holds still",
+    ),
+    (
+        MOTION_OK,
+        ".deck-head-deal:not(.dealt) .deck-head-card::before",
+        Want::Has("background-color: color-mix(in srgb, var(--text-primary) 10%, transparent);"),
+        "a featured card's place keeps its gray until the card has dealt in, never empty while its image loads",
+    ),
+    (
+        MOTION_OK,
+        ".deck-head-deal:not(.dealt) .deck-head-card::before",
+        Want::Has("aspect-ratio: 488 / 680;"),
+        "a featured card's gray is the card's own box",
     ),
     (
         "",
@@ -680,6 +728,18 @@ const SCREENS_A_ROWS: &[Row] = &[
 
 const SCREENS_B_ROWS: &[Row] = &[
     (
+        MOTION_OK,
+        ".deck-featured.dealing .deck-featured-card::before",
+        Want::Has("background-color: var(--border-muted);"),
+        "a strip card's place keeps its gray until the card has landed, never empty between the loading strip and the deal",
+    ),
+    (
+        MOTION_OK,
+        ".deck-featured.dealing .deck-featured-card::before",
+        Want::Has("aspect-ratio: 5 / 7;"),
+        "a strip card's gray is the loading strip's own box",
+    ),
+    (
         "",
         ".changelog-screen",
         Want::Has("max-width: var(--reading-max);"),
@@ -840,26 +900,12 @@ fn a_card_grid_and_home_s_columns_keep_the_page_s_edges() {
 }
 
 /// Names in the text color.
-const PLAIN_NAME_ROWS: &[Row] = &[
-    (
-        "",
-        ".stat-chip.featured-name",
-        Want::Has("--tone: var(--text-primary);"),
-        "a featured card's name is a plain gray chip",
-    ),
-    (
-        "",
-        ".stat-chip.deck-head-card-name",
-        Want::Has("--tone: var(--text-primary);"),
-        "and its loading shape is too",
-    ),
-    (
-        "",
-        ".card-details-panel .panel-title",
-        Want::Has("color: var(--text-primary);"),
-        "a card page's name is a title",
-    ),
-];
+const PLAIN_NAME_ROWS: &[Row] = &[(
+    "",
+    ".card-details-panel .panel-title",
+    Want::Has("color: var(--text-primary);"),
+    "a card page's name is a title",
+)];
 
 #[test]
 fn a_card_s_name_is_in_the_text_color() {

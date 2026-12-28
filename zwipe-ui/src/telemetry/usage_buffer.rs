@@ -57,20 +57,22 @@ impl CardTally {
     }
 }
 
-/// Select and skip tallies for one command-zone candidate within a flush window.
+/// Select, skip and save tallies for one command-zone candidate within a flush window.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 struct SelectTally {
     selected: u32,
     skipped: u32,
+    maybed: u32,
 }
 
 impl SelectTally {
-    /// The tally a swipe select decision in `direction` counts in, or `None` for Up (a maybeboard save) and Down (an undo).
+    /// The tally a swipe select decision in `direction` counts in, or `None` for Down, an undo.
     fn of(&mut self, direction: SwipeDirection) -> Option<&mut u32> {
         match direction {
             SwipeDirection::Right => Some(&mut self.selected),
             SwipeDirection::Left => Some(&mut self.skipped),
-            SwipeDirection::Up | SwipeDirection::Down => None,
+            SwipeDirection::Up => Some(&mut self.maybed),
+            SwipeDirection::Down => None,
         }
     }
 }
@@ -136,7 +138,7 @@ fn card_deltas(signals: BTreeMap<(Uuid, Uuid), CardTally>) -> Vec<CardSignalDelt
         .collect()
 }
 
-/// A flush's swipe select signals, `shown` being each tally's selections and skips.
+/// A flush's swipe select signals, `shown` being each tally's selections and skips; a save is neither.
 fn select_deltas(select_signals: BTreeMap<Uuid, SelectTally>) -> Vec<CommanderSelectDelta> {
     select_signals
         .into_iter()
@@ -150,6 +152,7 @@ fn select_deltas(select_signals: BTreeMap<Uuid, SelectTally>) -> Vec<CommanderSe
                 shown,
                 selected: t.selected,
                 skipped: t.skipped,
+                maybed: t.maybed,
             })
         })
         .collect()
@@ -289,7 +292,7 @@ impl UsageBuffer {
 
     /// Counts one swipe select decision for the shown candidate.
     ///
-    /// Right selects and Left skips. Up (a commander maybeboard save, not a pick) and Down (undo) count nothing, nor does a card with no oracle id.
+    /// Right selects, Left skips and Up saves to the commander maybeboard. Down (undo) counts nothing, nor does a card with no oracle id.
     pub fn record_select_signal(
         &mut self,
         card_oracle_id: Option<Uuid>,
@@ -551,6 +554,7 @@ mod tests {
             SelectTally {
                 selected: u32::MAX,
                 skipped: 1,
+                maybed: 0,
             },
         );
         buffer.record_search();
@@ -653,7 +657,7 @@ mod tests {
         buffer.record_select_signal(Some(card), SwipeDirection::Left);
         buffer.record_select_signal(Some(card), SwipeDirection::Left);
         buffer.record_select_signal(Some(card), SwipeDirection::Right);
-        // Undo, maybeboard saves and missing-oracle-id swipes contribute nothing.
+        // Undo, maybeboard saves and missing-oracle-id swipes add nothing to `shown`.
         buffer.record_select_signal(Some(card), SwipeDirection::Down);
         buffer.record_select_signal(Some(card), SwipeDirection::Up);
         buffer.record_select_signal(None, SwipeDirection::Right);
@@ -667,6 +671,34 @@ mod tests {
         assert_eq!(delta.shown, 3);
 
         assert!(buffer.snapshot_and_zero().is_none());
+    }
+
+    #[test]
+    fn a_commander_save_rides_apart_from_shown_and_undoes() {
+        let mut buffer = buffer();
+        let card = Uuid::new_v4();
+        let save = |shown: u32| CommanderSelectDelta {
+            commander_oracle_id: card,
+            shown,
+            maybed: 1,
+            ..CommanderSelectDelta::default()
+        };
+
+        buffer.record_select_signal(Some(card), SwipeDirection::Up);
+        buffer.take_back_select_signal(Some(card), SwipeDirection::Up);
+        assert!(
+            buffer.snapshot_and_zero().is_none(),
+            "an undo before the flush leaves nothing to send"
+        );
+
+        buffer.record_select_signal(Some(card), SwipeDirection::Up);
+        let batch = buffer.snapshot_and_zero().unwrap();
+        assert_eq!(batch.select_signals, vec![save(0)]);
+
+        buffer.take_back_select_signal(Some(card), SwipeDirection::Up);
+        let batch = buffer.snapshot_and_zero().unwrap();
+        assert!(batch.select_signals.is_empty(), "{batch:?}");
+        assert_eq!(batch.taken_back.select_signals, vec![save(0)]);
     }
 
     #[test]
@@ -707,6 +739,7 @@ mod tests {
                         shown: 1,
                         selected: 1,
                         skipped: 0,
+                        maybed: 0,
                     }],
                     ..Corrections::default()
                 },

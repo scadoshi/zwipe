@@ -6,7 +6,6 @@
     /* Always a scroller, so a page that fits still rubber-bands and its
        trailing padding can lift the last panel clear of the home indicator. */
     overflow-y: scroll;
-    -webkit-overflow-scrolling: touch;
     /* WebKit bounces only a scroller whose content outgrows it, so the content
        always does, by one pixel, through the pseudo-element below. */
     overscroll-behavior-y: auto;

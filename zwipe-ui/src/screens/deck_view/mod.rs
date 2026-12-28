@@ -112,25 +112,22 @@ pub enum Section {
     Budget,
     /// Deck, oracle and other tags.
     Tags,
-    /// Average power and toughness, the type and role charts.
-    Distributions,
-    /// Average mana value, curve, colors and mana fulfillment.
+    /// The types, the roles with their draw odds, and the Oracle tags.
+    Cards,
+    /// Average mana value, curve and colors.
     Mana,
-    /// The draw odds table.
-    DrawOdds,
     /// The deck's warnings with their fixes.
     Warnings,
 }
 
 impl Section {
     /// Every section, top to bottom.
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 6] = [
         Self::Targets,
         Self::Budget,
         Self::Tags,
-        Self::Distributions,
+        Self::Cards,
         Self::Mana,
-        Self::DrawOdds,
         Self::Warnings,
     ];
 
@@ -141,9 +138,8 @@ impl Section {
             Self::Targets => "Targets",
             Self::Budget => "Budget",
             Self::Tags => "Tags",
-            Self::Distributions => "Distributions",
+            Self::Cards => "Cards",
             Self::Mana => "Mana",
-            Self::DrawOdds => "Draw odds",
             Self::Warnings => "Warnings",
         }
     }
@@ -1163,7 +1159,7 @@ impl State {
 
     /// The sections with something to show, in order. Empty until the profile loads.
     ///
-    /// Budget shows with a price target or metrics, Tags with any tag, Targets once the deck loads, Distributions, Mana and Draw odds with a mainboard card, Warnings with any warning or unpriced card.
+    /// Budget shows with a price target or metrics, Tags with any tag, Targets once the deck loads, Cards and Mana with a mainboard card, Warnings with any warning or unpriced card.
     #[must_use]
     pub fn sections(&self) -> Vec<Section> {
         let Some(profile) = self.profile() else {
@@ -1175,7 +1171,7 @@ impl State {
             .filter(|section| match section {
                 Section::Budget => view::has_budget(profile, self.metrics().is_some()),
                 Section::Tags => view::tag_count(profile) > 0,
-                Section::Distributions | Section::Mana | Section::DrawOdds => charted,
+                Section::Cards | Section::Mana => charted,
                 Section::Targets => self.deck().is_some(),
                 Section::Warnings => {
                     self.warned || !self.warnings().is_empty() || !self.unpriced_cards().is_empty()
@@ -1199,11 +1195,7 @@ impl State {
         match section {
             Section::Tags => self.profile().map(|p| view::tag_count(p).to_string()),
             Section::Warnings => Some(self.warnings_count().to_string()),
-            Section::Targets
-            | Section::Budget
-            | Section::Distributions
-            | Section::Mana
-            | Section::DrawOdds => None,
+            Section::Targets | Section::Budget | Section::Cards | Section::Mana => None,
         }
     }
 

@@ -379,11 +379,14 @@ pub(crate) const LIFT_JS: &str = r"if (!window.__zwipeLift) {
   L.drop = () => { if (L.src) L.src.classList.remove('card-lift-source'); L.src = null; };
 }";
 
-/// The keys an open lift answers itself ([`shortcuts::lift_key`]), installed once per page as
-/// `window.__zwipeLiftKeys`. It listens in the capture phase, ahead of every screen, and stops each
-/// key it takes, so the screen behind never hears it: I sets the card down, as Esc does, and V
-/// presses the lift's own Flip, else its Meld. A key while typing, with a modifier, or while the
-/// lift sets down or flies off passes on.
+/// The keys while a lift is open, installed once per page as `window.__zwipeLiftKeys`. The lift
+/// covers the page, so it keeps every key from the screen behind: it listens on the window in the
+/// capture phase, ahead of every other listener. It answers [`shortcuts::lift_key`]'s itself, I
+/// setting the card down, as Esc does, and V pressing the lift's own Flip, else its Meld. Esc and
+/// Tab go on to the host, which closes the top layer and keeps Tab in the lift, and Enter and Space
+/// go on to a control of the lift that has focus. Any other key stops here and presses or scrolls
+/// nothing; a combo keeps the browser's own action. A key while typing, or while the lift sets down
+/// or flies off, passes on.
 fn lift_keys_js() -> String {
     let actions = shortcuts::LIFT_KEYS
         .iter()
@@ -405,13 +408,16 @@ fn lift_keys_js() -> String {
         "if (!window.__zwipeLiftKeys) {{
   window.__zwipeLiftKeys = true;
   const ACTIONS = {{ {actions} }};
-  document.addEventListener('keydown', (e) => {{
-    const L = window.__zwipeLift, lift = document.querySelector('.card-lift'), act = ACTIONS[e.key];
-    if (!act || !L || e.ctrlKey || e.metaKey || e.altKey || !lift || lift.classList.contains('dismissing') || L.flying) return;
-    if (e.target instanceof Element && e.target.closest('input, textarea, [contenteditable]')) return;
-    if (act === 'down' && !L.onClose) return;
+  window.addEventListener('keydown', (e) => {{
+    const L = window.__zwipeLift, lift = document.querySelector('.card-lift'), at = e.target instanceof Element ? e.target : null;
+    if (!L || !lift || lift.classList.contains('dismissing') || L.flying) return;
+    if (at && at.closest('input, textarea, [contenteditable]')) return;
+    const press = e.key === 'Enter' || e.key === ' ';
+    if (e.key === 'Escape' || e.key === 'Tab' || (press && at && at.closest('.card-lift'))) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || (!press && e.key.length !== 1)) {{ e.stopImmediatePropagation(); return; }}
     e.preventDefault(); e.stopImmediatePropagation();
-    if (act === 'down') L.onClose(); else document.querySelector('{flip}')?.click();
+    const act = ACTIONS[e.key];
+    if (act === 'down') {{ if (L.onClose) L.onClose(); }} else if (act) document.querySelector('{flip}')?.click();
   }}, true);
 }}"
     )
@@ -926,6 +932,27 @@ mod tests {
         assert!(js.contains("L.onClose()"));
         assert!(js.contains(".card-lift [data-action=flip], .card-lift [data-action=meld]"));
         assert!(js.contains("}, true);"), "in the capture phase: {js}");
+    }
+
+    /// A lift covers the page, so a key it doesn't answer (Q for Quick add, F for Filter, Ctrl+Z)
+    /// stops at it; Esc, Tab and a press on the lift's own controls go on.
+    #[test]
+    fn a_lift_keeps_every_other_key_from_the_page_behind() {
+        let js = lift_keys_js();
+        let at = |part: &str| js.find(part).unwrap_or_else(|| panic!("{part}: {js}"));
+        assert!(js.contains("window.addEventListener('keydown'"), "{js}");
+        let passes = at(
+            "if (e.key === 'Escape' || e.key === 'Tab' || (press && at && at.closest('.card-lift'))) return;",
+        );
+        let combo = at(
+            "if (e.ctrlKey || e.metaKey || e.altKey || (!press && e.key.length !== 1)) { e.stopImmediatePropagation(); return; }",
+        );
+        let rest = at("e.preventDefault(); e.stopImmediatePropagation();");
+        let acts = at("const act = ACTIONS[e.key];");
+        assert!(
+            passes < combo && combo < rest && rest < acts,
+            "a key stops here whether or not the lift answers it: {js}"
+        );
     }
 
     /// A lift holds the scrollers it sits in from the moment it opens, cancels the touches and

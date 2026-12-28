@@ -129,6 +129,18 @@ fn workspace_version_is_latest_or_upcoming() {
     assert!(known.contains(&workspace), "{workspace} not in {known:?}");
 }
 
+/// An upcoming version holds ten entries at most, so it can be read at a
+/// glance. More go in another patch.
+#[test]
+fn no_upcoming_version_is_long() {
+    let long: Vec<_> = UPCOMING
+        .iter()
+        .filter(|release| release.entries.len() > 10)
+        .map(|release| (release.version, release.entries.len()))
+        .collect();
+    assert!(long.is_empty(), "over ten entries: {long:#?}");
+}
+
 /// No version appears twice across upcoming and shipped releases.
 #[test]
 fn all_versions_are_distinct() {

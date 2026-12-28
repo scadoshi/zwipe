@@ -89,8 +89,17 @@ const SIGNED_OUT: [(&str, Router); 4] = [
 /// Whether the main menu is open, shared by every screen's header. Provided
 /// once at the app root so the drawer outlives the screen it was opened on
 /// and its close transition plays over the next one.
+///
+/// A layer over a screen that stays mounted takes its own, with [`use_own_menu`].
 #[derive(Debug, Clone, Copy)]
 pub struct MenuOpen(pub Signal<bool>);
+
+/// Gives a layer over another screen a menu of its own: the headers under the caller open and
+/// close that one, and the covered screen's header, still mounted, keeps its drawer shut. Call
+/// it in the layer, above its header.
+pub fn use_own_menu() {
+    use_context_provider(|| MenuOpen(Signal::new(false)));
+}
 
 /// The menu's rows for `route`, signed in or not: every entry, always in the same place, each
 /// with its label, the screen it opens and whether it is the one on view. Nothing hides the

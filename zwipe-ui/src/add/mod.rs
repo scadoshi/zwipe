@@ -205,25 +205,37 @@ impl AddDeck {
         if self.lands_at_target() {
             ensure_lands_excluded(filter);
         }
-        self.fill_legality_and_colors(filter);
+        self.fill_legality(filter);
+        self.fill_colors(filter);
     }
 
-    /// Moves a remembered `filter` that Add last filled in as `last` onto the deck as it is now, and returns what to remember with it. What the user set stays.
+    /// Moves a remembered `filter` that Add last filled in as `last` onto the deck as it is now, and returns what to remember with it. What the user set stays, a legality or colors they cleared too until the deck's own change.
     #[must_use]
     pub fn reseed(&self, filter: &mut CardQueryBuilder, last: &Seeded) -> Seeded {
         let seeded = last.moved_to(self.context(), filter);
-        self.fill_legality_and_colors(filter);
+        if last.context.format != self.format {
+            self.fill_legality(filter);
+        }
+        if last.context.colors != self.colors || filter.color_identity_equals().is_some() {
+            self.fill_colors(filter);
+        }
         seeded
     }
 
-    fn fill_legality_and_colors(&self, filter: &mut CardQueryBuilder) {
+    fn fill_legality(&self, filter: &mut CardQueryBuilder) {
         if let Some(format) = self.format
             && filter.legalities_contains_any().is_none()
             && filter.legalities_contains_all().is_none()
         {
             filter.set_legalities_contains_any(vec![format.to_legality_key().to_owned()]);
         }
-        if let Some(colors) = &self.colors
+    }
+
+    fn fill_colors(&self, filter: &mut CardQueryBuilder) {
+        if filter.color_identity_equals().is_some() {
+            // Exact colors are the user's, and the deck's beside them would match nothing.
+            filter.unset_color_identity_within();
+        } else if let Some(colors) = &self.colors
             && filter.color_identity_within().is_none()
         {
             filter.set_color_identity_within(colors.clone());

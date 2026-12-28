@@ -3,9 +3,7 @@
 //! number comes from zwipe-ui's `activity`; this module draws it.
 
 use components::hint::HintButton;
-use components::{
-    ActivityHeatmap, BarChart, LabelCase, OtagDef, OutcomeTable, PlainSection, RoleTags,
-};
+use components::{ActivityHeatmap, OtagDef, OutcomeTable, OutcomeTotals, PlainSection, RoleTags};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::http::contracts::suggestions::{HttpActivity, HttpHardPass, HttpSwipeOutcomes};
@@ -16,15 +14,13 @@ use zwipe_ui::screens::activity::{PASSES_TITLE, ROLE_COLUMN, Section, TAG_COLUMN
 use crate::inbound::cards::card_row::CardRow;
 use crate::inbound::cards::otag::{OtagDescribe, OtagExamplesOpen};
 
-/// The Totals columns, under the counts with no heading of their own, left
+/// The Totals bar, under the counts with no heading of their own, left
 /// out before any swipe came to anything.
 #[component]
 pub fn ActivityTotals(outcomes: HttpSwipeOutcomes) -> Element {
     rsx! {
         if activity::has_outcomes(&outcomes) {
-            div { class: "row-enter",
-                BarChart { bars: activity::outcome_bars(&outcomes), label_case: LabelCase::AsIs }
-            }
+            OutcomeTotals { bars: activity::outcome_bars(&outcomes) }
         }
     }
 }

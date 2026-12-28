@@ -980,13 +980,10 @@ form.deck-form {
     align-items: center;
 }
 
-/* The button keeps the regular button's text and height, never the
-   title's, the regular gap from the ?, as Home's section heads space
-   theirs. */
+/* The button is the compact one (magic.css), as tall as the ?, the regular
+   gap from it, as Home's section heads space theirs. */
 .screen-title > .btn-action {
-    height: var(--button-h);
     margin-left: var(--space-2);
-    font-size: 0.8rem;
 }
 
 /* A results list pads its own column, so its title starts on that edge
@@ -3062,10 +3059,24 @@ img.card-ghost {
     margin-right: var(--space-1);
 }
 
+/* A list's first rows take its ghosts' place in full: a `row-enter` inside a container that just
+   got `rows-land` starts from its end state. After the longest row's delay and ease the container
+   lets go, and a row that comes in later, from a chip, a sort or a search, eases in. */
+.rows-land {
+    --rows-landing: 1;
+    animation: rows-land 0s 0.7s forwards;
+}
+
+@keyframes rows-land {
+    to {
+        --rows-landing: 0;
+    }
+}
+
 @keyframes row-enter {
     from {
-        opacity: 0;
-        transform: translateY(-2px);
+        opacity: var(--rows-landing, 0);
+        transform: translateY(calc(-2px * (1 - var(--rows-landing, 0))));
     }
     to {
         opacity: 1;
@@ -3083,7 +3094,7 @@ img.card-ghost {
   stepper for integer inputs
 =========================== */
 
-/* .stepper-btn is in orangui's components.css; the DrawOdds component that
+/* .stepper-btn is in orangui's components.css; the RoleOdds component that
    uses it is in the components crate. */
 
 /* =========================
@@ -4080,8 +4091,8 @@ img.card-ghost {
     scrollbar-width: none;
     /* Room inside the row's clip for each card's shadow, given back by the
        margins so the row sits and sizes where it did. */
-    padding: var(--space-2) var(--space-3) 0;
-    margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) 0;
+    padding: var(--space-2) var(--space-3) var(--space-4);
+    margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) calc(-1 * var(--space-4));
     scroll-padding-inline: 0.75rem;
 }
 
@@ -4129,32 +4140,59 @@ img.card-ghost {
 }
 
 /* Each time the strip mounts with its cards (the Cards layer opening) they
-   deal into the space the row already holds: a short drop with a slight
+   deal onto the space the row already holds: a short drop with a slight
    tilt, a beat apart, opacity and transform only, so nothing under the row
-   moves. `both` holds a card unseen through its delay. Once dealt, the class
-   goes and a card starred later just joins. */
-.deck-featured.dealing .deck-featured-card {
-    animation: deck-featured-deal 0.6s cubic-bezier(0.33, 1, 0.68, 1) 0.12s both;
-}
+   moves. A gray card holds each one's place until it has landed, in the
+   loading strip's own box and over a role chip that stays put, so the place
+   is never empty; a card waits there for its image, or for its text where it
+   has none. Once dealt, the class goes and a card starred later just joins.
+   Under reduced motion there is no deal. */
+@media (prefers-reduced-motion: no-preference) {
+    .deck-featured.dealing .deck-featured-card {
+        --deal-wait: 0.12s;
+        position: relative;
+    }
 
-.deck-featured.dealing .deck-featured-card:nth-child(2) {
-    animation-delay: 0.24s;
-}
+    .deck-featured.dealing .deck-featured-card:nth-child(2) {
+        --deal-wait: 0.24s;
+    }
 
-.deck-featured.dealing .deck-featured-card:nth-child(3) {
-    animation-delay: 0.36s;
-}
+    .deck-featured.dealing .deck-featured-card:nth-child(3) {
+        --deal-wait: 0.36s;
+    }
 
-.deck-featured.dealing .deck-featured-card:nth-child(4) {
-    animation-delay: 0.48s;
-}
+    .deck-featured.dealing .deck-featured-card:nth-child(4) {
+        --deal-wait: 0.48s;
+    }
 
-.deck-featured.dealing .deck-featured-card:nth-child(5) {
-    animation-delay: 0.6s;
-}
+    .deck-featured.dealing .deck-featured-card:nth-child(5) {
+        --deal-wait: 0.6s;
+    }
 
-.deck-featured.dealing .deck-featured-card:nth-child(6) {
-    animation-delay: 0.72s;
+    .deck-featured.dealing .deck-featured-card:nth-child(6) {
+        --deal-wait: 0.72s;
+    }
+
+    .deck-featured.dealing .deck-featured-card::before {
+        content: "";
+        position: absolute;
+        inset: 0 0 auto;
+        aspect-ratio: 5 / 7;
+        border-radius: var(--card-corner);
+        background-color: var(--border-muted);
+    }
+
+    .deck-featured.dealing .deck-featured-card:has(img.img-loaded, .card-proxy-slot)::before {
+        animation: card-image-ghost-gone 0s calc(var(--deal-wait) + 0.6s) forwards;
+    }
+
+    .deck-featured.dealing .deck-featured-image {
+        opacity: 0;
+    }
+
+    .deck-featured.dealing .deck-featured-image:has(img.img-loaded, .card-proxy-slot) {
+        animation: deck-featured-deal 0.6s cubic-bezier(0.33, 1, 0.68, 1) var(--deal-wait) both;
+    }
 }
 
 @keyframes deck-featured-deal {
@@ -4204,8 +4242,7 @@ img.card-ghost {
     outline-offset: 2px;
 }
 
-/* The name chip, then the role chip on its own line, centered under the
-   image. A long name ellipsizes inside its chip. */
+/* The role line, centered under the image. */
 .deck-featured-chips {
     display: flex;
     flex-direction: column;
@@ -4216,8 +4253,8 @@ img.card-ghost {
     /* Over the card's drop shadow, which would otherwise darken the chips. */
     position: relative;
     z-index: 1;
-    /* The name and the role line under it, the height of a one-line name. */
-    min-height: calc(2 * var(--chip-h) + var(--space-1));
+    /* The role line's height, with or without a chip on it. */
+    min-height: var(--chip-h);
 }
 
 /* The strip's role line (`.featured-label`): its buttons take a chip's
@@ -4401,63 +4438,11 @@ img.card-ghost {
     overflow-x: auto;
 }
 
-/* A rates section's body: the key over its table. */
+/* A rates section's body: its table, Oracle tags' under a key. */
 .activity-rates {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-}
-
-/* Totals as BarChart lays it out: the title, 6rem of columns, the labels. */
-.activity-ghost-chart {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    padding: 0 var(--space-3);
-}
-
-.activity-ghost-bars {
-    display: flex;
-    align-items: flex-end;
-    gap: var(--space-1);
-    height: 6rem;
-}
-
-/* A full column gives its value's line up, as BarChart's does, so the tallest
-   ghost stands as tall as the bar that replaces it. */
-.activity-ghost-column {
-    flex: 1;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 0.15rem;
-}
-
-.skeleton-bar.activity-ghost-value {
-    flex: none;
-    width: 2rem;
-    height: 0.75rem;
-}
-
-/* Each column ghosts faint in its outcome's fill, as the role table's bars do. */
-.skeleton-bar.activity-ghost-bar {
-    width: 100%;
-    border-radius: var(--bar-column-radius) var(--bar-column-radius) 0 0;
-    background-color: color-mix(in srgb, var(--ghost-fill, var(--text-primary)) 22%, transparent);
-}
-
-.activity-ghost-labels {
-    display: flex;
-    gap: var(--space-1);
-}
-
-/* A Totals column label's ghost, centered on the label's own text line. */
-.activity-ghost-label {
-    flex: 1;
-    text-align: center;
-    font-size: 0.65rem;
 }
 
 /* A section's one-line note, such as a rate with nothing to show. */
@@ -4692,11 +4677,6 @@ img.card-ghost {
     .dict-row,
     .maybeboard-list .card-row {
         animation: none;
-    }
-
-    .deck-featured.dealing .deck-featured-card {
-        animation-duration: 1ms;
-        animation-delay: 0s;
     }
 }
 

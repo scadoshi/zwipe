@@ -231,7 +231,8 @@ fn tag_links(guide: &'static Guide, class: &'static str, index: &str) -> Element
 /// A script that puts `search` (an [`IndexFilter::to_search`], percent-encoded
 /// so it needs no quoting beyond its quotes) as the page address's query,
 /// keeping the path, the hash and the history entry.
-fn replace_search_js(search: &str) -> String {
+#[must_use]
+pub fn replace_search_js(search: &str) -> String {
     format!(
         "history.replaceState(history.state, '', location.pathname + '{search}' + location.hash);"
     )

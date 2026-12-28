@@ -220,7 +220,7 @@ fn CardScreen(open: Open) -> Element {
             let sd = card.scryfall_data.clone();
             rsx! {
                 CardColumn {
-                    class: "screen-content content-enter card-page",
+                    class: "screen-content card-page",
                     sideways: prints_sideways(&sd),
                     CardPageImage { key: "{sd.id}", sd, faces }
                 }

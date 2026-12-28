@@ -9,15 +9,17 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 use zwipe_ui::colors::ColorCounts;
 use zwipe_ui::deck::drawer::{DeckDrawer, ZoneCard};
+use zwipe_ui::deck::type_symbol::TypeSymbol;
 use zwipe_ui::deck_signals::DeckFill;
 use zwipe_ui::screens::deck_cards::LOAD_FAILED;
 
+use crate::deck_colors::DeckColorsGhost;
 use crate::deck_entry::count_class;
-use crate::deck_stats::{StatTopic, charted, hint};
+use crate::deck_stats::{StatTopic, average_pt, charted, hint};
 use crate::icons::DockIcon;
 use crate::{
-    ColorBarsGhost, ColorChart, DeckCharts, DockCountGhost, DrawerEdge, DrawerSheet, GhostText,
-    LoadFailed, ManaCurve, ScreenHintButton, SheetDim, Skeleton, SkeletonBar, use_overlay_back,
+    DeckColors, DockCountGhost, DrawerEdge, DrawerSheet, GhostText, LoadFailed, ManaCurve,
+    RoleOdds, ScreenHintButton, SheetDim, Skeleton, SkeletonBar, TypesLine, use_overlay_back,
 };
 
 /// A bar chart: the opener's icon where the deck has no count to show.
@@ -80,15 +82,22 @@ pub fn DeckDrawerBody(
                 ZoneRow { key: "{row.card.scryfall_data.id}", row }
             }
             if let Some(m) = charts {
-                ManaCurve { mana_curve_bars: m.mana_curve_bars(), hint: hint(StatTopic::ManaCurve) }
-                ColorChart { bars: ColorCounts::from(&m).bars(), hint: hint(StatTopic::ColorChart) }
-                DeckCharts {
-                    type_bars: m.type_bars(),
-                    category_bars: m.card_role_bars(),
-                    role_tags: m.card_role_tags.clone(),
-                    type_hint: hint(StatTopic::TypeChart),
-                    role_hint: hint(StatTopic::RoleChart),
+                ManaCurve {
+                    mana_curve_bars: m.mana_curve_bars(),
+                    average: m.avg_cmc,
+                    hint: hint(StatTopic::ManaCurve),
                 }
+                DeckColors {
+                    counts: ColorCounts::from(&m),
+                    balance: m.mana_balance_rows(),
+                    hint: hint(StatTopic::ColorChart),
+                }
+                TypesLine {
+                    counts: TypeSymbol::counts(&m),
+                    hint: hint(StatTopic::TypeChart),
+                    aside: average_pt(&m),
+                }
+                RoleOdds { hint: hint(StatTopic::RoleChart), metrics: m }
             }
         }
     }
@@ -236,7 +245,7 @@ pub fn DeckDrawerGhost(#[props(default = true)] titled: bool) -> Element {
                     span { key: "{i}", class: "skeleton-bar", style: "height: {tall}%" }
                 }
             }
-            ColorBarsGhost {}
+            div { class: "chart-block", DeckColorsGhost {} }
         }
     }
 }
@@ -410,7 +419,7 @@ mod tests {
         }
         let html = render(ghost, ());
         assert!(html.contains("deck-drawer-curve-ghost"), "{html}");
-        assert!(html.contains("color-bars"), "{html}");
+        assert!(html.contains("deck-colors-bars"), "{html}");
         assert!(
             !html.contains("<h1"),
             "the loaded title is the page's one h1: {html}"

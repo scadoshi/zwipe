@@ -278,7 +278,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
     } else {
         match status {
             Status::Several => rsx! {
-                div { class: "screen-content content-enter web-card-list",
+                div { class: "screen-content row-enter web-card-list",
                     CardGridKeys {
                         grid,
                         screen: ShortcutsScreen::SearchResults,
@@ -352,6 +352,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
     rsx! {
         ScreenFrame {
             title: title.to_owned(),
+            rows_in: status == Status::Several,
             on_back: swiping.then(|| Callback::new(move |()| driver.back_to_grid())),
             on_hint: move |()| hint_open.set(true),
             {body}

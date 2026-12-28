@@ -77,8 +77,9 @@ pub struct HttpUsageBatch {
     /// `#[serde(default)]` keeps older clients compatible.
     #[serde(default)]
     pub deck_skips: Vec<DeckSkipDelta>,
-    /// Per-commander shown/selected/skipped tallies from the Zwipe-select
-    /// screen. Aggregate-only, no user identity. `#[serde(default)]` keeps
+    /// Per-commander shown/selected/skipped/maybed tallies from the
+    /// Zwipe-select screen, pooled with no user identity; the user's own week
+    /// counts only their sums. `#[serde(default)]` keeps
     /// older clients compatible.
     #[serde(default)]
     pub select_signals: Vec<CommanderSelectDelta>,
@@ -118,7 +119,7 @@ pub struct Corrections {
     /// Adds, skips, maybes and removals taken back, per `(card, deck)`.
     #[serde(default)]
     pub signals: Vec<CardSignalDelta>,
-    /// Selections and skips taken back, per commander candidate.
+    /// Selections, skips and saves taken back, per commander candidate.
     #[serde(default)]
     pub select_signals: Vec<CommanderSelectDelta>,
 }
@@ -331,8 +332,8 @@ pub struct CardSignalDelta {
 /// Keyed by the **shown candidate's** oracle id (the card swiped on the
 /// Zwipe-select screen), unlike [`CardSignalDelta`] whose lead key is the
 /// deck's commander. `shown` is the impression denominator; the client
-/// sends `selected + skipped` (down-swipe undo is not a decision and is
-/// excluded).
+/// sends `selected + skipped` (a save isn't a pick or a pass, and a
+/// down-swipe undo is not a decision, so both are excluded).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 pub struct CommanderSelectDelta {
     /// Oracle id of the command-zone candidate that was swiped.
@@ -343,6 +344,11 @@ pub struct CommanderSelectDelta {
     pub selected: u32,
     /// Left swipes (passed).
     pub skipped: u32,
+    /// Up swipes (saved to the commander maybeboard). Counts in the user's own
+    /// week, never in the pooled candidate counts. 0 from a client older than
+    /// the field.
+    #[serde(default)]
+    pub maybed: u32,
 }
 
 /// Per-deck skip deltas accumulated over a flush window.
@@ -471,6 +477,7 @@ impl CommanderSelectDelta {
             shown: self.shown.min(HttpUsageBatch::MAX_SIGNAL_TALLY),
             selected: self.selected.min(HttpUsageBatch::MAX_SIGNAL_TALLY),
             skipped: self.skipped.min(HttpUsageBatch::MAX_SIGNAL_TALLY),
+            maybed: self.maybed.min(HttpUsageBatch::MAX_SIGNAL_TALLY),
         }
     }
 }
@@ -693,6 +700,7 @@ mod tests {
             shown: HttpUsageBatch::MAX_PER_FLUSH,
             selected: 7,
             skipped: 0,
+            maybed: 0,
         };
         let batch = HttpUsageBatch {
             signals: vec![delta; HttpUsageBatch::MAX_SIGNALS_PER_FLUSH + 5],
@@ -869,12 +877,28 @@ mod tests {
     }
 
     #[test]
+    fn a_select_signal_without_maybed_parses_as_no_saves() {
+        let json = format!(
+            r#"{{"commander_oracle_id":"{}","shown":3,"selected":1,"skipped":2}}"#,
+            Uuid::nil()
+        );
+        let delta: CommanderSelectDelta = serde_json::from_str(&json).unwrap();
+        assert_eq!((delta.shown, delta.maybed), (3, 0));
+        let flood = CommanderSelectDelta {
+            maybed: u32::MAX,
+            ..delta
+        };
+        assert_eq!(flood.clamped().maybed, HttpUsageBatch::MAX_SIGNAL_TALLY);
+    }
+
+    #[test]
     fn clamped_truncates_select_signal_list_and_caps_tallies() {
         let delta = CommanderSelectDelta {
             commander_oracle_id: Uuid::nil(),
             shown: u32::MAX,
             selected: 2,
             skipped: HttpUsageBatch::MAX_SIGNAL_TALLY + 1,
+            maybed: 0,
         };
         let batch = HttpUsageBatch {
             select_signals: vec![delta; HttpUsageBatch::MAX_SIGNALS_PER_FLUSH + 5],

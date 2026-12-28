@@ -45,6 +45,8 @@ pub fn ScreenHeader(
     let shared = use_context::<MenuOpen>().0;
     let own = use_signal(|| false);
     let mut open = if overlay { own } else { shared };
+    // What the menu holds (its Themes button) closes this header's menu, not the shared one.
+    use_context_provider(|| MenuOpen(open));
 
     // A new route closes the menu. A menu row closes it before it navigates,
     // so the next screen's header, whose drawer is empty until it measures

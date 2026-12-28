@@ -8,9 +8,9 @@ use components::deck_cursor::use_row_list_cursor;
 use components::hint::{ContentHintDialog, HintButton, HintHost, guide_for_one_time};
 use components::keys::{ShortcutsList, use_global_keys, use_offer_shortcuts, use_page_keys};
 use components::{
-    CardFilterPanel, CardSkeleton, DockFilter, LastRow, ScreenTitle, SetCardsGrid, SetFacts,
-    SetFactsGhost, SetList, SetTitleGhost, focus_card_search, open_at_name, raise_toast,
-    use_set_page_chips, use_toast,
+    CardFilterPanel, CardGhost, DockFilter, LastRow, ScreenLoadFailed, ScreenTitle, SetCardsGrid,
+    SetFacts, SetFactsGhost, SetList, SetTitleGhost, focus_card_search, open_at_name, raise_toast,
+    replace_search_js, use_set_page_chips, use_toast,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -29,7 +29,7 @@ use crate::catalog::{SiteCatalog, use_set_chips};
 use crate::components::browse_swipe::{BrowseSwipe, BrowseView};
 use crate::components::card_grid::{CardGridHost, CardGridKeys, use_card_grid};
 use crate::components::card_sources::{use_card_stats_source, use_meld_source};
-use crate::components::{DeckPageStyle, PageMeta, ScreenStyle, use_tag_browser};
+use crate::components::{AppFailed, DeckPageStyle, PageMeta, ScreenStyle, use_tag_browser};
 use crate::{EscBack, Footer, Hydrated, Nav, Route, api};
 
 /// The browser tab's title before the page knows its set, the served page's too: the site's name
@@ -60,7 +60,8 @@ const OPENED_JS: &str =
 
 /// Swipe mode's column while its first card loads, in the page served for every set. The stylesheet
 /// shows it only under the mark `index.html` puts on a swipe link's page, so the card's shape
-/// stands where [`BrowseSwipe`] draws it before the app is up.
+/// stands where [`BrowseSwipe`] draws it before the app is up. It is [`CardGhost`](fn@CardGhost), sized by the
+/// card's own rules, so the first card takes its box exactly.
 #[component]
 fn SwipeGhost() -> Element {
     rsx! {
@@ -68,7 +69,26 @@ fn SwipeGhost() -> Element {
             div { class: "zite-swipe-main",
                 div { class: "form-container web-set-swipe",
                     LastRow { said: None }
-                    CardSkeleton {}
+                    CardGhost {}
+                }
+            }
+        }
+    }
+}
+
+/// What a set's page shows when the app itself can't load, in the page served for every set: the
+/// failed screen every page shows, where a failed pile draws it. It stands in [`SwipeGhost`]'s
+/// place on a swipe link and in the grid's on a plain one. The stylesheet shows it only once
+/// `index.html` has marked the page `app-failed`, and with no app to answer the press,
+/// `index.html` reloads the page for its Retry.
+#[component]
+fn SwipeFailed() -> Element {
+    rsx! {
+        div { class: "zite-swipe zite-swipe-failed",
+            div { class: "zite-swipe-main",
+                div { class: "form-container web-set-swipe",
+                    LastRow { said: None }
+                    ScreenLoadFailed { message: set_cards::LOAD_FAILED, on_retry: move |()| {} }
                 }
             }
         }
@@ -92,9 +112,23 @@ fn sets_shortcuts() -> ShortcutsList {
 #[component]
 pub fn Sets() -> Element {
     let cache: SiteCatalog = use_context();
-    let model = use_signal(set_list::State::new);
+    // The years and the search live in the address's query, as Guides' filter does, so Back from a
+    // set and a reload find the list as it was left.
+    let addressed = || set_list::State::from_route(&dioxus::history::history().current_route());
+    let (opened, typed) = use_hook(addressed);
+    let mut model = use_signal(|| opened);
     let years_open = use_signal(|| false);
-    let search = use_signal(String::new);
+    let mut search = use_signal(|| typed);
+    // While the browser takes over the served page the route is the one it was built at, with no
+    // query, so the address is read again before it is written and before the catalog is asked for.
+    use_effect(move || {
+        let (opened, typed) = addressed();
+        model.set(opened);
+        search.set(typed);
+    });
+    use_effect(move || {
+        document::eval(&replace_search_js(&model.read().to_search(&search.read())));
+    });
     let mut hint_open = use_signal(|| false);
     let on_hint = use_callback(move |()| hint_open.set(true));
     use_global_keys(Some(on_hint));
@@ -138,6 +172,9 @@ pub fn Sets() -> Element {
         main { id: "content", class: "page zite-sets content-enter",
             div { class: "zite-screen",
                 ScreenTitle { title: set_list::TITLE.to_owned(), on_hint }
+                if matches!(body, set_list::Body::Loading) {
+                    AppFailed { message: set_list::LOAD_FAILED }
+                }
                 SetList {
                     body,
                     class: "zite-set-list",
@@ -277,7 +314,9 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     // Swipe mode waits for the app to be up: the served page, prerendered once for every set, is
     // the grid's, and the browser's first render has to match it to hydrate.
     let hydrated = use_context::<Hydrated>().0;
-    let swiping = swipe.is_some() && hydrated();
+    // No set has the code: there is nothing to swipe, so the page is the plain address's.
+    let unknown = driver.model.read().status() == set_cards::Status::Unknown;
+    let swiping = swipe.is_some() && hydrated() && !unknown;
     // A chip of this set on a card here goes back to the set's page, as the header's Back does.
     use_set_page_chips(
         swiping,
@@ -465,6 +504,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                 {body}
                 if !hydrated() {
                     SwipeGhost {}
+                    SwipeFailed {}
                 }
             }
         }
@@ -577,12 +617,53 @@ mod tests {
         dom.rebuild_in_place();
         let ghost = dioxus_ssr::render(&dom);
         assert!(ghost.contains("zite-swipe-ghost"), "{ghost}");
-        assert!(ghost.contains("skeleton-image"), "{ghost}");
+        assert!(ghost.contains("card-ghost"), "{ghost}");
         let css = include_str!("../../assets/style.css");
         assert!(
             css.contains(".zite-swipe-ghost {\n    display: none;"),
             "a plain set link's page keeps it out"
         );
         assert!(css.contains(".swipe-link .zite-swipe-ghost {\n    display: flex;"));
+    }
+
+    #[test]
+    fn a_swipe_link_whose_app_can_t_load_says_so_and_offers_retry() {
+        let mut dom = VirtualDom::new(SwipeFailed);
+        dom.rebuild_in_place();
+        let page = dioxus_ssr::render(&dom);
+        assert!(page.contains("zite-swipe-failed"), "{page}");
+        assert!(page.contains("screen-load-failed"), "{page}");
+        let said = set_cards::LOAD_FAILED.replace('\'', "&#39;");
+        assert!(page.contains(&said), "{page}");
+        assert_eq!(page.matches("<button").count(), 1, "{page}");
+        let css = include_str!("../../assets/style.css");
+        assert!(css.contains(".zite-swipe-failed {\n    display: none;"));
+        assert!(css.contains(".swipe-link.app-failed .zite-swipe-failed {\n    display: flex;"));
+        let html = include_str!("../../index.html");
+        assert!(html.contains(r#"e.target.closest(".zite-swipe-failed button")"#));
+    }
+
+    #[test]
+    fn a_set_s_plain_link_whose_app_can_t_load_says_so_in_the_grid_s_place() {
+        let css = include_str!("../../assets/style.css");
+        assert!(css.contains(
+            ".app-failed:not(.swipe-link) .zite-swipe-failed {\n    display: flex;\n    padding-inline: 0;"
+        ));
+        assert!(css.contains(
+            ".app-failed:not(.swipe-link) .zite-screen:has(> .zite-swipe-failed) > :not(.zite-swipe-failed) {\n    display: none;"
+        ));
+    }
+
+    #[test]
+    fn only_a_failed_load_marks_the_app_failed_never_a_wait() {
+        let html = include_str!("../../index.html");
+        assert_eq!(html.matches(r#"classList.add("app-failed")"#).count(), 1);
+        assert!(html.contains(r#"addEventListener("unhandledrejection", failed)"#));
+        let timed = html
+            .split("setTimeout(")
+            .skip(1)
+            .filter_map(|rest| rest.split("3000);").next())
+            .any(|body| body.contains("failed"));
+        assert!(!timed, "a slow load is no failure");
     }
 }

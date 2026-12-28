@@ -340,21 +340,6 @@
     }
 }
 
-/* Inside a grid of chart rows: the fold and its inner span the row grid and
-   share its columns, so the folded rows line up with the shown ones and size
-   the chip column while shut. */
-.chart-fold.subgrid {
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-}
-
-.chart-fold.subgrid > .chart-fold-inner {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: subgrid;
-    align-items: center;
-}
-
 /* ---- Horizontal bar rows (.chart-rows) ----
    Every chart of horizontal bars is one grid of rows: a label column as wide
    as the chart's own widest label, the bar, and a count column as wide as
@@ -424,47 +409,6 @@
 /* A row's reveal spans the chart under its row. */
 .chart-rows .keyword-reveal {
     grid-column: 1 / -1;
-}
-
-/* A fulfillment row's track holds the notch at the color's share of pips. */
-.fulfillment-track {
-    position: relative;
-}
-
-/* The notch: a thin mark the track's full height in the text color, kept
-   inside the track at 0% and 100%, over the fill as well as the empty part. */
-.fulfillment-notch {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: clamp(0px, calc(var(--fulfillment-notch-at, 0%) - 1px), calc(100% - 2px));
-    width: 2px;
-    background-color: var(--text-primary);
-    pointer-events: none;
-}
-
-/* A fulfillment row's count cell: its check, then its share of sources. The
-   check is the kit's check icon at its standard stroke, in the success green;
-   a row that falls short leaves its place empty. */
-.fulfillment-count {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-1);
-}
-
-.fulfillment-check {
-    width: 1rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    color: var(--ink-color-success, var(--color-success));
-}
-
-.fulfillment-check .action-dock-icon {
-    width: 1rem;
-    height: 1rem;
 }
 
 .chart-see-more {
@@ -941,6 +885,8 @@
     .card-lift-face,
     .card-lift-face :is(img, .card-lift-shine)
 ),
+.deck-head-card::before,
+.deck-featured-card::before,
 .deck-head-card-image::after,
 .cover-flow-card::after,
 .home-hand-card::before,
@@ -1592,10 +1538,8 @@ button.set-chip:focus-visible {
 
 /* A read-only chip stating a plain fact is flat gray in the text color. Only a
    chip marking something worth noticing (Previews on Sets) keeps a tint. The
-   heat map's readout counts and a featured card's name are plain facts too. */
+   heat map's readout counts are plain facts too. */
 .stat-chip.stat-chip-muted,
-.stat-chip.featured-name,
-.stat-chip.deck-head-card-name,
 .tag.heat-readout-tag {
     --tone: var(--text-primary);
     --tone-ink: var(--text-primary);
@@ -2206,19 +2150,36 @@ button.set-chip:focus-visible {
     margin-bottom: 0;
 }
 
-/* In a deck chart, an opened role's tags take a faint wash of the role's
-   selected fill, so they read as the lit role's and stand apart from the
-   role rows; the labels keep the text color. */
-.chart-chip-grid > .keyword-reveal > .keyword-reveal-inner > .otag-reveal-block > .card-detail-otags > .chip:not(.selected) {
+/* An opened role's tags take a faint wash of the role's selected fill, so
+   they read as the lit role's and stand apart from the chips around them.
+   A staple's decks stay gray. The labels keep the text color, or the ink
+   (--tag-ink) of a theme whose text falls under 4.5:1 on the wash, and a
+   theme whose text can't hold that on a deeper wash keeps the same one
+   under a mouse (--tag-wash-hover), where the chip still brightens. */
+:is(.theme-solarized-light, .theme-tokyo-night-light, .theme-everforest-light, .theme-kanagawa-light, .theme-kanagawa-dragon-light, .theme-ayu-light, .theme-catppuccin-light) {
+    --tag-ink: color-mix(in srgb, var(--text-primary) 64%, black);
+    --tag-wash-hover: 28%;
+}
+
+:is(.theme-one-dark-dark, .theme-everforest-dark) {
+    --tag-ink: color-mix(in srgb, var(--text-primary) 72%, white);
+    --tag-wash-hover: 28%;
+}
+
+:is(.theme-achromatopsia-dark, .theme-catppuccin-dark, .theme-dracula-dark, .theme-neovim-dark, .theme-nord-dark, .theme-osaka-jade-dark, .theme-rose-pine-dark, .theme-vantablack-dark) {
+    --tag-wash-hover: 28%;
+}
+
+.otag-reveal-block > .card-detail-otags:not(.staple-decks) > .chip:not(.selected) {
     --fill: color-mix(in srgb, var(--accent-primary) 28%, transparent);
-    --on-fill: var(--text-primary);
+    --on-fill: var(--tag-ink, var(--text-primary));
     background-color: var(--fill);
     color: var(--on-fill);
 }
 
 @media (hover: hover) {
-    .chart-chip-grid > .keyword-reveal > .keyword-reveal-inner > .otag-reveal-block > .card-detail-otags > .chip:not(.selected):hover {
-        background-color: color-mix(in srgb, var(--accent-primary) 36%, transparent);
+    .otag-reveal-block > .card-detail-otags:not(.staple-decks) > .chip:not(.selected):hover {
+        background-color: color-mix(in srgb, var(--accent-primary) var(--tag-wash-hover, 36%), transparent);
     }
 }
 
@@ -2243,19 +2204,34 @@ button.set-chip:focus-visible {
     opacity: 0.9;
 }
 
-/* An action button, so it stands the standard button height, its corner
-   scaled to that height as the kit's controls round. */
-.otag-examples-btn {
-    --control-h: var(--button-h, 2.25rem);
+/* The compact button: a chip tall at a chip's text size, its corner scaled
+   to that height, answering a press 44px across. A tag's Examples, and the
+   button after a screen's title (Decks' Create deck) with its ghost. */
+:is(.otag-examples-btn, .screen-title > .btn-action) {
+    --control-h: var(--chip-h);
     --chip-radius: min(var(--panel-radius), calc(var(--control-h) * 14 / 36 * var(--corner-scale, 1)));
+    position: relative;
+    height: var(--control-h);
+    padding: 0 var(--control-pad-x-sm);
+    border-radius: var(--chip-radius);
+    font-size: 0.75rem;
+}
+
+:is(.otag-examples-btn, .screen-title > button.btn-action)::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+}
+
+.otag-examples-btn {
     display: inline-flex;
     align-items: center;
     box-sizing: border-box;
-    height: var(--control-h);
-    padding: 0 var(--space-3);
     border: 1px solid transparent;
-    border-radius: var(--chip-radius);
-    font-size: 0.72rem;
     color: var(--text-primary);
     background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     cursor: pointer;
@@ -2363,7 +2339,7 @@ button.set-chip:focus-visible {
 
 /* The stats folds beside the card details take the same strong border, so
    the panels side by side share one edge. */
-.web-swipe-stats > .deck-fold {
+.web-swipe-stats .deck-fold {
     border-color: var(--border-primary);
 }
 
@@ -2679,10 +2655,6 @@ button.set-chip:focus-visible {
     max-height: none;
 }
 
-.flippable-card-wrapper :is(div.flip-face, .two-sided-face) > img.card-image-ghost.covered {
-    animation-play-state: paused;
-}
-
 .flippable-card-wrapper :is(div.flip-face, .two-sided-face) > img.card-image-ghost + img.img-loaded {
     position: relative;
 }
@@ -2698,17 +2670,44 @@ button.set-chip:focus-visible {
     max-height: none;
 }
 
-.flippable-card-wrapper .flip-spin > img.card-image-ghost.covered {
-    animation-play-state: paused;
-}
-
 .flippable-card-wrapper .flip-spin > img.card-image-ghost + img.img-loaded {
     position: relative;
+}
+
+/* Its pulse held still, the ghost goes once the image has eased in over it. A paused fade
+   still holds a layer of its own and lifts the image into another, two a card, and a swipe
+   pile's ten pass what Android's web view may draw. The wait is an animation: a transition
+   needs the ghost to have shown first, and a swipe stack hides its cards until the top one's
+   image is in, so their ghosts would go as the image starts. */
+@keyframes card-image-ghost-gone {
+    to {
+        visibility: hidden;
+    }
+}
+
+.flippable-card-wrapper img.card-image-ghost.covered {
+    animation:
+        skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite paused,
+        card-image-ghost-gone 0s var(--image-ready-ms) forwards;
+}
+
+/* A swipe card's image can stand taller than its face, whose box leaves out the card's
+   margins while the image's cap is its whole layer. So the ghost under it takes the face's
+   width and the card's own shape, centered as the image is, and covers the same box while
+   the image eases in. */
+.swipe-stack-card .flippable-card-wrapper .flip-face img.card-image-ghost.covered {
+    height: auto;
+    margin-block: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
     .flippable-card-wrapper img.card-image-ghost {
         animation: none;
+    }
+
+    .flippable-card-wrapper img.card-image-ghost.covered {
+        animation: none;
+        visibility: hidden;
     }
 }
 
@@ -3430,7 +3429,7 @@ h1.changelog-title {
     }
 }
 
-/* ---- ColorBars (components::ColorBars) ---- */
+/* ---- Bars in the mana colors ---- */
 
 /* A theme whose white mana is its page color names an ink for it; there a
    white bar would read as an empty track, so the bars' white moves a fifth
@@ -3440,7 +3439,6 @@ h1.changelog-title {
     --mana-white-bar: color-mix(in srgb, var(--mana-white) 80%, var(--mana-white-ink, var(--mana-white)));
 }
 
-.color-bars,
 .home-colors-bar {
     --mana-white: var(--mana-white-bar);
 }
@@ -3453,35 +3451,17 @@ h1.changelog-title {
     --pip-fill: var(--ink-text-muted, var(--text-muted));
 }
 
-/* The pips and fills read `--mana-white` through `--mana-green`, so the bars
-   follow the pip style like every other pip. The rows are .chart-rows. */
+/* The Targets rows (.chart-rows), inset like the deck charts under them. */
 .color-bars {
     padding: 0 var(--space-4);
 }
 
-/* A deck chart: the label over the bars, in the section rows' side padding. */
-.chart-block,
-.color-chart {
+/* A deck chart: the label over the bars, on the section rows' left edge. */
+.chart-block {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
     padding: 0 var(--space-4);
-}
-
-/* Inside a deck chart the bars take the chart's own side padding. */
-.color-chart .color-bars {
-    padding: 0;
-}
-
-/* The Targets panel's bars share the deck charts' edges. */
-.target-bars {
-    padding: 0 var(--space-4);
-}
-
-/* A color row's label is its pip, at the label column's left edge. */
-.color-bar-row > .ms {
-    justify-self: start;
-    font-size: var(--color-bar-pip, 0.85rem);
 }
 
 /* A colored fill spans its track at full height, solid in its color. */
@@ -3500,38 +3480,10 @@ h1.changelog-title {
     }
 }
 
-/* The ghost rows stand as tall as the real ones: the pip ghost is the pip's
-   box and the track keeps its height under the app's skeleton rule. */
-.color-bar-pip-ghost,
-.skeleton-bar.color-bar-pip-ghost {
-    flex: 0 0 auto;
-    width: var(--color-bar-pip-ghost, 1.15rem);
-    height: var(--color-bar-pip-ghost, 1.15rem);
-    border-radius: calc(var(--color-bar-pip-ghost, 1.15rem) * 14 / 36 * var(--corner-scale, 1));
-}
-
-/* A ghost pip keeps its color: the row's mana fill, faint, as a tinted chip's. */
-.skeleton-bar.color-bar-pip-ghost.skeleton-tinted {
-    background-color: color-mix(in srgb, var(--tone) 45%, transparent);
-}
-
+/* A ghost row's track keeps its height under the app's skeleton rule. */
 .skeleton-bar.chart-track {
     height: var(--chart-bar-h);
     border-radius: calc(var(--chart-bar-h) * var(--bar-round));
-}
-
-/* A ghost bar keeps its color: the row's mana fill, faint, as the role
-   table's ghost bars are. */
-.color-bar-fill-ghost {
-    height: 100%;
-    border-radius: inherit;
-    background-color: color-mix(in srgb, var(--tone) 30%, transparent);
-}
-
-.color-bar-count-ghost {
-    justify-self: end;
-    width: 1.6rem;
-    height: 0.75rem;
 }
 
 /* One corner for every bar the charts draw: a row's track and its fill take
@@ -3572,46 +3524,96 @@ h1.changelog-title {
     }
 }
 
-/* A chart's title: an h3 on the type scale (16px bold), at its chart's left
-   edge, the section rows' own, with its "?" beside it at the button's own
-   margin. */
+/* A chart's title: an h3 on the type scale (16px bold), at the chart's left
+   edge, with its "?" beside it at the button's own margin. */
 .chart-label {
     display: inline-flex;
     align-items: center;
     align-self: flex-start;
 }
 
-/* Draw odds' heading stands between its turn buttons, and the three start at
-   that edge together. */
-:has(> .stepper-btn):has(> .chart-label) {
-    align-self: flex-start;
+/* A heading with its chart's average beside it runs the chart's width, the
+   average small and muted at the right. */
+.chart-label-wide {
+    display: flex;
+    align-self: stretch;
 }
 
-/* The heading and the buttons beside it share one center line. */
-.stepper-btn ~ .chart-label {
-    align-self: center;
+.chart-aside {
+    margin-left: auto;
+    padding-left: var(--space-2);
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: var(--chart-text);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
 }
 
-/* On one line the row is 337.6px: two 36px buttons, two 8px gaps and the
-   heading's 26ch. A phone's chart column is the screen less 64px, so under
-   402px the row would run past the chart's right edge. There the row keeps to
-   its column and the heading wraps. It holds the heading's two lines at every
-   turn, so stepping moves nothing under it. */
-@media (max-width: 401.98px) {
-    :has(> .stepper-btn):has(> .chart-label) {
-        align-self: stretch;
-        min-height: 3.2rem;
-    }
+/* Card roles' turn: the two buttons at the ends of a line of plain text, which
+   holds its place as the turn steps. */
+.odds-stepper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    max-width: 23rem;
+}
 
-    .stepper-btn:has(~ .chart-label),
-    .chart-label ~ .stepper-btn {
-        flex: none;
-    }
+.odds-stepper > .stepper-btn {
+    flex: none;
+}
 
-    .stepper-btn ~ .chart-label {
-        flex: 1 1 0;
-        min-width: 0 !important;
-    }
+.odds-line {
+    color: var(--text-primary);
+    font-size: var(--chart-text);
+    text-align: center;
+}
+
+/* A role's row has its count beside its name and the odds after the bar, so
+   its bar gives the two a little of its half. */
+.odds-rows {
+    grid-template-columns: minmax(0, max-content) auto minmax(30%, 1fr) auto;
+}
+
+/* The mana curve's ghost, its columns over the row of mana values. */
+.curve-ghost {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-1);
+    height: 6rem;
+    margin-bottom: 1.3125rem;
+}
+
+.curve-ghost > .skeleton-bar {
+    flex: 1;
+    margin: 0;
+}
+
+.skeleton-bar.types-ghost {
+    height: var(--chip-h);
+    margin: 0;
+    border-radius: calc(var(--chip-h) * var(--bar-round));
+}
+
+/* A deck's Oracle tags with their counts. */
+.tag-counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.tag-counts .chip-count {
+    color: var(--ink-text-muted, var(--text-muted));
+    font-variant-numeric: tabular-nums;
+}
+
+.tag-counts .chip.selected .chip-count {
+    color: inherit;
+}
+
+/* The tags behind Show more, clear of the ones before them, with room under
+   the last row for its shadow. */
+.tag-counts-rest {
+    padding: var(--space-2) 0 var(--space-1);
 }
 
 .chart-title {
@@ -4268,6 +4270,13 @@ html.keyboard-up .swipe-dock-pair {
     margin-bottom: 0;
     padding-block: var(--space-2) var(--space-3);
     background-color: var(--bg-primary);
+}
+
+/* A sticky head is a layer of its own, and the menu it holds is laid out inside it. While the menu
+   is open the head stands over the page, so a press outside meets the menu's click-away layer and
+   never the dock or header under it. */
+:is(.web-commanders-list, .commanders-lists) .home-section-head:has(> .more-menu.nav-dropdown-open) {
+    z-index: 240;
 }
 
 /* The app's scroll area pads its top by the kit's 1rem below the status bar strip, and a sticky
@@ -5747,6 +5756,140 @@ html.keyboard-up .swipe-dock-pair {
     }
 }
 
+/* A bar with its values inside: a deck's Colors and its Types, Playstyle's
+   Colors and Activity's totals. No segment is narrower than its value (--chars,
+   inline) and the symbol beside it (--segment-pad), and one with no
+   share stands at no width, its gap taken back, so it eases in and out. Its
+   ink is black, or white on a fill whose luminance is under 0.179, where the
+   two read alike, so it is always at least 4.5 to 1. */
+.segments-inside {
+    --segment-h: 1.375rem;
+    --segment-pad: 1.45rem;
+    --segment-neutral: color-mix(in srgb, var(--text-primary) 14%, var(--bg-primary));
+    /* Segments at their least widths that still don't fit take a second line. */
+    flex-wrap: wrap;
+    row-gap: 2px;
+}
+
+.segments-inside > .home-colors-seg {
+    min-width: calc(var(--chars) * 1ch + var(--segment-pad));
+    container-type: normal;
+    overflow: hidden;
+    font-size: var(--chart-text);
+}
+
+.segments-inside > .home-colors-seg.empty {
+    min-width: 0;
+    margin-right: -2px;
+    opacity: 0;
+}
+
+.segments-inside .home-colors-fill {
+    --segment-ink: black;
+    gap: 0.2rem;
+    height: var(--segment-h);
+    border-radius: calc(var(--segment-h) * var(--bar-round));
+    color: var(--segment-ink);
+    font-size: var(--chart-text);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+@supports (color: color(from red xyz-d65 x y z)) {
+    .segments-inside .home-colors-fill {
+        --segment-ink: color(from var(--fill) xyz-d65 calc(clamp(0, (0.179 - y) * 100000, 1) * 0.9505) clamp(0, (0.179 - y) * 100000, 1) calc(clamp(0, (0.179 - y) * 100000, 1) * 1.089));
+    }
+}
+
+.segments-inside .home-colors-fill > i.ms {
+    color: inherit;
+}
+
+/* A bar with nothing in it, as Sources with no source in the deck, keeps its
+   place as an empty track. */
+.segments-inside:not(:has(> .home-colors-seg:not(.empty))) {
+    height: var(--segment-h);
+    border-radius: calc(var(--segment-h) * var(--bar-round));
+    background-color: var(--border-secondary);
+}
+
+/* A deck's Colors: the bars under one another, their labels at the left, or
+   over each bar where five colors and a label don't fit side by side. */
+.deck-colors {
+    container-type: inline-size;
+}
+
+.deck-colors-bars {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.375rem var(--space-2);
+    align-items: center;
+}
+
+@container (max-width: 18rem) {
+    .deck-colors-bars {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.skeleton-bar.segments-ghost {
+    --segment-h: 1.375rem;
+    height: var(--segment-h);
+    margin: 0;
+    border-radius: calc(var(--segment-h) * var(--bar-round));
+}
+
+.deck-colors-short {
+    margin: 0;
+    padding-top: var(--space-1);
+    color: var(--text-primary);
+    font-size: var(--chart-text);
+}
+
+/* Playstyle's Colors bar is a chip tall. */
+.profile-colors > :is(.segments-inside, .segments-ghost) {
+    --segment-h: var(--chip-h);
+}
+
+/* Activity's totals: the bar a chip tall, its counts with no symbols, over the
+   key that names its colors, in one line on the narrowest phone too. */
+.outcome-totals {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.outcome-totals > :is(.segments-inside, .segments-ghost) {
+    --segment-h: var(--chip-h);
+    --segment-pad: 0.5rem;
+}
+
+@media (max-width: 339px) {
+    .outcome-totals > .outcome-key {
+        column-gap: 0.375rem;
+    }
+}
+
+/* Types' line is a chip tall, its symbols and counts in the text color. */
+.types-line > .segments-inside {
+    --segment-h: var(--chip-h);
+}
+
+.types-line .home-colors-fill {
+    gap: 0.3rem;
+    color: var(--text-primary);
+}
+
+.types-line .home-colors-fill > i.ms {
+    font-size: 0.875rem;
+}
+
+.hint-symbol {
+    margin-right: 0.35rem;
+    white-space: nowrap;
+}
+
 /* A hovered segment shows both, over its neighbors. */
 @media (hover: hover) {
     .home-colors-seg:hover {
@@ -6049,7 +6192,6 @@ html.keyboard-up .swipe-dock-pair {
     min-width: 0;
 }
 
-
 /* A split page (DeckPage's `split`) is the deck's profile alone: the head,
    the stats and the foot. The host draws the cards in a layer over it.
 
@@ -6191,37 +6333,54 @@ html.keyboard-up .swipe-dock-pair {
 /* The deck page's featured cards deal in from above once every image has
    loaded (the page adds `.ready` to the row DeckHead gives the
    `deck-head-deal` class), each a beat after the one before, at the size
-   they keep: the owner's deck page and a shared deck's alike.
+   they keep: the owner's deck page and a shared deck's alike. A gray card
+   holds each one's place until the deal is done (`.dealt`), over a role
+   chip that stays put, so the place is never empty. A card starred later
+   joins as a layout change, without a deal of its own. Under reduced
+   motion there is no deal: each image eases in over its own ghost.
    Same motion as the app's .deck-featured-card. */
-.deck-head-deal .deck-head-card {
-    opacity: 0;
-}
+@media (prefers-reduced-motion: no-preference) {
+    .deck-head-deal:not(.dealt) .deck-head-card {
+        position: relative;
+    }
 
-.deck-head-deal.ready .deck-head-card {
-    animation: deck-head-deal 0.78s cubic-bezier(0.33, 1, 0.68, 1) both;
-}
+    .deck-head-deal:not(.dealt) .deck-head-card::before {
+        content: "";
+        position: absolute;
+        inset: 0 0 auto;
+        aspect-ratio: 488 / 680;
+        border-radius: var(--card-corner);
+        background-color: color-mix(in srgb, var(--text-primary) 10%, transparent);
+        animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
 
-/* Once the first deal is done (`.dealt`), a card starred later joins as a
-   layout change, without a deal of its own. */
-.deck-head-deal.ready.dealt .deck-head-card {
-    animation: none;
-    opacity: 1;
-}
+    .deck-head-deal:not(.dealt) .deck-head-card > .deck-head-card-image {
+        opacity: 0;
+    }
 
-.deck-head-deal.ready .deck-head-card:nth-child(2) {
-    animation-delay: 180ms;
-}
-.deck-head-deal.ready .deck-head-card:nth-child(3) {
-    animation-delay: 360ms;
-}
-.deck-head-deal.ready .deck-head-card:nth-child(4) {
-    animation-delay: 540ms;
-}
-.deck-head-deal.ready .deck-head-card:nth-child(5) {
-    animation-delay: 720ms;
-}
-.deck-head-deal.ready .deck-head-card:nth-child(6) {
-    animation-delay: 900ms;
+    .deck-head-deal.ready:not(.dealt) .deck-head-card > .deck-head-card-image {
+        animation: deck-head-deal 0.78s cubic-bezier(0.33, 1, 0.68, 1) both;
+    }
+
+    .deck-head-deal.ready:not(.dealt) .deck-head-card:nth-child(2) > .deck-head-card-image {
+        animation-delay: 180ms;
+    }
+
+    .deck-head-deal.ready:not(.dealt) .deck-head-card:nth-child(3) > .deck-head-card-image {
+        animation-delay: 360ms;
+    }
+
+    .deck-head-deal.ready:not(.dealt) .deck-head-card:nth-child(4) > .deck-head-card-image {
+        animation-delay: 540ms;
+    }
+
+    .deck-head-deal.ready:not(.dealt) .deck-head-card:nth-child(5) > .deck-head-card-image {
+        animation-delay: 720ms;
+    }
+
+    .deck-head-deal.ready:not(.dealt) .deck-head-card:nth-child(6) > .deck-head-card-image {
+        animation-delay: 900ms;
+    }
 }
 
 @keyframes deck-head-deal {
@@ -6232,15 +6391,6 @@ html.keyboard-up .swipe-dock-pair {
     to {
         opacity: 1;
         transform: translateY(0) rotate(0deg);
-    }
-}
-
-/* Reduced motion: the cards are simply there, no deal. */
-@media (prefers-reduced-motion: reduce) {
-    .deck-head-deal .deck-head-card,
-    .deck-head-deal.ready .deck-head-card {
-        opacity: 1;
-        animation: none;
     }
 }
 
@@ -6398,8 +6548,7 @@ html.keyboard-up .swipe-dock-pair {
     outline-offset: 2px;
 }
 
-/* The name chip, then the role chip, wrapping and centered under the image
-   as Home's deck tiles set theirs. */
+/* The role line, at the image's left edge. */
 .deck-head-card-chips {
     display: flex;
     flex-direction: column;
@@ -6409,19 +6558,8 @@ html.keyboard-up .swipe-dock-pair {
     min-width: 0;
 }
 
-/* A featured card's name, on the deck page and the phone strip: a line of
-   its own, the card's full width, wrapping inside the chip rather than
-   cutting a long name short. */
-.featured-name {
-    min-width: 0;
-    max-width: 100%;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    text-align: left;
-}
-
-/* The line under a featured card's name: its role chip, then Flip and Meld
-   for a double-faced card or a meld half. */
+/* The line under a featured card, on the deck page and the phone strip: its
+   role chip, then Flip and Meld for a double-faced card or a meld half. */
 .featured-label {
     display: flex;
     flex-wrap: wrap;
@@ -6432,8 +6570,25 @@ html.keyboard-up .swipe-dock-pair {
     min-width: 0;
 }
 
+/* Flip and Meld stand a square of the chip beside them, and take a press
+   across a finger's 44px. */
 .featured-label > .card-flip-button {
+    position: relative;
     flex: none;
+    box-sizing: border-box;
+    width: var(--chip-h);
+    height: var(--chip-h);
+    padding: 0;
+}
+
+.featured-label > .card-flip-button::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 2.75rem;
+    height: 2.75rem;
+    transform: translate(-50%, -50%);
 }
 
 /* Compound selectors so the role colors outrank the chip's own tone. */
@@ -6462,11 +6617,14 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 /* The deck's name takes the whole row and wraps only when it runs out of
-   room. Its `?` and dots are one box after the name's last word: on that
-   line when they fit, together on the next when they do not. The name's end
-   padding is the gap before them, so on a line of their own they start at
-   the row's left edge. */
+   room. Its `?` and dots are one box beside the name's last word: a joiner
+   glued to that word holds the gap and their room, so the word wraps with
+   them, and they are drawn back over that room, taking none on the line
+   themselves. The room is the joiner's and not the name's own end padding,
+   which Firefox takes from every line. Only a last word too long to share a
+   line with them leaves them on the next, since a word never breaks to fit. */
 .deck-head-name {
+    --tail-w: var(--control-sm, 1.625rem);
     flex: 1 1 auto;
     min-width: 0;
     line-height: 1.25;
@@ -6474,7 +6632,21 @@ html.keyboard-up .swipe-dock-pair {
 
 .deck-head-name > .deck-head-title {
     display: inline;
-    padding-inline-end: var(--space-2);
+}
+
+.deck-head-name > h1.deck-head-title::after {
+    content: "\2060";
+    letter-spacing: 0;
+    padding-inline-end: calc(var(--space-2) + var(--tail-w));
+}
+
+/* A loading name's last bar holds the same room. */
+.deck-head-name > .deck-head-title > .ghost-text:last-child {
+    margin-inline-end: calc(var(--space-2) + var(--tail-w));
+}
+
+.deck-head-name:has(> .deck-head-name-tail > .more-menu-button) {
+    --tail-w: calc(2 * var(--control-sm, 1.625rem) + var(--space-2));
 }
 
 .deck-head-name-tail {
@@ -6487,19 +6659,22 @@ html.keyboard-up .swipe-dock-pair {
        popout are laid out in, so the layer would cover the tail alone. */
     position: relative;
     top: -0.2rem;
+    margin-left: calc(-1 * var(--tail-w));
     white-space: nowrap;
+}
+
+/* While the name loads, a last bar too long to share its line would draw the
+   tail out past the page's left edge, since a bar has no word to break. It
+   sticks where the loaded tail starts a line instead. */
+.deck-head-name-tail:has(> .ghost-box) {
+    position: sticky;
+    top: auto;
+    left: calc(var(--space-4) + var(--space-2));
+    translate: 0 -0.2rem;
 }
 
 .deck-head-name-tail > :first-child {
     margin-left: 0;
-}
-
-/* On a line of its own (the name's script marks it) the tail drops the
-   raise, which would tuck it up under the words, and takes the regular gap
-   below them instead. */
-.deck-head-name[data-tail-wrapped] > .deck-head-name-tail {
-    top: 0;
-    margin-top: var(--space-2);
 }
 
 .deck-head-title {
@@ -6508,6 +6683,9 @@ html.keyboard-up .swipe-dock-pair {
     font-size: 1.3125rem;
     font-weight: 700;
     letter-spacing: 0.02em;
+    /* A loading name's bars take the letters' spacing, so its lines break
+       where the name's do. */
+    --ghost-tracking: 0.02em;
     overflow-wrap: anywhere;
 }
 
@@ -7225,9 +7403,7 @@ footer.site-footer .site-footer-note {
 }
 
 .chart-bar,
-.home-week-bar,
-.fulfillment-notch,
-.outcome-removed-fill {
+.home-week-bar {
     transition-property: width, height, left, border-width;
     transition-duration: 0.6s;
     transition-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
@@ -7239,6 +7415,10 @@ footer.site-footer .site-footer-note {
     transition: flex-grow 0.6s cubic-bezier(0.33, 1, 0.68, 1);
 }
 
+.segments-inside > .home-colors-seg {
+    transition-property: flex-grow, min-width, margin-right, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .chart-ride {
         animation: none;
@@ -7246,10 +7426,9 @@ footer.site-footer .site-footer-note {
 
     .chart-bar,
     .home-week-bar,
-    .fulfillment-notch,
-    .outcome-removed-fill,
     .home-week-seg,
     .home-colors-seg,
+    .segments-inside > .home-colors-seg,
     .outcome-seg {
         transition: none;
     }
@@ -8352,6 +8531,25 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     --data-bar-tone: var(--hue-purple, var(--accent-primary));
 }
 
+/* Activity's Removed, the one bar whose color is its job. Its red is thinned so
+   the number reads on it at 4.5:1; the themes whose red is too light or whose
+   text is too dim for that thin it more and draw the number near white. */
+.data-bar-removed {
+    --data-bar-tone: var(--color-error);
+}
+
+.data-bar-removed > .data-bar-fill {
+    background-color: color-mix(in srgb, var(--data-bar-tone) var(--removed-wash, 45%), transparent);
+}
+
+:is(.theme-achromatopsia-dark, .theme-ayu-dark, .theme-catppuccin-dark, .theme-everforest-dark, .theme-miasma-dark, .theme-neovim-dark, .theme-one-dark-dark, .theme-tokyo-night-dark) .data-bar-removed {
+    --removed-wash: 32%;
+}
+
+:is(.theme-achromatopsia-dark, .theme-ayu-dark, .theme-catppuccin-dark, .theme-everforest-dark, .theme-miasma-dark, .theme-neovim-dark, .theme-one-dark-dark, .theme-tokyo-night-dark) .data-bar-removed > .data-bar-value {
+    color: color-mix(in srgb, var(--text-primary) 30%, white);
+}
+
 /* A loading bar is its own bar in its own color, its fill a ghost
    length, pulsing as every ghost does. */
 .skeleton-bar.data-bar-ghost {
@@ -8402,7 +8600,7 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
 /* On a phone the names take the room they draw in and the split bar has the
    rest. A role's short name always shows whole; an Oracle tag's has room for
    eleven letters and an ellipsis, enough to tell apart names that start
-   alike. Removed keeps a bar's length beside its figure. */
+   alike. */
 @container tag-table (max-width: 28rem) {
     .outcome-table {
         table-layout: auto;
@@ -8437,7 +8635,7 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     }
 }
 
-/* Each outcome in its Totals column's color. */
+/* Each outcome's color, in Totals, the tables and their keys. */
 .outcome-added {
     --tone: var(--color-success);
 }
@@ -8493,14 +8691,10 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     --seg-ink: var(--on-color-maybe);
 }
 
-.outcome-removed {
-    --seg-ink: var(--on-color-error);
-}
-
 /* Achromatopsia draws Added, Skipped and Maybeboard in near grays, so
    Skipped is drawn hollow there, an outline with the text color inside, in
-   the split, the key and the heatmap's key alike. */
-:is(.theme-achromatopsia-dark, .theme-achromatopsia-light) :is(.outcome-seg.outcome-skipped, .outcome-skipped > .home-week-swatch) {
+   Totals, the split and the key alike. */
+:is(.theme-achromatopsia-dark, .theme-achromatopsia-light) :is(.outcome-seg.outcome-skipped, .outcome-skipped > .home-colors-fill, .outcome-skipped > .home-week-swatch) {
     background-color: transparent;
     box-shadow: inset 0 0 0 2px var(--text-muted);
 }
@@ -8509,11 +8703,8 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     --seg-ink: var(--text-primary);
 }
 
-/* Totals' Skipped column is hollow there too. */
-:is(.theme-achromatopsia-dark, .theme-achromatopsia-light) .chart-bar-pass {
-    --chart-pass-fill: transparent;
-    --chart-pass-opacity: 1;
-    box-shadow: inset 0 0 0 2px var(--text-muted);
+:is(.theme-achromatopsia-dark, .theme-achromatopsia-light) .outcome-skipped > .home-colors-fill {
+    --segment-ink: var(--text-primary);
 }
 
 /* Three figures and a percent sign need 2rem with their padding; a
@@ -8537,46 +8728,6 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
             display: block;
         }
     }
-}
-
-/* The removed bar: a faint track, the fill a share of the room the
-   percent leaves, then the percent in the text color. */
-/* The removed bar: a track the share fills, then the figure beside it at a
-   fixed width, so every row's track is the same length and its fill reads
-   as the share at any width. */
-.outcome-removed-bar {
-    display: flex;
-    align-items: center;
-    height: 1.15rem;
-}
-
-.outcome-removed-track {
-    display: flex;
-    flex: 1 1 auto;
-    min-width: 0;
-    height: 100%;
-    overflow: hidden;
-    border-radius: 4px;
-    background-color: color-mix(in srgb, var(--tone) 14%, transparent);
-}
-
-.outcome-removed-fill {
-    flex: none;
-    width: calc(var(--share) * 1%);
-    min-width: 2px;
-    height: 100%;
-    border-radius: 4px;
-    background-color: var(--tone);
-}
-
-.outcome-removed-value {
-    flex: none;
-    width: 2.5rem;
-    padding-left: var(--space-1);
-    font-size: 0.75rem;
-    line-height: 1.15rem;
-    text-align: right;
-    color: var(--text-primary);
 }
 
 /* The key over the table names the split's colors; the column of key and
@@ -8632,7 +8783,9 @@ button.outcome-split:focus-visible {
     outline-offset: 2px;
 }
 
-.outcome-table .outcome-removed-bar {
+/* The removed bar is Playstyle's, in the red softened so its figure reads. */
+.outcome-removed-bar {
+    display: block;
     cursor: pointer;
 }
 
@@ -8684,21 +8837,15 @@ button.outcome-split:focus-visible {
     }
 }
 
-/* Loading, the bars keep their shapes and colors, faint: the split's
-   segments on no track and with no figures, the removed fill on its track
-   with its figure a bar beside it. The key is a bar on its text line. */
-.skeleton-bar.outcome-split,
-.skeleton-bar.outcome-removed-track {
+/* Loading, the split bar keeps its shape and colors, faint: its segments on
+   no track and with no figures. The key is a bar on its text line. */
+.skeleton-bar.outcome-split {
     height: 1.15rem;
     border-radius: 4px;
     background-color: transparent;
 }
 
-.skeleton-bar.outcome-removed-track {
-    background-color: color-mix(in srgb, var(--tone) 14%, transparent);
-}
-
-.skeleton-bar :is(.outcome-seg, .outcome-removed-fill) {
+.skeleton-bar .outcome-seg {
     background-color: color-mix(in srgb, var(--tone) 45%, transparent);
 }
 

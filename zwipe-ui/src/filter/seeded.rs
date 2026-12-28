@@ -84,6 +84,20 @@ impl Seeded {
         }
     }
 
+    /// The deck facts that tell the user's part of `b` from Add's on a deck that is `now` so. Crossing the land target since Add filled `b` in is no change of the user's.
+    #[must_use]
+    pub fn judging(&self, now: AddContext, b: &CardQueryBuilder) -> AddContext {
+        let mut filled_in = now.clone();
+        if self.lands != LandExclude::TakenOut {
+            filled_in.lands_at_target = self.lands == LandExclude::Ours;
+        }
+        if filled_in.filter_on(b) {
+            now
+        } else {
+            filled_in
+        }
+    }
+
     /// Notes that `next` replaced the filter `prev` on a deck that is `now` so. A Reset at the land target puts the Land exclude in, which makes it Add's. A Reset under it leaves none taken out.
     pub fn applied(&mut self, prev: &CardQueryBuilder, next: &CardQueryBuilder, now: &AddContext) {
         let came_in = excludes_lands(next) && !excludes_lands(prev);
@@ -96,7 +110,7 @@ impl Seeded {
     }
 }
 
-pub(super) fn excludes_lands(b: &CardQueryBuilder) -> bool {
+pub(crate) fn excludes_lands(b: &CardQueryBuilder) -> bool {
     b.card_type_excludes_any()
         .is_some_and(|types| types.contains(&CardType::Land))
 }

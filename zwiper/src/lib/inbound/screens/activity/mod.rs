@@ -11,7 +11,7 @@ pub(crate) mod sections;
 
 use components::{
     ActivityPassesGhost, ActivityRatesGhost, ActivityTotalsGhost, ActivityYearGhost, MyCounts,
-    ScreenLoadFailed,
+    ScreenLoadFailed, use_kept_scroll,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -41,6 +41,9 @@ use crate::inbound::screens::deck::card::components::image_preview::ImagePreview
 use crate::inbound::screens::deck::card::components::printing_sheet::PrintingSheet;
 use crate::inbound::screens::oracle_tag_examples::OracleTagExamples;
 use crate::outbound::count_scope_store::CountScope;
+
+/// What the screen scrolls with, so Back to it finds it where it was.
+const ACTIVITY_SCROLLERS: [&str; 1] = [".app-activity"];
 
 /// Activity's model with the handles that perform its effects. Copy, so
 /// every handler and task holds its own.
@@ -130,6 +133,8 @@ pub fn Activity() -> Element {
         client: use_context(),
         hint_open: use_signal(|| false),
     };
+    let listed = use_memo(move || driver.model.read().status() == Status::Loaded);
+    use_kept_scroll("activity scroll", &ACTIVITY_SCROLLERS, listed.into());
     let auth_client = driver.client;
     // The user's counts, from Home's copy where it has them.
     let (counts, retry_counts) = use_my_counts(use_signal(|| CountScope::JustMe), Screen::Activity);
@@ -192,7 +197,7 @@ pub fn Activity() -> Element {
                 // Bounded like Playstyle: screen-content centers its children,
                 // so an unbounded column would grow to content width.
                 div {
-                    class: "flex-col",
+                    class: "flex-col app-activity",
                     style: "max-width: 40rem; width: 100%; padding: 0 var(--space-4); gap: var(--panel-gap);",
                     // The user's lifetime counters head the screen, rolling
                     // until the activity lands so they resolve with the rest
@@ -215,7 +220,7 @@ pub fn Activity() -> Element {
                             span { class: "chip-note", {message} }
                         }
                     } else {
-                        div { style: "width:100%;display:flex;flex-direction:column;gap:var(--panel-gap);",
+                        div { class: "rows-land", style: "width:100%;display:flex;flex-direction:column;gap:var(--panel-gap);",
                             ActivitySections { model: driver.model }
                             HardPassesPanel {
                                 passes,

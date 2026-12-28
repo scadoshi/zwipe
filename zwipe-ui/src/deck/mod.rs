@@ -10,6 +10,7 @@ pub mod list;
 pub mod pickers;
 pub mod profile;
 pub mod targets;
+pub mod type_symbol;
 pub mod view;
 pub mod warning;
 

@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 use zwipe_client::ClientError;
 
-use crate::components::{Outcome, PageMeta};
+use crate::components::{AppFailed, Outcome, PAGE_LOAD_FAILED, PageMeta};
 use crate::{Footer, Nav, api};
 
 /// Where an unsubscribe stands.
@@ -71,6 +71,7 @@ pub fn Unsubscribe(user: String, tag: String) -> Element {
                     }
                 },
                 Stage::Confirm | Stage::Sending | Stage::Failed => rsx! {
+                    AppFailed { message: PAGE_LOAD_FAILED }
                     Outcome { title: "Unsubscribe",
                         actions: rsx! {
                             button {

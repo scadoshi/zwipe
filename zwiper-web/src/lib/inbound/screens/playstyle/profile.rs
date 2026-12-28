@@ -2,7 +2,7 @@
 //! sections over the suggestions.
 
 use components::hint::HintButton;
-use components::{ColorBars, ColorsEmpty, PlainSection, RoleTable, SummaryRows, TagTable};
+use components::{ColorsEmpty, PlainSection, ProfileColors, RoleTable, SummaryRows, TagTable};
 use dioxus::prelude::*;
 use zwipe_core::http::contracts::suggestions::HttpBuilderProfile;
 use zwipe_ui::colors::ColorCounts;
@@ -37,8 +37,7 @@ pub fn BuilderProfileSections(profile: HttpBuilderProfile) -> Element {
         .color_map
         .as_ref()
         .map(ColorCounts::from)
-        .filter(ColorCounts::has_cards)
-        .map(|counts| counts.bars());
+        .filter(ColorCounts::has_cards);
     let roles = role_rows(&profile.roles);
     let columns = role_columns(&profile.roles);
     let tags = tag_rows(&profile.tags, profile.deck_count);
@@ -51,8 +50,8 @@ pub fn BuilderProfileSections(profile: HttpBuilderProfile) -> Element {
             ProfilePanel {
                 title: Section::Colors.title(),
                 hint: rsx! { HintButton { topic: HintTopic::Colors } },
-                if let Some(bars) = colors {
-                    ColorBars { bars }
+                if let Some(counts) = colors {
+                    ProfileColors { counts }
                 } else {
                     ColorsEmpty {}
                 }

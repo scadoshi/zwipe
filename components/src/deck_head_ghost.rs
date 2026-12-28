@@ -5,7 +5,7 @@ use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::deck::DeckProfile;
 
-use crate::deck_page::{DeckFacts, use_deck_head_tail_wrap};
+use crate::deck_page::DeckFacts;
 use crate::featured_strip::FeaturedStrip;
 use crate::known_decks::KnownDeck;
 use crate::{GhostText, deck_entry};
@@ -26,21 +26,32 @@ pub fn GhostWords(chars: u16) -> Element {
         words.push(width);
         total = total.saturating_add(width).saturating_add(1);
     }
+    let count = words.len();
     rsx! {
         for (i, chars) in words.into_iter().enumerate() {
             GhostText { key: "{i}", chars }
-            " "
+            if i.saturating_add(1) < count {
+                " "
+            }
         }
     }
 }
 
-/// `text`'s own shape: a bar as wide as each of its words, wrapping where the words would.
+/// `text`'s own shape: a bar as wide as each of its words, wrapping where the words would. Where
+/// the text's letters are spaced, its sheet sets that space on the bars as `--ghost-tracking`.
 #[component]
 pub fn GhostPhrase(text: String) -> Element {
+    let count = text.split_whitespace().count();
     rsx! {
         for (i, word) in text.split_whitespace().enumerate() {
-            GhostText { key: "{i}", chars: u16::try_from(word.chars().count()).unwrap_or(u16::MAX) }
-            " "
+            span {
+                key: "{i}",
+                class: "skeleton-bar ghost-text",
+                style: "width: calc({word.chars().count()} * (1ch + var(--ghost-tracking, 0em)))",
+            }
+            if i.saturating_add(1) < count {
+                " "
+            }
         }
     }
 }
@@ -92,18 +103,18 @@ fn known_facts(profile: &DeckProfile) -> Vec<(&'static str, String)> {
     chips
 }
 
-/// The featured cards' ghosts, each its name and role chips' widths: the commander and the MVP
-/// a commander deck shows, so on a phone they share the row at the size loaded cards take.
-const FEATURED_GHOSTS: [(u16, u16); 2] = [(15, 9), (13, 3)];
+/// The featured cards' ghosts, each its role chip's width: the commander and the MVP a commander
+/// deck shows.
+const FEATURED_GHOSTS: [u16; 2] = [9, 3];
 
 /// The head: the deck name's words with its `?` and dots after them, over the facts as chips in
 /// their loaded colors, the commander's at a commander name's width, then the featured cards with
-/// their name and role chips. On a `phone` the name and its buttons share one line, and the featured
+/// their role chips. On a `phone` the name and its buttons share one line, and the featured
 /// cards are the strip's own ghost under the head, three cards from the row's left at the
 /// strip's height, which holds one row however many cards the deck features. Without `featured` there are no featured cards.
 /// `switch` sits between the head and the strip, where the loaded page puts its view switch.
-/// With the deck `known` from a list or an earlier visit, the name, the chips and the featured
-/// cards' names take that deck's own shape, so nothing under them moves as the deck lands.
+/// With the deck `known` from a list or an earlier visit, the name and the chips take that deck's
+/// own shape, so nothing under them moves as the deck lands.
 #[component]
 pub fn DeckHeadGhost(
     phone: bool,
@@ -111,19 +122,17 @@ pub fn DeckHeadGhost(
     #[props(default)] switch: Option<Element>,
     #[props(default)] known: Option<KnownDeck>,
 ) -> Element {
-    use_deck_head_tail_wrap();
     let title_chars = if phone {
         PHONE_TITLE_CHARS
     } else {
         WIDE_TITLE_CHARS
     };
-    let names = known.as_ref().map_or_default(KnownDeck::featured_names);
     rsx! {
         div { class: "deck-head",
             div { class: "deck-head-text",
                 div { class: "deck-head-title-row",
                     // The loaded name's own boxes: its words, then the `?` and dots as one unit
-                    // that wraps where the loaded tail would.
+                    // beside the last of them.
                     div { class: "deck-head-name",
                         div { class: "deck-head-title",
                             if let Some(known) = &known {
@@ -132,7 +141,6 @@ pub fn DeckHeadGhost(
                                 GhostWords { chars: title_chars }
                             }
                         }
-                        wbr {}
                         div { class: "deck-head-name-tail",
                             span { class: "info-button ghost-box", "?" }
                             crate::MoreMenuGhost {}
@@ -152,36 +160,28 @@ pub fn DeckHeadGhost(
                 }
             }
             if !phone && featured {
-                FeaturedRowGhost { names: names.clone() }
+                FeaturedRowGhost {}
             }
         }
         {switch}
         if phone && featured {
-            FeaturedStrip { cards: Vec::new(), loaded: false, ghost: true, ghost_names: names, on_tap: move |_: Card| {} }
+            FeaturedStrip { cards: Vec::new(), loaded: false, ghost: true, on_tap: move |_: Card| {} }
         }
     }
 }
 
 /// The wide page's featured row while the deck loads: the commander's and the MVP's cards with
-/// their name and role chips, in the loaded row's own elements. The first cards take `names`, the
-/// deck's own where they are known.
+/// their role chips, in the loaded row's own elements.
 #[component]
-pub fn FeaturedRowGhost(#[props(default)] names: Vec<String>) -> Element {
+pub fn FeaturedRowGhost() -> Element {
     rsx! {
         div { class: "deck-head-featured",
-            for (i, (name, role)) in FEATURED_GHOSTS.into_iter().enumerate() {
+            for (i, role) in FEATURED_GHOSTS.into_iter().enumerate() {
                 div { key: "{i}", class: "deck-head-card",
                     div { class: "deck-head-card-image",
                         div { class: "skeleton-bar deck-head-card-ghost" }
                     }
                     div { class: "deck-head-card-chips",
-                        span { class: "stat-chip deck-head-card-name ghost-box",
-                            if let Some(text) = names.get(i) {
-                                GhostPhrase { text: text.clone() }
-                            } else {
-                                GhostText { chars: name }
-                            }
-                        }
                         span { class: "stat-chip deck-head-card-role-zone ghost-box", GhostText { chars: role } }
                     }
                 }
@@ -325,17 +325,24 @@ mod head_tests {
         // The count and its warning are both off the format's size.
         let warnings = html.matches("stat-chip-warning ghost-box").count();
         assert_eq!(warnings, 2, "{html}");
-        let strip = html
-            .find("featured-name deck-featured-name")
-            .and_then(|at| html.get(at..))
-            .unwrap_or_default();
-        let words = ["Sai,", "Master", "Thopterist"].map(|word| {
-            strip
-                .find(&format!("width: {}ch", word.len()))
-                .unwrap_or_else(|| panic!("{word}: {strip}"))
-        });
-        assert!(words.is_sorted(), "the commander's name, word by word");
         assert!(!html.contains("Sai"), "shapes only, no text: {html}");
+    }
+
+    #[test]
+    fn a_name_s_bars_are_as_wide_as_its_spaced_letters() {
+        let html = render(|| rsx! { GhostPhrase { text: "Night Creatures!" } });
+        for chars in [5, 10] {
+            let width = format!("width: calc({chars} * (1ch + var(--ghost-tracking, 0em)))");
+            assert_eq!(html.matches(&width).count(), 1, "{width}: {html}");
+        }
+        let sheet = include_str!("../assets/magic.css");
+        let title = sheet
+            .split_once("\n.deck-head-title {")
+            .and_then(|(_, rest)| rest.split_once('}'))
+            .map_or("", |(rule, _)| rule);
+        for spacing in ["letter-spacing: 0.02em;", "--ghost-tracking: 0.02em;"] {
+            assert!(title.contains(spacing), "{spacing} in {title}");
+        }
     }
 
     #[test]

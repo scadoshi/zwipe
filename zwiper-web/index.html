@@ -47,7 +47,10 @@
                 visibility: hidden;
             }
         </style>
-        <!-- Sets the color above from the stored theme. Its hash is in
+        <!-- Sets the color above from the stored theme, and says so in that
+             theme when the app's own script or wasm can't load, which would
+             leave the page blank. Only the browser's own word that one failed
+             counts, never a wait, so a slow load stays as it is. Its hash is in
              deploy/_headers' script-src; change the script and the hash
              must change with it. -->
         <script>
@@ -72,6 +75,29 @@
                 } catch (e) {}
                 root.style.setProperty("--first-paint-bg", colors[key]);
                 if (/-light$/.test(key)) root.classList.add("first-paint-light");
+
+                // components' ScreenLoadFailed, which a test keeps this equal to.
+                var screen = '<div class="screen-load-failed content-enter"><h2 class="screen-load-failed-title">Couldn&#39;t load Zwipe</h2><button class="btn" style="">Retry</button></div>';
+                var failed = function () {
+                    var main = document.getElementById("main");
+                    if (window.__dx_mainWasm || !main || main.firstChild || document.querySelector(".app-failed")) return;
+                    var shell = document.createElement("div");
+                    shell.className = "app-shell app-failed theme-" + key;
+                    shell.innerHTML = screen;
+                    shell.querySelector("button").onclick = function () { location.reload(); };
+                    document.body.appendChild(shell);
+                    // Should the app come up after all, the page is its own again.
+                    new MutationObserver(function (_, seen) {
+                        seen.disconnect();
+                        shell.remove();
+                    }).observe(main, { childList: true });
+                };
+                // A script's failed load reaches the window only on the way down. The app is the
+                // page's one module, and the module's own fetch of the wasm fails as a rejection.
+                addEventListener("error", function (e) {
+                    if (e.target instanceof HTMLScriptElement && e.target.type === "module") failed();
+                }, true);
+                addEventListener("unhandledrejection", failed);
             })();
         </script>
         <!-- The Font pick before the first paint: Iosevka Aile's faces, and

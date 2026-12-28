@@ -1,5 +1,5 @@
 //! Playstyle's pieces, the same on the web and in the app: an identity as its name and pips, the
-//! Summary rows, the Card roles and Oracle tags tables, and the Staples list's Type and Color
+//! Summary rows, the Colors bar, the Card roles and Oracle tags tables, and the Staples list's Type and Color
 //! rows.
 
 use std::iter;
@@ -7,15 +7,18 @@ use std::iter;
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::colors::{Color, identity_name};
 use zwipe_core::domain::card::search_card::card_type::CardType;
+use zwipe_ui::colors::ColorCounts;
 use zwipe_ui::playstyle::{
     BarColumns, ProfileBars, ProfileRow, ProfileSummary, StapleColor, SummaryValue, TAG_TABLE_ROWS,
     identity_label,
 };
 use zwipe_ui::screens::playstyle as model;
 
+use crate::deck_colors::card_segments;
+use crate::segment_bar::{SegmentBar, Values};
 use crate::{
     Chip, ChipGhostItem, ChipRowGhost, ChipTable, ChipTableGhost, ChipTableGhostRow, ChipTableRow,
-    ColorBarsGhost, DataBar, DataBarGhost, GhostText, OtagDef, PipChipFace, RoleTags, chip_table,
+    DataBar, DataBarGhost, GhostText, OtagDef, PipChipFace, RoleTags, chip_table,
 };
 
 /// A chip's stable key: the identity's codes, `C` for colorless.
@@ -94,15 +97,39 @@ pub fn SummaryRows(summary: ProfileSummary) -> Element {
 /// typically holds.
 const ROLE_GHOST_CHARS: [u16; 10] = [4, 14, 7, 9, 5, 12, 4, 8, 6, 10];
 
-/// A profile section's body while Playstyle loads: Colors' bars, Summary's rows, the Card roles
+/// A profile section's body while Playstyle loads: Colors' bar, Summary's rows, the Card roles
 /// table or the Oracle tags table.
 #[component]
 pub fn ProfileSectionGhost(section: model::Section) -> Element {
     match section {
-        model::Section::Colors => rsx! { ColorBarsGhost {} },
+        model::Section::Colors => rsx! { ProfileColorsGhost {} },
         model::Section::Summary => rsx! { SummaryGhost {} },
         model::Section::Roles => rsx! { RoleTableGhost {} },
         model::Section::Tags => rsx! { TagTableGhost {} },
+    }
+}
+
+/// The cards in all the user's decks by color, colorless last: one bar, a deck's Colors' own.
+#[component]
+pub fn ProfileColors(counts: ColorCounts) -> Element {
+    rsx! {
+        div { class: "profile-colors",
+            SegmentBar {
+                segments: card_segments(counts),
+                values: Values::Inside,
+                label: model::Section::Colors.title(),
+            }
+        }
+    }
+}
+
+/// [`ProfileColors`] while Playstyle loads, the loaded bar's size.
+#[component]
+fn ProfileColorsGhost() -> Element {
+    rsx! {
+        div { class: "profile-colors",
+            div { class: "skeleton-bar segments-ghost" }
+        }
     }
 }
 

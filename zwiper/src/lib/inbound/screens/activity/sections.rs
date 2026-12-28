@@ -6,9 +6,7 @@
 //! `zwipe_ui::activity`; this module draws them.
 
 use components::hint::HintButton;
-use components::{
-    ActivityHeatmap, BarChart, LabelCase, OtagDef, OutcomeTable, PlainSection, RoleTags,
-};
+use components::{ActivityHeatmap, OtagDef, OutcomeTable, OutcomeTotals, PlainSection, RoleTags};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
@@ -22,7 +20,7 @@ use crate::inbound::screens::deck::card::components::card_row::{
 };
 
 /// The top of the screen under the counts, each part always open: what the
-/// user's swipes came to as columns, with no heading of their own; Card
+/// user's swipes came to as one bar, with no heading of its own; Card
 /// roles, a table whose rows split each role's dealt cards by outcome beside
 /// its removed share, its chips revealing the oracle tags swiped under each;
 /// and Oracle tags, the same table of the tags that stand out most from
@@ -52,9 +50,7 @@ pub(crate) fn ActivitySections(model: Signal<State>) -> Element {
     });
     rsx! {
         if shows_totals {
-            div { class: "row-enter",
-                BarChart { bars: totals, label_case: LabelCase::AsIs }
-            }
+            OutcomeTotals { bars: totals }
         }
         PlainSection {
             title: Section::Roles.title(),

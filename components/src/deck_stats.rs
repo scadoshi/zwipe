@@ -1,5 +1,5 @@
 //! A deck page's stat panels' bodies, shared by every client that shows a deck: Budget's prices,
-//! the deck's tags, Distributions' charts, Mana's lands and charts, and Draw odds. The host draws
+//! the deck's tags, Cards' charts and Mana's lands and charts. The host draws
 //! each panel's frame (a fold on a wide page, an accordion section on a phone) around them.
 //!
 //! A body's `?` buttons come from the host through [`StatHints`] in context, by [`StatTopic`], so
@@ -11,10 +11,12 @@ use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCur
 use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
 use zwipe_core::domain::deck::deck_tag_label;
 use zwipe_ui::colors::ColorCounts;
+use zwipe_ui::deck::type_symbol::TypeSymbol;
 use zwipe_ui::deck::view::StatsProfile;
 
+use crate::deck_charts_ghost::{CardsBodyGhost, ManaBodyGhost};
 use crate::target_bars::{self, EditTargetsButton, TargetBars, TargetBarsGhost, Targets};
-use crate::{Chip, ColorChart, DeckCharts, DrawOdds, ManaCurve, ManaFulfillment};
+use crate::{Chip, DeckColors, ManaCurve, RoleOdds, TagCounts, TypesLine};
 
 /// What a stat panel's `?` explains.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -33,10 +35,6 @@ pub enum StatTopic {
     ManaCurve,
     /// The color chart.
     ColorChart,
-    /// The mana fulfillment rows.
-    ManaFulfillment,
-    /// The draw odds.
-    DrawOdds,
 }
 
 /// The host's `?` buttons for the stat panels: the button that opens a topic's hint.
@@ -65,8 +63,6 @@ impl StatTopic {
             Self::OracleTagChart => HintTopic::OracleTagChart,
             Self::ManaCurve => HintTopic::ManaCurve,
             Self::ColorChart => HintTopic::ColorChart,
-            Self::ManaFulfillment => HintTopic::ManaFulfillment,
-            Self::DrawOdds => HintTopic::DrawOdds,
         }
     }
 }
@@ -198,43 +194,55 @@ pub fn charted(metrics: Option<&DeckMetrics>) -> Option<DeckMetrics> {
         .cloned()
 }
 
-/// Distributions' body: the average P/T and the type and role charts. `describe_tag` and
+/// The average power and toughness as Types' heading shows them, "2.1/2.2 average P/T"; `None`
+/// when no card has either.
+#[must_use]
+pub fn average_pt(metrics: &DeckMetrics) -> Option<String> {
+    let one = |v: Option<f64>| v.map_or_else(|| "-".to_owned(), |v| format!("{v:.1}"));
+    (metrics.avg_power.is_some() || metrics.avg_toughness.is_some()).then(|| {
+        format!(
+            "{}/{} average P/T",
+            one(metrics.avg_power),
+            one(metrics.avg_toughness)
+        )
+    })
+}
+
+/// Cards' body: the types' line with the average P/T beside its heading, the roles with their draw
+/// odds, and the Oracle tags. `describe_tag` and
 /// `on_examples` are the host's Oracle tag lookups, handed to the charts.
 #[component]
-pub fn DistributionsBody(
+pub fn CardsBody(
     metrics: DeckMetrics,
     #[props(default)] describe_tag: Option<Callback<String, Option<String>>>,
     #[props(default)] on_examples: Option<Callback<String>>,
 ) -> Element {
-    let average_pt = (metrics.avg_power.is_some() || metrics.avg_toughness.is_some()).then(|| {
-        let one = |v: Option<f64>| v.map_or_else(|| "-".to_owned(), |v| format!("{v:.1}"));
-        format!("{}/{}", one(metrics.avg_power), one(metrics.avg_toughness))
-    });
     rsx! {
         div { class: "deck-stat-body",
-            if let Some(value) = average_pt {
-                div { class: "settings-row",
-                    span { class: "settings-row-label", "Average P/T" }
-                    span { class: "settings-row-value", style: "white-space:nowrap;", "{value}" }
-                }
+            TypesLine {
+                counts: TypeSymbol::counts(&metrics),
+                hint: hint(StatTopic::TypeChart),
+                aside: average_pt(&metrics),
             }
-            DeckCharts {
-                type_bars: metrics.type_bars(),
-                category_bars: metrics.card_role_bars(),
-                oracle_tag_bars: metrics.oracle_tag_bars(),
-                role_tags: metrics.card_role_tags.clone(),
+            RoleOdds {
+                metrics: metrics.clone(),
+                hint: hint(StatTopic::RoleChart),
+                arrow_keys: true,
                 describe_tag,
                 on_examples,
-                type_hint: hint(StatTopic::TypeChart),
-                role_hint: hint(StatTopic::RoleChart),
-                oracle_tag_hint: hint(StatTopic::OracleTagChart),
+            }
+            TagCounts {
+                counts: metrics.oracle_tag_counts,
+                describe_tag,
+                on_examples,
+                hint: hint(StatTopic::OracleTagChart),
             }
         }
     }
 }
 
 /// Mana's body: `lands` as a row when the page has no Targets panel to count them, and with a
-/// card to chart the average mana value, the curve, the colors and the fulfillment.
+/// card to chart the curve with its average and the colors.
 #[component]
 pub fn ManaBody(charts: Option<DeckMetrics>, lands: Option<String>) -> Element {
     rsx! {
@@ -243,60 +251,19 @@ pub fn ManaBody(charts: Option<DeckMetrics>, lands: Option<String>) -> Element {
                 InfoRow { label: "Lands", value: lands }
             }
             if let Some(m) = charts {
-                InfoRow { label: "Average mana value", value: format!("{:.1}", m.avg_cmc) }
                 ManaCurve {
                     mana_curve_bars: m.mana_curve_bars(),
+                    average: m.avg_cmc,
                     hint: hint(StatTopic::ManaCurve),
                 }
-                ColorChart {
-                    bars: ColorCounts::from(&m).bars(),
+                DeckColors {
+                    counts: ColorCounts::from(&m),
+                    balance: m.mana_balance_rows(),
                     hint: hint(StatTopic::ColorChart),
-                }
-                ManaFulfillment {
-                    rows: m.mana_balance_rows(),
-                    hint: hint(StatTopic::ManaFulfillment),
                 }
             }
         }
     }
-}
-
-/// The draw odds with ← and → stepping the turn while one of its `-` and `+` buttons has focus.
-#[component]
-#[expect(
-    clippy::wildcard_enum_match_arm,
-    reason = "keyboard_types::Key is a foreign enum of every key; only the keys handled act"
-)]
-pub fn DrawOddsStepper(
-    metrics: DeckMetrics,
-    #[props(default)] describe_tag: Option<Callback<String, Option<String>>>,
-    #[props(default)] on_examples: Option<Callback<String>>,
-) -> Element {
-    let (deck_size, buckets) = metrics.draw_odds_buckets();
-    rsx! {
-        div {
-            id: "web-draw-odds",
-            class: "deck-stat-body",
-            onkeydown: move |event: Event<KeyboardData>| {
-                let at = match event.key() {
-                    Key::ArrowLeft => 0,
-                    Key::ArrowRight => 1,
-                    _ => return,
-                };
-                event.prevent_default();
-                document::eval(&format!(
-                    "document.querySelectorAll('#web-draw-odds .stepper-btn')[{at}]?.click()"
-                ));
-            },
-            DrawOdds { deck_size, buckets, role_tags: Some(metrics.card_role_tags.clone()), describe_tag, on_examples }
-        }
-    }
-}
-
-/// The `?` for the Draw odds panel's header, from the [`StatHints`] in context.
-#[must_use]
-pub fn draw_odds_hint() -> Option<Element> {
-    try_use_context::<StatHints>().map(|hints| hints.0.call(StatTopic::DrawOdds))
 }
 
 /// The stat folds shut on a first visit: none, every panel opens expanded.
@@ -306,7 +273,7 @@ pub fn first_folded() -> std::collections::HashSet<String> {
 }
 
 /// A deck's stat folds, in one order at every width and on every client: Targets, Mana,
-/// Distributions, Draw odds, Budget (with its currency chips once there are cards) and Tags, each
+/// Cards, Budget (with its currency chips once there are cards) and Tags, each
 /// shown when it has something to show. `stats` and `metrics`
 /// are `None` until they load; while `loading`, what has not landed draws as ghosts in its
 /// place, open or shut as `folded` holds it.
@@ -345,7 +312,6 @@ pub fn DeckStats(
             }
         }
     });
-    let ghosts = [("Mana", 4), ("Distributions", 13), ("Draw odds", 9)];
     let targets = match targets {
         Targets::Hidden => None,
         Targets::Loaded(bars) if !ghost => Some(rsx! {
@@ -369,20 +335,14 @@ pub fn DeckStats(
     rsx! {
         {targets}
         {mana}
-        if let Some(m) = charts.clone() {
-            crate::DeckFold { fold_key: "Distributions", title: "Distributions", folded,
-                DistributionsBody { metrics: m, describe_tag, on_examples }
-            }
-        }
         if let Some(m) = charts {
-            crate::DeckFold { fold_key: "Draw odds", title: "Draw odds", folded, accessory: draw_odds_hint(),
-                DrawOddsStepper { metrics: m, describe_tag, on_examples }
+            crate::DeckFold { fold_key: "Cards", title: "Cards", folded,
+                CardsBody { metrics: m, describe_tag, on_examples }
             }
         }
         if ghost {
-            for (key, chars) in ghosts {
-                crate::DeckFoldGhost { key: "{key}", chars, hint: key == "Draw odds", folded: shut(key) }
-            }
+            crate::DeckFoldGhost { chars: 4, hint: false, folded: shut("Mana"), ManaBodyGhost {} }
+            crate::DeckFoldGhost { chars: 5, hint: false, folded: shut("Cards"), CardsBodyGhost {} }
         }
         if ghost {
             crate::deck_fold_ghost::BudgetGhost { folded: shut("Budget") }
@@ -437,11 +397,11 @@ mod tests {
                 avg_toughness: Some(2.2),
                 ..DeckMetrics::from_entries_and_command_zone(&[], &[])
             };
-            rsx! { DistributionsBody { metrics } }
+            rsx! { CardsBody { metrics } }
         }
         let mut dom = VirtualDom::new(app);
         dom.rebuild_in_place();
         let html = dioxus_ssr::render(&dom);
-        assert!(html.contains(">2.1/2.2</span>"), "{html}");
+        assert!(html.contains(">2.1/2.2 average P/T</span>"), "{html}");
     }
 }

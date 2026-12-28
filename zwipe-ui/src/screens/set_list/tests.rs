@@ -237,3 +237,31 @@ fn a_retry_that_is_out_ghosts_the_list_instead_of_keeping_the_failure() {
     assert!(cache.set_catalog.claim(now), "the Retry's fetch is out");
     assert_eq!(Catalog::from(&cache), Catalog::Loading);
 }
+
+#[test]
+fn the_page_comes_back_from_its_address() {
+    let mut state = State::new();
+    assert_eq!(state.to_search(""), "", "the page as it opens");
+    assert_eq!(State::from_route("/sets/"), (State::new(), String::new()));
+
+    let _ = state.update(Action::PickYear("2027".to_owned()));
+    let _ = state.update(Action::Toggle("2026".to_owned()));
+    let query = state.to_search("neon & co");
+    assert_eq!(query, "?show=newest.2027&folded=2026&q=neon+%26+co");
+    assert_eq!(
+        State::from_route(&format!("/sets/{query}#content")),
+        (state, "neon & co".to_owned())
+    );
+
+    let mut every = State::new();
+    let _ = every.update(Action::AllYears);
+    assert_eq!(every.to_search(""), "?show=all");
+    let back = State::from_route("/sets/?show=all");
+    assert_eq!(back, (every.clone(), String::new()));
+    let _ = every.update(Action::PickYear(UNDATED.to_owned()));
+    assert_eq!(every.to_search(""), "?show=years.Undated");
+    assert_eq!(State::from_route("/sets/?show=years.Undated").0, every);
+
+    let odd = State::from_route("/sets/?show=nonsense&q=neon&x=1");
+    assert_eq!(odd, (State::new(), "neon".to_owned()));
+}

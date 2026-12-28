@@ -901,7 +901,7 @@ pub static GUIDES: &[Guide] = &[
                 alt: "An expanded card row with its Card roles chips, one opened to its Oracle tags",
                 caption: None,
             },
-            Block::P("Distributions on the deck screen counts the same roles across the deck."),
+            Block::P("Cards on the deck screen counts the same roles across the deck."),
         ],
     },
     Guide {
@@ -1000,19 +1000,19 @@ pub static GUIDES: &[Guide] = &[
             ),
             Block::H2("Charts"),
             Block::P(
-                "The curve leaves lands out. In Mana cost fulfillment, each color's bar is its share of your colored sources and the notch is its share of your colored pips. A ✔ means the sources keep up.",
+                "The curve leaves lands out. Colors has three bars: your cards by color, each color's share of your costs, and its share of your mana sources. A line under them names a color whose sources fall short.",
             ),
             Block::Image {
                 file: "deck-stats/01-distributions-2.webp",
-                alt: "The Distributions section: average power and toughness, type bars, and roles below",
+                alt: "The Cards section: average power and toughness, the types, and roles below",
                 caption: None,
             },
             Block::P(
-                "Draw odds is the chance of drawing at least one card of a kind by the turn you pick.",
+                "Under Card roles, each bar is the chance of drawing at least one card of that role by the turn you pick.",
             ),
             Block::Image {
                 file: "deck-stats/02-draw-odds-2.webp",
-                alt: "The Draw odds section with the turn stepper on the opening hand",
+                alt: "Card roles with the turn stepper on the opening hand",
                 caption: None,
             },
         ],

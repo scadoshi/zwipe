@@ -10,9 +10,9 @@ use components::swipe_stack::{
     Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    CardGhost, CardSkeleton, DockButtonGhost, DockEye, LastRow, MeldSource, PanelSide,
-    PrintingsFace, SEND_TO_ACTION, SendTo, SwipePanel, SwipePile, focus_card_search,
-    open_on_shown_face, share_face, turn_face, use_details_eye, use_wide,
+    CardGhost, DockButtonGhost, DockEye, LastRow, MeldSource, PanelSide, PrintingsFace,
+    SEND_TO_ACTION, SendTo, SwipePanel, SwipePile, focus_card_search, open_on_shown_face,
+    share_face, turn_face, use_details_eye, use_wide,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -145,7 +145,7 @@ pub fn BrowseSwipe(
                         failed: view.failed,
                         on_back_one: move |()| on_back_one.call(()),
                         on_retry: move |()| on_retry.call(()),
-                        loading: rsx! { CardSkeleton {} },
+                        loading: rsx! { CardGhost {} },
                         end: rsx! { CardGhost { note: browse::END.to_owned() } },
                         stack: rsx! {
                             SwipeStack {

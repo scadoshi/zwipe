@@ -133,6 +133,16 @@ body {
     min-height: 100vh;
 }
 
+/* The failed screen index.html draws when the app itself can't load: the
+   stored theme's page across the window, the screen where one under the nav
+   stands. */
+.app-failed {
+    box-sizing: border-box;
+    padding-top: 4rem;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+}
+
 /* A screen fills its frame instead of the whole viewport: one window tall
    under the nav, scrolling inside itself (see Scrolling below). */
 .screen.web-screen {
@@ -231,20 +241,36 @@ body {
     @media (min-width: 900px) {
         .web-scroll-screen .web-swipe-details,
         .web-scroll-screen .web-card-stats {
+            --web-dock-panel-room: calc(100dvh - var(--web-dock-panel-top) - var(--web-dock-panel-bottom) + var(--web-dock-panel-reach, 0px));
             animation: web-dock-panel-rise linear both;
             animation-timeline: --site-footer;
-            animation-range: entry 0px entry 100vh;
+            animation-range: entry 0px entry var(--web-dock-panel-room);
+        }
+    }
+
+    /* A card page's panels also fade in as they arrive, by the clock while
+       the shrink keeps to the footer's scroll. */
+    @media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+        .web-scroll-screen .web-card-page > :is(.web-swipe-details, .web-card-stats).content-enter {
+            animation:
+                web-swipe-body-in 0.3s ease-out backwards,
+                web-dock-panel-rise linear both;
+            animation-timeline: auto, --site-footer;
+            animation-range: normal, entry 0px entry var(--web-dock-panel-room);
         }
     }
 }
 
+/* From the panel's whole room to none over as much of the footer's scroll, so
+   it shrinks pixel for pixel. The end is never below zero, which Firefox reads
+   as zero before it eases, shrinking the panel too slowly. */
 @keyframes web-dock-panel-rise {
     from {
-        max-height: calc(100dvh - var(--web-dock-panel-top) - var(--web-dock-panel-bottom) + var(--web-dock-panel-reach, 0px));
+        max-height: var(--web-dock-panel-room);
     }
 
     to {
-        max-height: calc(100dvh - var(--web-dock-panel-top) - var(--web-dock-panel-bottom) - 100vh + var(--web-dock-panel-reach, 0px));
+        max-height: 0;
     }
 }
 
@@ -843,29 +869,6 @@ body {
     }
 }
 
-@media (min-width: 900px) {
-    /* The bars take the panel's height under its header, never less than
-       six rows of the charts' own height (1.875rem), and the rows share it
-       evenly from there up to 2.75rem each, held to the top once they reach
-       it. The pip, the bar and the count scale with the row from the charts'
-       own sizes at that least row, and the count stops at 1.15rem. */
-    .web-playstyle-colors .web-playstyle-section-body > .color-bars {
-        flex: 1 1 auto;
-        container-type: size;
-        min-height: calc(6 * var(--chart-row-h));
-        align-content: start;
-    }
-
-    .web-playstyle-colors .web-playstyle-section-body > .color-bars > .color-bar-row {
-        --playstyle-row: clamp(var(--chart-row-h), 100cqh / 6, 2.75rem);
-        --color-bar-pip: calc(var(--playstyle-row) * 0.85 / 1.875);
-        --chart-bar-h: calc(var(--playstyle-row) * 1 / 1.875);
-        --chart-text: min(calc(var(--playstyle-row) * 0.75 / 1.875), 1.15rem);
-        --color-bar-pip-ghost: calc(var(--playstyle-row) * 1.15 / 1.875);
-        height: var(--playstyle-row);
-    }
-}
-
 /* ---- Activity ---- */
 
 /* Below the breakpoint the sections are one column, in the app's order:
@@ -907,11 +910,10 @@ body {
         --outcome-split-width: max(8rem, 3 * var(--data-bar-width));
     }
 
-    /* Side by side, Card roles' key names the colors for both tables.
-       Oracle tags' keeps its line, unseen, so the two tables' rows stay
-       level; loading, its ghost does the same. */
+    /* Side by side, Totals' key right over both tables names their colors, so
+       Oracle tags has none and the two tables' rows stand level. */
     .web-column + .web-column :is(.outcome-key, .outcome-key-ghost) {
-        visibility: hidden;
+        display: none;
     }
 }
 
@@ -984,9 +986,9 @@ body {
     gap: var(--panel-gap);
 }
 
-/* A wide window draws Summary across the page's first row. Under it Colors
-   sits beside Card roles with Oracle tags across the page below them, and
-   from 1400px the three share one row. Staples is last, across the page. */
+/* A wide window draws Summary across the page's first row and Colors across
+   the next, then Card roles and Oracle tags side by side. Staples is last,
+   across the page. */
 @media (min-width: 900px) {
     .web-playstyle-grid {
         display: grid;
@@ -1004,52 +1006,23 @@ body {
         min-width: 0;
     }
 
-    /* Colors runs as tall as the tallest section in its row, as Home's
-       Colors runs as tall as Decks: the cell stretches to the row, and the
-       height passes down through the section's body to the bars, which
-       share it as Home's do. */
-    .web-playstyle-colors {
-        align-self: stretch;
-        display: flex;
-        flex-direction: column;
-    }
-
-    .web-playstyle-colors > section,
-    .web-playstyle-colors > section > .deck-fold-body,
-    .web-playstyle-colors > section > .deck-fold-body > .deck-fold-inner,
-    .web-playstyle-colors .web-playstyle-section-body {
-        flex: 1 1 auto;
-        display: flex;
-        flex-direction: column;
-    }
-
     .web-playstyle-summary-hero {
         order: 1;
         grid-column: 1 / -1;
     }
 
-    .web-playstyle-colors { order: 2; }
-    .web-playstyle-roles { order: 3; }
-    .web-playstyle-tags {
-        order: 4;
+    .web-playstyle-colors {
+        order: 2;
         grid-column: 1 / -1;
     }
-    /* Staples is the last row, across the page, under the profile's pairs. */
+
+    .web-playstyle-roles { order: 3; }
+    .web-playstyle-tags { order: 4; }
+
+    /* Staples is the last row, across the page. */
     .web-playstyle-staples {
         order: 5;
         grid-column: 1 / -1;
-    }
-}
-
-/* Colors takes the least of the row: its bars read at any width, and the
-   two tables need theirs for a long tag's name on one line. */
-@media (min-width: 1400px) {
-    .web-playstyle-grid {
-        grid-template-columns: minmax(0, 0.55fr) minmax(0, 1fr) minmax(0, 1fr);
-    }
-
-    .web-playstyle-tags {
-        grid-column: auto;
     }
 }
 
@@ -1100,6 +1073,13 @@ body {
         z-index: 100;
         padding-top: var(--app-nav-h);
         box-sizing: border-box;
+    }
+
+    /* The header over the layer takes no press while a menu in the layer is
+       open: a press there falls to the menu's click-away layer, as one
+       anywhere else outside the menu does. */
+    .web-shell:has(.web-cards-layer .more-menu.nav-dropdown-open) > .web-app-nav {
+        pointer-events: none;
     }
 }
 
@@ -1231,12 +1211,20 @@ body {
         width: calc(var(--web-dock-panel-width) + 2 * var(--space-2));
         max-width: none;
         max-height: calc(100dvh - var(--web-nav-h, 4.7rem));
-        /* The first panel starts where the details panel's does: the
-           drawer's top, the nav's height and a space-3 below it. */
-        padding: var(--space-3) var(--space-2) var(--space-4);
+        box-sizing: border-box;
+    }
+
+    /* The stats scroll in a box of their own, which fades at an edge that
+       hides some. WebKit stops the shrink of a box that fades by its own
+       scroll. */
+    .web-swipe-stats > .web-card-stats-scroll {
+        flex-shrink: 1;
+        min-height: 0;
+        display: grid;
+        gap: var(--space-3);
         overflow-y: auto;
         overscroll-behavior: contain;
-        box-sizing: border-box;
+        scrollbar-width: none;
     }
 }
 
@@ -1268,7 +1256,10 @@ body {
     .web-card-page > .web-card-stats.web-swipe-stats {
         left: var(--web-card-page-edge);
         width: var(--web-dock-panel-width);
-        padding: calc(var(--space-3) + var(--panel-pad)) 0 var(--space-4);
+    }
+
+    .web-card-page .web-card-stats-scroll {
+        padding-top: calc(var(--space-3) + var(--panel-pad));
     }
 
     .web-card-page > .web-card-stats .data-table :is(th, td):first-child {

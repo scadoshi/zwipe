@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE user_activity_buckets b\n               SET added = b.added - o.added, skipped = b.skipped - o.skipped,\n                   maybed = b.maybed - o.maybed\n               FROM UNNEST($2::timestamptz[], $3::int8[], $4::int8[], $5::int8[])\n                    AS o(bucket, added, skipped, maybed)\n               WHERE b.user_id = $1 AND b.bucket = o.bucket\n                 AND o.added + o.skipped + o.maybed > 0",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "TimestamptzArray",
+        "Int8Array",
+        "Int8Array",
+        "Int8Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "24dc90b4d8b5787a45e70a49b7b71417c6b9e765b6a65d5f013a2116d110e239"
+}

@@ -157,10 +157,16 @@ impl FilterDraft {
         if let Some(message) = super::contradiction(&self.draft) {
             return ApplyOutcome::Refused(Toast::normal(ToastKind::Warning, message));
         }
+        let state = |b: &CardQueryBuilder| match &self.config.reset {
+            ResetRule::AddSearch(deck) if deck.filter_on(b) => FilterState::Set,
+            ResetRule::Plain | ResetRule::AddSearch(_) | ResetRule::AddMaybeboard => {
+                FilterState::of(b, self.config.deck_format)
+            }
+        };
         let action = super::apply_action(
             self.config.validate,
-            FilterState::of(&self.snapshot, self.config.deck_format),
-            FilterState::of(&self.draft, self.config.deck_format),
+            state(&self.snapshot),
+            state(&self.draft),
             false,
         );
         match action {

@@ -12,7 +12,7 @@ pub mod sections;
 use components::deck_cursor::use_card_list_cursor;
 use components::{
     ActivityPassesGhost, ActivityRatesGhost, ActivityTotalsGhost, ActivityYearGhost,
-    HoverStackHost, MyCounts, ScreenLoadFailed, use_hover_stack,
+    HoverStackHost, MyCounts, ScreenLoadFailed, use_hover_stack, use_kept_scroll,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -34,6 +34,9 @@ use crate::inbound::screens::auth::hero::strip_figures;
 use crate::inbound::screens::home::hero::use_my_counts;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
+
+/// What the screen scrolls with, so Back to it finds it where it was.
+const ACTIVITY_SCROLLERS: [&str; 1] = [".web-activity"];
 
 /// Activity while it loads, in the loaded screen's layout: Totals, Card
 /// roles beside Oracle tags, then Most skipped and the year at the page's
@@ -94,6 +97,8 @@ pub fn Activity() -> Element {
         });
     });
     use_hook(move || load.call(()));
+    let listed = use_memo(move || activity.read().is_some());
+    use_kept_scroll("activity scroll", &ACTIVITY_SCROLLERS, listed.into());
     let (counts, retry_counts) = use_my_counts(use_signal(|| Scope::OnlyMe));
     // The page's one Retry fetches everything that failed.
     let retry = move |()| {
@@ -119,6 +124,7 @@ pub fn Activity() -> Element {
     rsx! {
         ScreenFrame {
             title: "Activity",
+            rows_in: activity.read().is_some(),
             on_hint: move |()| hint_again.set(true),
             div {
                 class: "screen-content",

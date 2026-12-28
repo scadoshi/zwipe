@@ -10,15 +10,13 @@
     reason = "test helpers: a failed read or render fails the test"
 )]
 
-use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
 
 use components::{
-    Bar, BarChart, BarOrientation, CardEditButtons, CardStack, ChangelogCollapseAll,
-    ChangelogFilter, ChangelogFilters, ChangelogReleases, ColorBars, ColorChart, DeckCharts,
-    DeckFacts, DeckHead, DrawOdds, FlippableCardImage, IdentityPips, LabelCase, Pressable,
-    StackCard, use_collapse_set,
+    CardEditButtons, CardStack, ChangelogCollapseAll, ChangelogFilter, ChangelogFilters,
+    ChangelogReleases, DeckFacts, DeckHead, FlippableCardImage, IdentityPips, Pressable, StackCard,
+    use_collapse_set,
 };
 use dioxus::dioxus_core::NoOpMutations;
 use dioxus::prelude::*;
@@ -26,7 +24,6 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::colors::Color;
 use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
 use zwipe_core::http::contracts::changelog::{HttpChangelog, HttpRelease};
-use zwipe_ui::colors::Bar as ColorBar;
 
 /// A real card as the API serves it, shared with zwipe-ui's tests.
 const CARD_JSON: &str = include_str!("../../zwipe-ui/src/test_support/card.json");
@@ -59,22 +56,6 @@ fn render(app: fn() -> Element) -> String {
         dom.render_immediate(&mut NoOpMutations);
     }
     dioxus_ssr::render(&dom)
-}
-
-/// Six rows: a bar per color at its share, a zero count over an empty track
-/// and the colorless bar last in its neutral fill.
-#[test]
-fn color_bars() {
-    let counts = zwipe_ui::colors::ColorCounts {
-        cards: [180, 200, 0, 190, 80],
-        colorless: 50,
-    };
-    golden(
-        "color_bars",
-        &dioxus_ssr::render_element(rsx! {
-            ColorBars { bars: counts.bars() }
-        }),
-    );
 }
 
 /// A group header's Azorius pips: the symbols hidden from a screen reader,
@@ -182,188 +163,6 @@ fn changelog_anchored_upcoming() {
             rsx! {
                 ChangelogFilters { data: two_years(), selection, anchor: "v1-16-0" }
                 ChangelogReleases { data: two_years(), selection, collapse }
-            }
-        }),
-    );
-}
-
-fn bars() -> Vec<Bar> {
-    vec![
-        Bar::new("Kept", 12, 100),
-        Bar::new("Passed", 7, 58),
-        Bar::new("Maybe", 0, 0),
-    ]
-}
-
-#[test]
-fn bar_chart_vertical() {
-    golden(
-        "bar_chart_vertical",
-        &dioxus_ssr::render_element(rsx! {
-            BarChart {
-                label: "Totals",
-                bars: bars(),
-                hint: rsx! {
-                    button { "?" }
-                },
-            }
-        }),
-    );
-}
-
-#[test]
-fn bar_chart_vertical_tappable() {
-    golden(
-        "bar_chart_vertical_tappable",
-        &render(|| {
-            rsx! {
-                BarChart {
-                    bars: bars(),
-                    on_bar: Callback::new(|_: String| {}),
-                    selected: "Passed",
-                }
-            }
-        }),
-    );
-}
-
-#[test]
-fn bar_chart_rows_with_suffix() {
-    golden(
-        "bar_chart_rows",
-        &dioxus_ssr::render_element(rsx! {
-            BarChart {
-                label: "Keep rate",
-                bars: bars(),
-                orientation: BarOrientation::Horizontal,
-                count_suffix: "%",
-            }
-        }),
-    );
-}
-
-#[test]
-fn bar_chart_chip_rows() {
-    golden(
-        "bar_chart_chip_rows",
-        &render(|| {
-            let bars = vec![
-                Bar {
-                    key: "card-draw".to_string(),
-                    label: "draw".to_string(),
-                    count: 9,
-                    pct: 100,
-                    revealable: true,
-                    tone: None,
-                },
-                Bar::new("ramp", 4, 44),
-                Bar::new("lands", 2, 22).with_no_reveal(),
-            ];
-            rsx! {
-                BarChart {
-                    label: "Roles",
-                    bars,
-                    orientation: BarOrientation::Horizontal,
-                    label_case: LabelCase::AsIs,
-                    on_bar: Callback::new(|_: String| {}),
-                    selected: "card-draw",
-                    reveal: Callback::new(|key: String| rsx! {
-                        span { "Tags for {key}" }
-                    }),
-                }
-            }
-        }),
-    );
-}
-
-#[test]
-fn deck_charts_with_role_tags() {
-    golden(
-        "deck_charts",
-        &render(|| {
-            let role_tags = BTreeMap::from([
-                ("ramp", vec!["mana-rock".to_string()]),
-                ("draw", Vec::new()),
-            ]);
-            rsx! {
-                DeckCharts {
-                    type_bars: vec![("creature", 30, 100), ("instant", 10, 33)],
-                    category_bars: vec![("ramp", 10, 100), ("draw", 6, 60)],
-                    role_tags,
-                }
-                DeckCharts {
-                    type_bars: vec![("land", 36, 100)],
-                    category_bars: vec![("ramp", 10, 100)],
-                }
-                ColorChart {
-                    bars: vec![
-                        ColorBar { color: Some(Color::White), count: 12, pct: 100 },
-                        ColorBar { color: None, count: 0, pct: 0 },
-                    ],
-                }
-            }
-        }),
-    );
-}
-
-/// Eight roles: six show and two fold behind Show more, in the role grid and
-/// in the oracle tag grid under it.
-#[test]
-fn deck_charts_fold_past_six_rows() {
-    golden(
-        "deck_charts_folded",
-        &render(|| {
-            let roles = vec![
-                ("ramp", 12, 100),
-                ("draw", 10, 83),
-                ("remov", 8, 67),
-                ("wipe", 4, 33),
-                ("tutor", 3, 25),
-                ("recur", 2, 17),
-                ("stax", 1, 8),
-                ("hate", 1, 8),
-            ];
-            let tags = vec![
-                ("mana-rock".to_string(), 9, 100),
-                ("cantrip".to_string(), 6, 67),
-                ("destroy-creature".to_string(), 4, 44),
-                ("exile-creature".to_string(), 2, 22),
-                ("counterspell".to_string(), 2, 22),
-                ("wrath".to_string(), 1, 11),
-                ("bounce".to_string(), 1, 11),
-            ];
-            rsx! {
-                DeckCharts {
-                    type_bars: vec![("creature", 30, 100)],
-                    category_bars: roles,
-                    oracle_tag_bars: tags,
-                    role_tags: BTreeMap::from([("ramp", vec!["mana-rock".to_string()])]),
-                }
-            }
-        }),
-    );
-}
-
-/// Seven buckets: the stepper, six rows, then the seventh behind Show more.
-#[test]
-fn draw_odds_fold_past_six_rows() {
-    golden(
-        "draw_odds_folded",
-        &render(|| {
-            rsx! {
-                DrawOdds {
-                    deck_size: 99,
-                    buckets: vec![
-                        ("Land", 36),
-                        ("ramp", 12),
-                        ("draw", 10),
-                        ("remov", 8),
-                        ("wipe", 4),
-                        ("tutor", 3),
-                        ("stax", 1),
-                    ],
-                }
-                DrawOdds { deck_size: 60, buckets: vec![("Land", 24), ("ramp", 4)] }
             }
         }),
     );

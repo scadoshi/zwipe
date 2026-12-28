@@ -106,17 +106,41 @@ impl AddContext {
         self.filter_on(b) || b.sort().is_some()
     }
 
-    /// Whether the user has a filter on, which is when Add's dock shows its Reset filter x: what [`shows_dot`](Self::shows_dot) counts, less the sort.
+    /// Whether the user has a filter on, which is when Add's dock shows its Reset filter x: what [`shows_dot`](Self::shows_dot) counts, less the sort. Color identity counts once it isn't the deck's own, and so does a deck default taken off: the colors, the legality or the land exclusion.
     #[must_use]
     pub fn filter_on(&self, b: &CardQueryBuilder) -> bool {
-        !b.is_empty_ignoring_deck_context_and_auto_lands(self.format, self.lands_at_target)
+        let any_format =
+            b.legalities_contains_any().is_none() && b.legalities_contains_all().is_none();
+        self.narrows(b)
+            || (self.format.is_some() && any_format)
+            || (self.lands_at_target && !seeded::excludes_lands(b))
     }
 
-    /// Whether Add serves cards for this filter: a commander deck with a commander always, else only with a filter of the user's own (a changed Config flag counts), a sort or synergy. The automatic land exclusion is none of these.
+    /// Whether `b` asks for something beyond the deck's defaults, which a default taken off doesn't.
+    fn narrows(&self, b: &CardQueryBuilder) -> bool {
+        !self.holds_own_colors(b)
+            || !b.is_empty_ignoring_deck_context_and_auto_lands(self.format, self.lands_at_target)
+    }
+
+    /// Whether `b` stays within the commander's colors, in any order, or within none when the deck sets none.
+    fn holds_own_colors(&self, b: &CardQueryBuilder) -> bool {
+        match (b.color_identity_within(), &self.colors) {
+            (Some(held), Some(own)) => {
+                held.len() == own.len() && held.iter().all(|color| own.contains(color))
+            }
+            (None, None) => true,
+            (Some(_), None) | (None, Some(_)) => false,
+        }
+    }
+
+    /// Whether Add serves cards for this filter: a commander deck with a commander always, else only with a filter of the user's own (a changed Config flag counts), a sort or synergy. The automatic land exclusion is none of these, nor is a deck default taken off, which alone would serve every card.
     #[must_use]
     pub fn serves(&self, b: &CardQueryBuilder) -> bool {
         let commander_format = self.format.is_some_and(|f| f.has_commander());
-        (commander_format && self.has_commander) || self.shows_dot(b) || b.synergy()
+        (commander_format && self.has_commander)
+            || self.narrows(b)
+            || b.sort().is_some()
+            || b.synergy()
     }
 
     /// Puts the deck's legality, commander identity and land exclusion back on `b`.
@@ -147,9 +171,7 @@ impl AddContext {
     ///
     /// Returns [`AlreadyDefault`] when nothing but deck context is set and there is no sort.
     pub fn reset_search(&self, b: &mut CardQueryBuilder) -> Result<(), AlreadyDefault> {
-        let at_default =
-            b.is_empty_ignoring_deck_context_and_auto_lands(self.format, self.lands_at_target);
-        if at_default && b.sort().is_none() {
+        if !self.shows_dot(b) {
             return Err(AlreadyDefault);
         }
         let kept = Kept::of(b);

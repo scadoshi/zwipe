@@ -1,8 +1,11 @@
+use zwipe_core::domain::card::scryfall_data::colors::Color;
 use zwipe_core::domain::card::search_card::card_filter::card_sort_key::CardSortKey;
 use zwipe_core::domain::card::search_card::card_type::CardType;
 use zwipe_core::domain::deck::{Format, Quantity};
 
 use super::*;
+use crate::filter::draft::{self, ResetRule};
+use crate::filter::seeded::excludes_lands;
 use crate::test_support::{card, deck, deck_profile};
 use crate::toast::{NORMAL, QUICK};
 
@@ -1564,6 +1567,19 @@ fn maybeboard_of_one() -> State {
     state
 }
 
+/// Maybe starts blank, with none of the deck's defaults, so a blank filter has no x there and the
+/// commander's own colors are the user's pick.
+#[test]
+fn a_blank_maybe_filter_is_none_and_the_deck_s_colors_picked_there_are_one() {
+    let state = maybeboard_of_one();
+    let blank = state.filter().clone();
+    assert!(!state.filter_on(&blank) && !state.shows_dot(&blank));
+    let own = state.context().colors.unwrap();
+    let mut picked = blank;
+    picked.set_color_identity_within(own);
+    assert!(state.filter_on(&picked) && state.shows_dot(&picked));
+}
+
 /// Whether `effects` send or record anything for the move: its undo's move back, a claim on
 /// the log, or a log entry.
 fn moves(effects: &[Effect]) -> usize {
@@ -2537,4 +2553,129 @@ fn the_hint_explains_synergy_only_on_a_deck_with_a_commander() {
     ] {
         assert_eq!(with_deck(&built).0.synergy_button(), button);
     }
+}
+
+/// Whether the x shows, and whether the drawer's Reset is off.
+fn x_and_reset_off(state: &State) -> (bool, bool) {
+    let filter = state.filter();
+    let rule = ResetRule::AddSearch(state.filter_context(filter));
+    (
+        state.filter_on(filter),
+        draft::cleared(&rule, filter).is_none(),
+    )
+}
+
+/// The land target moves under a filter Add filled in, both ways, with no change to the filter.
+#[test]
+fn crossing_the_land_target_is_no_filter_of_the_user_s() {
+    let (mut state, _) = with_deck(&sixty(Format::Modern, Some(1)));
+    let _ = state.deck.as_mut().unwrap().count_in(land("Forest"));
+    assert!(state.context().lands_at_target);
+    assert_eq!(x_and_reset_off(&state), (false, true), "reached");
+
+    let mut full = sixty(Format::Modern, Some(1));
+    full.entries = deck(full.deck_profile.clone(), vec![land("Forest")]).entries;
+    let (mut state, _) = with_deck(&full);
+    assert!(excludes_lands(state.filter()));
+    let _ = state
+        .deck
+        .as_mut()
+        .unwrap()
+        .count_out(&full.entries[0].card);
+    assert!(!state.context().lands_at_target);
+    assert_eq!(x_and_reset_off(&state), (false, true), "undone");
+}
+
+#[test]
+fn the_land_exclude_taken_off_keeps_the_x_until_reset_gives_it_back() {
+    let built = sixty(Format::Modern, Some(0));
+    let (mut state, _) = with_deck(&built);
+    let fresh = state.filter().clone();
+    let mut with_lands = fresh.clone();
+    with_lands.unset_card_type_excludes_any();
+    let _ = state.update(Action::Filter(with_lands));
+    assert_eq!(x_and_reset_off(&state), (true, false));
+    let (mut back, _) = come_back(&state, &built);
+    assert_eq!(x_and_reset_off(&back), (true, false), "left and back");
+    let rule = ResetRule::AddSearch(back.filter_context(back.filter()));
+    let reset = draft::cleared(&rule, back.filter()).unwrap();
+    let _ = back.update(Action::Filter(reset));
+    assert_eq!(back.filter(), &fresh);
+    assert_eq!(x_and_reset_off(&back), (false, true));
+}
+
+#[test]
+fn exact_colors_stay_alone_across_a_return_even_when_saved_beside_the_deck_s() {
+    let built = commander_deck(&[]);
+    let (mut state, _) = with_deck(&built);
+    let own = state.context().colors.unwrap();
+    let mut exact = state.filter().clone();
+    exact.unset_color_identity_within();
+    exact.set_color_identity_equals(vec![Color::White].into());
+    let mut saved_with_both = exact.clone();
+    saved_with_both.set_color_identity_within(own);
+    for saved in [exact.clone(), saved_with_both] {
+        let _ = state.update(Action::Filter(saved));
+        let (back, _) = come_back(&state, &built);
+        assert_eq!(back.filter(), &exact);
+        assert!(back.filter_on(back.filter()));
+    }
+}
+
+/// The user's clear outlasts leaving Add, twice, and ends with Reset or with a changed deck.
+#[test]
+fn a_cleared_legality_or_color_stays_cleared_until_reset_or_a_changed_deck() {
+    let built = commander_deck(&[]);
+    let (mut state, _) = with_deck(&built);
+    let fresh = state.filter().clone();
+    let mut any_format = fresh.clone();
+    any_format.unset_legalities_contains_any();
+    let mut any_colors = fresh.clone();
+    any_colors.unset_color_identity_within();
+    for cleared in [any_format, any_colors] {
+        let _ = state.update(Action::Filter(cleared.clone()));
+        let (back, _) = come_back(&state, &built);
+        let (mut back, _) = come_back(&back, &built);
+        assert_eq!(back.filter(), &cleared);
+        assert_eq!(x_and_reset_off(&back), (true, false));
+
+        let mut brawl = built.clone();
+        brawl.deck_profile.format = Some(Format::Brawl);
+        let (moved, _) = come_back(&back, &brawl);
+        assert_eq!(
+            moved.filter().legalities_contains_any(),
+            Some(&["brawl".to_owned()][..])
+        );
+        assert_eq!(
+            moved.filter().color_identity_within(),
+            cleared.color_identity_within(),
+            "the colors didn't change"
+        );
+
+        let rule = ResetRule::AddSearch(back.filter_context(back.filter()));
+        let reset = draft::cleared(&rule, back.filter()).unwrap();
+        let _ = back.update(Action::Filter(reset));
+        assert_eq!(back.filter(), &fresh);
+    }
+}
+
+#[test]
+fn a_new_commander_brings_its_colors_to_a_filter_whose_colors_were_cleared() {
+    let was = AddDeck::from_deck(&commander_deck(&[]));
+    let mut now = was.clone();
+    now.colors = Some(vec![Color::Red].into());
+    let mut filter = was.context().fresh_search();
+    filter.unset_color_identity_within();
+    let _ = now.reseed(&mut filter, &Seeded::first(was.context()));
+    assert_eq!(filter.color_identity_within(), now.colors.as_ref());
+}
+
+/// Under the target nothing but the user puts a Land exclude in, even one who took Add's off before.
+#[test]
+fn a_land_exclude_picked_under_the_target_is_the_user_s() {
+    let (mut state, _) = with_deck(&sixty(Format::Modern, Some(1)));
+    let mut no_lands = state.filter().clone();
+    no_lands.set_card_type_excludes_any(vec![CardType::Land]);
+    let _ = state.update(Action::Filter(no_lands));
+    assert_eq!(x_and_reset_off(&state), (true, false));
 }

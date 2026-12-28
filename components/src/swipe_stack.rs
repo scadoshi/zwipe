@@ -23,7 +23,7 @@ use zwipe_ui::telemetry::SwipeDirection;
 use zwipe_ui::timing::TOP_PAINT_GRACE;
 
 use crate::icons::{ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT, ARROW_UP};
-use crate::keys::{PRESSED_KEY, guard_js, press_first_js};
+use crate::keys::{PRESSED_KEY, guard_js, press_first_js, tab_round_js};
 use crate::swipe_lean::Lean;
 
 /// A drag this far along its axis, in pixels, commits; the app's distance.
@@ -527,8 +527,21 @@ pub fn SwipeStack(
     }
 }
 
+/// Focuses the lifted card's wrapper without scrolling the page, so Tab goes to its Flip and stays
+/// there, and remembers what had focus. A card lifted while another sets down keeps the first's.
+const LIFT_FOCUS_JS: &str = "{ const at = document.activeElement; \
+    if (!at || !at.closest('.stack-lift')) window.__zwipeStackLiftFrom = at === document.body ? null : at; \
+    document.querySelector('.stack-lift')?.focus({ preventScroll: true }); }";
+
+/// Gives focus back to what had it as the card lifted ([`LIFT_FOCUS_JS`]), unless it is gone or
+/// focus has moved elsewhere since.
+const LIFT_REFOCUS_JS: &str = "{ const from = window.__zwipeStackLiftFrom, at = document.activeElement; \
+    window.__zwipeStackLiftFrom = null; \
+    if (from && from.isConnected && (!at || at === document.body || at.closest('.stack-lift'))) from.focus({ preventScroll: true }); }";
+
 /// The top card lifted off the stack, over the page, filling most of it. A clear tap beside it,
-/// Esc or back sets it down onto the stack, and the stack clears `card` once it has.
+/// Esc or back sets it down onto the stack, and the stack clears `card` once it has. It covers the
+/// page, so Tab goes round its own controls ([`tab_round_js`]).
 #[component]
 pub fn StackLift(mut card: Signal<Option<(ScryfallData, usize)>>) -> Element {
     let mut dismissing = use_signal(|| false);
@@ -547,19 +560,38 @@ pub fn StackLift(mut card: Signal<Option<(ScryfallData, usize)>>) -> Element {
             spawn(async move {
                 sleep(std::time::Duration::from_millis(crate::CARD_LIFT_MS)).await;
                 reopen.end().await;
+                if card.peek().is_none() {
+                    document::eval(LIFT_REFOCUS_JS);
+                }
             });
         }
     });
     rsx! {
         if let Some((sd, face)) = card() {
-            crate::CardLift {
-                key: "{sd.id}",
-                sd,
-                face,
-                closing: dismissing(),
-                full: true,
-                style: layer().map(|z| format!("--overlay-z: {z};")),
-                on_close: move |()| open.set(false),
+            div {
+                class: "stack-lift",
+                // Out of the host's layout, and no stacking context of its own, which would hold
+                // the lift under the page's other layers.
+                style: "position: absolute; outline: none;",
+                tabindex: "-1",
+                onmounted: move |_| {
+                    document::eval(LIFT_FOCUS_JS);
+                },
+                onkeydown: move |event: KeyboardEvent| {
+                    if event.key() == Key::Tab {
+                        event.prevent_default();
+                        document::eval(&tab_round_js(".stack-lift", event.modifiers().shift()));
+                    }
+                },
+                crate::CardLift {
+                    key: "{sd.id}",
+                    sd,
+                    face,
+                    closing: dismissing(),
+                    full: true,
+                    style: layer().map(|z| format!("--overlay-z: {z};")),
+                    on_close: move |()| open.set(false),
+                }
             }
         }
     }
@@ -965,6 +997,28 @@ mod face_tests {
         dom.render_immediate(&mut NoOpMutations);
         let html = dioxus_ssr::render(&dom);
         assert!(html.contains(r#"alt="Insectile Aberration""#), "{html}");
+    }
+
+    /// A lifted card covers the page, so its wrapper takes focus and keeps Tab among its controls.
+    #[test]
+    fn a_card_lifted_off_the_stack_can_hold_the_focus() {
+        fn app() -> Element {
+            let lifted = use_signal(|| Some((delver().scryfall_data, 0)));
+            rsx! {
+                StackLift { card: lifted }
+            }
+        }
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        let (before, lift) = html
+            .split_once(r#"class="stack-lift""#)
+            .expect("the lift's wrapper");
+        assert!(!before.contains("card-lift"), "nothing outside it: {html}");
+        assert!(
+            lift.contains(r#"tabindex="-1""#) && lift.contains(r#"aria-label="Flip""#),
+            "{html}"
+        );
     }
 
     #[test]

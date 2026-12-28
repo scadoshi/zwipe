@@ -9,6 +9,6 @@ The tests in `changelog/tests.rs` reject a final period, an example, an em dash 
 - One entry per change. Don't join two changes with "and" or split one change across two entries.
 - Proper nouns and screen names keep their case (Deck tags, Oracle tags). Formats are Title Case; everything else is sentence case.
 - Shipped entries are history. Reword them to fit these rules if you touch the file, but never change what they claim.
-- A version holds about 3 to 15 entries. Append to the open version; cut a new one when it fills or a headline feature deserves its own.
+- A version holds ten entries at most, and a test holds that. Group them by what a user would call one thing, and open another patch when one fills.
 
 The store "What's New" text in `zwipe-context operations/store-submissions/` follows the same rules, compressed to 500 characters. A release is dated the day its build is cut and submitted.

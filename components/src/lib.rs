@@ -6,9 +6,9 @@
 //! import path, and adds what needs `zwipe-core`: [`CardDetails`], [`CardRow`] and the `CardListFold` that holds a list of them, with Show more ([`ListMore`]) and its [`MoreGhostRows`],
 //! [`CardRoleChips`], [`RoleTags`], [`OtagDef`], [`KeywordChips`],
 //! [`OracleText`], [`FlippableCardImage`], [`ChangelogFilters`] and
-//! [`ChangelogReleases`], the deck charts ([`BarChart`], [`DeckCharts`], [`ColorChart`], [`ManaCurve`], [`ManaFulfillment`],
-//! [`DrawOdds`], [`ChartLabel`], with [`Fold`] and [`SeeMore`] behind their
-//! long rows), the [`ColorBars`], the deck page the sites share ([`DeckPage`],
+//! [`ChangelogReleases`], the deck charts ([`TagCounts`], [`DeckColors`], [`TypesLine`], [`ManaCurve`],
+//! [`RoleOdds`], [`ChartLabel`], with [`Fold`] and [`SeeMore`] behind their
+//! long rows), the deck page the sites share ([`DeckPage`],
 //! [`DeckHead`], [`FeaturedCard`], [`DeckControls`], [`DeckBand`],
 //! [`DeckFold`] and [`sections`]), [`ZwipeArchitecture`] and the [`hint`]
 //! renderer that draws zwipe-ui's typed hint copy. orangui's [`icons`] and
@@ -75,7 +75,6 @@ mod chip_ghost;
 mod chip_table;
 mod clear_x;
 mod clone_name_input;
-mod color_bars;
 mod commander_quick_add;
 mod compact_field;
 mod confirm_words;
@@ -86,6 +85,8 @@ mod cut_text;
 pub mod data_action;
 mod data_bar;
 mod deck_cards_view;
+mod deck_charts_ghost;
+mod deck_colors;
 pub mod deck_cursor;
 mod deck_drawer;
 mod deck_entry;
@@ -148,6 +149,7 @@ mod list_more;
 mod load_failed;
 mod logout_dialog;
 mod long_value;
+mod mana_fill;
 mod match_pane;
 mod maybeboard_controls;
 mod media;
@@ -181,11 +183,13 @@ mod remount;
 pub mod render_count;
 mod result_chips_ghost;
 pub mod results_place;
+mod role_odds;
 mod role_tags;
 mod root_model;
 pub mod screen_return;
 mod screen_task;
 mod screen_title;
+mod segment_bar;
 mod send_to;
 mod set_cards;
 mod set_chip;
@@ -207,6 +211,7 @@ mod swipe_labels;
 mod swipe_lean;
 mod swipe_panel;
 pub mod swipe_stack;
+mod tag_counts;
 mod tag_selector;
 mod target_bars;
 #[cfg(test)]
@@ -218,11 +223,12 @@ mod toast_screen;
 pub mod tune;
 mod turn_mark;
 mod two_sided;
+mod types_line;
 
 pub use account_lists::{AccountLists, AccountShown};
 pub use activity_parts::{
     ActivityHeatmap, ActivityPassesGhost, ActivityRatesGhost, ActivityTotalsGhost,
-    ActivityYearGhost, OutcomeTable,
+    ActivityYearGhost, OutcomeTable, OutcomeTotals,
 };
 pub use architecture::ZwipeArchitecture;
 pub use auth_forms::{AuthPress, CheckEmail, ForgotForm, LoginForm, RegisterErrors, RegisterForm};
@@ -266,15 +272,11 @@ pub use changelog::{
     Changelog, ChangelogCollapseAll, ChangelogFilters, ChangelogReleases,
     Filter as ChangelogFilter, Revealed as ChangelogRevealed,
 };
-pub use charts::{
-    Bar, BarChart, BarOrientation, ChartLabel, ColorChart, DeckCharts, DrawOdds, LabelCase,
-    ManaCurve, ManaFulfillment,
-};
+pub use charts::{ChartLabel, ManaCurve};
 pub use chip_ghost::{ChipGhost, ChipGhostItem, ChipRowGhost, IconButtonGhost};
 pub use chip_table::{ChipTable, ChipTableGhost, ChipTableGhostRow, ChipTableRow};
 pub use clear_x::ClearX;
 pub use clone_name_input::CloneNameInput;
-pub use color_bars::{ColorBars, ColorBarsGhost, mana_var};
 pub use commander_quick_add::{CommanderQuickAdd, QuickAddGhost};
 pub use compact_field::CompactField;
 pub use confirm_words::ConfirmWords;
@@ -287,6 +289,7 @@ pub use deck_cards_view::{
     DeckStackDrawer, DeckStacks, OnPrinting, StackDetails, deck_sections, use_stack_details,
     use_stack_details_sync,
 };
+pub use deck_colors::DeckColors;
 pub use deck_drawer::{DeckDrawerBody, DeckDrawerGhost, DeckDrawerSheet, DeckOpener};
 pub use deck_entry::{DeckEntry, DeckGroups, DeckUngrouped};
 pub use deck_fold_ghost::{DeckBandsGhost, DeckFoldGhost};
@@ -308,8 +311,8 @@ pub use deck_page::{
     NO_CARDS, sections,
 };
 pub use deck_stats::{
-    BudgetBody, CurrencyChips, DeckStats, DistributionsBody, DrawOddsStepper, InfoRow, ManaBody,
-    StatHints, StatTopic, TagsBody, charted, draw_odds_hint, first_folded, use_stat_hints,
+    BudgetBody, CardsBody, CurrencyChips, DeckStats, InfoRow, ManaBody, StatHints, StatTopic,
+    TagsBody, average_pt, charted, first_folded, use_stat_hints,
 };
 pub use deck_warning_row::{DeckUnpricedRow, DeckWarningFix, DeckWarningRow, WarningRowKind};
 pub use details_eye::{DetailsEye, DockEye, use_details_eye};
@@ -326,7 +329,7 @@ pub use fold::{FOLD_AT, Fold, SeeMore, fold_split};
 pub use from_row::{FromRow, FromSource, LastRow};
 pub use ghost_card::{CardGhost, CardImageGhost, CardPageDockGhost, CardRowGhost, GhostCard};
 pub use group_buy::{GroupBuy, GroupBuyDialog, use_group_buy};
-pub use guides::{GuideArticle, GuideIndex};
+pub use guides::{GuideArticle, GuideIndex, replace_search_js};
 pub use head_fade_hold::use_after_head_fade;
 pub use heat_cells_ghost::HeatCellsGhost;
 pub use held_confirm_dialog::HeldConfirmDialog;
@@ -407,7 +410,7 @@ pub use picker_sheet::{PickerChoice, PickerSearch, PickerSheet};
 pub use plain_section::{PlainSection, PlainSectionGhost};
 pub use playstyle_empty::PlaystyleEmpty;
 pub use playstyle_parts::{
-    IdentityName, ProfileSectionGhost, RoleTable, RoleTableGhost, StapleColorChips,
+    IdentityName, ProfileColors, ProfileSectionGhost, RoleTable, RoleTableGhost, StapleColorChips,
     StapleTypeChips, StaplesControlsGhost, SummaryGhost, SummaryRows, TagTable, TagTableGhost,
 };
 pub use pressable::{Pressable, is_press};
@@ -421,6 +424,7 @@ pub use printing_sheet::{
 };
 pub use remount::Remount;
 pub use result_chips_ghost::ResultChipsGhost;
+pub use role_odds::RoleOdds;
 pub use role_tags::{NoRoleTags, OtagDef, RoleTags};
 pub use root_model::RootModel;
 pub use screen_task::{
@@ -452,12 +456,14 @@ pub use swipe_labels::{
 };
 pub use swipe_lean::{Lean, SwipeArrows};
 pub use swipe_panel::{PanelSide, SwipePanel};
+pub use tag_counts::TagCounts;
 pub use tag_selector::{PickOrder, TagChoice, TagSearch, TagSelector};
 pub use target_bars::Targets;
 pub use theme::{foil_effect_class, game_colors_class, theme_from_settings};
 #[cfg(feature = "toast")]
 pub use toast_bridge::raise_toast;
 pub use toast_screen::moving_screen;
+pub use types_line::TypesLine;
 
 /// The `JetBrains Mono` faces at 400, 500 and 700, from the complete font files,
 /// which each client bundles unhashed at `/assets/`. Load it before every

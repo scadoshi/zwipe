@@ -7,17 +7,17 @@
 #[path = "support/sheet_rows.rs"]
 mod sheet_rows;
 
+use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
 
-use components::{
-    Bar, BarChart, BarOrientation, ColorBars, ColorBarsGhost, DrawOdds, ManaFulfillment,
-};
+use components::{DeckStats, RoleOdds, Targets};
 use dioxus::prelude::*;
 use sheet_rows::{Row, Want};
-use zwipe_core::domain::card::scryfall_data::colors::Color;
-use zwipe_core::domain::deck::deck_metrics::ManaBalanceRow;
-use zwipe_ui::colors::Bar as ColorBar;
+use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
+use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
+use zwipe_ui::deck::form::CardTarget;
+use zwipe_ui::deck::targets::TargetBar;
 
 /// The variables every row reads.
 const ROW_VARIABLES: [&str; 4] = [
@@ -103,12 +103,6 @@ const ROWS: &[Row] = &[
         Want::Has("height: var(--chart-bar-h);"),
         "every bar is one height",
     ),
-    (
-        "",
-        ".fulfillment-track",
-        Want::Has("position: relative;"),
-        "a fulfillment track holds its notch",
-    ),
 ];
 
 #[test]
@@ -157,35 +151,18 @@ fn no_host_forces_a_label_or_count_width() {
 /// Every horizontal chart this crate exports, drawn once.
 fn charts() -> String {
     let mut dom = VirtualDom::new(|| {
+        let currency = use_signal(PriceCurrency::default);
+        let folded = use_signal(HashSet::new);
+        let bar = TargetBar {
+            target: CardTarget::Lands,
+            off: false,
+            count: 12,
+            goal: Some(36),
+        };
         rsx! {
-            BarChart { bars: vec![Bar::new("creature", 30, 100)], orientation: BarOrientation::Horizontal }
-            BarChart {
-                bars: (0..8).map(|n| Bar::new(format!("type {n}"), 3, 40)).collect::<Vec<_>>(),
-                orientation: BarOrientation::Horizontal,
-                count_suffix: "%",
-                fold: true,
-            }
-            BarChart {
-                bars: vec![Bar::new("ramp", 10, 100)],
-                orientation: BarOrientation::Horizontal,
-                on_bar: Callback::new(|_: String| {}),
-            }
-            DrawOdds { deck_size: 99, buckets: vec![("Land", 36)] }
-            DrawOdds {
-                deck_size: 99,
-                buckets: vec![("Land", 36), ("Ramp", 10)],
-                role_tags: std::collections::BTreeMap::new(),
-            }
-            ColorBars { bars: vec![ColorBar { color: Some(Color::Green), count: 12, pct: 100 }] }
-            ColorBarsGhost {}
-            ManaFulfillment {
-                rows: vec![ManaBalanceRow {
-                    color: Color::Green,
-                    sources_pct: 92,
-                    spells_pct: 97,
-                    fill_pct: 92,
-                    keeps_up: true,
-                }],
+            RoleOdds { metrics: DeckMetrics { land_count: 36, card_role_counts: vec![("ramp", 10)], ..DeckMetrics::from_entries(&[]) } }
+            for targets in [Targets::Loaded(vec![bar]), Targets::Loading] {
+                DeckStats { stats: None, metrics: None, land_target: None, targets, currency, folded }
             }
         }
     });
@@ -241,8 +218,4 @@ fn every_bar_sits_in_a_row_of_its_chart_s_grid() {
     let rows =
         html.matches(r#"class="chart-row""#).count() + html.matches(r#"class="chart-row "#).count();
     assert_eq!(tracks, rows, "a bar outside a `chart-row`: {html}");
-    assert!(
-        html.contains("Green: 92% of sources, 97% of colored pips"),
-        "no fulfillment row label: {html}"
-    );
 }

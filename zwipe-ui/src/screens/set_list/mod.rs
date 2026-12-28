@@ -16,6 +16,7 @@ use chrono::Datelike;
 use uuid::Uuid;
 use zwipe_core::domain::card::set_catalog::CatalogSet;
 
+use crate::guides::{encode, pairs};
 use crate::stores::catalog;
 
 /// The page's title, and the nav glyph's label.
@@ -225,6 +226,51 @@ impl State {
             folded: folded.into_iter().collect(),
             picked,
         })
+    }
+
+    /// The page's choices and its `search` as the query its address carries, with its `?`, or nothing for the page as it opens.
+    #[must_use]
+    pub fn to_search(&self, search: &str) -> String {
+        let (folded, kind, years) = self.parts();
+        let mut parts = Vec::new();
+        if self.picked != Picked::default() {
+            parts.push(format!("show={}", [vec![kind], years].concat().join(".")));
+        }
+        if !folded.is_empty() {
+            parts.push(format!("folded={}", folded.join(".")));
+        }
+        if !search.is_empty() {
+            parts.push(format!("q={}", encode(search)));
+        }
+        if parts.is_empty() {
+            String::new()
+        } else {
+            format!("?{}", parts.join("&"))
+        }
+    }
+
+    /// The page and its search as [`State::to_search`] wrote them in `route`, a path with its query. What doesn't read is left as the page opens.
+    #[must_use]
+    pub fn from_route(route: &str) -> (Self, String) {
+        let route = route.split('#').next().unwrap_or_default();
+        let (_, query) = route.split_once('?').unwrap_or_default();
+        let (mut folded, mut picked, mut search) = Default::default();
+        for (name, value) in pairs(query) {
+            match name {
+                "show" => picked = value,
+                "folded" => folded = value,
+                "q" => search = value,
+                _ => {}
+            }
+        }
+        let list = |text: &str| -> Vec<String> {
+            let words = text.split('.').filter(|word| !word.is_empty());
+            words.map(str::to_owned).collect()
+        };
+        let (kind, years) = picked.split_once('.').unwrap_or((&picked, ""));
+        let kind = if kind.is_empty() { "newest" } else { kind };
+        let state = Self::from_parts((list(&folded), kind.to_owned(), list(years)));
+        (state.unwrap_or_default(), search)
     }
 
     /// Applies `action` and returns what the client must do, in order.

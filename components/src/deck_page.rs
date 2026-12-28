@@ -354,47 +354,6 @@ pub fn DeckViewSwitchGhost(shown: DeckView) -> Element {
     }
 }
 
-/// Marks a deck head's name `data-tail-wrapped` while its `?` and dots sit on a line of their
-/// own under the name, so the sheet can give them the regular gap below the words. Installed
-/// once per document: it watches each `.deck-head-name` for size changes and new nodes.
-pub(crate) const TAIL_WRAP_JS: &str = r"
-(() => {
-  if (window.__zwHeadWrap) return;
-  window.__zwHeadWrap = true;
-  const fit = (name) => {
-    const title = name.querySelector(':scope > .deck-head-title');
-    const tail = name.querySelector(':scope > .deck-head-name-tail');
-    if (!title || !tail) return;
-    const lines = [...title.getClientRects()];
-    if (!lines.length) return;
-    const bottom = Math.max(...lines.map((r) => r.bottom));
-    name.toggleAttribute('data-tail-wrapped', tail.getBoundingClientRect().top >= bottom - 8);
-  };
-  const sizes = new ResizeObserver((entries) => { for (const e of entries) fit(e.target.closest('.deck-head-name') || e.target); });
-  const watch = (root) => {
-    const names = root.matches && root.matches('.deck-head-name') ? [root] : [];
-    if (root.querySelectorAll) names.push(...root.querySelectorAll('.deck-head-name'));
-    for (const n of names) {
-      sizes.observe(n);
-      const title = n.querySelector(':scope > .deck-head-title');
-      if (title) sizes.observe(title);
-      fit(n);
-    }
-  };
-  watch(document.body);
-  new MutationObserver((records) => {
-    for (const r of records) for (const n of r.addedNodes) if (n instanceof Element) watch(n);
-  }).observe(document.body, { childList: true, subtree: true });
-})();
-";
-
-/// Installs [`TAIL_WRAP_JS`] for every deck head on the page, once per document.
-pub(crate) fn use_deck_head_tail_wrap() {
-    use_hook(|| {
-        document::eval(TAIL_WRAP_JS);
-    });
-}
-
 /// The head: the `name` across its row, its `?` and its `menu` (a [`crate::MoreMenu`]) trailing
 /// the name's last word as one unit, over the facts as chips: `byline` first as a `by <byline>`
 /// chip when given, the warnings chip last while the deck has any. The host's `actions` sit at
@@ -413,18 +372,16 @@ pub fn DeckHead(
     #[props(default)] has_featured: bool,
     children: Element,
 ) -> Element {
-    use_deck_head_tail_wrap();
     rsx! {
         div { class: "deck-head",
             div { class: "deck-head-text",
                 if name.is_some() || actions.is_some() {
                     div { class: "deck-head-title-row",
                         if let Some(name) = name {
-                            // The name flows as text; the buttons after it are one box, so they
-                            // wrap together and never split.
+                            // The name flows as text and holds room at its end for the buttons
+                            // after it, one box, so they stay beside its last word.
                             div { class: "deck-head-name",
                                 h1 { class: "deck-head-title", "{name}" }
-                                wbr {}
                                 div { class: "deck-head-name-tail",
                                     ScreenHintButton {}
                                     {menu}
@@ -490,11 +447,12 @@ pub fn DeckFeatured(
     }
 }
 
-/// One featured card: its image over its name chip and role chip. A click on the image fires
-/// `on_select` with the card's id, for the host to open its details as the same card in the list
-/// does, else `on_open` with the card and the face shown; `on_load` fires once the image has its
-/// bytes, or at once when the card has no image. The image carries the card's `data-row`, so the
-/// deck page's hover keys act on it as on a stack card, and is a stop of the keyboard cursor,
+/// One featured card: its image over its role chip, the card's name in the image's alt text. A
+/// card with no image, or whose image fails to load, draws its text there, name first. A click on
+/// it fires `on_select` with the card's id, for the host to open its details as the same card in
+/// the list does, else `on_open` with the card and the face shown; `on_load` fires once the image
+/// has its bytes, or at once when the card has none. The image carries the card's `data-row`, so
+/// the deck page's hover keys act on it as on a stack card, and is a stop of the keyboard cursor,
 /// Enter opening it as a click does.
 #[component]
 pub fn FeaturedCard(
@@ -509,16 +467,9 @@ pub fn FeaturedCard(
     let sd = card.scryfall_data;
     let id = sd.id;
     let has_image = sd.primary_image_url(ImageSize::Normal).is_some();
-    use_effect(use_reactive!(|has_image| {
-        if let Some(on_load) = on_load.filter(|_| !has_image) {
-            on_load.call(());
-        }
-    }));
     // The face the flip control shows, so a click opens that one. Flip and Meld follow the role
-    // chip on the line under the name, not over the image.
+    // chip under the image, not over it.
     let flip = use_label_flip(&sd, faces);
-    // The name follows the image: the face turned to, or the melded card.
-    let shown_name = flip.shown_name(&sd);
     let face = flip.face();
     let sd_open = sd.clone();
     let sd_key = sd.clone();
@@ -533,71 +484,68 @@ pub fn FeaturedCard(
     };
     rsx! {
         div { class: "deck-head-card", "data-settle-key": "head:{name}",
-            if has_image {
-                // The flip control stops its click, so flipping never opens.
-                div {
-                    class: "deck-head-card-image floatable float-on-hover",
-                    "data-row": "{id}",
-                    // The settle animator keys this by its own name, read before `data-row`, so
-                    // a star that adds or takes the card here never slides the card's stack slot
-                    // from up here.
-                    "data-settle-key": "head-card:{id}",
-                    // Opens the card's details: they crossfade from an open card's.
-                    "data-swap": "card",
-                    // A stop of the keyboard cursor, the row above the cards; Enter opens it as a
-                    // click does.
-                    tabindex: "0",
-                    role: "button",
-                    "aria-label": "{name}",
-                    onkeydown: move |event: KeyboardEvent| {
-                        if event.key() == Key::Enter {
-                            event.prevent_default();
-                            if let Some(select) = on_select {
-                                select.call(id);
-                            } else if let Some(open) = on_open {
-                                open.call((sd_key.clone(), face()));
-                            }
-                        }
-                    },
-                    onpointerdown: move |e: Event<PointerData>| {
-                        let p = e.client_coordinates();
-                        press.down((p.x, p.y));
-                    },
-                    onpointermove: move |e: Event<PointerData>| {
-                        let p = e.client_coordinates();
-                        press.moved((p.x, p.y));
-                    },
-                    onpointerup: move |_| press.up(),
-                    onpointercancel: move |_| press.up(),
-                    // The click stops at the card, so a page's tap-off never closes what it opens.
-                    onclick: move |event: MouseEvent| {
-                        event.stop_propagation();
-                        if press.dragged() {
-                            return;
-                        }
+            // The flip control stops its click, so flipping never opens.
+            div {
+                class: "deck-head-card-image floatable float-on-hover",
+                "data-row": "{id}",
+                // The settle animator keys this by its own name, read before `data-row`, so
+                // a star that adds or takes the card here never slides the card's stack slot
+                // from up here.
+                "data-settle-key": "head-card:{id}",
+                // Opens the card's details: they crossfade from an open card's.
+                "data-swap": "card",
+                // A stop of the keyboard cursor, the row above the cards; Enter opens it as a
+                // click does.
+                tabindex: "0",
+                role: "button",
+                "aria-label": "{name}",
+                onkeydown: move |event: KeyboardEvent| {
+                    if event.key() == Key::Enter {
+                        event.prevent_default();
                         if let Some(select) = on_select {
                             select.call(id);
                         } else if let Some(open) = on_open {
-                            open.call((sd_open.clone(), face()));
+                            open.call((sd_key.clone(), face()));
+                        }
+                    }
+                },
+                onpointerdown: move |e: Event<PointerData>| {
+                    let p = e.client_coordinates();
+                    press.down((p.x, p.y));
+                },
+                onpointermove: move |e: Event<PointerData>| {
+                    let p = e.client_coordinates();
+                    press.moved((p.x, p.y));
+                },
+                onpointerup: move |_| press.up(),
+                onpointercancel: move |_| press.up(),
+                // The click stops at the card, so a page's tap-off never closes what it opens.
+                onclick: move |event: MouseEvent| {
+                    event.stop_propagation();
+                    if press.dragged() {
+                        return;
+                    }
+                    if let Some(select) = on_select {
+                        select.call(id);
+                    } else if let Some(open) = on_open {
+                        open.call((sd_open.clone(), face()));
+                    }
+                },
+                FlippableCardImage {
+                    sd,
+                    size: ImageSize::Normal,
+                    draggable: false,
+                    face: Some(face),
+                    on_face_change: flip.on_face_change(),
+                    controls: FlipControls::Host,
+                    on_load: move |()| {
+                        if let Some(on_load) = on_load {
+                            on_load.call(());
                         }
                     },
-                    FlippableCardImage {
-                        sd,
-                        size: ImageSize::Normal,
-                        draggable: false,
-                        face: Some(face),
-                        on_face_change: flip.on_face_change(),
-                        controls: FlipControls::Host,
-                        on_load: move |()| {
-                            if let Some(on_load) = on_load {
-                                on_load.call(());
-                            }
-                        },
-                    }
                 }
             }
             div { class: "deck-head-card-chips",
-                span { class: "stat-chip featured-name deck-head-card-name", "{shown_name}" }
                 div { class: "featured-label",
                     if !role.is_empty() {
                         span { class: "{role_class}", "{role}" }
@@ -977,7 +925,7 @@ mod tests {
     }
 
     #[test]
-    fn a_double_faced_featured_card_puts_flip_after_its_role_under_the_name() {
+    fn a_double_faced_featured_card_puts_flip_after_its_role() {
         fn app() -> Element {
             rsx! {
                 FeaturedCard { card: two_faced(), role: "MVP".to_owned() }
@@ -993,20 +941,38 @@ mod tests {
             !image.contains(r#"data-action="flip""#),
             "nothing over the image: {image}"
         );
-        // The name has its line to itself; the role and then Flip share the line under it.
-        let (name, line) = chips
+        // The role and then Flip share the line under the image.
+        let (above, line) = chips
             .split_once(r#"class="featured-label""#)
-            .expect("the line under the name");
-        assert!(
-            name.contains("deck-head-card-name"),
-            "the name first: {chips}"
-        );
-        assert!(!name.contains(r#"data-action="flip""#), "{name}");
+            .expect("the line under the image");
+        assert!(!above.contains(r#"data-action="flip""#), "{above}");
         let role = line.find("deck-head-card-role").expect("the role chip");
         let flip = line
             .find(r#"data-action="flip""#)
             .expect("Flip on the line");
         assert!(role < flip, "the role, then Flip: {line}");
+    }
+
+    /// A card with no image has nothing else to say which card it is, so its text stands in the
+    /// image's place, its name first.
+    #[test]
+    fn a_featured_card_with_no_image_shows_its_name_in_the_image_s_place() {
+        fn app() -> Element {
+            let json = include_str!("../../zwipe-ui/src/test_support/card.json");
+            let mut card: Card = serde_json::from_str(json).expect("the fixture card parses");
+            card.scryfall_data.image_uris = None;
+            card.scryfall_data.name = "Atraxa".to_owned();
+            rsx! {
+                FeaturedCard { card, role: "MVP".to_owned() }
+            }
+        }
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert!(
+            html.contains(r#"<span class="card-proxy-name">Atraxa</span>"#),
+            "{html}"
+        );
     }
 
     #[test]

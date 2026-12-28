@@ -17,6 +17,28 @@ use zwipe_ui::hint::one_time;
 use crate::inbound::components::auth::ensure_session::EnsureFresh;
 use crate::outbound::session::Persist;
 
+/// The hint now open, if any, by its dialog's `open`. The app root provides it, and every
+/// [`OneTimeHintDialog`] and every hint that opens itself notes itself here.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct OpenHint(pub Signal<Option<Signal<bool>>>);
+
+impl OpenHint {
+    /// Whether a hint other than `mine` is open. One whose screen has gone is not.
+    fn other_than(self, mine: Signal<bool>) -> bool {
+        self.0
+            .peek()
+            .is_some_and(|open| open != mine && open.try_peek().is_ok_and(|open| *open))
+    }
+
+    /// Notes that `open` is the hint now open.
+    fn note(self, open: Signal<bool>) {
+        let Self(mut slot) = self;
+        if *slot.peek() != Some(open) {
+            slot.set(Some(open));
+        }
+    }
+}
+
 /// Opens the returned signal once per account for the given hint key, and
 /// reports the hint as shown so it never auto-opens again (on any device).
 ///
@@ -34,7 +56,9 @@ pub fn use_one_time_hint(key: &'static str) -> Signal<bool> {
 }
 
 /// Opens the dialog and records the hint as shown, unless this user has
-/// already seen it. The shared trigger behind [`use_one_time_hint`]; callers
+/// already seen it or another hint is open: a dialog drawn over another leaves the first open
+/// behind it, for Back to close unseen. That one isn't recorded, so it waits for the next visit.
+/// The shared trigger behind [`use_one_time_hint`]; callers
 /// with an async gate invoke it directly (guarded so it runs once).
 ///
 /// Reporting is fire-and-forget: a failed report just means the hint may
@@ -49,10 +73,14 @@ pub fn open_and_record_hint(
         .peek()
         .as_ref()
         .is_none_or(|s| s.user.has_seen_hint(key));
-    if seen {
+    let up: Option<OpenHint> = try_consume_context();
+    if seen || up.is_some_and(|up| up.other_than(open)) {
         return;
     }
     open.set(true);
+    if let Some(up) = up {
+        up.note(open);
+    }
     spawn(async move {
         let Ok(s) = session.ensure_fresh(client).await else {
             return;
@@ -78,6 +106,13 @@ pub fn open_and_record_hint(
 /// built per overlay, like Swipe select.
 #[component]
 pub fn OneTimeHintDialog(open: Signal<bool>, hint: OneTimeHint) -> Element {
+    // One its `?` opened counts as open too.
+    let up: Option<OpenHint> = try_use_context();
+    use_effect(move || {
+        if let (true, Some(up)) = (open(), up) {
+            up.note(open);
+        }
+    });
     // The session's account says whether its email is verified, which Home's welcome reads.
     let session: Signal<Option<Session>> = use_context();
     let verified = session
@@ -89,5 +124,98 @@ pub fn OneTimeHintDialog(open: Signal<bool>, hint: OneTimeHint) -> Element {
     };
     rsx! {
         ContentHintDialog { open, content, actions: components::hint::guide_for_one_time(hint) }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use components::{DialogHostView, OverlayBackStack};
+    use reqwest::Url;
+
+    use super::*;
+    use crate::test_fixtures::session;
+
+    /// Two screens' hints and the stack their dialogs sit on, reached from the test.
+    #[derive(Clone, Copy)]
+    struct Probe {
+        first: Signal<bool>,
+        second: Signal<bool>,
+        stack: OverlayBackStack,
+    }
+
+    fn app() -> Element {
+        let session = use_context_provider(|| Signal::new(Some(session())));
+        let client = use_context_provider(|| {
+            Signal::new(ZwipeClient::new(Url::parse("http://127.0.0.1:9").unwrap()))
+        });
+        let stack = components::use_overlay_back_stack();
+        use_context_provider(|| stack);
+        let dialogs = components::use_dialog_host();
+        use_context_provider(|| dialogs);
+        use_context_provider(|| OpenHint(Signal::new(None)));
+        let first = use_signal(|| false);
+        let second = use_signal(|| false);
+        use_context_provider(|| Probe {
+            first,
+            second,
+            stack,
+        });
+        let mut offer = use_signal(|| 0_u32);
+        use_context_provider(|| Offer(offer));
+        use_effect(move || {
+            if offer() > 0 {
+                open_and_record_hint(OneTimeHint::DeckCards.key(), session, client, second);
+                offer.set(0);
+            }
+        });
+        rsx! {
+            OneTimeHintDialog { open: first, hint: OneTimeHint::FirstDeck }
+            OneTimeHintDialog { open: second, hint: OneTimeHint::DeckCards }
+            DialogHostView {}
+        }
+    }
+
+    /// Bumped to offer the second hint, as a screen's reply does.
+    #[derive(Clone, Copy)]
+    struct Offer(Signal<u32>);
+
+    fn settle(dom: &mut VirtualDom) {
+        for _ in 0..8 {
+            dom.process_events();
+            dom.render_immediate_to_vec();
+        }
+    }
+
+    #[tokio::test]
+    async fn a_hint_never_opens_itself_over_one_already_open() {
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        let (probe, Offer(mut offer)) =
+            dom.in_scope(ScopeId::APP, || (use_context::<Probe>(), consume_context()));
+        let Probe {
+            mut first,
+            second,
+            mut stack,
+        } = probe;
+        // Its `?` opens the first.
+        dom.in_scope(ScopeId::APP, || first.set(true));
+        settle(&mut dom);
+        dom.in_scope(ScopeId::APP, || offer.set(1));
+        settle(&mut dom);
+        dom.in_scope(ScopeId::APP, || {
+            assert!(!second(), "it waits for the next visit");
+            assert!(stack.close_top(), "Back closes the one on screen");
+        });
+        settle(&mut dom);
+        dom.in_scope(ScopeId::APP, || {
+            assert!(!first(), "closed");
+            assert_eq!(stack.depth(), 0, "the next Back is the screen's");
+            offer.set(1);
+        });
+        settle(&mut dom);
+        dom.in_scope(ScopeId::APP, || {
+            assert!(second(), "with none open it opens");
+            assert_eq!(stack.depth(), 1);
+        });
     }
 }
