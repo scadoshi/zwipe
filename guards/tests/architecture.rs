@@ -150,6 +150,7 @@ fn no_sqlx_trait_impls_on_domain_types() -> Result<(), Box<dyn Error>> {
 fn zerver_dyn_traits_are_the_allowed_ones() -> Result<(), Box<dyn Error>> {
     const ALLOWED: &[&str] = &[
         "EmailSender",
+        "DeckAdvisor",
         "Future",
         "Error",
         "Fn",
