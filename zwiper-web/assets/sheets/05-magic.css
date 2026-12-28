@@ -6786,6 +6786,16 @@ html.keyboard-up .swipe-dock-pair {
     white-space: nowrap;
 }
 
+/* While the name loads, a last bar too long to share its line would draw the
+   tail out past the page's left edge, since a bar has no word to break. It
+   sticks where the loaded tail starts a line instead. */
+.deck-head-name-tail:has(> .ghost-box) {
+    position: sticky;
+    top: auto;
+    left: calc(var(--space-4) + var(--space-2));
+    translate: 0 -0.2rem;
+}
+
 .deck-head-name-tail > :first-child {
     margin-left: 0;
 }
