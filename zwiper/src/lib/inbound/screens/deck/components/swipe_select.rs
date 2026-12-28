@@ -23,8 +23,8 @@ use components::hint::ContentHintDialog;
 use components::icons::{self, EyeIcon};
 use components::swipe_stack::{SwipeDock, use_swipe_control};
 use components::{
-    DockAction, DockButtonGhost, DockFilter, FromRow, LoadFailed, SELECT_LABELS, SuggestedBolt,
-    ToastOptions, Toasts, spawn_in_order, use_overlay_back, use_toast,
+    DockAction, DockButtonGhost, DockFilter, FromRow, SELECT_LABELS, ScreenLoadFailed,
+    SuggestedBolt, ToastOptions, Toasts, spawn_in_order, use_overlay_back, use_toast,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -694,7 +694,7 @@ pub(crate) fn SwipeSelect(
                             },
                         }
                     } else if let Some(message) = load_failure {
-                        LoadFailed { message, on_retry: move |()| driver.dispatch(Action::Retry) }
+                        ScreenLoadFailed { message, on_retry: move |()| driver.dispatch(Action::Retry) }
                     } else if let Some(line) = empty_line {
                         // Why there is no card, inside the card's own box, as deck Add says it.
                         CardSkeleton { note: line }

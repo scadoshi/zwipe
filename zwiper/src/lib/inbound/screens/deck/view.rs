@@ -9,8 +9,8 @@ use ::components::screen_return::{ScreenReturns, use_screen_returns};
 use components::icons::EditIcon;
 use components::{
     DeckFacts, DeckFold, DeckHead, DeckMoreActions, DeckStats, DeckTargetsDrawer, DeckViewSwitch,
-    HeldConfirmDialog, LoadFailed, MoreMenu, ScreenHint, ScreenTitle, StoreDialog, TOAST_NORMAL,
-    Targets, TargetsSave, ToastOptions, Toasts, use_back_online, use_layer_presence,
+    HeldConfirmDialog, MoreMenu, ScreenHint, ScreenLoadFailed, ScreenTitle, StoreDialog,
+    TOAST_NORMAL, Targets, TargetsSave, ToastOptions, Toasts, use_back_online, use_layer_presence,
     use_overlay_back_action, use_targets_editor, use_toast,
 };
 use dioxus::prelude::*;
@@ -913,7 +913,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                             }
                         },
                         None if failed => rsx! {
-                            LoadFailed { message: deck_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
+                            ScreenLoadFailed { message: deck_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
                         },
                         None => rsx! {
                             div { class: "content-enter",

@@ -10,7 +10,7 @@ use std::collections::{HashMap, HashSet};
 use components::hint::ContentHintDialog;
 use components::keys::{ShortcutsList, use_offer_shortcuts};
 use components::{
-    DeckFacts, DeckHoverKeys, DeckRowHost, DockFilter, LoadFailed, MoreMenu, MoreMenuItem,
+    DeckFacts, DeckHoverKeys, DeckRowHost, DockFilter, MoreMenu, MoreMenuItem, ScreenLoadFailed,
     use_deck_hover_keys, use_stack_details,
 };
 use dioxus::prelude::*;
@@ -222,7 +222,7 @@ pub fn SharedDeck(owner: String, slug: String, token: String, view: Option<DeckV
                 },
                 Some(Err(_)) => rsx! {
                     div { class: "content-enter web-page shared-deck-note",
-                        LoadFailed {
+                        ScreenLoadFailed {
                             message: "Couldn't load this deck",
                             on_retry: move |()| result.restart(),
                         }

@@ -10,8 +10,8 @@ use std::future::Future;
 use components::icons::{self, EyeIcon};
 use components::swipe_stack::{SwipeDock, use_swipe_control};
 use components::{
-    DeckDrawerSheet, DeckOpener, DockAction, DockButtonGhost, DockFilter, FromRow, LoadFailed,
-    Mounted, REMOVE_LABELS, RootModel, ToastOptions, Toasts, use_back_online, use_mounted,
+    DeckDrawerSheet, DeckOpener, DockAction, DockButtonGhost, DockFilter, FromRow, Mounted,
+    REMOVE_LABELS, RootModel, ScreenLoadFailed, ToastOptions, Toasts, use_back_online, use_mounted,
     use_toast,
 };
 use dioxus::prelude::*;
@@ -604,7 +604,7 @@ fn RemoveFor(deck_id: Uuid) -> Element {
 
                 if failed {
                     div { class: "screen-content",
-                        LoadFailed { message: deck_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
+                        ScreenLoadFailed { message: deck_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
                     }
                 } else {
                     SwipeScreenBody {

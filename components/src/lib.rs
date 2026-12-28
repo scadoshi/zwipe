@@ -345,7 +345,7 @@ pub use keyword_chips::{KeywordChips, KeywordReminders};
 pub use layer_presence::{LAYER_OUT, LayerPresence, use_layer_presence};
 pub use leave_prompt::{LeaveCopy, LeavePrompt};
 pub use list_more::{ListMore, ends_list_more_leave};
-pub use load_failed::LoadFailed;
+pub use load_failed::{LoadFailed, ScreenLoadFailed};
 pub use logout_dialog::LogoutDialog;
 pub use long_value::LongValue;
 pub use match_pane::{MatchButton, MatchNote, MatchPane};

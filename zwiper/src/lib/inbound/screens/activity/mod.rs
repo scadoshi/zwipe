@@ -10,7 +10,8 @@
 pub(crate) mod sections;
 
 use components::{
-    ActivityPassesGhost, ActivityRatesGhost, ActivityTotalsGhost, ActivityYearGhost, LoadFailed,
+    ActivityPassesGhost, ActivityRatesGhost, ActivityTotalsGhost, ActivityYearGhost,
+    ScreenLoadFailed,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -190,7 +191,7 @@ pub fn Activity() -> Element {
                     if status == Status::Loading {
                         ActivitySkeleton {}
                     } else if status == Status::Failed {
-                        LoadFailed { message: model::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Load) }
+                        ScreenLoadFailed { message: model::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Load) }
                     } else if let Some(message) = message {
                         div { class: "message-empty",
                             span { class: "chip-note", {message} }

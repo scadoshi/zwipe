@@ -3,8 +3,8 @@
 //! What the form knows and does is `zwipe_ui::screens::deck_form`; this file draws its state, opens the swipe pickers and performs its effects.
 
 use components::{
-    DeckFields, DeckFormPickers, DeckFormSkeleton, DockAction, LeaveCopy, LoadFailed, TOAST_NORMAL,
-    ToastOptions, Toasts, icons, use_toast,
+    DeckFields, DeckFormPickers, DeckFormSkeleton, DockAction, LeaveCopy, ScreenLoadFailed,
+    TOAST_NORMAL, ToastOptions, Toasts, icons, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -422,7 +422,7 @@ pub(crate) fn DeckForm(open: Open) -> Element {
                             }
                         },
                         Status::Failed => rsx! {
-                            LoadFailed { message: deck_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
+                            ScreenLoadFailed { message: deck_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
                         },
                         Status::Loading => rsx! { DeckFormSkeleton {} }
                     }

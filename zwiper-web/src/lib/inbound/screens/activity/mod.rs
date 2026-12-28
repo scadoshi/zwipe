@@ -12,7 +12,7 @@ pub mod sections;
 use components::deck_cursor::use_card_list_cursor;
 use components::{
     ActivityPassesGhost, ActivityRatesGhost, ActivityTotalsGhost, ActivityYearGhost,
-    HoverStackHost, LoadFailed, use_hover_stack,
+    HoverStackHost, ScreenLoadFailed, use_hover_stack,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -118,7 +118,7 @@ pub fn Activity() -> Element {
                     if is_loading() {
                         ActivitySkeleton {}
                     } else if load_failed() {
-                        LoadFailed { message: LOAD_FAILED, on_retry: load }
+                        ScreenLoadFailed { message: LOAD_FAILED, on_retry: load }
                     } else if let Some(found) = activity().filter(has_anything) {
                         ActivityTotals { outcomes: found.outcomes }
                         ActivityRates { activity: found.clone() }

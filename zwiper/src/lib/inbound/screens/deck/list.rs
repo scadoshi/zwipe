@@ -16,7 +16,8 @@ use std::collections::HashSet;
 
 use components::icons::{self};
 use components::{
-    DeckGroups, DeckListControls, DockAction, LoadFailed, use_kept, use_kept_scroll, use_settle,
+    DeckGroups, DeckListControls, DockAction, ScreenLoadFailed, use_kept, use_kept_scroll,
+    use_settle,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -254,7 +255,7 @@ pub fn DeckList() -> Element {
                         components::DeckListGhost {}
                     }
                     if failed {
-                        LoadFailed { message: deck_list::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Load) }
+                        ScreenLoadFailed { message: deck_list::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Load) }
                     } else if empty {
                         components::DeckListEmpty { on_create: move |()| create(()) }
                     } else if let Some(message) = message {

@@ -5,7 +5,7 @@ use components::icons::{self};
 use components::{
     Button, ButtonVariant, CardsViewSwitch, Chip, DeckEditActions, DeckFacts, DeckHead,
     DeckMoreActions, DeckRowHost, DeckSection, DeckStackDrawer, DeckStacks, DockAction, DockFilter,
-    GroupBuyDialog, GroupFold, LoadFailed, MoreMenu, PickedCopy, ScreenHint, ScreenTitle,
+    GroupBuyDialog, GroupFold, MoreMenu, PickedCopy, ScreenHint, ScreenLoadFailed, ScreenTitle,
     TailPlace, Toasts, group_tail, use_back_online, use_group_buy, use_settle, use_stack_details,
     use_stack_details_sync, use_toast,
 };
@@ -1234,7 +1234,7 @@ pub fn View(deck_id: Uuid) -> Element {
                 ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
                 div { class: "screen-content",
                     ScreenTitle { title: deck_view::TITLE, on_hint: move |()| deck_cards_hint_open.set(true) }
-                    LoadFailed { message: deck_cards::LOAD_FAILED, on_retry: retry }
+                    ScreenLoadFailed { message: deck_cards::LOAD_FAILED, on_retry: retry }
                 }
                 OneTimeHintDialog { open: deck_cards_hint_open, hint: OneTimeHint::DeckCards }
             }

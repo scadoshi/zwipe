@@ -17,7 +17,7 @@ use components::keys::use_page_keys_through;
 use components::{
     CardColumn, CardDetailsPanel, CardDetailsPanelSkeleton, CardImageGhost, CardPageDockGhost,
     CardResultsGrid, CardStatsFolds, CardStatsGhost, DockEye, FlippableCardImage, HOVER_TILT_CLASS,
-    LoadFailed, MeldSource, MeldToggle, OpenFocus, SEND_TO_ACTION, STATS_COLUMN_PX, SendTo,
+    MeldSource, MeldToggle, OpenFocus, SEND_TO_ACTION, STATS_COLUMN_PX, ScreenLoadFailed, SendTo,
     SheenMotion, StatsPlace, USER_PLUS, focus_card_search, prints_sideways, use_details_eye,
     use_hover_tilt, use_min_width, use_wide,
 };
@@ -375,7 +375,7 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
         },
         (Status::Failed, _) => rsx! {
             div { class: "screen-content",
-                LoadFailed {
+                ScreenLoadFailed {
                     message: "Couldn't load this card",
                     on_retry: move |()| dispatch(Action::Retry),
                 }

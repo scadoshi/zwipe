@@ -6,7 +6,7 @@ use zwipe_ui::screens::set_list::{self, Action, Body, Listing, Row, Year, YearCh
 use crate::icons::{DockIcon, FUNNEL};
 use crate::popout::{Align, Popout, use_popout};
 use crate::{
-    Chip, GhostText, GroupFold, LoadFailed, NoMatch, PickerSearch, Pressable, ScreenTitle,
+    Chip, GhostText, GroupFold, NoMatch, PickerSearch, Pressable, ScreenLoadFailed, ScreenTitle,
     SetSymbol, use_overlay_back_action,
 };
 
@@ -41,7 +41,7 @@ pub fn SetList(
                     SetListGhost {}
                 },
                 Body::Failed(line) => rsx! {
-                    LoadFailed { message: line, on_retry: move |()| on_action.call(Action::Retry) }
+                    ScreenLoadFailed { message: line, on_retry: move |()| on_action.call(Action::Retry) }
                 },
                 Body::Empty(line) => rsx! {
                     div { class: "message-empty", span { class: "set-note", {line} } }

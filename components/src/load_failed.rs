@@ -1,4 +1,5 @@
-//! A load that failed, with the way to try it again.
+//! A load that failed, with the way to try it again: [`LoadFailed`] for a part of a page and
+//! [`ScreenLoadFailed`] for a whole screen.
 
 use dioxus::prelude::*;
 use orangui::{Button, ButtonVariant};
@@ -28,6 +29,20 @@ pub fn LoadFailed(
     }
 }
 
+/// A whole screen that couldn't load, a swipe pile's card included: `message` as a bold heading
+/// over a full-width [`RETRY`] button, which calls `on_retry`, centered where the screen's
+/// content would be, as an empty screen's title and button are. A part of a page that couldn't
+/// load is a [`LoadFailed`].
+#[component]
+pub fn ScreenLoadFailed(message: &'static str, on_retry: EventHandler<()>) -> Element {
+    rsx! {
+        div { class: "screen-load-failed content-enter",
+            h2 { class: "screen-load-failed-title", {message} }
+            crate::Button { onclick: move |_| on_retry.call(()), {RETRY} }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -45,5 +60,23 @@ mod tests {
         );
         assert!(!html.contains("chip-note"), "{html}");
         assert_eq!(html.matches("<button").count(), 1, "{html}");
+    }
+
+    #[test]
+    fn a_whole_screen_says_it_in_a_heading_over_the_one_full_width_button() {
+        let html = crate::test_render::render(|| {
+            rsx! {
+                ScreenLoadFailed { message: "No luck", on_retry: move |()| {} }
+            }
+        });
+        assert!(
+            html.contains(r#"<h2 class="screen-load-failed-title">No luck</h2>"#),
+            "{html}"
+        );
+        assert_eq!(html.matches("<button").count(), 1, "{html}");
+        assert!(html.contains(RETRY), "{html}");
+        for part in ["load-failed-line", "message-empty", "chip-note"] {
+            assert!(!html.contains(part), "{part}: {html}");
+        }
     }
 }

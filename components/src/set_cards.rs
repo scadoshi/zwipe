@@ -9,7 +9,7 @@ use zwipe_ui::screens::set_cards::{self, Action, Status};
 use zwipe_ui::stack::browse::Pile;
 
 use crate::list_end::{ListEnd, NextPageOnEnd};
-use crate::{CardResultsGrid, CardResultsGridGhost, LoadFailed, NoMatch};
+use crate::{CardResultsGrid, CardResultsGridGhost, LoadFailed, NoMatch, ScreenLoadFailed};
 
 /// The set page's grid for `status`: the cards in the results grid, paging at its end while `has_more`, or ending on the failed page's line with Retry when `page_failed`; the ghost; the failure with Retry; or `message` in `message_class`, the client's line class, with a Clear filters button calling `on_clear` when a filter emptied the page. Each card shows the face `faces` holds for it, else its front. Every tap goes to `on_action`.
 #[component]
@@ -48,7 +48,7 @@ pub fn SetCardsGrid(
         },
         Status::Loading => rsx! { CardResultsGridGhost { count: ghosts } },
         Status::Failed => rsx! {
-            LoadFailed {
+            ScreenLoadFailed {
                 message: set_cards::LOAD_FAILED,
                 on_retry: move |()| on_action.call(Action::Retry),
             }
@@ -121,7 +121,7 @@ pub fn SwipePile(
             PileEnd { on_back: move |()| on_back_one.call(()), {end} }
         },
         Pile::Failed => rsx! {
-            LoadFailed { message: failed, on_retry: move |()| on_retry.call(()) }
+            ScreenLoadFailed { message: failed, on_retry: move |()| on_retry.call(()) }
         },
         Pile::Empty => rsx! {
             div { class: "dict-empty",

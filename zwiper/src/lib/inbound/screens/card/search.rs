@@ -8,7 +8,9 @@
 use components::hint::ContentHintDialog;
 use components::list_end::{ListEnd, NextPageOnEnd};
 use components::results_place::{self, KeptPlace, use_grid_place, use_submits};
-use components::{CardResultsGrid, CardResultsGridGhost, LoadFailed, SendTo, Toasts, use_toast};
+use components::{
+    CardResultsGrid, CardResultsGridGhost, ScreenLoadFailed, SendTo, Toasts, use_toast,
+};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -235,7 +237,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
                 };
                 rsx! {
                     div { class: "screen-content",
-                        LoadFailed { message, on_retry: move |()| dispatch(Action::Retry) }
+                        ScreenLoadFailed { message, on_retry: move |()| dispatch(Action::Retry) }
                     }
                 }
             }

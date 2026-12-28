@@ -18,7 +18,7 @@ use std::iter;
 
 use components::icons::EditIcon;
 use components::{
-    LoadFailed, TOAST_NORMAL, TOAST_QUICK, spawn_write, use_back_online, use_mounted,
+    ScreenLoadFailed, TOAST_NORMAL, TOAST_QUICK, spawn_write, use_back_online, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -359,7 +359,7 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
             named: true,
             div { class: "screen-content",
                 if failed {
-                    LoadFailed { message: LOAD_FAILED, on_retry: retry }
+                    ScreenLoadFailed { message: LOAD_FAILED, on_retry: retry }
                 } else {
                         DeckWidePage {
                             deck_id,

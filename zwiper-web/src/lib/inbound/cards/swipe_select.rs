@@ -39,8 +39,8 @@ use components::swipe_stack::{
     Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    BackArrow, CardGhost, DockButtonGhost, DockEye, DockFilter, FromRow, LastRow, LoadFailed,
-    MeldSource, PageHeader, PanelSide, PrintingsFace, ScreenTitle, SuggestedBolt, SwipePanel,
+    BackArrow, CardGhost, DockButtonGhost, DockEye, DockFilter, FromRow, LastRow, MeldSource,
+    PageHeader, PanelSide, PrintingsFace, ScreenLoadFailed, ScreenTitle, SuggestedBolt, SwipePanel,
     TOAST_QUICK, open_on_shown_face, spawn_write_in_order, turn_face, use_details_eye, use_kept,
     use_kept_open, use_mounted, use_overlay_back, use_title_in_header,
 };
@@ -1340,7 +1340,7 @@ fn SwipeSelectBody(
                 } else if loading() || loading_more() {
                     CardGhost {}
                 } else if failed() {
-                    LoadFailed {
+                    ScreenLoadFailed {
                         message: if on_maybe { maybeboard::LOAD_FAILED } else { LOAD_FAILED },
                         on_retry: move |()| on_retry.call(()),
                     }

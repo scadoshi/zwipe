@@ -11,7 +11,7 @@ use components::icons::{self, BoltIcon, EyeIcon};
 use components::swipe_stack::{SwipeDock, use_swipe_control};
 use components::{
     ADD_LABELS, DeckDrawerSheet, DeckOpener, DockAction, DockButtonGhost, DockFilter, FromRow,
-    LoadFailed, Mounted, ToastOptions, Toasts, spawn_in_order, use_back_online, use_mounted,
+    Mounted, ScreenLoadFailed, ToastOptions, Toasts, spawn_in_order, use_back_online, use_mounted,
     use_toast,
 };
 use dioxus::prelude::*;
@@ -941,7 +941,7 @@ fn AddFor(deck_id: Uuid) -> Element {
                                 CardSkeleton { spans: end_spans }
                             }
                         } else if let Some(message) = load_failure {
-                            LoadFailed { message, on_retry: move |()| driver.dispatch(Action::Retry) }
+                            ScreenLoadFailed { message, on_retry: move |()| driver.dispatch(Action::Retry) }
                         } else {
                             CardSkeleton { note: ghost_note.map(str::to_owned), detail: ghost_detail.map(str::to_owned), on_clear }
                         }
@@ -962,7 +962,7 @@ fn AddFor(deck_id: Uuid) -> Element {
                             }
 
                         } else if let Some(message) = load_failure {
-                            LoadFailed { message, on_retry: move |()| driver.dispatch(Action::Retry) }
+                            ScreenLoadFailed { message, on_retry: move |()| driver.dispatch(Action::Retry) }
                         } else {
                             CardSkeleton { note: ghost_note.map(str::to_owned), detail: ghost_detail.map(str::to_owned), spans: end_spans, on_clear }
                         }

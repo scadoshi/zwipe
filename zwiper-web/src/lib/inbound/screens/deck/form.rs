@@ -6,7 +6,7 @@
 
 use components::icons::{CHECK, DockIcon};
 use components::{
-    DeckFields, DeckFormPickers, DeckFormSkeleton, LeaveCopy, LoadFailed, TOAST_NORMAL,
+    DeckFields, DeckFormPickers, DeckFormSkeleton, LeaveCopy, ScreenLoadFailed, TOAST_NORMAL,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -410,7 +410,7 @@ fn DeckForm(open: Open) -> Element {
                         DeckFields { model, name, on_action: dispatch, on_swipe: move |slot| swipe_open(swipes, slot).set(true) }
                     },
                     Status::Failed => rsx! {
-                        LoadFailed { message: deck_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
+                        ScreenLoadFailed { message: deck_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
                     },
                     Status::Loading => rsx! { DeckFormSkeleton {} },
                 }

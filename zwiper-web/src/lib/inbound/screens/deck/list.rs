@@ -12,7 +12,7 @@ use std::collections::HashSet;
 use components::deck_cursor::use_row_list_cursor;
 use components::icons::{DockIcon, PLUS};
 use components::{
-    CreateDeckButton, DeckGroups, DeckListControls, LoadFailed, TOAST_LONG, use_kept,
+    CreateDeckButton, DeckGroups, DeckListControls, ScreenLoadFailed, TOAST_LONG, use_kept,
     use_kept_scroll, use_title_in_header,
 };
 use dioxus::prelude::*;
@@ -210,7 +210,7 @@ pub fn DeckList() -> Element {
                         }
                     }
                     if errored {
-                        LoadFailed { message: deck_list::LOAD_FAILED, on_retry: move |()| decks.restart() }
+                        ScreenLoadFailed { message: deck_list::LOAD_FAILED, on_retry: move |()| decks.restart() }
                     } else if loading {
                         components::DeckListGhost {}
                     } else if !show_rows {

@@ -3655,6 +3655,30 @@ h1.changelog-title {
     padding: var(--space-4) 0;
 }
 
+/* A whole screen that couldn't load: its heading over a full-width Retry,
+   centered where an empty screen's title and button stand. */
+.screen-load-failed {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    align-self: center;
+    width: 100%;
+    margin-top: 3rem;
+    padding: 0 var(--space-4);
+    box-sizing: border-box;
+    text-align: center;
+}
+
+.screen-load-failed-title {
+    margin: 0 0 var(--space-5);
+    font-size: 1.3125rem;
+    font-weight: 700;
+}
+
+.screen-load-failed > .btn {
+    max-width: 22rem;
+}
+
 /* A list a filter emptied says so in plain muted text, not a chip. */
 .no-match-line {
     color: var(--text-subtle);
