@@ -14,3 +14,5 @@ pub(crate) mod more_buttons;
 pub(crate) mod skeletons;
 /// Full-screen "Zwipe select" command-zone swipe picker.
 pub(crate) mod swipe_select;
+/// The wrench in the deck page's docks and the Tune popup it opens.
+pub(crate) mod tune;

@@ -40,6 +40,7 @@ use super::components::budget_pick::BudgetPicks;
 use super::components::clone_deck_dialog::CloneDeckDialog;
 use super::components::deck_warnings::DeckWarnings;
 use super::components::more_buttons::{DeckDialogs, MoreButtons, use_deck_dialogs};
+use super::components::tune::{TuneDockPopup, TuneWrench, use_tune_dock};
 use super::export::ExportDeckDrawer;
 use super::import::ImportDeckDrawer;
 use super::missing_deck;
@@ -595,6 +596,8 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
         opener: use_context(),
         undo_store: use_context(),
     };
+    // The wrench in this dock and in the Cards' dock, and the popup either opens.
+    use_tune_dock(driver.authed);
     // First-deck tour: opens once per account when the model offers it on
     // the first Load; the header "?" reopens it on demand.
     let mut first_deck_hint_open = driver.hint_open;
@@ -928,6 +931,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                 div {
                     class: "action-dock action-dock-right content-enter-delayed",
                     "inert": profile_covered.then_some(""),
+                    TuneWrench {}
                     button {
                         class: "action-dock-btn",
                         "aria-label": deck_view::EDIT,
@@ -973,6 +977,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                     },
                 }
                 ExportDeckDrawer { deck_id, open: driver.export_open }
+                TuneDockPopup { deck_id }
             }
 
             DeckTargetsDrawer { editor: targets_editor, bars: target_bars.unwrap_or_default() }

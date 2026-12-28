@@ -64,6 +64,7 @@ use crate::inbound::components::telemetry::vocabulary::{DeckScreen, Screen, comp
 use crate::inbound::components::ui_toast;
 use crate::inbound::router::Router;
 use crate::inbound::screens::deck::components::budget_pick::BudgetPicks;
+use crate::inbound::screens::deck::components::tune::TuneWrench;
 use crate::inbound::screens::deck::missing_deck;
 use crate::inbound::screens::deck::view::{DeckMenu, HeldDeck, OpenOnCards};
 use crate::inbound::screens::oracle_tag_examples::OracleTagExamples;
@@ -1706,6 +1707,7 @@ pub fn View(deck_id: Uuid) -> Element {
             // edit, then the build loop: add and remove,
             // the filter and undo.
             div { class: "action-dock action-dock-right",
+                TuneWrench {}
                 DockAction {
                     label: deck_view::EDIT,
                     icon: icons::PENCIL,
