@@ -563,6 +563,12 @@ const FILTER_ROWS: &[Row] = &[
 
 const BASE_ROWS: &[Row] = &[
     (
+        "@media (hover: hover) {\n    .tag-field:hover",
+        ".tag-field:hover {",
+        Want::Has("var(--gray-rest)"),
+        "Edit and Create deck's Deck tags and Oracle tags boxes lighten under a mouse",
+    ),
+    (
         "",
         ".app-nav-logout {",
         Want::Has("background: none;"),

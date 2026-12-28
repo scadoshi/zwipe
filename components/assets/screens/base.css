@@ -794,6 +794,14 @@ button {
     border: 1px solid var(--ink-text-muted, var(--text-muted));
     border-radius: var(--chip-radius);
     cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+/* Under a mouse the whole field lightens, as other clickable things do. */
+@media (hover: hover) {
+    .tag-field:hover {
+        background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
+    }
 }
 
 /* The skeleton's shapes: a section's heading bar on the line its h2 takes, from the column's
