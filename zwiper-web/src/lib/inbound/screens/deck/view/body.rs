@@ -197,8 +197,8 @@ pub(crate) fn DeckPageBody(
         |loaded| loaded.then(|| listed_ids.read().clone())
     ));
     use_stack_details_sync(details.reveal, details.details_open, known_ids);
-    // The featured cards with their image bytes in hand. The row stays unseen until every card
-    // reports in, or the wait runs out, then deals.
+    // The featured cards with their image bytes in hand. Gray cards hold their places until
+    // every card reports in, or the wait runs out, then they deal.
     let mut featured_loaded = use_signal(|| 0usize);
     let mut featured_timed_out = use_signal(|| false);
     use_future(move || async move {

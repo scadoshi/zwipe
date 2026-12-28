@@ -489,6 +489,18 @@ const MAGIC_ROWS: &[Row] = &[
         "reduced motion: a loading image's ghost holds still",
     ),
     (
+        MOTION_OK,
+        ".deck-head-deal:not(.dealt) .deck-head-card::before",
+        Want::Has("background-color: color-mix(in srgb, var(--text-primary) 10%, transparent);"),
+        "a featured card's place keeps its gray until the card has dealt in, never empty while its image loads",
+    ),
+    (
+        MOTION_OK,
+        ".deck-head-deal:not(.dealt) .deck-head-card::before",
+        Want::Has("aspect-ratio: 488 / 680;"),
+        "a featured card's gray is the card's own box",
+    ),
+    (
         "",
         ".card-list-results > .card-list-dealt",
         Want::Has(
