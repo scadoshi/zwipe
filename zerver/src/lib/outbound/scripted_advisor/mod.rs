@@ -1,5 +1,7 @@
 //! A [`DeckAdvisor`] that answers from a script and calls no model, for tests.
 
+pub mod dev;
+
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex, PoisonError};
 

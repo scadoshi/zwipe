@@ -6,13 +6,14 @@ use tracing_appender::rolling::{RollingFileAppender, Rotation};
 use tracing_subscriber::EnvFilter;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
-use zwipe::config::Config;
+use zwipe::config::{Config, ScriptedState};
 use zwipe::domain::tune::models::Limits;
 use zwipe::domain::tune::ports::DeckAdvisor;
 use zwipe::domain::{auth, card, deck, health, metrics, outreach, tune, user};
 use zwipe::inbound::http::{HttpServer, HttpServerConfig};
 use zwipe::outbound::anthropic::Anthropic;
 use zwipe::outbound::resend::Resend;
+use zwipe::outbound::scripted_advisor::dev::DevAdvisor;
 use zwipe::outbound::sqlx::postgres::{Jit, Postgres};
 use zwipe_core::domain::logo;
 
@@ -85,22 +86,35 @@ async fn run() -> anyhow::Result<()> {
     }
     let outreach_service = outreach::services::Service::new(db.clone(), config.unsubscribe_secret);
     let advisor: Option<Arc<dyn DeckAdvisor>> =
-        if let Some(api_key) = &config.tune.anthropic_api_key {
-            Some(Arc::new(Anthropic::new(
+        match (&config.tune.anthropic_api_key, config.tune.scripted) {
+            (Some(api_key), _) => Some(Arc::new(Anthropic::new(
                 api_key.clone(),
                 config.tune.model.clone(),
-            )))
-        } else {
-            tracing::info!("ANTHROPIC_API_KEY is unset: Tune is off");
-            None
+            ))),
+            (None, Some(state)) => {
+                tracing::warn!(?state, "TUNE_ADVISOR=scripted: Tune answers from a script");
+                Some(Arc::new(DevAdvisor::new(state)))
+            }
+            (None, None) => {
+                tracing::info!("ANTHROPIC_API_KEY is unset: Tune is off");
+                None
+            }
         };
+    // The two scripted states the advisor can't cause are limits that are already used up.
+    let tune_limits = match config.tune.scripted {
+        Some(ScriptedState::NoRunsLeft) => Limits::new(0, config.tune.monthly_usd),
+        Some(ScriptedState::Paused) => Limits::new(config.tune.daily_runs, 0),
+        Some(ScriptedState::Cuts | ScriptedState::ZeroCuts | ScriptedState::Failed) | None => {
+            Limits::new(config.tune.daily_runs, config.tune.monthly_usd)
+        }
+    };
     let tune_service = tune::services::Service::new(
         db.clone(),
         deck_service.clone(),
         db.clone(),
         advisor,
         config.tune.model,
-        Limits::new(config.tune.daily_runs, config.tune.monthly_usd),
+        tune_limits,
     );
     let server_config = HttpServerConfig {
         bind_address: &config.bind_address,

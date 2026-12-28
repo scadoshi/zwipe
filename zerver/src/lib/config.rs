@@ -114,6 +114,43 @@ const TUNE_MONTHLY_USD_KEY: &str = "TUNE_MONTHLY_USD";
 /// Default monthly Tune cap, in whole US dollars.
 const TUNE_MONTHLY_USD_DEFAULT: u32 = 50;
 
+/// Environment variable key for which advisor Tune asks. Unset, it is the real model.
+const TUNE_ADVISOR_KEY: &str = "TUNE_ADVISOR";
+
+/// The one value `TUNE_ADVISOR` takes: the scripted advisor, for local work.
+const TUNE_ADVISOR_SCRIPTED: &str = "scripted";
+
+/// Environment variable key for the state the scripted advisor shows.
+const TUNE_SCRIPTED_STATE_KEY: &str = "TUNE_SCRIPTED_STATE";
+
+/// What the scripted advisor makes every request for cuts end in, so each screen can be seen
+/// without a model.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ScriptedState {
+    /// A few of the deck's own cards as cuts.
+    #[default]
+    Cuts,
+    /// A finished run that found nothing to cut.
+    ZeroCuts,
+    /// A run that fails.
+    Failed,
+    /// The account has used today's runs.
+    NoRunsLeft,
+    /// The month's spend has reached its cap.
+    Paused,
+}
+
+impl ScriptedState {
+    /// Every state with the name `TUNE_SCRIPTED_STATE` takes for it.
+    const NAMES: [(&'static str, Self); 5] = [
+        ("cuts", Self::Cuts),
+        ("zero_cuts", Self::ZeroCuts),
+        ("failed", Self::Failed),
+        ("no_runs_left", Self::NoRunsLeft),
+        ("paused", Self::Paused),
+    ];
+}
+
 /// Tune's settings. Edit `.env` and restart; no deploy.
 #[derive(Clone, PartialEq, Eq)]
 pub struct TuneConfig {
@@ -128,6 +165,10 @@ pub struct TuneConfig {
     /// What every account's runs together may cost per UTC month, in whole US dollars
     /// (`TUNE_MONTHLY_USD`). Past it Tune is paused until next month. Defaults to 50.
     pub monthly_usd: u32,
+    /// The scripted advisor's state when `TUNE_ADVISOR=scripted` (`TUNE_SCRIPTED_STATE`,
+    /// default `cuts`), and `None` when Tune asks the real model. Local work only: a release
+    /// build refuses it, and so does a server that also has an API key.
+    pub scripted: Option<ScriptedState>,
 }
 
 /// Redacted: the API key is a secret.
@@ -141,6 +182,7 @@ impl std::fmt::Debug for TuneConfig {
             .field("model", &self.model)
             .field("daily_runs", &self.daily_runs)
             .field("monthly_usd", &self.monthly_usd)
+            .field("scripted", &self.scripted)
             .finish()
     }
 }
@@ -151,25 +193,64 @@ impl TuneConfig {
     /// # Errors
     ///
     /// Returns an error if `TUNE_DAILY_RUNS` or `TUNE_MONTHLY_USD` is set to anything but a
-    /// whole number.
+    /// whole number, if `TUNE_ADVISOR` or `TUNE_SCRIPTED_STATE` holds a value it doesn't take,
+    /// or if `TUNE_ADVISOR=scripted` is set in a release build or beside `ANTHROPIC_API_KEY`.
     pub fn from_vars(var: impl Fn(&str) -> Option<String>) -> anyhow::Result<Self> {
-        let whole = |key: &str, default: u32| match var(key) {
+        Self::from_vars_in(var, cfg!(debug_assertions))
+    }
+
+    /// [`Self::from_vars`] for a build that is a debug build or not, as `debug_build` says.
+    fn from_vars_in(
+        var: impl Fn(&str) -> Option<String>,
+        debug_build: bool,
+    ) -> anyhow::Result<Self> {
+        let set = |key: &str| {
+            var(key)
+                .map(|value| value.trim().to_owned())
+                .filter(|value| !value.is_empty())
+        };
+        let whole = |key: &str, default: u32| match set(key) {
             Some(raw) => raw
-                .trim()
                 .parse::<u32>()
                 .with_context(|| format!("invalid {key}: {raw:?} (expected a whole number)")),
             None => Ok(default),
         };
+        let anthropic_api_key = set(ANTHROPIC_API_KEY_KEY);
+        let scripted = match set(TUNE_ADVISOR_KEY) {
+            None => None,
+            Some(advisor) if advisor == TUNE_ADVISOR_SCRIPTED => {
+                anyhow::ensure!(
+                    debug_build,
+                    "{TUNE_ADVISOR_KEY}={TUNE_ADVISOR_SCRIPTED} is for local work: a release build refuses it"
+                );
+                anyhow::ensure!(
+                    anthropic_api_key.is_none(),
+                    "{TUNE_ADVISOR_KEY}={TUNE_ADVISOR_SCRIPTED} and {ANTHROPIC_API_KEY_KEY} are both set: unset one"
+                );
+                let state = match set(TUNE_SCRIPTED_STATE_KEY) {
+                    None => ScriptedState::default(),
+                    Some(name) => ScriptedState::NAMES
+                        .into_iter()
+                        .find(|(known, _)| *known == name)
+                        .map(|(_, state)| state)
+                        .with_context(|| {
+                            format!(
+                                "invalid {TUNE_SCRIPTED_STATE_KEY}: {name:?} (expected cuts, zero_cuts, failed, no_runs_left or paused)"
+                            )
+                        })?,
+                };
+                Some(state)
+            }
+            Some(other) => anyhow::bail!(
+                "invalid {TUNE_ADVISOR_KEY}: {other:?} (expected {TUNE_ADVISOR_SCRIPTED}, or unset for the real model)"
+            ),
+        };
         Ok(Self {
-            anthropic_api_key: var(ANTHROPIC_API_KEY_KEY)
-                .map(|key| key.trim().to_owned())
-                .filter(|key| !key.is_empty()),
-            model: var(TUNE_MODEL_KEY)
-                .map(|model| model.trim().to_owned())
-                .filter(|model| !model.is_empty())
-                .unwrap_or_else(|| TUNE_MODEL_DEFAULT.to_owned()),
+            anthropic_api_key,
+            model: set(TUNE_MODEL_KEY).unwrap_or_else(|| TUNE_MODEL_DEFAULT.to_owned()),
             daily_runs: whole(TUNE_DAILY_RUNS_KEY, TUNE_DAILY_RUNS_DEFAULT)?,
             monthly_usd: whole(TUNE_MONTHLY_USD_KEY, TUNE_MONTHLY_USD_DEFAULT)?,
+            scripted,
         })
     }
 }
@@ -723,5 +804,52 @@ mod tests {
 
         let err = TuneConfig::from_vars(vars(&[("TUNE_DAILY_RUNS", "three")])).unwrap_err();
         assert!(err.to_string().contains("TUNE_DAILY_RUNS"), "{err}");
+    }
+
+    #[test]
+    fn the_scripted_advisor_is_for_debug_builds_with_no_key() {
+        let scripted = |pairs: &[(&str, &str)], debug_build: bool| {
+            TuneConfig::from_vars_in(vars(pairs), debug_build).map(|tune| tune.scripted)
+        };
+        assert_eq!(scripted(&[], true).unwrap(), None);
+        assert_eq!(
+            scripted(&[("TUNE_ADVISOR", "scripted")], true).unwrap(),
+            Some(ScriptedState::Cuts)
+        );
+        for (name, state) in ScriptedState::NAMES {
+            let pairs = [("TUNE_ADVISOR", "scripted"), ("TUNE_SCRIPTED_STATE", name)];
+            assert_eq!(scripted(&pairs, true).unwrap(), Some(state), "{name}");
+        }
+        assert_eq!(
+            scripted(&[("TUNE_SCRIPTED_STATE", "paused")], true).unwrap(),
+            None,
+            "a state alone turns nothing on"
+        );
+
+        let refused = [
+            (vec![("TUNE_ADVISOR", "scripted")], false, "release build"),
+            (
+                vec![
+                    ("TUNE_ADVISOR", "scripted"),
+                    ("ANTHROPIC_API_KEY", "not-a-real-key"),
+                ],
+                true,
+                "both set",
+            ),
+            (vec![("TUNE_ADVISOR", "fake")], true, "invalid TUNE_ADVISOR"),
+            (
+                vec![
+                    ("TUNE_ADVISOR", "scripted"),
+                    ("TUNE_SCRIPTED_STATE", "broken"),
+                ],
+                true,
+                "invalid TUNE_SCRIPTED_STATE",
+            ),
+        ];
+        for (pairs, debug_build, expected) in refused {
+            let err = scripted(&pairs, debug_build).unwrap_err().to_string();
+            assert!(err.contains(expected), "{err}");
+            assert!(!err.contains("not-a-real-key"), "{err}");
+        }
     }
 }
