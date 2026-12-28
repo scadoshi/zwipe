@@ -7,7 +7,7 @@ use zwipe_ui::account::Password;
 use zwipe_ui::text::sentence_case;
 use zwipe_ui::write_repeat::{self, FormAnswer, FormNote, FormRepeat};
 
-use crate::components::{OpenApp, Outcome, OutcomeStage, PageMeta};
+use crate::components::{AppFailed, OpenApp, Outcome, OutcomeStage, PAGE_LOAD_FAILED, PageMeta};
 use crate::{Nav, api};
 
 #[derive(Clone, PartialEq)]
@@ -203,6 +203,7 @@ pub fn Reset(token: String) -> Element {
                     }
                 },
                 ResetState::Form | ResetState::Loading | ResetState::Error(_) => rsx! {
+                    AppFailed { message: PAGE_LOAD_FAILED }
                     Outcome { title: "Reset password",
                         form { id: "reset-form", class: "reset-form", onsubmit: on_submit,
                             div { class: "form-group",

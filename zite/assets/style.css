@@ -1943,6 +1943,38 @@ nav > .zite-nav-back .app-nav-back-icon {
     display: none;
 }
 
+/* A page that is nothing without the app keeps the failed screen just before what the screen
+   replaces, shown once the app's script or wasm couldn't load. */
+.zite-app-failed {
+    display: none;
+}
+
+.app-failed .zite-app-failed {
+    display: block;
+}
+
+.app-failed .zite-app-failed + * {
+    display: none;
+}
+
+/* The page's own padding is room enough, and the account links' pane has its top too. */
+.zite-app-failed > .screen-load-failed {
+    padding: 0;
+}
+
+/* Where the heading needs two lines they share its words evenly. */
+.zite-app-failed .screen-load-failed-title {
+    text-wrap: balance;
+}
+
+.auth-pane .screen-load-failed {
+    margin-top: 0;
+}
+
+.auth-pane .screen-load-failed > .btn {
+    margin-bottom: 0;
+}
+
 /* The app's script or wasm couldn't load: the failed screen takes the gray card's place, and the
    title's shape, which stands for a name that isn't coming, goes too. */
 .zite-swipe-failed {

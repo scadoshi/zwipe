@@ -29,7 +29,7 @@ use crate::catalog::{SiteCatalog, use_set_chips};
 use crate::components::browse_swipe::{BrowseSwipe, BrowseView};
 use crate::components::card_grid::{CardGridHost, CardGridKeys, use_card_grid};
 use crate::components::card_sources::{use_card_stats_source, use_meld_source};
-use crate::components::{DeckPageStyle, PageMeta, ScreenStyle, use_tag_browser};
+use crate::components::{AppFailed, DeckPageStyle, PageMeta, ScreenStyle, use_tag_browser};
 use crate::{EscBack, Footer, Hydrated, Nav, Route, api};
 
 /// The browser tab's title before the page knows its set, the served page's too: the site's name
@@ -158,6 +158,9 @@ pub fn Sets() -> Element {
         main { id: "content", class: "page zite-sets content-enter",
             div { class: "zite-screen",
                 ScreenTitle { title: set_list::TITLE.to_owned(), on_hint }
+                if matches!(body, set_list::Body::Loading) {
+                    AppFailed { message: set_list::LOAD_FAILED }
+                }
                 SetList {
                     body,
                     class: "zite-set-list",

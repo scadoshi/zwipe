@@ -3,7 +3,7 @@ use dioxus::prelude::*;
 use zwipe_client::ClientError;
 use zwipe_ui::write_repeat;
 
-use crate::components::{OpenApp, Outcome, OutcomeGhost, PageMeta};
+use crate::components::{AppFailed, OpenApp, Outcome, OutcomeGhost, PAGE_LOAD_FAILED, PageMeta};
 use crate::{Footer, Nav, api};
 
 /// Why a verification didn't go through, and what the page says about it.
@@ -65,7 +65,10 @@ pub fn Verify(token: String) -> Element {
         Nav {}
         main { id: "content", class: "page content-enter",
             match &*result.read() {
-                None => rsx! { OutcomeGhost { label: "Verifying" } },
+                None => rsx! {
+                    AppFailed { message: PAGE_LOAD_FAILED }
+                    OutcomeGhost { label: "Verifying" }
+                },
                 Some(Ok(())) => rsx! {
                     Outcome { title: "Email verified",
                         actions: rsx! { OpenApp { label: "Open the app" } },

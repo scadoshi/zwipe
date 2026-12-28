@@ -18,8 +18,9 @@
              marked `swipe-link` until the app opens swipe mode, and `placed`,
              which leaves the page's entrance out.
              The app's own script or wasm failing to load marks the root
-             `app-failed`, and a set's page, swipe link or not, then says so
-             with a Retry that reloads the page. Only the browser's own word
+             `app-failed`, and a page that is nothing without the app (a set's,
+             swipe link or not, Sets, and the account links) then says so with
+             a Retry that reloads the page. Only the browser's own word
              that one failed counts, never a wait, so a slow load keeps its
              gray shapes. -->
         <script>
@@ -37,7 +38,7 @@
                 }, true);
                 addEventListener("unhandledrejection", failed);
                 document.addEventListener("click", function (e) {
-                    if (root.classList.contains("app-failed") && e.target.closest(".zite-swipe-failed button")) location.reload();
+                    if (root.classList.contains("app-failed") && (e.target.closest(".zite-swipe-failed button") || e.target.closest(".zite-app-failed button"))) location.reload();
                 });
                 setTimeout(function () {
                     if (root.classList.contains("hydrated")) return;
