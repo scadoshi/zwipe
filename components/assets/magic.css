@@ -3592,6 +3592,26 @@ h1.changelog-title {
     margin-left: calc(var(--space-4) - var(--space-3));
 }
 
+/* Under 370px the heading's one-line width would push the later button off
+   the screen, so the row keeps to its column and the heading wraps. It holds the
+   heading's two lines at every turn, so stepping moves nothing under it. */
+@media (max-width: 369.98px) {
+    :has(> .stepper-btn):has(> .chart-label) {
+        align-self: stretch;
+        min-height: 3.2rem;
+    }
+
+    .stepper-btn:has(~ .chart-label),
+    .chart-label ~ .stepper-btn {
+        flex: none;
+    }
+
+    .stepper-btn ~ .chart-label {
+        flex: 1 1 0;
+        min-width: 0 !important;
+    }
+}
+
 /* A color chart sits in by the full amount itself. */
 :is(.color-chart, :has(> .stepper-btn)) > .chart-label {
     margin-left: 0;
