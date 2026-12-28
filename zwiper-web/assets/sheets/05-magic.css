@@ -503,21 +503,6 @@
     }
 }
 
-/* Inside a grid of chart rows: the fold and its inner span the row grid and
-   share its columns, so the folded rows line up with the shown ones and size
-   the chip column while shut. */
-.chart-fold.subgrid {
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-}
-
-.chart-fold.subgrid > .chart-fold-inner {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: subgrid;
-    align-items: center;
-}
-
 /* ---- Horizontal bar rows (.chart-rows) ----
    Every chart of horizontal bars is one grid of rows: a label column as wide
    as the chart's own widest label, the bar, and a count column as wide as
@@ -3781,6 +3766,21 @@ h1.changelog-title {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
+}
+
+.tag-counts .chip-count {
+    color: var(--ink-text-muted, var(--text-muted));
+    font-variant-numeric: tabular-nums;
+}
+
+.tag-counts .chip.selected .chip-count {
+    color: inherit;
+}
+
+/* The tags behind Show more, clear of the ones before them, with room under
+   the last row for its shadow. */
+.tag-counts-rest {
+    padding: var(--space-2) 0 var(--space-1);
 }
 
 .chart-title {

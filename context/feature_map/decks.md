@@ -144,13 +144,13 @@ Routes: web `/decks/:deck_id` with `?view=profile` or `?view=cards` (`/decks/:de
 | deck.dock.layout | The docks | From 1200px two docks: Edit, then Add, Remove, Filter, Undo. Under 1200px and in the app: the Profile shows Edit alone, the Cards layer shows Edit, Add, Remove, Filter, Undo | both | - |
 | deck.layer.back | Back arrow over the Cards layer | Leaves the deck, as the page's own back does | phone | - |
 | deck.layer.hint | `?` in the Cards layer's title | Opens the "Browsing your deck" hint | phone | - |
-| deck.fold | A stat fold's head: Targets, Mana, Distributions, Draw odds, Budget, Tags, Warnings | Opens or shuts the panel; kept when coming back | both | - |
+| deck.fold | A stat fold's head: Targets, Mana, Cards, Budget, Tags, Warnings | Opens or shuts the panel; kept when coming back | both | - |
 | deck.targets.edit | The pencil beside Targets, on your own deck | Opens the Card targets drawer over the page; its check saves the changed targets and closes it | both | writes |
-| deck.stats.hint | `?` beside a chart's label (Mana curve, Colors, Mana cost fulfillment, Types, Card roles, Oracle tags, Draw odds) | Opens that chart's hint | both | - |
-| deck.stats.role | A role chip in the Card roles chart | Opens that role's Oracle tags under its row, one role at a time | both | - |
-| deck.stats.tag | An Oracle tag chip in a chart | Shows the tag's description and Examples, which opens its example cards | both | - |
-| deck.stats.see-more | Show more / Show less under a chart | Shows the rows past the first six, or folds them again | both | - |
-| deck.stats.draw-odds | Earlier turn and Later turn buttons | Step the Draw odds turn from the opening hand on; `←` and `→` step it while one has focus | both | - |
+| deck.stats.hint | `?` beside a chart's label (Mana curve, Colors, Types, Card roles, Oracle tags) | Opens that chart's hint | both | - |
+| deck.stats.role | A role chip under Card roles | Opens that role's Oracle tags under its row, one role at a time | both | - |
+| deck.stats.tag | An Oracle tag chip with its count, or one under an opened role | Shows the tag's description and Examples, which opens its example cards | both | - |
+| deck.stats.see-more | Show more / Show less under Oracle tags | Shows the tags past the first eight, or folds them again | both | - |
+| deck.stats.draw-odds | Earlier turn and Later turn buttons over Card roles | Step the turn the odds are for from the opening hand on; `←` and `→` step it while one has focus | both | - |
 | deck.budget.currency | USD, EUR, TIX chips on Budget's head | Shows Total price and Average card price in that currency; starts on the deck's budget currency, not saved | both | - |
 | deck.warnings.fix-quantity | Fix to N | Sets the card's copies to N ("Quantity set to N"); goes on Undo | both | writes |
 | deck.warnings.remove | Remove | Takes the card out of the deck ("Card removed"); goes on Undo | both | writes |

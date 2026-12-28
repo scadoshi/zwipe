@@ -6,7 +6,7 @@
 //! import path, and adds what needs `zwipe-core`: [`CardDetails`], [`CardRow`] and the `CardListFold` that holds a list of them, with Show more ([`ListMore`]) and its [`MoreGhostRows`],
 //! [`CardRoleChips`], [`RoleTags`], [`OtagDef`], [`KeywordChips`],
 //! [`OracleText`], [`FlippableCardImage`], [`ChangelogFilters`] and
-//! [`ChangelogReleases`], the deck charts ([`BarChart`], [`DeckCharts`], [`DeckColors`], [`TypesLine`], [`ManaCurve`],
+//! [`ChangelogReleases`], the deck charts ([`BarChart`], [`TagCounts`], [`DeckColors`], [`TypesLine`], [`ManaCurve`],
 //! [`RoleOdds`], [`ChartLabel`], with [`Fold`] and [`SeeMore`] behind their
 //! long rows), the [`ColorBars`], the deck page the sites share ([`DeckPage`],
 //! [`DeckHead`], [`FeaturedCard`], [`DeckControls`], [`DeckBand`],
@@ -211,6 +211,7 @@ mod swipe_labels;
 mod swipe_lean;
 mod swipe_panel;
 pub mod swipe_stack;
+mod tag_counts;
 mod tag_selector;
 mod target_bars;
 #[cfg(test)]
@@ -270,7 +271,7 @@ pub use changelog::{
     Changelog, ChangelogCollapseAll, ChangelogFilters, ChangelogReleases,
     Filter as ChangelogFilter, Revealed as ChangelogRevealed,
 };
-pub use charts::{Bar, BarChart, BarOrientation, ChartLabel, DeckCharts, LabelCase, ManaCurve};
+pub use charts::{Bar, BarChart, ChartLabel, LabelCase, ManaCurve};
 pub use chip_ghost::{ChipGhost, ChipGhostItem, ChipRowGhost, IconButtonGhost};
 pub use chip_table::{ChipTable, ChipTableGhost, ChipTableGhostRow, ChipTableRow};
 pub use clear_x::ClearX;
@@ -455,6 +456,7 @@ pub use swipe_labels::{
 };
 pub use swipe_lean::{Lean, SwipeArrows};
 pub use swipe_panel::{PanelSide, SwipePanel};
+pub use tag_counts::TagCounts;
 pub use tag_selector::{PickOrder, TagChoice, TagSearch, TagSelector};
 pub use target_bars::Targets;
 pub use theme::{foil_effect_class, game_colors_class, theme_from_settings};

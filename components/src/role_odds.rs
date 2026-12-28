@@ -2,8 +2,6 @@
 //! of drawing one by a turn, which the stepper over the rows picks from the opening hand on. A
 //! role's name opens its Oracle tags under its row.
 
-use std::collections::BTreeMap;
-
 use dioxus::prelude::*;
 use zwipe_core::domain::card::card_role;
 use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
@@ -154,7 +152,7 @@ pub fn RoleOdds(
                         }
                         span { class: "chart-row-count", "{pct}%" }
                     }
-                    div { key: "{index} tags", class: if open { "keyword-reveal open" } else { "keyword-reveal" },
+                    div { class: if open { "keyword-reveal open" } else { "keyword-reveal" },
                         div { class: "keyword-reveal-inner",
                             if let Some((role, tags)) = role.zip(tags) {
                                 RoleTags {

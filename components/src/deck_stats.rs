@@ -16,7 +16,7 @@ use zwipe_ui::deck::view::StatsProfile;
 
 use crate::deck_charts_ghost::{CardsBodyGhost, ManaBodyGhost};
 use crate::target_bars::{EditTargetsButton, TargetBars, TargetBarsGhost, Targets};
-use crate::{Chip, DeckCharts, DeckColors, ManaCurve, RoleOdds, TypesLine};
+use crate::{Chip, DeckColors, ManaCurve, RoleOdds, TagCounts, TypesLine};
 
 /// What a stat panel's `?` explains.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -231,11 +231,11 @@ pub fn CardsBody(
                 describe_tag,
                 on_examples,
             }
-            DeckCharts {
-                oracle_tag_bars: metrics.oracle_tag_bars(),
+            TagCounts {
+                counts: metrics.oracle_tag_counts.clone(),
                 describe_tag,
                 on_examples,
-                oracle_tag_hint: hint(StatTopic::OracleTagChart),
+                hint: hint(StatTopic::OracleTagChart),
             }
         }
     }

@@ -334,19 +334,6 @@ impl DeckMetrics {
             .collect()
     }
 
-    /// Chart-ready oracle tag distribution: `(slug, count, width pct)`,
-    /// `None` when no mainboard card carries a tag.
-    #[must_use]
-    pub fn oracle_tag_bars(&self) -> Option<Vec<(String, usize, u32)>> {
-        let max = self.oracle_tag_counts.iter().map(|(_, c)| *c).max()?;
-        Some(
-            self.oracle_tag_counts
-                .iter()
-                .map(|(slug, count)| (slug.clone(), *count, Self::bar_pct(*count, max)))
-                .collect(),
-        )
-    }
-
     /// The groups a draw's odds are shown for, `rows` of them at most, with the library's size:
     /// the lands, `None`, then each card role by its short name, the largest first. The library
     /// is the mainboard (the commander sits in the command zone, not the library).
@@ -1202,22 +1189,12 @@ mod tests {
             ],
             "copies first, then the slug breaks a tie"
         );
-        assert_eq!(
-            metrics.oracle_tag_bars(),
-            Some(vec![
-                ("burn-creature".to_string(), 4, 100),
-                ("destroy-creature".to_string(), 2, 50),
-                ("exile-creature".to_string(), 1, 25),
-                ("mana-rock".to_string(), 1, 25),
-            ])
-        );
     }
 
     #[test]
     fn oracle_tags_absent_without_tagged_cards() {
         let metrics = DeckMetrics::from_entries(&[make_entry("Forest", 1)]);
         assert_eq!(metrics.oracle_tag_counts, Vec::<(String, usize)>::new());
-        assert_eq!(metrics.oracle_tag_bars(), None);
     }
 
     #[test]

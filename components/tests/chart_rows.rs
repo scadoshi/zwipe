@@ -10,7 +10,7 @@ mod sheet_rows;
 use std::fs;
 use std::path::Path;
 
-use components::{Bar, BarChart, BarOrientation, ColorBars, ColorBarsGhost, RoleOdds};
+use components::{ColorBars, ColorBarsGhost, RoleOdds};
 use dioxus::prelude::*;
 use sheet_rows::{Row, Want};
 use zwipe_core::domain::card::scryfall_data::colors::Color;
@@ -150,18 +150,6 @@ fn no_host_forces_a_label_or_count_width() {
 fn charts() -> String {
     let mut dom = VirtualDom::new(|| {
         rsx! {
-            BarChart { bars: vec![Bar::new("creature", 30, 100)], orientation: BarOrientation::Horizontal }
-            BarChart {
-                bars: (0..8).map(|n| Bar::new(format!("type {n}"), 3, 40)).collect::<Vec<_>>(),
-                orientation: BarOrientation::Horizontal,
-                count_suffix: "%",
-                fold: true,
-            }
-            BarChart {
-                bars: vec![Bar::new("ramp", 10, 100)],
-                orientation: BarOrientation::Horizontal,
-                on_bar: Callback::new(|_: String| {}),
-            }
             RoleOdds { metrics: DeckMetrics { land_count: 36, card_role_counts: vec![("ramp", 10)], ..DeckMetrics::from_entries(&[]) } }
             ColorBars { bars: vec![ColorBar { color: Some(Color::Green), count: 12, pct: 100 }] }
             ColorBarsGhost {}

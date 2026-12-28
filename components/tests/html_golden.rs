@@ -14,9 +14,9 @@ use std::fs;
 use std::path::PathBuf;
 
 use components::{
-    Bar, BarChart, BarOrientation, CardEditButtons, CardStack, ChangelogCollapseAll,
-    ChangelogFilter, ChangelogFilters, ChangelogReleases, ColorBars, DeckCharts, DeckFacts,
-    DeckHead, FlippableCardImage, IdentityPips, LabelCase, Pressable, StackCard, use_collapse_set,
+    Bar, BarChart, CardEditButtons, CardStack, ChangelogCollapseAll, ChangelogFilter,
+    ChangelogFilters, ChangelogReleases, ColorBars, DeckFacts, DeckHead, FlippableCardImage,
+    IdentityPips, Pressable, StackCard, use_collapse_set,
 };
 use dioxus::dioxus_core::NoOpMutations;
 use dioxus::prelude::*;
@@ -203,93 +203,6 @@ fn bar_chart_vertical() {
                 hint: rsx! {
                     button { "?" }
                 },
-            }
-        }),
-    );
-}
-
-#[test]
-fn bar_chart_vertical_tappable() {
-    golden(
-        "bar_chart_vertical_tappable",
-        &render(|| {
-            rsx! {
-                BarChart {
-                    bars: bars(),
-                    on_bar: Callback::new(|_: String| {}),
-                    selected: "Passed",
-                }
-            }
-        }),
-    );
-}
-
-#[test]
-fn bar_chart_rows_with_suffix() {
-    golden(
-        "bar_chart_rows",
-        &dioxus_ssr::render_element(rsx! {
-            BarChart {
-                label: "Keep rate",
-                bars: bars(),
-                orientation: BarOrientation::Horizontal,
-                count_suffix: "%",
-            }
-        }),
-    );
-}
-
-#[test]
-fn bar_chart_chip_rows() {
-    golden(
-        "bar_chart_chip_rows",
-        &render(|| {
-            let bars = vec![
-                Bar {
-                    key: "card-draw".to_string(),
-                    label: "draw".to_string(),
-                    count: 9,
-                    pct: 100,
-                    revealable: true,
-                    tone: None,
-                },
-                Bar::new("ramp", 4, 44),
-                Bar::new("lands", 2, 22).with_no_reveal(),
-            ];
-            rsx! {
-                BarChart {
-                    label: "Roles",
-                    bars,
-                    orientation: BarOrientation::Horizontal,
-                    label_case: LabelCase::AsIs,
-                    on_bar: Callback::new(|_: String| {}),
-                    selected: "card-draw",
-                    reveal: Callback::new(|key: String| rsx! {
-                        span { "Tags for {key}" }
-                    }),
-                }
-            }
-        }),
-    );
-}
-
-/// Seven Oracle tags: six show and one folds behind Show more.
-#[test]
-fn deck_charts_fold_past_six_rows() {
-    golden(
-        "deck_charts_folded",
-        &render(|| {
-            let tags = vec![
-                ("mana-rock".to_string(), 9, 100),
-                ("cantrip".to_string(), 6, 67),
-                ("destroy-creature".to_string(), 4, 44),
-                ("exile-creature".to_string(), 2, 22),
-                ("counterspell".to_string(), 2, 22),
-                ("wrath".to_string(), 1, 11),
-                ("bounce".to_string(), 1, 11),
-            ];
-            rsx! {
-                DeckCharts { oracle_tag_bars: tags }
             }
         }),
     );
