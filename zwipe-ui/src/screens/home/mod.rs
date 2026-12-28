@@ -480,6 +480,22 @@ const KEPT_ALL: &str = "all";
 /// A [`KeptSections::line`]'s word for the counts and This week alone.
 const KEPT_ACTIVITY: &str = "activity";
 
+/// How many rows a user's Recent decks last stood, with the user they are for, as one line for a client's store.
+#[must_use]
+pub fn deck_rows_line(user: Uuid, rows: usize) -> String {
+    format!("{user}|{rows}")
+}
+
+/// The rows a [`deck_rows_line`] holds for `user`, or `None` when it is another user's, is not one, or counts more than Recent decks draws.
+#[must_use]
+pub fn deck_rows_from_line(line: &str, user: Uuid) -> Option<usize> {
+    let (owner, rows) = line.split_once('|')?;
+    if owner != user.to_string() {
+        return None;
+    }
+    rows.parse().ok().filter(|rows| *rows <= LATEST_DECKS)
+}
+
 /// What the client holds as Home opens, from its caches above the screens.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Cached {
@@ -503,6 +519,8 @@ pub struct Cached {
     pub places: Option<Vec<usize>>,
     /// The sections this user's Home last had ([`State::kept_sections`]), if the client remembers them. Another user's are left out.
     pub sections: Option<KeptSections>,
+    /// How many rows this user's Recent decks last stood ([`State::kept_deck_rows`]), if the client remembers it, for as many ghosts while the decks load. Another user's is left out.
+    pub deck_rows: Option<usize>,
     /// Whether the user swiped or searched since the session began, which their counters may not say yet.
     pub active: bool,
     /// The time Home opens, for the featured card's expiry.
@@ -1928,6 +1946,27 @@ struct Replies {
 }
 
 impl Replies {
+    /// The replies a visit opens waiting for. A signed-out one asks the user's own sources for
+    /// nothing, and a featured card held and not expired is its source's answer.
+    fn awaited(signed_in: bool) -> Self {
+        let own = if signed_in {
+            Reply::Pending
+        } else {
+            Reply::Answered
+        };
+        Self {
+            decks: own,
+            commander: own,
+            suggested: own,
+            maybe: own,
+            newest_set: Reply::Pending,
+            home: own,
+            flavor: Reply::Answered,
+        }
+    }
+}
+
+impl Replies {
     /// Whether every source answered.
     fn all_answered(self) -> bool {
         [
@@ -2013,6 +2052,8 @@ pub struct State {
     flavor: Option<FlavorCard>,
     flavor_fetch: FlavorFetch,
     decks: Option<Vec<DeckProfile>>,
+    /// How many rows the client remembers Recent decks standing, for its ghosts.
+    deck_rows: Option<usize>,
     decks_failed: bool,
     last_deck: Slot<DeckCommander>,
     suggested: Slot<Card>,
@@ -2285,6 +2326,7 @@ impl State {
             hand,
             places,
             sections,
+            deck_rows,
             active,
             now,
         } = cached;
@@ -2324,23 +2366,9 @@ impl State {
         }
         self.week_fresh = false;
         self.week_failed = false;
-        // A signed-out visit asks the user's own sources for nothing, and a featured card held
-        // and not expired is its source's answer.
-        let own = if user.is_some() {
-            Reply::Pending
-        } else {
-            Reply::Answered
-        };
-        self.replies = Replies {
-            decks: own,
-            commander: own,
-            suggested: own,
-            maybe: own,
-            newest_set: Reply::Pending,
-            home: own,
-            flavor: Reply::Answered,
-        };
+        self.replies = Replies::awaited(user.is_some());
         self.keep_sections(sections, active);
+        self.deck_rows = deck_rows;
 
         let mut effects = Vec::new();
         if user.is_some() {
@@ -2539,6 +2567,19 @@ impl State {
             None if self.decks_failed => RecentDecks::Failed,
             None => RecentDecks::Loading,
         }
+    }
+
+    /// How many ghost rows Recent decks draws while the decks load: as many as it last stood, or [`LATEST_DECKS`] when the client remembers none.
+    #[must_use]
+    pub fn deck_ghosts(&self) -> usize {
+        self.deck_rows.unwrap_or(LATEST_DECKS)
+    }
+
+    /// How many rows Recent decks stands, for the client to remember for the user's next Home. `None` until there are decks to count.
+    #[must_use]
+    pub fn kept_deck_rows(&self) -> Option<usize> {
+        self.user?;
+        Some(self.decks.as_ref()?.len().min(LATEST_DECKS))
     }
 
     /// What the week chart draws on `today`, the device's date now. A week held shows even after a failed refetch, unless it is carried over from a visit in an earlier calendar week: that one is no longer this week, so it counts as none held.

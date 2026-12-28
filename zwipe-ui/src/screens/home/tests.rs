@@ -2681,6 +2681,46 @@ fn kept_sections_read_back_for_their_user_only() {
     }
 }
 
+/// Recent decks loads as many rows as it last stood, three at most, and the next Home is told how many it stands now.
+#[test]
+fn recent_decks_loads_as_many_rows_as_it_last_stood() {
+    let (state, _) = load(cold());
+    assert_eq!(state.deck_ghosts(), LATEST_DECKS, "a first open");
+    assert_eq!(state.kept_deck_rows(), None, "nothing to count yet");
+    for held in 0..=5 {
+        let rows = held.min(LATEST_DECKS);
+        let (mut state, effects) = load(Cached {
+            deck_rows: Some(rows),
+            ..cold()
+        });
+        assert_eq!(state.deck_ghosts(), rows);
+        let _ = state.update(Action::DecksLoaded {
+            ticket: ticket_of(&effects, decks_ticket),
+            decks: (0..held).map(|_| deck("Elves", 5, None)).collect(),
+        });
+        assert_eq!(state.kept_deck_rows(), Some(rows), "{held} decks");
+    }
+}
+
+#[test]
+fn kept_deck_rows_read_back_for_their_user_only() {
+    let user = Uuid::from_u128(7);
+    for rows in 0..=LATEST_DECKS {
+        let line = deck_rows_line(user, rows);
+        assert_eq!(deck_rows_from_line(&line, user), Some(rows));
+        assert_eq!(deck_rows_from_line(&line, Uuid::from_u128(8)), None);
+    }
+    for line in [
+        "",
+        "???",
+        &format!("{user}|"),
+        &format!("{user}|4"),
+        &format!("{user}|-1"),
+    ] {
+        assert_eq!(deck_rows_from_line(line, user), None, "{line}");
+    }
+}
+
 #[test]
 fn a_swipe_the_server_has_not_counted_yet_brings_the_counts_back() {
     let (mut state, effects) = load(Cached {

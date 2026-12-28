@@ -133,6 +133,7 @@ impl Caches {
             hand,
             places: remembered_places(user),
             sections: user.and_then(remembered_sections),
+            deck_rows: user.and_then(remembered_deck_rows),
             now,
         }
     }
@@ -584,6 +585,34 @@ fn remember_sections(user: Uuid, sections: KeptSections) {
     *kept = Some((user, sections));
 }
 
+/// The rows of Recent decks this page load last read from or wrote to the store, with their user, as [`KEPT_PLACES`] holds the places.
+static KEPT_DECK_ROWS: Mutex<Option<(Uuid, usize)>> = Mutex::new(None);
+
+/// How many rows `user`'s Recent decks last stood, from this page load's copy or else the store.
+fn remembered_deck_rows(user: Uuid) -> Option<usize> {
+    let mut kept = KEPT_DECK_ROWS.lock().ok()?;
+    if let Some((owner, rows)) = *kept
+        && owner == user
+    {
+        return Some(rows);
+    }
+    let rows = HandPlacesStore::browser().load_deck_rows(user)?;
+    *kept = Some((user, rows));
+    Some(rows)
+}
+
+/// Remembers `rows` as how many `user`'s Recent decks stood, for the next visit's ghosts.
+fn remember_deck_rows(user: Uuid, rows: usize) {
+    let Ok(mut kept) = KEPT_DECK_ROWS.lock() else {
+        return;
+    };
+    if *kept == Some((user, rows)) {
+        return;
+    }
+    HandPlacesStore::browser().save_deck_rows(user, rows);
+    *kept = Some((user, rows));
+}
+
 /// Remembers `places` as the hand `user` was last dealt, for the next visit's loading hand.
 fn remember_places(user: Option<Uuid>, places: Vec<usize>) {
     let Ok(mut kept) = KEPT_PLACES.lock() else {
@@ -694,6 +723,7 @@ pub fn Home() -> Element {
     let scope = state.scope();
     let hand = state.hand();
     let decks = state.recent_decks();
+    let deck_ghosts = state.deck_ghosts();
     let play_style = state.play_style();
     let week = state.week(Local::now().date_naive());
     // The hand just dealt is what the next visit's loading hand stands for, once every source
@@ -701,6 +731,7 @@ pub fn Home() -> Element {
     let dealt = state.dealt_places();
     let sections = state.sections();
     let kept = state.kept_sections();
+    let kept_rows = state.kept_deck_rows();
     drop(state);
     use_effect(use_reactive!(|dealt| {
         if let Some(places) = dealt {
@@ -710,6 +741,11 @@ pub fn Home() -> Element {
     use_effect(use_reactive!(|kept| {
         if let Some((user, kept)) = session.peek().as_ref().map(|s| s.user.id).zip(kept) {
             remember_sections(user, kept);
+        }
+    }));
+    use_effect(use_reactive!(|kept_rows| {
+        if let Some((user, rows)) = session.peek().as_ref().map(|s| s.user.id).zip(kept_rows) {
+            remember_deck_rows(user, rows);
         }
     }));
     let explore = home::explore(changelog.read().shown(), Some(Local::now().date_naive()));
@@ -757,6 +793,7 @@ pub fn Home() -> Element {
                     scope,
                     hand,
                     decks,
+                    deck_ghosts,
                     explore,
                     play_style,
                     week,

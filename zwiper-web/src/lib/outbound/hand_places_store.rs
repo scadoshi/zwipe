@@ -1,9 +1,11 @@
-//! The places of the hand Home last dealt and the sections it had, kept in
-//! browser storage so the next visit's loading hand stands for that hand
-//! instead of a full one, where it will stay.
+//! The places of the hand Home last dealt, the sections it had and how many
+//! rows its Recent decks stood, kept in browser storage so the next visit
+//! loads in the shape it will settle in.
 
 use uuid::Uuid;
-use zwipe_ui::screens::home::{KeptSections, places_from_line, places_line};
+use zwipe_ui::screens::home::{
+    KeptSections, deck_rows_from_line, deck_rows_line, places_from_line, places_line,
+};
 
 use crate::outbound::storage::{BrowserStorage, Storage};
 
@@ -12,6 +14,9 @@ const KEY: &str = "zwiper-web.hand-places";
 
 /// The storage key the sections live under.
 const SECTIONS_KEY: &str = "zwiper-web.home-sections";
+
+/// The storage key the count of Recent decks' rows lives under.
+const DECK_ROWS_KEY: &str = "zwiper-web.home-deck-rows";
 
 /// Saves and loads the last dealt hand's places, in `S`.
 #[derive(Debug, Clone, Default)]
@@ -63,6 +68,25 @@ impl<S: Storage> HandPlacesStore<S> {
             tracing::debug!("home sections not saved: {e}");
         }
     }
+
+    /// How many rows `user`'s Recent decks last stood; none when nothing was
+    /// saved, another user's was, or the value is unreadable.
+    pub fn load_deck_rows(&self, user: Uuid) -> Option<usize> {
+        self.storage
+            .read(DECK_ROWS_KEY)
+            .and_then(|line| deck_rows_from_line(&line, user))
+    }
+
+    /// Stores `rows` for `user`, logging a failure; a lost write only means
+    /// the next visit's Recent decks loads as a full one.
+    pub fn save_deck_rows(&self, user: Uuid, rows: usize) {
+        if let Err(e) = self
+            .storage
+            .write(DECK_ROWS_KEY, &deck_rows_line(user, rows))
+        {
+            tracing::debug!("recent decks' rows not saved: {e}");
+        }
+    }
 }
 
 #[cfg(test)]
@@ -90,5 +114,17 @@ mod tests {
         store.save_sections(user, kept);
         assert_eq!(store.load_sections(user), Some(kept));
         assert_eq!(store.load_sections(Uuid::from_u128(8)), None);
+    }
+
+    #[test]
+    fn saved_deck_rows_load_back_for_their_user_beside_the_sections() {
+        let store = HandPlacesStore::new(MemoryStorage::default());
+        let user = Uuid::from_u128(7);
+        store.save_sections(user, KeptSections::All);
+        assert_eq!(store.load_deck_rows(user), None, "a store from before them");
+        store.save_deck_rows(user, 1);
+        assert_eq!(store.load_deck_rows(user), Some(1));
+        assert_eq!(store.load_sections(user), Some(KeptSections::All));
+        assert_eq!(store.load_deck_rows(Uuid::from_u128(8)), None);
     }
 }

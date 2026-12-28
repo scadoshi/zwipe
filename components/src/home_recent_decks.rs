@@ -13,13 +13,14 @@ use crate::{DeckEntry, DeckRowsGhost, DeckUngrouped, LoadFailed};
 /// that lands in its place.
 const GHOST_NAMES: [&[u8]; LATEST_DECKS] = [&[5, 4, 7], &[7, 9], &[6, 5, 5]];
 
-/// Recent decks for `decks`: the rows, their ghosts while they load, a line with no deck, or the
+/// Recent decks for `decks`: the rows, `ghosts` ghost rows while they load (with none, the no-deck line's ghost), a line with no deck, or the
 /// failure with `on_retry`. `plain` sets the no-deck line as text instead of a chip, for a new
 /// account's page, and that line's ghost stands in for the rows'. `href` gives a destination's address for a link and `on_go` goes
 /// there.
 #[component]
 pub fn HomeRecentDecks(
     decks: RecentDecks,
+    #[props(default = LATEST_DECKS)] ghosts: usize,
     href: Callback<Destination, String>,
     on_go: EventHandler<Destination>,
     on_retry: EventHandler,
@@ -66,8 +67,13 @@ pub fn HomeRecentDecks(
                         span { class: "ghost-box", {home::NO_DECKS} }
                     }
                 },
+                RecentDecks::Loading if ghosts == 0 => rsx! {
+                    div { class: "message-empty home-section-line", "aria-hidden": "true",
+                        span { class: "chip-note ghost-box", {home::NO_DECKS} }
+                    }
+                },
                 RecentDecks::Loading => rsx! {
-                    DeckRowsGhost { names: &GHOST_NAMES }
+                    DeckRowsGhost { names: GHOST_NAMES.get(..ghosts).unwrap_or(&GHOST_NAMES) }
                 },
                 RecentDecks::Empty if plain => rsx! {
                     p { class: "home-recent-none", {home::NO_DECKS} }
@@ -111,5 +117,25 @@ mod tests {
         let known = render(RecentDecks::Loading, /* plain */ false);
         assert!(known.contains("deck-list-row"), "{known}");
         assert!(!known.contains("home-recent-none"), "{known}");
+    }
+
+    #[test]
+    fn it_loads_as_many_rows_as_it_is_told_and_none_as_the_no_deck_lines_ghost() {
+        for ghosts in 0..=LATEST_DECKS {
+            let html = crate::test_render::render(move || {
+                rsx! {
+                    HomeRecentDecks {
+                        decks: RecentDecks::Loading,
+                        ghosts,
+                        href: Callback::new(|d: Destination| format!("{d:?}")),
+                        on_go: move |_| {},
+                        on_retry: move |()| {},
+                    }
+                }
+            });
+            assert_eq!(html.matches("deck-list-row").count(), ghosts, "{html}");
+            let line = html.matches("chip-note ghost-box").count();
+            assert_eq!(line, usize::from(ghosts == 0), "{html}");
+        }
     }
 }

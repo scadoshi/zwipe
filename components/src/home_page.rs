@@ -28,6 +28,8 @@ use crate::{
 /// hint, `on_inspect` takes the hand card to lift and `on_card_key` the hand's card keys ([`HomeHand`]) with `faces` the face each hand card shows and `on_step` the card a hand key moved to, and `on_flavor_expired` fires
 /// once when the featured card's countdown reaches zero.
 ///
+/// `deck_ghosts` is how many rows Recent decks loads as ([`HomeRecentDecks`]).
+///
 /// `sections` says which of the counts, the colors bar and the week the user has anything for.
 /// One they have nothing for is left out and what follows takes its place; while that is unknown
 /// the hand and all under it stay hidden, so they are first seen where they stay.
@@ -37,6 +39,7 @@ pub fn HomePage(
     scope: Scope,
     hand: Hand,
     decks: RecentDecks,
+    #[props(default = home::LATEST_DECKS)] deck_ghosts: usize,
     explore: Explore,
     play_style: PlayStyle,
     week: WeekView,
@@ -109,7 +112,14 @@ pub fn HomePage(
             HomeHand { hand, href, on_go, on_inspect, on_flavor_expired, on_card_key, faces, on_step }
             div { class: "home-split",
                 div { class: "home-split-main",
-                    HomeRecentDecks { decks, href, on_go, on_retry: on_retry_decks, plain: new }
+                    HomeRecentDecks {
+                        decks,
+                        ghosts: deck_ghosts,
+                        href,
+                        on_go,
+                        on_retry: on_retry_decks,
+                        plain: new,
+                    }
                 }
                 if has_activity {
                     HomeWeek { week, on_retry: on_retry_week }

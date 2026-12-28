@@ -1,6 +1,6 @@
-//! The places of the hand Home last dealt and the sections it had, kept across
-//! launches so the next launch's loading hand stands for that hand instead of
-//! a full one, where it will stay.
+//! The places of the hand Home last dealt, the sections it had and how many
+//! rows its Recent decks stood, kept across launches so the next launch loads
+//! in the shape it will settle in.
 //!
 //! Same backends as [`count_scope_store`]: the keyring on Apple and desktop,
 //! a file in Android private storage. Never deleted on logout; the value
@@ -9,7 +9,9 @@
 //! [`count_scope_store`]: crate::outbound::count_scope_store
 
 use uuid::Uuid;
-use zwipe_ui::screens::home::{KeptSections, places_from_line, places_line};
+use zwipe_ui::screens::home::{
+    KeptSections, deck_rows_from_line, deck_rows_line, places_from_line, places_line,
+};
 
 use crate::outbound::device_store;
 
@@ -52,6 +54,32 @@ pub fn restored_sections(user: Uuid) -> Option<KeptSections> {
     }
 }
 
+/// Saves `rows` for `user`, logging errors instead of returning them.
+pub fn infallible_save_deck_rows(user: Uuid, rows: usize) {
+    if let Err(e) = device_store::save(DECK_ROWS_KEY, deck_rows_line(user, rows).as_bytes()) {
+        tracing::error!("failed to save Recent decks' rows: {e}");
+    }
+}
+
+/// How many rows `user`'s Recent decks last stood, or none when nothing is
+/// saved, another user's is, or it cannot be read.
+pub fn restored_deck_rows(user: Uuid) -> Option<usize> {
+    match device_store::load(DECK_ROWS_KEY) {
+        Ok(bytes) => bytes.and_then(|b| deck_rows_from_stored(&b, user)),
+        Err(e) => {
+            tracing::error!("failed to load Recent decks' rows: {e}");
+            None
+        }
+    }
+}
+
+/// Reads the stored count of rows; anything unreadable is nothing.
+fn deck_rows_from_stored(bytes: &[u8], user: Uuid) -> Option<usize> {
+    std::str::from_utf8(bytes)
+        .ok()
+        .and_then(|line| deck_rows_from_line(line, user))
+}
+
 /// Reads the sections' stored form; anything unreadable is nothing.
 fn sections_from_stored(bytes: &[u8], user: Uuid) -> Option<KeptSections> {
     std::str::from_utf8(bytes)
@@ -78,6 +106,12 @@ const SECTIONS_KEY: device_store::Key = device_store::Key {
     file: "home_sections",
 };
 
+/// Where the count of Recent decks' rows is kept.
+const DECK_ROWS_KEY: device_store::Key = device_store::Key {
+    keyring: concat!(env!("CARGO_PKG_NAME"), "-home-deck-rows"),
+    file: "home_deck_rows",
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -101,6 +135,18 @@ mod tests {
             None
         );
         assert_eq!(sections_from_stored(&[0xff, 0xfe], user), None);
+    }
+
+    #[test]
+    fn deck_rows_read_back_as_they_were_stored_for_their_user() {
+        let user = Uuid::from_u128(7);
+        let stored = deck_rows_line(user, 2);
+        assert_eq!(deck_rows_from_stored(stored.as_bytes(), user), Some(2));
+        assert_eq!(
+            deck_rows_from_stored(stored.as_bytes(), Uuid::from_u128(8)),
+            None
+        );
+        assert_eq!(deck_rows_from_stored(&[0xff, 0xfe], user), None);
     }
 
     #[test]
