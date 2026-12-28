@@ -2006,6 +2006,8 @@ pub struct State {
     keeps_activity: bool,
     /// Whether the colors bar stays for the whole visit, since the client remembers it.
     keeps_play_style: bool,
+    /// Whether the client remembers the counts without the colors bar: the bar stays out until its reply has colors for it.
+    keeps_no_play_style: bool,
     /// Whether the client remembers a new account and nothing held says otherwise: a section stays out until a reply has something for it.
     keeps_none: bool,
     flavor: Option<FlavorCard>,
@@ -2563,6 +2565,7 @@ impl State {
         self.keeps_play_style = sections == Some(KeptSections::All);
         self.keeps_none =
             sections == Some(KeptSections::None) && !self.keeps_activity && !self.has_activity();
+        self.keeps_no_play_style = sections == Some(KeptSections::Activity);
     }
 
     /// Whether anything held shows the user has ever created a deck, searched or swiped.
@@ -2605,6 +2608,7 @@ impl State {
             // A Retry is out: the bar is on the page already.
             PlayStyle::Loading if self.play_style_settled => Presence::Something,
             PlayStyle::Empty if self.play_style_settled => Presence::Nothing,
+            PlayStyle::Loading | PlayStyle::Empty if self.keeps_no_play_style => Presence::Nothing,
             PlayStyle::Loading | PlayStyle::Empty => unknown,
         };
         Sections {

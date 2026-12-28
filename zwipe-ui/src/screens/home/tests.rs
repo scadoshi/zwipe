@@ -2534,6 +2534,35 @@ fn a_remembered_home_draws_its_sections_from_the_first_paint() {
 }
 
 #[test]
+fn a_remembered_home_without_colors_draws_the_rest_from_the_first_paint() {
+    for active in [false, true] {
+        let (mut state, effects) = load(Cached {
+            sections: Some(KeptSections::Activity),
+            active,
+            ..cold()
+        });
+        let no_colors = Sections {
+            activity: Presence::Something,
+            play_style: Presence::Nothing,
+        };
+        assert_eq!(state.sections(), no_colors, "active {active}");
+        assert!(!state.sections().waiting(), "active {active}");
+        answer(
+            &mut state,
+            &effects,
+            summary(1, [3, 0, 0, 0, 0], 3),
+            Vec::new(),
+            figures(3),
+        );
+        assert_eq!(
+            state.sections(),
+            Sections::default(),
+            "the first colors show once they answer, active {active}"
+        );
+    }
+}
+
+#[test]
 fn a_remembered_new_account_opens_on_the_hand_with_nothing_to_wait_for() {
     let remembered = || Cached {
         sections: Some(KeptSections::None),
