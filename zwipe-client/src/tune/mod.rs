@@ -2,8 +2,12 @@
 
 use uuid::Uuid;
 use zwipe_core::domain::auth::models::session::Session;
-use zwipe_core::http::contracts::tune::{HttpTuneCuts, HttpTuneEvent, HttpTuneStatus, TuneAction};
-use zwipe_core::http::endpoints::tune::{CreateTuneCuts, GetTuneStatus, RecordTuneEvent};
+use zwipe_core::http::contracts::tune::{
+    HttpTuneCuts, HttpTuneEvent, HttpTuneRun, HttpTuneStatus, TuneAction,
+};
+use zwipe_core::http::endpoints::tune::{
+    CreateTuneCuts, GetTuneRun, GetTuneStatus, RecordTuneEvent,
+};
 
 use crate::{ClientError, ZwipeClient};
 
@@ -18,20 +22,35 @@ impl ZwipeClient {
         self.call(GetTuneStatus, Some(session)).await
     }
 
-    /// Asks for the cards deck `deck_id` would miss least. Uses one of the day's runs unless the
-    /// deck hasn't changed since a saved answer, and a run takes about ten seconds.
+    /// Asks for the cards deck `deck_id` would miss least. The server answers at once: with the
+    /// cuts when the deck hasn't changed since a saved answer, else with the id of a run to
+    /// read with [`ZwipeClient::tune_run`]. A new run uses one of the day's runs.
     ///
     /// # Errors
     ///
     /// Returns a [`ClientError`] when the request fails to complete, the server answers with an
-    /// error status (404 for a deck that isn't the user's, 500 for a run that failed), or the
-    /// reply doesn't decode.
+    /// error status (404 for a deck that isn't the user's), or the reply doesn't decode.
     pub async fn tune_cuts(
         &self,
         deck_id: Uuid,
         session: &Session,
     ) -> Result<HttpTuneCuts, ClientError> {
         self.call(CreateTuneCuts(deck_id), Some(session)).await
+    }
+
+    /// Reads run `run_id` as it stands: its state, how far it has come, and the cuts that have
+    /// passed so far. Read it about once a second while its state is running.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`ClientError`] when the request fails to complete, the server answers with an
+    /// error status (404 for a run that isn't the user's), or the reply doesn't decode.
+    pub async fn tune_run(
+        &self,
+        run_id: Uuid,
+        session: &Session,
+    ) -> Result<HttpTuneRun, ClientError> {
+        self.call(GetTuneRun(run_id), Some(session)).await
     }
 
     /// Records what the player did with the cut of card `scryfall_data_id` in run `run_id`.

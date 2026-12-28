@@ -122,7 +122,7 @@ pub const COMMANDER_DISMISSALS_ROUTE: &str = "/api/commander/suggestions/dismiss
 
 /// Whether Tune can run for the user: on or off, runs left today, paused or not.
 pub const TUNE_STATUS_ROUTE: &str = "/api/tune/status";
-/// A Tune run's events hang under its id.
+/// A Tune run and its events hang under its id.
 const TUNE_RUNS_ROUTE: &str = "/api/tune/runs";
 
 // == metrics ==
@@ -272,6 +272,12 @@ pub fn undismiss_commander_route(oracle_id: Uuid) -> String {
 #[must_use]
 pub fn tune_cuts_route(deck_id: Uuid) -> String {
     format!("{DECK_ROUTE}/{deck_id}/tune/cuts")
+}
+
+/// Tune run `run_id` as it stands.
+#[must_use]
+pub fn tune_run_route(run_id: Uuid) -> String {
+    format!("{TUNE_RUNS_ROUTE}/{run_id}")
 }
 
 /// What the player did with a cut of Tune run `run_id`.
@@ -426,6 +432,7 @@ mod tests {
             format!("/api/deck/{sa}/suppressions")
         );
         assert_eq!(tune_cuts_route(a), format!("/api/deck/{sa}/tune/cuts"));
+        assert_eq!(tune_run_route(a), format!("/api/tune/runs/{sa}"));
         assert_eq!(
             tune_run_events_route(a),
             format!("/api/tune/runs/{sa}/events")

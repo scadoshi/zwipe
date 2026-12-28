@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use uuid::Uuid;
 
-use crate::http::contracts::tune::{HttpTuneCuts, HttpTuneEvent, HttpTuneStatus};
+use crate::http::contracts::tune::{HttpTuneCuts, HttpTuneEvent, HttpTuneRun, HttpTuneStatus};
 use crate::http::endpoint::{Endpoint, Method};
 use crate::http::paths;
 use crate::http::paths::TUNE_STATUS_ROUTE;
@@ -21,8 +21,8 @@ impl Endpoint for GetTuneStatus {
     }
 }
 
-/// The cards the deck would miss least. Uses one of the day's runs unless the deck hasn't
-/// changed since a saved answer. A run takes about ten seconds.
+/// Asks for the cards the deck would miss least, and is answered at once: a saved answer when
+/// the deck hasn't changed, else the id of a run to read. A new run uses one of the day's runs.
 #[derive(Debug)]
 pub struct CreateTuneCuts(pub Uuid);
 impl Endpoint for CreateTuneCuts {
@@ -31,6 +31,18 @@ impl Endpoint for CreateTuneCuts {
     type Response = HttpTuneCuts;
     fn path(&self) -> Cow<'static, str> {
         Cow::Owned(paths::tune_cuts_route(self.0))
+    }
+}
+
+/// A run as it stands: its state, how far it has come and the cuts that have passed so far.
+#[derive(Debug)]
+pub struct GetTuneRun(pub Uuid);
+impl Endpoint for GetTuneRun {
+    const METHOD: Method = Method::Get;
+    type Request = ();
+    type Response = HttpTuneRun;
+    fn path(&self) -> Cow<'static, str> {
+        Cow::Owned(paths::tune_run_route(self.0))
     }
 }
 
