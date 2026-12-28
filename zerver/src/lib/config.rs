@@ -92,6 +92,88 @@ const API_BASE_URL_KEY: &str = "API_BASE_URL";
 /// Default public API base URL: the shared `site` constant.
 const API_BASE_URL_DEFAULT: &str = zwipe_core::domain::site::API_BASE;
 
+/// Environment variable key for the Anthropic API key. Unset or blank, Tune is off.
+const ANTHROPIC_API_KEY_KEY: &str = "ANTHROPIC_API_KEY";
+
+/// Environment variable key for the model Tune asks.
+const TUNE_MODEL_KEY: &str = "TUNE_MODEL";
+
+/// Default Tune model: the owner's pick, about a fifth of a cent a run.
+const TUNE_MODEL_DEFAULT: &str = "claude-haiku-5-5";
+
+/// Environment variable key for the fresh Tune runs one account gets per UTC day.
+const TUNE_DAILY_RUNS_KEY: &str = "TUNE_DAILY_RUNS";
+
+/// Default fresh Tune runs per account per UTC day.
+const TUNE_DAILY_RUNS_DEFAULT: u32 = 3;
+
+/// Environment variable key for what every account's Tune runs together may cost per UTC month,
+/// in whole US dollars.
+const TUNE_MONTHLY_USD_KEY: &str = "TUNE_MONTHLY_USD";
+
+/// Default monthly Tune cap, in whole US dollars.
+const TUNE_MONTHLY_USD_DEFAULT: u32 = 50;
+
+/// Tune's settings. Edit `.env` and restart; no deploy.
+#[derive(Clone, PartialEq, Eq)]
+pub struct TuneConfig {
+    /// The Anthropic API key (`ANTHROPIC_API_KEY`). `None` when unset or blank: Tune is off and
+    /// no model is ever called.
+    pub anthropic_api_key: Option<String>,
+    /// The model Tune asks (`TUNE_MODEL`). Defaults to `claude-haiku-5-5`.
+    pub model: String,
+    /// Fresh runs one account gets per UTC day across every Tune feature (`TUNE_DAILY_RUNS`).
+    /// Defaults to 3.
+    pub daily_runs: u32,
+    /// What every account's runs together may cost per UTC month, in whole US dollars
+    /// (`TUNE_MONTHLY_USD`). Past it Tune is paused until next month. Defaults to 50.
+    pub monthly_usd: u32,
+}
+
+/// Redacted: the API key is a secret.
+impl std::fmt::Debug for TuneConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TuneConfig")
+            .field(
+                "anthropic_api_key",
+                &self.anthropic_api_key.as_ref().map(|_| "REDACTED"),
+            )
+            .field("model", &self.model)
+            .field("daily_runs", &self.daily_runs)
+            .field("monthly_usd", &self.monthly_usd)
+            .finish()
+    }
+}
+
+impl TuneConfig {
+    /// Tune's settings from `var`, which answers a variable's value by name.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if `TUNE_DAILY_RUNS` or `TUNE_MONTHLY_USD` is set to anything but a
+    /// whole number.
+    pub fn from_vars(var: impl Fn(&str) -> Option<String>) -> anyhow::Result<Self> {
+        let whole = |key: &str, default: u32| match var(key) {
+            Some(raw) => raw
+                .trim()
+                .parse::<u32>()
+                .with_context(|| format!("invalid {key}: {raw:?} (expected a whole number)")),
+            None => Ok(default),
+        };
+        Ok(Self {
+            anthropic_api_key: var(ANTHROPIC_API_KEY_KEY)
+                .map(|key| key.trim().to_owned())
+                .filter(|key| !key.is_empty()),
+            model: var(TUNE_MODEL_KEY)
+                .map(|model| model.trim().to_owned())
+                .filter(|model| !model.is_empty())
+                .unwrap_or_else(|| TUNE_MODEL_DEFAULT.to_owned()),
+            daily_runs: whole(TUNE_DAILY_RUNS_KEY, TUNE_DAILY_RUNS_DEFAULT)?,
+            monthly_usd: whole(TUNE_MONTHLY_USD_KEY, TUNE_MONTHLY_USD_DEFAULT)?,
+        })
+    }
+}
+
 /// Application configuration loaded from environment variables.
 ///
 /// All fields are required and validated at construction time.
@@ -150,6 +232,9 @@ pub struct Config {
     /// unset, every unsubscribe answers 500 and is logged, so set it before any outreach email
     /// goes out, to the same value zerver-admin signs with.
     pub unsubscribe_secret: Option<UnsubscribeSecret>,
+
+    /// Tune's settings: the Anthropic key that turns it on, its model and its limits.
+    pub tune: TuneConfig,
 }
 
 /// Redacted: the database URL carries its password, and the JWT secret and
@@ -171,6 +256,7 @@ impl std::fmt::Debug for Config {
             .field("web_base_url", &self.web_base_url)
             .field("support_email_address", &self.support_email_address)
             .field("unsubscribe_secret", &self.unsubscribe_secret)
+            .field("tune", &self.tune)
             .finish()
     }
 }
@@ -223,6 +309,7 @@ impl Config {
             support_email_address(std::env::var(SUPPORT_EMAIL_ADDRESS_KEY).ok());
         let unsubscribe_secret =
             unsubscribe_secret(std::env::var(EMAIL_UNSUBSCRIBE_SECRET_KEY).ok().as_deref())?;
+        let tune = TuneConfig::from_vars(|key| std::env::var(key).ok())?;
         Ok(Self {
             jwt_secret,
             database_url,
@@ -238,6 +325,7 @@ impl Config {
             web_base_url,
             support_email_address,
             unsubscribe_secret,
+            tune,
         })
     }
 }
@@ -602,5 +690,38 @@ mod tests {
         .unwrap();
         assert!(config.unsubscribe_secret.is_some());
         assert_eq!(config.api_base_url, "https://api.example.test");
+    }
+
+    #[test]
+    fn tune_is_off_without_a_key_and_keeps_its_defaults() {
+        for key in [None, Some(""), Some("  ")] {
+            let pairs: Vec<(&str, &str)> = key
+                .map(|key| ("ANTHROPIC_API_KEY", key))
+                .into_iter()
+                .collect();
+            let tune = TuneConfig::from_vars(vars(&pairs)).unwrap();
+            assert_eq!(tune.anthropic_api_key, None, "{key:?}");
+            assert_eq!(tune.model, "claude-haiku-5-5");
+            assert_eq!(tune.daily_runs, 3);
+            assert_eq!(tune.monthly_usd, 50);
+        }
+    }
+
+    #[test]
+    fn tune_reads_its_settings_and_hides_its_key() {
+        let tune = TuneConfig::from_vars(vars(&[
+            ("ANTHROPIC_API_KEY", " not-a-real-key "),
+            ("TUNE_MODEL", "claude-sonnet-5-6"),
+            ("TUNE_DAILY_RUNS", "5"),
+            ("TUNE_MONTHLY_USD", "20"),
+        ]))
+        .unwrap();
+        assert_eq!(tune.anthropic_api_key.as_deref(), Some("not-a-real-key"));
+        assert_eq!(tune.model, "claude-sonnet-5-6");
+        assert_eq!((tune.daily_runs, tune.monthly_usd), (5, 20));
+        assert!(!format!("{tune:?}").contains("not-a-real-key"));
+
+        let err = TuneConfig::from_vars(vars(&[("TUNE_DAILY_RUNS", "three")])).unwrap_err();
+        assert!(err.to_string().contains("TUNE_DAILY_RUNS"), "{err}");
     }
 }
