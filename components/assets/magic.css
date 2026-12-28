@@ -2151,18 +2151,35 @@ button.set-chip:focus-visible {
 }
 
 /* An opened role's tags take a faint wash of the role's selected fill, so
-   they read as the lit role's and stand apart from the chips around them;
-   the labels keep the text color. A staple's decks stay gray. */
+   they read as the lit role's and stand apart from the chips around them.
+   A staple's decks stay gray. The labels keep the text color, or the ink
+   (--tag-ink) of a theme whose text falls under 4.5:1 on the wash, and a
+   theme whose text can't hold that on a deeper wash keeps the same one
+   under a mouse (--tag-wash-hover), where the chip still brightens. */
+:is(.theme-solarized-light, .theme-tokyo-night-light, .theme-everforest-light, .theme-kanagawa-light, .theme-kanagawa-dragon-light, .theme-ayu-light, .theme-catppuccin-light) {
+    --tag-ink: color-mix(in srgb, var(--text-primary) 64%, black);
+    --tag-wash-hover: 28%;
+}
+
+:is(.theme-one-dark-dark, .theme-everforest-dark) {
+    --tag-ink: color-mix(in srgb, var(--text-primary) 72%, white);
+    --tag-wash-hover: 28%;
+}
+
+:is(.theme-achromatopsia-dark, .theme-catppuccin-dark, .theme-dracula-dark, .theme-neovim-dark, .theme-nord-dark, .theme-osaka-jade-dark, .theme-rose-pine-dark, .theme-vantablack-dark) {
+    --tag-wash-hover: 28%;
+}
+
 .otag-reveal-block > .card-detail-otags:not(.staple-decks) > .chip:not(.selected) {
     --fill: color-mix(in srgb, var(--accent-primary) 28%, transparent);
-    --on-fill: var(--text-primary);
+    --on-fill: var(--tag-ink, var(--text-primary));
     background-color: var(--fill);
     color: var(--on-fill);
 }
 
 @media (hover: hover) {
     .otag-reveal-block > .card-detail-otags:not(.staple-decks) > .chip:not(.selected):hover {
-        background-color: color-mix(in srgb, var(--accent-primary) 36%, transparent);
+        background-color: color-mix(in srgb, var(--accent-primary) var(--tag-wash-hover, 36%), transparent);
     }
 }
 
