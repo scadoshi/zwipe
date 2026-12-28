@@ -728,6 +728,18 @@ const SCREENS_A_ROWS: &[Row] = &[
 
 const SCREENS_B_ROWS: &[Row] = &[
     (
+        MOTION_OK,
+        ".deck-featured.dealing .deck-featured-card::before",
+        Want::Has("background-color: var(--border-muted);"),
+        "a strip card's place keeps its gray until the card has landed, never empty between the loading strip and the deal",
+    ),
+    (
+        MOTION_OK,
+        ".deck-featured.dealing .deck-featured-card::before",
+        Want::Has("aspect-ratio: 5 / 7;"),
+        "a strip card's gray is the loading strip's own box",
+    ),
+    (
         "",
         ".changelog-screen",
         Want::Has("max-width: var(--reading-max);"),

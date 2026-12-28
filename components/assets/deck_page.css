@@ -319,6 +319,16 @@
         animation: content-enter 0.3s ease-out backwards;
     }
 
+    /* A card page's gray card has entered by the time its card is in, so the
+       card takes that place as it stands, and only the panels fade in. */
+    .web-main .web-card-page.card-in.screen-content > .web-cards-swipe-main {
+        animation: none;
+    }
+
+    .web-card-page > :is(.web-swipe-details, .web-card-stats).content-enter {
+        animation-name: web-swipe-body-in;
+    }
+
     /* The column's entrance does not hold its end state, so once it has run it
        is no containing block for a fixed layer: a lifted, dragged or flying
        card fills the window, and nothing here restarts the entrance. */

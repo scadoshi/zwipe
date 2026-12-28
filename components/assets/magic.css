@@ -897,6 +897,7 @@
     .card-lift-face :is(img, .card-lift-shine)
 ),
 .deck-head-card::before,
+.deck-featured-card::before,
 .deck-head-card-image::after,
 .cover-flow-card::after,
 .home-hand-card::before,

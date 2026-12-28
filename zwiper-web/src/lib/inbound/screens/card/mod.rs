@@ -260,8 +260,10 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
         (Status::One, Some(card)) => {
             let sd = card.scryfall_data.clone();
             let halves = meld_halves(&sd);
+            // The panels ease in; the card's column doesn't, or its place would empty between the
+            // loading page's gray card and its own.
             rsx! {
-                div { class: "screen-content content-enter web-cards-swipe web-card-page",
+                div { class: "screen-content web-cards-swipe web-card-page card-in",
                     CardPageKeys {
                         card: shown_card,
                         face,
@@ -290,12 +292,12 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
                         }
                     }
                     if column() {
-                        div { class: "web-card-stats web-swipe-stats",
+                        div { class: "web-card-stats web-swipe-stats content-enter",
                             CardStatsFolds { card: card.clone(), place: StatsPlace::Column }
                         }
                     }
                     if docked() {
-                        div { class: "web-swipe-details",
+                        div { class: "web-swipe-details content-enter",
                             CardDetailsPanel {
                                 card: card.clone(),
                                 face: Some(face),
