@@ -460,6 +460,12 @@ const MAGIC_ROWS: &[Row] = &[
     ),
     (
         "",
+        ":is(.web-commanders-list, .commanders-lists) .home-section-head:has(> .more-menu.nav-dropdown-open)",
+        Want::Has("z-index: 240;"),
+        "a sticky head keeps its menu's click-away layer inside it, so the head goes over the dock while the menu is open",
+    ),
+    (
+        "",
         ".flippable-card-wrapper img.card-image-ghost.covered",
         Want::Has("visibility: hidden;"),
         "a covered ghost goes once its image has eased in: left there, its paused fade kept two layers a card, more than Android draws for a swipe pile",

@@ -34,6 +34,12 @@ const DOCK_GAP: &str = "calc(env(safe-area-inset-bottom, 0px) / 2 + var(--space-
 
 const WEB_ROWS: &[Row] = &[
     (
+        FOLDED,
+        ".web-shell:has(.web-cards-layer .more-menu.nav-dropdown-open) > .web-app-nav",
+        Want::Has("pointer-events: none;"),
+        "the header sits over a deck's Cards layer, so a press on it falls to that layer's open menu, which shuts",
+    ),
+    (
         WIDE,
         ".web-guides",
         Want::Has("max-width: calc(var(--reading-max) + 2 * var(--space-5));"),

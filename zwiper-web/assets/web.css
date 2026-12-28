@@ -1121,6 +1121,13 @@ body {
         padding-top: var(--app-nav-h);
         box-sizing: border-box;
     }
+
+    /* The header over the layer takes no press while a menu in the layer is
+       open: a press there falls to the menu's click-away layer, as one
+       anywhere else outside the menu does. */
+    .web-shell:has(.web-cards-layer .more-menu.nav-dropdown-open) > .web-app-nav {
+        pointer-events: none;
+    }
 }
 
 /* Where the header floats over every scrolling screen, a card the keyboard

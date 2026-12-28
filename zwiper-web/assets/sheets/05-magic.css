@@ -4456,6 +4456,13 @@ html.keyboard-up .swipe-dock-pair {
     background-color: var(--bg-primary);
 }
 
+/* A sticky head is a layer of its own, and the menu it holds is laid out inside it. While the menu
+   is open the head stands over the page, so a press outside meets the menu's click-away layer and
+   never the dock or header under it. */
+:is(.web-commanders-list, .commanders-lists) .home-section-head:has(> .more-menu.nav-dropdown-open) {
+    z-index: 240;
+}
+
 /* The app's scroll area pads its top by the kit's 1rem below the status bar strip, and a sticky
    head pins inside that padding, so the head climbs into it to meet the strip's rule once the
    header has slid away. While the header is out it covers the head. */
