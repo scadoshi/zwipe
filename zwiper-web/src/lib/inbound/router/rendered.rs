@@ -578,6 +578,25 @@ async fn add_and_remove_show_their_from_row_over_the_card_with_no_visible_title(
     }
 }
 
+#[tokio::test]
+async fn a_set_s_and_a_search_s_swipe_load_as_a_card_in_the_real_card_s_box() {
+    let card = Some(Uuid::nil().to_string());
+    let routes = [
+        Route::SetCards {
+            code: "neo".to_owned(),
+            swipe: card.clone(),
+        },
+        Route::Search {
+            q: "goblin".to_owned(),
+            swipe: card,
+        },
+    ];
+    for (path, html) in pages(false, routes) {
+        assert!(html.contains("card-ghost-stack"), "{path}: {html}");
+        assert!(!html.contains("skeleton-image"), "{path}: {html}");
+    }
+}
+
 /// A server on this machine that answers every request with a 500, and its address. It runs until
 /// the test process ends.
 fn failing_server() -> Url {

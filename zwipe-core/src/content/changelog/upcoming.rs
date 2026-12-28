@@ -76,6 +76,7 @@ pub const UPCOMING: &[Release] = &[
             "A deck's page opens one hint at a time, so Back leaves without an extra press",
             "On zwipe.net, a link to swipe a set opens with its heading and its card's gray shape already in place, and the logo on the home page no longer slips down as the page loads",
             "On zwipe.net, a link to a set that can't load says so and offers Retry, instead of staying gray",
+            "On the web, a link to swipe a set or your search results loads with a gray card in the real card's place, so nothing moves as the first card lands",
             "On the web and zwipe.net, a card's Decks and Swipes headings light up across the whole width you can press",
             "On the web, a card's keys work while its details are open on its page and in an Oracle tag's examples",
             "On a phone, Activity's bars have more room, role names always show whole, and pressing an Oracle tag too long for its row shows its full name",
