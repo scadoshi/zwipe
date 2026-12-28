@@ -315,7 +315,6 @@ pub(crate) fn DeckPageBody(
         KnownDeck::holds_zone_chip,
     );
     let tokens_ghost = known.as_ref().is_none_or(KnownDeck::holds_tokens_chip);
-    let featured_names = known.as_ref().map_or_default(KnownDeck::featured_names);
     // The head with its more options menu, or without it. The menu's popout goes by its id, so
     // while the Cards layer covers the page only the layer's head carries the menu.
     let head_with = move |menu: Option<Element>| -> Element {
@@ -350,7 +349,7 @@ pub(crate) fn DeckPageBody(
     let featured_row: Element = rsx! {
         if !has_facts {
             if holds_featured {
-                components::FeaturedRowGhost { names: featured_names }
+                components::FeaturedRowGhost {}
             }
         } else if !featured.is_empty() {
             DeckFeatured { featured_class: featured_class.to_string(),

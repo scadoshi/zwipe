@@ -104,8 +104,8 @@ Routes: web `/decks/:deck_id` with `?view=profile` or `?view=cards` (`/decks/:de
 | deck.more.delete | Delete | Opens the Delete dialog | both | - |
 | deck.head.facts | Head chips (count toward the format's size, format, power level, command zone, tags, price, warnings) | Read only. The count and warnings chips take the warning color; all follow edits with no reload | both | - |
 | deck.view-switch | Cards and Profile chips under the head | Moves between the Cards layer and the Profile through the route (`?view=profile`) | phone | - |
-| deck.featured | A featured card (commander, MVPs) | Opens its details as the same card in the list does, else its image. On the web it is a keyboard stop: `↑` or `k` from a column's top card reaches it, Enter opens it. Under 1200px they show as a strip under the switch | both | - |
-| deck.featured.flip | Flip or Meld on a featured card's chip line | Turns the card to its other face, or shows its meld | both | - |
+| deck.featured | A featured card (commander, MVPs), its role under its picture; one with no picture, or whose picture fails, shows its text, name first | Opens its details as the same card in the list does, else its image. On the web it is a keyboard stop: `↑` or `k` from a column's top card reaches it, Enter opens it. Under 1200px they show as a strip under the switch | both | - |
+| deck.featured.flip | Flip or Meld beside a featured card's role | Turns the card to its other face, or shows its meld | both | - |
 | deck.quick-add | Quick add field | Searches from two characters after a pause and offers five names, skipped and removed cards included | both | - |
 | deck.quick-add.result | A Quick add result | Adds the card's cheapest regular printing to the main board, toasts "Added name" and clears the box | both | writes |
 | deck.quick-add.key | `↑` `↓`, `Enter`, `Esc` in Quick add | Move through the results, add the lit one, close the results and leave the box | web | writes |

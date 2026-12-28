@@ -92,18 +92,18 @@ fn known_facts(profile: &DeckProfile) -> Vec<(&'static str, String)> {
     chips
 }
 
-/// The featured cards' ghosts, each its name and role chips' widths: the commander and the MVP
-/// a commander deck shows, so on a phone they share the row at the size loaded cards take.
-const FEATURED_GHOSTS: [(u16, u16); 2] = [(15, 9), (13, 3)];
+/// The featured cards' ghosts, each its role chip's width: the commander and the MVP a commander
+/// deck shows.
+const FEATURED_GHOSTS: [u16; 2] = [9, 3];
 
 /// The head: the deck name's words with its `?` and dots after them, over the facts as chips in
 /// their loaded colors, the commander's at a commander name's width, then the featured cards with
-/// their name and role chips. On a `phone` the name and its buttons share one line, and the featured
+/// their role chips. On a `phone` the name and its buttons share one line, and the featured
 /// cards are the strip's own ghost under the head, three cards from the row's left at the
 /// strip's height, which holds one row however many cards the deck features. Without `featured` there are no featured cards.
 /// `switch` sits between the head and the strip, where the loaded page puts its view switch.
-/// With the deck `known` from a list or an earlier visit, the name, the chips and the featured
-/// cards' names take that deck's own shape, so nothing under them moves as the deck lands.
+/// With the deck `known` from a list or an earlier visit, the name and the chips take that deck's
+/// own shape, so nothing under them moves as the deck lands.
 #[component]
 pub fn DeckHeadGhost(
     phone: bool,
@@ -117,7 +117,6 @@ pub fn DeckHeadGhost(
     } else {
         WIDE_TITLE_CHARS
     };
-    let names = known.as_ref().map_or_default(KnownDeck::featured_names);
     rsx! {
         div { class: "deck-head",
             div { class: "deck-head-text",
@@ -152,36 +151,28 @@ pub fn DeckHeadGhost(
                 }
             }
             if !phone && featured {
-                FeaturedRowGhost { names: names.clone() }
+                FeaturedRowGhost {}
             }
         }
         {switch}
         if phone && featured {
-            FeaturedStrip { cards: Vec::new(), loaded: false, ghost: true, ghost_names: names, on_tap: move |_: Card| {} }
+            FeaturedStrip { cards: Vec::new(), loaded: false, ghost: true, on_tap: move |_: Card| {} }
         }
     }
 }
 
 /// The wide page's featured row while the deck loads: the commander's and the MVP's cards with
-/// their name and role chips, in the loaded row's own elements. The first cards take `names`, the
-/// deck's own where they are known.
+/// their role chips, in the loaded row's own elements.
 #[component]
-pub fn FeaturedRowGhost(#[props(default)] names: Vec<String>) -> Element {
+pub fn FeaturedRowGhost() -> Element {
     rsx! {
         div { class: "deck-head-featured",
-            for (i, (name, role)) in FEATURED_GHOSTS.into_iter().enumerate() {
+            for (i, role) in FEATURED_GHOSTS.into_iter().enumerate() {
                 div { key: "{i}", class: "deck-head-card",
                     div { class: "deck-head-card-image",
                         div { class: "skeleton-bar deck-head-card-ghost" }
                     }
                     div { class: "deck-head-card-chips",
-                        span { class: "stat-chip deck-head-card-name ghost-box",
-                            if let Some(text) = names.get(i) {
-                                GhostPhrase { text: text.clone() }
-                            } else {
-                                GhostText { chars: name }
-                            }
-                        }
                         span { class: "stat-chip deck-head-card-role-zone ghost-box", GhostText { chars: role } }
                     }
                 }

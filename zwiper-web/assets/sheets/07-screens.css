@@ -4080,8 +4080,8 @@ img.card-ghost {
     scrollbar-width: none;
     /* Room inside the row's clip for each card's shadow, given back by the
        margins so the row sits and sizes where it did. */
-    padding: var(--space-2) var(--space-3) 0;
-    margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) 0;
+    padding: var(--space-2) var(--space-3) var(--space-4);
+    margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) calc(-1 * var(--space-4));
     scroll-padding-inline: 0.75rem;
 }
 
@@ -4204,8 +4204,7 @@ img.card-ghost {
     outline-offset: 2px;
 }
 
-/* The name chip, then the role chip on its own line, centered under the
-   image. A long name ellipsizes inside its chip. */
+/* The role line, centered under the image. */
 .deck-featured-chips {
     display: flex;
     flex-direction: column;
@@ -4216,8 +4215,8 @@ img.card-ghost {
     /* Over the card's drop shadow, which would otherwise darken the chips. */
     position: relative;
     z-index: 1;
-    /* The name and the role line under it, the height of a one-line name. */
-    min-height: calc(2 * var(--chip-h) + var(--space-1));
+    /* The role line's height, with or without a chip on it. */
+    min-height: var(--chip-h);
 }
 
 /* The strip's role line (`.featured-label`): its buttons take a chip's
