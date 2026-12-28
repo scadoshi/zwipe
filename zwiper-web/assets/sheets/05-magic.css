@@ -3575,7 +3575,7 @@ h1.changelog-title {
     }
 }
 
-/* ---- ColorBars (components::ColorBars) ---- */
+/* ---- Bars in the mana colors ---- */
 
 /* A theme whose white mana is its page color names an ink for it; there a
    white bar would read as an empty track, so the bars' white moves a fifth
@@ -3585,7 +3585,6 @@ h1.changelog-title {
     --mana-white-bar: color-mix(in srgb, var(--mana-white) 80%, var(--mana-white-ink, var(--mana-white)));
 }
 
-.color-bars,
 .home-colors-bar {
     --mana-white: var(--mana-white-bar);
 }
@@ -3598,8 +3597,7 @@ h1.changelog-title {
     --pip-fill: var(--ink-text-muted, var(--text-muted));
 }
 
-/* The pips and fills read `--mana-white` through `--mana-green`, so the bars
-   follow the pip style like every other pip. The rows are .chart-rows. */
+/* The Targets rows (.chart-rows), inset like the deck charts under them. */
 .color-bars {
     padding: 0 var(--space-4);
 }
@@ -3610,12 +3608,6 @@ h1.changelog-title {
     flex-direction: column;
     gap: var(--space-1);
     padding: 0 var(--space-4);
-}
-
-/* A color row's label is its pip, at the label column's left edge. */
-.color-bar-row > .ms {
-    justify-self: start;
-    font-size: 0.85rem;
 }
 
 /* A colored fill spans its track at full height, solid in its color. */
@@ -3634,38 +3626,10 @@ h1.changelog-title {
     }
 }
 
-/* The ghost rows stand as tall as the real ones: the pip ghost is the pip's
-   box and the track keeps its height under the app's skeleton rule. */
-.color-bar-pip-ghost,
-.skeleton-bar.color-bar-pip-ghost {
-    flex: 0 0 auto;
-    width: 1.15rem;
-    height: 1.15rem;
-    border-radius: calc(1.15rem * 14 / 36 * var(--corner-scale, 1));
-}
-
-/* A ghost pip keeps its color: the row's mana fill, faint, as a tinted chip's. */
-.skeleton-bar.color-bar-pip-ghost.skeleton-tinted {
-    background-color: color-mix(in srgb, var(--tone) 45%, transparent);
-}
-
+/* A ghost row's track keeps its height under the app's skeleton rule. */
 .skeleton-bar.chart-track {
     height: var(--chart-bar-h);
     border-radius: calc(var(--chart-bar-h) * var(--bar-round));
-}
-
-/* A ghost bar keeps its color: the row's mana fill, faint, as the role
-   table's ghost bars are. */
-.color-bar-fill-ghost {
-    height: 100%;
-    border-radius: inherit;
-    background-color: color-mix(in srgb, var(--tone) 30%, transparent);
-}
-
-.color-bar-count-ghost {
-    justify-self: end;
-    width: 1.6rem;
-    height: 0.75rem;
 }
 
 /* One corner for every bar the charts draw: a row's track and its fill take

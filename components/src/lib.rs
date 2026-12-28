@@ -8,7 +8,7 @@
 //! [`OracleText`], [`FlippableCardImage`], [`ChangelogFilters`] and
 //! [`ChangelogReleases`], the deck charts ([`BarChart`], [`TagCounts`], [`DeckColors`], [`TypesLine`], [`ManaCurve`],
 //! [`RoleOdds`], [`ChartLabel`], with [`Fold`] and [`SeeMore`] behind their
-//! long rows), the [`ColorBars`], the deck page the sites share ([`DeckPage`],
+//! long rows), the deck page the sites share ([`DeckPage`],
 //! [`DeckHead`], [`FeaturedCard`], [`DeckControls`], [`DeckBand`],
 //! [`DeckFold`] and [`sections`]), [`ZwipeArchitecture`] and the [`hint`]
 //! renderer that draws zwipe-ui's typed hint copy. orangui's [`icons`] and
@@ -75,7 +75,6 @@ mod chip_ghost;
 mod chip_table;
 mod clear_x;
 mod clone_name_input;
-mod color_bars;
 mod commander_quick_add;
 mod compact_field;
 mod confirm_words;
@@ -150,6 +149,7 @@ mod list_more;
 mod load_failed;
 mod logout_dialog;
 mod long_value;
+mod mana_fill;
 mod match_pane;
 mod maybeboard_controls;
 mod media;
@@ -276,7 +276,6 @@ pub use chip_ghost::{ChipGhost, ChipGhostItem, ChipRowGhost, IconButtonGhost};
 pub use chip_table::{ChipTable, ChipTableGhost, ChipTableGhostRow, ChipTableRow};
 pub use clear_x::ClearX;
 pub use clone_name_input::CloneNameInput;
-pub use color_bars::{ColorBars, ColorBarsGhost, mana_var};
 pub use commander_quick_add::{CommanderQuickAdd, QuickAddGhost};
 pub use compact_field::CompactField;
 pub use confirm_words::ConfirmWords;

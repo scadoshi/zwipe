@@ -12,7 +12,7 @@ use zwipe_ui::colors::Share;
 use zwipe_ui::screens::home::{self, Destination, PlayStyle};
 
 use crate::segment_bar::{Segment, SegmentBar, Values};
-use crate::{LoadFailed, color_bars};
+use crate::{LoadFailed, mana_fill};
 
 /// The colors bar for `play_style`: the bar, its ghost in the bar's shape while the summary
 /// loads, a line before any deck has a card, or the failure with `on_retry`. The heading links to
@@ -89,7 +89,7 @@ fn segments(shares: Vec<Share>) -> Vec<Segment> {
     shares
         .into_iter()
         .map(|share| {
-            let (pip, fill) = color_bars::pip_and_fill(share.color);
+            let (pip, fill) = mana_fill::pip_and_fill(share.color);
             Segment {
                 glyph: format!("ms ms-{pip} ms-cost"),
                 key: pip,

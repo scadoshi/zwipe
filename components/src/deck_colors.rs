@@ -9,8 +9,8 @@ use zwipe_ui::colors::{Bar, ColorCounts};
 
 use crate::GhostText;
 use crate::charts::ChartLabel;
-use crate::color_bars::pip_and_fill;
 use crate::entry_ease::{EntryEase, use_entries};
+use crate::mana_fill::pip_and_fill;
 use crate::segment_bar::{Segment, SegmentBar, Values};
 
 /// The three bars' names, in order.
