@@ -293,7 +293,9 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
                     }
                     if column() {
                         div { class: "web-card-stats web-swipe-stats content-enter",
-                            CardStatsFolds { card: card.clone(), place: StatsPlace::Column }
+                            div { class: "web-card-stats-scroll scroll-fade-y",
+                                CardStatsFolds { card: card.clone(), place: StatsPlace::Column }
+                            }
                         }
                     }
                     if docked() {
@@ -387,7 +389,9 @@ fn CardScreen(open: Open, ask: Option<Ask>, printing: Option<Uuid>) -> Element {
             div { class: "screen-content web-cards-swipe web-card-page",
                 CardColumn { class: "web-cards-swipe-main", CardImageGhost {} }
                 if column() {
-                    div { class: "web-card-stats web-swipe-stats", CardStatsGhost { leads: false } }
+                    div { class: "web-card-stats web-swipe-stats",
+                        div { class: "web-card-stats-scroll scroll-fade-y", CardStatsGhost { leads: false } }
+                    }
                 }
                 if docked() {
                     div { class: "web-swipe-details",

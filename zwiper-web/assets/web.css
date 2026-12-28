@@ -241,9 +241,10 @@ body {
     @media (min-width: 900px) {
         .web-scroll-screen .web-swipe-details,
         .web-scroll-screen .web-card-stats {
+            --web-dock-panel-room: calc(100dvh - var(--web-dock-panel-top) - var(--web-dock-panel-bottom) + var(--web-dock-panel-reach, 0px));
             animation: web-dock-panel-rise linear both;
             animation-timeline: --site-footer;
-            animation-range: entry 0px entry 100vh;
+            animation-range: entry 0px entry var(--web-dock-panel-room);
         }
     }
 
@@ -255,18 +256,21 @@ body {
                 web-swipe-body-in 0.3s ease-out backwards,
                 web-dock-panel-rise linear both;
             animation-timeline: auto, --site-footer;
-            animation-range: normal, entry 0px entry 100vh;
+            animation-range: normal, entry 0px entry var(--web-dock-panel-room);
         }
     }
 }
 
+/* From the panel's whole room to none over as much of the footer's scroll, so
+   it shrinks pixel for pixel. The end is never below zero, which Firefox reads
+   as zero before it eases, shrinking the panel too slowly. */
 @keyframes web-dock-panel-rise {
     from {
-        max-height: calc(100dvh - var(--web-dock-panel-top) - var(--web-dock-panel-bottom) + var(--web-dock-panel-reach, 0px));
+        max-height: var(--web-dock-panel-room);
     }
 
     to {
-        max-height: calc(100dvh - var(--web-dock-panel-top) - var(--web-dock-panel-bottom) - 100vh + var(--web-dock-panel-reach, 0px));
+        max-height: 0;
     }
 }
 
@@ -1270,12 +1274,20 @@ body {
         width: calc(var(--web-dock-panel-width) + 2 * var(--space-2));
         max-width: none;
         max-height: calc(100dvh - var(--web-nav-h, 4.7rem));
-        /* The first panel starts where the details panel's does: the
-           drawer's top, the nav's height and a space-3 below it. */
-        padding: var(--space-3) var(--space-2) var(--space-4);
+        box-sizing: border-box;
+    }
+
+    /* The stats scroll in a box of their own, which fades at an edge that
+       hides some. WebKit stops the shrink of a box that fades by its own
+       scroll. */
+    .web-swipe-stats > .web-card-stats-scroll {
+        flex-shrink: 1;
+        min-height: 0;
+        display: grid;
+        gap: var(--space-3);
         overflow-y: auto;
         overscroll-behavior: contain;
-        box-sizing: border-box;
+        scrollbar-width: none;
     }
 }
 
@@ -1307,7 +1319,10 @@ body {
     .web-card-page > .web-card-stats.web-swipe-stats {
         left: var(--web-card-page-edge);
         width: var(--web-dock-panel-width);
-        padding: calc(var(--space-3) + var(--panel-pad)) 0 var(--space-4);
+    }
+
+    .web-card-page .web-card-stats-scroll {
+        padding-top: calc(var(--space-3) + var(--panel-pad));
     }
 
     .web-card-page > .web-card-stats .data-table :is(th, td):first-child {

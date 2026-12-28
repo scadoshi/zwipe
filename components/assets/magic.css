@@ -2318,7 +2318,7 @@ button.set-chip:focus-visible {
 
 /* The stats folds beside the card details take the same strong border, so
    the panels side by side share one edge. */
-.web-swipe-stats > .deck-fold {
+.web-swipe-stats .deck-fold {
     border-color: var(--border-primary);
 }
 

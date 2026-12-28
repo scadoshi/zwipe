@@ -145,3 +145,17 @@ fn a_selector_s_own_classes_are_its_last_compound_s() {
     assert_eq!(own(".a:not(.b), .c:has(> .d)"), ["a", "c"]);
     assert_eq!(own(".a:not(:is(.b, .c) *)"), ["a"]);
 }
+
+#[test]
+fn a_docked_panel_shrinks_to_none_and_never_below() {
+    let css = include_str!("../assets/web.css");
+    let shrink = css
+        .split_once("@keyframes web-dock-panel-rise {")
+        .and_then(|(_, rest)| rest.split_once("\n}"))
+        .map_or("", |(frames, _)| frames);
+    assert!(shrink.contains("max-height: var(--web-dock-panel-room);"));
+    assert!(
+        shrink.contains("max-height: 0;"),
+        "a height below zero reads as zero before it eases, so the panel lags the footer: {shrink}"
+    );
+}
