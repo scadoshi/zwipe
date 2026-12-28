@@ -215,7 +215,7 @@ pub fn Activity() -> Element {
                             span { class: "chip-note", {message} }
                         }
                     } else {
-                        div { style: "width:100%;display:flex;flex-direction:column;gap:var(--panel-gap);",
+                        div { class: "rows-land", style: "width:100%;display:flex;flex-direction:column;gap:var(--panel-gap);",
                             ActivitySections { model: driver.model }
                             HardPassesPanel {
                                 passes,

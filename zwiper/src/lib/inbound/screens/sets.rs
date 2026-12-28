@@ -73,7 +73,7 @@ pub fn Sets() -> Element {
             }
             OneTimeHintDialog { open: hint_open, hint: OneTimeHint::SetList }
             div { class: "screen-content content-enter",
-                SetList { body, class: "app-set-list", years_open, search, on_action: dispatch }
+                SetList { body, class: if listed() { "app-set-list rows-land" } else { "app-set-list" }, years_open, search, on_action: dispatch }
             }
         }
     }
