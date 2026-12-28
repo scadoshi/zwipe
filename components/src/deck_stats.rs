@@ -208,11 +208,7 @@ pub fn DistributionsBody(
 ) -> Element {
     let average_pt = (metrics.avg_power.is_some() || metrics.avg_toughness.is_some()).then(|| {
         let one = |v: Option<f64>| v.map_or_else(|| "-".to_owned(), |v| format!("{v:.1}"));
-        format!(
-            "{} / {}",
-            one(metrics.avg_power),
-            one(metrics.avg_toughness)
-        )
+        format!("{}/{}", one(metrics.avg_power), one(metrics.avg_toughness))
     });
     rsx! {
         div { class: "deck-stat-body",
@@ -431,5 +427,21 @@ mod tests {
             html.contains(r#"<span class="settings-row-value">$4.75</span>"#),
             "{html}"
         );
+    }
+
+    #[test]
+    fn the_average_power_and_toughness_read_as_a_card_s_do() {
+        fn app() -> Element {
+            let metrics = DeckMetrics {
+                avg_power: Some(2.1),
+                avg_toughness: Some(2.2),
+                ..DeckMetrics::from_entries_and_command_zone(&[], &[])
+            };
+            rsx! { DistributionsBody { metrics } }
+        }
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert!(html.contains(">2.1/2.2</span>"), "{html}");
     }
 }

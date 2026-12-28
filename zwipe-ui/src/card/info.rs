@@ -4,6 +4,7 @@
 
 use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
+use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 
 /// The price line: `Prices:` then each of the card's USD, EUR and TIX prices it has, in that order, joined by ` |`, such as `Prices: $1.23 | €1.10 | 0.05 TIX`. `None` when the card has none of the three.
 ///
@@ -36,12 +37,23 @@ pub fn prices(card: &ScryfallData) -> Vec<String> {
 
 /// Each price a copy of `card` in `finish` has, one per chip, as [`prices`] lists them: the USD
 /// and EUR prices in that finish, then the TIX price, which has no finish. A copy whose finish has
-/// no USD or EUR price shows none in its place, never the nonfoil one.
+/// no USD or EUR price shows none in its place, never the nonfoil one. USD and EUR read as a deck's
+/// prices do everywhere else, with a comma between thousands.
 #[must_use]
 pub fn prices_for(card: &ScryfallData, finish: CardFinish) -> Vec<String> {
+    let money = |text: &str, currency: PriceCurrency, sign: char| {
+        text.parse().map_or_else(
+            |_| format!("{sign}{text}"),
+            |amount| currency.format_amount(amount),
+        )
+    };
     [
-        finish.usd(card).map(|usd| format!("${usd}")),
-        finish.eur(card).map(|eur| format!("€{eur}")),
+        finish
+            .usd(card)
+            .map(|usd| money(usd, PriceCurrency::Usd, '$')),
+        finish
+            .eur(card)
+            .map(|eur| money(eur, PriceCurrency::Eur, '€')),
         card.prices.tix.as_ref().map(|tix| format!("{tix} TIX")),
     ]
     .into_iter()
@@ -102,6 +114,15 @@ mod tests {
             ["$4.00", "€3.50", "0.05 TIX"]
         );
         assert_eq!(prices_for(&card, CardFinish::Etched), ["0.05 TIX"]);
+    }
+
+    #[test]
+    fn a_price_over_a_thousand_reads_with_a_comma() {
+        let card = priced(Some("1136.30"), Some("1433.90"), Some("0.05"));
+        assert_eq!(
+            prices_for(&card, CardFinish::Nonfoil),
+            ["$1,136.30", "€1,433.90", "0.05 TIX"]
+        );
     }
 
     #[test]

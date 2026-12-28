@@ -67,10 +67,6 @@
     font-size: 0.75rem;
 }
 
-.chip-bubble > :last-child {
-    color: var(--ink-text-muted, var(--text-muted));
-}
-
 .chip-bubble-error {
     background-color: color-mix(in srgb, var(--color-error) 22%, transparent);
 }

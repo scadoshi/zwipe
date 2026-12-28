@@ -77,6 +77,7 @@ pub const UPCOMING: &[Release] = &[
             "On zwipe.net, a link to a card in a set opens without the set's Filter button showing first, and the browser tab waits for the set's name",
             "On the web, every page's title starts at the same height, a guide's title comes first, and Settings, Account and the deck form are as wide as About",
             "On the web and zwipe.net, a guide's topics are plain gray chips",
+            "An open card's prices put a comma in the thousands, Import lists what came in count first, and a deck's average power and toughness reads 2.1/2.2",
             "A deck's page drops its Profile section, which repeated what's under the deck's name",
             "Guides, hints, dialogs, notices and empty screens say less, and lines that only repeated their title are gone",
         ],

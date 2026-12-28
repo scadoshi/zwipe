@@ -246,8 +246,8 @@ fn ImportResults(model: ReadSignal<State>, on_action: EventHandler<Action>) -> E
             div { class: "import-cards",
                 for (name, quantity) in imported {
                     div { class: "chip-bubble",
+                        span { class: "text-muted", "{quantity}" }
                         span { "{name}" }
-                        span { class: "text-muted", "x{quantity}" }
                     }
                 }
             }
@@ -263,5 +263,52 @@ fn ImportResults(model: ReadSignal<State>, on_action: EventHandler<Action>) -> E
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use uuid::Uuid;
+    use zwipe_core::domain::deck::{ImportDeckCardsResult, ImportedCard};
+    use zwipe_ui::screens::deck_import::Effect;
+
+    use super::*;
+
+    /// An import that brought in three Forests.
+    fn landed() -> State {
+        let mut state = State::new();
+        let _ = state.update(Action::Open(Uuid::nil()));
+        let sent = state.update(Action::Submit {
+            input: "3 Forest".to_owned(),
+        });
+        let Some(Effect::ImportDeckCards { ticket, .. }) = sent.into_iter().next() else {
+            panic!("the import is sent");
+        };
+        let _ = state.update(Action::Imported {
+            ticket,
+            result: ImportDeckCardsResult {
+                imported: vec![ImportedCard {
+                    name: "Forest".to_owned(),
+                    quantity: 3,
+                }],
+                ..ImportDeckCardsResult::default()
+            },
+        });
+        state
+    }
+
+    #[test]
+    fn an_imported_card_reads_count_first() {
+        fn app() -> Element {
+            let model = use_signal(landed);
+            rsx! { ImportResults { model, on_action: |_| {} } }
+        }
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert!(
+            html.contains(r#"<span class="text-muted">3</span><span>Forest</span>"#),
+            "{html}"
+        );
     }
 }
