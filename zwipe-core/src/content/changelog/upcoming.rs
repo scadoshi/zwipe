@@ -92,6 +92,7 @@ pub const UPCOMING: &[Release] = &[
             "Commanders has one Swipe, beside its title, which deals the ones suggested for you, with a bolt to switch to the most popular",
             "A deck's page drops its Profile section, which repeated what's under the deck's name",
             "Guides, hints, dialogs, notices and empty screens say less, and lines that only repeated their title are gone",
+            "On Android, pressing Back while the app is still opening no longer crashes it",
         ],
     },
     // The Home hand and card fixes.
