@@ -386,3 +386,10 @@ fn the_copy_matches_the_app() {
     let titles: Vec<&str> = Section::ALL.into_iter().map(Section::title).collect();
     assert_eq!(titles, ["Card roles", "Oracle tags", "Last year"]);
 }
+
+#[test]
+fn a_screen_with_nothing_loaded_says_so_once_and_counts_held_stay() {
+    assert!(!shows_counts(/* failed */ true, /* held */ false));
+    assert!(shows_counts(/* failed */ true, /* held */ true));
+    assert!(shows_counts(/* failed */ false, /* held */ false));
+}

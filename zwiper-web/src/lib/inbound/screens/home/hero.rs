@@ -1,15 +1,13 @@
 //! Activity's header of the user's own counters, which fetches them itself.
 
 use chrono::Utc;
-use components::MyCounts;
 use dioxus::prelude::*;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::http::contracts::metrics::HttpLifetimeCounters;
-use zwipe_ui::home::{Figures, Scope};
+use zwipe_ui::home::Scope;
 
 use crate::inbound::caches::CachedMyCounts;
 use crate::inbound::chrome::authed::use_authed;
-use crate::inbound::screens::auth::hero::strip_figures;
 
 /// The signed-in user's counters from the root's copy, fetched quietly while
 /// `scope` is `Only me` and the copy is missing, another user's or a minute
@@ -60,20 +58,4 @@ pub fn use_my_counts(scope: Signal<Scope>) -> (Option<HttpLifetimeCounters>, Opt
         .map(|c| c.metrics.clone());
     let retry = (failed() && mine.is_none()).then_some(fetch);
     (mine, retry)
-}
-
-/// Activity's header, [`MyCounts`], over the user's own counters. They are fetched while it waits
-/// for `ready` all the same.
-#[component]
-pub fn MyCountsPanel(ready: bool) -> Element {
-    let scope = use_signal(|| Scope::OnlyMe);
-    let (mine, on_retry) = use_my_counts(scope);
-    rsx! {
-        MyCounts {
-            live: mine.is_some(),
-            figures: strip_figures(mine.as_ref().map(Figures::from)),
-            ready,
-            on_retry,
-        }
-    }
 }

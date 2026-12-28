@@ -12,13 +12,14 @@ pub mod sections;
 use components::deck_cursor::use_card_list_cursor;
 use components::{
     ActivityPassesGhost, ActivityRatesGhost, ActivityTotalsGhost, ActivityYearGhost,
-    HoverStackHost, ScreenLoadFailed, use_hover_stack,
+    HoverStackHost, MyCounts, ScreenLoadFailed, use_hover_stack,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::http::contracts::suggestions::HttpActivity;
 use zwipe_ui::activity::has_anything;
-use zwipe_ui::screens::activity::{LOAD_FAILED, Section};
+use zwipe_ui::home::{Figures, Scope};
+use zwipe_ui::screens::activity::{LOAD_FAILED, Section, shows_counts};
 use zwipe_ui::shortcuts::ListLayout;
 use zwipe_ui::telemetry::vocabulary::Screen;
 
@@ -29,7 +30,8 @@ use crate::inbound::cards::row_keys::use_card_row_keys;
 use crate::inbound::cards::stack_view::use_row_faces;
 use crate::inbound::chrome::authed::use_authed;
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
-use crate::inbound::screens::home::hero::MyCountsPanel;
+use crate::inbound::screens::auth::hero::strip_figures;
+use crate::inbound::screens::home::hero::use_my_counts;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
 
@@ -53,7 +55,8 @@ fn ActivitySkeleton() -> Element {
 }
 
 /// Activity. The fetch runs once per visit with the skeleton up; a failure
-/// says so on the page with Retry, which fetches again under the skeleton,
+/// says so on the page with Retry, which fetches again under the skeleton, the
+/// counts too where they failed as well,
 /// and an account with nothing swiped gets one line.
 #[component]
 pub fn Activity() -> Element {
@@ -91,6 +94,14 @@ pub fn Activity() -> Element {
         });
     });
     use_hook(move || load.call(()));
+    let (counts, retry_counts) = use_my_counts(use_signal(|| Scope::OnlyMe));
+    // The page's one Retry fetches everything that failed.
+    let retry = move |()| {
+        load.call(());
+        if let Some(retry_counts) = retry_counts {
+            retry_counts.call(());
+        }
+    };
     // Most skipped's cards, which the card keys act on.
     let pass_cards = use_memo(move || {
         activity.read().as_ref().map_or_default(|found| {
@@ -112,13 +123,20 @@ pub fn Activity() -> Element {
             div {
                 class: "screen-content",
                 div { class: "flex-col web-activity web-page",
-                    div { class: "web-hero",
-                        MyCountsPanel { ready: !is_loading() }
+                    if shows_counts(load_failed(), counts.is_some()) {
+                        div { class: "web-hero",
+                            MyCounts {
+                                live: counts.is_some(),
+                                figures: strip_figures(counts.as_ref().map(Figures::from)),
+                                ready: !is_loading(),
+                                on_retry: retry_counts,
+                            }
+                        }
                     }
                     if is_loading() {
                         ActivitySkeleton {}
                     } else if load_failed() {
-                        ScreenLoadFailed { message: LOAD_FAILED, on_retry: load }
+                        ScreenLoadFailed { message: LOAD_FAILED, on_retry: retry }
                     } else if let Some(found) = activity().filter(has_anything) {
                         ActivityTotals { outcomes: found.outcomes }
                         ActivityRates { activity: found.clone() }

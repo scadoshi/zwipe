@@ -1,10 +1,9 @@
 //! The counters Home and the auth screens share above the router, and the
-//! user's own counters heading the Activity screen.
+//! user's own counters, which head the Activity screen too.
 
 use std::time::Duration;
 
 use chrono::{DateTime, Utc};
-use components::MyCounts;
 use dioxus::prelude::*;
 use uuid::Uuid;
 use web_time::Instant;
@@ -95,7 +94,7 @@ fn backdated(fetched_at: Instant) -> Instant {
 /// while `scope` is [`CountScope::JustMe`] and the copy is missing, another
 /// user's or older than `COUNTS_FRESH`, and once a fetch failed with no copy to
 /// show, what fetches them again.
-fn use_my_counts(
+pub(crate) fn use_my_counts(
     scope: Signal<CountScope>,
     screen: Screen,
 ) -> (Option<HttpLifetimeCounters>, Option<Callback<()>>) {
@@ -160,7 +159,9 @@ fn figures(
 }
 
 /// The user's own figures, cards swiped being every direction together.
-fn my_figures(metrics: Option<&HttpLifetimeCounters>) -> Vec<(Option<u64>, &'static str)> {
+pub(crate) fn my_figures(
+    metrics: Option<&HttpLifetimeCounters>,
+) -> Vec<(Option<u64>, &'static str)> {
     figures(
         metrics.map(|m| i64::from(m.decks_created)),
         metrics.map(|m| m.searches),
@@ -172,18 +173,6 @@ fn my_figures(metrics: Option<&HttpLifetimeCounters>) -> Vec<(Option<u64>, &'sta
                 .checked_add(m.swipes_down)
         }),
     )
-}
-
-/// The Activity screen's header, [`MyCounts`], over the user's own counters. Shares Home's cached
-/// copy, so coming from Home's "Only me" has them at once. They are fetched while it waits for
-/// `ready`, which the screen sets when the rest of it lands, all the same.
-#[component]
-pub fn MyCountsPanel(ready: bool) -> Element {
-    let scope = use_signal(|| CountScope::JustMe);
-    let (mine, on_retry) = use_my_counts(scope, Screen::Activity);
-    rsx! {
-        MyCounts { live: mine.is_some(), figures: my_figures(mine.as_ref()), ready, on_retry }
-    }
 }
 
 #[cfg(test)]

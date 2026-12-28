@@ -48,6 +48,14 @@ pub const SKIPPED_UNDER: &str = "Skipped under";
 /// The Back button, to the screen before.
 pub const BACK: &str = "Back";
 
+/// Whether the user's counts keep their place over the screen: not while the activity has `failed`
+/// and no counts are `held`, when [`LOAD_FAILED`] alone speaks for the whole screen and its Retry
+/// fetches the counts too.
+#[must_use]
+pub const fn shows_counts(failed: bool, held: bool) -> bool {
+    held || !failed
+}
+
 /// Where an action sends the user. The client maps each to its own route.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Destination {
