@@ -36,6 +36,21 @@ const STONE: &str = "Slow Stone";
 const SENTINEL: &str = "Lonely Sentinel";
 const STUDY: &str = "Quiet Study";
 
+/// Cards that only fill a deck out to a size Cuts runs on. They cost the most and sort last, so
+/// the cards a test names keep their numbers.
+const FILLERS: [&str; 10] = [
+    "Spare Banner 01",
+    "Spare Banner 02",
+    "Spare Banner 03",
+    "Spare Banner 04",
+    "Spare Banner 05",
+    "Spare Banner 06",
+    "Spare Banner 07",
+    "Spare Banner 08",
+    "Spare Banner 09",
+    "Spare Banner 10",
+];
+
 /// A reason long enough to keep.
 const REASON: &str = "Your attack triggers give this nothing, so it rarely earns its slot here.";
 
@@ -46,6 +61,19 @@ const PATIENCE: Duration = Duration::from_secs(10);
 const CALL_COST: i64 = 1_950;
 
 fn fixtures() -> Vec<CardFixture> {
+    let fillers = FILLERS.iter().map(|name| {
+        card(name)
+            .mana_cost("{9}")
+            .cmc(9.0)
+            .type_line("Artifact")
+            .oracle_text("This does nothing.")
+    });
+    let mut cards = named_fixtures();
+    cards.extend(fillers);
+    cards
+}
+
+fn named_fixtures() -> Vec<CardFixture> {
     vec![
         card(COMMANDER)
             .mana_cost("{R}{W}{B}")
@@ -134,8 +162,27 @@ impl Tune {
         self.cards.iter().find(|card| card.0 == name).unwrap().1
     }
 
-    /// A commander deck led by Isshin holding `names`.
+    /// A commander deck led by Isshin holding `names` and every filler.
     async fn deck(&self, token: &str, deck_name: &str, names: &[&str]) -> Uuid {
+        let deck_id = self.small_deck(token, deck_name, names).await;
+        for name in FILLERS {
+            let (_, id, oracle_id) = self.cards.iter().find(|card| card.0 == name).unwrap();
+            sqlx::query(
+                "INSERT INTO deck_cards (deck_id, scryfall_data_id, oracle_id, quantity)
+                 VALUES ($1, $2, $3, 1)",
+            )
+            .bind(deck_id)
+            .bind(id)
+            .bind(oracle_id)
+            .execute(&self.pool)
+            .await
+            .unwrap();
+        }
+        deck_id
+    }
+
+    /// A commander deck led by Isshin holding only `names`.
+    async fn small_deck(&self, token: &str, deck_name: &str, names: &[&str]) -> Uuid {
         let deck_id = self.app.create_deck(token, deck_name, "commander").await;
         sqlx::query("UPDATE decks SET commander_id = $1 WHERE id = $2")
             .bind(self.id(COMMANDER))
@@ -300,7 +347,7 @@ async fn a_run_asks_twice_and_shows_the_cuts_that_pass(pool: PgPool) {
         "{brief}"
     );
     assert!(
-        brief.contains("Format: commander. 4 of 100 cards."),
+        brief.contains("Format: commander. 14 of 100 cards."),
         "{brief}"
     );
     assert!(brief.contains(&format!("<commander>\n{COMMANDER} | {{R}}{{W}}{{B}} | ")));
@@ -1034,4 +1081,36 @@ async fn events_are_recorded_for_the_owners_own_cuts_only(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(count, 4, "a refused event records nothing");
+}
+
+#[sqlx::test]
+async fn a_deck_under_ten_cards_has_no_cuts_and_uses_no_run(pool: PgPool) {
+    let tune = Tune::new(pool, default_limits()).await;
+    let (token, _) = tune.app.register_verified("tuner").await;
+    let mut nine: Vec<&str> = FILLERS.iter().copied().take(7).collect();
+    nine.extend([CHARGE, STONE]);
+    let deck_id = tune.small_deck(&token, "Nine Cards", &nine).await;
+
+    let (status, body) = tune.cuts(&token, deck_id).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(
+        body,
+        json!({
+            "outcome": "cuts",
+            "run_id": Uuid::nil(),
+            "cuts": [],
+            "runs_left": 3,
+            "fresh": false,
+        })
+    );
+    assert!(tune.advisor.requests().is_empty(), "no model was asked");
+    assert!(tune.runs().await.is_empty(), "no run was stored");
+    assert_eq!(tune.status(&token).await["runs_left"], 3);
+
+    // The tenth card makes it a deck Cuts runs on.
+    tune.add(&token, deck_id, SENTINEL).await;
+    tune.script(&[charge()], &[CHARGE]);
+    let (_, run) = tune.finished(&token, deck_id).await;
+    assert_eq!(run["state"], "done", "{run}");
+    assert_eq!(tune.runs().await.len(), 1);
 }

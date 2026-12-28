@@ -207,6 +207,12 @@ impl Brief {
         }
     }
 
+    /// How many cards the brief holds besides the commanders, every copy counted.
+    #[must_use]
+    pub fn card_count(&self) -> usize {
+        self.size.saturating_sub(self.commanders.len())
+    }
+
     /// The brief as the model reads it, play rates included.
     #[must_use]
     pub fn render(&self) -> String {

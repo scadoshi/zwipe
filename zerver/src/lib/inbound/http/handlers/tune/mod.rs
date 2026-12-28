@@ -59,6 +59,14 @@ impl From<CutsOutcome> for HttpTuneCuts {
                 runs_left,
                 fresh: false,
             },
+            // No run stands behind this answer, and with no cut in it nothing is ever sent
+            // back about one, so the run it names is the nil id.
+            CutsOutcome::TooSmall { runs_left } => Self::Cuts {
+                run_id: Uuid::nil(),
+                cuts: Vec::new(),
+                runs_left,
+                fresh: false,
+            },
             CutsOutcome::Running { run_id, runs_left } => Self::Running { run_id, runs_left },
             CutsOutcome::NoRunsLeft => Self::NoRunsLeft,
             CutsOutcome::Paused => Self::Paused,
@@ -110,7 +118,8 @@ pub async fn get_tune_status(
 }
 
 /// Starts finding the cards the authenticated user's deck would miss least and answers at once:
-/// the saved cuts when the deck hasn't changed, else the id of the run now at work. Answers 200
+/// the saved cuts when the deck hasn't changed, no cuts for a deck too small to cut from, else
+/// the id of the run now at work. Answers 200
 /// with an outcome of its own when nothing ran: no runs left today, paused for the month, or
 /// Tune off.
 ///

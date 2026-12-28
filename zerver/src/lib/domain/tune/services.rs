@@ -14,8 +14,8 @@ use crate::domain::deck::ports::DeckService;
 use crate::domain::tune::brief::Brief;
 use crate::domain::tune::checks::{self, Verifying};
 use crate::domain::tune::models::{
-    CALL_LIMIT, CutsOutcome, Feature, KeyedRun, Limits, Progress, Reservation, RunKey, RunReport,
-    Stage, TokenUsage, TuneError, TuneStatus,
+    CALL_LIMIT, CutsOutcome, Feature, KeyedRun, Limits, MIN_CARDS_FOR_CUTS, Progress, Reservation,
+    RunKey, RunReport, Stage, TokenUsage, TuneError, TuneStatus,
 };
 use crate::domain::tune::ports::{
     Advice, AdvisorError, AdvisorRequest, CallEvent, DeckAdvisor, NoAnswer, TuneRepository,
@@ -85,7 +85,8 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository> Service<R, D, C> {
     ///
     /// A finished run for the same deck in the same state, asked with the same prompt version
     /// and model, is served again and uses no run. A run already at work on it is named again.
-    /// Otherwise a run is reserved against the day and the month and starts in a task of its
+    /// A deck with fewer than [`MIN_CARDS_FOR_CUTS`] cards besides its commanders has nothing to
+    /// cut and uses no run. Otherwise a run is reserved against the day and the month and starts in a task of its
     /// own, which [`Service::run`] reads. A run that started goes on whether or not anyone
     /// reads it.
     ///
@@ -130,6 +131,11 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository> Service<R, D, C> {
                 });
             }
             None => {}
+        }
+        if brief.card_count() < MIN_CARDS_FOR_CUTS {
+            return Ok(CutsOutcome::TooSmall {
+                runs_left: self.runs_left(user_id).await?,
+            });
         }
 
         let run_id = Uuid::new_v4();

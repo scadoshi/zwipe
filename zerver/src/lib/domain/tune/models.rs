@@ -19,6 +19,10 @@ pub const CALL_LIMIT: Duration = Duration::from_secs(120);
 /// account's day.
 pub const RUN_LIMIT: Duration = Duration::from_secs(300);
 
+/// The fewest cards a deck holds besides its commanders for Cuts to run on it. With fewer there
+/// is too little deck to weigh one card against, so the answer is no cuts and no run is used.
+pub const MIN_CARDS_FOR_CUTS: usize = 10;
+
 /// A Tune feature. Every feature draws on the same daily runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Feature {
@@ -283,6 +287,12 @@ pub enum CutsOutcome {
         run_id: Uuid,
         /// The cuts, weakest card first. Empty when nothing is worth cutting.
         cuts: Vec<CheckedCut>,
+        /// Fresh runs the account has left today.
+        runs_left: u32,
+    },
+    /// The deck holds fewer than [`MIN_CARDS_FOR_CUTS`] cards besides its commanders: nothing to
+    /// cut, no run made and no model asked.
+    TooSmall {
         /// Fresh runs the account has left today.
         runs_left: u32,
     },
