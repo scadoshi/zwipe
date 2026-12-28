@@ -35,12 +35,26 @@ use crate::step_glyph::{StepGlyph, StepSign};
 /// "?" button, beside the heading rather than inside it. It is an `Element`
 /// rather than a topic because the hint system lives in the app and this
 /// crate is shared with the site, which has none.
+///
+/// `aside` is the chart's one average, small and muted at the row's right end.
 #[component]
-pub fn ChartLabel(text: &'static str, hint: Option<Element>) -> Element {
+pub fn ChartLabel(
+    text: &'static str,
+    hint: Option<Element>,
+    #[props(default)] aside: Option<String>,
+) -> Element {
+    let class = if aside.is_some() {
+        "chart-label chart-label-wide"
+    } else {
+        "chart-label"
+    };
     rsx! {
-        div { class: "chart-label",
+        div { class,
             h3 { class: "chart-title", "{text}" }
             if let Some(h) = hint { {h} }
+            if let Some(aside) = aside {
+                span { class: "chart-aside", "{aside}" }
+            }
         }
     }
 }
@@ -145,6 +159,9 @@ pub fn BarChart(
     /// "?" beside the label.
     #[props(default)]
     hint: Option<Element>,
+    /// The label's [`ChartLabel`] aside.
+    #[props(default)]
+    aside: Option<String>,
     #[props(default)] orientation: BarOrientation,
     #[props(default)] label_case: LabelCase,
     #[props(default)] on_bar: Option<Callback<String>>,
@@ -270,7 +287,7 @@ pub fn BarChart(
     rsx! {
         div { class: "chart-block",
             if let Some(text) = label {
-                ChartLabel { text, hint }
+                ChartLabel { text, hint, aside }
             }
             match layout {
                 Layout::Vertical => rsx! {
@@ -429,6 +446,9 @@ pub fn DeckCharts(
     oracle_tag_bars: Option<Vec<(String, usize, u32)>>,
     /// "?" beside each label; the site passes none.
     type_hint: Option<Element>,
+    /// The average P/T beside Types, as [`average_pt`](crate::average_pt) words it.
+    #[props(default)]
+    type_aside: Option<String>,
     role_hint: Option<Element>,
     /// "?" beside the Oracle tags label.
     #[props(default)]
@@ -479,6 +499,7 @@ pub fn DeckCharts(
                 label: "Types",
                 bars: tuple_bars(type_bars),
                 hint: type_hint,
+                aside: type_aside,
                 orientation: BarOrientation::Horizontal,
             }
         }
@@ -581,12 +602,17 @@ fn ride_from(pct: u32) -> String {
     format!("--ride-from:min(calc(6rem * {pct} / 100), calc(6rem - 1em - 0.15rem));")
 }
 
-/// Mana curve (nonland CMC histogram), rendered flat.
+/// Mana curve (nonland CMC histogram), rendered flat, with the nonland cards' `average` mana
+/// value beside its heading.
 #[component]
-pub fn ManaCurve(mana_curve_bars: [(usize, u32); 7], hint: Option<Element>) -> Element {
+pub fn ManaCurve(
+    mana_curve_bars: [(usize, u32); 7],
+    average: f64,
+    hint: Option<Element>,
+) -> Element {
     rsx! {
         div { class: "chart-block",
-            ChartLabel { text: "Mana curve", hint }
+            ChartLabel { text: "Mana curve", hint, aside: format!("{average:.1} average") }
             div { style: "display:flex;align-items:flex-end;gap:var(--space-1);height:6rem;",
                 for (count, pct) in mana_curve_bars.iter() {
                     div { style: "flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:0.15rem;",

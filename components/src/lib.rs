@@ -308,7 +308,8 @@ pub use deck_page::{
 };
 pub use deck_stats::{
     BudgetBody, CurrencyChips, DeckStats, DistributionsBody, DrawOddsStepper, InfoRow, ManaBody,
-    StatHints, StatTopic, TagsBody, charted, draw_odds_hint, first_folded, use_stat_hints,
+    StatHints, StatTopic, TagsBody, average_pt, charted, draw_odds_hint, first_folded,
+    use_stat_hints,
 };
 pub use deck_warning_row::{DeckUnpricedRow, DeckWarningFix, DeckWarningRow, WarningRowKind};
 pub use details_eye::{DetailsEye, DockEye, use_details_eye};

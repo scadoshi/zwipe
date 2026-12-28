@@ -13,7 +13,7 @@ use zwipe_ui::deck_signals::DeckFill;
 use zwipe_ui::screens::deck_cards::LOAD_FAILED;
 
 use crate::deck_entry::count_class;
-use crate::deck_stats::{StatTopic, charted, hint};
+use crate::deck_stats::{StatTopic, average_pt, charted, hint};
 use crate::icons::DockIcon;
 use crate::{
     ColorBarsGhost, ColorChart, DeckCharts, DockCountGhost, DrawerEdge, DrawerSheet, GhostText,
@@ -72,13 +72,18 @@ pub fn DeckDrawerBody(
                 ZoneRow { key: "{row.card.scryfall_data.id}", row }
             }
             if let Some(m) = charts {
-                ManaCurve { mana_curve_bars: m.mana_curve_bars(), hint: hint(StatTopic::ManaCurve) }
+                ManaCurve {
+                    mana_curve_bars: m.mana_curve_bars(),
+                    average: m.avg_cmc,
+                    hint: hint(StatTopic::ManaCurve),
+                }
                 ColorChart { bars: ColorCounts::from(&m).bars(), hint: hint(StatTopic::ColorChart) }
                 DeckCharts {
                     type_bars: m.type_bars(),
                     category_bars: m.card_role_bars(),
                     role_tags: m.card_role_tags.clone(),
                     type_hint: hint(StatTopic::TypeChart),
+                    type_aside: average_pt(&m),
                     role_hint: hint(StatTopic::RoleChart),
                 }
             }

@@ -198,7 +198,21 @@ pub fn charted(metrics: Option<&DeckMetrics>) -> Option<DeckMetrics> {
         .cloned()
 }
 
-/// Distributions' body: the average P/T and the type and role charts. `describe_tag` and
+/// The average power and toughness as Types' heading shows them, "2.1/2.2 average P/T"; `None`
+/// when no card has either.
+#[must_use]
+pub fn average_pt(metrics: &DeckMetrics) -> Option<String> {
+    let one = |v: Option<f64>| v.map_or_else(|| "-".to_owned(), |v| format!("{v:.1}"));
+    (metrics.avg_power.is_some() || metrics.avg_toughness.is_some()).then(|| {
+        format!(
+            "{}/{} average P/T",
+            one(metrics.avg_power),
+            one(metrics.avg_toughness)
+        )
+    })
+}
+
+/// Distributions' body: the type and role charts, the average P/T beside Types. `describe_tag` and
 /// `on_examples` are the host's Oracle tag lookups, handed to the charts.
 #[component]
 pub fn DistributionsBody(
@@ -206,18 +220,8 @@ pub fn DistributionsBody(
     #[props(default)] describe_tag: Option<Callback<String, Option<String>>>,
     #[props(default)] on_examples: Option<Callback<String>>,
 ) -> Element {
-    let average_pt = (metrics.avg_power.is_some() || metrics.avg_toughness.is_some()).then(|| {
-        let one = |v: Option<f64>| v.map_or_else(|| "-".to_owned(), |v| format!("{v:.1}"));
-        format!("{}/{}", one(metrics.avg_power), one(metrics.avg_toughness))
-    });
     rsx! {
         div { class: "deck-stat-body",
-            if let Some(value) = average_pt {
-                div { class: "settings-row",
-                    span { class: "settings-row-label", "Average P/T" }
-                    span { class: "settings-row-value", style: "white-space:nowrap;", "{value}" }
-                }
-            }
             DeckCharts {
                 type_bars: metrics.type_bars(),
                 category_bars: metrics.card_role_bars(),
@@ -226,6 +230,7 @@ pub fn DistributionsBody(
                 describe_tag,
                 on_examples,
                 type_hint: hint(StatTopic::TypeChart),
+                type_aside: average_pt(&metrics),
                 role_hint: hint(StatTopic::RoleChart),
                 oracle_tag_hint: hint(StatTopic::OracleTagChart),
             }
@@ -234,7 +239,7 @@ pub fn DistributionsBody(
 }
 
 /// Mana's body: `lands` as a row when the page has no Targets panel to count them, and with a
-/// card to chart the average mana value, the curve, the colors and the fulfillment.
+/// card to chart the curve with its average, the colors and the fulfillment.
 #[component]
 pub fn ManaBody(charts: Option<DeckMetrics>, lands: Option<String>) -> Element {
     rsx! {
@@ -243,9 +248,9 @@ pub fn ManaBody(charts: Option<DeckMetrics>, lands: Option<String>) -> Element {
                 InfoRow { label: "Lands", value: lands }
             }
             if let Some(m) = charts {
-                InfoRow { label: "Average mana value", value: format!("{:.1}", m.avg_cmc) }
                 ManaCurve {
                     mana_curve_bars: m.mana_curve_bars(),
+                    average: m.avg_cmc,
                     hint: hint(StatTopic::ManaCurve),
                 }
                 ColorChart {
@@ -442,6 +447,6 @@ mod tests {
         let mut dom = VirtualDom::new(app);
         dom.rebuild_in_place();
         let html = dioxus_ssr::render(&dom);
-        assert!(html.contains(">2.1/2.2</span>"), "{html}");
+        assert!(html.contains(">2.1/2.2 average P/T</span>"), "{html}");
     }
 }

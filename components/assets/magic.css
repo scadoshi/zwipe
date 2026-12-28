@@ -3598,6 +3598,22 @@ h1.changelog-title {
     align-self: flex-start;
 }
 
+/* A heading with its chart's average beside it runs the chart's width, the
+   average small and muted at the right. */
+.chart-label-wide {
+    display: flex;
+    align-self: stretch;
+}
+
+.chart-aside {
+    margin-left: auto;
+    padding-left: var(--space-2);
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: var(--chart-text);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
 /* Draw odds' heading stands between its turn buttons, and the three start at
    that edge together. */
 :has(> .stepper-btn):has(> .chart-label) {
