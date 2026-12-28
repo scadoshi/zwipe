@@ -465,7 +465,7 @@ code {
    stroke on the page color, then a soft one so no edge shows. Over a busy
    card the counts, the accent words and the chips measured about 3:1 with a
    thin one. The mark carries none. */
-.home-intro-hero :is(.tagline, .home-counts-line, .hero-chip, .link-btn) {
+.home-intro-hero :is(.tagline, .home-counts-line, .hero-chip, .nav-cta) {
     text-shadow:
         0 0 1px var(--bg-primary),
         0 0 2px var(--bg-primary),
