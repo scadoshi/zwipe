@@ -1867,6 +1867,9 @@
    fills fade to the rule's color, then the steps fade as the rule comes back. */
 :has(> .progress-rule) > .nav-wrapper {
     border-bottom-color: transparent;
+    /* The bar lies under the header and shows through its clear rule, so a menu or drawer the
+       header opens across its own bottom edge covers the bar too. */
+    background-clip: padding-box;
 }
 
 :has(> .progress-rule-done) > .nav-wrapper {
@@ -1881,10 +1884,12 @@
     /* The header's own rule: the same row, the same thickness. */
     bottom: 0;
     height: 1px;
-    /* Level with the sticky bar it follows in the page, so it paints over the bar's edge. */
-    z-index: 101;
+    /* One under the sticky bar, whose menus and drawers are stacked inside it. */
+    z-index: 100;
     display: flex;
     gap: var(--space-1);
+    /* The gaps between steps are the page's color whatever scrolls under the header. */
+    background-color: var(--bg-primary);
     pointer-events: none;
 }
 
