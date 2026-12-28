@@ -198,14 +198,20 @@ pub(crate) fn DeckPageBody(
     ));
     use_stack_details_sync(details.reveal, details.details_open, known_ids);
     // The featured cards with their image bytes in hand. Gray cards hold their places until
-    // every card reports in, or the wait runs out, then they deal.
+    // every card reports in, or the wait runs out, then they deal. The wait and the deal both
+    // start once the row is there, or the deck is in without one.
     let mut featured_loaded = use_signal(|| 0usize);
     let mut featured_timed_out = use_signal(|| false);
-    use_future(move || async move {
-        timer::sleep(FEATURED_WAIT).await;
-        featured_timed_out.set(true);
-    });
-    let featured_ready = featured_timed_out() || featured_loaded() >= featured.len();
+    let row_in = loaded || (facts.is_some() && !featured.is_empty());
+    use_effect(use_reactive!(|row_in| {
+        if row_in {
+            spawn(async move {
+                timer::sleep(FEATURED_WAIT).await;
+                featured_timed_out.set(true);
+            });
+        }
+    }));
+    let featured_ready = row_in && (featured_timed_out() || featured_loaded() >= featured.len());
     // The cards deal once they're ready, and again each time the Cards layer opens over
     // them, into the space the row holds; once a deal is done, a card starred later joins
     // without one. Each deal outdates the one before it.
@@ -241,7 +247,10 @@ pub(crate) fn DeckPageBody(
     use_effect(use_reactive!(|profile_back| {
         if profile_back > 0 {
             replay_entrances(PROFILE_ROOT);
-            deal();
+            // A wide window's first width report reads as a return too, before the deck is in.
+            if *deal_round.peek() > 0 {
+                deal();
+            }
         }
     }));
     // The stacks deal on entering Stacks and each time the Cards open.
