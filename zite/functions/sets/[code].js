@@ -4,11 +4,12 @@
 // and this answers each set with that page and a 200 instead of the 404.html
 // fallback. The app hydrates onto it and draws the set in the browser.
 //
-// The shell's title reads "Magic sets | Zwipe". A code that looks like a set
-// code (letters and digits only, so nothing needs escaping) names the page
-// instead, "MDD | Zwipe", and its own address, so a shared link previews as
-// that set. No network call: the set's full name stays the app's to draw.
-// Any other code keeps the shell's title, but its address is the Sets page:
+// The shell's title reads "Zwipe", and the browser tab says so until the app
+// knows the set's name. A code that looks like a set code (letters and digits
+// only, so nothing needs escaping) names a shared link's preview, "MDD | Zwipe",
+// and the page's own address, so the link previews as that set. No network
+// call: the set's full name stays the app's to draw.
+// Any other code keeps the shell's preview, but its address is the Sets page:
 // the shell's own path is disallowed in robots.txt and is no page to link.
 // /sets/ itself is prerendered, so it never reaches this function.
 const SHELL = "/sets/_shell/";
@@ -39,11 +40,6 @@ export async function onRequest({ request, env, params }) {
 
   const title = `${code.toUpperCase()} | Zwipe`;
   return rewriter
-    .on("title", {
-      element(el) {
-        el.setInnerContent(title);
-      },
-    })
     .on('meta[property="og:title"]', setContent(title))
     .on('meta[name="twitter:title"]', setContent(title))
     .transform(page);

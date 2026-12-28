@@ -146,7 +146,7 @@ pub(crate) struct EscBack(pub(crate) Signal<Option<Callback<()>>>);
 const NOT_FOUND_PATH: &str = "/404/";
 
 /// The path the set page's shell is prerendered at. `functions/sets/[code].js` serves it for every
-/// `/sets/<code>`, naming the set's code in its title; keep the two in step.
+/// `/sets/<code>`, naming the set's code in a shared link's preview; keep the two in step.
 #[cfg(any(feature = "server", test))]
 const SET_SHELL_PATH: &str = "/sets/_shell/";
 

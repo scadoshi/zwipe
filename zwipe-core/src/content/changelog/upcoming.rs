@@ -82,7 +82,7 @@ pub const UPCOMING: &[Release] = &[
             "On the web, a set's and Search's cards start under the title and fill the page's width, and Home's Playstyle lines up with This week",
             "On Add, Remove and a shared deck, the card count takes the deck page's color, yellow until the deck is the right size",
             "A commander's name under its card and a card page's title take the plain text color",
-            "On zwipe.net, a link to a card in a set opens without the set's Filter button showing first, and the browser tab waits for the set's name",
+            "On zwipe.net, a link to a card in a set opens without the set's Filter button showing first, and the browser tab says Zwipe until the set's name loads",
             "On the web, every page's title starts at the same height, a guide's title comes first, and Settings, Account and the deck form are as wide as About",
             "The ? after a long title stays beside its last word instead of dropping to a line of its own",
             "On the web and zwipe.net, a guide's topics are plain gray chips",

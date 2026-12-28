@@ -31,9 +31,9 @@ use crate::components::card_sources::{use_card_stats_source, use_meld_source};
 use crate::components::{DeckPageStyle, PageMeta, ScreenStyle, use_tag_browser};
 use crate::{EscBack, Footer, Hydrated, Nav, Route, api};
 
-/// The set page's title before it knows its set: the served page's, before the browser opens the
-/// route's code.
-const UNNAMED_TITLE: &str = "Magic sets";
+/// The browser tab's title before the page knows its set, the served page's too: the site's name
+/// alone, which [`PageMeta`] gives no suffix.
+const UNNAMED_TITLE: &str = "Zwipe";
 
 /// The browser tab's title: the set's, or the served page's while its name is on the way, never the
 /// code that stands in for it.
@@ -511,6 +511,14 @@ mod tests {
             tab_title("Kamigawa: Neon Dynasty", false),
             "Kamigawa: Neon Dynasty"
         );
+    }
+
+    #[test]
+    fn the_tab_says_zwipe_until_the_set_s_name_and_the_function_leaves_it_so() {
+        assert_eq!(tab_title("", false), "Zwipe");
+        let function = include_str!("../../functions/sets/[code].js");
+        assert!(!function.contains(r#".on("title""#), "{function}");
+        assert!(function.contains("og:title"), "{function}");
     }
 
     #[test]
