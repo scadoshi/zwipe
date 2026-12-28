@@ -91,12 +91,12 @@ impl Driver {
         }
     }
 
-    /// Takes back the swipe an undo just reversed, which left by `side`, while its counts still
-    /// wait to flush; a left swipe was a skip decision on the card it brings back.
+    /// Takes back the swipe an undo just reversed, which left by `side`: a left swipe was a skip
+    /// of the card it brings back, and an up swipe a save.
     fn take_back(self, side: stack::Direction) {
         let usage = self.usage_buffer.peek();
         usage.take_back_swipe(side);
-        if side == stack::Direction::Left {
+        if matches!(side, stack::Direction::Left | stack::Direction::Up) {
             let card = self
                 .model
                 .peek()
@@ -683,10 +683,12 @@ pub(crate) fn SwipeSelect(
                                     .record_select_signal(card.scryfall_data.oracle_id, Direction::Right);
                                 driver.dispatch(Action::Choose);
                             },
-                            on_swipe_up: move |_card: Card| {
+                            on_swipe_up: move |card: Card| {
                                 // Save is non-committal: the pile advances and
                                 // selection continues, exactly like a skip.
                                 usage_buffer().record_swipe(Direction::Up);
+                                usage_buffer()
+                                    .record_select_signal(card.scryfall_data.oracle_id, Direction::Up);
                                 driver.dispatch(Action::Save);
                             },
                             on_swipe_down: move |_card: Card| {

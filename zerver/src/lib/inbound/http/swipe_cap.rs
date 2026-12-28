@@ -17,8 +17,10 @@
 //! - Signals: card signals in list order, then commander-select signals in
 //!   list order, then the card and commander-select signals taken back. A
 //!   card signal spends on `added`, then `skipped`, then `maybed`; a select
-//!   signal on `selected`, then `skipped`. A trimmed entry's `shown` drops by
-//!   the decisions it lost. An entry left with no decisions
+//!   signal on `selected`, then `skipped`. Commander saves (`maybed`) spend
+//!   last of all, those made before those taken back, so they never cost a
+//!   pick or a pass its place. A trimmed entry's `shown` drops by the picks
+//!   and passes it lost. An entry left with no decisions
 //!   and nothing else to report is removed.
 //!
 //! Everything else in the batch (searches, removals, deck skips, client
@@ -214,21 +216,15 @@ fn trimmed(batch: HttpUsageBatch, allowance: u32) -> Trim {
         .iter()
         .filter_map(|signal| trimmed_card_signal(signal, &mut budget))
         .collect();
-    let select_signals: Vec<CommanderSelectDelta> = batch
-        .select_signals
-        .iter()
-        .filter_map(|signal| trimmed_select_signal(signal, &mut budget))
-        .collect();
+    let picks = trimmed_picks(&batch.select_signals, &mut budget);
     let back_signals: Vec<CardSignalDelta> = back
         .signals
         .iter()
         .filter_map(|signal| trimmed_card_signal(signal, &mut budget))
         .collect();
-    let back_select_signals: Vec<CommanderSelectDelta> = back
-        .select_signals
-        .iter()
-        .filter_map(|signal| trimmed_select_signal(signal, &mut budget))
-        .collect();
+    let back_picks = trimmed_picks(&back.select_signals, &mut budget);
+    let select_signals = with_saves(&batch.select_signals, picks, &mut budget);
+    let back_select_signals = with_saves(&back.select_signals, back_picks, &mut budget);
     let decisions_kept = allowance.saturating_sub(budget);
 
     Trim {
@@ -272,9 +268,12 @@ fn card_decisions(signal: &CardSignalDelta) -> u32 {
         .saturating_add(signal.maybed)
 }
 
-/// Swipe decisions in a commander-select signal: selections and skips.
+/// Swipe decisions in a commander-select signal: selections, skips and saves.
 fn select_decisions(signal: &CommanderSelectDelta) -> u32 {
-    signal.selected.saturating_add(signal.skipped)
+    signal
+        .selected
+        .saturating_add(signal.skipped)
+        .saturating_add(signal.maybed)
 }
 
 /// Spends `budget` on a card signal's decisions. Returns `None` when the
@@ -297,26 +296,46 @@ fn trimmed_card_signal(signal: &CardSignalDelta, budget: &mut u32) -> Option<Car
     })
 }
 
-/// Spends `budget` on a commander-select signal's decisions. Returns `None`
-/// when the signal loses every decision.
-fn trimmed_select_signal(
-    signal: &CommanderSelectDelta,
+/// Spends `budget` on each commander-select signal's picks and passes, and
+/// lowers `shown` by those it loses. The saves stay as sent, for
+/// [`with_saves`].
+fn trimmed_picks(sent: &[CommanderSelectDelta], budget: &mut u32) -> Vec<CommanderSelectDelta> {
+    sent.iter()
+        .map(|signal| {
+            let selected = spend(budget, signal.selected);
+            let skipped = spend(budget, signal.skipped);
+            let lost = signal
+                .selected
+                .saturating_sub(selected)
+                .saturating_add(signal.skipped.saturating_sub(skipped));
+            CommanderSelectDelta {
+                shown: signal.shown.saturating_sub(lost),
+                selected,
+                skipped,
+                ..*signal
+            }
+        })
+        .collect()
+}
+
+/// Spends `budget` on the saves of `picks`, which [`trimmed_picks`] made from
+/// `sent`, and drops each signal that lost every decision it was sent with.
+fn with_saves(
+    sent: &[CommanderSelectDelta],
+    picks: Vec<CommanderSelectDelta>,
     budget: &mut u32,
-) -> Option<CommanderSelectDelta> {
-    let before = select_decisions(signal);
-    let trimmed = CommanderSelectDelta {
-        selected: spend(budget, signal.selected),
-        skipped: spend(budget, signal.skipped),
-        ..*signal
-    };
-    let after = select_decisions(&trimmed);
-    if before > 0 && after == 0 {
-        return None;
-    }
-    Some(CommanderSelectDelta {
-        shown: trimmed.shown.saturating_sub(before.saturating_sub(after)),
-        ..trimmed
-    })
+) -> Vec<CommanderSelectDelta> {
+    sent.iter()
+        .zip(picks)
+        .filter_map(|(signal, pick)| {
+            let trimmed = CommanderSelectDelta {
+                maybed: spend(budget, pick.maybed),
+                ..pick
+            };
+            let emptied = select_decisions(signal) > 0 && select_decisions(&trimmed) == 0;
+            (!emptied).then_some(trimmed)
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -368,6 +387,7 @@ mod tests {
                 shown: 4,
                 selected: 1,
                 skipped: 3,
+                maybed: 0,
             }],
             ..batch(10)
         };
@@ -402,6 +422,40 @@ mod tests {
     }
 
     #[test]
+    fn commander_saves_spend_after_every_pick_and_pass() {
+        let pick = |skipped: u32, maybed: u32| CommanderSelectDelta {
+            commander_oracle_id: Uuid::new_v4(),
+            shown: skipped,
+            skipped,
+            maybed,
+            ..CommanderSelectDelta::default()
+        };
+        let sent = HttpUsageBatch {
+            select_signals: vec![pick(60, 50), pick(0, 30), pick(40, 0)],
+            taken_back: Corrections {
+                select_signals: vec![pick(10, 1)],
+                ..Corrections::default()
+            },
+            ..batch(0)
+        };
+        let got = SwipeCap::new()
+            .admit(Uuid::new_v4(), &sent, Instant::now())
+            .batch;
+        let kept = |signals: &[CommanderSelectDelta]| -> Vec<(u32, u32, u32)> {
+            signals
+                .iter()
+                .map(|s| (s.shown, s.skipped, s.maybed))
+                .collect()
+        };
+        assert_eq!(
+            kept(&got.select_signals),
+            [(60, 60, 10), (40, 40, 0)],
+            "110 picks and passes leave 10 for saves, and an emptied entry goes"
+        );
+        assert_eq!(kept(&got.taken_back.select_signals), [(10, 10, 0)]);
+    }
+
+    #[test]
     fn signals_over_flush_cap_are_trimmed_and_emptied_entries_dropped() {
         let cap = SwipeCap::new();
         let removal_only = CardSignalDelta {
@@ -420,6 +474,7 @@ mod tests {
                 shown: 2,
                 selected: 1,
                 skipped: 1,
+                maybed: 0,
             }],
             ..batch(0)
         };

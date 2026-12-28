@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE user_daily_activity a\n               SET added = a.added - o.added, skipped = a.skipped - o.skipped,\n                   maybed = a.maybed - o.maybed\n               FROM UNNEST($2::date[], $3::int8[], $4::int8[], $5::int8[])\n                    AS o(day, added, skipped, maybed)\n               WHERE a.user_id = $1 AND a.day = o.day\n                 AND o.added + o.skipped + o.maybed > 0",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "DateArray",
+        "Int8Array",
+        "Int8Array",
+        "Int8Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7789e7418b48ea1cc8f1fd6a17adde74205290df3ae1f7b90545c7fcd293e1c5"
+}

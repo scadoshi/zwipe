@@ -103,6 +103,7 @@ pub const UPCOMING: &[Release] = &[
         date: None,
         entries: &[
             "This week and the Activity heat map count each day in your own time zone, so an evening swipe lands on the day you made it",
+            "Commanders you swipe count in This week and in Activity's totals, a pick as added, a pass as skipped and a save as maybe",
             "Two-faced cards in the Home hand flip or meld in place, and the card opens on the side you left showing",
             "A card opened from the Home hand settles back into its own gap when you close it, and clicking another card right away opens that one",
             "An opened card's Flip or Meld sits beside its page button",

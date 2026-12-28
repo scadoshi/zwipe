@@ -1,5 +1,7 @@
 //! Metrics repository implementation.
 
+mod commanders_back;
+
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::num::TryFromIntError;
 
@@ -18,6 +20,7 @@ use crate::domain::metrics::models::kinds::{AdminAction, AuditAction, EventKind}
 use crate::domain::metrics::models::lifetime_counters::LifetimeCounters;
 use crate::domain::metrics::models::public_metrics::PublicMetrics;
 use crate::domain::metrics::ports::MetricsRepository;
+use crate::outbound::sqlx::metrics::commanders_back::{CommandersBack, SwipesBack, Undone};
 use crate::outbound::sqlx::postgres::Postgres;
 
 fn db(err: sqlx::Error) -> MetricsError {
@@ -92,6 +95,19 @@ impl SelectTally {
         add_tally(&mut self.selected, i64::from(signal.selected))?;
         add_tally(&mut self.skipped, i64::from(signal.skipped))
     }
+}
+
+/// One count summed over a flush's commander signals.
+fn commander_sum(
+    signals: &[&CommanderSelectDelta],
+    count: impl Fn(&CommanderSelectDelta) -> u32,
+) -> i64 {
+    signals.iter().map(|signal| i64::from(count(signal))).sum()
+}
+
+/// Whether a commander signal holds saves and no pick, pass or showing.
+fn only_saves(signal: &CommanderSelectDelta) -> bool {
+    signal.maybed > 0 && signal.shown == 0 && signal.selected == 0 && signal.skipped == 0
 }
 
 /// Converts a tally to the `INTEGER` a counter column holds.
@@ -304,30 +320,6 @@ impl MetricsRepository for Postgres {
                        swipes_up    = GREATEST(swipes_up    - $4, 0),
                        updated_at   = NOW()
                    WHERE user_id = $1"#,
-                user_id,
-                back_right,
-                back_left,
-                back_up,
-            )
-            .execute(&mut *tx)
-            .await
-            .map_err(db)?;
-            query!(
-                r#"WITH newer AS (
-                       SELECT day,
-                              COALESCE(SUM(swipes_right) OVER w, 0) AS right_newer,
-                              COALESCE(SUM(swipes_left)  OVER w, 0) AS left_newer,
-                              COALESCE(SUM(swipes_up)    OVER w, 0) AS up_newer
-                       FROM user_daily_activity
-                       WHERE user_id = $1 AND day >= (NOW() AT TIME ZONE 'UTC')::date - 1
-                       WINDOW w AS (ORDER BY day DESC ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)
-                   )
-                   UPDATE user_daily_activity a
-                   SET swipes_right = a.swipes_right - LEAST(a.swipes_right, GREATEST($2::int8 - n.right_newer, 0)),
-                       swipes_left  = a.swipes_left  - LEAST(a.swipes_left,  GREATEST($3::int8 - n.left_newer,  0)),
-                       swipes_up    = a.swipes_up    - LEAST(a.swipes_up,    GREATEST($4::int8 - n.up_newer,    0))
-                   FROM newer n
-                   WHERE a.user_id = $1 AND a.day = n.day"#,
                 user_id,
                 back_right,
                 back_left,
@@ -771,13 +763,14 @@ impl MetricsRepository for Postgres {
         // Commander-select signal: pooled shown/selected/skipped per candidate,
         // raised by the flush's picks and lowered by its budgeted take-backs, in
         // one pass in key order. Pure aggregate: no user_id and no per-user
-        // mirror, since the commander ordering reads only the pooled counts.
+        // mirror, since the commander ordering reads only the pooled counts. A
+        // save is no pick or pass, so a signal of saves alone never reaches it.
         let mut picks: BTreeMap<Uuid, SelectTally> = BTreeMap::new();
-        for sig in &select_signals {
+        for sig in select_signals.iter().filter(|s| !only_saves(s)) {
             picks.entry(sig.commander_oracle_id).or_default().add(sig)?;
         }
         let mut picks_back: BTreeMap<Uuid, SelectTally> = BTreeMap::new();
-        for sig in &back_select {
+        for sig in back_select.iter().filter(|s| !only_saves(s)) {
             picks_back
                 .entry(sig.commander_oracle_id)
                 .or_default()
@@ -825,9 +818,23 @@ impl MetricsRepository for Postgres {
 
         // Weekly scalar counters (ISO week, Monday UTC). Clamped inputs keep
         // the per-flush sums (≤1,000 signals × ≤200 each) well inside i32.
-        let added_sum: i64 = signals.iter().map(|s| i64::from(s.added)).sum();
-        let skipped_sum: i64 = signals.iter().map(|s| i64::from(s.skipped)).sum();
-        let maybed_sum: i64 = signals.iter().map(|s| i64::from(s.maybed)).sum();
+        // A commander picked counts as added, one passed as skipped and one saved
+        // as maybed, so the outcomes cover the same swipes the directions do.
+        let mut added_sum: i64 = signals.iter().map(|s| i64::from(s.added)).sum();
+        let mut skipped_sum: i64 = signals.iter().map(|s| i64::from(s.skipped)).sum();
+        let mut maybed_sum: i64 = signals.iter().map(|s| i64::from(s.maybed)).sum();
+        add_tally(
+            &mut added_sum,
+            commander_sum(&select_signals, |s| s.selected),
+        )?;
+        add_tally(
+            &mut skipped_sum,
+            commander_sum(&select_signals, |s| s.skipped),
+        )?;
+        add_tally(
+            &mut maybed_sum,
+            commander_sum(&select_signals, |s| s.maybed),
+        )?;
         let removed_sum: i64 = signals.iter().map(|s| i64::from(s.removed)).sum();
         query!(
             r#"INSERT INTO user_week_signal
@@ -931,6 +938,54 @@ impl MetricsRepository for Postgres {
             for sig in &back_signals {
                 week.add(sig)?;
             }
+            // Read before the subtractions below, which it must agree with.
+            let commanders_back = CommandersBack::plan(
+                &mut tx,
+                user_id,
+                &SwipesBack {
+                    right: Undone {
+                        swipes: back_right,
+                        cards: week.added,
+                        commanders: commander_sum(&back_select, |s| s.selected),
+                    },
+                    left: Undone {
+                        swipes: back_left,
+                        cards: week.skipped,
+                        commanders: commander_sum(&back_select, |s| s.skipped),
+                    },
+                    up: Undone {
+                        swipes: back_up,
+                        cards: week.maybed,
+                        commanders: commander_sum(&back_select, |s| s.maybed),
+                    },
+                },
+            )
+            .await
+            .map_err(db)?;
+            query!(
+                r#"WITH newer AS (
+                       SELECT day,
+                              COALESCE(SUM(swipes_right) OVER w, 0) AS right_newer,
+                              COALESCE(SUM(swipes_left)  OVER w, 0) AS left_newer,
+                              COALESCE(SUM(swipes_up)    OVER w, 0) AS up_newer
+                       FROM user_daily_activity
+                       WHERE user_id = $1 AND day >= (NOW() AT TIME ZONE 'UTC')::date - 1
+                       WINDOW w AS (ORDER BY day DESC ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)
+                   )
+                   UPDATE user_daily_activity a
+                   SET swipes_right = a.swipes_right - LEAST(a.swipes_right, GREATEST($2::int8 - n.right_newer, 0)),
+                       swipes_left  = a.swipes_left  - LEAST(a.swipes_left,  GREATEST($3::int8 - n.left_newer,  0)),
+                       swipes_up    = a.swipes_up    - LEAST(a.swipes_up,    GREATEST($4::int8 - n.up_newer,    0))
+                   FROM newer n
+                   WHERE a.user_id = $1 AND a.day = n.day"#,
+                user_id,
+                back_right,
+                back_left,
+                back_up,
+            )
+            .execute(&mut *tx)
+            .await
+            .map_err(db)?;
             query!(
                 r#"WITH newer AS (
                        SELECT week_start,
@@ -1033,6 +1088,9 @@ impl MetricsRepository for Postgres {
             .execute(&mut *tx)
             .await
             .map_err(db)?;
+            if let Some(back) = commanders_back {
+                back.take(&mut tx, user_id).await.map_err(db)?;
+            }
         }
 
         // Weekly facet counters: what kinds of cards this user accepted, by

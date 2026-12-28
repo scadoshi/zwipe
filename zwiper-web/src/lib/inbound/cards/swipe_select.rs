@@ -993,11 +993,11 @@ fn SwipeSelectBody(
             }
             return;
         };
-        // The undone swipe leaves the counts it made, if they haven't flushed yet: a left swipe
-        // was a skip decision on the card it brings back.
+        // The undone swipe leaves the counts it made: a left swipe was a skip of the card it
+        // brings back, and an up swipe a save.
         let exited = action.exited();
         usage.peek().take_back_swipe(exited.into());
-        if exited == Direction::Left {
+        if matches!(exited, Direction::Left | Direction::Up) {
             let card = stack
                 .peek()
                 .current()
@@ -1210,7 +1210,7 @@ fn SwipeSelectBody(
     };
     let on_swipe = move |(swipe, card): (Swipe, Card)| {
         usage.peek().record_swipe(swipe.into());
-        if matches!(swipe, Swipe::Left | Swipe::Right) {
+        if matches!(swipe, Swipe::Left | Swipe::Right | Swipe::Up) {
             usage
                 .peek()
                 .record_select_signal(card.scryfall_data.oracle_id, swipe.into());

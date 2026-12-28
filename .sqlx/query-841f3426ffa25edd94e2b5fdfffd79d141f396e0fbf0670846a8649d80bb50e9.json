@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE user_week_signal s\n               SET added = s.added - o.added, skipped = s.skipped - o.skipped,\n                   maybed = s.maybed - o.maybed\n               FROM UNNEST($2::date[], $3::int8[], $4::int8[], $5::int8[])\n                    AS o(week_start, added, skipped, maybed)\n               WHERE s.user_id = $1 AND s.week_start = o.week_start\n                 AND o.added + o.skipped + o.maybed > 0",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "DateArray",
+        "Int8Array",
+        "Int8Array",
+        "Int8Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "841f3426ffa25edd94e2b5fdfffd79d141f396e0fbf0670846a8649d80bb50e9"
+}

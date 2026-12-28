@@ -1204,8 +1204,9 @@ impl DeckRepository for Postgres {
                 (through, days)
             }
         };
-        // The weekly scalars cover every deck; the per-card signals below
-        // cover only decks with a commander.
+        // The weekly scalars cover every deck and the commanders swiped on
+        // their own; the per-card signals below cover only decks with a
+        // commander.
         let outcomes = query!(
             r#"SELECT COALESCE(SUM(added), 0)::int8 AS "added!",
                       COALESCE(SUM(skipped), 0)::int8 AS "skipped!",
