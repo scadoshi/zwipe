@@ -3,7 +3,7 @@
 //!
 //! Pure div-bar charts (no canvas, no JS) styled against the theme variables,
 //! fed the chart-ready tuples `DeckMetrics` produces (`mana_curve_bars`,
-//! `type_bars`, `card_role_bars`, `oracle_tag_bars`). Shared so both surfaces render the same picture. A horizontal chart with more than
+//! `card_role_bars`, `oracle_tag_bars`). Shared so both surfaces render the same picture. A horizontal chart with more than
 //! [`FOLD_AT`] rows shows that many and folds the rest behind a [`SeeMore`]
 //! chip.
 
@@ -154,9 +154,6 @@ pub fn BarChart(
     /// "?" beside the label.
     #[props(default)]
     hint: Option<Element>,
-    /// The label's [`ChartLabel`] aside.
-    #[props(default)]
-    aside: Option<String>,
     #[props(default)] orientation: BarOrientation,
     #[props(default)] label_case: LabelCase,
     #[props(default)] on_bar: Option<Callback<String>>,
@@ -282,7 +279,7 @@ pub fn BarChart(
     rsx! {
         div { class: "chart-block",
             if let Some(text) = label {
-                ChartLabel { text, hint, aside }
+                ChartLabel { text, hint }
             }
             match layout {
                 Layout::Vertical => rsx! {
@@ -407,11 +404,6 @@ fn tuple_bar((label, count, pct): (&'static str, usize, u32)) -> Bar {
     Bar::new(label, u64::try_from(count).unwrap_or(u64::MAX), pct)
 }
 
-/// `DeckMetrics` tuples as bars.
-fn tuple_bars(bars: &[(&'static str, usize, u32)]) -> Vec<Bar> {
-    bars.iter().copied().map(tuple_bar).collect()
-}
-
 /// Role bars, every one revealing: a role's tags, or the note that it has none.
 fn role_bars(bars: &[(&'static str, usize, u32)]) -> Vec<Bar> {
     bars.iter()
@@ -423,7 +415,7 @@ fn role_bars(bars: &[(&'static str, usize, u32)]) -> Vec<Bar> {
         .collect()
 }
 
-/// Count-based distribution charts (types, roles, oracle tags), rendered as
+/// Count-based distribution charts (roles, oracle tags), rendered as
 /// flat sub-blocks: horizontal [`BarChart`]s, the role and oracle tag ones
 /// folded past their first [`FOLD_AT`] rows.
 ///
@@ -434,16 +426,11 @@ fn role_bars(bars: &[(&'static str, usize, u32)]) -> Vec<Bar> {
 /// and `on_examples` go to both.
 #[component]
 pub fn DeckCharts(
-    type_bars: Option<Vec<(&'static str, usize, u32)>>,
     category_bars: Option<Vec<(&'static str, usize, u32)>>,
     /// The deck's oracle tags by count (`DeckMetrics::oracle_tag_bars`).
     #[props(default)]
     oracle_tag_bars: Option<Vec<(String, usize, u32)>>,
     /// "?" beside each label; the site passes none.
-    type_hint: Option<Element>,
-    /// The average P/T beside Types, as [`average_pt`](crate::average_pt) words it.
-    #[props(default)]
-    type_aside: Option<String>,
     role_hint: Option<Element>,
     /// "?" beside the Oracle tags label.
     #[props(default)]
@@ -489,16 +476,6 @@ pub fn DeckCharts(
         }
     });
     rsx! {
-        if let Some(type_bars) = type_bars.as_ref() {
-            BarChart {
-                label: "Types",
-                bars: tuple_bars(type_bars),
-                hint: type_hint,
-                aside: type_aside,
-                orientation: BarOrientation::Horizontal,
-            }
-        }
-
         if let Some(cat_bars) = category_bars.as_ref() {
             if !cat_bars.is_empty() {
                 if role_tags.is_some() {

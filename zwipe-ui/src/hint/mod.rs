@@ -23,6 +23,7 @@ pub mod topics;
 
 pub use self::one_time::SwipeSelectMode;
 pub use self::topics::HintTopic;
+use crate::deck::type_symbol::TypeSymbol;
 
 /// The theme color an emphasized word takes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -244,6 +245,8 @@ pub enum Span {
         /// label is empty.
         icon: Option<KeyIcon>,
     },
+    /// A card type's symbol, before the word it stands for.
+    Symbol(TypeSymbol),
     /// A sample of what the user may type, such as a decklist line, drawn
     /// in a thin outline so it reads apart from the sentence around it.
     Example(String),
@@ -259,7 +262,7 @@ pub enum Span {
 
 impl Span {
     /// The words the span reads as, without its styling. An icon-only key
-    /// reads as its icon's [`KeyIcon::name`].
+    /// reads as its icon's [`KeyIcon::name`], and a symbol as nothing, its word being beside it.
     #[must_use]
     pub fn text(&self) -> &str {
         match self {
@@ -270,6 +273,7 @@ impl Span {
                 ..
             } if label.is_empty() => icon.name(),
             Self::Key { label, .. } => label,
+            Self::Symbol(_) => "",
         }
     }
 }

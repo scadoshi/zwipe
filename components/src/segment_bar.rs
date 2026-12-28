@@ -1,5 +1,5 @@
 //! One bar split into segments, each as wide as its share: Home's Playstyle colors, a deck's
-//! Colors bars. The `.home-colors-bar` and `.segments-inside` rules in
+//! Colors bars and its Types line. The `.home-colors-bar` and `.segments-inside` rules in
 //! `magic.css` draw it.
 
 use dioxus::prelude::*;

@@ -5740,13 +5740,14 @@ html.keyboard-up .swipe-dock-pair {
     }
 }
 
-/* A bar with its values inside: a deck's Colors. No segment is
+/* A bar with its values inside: a deck's Colors and its Types. No segment is
    narrower than its symbol and its value (--chars, inline), and one with no
    share stands at no width, its gap taken back, so it eases in and out. Its
    ink is near black, or near white on a fill darker than OKLab lightness
    0.6, where the two read alike. */
 .segments-inside {
     --segment-h: 1.375rem;
+    --segment-neutral: color-mix(in srgb, var(--text-primary) 14%, var(--bg-primary));
 }
 
 .segments-inside > .home-colors-seg {
@@ -5822,6 +5823,24 @@ html.keyboard-up .swipe-dock-pair {
     padding-top: var(--space-1);
     color: var(--text-primary);
     font-size: var(--chart-text);
+}
+
+/* Types' line is a chip tall, its symbols and counts in the text color. */
+.types-line > .segments-inside {
+    --segment-h: var(--chip-h);
+}
+
+.types-line .home-colors-fill {
+    gap: 0.3rem;
+    color: var(--text-primary);
+}
+
+.types-line .home-colors-fill > i.ms {
+    font-size: 0.875rem;
+}
+
+.hint-symbol {
+    font-size: 1em;
 }
 
 /* A hovered segment shows both, over its neighbors. */

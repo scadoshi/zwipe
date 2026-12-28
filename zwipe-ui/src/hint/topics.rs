@@ -6,7 +6,8 @@
 use zwipe_core::domain::auth::models::password;
 use zwipe_core::domain::deck::MAX_DECK_TAGS;
 
-use super::{Block, HintContent, KeyIcon, Role, bullet, emph, icon_key, key, line, text};
+use super::{Block, HintContent, KeyIcon, Role, Span, bullet, emph, icon_key, key, line, text};
+use crate::deck::type_symbol::TypeSymbol;
 
 /// A `?` beside a row, a field label or a chart.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -101,6 +102,21 @@ pub enum HintTopic {
     TagRates,
     /// Activity's Most skipped list.
     HardPasses,
+}
+
+/// Every card type's symbol with its word after it.
+fn type_symbols() -> Vec<Span> {
+    TypeSymbol::ALL
+        .into_iter()
+        .enumerate()
+        .flat_map(|(index, symbol)| {
+            let gap = (index > 0).then(|| text("  "));
+            gap.into_iter().chain([
+                Span::Symbol(symbol),
+                text(&format!("\u{a0}{}", symbol.name())),
+            ])
+        })
+        .collect()
 }
 
 impl HintTopic {
@@ -385,7 +401,10 @@ impl HintTopic {
             Self::OtherTags => vec![line(vec![text(
                 "Labels that do not change suggestions, like Budget or Jank",
             )])],
-            Self::TypeChart => vec![line(vec![text("Mainboard cards by type")])],
+            Self::TypeChart => vec![
+                line(vec![text("Mainboard cards by type")]),
+                line(type_symbols()),
+            ],
             Self::RoleChart => vec![line(vec![text(
                 "Mainboard cards by role, like ramp. Cards with no role are left out",
             )])],

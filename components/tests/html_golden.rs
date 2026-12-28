@@ -286,12 +286,10 @@ fn deck_charts_with_role_tags() {
             ]);
             rsx! {
                 DeckCharts {
-                    type_bars: vec![("creature", 30, 100), ("instant", 10, 33)],
                     category_bars: vec![("ramp", 10, 100), ("draw", 6, 60)],
                     role_tags,
                 }
                 DeckCharts {
-                    type_bars: vec![("land", 36, 100)],
                     category_bars: vec![("ramp", 10, 100)],
                 }
             }
@@ -327,7 +325,6 @@ fn deck_charts_fold_past_six_rows() {
             ];
             rsx! {
                 DeckCharts {
-                    type_bars: vec![("creature", 30, 100)],
                     category_bars: roles,
                     oracle_tag_bars: tags,
                     role_tags: BTreeMap::from([("ramp", vec!["mana-rock".to_string()])]),

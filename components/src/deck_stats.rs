@@ -11,10 +11,11 @@ use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCur
 use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
 use zwipe_core::domain::deck::deck_tag_label;
 use zwipe_ui::colors::ColorCounts;
+use zwipe_ui::deck::type_symbol::TypeSymbol;
 use zwipe_ui::deck::view::StatsProfile;
 
 use crate::target_bars::{EditTargetsButton, TargetBars, TargetBarsGhost, Targets};
-use crate::{Chip, DeckCharts, DeckColors, DrawOdds, ManaCurve};
+use crate::{Chip, DeckCharts, DeckColors, DrawOdds, ManaCurve, TypesLine};
 
 /// What a stat panel's `?` explains.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -219,10 +220,12 @@ pub fn DistributionsBody(
 ) -> Element {
     rsx! {
         div { class: "deck-stat-body",
+            TypesLine {
+                counts: TypeSymbol::counts(&metrics),
+                hint: hint(StatTopic::TypeChart),
+                aside: average_pt(&metrics),
+            }
             DeckCharts {
-                type_bars: metrics.type_bars(),
-                type_hint: hint(StatTopic::TypeChart),
-                type_aside: average_pt(&metrics),
                 category_bars: metrics.card_role_bars(),
                 oracle_tag_bars: metrics.oracle_tag_bars(),
                 role_tags: metrics.card_role_tags.clone(),

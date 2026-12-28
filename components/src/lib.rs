@@ -6,7 +6,7 @@
 //! import path, and adds what needs `zwipe-core`: [`CardDetails`], [`CardRow`] and the `CardListFold` that holds a list of them, with Show more ([`ListMore`]) and its [`MoreGhostRows`],
 //! [`CardRoleChips`], [`RoleTags`], [`OtagDef`], [`KeywordChips`],
 //! [`OracleText`], [`FlippableCardImage`], [`ChangelogFilters`] and
-//! [`ChangelogReleases`], the deck charts ([`BarChart`], [`DeckCharts`], [`DeckColors`], [`ManaCurve`],
+//! [`ChangelogReleases`], the deck charts ([`BarChart`], [`DeckCharts`], [`DeckColors`], [`TypesLine`], [`ManaCurve`],
 //! [`DrawOdds`], [`ChartLabel`], with [`Fold`] and [`SeeMore`] behind their
 //! long rows), the [`ColorBars`], the deck page the sites share ([`DeckPage`],
 //! [`DeckHead`], [`FeaturedCard`], [`DeckControls`], [`DeckBand`],
@@ -219,6 +219,7 @@ mod toast_bridge;
 mod toast_screen;
 mod turn_mark;
 mod two_sided;
+mod types_line;
 
 pub use account_lists::{AccountLists, AccountShown};
 pub use activity_parts::{
@@ -460,6 +461,7 @@ pub use theme::{foil_effect_class, game_colors_class, theme_from_settings};
 #[cfg(feature = "toast")]
 pub use toast_bridge::raise_toast;
 pub use toast_screen::moving_screen;
+pub use types_line::TypesLine;
 
 /// The `JetBrains Mono` faces at 400, 500 and 700, from the complete font files,
 /// which each client bundles unhashed at `/assets/`. Load it before every

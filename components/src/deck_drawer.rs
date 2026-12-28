@@ -9,6 +9,7 @@ use std::rc::Rc;
 use dioxus::prelude::*;
 use zwipe_ui::colors::ColorCounts;
 use zwipe_ui::deck::drawer::{DeckDrawer, ZoneCard};
+use zwipe_ui::deck::type_symbol::TypeSymbol;
 use zwipe_ui::deck_signals::DeckFill;
 use zwipe_ui::screens::deck_cards::LOAD_FAILED;
 
@@ -18,7 +19,7 @@ use crate::deck_stats::{StatTopic, average_pt, charted, hint};
 use crate::icons::DockIcon;
 use crate::{
     DeckCharts, DeckColors, DockCountGhost, DrawerEdge, DrawerSheet, GhostText, LoadFailed,
-    ManaCurve, ScreenHintButton, SheetDim, Skeleton, SkeletonBar, use_overlay_back,
+    ManaCurve, ScreenHintButton, SheetDim, Skeleton, SkeletonBar, TypesLine, use_overlay_back,
 };
 
 /// A bar chart: the opener's icon where the deck has no count to show.
@@ -83,10 +84,12 @@ pub fn DeckDrawerBody(
                     balance: m.mana_balance_rows(),
                     hint: hint(StatTopic::ColorChart),
                 }
+                TypesLine {
+                    counts: TypeSymbol::counts(&m),
+                    hint: hint(StatTopic::TypeChart),
+                    aside: average_pt(&m),
+                }
                 DeckCharts {
-                    type_bars: m.type_bars(),
-                    type_hint: hint(StatTopic::TypeChart),
-                    type_aside: average_pt(&m),
                     category_bars: m.card_role_bars(),
                     role_tags: m.card_role_tags.clone(),
                     role_hint: hint(StatTopic::RoleChart),
