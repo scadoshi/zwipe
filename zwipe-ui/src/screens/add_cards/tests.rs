@@ -1564,6 +1564,19 @@ fn maybeboard_of_one() -> State {
     state
 }
 
+/// Maybe starts blank, with none of the deck's defaults, so a blank filter has no x there and the
+/// commander's own colors are the user's pick.
+#[test]
+fn a_blank_maybe_filter_is_none_and_the_deck_s_colors_picked_there_are_one() {
+    let state = maybeboard_of_one();
+    let blank = state.filter().clone();
+    assert!(!state.filter_on(&blank) && !state.shows_dot(&blank));
+    let own = state.context().colors.unwrap();
+    let mut picked = blank;
+    picked.set_color_identity_within(own);
+    assert!(state.filter_on(&picked) && state.shows_dot(&picked));
+}
+
 /// Whether `effects` send or record anything for the move: its undo's move back, a claim on
 /// the log, or a log entry.
 fn moves(effects: &[Effect]) -> usize {

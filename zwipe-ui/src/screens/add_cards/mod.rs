@@ -24,8 +24,8 @@ use zwipe_core::http::contracts::metrics::PileEndKind;
 use crate::add::{self, AddDeck};
 use crate::deck::drawer::DeckDrawer;
 use crate::deck_signals::{self, Crossing, DeckFill, Level};
-use crate::filter::AddContext;
 use crate::filter::seeded::Seeded;
+use crate::filter::{self, AddContext};
 use crate::generation::{Generation, Ticket};
 use crate::hint::one_time::{DeckButton, SynergyButton};
 use crate::hint::{KeyIcon, Span, icon_key};
@@ -1988,16 +1988,23 @@ impl State {
         self.source == Source::Search && self.deck.as_ref().is_some_and(|d| d.has_commander)
     }
 
-    /// Whether the Filter key shows its dot for the client's `filter`. Deck context, synergy and the automatic land exclusion don't count.
+    /// Whether the Filter key shows its dot for the client's `filter`. Deck context, synergy and the automatic land exclusion don't count on Search; Maybeboard starts blank, so all of it counts.
     #[must_use]
     pub fn shows_dot(&self, filter: &CardQueryBuilder) -> bool {
-        self.context().shows_dot(filter)
+        match self.source {
+            Source::Search => self.context().shows_dot(filter),
+            Source::Maybeboard => filter::shows_dot(filter),
+        }
     }
 
     /// Whether the user has a filter on in the client's `filter`, not counting a sort. `false` until the deck is in, since only the deck tells its own defaults from the user's picks.
     #[must_use]
     pub fn filter_on(&self, filter: &CardQueryBuilder) -> bool {
-        self.is_deck_loaded() && self.context().filter_on(filter)
+        self.is_deck_loaded()
+            && match self.source {
+                Source::Search => self.context().filter_on(filter),
+                Source::Maybeboard => !filter.is_empty(),
+            }
     }
 
     /// Whether the filter sheet refuses to apply an empty filter: only Search needs one, since Maybeboard filters on the device.

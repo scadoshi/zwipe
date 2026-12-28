@@ -106,10 +106,22 @@ impl AddContext {
         self.filter_on(b) || b.sort().is_some()
     }
 
-    /// Whether the user has a filter on, which is when Add's dock shows its Reset filter x: what [`shows_dot`](Self::shows_dot) counts, less the sort.
+    /// Whether the user has a filter on, which is when Add's dock shows its Reset filter x: what [`shows_dot`](Self::shows_dot) counts, less the sort. Color identity counts once it isn't the deck's own, cleared included.
     #[must_use]
     pub fn filter_on(&self, b: &CardQueryBuilder) -> bool {
-        !b.is_empty_ignoring_deck_context_and_auto_lands(self.format, self.lands_at_target)
+        !self.holds_own_colors(b)
+            || !b.is_empty_ignoring_deck_context_and_auto_lands(self.format, self.lands_at_target)
+    }
+
+    /// Whether `b` stays within the commander's colors, in any order, or within none when the deck sets none.
+    fn holds_own_colors(&self, b: &CardQueryBuilder) -> bool {
+        match (b.color_identity_within(), &self.colors) {
+            (Some(held), Some(own)) => {
+                held.len() == own.len() && held.iter().all(|color| own.contains(color))
+            }
+            (None, None) => true,
+            (Some(_), None) | (None, Some(_)) => false,
+        }
     }
 
     /// Whether Add serves cards for this filter: a commander deck with a commander always, else only with a filter of the user's own (a changed Config flag counts), a sort or synergy. The automatic land exclusion is none of these.
@@ -147,9 +159,7 @@ impl AddContext {
     ///
     /// Returns [`AlreadyDefault`] when nothing but deck context is set and there is no sort.
     pub fn reset_search(&self, b: &mut CardQueryBuilder) -> Result<(), AlreadyDefault> {
-        let at_default =
-            b.is_empty_ignoring_deck_context_and_auto_lands(self.format, self.lands_at_target);
-        if at_default && b.sort().is_none() {
+        if !self.shows_dot(b) {
             return Err(AlreadyDefault);
         }
         let kept = Kept::of(b);
