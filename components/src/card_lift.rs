@@ -61,7 +61,8 @@ fn back_url(id: &str) -> String {
 /// sets the card down swallows the press and the click a touch screen sends after it, so nothing
 /// under the dim takes the tap. A press on the card captures the pointer: each move notes where the
 /// pointer has carried the card and how far that turns it, and the next animation frame draws it,
-/// so a frame draws once however many moves came in. The turn has no limit, so the back comes
+/// so a frame draws once however many moves came in. A second finger's press does nothing until
+/// the first lets go. The turn has no limit, so the back comes
 /// round (a single-faced card's is the card back it was printed with). At phone widths a sideways
 /// drag turns it sooner and moves it only within the room beside it. Letting go springs it home:
 /// face on for a single-faced card, on the nearer face for a double-faced one. Letting go mid-flick
@@ -116,6 +117,9 @@ pub(crate) const LIFT_JS: &str = r"if (!window.__zwipeLift) {
   L.swallow = 0;
   document.addEventListener('pointerdown', (e) => {
     L.swallow = 0;
+    dimAt = null;
+    // While a finger drags the card another one's press, on the card or on the dim, does nothing.
+    if (drag && drag.id !== e.pointerId) { e.preventDefault(); e.stopPropagation(); return; }
     dimAt = onDim(e) ? [e.clientX, e.clientY] : null;
     if (dimAt) e.preventDefault();
   }, true);
@@ -864,6 +868,24 @@ mod tests {
         assert!(
             sized.is_some_and(|(body, _)| body.contains(".card-lift-place {")),
             "{phone} sizes the card for a phone"
+        );
+    }
+
+    /// A second finger's press is dropped in the capture phase, ahead of the drag's own listener
+    /// and the host's, so it neither restarts the first finger's drag nor sets the card down.
+    #[test]
+    fn a_second_finger_leaves_the_drag_alone() {
+        let guard = "if (drag && drag.id !== e.pointerId) { e.preventDefault(); e.stopPropagation(); return; }";
+        let at = LIFT_JS.find(guard).unwrap_or(usize::MAX);
+        assert!(
+            LIFT_JS.find("dimAt = onDim(e)").is_some_and(|tap| at < tap),
+            "before a press on the dim counts as a tap"
+        );
+        assert!(
+            LIFT_JS
+                .find("c.setPointerCapture(e.pointerId)")
+                .is_some_and(|start| at < start),
+            "before a press starts a drag"
         );
     }
 

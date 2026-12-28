@@ -281,7 +281,7 @@ Routes: none; over the screen from Image, a double tap on a swipe card, or `i`. 
 
 | id | control | does | where | flag |
 |---|---|---|---|---|
-| card.lift.drag | Drag the card | Carries and turns it in 3D; let go and it springs back. Under 600px a sideways drag turns it right over and it stays on the screen. A double-faced card dragged far enough rests on its other face | both | - |
+| card.lift.drag | Drag the card | Carries and turns it in 3D; let go and it springs back; a second finger does nothing meanwhile. Under 600px a sideways drag turns it right over and it stays on the screen. A double-faced card dragged far enough rests on its other face | both | - |
 | card.lift.flick | Flick and let go | Throws the card off screen and closes the view | both | - |
 | card.lift.tap-out | Tap the dimmed screen | Sets the card back down | both | - |
 | card.lift.flip | Flip button | Turns a double-faced card | both | - |

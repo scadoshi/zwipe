@@ -58,7 +58,7 @@ pub const UPCOMING: &[Release] = &[
             "A new account's Home opens on the cards and Create deck, and the counts, Playstyle and This week join in once there's something to show",
             "Switching Activity between You and All on Home glides what sits beside the counts instead of jerking it sideways, and a count of zero shows as 0",
             "A two-faced card and its details turn together while you swipe",
-            "On a phone, dragging an opened card sideways turns it right over to its back while it stays on the screen",
+            "On a phone, dragging an opened card sideways turns it right over to its back while it stays on the screen, and a second finger no longer makes it jump",
             "Adding a card from Maybe says when it reaches your land target or moves you through your budget, as adding one from Search does",
             "A card added from Maybe comes back to the pile when it couldn't be added, and the deck's count goes back too",
             "Looking at Search and coming back to Maybe keeps your place there, and Undo still takes back a card you added",
