@@ -1,4 +1,4 @@
-//! The deck page's Targets panel: a row per card target, its name, a bar and the count against the target. The rows are [`ColorBars`](crate::ColorBars)' own (`.color-bar*`), so the two read as one kind of bar; the fill's color says short, hit or over.
+//! The deck page's Targets panel: a row per card target, its name, a bar and the count against the target. The rows are the `chart-rows` every horizontal chart draws; the fill's color says short, hit or over.
 
 use dioxus::prelude::*;
 use zwipe_ui::deck::form::CardTarget;
@@ -34,17 +34,17 @@ fn fill(standing: Option<Standing>) -> &'static str {
 pub(crate) fn TargetBars(bars: Vec<TargetBar>) -> Element {
     rsx! {
         div { class: "deck-stat-body",
-            div { class: "color-bars target-bars",
+            div { class: "color-bars target-bars chart-rows",
                 for (index, bar) in bars.into_iter().enumerate() {
-                    div { key: "{bar.target.name()}", class: "color-bar-row",
-                        span { class: "settings-row-label target-bar-name", {bar.target.name()} }
-                        div { class: "color-bar-track",
+                    div { key: "{bar.target.name()}", class: "chart-row",
+                        span { class: "chart-row-label", {bar.target.name()} }
+                        div { class: "chart-track",
                             div {
                                 class: if bar.pct() > 0 { "color-bar-fill chart-bar" } else { "color-bar-fill chart-bar empty" },
                                 style: "width: {bar.pct()}%; background-color: {fill(bar.standing())}; {crate::charts::bar_delay(index)}",
                             }
                         }
-                        span { class: "color-bar-count",
+                        span { class: "chart-row-count",
                             "{bar.count}"
                             if let Some(goal) = bar.goal {
                                 span { class: "text-muted", "/{goal}" }
@@ -62,12 +62,12 @@ pub(crate) fn TargetBars(bars: Vec<TargetBar>) -> Element {
 pub(crate) fn TargetBarsGhost() -> Element {
     rsx! {
         div { class: "deck-stat-body",
-            div { class: "color-bars target-bars",
+            div { class: "color-bars target-bars chart-rows",
                 for target in CardTarget::ALL {
-                    div { key: "{target.name()}", class: "color-bar-row",
-                        span { class: "settings-row-label target-bar-name", GhostText { chars: u16::try_from(target.name().len()).unwrap_or(5) } }
-                        div { class: "skeleton-bar color-bar-track" }
-                        span { class: "color-bar-count", GhostText { chars: 5 } }
+                    div { key: "{target.name()}", class: "chart-row",
+                        span { class: "chart-row-label", GhostText { chars: u16::try_from(target.name().len()).unwrap_or(5) } }
+                        div { class: "skeleton-bar chart-track" }
+                        span { class: "chart-row-count", GhostText { chars: 5 } }
                     }
                 }
             }
@@ -109,6 +109,22 @@ mod tests {
     }
 
     #[test]
+    fn a_row_is_the_charts_own_row_and_styles_nothing_itself() {
+        let html = render(vec![bar(23, Some(37))]);
+        for cell in [
+            r#"<div class="chart-row">"#,
+            r#"<span class="chart-row-label">Lands</span>"#,
+            r#"<div class="chart-track">"#,
+            r#"<span class="chart-row-count">23<span class="text-muted">/37</span></span>"#,
+        ] {
+            assert!(html.contains(cell), "no `{cell}`: {html}");
+        }
+        for own in ["font-size", "height", "gap", "padding"] {
+            assert!(!html.contains(own), "a row sets its own `{own}`: {html}");
+        }
+    }
+
+    #[test]
     fn a_bar_takes_its_color_from_where_the_count_stands() {
         for (count, width, color) in [
             (5, 50, "--color-progress"),
@@ -138,13 +154,13 @@ mod tests {
             off: true,
             ..bar(7, None)
         }]);
-        assert!(html.contains("color-bar-track"), "{html}");
+        assert!(html.contains("chart-track"), "{html}");
         assert!(
             html.contains("width: 0%; background-color: transparent;"),
             "{html}"
         );
         assert!(
-            html.contains(r#"<span class="color-bar-count">7</span>"#),
+            html.contains(r#"<span class="chart-row-count">7</span>"#),
             "{html}"
         );
     }
@@ -153,11 +169,11 @@ mod tests {
     fn a_row_with_no_target_matches_one_that_is_off() {
         let html = render(vec![bar(2, None)]);
         assert!(
-            html.contains("color-bar-track") && html.contains("width: 0%;"),
+            html.contains("chart-track") && html.contains("width: 0%;"),
             "{html}"
         );
         assert!(
-            html.contains(r#"<span class="color-bar-count">2</span>"#),
+            html.contains(r#"<span class="chart-row-count">2</span>"#),
             "{html}"
         );
     }

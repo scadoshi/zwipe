@@ -4,9 +4,10 @@
 //!
 //! Home's Colors panel, Playstyle's Colors section and a deck's Mana
 //! section all draw [`ColorBars`] from [`zwipe_ui::colors::Bar`]s, so every
-//! color count in the app and on the site has one look. The look is the
-//! `.color-bar*` rules in `magic.css`; each fill is one of `--mana-white`
-//! through `--mana-green`, and the colorless bar a muted neutral.
+//! color count in the app and on the site has one look. The rows are the
+//! `chart-rows` every horizontal chart draws (`magic.css`); each fill is one
+//! of `--mana-white` through `--mana-green`, and the colorless bar a muted
+//! neutral.
 
 use std::iter;
 
@@ -61,17 +62,17 @@ pub fn ColorBars(bars: Vec<Bar>) -> Element {
         (pip, fill, bar.count, class, width)
     });
     rsx! {
-        div { class: "color-bars",
+        div { class: "color-bars chart-rows",
             for (index, (pip, fill, count, class, width)) in rows.enumerate() {
-                div { key: "{pip}", class: "color-bar-row",
+                div { key: "{pip}", class: "chart-row color-bar-row",
                     i { class: "ms ms-{pip} ms-cost" }
-                    div { class: "color-bar-track",
+                    div { class: "chart-track",
                         div {
                             class,
                             style: "width: {width}%; background-color: {fill}; {crate::charts::bar_delay(index)}",
                         }
                     }
-                    span { class: "color-bar-count", "{count}" }
+                    span { class: "chart-row-count", "{count}" }
                 }
             }
         }
@@ -91,11 +92,11 @@ pub fn ColorBarsGhost() -> Element {
         .map(|color| format!("var({})", mana_var(color)))
         .chain(iter::once(COLORLESS_FILL.to_owned()));
     rsx! {
-        div { class: "color-bars",
+        div { class: "color-bars chart-rows",
             for (i, (fill, width)) in fills.zip(COLOR_GHOST_WIDTHS).enumerate() {
-                div { key: "{i}", class: "color-bar-row",
+                div { key: "{i}", class: "chart-row color-bar-row",
                     div { class: "skeleton-bar color-bar-pip-ghost skeleton-tinted", style: "--tone: {fill};" }
-                    div { class: "skeleton-bar color-bar-track",
+                    div { class: "skeleton-bar chart-track",
                         div { class: "color-bar-fill-ghost", style: "width: {width}%; --tone: {fill};" }
                     }
                     div { class: "skeleton-bar color-bar-count-ghost" }

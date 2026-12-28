@@ -236,7 +236,6 @@ fn bar_chart_rows_with_suffix() {
                 label: "Keep rate",
                 bars: bars(),
                 orientation: BarOrientation::Horizontal,
-                label_width: "8ch",
                 count_suffix: "%",
             }
         }),

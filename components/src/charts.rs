@@ -73,39 +73,22 @@ fn shown_label(label: &str, case: LabelCase) -> String {
     }
 }
 
-/// Width of a horizontal chart's label column unless the host sets one.
-const DEFAULT_LABEL_WIDTH: &str = "5ch";
-
-/// Width of the Draw odds label column: the longest one-word role name,
-/// Counterspell, on one line; a two-word role wraps.
-const DRAW_ODDS_LABEL_WIDTH: &str = "12ch";
-
 /// The Draw odds bucket that is the deck's lands, not a card role.
 const LAND_BUCKET: &str = "Land";
-
-/// A Draw odds count cell: a percent, a character wider than a bare count.
-const ODDS_COUNT_STYLE: &str = SUFFIXED_COUNT_CELL_STYLE;
 
 /// The fewest columns a vertical chart lays out: a chart with fewer bars
 /// draws them at this many columns' width, centered, so one bar reads as a
 /// bar and not a slab.
 const VERTICAL_MIN_SLOTS: usize = 4;
 
-/// A horizontal row's count cell. Its `chart-row-count` class sets the width,
-/// a host's `--chart-count-w` or else the `--chart-own-count-w` given here.
-const COUNT_CELL_STYLE: &str = "font-size:0.7rem;color:var(--text-primary);opacity:0.9;--chart-own-count-w:3ch;text-align:var(--chart-count-align,right);flex-shrink:0;";
-
-/// [`COUNT_CELL_STYLE`] a character wider, for a count with a suffix.
-const SUFFIXED_COUNT_CELL_STYLE: &str = "font-size:0.7rem;color:var(--text-primary);opacity:0.9;--chart-own-count-w:4ch;text-align:var(--chart-count-align,right);flex-shrink:0;";
-
 /// How a [`BarChart`] lays its bars and labels out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Layout {
     Vertical,
-    /// Horizontal rows with plain text labels in a fixed-width column.
+    /// Horizontal rows with plain text labels.
     Rows,
-    /// Horizontal rows with tappable chip labels in a column as wide as the
-    /// widest chip, and a reveal under the open row.
+    /// Horizontal rows with tappable chip labels and a reveal under the open
+    /// row.
     ChipRows,
 }
 
@@ -139,6 +122,10 @@ fn reveal_at<'k>(selected: Option<&'k str>, shown: Option<&'k str>) -> Option<Re
 /// One count-based bar chart: an optional [`ChartLabel`] sub-heading, then
 /// the bars with their counts and labels.
 ///
+/// A horizontal chart is one `chart-rows` grid of `chart-row`s, the rows every
+/// horizontal chart draws: its label column is as wide as its own widest label
+/// and the classes set the row's height, bar, type and gaps.
+///
 /// With `on_bar` set, each label is tappable and reports its bar's key, and
 /// the bar whose key is `selected` is the open one. A vertical chart tints
 /// that label in the accent color. A horizontal chart draws each label as a
@@ -160,10 +147,6 @@ pub fn BarChart(
     hint: Option<Element>,
     #[props(default)] orientation: BarOrientation,
     #[props(default)] label_case: LabelCase,
-    /// Horizontal only: the label column's CSS width. A chip column sizes to
-    /// its widest chip instead. A host's `--chart-label-w` overrides both.
-    #[props(default = DEFAULT_LABEL_WIDTH)]
-    label_width: &'static str,
     #[props(default)] on_bar: Option<Callback<String>>,
     #[props(default)] selected: Option<String>,
     /// Horizontal with `on_bar` only: the content under the open row, given
@@ -189,11 +172,6 @@ pub fn BarChart(
         })
     });
     let toggle_fold = use_callback(move |()| fold_open.toggle());
-    let count_style = if count_suffix.is_empty() {
-        COUNT_CELL_STYLE
-    } else {
-        SUFFIXED_COUNT_CELL_STYLE
-    };
     // The last opened key, kept through a close so the reveal can ease out.
     let mut shown: Signal<Option<String>> = use_signal(|| None);
     let shown_key = shown();
@@ -202,20 +180,12 @@ pub fn BarChart(
     // `VERTICAL_MIN_SLOTS` columns, its 0.25rem gaps taken out first.
     let slots = bars.len().max(VERTICAL_MIN_SLOTS);
     let column = format!("flex:0 0 calc((100% - {slots} * 0.25rem + 0.25rem) / {slots});");
-    // The label's base style is the deck charts' exact string; a tappable
-    // label adds the pointer, and the selected one the accent, after it. A
-    // horizontal label's `chart-row-label` class sets its width, a host's
-    // `--chart-label-w` or else `label_width`.
-    let horizontal_label = format!(
-        "--chart-own-label-w:{label_width};font-size:0.7rem;color:var(--text-primary);opacity:0.9;text-align:right;flex-shrink:0;"
-    );
+    // A vertical chart's label: a tappable one adds the pointer, and the
+    // selected one the accent.
     let label_style = |bar: &Bar| {
-        let base = match orientation {
-            BarOrientation::Vertical => format!(
-                "{column}text-align:center;font-size:0.65rem;color:var(--text-primary);opacity:0.9;"
-            ),
-            BarOrientation::Horizontal => horizontal_label.clone(),
-        };
+        let base = format!(
+            "{column}text-align:center;font-size:0.65rem;color:var(--text-primary);opacity:0.9;"
+        );
         if on_bar.is_none() {
             return base;
         }
@@ -263,25 +233,19 @@ pub fn BarChart(
         reveal_at_bar(bar)?;
         reveal.map(|r| r.call(bar.key.clone()))
     };
-    // Rows space by their own padding, not the column's gap, so a shut fold
-    // adds no height.
     let plain_row = |index: usize, bar: &Bar| {
+        let label = shown_label(&bar.label, label_case);
         rsx! {
-            div { style: "display:flex;align-items:center;gap:var(--space-2);padding:var(--space-1) 0;",
-                span {
-                    class: "chart-row-label",
-                    style: label_style(bar),
-                    onclick: tap(bar.key.clone()),
-                    {shown_label(&bar.label, label_case)}
-                }
+            div { class: "chart-row",
+                span { class: "chart-row-label", title: "{label}", "{label}" }
                 div { class: "chart-track",
                     div { class: "chart-fill chart-bar", style: "width:{bar.pct}%;{bar_delay(index)}" }
                 }
-                span { class: "chart-row-count", style: count_style, "{number::with_separators(bar.count)}{count_suffix}" }
+                span { class: "chart-row-count", "{number::with_separators(bar.count)}{count_suffix}" }
             }
         }
     };
-    // Three grid cells and the row's reveal, spanning the grid.
+    // The row and its reveal, spanning the grid.
     let chip_row = |index: usize, bar: &Bar| {
         rsx! {
             ChipBarRow {
@@ -298,14 +262,13 @@ pub fn BarChart(
                 fill_class: "chart-fill chart-bar",
                 fill_delay: bar_delay(index),
                 count: format!("{}{count_suffix}", number::with_separators(bar.count)),
-                count_style,
                 reveal_class: reveal_class(bar),
                 reveal: reveal_content(bar),
             }
         }
     };
     rsx! {
-        div { style: "display:flex;flex-direction:column;gap:var(--space-1);padding:0 var(--space-3);",
+        div { class: "chart-block",
             if let Some(text) = label {
                 ChartLabel { text, hint }
             }
@@ -334,25 +297,28 @@ pub fn BarChart(
                         }
                     }
                 },
+                // One grid per chart, so its label column is as wide as its own
+                // widest label on every row, the folded ones included. A fold
+                // inside it shares its columns.
                 Layout::Rows => rsx! {
-                    for (index, bar) in shown_bars.iter().enumerate() {
-                        {plain_row(index, bar)}
-                    }
-                    if let Some(rest) = folded_bars {
-                        Fold { open: fold_open(),
-                            for (index, bar) in rest.iter().enumerate() {
-                                {plain_row(index, bar)}
+                    div { class: "chart-rows",
+                        for (index, bar) in shown_bars.iter().enumerate() {
+                            {plain_row(index, bar)}
+                        }
+                        if let Some(rest) = folded_bars {
+                            Fold { open: fold_open(), subgrid: true,
+                                for (index, bar) in rest.iter().enumerate() {
+                                    {plain_row(index, bar)}
+                                }
                             }
                         }
+                    }
+                    if folded_bars.is_some() {
                         SeeMore { open: fold_open(), on_toggle: toggle_fold }
                     }
                 },
-                // A grid rather than flex rows so the chip column is as wide as
-                // the widest chip on every row; `chart-chip-grid` sets the
-                // columns. Rows space by the label cell's padding, not a row
-                // gap, so the shut reveals and a shut fold add no height.
                 Layout::ChipRows => rsx! {
-                    div { class: "chart-chip-grid", style: "display:grid;column-gap:var(--space-2);align-items:center;",
+                    div { class: "chart-rows chart-chip-grid",
                         for (index, bar) in shown_bars.iter().enumerate() {
                             {chip_row(index, bar)}
                         }
@@ -373,9 +339,9 @@ pub fn BarChart(
     }
 }
 
-/// One row of a chip chart's grid: the label cell, the bar, the count, and the row's reveal
-/// spanning the grid. The reveal is mounted shut under every row so opening one is a class
-/// change the reveal can ease, not a fresh node.
+/// One row of a chip chart's grid: the row (its label cell, the bar and the count) and the
+/// row's reveal spanning the grid. The reveal is mounted shut under every row so opening one is
+/// a class change the reveal can ease, not a fresh node.
 #[component]
 fn ChipBarRow(
     label: Element,
@@ -383,17 +349,18 @@ fn ChipBarRow(
     fill_class: &'static str,
     fill_delay: String,
     count: String,
-    count_style: &'static str,
     reveal_class: &'static str,
     reveal: Option<Element>,
 ) -> Element {
     rsx! {
-        div { class: "chart-chip-label", style: "padding:var(--space-1) 0;text-align:right;", {label} }
-        div { class: "chart-track",
-            div { class: "{fill_class}", style: "width:{pct}%;{fill_delay}" }
+        div { class: "chart-row",
+            div { class: "chart-chip-label", {label} }
+            div { class: "chart-track",
+                div { class: "{fill_class}", style: "width:{pct}%;{fill_delay}" }
+            }
+            span { class: "chart-row-count", "{count}" }
         }
-        span { class: "chart-row-count", style: count_style, "{count}" }
-        div { class: reveal_class, style: "grid-column:1 / -1;",
+        div { class: reveal_class,
             div { class: "keyword-reveal-inner",
                 if let Some(content) = reveal {
                     {content}
@@ -513,8 +480,6 @@ pub fn DeckCharts(
                 bars: tuple_bars(type_bars),
                 hint: type_hint,
                 orientation: BarOrientation::Horizontal,
-                // Wide enough for the longest type label, Planeswalker.
-                label_width: "12ch",
             }
         }
 
@@ -537,8 +502,6 @@ pub fn DeckCharts(
                         bars: role_bars(cat_bars),
                         hint: role_hint,
                         orientation: BarOrientation::Horizontal,
-                        // Wide enough for the longest role name, Graveyard Hate.
-                        label_width: "14ch",
                         fold: true,
                     }
                 }
@@ -622,7 +585,7 @@ fn ride_from(pct: u32) -> String {
 #[component]
 pub fn ManaCurve(mana_curve_bars: [(usize, u32); 7], hint: Option<Element>) -> Element {
     rsx! {
-        div { style: "display:flex;flex-direction:column;gap:var(--space-1);padding:0 var(--space-3);",
+        div { class: "chart-block",
             ChartLabel { text: "Mana curve", hint }
             div { style: "display:flex;align-items:flex-end;gap:var(--space-1);height:6rem;",
                 for (count, pct) in mana_curve_bars.iter() {
@@ -728,7 +691,7 @@ pub fn DrawOdds(
             ChipBarRow {
                 label: rsx! {
                     if label == LAND_BUCKET {
-                        span { style: "font-size:0.7rem;color:var(--text-primary);opacity:0.9;", "{name}" }
+                        span { class: "chart-row-label", "{name}" }
                     } else {
                         button {
                             class: if selected_role().as_deref() == Some(label) { "chip selected" } else { "chip" },
@@ -750,7 +713,6 @@ pub fn DrawOdds(
                 fill_class,
                 fill_delay,
                 count: format!("{pct}%"),
-                count_style: ODDS_COUNT_STYLE,
                 reveal_class,
                 reveal: at.map(|_| {
                     let kept = chips.map(|c| c.slot(&format!("odds {label} tag")));
@@ -762,7 +724,7 @@ pub fn DrawOdds(
         }
     };
     rsx! {
-        div { style: "display:flex;flex-direction:column;gap:var(--space-1);padding:0 var(--space-3);",
+        div { class: "chart-block",
             div { style: "display:flex;align-items:center;justify-content:center;gap:var(--space-2);",
                 // Reuse the combat-filter stepper button: solid background gives
                 // native press feedback and suppresses WKWebView's focus ring.
@@ -787,8 +749,7 @@ pub fn DrawOdds(
                 }
             }
             if role_tags.is_some() {
-                // A grid so the chip column is as wide as the widest chip, as Distributions' is.
-                div { class: "chart-chip-grid", style: "display:grid;column-gap:var(--space-2);align-items:center;",
+                div { class: "chart-rows chart-chip-grid",
                     for (index, (label, pct)) in shown_rows.iter().copied().enumerate() {
                         {chip_row(index, label, pct)}
                     }
@@ -804,15 +765,19 @@ pub fn DrawOdds(
                     SeeMore { open: fold_open(), on_toggle: toggle_fold }
                 }
             } else {
-                for (index, (label, pct)) in shown_rows.iter().copied().enumerate() {
-                    OddsRow { label, pct, entrance: (!stepped()).then_some(index) }
-                }
-                if let Some(rest) = folded_rows {
-                    Fold { open: fold_open(),
-                        for (index, (label, pct)) in rest.iter().copied().enumerate() {
-                            OddsRow { label, pct, entrance: (!stepped()).then_some(index) }
+                div { class: "chart-rows",
+                    for (index, (label, pct)) in shown_rows.iter().copied().enumerate() {
+                        OddsRow { label, pct, entrance: (!stepped()).then_some(index) }
+                    }
+                    if let Some(rest) = folded_rows {
+                        Fold { open: fold_open(), subgrid: true,
+                            for (index, (label, pct)) in rest.iter().copied().enumerate() {
+                                OddsRow { label, pct, entrance: (!stepped()).then_some(index) }
+                            }
                         }
                     }
+                }
+                if folded_rows.is_some() {
                     SeeMore { open: fold_open(), on_toggle: toggle_fold }
                 }
             }
@@ -831,22 +796,14 @@ fn OddsRow(
     entrance: Option<usize>,
 ) -> Element {
     let (class, delay) = odds_fill(entrance);
+    let name = zwipe_core::text::sentence_case(label);
     rsx! {
-        div {
-            style: "display:flex;align-items:center;gap:var(--space-2);padding:var(--space-1) 0;",
-            span {
-                class: "chart-row-label",
-                style: "--chart-own-label-w:{DRAW_ODDS_LABEL_WIDTH};font-size:0.7rem;color:var(--text-primary);opacity:0.9;text-align:right;flex-shrink:0;",
-                {zwipe_core::text::sentence_case(label)}
-            }
+        div { class: "chart-row",
+            span { class: "chart-row-label", title: "{name}", "{name}" }
             div { class: "chart-track",
                 div { class: "{class}", style: "width:{pct}%;{delay}" }
             }
-            span {
-                class: "chart-row-count",
-                style: "font-size:0.7rem;color:var(--text-primary);opacity:0.9;--chart-own-count-w:4ch;text-align:var(--chart-count-align,right);flex-shrink:0;",
-                "{pct}%"
-            }
+            span { class: "chart-row-count", "{pct}%" }
         }
     }
 }
@@ -882,32 +839,32 @@ pub fn ManaFulfillment(rows: Vec<ManaBalanceRow>, hint: Option<Element>) -> Elem
     rsx! {
         div { class: "color-chart",
             ChartLabel { text: "Mana cost fulfillment", hint }
-            for (index, ManaBalanceRow { color, sources_pct, spells_pct, fill_pct, keeps_up }) in rows.iter().enumerate() {
-                div {
-                    class: "color-bar-row fulfillment-row",
-                    role: "group",
-                    aria_label: "{color.to_long_name()}: {sources_pct}% of sources, {spells_pct}% of colored pips",
-                    i { class: "ms ms-{color.to_short_name().to_lowercase()} ms-cost" }
-                    div { class: "color-bar-track fulfillment-track",
-                        div {
-                            class: "color-bar-fill chart-bar",
-                            style: "width: {fill_pct}%; background-color: var({mana_var(*color)}); {bar_delay(index)}",
+            div { class: "chart-rows",
+                for (index, ManaBalanceRow { color, sources_pct, spells_pct, fill_pct, keeps_up }) in rows.iter().enumerate() {
+                    div {
+                        class: "chart-row color-bar-row fulfillment-row",
+                        role: "group",
+                        aria_label: "{color.to_long_name()}: {sources_pct}% of sources, {spells_pct}% of colored pips",
+                        i { class: "ms ms-{color.to_short_name().to_lowercase()} ms-cost" }
+                        div { class: "chart-track fulfillment-track",
+                            div {
+                                class: "color-bar-fill chart-bar",
+                                style: "width: {fill_pct}%; background-color: var({mana_var(*color)}); {bar_delay(index)}",
+                            }
+                            div {
+                                class: "fulfillment-notch",
+                                aria_hidden: "true",
+                                style: "--fulfillment-notch-at: {spells_pct}%;",
+                            }
                         }
-                        div {
-                            class: "fulfillment-notch",
-                            aria_hidden: "true",
-                            style: "--fulfillment-notch-at: {spells_pct}%;",
+                        span { class: "chart-row-count fulfillment-count",
+                            span { class: "fulfillment-check",
+                                if *keeps_up {
+                                    DockIcon { path: CHECK }
+                                }
+                            }
+                            "{sources_pct}%"
                         }
-                    }
-                    span { class: "fulfillment-check",
-                        if *keeps_up {
-                            DockIcon { path: CHECK }
-                        }
-                    }
-                    span {
-                        class: "fulfillment-count",
-                        style: "font-size:0.75rem;color:var(--text-primary);opacity:0.9;white-space:nowrap;text-align:var(--chart-count-align,right);flex-shrink:0;",
-                        "{sources_pct}%"
                     }
                 }
             }
