@@ -1183,6 +1183,22 @@ form.deck-form {
     background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
 }
 
+/* On the narrowest phones the menu's foot, its icons and Log out, is wider
+   than the drawer leaves it, so the drawer's gaps to the window's edges, its
+   padding and the icons' gaps tighten. Nothing pressed gets smaller. */
+@media (max-width: 359px) {
+    .sheet-form-side:has(.menu-drawer-body) {
+        --sheet-side-inset: var(--space-2);
+        --sheet-side-inset-top: var(--space-2);
+        --panel-pad: var(--space-2);
+        --icon-gap-min: 2px;
+    }
+
+    .sheet-form-side > .bottom-sheet:has(.menu-drawer-body) {
+        width: calc(100vw - 2 * var(--sheet-side-inset));
+    }
+}
+
 /* ==================
   utilities - layout
  ==================== */
