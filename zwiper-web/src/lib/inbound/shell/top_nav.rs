@@ -35,6 +35,8 @@ pub(super) struct PageTitle {
     pub(super) section: bool,
     /// Whether the screen is loading, its title then a bar in the header.
     pub(super) ghost: bool,
+    /// What follows the title in the header in the muted color, such as a place among cards.
+    pub(super) count: Option<String>,
     /// Opens the screen's hint, when it has one.
     pub(super) on_hint: Option<Callback<()>>,
     /// What the back arrow does in place of leaving the screen: an overlay
@@ -101,6 +103,7 @@ pub fn use_overlay_nav(
                 title: new.clone(),
                 section,
                 ghost: false,
+                count: None,
                 on_hint: Some(on_hint),
                 on_back: Some(on_back),
             }),
@@ -149,10 +152,10 @@ fn NavTitle(page: Memo<Option<PageTitle>>, held: ReadSignal<bool>) -> Element {
         .read()
         .as_ref()
         .filter(|p| p.section && held())
-        .map(|p| (p.title.clone(), p.on_hint, p.ghost));
+        .map(|p| (p.title.clone(), p.on_hint, p.ghost, p.count.clone()));
     rsx! {
-        if let Some((title, on_hint, ghost)) = shown {
-            HeaderTitle { title, on_hint, ghost }
+        if let Some((title, on_hint, ghost, count)) = shown {
+            HeaderTitle { title, on_hint, ghost, count }
         }
     }
 }
@@ -388,6 +391,7 @@ fn esc_goes_back(route: &Route) -> bool {
         route,
         Route::AddDeckCard { .. }
             | Route::RemoveDeckCard { .. }
+            | Route::TuneCuts { .. }
             | Route::EditDeck { .. }
             | Route::Search { swipe: Some(_), .. }
             | Route::SetCards { swipe: Some(_), .. }
@@ -551,6 +555,7 @@ mod tests {
         for route in [
             Route::AddDeckCard { deck_id: d },
             Route::RemoveDeckCard { deck_id: d },
+            Route::TuneCuts { deck_id: d },
             Route::EditDeck { deck_id: d },
             Route::Search {
                 q: "bolt".to_owned(),

@@ -1899,6 +1899,18 @@ impl State {
         &self.entries
     }
 
+    /// The deck's profile, once the deck is in.
+    #[must_use]
+    pub fn profile(&self) -> Option<&DeckProfile> {
+        self.profile.as_ref()
+    }
+
+    /// The cards in the deck's command zone.
+    #[must_use]
+    pub fn command_zone(&self) -> &[Card] {
+        &self.command_zone_cards
+    }
+
     /// Whether the stack holds no card.
     #[must_use]
     pub fn is_empty(&self) -> bool {

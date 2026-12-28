@@ -1693,7 +1693,7 @@
 
 .tune-runs {
     margin: 0;
-    color: var(--text-muted);
+    color: var(--ink-text-muted, var(--text-muted));
     font-size: 0.75rem;
 }
 
@@ -1745,7 +1745,7 @@
     padding-left: var(--space-3);
     background-color: var(--bg-raised);
     box-shadow: calc(-1 * var(--space-3)) 0 var(--space-2) var(--bg-raised);
-    color: var(--accent-primary);
+    color: var(--ink-accent-primary, var(--accent-primary));
     font-weight: 500;
 }
 
@@ -1894,7 +1894,7 @@
 .progress-fill {
     display: block;
     height: 100%;
-    background-color: var(--accent-primary);
+    background-color: var(--ink-accent-primary, var(--accent-primary));
     transition: width 600ms cubic-bezier(0.2, 0.8, 0.3, 1), background-color 300ms ease;
 }
 
@@ -1932,4 +1932,54 @@
     .progress-fill {
         transition: none;
     }
+}
+
+/* A count after a screen's title, such as Cuts' place among its cards. */
+.title-count {
+    color: var(--ink-text-muted, var(--text-muted));
+    font-weight: 400;
+}
+
+/* ---- Cuts: the rows over the card ----
+   The status line's row keeps its height for the whole visit, so nothing
+   under it moves when the words go. Its left edge is the card's. */
+.cuts-top {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0 var(--space-4);
+    margin-bottom: var(--space-3);
+}
+
+.cuts-status {
+    height: 1rem;
+    margin: 0;
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
+    line-height: 1rem;
+}
+
+/* A stop or the end, in the card's place: one line and one way forward. */
+.cuts-stop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-4);
+    flex: 1 1 auto;
+    padding: var(--space-6) var(--space-4);
+    text-align: center;
+}
+
+.cuts-stop > h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.cuts-stop > .btn {
+    margin: 0;
 }

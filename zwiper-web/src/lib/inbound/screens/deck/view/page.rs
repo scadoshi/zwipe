@@ -10,6 +10,7 @@
 //! filter and undo.
 
 use components::icons::{DockIcon, EditIcon, MINUS, PLUS, UNDO};
+use components::tune::{TuneButton, TunePopup};
 use components::{
     DeckFacts, DeckMoreActions, DeckRowHost, DeckTargetsDrawer, MoreMenu, PickedCopy, Targets,
     TargetsSave, use_stack_details, use_targets_editor,
@@ -188,6 +189,17 @@ pub fn DeckWidePage(
     };
     // The Card targets drawer over the page. A save lands on the profile the panel reads.
     let authed = use_authed();
+    // Whether Tune can run, and how many runs the day has left: the dock has no wrench until
+    // the server says it is on.
+    let tune_status = use_resource(move || async move {
+        authed
+            .try_run_quiet("tune_status", |c, s| async move { c.tune_status(&s).await })
+            .await
+            .ok()
+    });
+    let tune = tune_status.read().as_ref().copied().flatten();
+    let tune_on = tune.as_ref().is_some_and(|status| status.enabled);
+    let tune_open = use_signal(|| false);
     let save_targets = use_callback(move |save: TargetsSave| {
         let TargetsSave {
             deck_id,
@@ -391,8 +403,11 @@ pub fn DeckWidePage(
                     unpriced,
                 }
             },
-            // Add and remove, before the filter.
+            // Tune where the server has it on, then add and remove, before the filter.
             dock_lead: rsx! {
+                if tune_on {
+                    TuneButton { open: tune_open }
+                }
                 button {
                     class: "action-dock-btn",
                     "aria-label": "Add",
@@ -422,6 +437,16 @@ pub fn DeckWidePage(
                 }
             },
             extra: rsx! {
+                if let Some(status) = tune.filter(|_| tune_on) {
+                    TunePopup {
+                        open: tune_open,
+                        runs_left: status.runs_left,
+                        paused: status.paused,
+                        on_cuts: move |()| {
+                            navigator.push(Route::TuneCuts { deck_id });
+                        },
+                    }
+                }
                 DeckTargetsDrawer { editor: targets_editor, bars: target_bars.unwrap_or_default() }
                 OneTimeHintDialog { hint: OneTimeHint::DeckCards, open: hint_open }
                 ImportDeckDrawer { deck_id, open: import_open, on_imported: ed.reload }

@@ -441,7 +441,7 @@ pub use stacks_ghost::DeckStacksGhost;
 pub use staple_decks_chip::StapleDecksChip;
 pub use stats_strip_ghost::StatsStripGhost;
 pub use suggestion_reasons::{OtagDescribe, OtagExamplesOpen, SuggestionReasons};
-pub use swipe_labels::{ADD_LABELS, REMOVE_LABELS, SELECT_LABELS, SwipeLabels, Tone};
+pub use swipe_labels::{ADD_LABELS, CUTS_LABELS, REMOVE_LABELS, SELECT_LABELS, SwipeLabels, Tone};
 pub use swipe_lean::{Lean, SwipeArrows};
 pub use swipe_panel::{PanelSide, SwipePanel};
 pub use tag_selector::{PickOrder, TagChoice, TagSearch, TagSelector};
