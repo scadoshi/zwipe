@@ -12,16 +12,24 @@
 #    onNewIntent instead. Reproduced and verified on device 2026-08-17: the
 #    same `am start` panics without it and is clean with the instance reused.
 #
-# 2. uiMode|locale|density|fontScale|assetsPaths added to configChanges — dx generates
-#    only orientation|screenLayout|screenSize|keyboardHidden, so a system
-#    dark/light switch (or a locale, display-size or font-size change)
-#    RECREATES the Activity. That path does reach onDestroy, where
-#    back_handler.sh's process kill fires, so the app silently vanishes
-#    mid-session. Auto dark mode at sunset does this on a schedule. assetsPaths
-#    is the same for the phone's colors: Android swaps its theme overlay when a
-#    new color or wallpaper is picked, and at first boot. The name is new in
-#    API 36, so the Gradle project has to compile against 36 (debug_apk.sh and
-#    the release steps both raise it); older phones honor the flag all the same.
+# 2. A fuller configChanges — dx generates only
+#    orientation|screenLayout|screenSize|keyboardHidden, so any other change
+#    of the system's RECREATES the Activity. That path does reach onDestroy,
+#    where back_handler.sh's process kill fires, so the app silently vanishes
+#    mid-session. Each added name is one a person can set off:
+#      uiMode              dark or light, which auto dark mode switches at sunset
+#      locale              the phone's language, or the app's own
+#      layoutDirection     sent with every locale change, so locale needs it
+#      density, fontScale  display size and font size
+#      fontWeightAdjustment  bold text
+#      keyboard, navigation  a keyboard plugged in or out
+#      smallestScreenSize  a window that changes size, as in split screen
+#      assetsPaths         the phone's colors: Android swaps its theme overlay
+#                          when a new color or wallpaper is picked, and at
+#                          first boot
+#    assetsPaths is new in API 36, so the Gradle project has to compile against
+#    36 (debug_apk.sh and the release steps both raise it); older phones honor
+#    the flag all the same.
 #
 # 3. allowBackup="false" on <application> — dx emits no backup attributes, so
 #    Android's default (true) puts the app's files/ dir, and with it
@@ -50,7 +58,7 @@ MANIFEST="${1:-$REPO_ROOT/target/dx/zwiper/release/android/app/app/src/main/Andr
 
 [ -f "$MANIFEST" ] || { echo "AndroidManifest.xml not found: $MANIFEST" >&2; exit 1; }
 
-CONFIG_CHANGES="orientation|screenLayout|screenSize|keyboardHidden|uiMode|locale|density|fontScale|assetsPaths"
+CONFIG_CHANGES="orientation|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|locale|layoutDirection|density|fontScale|fontWeightAdjustment|assetsPaths"
 
 python3 - "$MANIFEST" "$CONFIG_CHANGES" <<'PY'
 import re, sys
