@@ -52,8 +52,10 @@ fn shows_dock(hydrated: bool, swiping: bool, status: set_cards::Status) -> bool 
     hydrated && !swiping && status != set_cards::Status::Unknown
 }
 
-/// Scrolls the window back to its top.
-const TO_TOP_JS: &str = "window.scrollTo(0, 0);";
+/// Scrolls the window back to its top, and takes off the mark `index.html` puts on a swipe link's
+/// page until swipe mode is up.
+const OPENED_JS: &str =
+    "window.scrollTo(0, 0); document.documentElement.classList.remove('swipe-link');";
 
 /// Drops a bare trailing `?` from the address in place, keeping the history entry's state.
 const BARE_QUERY_JS: &str = "if (location.href.endsWith('?')) history.replaceState(history.state, '', location.href.slice(0, -1));";
@@ -295,7 +297,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     // Swipe mode opens at the page's top, wherever the grid was scrolled to its card.
     use_effect(use_reactive!(|swiping| {
         if swiping {
-            document::eval(TO_TOP_JS);
+            document::eval(OPENED_JS);
         }
     }));
     // The grid's address drops the bare `?` the router prints for an unset `swipe`, on every
@@ -521,5 +523,16 @@ mod tests {
         assert!(!shows_dock(true, true, loading));
         assert!(shows_dock(true, false, loading));
         assert!(!shows_dock(true, false, set_cards::Status::Unknown));
+    }
+
+    #[test]
+    fn a_swipe_link_s_mark_is_the_one_the_page_and_its_rules_know() {
+        let html = include_str!("../../index.html");
+        assert!(html.contains(r#"classList.add("swipe-link", "placed")"#));
+        assert!(OPENED_JS.contains("classList.remove('swipe-link')"));
+        let css = include_str!("../../assets/style.css");
+        assert!(
+            css.contains(".swipe-link .zite-screen") && css.contains(".placed .page.zite-sets")
+        );
     }
 }

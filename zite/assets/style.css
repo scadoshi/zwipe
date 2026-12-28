@@ -1699,6 +1699,12 @@ body .nav-wrapper {
     animation-fill-mode: backwards;
 }
 
+/* A swipe link's page has no entrance: the title is fixed to the window, and
+   a page on the move would carry it along until it lands. */
+.placed .page.zite-sets.content-enter {
+    animation: none;
+}
+
 .zite-screen .screen-title {
     padding-inline: 0;
 }
@@ -1859,7 +1865,7 @@ nav > .zite-nav-back .app-nav-back-icon {
 
 /* The set's title stands over the card's top row and takes no room of its own, so the card starts
    where the web app's swipe screens put theirs (the top row under the nav, then the card). */
-.zite-set-swipe > .screen-title {
+:is(.zite-set-swipe, .swipe-link .zite-screen) > .screen-title {
     position: absolute;
     top: var(--space-4);
     left: 0;
@@ -1881,12 +1887,24 @@ nav > .zite-nav-back .app-nav-back-icon {
    gutter and margin vary with the window while the web app's panel inset
    does not. */
 @media (min-width: 80rem) {
-    .zite-set-swipe > .screen-title {
+    :is(.zite-set-swipe, .swipe-link .zite-screen) > .screen-title {
         position: fixed;
         top: calc(var(--nav-height, 4.5rem) + 1rem + var(--panel-pad));
         left: calc(1rem + var(--panel-pad));
         right: auto;
         width: calc(var(--swipe-panel-w) - 2 * var(--panel-pad));
+    }
+}
+
+/* The page served for a swipe link is the grid's: until swipe mode opens it keeps only the title's
+   shape, where swipe mode has it, and none where the bar takes it. */
+.swipe-link .zite-screen:not(.zite-set-swipe) > :not(.screen-title) {
+    visibility: hidden;
+}
+
+@media (max-width: 60rem) {
+    .swipe-link .zite-screen:not(.zite-set-swipe) > .screen-title {
+        visibility: hidden;
     }
 }
 
