@@ -16,7 +16,7 @@ use components::swipe_stack::{
 };
 use components::tune::{CutsStop, RUN_STEPS, ReasonBubble, ReasonCharts, ReasonGhost, ReasonModal};
 use components::{
-    CUTS_LABELS, CardGhost, DeckDrawerSheet, DeckOpener, DockEye, LoadFailed, RootModel,
+    CUTS_LABELS, CardGhost, DeckDrawerSheet, DeckOpener, DockEye, RootModel, ScreenLoadFailed,
     share_face, use_back_online, use_details_eye, use_mounted,
 };
 use dioxus::prelude::*;
@@ -313,7 +313,7 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
             on_hint: move |()| hint_open.set(true),
             if view == View::DeckFailed {
                 div { class: "screen-content",
-                    LoadFailed { message: deck_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
+                    ScreenLoadFailed { message: deck_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
                 }
             } else {
                 SwipeScreenBody {
