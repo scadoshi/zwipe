@@ -649,6 +649,20 @@ mod tests {
     }
 
     #[test]
+    fn between_a_phone_and_a_wide_window_a_set_s_cards_share_the_row() {
+        let css = include_str!("../assets/style.css");
+        let rule = css
+            .split("@media (min-width: 600px) and (max-width: 899px) {")
+            .nth(1)
+            .expect("the width's rules");
+        let rule: String = rule.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(
+            rule.starts_with(".zite-card-list .deck-stacks.card-list-results { grid-template-columns: repeat(auto-fill, minmax(12.75rem, 1fr)); }"),
+            "{rule}"
+        );
+    }
+
+    #[test]
     fn the_old_suggested_commanders_slug_redirects_to_playstyle() {
         for path in [
             "/guides/suggested-commanders",

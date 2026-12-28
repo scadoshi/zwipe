@@ -1841,6 +1841,15 @@ nav > .zite-nav-back .app-nav-back-icon {
     box-sizing: border-box;
 }
 
+/* Between a phone and a wide window as many cards as fit share the width, so the row
+   runs from the title's edge to the other, as on the web app: three from 704px, with
+   room for a scrollbar. */
+@media (min-width: 600px) and (max-width: 899px) {
+    .zite-card-list .deck-stacks.card-list-results {
+        grid-template-columns: repeat(auto-fill, minmax(12.75rem, 1fr));
+    }
+}
+
 .zite-card-message {
     padding: var(--space-5) 0;
     text-align: center;
