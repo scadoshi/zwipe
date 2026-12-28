@@ -40,9 +40,9 @@ use components::swipe_stack::{
 };
 use components::{
     BackArrow, CardGhost, DockButtonGhost, DockEye, DockFilter, FromRow, LastRow, LoadFailed,
-    MeldSource, PageHeader, PanelSide, PrintingsFace, ScreenTitle, SwipePanel, TOAST_QUICK,
-    open_on_shown_face, spawn_write_in_order, turn_face, use_details_eye, use_kept, use_kept_open,
-    use_mounted, use_overlay_back, use_title_in_header,
+    MeldSource, PageHeader, PanelSide, PrintingsFace, ScreenTitle, SuggestedBolt, SwipePanel,
+    TOAST_QUICK, open_on_shown_face, spawn_write_in_order, turn_face, use_details_eye, use_kept,
+    use_kept_open, use_mounted, use_overlay_back, use_title_in_header,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -54,8 +54,8 @@ use zwipe_core::domain::card::search_card::card_filter::CardQuery;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::deck::format::Format;
 use zwipe_core::http::contracts::card::UniversesBeyond;
-use zwipe_core::http::contracts::suggestions::HttpCommanderSuggestion;
-use zwipe_ui::commander::deal::{self, Door};
+use zwipe_core::http::contracts::suggestions::{HttpCommanderSuggestion, RankedBy};
+use zwipe_ui::commander::deal::{self, Door, EndStep, PileNow, SUGGESTIONS_SPENT, SuggestionsEnd};
 use zwipe_ui::commander::maybeboard;
 use zwipe_ui::deck::form::{self, Slot};
 use zwipe_ui::filter;
@@ -82,7 +82,9 @@ use crate::inbound::cards::swipe_confirm::use_swipe_confirm;
 use crate::inbound::cards::swipe_screen::{SwipeBottomRow, SwipeScreenBody};
 use crate::inbound::chrome::authed::{Authed, use_authed};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, SwipeSelectHint, open_and_record_hint};
-use crate::inbound::chrome::shortcuts::{self, SELECT_LABELS, Shortcut, ShortcutsScreen};
+use crate::inbound::chrome::shortcuts::{
+    self, SELECT_LABELS, SUGGESTED_LABELS, Shortcut, ShortcutsScreen,
+};
 use crate::inbound::chrome::shortcuts_sheet::{use_global_keys, use_offer_shortcuts};
 use crate::inbound::screens::deck::cards::{SwipeDetailsGhost, SwipeDetailsPanel};
 use crate::inbound::shell::use_overlay_nav;
@@ -236,6 +238,34 @@ fn dealt_ids(stack: &CardStack<SelectSwipe>, host: &HashSet<Uuid>) -> Vec<Uuid> 
         .collect()
 }
 
+/// The Commanders pile's bolt, and what tells that its suggestions ran out, kept while the overlay
+/// is closed.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Suggested {
+    /// Whether the bolt is lit: the pile deals the suggested order, or popularity's while off.
+    on: Signal<bool>,
+    /// What the pile's last page was ranked by.
+    ranked_by: Signal<Option<RankedBy>>,
+    end: Signal<SuggestionsEnd>,
+}
+
+impl Suggested {
+    /// The user's `filter` as `mode` deals it: by popularity on the Commanders pile with the bolt
+    /// off.
+    fn dealt_filter(self, mode: SwipeMode, filter: &CardQueryBuilder) -> CardQueryBuilder {
+        if has_bolt(mode) && !*self.on.peek() {
+            deal::by_popularity(filter)
+        } else {
+            filter.clone()
+        }
+    }
+}
+
+/// Whether `mode`'s dock has the Suggested bolt: the Commanders screen's pile alone.
+fn has_bolt(mode: SwipeMode) -> bool {
+    mode.door() == Some(Door::Suggested)
+}
+
 /// One page of `door`'s merged ranking under `filter`, leaving out `dealt`: `Ok(None)` once the
 /// session has dealt as many as the server reads, and `Err(())` when the request failed (logged
 /// quietly; the pile just stops growing).
@@ -244,6 +274,7 @@ async fn deal_page(
     door: Door,
     filter: &CardQueryBuilder,
     dealt: Vec<Uuid>,
+    mut ranked_by: Signal<Option<RankedBy>>,
 ) -> Result<Option<Vec<HttpCommanderSuggestion>>, ()> {
     let Some(request) = deal::next_page(door, filter, &dealt, PAGE_SIZE) else {
         return Ok(None);
@@ -253,7 +284,10 @@ async fn deal_page(
             c.deal_commanders(request, &s).await
         })
         .await
-        .map(|page| Some(page.suggestions))
+        .map(|page| {
+            ranked_by.set(Some(page.ranked_by));
+            Some(page.suggestions)
+        })
         .ok_or(())
 }
 
@@ -449,6 +483,11 @@ pub fn SwipeSelect(
         mut loads,
         mut maybe_line,
     } = pile;
+    let mut suggested = Suggested {
+        on: use_kept(&slot("suggested_on"), || true),
+        ranked_by: use_kept(&slot("ranked_by"), || None),
+        end: use_kept(&slot("suggestions_end"), SuggestionsEnd::default),
+    };
     // The card filter's applied filter for the search modes, kept while
     // closed like the pile; Apply deals again.
     let user_filter = use_kept(&slot("user_filter"), CardQueryBuilder::new);
@@ -519,8 +558,8 @@ pub fn SwipeSelect(
         if let Some(door) = mode.door() {
             spawn(async move {
                 let dealt = dealt_ids(&stack.peek(), &excluded_now());
-                let applied = user_filter.peek().clone();
-                let reply = deal_page(authed, door, &applied, dealt).await;
+                let applied = suggested.dealt_filter(mode, &user_filter.peek());
+                let reply = deal_page(authed, door, &applied, dealt, suggested.ranked_by).await;
                 if loads.peek().is_current(ticket) {
                     land_deal(&pile, reply, /* first */ false);
                     if *exhausted.peek()
@@ -673,6 +712,7 @@ pub fn SwipeSelect(
         searched.set(false);
         failed.set(false);
         suggestions.set(Vec::new());
+        suggested.end.write().redealt();
         maybe_line.set(None);
         if let Some(door) = maybe_door.filter(|_| on_maybe_now()) {
             loading.set(true);
@@ -698,9 +738,9 @@ pub fn SwipeSelect(
         if let Some(door) = mode.door() {
             loading.set(true);
             spawn(async move {
-                let applied = user_filter.peek().clone();
+                let applied = suggested.dealt_filter(mode, &user_filter.peek());
                 let dealt = dealt_ids(&CardStack::default(), &excluded_now());
-                let reply = deal_page(authed, door, &applied, dealt).await;
+                let reply = deal_page(authed, door, &applied, dealt, suggested.ranked_by).await;
                 if !loads.peek().is_current(ticket) {
                     return;
                 }
@@ -746,6 +786,34 @@ pub fn SwipeSelect(
                 load_more.call(());
             }
         });
+    });
+
+    // The Commanders pile says once when its suggestions run out, asking for the next page early
+    // when that decides it.
+    use_effect(move || {
+        let on = (suggested.on)();
+        let pile_now = stack.read();
+        let (dealt_cards, ended) = (suggestions.read(), exhausted());
+        if !open() || !has_bolt(mode) {
+            return;
+        }
+        let ranked_by = *suggested.ranked_by.peek();
+        if !deal::is_suggested_order(on, &user_filter.peek(), deck_count(), ranked_by) {
+            return;
+        }
+        let step = suggested.end.write().check(
+            pile_now.cards().iter().skip(pile_now.index()),
+            PileNow {
+                suggestions: &dealt_cards,
+                dealt: pile_now.len(),
+                ended,
+            },
+        );
+        match step {
+            EndStep::Wait => {}
+            EndStep::Ask => load_more.call(()),
+            EndStep::Say => toast.info(SUGGESTIONS_SPENT.to_owned(), ToastOptions::default()),
+        }
     });
 
     // A From chip: parks this source's filter, takes the picked one's, and deals again.
@@ -812,6 +880,8 @@ pub fn SwipeSelect(
                     user_filter,
                     source: maybe_door.map(|_| source),
                     pick_source,
+                    suggested,
+                    on_new_pile: move |()| suggested.end.set(SuggestionsEnd::default()),
                 }
             }
             SwipeSelectHint { open: hint_open, mode: hint_mode }
@@ -836,6 +906,8 @@ fn SwipeSelectBody(
     user_filter: Signal<CardQueryBuilder>,
     source: Option<Signal<Source>>,
     pick_source: Callback<Source>,
+    suggested: Suggested,
+    on_new_pile: EventHandler<()>,
 ) -> Element {
     let toast = use_toast();
     let confirm = use_swipe_confirm(&format!("swipe-select {mode:?}"));
@@ -875,7 +947,9 @@ fn SwipeSelectBody(
     let (allowed, dismisses) = swipes(mode, source.map(|s| s()));
     let control: SwipeControl = use_swipe_control();
     // A swipe screen: Shift+H opens the shortcuts sheet here.
-    let labels = if mode.saves_up() {
+    let labels = if has_bolt(mode) {
+        SUGGESTED_LABELS
+    } else if mode.saves_up() {
         SELECT_LABELS
     } else {
         SELECT_LABELS.without_up()
@@ -978,16 +1052,22 @@ fn SwipeSelectBody(
 
     // Refresh, from its dock button or `r`.
     let refresh = use_callback(move |()| {
+        on_new_pile.call(());
         on_refresh.call(());
         toast.info(
             "Stack refreshed".to_string(),
             ToastOptions::default().duration(TOAST_QUICK),
         );
     });
+    // The bolt, from its dock button or `s`: the same filter deals again in the other order.
+    let toggle_suggested = use_callback(move |()| {
+        let mut on = suggested.on;
+        on.toggle();
+        on_refresh.call(());
+    });
     let send_to = try_use_context::<components::SendTo>();
     // The swipe screen's letter keys, each the same action as its dock
-    // button; the swipes come through the swipe keys above, and there is no
-    // Synergy here.
+    // button; the swipes come through the swipe keys above.
     use_page_keys_through(
         SWIPE_KEYS_THROUGH.0,
         SWIPE_KEYS_THROUGH.1,
@@ -1018,6 +1098,7 @@ fn SwipeSelectBody(
                     }
                 }
                 Some(Shortcut::Refresh) => refresh.call(()),
+                Some(Shortcut::Synergy) if has_bolt(mode) => toggle_suggested.call(()),
                 Some(Shortcut::Synergy | Shortcut::Swipe(_)) | None => {}
             },
         ),
@@ -1178,6 +1259,13 @@ fn SwipeSelectBody(
             ghost,
             on_undo: move |()| undo.call(()),
             div { class: if source.is_some() { "action-dock" } else { "action-dock action-dock-right" },
+                if has_bolt(mode) {
+                    if ghost {
+                        DockButtonGhost {}
+                    } else {
+                        SuggestedBolt { on: (suggested.on)(), onclick: move |()| toggle_suggested.call(()) }
+                    }
+                }
                 DockFilter {
                     label: "Filter",
                     dot: filter::shows_dot(&user_filter.read()),

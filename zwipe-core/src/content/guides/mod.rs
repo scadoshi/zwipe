@@ -626,10 +626,10 @@ pub static GUIDES: &[Guide] = &[
                 "`Create deck` starts a Commander deck with the one you opened. `Printings` swaps the printing, and your pick carries into the deck.",
             ),
             Block::P(
-                "Swipe deals commanders you haven't saved, most played first. From, above the card, switches to the ones you saved.",
+                "Swipe, beside the screen's title, deals commanders suggested for you. Swipe up saves one here.",
             ),
             Block::Note(
-                "`Clear maybeboard`, under the [[more]] beside Swipe, empties the list and can't be undone.",
+                "`Clear maybeboard`, under the [[more]] beside Maybeboard, empties the list and can't be undone.",
             ),
         ],
     },
@@ -700,7 +700,9 @@ pub static GUIDES: &[Guide] = &[
                 caption: None,
             },
             Block::H2("Swipe the ranking"),
-            Block::P("Swipe deals the same list."),
+            Block::P(
+                "Swipe, beside the screen's title, deals the same list. Turn the [[bolt]] off to see the most popular first.",
+            ),
             Block::Swipe(&[
                 ("right", "start a new deck with this commander"),
                 ("left", "skip it for a week"),
@@ -708,7 +710,7 @@ pub static GUIDES: &[Guide] = &[
                 ("down", "undo your last swipe"),
             ]),
             Block::P(
-                "`Remove` on a row hides one for a week too. `Clear skips`, under the [[more]] beside Swipe, brings them all back sooner. For the ones you save, see [[guide:commander-maybeboard]].",
+                "`Remove` on a row hides one for a week too. `Clear skips`, under the [[more]] beside Suggested, brings them all back sooner. For the ones you save, see [[guide:commander-maybeboard]].",
             ),
         ],
     },

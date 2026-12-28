@@ -252,8 +252,8 @@ Routes: web `/commanders` (`/maybeboard` redirects here); app `Router::Commander
 
 | id | control | does | where | flag |
 |---|---|---|---|---|
-| commanders.hint | `?` in the title | Opens the Commanders hint, which also opens once on its own | both | - |
-| commanders.maybeboard.swipe | Swipe button on the Maybeboard head | Opens Swipe select over commanders not yet saved; a right swipe starts Create deck with the card | both | - |
+| commanders.hint | `?` in the title, not shown under 360px | Opens the Commanders hint, which also opens once on its own | both | - |
+| commanders.swipe | Swipe after the title's `?` | Opens Swipe select over the suggestions, starting from the screen's filter; a right swipe starts Create deck with the card | both | - |
 | commanders.maybeboard.more | More options button on the Maybeboard head | Opens a menu with Clear maybeboard, off while the list is empty | both | - |
 | commanders.maybeboard.clear | Clear maybeboard (Clear maybeboard? dialog) | Off for a short countdown, then empties the maybeboard ("Maybeboard cleared"); Cancel closes | both | writes, destructive |
 | commanders.maybeboard.quick-add | Quick add field | Searches commanders by name after a pause; the results drop down as chips | both | - |
@@ -268,7 +268,6 @@ Routes: web `/commanders` (`/maybeboard` redirects here); app `Router::Commander
 | commanders.maybeboard.row.remove | Remove (open row) | Takes it off the maybeboard ("Removed") | both | writes |
 | commanders.maybeboard.more-rows | Show more under the list | Shows ten more saved commanders | both | - |
 | commanders.suggested.hint | `?` on the Suggested head | Opens the suggestion list's hint | both | - |
-| commanders.suggested.swipe | Swipe button on the Suggested head | Opens Swipe select over the suggestions, starting from the screen's filter; a right swipe starts Create deck with the card | both | - |
 | commanders.suggested.more | More options button on the Suggested head | Opens a menu with Clear skips | both | - |
 | commanders.suggested.clear-skips | Clear skips (Clear skips? dialog) | Brings back every commander skipped for a week ("Skips cleared"); can't be undone. Cancel closes | both | writes, destructive |
 | commanders.suggested.art | Show: Art chip | Shows or hides the Suggested rows' art | both | - |
@@ -290,6 +289,7 @@ Routes: web `/commanders` (`/maybeboard` redirects here); app `Router::Commander
 | commanders.swipe.undo | Swipe down, Undo button, `↓`, `j`, `u`, `Ctrl+Z` | Brings back the last card ("Undid skip", "Removed from maybeboard", "Nothing to undo") | both | writes |
 | commanders.swipe.filter | Filter in Swipe select's dock, `f`, `/` | Opens the pile's filter, `/` at its Name field | both | - |
 | commanders.swipe.filter-reset | `x` left of Filter in the dock (Reset filter) | Clears the pile's filter and deals it again; shows only while a filter is on | both | - |
+| commanders.swipe.suggested | Suggested (bolt) in Swipe select's dock over the suggestions, `s` | Lit by default. Off, the same filter deals the most popular first. A toast says once when the suggestions run out | both | - |
 | commanders.swipe.refresh | Refresh in Swipe select's dock, `r` | Deals the pile again ("Stack refreshed") | both | - |
 | commanders.swipe.card | `p`, `Shift+P`, `d`, `i`, `v` and the details button | Printings, Send to, details, image and flip for the top card | both | - |
 | commanders.swipe.close | Back arrow, `Esc` | Closes Swipe select and stays on the screen; reopening keeps the place | both | - |

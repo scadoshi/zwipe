@@ -8,7 +8,7 @@
 //! follows the scroll there (`assets/header_hide.js`).
 
 use components::{
-    BackArrow, Decode, HeaderTitle, NavBar, ScreenHint, TitleInHeader, use_min_width,
+    BackArrow, Decode, HeaderTitle, NavBar, ScreenHint, TitleAction, TitleInHeader, use_min_width,
 };
 use dioxus::prelude::*;
 use zwipe_core::domain::logo;
@@ -37,6 +37,8 @@ pub(super) struct PageTitle {
     pub(super) ghost: bool,
     /// Opens the screen's hint, when it has one.
     pub(super) on_hint: Option<Callback<()>>,
+    /// The button after the `?`, when the title carries one.
+    pub(super) action: Option<TitleAction>,
     /// What the back arrow does in place of leaving the screen: an overlay
     /// screen under the nav closes itself.
     pub(super) on_back: Option<Callback<()>>,
@@ -102,6 +104,7 @@ pub fn use_overlay_nav(
                 section,
                 ghost: false,
                 on_hint: Some(on_hint),
+                action: None,
                 on_back: Some(on_back),
             }),
             (None, _) => list.retain(|t| Some(&t.title) != had.as_ref()),
@@ -149,10 +152,10 @@ fn NavTitle(page: Memo<Option<PageTitle>>, held: ReadSignal<bool>) -> Element {
         .read()
         .as_ref()
         .filter(|p| p.section && held())
-        .map(|p| (p.title.clone(), p.on_hint, p.ghost));
+        .map(|p| (p.title.clone(), p.on_hint, p.ghost, p.action));
     rsx! {
-        if let Some((title, on_hint, ghost)) = shown {
-            HeaderTitle { title, on_hint, ghost }
+        if let Some((title, on_hint, ghost, action)) = shown {
+            HeaderTitle { title, on_hint, ghost, action }
         }
     }
 }

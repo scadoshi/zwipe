@@ -1070,6 +1070,42 @@ form.deck-form {
     }
 }
 
+/* A title with a button (Commanders' Swipe) starts after the card search's
+   chip and is never cut: the title, its ? and the button keep their size. */
+.header-title.header-title-start {
+    justify-content: flex-start;
+    padding-inline: calc(2.25rem + var(--space-2)) 0;
+}
+
+.header-title-start > .header-title-text,
+.header-title-start > .title-action {
+    flex: none;
+}
+
+/* The narrowest phones can't hold all three, so the ? goes there. */
+@media (max-width: 359px) {
+    .header-title.header-title-start {
+        padding-inline-start: calc(2.25rem + var(--space-1));
+    }
+
+    .header-title-start > .info-button {
+        display: none;
+    }
+}
+
+/* A title's button stands as tall as the ? before it. */
+.title-action {
+    --control-h: var(--control-sm);
+
+    padding-inline: var(--space-2);
+    font-size: 0.75rem;
+}
+
+.screen-title > .title-action {
+    height: var(--control-h);
+    font-size: 0.75rem;
+}
+
 /* The card page (CardColumn): its title is the card's name, so two lines are
    held for it in every state and a longer name stops at two; a name that
    lands after the loading title moves nothing. The card is as wide as its

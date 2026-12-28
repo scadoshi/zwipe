@@ -1,6 +1,6 @@
 use zwipe_core::domain::card::scryfall_data::colors::Color;
 use zwipe_core::domain::card::search_card::card_filter::card_sort_key::CardSortKey;
-use zwipe_core::http::contracts::suggestions::{HttpSuggestionReasons, RankedBy};
+use zwipe_core::http::contracts::suggestions::{HttpSharedTag, HttpSuggestionReasons, RankedBy};
 
 use super::*;
 use crate::test_support::card;
@@ -1404,4 +1404,187 @@ fn a_failed_suggested_page_then_one_that_lands_ends_empty() {
         Status::Empty,
         "a page that lands clears the failure"
     );
+}
+
+/// A suggestion of a card named `name` that shares a tag with the user's decks.
+fn shared(name: &str) -> HttpCommanderSuggestion {
+    let mut found = suggestion(name);
+    found.reasons.tags = vec![HttpSharedTag {
+        slug: "ramp".to_owned(),
+        role: None,
+    }];
+    found
+}
+
+/// A full page: `shared_first` commanders that share a tag, then only popular ones, all named
+/// with `prefix`.
+fn mixed_page(prefix: &str, shared_first: u32) -> Vec<HttpCommanderSuggestion> {
+    (0..PAGE_SIZE)
+        .map(|i| {
+            let name = format!("{prefix} {i}");
+            if i < shared_first {
+                shared(&name)
+            } else {
+                suggestion(&name)
+            }
+        })
+        .collect()
+}
+
+/// How many of `effects` say the suggestions ran out.
+fn spent(effects: &[Effect]) -> usize {
+    effects
+        .iter()
+        .filter(|e| matches!(e, Effect::Toast(t) if t.text == deal::SUGGESTIONS_SPENT))
+        .count()
+}
+
+/// The deals among `effects`.
+fn deals(effects: &[Effect]) -> usize {
+    effects
+        .iter()
+        .filter(|e| matches!(e, Effect::DealCommanders { .. }))
+        .count()
+}
+
+#[test]
+fn the_suggestions_end_is_said_once_when_only_popular_ones_are_left() {
+    let mut state = suggested(vec![
+        shared("Krenko"),
+        suggestion("Atraxa"),
+        shared("Narset"),
+        suggestion("Kaalia"),
+        suggestion("Edgar"),
+    ]);
+    assert_eq!(
+        spent(&state.update(Action::Skip)),
+        0,
+        "Atraxa is only popular, but Narset is still to come"
+    );
+    assert_eq!(spent(&state.update(Action::Skip)), 0);
+    assert_eq!(
+        spent(&state.update(Action::Skip)),
+        1,
+        "only popular from here"
+    );
+    let _ = state.update(Action::Undo);
+    assert_eq!(spent(&state.update(Action::Skip)), 0, "once per pile");
+    assert_eq!(spent(&state.update(Action::Skip)), 0);
+}
+
+#[test]
+fn one_page_asked_for_early_decides_whether_the_suggestions_ran_out() {
+    let mut state = suggested(mixed_page("One", 1));
+    let effects = state.update(Action::Skip);
+    assert_eq!(spent(&effects), 0, "a page to come may hold one");
+    let (ticket, _) = deal_of(&effects);
+    assert!(state.current().is_some(), "the swipe never waits for it");
+    let effects = state.update(Action::Skip);
+    assert_eq!((spent(&effects), deals(&effects)), (0, 0), "asked once");
+
+    // One color mixes them densest: the page holds a suggestion, so the pile goes on.
+    let mut page = mixed_page("Two", 0);
+    page[5] = shared("Late");
+    assert_eq!(spent(&state.update(dealt(ticket, page))), 0);
+
+    let mut state = suggested(mixed_page("One", 1));
+    let (ticket, _) = deal_of(&state.update(Action::Skip));
+    let landed = state.update(dealt(ticket, mixed_page("Two", 0)));
+    assert_eq!(spent(&landed), 1, "that page held none either");
+}
+
+#[test]
+fn a_failed_early_page_says_nothing_and_never_stops_the_swipe() {
+    let mut state = suggested(mixed_page("One", 1));
+    let (ticket, _) = deal_of(&state.update(Action::Skip));
+    let failed = state.update(Action::Dealt {
+        ticket,
+        reply: Err(()),
+    });
+    assert_eq!(spent(&failed), 0);
+    assert_eq!(state.status(), Status::Loaded, "the next card is still up");
+    let effects = state.update(Action::Skip);
+    assert_eq!((spent(&effects), deals(&effects)), (0, 0));
+}
+
+#[test]
+fn a_user_with_no_decks_or_a_picked_sort_never_hears_the_suggestions_ran_out() {
+    let mut state = State::new();
+    let opened = state.update(Action::Open {
+        mode: Some(Mode::Suggested),
+        filter: CardQueryBuilder::new(),
+        deck_count: 0,
+        excluded: HashSet::new(),
+        from: false,
+    });
+    let (ticket, _) = deal_of(&opened);
+    let page = vec![suggestion("Atraxa"), suggestion("Edgar")];
+    assert_eq!(spent(&state.update(dealt(ticket, page.clone()))), 0);
+
+    let mut state = suggested(vec![shared("Krenko")]);
+    let mut sorted = CardQueryBuilder::new();
+    sorted.set_sort(CardSortKey::Name);
+    let (ticket, _) = deal_of(&state.update(Action::Filter(sorted)));
+    assert_eq!(spent(&state.update(dealt(ticket, page))), 0);
+}
+
+#[test]
+fn a_filter_or_the_bolt_never_repeats_the_line_and_refresh_deals_a_new_pile() {
+    let popular = || vec![suggestion("Atraxa"), suggestion("Edgar")];
+    let mut state = State::new();
+    let (ticket, _) = deal_of(&state.update(open_suggested()));
+    assert_eq!(spent(&state.update(dealt(ticket, popular()))), 1);
+
+    let mut red = CardQueryBuilder::new();
+    red.set_color_identity_equals(Colors::from(vec![Color::Red]));
+    let (ticket, _) = deal_of(&state.update(Action::Filter(red.clone())));
+    assert_eq!(spent(&state.update(dealt(ticket, popular()))), 0);
+    for _ in 0..2 {
+        let (ticket, _) = deal_of(&state.update(Action::ToggleSuggested));
+        assert_eq!(spent(&state.update(dealt(ticket, popular()))), 0);
+    }
+    let (ticket, _) = deal_of(&state.update(Action::Refresh(red)));
+    assert_eq!(spent(&state.update(dealt(ticket, popular()))), 1);
+}
+
+#[test]
+fn the_bolt_deals_the_same_filter_by_popularity_and_back() {
+    let mut state = suggested(vec![shared("Krenko")]);
+    assert!(state.suggested_on(), "lit by default");
+    let mut red = CardQueryBuilder::new();
+    red.set_color_identity_equals(Colors::from(vec![Color::Red]));
+    let (_, ranked) = deal_of(&state.update(Action::Filter(red.clone())));
+    let ranked = ranked.filter.expect("the filter is sent");
+    assert_eq!(ranked.sort(), None, "the suggested order");
+
+    let effects = state.update(Action::ToggleSuggested);
+    assert!(!state.suggested_on());
+    let popular = deal_of(&effects).1.filter.expect("the filter is sent");
+    assert_eq!(popular.sort(), Some(CardSortKey::BestMatch));
+    assert_eq!(
+        popular.criteria(),
+        ranked.criteria(),
+        "the same cards, in another order"
+    );
+    assert_eq!(state.filter(), &red, "the user's own filter shows no sort");
+
+    let mut by_name = red;
+    by_name.set_sort(CardSortKey::Name);
+    let sorted = deal_of(&state.update(Action::Filter(by_name))).1.filter;
+    assert_eq!(
+        sorted.and_then(|f| f.sort()),
+        Some(CardSortKey::Name),
+        "a picked sort leads"
+    );
+    let (_, back) = deal_of(&state.update(Action::ToggleSuggested));
+    assert!(back.filter.is_some());
+    assert!(state.suggested_on());
+}
+
+#[test]
+fn a_first_page_with_no_suggestion_says_so_at_once() {
+    let mut state = State::new();
+    let (ticket, _) = deal_of(&state.update(open_suggested()));
+    let landed = state.update(dealt(ticket, mixed_page("One", 0)));
+    assert_eq!((spent(&landed), deals(&landed)), (1, 0));
 }

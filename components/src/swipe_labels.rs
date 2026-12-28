@@ -35,6 +35,8 @@ pub struct SwipeLabels {
     pub down: &'static str,
     /// Whether the screen has Synergy, which `s` turns on or off.
     pub synergy: bool,
+    /// What `s` turns on or off on a screen whose bolt isn't Synergy, as its shortcuts say it.
+    pub bolt_row: Option<&'static str>,
     /// Whether `p` opens Printings for the card on top.
     pub printings: bool,
     /// Whether Esc goes back from the screen once nothing is open: a deck's Add and Remove.
@@ -71,6 +73,7 @@ pub const ADD_LABELS: SwipeLabels = SwipeLabels {
     up: Some("Maybeboard"),
     down: "Undo",
     synergy: true,
+    bolt_row: None,
     printings: true,
     goes_back: true,
 };
@@ -83,6 +86,7 @@ pub const REMOVE_LABELS: SwipeLabels = SwipeLabels {
     up: Some("Move"),
     down: "Undo",
     synergy: false,
+    bolt_row: None,
     printings: true,
     goes_back: true,
 };
@@ -95,8 +99,15 @@ pub const SELECT_LABELS: SwipeLabels = SwipeLabels {
     up: Some("Save"),
     down: "Undo",
     synergy: false,
+    bolt_row: None,
     printings: true,
     goes_back: false,
+};
+
+/// The Commanders swipe's swipes, commander swipe's with the bolt that keeps the suggested order.
+pub const SUGGESTED_LABELS: SwipeLabels = SwipeLabels {
+    bolt_row: Some("Suggested on or off"),
+    ..SELECT_LABELS
 };
 
 #[cfg(test)]

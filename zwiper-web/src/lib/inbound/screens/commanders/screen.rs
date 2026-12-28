@@ -1,16 +1,17 @@
 //! The Commanders screen: [`MaybeboardPanel`] and [`SuggestedPanel`] in the
 //! page grammar's two columns on a wide window, Maybeboard on the left, and
 //! one after the other below the breakpoint. One filter narrows both lists,
-//! the action dock's funnel; each list keeps its own Show row. The card keys, the cursor, the hover image, the
+//! the action dock's funnel; the title's Swipe deals Suggested's ranking; each list keeps its own Show row. The card keys, the cursor, the hover image, the
 //! image and Printings overlays and one open row are the screen's too, over
 //! both lists' cards.
 
 use components::deck_cursor::use_card_list_cursor;
-use components::{HoverStackHost, use_hover_stack};
+use components::{HoverStackHost, TitleAction, use_hover_stack};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
+use zwipe_ui::screens::commander_maybeboard::SWIPE;
 use zwipe_ui::telemetry::vocabulary::Screen;
 
 use super::filter::{FilterButton, FilterSheet};
@@ -78,6 +79,11 @@ pub fn Commanders() -> Element {
     let board = use_board(saved);
     let suggestions = use_suggestions(filter);
 
+    let open_swipe = use_callback(move |()| {
+        let mut open = suggestions.swipe_open;
+        open.set(true);
+    });
+
     // Every card on the screen, which the card keys act on.
     let listed_cards = use_memo(move || {
         saved()
@@ -107,6 +113,10 @@ pub fn Commanders() -> Element {
             on_hint: move |()| {
                 let mut hint_open = hint_open;
                 hint_open.set(true);
+            },
+            title_action: TitleAction {
+                label: SWIPE,
+                onpress: open_swipe,
             },
             div {
                 class: "screen-content",

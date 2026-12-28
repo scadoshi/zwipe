@@ -200,6 +200,7 @@ mod stacks_ghost;
 mod staple_decks_chip;
 mod stats_strip_ghost;
 mod step_glyph;
+mod suggested_bolt;
 mod suggestion_reasons;
 mod swipe_labels;
 mod swipe_lean;
@@ -424,8 +425,8 @@ pub use screen_task::{
     use_mounted, writes_settled,
 };
 pub use screen_title::{
-    HeaderTitle, ScreenHint, ScreenHintButton, ScreenTitle, TitleInHeader, use_screen_hint,
-    use_title_in_header,
+    HeaderTitle, ScreenHint, ScreenHintButton, ScreenTitle, TitleAction, TitleInHeader,
+    use_screen_hint, use_title_in_header,
 };
 pub use send_to::{SEND_TO_ACTION, SendTo, SendToButton, SendToPopup};
 pub use set_cards::{PileEnd, SetCardsGrid, SwipePile};
@@ -441,8 +442,11 @@ pub use sort_direction_chips::{SortDirectionChips, SortDirectionGhost};
 pub use stacks_ghost::DeckStacksGhost;
 pub use staple_decks_chip::StapleDecksChip;
 pub use stats_strip_ghost::StatsStripGhost;
+pub use suggested_bolt::SuggestedBolt;
 pub use suggestion_reasons::{OtagDescribe, OtagExamplesOpen, SuggestionReasons};
-pub use swipe_labels::{ADD_LABELS, REMOVE_LABELS, SELECT_LABELS, SwipeLabels, Tone};
+pub use swipe_labels::{
+    ADD_LABELS, REMOVE_LABELS, SELECT_LABELS, SUGGESTED_LABELS, SwipeLabels, Tone,
+};
 pub use swipe_lean::{Lean, SwipeArrows};
 pub use swipe_panel::{PanelSide, SwipePanel};
 pub use tag_selector::{PickOrder, TagChoice, TagSearch, TagSelector};

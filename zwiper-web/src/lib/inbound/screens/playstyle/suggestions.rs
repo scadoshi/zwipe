@@ -8,9 +8,8 @@
 
 use components::hint::HintButton;
 use components::{
-    AlertDialog, Button, ButtonVariant, COMMANDER_LIST_CLASS, DialogAction, ListMore,
-    MoreGhostRows, MoreMenu, MoreMenuItem, Mounted, PlainSection, TOAST_LONG, spawn_write,
-    use_mounted,
+    AlertDialog, COMMANDER_LIST_CLASS, DialogAction, ListMore, MoreGhostRows, MoreMenu,
+    MoreMenuItem, Mounted, PlainSection, TOAST_LONG, spawn_write, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, Toasts, use_toast};
@@ -50,7 +49,8 @@ pub(crate) struct Suggestions {
     /// The user's deck count, which the reasons count against; 0 before it loads.
     pub(crate) deck_count: Signal<u32>,
     filter: Signal<CardQueryBuilder>,
-    swipe_open: Signal<bool>,
+    /// Whether Swipe's pile over this list is open, which the screen's title opens.
+    pub(crate) swipe_open: Signal<bool>,
     clear_open: Signal<bool>,
     dispatch: Callback<Action>,
     create_with: Callback<Card>,
@@ -387,7 +387,6 @@ pub(crate) fn SuggestedSection(
     let Suggestions {
         model,
         deck_count,
-        mut swipe_open,
         dispatch,
         create_with,
         ..
@@ -407,8 +406,7 @@ pub(crate) fn SuggestedSection(
     let on_dismiss = use_callback(move |oracle_id: Uuid| dispatch.call(Action::Dismiss(oracle_id)));
     let ask_clear = use_callback(move |()| list.ask_clear());
     rsx! {
-        // Swipe sits in the list's header, so it says what gets swiped, and the clear waits in
-        // the more options menu beside it.
+        // The clear waits in the more options menu.
         PlainSection {
             title,
             class: COMMANDER_LIST_CLASS,
@@ -419,11 +417,6 @@ pub(crate) fn SuggestedSection(
                 MoreMenu {
                     id: MORE_MENU_ID,
                     items: vec![MoreMenuItem::danger(suggested::CLEAR_SKIPS, ask_clear)],
-                }
-                Button {
-                    variant: ButtonVariant::Action,
-                    onclick: move |_| swipe_open.set(true),
-                    "Swipe"
                 }
             },
             {controls}

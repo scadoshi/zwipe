@@ -15,11 +15,9 @@
 /// The Suggested list under the Maybeboard.
 pub(crate) mod suggested;
 
-use std::collections::HashSet;
-
 use components::{
-    Button, ButtonVariant, COMMANDER_LIST_CLASS, DockFilter, HeldConfirmDialog, ListMore,
-    LoadFailed, MoreGhostRows, MoreMenu, MoreMenuItem, PlainSection, Toasts, use_toast,
+    COMMANDER_LIST_CLASS, DockFilter, HeldConfirmDialog, ListMore, LoadFailed, MoreGhostRows,
+    MoreMenu, MoreMenuItem, PlainSection, TitleAction, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -29,7 +27,6 @@ use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
-use zwipe_core::domain::deck::format::Format;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::card::UniversesBeyond;
 use zwipe_ui::commander::more_page::{MoreItem, MorePage};
@@ -314,11 +311,10 @@ pub fn Commanders() -> Element {
     let expanded_card: Signal<Option<Uuid>> = use_signal(|| None);
     let preview_card: Signal<Option<(ScryfallData, usize)>> = use_signal(|| None);
     let preview_dismissing = use_signal(|| false);
+    // The title's Swipe deals Suggested's ranking.
     let mut swipe_open = use_signal(|| false);
-    let swipe_mode = use_memo(|| Some(SwipeMode::Commander(Format::Commander)));
-    // Suggested's swipe, opened from its list and rendered at the root beside the Maybeboard's.
-    let mut suggested_swipe_open = use_signal(|| false);
-    let suggested_swipe_mode = use_memo(|| Some(SwipeMode::Suggested));
+    let swipe_mode = use_memo(|| Some(SwipeMode::Suggested));
+    let open_swipe = use_callback(move |()| swipe_open.set(true));
     let suggested_deck_count = use_signal(|| 0u32);
     // Printing sheet target: the row whose Printing button was tapped. The
     // swap is display-local (the maybeboard is oracle-keyed; a refetch goes
@@ -336,11 +332,11 @@ pub fn Commanders() -> Element {
     let mut filters_overlay_open = use_signal(|| false);
     let mut show_clear_dialog = use_signal(|| false);
 
-    // Tells the model when either Swipe overlay closes: their up swipes
-    // saved entries, so the list fetches again.
+    // Tells the model when the Swipe overlay closes: its up swipes saved
+    // entries, so the list fetches again.
     let mut swipe_was_open = use_signal(|| false);
     use_effect(move || {
-        if swipe_open() || suggested_swipe_open() {
+        if swipe_open() {
             swipe_was_open.set(true);
         } else if *swipe_was_open.peek() {
             swipe_was_open.set(false);
@@ -359,10 +355,6 @@ pub fn Commanders() -> Element {
     let create_from_suggested = use_callback(move |card: Card| driver.create(card));
     // A suggestion saved from its row lands in the Maybeboard: the list loads again.
     let reload_board = use_callback(move |()| driver.dispatch(Action::SwipeClosed));
-
-    // Already-saved oracles: the Swipe overlay excludes them from its pile
-    // (discovery wants fresh commanders; deck create/edit still serve saves).
-    let saved_oracles = use_memo(move || -> HashSet<Uuid> { driver.model.read().saved_oracles() });
 
     // The card filter sheet narrows after the Show pips. `filter_reset_counter`
     // is the subscription (the sheet's Apply bumps it); the builder itself is
@@ -410,6 +402,7 @@ pub fn Commanders() -> Element {
                 back: move |()| driver.dispatch(Action::Back),
                 title: model::SCREEN_TITLE,
                 on_hint: move |()| hint_open.set(true),
+                title_action: TitleAction { label: model::SWIPE, onpress: open_swipe },
             }
 
             OneTimeHintDialog { open: hint_open, hint: OneTimeHint::Commanders }
@@ -426,10 +419,8 @@ pub fn Commanders() -> Element {
                     if is_loading {
                         components::MaybeboardGhost { art: show_row_art(), sort }
                     } else {
-                        // The list is there whether or not anything is saved. Swipe sits in
-                        // its head, so it says what gets swiped, and the clear waits in the
-                        // more options menu beside it; with nothing to list, one row says
-                        // why.
+                        // The list is there whether or not anything is saved, its clear in the
+                        // more options menu; with nothing to list, one row says why.
                         PlainSection {
                             title: model::BOARD_TITLE,
                             class: COMMANDER_LIST_CLASS,
@@ -440,11 +431,6 @@ pub fn Commanders() -> Element {
                                         MoreMenuItem::danger(model::CLEAR_MAYBEBOARD, ask_clear)
                                             .disabled(nothing_saved),
                                     ],
-                                }
-                                Button {
-                                    variant: ButtonVariant::Action,
-                                    onclick: move |_| swipe_open.set(true),
-                                    {model::SWIPE}
                                 }
                             },
                             components::CommanderQuickAdd {
@@ -510,7 +496,7 @@ pub fn Commanders() -> Element {
                         model: suggested,
                         filter: filter_builder,
                         filter_applied: filter_reset_counter,
-                        swipe_open: suggested_swipe_open,
+                        swipe_open,
                         deck_count: suggested_deck_count,
                         expanded_card,
                         preview_card,
@@ -554,34 +540,19 @@ pub fn Commanders() -> Element {
                 on_apply: apply_filter,
             }
 
-            // Commanders not saved yet: up saves one here, right starts a
-            // deck with it and goes to the create screen.
-            SwipeSelect {
-                host_screen: screen::COMMANDER_MAYBEBOARD,
-                open: swipe_open,
-                mode: swipe_mode,
-                exclude_oracle_ids: Some(saved_oracles.into()),
-                starts_deck: true,
-                on_select: move |card: Card| {
-                    swipe_open.set(false);
-                    driver.create(card);
-                },
-                on_close: move |()| swipe_open.set(false),
-            }
-
             // The suggested deal, from the screen's filter: right starts a deck with the pick, up
             // saves it, left skips it for a week.
             SwipeSelect {
                 host_screen: screen::COMMANDER_MAYBEBOARD,
-                open: suggested_swipe_open,
-                mode: suggested_swipe_mode,
+                open: swipe_open,
+                mode: swipe_mode,
                 start_filter: Some(filter_builder.into()),
                 reasons_deck_count: Some(suggested_deck_count.into()),
                 on_select: move |card: Card| {
-                    suggested_swipe_open.set(false);
+                    swipe_open.set(false);
                     create_from_suggested.call(card);
                 },
-                on_close: move |()| suggested_swipe_open.set(false),
+                on_close: move |()| swipe_open.set(false),
             }
 
             // A row's printings are only to look: nothing keeps a pick.
