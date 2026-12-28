@@ -6,7 +6,7 @@
 //! zwipe.net twin as canonical, so search engines credit zwipe.net.
 
 use components::hint::ContentHintDialog;
-use components::{GuideArticle, GuideIndex};
+use components::{GuideArticle, GuideIndex, use_kept_scroll};
 use dioxus::prelude::*;
 use zwipe_core::content::Surface;
 use zwipe_core::content::guides::find;
@@ -18,6 +18,9 @@ use crate::inbound::chrome::shortcuts::ShortcutsScreen;
 use crate::inbound::chrome::shortcuts_sheet::use_offer_shortcuts;
 use crate::inbound::router::Route;
 use crate::inbound::shell::ScreenFrame;
+
+/// What the index scrolls with, so Back from a guide finds it where it was.
+const INDEX_SCROLLERS: [&str; 1] = [".guide-list"];
 
 /// A guide's page in the web app.
 fn guide_href(slug: &'static str) -> String {
@@ -71,6 +74,9 @@ pub fn Guides(tag: Option<String>, q: Option<String>) -> Element {
     drop((tag, q));
     use_canonical(&canonical("/guides/"));
     let mut hint_open = use_signal(|| false);
+    // The guides are in the build, so the list is up from the first draw.
+    let listed = use_signal(|| true);
+    use_kept_scroll("guides scroll", &INDEX_SCROLLERS, listed.into());
     rsx! {
         // The shell draws the shared page title, as every other nav page's.
         ScreenFrame { title: guide_index::TITLE.to_owned(), on_hint: move |()| hint_open.set(true),
