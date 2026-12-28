@@ -516,6 +516,7 @@ mod tests {
     use zwipe_ui::screens::deck_form::Results;
 
     use super::*;
+    use crate::inbound::components::navigation::leave_guard;
 
     thread_local! {
         /// The driver the stand-in form built.
@@ -567,6 +568,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_search_with_no_session_closes_its_results() {
+        let _turn = leave_guard::tests::fresh();
         let mut dom = VirtualDom::new(signed_out_app);
         dom.rebuild_in_place();
         let driver = DRIVER.with(|held| held.borrow_mut().take()).unwrap();

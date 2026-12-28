@@ -1064,6 +1064,7 @@ mod tests {
 
     use super::*;
     use crate::inbound::components::catalog_cache::use_catalog_cache;
+    use crate::inbound::components::navigation::leave_guard;
     use crate::inbound::components::navigation::menu::MenuOpen;
     use crate::inbound::components::navigation::menu_theme::ThemeSheetOpen;
     use crate::inbound::screens::auth::login::LoginPrefill;
@@ -1156,6 +1157,7 @@ mod tests {
     // Off a phone, screens start their timers on tokio.
     #[tokio::test]
     async fn the_menu_opens_once_on_a_deck_whose_cards_cover_its_profile() {
+        let _turn = leave_guard::tests::fresh();
         let history: Rc<dyn History> = Rc::new(MemoryHistory::with_initial_path(format!(
             "/deck/get/{}",
             Uuid::nil()

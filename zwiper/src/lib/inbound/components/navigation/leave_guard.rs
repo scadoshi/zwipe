@@ -319,7 +319,7 @@ pub fn LeaveDialog() -> Element {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::cell::RefCell;
     use std::sync::MutexGuard;
     use std::thread;
@@ -335,11 +335,12 @@ mod tests {
 
     const EDIT: &str = "/decks/1/edit";
 
-    /// The guard is one per process, so the tests take turns with it.
+    /// The guard is one per process, so every test that mounts the dialog or a screen that owns
+    /// the guard takes a turn with it.
     static SERIAL: Mutex<()> = Mutex::new(());
 
     /// A fresh guard with no dialog, held for the test's length.
-    fn fresh() -> MutexGuard<'static, ()> {
+    pub(crate) fn fresh() -> MutexGuard<'static, ()> {
         let turn = SERIAL
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
