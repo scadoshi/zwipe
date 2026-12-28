@@ -6026,7 +6026,8 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 .hint-symbol {
-    font-size: 1em;
+    margin-right: 0.35rem;
+    white-space: nowrap;
 }
 
 /* A hovered segment shows both, over its neighbors. */

@@ -112,7 +112,11 @@ mod tests {
 
     /// Ten tags, two past the fold.
     fn counts() -> Vec<(String, usize)> {
-        (0..10).map(|n| (format!("tag-{n}"), 10 - n)).collect()
+        (1..=10)
+            .rev()
+            .zip(0..)
+            .map(|(cards, n)| (format!("tag-{n}"), cards))
+            .collect()
     }
 
     #[test]

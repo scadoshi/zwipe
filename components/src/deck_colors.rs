@@ -165,7 +165,7 @@ mod tests {
 
     fn colors(cards: [u32; 5], colorless: u32, balance: Vec<ManaBalanceRow>) -> String {
         crate::test_render::render(move || {
-            rsx! { DeckColors { counts: ColorCounts { cards, colorless }, balance: balance.clone() } }
+            rsx! { DeckColors { counts: ColorCounts { cards, colorless }, balance } }
         })
     }
 

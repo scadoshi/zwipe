@@ -232,7 +232,7 @@ pub fn CardsBody(
                 on_examples,
             }
             TagCounts {
-                counts: metrics.oracle_tag_counts.clone(),
+                counts: metrics.oracle_tag_counts,
                 describe_tag,
                 on_examples,
                 hint: hint(StatTopic::OracleTagChart),

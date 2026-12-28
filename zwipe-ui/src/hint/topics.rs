@@ -102,17 +102,14 @@ pub enum HintTopic {
     HardPasses,
 }
 
-/// Every card type's symbol with its word after it.
+/// Every card type's symbol with its name.
 fn type_symbols() -> Vec<Span> {
     TypeSymbol::ALL
         .into_iter()
         .enumerate()
         .flat_map(|(index, symbol)| {
             let gap = (index > 0).then(|| text("  "));
-            gap.into_iter().chain([
-                Span::Symbol(symbol),
-                text(&format!("\u{a0}{}", symbol.name())),
-            ])
+            gap.into_iter().chain([Span::Symbol(symbol)])
         })
         .collect()
 }

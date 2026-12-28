@@ -94,7 +94,10 @@ pub(crate) fn HintSpans(spans: Vec<Span>) -> Element {
                     }
                 },
                 Span::Symbol(symbol) => rsx! {
-                    i { class: "{symbol.class()} hint-symbol", "aria-hidden": "true" }
+                    span { class: "hint-symbol",
+                        i { class: symbol.class(), "aria-hidden": "true" }
+                        " {symbol.name()}"
+                    }
                 },
                 Span::Example(text) => rsx! {
                     span { class: "hint-example", "{text}" }

@@ -245,7 +245,7 @@ pub enum Span {
         /// label is empty.
         icon: Option<KeyIcon>,
     },
-    /// A card type's symbol, before the word it stands for.
+    /// A card type's symbol with its name, held on one line.
     Symbol(TypeSymbol),
     /// A sample of what the user may type, such as a decklist line, drawn
     /// in a thin outline so it reads apart from the sentence around it.
@@ -262,7 +262,7 @@ pub enum Span {
 
 impl Span {
     /// The words the span reads as, without its styling. An icon-only key
-    /// reads as its icon's [`KeyIcon::name`], and a symbol as nothing, its word being beside it.
+    /// reads as its icon's [`KeyIcon::name`] and a symbol as its type's name.
     #[must_use]
     pub fn text(&self) -> &str {
         match self {
@@ -273,7 +273,7 @@ impl Span {
                 ..
             } if label.is_empty() => icon.name(),
             Self::Key { label, .. } => label,
-            Self::Symbol(_) => "",
+            Self::Symbol(symbol) => symbol.name(),
         }
     }
 }
