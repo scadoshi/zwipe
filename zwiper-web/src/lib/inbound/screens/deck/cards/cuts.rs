@@ -2,7 +2,7 @@
 //!
 //! What the screen knows and does is `zwipe_ui::screens::tune_cuts`; this file draws its state
 //! and performs its effects. Its cards are a Remove pile dealt only the run's cuts, so a cut is
-//! Remove's own remove and every pile effect runs through the [`Pile`] Remove uses. Right cuts,
+//! Remove's own remove and every pile effect runs through the `Pile` Remove uses. Right cuts,
 //! left keeps and down undoes, by drag, the arrow keys or the three buttons under the card. The
 //! reason sits in a bubble over the card and opens whole in a modal.
 
@@ -225,9 +225,14 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
         *RUN_STEPS.write() = None;
         root.leave();
     });
-    // The header's rule draws the run's steps.
+    // The header's rule draws the run's steps while it runs and as it ends; a run that failed
+    // gives the header its plain rule back.
     use_effect(move || {
-        let steps = model.read().steps();
+        let state = model.read();
+        let steps = state
+            .steps()
+            .filter(|steps| state.running() || steps.iter().all(|step| step.done));
+        drop(state);
         if *RUN_STEPS.peek() != steps {
             *RUN_STEPS.write() = steps;
         }
@@ -319,6 +324,8 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
         ScreenFrame {
             title: tune_cuts::TITLE,
             title_count: count,
+            // Beside the deck's column the column holds the title's place, as on Remove.
+            titled: deck_column && view != View::DeckFailed,
             on_hint: move |()| hint_open.set(true),
             if view == View::DeckFailed {
                 div { class: "screen-content",
