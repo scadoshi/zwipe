@@ -24,6 +24,9 @@ APP_DIR="$REPO_ROOT/target/dx/zwiper/debug/android/app"
 
 "$HERE/patch_bundle.sh" "$APP_DIR"
 
+# dx writes compileSdk 34, whose attributes lack assetsPaths (manifest.sh).
+perl -i -pe 's/compileSdk = 34/compileSdk = 36/' "$APP_DIR/app/build.gradle.kts"
+
 (cd "$APP_DIR" && ./gradlew :app:assembleDebug --console=plain -q)
 
 echo "$APP_DIR/app/build/outputs/apk/debug/app-debug.apk"
