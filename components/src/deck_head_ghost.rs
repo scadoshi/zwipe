@@ -325,16 +325,6 @@ mod head_tests {
         // The count and its warning are both off the format's size.
         let warnings = html.matches("stat-chip-warning ghost-box").count();
         assert_eq!(warnings, 2, "{html}");
-        let strip = html
-            .find("featured-name deck-featured-name")
-            .and_then(|at| html.get(at..))
-            .unwrap_or_default();
-        let words = ["Sai,", "Master", "Thopterist"].map(|word| {
-            strip
-                .find(&format!("width: {}ch", word.len()))
-                .unwrap_or_else(|| panic!("{word}: {strip}"))
-        });
-        assert!(words.is_sorted(), "the commander's name, word by word");
         assert!(!html.contains("Sai"), "shapes only, no text: {html}");
     }
 

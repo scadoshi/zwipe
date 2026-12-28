@@ -925,7 +925,7 @@ mod tests {
     }
 
     #[test]
-    fn a_double_faced_featured_card_puts_flip_after_its_role_under_the_name() {
+    fn a_double_faced_featured_card_puts_flip_after_its_role() {
         fn app() -> Element {
             rsx! {
                 FeaturedCard { card: two_faced(), role: "MVP".to_owned() }
@@ -941,15 +941,11 @@ mod tests {
             !image.contains(r#"data-action="flip""#),
             "nothing over the image: {image}"
         );
-        // The name has its line to itself; the role and then Flip share the line under it.
-        let (name, line) = chips
+        // The role and then Flip share the line under the image.
+        let (above, line) = chips
             .split_once(r#"class="featured-label""#)
-            .expect("the line under the name");
-        assert!(
-            name.contains("deck-head-card-name"),
-            "the name first: {chips}"
-        );
-        assert!(!name.contains(r#"data-action="flip""#), "{name}");
+            .expect("the line under the image");
+        assert!(!above.contains(r#"data-action="flip""#), "{above}");
         let role = line.find("deck-head-card-role").expect("the role chip");
         let flip = line
             .find(r#"data-action="flip""#)

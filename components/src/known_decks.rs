@@ -43,37 +43,6 @@ impl KnownDeck {
     pub fn holds_tokens_chip(&self) -> bool {
         self.tokens.unwrap_or(true)
     }
-
-    /// The names under the featured cards, each a card's front, in the strip's order: as the page
-    /// last showed them, else the command zone's.
-    #[must_use]
-    pub fn featured_names(&self) -> Vec<String> {
-        let zone = || {
-            let p = &self.profile;
-            [
-                &p.commander_name,
-                &p.signature_spell_name,
-                &p.partner_commander_name,
-                &p.background_name,
-            ]
-            .into_iter()
-            .flatten()
-            .cloned()
-            .collect()
-        };
-        self.featured
-            .clone()
-            .unwrap_or_else(zone)
-            .iter()
-            .map(|name| front_name(name))
-            .collect()
-    }
-}
-
-/// The front face's name of the card `name`, as a featured card shows it.
-#[must_use]
-pub fn front_name(name: &str) -> String {
-    name.split(" // ").next().unwrap_or(name).to_owned()
 }
 
 /// The decks read so far, by id.
@@ -214,7 +183,6 @@ pub(crate) mod tests {
         known.0.get_mut(&bare.id).expect("held").featured = Some(vec!["Sol Ring".to_owned()]);
         let held = known.of(bare.id, user).expect("known");
         assert!(held.holds_featured(), "an MVP the page showed");
-        assert_eq!(held.featured_names(), ["Sol Ring"]);
     }
 
     #[test]
@@ -233,7 +201,6 @@ pub(crate) mod tests {
         known.learn(&profile);
         let held = known.of(profile.id, user).expect("known");
         assert!(held.holds_featured());
-        assert_eq!(held.featured_names(), ["Sai, Master Thopterist"]);
     }
 
     #[test]

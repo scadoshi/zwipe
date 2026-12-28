@@ -900,26 +900,12 @@ fn a_card_grid_and_home_s_columns_keep_the_page_s_edges() {
 }
 
 /// Names in the text color.
-const PLAIN_NAME_ROWS: &[Row] = &[
-    (
-        "",
-        ".stat-chip.featured-name",
-        Want::Has("--tone: var(--text-primary);"),
-        "a featured card's name is a plain gray chip",
-    ),
-    (
-        "",
-        ".stat-chip.deck-head-card-name",
-        Want::Has("--tone: var(--text-primary);"),
-        "and its loading shape is too",
-    ),
-    (
-        "",
-        ".card-details-panel .panel-title",
-        Want::Has("color: var(--text-primary);"),
-        "a card page's name is a title",
-    ),
-];
+const PLAIN_NAME_ROWS: &[Row] = &[(
+    "",
+    ".card-details-panel .panel-title",
+    Want::Has("color: var(--text-primary);"),
+    "a card page's name is a title",
+)];
 
 #[test]
 fn a_card_s_name_is_in_the_text_color() {
