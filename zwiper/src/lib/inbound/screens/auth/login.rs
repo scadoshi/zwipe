@@ -10,7 +10,7 @@ use zwipe_core::http::contracts::auth::HttpAuthenticateUser;
 use zwipe_ui::account::Password;
 use zwipe_ui::screens::login::{self, Action, Destination, Effect, State};
 
-use crate::inbound::components::navigation::return_to;
+use crate::inbound::components::navigation::{back_handler, return_to};
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::router::Router;
 use crate::outbound::session::Persist;
@@ -100,6 +100,9 @@ impl Driver {
                 game_colors.set(new_session.settings.game_colors);
                 session.set(Some(*new_session));
             }
+            Effect::Navigate(Destination::Home) => {
+                back_handler::land_signed_in(self.navigator, return_to::take());
+            }
             Effect::Navigate(to) => {
                 self.navigator.push(route(to));
             }
@@ -107,10 +110,10 @@ impl Driver {
     }
 }
 
-/// The app's route for each place Login leads: a sign-in goes back to the screen that asked for it, else Home.
+/// The app's route for each place Login leads.
 fn route(destination: Destination) -> Router {
     match destination {
-        Destination::Home => return_to::take().unwrap_or(Router::Home {}),
+        Destination::Home => Router::Home {},
         Destination::Register => Router::Register {},
         Destination::ForgotPassword => Router::ForgotPassword {},
     }

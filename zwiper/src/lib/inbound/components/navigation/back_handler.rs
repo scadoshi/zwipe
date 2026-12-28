@@ -17,6 +17,7 @@
 use std::ffi::c_void;
 use std::ptr::NonNull;
 use std::rc::Rc;
+use std::str::FromStr;
 
 use dioxus::history::History;
 use dioxus::prelude::*;
@@ -113,6 +114,55 @@ pub fn replace_deck_entries(navigator: Navigator, deck_id: Uuid, to: Router) {
     navigator.replace(to);
 }
 
+/// Shows the screen a sign-in lands on, with no signed-out form left behind it for Back to reach.
+/// With nothing in `asked_by` that is Home, alone in the history, so Back there leaves the app.
+/// A sign-in another screen asked for stands on that screen again, over what was under it.
+pub fn land_signed_in(navigator: Navigator, asked_by: Option<Router>) {
+    if let Some(history) = try_consume_context::<Rc<dyn History>>() {
+        drop_signed_out_forms(&*history, asked_by.as_ref());
+    }
+    // The router repaints on its own moves only.
+    navigator.replace(asked_by.unwrap_or(Router::Home {}));
+}
+
+/// Rewrites `history` for a sign-in. With no `asked_by` it holds one entry. Otherwise the entries
+/// that aren't signed-out forms stay in order and `asked_by` is on top, once; a form at the very
+/// bottom, where the app opened signed out, gives its place to Home.
+fn drop_signed_out_forms(history: &dyn History, asked_by: Option<&Router>) {
+    let mut entries = vec![history.current_route()];
+    while history.can_go_back() {
+        history.go_back();
+        entries.push(history.current_route());
+    }
+    let Some(asked_by) = asked_by else {
+        return;
+    };
+    let opened_on_form = entries
+        .last()
+        .is_some_and(|entry| is_signed_out_form(entry));
+    let home = opened_on_form.then(|| Router::Home {}.to_string());
+    let kept = entries
+        .into_iter()
+        .rev()
+        .filter(|entry| !is_signed_out_form(entry));
+    let mut kept = home.into_iter().chain(kept).chain([asked_by.to_string()]);
+    if let Some(bottom) = kept.next() {
+        history.replace(bottom);
+    }
+    // The history skips a push of the entry it is already on.
+    for entry in kept {
+        history.push(entry);
+    }
+}
+
+/// Whether the history entry `path` is Log in, Create account or Forgot password.
+fn is_signed_out_form(path: &str) -> bool {
+    matches!(
+        Router::from_str(path),
+        Ok(Router::Login {} | Router::Register {} | Router::ForgotPassword {})
+    )
+}
+
 /// The app's `WKWebView`, for the edge-swipe recognizer and the killed-page
 /// overlay.
 #[cfg(all(target_os = "ios", feature = "mobile"))]
@@ -126,4 +176,105 @@ pub fn webview() -> Option<NonNull<c_void>> {
 #[cfg(not(all(target_os = "ios", feature = "mobile")))]
 pub fn webview() -> Option<NonNull<c_void>> {
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use dioxus::history::MemoryHistory;
+
+    use super::*;
+
+    /// A history opened on the first of `paths` and moved through the rest.
+    fn history_of(paths: &[&str]) -> MemoryHistory {
+        let (first, rest) = paths.split_first().unwrap();
+        let history = MemoryHistory::with_initial_path(first);
+        for path in rest {
+            history.push((*path).to_owned());
+        }
+        history
+    }
+
+    /// Every entry from the one on view down, as Back meets them.
+    fn back_through(history: &MemoryHistory) -> Vec<String> {
+        let mut seen = vec![history.current_route()];
+        while history.can_go_back() {
+            history.go_back();
+            seen.push(history.current_route());
+        }
+        seen
+    }
+
+    #[test]
+    fn a_sign_in_onto_home_leaves_one_entry() {
+        for paths in [
+            &["/login"][..],
+            &["/login", "/register", "/login"],
+            &["/login", "/forgot-password", "/login"],
+            &["/", "/deck", "/login"],
+            &["/login", "/about", "/login"],
+        ] {
+            let history = history_of(paths);
+            drop_signed_out_forms(&history, None);
+            assert!(!history.can_go_back(), "{paths:?}");
+        }
+    }
+
+    #[test]
+    fn a_sign_in_a_screen_asked_for_returns_to_it_over_what_was_under_it() {
+        let set = Router::SetCards {
+            code: "dom".to_owned(),
+            swipe: Some("1".to_owned()),
+        };
+        let path = set.to_string();
+        // Opened signed out, then Sets, a set, and its Send to by way of Create account.
+        let history = history_of(&["/login", "/sets", &path, "/register", "/login"]);
+        drop_signed_out_forms(&history, Some(&set));
+        assert_eq!(back_through(&history), [path.as_str(), "/sets", "/"]);
+
+        // Logged out from Decks first, so the form isn't the bottom entry.
+        let history = history_of(&["/", "/login", "/sets", &path, "/login"]);
+        drop_signed_out_forms(&history, Some(&set));
+        assert_eq!(back_through(&history), [path.as_str(), "/sets", "/"]);
+
+        // The menu took the reader somewhere else before the sign-in.
+        let history = history_of(&["/login", &path, "/about", "/login"]);
+        drop_signed_out_forms(&history, Some(&set));
+        assert_eq!(
+            back_through(&history),
+            [path.as_str(), "/about", path.as_str(), "/"]
+        );
+    }
+
+    /// Log in under the router, with a button standing in for a sign-in that lands on Home.
+    #[test]
+    fn back_after_a_sign_in_has_no_log_in_to_show() {
+        #[derive(Debug, Clone, PartialEq, Routable)]
+        #[rustfmt::skip]
+        enum Route {
+            #[route("/login")]
+            Login {},
+            #[route("/")]
+            Home {},
+        }
+        #[component]
+        fn Login() -> Element {
+            let navigator = use_navigator();
+            use_effect(move || land_signed_in(navigator, None));
+            rsx! { "Log in" }
+        }
+        #[component]
+        fn Home() -> Element {
+            rsx! { "Home" }
+        }
+        let history: Rc<dyn History> = Rc::new(history_of(&["/", "/login"]));
+        let mut dom = VirtualDom::new(|| rsx! { Router::<Route> {} });
+        dom.provide_root_context(Rc::clone(&history));
+        dom.rebuild_in_place();
+        for _ in 0..8 {
+            dom.process_events();
+            dom.render_immediate_to_vec();
+        }
+        assert_eq!(history.current_route(), "/");
+        assert!(!history.can_go_back(), "Home is the first screen");
+    }
 }

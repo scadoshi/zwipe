@@ -89,7 +89,7 @@ Routes: web `/login`; app `Router::Login`. Purpose: sign in with a username or e
 |---|---|---|---|---|
 | auth.login.identifier | Username or email field | The account to sign in to | both | - |
 | auth.login.password | Password field | The password | both | - |
-| auth.login.submit | Log in (or Enter in a field) | Signs in, applies the account's theme and pips, then goes to the saved return route (web) or Home | both | auth |
+| auth.login.submit | Log in (or Enter in a field) | Signs in, applies the account's theme and pips, then goes to the screen that asked for the sign-in, or Home; in the app Back never reaches a signed-out form again, and Home is the first screen | both | auth |
 | auth.login.create-account | Create account link | Opens Register | both | - |
 | auth.login.forgot-password | Forgot password link | Opens Forgot password | both | - |
 

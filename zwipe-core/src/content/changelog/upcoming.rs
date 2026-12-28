@@ -49,7 +49,7 @@ pub const UPCOMING: &[Release] = &[
             "Importing a list counts every board toward the deck's card limit, and a card already in the deck counts once",
             "A tag's example cards offer Retry when they can't load, instead of saying there are none",
             "Forgot password says when what you typed isn't an email address",
-            "Going back from Log in returns to the screen you came from instead of opening Log in again",
+            "Going back from Log in returns to the screen you came from instead of opening Log in again, and in the app, going back after you sign in no longer shows Log in",
             "A card's row opens the card wherever you press it, right out to its edges",
             "Back from a deck finds Decks scrolled where you left it, with the same groups folded and the same colors and tags picked, and Back finds Sets, a set and a search where you left them too, without gliding to the card you opened",
             "On a phone, Back on Search and on a card opened from it answers the first press",
