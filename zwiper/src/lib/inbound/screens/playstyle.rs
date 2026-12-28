@@ -14,7 +14,7 @@
 
 use components::hint::HintButton;
 use components::{
-    CardRowGhost, ColorBars, PlainSection, PlainSectionGhost, RoleTable, ScreenLoadFailed,
+    CardRowGhost, PlainSection, PlainSectionGhost, ProfileColors, RoleTable, ScreenLoadFailed,
     StapleColorChips, StapleDecksChip, StapleTypeChips, SummaryRows, TagTable, Toasts,
     use_kept_scroll, use_toast,
 };
@@ -169,9 +169,8 @@ fn StaplesPanel(
 
 /// What the user builds, as sections over the suggestions list in the deck
 /// profile's grammar: Summary first (the deck count, the most common color
-/// set and color, side by side on one line), then Home's [`ColorBars`] and
-/// two tables, each always open. Colors
-/// are a bar per color, or
+/// set and color, side by side on one line), then the [`ProfileColors`]
+/// bar and two tables, each always open. Colors is
 /// Home's empty line when no deck has a card; card roles are a [`RoleTable`]
 /// drawing `role_columns`, a tapped role revealing its oracle tags (from
 /// `role_tags`) under its row; oracle tags are a [`TagTable`].
@@ -202,7 +201,7 @@ pub(crate) fn BuilderProfileSections(
                     HintButton { topic: HintTopic::Colors }
                 },
                 if let Some(counts) = color_counts {
-                    ColorBars { bars: counts.bars() }
+                    ProfileColors { counts }
                 } else {
                     ColorsEmpty {}
                 }

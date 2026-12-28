@@ -5760,7 +5760,7 @@ html.keyboard-up .swipe-dock-pair {
     }
 }
 
-/* A bar with its values inside: a deck's Colors and its Types. No segment is
+/* A bar with its values inside: a deck's Colors and its Types, and Playstyle's Colors. No segment is
    narrower than its symbol and its value (--chars, inline), and one with no
    share stands at no width, its gap taken back, so it eases in and out. Its
    ink is black, or white on a fill whose luminance is under 0.179, where the
@@ -5836,9 +5836,10 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 .skeleton-bar.segments-ghost {
-    height: 1.375rem;
+    --segment-h: 1.375rem;
+    height: var(--segment-h);
     margin: 0;
-    border-radius: calc(1.375rem * var(--bar-round));
+    border-radius: calc(var(--segment-h) * var(--bar-round));
 }
 
 .deck-colors-short {
@@ -5846,6 +5847,11 @@ html.keyboard-up .swipe-dock-pair {
     padding-top: var(--space-1);
     color: var(--text-primary);
     font-size: var(--chart-text);
+}
+
+/* Playstyle's Colors bar is a chip tall. */
+.profile-colors > :is(.segments-inside, .segments-ghost) {
+    --segment-h: var(--chip-h);
 }
 
 /* Types' line is a chip tall, its symbols and counts in the text color. */

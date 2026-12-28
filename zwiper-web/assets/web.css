@@ -985,9 +985,9 @@ body {
     gap: var(--panel-gap);
 }
 
-/* A wide window draws Summary across the page's first row. Under it Colors
-   sits beside Card roles with Oracle tags across the page below them, and
-   from 1400px the three share one row. Staples is last, across the page. */
+/* A wide window draws Summary across the page's first row and Colors across
+   the next, then Card roles and Oracle tags side by side. Staples is last,
+   across the page. */
 @media (min-width: 900px) {
     .web-playstyle-grid {
         display: grid;
@@ -1005,52 +1005,23 @@ body {
         min-width: 0;
     }
 
-    /* Colors runs as tall as the tallest section in its row, as Home's
-       Colors runs as tall as Decks: the cell stretches to the row, and the
-       height passes down through the section's body to the bars, which
-       share it as Home's do. */
-    .web-playstyle-colors {
-        align-self: stretch;
-        display: flex;
-        flex-direction: column;
-    }
-
-    .web-playstyle-colors > section,
-    .web-playstyle-colors > section > .deck-fold-body,
-    .web-playstyle-colors > section > .deck-fold-body > .deck-fold-inner,
-    .web-playstyle-colors .web-playstyle-section-body {
-        flex: 1 1 auto;
-        display: flex;
-        flex-direction: column;
-    }
-
     .web-playstyle-summary-hero {
         order: 1;
         grid-column: 1 / -1;
     }
 
-    .web-playstyle-colors { order: 2; }
-    .web-playstyle-roles { order: 3; }
-    .web-playstyle-tags {
-        order: 4;
+    .web-playstyle-colors {
+        order: 2;
         grid-column: 1 / -1;
     }
-    /* Staples is the last row, across the page, under the profile's pairs. */
+
+    .web-playstyle-roles { order: 3; }
+    .web-playstyle-tags { order: 4; }
+
+    /* Staples is the last row, across the page. */
     .web-playstyle-staples {
         order: 5;
         grid-column: 1 / -1;
-    }
-}
-
-/* Colors takes the least of the row: its bars read at any width, and the
-   two tables need theirs for a long tag's name on one line. */
-@media (min-width: 1400px) {
-    .web-playstyle-grid {
-        grid-template-columns: minmax(0, 0.55fr) minmax(0, 1fr) minmax(0, 1fr);
-    }
-
-    .web-playstyle-tags {
-        grid-column: auto;
     }
 }
 

@@ -30,8 +30,8 @@ fn segment(color: Option<Color>, weight: u32, value: String, name: &str) -> Segm
     }
 }
 
-/// The cards per color, colorless last.
-fn card_segments(counts: ColorCounts) -> Vec<Segment> {
+/// The cards per color as segments, colorless last.
+pub(crate) fn card_segments(counts: ColorCounts) -> Vec<Segment> {
     counts
         .bars()
         .into_iter()

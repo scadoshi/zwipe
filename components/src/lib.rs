@@ -410,7 +410,7 @@ pub use picker_sheet::{PickerChoice, PickerSearch, PickerSheet};
 pub use plain_section::{PlainSection, PlainSectionGhost};
 pub use playstyle_empty::PlaystyleEmpty;
 pub use playstyle_parts::{
-    IdentityName, ProfileSectionGhost, RoleTable, RoleTableGhost, StapleColorChips,
+    IdentityName, ProfileColors, ProfileSectionGhost, RoleTable, RoleTableGhost, StapleColorChips,
     StapleTypeChips, StaplesControlsGhost, SummaryGhost, SummaryRows, TagTable, TagTableGhost,
 };
 pub use pressable::{Pressable, is_press};
