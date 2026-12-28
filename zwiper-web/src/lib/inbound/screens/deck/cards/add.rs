@@ -804,7 +804,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     let next = state.next().cloned();
     let has_current = current.is_some();
     let window = state.window().to_vec();
-    let ctx = state.context();
+    let ctx = state.filter_context(&filter.read());
     let dot = state.shows_dot(&filter.read());
     let filter_on = state.filter_on(&filter.read());
     let synergy_on = filter.read().synergy();

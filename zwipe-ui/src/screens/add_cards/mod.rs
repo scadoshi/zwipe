@@ -1982,6 +1982,13 @@ impl State {
         self.deck.as_ref().map_or_default(AddDeck::context)
     }
 
+    /// The deck facts that tell the user's part of the client's Search `filter` from Add's, for the filter sheet's Reset too.
+    #[must_use]
+    pub fn filter_context(&self, filter: &CardQueryBuilder) -> AddContext {
+        let judged = |seeded: &Seeded| seeded.judging(self.context(), filter);
+        self.seeded.as_ref().map_or_else(|| self.context(), judged)
+    }
+
     /// Whether the Synergy chip shows: on Search, for a deck with a commander.
     #[must_use]
     pub fn shows_synergy(&self) -> bool {
@@ -1992,7 +1999,7 @@ impl State {
     #[must_use]
     pub fn shows_dot(&self, filter: &CardQueryBuilder) -> bool {
         match self.source {
-            Source::Search => self.context().shows_dot(filter),
+            Source::Search => self.filter_context(filter).shows_dot(filter),
             Source::Maybeboard => filter::shows_dot(filter),
         }
     }
@@ -2002,7 +2009,7 @@ impl State {
     pub fn filter_on(&self, filter: &CardQueryBuilder) -> bool {
         self.is_deck_loaded()
             && match self.source {
-                Source::Search => self.context().filter_on(filter),
+                Source::Search => self.filter_context(filter).filter_on(filter),
                 Source::Maybeboard => !filter.is_empty(),
             }
     }

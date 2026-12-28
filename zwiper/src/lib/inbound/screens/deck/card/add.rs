@@ -789,7 +789,7 @@ fn AddFor(deck_id: Uuid) -> Element {
             model.current().cloned(),
             model.printing_card().cloned(),
             model.shows_synergy(),
-            model.context(),
+            model.filter_context(&filter_builder.read()),
             model.shows_dot(&filter_builder.read()),
             model.filter_on(&filter_builder.read()),
             model.deck_loading(),

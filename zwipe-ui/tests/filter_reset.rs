@@ -151,3 +151,51 @@ fn a_new_commander_brings_its_colors_only_where_the_user_picked_none() {
     let reset = draft::cleared(&ResetRule::AddSearch(now.clone()), &picked);
     assert_eq!(reset, Some(now.fresh_search()), "back to the new colors");
 }
+
+/// A Modern deck with no commander at its land target.
+fn modern_at_target() -> AddContext {
+    AddContext {
+        format: Some(Format::Modern),
+        lands_at_target: true,
+        ..AddContext::default()
+    }
+}
+
+#[test]
+fn a_deck_default_the_user_took_off_is_a_filter_and_reset_puts_it_back() {
+    for deck in [commander(), modern_at_target()] {
+        let fresh = deck.fresh_search();
+        assert!(!deck.filter_on(&fresh), "{deck:?}");
+        let mut any_format = fresh.clone();
+        any_format.unset_legalities_contains_any();
+        let mut with_lands = fresh.clone();
+        with_lands.unset_card_type_excludes_any();
+        for picked in [any_format, with_lands] {
+            assert!(deck.filter_on(&picked), "{picked:?}");
+            let mut sheet = FilterDraft::new(&fresh, on_add(&deck));
+            sheet.draft = picked.clone();
+            assert!(!sheet.at_default(), "the drawer's Reset is on");
+            assert!(matches!(sheet.apply(), ApplyOutcome::Applied { .. }));
+            let reset = draft::cleared(&ResetRule::AddSearch(deck.clone()), &picked);
+            assert_eq!(reset.as_ref(), Some(&fresh));
+        }
+    }
+}
+
+/// Every card there is comes back from a search that narrows nothing.
+#[test]
+fn a_default_taken_off_alone_deals_nothing_without_a_commander() {
+    let deck = modern_at_target();
+    let mut filter = deck.fresh_search();
+    filter.unset_legalities_contains_any();
+    filter.unset_card_type_excludes_any();
+    assert!(deck.filter_on(&filter) && !deck.serves(&filter));
+    filter.set_name_contains("elf");
+    assert!(deck.serves(&filter));
+}
+
+#[test]
+fn a_deck_with_no_format_has_no_legality_to_clear() {
+    let pile = AddContext::default();
+    assert!(!pile.filter_on(&pile.fresh_search()));
+}

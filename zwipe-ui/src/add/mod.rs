@@ -223,7 +223,10 @@ impl AddDeck {
         {
             filter.set_legalities_contains_any(vec![format.to_legality_key().to_owned()]);
         }
-        if let Some(colors) = &self.colors
+        if filter.color_identity_equals().is_some() {
+            // Exact colors are the user's, and the deck's beside them would match nothing.
+            filter.unset_color_identity_within();
+        } else if let Some(colors) = &self.colors
             && filter.color_identity_within().is_none()
         {
             filter.set_color_identity_within(colors.clone());
