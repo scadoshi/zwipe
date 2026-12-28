@@ -113,13 +113,19 @@ fn sets_shortcuts() -> ShortcutsList {
 pub fn Sets() -> Element {
     let cache: SiteCatalog = use_context();
     // The years and the search live in the address's query, as Guides' filter does, so Back from a
-    // set and a reload find the list as it was left. The served page's ghost shows neither, so
-    // reading them for the first draw still matches it.
-    let (opened, typed) =
-        use_hook(|| set_list::State::from_route(&dioxus::history::history().current_route()));
-    let model = use_signal(|| opened);
+    // set and a reload find the list as it was left.
+    let addressed = || set_list::State::from_route(&dioxus::history::history().current_route());
+    let (opened, typed) = use_hook(addressed);
+    let mut model = use_signal(|| opened);
     let years_open = use_signal(|| false);
-    let search = use_signal(|| typed);
+    let mut search = use_signal(|| typed);
+    // While the browser takes over the served page the route is the one it was built at, with no
+    // query, so the address is read again before it is written and before the catalog is asked for.
+    use_effect(move || {
+        let (opened, typed) = addressed();
+        model.set(opened);
+        search.set(typed);
+    });
     use_effect(move || {
         document::eval(&replace_search_js(&model.read().to_search(&search.read())));
     });
