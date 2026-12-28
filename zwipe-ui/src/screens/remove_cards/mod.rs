@@ -1923,10 +1923,12 @@ impl State {
         self.stack.has_history()
     }
 
-    /// How many swipes this visit stand, an undone one no longer counted.
+    /// How many swipes stand, an undone one no longer counted: this visit's, with those of a
+    /// parked place, which count while it still waits for the deck.
     #[must_use]
     pub fn swipes(&self) -> usize {
-        self.stack.history().len()
+        let waiting = self.resume.as_ref().map(|parked| parked.history.len());
+        waiting.unwrap_or_else(|| self.stack.history().len())
     }
 
     /// The card the details sheet and the card info describe, wrapping round the stack; `None` only when it is empty.

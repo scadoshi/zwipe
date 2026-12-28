@@ -20,6 +20,7 @@ use crate::deck::drawer::{DeckDrawer, Verb};
 use crate::generation::{Generation, Ticket};
 use crate::hint::{Block, HintContent, Role, Span};
 use crate::screens::remove_cards;
+use crate::screens::remove_cards::parked::ParkedRemove;
 use crate::stack::NO_CARDS_LEFT;
 
 /// The screen's title.
@@ -221,7 +222,7 @@ pub enum View {
 }
 
 /// A run left mid-visit, for the client to hand back when the deck's Cuts opens again.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Parked {
     /// The run.
     pub run_id: Uuid,
@@ -229,6 +230,9 @@ pub struct Parked {
     pub shown: Vec<Uuid>,
     /// How many of them were decided.
     pub decided: usize,
+    /// The pile's place with the visit's swipes, so Undo takes them back after the return as
+    /// it does on Remove. `None` when nothing was swiped.
+    pub pile: Option<Box<ParkedRemove>>,
 }
 
 /// What a user does on Cuts, and each reply the client hands back.
@@ -368,7 +372,7 @@ pub struct State {
     cuts: Vec<HttpTuneCut>,
     /// The cuts dealt to the pile, in order: each one's card was in the deck when it arrived.
     shown: Vec<Uuid>,
-    /// How many cuts were decided before this visit.
+    /// How many cuts were decided on earlier visits whose swipes didn't come back with the pile.
     base: usize,
     /// The progress of a run that was read while it worked; `None` for a saved answer.
     progress: Option<Progress>,
@@ -440,8 +444,14 @@ impl State {
         if let Some(parked) = parked {
             self.run = Run::Running;
             self.run_id = Some(parked.run_id);
-            self.base = parked.decided.min(parked.shown.len());
+            // The swipes that come back with the pile count as decided again there.
+            let swipes = parked.pile.as_ref().map_or(0, |pile| pile.history.len());
+            let decided = parked.decided.min(parked.shown.len());
+            self.base = decided.saturating_sub(swipes);
             self.shown = parked.shown;
+            if let Some(pile) = parked.pile {
+                effects.extend(self.pile(remove_cards::Action::Resume(pile)));
+            }
             effects.extend(self.read_run(/* wait */ false));
         } else {
             effects.push(self.ask(deck_id));
@@ -799,6 +809,9 @@ impl State {
             run_id,
             shown: self.shown.clone(),
             decided: self.decided(),
+            pile: (self.pile.parked())
+                .filter(|pile| !pile.history.is_empty())
+                .map(Box::new),
         })
     }
 }

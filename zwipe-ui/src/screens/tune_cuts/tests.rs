@@ -432,6 +432,7 @@ fn a_parked_run_is_read_by_its_id_and_picks_up_after_the_decided_cuts() {
             run_id: Uuid::from_u128(9),
             shown: vec![id_of(&built, "Ant")],
             decided: 1,
+            pile: None,
         }),
     });
     assert!(
@@ -505,6 +506,70 @@ fn a_saved_list_with_every_card_gone_shows_the_end() {
     assert_eq!(state.view(), View::End { cut: 2 });
     assert_eq!(state.count(), None);
     assert_eq!(state.parked(), None, "nothing is left to pick up");
+}
+
+#[test]
+fn a_parked_run_brings_its_swipes_back_for_undo() {
+    let built = deck_of(&["Ant", "Bat", "Cat", "Dog"]);
+    let mut state = with_saved(&built, &["Ant", "Bat", "Cat"]);
+    drop(state.update(Action::Cut));
+    drop(state.update(Action::Keep));
+    let parked = state.parked().expect("a cut is still undecided");
+    assert_eq!(parked.decided, 2);
+    assert_eq!(parked.pile.as_ref().map(|pile| pile.history.len()), Some(2));
+
+    // Back in: the deck comes without the cut card, and the run is read again.
+    let mut back = State::new();
+    let effects = back.update(Action::Open {
+        deck_id: built.deck_profile.id,
+        parked: Some(parked.clone()),
+    });
+    assert_eq!(
+        back.parked(),
+        Some(parked),
+        "leaving again before the deck is in keeps the place"
+    );
+    drop(
+        back.update(Action::Pile(Box::new(remove_cards::Action::Loaded {
+            ticket: pile_ticket(&effects),
+            deck: Box::new(without(&built, &["Ant"])),
+        }))),
+    );
+    drop(back.update(Action::Read {
+        ticket: run_ticket(&effects),
+        run: Box::new(reading(
+            TuneRunState::Done,
+            TuneStage::Checking,
+            vec![cut(&built, "Ant"), cut(&built, "Bat"), cut(&built, "Cat")],
+        )),
+    }));
+    assert_eq!(top(&back).as_deref(), Some("Cat"));
+    assert_eq!(back.count(), Some((3, 3)));
+    assert!(back.can_undo(), "the swipes came back with the pile");
+
+    let keep_undone = back.update(Action::Undo);
+    assert_eq!(
+        recorded(&keep_undone),
+        [(id_of(&built, "Bat"), TuneAction::Undo)]
+    );
+    assert_eq!(top(&back).as_deref(), Some("Bat"));
+
+    let cut_undone = back.update(Action::Undo);
+    assert_eq!(
+        recorded(&cut_undone),
+        [(id_of(&built, "Ant"), TuneAction::Undo)]
+    );
+    assert!(
+        cut_undone.iter().any(|e| matches!(
+            e,
+            Effect::Pile(remove_cards::Effect::TakeUndo {
+                claim: remove_cards::UndoClaim::Removed { card_id },
+                ..
+            }) if *card_id == id_of(&built, "Ant")
+        )),
+        "the cut's undo log entry is asked for, as Remove's is: {cut_undone:?}"
+    );
+    assert!(!back.can_undo());
 }
 
 #[test]
