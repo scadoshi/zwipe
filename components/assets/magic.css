@@ -373,7 +373,7 @@
 
 .chart-rows {
     display: grid;
-    grid-template-columns: var(--chart-label-w, minmax(0, max-content)) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, max-content) minmax(50%, 1fr) auto;
     column-gap: var(--chart-gap);
 }
 
@@ -5881,12 +5881,6 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 
-/* On a phone's deck Profile (the web's split page, the app's Profile
-   column) the horizontal charts share one label column. */
-:is(.deck-page-split, .deck-profile-column) {
-    --chart-label-w: 7.5rem;
-}
-
 /* A split page (DeckPage's `split`) is the deck's profile alone: the head,
    the stats and the foot. The host draws the cards in a layer over it.
 
@@ -5980,11 +5974,6 @@ html.keyboard-up .swipe-dock-pair {
 
     .deck-side .settings-row:not(.info-row-stacked, .deck-warning-row) {
         flex-wrap: nowrap;
-    }
-
-    /* Every horizontal chart in the side column shares one label column. */
-    .deck-side {
-        --chart-label-w: 7.5rem;
     }
 }
 
