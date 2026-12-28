@@ -108,7 +108,7 @@ pub fn ReasonModal(
                             "\u{00d7}"
                         }
                     }
-                    div { class: "reason-modal-middle",
+                    div { class: "reason-modal-middle scroll-fade-y",
                         p { class: "reason-full", "{reason}" }
                         {children}
                     }
