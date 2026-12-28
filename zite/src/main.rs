@@ -642,6 +642,13 @@ mod tests {
     }
 
     #[test]
+    fn the_first_paint_has_the_nav_s_height_folded_and_wide() {
+        let css = include_str!("../assets/style.css");
+        assert_eq!(css.matches("\n    --nav-height: 53px;").count(), 1);
+        assert_eq!(css.matches("\n        --nav-height: 73px;").count(), 1);
+    }
+
+    #[test]
     fn the_old_suggested_commanders_slug_redirects_to_playstyle() {
         for path in [
             "/guides/suggested-commanders",

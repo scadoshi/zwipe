@@ -6,6 +6,10 @@
    the whole page. */
 :root {
     -webkit-tap-highlight-color: transparent;
+    /* The nav's height until the page's script measures it, so what is sized
+       by it stands right from the first paint: the folded bar's here, the
+       wide one's below. */
+    --nav-height: 53px;
     /* The page column every page shares: 1400px at most, wider than a
        reading column for a page of a few panels, narrower than the window. */
     --zite-page-max: 87.5rem;
@@ -13,6 +17,12 @@
        app's 1rem, so a long set name and its ? share a line and a release's
        tags fit beside its date. */
     --zite-gutter: var(--space-5);
+}
+
+@media (min-width: 60.0625rem) {
+    :root {
+        --nav-height: 73px;
+    }
 }
 
 @media (max-width: 30rem) {
@@ -444,7 +454,10 @@ code {
     font-size: 1rem;
     line-height: 1.5;
     color: var(--text-primary);
-    margin: 0;
+    /* Its longest line fills a 320px phone's column to the pixel, and the
+       system's monospace, there until the font lands, runs a hair wider. The
+       spare room keeps the line count the same in both. */
+    margin: 0 calc(-1 * var(--space-1));
 }
 
 /* The hero's lines stand on the card wall, so every glyph carries a halo in
@@ -470,6 +483,15 @@ code {
 .home-intro-hero .home-counts-line {
     margin: var(--space-2) 0 0;
     color: var(--text-primary);
+}
+
+/* Where two settled counts don't fit a line each keeps its own, so the
+   shorter figures they roll through never pair up and move the mark. */
+@media (max-width: 20.75rem) {
+    .home-intro-hero .home-counts-line {
+        flex-direction: column;
+        align-items: center;
+    }
 }
 
 /* The entrance and the dissolve. With script on (the shell marks the root
