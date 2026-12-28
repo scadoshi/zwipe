@@ -281,7 +281,7 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
     };
 
     let (deck_column, deck_open) = use_deck_drawer_place();
-    let deck_drawer = use_memo(move || model.read().pile_state().drawer());
+    let deck_drawer = use_memo(move || model.read().drawer());
     let state = model.read();
     let view = state.view();
     let current = state.current().cloned();
@@ -323,7 +323,7 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
     rsx! {
         ScreenFrame {
             title: tune_cuts::TITLE,
-            title_count: count,
+            title_count: count.clone(),
             // Beside the deck's column the column holds the title's place, as on Remove.
             titled: deck_column && view != View::DeckFailed,
             on_hint: move |()| hint_open.set(true),
@@ -395,7 +395,7 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
                         }
                     },
                     if deck_column {
-                        SwipeDeckDrawer { drawer: deck_drawer }
+                        SwipeDeckDrawer { drawer: deck_drawer, count }
                     }
                     SwipeDetails {
                         card: current.clone().filter(|_| card_shown),

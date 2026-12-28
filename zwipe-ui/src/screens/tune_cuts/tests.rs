@@ -145,6 +145,19 @@ fn a_saved_answer_shows_its_first_cut_with_the_count_and_no_bar() {
 }
 
 #[test]
+fn the_deck_drawer_is_titled_cuts_from_the_deck() {
+    let built = deck_of(&["Colossus", "Bear", "Elf"]);
+    let state = with_saved(&built, &["Colossus", "Bear"]);
+    let drawer = state.drawer().expect("the deck is in");
+    assert_eq!(drawer.title(), "Cuts from Trim");
+    assert_eq!(
+        state.pile_state().drawer().map(|d| d.verb),
+        Some(Verb::RemoveFrom),
+        "Remove's own drawer keeps its verb"
+    );
+}
+
+#[test]
 fn keeping_and_cutting_walk_the_list_to_the_end_and_tell_the_server() {
     let built = deck_of(&["Ant", "Bat", "Cat", "Dog"]);
     let mut state = with_saved(&built, &["Cat", "Ant", "Dog"]);

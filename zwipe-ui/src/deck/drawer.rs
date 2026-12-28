@@ -16,6 +16,8 @@ pub enum Verb {
     AddTo,
     /// Remove's "Remove from".
     RemoveFrom,
+    /// Cuts' "Cuts from".
+    CutsFrom,
 }
 
 impl DeckDrawer {
@@ -33,6 +35,7 @@ impl Verb {
         match self {
             Self::AddTo => "Add to",
             Self::RemoveFrom => "Remove from",
+            Self::CutsFrom => "Cuts from",
         }
     }
 }
@@ -300,6 +303,7 @@ mod tests {
     fn the_verbs_read_as_the_title_says() {
         assert_eq!(Verb::AddTo.words(), "Add to");
         assert_eq!(Verb::RemoveFrom.words(), "Remove from");
+        assert_eq!(Verb::CutsFrom.words(), "Cuts from");
     }
 
     #[test]

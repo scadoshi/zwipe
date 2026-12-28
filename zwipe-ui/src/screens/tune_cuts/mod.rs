@@ -16,6 +16,7 @@ use zwipe_core::http::contracts::tune::{
     HttpTuneCut, HttpTuneCuts, HttpTuneRun, TuneAction, TuneRunState, TuneStage,
 };
 
+use crate::deck::drawer::{DeckDrawer, Verb};
 use crate::generation::{Generation, Ticket};
 use crate::hint::{Block, HintContent, Role, Span};
 use crate::screens::remove_cards;
@@ -757,6 +758,17 @@ impl State {
     #[must_use]
     pub fn pile_state(&self) -> &remove_cards::State {
         &self.pile
+    }
+
+    /// What the Deck drawer shows: the pile's deck under Cuts' own verb. `None` before the deck
+    /// is in.
+    #[must_use]
+    pub fn drawer(&self) -> Option<DeckDrawer> {
+        let drawer = self.pile.drawer()?;
+        Some(DeckDrawer {
+            verb: Verb::CutsFrom,
+            ..drawer
+        })
     }
 
     /// The run being shown.
