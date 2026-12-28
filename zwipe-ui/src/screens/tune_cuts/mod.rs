@@ -9,7 +9,9 @@
 //!
 //! A run left and come back to goes on as one read again would: a cut whose card left the main
 //! board in between is dropped from the list, a card cut before the leave that the deck holds
-//! again is offered again, and the other swipes made before the leave stay for Undo.
+//! again is offered again, and the other swipes made before the leave stay for Undo. A finished
+//! list left with swipes made asks for the deck's cuts as any visit does, and has its swipes back
+//! for Undo when the answer is the same run.
 
 #[cfg(test)]
 mod tests;
@@ -242,6 +244,31 @@ pub struct Parked {
     pub pile: Option<Box<ParkedRemove>>,
 }
 
+/// What a deck's Cuts leaves behind for its next visit.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Left {
+    /// A run under way or cuts undecided, from [`State::parked`].
+    Run(Parked),
+    /// A finished list with swipes still to undo, from [`State::ended`].
+    End(Parked),
+}
+
+/// The action that opens `deck_id`'s Cuts on what its last visit `left`.
+#[must_use]
+pub fn open(deck_id: Uuid, left: Option<Left>) -> Action {
+    match left {
+        Some(Left::End(ended)) => Action::Reopen { deck_id, ended },
+        Some(Left::Run(parked)) => Action::Open {
+            deck_id,
+            parked: Some(parked),
+        },
+        None => Action::Open {
+            deck_id,
+            parked: None,
+        },
+    }
+}
+
 /// What a user does on Cuts, and each reply the client hands back.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Action {
@@ -252,6 +279,15 @@ pub enum Action {
         deck_id: Uuid,
         /// The place this deck's Cuts was left.
         parked: Option<Parked>,
+    },
+    /// Opens the screen for `deck_id`, whose Cuts was left with every cut decided. The cuts are
+    /// asked for as on any visit, so a deck changed since gets a new run; when the answer is
+    /// the run `ended` names, its swipes come back for Undo.
+    Reopen {
+        /// The deck.
+        deck_id: Uuid,
+        /// The finished list as it was left.
+        ended: Parked,
     },
     /// The server answered the [`Effect::AskCuts`] holding `ticket`.
     Asked {
@@ -408,6 +444,8 @@ pub struct State {
     /// The place the visit came back to, held until the deck is in and the list can be checked
     /// against it.
     returning: Option<Returning>,
+    /// The finished list the visit opened on, held until the cuts are answered.
+    ended: Option<Parked>,
     /// The cuts made before a leave whose card the deck still held when it was read on the way
     /// back, the delete not having landed yet. Each stays cut: out of the pile and counted.
     standing: Vec<Uuid>,
@@ -439,6 +477,11 @@ impl State {
     fn apply(&mut self, action: Action) -> Vec<Effect> {
         match action {
             Action::Open { deck_id, parked } => self.open(deck_id, parked),
+            Action::Reopen { deck_id, ended } => {
+                let effects = self.open(deck_id, None);
+                self.ended = Some(ended);
+                effects
+            }
             Action::Asked { ticket, reply } if self.take(ticket) => self.asked(*reply),
             Action::AskFailed { ticket } if self.take(ticket) => {
                 self.run = Run::Failed;
@@ -633,11 +676,20 @@ impl State {
     }
 
     fn asked(&mut self, reply: HttpTuneCuts) -> Vec<Effect> {
+        // A finished list comes back only under the run it was left with.
+        let ended = self.ended.take();
         match reply {
             HttpTuneCuts::Cuts { run_id, cuts, .. } => {
                 self.run_id = Some(run_id);
                 self.run = Run::Done;
                 self.take_cuts(cuts);
+                if let Some(ended) = ended.filter(|ended| ended.run_id == run_id) {
+                    self.returning = Some(Returning {
+                        decided: ended.decided.min(ended.shown.len()),
+                        pile: ended.pile,
+                    });
+                    self.shown = ended.shown;
+                }
                 Vec::new()
             }
             HttpTuneCuts::Running { run_id, .. } => {
@@ -1000,6 +1052,39 @@ impl State {
             decided: self.decided(),
             pile,
         })
+    }
+
+    /// The finished list to come back to, for [`Action::Reopen`]: `None` unless the run is done,
+    /// every cut is decided and a swipe can still be undone. A list still waiting for its cuts
+    /// to be answered stays as it was.
+    #[must_use]
+    pub fn ended(&self) -> Option<Parked> {
+        if let Some(ended) = &self.ended {
+            return Some(ended.clone());
+        }
+        let run_id = self.run_id.filter(|_| self.run == Run::Done)?;
+        if self.decided() < self.shown.len() {
+            return None;
+        }
+        let pile = match &self.returning {
+            Some(back) => back.pile.clone(),
+            None => (self.pile.parked())
+                .filter(|pile| !pile.history.is_empty())
+                .map(Box::new),
+        };
+        Some(Parked {
+            run_id,
+            shown: self.shown.clone(),
+            decided: self.decided(),
+            pile: Some(pile?),
+        })
+    }
+
+    /// What the visit leaves behind for the next: the run to pick up, or the finished list.
+    #[must_use]
+    pub fn left(&self) -> Option<Left> {
+        let run = self.parked().map(Left::Run);
+        run.or_else(|| self.ended().map(Left::End))
     }
 }
 

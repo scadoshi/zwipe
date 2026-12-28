@@ -26,7 +26,7 @@ use zwipe_core::http::contracts::tune::TuneAction;
 use zwipe_ui::deck::targets;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::printing_sheet::PrintingsMode;
-use zwipe_ui::screens::tune_cuts::{self, Action, Effect, Parked, State, View};
+use zwipe_ui::screens::tune_cuts::{self, Action, Effect, Left, State, View};
 use zwipe_ui::screens::{deck_cards, remove_cards};
 
 use super::components::card_info::{CardDetailsSheet, CardSkeleton};
@@ -49,8 +49,9 @@ const SWIPE_SPEED_PX_PER_MS: f64 = 2.5;
 /// How long a run's next reading waits.
 const READ_EVERY: Duration = Duration::from_secs(1);
 
-/// Each deck's Cuts as it was left with a run under way or cuts undecided, for the session.
-static PARKED: GlobalSignal<HashMap<Uuid, Parked>> = Signal::global(HashMap::new);
+/// What each deck's Cuts left behind, for the session: a run under way, cuts undecided, or a
+/// finished list with swipes still to undo.
+static LEFT: GlobalSignal<HashMap<Uuid, Left>> = Signal::global(HashMap::new);
 
 /// The screen's model with the handles that perform its effects. `Copy`, so every handler and
 /// task holds its own.
@@ -191,16 +192,16 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
     let model = root.model;
     let usage_buffer = driver.pile.usage_buffer;
     let entering = driver.pile.entering;
-    // Opens on the run this deck's Cuts was left with, if any; leaving parks it again.
+    // Opens on what this deck's Cuts left behind, if anything; leaving parks it again.
     use_hook(move || {
-        let parked = PARKED.write().remove(&deck_id);
-        driver.dispatch(Action::Open { deck_id, parked });
+        let left = LEFT.write().remove(&deck_id);
+        driver.dispatch(tune_cuts::open(deck_id, left));
     });
     use_drop(move || {
         if let Ok(state) = model.try_peek()
-            && let Some(parked) = state.parked()
+            && let Some(left) = state.left()
         {
-            PARKED.write().insert(deck_id, parked);
+            LEFT.write().insert(deck_id, left);
         }
         *RUN_STEPS.write() = None;
         root.leave();

@@ -1174,3 +1174,153 @@ fn a_failed_cut_of_a_card_still_in_the_deck_comes_back_on_top() {
     assert_eq!(top(&state).as_deref(), Some("Ant"));
     assert_eq!(state.count(), Some((1, 3)));
 }
+
+/// The finished screen `state` left and opened again on the deck as it is `now`, the server
+/// answering with `reply`.
+fn reopened(state: &State, now: &Deck, reply: HttpTuneCuts) -> State {
+    let left = state.left();
+    assert!(
+        matches!(left, Some(Left::End(_))),
+        "a finished list with swipes is left behind: {left:?}"
+    );
+    let mut back = State::new();
+    let effects = back.update(open(now.deck_profile.id, left));
+    assert_eq!(
+        back.left(),
+        state.left(),
+        "leaving again before the cuts are answered keeps the place"
+    );
+    let loaded = load(&mut back, &effects, now);
+    assert!(
+        matches!(loaded.as_slice(), [Effect::AskCuts { .. }]),
+        "the cuts are asked for as on any visit: {loaded:?}"
+    );
+    drop(back.update(Action::Asked {
+        ticket: run_ticket(&loaded),
+        reply: Box::new(reply),
+    }));
+    back
+}
+
+/// The saved answer `names` of `built` under the run [`with_saved`] shows.
+fn saved(built: &Deck, names: &[&str]) -> HttpTuneCuts {
+    HttpTuneCuts::Cuts {
+        run_id: Uuid::from_u128(7),
+        cuts: names.iter().map(|name| cut(built, name)).collect(),
+        runs_left: 2,
+        fresh: false,
+    }
+}
+
+/// Every cut decided, then the leave. Back in under the same run the end shows as it was left
+/// and Undo takes the swipes back, newest first.
+#[test]
+fn a_finished_list_left_and_come_back_to_still_undoes() {
+    let then = deck_of(&["Ant", "Bat", "Cat", "Dog"]);
+    let names = ["Ant", "Bat", "Cat"];
+    let mut state = with_saved(&then, &names);
+    cut_and_land(&mut state);
+    drop(state.update(Action::Keep));
+    cut_and_land(&mut state);
+    assert_eq!(state.view(), View::End { cut: 2 });
+    assert_eq!(state.parked(), None, "no run is left to pick up");
+
+    let now = without(&then, &["Ant", "Cat"]);
+    let mut back = reopened(&state, &now, saved(&then, &names));
+    assert_eq!(back.view(), View::End { cut: 2 });
+    assert_eq!(back.count(), Some((3, 3)));
+    assert!(back.can_undo(), "the swipes came back with the list");
+
+    let cut_undone = back.update(Action::Undo);
+    assert_eq!(
+        recorded(&cut_undone),
+        [(id_of(&then, "Cat"), TuneAction::Undo)]
+    );
+    assert!(
+        cut_undone.iter().any(|e| matches!(
+            e,
+            Effect::Pile(remove_cards::Effect::TakeUndo {
+                claim: remove_cards::UndoClaim::Removed { card_id },
+                ..
+            }) if *card_id == id_of(&then, "Cat")
+        )),
+        "the cut's undo log entry is asked for: {cut_undone:?}"
+    );
+    let keep_undone = back.update(Action::Undo);
+    assert_eq!(
+        recorded(&keep_undone),
+        [(id_of(&then, "Bat"), TuneAction::Undo)]
+    );
+    assert_eq!(top(&back).as_deref(), Some("Bat"));
+    assert_eq!(back.count(), Some((2, 3)));
+    assert!(back.can_undo(), "Ant's cut is still to undo");
+}
+
+/// The deck changed while away, so the server starts a new run: the old list and its swipes go.
+#[test]
+fn a_finished_list_is_not_brought_back_under_another_run() {
+    let then = deck_of(&["Ant", "Bat", "Cat", "Dog"]);
+    let names = ["Ant", "Bat"];
+    let mut state = with_saved(&then, &names);
+    cut_and_land(&mut state);
+    drop(state.update(Action::Keep));
+
+    let now = without(&then, &["Ant", "Dog"]);
+    let other = HttpTuneCuts::Cuts {
+        run_id: Uuid::from_u128(8),
+        cuts: vec![cut(&then, "Cat")],
+        runs_left: 1,
+        fresh: false,
+    };
+    let back = reopened(&state, &now, other);
+    assert_eq!(top(&back).as_deref(), Some("Cat"));
+    assert_eq!(back.count(), Some((1, 1)));
+    assert!(!back.can_undo());
+    assert_eq!(back.run_id(), Some(Uuid::from_u128(8)));
+
+    let running = HttpTuneCuts::Running {
+        run_id: Uuid::from_u128(9),
+        runs_left: 1,
+    };
+    let back = reopened(&state, &now, running);
+    assert_eq!(back.view(), View::Waiting);
+    assert!(!back.can_undo());
+    assert_eq!(
+        back.left().map(|left| matches!(left, Left::Run(_))),
+        Some(true)
+    );
+}
+
+/// The last cut put back in the deck while away is offered again on the way back to the end.
+#[test]
+fn a_finished_list_offers_a_cut_put_back_while_away() {
+    let then = deck_of(&["Ant", "Bat", "Cat"]);
+    let names = ["Ant", "Bat"];
+    let mut state = with_saved(&then, &names);
+    cut_and_land(&mut state);
+    cut_and_land(&mut state);
+    let now = without(&then, &["Ant"]);
+    let mut back = reopened(&state, &now, saved(&then, &names));
+    assert_eq!(top(&back).as_deref(), Some("Bat"));
+    assert_eq!(back.count(), Some((2, 2)));
+    drop(back.update(Action::Keep));
+    assert_eq!(back.view(), View::End { cut: 1 });
+}
+
+/// A finished list nobody swiped on leaves nothing behind, and neither does one mid-list.
+#[test]
+fn only_a_finished_list_with_swipes_is_left_as_ended() {
+    let then = deck_of(&["Ant", "Bat", "Cat"]);
+    let gone = with_saved_from(&then, &without(&then, &["Ant"]), &["Ant"]);
+    assert_eq!(gone.view(), View::End { cut: 1 });
+    assert_eq!(gone.left(), None);
+
+    let mut state = with_saved(&then, &["Ant", "Bat"]);
+    drop(state.update(Action::Keep));
+    assert_eq!(state.ended(), None);
+    assert!(matches!(state.left(), Some(Left::Run(_))));
+    drop(state.update(Action::Undo));
+    drop(state.update(Action::Keep));
+    drop(state.update(Action::Keep));
+    assert!(matches!(state.left(), Some(Left::End(_))));
+}
