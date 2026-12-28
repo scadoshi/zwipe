@@ -26,12 +26,14 @@ use crate::inbound::router::Router;
 /// `title` is the screen's section title, its one `h1`, centered in the bar
 /// with the `?` (`on_hint`) after it ([`HeaderTitle`]); the screen then puts
 /// no title on the page. With `title_ghost` the screen is loading and the title is a bar its
-/// length.
+/// length. `title_count` follows the title in the muted color, as Cuts' place among its cards
+/// does.
 #[component]
 pub fn ScreenHeader(
     back: Option<Callback<()>>,
     #[props(default)] overlay: bool,
     #[props(default, into)] title: Option<String>,
+    #[props(default)] title_count: Option<String>,
     #[props(default)] on_hint: Option<Callback<()>>,
     #[props(default)] title_ghost: bool,
 ) -> Element {
@@ -64,7 +66,7 @@ pub fn ScreenHeader(
                     HeaderSearch {}
                 },
                 persistent: title.map(|title| rsx! {
-                    HeaderTitle { title, on_hint, ghost: title_ghost }
+                    HeaderTitle { title, count: title_count.clone(), on_hint, ghost: title_ghost }
                 }),
                 links: rsx! {
                     MenuLinks { open, route }

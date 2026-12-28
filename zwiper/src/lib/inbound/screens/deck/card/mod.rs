@@ -6,6 +6,8 @@
 pub mod add;
 /// Extracted components for card screens.
 pub(crate) mod components;
+/// Tune's Cuts screen.
+pub mod cuts;
 mod pile;
 /// Remove cards from deck screen.
 pub mod remove;

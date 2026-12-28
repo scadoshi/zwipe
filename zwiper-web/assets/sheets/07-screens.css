@@ -4953,12 +4953,12 @@ img.card-ghost {
 
 /* The card starts right under the reason at every width: Cuts draws no confirmation chip over
    the stack, so the stack keeps no room for one, and its card sits at the top of its box. */
-.cuts-top + .web-swipe-stack .swipe-stack-card {
+.cuts-top + :is(.web-swipe-stack, .form-container) .swipe-stack-card {
     justify-content: flex-start;
     padding-top: 0;
 }
 
-.cuts-top + .web-swipe-stack .swipe-stack-card .flippable-card-wrapper.card-image {
+.cuts-top + :is(.web-swipe-stack, .form-container) .swipe-stack-card .flippable-card-wrapper.card-image {
     align-items: flex-start;
     margin-top: 0;
 }

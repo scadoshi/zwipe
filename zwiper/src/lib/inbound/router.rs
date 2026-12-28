@@ -27,6 +27,7 @@ use crate::inbound::screens::card::{CardNamed, CardPrinting};
 use crate::inbound::screens::commanders::Commanders;
 use crate::inbound::screens::config::Config;
 use crate::inbound::screens::deck::card::add::Add as AddDeckCard;
+use crate::inbound::screens::deck::card::cuts::TuneCuts;
 use crate::inbound::screens::deck::card::remove::Remove as RemoveDeckCard;
 use crate::inbound::screens::deck::create::CreateDeck;
 use crate::inbound::screens::deck::edit::EditDeck;
@@ -140,6 +141,11 @@ pub enum Router {
     /// Swipe-based card removal: swipe right to remove cards from the deck.
     #[route("/deck/card/remove/:deck_id")]
     RemoveDeckCard {
+        deck_id: Uuid,
+     },
+    /// Tune's Cuts: swipe right to cut the cards a run picked from the deck.
+    #[route("/deck/tune/cuts/:deck_id")]
+    TuneCuts {
         deck_id: Uuid,
      },
 }
