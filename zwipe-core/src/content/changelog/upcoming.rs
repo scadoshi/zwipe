@@ -75,7 +75,7 @@ pub const UPCOMING: &[Release] = &[
             "On Add and Remove, the deck's card count takes the deck page's color, yellow until the deck is the right size",
             "A commander's name under its card and a card page's title take the plain text color",
             "On zwipe.net, a link to a card in a set opens without the set's Filter button showing first, and the browser tab waits for the set's name",
-            "On the web, every page's title starts in the same place, a guide's title comes first, and Settings, Account and the deck form are as wide as About",
+            "On the web, every page's title starts at the same height, a guide's title comes first, and Settings, Account and the deck form are as wide as About",
             "A deck's page drops its Profile section, which repeated what's under the deck's name",
             "Guides, hints, dialogs, notices and empty screens say less, and lines that only repeated their title are gone",
         ],

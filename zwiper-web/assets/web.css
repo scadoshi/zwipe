@@ -1507,7 +1507,13 @@ body {
     }
 }
 
+/* The deck page runs the window's width inside the page gutter, so the
+   stacks fit as many columns as the window holds. */
 @media (min-width: 900px) {
+    .web-page.deck-page-wide {
+        max-width: none;
+    }
+
     /* The side column's lists run their column, edge to edge with the
        panels above them. */
     .deck-side .settings-list {

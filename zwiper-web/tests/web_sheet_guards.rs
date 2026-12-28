@@ -319,6 +319,12 @@ const START_ROWS: &[Row] = &[
         "a deck's name stands as high as every other page's title",
     ),
     (
+        WIDE,
+        ".web-page.deck-page-wide",
+        Want::Has("max-width: none;"),
+        "the deck page runs the whole window, so more stacks fit",
+    ),
+    (
         TITLED,
         ".web-guides.guide-page",
         Want::Has("padding-top: calc(var(--web-own-title-top) - var(--space-1));"),
