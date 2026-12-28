@@ -325,7 +325,7 @@ pub use fold::{FOLD_AT, Fold, SeeMore, fold_split};
 pub use from_row::{FromRow, FromSource, LastRow};
 pub use ghost_card::{CardGhost, CardImageGhost, CardPageDockGhost, CardRowGhost, GhostCard};
 pub use group_buy::{GroupBuy, GroupBuyDialog, use_group_buy};
-pub use guides::{GuideArticle, GuideIndex};
+pub use guides::{GuideArticle, GuideIndex, replace_search_js};
 pub use head_fade_hold::use_after_head_fade;
 pub use heat_cells_ghost::HeatCellsGhost;
 pub use held_confirm_dialog::HeldConfirmDialog;

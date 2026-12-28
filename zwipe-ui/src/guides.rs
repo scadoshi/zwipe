@@ -281,9 +281,7 @@ impl IndexFilter {
     #[must_use]
     pub fn from_search(search: &str) -> Self {
         let mut filter = Self::default();
-        for pair in search.trim_start_matches('?').split('&') {
-            let (name, value) = pair.split_once('=').unwrap_or((pair, ""));
-            let value = decode(value);
+        for (name, value) in pairs(search) {
             match name {
                 "tag" => filter.tag = TAGS.iter().copied().find(|t| *t == value),
                 "q" => filter.query = value,
@@ -312,8 +310,16 @@ impl IndexFilter {
     }
 }
 
+/// The names and decoded values in a page address's query, with or without its `?`.
+pub(crate) fn pairs(search: &str) -> impl Iterator<Item = (&str, String)> {
+    search.trim_start_matches('?').split('&').map(|pair| {
+        let (name, value) = pair.split_once('=').unwrap_or((pair, ""));
+        (name, decode(value))
+    })
+}
+
 /// `text` percent-encoded for a query value, a space as `+`.
-fn encode(text: &str) -> String {
+pub(crate) fn encode(text: &str) -> String {
     let mut out = String::new();
     for byte in text.bytes() {
         match byte {

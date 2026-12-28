@@ -75,6 +75,7 @@ pub const UPCOMING: &[Release] = &[
             "On the web, a search counts in Activity even when you close or reload the page right after it",
             "On the web, one Back leaves a page you opened from the menu, a drawer or a card's details, or reloaded with a drawer open, instead of two",
             "A deck's page opens one hint at a time, so Back leaves without an extra press",
+            "On zwipe.net, Back from a set finds Sets with your search, your years and your place as you left them, and a reload keeps the search and years",
             "On zwipe.net, a link to swipe a set opens with its heading and its card's gray shape already in place, which holds still as the card lands, and the logo on the home page no longer slips down as the page loads",
             "On zwipe.net, a link to a set that can't load says so and offers Retry, instead of staying gray",
             "On zwipe.net, Sets and the links in emails say so and offer Retry when they can't load, instead of staying gray",

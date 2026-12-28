@@ -10,7 +10,7 @@ use components::keys::{ShortcutsList, use_global_keys, use_offer_shortcuts, use_
 use components::{
     CardFilterPanel, CardGhost, DockFilter, LastRow, ScreenLoadFailed, ScreenTitle, SetCardsGrid,
     SetFacts, SetFactsGhost, SetList, SetTitleGhost, focus_card_search, open_at_name, raise_toast,
-    use_set_page_chips, use_toast,
+    replace_search_js, use_set_page_chips, use_toast,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -112,9 +112,17 @@ fn sets_shortcuts() -> ShortcutsList {
 #[component]
 pub fn Sets() -> Element {
     let cache: SiteCatalog = use_context();
-    let model = use_signal(set_list::State::new);
+    // The years and the search live in the address's query, as Guides' filter does, so Back from a
+    // set and a reload find the list as it was left. The served page's ghost shows neither, so
+    // reading them for the first draw still matches it.
+    let (opened, typed) =
+        use_hook(|| set_list::State::from_route(&dioxus::history::history().current_route()));
+    let model = use_signal(|| opened);
     let years_open = use_signal(|| false);
-    let search = use_signal(String::new);
+    let search = use_signal(|| typed);
+    use_effect(move || {
+        document::eval(&replace_search_js(&model.read().to_search(&search.read())));
+    });
     let mut hint_open = use_signal(|| false);
     let on_hint = use_callback(move |()| hint_open.set(true));
     use_global_keys(Some(on_hint));
