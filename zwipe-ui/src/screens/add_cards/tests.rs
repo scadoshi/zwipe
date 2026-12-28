@@ -2622,6 +2622,54 @@ fn exact_colors_stay_alone_across_a_return_even_when_saved_beside_the_deck_s() {
     }
 }
 
+/// The user's clear outlasts leaving Add, twice, and ends with Reset or with a changed deck.
+#[test]
+fn a_cleared_legality_or_color_stays_cleared_until_reset_or_a_changed_deck() {
+    let built = commander_deck(&[]);
+    let (mut state, _) = with_deck(&built);
+    let fresh = state.filter().clone();
+    let mut any_format = fresh.clone();
+    any_format.unset_legalities_contains_any();
+    let mut any_colors = fresh.clone();
+    any_colors.unset_color_identity_within();
+    for cleared in [any_format, any_colors] {
+        let _ = state.update(Action::Filter(cleared.clone()));
+        let (back, _) = come_back(&state, &built);
+        let (mut back, _) = come_back(&back, &built);
+        assert_eq!(back.filter(), &cleared);
+        assert_eq!(x_and_reset_off(&back), (true, false));
+
+        let mut brawl = built.clone();
+        brawl.deck_profile.format = Some(Format::Brawl);
+        let (moved, _) = come_back(&back, &brawl);
+        assert_eq!(
+            moved.filter().legalities_contains_any(),
+            Some(&["brawl".to_owned()][..])
+        );
+        assert_eq!(
+            moved.filter().color_identity_within(),
+            cleared.color_identity_within(),
+            "the colors didn't change"
+        );
+
+        let rule = ResetRule::AddSearch(back.filter_context(back.filter()));
+        let reset = draft::cleared(&rule, back.filter()).unwrap();
+        let _ = back.update(Action::Filter(reset));
+        assert_eq!(back.filter(), &fresh);
+    }
+}
+
+#[test]
+fn a_new_commander_brings_its_colors_to_a_filter_whose_colors_were_cleared() {
+    let was = AddDeck::from_deck(&commander_deck(&[]));
+    let mut now = was.clone();
+    now.colors = Some(vec![Color::Red].into());
+    let mut filter = was.context().fresh_search();
+    filter.unset_color_identity_within();
+    let _ = now.reseed(&mut filter, &Seeded::first(was.context()));
+    assert_eq!(filter.color_identity_within(), now.colors.as_ref());
+}
+
 /// Under the target nothing but the user puts a Land exclude in, even one who took Add's off before.
 #[test]
 fn a_land_exclude_picked_under_the_target_is_the_user_s() {
