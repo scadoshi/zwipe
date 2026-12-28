@@ -32,6 +32,7 @@ pub const UPCOMING: &[Release] = &[
             "A deck's average mana value and average power and toughness sit beside their chart's heading",
             "A deck's bar charts line up with their headings",
             "Playstyle's Colors is one bar with each color's symbol and count, over Card roles and Oracle tags side by side on a wide window",
+            "Activity shows what your swipes came to as one bar, with each count in it",
             "Tags opened under a card role are tinted, so they stand apart from the chips around them",
             "An Oracle tag's Examples button and, on the web, Create deck beside the Decks title are smaller, and as easy to press",
         ],
