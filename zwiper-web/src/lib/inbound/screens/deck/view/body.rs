@@ -167,6 +167,7 @@ pub(crate) fn DeckPageBody(
     // Below the side column breakpoint the page draws the Profile and the Cards as a layer over it.
     let side_fits = use_min_width(DECK_SIDE_PX);
     let split = !side_fits();
+    let by_type = group_by() == GroupByOption::CardType;
     let cards_open = shown == DeckView::Cards;
     // A card's drawer takes the page's form, the wide side panel or the phone's sheet over the
     // Cards, so crossing the breakpoint closes it rather than carry one form into the other. The
@@ -447,9 +448,9 @@ pub(crate) fn DeckPageBody(
                 bands: (!split).then(|| rsx! {
                     // The ghost follows the saved view.
                     if !loaded && view() == CardsView::Stacks {
-                        components::DeckStacksGhost { touch: false }
+                        components::DeckStacksGhost { touch: false, by_type }
                     } else if !loaded {
-                        components::DeckBandsGhost {}
+                        components::DeckBandsGhost { by_type }
                     } else {
                         DeckCardsView {
                             sections: sections.clone(),
@@ -463,6 +464,7 @@ pub(crate) fn DeckPageBody(
                             boards: row_boards.clone(),
                             group_buy,
                             dealing: dealing(),
+                            by_type,
                             show_art: Some(show_art),
                             actions,
                             host,
@@ -506,6 +508,7 @@ pub(crate) fn DeckPageBody(
                     details,
                     group_buy,
                     dealing: dealing(),
+                    by_type,
                     loaded,
                     empty: (loaded && shown_boards.main && no_main) || empty,
                     on_clear_filter: filter_on.then(|| EventHandler::new(move |()| on_reset_filter.call(()))),

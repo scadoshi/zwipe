@@ -18,9 +18,10 @@ const NAME_CHARS: [u8; 4] = [9, 12, 8, 10];
 /// two columns, else as many as the width the stacks last measured fits (the
 /// loaded stacks' own measure, read here so the two never disagree), at
 /// least one stack in each, each stack in the shorter column as they lie.
-/// Before any measure, the page's grid, as the loaded stacks start.
+/// Before any measure, the page's grid, as the loaded stacks start. Every name but the
+/// Commander's has a type icon's room before it while the deck is grouped `by_type`.
 #[component]
-pub fn DeckStacksGhost(#[props(default)] touch: bool) -> Element {
+pub fn DeckStacksGhost(#[props(default)] touch: bool, #[props(default)] by_type: bool) -> Element {
     let width = LAST_WIDTH();
     let column_total = if touch {
         Some(2)
@@ -38,7 +39,7 @@ pub fn DeckStacksGhost(#[props(default)] touch: bool) -> Element {
     let stacks: Vec<Element> = shapes
         .iter()
         .enumerate()
-        .map(|(i, &(cards, chars))| ghost_stack(i, cards, chars))
+        .map(|(i, &(cards, chars))| ghost_stack(i, cards, chars, by_type && i > 0))
         .collect();
     let Some(column_total) = column_total else {
         return rsx! {
@@ -80,11 +81,12 @@ pub fn DeckStacksGhost(#[props(default)] touch: bool) -> Element {
     }
 }
 
-/// One ghost stack of `cards` under a name `chars` wide.
-fn ghost_stack(key: usize, cards: usize, chars: u8) -> Element {
+/// One ghost stack of `cards` under a name `chars` wide, after a type icon's room with
+/// `type_icon`.
+fn ghost_stack(key: usize, cards: usize, chars: u8, type_icon: bool) -> Element {
     rsx! {
         div { key: "{key}", class: "deck-stack",
-            crate::DeckFoldGhost { chars: usize::from(chars), hint: false, class: "deck-group",
+            crate::DeckFoldGhost { chars: usize::from(chars), hint: false, class: "deck-group", type_icon,
                 div { class: "card-stack",
                     for (c , tucked) in stacks::tucked(cards).into_iter().enumerate() {
                         div {

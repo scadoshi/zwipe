@@ -346,6 +346,25 @@
     vertical-align: middle;
 }
 
+/* ---- Type icon (components' TypeIcon) ----
+   Magic's icon for a card type before the type's word, in the word's color.
+   Its box is its own width in every type, so the word holds still as the
+   icon font arrives, and its ghost is the same box. */
+.type-icon.type-icon {
+    display: inline-block;
+    flex: none;
+    width: 1.2em;
+    height: 1em;
+    font-size: 1em;
+    line-height: 1em;
+    text-align: center;
+    vertical-align: -0.125em;
+}
+
+:is(.chip, .detail-chip) .type-icon {
+    margin-right: 0.35em;
+}
+
 /* ---- OracleText (components::OracleText) ---- */
 
 /* Inline mana/tap/energy glyphs inside oracle text, sized to sit with the
@@ -7857,6 +7876,17 @@ h3.group-heading {
 
 .deck-stacks.deck-stacks-touch .deck-stack > .deck-fold.deck-group {
     display: contents;
+}
+
+/* A type's icon, its longest names and the count share half a phone's width,
+   so the headings here take the size of a group inside a group and half the
+   gap. */
+.deck-stacks.deck-stacks-touch .group-heading {
+    font-size: 1rem;
+}
+
+.deck-stacks.deck-stacks-touch .group-heading > .deck-fold-toggle {
+    gap: var(--space-1);
 }
 
 /* A tap shows no flash over the card it reveals. */

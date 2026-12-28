@@ -5,6 +5,7 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use dioxus::prelude::*;
+use zwipe_ui::deck::type_symbol::TypeSymbol;
 use zwipe_ui::filter::chips as filter_chips;
 use zwipe_ui::filter::draft::FilterDraft;
 use zwipe_ui::filter::fields::{End, Stat, TextField};
@@ -19,6 +20,7 @@ use super::raise;
 use crate::icons::DockIcon;
 use crate::sleep::sleep_ms;
 use crate::step_glyph::{StepGlyph, StepSign};
+use crate::type_icon::TypeIcon;
 use crate::{
     Chip, ClearWrap, ClearX, EntryPhase, MatchButton, MatchPane, PipChipFace, use_entries,
 };
@@ -328,7 +330,7 @@ fn LabelRow(
     }
 }
 
-/// A row of chips.
+/// A row of chips, a basic type's led by its icon.
 #[component]
 fn ChipRow(mut draft: Signal<FilterDraft>, set: ChipSet) -> Element {
     let (options, selected): (Vec<filter_chips::ChipOption>, Vec<bool>) = {
@@ -353,6 +355,9 @@ fn ChipRow(mut draft: Signal<FilterDraft>, set: ChipSet) -> Element {
             for (option, on) in options.into_iter().zip(selected) {
                 {
                     let value = option.value.clone();
+                    let type_icon = matches!(set, ChipSet::BasicIncludes | ChipSet::BasicExcludes)
+                        .then(|| TypeSymbol::named(&value))
+                        .flatten();
                     rsx! {
                         span { key: "{option.value}", title: option.title.unwrap_or_default(), class: "card-filter-chip",
                             Chip {
@@ -364,6 +369,9 @@ fn ChipRow(mut draft: Signal<FilterDraft>, set: ChipSet) -> Element {
                                 if let Some(symbol) = option.symbol.as_ref() {
                                     PipChipFace { symbol: symbol.clone(), name: option.label.clone() }
                                 } else {
+                                    if let Some(symbol) = type_icon {
+                                        TypeIcon { symbol }
+                                    }
                                     "{option.label}"
                                 }
                             }
@@ -1000,6 +1008,34 @@ mod tests {
                 on_dictionary: None,
             }
         }
+    }
+
+    #[test]
+    fn every_basic_type_chip_leads_with_its_icon() {
+        let mut dom = VirtualDom::new(types_section);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        for name in [
+            "Artifact",
+            "Creature",
+            "Planeswalker",
+            "Instant",
+            "Sorcery",
+            "Enchantment",
+            "Land",
+        ] {
+            let symbol = TypeSymbol::named(name).unwrap();
+            let led = format!(
+                r#"<i class="{} type-icon" aria-hidden="true"></i>{name}"#,
+                symbol.class()
+            );
+            assert_eq!(
+                html.matches(&led).count(),
+                2,
+                "{name} in Includes and Excludes: {html}"
+            );
+        }
+        assert_eq!(html.matches("type-icon").count(), 14, "{html}");
     }
 
     /// Types with a basic type picked, its Any left as it was.

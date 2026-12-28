@@ -20,11 +20,13 @@ use std::hash::BuildHasher;
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
+use zwipe_ui::deck::type_symbol::TypeSymbol;
 
 use crate::card_actions::{BoardMoveButtons, CardEdit, CardMarkButtons, CardStepper};
 use crate::icons::FLIP;
 use crate::meld::{MeldSource, MeldToggle, use_meld};
 use crate::printing_face::{PrintingsFace, hand_face_then};
+use crate::type_icon::TypeIcon;
 use crate::{
     CardIconButton, CardRoleChips, ImageButton, KeptChips, KeywordChips, MELD, ManaCost,
     OracleText, Panel, ScreenHintButton, SetChip, data_action, use_copy_finish,
@@ -221,7 +223,7 @@ pub fn share_face<S: BuildHasher + 'static>(
 }
 
 /// A face's kind as a chip row: its mana cost's pips when `cost` is given,
-/// then its type line and the card's rarity. `face` names the face shown as
+/// then its type line, led by the icon of each basic type in it, and the card's rarity. `face` names the face shown as
 /// its `data-face`, which the card details' crossfade reads (`drawer_swap`).
 #[component]
 pub(crate) fn KindChips(
@@ -236,7 +238,12 @@ pub(crate) fn KindChips(
                 ManaCost { text: cost, class: "card-details-cost".to_string() }
             }
             if !type_line.is_empty() {
-                span { class: "detail-chip detail-chip-type", "{type_line}" }
+                span { class: "detail-chip detail-chip-type",
+                    for symbol in TypeSymbol::in_type_line(&type_line) {
+                        TypeIcon { key: "{symbol.name()}", symbol }
+                    }
+                    "{type_line}"
+                }
             }
             if !rarity.is_empty() {
                 span {
@@ -835,7 +842,10 @@ pub fn CardDetailsPanelSkeleton(#[props(default)] body_end: Option<Element>) -> 
             div { class: "panel-body",
                 div { class: "card-details-keys",
                     span { class: "detail-chip detail-chip-type skeleton-tinted",
-                        span { "Creature \u{2014} Human" }
+                        span {
+                            TypeIcon { symbol: TypeSymbol::Creature }
+                            "Creature \u{2014} Human"
+                        }
                     }
                     span { class: "detail-chip detail-chip-rarity skeleton-tinted",
                         span { "Common" }

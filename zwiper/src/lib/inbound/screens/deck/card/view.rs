@@ -27,6 +27,7 @@ use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::card::UniversesBeyond;
 use zwipe_core::http::contracts::deck_card::HttpPatchDeckCard;
 use zwipe_ui::deck::command_zone::Slot;
+use zwipe_ui::deck::type_symbol::TypeSymbol;
 use zwipe_ui::deck::view::DeckView;
 use zwipe_ui::deck::{copies, warning};
 use zwipe_ui::deck_cards::keys::RowInfo;
@@ -1074,6 +1075,7 @@ pub fn View(deck_id: Uuid) -> Element {
     );
     let display = model.display(&filter);
     let group_by = model.group_by();
+    let by_type = group_by == GroupByOption::CardType;
     let show_deck = model.board_on(Board::Deck);
     let show_maybe = model.board_on(Board::Maybeboard);
     let show_side = model.board_on(Board::Sideboard);
@@ -1466,9 +1468,9 @@ pub fn View(deck_id: Uuid) -> Element {
                         }
                         // The cards' ghost follows the saved view.
                         if view() == CardsView::Stacks {
-                            components::DeckStacksGhost { touch: true }
+                            components::DeckStacksGhost { touch: true, by_type }
                         } else {
-                            components::DeckBandsGhost {}
+                            components::DeckBandsGhost { by_type }
                         }
                     }
 
@@ -1482,6 +1484,7 @@ pub fn View(deck_id: Uuid) -> Element {
                                 faces: stack_faces,
                                 group_buy,
                                 dealing: dealing(),
+                                by_type,
                                 touch: true,
                                 on_fold: move |key: String| driver.dispatch(Action::ToggleSection(key)),
                             }
@@ -1570,6 +1573,7 @@ pub fn View(deck_id: Uuid) -> Element {
                                 // title is just the count; the key comes from the pips.
                                 title,
                                 pips,
+                                type_icon: TypeSymbol::of_group(&key, by_type),
                                 open: group_expanded,
                                 on_toggle: toggle_section(&key),
                                 accessory: tail(&key),
@@ -1606,6 +1610,7 @@ pub fn View(deck_id: Uuid) -> Element {
                         GroupFold {
                             class: "row-enter",
                             title: lands_title,
+                            type_icon: TypeSymbol::of_group(deck_cards::LANDS_KEY, by_type),
                             open: lands_expanded,
                             on_toggle: toggle_section(deck_cards::LANDS_KEY),
                             accessory: tail(deck_cards::LANDS_KEY),

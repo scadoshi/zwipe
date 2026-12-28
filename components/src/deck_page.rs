@@ -20,6 +20,7 @@ use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
 use zwipe_core::domain::deck::deck_profile::DeckProfile;
 use zwipe_core::domain::deck::{Board, Format, PowerLevel, deck_tag_label};
 use zwipe_ui::deck::command_zone::Slot;
+use zwipe_ui::deck::type_symbol::TypeSymbol;
 use zwipe_ui::deck::view::DeckView;
 use zwipe_ui::deck::{count_toward_size, warnings_label};
 use zwipe_ui::deck_cards::Display;
@@ -717,7 +718,7 @@ pub fn DeckControlsGhost(
 }
 
 /// A folding panel: a heading (`level`) holding the fold's toggle, with the disclosure arrow,
-/// the `pips` and the `title` with its count (`count`, else the one `title` ends with) muted, then the host's `accessory` as separate
+/// the `pips` or the `type_icon` and the `title` with its count (`count`, else the one `title` ends with) muted, then the host's `accessory` as separate
 /// blocks, over a body that eases shut and is inert while shut. `open` is the host's state and
 /// `on_toggle` asks to flip it. `class` joins the panel's own classes. A `ghost` panel is the
 /// [`crate::DeckFoldGhost`] in its place, its title a bar at the title's length.
@@ -728,6 +729,7 @@ pub fn GroupFold(
     on_toggle: EventHandler,
     #[props(default)] ghost: bool,
     #[props(default)] pips: Option<Vec<Color>>,
+    #[props(default)] type_icon: Option<TypeSymbol>,
     #[props(default)] count: Option<usize>,
     #[props(default)] accessory: Option<Element>,
     #[props(default)] level: HeadingLevel,
@@ -770,7 +772,7 @@ pub fn GroupFold(
                     on_toggle(());
                 }
             },
-            GroupTitle { title, pips, count }
+            GroupTitle { title, pips, type_icon, count }
         }
     };
     rsx! {
@@ -808,6 +810,7 @@ pub fn DeckFold(
     title: String,
     #[props(default)] ghost: bool,
     #[props(default)] pips: Option<Vec<Color>>,
+    #[props(default)] type_icon: Option<TypeSymbol>,
     #[props(default)] accessory: Option<Element>,
     #[props(default)] level: HeadingLevel,
     folded: Signal<HashSet<String>>,
@@ -828,6 +831,7 @@ pub fn DeckFold(
             },
             ghost,
             pips,
+            type_icon,
             accessory,
             level,
             fold_key,
@@ -851,16 +855,19 @@ fn flip(mut folded: Signal<HashSet<String>>, fold_key: &str) {
 }
 
 /// One card group as a band the page's width: a [`DeckFold`] over its rows
-/// (`children`), with `accessory` at the right end of its header when given.
+/// (`children`), with `accessory` at the right end of its header when given, and its type's icon
+/// before its name while the deck is grouped `by_type`.
 #[component]
 pub fn DeckBand(
     section: DeckSection,
     folded: Signal<HashSet<String>>,
+    #[props(default)] by_type: bool,
     #[props(default)] accessory: Option<Element>,
     children: Element,
 ) -> Element {
     rsx! {
         DeckFold {
+            type_icon: TypeSymbol::of_group(&section.key, by_type),
             fold_key: section.key,
             title: section.title,
             pips: section.pips,

@@ -5,11 +5,12 @@ use std::collections::HashSet;
 
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::colors::Color;
+use zwipe_ui::deck::type_symbol::TypeSymbol;
 
 use crate::GroupFold;
 
 /// One group of the list, shut while `collapsed` holds `group_key`. The heading reads `header`
-/// and `count`, or only the pips and `count` for a color group. `trailing` follows the heading
+/// and `count`, after `type_icon` for a card type's group, or only the pips and `count` for a color group. `trailing` follows the heading
 /// (the stacks put the group's price and cart there). A press folds the group in `collapsed`, or
 /// with `on_fold` calls it with the group's key instead, for a host whose folds live elsewhere
 /// and come back through `collapsed`.
@@ -18,6 +19,7 @@ pub fn DeckGroupSection(
     group_key: String,
     header: String,
     pips: Option<Vec<Color>>,
+    #[props(default)] type_icon: Option<TypeSymbol>,
     count: Option<usize>,
     mut collapsed: Signal<HashSet<String>>,
     #[props(default)] trailing: Option<Element>,
@@ -35,6 +37,7 @@ pub fn DeckGroupSection(
         GroupFold {
             title,
             pips,
+            type_icon,
             count,
             open: expanded,
             class: "deck-group row-enter",
