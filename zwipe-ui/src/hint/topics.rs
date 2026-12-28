@@ -81,8 +81,6 @@ pub enum HintTopic {
     ColorChart,
     /// The deck view's mana curve.
     ManaCurve,
-    /// The deck view's mana cost fulfillment.
-    ManaFulfillment,
     /// The deck view's draw odds.
     DrawOdds,
     /// Home's Colors bars.
@@ -107,7 +105,7 @@ pub enum HintTopic {
 
 impl HintTopic {
     /// Every topic, in the app's order.
-    pub const ALL: [Self; 45] = [
+    pub const ALL: [Self; 44] = [
         Self::Username,
         Self::Password,
         Self::AccountPassword,
@@ -142,7 +140,6 @@ impl HintTopic {
         Self::OracleTagChart,
         Self::ColorChart,
         Self::ManaCurve,
-        Self::ManaFulfillment,
         Self::DrawOdds,
         Self::HomeColors,
         Self::Colors,
@@ -194,7 +191,6 @@ impl HintTopic {
             // Home's colors bar sits under its Playstyle heading.
             Self::HomeColors => "Playstyle",
             Self::ManaCurve => "Mana curve",
-            Self::ManaFulfillment => "Mana cost fulfillment",
             Self::DrawOdds => "Draw odds",
             Self::RoleChart | Self::SuggestionRoleChart | Self::RoleRates => "Card roles",
             Self::SuggestionList => "Suggested commanders",
@@ -396,19 +392,18 @@ impl HintTopic {
             Self::OracleTagChart => vec![line(vec![text(
                 "Mainboard cards by Oracle tag, the finer tags under each role. Select a tag for what it means",
             )])],
-            Self::ColorChart => vec![line(vec![text(
-                "Mainboard cards by color identity; a two-color card counts for both",
-            )])],
-            Self::ManaCurve => vec![line(vec![text("Nonland mainboard cards by mana value")])],
-            Self::ManaFulfillment => vec![
+            Self::ColorChart => vec![
                 bullet(vec![text(
-                    "The bar is this color's share of your colored sources",
+                    "Cards counts mainboard cards by color identity; a two-color card counts for both",
                 )]),
-                bullet(vec![text("The notch is its share of your colored pips")]),
                 bullet(vec![text(
-                    "A check means your sources keep up with your spells",
+                    "Costs is each color's share of your colored pips",
+                )]),
+                bullet(vec![text(
+                    "Sources is each color's share of your mana sources. A color that can't keep up with its costs is named under the bars",
                 )]),
             ],
+            Self::ManaCurve => vec![line(vec![text("Nonland mainboard cards by mana value")])],
             Self::DrawOdds => vec![
                 bullet(vec![
                     text(

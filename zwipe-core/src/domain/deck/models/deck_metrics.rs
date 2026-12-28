@@ -28,9 +28,6 @@ pub struct ManaBalanceRow {
     pub sources_pct: u32,
     /// This color's share of the deck's colored pips, as a whole percent.
     pub spells_pct: u32,
-    /// Bar fill percentage: `sources_pct`, with the 4% sliver floor for any
-    /// nonzero share.
-    pub fill_pct: u32,
     /// Whether the sources share keeps up with the pips share, within
     /// [`KEEPS_UP_TOLERANCE_PCT`].
     pub keeps_up: bool,
@@ -344,26 +341,16 @@ impl DeckMetrics {
 
     /// Chart-ready per-color mana cost fulfillment, one row per color the
     /// deck's spells consume within the commander's color identity (see
-    /// [`mana_shares`]). The bar fills to the color's share of sources with
-    /// the same 4% nonzero sliver floor as the other charts.
+    /// [`mana_shares`]).
     #[must_use]
     pub fn mana_balance_rows(&self) -> Vec<ManaBalanceRow> {
         mana_shares(&self.mana_balance, self.commander_identity.as_deref())
             .into_iter()
-            .map(|share| {
-                let sources_pct = whole_percent(share.sources_pct);
-                let fill_pct = if share.sources_pct > 0.0 {
-                    sources_pct.max(BAR_SLIVER_PCT)
-                } else {
-                    0
-                };
-                ManaBalanceRow {
-                    color: share.color,
-                    sources_pct,
-                    spells_pct: whole_percent(share.spells_pct),
-                    fill_pct,
-                    keeps_up: keeps_up(share.sources_pct, share.spells_pct),
-                }
+            .map(|share| ManaBalanceRow {
+                color: share.color,
+                sources_pct: whole_percent(share.sources_pct),
+                spells_pct: whole_percent(share.spells_pct),
+                keeps_up: keeps_up(share.sources_pct, share.spells_pct),
             })
             .collect()
     }
@@ -1380,7 +1367,6 @@ mod tests {
                 color: Color::Green,
                 sources_pct: 100,
                 spells_pct: 100,
-                fill_pct: 100,
                 keeps_up: true,
             }]
         );
@@ -1425,7 +1411,6 @@ mod tests {
                 color: Color::White,
                 sources_pct: 0,
                 spells_pct: 50,
-                fill_pct: 0,
                 keeps_up: false,
             })
         );
@@ -1510,7 +1495,6 @@ mod tests {
                 color: Color::White,
                 sources_pct: 100,
                 spells_pct: 100,
-                fill_pct: 100,
                 keeps_up: true,
             }]
         );

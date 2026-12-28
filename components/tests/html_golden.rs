@@ -16,9 +16,9 @@ use std::path::PathBuf;
 
 use components::{
     Bar, BarChart, BarOrientation, CardEditButtons, CardStack, ChangelogCollapseAll,
-    ChangelogFilter, ChangelogFilters, ChangelogReleases, ColorBars, ColorChart, DeckCharts,
-    DeckFacts, DeckHead, DrawOdds, FlippableCardImage, IdentityPips, LabelCase, Pressable,
-    StackCard, use_collapse_set,
+    ChangelogFilter, ChangelogFilters, ChangelogReleases, ColorBars, DeckCharts, DeckFacts,
+    DeckHead, DrawOdds, FlippableCardImage, IdentityPips, LabelCase, Pressable, StackCard,
+    use_collapse_set,
 };
 use dioxus::dioxus_core::NoOpMutations;
 use dioxus::prelude::*;
@@ -26,7 +26,6 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::colors::Color;
 use zwipe_core::domain::card::scryfall_data::{ImageSize, ScryfallData};
 use zwipe_core::http::contracts::changelog::{HttpChangelog, HttpRelease};
-use zwipe_ui::colors::Bar as ColorBar;
 
 /// A real card as the API serves it, shared with zwipe-ui's tests.
 const CARD_JSON: &str = include_str!("../../zwipe-ui/src/test_support/card.json");
@@ -294,12 +293,6 @@ fn deck_charts_with_role_tags() {
                 DeckCharts {
                     type_bars: vec![("land", 36, 100)],
                     category_bars: vec![("ramp", 10, 100)],
-                }
-                ColorChart {
-                    bars: vec![
-                        ColorBar { color: Some(Color::White), count: 12, pct: 100 },
-                        ColorBar { color: None, count: 0, pct: 0 },
-                    ],
                 }
             }
         }),

@@ -6,7 +6,7 @@
 //! import path, and adds what needs `zwipe-core`: [`CardDetails`], [`CardRow`] and the `CardListFold` that holds a list of them, with Show more ([`ListMore`]) and its [`MoreGhostRows`],
 //! [`CardRoleChips`], [`RoleTags`], [`OtagDef`], [`KeywordChips`],
 //! [`OracleText`], [`FlippableCardImage`], [`ChangelogFilters`] and
-//! [`ChangelogReleases`], the deck charts ([`BarChart`], [`DeckCharts`], [`ColorChart`], [`ManaCurve`], [`ManaFulfillment`],
+//! [`ChangelogReleases`], the deck charts ([`BarChart`], [`DeckCharts`], [`DeckColors`], [`ManaCurve`],
 //! [`DrawOdds`], [`ChartLabel`], with [`Fold`] and [`SeeMore`] behind their
 //! long rows), the [`ColorBars`], the deck page the sites share ([`DeckPage`],
 //! [`DeckHead`], [`FeaturedCard`], [`DeckControls`], [`DeckBand`],
@@ -86,6 +86,7 @@ mod cut_text;
 pub mod data_action;
 mod data_bar;
 mod deck_cards_view;
+mod deck_colors;
 pub mod deck_cursor;
 mod deck_drawer;
 mod deck_entry;
@@ -186,6 +187,7 @@ mod root_model;
 pub mod screen_return;
 mod screen_task;
 mod screen_title;
+mod segment_bar;
 mod send_to;
 mod set_cards;
 mod set_chip;
@@ -266,8 +268,7 @@ pub use changelog::{
     Filter as ChangelogFilter, Revealed as ChangelogRevealed,
 };
 pub use charts::{
-    Bar, BarChart, BarOrientation, ChartLabel, ColorChart, DeckCharts, DrawOdds, LabelCase,
-    ManaCurve, ManaFulfillment,
+    Bar, BarChart, BarOrientation, ChartLabel, DeckCharts, DrawOdds, LabelCase, ManaCurve,
 };
 pub use chip_ghost::{ChipGhost, ChipGhostItem, ChipRowGhost, IconButtonGhost};
 pub use chip_table::{ChipTable, ChipTableGhost, ChipTableGhostRow, ChipTableRow};
@@ -286,6 +287,7 @@ pub use deck_cards_view::{
     DeckStackDrawer, DeckStacks, OnPrinting, StackDetails, deck_sections, use_stack_details,
     use_stack_details_sync,
 };
+pub use deck_colors::DeckColors;
 pub use deck_drawer::{DeckDrawerBody, DeckDrawerGhost, DeckDrawerSheet, DeckOpener};
 pub use deck_entry::{DeckEntry, DeckGroups, DeckUngrouped};
 pub use deck_fold_ghost::{DeckBandsGhost, DeckFoldGhost};

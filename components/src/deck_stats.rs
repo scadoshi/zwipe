@@ -14,7 +14,7 @@ use zwipe_ui::colors::ColorCounts;
 use zwipe_ui::deck::view::StatsProfile;
 
 use crate::target_bars::{EditTargetsButton, TargetBars, TargetBarsGhost, Targets};
-use crate::{Chip, ColorChart, DeckCharts, DrawOdds, ManaCurve, ManaFulfillment};
+use crate::{Chip, DeckCharts, DeckColors, DrawOdds, ManaCurve};
 
 /// What a stat panel's `?` explains.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -33,8 +33,6 @@ pub enum StatTopic {
     ManaCurve,
     /// The color chart.
     ColorChart,
-    /// The mana fulfillment rows.
-    ManaFulfillment,
     /// The draw odds.
     DrawOdds,
 }
@@ -65,7 +63,6 @@ impl StatTopic {
             Self::OracleTagChart => HintTopic::OracleTagChart,
             Self::ManaCurve => HintTopic::ManaCurve,
             Self::ColorChart => HintTopic::ColorChart,
-            Self::ManaFulfillment => HintTopic::ManaFulfillment,
             Self::DrawOdds => HintTopic::DrawOdds,
         }
     }
@@ -224,13 +221,13 @@ pub fn DistributionsBody(
         div { class: "deck-stat-body",
             DeckCharts {
                 type_bars: metrics.type_bars(),
+                type_hint: hint(StatTopic::TypeChart),
+                type_aside: average_pt(&metrics),
                 category_bars: metrics.card_role_bars(),
                 oracle_tag_bars: metrics.oracle_tag_bars(),
                 role_tags: metrics.card_role_tags.clone(),
                 describe_tag,
                 on_examples,
-                type_hint: hint(StatTopic::TypeChart),
-                type_aside: average_pt(&metrics),
                 role_hint: hint(StatTopic::RoleChart),
                 oracle_tag_hint: hint(StatTopic::OracleTagChart),
             }
@@ -239,7 +236,7 @@ pub fn DistributionsBody(
 }
 
 /// Mana's body: `lands` as a row when the page has no Targets panel to count them, and with a
-/// card to chart the curve with its average, the colors and the fulfillment.
+/// card to chart the curve with its average and the colors.
 #[component]
 pub fn ManaBody(charts: Option<DeckMetrics>, lands: Option<String>) -> Element {
     rsx! {
@@ -253,13 +250,10 @@ pub fn ManaBody(charts: Option<DeckMetrics>, lands: Option<String>) -> Element {
                     average: m.avg_cmc,
                     hint: hint(StatTopic::ManaCurve),
                 }
-                ColorChart {
-                    bars: ColorCounts::from(&m).bars(),
+                DeckColors {
+                    counts: ColorCounts::from(&m),
+                    balance: m.mana_balance_rows(),
                     hint: hint(StatTopic::ColorChart),
-                }
-                ManaFulfillment {
-                    rows: m.mana_balance_rows(),
-                    hint: hint(StatTopic::ManaFulfillment),
                 }
             }
         }

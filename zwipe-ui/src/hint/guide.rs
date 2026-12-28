@@ -65,7 +65,6 @@ impl HintTopic {
             | Self::OracleTagChart
             | Self::ColorChart
             | Self::ManaCurve
-            | Self::ManaFulfillment
             | Self::DrawOdds => Some("deck-stats"),
             Self::HomeColors
             | Self::Colors
@@ -143,7 +142,7 @@ mod tests {
             .collect()
     }
 
-    const TOPICS: [HintTopic; 43] = [
+    const TOPICS: [HintTopic; 42] = [
         HintTopic::Password,
         HintTopic::Email,
         HintTopic::Verification,
@@ -176,7 +175,6 @@ mod tests {
         HintTopic::OracleTagChart,
         HintTopic::ColorChart,
         HintTopic::ManaCurve,
-        HintTopic::ManaFulfillment,
         HintTopic::DrawOdds,
         HintTopic::HomeColors,
         HintTopic::Colors,

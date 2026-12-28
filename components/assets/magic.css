@@ -426,47 +426,6 @@
     grid-column: 1 / -1;
 }
 
-/* A fulfillment row's track holds the notch at the color's share of pips. */
-.fulfillment-track {
-    position: relative;
-}
-
-/* The notch: a thin mark the track's full height in the text color, kept
-   inside the track at 0% and 100%, over the fill as well as the empty part. */
-.fulfillment-notch {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: clamp(0px, calc(var(--fulfillment-notch-at, 0%) - 1px), calc(100% - 2px));
-    width: 2px;
-    background-color: var(--text-primary);
-    pointer-events: none;
-}
-
-/* A fulfillment row's count cell: its check, then its share of sources. The
-   check is the kit's check icon at its standard stroke, in the success green;
-   a row that falls short leaves its place empty. */
-.fulfillment-count {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-1);
-}
-
-.fulfillment-check {
-    width: 1rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    color: var(--ink-color-success, var(--color-success));
-}
-
-.fulfillment-check .action-dock-icon {
-    width: 1rem;
-    height: 1rem;
-}
-
 .chart-see-more {
     display: flex;
     justify-content: center;
@@ -3483,17 +3442,11 @@ h1.changelog-title {
 }
 
 /* A deck chart: the label over the bars, on the section rows' left edge. */
-.chart-block,
-.color-chart {
+.chart-block {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
     padding: 0 var(--space-4);
-}
-
-/* Inside a deck chart the bars take the chart's own side padding. */
-.color-chart .color-bars {
-    padding: 0;
 }
 
 /* A color row's label is its pip, at the label column's left edge. */
@@ -5787,6 +5740,90 @@ html.keyboard-up .swipe-dock-pair {
     }
 }
 
+/* A bar with its values inside: a deck's Colors. No segment is
+   narrower than its symbol and its value (--chars, inline), and one with no
+   share stands at no width, its gap taken back, so it eases in and out. Its
+   ink is near black, or near white on a fill darker than OKLab lightness
+   0.6, where the two read alike. */
+.segments-inside {
+    --segment-h: 1.375rem;
+}
+
+.segments-inside > .home-colors-seg {
+    min-width: calc(var(--chars) * 1ch + 1.45rem);
+    container-type: normal;
+    overflow: hidden;
+    font-size: var(--chart-text);
+}
+
+.segments-inside > .home-colors-seg.empty {
+    min-width: 0;
+    margin-right: -2px;
+    opacity: 0;
+}
+
+.segments-inside .home-colors-fill {
+    --segment-ink: color-mix(in oklab, var(--fill) 12%, black);
+    gap: 0.2rem;
+    height: var(--segment-h);
+    border-radius: calc(var(--segment-h) * var(--bar-round));
+    color: var(--segment-ink);
+    font-size: var(--chart-text);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+@supports (color: oklab(from red calc(l * 0.42 + clamp(0, (0.55 - l) * 1000, 1)) a b)) {
+    .segments-inside .home-colors-fill {
+        --segment-ink: oklab(from var(--fill) calc(0.12 + clamp(0, (0.6 - l) * 1000, 1) * 0.87) calc(a * 0.12) calc(b * 0.12));
+    }
+}
+
+.segments-inside .home-colors-fill > i.ms {
+    color: inherit;
+}
+
+/* A bar with nothing in it, as Sources with no source in the deck, keeps its
+   place as an empty track. */
+.segments-inside:not(:has(> .home-colors-seg:not(.empty))) {
+    height: var(--segment-h);
+    border-radius: calc(var(--segment-h) * var(--bar-round));
+    background-color: var(--border-secondary);
+}
+
+/* A deck's Colors: the bars under one another, their labels at the left, or
+   over each bar where five colors and a label don't fit side by side. */
+.deck-colors {
+    container-type: inline-size;
+}
+
+.deck-colors-bars {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.375rem var(--space-2);
+    align-items: center;
+}
+
+@container (max-width: 17rem) {
+    .deck-colors-bars {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.skeleton-bar.segments-ghost {
+    height: 1.375rem;
+    margin: 0;
+    border-radius: calc(1.375rem * var(--bar-round));
+}
+
+.deck-colors-short {
+    margin: 0;
+    padding-top: var(--space-1);
+    color: var(--text-primary);
+    font-size: var(--chart-text);
+}
+
 /* A hovered segment shows both, over its neighbors. */
 @media (hover: hover) {
     .home-colors-seg:hover {
@@ -7301,7 +7338,6 @@ footer.site-footer .site-footer-note {
 
 .chart-bar,
 .home-week-bar,
-.fulfillment-notch,
 .outcome-removed-fill {
     transition-property: width, height, left, border-width;
     transition-duration: 0.6s;
@@ -7314,6 +7350,10 @@ footer.site-footer .site-footer-note {
     transition: flex-grow 0.6s cubic-bezier(0.33, 1, 0.68, 1);
 }
 
+.segments-inside > .home-colors-seg {
+    transition-property: flex-grow, min-width, margin-right, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .chart-ride {
         animation: none;
@@ -7321,10 +7361,10 @@ footer.site-footer .site-footer-note {
 
     .chart-bar,
     .home-week-bar,
-    .fulfillment-notch,
-    .outcome-removed-fill,
+        .outcome-removed-fill,
     .home-week-seg,
     .home-colors-seg,
+    .segments-inside > .home-colors-seg,
     .outcome-seg {
         transition: none;
     }

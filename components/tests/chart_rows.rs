@@ -10,13 +10,10 @@ mod sheet_rows;
 use std::fs;
 use std::path::Path;
 
-use components::{
-    Bar, BarChart, BarOrientation, ColorBars, ColorBarsGhost, DrawOdds, ManaFulfillment,
-};
+use components::{Bar, BarChart, BarOrientation, ColorBars, ColorBarsGhost, DrawOdds};
 use dioxus::prelude::*;
 use sheet_rows::{Row, Want};
 use zwipe_core::domain::card::scryfall_data::colors::Color;
-use zwipe_core::domain::deck::deck_metrics::ManaBalanceRow;
 use zwipe_ui::colors::Bar as ColorBar;
 
 /// The variables every row reads.
@@ -103,12 +100,6 @@ const ROWS: &[Row] = &[
         Want::Has("height: var(--chart-bar-h);"),
         "every bar is one height",
     ),
-    (
-        "",
-        ".fulfillment-track",
-        Want::Has("position: relative;"),
-        "a fulfillment track holds its notch",
-    ),
 ];
 
 #[test]
@@ -178,15 +169,6 @@ fn charts() -> String {
             }
             ColorBars { bars: vec![ColorBar { color: Some(Color::Green), count: 12, pct: 100 }] }
             ColorBarsGhost {}
-            ManaFulfillment {
-                rows: vec![ManaBalanceRow {
-                    color: Color::Green,
-                    sources_pct: 92,
-                    spells_pct: 97,
-                    fill_pct: 92,
-                    keeps_up: true,
-                }],
-            }
         }
     });
     dom.rebuild_in_place();
@@ -241,8 +223,4 @@ fn every_bar_sits_in_a_row_of_its_chart_s_grid() {
     let rows =
         html.matches(r#"class="chart-row""#).count() + html.matches(r#"class="chart-row "#).count();
     assert_eq!(tracks, rows, "a bar outside a `chart-row`: {html}");
-    assert!(
-        html.contains("Green: 92% of sources, 97% of colored pips"),
-        "no fulfillment row label: {html}"
-    );
 }

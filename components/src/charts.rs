@@ -3,8 +3,7 @@
 //!
 //! Pure div-bar charts (no canvas, no JS) styled against the theme variables,
 //! fed the chart-ready tuples `DeckMetrics` produces (`mana_curve_bars`,
-//! `type_bars`, `card_role_bars`, `oracle_tag_bars`) and the color bars
-//! zwipe-ui builds from it. Shared so both surfaces render the same picture. A horizontal chart with more than
+//! `type_bars`, `card_role_bars`, `oracle_tag_bars`). Shared so both surfaces render the same picture. A horizontal chart with more than
 //! [`FOLD_AT`] rows shows that many and folds the rest behind a [`SeeMore`]
 //! chip.
 
@@ -13,17 +12,13 @@ use std::collections::BTreeMap;
 use dioxus::prelude::*;
 use orangui_core::number;
 use zwipe_core::domain::card::{card_role, oracle_tag};
-use zwipe_core::domain::deck::deck_metrics::ManaBalanceRow;
 use zwipe_core::domain::deck::draw_odds;
 /// One bar of a [`BarChart`], zwipe-ui's chart bar, so a client hands the
 /// bars zwipe-ui computes straight to the chart.
 pub use zwipe_ui::activity::Bar;
-use zwipe_ui::colors::Bar as ColorBar;
 use zwipe_ui::tone::Tone;
 
-use crate::color_bars::{ColorBars, mana_var};
 use crate::fold::{FOLD_AT, Fold, SeeMore, fold_split};
-use crate::icons::{CHECK, DockIcon};
 use crate::kept::{KeptChips, use_kept_if};
 use crate::role_tags::{OtagDef, RoleTags};
 use crate::step_glyph::{StepGlyph, StepSign};
@@ -561,21 +556,6 @@ fn named_tag_bars(bars: &[(String, usize, u32)]) -> Vec<Bar> {
         .collect()
 }
 
-/// The deck's cards per color as [`ColorBars`] under a Colors label, shown
-/// in the Mana section in the spacing of the section's other charts. `bars`
-/// are [`ColorCounts::bars`] of the deck's metrics.
-///
-/// [`ColorCounts::bars`]: zwipe_ui::colors::ColorCounts::bars
-#[component]
-pub fn ColorChart(bars: Vec<ColorBar>, hint: Option<Element>) -> Element {
-    rsx! {
-        div { class: "color-chart",
-            ChartLabel { text: "Colors", hint }
-            ColorBars { bars }
-        }
-    }
-}
-
 /// How far each bar's entrance trails the one before it, in milliseconds:
 /// the portfolio's fleet chart's row stagger, so the charts arrive alike.
 const BAR_STAGGER_MS: usize = 45;
@@ -851,51 +831,6 @@ fn whole_percent(probability: f64) -> u32 {
         .rev()
         .find(|&percent| f64::from(percent) <= rounded)
         .unwrap_or(0)
-}
-
-/// Per-color mana cost fulfillment: a [`ColorBars`]-style row per color,
-/// the pip at the left and the track filled in the color's mana fill to the
-/// color's share of sources, a notch on the track at its share of pips, then
-/// a check when the sources keep up and the sources share as a percent.
-#[component]
-pub fn ManaFulfillment(rows: Vec<ManaBalanceRow>, hint: Option<Element>) -> Element {
-    if rows.is_empty() {
-        return rsx! {};
-    }
-    rsx! {
-        div { class: "color-chart",
-            ChartLabel { text: "Mana cost fulfillment", hint }
-            div { class: "chart-rows",
-                for (index, ManaBalanceRow { color, sources_pct, spells_pct, fill_pct, keeps_up }) in rows.iter().enumerate() {
-                    div {
-                        class: "chart-row color-bar-row fulfillment-row",
-                        role: "group",
-                        aria_label: "{color.to_long_name()}: {sources_pct}% of sources, {spells_pct}% of colored pips",
-                        i { class: "ms ms-{color.to_short_name().to_lowercase()} ms-cost" }
-                        div { class: "chart-track fulfillment-track",
-                            div {
-                                class: "color-bar-fill chart-bar",
-                                style: "width: {fill_pct}%; background-color: var({mana_var(*color)}); {bar_delay(index)}",
-                            }
-                            div {
-                                class: "fulfillment-notch",
-                                aria_hidden: "true",
-                                style: "--fulfillment-notch-at: {spells_pct}%;",
-                            }
-                        }
-                        span { class: "chart-row-count fulfillment-count",
-                            span { class: "fulfillment-check",
-                                if *keeps_up {
-                                    DockIcon { path: CHECK }
-                                }
-                            }
-                            "{sources_pct}%"
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
 
 #[cfg(test)]

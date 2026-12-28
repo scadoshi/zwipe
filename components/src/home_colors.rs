@@ -11,6 +11,7 @@ use orangui::InfoButton;
 use zwipe_ui::colors::Share;
 use zwipe_ui::screens::home::{self, Destination, PlayStyle};
 
+use crate::segment_bar::{Segment, SegmentBar, Values};
 use crate::{LoadFailed, color_bars};
 
 /// The colors bar for `play_style`: the bar, its ghost in the bar's shape while the summary
@@ -66,7 +67,7 @@ pub fn HomeColors(
             div { class: "home-colors-body",
                 match play_style {
                     PlayStyle::Colors { shares, .. } => rsx! {
-                        ColorsBar { shares }
+                        SegmentBar { segments: segments(shares), values: Values::Under }
                     },
                     PlayStyle::Loading => rsx! {
                         span { class: "skeleton-bar home-colors-bar-ghost", "aria-hidden": "true" }
@@ -83,27 +84,22 @@ pub fn HomeColors(
     }
 }
 
-/// The bar: a segment per share, as wide as its count, filled in its color with the pip in it
-/// and the share under it.
-#[component]
-fn ColorsBar(shares: Vec<Share>) -> Element {
-    rsx! {
-        div { class: "home-colors-bar",
-            for share in shares {
-                {
-                    let (pip, fill) = color_bars::pip_and_fill(share.color);
-                    rsx! {
-                        div { key: "{pip}", class: "home-colors-seg", style: "--share: {share.count}; --fill: {fill};",
-                            span { class: "home-colors-fill",
-                                i { class: "ms ms-{pip} ms-cost" }
-                            }
-                            span { class: "home-colors-pct", "{share.pct}%" }
-                        }
-                    }
-                }
+/// The bar's segments, each as wide as its count with its share under it.
+fn segments(shares: Vec<Share>) -> Vec<Segment> {
+    shares
+        .into_iter()
+        .map(|share| {
+            let (pip, fill) = color_bars::pip_and_fill(share.color);
+            Segment {
+                glyph: format!("ms ms-{pip} ms-cost"),
+                key: pip,
+                fill,
+                weight: share.count,
+                value: format!("{}%", share.pct),
+                name: String::new(),
             }
-        }
-    }
+        })
+        .collect()
 }
 
 /// What the colors show in their place before any deck has a card, on Home and in Playstyle's
