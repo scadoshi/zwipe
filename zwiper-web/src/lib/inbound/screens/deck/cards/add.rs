@@ -810,9 +810,9 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     let synergy_on = filter.read().synergy();
     let deck_loading = state.deck_loading();
     let deck_button = state.deck_button();
-    let deck_retry = state
-        .deck_failed()
-        .then(|| EventHandler::new(move |()| driver.dispatch(Action::Retry)));
+    let deck_failed = state.deck_failed();
+    let deck_retry =
+        deck_failed.then(|| EventHandler::new(move |()| driver.dispatch(Action::Retry)));
     // Until a card shows the stats and details hold their ghosts, so the page keeps its layout:
     // while the deck or a pile loads, and past the pile's last card.
     let panes_ghost =
@@ -919,7 +919,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                         }
                 },
                 if deck_column {
-                    SwipeDeckDrawer { drawer: deck_drawer, on_retry: deck_retry.filter(|_| !load_failed) }
+                    SwipeDeckDrawer { drawer: deck_drawer, on_retry: deck_retry.filter(|_| !load_failed), failed: deck_failed }
                 }
                 SwipeDetails {
                     card: current.clone(),
