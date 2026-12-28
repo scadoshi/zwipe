@@ -3592,10 +3592,12 @@ h1.changelog-title {
     align-self: center;
 }
 
-/* Under 370px the heading's one-line width would push the later button off
-   the screen, so the row keeps to its column and the heading wraps. It holds the
-   heading's two lines at every turn, so stepping moves nothing under it. */
-@media (max-width: 369.98px) {
+/* On one line the row is 337.6px: two 36px buttons, two 8px gaps and the
+   heading's 26ch. A phone's chart column is the screen less 64px, so under
+   402px the row would run past the chart's right edge. There the row keeps to
+   its column and the heading wraps. It holds the heading's two lines at every
+   turn, so stepping moves nothing under it. */
+@media (max-width: 401.98px) {
     :has(> .stepper-btn):has(> .chart-label) {
         align-self: stretch;
         min-height: 3.2rem;
