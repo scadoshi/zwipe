@@ -318,7 +318,7 @@ fn LabelRow(
                     class: clear_class,
                     onclick: move |()| {
                         if let Some(clear) = clear {
-                            clear.apply(&mut draft.write().draft);
+                            draft.write().clear(clear);
                             bump(epoch);
                         }
                     },

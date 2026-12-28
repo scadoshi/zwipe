@@ -6,16 +6,19 @@
 //! Every action returns what the client should show instead of showing it:
 //! a toast, and whether the sheet stays open or hands back a filter.
 
+use std::mem;
+
 use chrono::{DateTime, Utc};
 use zwipe_core::domain::card::search_card::card_filter::CardSortKey;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::deck::Format;
 use zwipe_core::domain::user::hints::OneTimeHint;
 
-use super::fields::parse_number;
+use super::fields::{MatchGroup, parse_number};
 use super::picker::{PickerField, Sources};
-use super::sections::{Modes, NumberField};
-use super::{AddContext, Adopted, AlreadyDefault, ApplyAction, FilterState};
+use super::sections::{Clear, Modes, NumberField};
+use super::seeded::{drop_land_exclude, excludes_lands, includes_lands};
+use super::{AddContext, Adopted, AlreadyDefault, ApplyAction, FilterState, ensure_lands_excluded};
 use crate::stores::catalog::{Catalog, Kind};
 use crate::toast::{Toast, ToastKind};
 
@@ -93,6 +96,8 @@ pub struct FilterDraft {
     pub config: SheetConfig,
     /// The mode chips chosen while their fields are empty.
     pub modes: Modes,
+    /// Whether picking Land as an included type took Add's Land exclude off.
+    gave_lands: bool,
 }
 
 impl FilterDraft {
@@ -104,6 +109,7 @@ impl FilterDraft {
             snapshot: filter.clone(),
             config,
             modes: Modes::default(),
+            gave_lands: false,
         }
     }
 
@@ -199,6 +205,34 @@ impl FilterDraft {
     /// sheet's fields show the reset, and a draft already at the default has Reset off.
     pub fn reset(&mut self) {
         let _ = reset_rule(&self.config.reset, &mut self.draft);
+        self.gave_lands = false;
+    }
+
+    /// A clear button in the draft: unsets what it clears.
+    pub fn clear(&mut self, what: Clear) {
+        what.apply(&mut self.draft);
+        if what == Clear::Includes(MatchGroup::BasicTypes) {
+            self.settle_lands();
+        }
+    }
+
+    /// Follows a change to the included types with the Land exclude Add puts in at the land target:
+    /// it goes when Land is included, which it would contradict, and comes back when that include
+    /// goes. A Land exclude on any other host is the user's own and stays.
+    pub(super) fn settle_lands(&mut self) {
+        let automatic =
+            matches!(&self.config.reset, ResetRule::AddSearch(deck) if deck.lands_at_target);
+        if !automatic {
+            return;
+        }
+        if includes_lands(&self.draft) {
+            if excludes_lands(&self.draft) {
+                drop_land_exclude(&mut self.draft);
+                self.gave_lands = true;
+            }
+        } else if mem::take(&mut self.gave_lands) {
+            ensure_lands_excluded(&mut self.draft);
+        }
     }
 
     /// Whether Reset has nothing to do: the draft already is the host's default, which disables
@@ -572,5 +606,56 @@ mod tests {
             Some("Filter lists didn't load, trying again".to_owned())
         );
         assert_eq!(opened.fetch, [Kind::Keywords]);
+    }
+
+    #[test]
+    fn land_picked_as_an_include_takes_adds_own_exclude_off_and_puts_it_back() {
+        use zwipe_core::domain::card::search_card::card_type::CardType;
+
+        use crate::filter::chips::tap_draft;
+        use crate::filter::sections::ChipSet;
+        use crate::filter::seeded::{excludes_lands, includes_lands};
+
+        let deck = |lands_at_target| AddContext {
+            format: Some(Format::Modern),
+            lands_at_target,
+            ..AddContext::default()
+        };
+        let on = |reset| SheetConfig {
+            reset,
+            ..SheetConfig::default()
+        };
+        let at_target = deck(true);
+        let mut draft = FilterDraft::new(
+            &at_target.fresh_search(),
+            on(ResetRule::AddSearch(at_target)),
+        );
+        tap_draft(ChipSet::BasicIncludes, &mut draft, "Creature");
+        assert!(excludes_lands(&draft.draft), "only Land clashes with it");
+        tap_draft(ChipSet::BasicIncludes, &mut draft, "Land");
+        assert!(includes_lands(&draft.draft) && !excludes_lands(&draft.draft));
+        assert!(matches!(draft.apply(), ApplyOutcome::Applied { .. }));
+        tap_draft(ChipSet::BasicIncludes, &mut draft, "Land");
+        assert!(excludes_lands(&draft.draft), "back as Add had it");
+
+        tap_draft(ChipSet::BasicIncludes, &mut draft, "Land");
+        draft.clear(Clear::Includes(MatchGroup::BasicTypes));
+        assert!(excludes_lands(&draft.draft), "clearing the row does too");
+
+        tap_draft(ChipSet::BasicExcludes, &mut draft, "Land");
+        tap_draft(ChipSet::BasicIncludes, &mut draft, "Land");
+        tap_draft(ChipSet::BasicIncludes, &mut draft, "Land");
+        assert!(!excludes_lands(&draft.draft), "taken out by hand stays out");
+
+        for reset in [ResetRule::Plain, ResetRule::AddSearch(deck(false))] {
+            let mut own = CardQueryBuilder::default();
+            own.set_card_type_excludes_any(vec![CardType::Land]);
+            let mut draft = FilterDraft::new(&own, on(reset));
+            tap_draft(ChipSet::BasicIncludes, &mut draft, "Land");
+            assert!(
+                matches!(draft.apply(), ApplyOutcome::Refused(_)),
+                "the user's own exclude is theirs to take off"
+            );
+        }
     }
 }

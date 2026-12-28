@@ -150,12 +150,16 @@ pub fn is_lit(set: ChipSet, draft: &FilterDraft, value: &str) -> bool {
 }
 
 /// A tap on the chip for `value` in the sheet's `draft`, as [`tap`]. A tap on the default Sort by
-/// key while the draft holds none changes nothing, as that is already the order.
+/// key while the draft holds none changes nothing, as that is already the order. Land picked as an
+/// included type takes the Land exclude Add put in off.
 pub fn tap_draft(set: ChipSet, draft: &mut FilterDraft, value: &str) {
     if set == ChipSet::SortBy && draft.draft.sort().is_none() && is_lit(set, draft, value) {
         return;
     }
     tap(set, &mut draft.draft, &draft.modes, value);
+    if set == ChipSet::BasicIncludes {
+        draft.settle_lands();
+    }
 }
 
 /// A tap on the chip for `value`. A multi-choice row toggles the value in or out, writing includes in the mode `modes` shows. Colorless and the colors of the Colors row replace each other. A single-choice row picks it, and a second tap on the picked one unsets it, except Currency, which always holds one. The sort order chip flips the direction. A value the row does not offer changes nothing.

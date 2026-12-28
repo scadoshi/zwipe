@@ -96,19 +96,19 @@ impl Seeded {
     }
 }
 
-fn excludes_lands(b: &CardQueryBuilder) -> bool {
+pub(super) fn excludes_lands(b: &CardQueryBuilder) -> bool {
     b.card_type_excludes_any()
         .is_some_and(|types| types.contains(&CardType::Land))
 }
 
-fn includes_lands(b: &CardQueryBuilder) -> bool {
+pub(super) fn includes_lands(b: &CardQueryBuilder) -> bool {
     [b.card_type_contains_any(), b.card_type_contains_all()]
         .into_iter()
         .flatten()
         .any(|types| types.contains(&CardType::Land))
 }
 
-fn drop_land_exclude(b: &mut CardQueryBuilder) {
+pub(super) fn drop_land_exclude(b: &mut CardQueryBuilder) {
     let kept: Vec<CardType> = b
         .card_type_excludes_any()
         .unwrap_or_default()
