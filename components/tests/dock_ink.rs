@@ -11,95 +11,16 @@
     reason = "a test: a bad slice or a missing rule fails it"
 )]
 
-const THEMES: &str = components::THEMES_CSS;
+#[path = "support/theme_colors.rs"]
+mod theme_colors;
+
+use theme_colors::{blocks, contrast, hex, mix, theme_overrides};
+
 const MAGIC: &str = include_str!("../assets/magic.css");
 
 /// The share of the text color in the dock button's gray, the kit's
 /// `color-mix(in srgb, var(--text-primary) 12%, var(--bg-primary))`.
 const GRAY: f64 = 0.12;
-
-/// A theme block: its selector and its colors by variable.
-type Block = (String, Vec<(String, [f64; 3])>);
-
-fn blocks() -> Vec<Block> {
-    let mut out = Vec::new();
-    let mut rest = THEMES;
-    while let Some(open) = rest.find('{') {
-        let name = rest[..open]
-            .rsplit(['}', '/'])
-            .next()
-            .unwrap_or("")
-            .trim()
-            .to_owned();
-        let close = open + rest[open..].find('}').expect("a closed block");
-        let colors = rest[open + 1..close]
-            .split(';')
-            .filter_map(|decl| {
-                // A comment above a declaration lands in its piece; the declaration follows it.
-                let decl = decl.rsplit("*/").next().unwrap_or(decl);
-                let (var, value) = decl.trim().split_once(':')?;
-                Some((
-                    var.trim().strip_prefix("--")?.to_owned(),
-                    hex(value.trim())?,
-                ))
-            })
-            .collect::<Vec<_>>();
-        let themed = colors.iter().any(|(v, _)| v == "bg-primary");
-        if themed && (name.starts_with(".theme-") || name == ":root") {
-            out.push((name, colors));
-        }
-        rest = &rest[close + 1..];
-    }
-    out
-}
-
-fn hex(value: &str) -> Option<[f64; 3]> {
-    let digits = value.strip_prefix('#').filter(|d| d.len() == 6)?;
-    let channel = |at: usize| u8::from_str_radix(&digits[at..at + 2], 16).ok();
-    Some([channel(0)?, channel(2)?, channel(4)?].map(|c| f64::from(c) / 255.0))
-}
-
-fn mix(a: [f64; 3], b: [f64; 3], share_of_a: f64) -> [f64; 3] {
-    [0, 1, 2].map(|i| a[i] * share_of_a + b[i] * (1.0 - share_of_a))
-}
-
-fn contrast(a: [f64; 3], b: [f64; 3]) -> f64 {
-    let lum = |c: [f64; 3]| {
-        let [r, g, b] = c.map(|v| {
-            if v <= 0.039_28 {
-                v / 12.92
-            } else {
-                ((v + 0.055) / 1.055).powf(2.4)
-            }
-        });
-        0.2126 * r + 0.7152 * g + 0.0722 * b
-    };
-    let (x, y) = (lum(a), lum(b));
-    (x.max(y) + 0.05) / (x.min(y) + 0.05)
-}
-
-/// The themes the stylesheet sets `prop` for, with the value it sets.
-fn theme_overrides(prop: &str) -> Vec<(String, String)> {
-    let needle = format!("{prop}: ");
-    let mut out = Vec::new();
-    let mut rest = MAGIC;
-    while let Some(at) = rest.find(&needle) {
-        let open = rest[..at].rfind('{').expect("a rule");
-        let selector = &rest[rest[..open].rfind('}').map_or(0, |end| end + 1)..open];
-        let value = rest[at + needle.len()..]
-            .split(';')
-            .next()
-            .expect("a value")
-            .trim();
-        for name in selector.split(['(', ',', ')']).map(str::trim) {
-            if name.starts_with(".theme-") {
-                out.push((name.to_owned(), value.to_owned()));
-            }
-        }
-        rest = &rest[at + 1..];
-    }
-    out
-}
 
 /// The variables a `var()` chain names, in its fallback order.
 fn chain(value: &str) -> Vec<&str> {
