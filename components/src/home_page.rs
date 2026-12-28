@@ -9,8 +9,8 @@ use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_ui::home::{Figures, Scope};
 use zwipe_ui::screens::home::{
-    self, Destination, Explore, Hand, HandCard, PlayStyle, Presence, RecentDecks, Sections,
-    WeekView,
+    self, DeckShape, Destination, Explore, Hand, HandCard, PlayStyle, Presence, RecentDecks,
+    Sections, WeekView,
 };
 use zwipe_ui::shortcuts::CardReadKey;
 use zwipe_ui::timing::HOME_HOLD;
@@ -30,7 +30,8 @@ use crate::{
 /// hint, `on_inspect` takes the hand card to lift and `on_card_key` the hand's card keys ([`HomeHand`]) with `faces` the face each hand card shows and `on_step` the card a hand key moved to, and `on_flavor_expired` fires
 /// once when the featured card's countdown reaches zero.
 ///
-/// `deck_ghosts` is how many rows Recent decks loads as ([`HomeRecentDecks`]).
+/// `deck_ghosts` is how many rows Recent decks loads as and `deck_shapes` what they stand like
+/// ([`HomeRecentDecks`]).
 ///
 /// `sections` says which of the counts, the colors bar and the week the user has anything for.
 /// One they have nothing for is left out and what follows takes its place; while that is unknown
@@ -45,6 +46,7 @@ pub fn HomePage(
     hand: Hand,
     decks: RecentDecks,
     #[props(default = home::LATEST_DECKS)] deck_ghosts: usize,
+    #[props(default)] deck_shapes: Vec<DeckShape>,
     explore: Explore,
     play_style: PlayStyle,
     week: WeekView,
@@ -126,6 +128,7 @@ pub fn HomePage(
                     HomeRecentDecks {
                         decks,
                         ghosts: deck_ghosts,
+                        shapes: deck_shapes,
                         href,
                         on_go,
                         on_retry: on_retry_decks,

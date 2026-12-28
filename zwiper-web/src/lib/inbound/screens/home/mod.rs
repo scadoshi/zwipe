@@ -25,8 +25,8 @@ use zwipe_ui::generation::Ticket;
 use zwipe_ui::hint::HintTopic;
 use zwipe_ui::home::Figures;
 use zwipe_ui::screens::home::{
-    self, Action, Age, Cached, CachedFigures, Destination, Effect, FlavorCard, Hand, HandCard,
-    HeldHand, KeptSections, SetCard, State,
+    self, Action, Age, Cached, CachedFigures, DeckShape, Destination, Effect, FlavorCard, Hand,
+    HandCard, HeldHand, KeptSections, SetCard, State,
 };
 use zwipe_ui::shortcuts::CardReadKey;
 use zwipe_ui::telemetry::SharedUsageBuffer;
@@ -600,6 +600,34 @@ fn remember_deck_rows(user: Uuid, rows: usize) {
     *kept = Some((user, rows));
 }
 
+/// The shapes of Recent decks' rows this page load last read from or wrote to the store, with their user, as [`KEPT_PLACES`] holds the places.
+static KEPT_DECK_SHAPES: Mutex<Option<(Uuid, Vec<DeckShape>)>> = Mutex::new(None);
+
+/// The shapes of the rows `user`'s Recent decks last stood, from this page load's copy or else the store.
+fn remembered_deck_shapes(user: Uuid) -> Option<Vec<DeckShape>> {
+    let mut kept = KEPT_DECK_SHAPES.lock().ok()?;
+    if let Some((owner, shapes)) = kept.as_ref()
+        && *owner == user
+    {
+        return Some(shapes.clone());
+    }
+    let shapes = HandPlacesStore::browser().load_deck_shapes(user)?;
+    *kept = Some((user, shapes.clone()));
+    Some(shapes)
+}
+
+/// Remembers `shapes` as how `user`'s Recent decks stood, for the next visit's ghosts.
+fn remember_deck_shapes(user: Uuid, shapes: Vec<DeckShape>) {
+    let Ok(mut kept) = KEPT_DECK_SHAPES.lock() else {
+        return;
+    };
+    if matches!(&*kept, Some((owner, held)) if *owner == user && *held == shapes) {
+        return;
+    }
+    HandPlacesStore::browser().save_deck_shapes(user, &shapes);
+    *kept = Some((user, shapes));
+}
+
 /// Remembers `places` as the hand `user` was last dealt, for the next visit's loading hand.
 fn remember_places(user: Option<Uuid>, places: Vec<usize>) {
     let Ok(mut kept) = KEPT_PLACES.lock() else {
@@ -727,6 +755,7 @@ pub fn Home() -> Element {
     let hand_unplaced = state.hand_unplaced();
     let kept = state.kept_sections();
     let kept_rows = state.kept_deck_rows();
+    let kept_shapes = state.kept_deck_shapes();
     drop(state);
     use_effect(use_reactive!(|dealt| {
         if let Some(places) = dealt {
@@ -743,6 +772,16 @@ pub fn Home() -> Element {
             remember_deck_rows(user, rows);
         }
     }));
+    use_effect(use_reactive!(|kept_shapes| {
+        if let Some((user, shapes)) = session.peek().as_ref().map(|s| s.user.id).zip(kept_shapes) {
+            remember_deck_shapes(user, shapes);
+        }
+    }));
+    // The rows as they stood on the last visit, for this one's ghosts.
+    let deck_shapes = use_hook(|| {
+        let user = session.peek().as_ref().map(|s| s.user.id);
+        user.and_then(remembered_deck_shapes).unwrap_or_default()
+    });
     let explore = home::explore(changelog.read().shown(), Some(Local::now().date_naive()));
 
     // `?` opens the welcome, Home's own hint.
@@ -789,6 +828,7 @@ pub fn Home() -> Element {
                     hand,
                     decks,
                     deck_ghosts,
+                    deck_shapes,
                     explore,
                     play_style,
                     week,

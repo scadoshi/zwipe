@@ -4,9 +4,9 @@
 
 use dioxus::prelude::*;
 use orangui::{Button, ButtonVariant};
-use zwipe_ui::screens::home::{self, Destination, LATEST_DECKS, RecentDecks};
+use zwipe_ui::screens::home::{self, DeckShape, Destination, LATEST_DECKS, RecentDecks};
 
-use crate::{DeckEntry, DeckRowsGhost, DeckUngrouped, LoadFailed};
+use crate::{DeckEntry, DeckRowsGhost, DeckShapesGhost, DeckUngrouped, LoadFailed};
 
 /// The ghost rows' names, each its words' widths in characters, as short as most deck names, so
 /// each fits on one line wherever a typical name does and a ghost row stands as tall as the row
@@ -14,13 +14,14 @@ use crate::{DeckEntry, DeckRowsGhost, DeckUngrouped, LoadFailed};
 const GHOST_NAMES: [&[u8]; LATEST_DECKS] = [&[5, 4, 7], &[7, 9], &[6, 5, 5]];
 
 /// Recent decks for `decks`: the rows, `ghosts` ghost rows while they load (with none, the no-deck line's ghost), a line with no deck, or the
-/// failure with `on_retry`. `plain` sets the no-deck line as text instead of a chip, for a new
+/// failure with `on_retry`. The ghosts take `shapes`, the rows' own from the last visit, where there is one for each. `plain` sets the no-deck line as text instead of a chip, for a new
 /// account's page, and that line's ghost stands in for the rows'. `href` gives a destination's address for a link and `on_go` goes
 /// there.
 #[component]
 pub fn HomeRecentDecks(
     decks: RecentDecks,
     #[props(default = LATEST_DECKS)] ghosts: usize,
+    #[props(default)] shapes: Vec<DeckShape>,
     href: Callback<Destination, String>,
     on_go: EventHandler<Destination>,
     on_retry: EventHandler,
@@ -71,6 +72,9 @@ pub fn HomeRecentDecks(
                     div { class: "message-empty home-section-line", "aria-hidden": "true",
                         span { class: "chip-note ghost-box", {home::NO_DECKS} }
                     }
+                },
+                RecentDecks::Loading if shapes.len() == ghosts => rsx! {
+                    DeckShapesGhost { shapes }
                 },
                 RecentDecks::Loading => rsx! {
                     DeckRowsGhost { names: GHOST_NAMES.get(..ghosts).unwrap_or(&GHOST_NAMES) }

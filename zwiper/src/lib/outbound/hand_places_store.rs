@@ -1,5 +1,5 @@
-//! The places of the hand Home last dealt, the sections it had and how many
-//! rows its Recent decks stood, kept across launches so the next launch loads
+//! The places of the hand Home last dealt, the sections it had, how many
+//! rows its Recent decks stood and their shapes, kept across launches so the next launch loads
 //! in the shape it will settle in.
 //!
 //! Same backends as [`count_scope_store`]: the keyring on Apple and desktop,
@@ -10,7 +10,8 @@
 
 use uuid::Uuid;
 use zwipe_ui::screens::home::{
-    KeptSections, deck_rows_from_line, deck_rows_line, places_from_line, places_line,
+    DeckShape, KeptSections, deck_rows_from_line, deck_rows_line, deck_shapes_from_line,
+    deck_shapes_line, places_from_line, places_line,
 };
 
 use crate::outbound::device_store;
@@ -73,6 +74,32 @@ pub fn restored_deck_rows(user: Uuid) -> Option<usize> {
     }
 }
 
+/// Saves `shapes` for `user`, logging errors instead of returning them.
+pub fn infallible_save_deck_shapes(user: Uuid, shapes: &[DeckShape]) {
+    if let Err(e) = device_store::save(DECK_SHAPES_KEY, deck_shapes_line(user, shapes).as_bytes()) {
+        tracing::error!("failed to save Recent decks' shapes: {e}");
+    }
+}
+
+/// The shapes of the rows `user`'s Recent decks last stood, or none when
+/// nothing is saved, another user's are, or they cannot be read.
+pub fn restored_deck_shapes(user: Uuid) -> Option<Vec<DeckShape>> {
+    match device_store::load(DECK_SHAPES_KEY) {
+        Ok(bytes) => bytes.and_then(|b| deck_shapes_from_stored(&b, user)),
+        Err(e) => {
+            tracing::error!("failed to load Recent decks' shapes: {e}");
+            None
+        }
+    }
+}
+
+/// Reads the shapes' stored form; anything unreadable is nothing.
+fn deck_shapes_from_stored(bytes: &[u8], user: Uuid) -> Option<Vec<DeckShape>> {
+    std::str::from_utf8(bytes)
+        .ok()
+        .and_then(|line| deck_shapes_from_line(line, user))
+}
+
 /// Reads the stored count of rows; anything unreadable is nothing.
 fn deck_rows_from_stored(bytes: &[u8], user: Uuid) -> Option<usize> {
     std::str::from_utf8(bytes)
@@ -112,6 +139,12 @@ const DECK_ROWS_KEY: device_store::Key = device_store::Key {
     file: "home_deck_rows",
 };
 
+/// Where the shapes of Recent decks' rows are kept.
+const DECK_SHAPES_KEY: device_store::Key = device_store::Key {
+    keyring: concat!(env!("CARGO_PKG_NAME"), "-home-deck-shapes"),
+    file: "home_deck_shapes",
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -147,6 +180,18 @@ mod tests {
             None
         );
         assert_eq!(deck_rows_from_stored(&[0xff, 0xfe], user), None);
+    }
+
+    #[test]
+    fn deck_shapes_read_back_as_they_were_stored_for_their_user() {
+        let user = Uuid::from_u128(7);
+        let shapes = deck_shapes_from_line(&format!("{user}|1,2,3.8,f9z22o12p6"), user).unwrap();
+        let stored = deck_shapes_line(user, &shapes);
+        assert_eq!(
+            deck_shapes_from_stored(stored.as_bytes(), user),
+            Some(shapes)
+        );
+        assert_eq!(deck_shapes_from_stored(&[0xff, 0xfe], user), None);
     }
 
     #[test]

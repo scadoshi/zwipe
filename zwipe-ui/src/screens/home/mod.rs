@@ -7,6 +7,8 @@
 #[cfg(test)]
 mod tests;
 
+mod deck_shape;
+
 use std::cmp::{Ordering, Reverse};
 
 use chrono::{DateTime, Datelike, Days, NaiveDate, TimeDelta, Utc};
@@ -23,6 +25,7 @@ use zwipe_core::http::contracts::suggestions::{
     HttpHome, HttpOutcomeDay, HttpPlayStyleSummary, HttpSwipeOutcomes,
 };
 
+pub use self::deck_shape::{DeckChip, DeckShape, deck_shapes_from_line, deck_shapes_line};
 use crate::colors::{ColorCounts, Share};
 use crate::generation::{Generation, Ticket};
 use crate::home::{self, Figures, Scope, UserSource};
@@ -2596,6 +2599,16 @@ impl State {
     pub fn kept_deck_rows(&self) -> Option<usize> {
         self.user?;
         Some(self.decks.as_ref()?.len().min(LATEST_DECKS))
+    }
+
+    /// The shapes of the rows Recent decks stands, for the client to remember beside their count, so the next Home's ghosts stand as tall as the rows. `None` until there are decks.
+    #[must_use]
+    pub fn kept_deck_shapes(&self) -> Option<Vec<DeckShape>> {
+        self.user?;
+        match self.recent_decks() {
+            RecentDecks::Loaded(decks) => Some(decks.iter().map(DeckShape::of).collect()),
+            RecentDecks::Loading | RecentDecks::Empty | RecentDecks::Failed => None,
+        }
     }
 
     /// What the week chart draws on `today`, the device's date now. A week held shows even after a failed refetch, unless it is carried over from a visit in an earlier calendar week: that one is no longer this week, so it counts as none held.
