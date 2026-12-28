@@ -1887,8 +1887,28 @@ impl State {
     pub fn parked(&self) -> Option<parked::ParkedRemove> {
         self.resume.clone().or_else(|| {
             let place = parked::ParkedRemove::of(&self.stack, self.board, &self.filter)?;
-            Some(place.with_kept(&self.kept_on))
+            Some(
+                place
+                    .with_kept(&self.kept_on)
+                    .with_unlanded(self.unlanded()),
+            )
         })
+    }
+
+    /// The cards removed whose delete the server hasn't answered, an undone one left out.
+    fn unlanded(&self) -> Vec<Uuid> {
+        let mut unlanded = Vec::new();
+        for (_, pending) in &self.waiting {
+            if let Pending::Remove {
+                card_id,
+                undo: None,
+                ..
+            } = pending
+            {
+                unlanded.push(*card_id);
+            }
+        }
+        unlanded
     }
 
     /// The deck and oracle id of the card an undo just brought back from `side`, when it came

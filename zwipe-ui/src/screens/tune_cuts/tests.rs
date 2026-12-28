@@ -1002,3 +1002,107 @@ fn the_copy_is_one_short_line_each() {
     assert_eq!(runs_left(2), "2 left today");
     assert_eq!(DID_NOT_FINISH, "Cuts didn't finish");
 }
+
+/// Cuts the card on top and lands its delete, as a cut made a moment before the leave has.
+fn cut_and_land(state: &mut State) {
+    let cut = state.update(Action::Cut);
+    drop(
+        state.update(Action::Pile(Box::new(remove_cards::Action::Landed {
+            ticket: pile_ticket(&cut),
+        }))),
+    );
+}
+
+/// Ant cut and its delete landed, then the leave; the deck page puts Ant back. The cut is gone:
+/// Ant is offered again first, nothing is left to undo and the end counts no cut.
+#[test]
+fn a_cut_put_back_while_away_is_offered_again_and_not_counted() {
+    let then = deck_of(&["Ant", "Bat", "Cat", "Dog"]);
+    let names = ["Ant", "Bat", "Cat"];
+    let mut state = with_saved(&then, &names);
+    cut_and_land(&mut state);
+    let mut back = back_in(&state, &then, &then, &names);
+    assert!(!back.can_undo(), "the cut that was put back has no undo");
+    assert_eq!(
+        keep_the_rest(&mut back),
+        [
+            ("Ant".to_owned(), Some((1, 3))),
+            ("Bat".to_owned(), Some((2, 3))),
+            ("Cat".to_owned(), Some((3, 3))),
+        ]
+    );
+    assert_eq!(back.view(), View::End { cut: 0 });
+}
+
+/// Ant cut and Bat kept, then the leave; Ant is put back. Bat's keep stays for Undo and Ant
+/// comes up next, after the decided Bat.
+#[test]
+fn a_cut_put_back_comes_after_the_swipes_that_stay() {
+    let then = deck_of(&["Ant", "Bat", "Cat", "Dog"]);
+    let names = ["Ant", "Bat", "Cat"];
+    let mut state = with_saved(&then, &names);
+    cut_and_land(&mut state);
+    drop(state.update(Action::Keep));
+    let mut back = back_in(&state, &then, &then, &names);
+    assert_eq!(top(&back).as_deref(), Some("Ant"));
+    assert_eq!(back.count(), Some((2, 3)));
+
+    let undone = back.update(Action::Undo);
+    assert_eq!(
+        recorded(&undone),
+        [(id_of(&then, "Bat"), TuneAction::Undo)],
+        "the keep is the one swipe left"
+    );
+    assert!(!back.can_undo());
+    assert_eq!(
+        keep_the_rest(&mut back),
+        [
+            ("Bat".to_owned(), Some((1, 3))),
+            ("Ant".to_owned(), Some((2, 3))),
+            ("Cat".to_owned(), Some((3, 3))),
+        ]
+    );
+    assert_eq!(back.view(), View::End { cut: 0 });
+}
+
+/// Ant and Bat cut, then the leave; only Ant is put back. Bat's cut stays, counted and undoable.
+#[test]
+fn one_of_two_cuts_put_back_leaves_the_other_cut() {
+    let then = deck_of(&["Ant", "Bat", "Cat", "Dog"]);
+    let names = ["Ant", "Bat", "Cat"];
+    let mut state = with_saved(&then, &names);
+    cut_and_land(&mut state);
+    cut_and_land(&mut state);
+    let mut back = back_in(&state, &then, &without(&then, &["Bat"]), &names);
+    assert_eq!(top(&back).as_deref(), Some("Ant"));
+    assert_eq!(back.count(), Some((2, 3)));
+    assert!(back.can_undo(), "Bat's cut still undoes");
+    assert_eq!(
+        keep_the_rest(&mut back),
+        [
+            ("Ant".to_owned(), Some((2, 3))),
+            ("Cat".to_owned(), Some((3, 3))),
+        ]
+    );
+    assert_eq!(back.view(), View::End { cut: 1 });
+
+    drop(back.update(Action::Undo));
+    drop(back.update(Action::Undo));
+    let undone = back.update(Action::Undo);
+    assert_eq!(recorded(&undone), [(id_of(&then, "Bat"), TuneAction::Undo)]);
+    assert!(!back.can_undo());
+}
+
+/// The last undecided cut is the one put back: the run is parked again and comes back to it.
+#[test]
+fn a_cut_put_back_keeps_the_place_through_a_second_leave() {
+    let then = deck_of(&["Ant", "Bat", "Cat"]);
+    let names = ["Ant", "Bat"];
+    let mut state = with_saved(&then, &names);
+    cut_and_land(&mut state);
+    let back = back_in(&state, &then, &then, &names);
+    let again = back_in(&back, &then, &then, &names);
+    assert_eq!(top(&again).as_deref(), Some("Ant"));
+    assert_eq!(again.count(), Some((1, 2)));
+    assert!(!again.can_undo());
+}

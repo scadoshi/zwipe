@@ -8,7 +8,8 @@
 //! Nothing is asked of Tune until the deck is in, so a deck that can't load uses no run.
 //!
 //! A run left and come back to goes on as one read again would: a cut whose card left the main
-//! board in between is dropped from the list, and the swipes made before the leave stay for Undo.
+//! board in between is dropped from the list, a card cut before the leave that the deck holds
+//! again is offered again, and the other swipes made before the leave stay for Undo.
 
 #[cfg(test)]
 mod tests;
@@ -503,9 +504,12 @@ impl State {
 
     /// Picks the parked place up once the deck is in, as a list read again would stand: a cut
     /// whose card has left the main board is dropped from the list, with its keep if it was
-    /// kept, so the count, the card on top and Undo all speak of cards the pile can deal. A cut
-    /// made before the leave stays whatever the deck says, since its own delete is why the card
-    /// is gone, or is still on its way.
+    /// kept, so the count, the card on top and Undo all speak of cards the pile can deal.
+    ///
+    /// A card cut before the leave is gone by its own delete, and the cut stays. One the deck
+    /// holds again was put back while the screen was away: its cut goes, with its place in
+    /// Undo, and the card is offered again next. Only a cut whose delete was still out at the
+    /// leave stays against the deck's row, since the deck may have been read before it landed.
     fn come_back(&mut self) -> Vec<Effect> {
         if matches!(
             self.pile.status(),
@@ -518,10 +522,14 @@ impl State {
         };
         let swipes = pile.as_mut().map(|pile| mem::take(&mut pile.history));
         let mut swipes = swipes.unwrap_or_default().into_iter();
+        let unlanded = pile.as_mut().map(|pile| mem::take(&mut pile.unlanded));
+        let unlanded = unlanded.unwrap_or_default();
         // The swipes are the newest decisions, one for each decided cut after the first `base`.
         let base = decided.saturating_sub(swipes.len());
         let shown = mem::take(&mut self.shown);
-        let mut still_decided = 0_usize;
+        let mut still_decided = Vec::new();
+        let mut put_back = Vec::new();
+        let mut undecided = Vec::new();
         let mut standing = Vec::new();
         let mut dropped_keeps = Vec::new();
         let mut history = Vec::with_capacity(swipes.len());
@@ -533,6 +541,10 @@ impl State {
                 None
             };
             let stays = match &swipe {
+                Some(RemoveAction::Remove { .. }) if on_board && !unlanded.contains(&id) => {
+                    put_back.push(id);
+                    continue;
+                }
                 Some(RemoveAction::Remove { .. }) => {
                     if on_board {
                         standing.push(id);
@@ -551,12 +563,16 @@ impl State {
                 continue;
             }
             history.extend(swipe);
-            self.shown.push(id);
             if at < decided {
-                still_decided = still_decided.saturating_add(1);
+                still_decided.push(id);
+            } else {
+                undecided.push(id);
             }
         }
-        self.base = still_decided.saturating_sub(history.len());
+        self.base = still_decided.len().saturating_sub(history.len());
+        self.shown = still_decided;
+        self.shown.extend(put_back);
+        self.shown.extend(undecided);
         self.standing = standing;
         let mut effects = Vec::new();
         if let Some(mut pile) = pile.filter(|_| !history.is_empty()) {

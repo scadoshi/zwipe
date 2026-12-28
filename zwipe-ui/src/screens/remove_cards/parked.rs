@@ -30,6 +30,9 @@ pub struct ParkedRemove {
     /// The last swipe's word in the screen's chip, which the client sets as it parks and shows
     /// again on the way back.
     pub last: Option<String>,
+    /// The cards of the removes in `history` whose delete was still out as the place was read:
+    /// the deck fetched on the way back may hold such a card though its remove stands.
+    pub unlanded: Vec<Uuid>,
 }
 
 impl ParkedRemove {
@@ -61,7 +64,15 @@ impl ParkedRemove {
             board,
             filter: filter.clone(),
             last: None,
+            unlanded: Vec::new(),
         })
+    }
+
+    /// The place with `unlanded`, the cards whose delete is still out.
+    #[must_use]
+    pub fn with_unlanded(mut self, unlanded: Vec<Uuid>) -> Self {
+        self.unlanded = unlanded;
+        self
     }
 
     /// The place with the board and card of each keep still in its history, the newest of `kept`.
