@@ -1266,6 +1266,13 @@
    "as": "tester"
   },
   {
+   "name": "tune run that doesn't exist",
+   "method": "GET",
+   "route": "/api/tune/runs/{run_id}",
+   "path": "/api/tune/runs/00000000-0000-0000-0000-000000000000",
+   "as": "tester"
+  },
+  {
    "name": "tune event on a run that doesn't exist",
    "method": "POST",
    "route": "/api/tune/runs/{run_id}/events",
