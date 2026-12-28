@@ -403,11 +403,8 @@ pub fn DeckWidePage(
                     unpriced,
                 }
             },
-            // Tune where the server has it on, then add and remove, before the filter.
+            // Add and remove, before the filter.
             dock_lead: rsx! {
-                if tune_on {
-                    TuneButton { open: tune_open }
-                }
                 button {
                     class: "action-dock-btn",
                     "aria-label": "Add",
@@ -425,8 +422,12 @@ pub fn DeckWidePage(
                     DockIcon { path: MINUS }
                 }
             },
-            // The deck's own: edit, in the wide page's deck dock.
+            // The deck's own, in the wide page's deck dock: Tune where the server has it on, then
+            // edit.
             dock_tail: rsx! {
+                if tune_on {
+                    TuneButton { open: tune_open }
+                }
                 button {
                     class: "action-dock-btn",
                     "aria-label": EDIT,

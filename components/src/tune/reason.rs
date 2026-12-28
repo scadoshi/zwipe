@@ -86,7 +86,7 @@ pub fn ReasonModal(
     use_popout(MODAL, open.into(), "");
     let z = layer().map(|z| format!("--overlay-z: {z};"));
     rsx! {
-        div { class: "reason", style: z,
+        div { class: if open() { "reason nav-dropdown-open" } else { "reason" }, style: z,
             if open() {
                 div { class: "alert-dialog-overlay reason-backdrop", "data-state": "open", onclick: move |_| close.call(()) }
             }
