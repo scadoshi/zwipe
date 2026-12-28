@@ -36,7 +36,7 @@ pub const STOP_SELECTOR: &str = ".web-deck-row[data-row], .card-stack-slot[data-
 
 /// Installs, once a tab, the page-wide trackers the cursor reads: the last input (`key` or
 /// `mouse`), the card in focus, `__zwipeDeckFocus`, which focuses a card by id and keeps it in
-/// view (at once while a key is held, `__zwipeDeckHeld`, else smoothly), and `__zwipeDeckHandOn`, which focuses the cursor's card again, or, once it has left the
+/// view (at once while a key is held, `__zwipeDeckHeld`, else smoothly), `__zwipeDeckPut`, which focuses it where it stands, and `__zwipeDeckHandOn`, which focuses the cursor's card again, or, once it has left the
 /// page, the next card after it in the last reading order, else the one before. While a key moved
 /// last, a page change that drops focus to the page (a redraw, an Undo, a removed card) hands it
 /// back that way. `g` `g` and Shift+G, which move the page, let go of the cursor's card.
@@ -82,14 +82,19 @@ if (!window.__zwipeDeckTrack) {
     const find = (id) => { const all = [...document.querySelectorAll(stops)]; return all.find((s) => spot(s) === id) || all.find((s) => s.getAttribute('data-row') === id); };
     const box = (s) => (s && getComputedStyle(s).display === 'contents' && s.firstElementChild) || s;
     const live = (el) => el && box(el).offsetParent !== null && !el.closest('[inert]') ? el : null;
-    window.__zwipeDeckFocus = (id, held) => {
+    const targetOf = (stop) => stop.querySelector('.card-row-compact, .card-stack-card') || stop;
+    window.__zwipeDeckPut = (id) => {
         const stop = live(find(id));
         if (!stop) return null;
-        const target = stop.querySelector('.card-row-compact, .card-stack-card') || stop;
-        target.focus({ preventScroll: true });
-        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: still || held ? 'auto' : 'smooth' });
+        targetOf(stop).focus({ preventScroll: true });
         window.__zwipeDeckCursor = id;
+        return stop;
+    };
+    window.__zwipeDeckFocus = (id, held) => {
+        const stop = window.__zwipeDeckPut(id);
+        if (!stop) return null;
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        targetOf(stop).scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: still || held ? 'auto' : 'smooth' });
         return stop;
     };
     window.__zwipeDeckHandOn = () => {
@@ -255,7 +260,10 @@ fn follow_js(from: Uuid, to: Uuid) -> String {
 
 /// Puts the keyboard cursor on card `__ID__` once the grid draws it, as a key move would, so the
 /// card keys act on it and the next arrow carries on from it. It tries for two seconds.
-const PLACE_JS: &str = "window.__zwipeDeckInput = 'key'; window.__zwipeDeckCursor = '__ID__'; let tries = 0; const place = () => { if (!(window.__zwipeDeckFocus && window.__zwipeDeckFocus('__ID__')) && tries++ < 40) setTimeout(place, 50); }; place();";
+///
+/// The page keeps the place it was left at: the card takes the focus wherever it stands, and only
+/// the next key brings a card into view.
+const PLACE_JS: &str = "window.__zwipeDeckInput = 'key'; window.__zwipeDeckCursor = '__ID__'; let tries = 0; const place = () => { if (!(window.__zwipeDeckPut && window.__zwipeDeckPut('__ID__')) && tries++ < 40) setTimeout(place, 50); }; place();";
 
 /// Puts the keyboard cursor on card `id` as the page draws it, as Back to a grid does on the card
 /// the user last saw.
@@ -704,6 +712,16 @@ mod tests {
 
     fn sent(n: u128, y: f64) -> SentStop {
         (id(n).to_string(), y, true)
+    }
+
+    #[test]
+    fn back_puts_the_cursor_on_its_card_and_leaves_the_page_where_it_was() {
+        assert!(PLACE_JS.contains("window.__zwipeDeckPut('__ID__')"));
+        assert!(!PLACE_JS.contains("__zwipeDeckFocus"));
+        let put = TRACK_JS.split("window.__zwipeDeckPut = ").nth(1);
+        let put = put.and_then(|script| script.split("window.__zwipeDeckFocus = ").next());
+        assert!(put.is_some_and(|put| put.contains("focus({ preventScroll: true })")));
+        assert!(put.is_some_and(|put| !put.contains("scrollIntoView")));
     }
 
     #[test]
