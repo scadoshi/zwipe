@@ -13,7 +13,9 @@ use zwipe_ui::screens::home::{
     WeekView,
 };
 use zwipe_ui::shortcuts::CardReadKey;
+use zwipe_ui::timing::HOME_HOLD;
 
+use crate::sleep::sleep;
 use crate::{
     HomeColors, HomeCounts, HomeExplore, HomeHand, HomeRecentDecks, HomeWeek, ScreenTitle,
     use_title_in_header,
@@ -33,7 +35,9 @@ use crate::{
 /// `sections` says which of the counts, the colors bar and the week the user has anything for.
 /// One they have nothing for is left out and what follows takes its place; while that is unknown
 /// the hand and all under it stay hidden, so they are first seen where they stay. `hand_unplaced`
-/// hides them too, while the hand's own size is unknown ([`home::State::hand_unplaced`]).
+/// hides them too, while the hand's own size is unknown ([`home::State::hand_unplaced`]). Neither
+/// hides them past [`HOME_HOLD`], so a request that never answers leaves the page in its loading
+/// shapes, not blank.
 #[component]
 pub fn HomePage(
     figures: Figures,
@@ -64,7 +68,12 @@ pub fn HomePage(
 ) -> Element {
     let in_header = use_title_in_header();
     // Until every section's word is in, all of them stand as loading, so they leave together.
-    let waiting = sections.waiting() || hand_unplaced;
+    let mut overdue = use_signal(|| false);
+    use_future(move || async move {
+        sleep(HOME_HOLD).await;
+        overdue.set(true);
+    });
+    let waiting = sections.waiting() || (hand_unplaced && !overdue());
     let has_activity = waiting || sections.activity != Presence::Nothing;
     let has_play_style = waiting || sections.play_style != Presence::Nothing;
     let play_style = if waiting && play_style == PlayStyle::Empty {
@@ -75,7 +84,7 @@ pub fn HomePage(
     let new = sections.none() && !waiting;
     let class = if new {
         "home-page home-new"
-    } else if waiting {
+    } else if waiting && !overdue() {
         "home-page home-waiting"
     } else {
         "home-page"
@@ -323,5 +332,64 @@ mod tests {
         };
         assert!(page(true).contains("home-page home-waiting"));
         assert!(page(false).contains("home-page home-new"));
+    }
+
+    /// Lets `dom`'s tasks run for `time` on the paused clock.
+    async fn run_for(dom: &mut VirtualDom, time: std::time::Duration) {
+        let mut over = std::pin::pin!(tokio::time::sleep(time));
+        loop {
+            tokio::select! {
+                () = dom.wait_for_work() => {
+                    dom.render_immediate(&mut dioxus::dioxus_core::NoOpMutations);
+                }
+                () = &mut over => return,
+            }
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_reply_that_never_comes_hides_the_page_only_so_long() {
+        fn app(sections: Sections) -> Element {
+            rsx! {
+                HomePage {
+                    figures: Figures::ZERO,
+                    scope: Scope::OnlyMe,
+                    hand: Hand::Loading,
+                    decks: RecentDecks::Empty,
+                    explore: Explore { guide: None, whats_new: None },
+                    play_style: PlayStyle::Empty,
+                    week: WeekView::Loading,
+                    href: Callback::new(|d: Destination| format!("{d:?}")),
+                    on_hint: move |()| {},
+                    on_go: move |_| {},
+                    on_scope: move |_| {},
+                    on_retry_decks: move |()| {},
+                    on_retry_play_style: move |()| {},
+                    on_colors_info: move |()| {},
+                    on_inspect: move |_| {},
+                    on_flavor_expired: move |()| {},
+                    sections,
+                    hand_unplaced: true,
+                }
+            }
+        }
+        for (presence, settled) in [
+            (Presence::Nothing, "home-page home-new"),
+            (Presence::Unknown, "\"home-page\""),
+        ] {
+            let sections = Sections {
+                activity: presence,
+                play_style: presence,
+            };
+            let mut dom = VirtualDom::new_with_props(app, sections);
+            dom.rebuild_in_place();
+            let moment = std::time::Duration::from_millis(50);
+            run_for(&mut dom, HOME_HOLD.saturating_sub(moment)).await;
+            assert!(dioxus_ssr::render(&dom).contains("home-waiting"));
+            run_for(&mut dom, moment.saturating_mul(2)).await;
+            let html = dioxus_ssr::render(&dom);
+            assert!(!html.contains("home-waiting"), "{html}");
+            assert!(html.contains(settled), "{html}");
+        }
     }
 }

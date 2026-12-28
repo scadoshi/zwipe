@@ -51,5 +51,7 @@ links = ["orangui/links"]
 [dev-dependencies]
 # Renders components to HTML in the golden test.
 dioxus-ssr = "0.7"
+# Paused time in the Home page's test.
+tokio = { workspace = true, features = ["test-util"] }
 # Builds card fixtures for the golden test.
 serde_json = { workspace = true }
