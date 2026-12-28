@@ -150,7 +150,9 @@ window.__zwipeHandChips();";
 /// only the hand's box resolves, so the slots are measured rather than worked out.
 ///
 /// A hand is fitted as it mounts, and one that takes another's place under the same parent as it
-/// enters the page, from an observer on that parent, so before the browser draws it; magic.css
+/// enters the page, from an observer on that parent, so before the browser draws it. That one takes
+/// the layout the hand before it stood in before anything is measured, so no layout pass finds the
+/// page shorter for a moment, which can scroll a page that is down past the hand. magic.css
 /// keeps a hand that has no `data-rows` yet hidden for at most a second. It is fitted again when
 /// its cards, their styles or their labels' sizes change, when the window resizes or turns, and
 /// when its own box or its parent's width changes. A fit that fails still marks the hand, in two
@@ -164,7 +166,7 @@ window.__zwipeHandChips();";
 const ROWS_JS: &str = r"if (!window.__zwipeHandRows) {
   const EDGE = 8;
   const hands = document.getElementsByClassName('home-hand');
-  const seen = new WeakSet(), settling = new WeakMap(), sizes = new WeakMap(), inks = new WeakMap();
+  const seen = new WeakSet(), settling = new WeakMap(), sizes = new WeakMap(), inks = new WeakMap(), stood = new WeakMap();
   const put = (el, name, value) => {
     if (el.style.getPropertyValue(name) === (value ?? '')) return;
     if (value === null) el.style.removeProperty(name);
@@ -181,6 +183,11 @@ const ROWS_JS: &str = r"if (!window.__zwipeHandRows) {
   const place = (hand) => {
     const box = hand.parentElement;
     if (!hand.isConnected || !box) return;
+    const before = hand.dataset.rows ? null : stood.get(box);
+    if (before) {
+      hand.dataset.rows = before.rows;
+      hand.toggleAttribute('data-split', before.split);
+    }
     const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     const [perCard, fixedRem, fixedPx, least, most, share, bleed, charEm, font, stripPer, stripRem, stripPx, floor, fontTwo] = (hand.dataset.fit || '').split(' ').map(parseFloat);
     const room = box.clientWidth - sides(getComputedStyle(box)) - sides(getComputedStyle(hand));
@@ -199,6 +206,7 @@ const ROWS_JS: &str = r"if (!window.__zwipeHandRows) {
     const split = rows === '2' && stripPer > 0 && (wide - stripRem * root - stripPx - strip * fontTwo * root) / stripPer < floor * root;
     if (hand.dataset.rows !== rows) hand.dataset.rows = rows;
     if (hand.hasAttribute('data-split') !== split) hand.toggleAttribute('data-split', split);
+    stood.set(box, { rows, split });
     const flag = rows === '1' ? '--covered' : split ? '--covered-split' : '--covered-two';
     const second = split ? '--row-split' : '--row-two';
     const sums = [0, 0];
@@ -2120,6 +2128,22 @@ mod tests {
         assert_eq!(page_press("p"), PagePress::Card(CardReadKey::Printings));
         assert_eq!(page_press("x"), PagePress::None);
     }
+
+    #[test]
+    fn a_new_hand_takes_the_last_ones_layout_before_anything_is_measured() {
+        let at = |part: &str| {
+            assert_eq!(ROWS_JS.matches(part).count(), 1, "{part}");
+            ROWS_JS.find(part)
+        };
+        let place = at("const place = (hand) =>");
+        let rows = at("hand.dataset.rows = before.rows;");
+        let split = at("hand.toggleAttribute('data-split', before.split);");
+        let measured = at("getComputedStyle(document.documentElement)");
+        assert!(place < rows && rows < split && split < measured);
+        assert!(measured < at("box.clientWidth"));
+        assert!(measured < at("stood.set(box, { rows, split });"));
+    }
+
     #[test]
     fn nothing_in_the_hand_anchors_the_page_s_scroll() {
         let css = include_str!("../assets/magic.css");
