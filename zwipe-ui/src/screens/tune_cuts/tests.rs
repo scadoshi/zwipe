@@ -102,13 +102,31 @@ fn opened(built: &Deck) -> (State, Ticket) {
             .any(|e| matches!(e, Effect::Pile(remove_cards::Effect::OfferHint(_)))),
         "Remove's hint is not offered here: {effects:?}"
     );
-    let asked = run_ticket(&effects);
-    let loaded = state.update(Action::Pile(Box::new(remove_cards::Action::Loaded {
-        ticket: pile_ticket(&effects),
+    assert!(
+        !effects.iter().any(|e| matches!(e, Effect::AskCuts { .. })),
+        "no run is asked for before the deck is in: {effects:?}"
+    );
+    let loaded = load(&mut state, &effects, built);
+    assert!(
+        matches!(loaded.as_slice(), [Effect::AskCuts { .. }]),
+        "the deck coming in asks for the cuts and nothing else: {loaded:?}"
+    );
+    (state, run_ticket(&loaded))
+}
+
+/// Hands `state` the deck `built` for the fetch in `effects`, and returns what that asks for.
+fn load(state: &mut State, effects: &[Effect], built: &Deck) -> Vec<Effect> {
+    state.update(Action::Pile(Box::new(remove_cards::Action::Loaded {
+        ticket: pile_ticket(effects),
         deck: Box::new(built.clone()),
-    })));
-    assert_eq!(loaded, Vec::new());
-    (state, asked)
+    })))
+}
+
+/// Fails the deck fetch in `effects`.
+fn fail_load(state: &mut State, effects: &[Effect]) -> Vec<Effect> {
+    state.update(Action::Pile(Box::new(remove_cards::Action::Failed {
+        ticket: pile_ticket(effects),
+    })))
 }
 
 /// A screen showing the saved answer `names` for `built`.
@@ -358,11 +376,89 @@ fn a_failed_run_keeps_its_cuts_usable_then_offers_retry() {
 
     let retried = state.update(Action::Retry);
     assert!(
-        matches!(retried.last(), Some(Effect::AskCuts { .. })),
-        "Retry asks again: {retried:?}"
+        !retried.iter().any(|e| matches!(e, Effect::AskCuts { .. })),
+        "Retry fetches the deck first: {retried:?}"
     );
     assert_eq!(state.view(), View::Waiting);
     assert_eq!(state.steps(), None);
+    let loaded = load(&mut state, &retried, &without(&built, &["Ant"]));
+    assert!(
+        matches!(loaded.as_slice(), [Effect::AskCuts { .. }]),
+        "then asks again: {loaded:?}"
+    );
+}
+
+#[test]
+fn a_deck_that_cannot_load_asks_for_no_run_until_retry_brings_it_in() {
+    let built = deck_of(&["Ant", "Bat"]);
+    let mut state = State::new();
+    let opened = state.update(Action::Open {
+        deck_id: built.deck_profile.id,
+        parked: None,
+    });
+    let failed = fail_load(&mut state, &opened);
+    assert_eq!(state.view(), View::DeckFailed);
+    assert_eq!(state.steps(), None, "no bar over a deck that failed");
+    assert_eq!(state.run_id(), None);
+
+    let retried = state.update(Action::Retry);
+    let failed_again = fail_load(&mut state, &retried);
+    assert_eq!(state.view(), View::DeckFailed);
+    let asked_of_tune = |effects: &&Effect| match effects {
+        Effect::AskCuts { .. } | Effect::ReadRun { .. } | Effect::Record { .. } => true,
+        Effect::Pile(_) => false,
+    };
+    let early: Vec<&Effect> = [&opened, &failed, &retried, &failed_again]
+        .into_iter()
+        .flatten()
+        .filter(asked_of_tune)
+        .collect();
+    assert_eq!(early, Vec::<&Effect>::new(), "nothing is asked of Tune");
+
+    let retried = state.update(Action::Retry);
+    let loaded = load(&mut state, &retried, &built);
+    assert!(
+        matches!(loaded.as_slice(), [Effect::AskCuts { .. }]),
+        "the deck coming in asks for the cuts once: {loaded:?}"
+    );
+    assert_eq!(state.view(), View::Waiting);
+    assert_eq!(state.update(Action::Keep), Vec::new(), "and only once");
+}
+
+#[test]
+fn a_parked_run_is_not_read_while_its_deck_cannot_load() {
+    let built = deck_of(&["Ant", "Bat"]);
+    let mut state = State::new();
+    let opened = state.update(Action::Open {
+        deck_id: built.deck_profile.id,
+        parked: Some(Parked {
+            run_id: Uuid::from_u128(9),
+            shown: Vec::new(),
+            decided: 0,
+            pile: None,
+        }),
+    });
+    let failed = fail_load(&mut state, &opened);
+    assert!(
+        !(opened.iter().chain(&failed)).any(|e| matches!(e, Effect::ReadRun { .. })),
+        "the run isn't read yet: {opened:?} {failed:?}"
+    );
+    assert_eq!(state.view(), View::DeckFailed);
+    assert_eq!(state.steps(), None);
+    assert!(
+        state.parked().is_some(),
+        "leaving now keeps the run's place"
+    );
+
+    let retried = state.update(Action::Retry);
+    let loaded = load(&mut state, &retried, &built);
+    assert!(
+        matches!(
+            loaded.as_slice(),
+            [Effect::ReadRun { run_id, wait: false, .. }] if *run_id == Uuid::from_u128(9)
+        ),
+        "the deck coming in reads the parked run: {loaded:?}"
+    );
 }
 
 #[test]
@@ -435,18 +531,13 @@ fn a_parked_run_is_read_by_its_id_and_picks_up_after_the_decided_cuts() {
             pile: None,
         }),
     });
+    let loaded = load(&mut state, &effects, &built);
     assert!(
-        !effects.iter().any(|e| matches!(e, Effect::AskCuts { .. })),
-        "no second run is asked for: {effects:?}"
-    );
-    drop(
-        state.update(Action::Pile(Box::new(remove_cards::Action::Loaded {
-            ticket: pile_ticket(&effects),
-            deck: Box::new(built.clone()),
-        }))),
+        !(effects.iter().chain(&loaded)).any(|e| matches!(e, Effect::AskCuts { .. })),
+        "no second run is asked for: {effects:?} {loaded:?}"
     );
     drop(state.update(Action::Read {
-        ticket: run_ticket(&effects),
+        ticket: run_ticket(&loaded),
         run: Box::new(reading(
             TuneRunState::Done,
             TuneStage::Checking,
@@ -596,14 +687,9 @@ fn a_parked_run_brings_its_swipes_back_for_undo() {
         Some(parked),
         "leaving again before the deck is in keeps the place"
     );
-    drop(
-        back.update(Action::Pile(Box::new(remove_cards::Action::Loaded {
-            ticket: pile_ticket(&effects),
-            deck: Box::new(without(&built, &["Ant"])),
-        }))),
-    );
+    let loaded = load(&mut back, &effects, &without(&built, &["Ant"]));
     drop(back.update(Action::Read {
-        ticket: run_ticket(&effects),
+        ticket: run_ticket(&loaded),
         run: Box::new(reading(
             TuneRunState::Done,
             TuneStage::Checking,

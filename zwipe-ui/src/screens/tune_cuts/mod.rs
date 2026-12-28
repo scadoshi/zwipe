@@ -5,9 +5,12 @@
 //! order they arrived, so a cut is Remove's own remove and its undo is Remove's own undo. This
 //! model adds the run: asking for it, reading its progress until it ends, and telling the server
 //! what the player did with each cut. A cut can be swiped while later ones are still on their way.
+//! Nothing is asked of Tune until the deck is in, so a deck that can't load uses no run.
 
 #[cfg(test)]
 mod tests;
+
+use std::mem;
 
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
@@ -281,6 +284,7 @@ pub enum Action {
     /// The full reason was opened for the card on top.
     More,
     /// Asks for a run again after one failed, or fetches the deck again after its load failed.
+    /// Either way the deck is fetched first and the run asked for once it is in.
     Retry,
     /// A reply or event for the pile: a deck that loaded, a write that landed, an undo log entry
     /// taken, the connection coming back, Back.
@@ -350,6 +354,18 @@ enum Run {
     Stopped(Stopped),
 }
 
+/// What the visit still has to ask of Tune once the deck is in.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+enum Pending {
+    /// Nothing: the request went out, or none is wanted.
+    #[default]
+    Nothing,
+    /// The deck's cuts.
+    Cuts,
+    /// The first reading of a parked run.
+    Reading,
+}
+
 /// The newest reading's progress numbers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Progress {
@@ -368,6 +384,8 @@ pub struct State {
     pile: remove_cards::State,
     run: Run,
     run_id: Option<Uuid>,
+    /// The request held back until the deck is in.
+    pending: Pending,
     /// The run's cuts as last read.
     cuts: Vec<HttpTuneCut>,
     /// The cuts dealt to the pile, in order: each one's card was on the main board when it arrived.
@@ -392,6 +410,7 @@ impl State {
     #[must_use = "the client performs the effects"]
     pub fn update(&mut self, action: Action) -> Vec<Effect> {
         let mut effects = self.apply(action);
+        effects.extend(self.start());
         self.deal();
         effects.retain(|effect| !is_remove_chrome(effect));
         effects
@@ -430,7 +449,8 @@ impl State {
         }
     }
 
-    /// Starts the visit: the deck is fetched and the cuts asked for, or a parked run read.
+    /// Starts the visit: the deck is fetched, and once it is in the cuts are asked for or a
+    /// parked run is read.
     fn open(&mut self, deck_id: Uuid, parked: Option<Parked>) -> Vec<Effect> {
         *self = Self {
             deck_id: Some(deck_id),
@@ -452,11 +472,29 @@ impl State {
             if let Some(pile) = parked.pile {
                 effects.extend(self.pile(remove_cards::Action::Resume(pile)));
             }
-            effects.extend(self.read_run(/* wait */ false));
+            self.pending = Pending::Reading;
         } else {
-            effects.push(self.ask(deck_id));
+            self.pending = Pending::Cuts;
         }
         effects
+    }
+
+    /// Sends the request held for the deck, once the deck is in. While the deck loads or has
+    /// failed to, nothing is asked: a run is only spent on a deck the screen can show.
+    fn start(&mut self) -> Vec<Effect> {
+        if matches!(
+            self.pile.status(),
+            remove_cards::Status::Loading | remove_cards::Status::Failed
+        ) {
+            return Vec::new();
+        }
+        match mem::take(&mut self.pending) {
+            Pending::Nothing => Vec::new(),
+            Pending::Cuts => (self.deck_id.map(|deck_id| self.ask(deck_id)))
+                .into_iter()
+                .collect(),
+            Pending::Reading => self.read_run(/* wait */ false),
+        }
     }
 
     fn ask(&mut self, deck_id: Uuid) -> Effect {
@@ -618,13 +656,13 @@ impl State {
         self.base = 0;
         self.run_id = None;
         self.progress = None;
-        let asked = self.ask(deck_id);
-        let mut effects = self.pile(remove_cards::Action::Load {
+        self.run = Run::Asking;
+        self.awaited = None;
+        self.pending = Pending::Cuts;
+        self.pile(remove_cards::Action::Load {
             deck_id,
             filter: CardQueryBuilder::default(),
-        });
-        effects.push(asked);
-        effects
+        })
     }
 
     fn pile(&mut self, action: remove_cards::Action) -> Vec<Effect> {
