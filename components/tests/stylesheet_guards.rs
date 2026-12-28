@@ -563,6 +563,12 @@ const FILTER_ROWS: &[Row] = &[
 
 const BASE_ROWS: &[Row] = &[
     (
+        "@media (hover: hover) {\n    .tag-field:hover",
+        ".tag-field:hover {",
+        Want::Has("var(--gray-rest)"),
+        "Edit and Create deck's Deck tags and Oracle tags boxes lighten under a mouse",
+    ),
+    (
         "",
         ".app-nav-logout {",
         Want::Has("background: none;"),
@@ -761,5 +767,105 @@ fn screens_b_css_guards() {
         "screens/screens-b.css",
         include_str!("../assets/screens/screens-b.css"),
         SCREENS_B_ROWS,
+    );
+}
+
+/// While card results load, their one row of ghosts leaves a window's room under it.
+const RESULTS_GHOST_ROWS: &[Row] = &[(
+    "",
+    ".deck-stacks.card-list-results.card-list-ghost:not(.card-list-ghost-counted)",
+    Want::Has("margin-bottom: 100dvh;"),
+    "the footer stays under the window while a set's cards or a search load, so the dock over it never jumps",
+)];
+
+#[test]
+fn a_loading_grid_keeps_the_footer_under_the_window() {
+    sheet_rows::check(
+        "magic.css",
+        include_str!("../assets/magic.css"),
+        RESULTS_GHOST_ROWS,
+    );
+}
+
+/// A guide's topic tags.
+const GUIDE_TAG_ROWS: &[Row] = &[
+    (
+        "",
+        ":is(.guide-tags, .guide-title-tags) .tag {",
+        Want::Has("--tone: var(--text-primary);"),
+        "a guide's tags are plain gray chips",
+    ),
+    (
+        "",
+        ":is(.guide-tags, .guide-title-tags) .tag {",
+        Want::Has("    color: var(--text-primary);"),
+        "in the text color, on the tags that are links too",
+    ),
+];
+
+#[test]
+fn a_guide_s_tags_are_plain_gray() {
+    sheet_rows::check(
+        "guides.css",
+        include_str!("../assets/guides.css"),
+        GUIDE_TAG_ROWS,
+    );
+}
+
+/// A set's and a search's cards, and Home's columns.
+const EDGE_ROWS: &[Row] = &[
+    (
+        "",
+        ".deck-stacks.card-list-results",
+        Want::Has("justify-content: space-between;"),
+        "the cards start under the title and end at the page's right edge",
+    ),
+    (
+        "",
+        ".deck-stacks.card-list-results",
+        Want::Has("repeat(auto-fill,"),
+        "a few results keep to the columns from the left",
+    ),
+    (
+        "@media (min-width: 700px) {",
+        ".home-page:has(> .home-head > .home-colors):has(> .home-split > .home-week) > :is(.home-head, .home-split)",
+        Want::Has("grid-template-columns: subgrid;"),
+        "Home's Playstyle and This week share one left edge",
+    ),
+];
+
+#[test]
+fn a_card_grid_and_home_s_columns_keep_the_page_s_edges() {
+    sheet_rows::check("magic.css", include_str!("../assets/magic.css"), EDGE_ROWS);
+}
+
+/// Names in the text color.
+const PLAIN_NAME_ROWS: &[Row] = &[
+    (
+        "",
+        ".stat-chip.featured-name",
+        Want::Has("--tone: var(--text-primary);"),
+        "a featured card's name is a plain gray chip",
+    ),
+    (
+        "",
+        ".stat-chip.deck-head-card-name",
+        Want::Has("--tone: var(--text-primary);"),
+        "and its loading shape is too",
+    ),
+    (
+        "",
+        ".card-details-panel .panel-title",
+        Want::Has("color: var(--text-primary);"),
+        "a card page's name is a title",
+    ),
+];
+
+#[test]
+fn a_card_s_name_is_in_the_text_color() {
+    sheet_rows::check(
+        "magic.css",
+        include_str!("../assets/magic.css"),
+        PLAIN_NAME_ROWS,
     );
 }

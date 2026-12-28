@@ -349,20 +349,16 @@ impl State {
         }
     }
 
-    /// What the client's catalog says about the page's code while the page waits on it: [`Action::Set`] once the catalog has loaded, [`Action::CatalogFailed`] when it failed with nothing cached, else `None`. The client sends it whenever its catalog settles.
+    /// What the client's catalog says about the page's code while the page waits on it: [`Action::Set`] once the catalog has loaded, [`Action::CatalogFailed`] when it failed with nothing cached and no fetch is out, else `None`. The client sends it whenever its catalog settles.
     #[must_use]
     pub fn lookup(&self, catalog: &Catalog) -> Option<Action> {
         if self.set.is_some() || self.status != Status::Loading {
             return None;
         }
-        if catalog.set_catalog.ready().is_some() {
-            let found = catalog.catalog_set(&self.code).cloned().map(Box::new);
-            Some(Action::Set(found))
-        } else if catalog.set_catalog.is_failed() {
-            Some(Action::CatalogFailed)
-        } else {
-            None
-        }
+        Some(match catalog.set_catalog.answer()? {
+            Some(_) => Action::Set(catalog.catalog_set(&self.code).cloned().map(Box::new)),
+            None => Action::CatalogFailed,
+        })
     }
 
     /// The set code the page opened on.
@@ -478,8 +474,14 @@ impl State {
     pub fn pile(&self) -> Pile {
         self.pile.pile(
             self.status == Status::Loading || self.paging.is_some(),
-            self.page_failed,
+            self.status == Status::Failed || self.page_failed,
         )
+    }
+
+    /// The line beside Retry while [`Self::pile`] is [`Pile::Failed`].
+    #[must_use]
+    pub fn pile_failed(&self) -> &'static str {
+        self.message().unwrap_or(MORE_FAILED)
     }
 
     /// The card on screen in swipe mode.

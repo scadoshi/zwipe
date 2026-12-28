@@ -18,9 +18,9 @@ use components::icons::DockIcon;
 use components::screen_return::{UNDER_LAYER, replay_entrances, use_screen_returns};
 use components::{
     CART, Chip, DECK_SIDE_PX, DeckCardsView, DeckControls, DeckEditActions, DeckFacts,
-    DeckFeatured, DeckFold, DeckHead, DeckPage, DeckRowHost, DeckStackDrawer, DeckStats,
-    DeckViewSwitch, DeckViewSwitchGhost, DockFilter, FeaturedCard, GroupBuyDialog, HoverStackHost,
-    ProfileRows, StackDetails, StoreDialog, Targets, deck_sections, use_group_buy, use_hover_stack,
+    DeckFeatured, DeckHead, DeckPage, DeckRowHost, DeckStackDrawer, DeckStats, DeckViewSwitch,
+    DeckViewSwitchGhost, DockFilter, FeaturedCard, GroupBuyDialog, HoverStackHost, KnownDeck,
+    StackDetails, StoreDialog, Targets, deck_sections, use_group_buy, use_hover_stack,
     use_layer_presence, use_min_width, use_stack_details_sync, use_wide_crossing,
 };
 use dioxus::prelude::*;
@@ -33,7 +33,6 @@ use zwipe_core::domain::card::search_card::group_cards::GroupByOption;
 use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
 use zwipe_core::domain::deck::{Board, Format};
 use zwipe_ui::buy::{self, BuyLink};
-use zwipe_ui::deck::profile::DeckInfo;
 use zwipe_ui::deck::view::{DeckView, StatsProfile};
 use zwipe_ui::deck_cards::listing::{Listed, RowMeta};
 use zwipe_ui::deck_cards::stacks::{CardsView, Reveal};
@@ -74,10 +73,11 @@ pub(crate) fn DeckPageBody(
     #[props(default)] head_menu: Option<Element>,
     // The head's facts; the head is a ghost without them.
     facts: Option<DeckFacts>,
-    // The featured cards with their roles, and whether the strip's shapes hold their place below
-    // the breakpoint until the deck is in.
+    // The featured cards with their roles, whether shapes hold their place until the deck is in,
+    // and the deck as last read, which sizes the head's shapes.
     featured: Vec<(Card, &'static str)>,
     #[props(default = true)] holds_featured: bool,
+    #[props(default)] known: Option<KnownDeck>,
     // The deck's format, which orders the groups.
     format: Option<Format>,
     // The rows as listed, and each card's quantity, board and star.
@@ -112,8 +112,7 @@ pub(crate) fn DeckPageBody(
     // The rows' price currency, and the Budget panel's choice.
     row_currency: PriceCurrency,
     currency: Signal<PriceCurrency>,
-    // The stat panels' inputs: the Profile's rows, then the stats.
-    #[props(default)] info: Option<DeckInfo>,
+    // The stat panels' inputs.
     stats: Option<StatsProfile>,
     metrics: Option<DeckMetrics>,
     land_target: Option<i32>,
@@ -309,6 +308,14 @@ pub(crate) fn DeckPageBody(
         .map(|(card, role)| (card.clone(), role.to_string()))
         .collect();
     let has_facts = facts.is_some();
+    // Which Show chips' places the ghost holds: the known deck's, else, until the deck says which
+    // it offers, all of them.
+    let zone_ghost = known.as_ref().map_or_else(
+        || !has_facts || show_zone.is_some(),
+        KnownDeck::holds_zone_chip,
+    );
+    let tokens_ghost = known.as_ref().is_none_or(KnownDeck::holds_tokens_chip);
+    let featured_names = known.as_ref().map_or_default(KnownDeck::featured_names);
     // The head with its more options menu, or without it. The menu's popout goes by its id, so
     // while the Cards layer covers the page only the layer's head carries the menu.
     let head_with = move |menu: Option<Element>| -> Element {
@@ -334,6 +341,7 @@ pub(crate) fn DeckPageBody(
                     switch: split.then(|| rsx! {
                         DeckViewSwitchGhost { shown }
                     }),
+                    known: known.clone(),
                 }
             }
         }
@@ -341,7 +349,9 @@ pub(crate) fn DeckPageBody(
     // The wide page's featured cards, atop its main column.
     let featured_row: Element = rsx! {
         if !has_facts {
-            components::FeaturedRowGhost {}
+            if holds_featured {
+                components::FeaturedRowGhost { names: featured_names }
+            }
         } else if !featured.is_empty() {
             DeckFeatured { featured_class: featured_class.to_string(),
                 for (card, role) in featured.iter().cloned() {
@@ -357,18 +367,6 @@ pub(crate) fn DeckPageBody(
             }
         }
     };
-    // The Profile's own fold, and its ghost there until the deck lands.
-    let profile_fold: Element = rsx! {
-        if let Some(info) = info {
-            DeckFold { fold_key: "Profile", title: "Profile", folded,
-                div { class: "deck-stat-body",
-                    ProfileRows { info }
-                }
-            }
-        } else {
-            components::DeckProfileGhost { folded: folded.read().contains("Profile") }
-        }
-    };
     // The page's controls, on the wide page or in the Cards layer.
     let controls: Element = rsx! {
         if !loaded {
@@ -378,10 +376,8 @@ pub(crate) fn DeckPageBody(
                 main: shown_boards.main,
                 maybe: shown_boards.maybe,
                 side: shown_boards.side,
-                // Before the deck says which Show chips it offers, the ghost draws all four, as a
-                // commander deck with tokens and flagged cards shows them.
-                tokens: Some(show_tokens.is_some_and(|on| on())),
-                command_zone: Some(show_zone.is_some_and(|on| on())),
+                tokens: tokens_ghost.then(|| show_tokens.is_some_and(|on| on())),
+                command_zone: zone_ghost.then(|| show_zone.is_some_and(|on| on())),
                 art: show_art(),
                 flagged: Some(show_flagged.is_some_and(|(on, _)| on())),
                 quick_add: quick_add.is_some(),
@@ -464,14 +460,13 @@ pub(crate) fn DeckPageBody(
                         host,
                     }
                 }),
-                // The side column, one fold to a row: the stats with the Profile after Draw
-                // odds, then Warnings.
+                // The side column, one fold to a row: the stats, then Warnings.
                 side: (!split).then(|| rsx! {
-                    DeckStats { stats: stats.clone(), metrics: metrics.clone(), land_target, targets: targets.clone(), on_edit_targets, currency, folded, describe_tag, on_examples, loading: !loaded, profile: profile_fold.clone() }
+                    DeckStats { stats: stats.clone(), metrics: metrics.clone(), land_target, targets: targets.clone(), on_edit_targets, currency, folded, describe_tag, on_examples, loading: !loaded }
                     {warnings.clone()}
                 }),
-                // Below the breakpoint, the side column's order: the stats and the Profile two
-                // across where they fit, then Warnings.
+                // Below the breakpoint, the side column's order: the stats two across where they
+                // fit, then Warnings.
                 // The head and the switch hold still when the Profile comes back from under the
                 // Cards; only this body enters again. The page's own entrance carries it the
                 // first time.
@@ -480,7 +475,7 @@ pub(crate) fn DeckPageBody(
                         class: if profile_back > 0 { "content-enter deck-profile-body" } else { "deck-profile-body" },
                         style: "display: flex; flex-direction: column; gap: var(--panel-gap);",
                         div { class: "deck-stats",
-                            DeckStats { stats: stats.clone(), metrics: metrics.clone(), land_target, targets: targets.clone(), on_edit_targets, currency, folded, describe_tag, on_examples, loading: !loaded, profile: profile_fold.clone() }
+                            DeckStats { stats: stats.clone(), metrics: metrics.clone(), land_target, targets: targets.clone(), on_edit_targets, currency, folded, describe_tag, on_examples, loading: !loaded }
                         }
                         {warnings.clone()}
                     }

@@ -264,9 +264,10 @@ impl State {
 
     /// Asks for the failed page again while its line shows.
     fn retry(&mut self) -> Vec<Effect> {
-        if self.status() != Status::Failed {
+        if !self.load_failed() {
             return Vec::new();
         }
+        self.first_page = self.stack.is_empty();
         let ticket = self.generation.current();
         self.page(ticket).into_iter().collect()
     }
@@ -325,6 +326,12 @@ impl State {
         } else {
             Status::Empty
         }
+    }
+
+    /// Whether no card shows because the page asked for failed, the first or a later one, so [`LOAD_FAILED`] and a Retry stand in its place.
+    #[must_use]
+    pub fn load_failed(&self) -> bool {
+        self.current().is_none() && self.paging == Paging::Failed
     }
 
     /// The line in place of the card: [`END`], [`LOAD_FAILED`] or [`EMPTY`]. `None` while loading or with a card up.

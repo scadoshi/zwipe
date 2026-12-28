@@ -69,10 +69,11 @@ pub fn OracleTagExamples(open: Signal<bool>, slug: String) -> Element {
             };
             spawn(async move {
                 let cards = authed
-                    .run("load_examples", |c, s| async move {
+                    .try_run_load("load_examples", /* shown */ false, |c, s| async move {
                         c.search_cards(&filter, &s).await
                     })
-                    .await;
+                    .await
+                    .ok();
                 reply.call(cards);
             });
         }),

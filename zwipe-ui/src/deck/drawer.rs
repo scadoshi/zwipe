@@ -139,6 +139,8 @@ pub struct DeckDrawer {
     pub name: String,
     /// The targets line.
     pub targets: Vec<String>,
+    /// Whether the count is under or over what the format allows, as the deck page marks it.
+    pub off_size: bool,
     /// The count against the format's fixed size, which the dock's opener shows; `None` when
     /// the format has no fixed size.
     pub fill: Option<DeckFill>,
@@ -183,6 +185,7 @@ pub fn of_deck(
         verb,
         name: profile.name.to_string(),
         targets: totals.line_against(profile.target(TargetKind::Lands).map(i32::from)),
+        off_size: !super::count_fits(profile, cards),
         fill: DeckFill::new(profile.format, cards),
         zone: zone_cards(profile, zone),
         metrics: DeckMetrics::from_entries_and_command_zone(entries, zone),

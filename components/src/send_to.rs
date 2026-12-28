@@ -14,10 +14,10 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::deck::Board;
 use zwipe_core::http::contracts::deck_card::HttpCreateDeckCard;
-use zwipe_ui::send_to::{self, BOARDS, LOADING, NO_DECKS, TITLE, Target};
+use zwipe_ui::send_to::{self, BOARDS, LOAD_FAILED, LOADING, NO_DECKS, TITLE, Target};
 
 use crate::popout::{Align, Popout, use_popout};
-use crate::{CardIconButton, Chip, Panel, use_overlay_back_action};
+use crate::{CardIconButton, Chip, LoadFailed, Panel, use_overlay_back_action};
 
 /// The open Send to: whether the popup is open, and the card it sends. Provided by the client
 /// above its signed-in screens.
@@ -135,8 +135,9 @@ const RECORD_JS: &str = r"requestAnimationFrame(() => {
 /// [`TITLE`] and the board chips (Main by default, then the last one picked). Under the panel's
 /// rule come `decks` (`None` while they load) less `current`, the deck the user is on, as chips
 /// that wrap centered, in the order given. While the decks load it draws ghost chips that hold
-/// the height the decks took last time, so its size doesn't jump as they arrive. Its decks scroll
-/// once it reaches the room it has. A tap on a deck calls `on_send` with it and the board. It
+/// the height the decks took last time, so its size doesn't jump as they arrive. When they could
+/// not load (`failed`) and none are held it says so with a Retry, which calls `on_retry`. Its decks
+/// scroll once it reaches the room it has. A tap on a deck calls `on_send` with it and the board. It
 /// stays mounted while closed so it can run back in.
 #[component]
 pub fn SendToPopup(
@@ -144,8 +145,11 @@ pub fn SendToPopup(
     decks: Option<Vec<Target>>,
     current: Option<Uuid>,
     on_send: EventHandler<(Target, Board)>,
+    #[props(default)] failed: bool,
+    #[props(default)] on_retry: Option<EventHandler>,
 ) -> Element {
     let mut board = BOARD.signal();
+    let mut failed_before = use_signal(|| false);
     let close = Callback::new(move |()| {
         let mut open = open;
         open.set(false);
@@ -155,6 +159,13 @@ pub fn SendToPopup(
     let listed = decks
         .as_deref()
         .map(|decks| send_to::listed(decks, current));
+    // The failure and the ghosts its Retry brings back differ in height, so it fits again.
+    use_effect(use_reactive!(|failed| {
+        if *open.peek() && (failed || *failed_before.peek()) {
+            document::eval(&POPUP.call_js("open"));
+        }
+        failed_before.set(failed);
+    }));
     use_effect(use_reactive!(|listed| {
         if let Some(listed) = listed {
             document::eval(RECORD_JS);
@@ -209,6 +220,16 @@ pub fn SendToPopup(
                     },
                     div { class: "send-to-list",
                         match shown {
+                            None if failed => rsx! {
+                                LoadFailed {
+                                    message: LOAD_FAILED,
+                                    on_retry: move |()| {
+                                        if let Some(on_retry) = on_retry {
+                                            on_retry.call(());
+                                        }
+                                    },
+                                }
+                            },
                             None => rsx! {
                                 div { class: "send-to-ghosts", "aria-busy": "true", "aria-label": LOADING,
                                     for row in 0..ghosts {

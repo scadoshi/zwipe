@@ -8,9 +8,9 @@ use components::deck_cursor::use_row_list_cursor;
 use components::hint::{ContentHintDialog, HintButton, HintHost, guide_for_one_time};
 use components::keys::{ShortcutsList, use_global_keys, use_offer_shortcuts, use_page_keys};
 use components::{
-    CardFilterPanel, DockFilter, GhostText, InfoButton, ScreenTitle, SetCardsGrid, SetFacts,
-    SetFactsGhost, SetList, focus_card_search, open_at_name, raise_toast, use_set_page_chips,
-    use_toast,
+    CardFilterPanel, CardSkeleton, DockFilter, LastRow, ScreenTitle, SetCardsGrid, SetFacts,
+    SetFactsGhost, SetList, SetTitleGhost, focus_card_search, open_at_name, raise_toast,
+    use_set_page_chips, use_toast,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -32,15 +32,48 @@ use crate::components::card_sources::{use_card_stats_source, use_meld_source};
 use crate::components::{DeckPageStyle, PageMeta, ScreenStyle, use_tag_browser};
 use crate::{EscBack, Footer, Hydrated, Nav, Route, api};
 
-/// The set page's title before it knows its set: the served page's, before the browser opens the
-/// route's code.
-const UNNAMED_TITLE: &str = "Magic sets";
+/// The browser tab's title before the page knows its set, the served page's too: the site's name
+/// alone, which [`PageMeta`] gives no suffix.
+const UNNAMED_TITLE: &str = "Zwipe";
 
-/// The title's ghost width in characters, about a set's name.
-const TITLE_GHOST_CHARS: u16 = 16;
+/// The browser tab's title: the set's, or the served page's while its name is on the way, never the
+/// code that stands in for it.
+fn tab_title(title: &str, unnamed: bool) -> String {
+    if unnamed || title.is_empty() {
+        UNNAMED_TITLE.to_owned()
+    } else {
+        title.to_owned()
+    }
+}
 
-/// Scrolls the window back to its top.
-const TO_TOP_JS: &str = "window.scrollTo(0, 0);";
+/// Whether the grid's Filter dock shows. It waits for the app to be up, since the served page is
+/// one for every address and can't tell a swipe link from the grid, and an unknown set has nothing
+/// to filter.
+fn shows_dock(hydrated: bool, swiping: bool, status: set_cards::Status) -> bool {
+    hydrated && !swiping && status != set_cards::Status::Unknown
+}
+
+/// Scrolls the window back to its top, and takes off the mark `index.html` puts on a swipe link's
+/// page until swipe mode is up.
+const OPENED_JS: &str =
+    "window.scrollTo(0, 0); document.documentElement.classList.remove('swipe-link');";
+
+/// Swipe mode's column while its first card loads, in the page served for every set. The stylesheet
+/// shows it only under the mark `index.html` puts on a swipe link's page, so the card's shape
+/// stands where [`BrowseSwipe`] draws it before the app is up.
+#[component]
+fn SwipeGhost() -> Element {
+    rsx! {
+        div { class: "zite-swipe zite-swipe-ghost", "aria-hidden": "true",
+            div { class: "zite-swipe-main",
+                div { class: "form-container web-set-swipe",
+                    LastRow { said: None }
+                    CardSkeleton {}
+                }
+            }
+        }
+    }
+}
 
 /// Drops a bare trailing `?` from the address in place, keeping the history entry's state.
 const BARE_QUERY_JS: &str = "if (location.href.endsWith('?')) history.replaceState(history.state, '', location.href.slice(0, -1));";
@@ -282,7 +315,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     // Swipe mode opens at the page's top, wherever the grid was scrolled to its card.
     use_effect(use_reactive!(|swiping| {
         if swiping {
-            document::eval(TO_TOP_JS);
+            document::eval(OPENED_JS);
         }
     }));
     // The grid's address drops the bare `?` the router prints for an unset `swipe`, on every
@@ -314,6 +347,8 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     let state = driver.model.read();
     // Empty until the route's code is open, which the served page never is.
     let title = state.title();
+    let unnamed = state.is_unnamed();
+    let tab = tab_title(&title, unnamed);
     let facts = state.facts();
     let status = state.status();
     let ghosts = state.first_page_count();
@@ -328,7 +363,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         window: state.window().to_vec(),
         can_back_one: state.can_back_one(),
         message: message.unwrap_or(set_cards::EMPTY),
-        failed: set_cards::MORE_FAILED,
+        failed: state.pile_failed(),
     };
     drop(state);
     let applied = filter.read().clone();
@@ -370,7 +405,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         rsx! {
             if let Some(row) = facts {
                 div { class: "zite-set-facts", SetFacts { row } }
-            } else if status == set_cards::Status::Loading {
+            } else if unnamed {
                 div { class: "zite-set-facts", SetFactsGhost {} }
             }
             div { class: "zite-card-list",
@@ -398,18 +433,6 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
                     Some(CardKey::Details | CardKey::Flip) | None => {}
                 },
             }
-            // An unknown set has nothing to filter, so it has no dock.
-            if status != set_cards::Status::Unknown {
-                div { class: "action-dock action-dock-right zite-set-dock",
-                    DockFilter {
-                        label: "Filter",
-                        dot: filter::shows_dot(&applied),
-                        active: !applied.is_empty(),
-                        onclick: move |()| filter_open.set(true),
-                        on_reset: reset_filter,
-                    }
-                }
-            }
         }
     };
 
@@ -417,8 +440,8 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         // Keyed on the title, which names the set once the catalog lands: a head element
         // takes no new props, so a new name draws a new one.
         PageMeta {
-            key: "{title}",
-            title: if title.is_empty() { UNNAMED_TITLE.to_owned() } else { title.clone() },
+            key: "{tab}",
+            title: tab,
             description: "A Magic: The Gathering set's cards in collector number order, to browse and swipe through on Zwipe.",
             path,
         }
@@ -429,19 +452,35 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         Nav {
             back: swiping.then_some(back),
             title: swiping.then(|| title.clone()).filter(|t| !t.is_empty()),
+            title_ghost: unnamed,
             on_hint: swiping.then_some(on_hint),
         }
         main { id: "content", class: "page zite-sets content-enter",
             div { class: if swiping { "zite-screen zite-set-swipe" } else { "zite-screen" },
-                if title.is_empty() {
-                    header { class: "screen-title",
-                        h1 { class: "screen-title-text", GhostText { chars: TITLE_GHOST_CHARS } }
-                        InfoButton { onclick: move |_| on_hint.call(()) }
-                    }
+                if unnamed {
+                    SetTitleGhost { on_hint }
                 } else {
                     ScreenTitle { title, on_hint }
                 }
                 {body}
+                if !hydrated() {
+                    SwipeGhost {}
+                }
+            }
+        }
+        // Beside the page, not in it: the page rises as it enters, and a fixed box inside would
+        // sit on the page rather than the window until it lands.
+        if shows_dock(hydrated(), swiping, status) {
+            div { class: "zite-layer",
+                div { class: "action-dock action-dock-right zite-set-dock",
+                    DockFilter {
+                        label: "Filter",
+                        dot: filter::shows_dot(&applied),
+                        active: !applied.is_empty(),
+                        onclick: move |()| filter_open.set(true),
+                        on_reset: reset_filter,
+                    }
+                }
             }
         }
         // Swipe mode fills the window with its dock at the bottom, so it has no footer.
@@ -478,5 +517,72 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
             HintHost {}
             ContentHintDialog { open: hint_open, content: set_hint::content() }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_tab_waits_for_the_set_s_name() {
+        assert_eq!(tab_title("", false), UNNAMED_TITLE, "the served page");
+        assert_eq!(tab_title("NEO", true), UNNAMED_TITLE, "no code on the way");
+        assert_eq!(
+            tab_title("Kamigawa: Neon Dynasty", false),
+            "Kamigawa: Neon Dynasty"
+        );
+    }
+
+    #[test]
+    fn the_tab_says_zwipe_until_the_set_s_name_and_the_function_leaves_it_so() {
+        assert_eq!(tab_title("", false), "Zwipe");
+        let function = include_str!("../../functions/sets/[code].js");
+        assert!(!function.contains(r#".on("title""#), "{function}");
+        assert!(function.contains("og:title"), "{function}");
+    }
+
+    #[test]
+    fn a_swipe_link_never_draws_the_grid_s_filter() {
+        let loading = set_cards::Status::Loading;
+        assert!(
+            !shows_dock(false, false, loading),
+            "the served page is a swipe link's too"
+        );
+        assert!(!shows_dock(true, true, loading));
+        assert!(shows_dock(true, false, loading));
+        assert!(!shows_dock(true, false, set_cards::Status::Unknown));
+    }
+
+    #[test]
+    fn a_swipe_link_s_mark_is_the_one_the_page_and_its_rules_know() {
+        let html = include_str!("../../index.html");
+        assert!(html.contains(r#"classList.add("swipe-link", "placed")"#));
+        assert!(OPENED_JS.contains("classList.remove('swipe-link')"));
+        let css = include_str!("../../assets/style.css");
+        assert!(
+            css.contains(".swipe-link .zite-screen") && css.contains(".placed .page.zite-sets")
+        );
+    }
+
+    #[test]
+    fn a_swipe_link_keeps_its_heading_s_place_while_a_slow_app_starts() {
+        let html = include_str!("../../index.html");
+        assert!(!html.contains(r#"classList.remove("swipe-link""#), "{html}");
+    }
+
+    #[test]
+    fn the_served_page_holds_the_swipe_card_s_ghost_for_a_swipe_link() {
+        let mut dom = VirtualDom::new(SwipeGhost);
+        dom.rebuild_in_place();
+        let ghost = dioxus_ssr::render(&dom);
+        assert!(ghost.contains("zite-swipe-ghost"), "{ghost}");
+        assert!(ghost.contains("skeleton-image"), "{ghost}");
+        let css = include_str!("../../assets/style.css");
+        assert!(
+            css.contains(".zite-swipe-ghost {\n    display: none;"),
+            "a plain set link's page keeps it out"
+        );
+        assert!(css.contains(".swipe-link .zite-swipe-ghost {\n    display: flex;"));
     }
 }

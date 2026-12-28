@@ -10,7 +10,7 @@ use std::collections::{HashMap, HashSet};
 use components::hint::ContentHintDialog;
 use components::keys::{ShortcutsList, use_offer_shortcuts};
 use components::{
-    DeckFacts, DeckHoverKeys, DeckRowHost, DockFilter, LoadFailed, MoreMenu, MoreMenuItem,
+    DeckFacts, DeckHoverKeys, DeckRowHost, DockFilter, MoreMenu, MoreMenuItem, ScreenLoadFailed,
     use_deck_hover_keys, use_stack_details,
 };
 use dioxus::prelude::*;
@@ -27,7 +27,7 @@ use zwipe_core::domain::deck::{Board, DeckEntry, Format, deck_tag_label};
 use zwipe_core::domain::share_link;
 use zwipe_core::http::contracts::deck::HttpSharedDeck;
 use zwipe_ui::deck::form::Slot;
-use zwipe_ui::deck::profile::{DeckInfo, shared_warnings};
+use zwipe_ui::deck::profile::shared_warnings;
 use zwipe_ui::deck::view::{DeckView, StatsProfile};
 use zwipe_ui::deck::warning;
 use zwipe_ui::deck_cards::keys::RowKind;
@@ -222,7 +222,7 @@ pub fn SharedDeck(owner: String, slug: String, token: String, view: Option<DeckV
                 },
                 Some(Err(_)) => rsx! {
                     div { class: "content-enter web-page shared-deck-note",
-                        LoadFailed {
+                        ScreenLoadFailed {
                             message: "Couldn't load this deck",
                             on_retry: move |()| result.restart(),
                         }
@@ -490,7 +490,7 @@ fn SharedDeckView(
     };
     let facts = DeckFacts {
         cards: display_count,
-        off_size: false,
+        off_size: !zwipe_ui::deck::count_fits_format(deck.format, display_count),
         format: deck.format,
         power_level: deck.power_level,
         zone_names: zone
@@ -511,15 +511,8 @@ fn SharedDeckView(
     let metrics = has_cards(&deck)
         .then(|| DeckMetrics::from_entries_and_command_zone(&deck.entries, &zone_cards));
     let deck_buy = has_cards(&deck).then(|| buy::shared_deck_links(&deck));
-    // The Profile and its panels, as the owner's, with Warnings read only.
+    // The Profile's panels, as the owner's, with Warnings read only.
     let stats = StatsProfile::from(&deck);
-    let info = DeckInfo::of_shared(
-        &deck,
-        metrics.as_ref().map_or_else(
-            || usize::try_from(display_count).unwrap_or(0),
-            |m| m.total_cards,
-        ),
-    );
     // A reader's one action on the deck, Export, in the menu the owner's actions take on their
     // own page.
     let head_menu = rsx! {
@@ -538,7 +531,6 @@ fn SharedDeckView(
     rsx! {
         DeckPageBody {
             loaded: true,
-            info: Some(info),
             name: Some(deck.name.clone()),
             byline: deck.owner.clone(),
             head_menu,

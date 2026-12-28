@@ -14,8 +14,8 @@
 
 use components::hint::ContentHintDialog;
 use components::list_end::{ListEnd, NextPageOnEnd};
-use components::results_place::{self, KeptPlace, use_results_scroll, use_submits};
-use components::{CardResultsGrid, CardResultsGridGhost, LoadFailed, focus_card_search};
+use components::results_place::{self, KeptPlace, use_grid_place, use_submits};
+use components::{CardResultsGrid, CardResultsGridGhost, ScreenLoadFailed, focus_card_search};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use dioxus_primitives::toast::{Toasts, use_toast};
@@ -179,8 +179,8 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
 
     // Back from a card finds the results it kept, every page loaded, scrolled where they were;
     // anything else looks the text up.
-    let mut scroll = use_signal(|| 0.0_f64);
-    use_results_scroll(Callback::new(move |y: f64| scroll.set(y)));
+    let scroll = use_signal(|| 0.0_f64);
+    use_grid_place(scroll, swiping);
     use_effect(use_reactive!(|q| {
         let signed_in = driver
             .session
@@ -257,7 +257,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
         window: state.window().to_vec(),
         can_back_one: state.can_back_one(),
         message: state.message().unwrap_or(card_results::NO_MATCH),
-        failed: card_results::MORE_FAILED,
+        failed: state.pile_failed(),
     };
     drop(state);
     let model = driver.model;
@@ -330,7 +330,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
                 };
                 rsx! {
                     div { class: "screen-content",
-                        LoadFailed { message, on_retry: move |()| dispatch(Action::Retry) }
+                        ScreenLoadFailed { message, on_retry: move |()| dispatch(Action::Retry) }
                     }
                 }
             }

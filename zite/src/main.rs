@@ -146,7 +146,7 @@ pub(crate) struct EscBack(pub(crate) Signal<Option<Callback<()>>>);
 const NOT_FOUND_PATH: &str = "/404/";
 
 /// The path the set page's shell is prerendered at. `functions/sets/[code].js` serves it for every
-/// `/sets/<code>`, naming the set's code in its title; keep the two in step.
+/// `/sets/<code>`, naming the set's code in a shared link's preview; keep the two in step.
 #[cfg(any(feature = "server", test))]
 const SET_SHELL_PATH: &str = "/sets/_shell/";
 
@@ -370,10 +370,12 @@ fn App() -> Element {
 /// the middle of the bar ([`HeaderTitle`](fn@::components::HeaderTitle)) and the page's own
 /// heading leaves the view but stays the page's one `h1` for readers and crawlers. Log in, then the store buttons, leave the bar where the title needs their room;
 /// the drawer holds both in its foot row, beside the theme button, at every folded width.
+/// `title_ghost` draws the title as a bar while the page waits for its name.
 #[component]
 pub fn Nav(
     #[props(default)] back: Option<Callback<()>>,
     #[props(default)] title: Option<String>,
+    #[props(default)] title_ghost: bool,
     #[props(default)] on_hint: Option<Callback<()>>,
 ) -> Element {
     let theme = use_context::<Signal<ThemeConfig>>();
@@ -440,7 +442,7 @@ pub fn Nav(
             // doesn't fit them wraps to a second row, which the bar clips, so Log in leaves first.
             persistent: rsx! {
                 if let Some(title) = title {
-                    ::components::HeaderTitle { title, on_hint, mirrors_page: true }
+                    ::components::HeaderTitle { title, on_hint, mirrors_page: true, ghost: title_ghost }
                 }
                 div { class: "nav-bar-ctas",
                     div { class: "nav-stores",
@@ -637,6 +639,27 @@ mod tests {
             let url = format!("url(/assets/{})", name.to_string_lossy());
             assert!(FONTS_CSS.contains(&url), "FONTS_CSS does not name {url}");
         }
+    }
+
+    #[test]
+    fn the_first_paint_has_the_nav_s_height_folded_and_wide() {
+        let css = include_str!("../assets/style.css");
+        assert_eq!(css.matches("\n    --nav-height: 53px;").count(), 1);
+        assert_eq!(css.matches("\n        --nav-height: 73px;").count(), 1);
+    }
+
+    #[test]
+    fn between_a_phone_and_a_wide_window_a_set_s_cards_share_the_row() {
+        let css = include_str!("../assets/style.css");
+        let rule = css
+            .split("@media (min-width: 600px) and (max-width: 899px) {")
+            .nth(1)
+            .expect("the width's rules");
+        let rule: String = rule.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(
+            rule.starts_with(".zite-card-list .deck-stacks.card-list-results { grid-template-columns: repeat(auto-fill, minmax(12.75rem, 1fr)); }"),
+            "{rule}"
+        );
     }
 
     #[test]

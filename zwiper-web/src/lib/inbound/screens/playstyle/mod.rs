@@ -13,7 +13,7 @@ mod skeleton;
 mod suggestions;
 
 use components::deck_cursor::use_card_list_cursor;
-use components::{HoverStackHost, LoadFailed, use_hover_stack};
+use components::{HoverStackHost, ScreenLoadFailed, use_hover_stack};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::http::contracts::suggestions::HttpStaple;
@@ -102,7 +102,7 @@ pub fn Playstyle() -> Element {
                 if is_loading() {
                     PlaystyleSkeleton {}
                 } else if load_failed() {
-                    LoadFailed { message: PLAY_STYLE_FAILED, on_retry: retry }
+                    ScreenLoadFailed { message: PLAY_STYLE_FAILED, on_retry: retry }
                 } else if cold_start {
                     components::PlaystyleEmpty {
                         on_create: move |()| {

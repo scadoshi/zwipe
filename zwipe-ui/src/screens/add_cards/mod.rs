@@ -27,7 +27,7 @@ use crate::deck_signals::{self, Crossing, DeckFill, Level};
 use crate::filter::AddContext;
 use crate::filter::seeded::Seeded;
 use crate::generation::{Generation, Ticket};
-use crate::hint::one_time::DeckButton;
+use crate::hint::one_time::{DeckButton, SynergyButton};
 use crate::hint::{KeyIcon, Span, icon_key};
 use crate::screens::deck_cards;
 use crate::stack::{
@@ -1956,6 +1956,17 @@ impl State {
             DeckButton::Chart
         } else {
             DeckButton::Count
+        }
+    }
+
+    /// Whether the dock has a Synergy button for the hint to explain. A deck on its way holds the
+    /// button's place, so an open hint keeps its line as the deck lands.
+    #[must_use]
+    pub fn synergy_button(&self) -> SynergyButton {
+        if self.shows_synergy() || (self.source == Source::Search && self.deck_loading()) {
+            SynergyButton::Shown
+        } else {
+            SynergyButton::Absent
         }
     }
 

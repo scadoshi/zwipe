@@ -469,6 +469,27 @@ fn a_filter_s_every_page_in_counts_what_it_leaves_of_the_set() {
 }
 
 #[test]
+fn one_retry_waits_for_the_set_list_it_asked_for() {
+    let now = chrono::Utc::now();
+    let mut state = State::new();
+    let _ = state.update(Action::Open("dsk".to_owned()));
+    let mut catalog = Catalog::default();
+    assert!(catalog.set_catalog.claim(now));
+    catalog.set_catalog.settle(None, now);
+    let failed = state.lookup(&catalog).unwrap();
+    let _ = state.update(failed);
+    assert_eq!(state.status(), Status::Failed);
+
+    let _ = state.update(Action::Retry);
+    assert!(catalog.set_catalog.claim(now), "the Retry's fetch is out");
+    assert_eq!(state.lookup(&catalog), None, "not the last failure");
+    catalog.set_catalog.settle(Some(vec![*dsk(false)]), now);
+    let found = state.lookup(&catalog).unwrap();
+    let _ = state.update(found);
+    assert!(state.set().is_some(), "the first Retry names the set");
+}
+
+#[test]
 fn a_set_page_is_unnamed_only_until_the_catalog_answers() {
     let waiting = || {
         let mut state = State::new();
@@ -494,4 +515,39 @@ fn a_set_page_is_unnamed_only_until_the_catalog_answers() {
     );
     let _ = failed.update(Action::Retry);
     assert!(failed.is_unnamed());
+}
+
+#[test]
+fn swipe_mode_offers_retry_when_its_first_load_fails() {
+    let mut state = State::new();
+    let _ = state.update(Action::Open("dsk".to_owned()));
+    let _ = state.update(Action::CatalogFailed);
+    assert_eq!(state.pile(), Pile::Failed, "the list of sets didn't load");
+    assert_eq!(state.pile_failed(), LOAD_FAILED);
+    assert!(matches!(
+        state.update(Action::Retry)[..],
+        [Effect::EnsureCatalog]
+    ));
+    assert_eq!(state.pile(), Pile::Loading);
+
+    let mut state = State::new();
+    let (ticket, _) = opened(&mut state);
+    let _ = state.update(Action::Failed { ticket });
+    assert_eq!(state.pile(), Pile::Failed, "the set's cards didn't load");
+    assert_eq!(state.pile_failed(), LOAD_FAILED);
+}
+
+#[test]
+fn swipe_mode_says_the_rest_failed_past_the_cards_it_has() {
+    let mut state = State::new();
+    let (ticket, _) = opened(&mut state);
+    let _ = state.update(Action::Loaded {
+        ticket,
+        cards: cards(full_page()),
+    });
+    let [Effect::SearchCards { ticket, .. }] = state.update(Action::LoadMore)[..] else {
+        panic!("next page");
+    };
+    let _ = state.update(Action::Failed { ticket });
+    assert_eq!(state.pile_failed(), MORE_FAILED);
 }

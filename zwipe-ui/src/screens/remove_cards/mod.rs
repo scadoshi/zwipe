@@ -9,8 +9,6 @@ mod tests;
 
 pub mod parked;
 
-use std::mem;
-
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
@@ -140,6 +138,16 @@ impl BoardFilter {
             Self::Deck => board.is_active(),
             Self::Maybeboard => board.is_maybeboard(),
             Self::Sideboard => board.is_sideboard(),
+        }
+    }
+
+    /// The board whose cards show under this pick.
+    #[must_use]
+    pub fn board(self) -> Board {
+        match self {
+            Self::Deck => Board::Deck,
+            Self::Maybeboard => Board::Maybeboard,
+            Self::Sideboard => Board::Sideboard,
         }
     }
 }
@@ -627,11 +635,11 @@ pub struct State {
     owed: bool,
     /// The cards whose removal this visit put on the undo log and no undo has taken back.
     logged: Vec<Uuid>,
-    /// The board each keep in the history was made on, oldest first, so its undo steps back only
-    /// the pile it stepped.
-    kept_on: Vec<BoardFilter>,
-    /// The cards undone from another board's pile and the board each went back to, oldest first,
-    /// until that board is picked and they come up on top.
+    /// The card each keep in the history was of and the board it was made on, oldest first, so
+    /// its undo brings that card back on top of its own pile.
+    kept_on: Vec<(BoardFilter, Uuid)>,
+    /// The cards undone and the board each went back to, oldest first, until they are swiped:
+    /// each time that board is picked they come up on top.
     put_back: Vec<(Board, Uuid)>,
 }
 
@@ -708,14 +716,12 @@ impl State {
                 if self.resume.as_ref().is_some_and(|p| p.filter != filter) {
                     self.resume = None;
                 }
-                // The same filter again deals the same cards: the card on top stays on top.
-                let top = (filter == self.filter)
-                    .then(|| self.stack.current_wrapping().map(|c| c.scryfall_data.id))
-                    .flatten();
-                self.filter = filter;
-                self.rerun();
-                if let Some(id) = top {
-                    self.stack.seek(id);
+                // The same filter again leaves the pile as it is, so cards an undo put on top keep
+                // their order.
+                if filter != self.filter {
+                    self.filter = filter;
+                    self.forget_put_back();
+                    self.rerun();
                 }
                 Vec::new()
             }
@@ -739,9 +745,18 @@ impl State {
                 }
                 Vec::new()
             }
-            Action::Keep => self.keep(),
-            Action::Remove => self.remove(),
-            Action::Move => self.move_board(),
+            Action::Keep => {
+                self.swipe_put_back();
+                self.keep()
+            }
+            Action::Remove => {
+                self.swipe_put_back();
+                self.remove()
+            }
+            Action::Move => {
+                self.swipe_put_back();
+                self.move_board()
+            }
             Action::Undo => self.undo(),
             Action::Taken { ticket, taken } => self.taken(ticket, taken),
             Action::Landed { ticket } => self.landed(ticket),
@@ -749,6 +764,7 @@ impl State {
             Action::Refresh => {
                 self.stack.rewind();
                 self.kept_on.clear();
+                self.forget_put_back();
                 if self.filter.sort() == Some(CardSortKey::Random) {
                     self.rerun();
                 }
@@ -1102,11 +1118,7 @@ impl State {
         let dealt = self.dealt();
         self.stack.replace(dealt);
         if let Some(parked) = self.resume.take() {
-            let keeps = parked
-                .history
-                .iter()
-                .filter(|action| matches!(action, RemoveAction::Keep));
-            self.kept_on = keeps.map(|_| parked.board).collect();
+            self.kept_on.clone_from(&parked.kept);
             parked.resume(&mut self.stack);
         }
     }
@@ -1116,20 +1128,40 @@ impl State {
     /// place, and only drops the card if it held it, since the card is leaving; the card comes up
     /// on top once `board` is picked.
     fn send_back(&mut self, card: &Card, board: Board, from: Direction) -> Option<Effect> {
+        let card_id = card.scryfall_data.id;
+        self.note_put_back(board, card_id);
         if self.board.holds(board) {
             self.stack.insert_current(card.clone());
             return Some(Effect::Enter(from));
         }
-        let card_id = card.scryfall_data.id;
         self.stack.drop_card(card_id);
-        self.put_back.push((board, card_id));
         None
     }
 
-    /// Puts the cards undone onto the picked board from another one on top of its fresh pile, the
-    /// last undone first. A card the pile doesn't hold waits, since its undo may still be out.
+    /// Notes that an undo sent `card_id` back to `board`, as the newest to do so.
+    fn note_put_back(&mut self, board: Board, card_id: Uuid) {
+        self.put_back.retain(|(_, id)| *id != card_id);
+        self.put_back.push((board, card_id));
+    }
+
+    /// The top card is swiped again, so it no longer comes up first when its board is picked.
+    fn swipe_put_back(&mut self) {
+        if let Some(card_id) = self.stack.current_wrapping().map(|c| c.scryfall_data.id) {
+            self.put_back.retain(|(_, id)| *id != card_id);
+        }
+    }
+
+    /// The picked board's pile starts over from its first card, so none of its cards undone
+    /// before come up ahead of it.
+    fn forget_put_back(&mut self) {
+        let picked = self.board;
+        self.put_back.retain(|(board, _)| !picked.holds(*board));
+    }
+
+    /// Puts the cards undone onto the picked board on top of its fresh pile, the last undone
+    /// first. A card the pile doesn't hold waits, since its undo may still be out.
     fn raise_put_back(&mut self) {
-        for (board, card_id) in mem::take(&mut self.put_back) {
+        for (board, card_id) in self.put_back.clone() {
             let mut dealt = self.stack.cards().iter();
             let card = dealt
                 .find(|c| self.board.holds(board) && c.scryfall_data.id == card_id)
@@ -1137,8 +1169,6 @@ impl State {
             if let Some(card) = card {
                 self.stack.drop_card(card_id);
                 self.stack.insert_current(card);
-            } else {
-                self.put_back.push((board, card_id));
             }
         }
     }
@@ -1207,11 +1237,11 @@ impl State {
 
     /// Keeps the top card and cycles past it.
     fn keep(&mut self) -> Vec<Effect> {
-        if self.stack.current_wrapping().is_none() {
+        let Some(card) = self.stack.current_wrapping() else {
             return Vec::new();
-        }
+        };
+        self.kept_on.push((self.board, card.scryfall_data.id));
         self.stack.record(RemoveAction::Keep);
-        self.kept_on.push(self.board);
         self.stack.advance_wrapping();
         vec![Effect::Confirm(Toast::quick(ToastKind::Info, KEPT))]
     }
@@ -1340,7 +1370,7 @@ impl State {
         effects
     }
 
-    /// Undoes the newest swipe. A keep steps back at once; a remove or a move first asks the client for its undo log entry.
+    /// Undoes the newest swipe. A keep's card is back on top at once; a remove or a move first asks the client for its undo log entry.
     fn undo(&mut self) -> Vec<Effect> {
         let Some(deck_id) = self.deck_id else {
             return Vec::new();
@@ -1384,13 +1414,19 @@ impl State {
         let claim = match &action {
             RemoveAction::Keep => {
                 let undid = Effect::Confirm(Toast::quick(ToastKind::Info, UNDID_KEEP));
-                if self.kept_on.pop().is_some_and(|board| board != self.board) {
-                    return vec![undid];
-                }
-                if !self.stack.retreat_wrapping() {
-                    return Vec::new();
-                }
-                return vec![Effect::Enter(action.exited()), undid];
+                return match self.kept_on.pop() {
+                    Some((board, card_id)) if board != self.board => {
+                        self.note_put_back(board.board(), card_id);
+                        vec![undid]
+                    }
+                    // The filter may hide the card by now: the pile stays as it is.
+                    Some((_, card_id)) if !self.stack.seek(card_id) => vec![undid],
+                    Some((board, card_id)) => {
+                        self.note_put_back(board.board(), card_id);
+                        vec![Effect::Enter(action.exited()), undid]
+                    }
+                    None => Vec::new(),
+                };
             }
             RemoveAction::Remove { card, .. } => UndoClaim::Removed {
                 card_id: card.scryfall_data.id,
@@ -1849,9 +1885,10 @@ impl State {
     /// still waiting for the deck stays as it was.
     #[must_use]
     pub fn parked(&self) -> Option<parked::ParkedRemove> {
-        self.resume
-            .clone()
-            .or_else(|| parked::ParkedRemove::of(&self.stack, self.board, &self.filter))
+        self.resume.clone().or_else(|| {
+            let place = parked::ParkedRemove::of(&self.stack, self.board, &self.filter)?;
+            Some(place.with_kept(&self.kept_on))
+        })
     }
 
     /// The deck and oracle id of the card an undo just brought back from `side`, when it came

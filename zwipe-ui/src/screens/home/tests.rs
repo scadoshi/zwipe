@@ -182,6 +182,26 @@ fn december(day: u32) -> NaiveDate {
     NaiveDate::from_ymd_opt(2026, 12, day).unwrap()
 }
 
+#[test]
+fn whether_the_week_had_a_swipe_is_kept_once_it_arrives() {
+    for (week, swiped) in [
+        (Vec::new(), false),
+        // Last Wednesday's.
+        (vec![outcome_day(9, [1, 0, 0, 0])], false),
+        (vec![outcome_day(14, [0, 1, 0, 0])], true),
+    ] {
+        let (mut state, effects) = load(cold());
+        assert_eq!(state.kept_week(), None, "not here yet");
+        let _ = state.update(Action::HomeLoaded {
+            ticket: ticket_of(&effects, home_ticket),
+            home: home_reply(week),
+        });
+        let kept = state.kept_week().expect("the week is here");
+        assert_eq!(kept.swiped_by(december(16)), swiped);
+        assert!(!kept.swiped_by(december(21)), "the next week's Monday");
+    }
+}
+
 /// One day's outcomes as the server sends them.
 fn outcome_day(day: u32, [added, skipped, maybed, removed]: [u64; 4]) -> HttpOutcomeDay {
     HttpOutcomeDay {
@@ -389,7 +409,7 @@ fn signed_out_home_asks_only_for_what_needs_no_session() {
 }
 
 #[test]
-fn you_settles_on_zeros_when_its_counts_fail() {
+fn your_figures_are_zeros_behind_the_failure_until_they_load() {
     let (mut state, effects) = load(cold());
     let ticket = ticket_of(&effects, my_counts_ticket);
     let _ = state.update(Action::MyCountsFailed { ticket });
@@ -2015,6 +2035,25 @@ fn a_failed_home_fetch_deals_the_hand_without_its_two_cards() {
 }
 
 #[test]
+fn retrying_a_failed_week_fetches_it_again_and_draws_it() {
+    let (mut state, effects) = load(cold());
+    let _ = state.update(Action::HomeFailed {
+        ticket: ticket_of(&effects, home_ticket),
+    });
+    assert_eq!(state.week(december(16)), WeekView::Failed);
+    let retry = state.update(Action::RetryWeek);
+    let [Effect::FetchHome(ticket)] = retry.as_slice() else {
+        panic!("retry: {retry:?}");
+    };
+    assert_eq!(state.week(december(16)), WeekView::Loading);
+    let _ = state.update(Action::HomeLoaded {
+        ticket: *ticket,
+        home: home_reply(vec![outcome_day(14, [1, 2, 3, 4])]),
+    });
+    assert!(matches!(state.week(december(16)), WeekView::Loaded(_)));
+}
+
+#[test]
 fn a_failed_home_refetch_keeps_what_is_held() {
     let (mut state, effects) = load(cold());
     let _ = state.update(Action::HomeLoaded {
@@ -2341,5 +2380,570 @@ fn the_summary_weighs_the_week_against_the_same_days_last_week() {
     assert_eq!(
         midweek().summary(),
         "19 swipes, 14 more than this time last week"
+    );
+}
+
+fn play_style_ticket(e: &Effect) -> Option<Ticket> {
+    if let Effect::FetchPlayStyle(ticket) = e {
+        Some(*ticket)
+    } else {
+        None
+    }
+}
+
+/// Answers a load's playstyle, decks and own counts, the replies the sections wait on, the counts last.
+fn answer(
+    state: &mut State,
+    effects: &[Effect],
+    play_style: HttpPlayStyleSummary,
+    decks: Vec<DeckProfile>,
+    mine: Figures,
+) {
+    let remembered_new = state.sections().none();
+    let play = ticket_of(effects, play_style_ticket);
+    let _ = state.update(Action::PlayStyleLoaded {
+        ticket: play,
+        summary: play_style,
+    });
+    let _ = state.update(Action::DecksLoaded {
+        ticket: ticket_of(effects, decks_ticket),
+        decks,
+    });
+    assert!(
+        remembered_new || state.sections().activity != Presence::Nothing,
+        "not new until the counts say so"
+    );
+    let _ = state.update(Action::MyCountsLoaded {
+        ticket: ticket_of(effects, my_counts_ticket),
+        figures: mine,
+    });
+}
+
+const NOTHING: Sections = Sections {
+    activity: Presence::Nothing,
+    play_style: Presence::Nothing,
+};
+
+#[test]
+fn a_new_accounts_home_leaves_the_counts_the_week_and_playstyle_out() {
+    let (mut state, effects) = load(cold());
+    assert!(state.sections().waiting(), "nothing is known yet");
+    answer(
+        &mut state,
+        &effects,
+        summary(0, [0; 5], 0),
+        Vec::new(),
+        Figures::ZERO,
+    );
+    assert_eq!(state.sections(), NOTHING);
+    assert!(state.sections().none());
+    assert_eq!(
+        state.kept_sections(),
+        Some(KeptSections::None),
+        "the next Home opens on the hand at once"
+    );
+}
+
+#[test]
+fn a_quiet_week_keeps_the_counts_and_this_week() {
+    let (mut state, effects) = load(cold());
+    answer(
+        &mut state,
+        &effects,
+        summary(0, [0; 5], 0),
+        Vec::new(),
+        figures(2),
+    );
+    let _ = state.update(Action::HomeLoaded {
+        ticket: ticket_of(&effects, home_ticket),
+        home: home_reply(Vec::new()),
+    });
+    assert_eq!(
+        state.sections(),
+        Sections {
+            activity: Presence::Something,
+            play_style: Presence::Nothing,
+        }
+    );
+    assert_eq!(state.kept_sections(), Some(KeptSections::Activity));
+}
+
+#[test]
+fn a_deck_shows_the_sections_before_the_counts_answer() {
+    let (mut state, effects) = load(cold());
+    let _ = state.update(Action::DecksLoaded {
+        ticket: ticket_of(&effects, decks_ticket),
+        decks: vec![deck("Elves", 5, None)],
+    });
+    assert_eq!(state.sections().activity, Presence::Something);
+}
+
+#[test]
+fn a_failed_load_is_not_an_empty_one() {
+    let (mut state, effects) = load(cold());
+    let _ = state.update(Action::MyCountsFailed {
+        ticket: ticket_of(&effects, my_counts_ticket),
+    });
+    let play = ticket_of(&effects, play_style_ticket);
+    let _ = state.update(Action::PlayStyleFailed { ticket: play });
+    assert_eq!(state.sections(), Sections::default());
+    assert_eq!(state.kept_sections(), None, "a failure proves nothing");
+    let _ = state.update(Action::RetryPlayStyle);
+    assert_eq!(
+        state.sections().play_style,
+        Presence::Something,
+        "the bar stays while its Retry is out"
+    );
+}
+
+#[test]
+fn zeros_from_an_earlier_visit_wait_for_this_one() {
+    let earlier = || Cached {
+        mine: Some(CachedFigures {
+            figures: Figures::ZERO,
+            age: Age::Fresh,
+        }),
+        play_style: Some(summary(0, [0; 5], 0)),
+        decks: Some(Vec::new()),
+        ..cold()
+    };
+    let (mut state, effects) = load(earlier());
+    assert!(
+        state.sections().waiting(),
+        "a first deck or swipe since then would bring the sections back"
+    );
+    answer(
+        &mut state,
+        &effects,
+        summary(1, [1, 0, 0, 0, 0], 0),
+        vec![deck("Elves", 5, None)],
+        figures(1),
+    );
+    assert_eq!(state.sections(), Sections::default());
+    let (mut state, effects) = load(earlier());
+    answer(
+        &mut state,
+        &effects,
+        summary(0, [0; 5], 0),
+        Vec::new(),
+        Figures::ZERO,
+    );
+    assert_eq!(state.sections(), NOTHING);
+}
+
+#[test]
+fn a_remembered_home_draws_its_sections_from_the_first_paint() {
+    let (mut state, effects) = load(Cached {
+        sections: Some(KeptSections::All),
+        ..cold()
+    });
+    assert_eq!(state.sections(), Sections::default());
+    answer(
+        &mut state,
+        &effects,
+        summary(0, [0; 5], 0),
+        Vec::new(),
+        figures(3),
+    );
+    assert_eq!(
+        state.sections(),
+        Sections::default(),
+        "nothing leaves mid-visit"
+    );
+    assert_eq!(state.kept_sections(), Some(KeptSections::Activity));
+}
+
+#[test]
+fn a_remembered_home_without_colors_draws_the_rest_from_the_first_paint() {
+    for active in [false, true] {
+        let (mut state, effects) = load(Cached {
+            sections: Some(KeptSections::Activity),
+            active,
+            ..cold()
+        });
+        let no_colors = Sections {
+            activity: Presence::Something,
+            play_style: Presence::Nothing,
+        };
+        assert_eq!(state.sections(), no_colors, "active {active}");
+        assert!(!state.sections().waiting(), "active {active}");
+        answer(
+            &mut state,
+            &effects,
+            summary(1, [3, 0, 0, 0, 0], 3),
+            Vec::new(),
+            figures(3),
+        );
+        assert_eq!(
+            state.sections(),
+            Sections::default(),
+            "the first colors show once they answer, active {active}"
+        );
+    }
+}
+
+#[test]
+fn a_remembered_new_account_opens_on_the_hand_with_nothing_to_wait_for() {
+    let remembered = || Cached {
+        sections: Some(KeptSections::None),
+        ..cold()
+    };
+    let (mut state, effects) = load(remembered());
+    assert_eq!(state.sections(), NOTHING, "the hand has its place at once");
+    assert_eq!(state.kept_sections(), None, "nothing has answered yet");
+    answer(
+        &mut state,
+        &effects,
+        summary(0, [0; 5], 0),
+        Vec::new(),
+        Figures::ZERO,
+    );
+    assert_eq!(state.sections(), NOTHING);
+
+    let (mut state, effects) = load(remembered());
+    answer(
+        &mut state,
+        &effects,
+        summary(0, [0; 5], 0),
+        Vec::new(),
+        figures(3),
+    );
+    assert_eq!(
+        state.sections().activity,
+        Presence::Something,
+        "activity from another device shows once it answers"
+    );
+    assert_eq!(state.kept_sections(), Some(KeptSections::Activity));
+
+    let (state, _) = load(Cached {
+        active: true,
+        ..remembered()
+    });
+    assert_eq!(state.sections().activity, Presence::Something);
+    assert!(
+        state.sections().waiting(),
+        "a swipe since then makes the memory old"
+    );
+}
+
+#[test]
+fn a_new_accounts_loading_hand_holds_the_places_its_dealt_hand_takes() {
+    let (mut state, effects) = load(cold());
+    assert_eq!(state.hand(), Hand::Loading, "not known to be new yet");
+    answer(
+        &mut state,
+        &effects,
+        summary(0, [0; 5], 0),
+        Vec::new(),
+        Figures::ZERO,
+    );
+    assert_eq!(state.sections(), NOTHING);
+    let everyones = vec![FEATURED_SHORT.len(), SET_SHORT.len()];
+    assert_eq!(state.hand(), Hand::Remembered(everyones.clone()));
+    let _ = state.update(Action::MaybeboardLoaded {
+        ticket: ticket_of(&effects, maybe_ticket),
+        card: Some(Box::new(card("Krenko, Mob Boss"))),
+    });
+    let mut with_maybeboard = vec![MAYBEBOARD.len()];
+    with_maybeboard.extend(everyones);
+    assert_eq!(state.hand(), Hand::Remembered(with_maybeboard));
+
+    let (state, _) = load(Cached {
+        sections: Some(KeptSections::None),
+        places: Some(vec![8]),
+        ..cold()
+    });
+    assert_eq!(
+        state.hand(),
+        Hand::Remembered(vec![8]),
+        "a hand remembered says more"
+    );
+}
+
+#[test]
+fn signed_out_and_everybodys_counts_keep_the_sections() {
+    let (state, _) = load(Cached {
+        user: None,
+        ..cold()
+    });
+    assert_eq!(state.sections(), Sections::default());
+    let (mut state, _) = load(Cached {
+        scope: Scope::Everybody,
+        ..cold()
+    });
+    assert_eq!(state.sections().activity, Presence::Something);
+    let _ = state.update(Action::PickScope {
+        scope: Scope::OnlyMe,
+        mine_fresh: false,
+        everybody_fresh: true,
+    });
+    assert_eq!(
+        state.sections().activity,
+        Presence::Something,
+        "the pair just pressed stays"
+    );
+}
+
+#[test]
+fn kept_sections_read_back_for_their_user_only() {
+    let user = Uuid::from_u128(7);
+    for kept in [
+        KeptSections::All,
+        KeptSections::Activity,
+        KeptSections::None,
+    ] {
+        let line = kept.line(user);
+        assert_eq!(KeptSections::from_line(&line, user), Some(kept));
+        assert_eq!(KeptSections::from_line(&line, Uuid::from_u128(8)), None);
+    }
+    for line in ["", "???", &format!("{user}|"), &format!("{user}|some")] {
+        assert_eq!(KeptSections::from_line(line, user), None, "{line}");
+    }
+}
+
+/// Recent decks loads as many rows as it last stood, three at most, and the next Home is told how many it stands now.
+#[test]
+fn recent_decks_loads_as_many_rows_as_it_last_stood() {
+    let (state, _) = load(cold());
+    assert_eq!(state.deck_ghosts(), LATEST_DECKS, "a first open");
+    assert_eq!(state.kept_deck_rows(), None, "nothing to count yet");
+    for held in 0..=5 {
+        let rows = held.min(LATEST_DECKS);
+        let (mut state, effects) = load(Cached {
+            deck_rows: Some(rows),
+            ..cold()
+        });
+        assert_eq!(state.deck_ghosts(), rows);
+        let _ = state.update(Action::DecksLoaded {
+            ticket: ticket_of(&effects, decks_ticket),
+            decks: (0..held).map(|_| deck("Elves", 5, None)).collect(),
+        });
+        assert_eq!(state.kept_deck_rows(), Some(rows), "{held} decks");
+    }
+}
+
+#[test]
+fn kept_deck_rows_read_back_for_their_user_only() {
+    let user = Uuid::from_u128(7);
+    for rows in 0..=LATEST_DECKS {
+        let line = deck_rows_line(user, rows);
+        assert_eq!(deck_rows_from_line(&line, user), Some(rows));
+        assert_eq!(deck_rows_from_line(&line, Uuid::from_u128(8)), None);
+    }
+    for line in [
+        "",
+        "???",
+        &format!("{user}|"),
+        &format!("{user}|4"),
+        &format!("{user}|-1"),
+    ] {
+        assert_eq!(deck_rows_from_line(line, user), None, "{line}");
+    }
+}
+
+#[test]
+fn a_swipe_the_server_has_not_counted_yet_brings_the_counts_back() {
+    let (mut state, effects) = load(Cached {
+        active: true,
+        ..cold()
+    });
+    assert_eq!(state.sections().activity, Presence::Something);
+    answer(
+        &mut state,
+        &effects,
+        summary(0, [0; 5], 0),
+        Vec::new(),
+        Figures::ZERO,
+    );
+    assert_eq!(state.sections().activity, Presence::Something);
+    assert_eq!(
+        state.kept_sections(),
+        None,
+        "not remembered until it is counted"
+    );
+}
+
+#[test]
+fn refused_counts_say_so_with_retry_and_a_retry_loads_them() {
+    let (mut state, effects) = load(cold());
+    assert_eq!(state.counts_failed(), None, "they are still loading");
+    let _ = state.update(Action::MyCountsFailed {
+        ticket: ticket_of(&effects, my_counts_ticket),
+    });
+    assert_eq!(state.counts_failed(), Some(MY_COUNTS_FAILED));
+    let again = state.update(Action::RetryCounts);
+    assert_eq!(state.counts_failed(), None, "the Retry is out");
+    assert_eq!(state.figures(), Figures::default(), "a ghost, not zeros");
+    let _ = state.update(Action::MyCountsLoaded {
+        ticket: ticket_of(&again, my_counts_ticket),
+        figures: figures(4),
+    });
+    assert_eq!(state.counts_failed(), None);
+    assert_eq!(state.figures(), figures(4));
+}
+
+#[test]
+fn counts_held_stay_when_a_refresh_is_refused() {
+    let (mut state, effects) = load(Cached {
+        mine: Some(held(4, Age::Stale)),
+        ..cold()
+    });
+    let _ = state.update(Action::MyCountsFailed {
+        ticket: ticket_of(&effects, my_counts_ticket),
+    });
+    assert_eq!(state.counts_failed(), None);
+    assert_eq!(state.figures(), figures(4));
+}
+
+#[test]
+fn everybodys_refused_counts_say_so_instead_of_loading_for_good() {
+    let (mut state, effects) = load(Cached {
+        scope: Scope::Everybody,
+        ..cold()
+    });
+    let _ = state.update(Action::CountsFailed {
+        ticket: ticket_of(&effects, counts_ticket),
+    });
+    assert_eq!(state.counts_failed(), Some(COUNTS_FAILED));
+    let again = state.update(Action::RetryCounts);
+    let _ = state.update(Action::CountsLoaded {
+        ticket: ticket_of(&again, counts_ticket),
+        figures: figures(9),
+    });
+    assert_eq!(state.counts_failed(), None);
+    assert_eq!(state.figures(), figures(9));
+}
+
+#[test]
+fn a_new_account_with_refused_counts_keeps_the_failure_on_the_page_through_a_retry() {
+    let (mut state, effects) = load(Cached {
+        sections: Some(KeptSections::None),
+        ..cold()
+    });
+    let _ = state.update(Action::PlayStyleLoaded {
+        ticket: ticket_of(&effects, play_style_ticket),
+        summary: summary(0, [0; 5], 0),
+    });
+    let _ = state.update(Action::DecksLoaded {
+        ticket: ticket_of(&effects, decks_ticket),
+        decks: Vec::new(),
+    });
+    let _ = state.update(Action::MyCountsFailed {
+        ticket: ticket_of(&effects, my_counts_ticket),
+    });
+    assert_eq!(state.sections().activity, Presence::Something);
+    assert_eq!(state.counts_failed(), Some(MY_COUNTS_FAILED));
+    assert_eq!(state.kept_sections(), None, "a failure proves nothing");
+    let again = state.update(Action::RetryCounts);
+    assert_eq!(state.sections().activity, Presence::Something);
+    let _ = state.update(Action::MyCountsLoaded {
+        ticket: ticket_of(&again, my_counts_ticket),
+        figures: Figures::ZERO,
+    });
+    assert_eq!(
+        state.sections(),
+        NOTHING,
+        "zeros from the server are a new account's"
+    );
+}
+
+/// With no deck and nothing remembered, the hand holds two cards or up to four, which stand at
+/// different heights, so the page waits for the two that vary.
+#[test]
+fn a_first_open_with_no_deck_waits_for_the_commander_cards_to_place_the_hand() {
+    for active in [false, true] {
+        let (mut state, effects) = load(Cached { active, ..cold() });
+        assert!(!state.hand_unplaced(), "the sections hold the page so far");
+        answer(
+            &mut state,
+            &effects,
+            summary(0, [0; 5], 0),
+            Vec::new(),
+            Figures::ZERO,
+        );
+        assert!(state.hand_unplaced(), "active {active}");
+        let _ = state.update(Action::MaybeboardLoaded {
+            ticket: ticket_of(&effects, maybe_ticket),
+            card: Some(Box::new(card("Krenko, Mob Boss"))),
+        });
+        assert!(state.hand_unplaced(), "the suggested card is still out");
+        let _ = state.update(Action::SuggestedLoaded {
+            ticket: ticket_of(&effects, suggested_ticket),
+            card: None,
+        });
+        assert!(!state.hand_unplaced());
+        assert_eq!(
+            state.hand(),
+            Hand::Remembered(vec![
+                MAYBEBOARD.len(),
+                FEATURED_SHORT.len(),
+                SET_SHORT.len()
+            ]),
+            "active {active}"
+        );
+    }
+}
+
+#[test]
+fn a_hand_never_holds_the_page_back_once_a_visit_is_remembered_or_there_is_a_deck() {
+    let no_deck = || summary(0, [0; 5], 0);
+    let remembered = vec![
+        Cached {
+            places: Some(vec![8, 3]),
+            ..cold()
+        },
+        Cached {
+            sections: Some(KeptSections::None),
+            ..cold()
+        },
+        Cached {
+            sections: Some(KeptSections::Activity),
+            ..cold()
+        },
+        Cached {
+            sections: Some(KeptSections::All),
+            ..cold()
+        },
+    ];
+    for cached in remembered {
+        let (mut state, effects) = load(cached.clone());
+        answer(&mut state, &effects, no_deck(), Vec::new(), Figures::ZERO);
+        assert!(!state.hand_unplaced(), "{cached:?}");
+    }
+    let (mut state, effects) = load(cold());
+    answer(
+        &mut state,
+        &effects,
+        summary(1, [4; 5], 0),
+        vec![deck("Elves", 5, None)],
+        Figures::ZERO,
+    );
+    assert!(!state.hand_unplaced(), "a deck fills the hand");
+}
+
+#[test]
+fn a_deck_list_read_elsewhere_stands_in_for_a_failed_load() {
+    let (mut state, effects) = load(cold());
+    let _ = state.update(Action::DecksFailed {
+        ticket: ticket_of(&effects, decks_ticket),
+    });
+    assert_eq!(state.recent_decks(), RecentDecks::Failed);
+    let _ = state.update(Action::DecksListed {
+        decks: vec![deck("Elves", 5, None)],
+    });
+    assert!(
+        matches!(state.recent_decks(), RecentDecks::Loaded(rows) if rows.len() == 1),
+        "the list another place loaded"
+    );
+
+    let (mut state, effects) = load(cold());
+    let _ = state.update(Action::DecksLoaded {
+        ticket: ticket_of(&effects, decks_ticket),
+        decks: vec![deck("Elves", 5, None)],
+    });
+    let _ = state.update(Action::DecksListed { decks: Vec::new() });
+    assert!(
+        matches!(state.recent_decks(), RecentDecks::Loaded(_)),
+        "Home's own load stays"
     );
 }

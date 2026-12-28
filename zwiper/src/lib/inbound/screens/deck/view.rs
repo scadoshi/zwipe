@@ -9,7 +9,7 @@ use ::components::screen_return::{ScreenReturns, use_screen_returns};
 use components::icons::EditIcon;
 use components::{
     DeckFacts, DeckFold, DeckHead, DeckMoreActions, DeckStats, DeckTargetsDrawer, DeckViewSwitch,
-    HeldConfirmDialog, LoadFailed, MoreMenu, ProfileRows, ScreenHint, ScreenTitle, StoreDialog,
+    HeldConfirmDialog, MoreMenu, ScreenHint, ScreenLoadFailed, ScreenTitle, StoreDialog,
     TOAST_NORMAL, Targets, TargetsSave, ToastOptions, Toasts, use_back_online, use_layer_presence,
     use_overlay_back_action, use_targets_editor, use_toast,
 };
@@ -25,7 +25,6 @@ use zwipe_core::http::contracts::deck::HttpCloneDeck;
 use zwipe_core::http::contracts::deck_card::HttpPatchDeckCard;
 use zwipe_ui::buy;
 use zwipe_ui::deck::command_zone::Slot;
-use zwipe_ui::deck::profile::DeckInfo;
 use zwipe_ui::deck::targets;
 use zwipe_ui::deck::view::{DeckView, StatsProfile};
 use zwipe_ui::generation::Ticket;
@@ -58,6 +57,33 @@ use crate::inbound::router::Router;
 use crate::inbound::screens::deck::card::view::View as CardsScreen;
 use crate::inbound::screens::oracle_tag_examples::OracleTagExamples;
 use crate::outbound::clipboard;
+
+/// Whether the page says a failure itself, so it raises no toast.
+type SaidOnPage = fn(&ClientError) -> bool;
+
+/// Which failures of the profile's fetch raise no toast, since the page says them: any but a gone
+/// deck, which leaves for the deck list. A profile already `shown` stays on the page, so a refresh
+/// of it that fails always toasts.
+fn profile_failure_said(shown: bool) -> SaidOnPage {
+    if shown {
+        |_| false
+    } else {
+        |e| !e.is_deck_gone()
+    }
+}
+
+/// [`profile_failure_said`] for the fetch of the deck's cards beside it: the first load leaves
+/// every failure to the profile's, but a gone deck ([`cards_toast_gone`]). When both refreshes
+/// fail their toasts say the same, and the toaster shows one.
+fn cards_failure_said(shown: bool) -> SaidOnPage {
+    if shown { |_| false } else { |_| true }
+}
+
+/// Whether the first load of the deck's cards toasts `e` itself: a gone deck, whose answer leaves
+/// for the deck list and takes the profile's fetch, and its toast, with it.
+fn cards_toast_gone(shown: bool, e: &ClientError) -> bool {
+    !shown && e.is_deck_gone()
+}
 
 /// The deck and commander card the deck view last showed, kept above the router so a return to
 /// the same deck, as from Edit deck, shows its head and chips at once while the refetch is out.
@@ -278,13 +304,8 @@ impl Driver {
     }
 
     fn fetch_profile(self, ticket: Ticket, deck_id: Uuid) {
-        // The page says a load failed. A deck already on it stays there, so a refresh toasts, and
-        // so does a gone deck, which leaves for the deck list.
-        let said = if self.model.peek().profile().is_none() {
-            |e: &ClientError| !e.is_deck_gone()
-        } else {
-            |_: &ClientError| false
-        };
+        let shown = self.model.peek().profile().is_some();
+        let said = profile_failure_said(shown);
         spawn(async move {
             let reply = self
                 .authed
@@ -300,14 +321,20 @@ impl Driver {
     }
 
     fn fetch_deck(self, ticket: Ticket, deck_id: Uuid) {
+        let shown = self.model.peek().deck().is_some();
+        let said = cards_failure_said(shown);
         spawn(async move {
-            // Quiet: the profile fetch beside it reports for the visit.
             let reply = self
                 .authed
-                .try_run_quiet("load_deck", |c, s| async move {
+                .try_run_on_page("load_deck", said, |c, s| async move {
                     c.fetch_deck(deck_id, &s).await
                 })
                 .await;
+            if let Err(e) = &reply
+                && cards_toast_gone(shown, e)
+            {
+                self.authed.toast_error(e);
+            }
             self.settle_deck(ticket, reply, |deck| Action::DeckLoaded {
                 ticket,
                 deck: Box::new(deck),
@@ -505,7 +532,7 @@ pub struct OpenOnCards(pub Signal<Option<Uuid>>);
 pub struct DeckMenu {
     /// Opens a menu item's dialog or drawer.
     pub pick: Callback<MoreItem>,
-    /// Opens the deck's store dialog, the menu's Buy deck.
+    /// Opens the deck's store dialog, the menu's Buy.
     pub buy: Callback<()>,
     /// Whether the deck has store links yet, which it has once it loads with a card.
     pub buy_ready: Memo<bool>,
@@ -630,7 +657,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     let open_on_cards = use_signal(|| None::<Uuid>);
     use_context_provider(|| OpenOnCards(open_on_cards));
     let mut imported = use_signal(|| 0_u32);
-    // The deck's store dialog, from the head's Buy deck.
+    // The deck's store dialog, from the head's Buy.
     let mut deck_buy_open = use_signal(|| false);
     let buy_ready = use_memo(move || driver.model.read().store_links().is_some());
     let ask_buy = use_callback(move |()| deck_buy_open.set(true));
@@ -775,8 +802,6 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     // The head waits for the deck as well as its profile, so its price and warnings chips are
     // there when it first shows and the switch under them never drops a line after.
     let profile = state.profile().filter(|_| !state.deck_loading()).cloned();
-    let commander = state.commander().cloned();
-    let card_count = state.card_count();
     let metrics = state.metrics().cloned();
     let target_bars = profile
         .as_ref()
@@ -850,16 +875,9 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                 div { class: "content-enter",
                                       style: "display: flex; flex-direction: column; gap: var(--panel-gap);",
                                 // Keyed by deck, so the charts' tabs and the draw odds start over on
-                                // another deck. The Profile sits after Draw odds.
+                                // another deck.
                                 components::Remount { id: "{deck_id}",
                                     DeckStats {
-                                        profile: rsx! {
-                                            DeckFold { fold_key: "Profile", title: "Profile", folded,
-                                                div { class: "deck-stat-body",
-                                                    ProfileRows { info: DeckInfo::of_profile(&deck_profile, card_count, commander.map(|c| c.scryfall_data.name)) }
-                                                }
-                                            }
-                                        },
                                         stats: Some(StatsProfile::from(&deck_profile)),
                                         targets: target_bars.clone().map_or(Targets::Loading, Targets::Loaded),
                                         metrics,
@@ -898,7 +916,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                             }
                         },
                         None if failed => rsx! {
-                            LoadFailed { message: deck_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
+                            ScreenLoadFailed { message: deck_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
                         },
                         None => rsx! {
                             div { class: "content-enter",
@@ -909,6 +927,10 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                     switch: rsx! {
                                         components::DeckViewSwitchGhost { shown: DeckView::Profile }
                                     },
+                                    known: components::known_decks::known(
+                                        deck_id,
+                                        session.peek().as_ref().map(|s| s.user.id),
+                                    ),
                                 }
                                 DeckStats {
                                     stats: None,
@@ -918,7 +940,6 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
                                     currency: shown_currency,
                                     folded,
                                     loading: true,
-                                    profile: rsx! { components::DeckProfileGhost { folded: folded.read().contains("Profile") } },
                                 }
                             }
                         }
@@ -1009,6 +1030,44 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_refused_refresh_toasts_over_the_deck_it_leaves_shown() {
+        let refused = ClientError::InternalServerError(String::new());
+        let gone = ClientError::NotFound("deck not found".to_owned());
+        for (fetch, refresh, first) in [
+            (
+                "profile",
+                profile_failure_said(true),
+                profile_failure_said(false),
+            ),
+            ("cards", cards_failure_said(true), cards_failure_said(false)),
+        ] {
+            assert!(!refresh(&refused), "{fetch}: nothing on the page says it");
+            assert!(!refresh(&gone), "{fetch}: the deck list doesn't say it");
+            assert!(first(&refused), "{fetch}: the page says it");
+        }
+        assert!(!profile_failure_said(false)(&gone));
+        assert!(
+            cards_failure_said(false)(&gone),
+            "the profile's toast says it"
+        );
+    }
+
+    #[test]
+    fn a_gone_deck_toasts_whichever_answer_lands_first() {
+        let refused = ClientError::InternalServerError(String::new());
+        let gone = ClientError::NotFound("deck not found".to_owned());
+        for shown in [false, true] {
+            let profile = !profile_failure_said(shown)(&gone);
+            let cards = !cards_failure_said(shown)(&gone) || cards_toast_gone(shown, &gone);
+            assert!(profile && cards, "shown {shown}");
+        }
+        assert!(
+            !cards_toast_gone(false, &refused),
+            "the page says a refused load"
+        );
+    }
 
     #[test]
     fn every_destination_has_the_app_route() {

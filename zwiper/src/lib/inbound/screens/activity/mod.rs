@@ -10,7 +10,8 @@
 pub(crate) mod sections;
 
 use components::{
-    ActivityPassesGhost, ActivityRatesGhost, ActivityTotalsGhost, ActivityYearGhost, LoadFailed,
+    ActivityPassesGhost, ActivityRatesGhost, ActivityTotalsGhost, ActivityYearGhost, MyCounts,
+    ScreenLoadFailed,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -30,7 +31,7 @@ use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::hint_dialog;
 use crate::inbound::components::hint_dialog::OneTimeHintDialog;
-use crate::inbound::components::home_hero::MyCountsPanel;
+use crate::inbound::components::home_hero::{my_figures, use_my_counts};
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::telemetry::vocabulary::{Screen, screen};
 use crate::inbound::screens::deck::card::components::card_row::{
@@ -39,6 +40,7 @@ use crate::inbound::screens::deck::card::components::card_row::{
 use crate::inbound::screens::deck::card::components::image_preview::ImagePreview;
 use crate::inbound::screens::deck::card::components::printing_sheet::PrintingSheet;
 use crate::inbound::screens::oracle_tag_examples::OracleTagExamples;
+use crate::outbound::count_scope_store::CountScope;
 
 /// Activity's model with the handles that perform its effects. Copy, so
 /// every handler and task holds its own.
@@ -129,6 +131,15 @@ pub fn Activity() -> Element {
         hint_open: use_signal(|| false),
     };
     let auth_client = driver.client;
+    // The user's counts, from Home's copy where it has them.
+    let (counts, retry_counts) = use_my_counts(use_signal(|| CountScope::JustMe), Screen::Activity);
+    // The screen's one Retry fetches everything that failed.
+    let retry = move |()| {
+        driver.dispatch(Action::Load);
+        if let Some(retry_counts) = retry_counts {
+            retry_counts.call(());
+        }
+    };
     let mut hint_open = driver.hint_open;
     // Offers the hint and fetches the activity once per mount, while the
     // screen first draws, so the hint opens with the screen.
@@ -183,14 +194,22 @@ pub fn Activity() -> Element {
                 div {
                     class: "flex-col",
                     style: "max-width: 40rem; width: 100%; padding: 0 var(--space-4); gap: var(--panel-gap);",
-                    // The user's lifetime counters head the screen in every
-                    // state, rolling until the activity lands (or fails) so
-                    // they resolve with the rest of the screen.
-                    MyCountsPanel { ready: counts_ready }
+                    // The user's lifetime counters head the screen, rolling
+                    // until the activity lands so they resolve with the rest
+                    // of it; where nothing came at all the failure speaks for
+                    // them too.
+                    if model::shows_counts(status == Status::Failed, counts.is_some()) {
+                        MyCounts {
+                            live: counts.is_some(),
+                            figures: my_figures(counts.as_ref()),
+                            ready: counts_ready,
+                            on_retry: retry_counts,
+                        }
+                    }
                     if status == Status::Loading {
                         ActivitySkeleton {}
                     } else if status == Status::Failed {
-                        LoadFailed { message: model::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Load) }
+                        ScreenLoadFailed { message: model::LOAD_FAILED, on_retry: retry }
                     } else if let Some(message) = message {
                         div { class: "message-empty",
                             span { class: "chip-note", {message} }

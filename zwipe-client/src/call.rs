@@ -81,14 +81,26 @@ impl ZwipeClient {
         .await
     }
 
-    /// Builds and sends `endpoint`'s request, giving up after `timeout`
-    /// when one is set.
+    /// Sends `endpoint`'s request, giving up after `timeout` when one is set.
     pub(crate) async fn send<E: Endpoint>(
         &self,
         endpoint: &E,
         session: Option<&Session>,
         timeout: Option<Duration>,
     ) -> Result<reqwest::Response, ClientError> {
+        let mut request = self.request(endpoint, session)?;
+        if let Some(timeout) = timeout {
+            request = request.timeout(timeout);
+        }
+        send_once_more_if_dropped(request, E::METHOD).await
+    }
+
+    /// Builds `endpoint`'s request.
+    pub(crate) fn request<E: Endpoint>(
+        &self,
+        endpoint: &E,
+        session: Option<&Session>,
+    ) -> Result<reqwest::RequestBuilder, ClientError> {
         let mut url = self.base_url.clone();
         url.set_path(&endpoint.path());
         url.set_query(endpoint.query().as_deref());
@@ -123,10 +135,6 @@ impl ZwipeClient {
             request = request.json(body);
         }
 
-        if let Some(timeout) = timeout {
-            request = request.timeout(timeout);
-        }
-
         // The browser keeps cross-origin cookies out of a fetch unless asked;
         // only the web session endpoints ask, so no other call sends one.
         #[cfg(target_arch = "wasm32")]
@@ -142,7 +150,7 @@ impl ZwipeClient {
         }
 
         info!("{} {}", E::METHOD.as_str(), url);
-        send_once_more_if_dropped(request, E::METHOD).await
+        Ok(request)
     }
 }
 

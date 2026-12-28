@@ -1,16 +1,18 @@
 //! The colors a preview image is drawn in, read from the app's own theme
 //! palettes.
 //!
-//! `assets/share_preview/themes.css` is a copy of orangui's theme sheet (a
-//! test in `components` keeps it identical), so a deck's preview takes the
-//! exact colors its owner sees in the app.
+//! `assets/share_preview/themes.css` holds every theme orangui draws (a test in
+//! `components` keeps those blocks the same) and the ones it has cut that the
+//! server still takes, so a deck's preview takes the exact colors its owner
+//! sees in the app. After `cargo update -p orangui`, copy over the changed
+//! blocks, never the whole sheet.
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use zwipe_core::domain::user::theme::ThemeConfig;
 
-/// orangui's theme sheet.
+/// orangui's theme blocks, and the cut ones the server still takes.
 const THEMES_CSS: &str = include_str!("../../../../../assets/share_preview/themes.css");
 
 /// Every theme block in [`THEMES_CSS`], by its class (`theme-gruvbox-dark`).

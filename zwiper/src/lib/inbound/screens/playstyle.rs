@@ -14,7 +14,7 @@
 
 use components::hint::HintButton;
 use components::{
-    CardRowGhost, ColorBars, LoadFailed, PlainSection, PlainSectionGhost, RoleTable,
+    CardRowGhost, ColorBars, PlainSection, PlainSectionGhost, RoleTable, ScreenLoadFailed,
     StapleColorChips, StapleDecksChip, StapleTypeChips, SummaryRows, TagTable, Toasts, use_toast,
 };
 use dioxus::prelude::*;
@@ -357,7 +357,10 @@ impl Driver {
                     // gate open and telemetry records it.
                     let found = authed
                         .run_quiet("load_deck_profiles", |c, s| async move {
-                            c.fetch_deck_profiles(&s).await
+                            components::known_decks::note(
+                                s.user.id,
+                                c.fetch_deck_profiles(&s).await,
+                            )
                         })
                         .await;
                     if let Some(profiles) = found {
@@ -528,7 +531,7 @@ pub fn Playstyle() -> Element {
                             StaplesGhost {}
                         }
                     } else if status == Status::Failed {
-                        LoadFailed { message: model::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Load) }
+                        ScreenLoadFailed { message: model::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Load) }
                     } else if status == Status::ColdStart {
                         components::PlaystyleEmpty {
                             on_create: move |()| {

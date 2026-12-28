@@ -54,8 +54,8 @@ Routes: web `/decks/new`; app `Router::CreateDeck` at `/deck/create`. Purpose: a
 | deck-new.slot.key | `↑` `↓` and `Enter` in a slot field | Move through the result chips (wrapping) and pick the lit one, else the top one | web | - |
 | deck-new.power | Power level option buttons | Picks the power level; tapping the picked one clears it | both | - |
 | deck-new.power.clear | × on the Power level label row | Clears the power level | both | - |
-| deck-new.deck-tags | Deck tags field | Opens the Deck tags picker; the count shows picks against the cap | both | - |
-| deck-new.oracle-tags | Oracle tags field | Opens the Oracle tags picker | both | - |
+| deck-new.deck-tags | Deck tags field | Opens the Deck tags picker, which says "Couldn't load deck tags" with Retry when its list can't load; the count shows picks against the cap | both | - |
+| deck-new.oracle-tags | Oracle tags field | Opens the Oracle tags picker, which says "Couldn't load Oracle tags" with Retry when its list can't load | both | - |
 | deck-new.tags.remove | × on a picked tag chip in a tag field | Removes that tag | both | - |
 | deck-new.tags.clear | × on a tag field's label row | Clears all of that field's tags | both | - |
 | deck-new.tag-picker.search | Tag picker's Search field | Narrows the tags. Enter adds the top match and keeps the picker open; `/` focuses the field | both | - |
@@ -94,14 +94,14 @@ Routes: web `/decks/:deck_id` with `?view=profile` or `?view=cards` (`/decks/:de
 | id | control | does | where | flag |
 |---|---|---|---|---|
 | deck.hint | `?` beside the deck's name | Opens the deck's hint, which also opens once on a user's first deck | both | - |
-| deck.more | More options button beside the name | Opens the deck's menu: Share deck, Buy deck, then Clone deck, Import cards, Export cards, then Clear skips and Delete deck in the danger color | both | - |
-| deck.more.share | Share deck | Opens the Share dialog; off until the profile loads | both | - |
-| deck.more.buy | Buy deck | Opens the store dialog for the whole deck; off until the store links load | both | - |
-| deck.more.clone | Clone deck | Opens the Clone dialog; off until the profile loads | both | - |
-| deck.more.import | Import cards | Opens the Import drawer | both | - |
-| deck.more.export | Export cards | Opens the Export drawer; off while the deck has no cards | both | - |
+| deck.more | More options button beside the name | Opens the deck's menu: Share, Buy, then Clone, Import, Export, then Clear skips and Delete in the danger color | both | - |
+| deck.more.share | Share | Opens the Share dialog; off until the profile loads | both | - |
+| deck.more.buy | Buy | Opens the store dialog for the whole deck; off until the store links load | both | - |
+| deck.more.clone | Clone | Opens the Clone dialog; off until the profile loads | both | - |
+| deck.more.import | Import | Opens the Import drawer | both | - |
+| deck.more.export | Export | Opens the Export drawer; off while the deck has no cards | both | - |
 | deck.more.clear-skips | Clear skips | Opens the Clear skips dialog | both | - |
-| deck.more.delete | Delete deck | Opens the Delete dialog | both | - |
+| deck.more.delete | Delete | Opens the Delete dialog | both | - |
 | deck.head.facts | Head chips (count toward the format's size, format, power level, command zone, tags, price, warnings) | Read only. The count and warnings chips take the warning color; all follow edits with no reload | both | - |
 | deck.view-switch | Cards and Profile chips under the head | Moves between the Cards layer and the Profile through the route (`?view=profile`) | phone | - |
 | deck.featured | A featured card (commander, MVPs) | Opens its details as the same card in the list does, else its image. On the web it is a keyboard stop: `↑` or `k` from a column's top card reaches it, Enter opens it. Under 1200px they show as a strip under the switch | both | - |
@@ -144,7 +144,7 @@ Routes: web `/decks/:deck_id` with `?view=profile` or `?view=cards` (`/decks/:de
 | deck.dock.layout | The docks | From 1200px two docks: Edit, then Add, Remove, Filter, Undo. Under 1200px and in the app: the Profile shows Edit alone, the Cards layer shows Edit, Add, Remove, Filter, Undo | both | - |
 | deck.layer.back | Back arrow over the Cards layer | Leaves the deck, as the page's own back does | phone | - |
 | deck.layer.hint | `?` in the Cards layer's title | Opens the "Browsing your deck" hint | phone | - |
-| deck.fold | A stat fold's head: Targets, Mana, Distributions, Draw odds, Profile, Budget, Tags, Warnings | Opens or shuts the panel; kept when coming back | both | - |
+| deck.fold | A stat fold's head: Targets, Mana, Distributions, Draw odds, Budget, Tags, Warnings | Opens or shuts the panel; kept when coming back | both | - |
 | deck.targets.edit | The pencil beside Targets, on your own deck | Opens the Card targets drawer over the page; its check saves the changed targets and closes it | both | writes |
 | deck.stats.hint | `?` beside a chart's label (Mana curve, Colors, Mana cost fulfillment, Types, Card roles, Oracle tags, Draw odds) | Opens that chart's hint | both | - |
 | deck.stats.role | A role chip in the Card roles chart | Opens that role's Oracle tags under its row, one role at a time | both | - |
@@ -219,8 +219,8 @@ Routes: web `/:owner/deck/:slug/:token` with `?view=profile` or `?view=cards`; n
 | id | control | does | where | flag |
 |---|---|---|---|---|
 | shared-deck.hint | `?` beside the name | Opens the shared deck's hint | web | - |
-| shared-deck.more | More options button | Opens a menu with Export cards alone | web | - |
-| shared-deck.more.export | Export cards | Opens the Export drawer (same controls as `deck.export.*`); off while the deck has no cards | web | - |
+| shared-deck.more | More options button | Opens a menu with Export alone | web | - |
+| shared-deck.more.export | Export | Opens the Export drawer (same controls as `deck.export.*`); off while the deck has no cards | web | - |
 | shared-deck.head | Head chips with "by owner" | Read only, as `deck.head.facts` | web | - |
 | shared-deck.dead-end.back | Back arrow on the dead end | Goes to the screen before, or Home | web | - |
 | shared-deck.error.retry | Retry | Loads the deck again | web | - |
@@ -252,8 +252,8 @@ Routes: web `/commanders` (`/maybeboard` redirects here); app `Router::Commander
 
 | id | control | does | where | flag |
 |---|---|---|---|---|
-| commanders.hint | `?` in the title | Opens the Commanders hint, which also opens once on its own | both | - |
-| commanders.maybeboard.swipe | Swipe button on the Maybeboard head | Opens Swipe select over commanders not yet saved; a right swipe starts Create deck with the card | both | - |
+| commanders.hint | `?` in the title, not shown under 360px | Opens the Commanders hint, which also opens once on its own | both | - |
+| commanders.swipe | Swipe after the title's `?` | Opens Swipe select over the suggestions, starting from the screen's filter; a right swipe starts Create deck with the card | both | - |
 | commanders.maybeboard.more | More options button on the Maybeboard head | Opens a menu with Clear maybeboard, off while the list is empty | both | - |
 | commanders.maybeboard.clear | Clear maybeboard (Clear maybeboard? dialog) | Off for a short countdown, then empties the maybeboard ("Maybeboard cleared"); Cancel closes | both | writes, destructive |
 | commanders.maybeboard.quick-add | Quick add field | Searches commanders by name after a pause; the results drop down as chips | both | - |
@@ -268,7 +268,6 @@ Routes: web `/commanders` (`/maybeboard` redirects here); app `Router::Commander
 | commanders.maybeboard.row.remove | Remove (open row) | Takes it off the maybeboard ("Removed") | both | writes |
 | commanders.maybeboard.more-rows | Show more under the list | Shows ten more saved commanders | both | - |
 | commanders.suggested.hint | `?` on the Suggested head | Opens the suggestion list's hint | both | - |
-| commanders.suggested.swipe | Swipe button on the Suggested head | Opens Swipe select over the suggestions, starting from the screen's filter; a right swipe starts Create deck with the card | both | - |
 | commanders.suggested.more | More options button on the Suggested head | Opens a menu with Clear skips | both | - |
 | commanders.suggested.clear-skips | Clear skips (Clear skips? dialog) | Brings back every commander skipped for a week ("Skips cleared"); can't be undone. Cancel closes | both | writes, destructive |
 | commanders.suggested.art | Show: Art chip | Shows or hides the Suggested rows' art | both | - |
@@ -290,6 +289,7 @@ Routes: web `/commanders` (`/maybeboard` redirects here); app `Router::Commander
 | commanders.swipe.undo | Swipe down, Undo button, `↓`, `j`, `u`, `Ctrl+Z` | Brings back the last card ("Undid skip", "Removed from maybeboard", "Nothing to undo") | both | writes |
 | commanders.swipe.filter | Filter in Swipe select's dock, `f`, `/` | Opens the pile's filter, `/` at its Name field | both | - |
 | commanders.swipe.filter-reset | `x` left of Filter in the dock (Reset filter) | Clears the pile's filter and deals it again; shows only while a filter is on | both | - |
+| commanders.swipe.suggested | Suggested (bolt) in Swipe select's dock over the suggestions, `s` | Lit by default. Off, the same filter deals the most popular first. A toast says once when the suggestions run out | both | - |
 | commanders.swipe.refresh | Refresh in Swipe select's dock, `r` | Deals the pile again ("Stack refreshed") | both | - |
 | commanders.swipe.card | `p`, `Shift+P`, `d`, `i`, `v` and the details button | Printings, Send to, details, image and flip for the top card | both | - |
 | commanders.swipe.close | Back arrow, `Esc` | Closes Swipe select and stays on the screen; reopening keeps the place | both | - |

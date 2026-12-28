@@ -1791,6 +1791,97 @@ fn cards_undone_from_another_board_are_on_top_of_their_own() {
     }
 }
 
+/// Two cards swiped and undone on their own board are still on top of it after a look at another
+/// board, and after a second look, until they are swiped again.
+#[test]
+fn cards_undone_on_their_own_board_stay_on_top_after_a_look_at_another() {
+    for (from, on) in BoardFilter::ALL
+        .into_iter()
+        .flat_map(|from| BoardFilter::ALL.map(|on| (from, on)))
+        .filter(|(from, on)| from != on)
+    {
+        for swipe in [Action::Remove, Action::Move, Action::Keep] {
+            let case = format!("{swipe:?} on {from:?}, a look at {on:?}");
+            let mut state = loaded(boards_deck());
+            let _ = state.update(Action::PickBoard(from));
+            let own = names(&state);
+            let _ = state.update(Action::Keep);
+            if swipe == Action::Keep {
+                let _ = state.update(Action::Keep);
+                let _ = state.update(Action::Undo);
+            } else {
+                let id = state.current().unwrap().scryfall_data.id;
+                let row = state.entry(id).unwrap().deck_card.clone();
+                let logged = swipe_and_land(&mut state, swipe);
+                let effects = undo_with(&mut state, Some(logged));
+                land_undo(&mut state, &effects, &row);
+            }
+            assert_eq!(top(&state).as_ref(), own.get(1), "{case}: undone");
+            for look in 1..=2 {
+                let _ = state.update(Action::PickBoard(on));
+                let _ = state.update(Action::PickBoard(from));
+                assert_eq!(top(&state).as_ref(), own.get(1), "{case}: look {look}");
+                let mut dealt = names(&state);
+                dealt.sort();
+                assert_eq!(dealt, own, "{case}: dealt once each");
+            }
+            let _ = state.update(Action::Keep);
+            let _ = state.update(Action::PickBoard(on));
+            let _ = state.update(Action::PickBoard(from));
+            assert_eq!(top(&state).as_ref(), own.first(), "{case}: swiped again");
+        }
+    }
+}
+
+/// Refresh and another filter start the pile over, so a card undone before them is no longer first.
+#[test]
+fn a_pile_started_over_forgets_the_cards_undone_on_it() {
+    let mut filter = CardQueryBuilder::default();
+    filter.set_name_contains("m");
+    for start_over in [Action::Refresh, Action::Filter(filter)] {
+        let mut state = loaded(boards_deck());
+        let _ = state.update(Action::Keep);
+        let _ = state.update(Action::Keep);
+        let _ = state.update(Action::Undo);
+        let _ = state.update(start_over.clone());
+        let _ = state.update(Action::PickBoard(BoardFilter::Sideboard));
+        let _ = state.update(Action::PickBoard(BoardFilter::Deck));
+        assert_eq!(top(&state).as_deref(), Some("m1"), "{start_over:?}");
+    }
+}
+
+/// The app sends the filter again with every board picked. Cards undone from another board keep
+/// their order over it: the last undone on top, the first undone second, removed or moved.
+#[test]
+fn the_same_filter_again_keeps_undone_cards_on_top() {
+    for swipe in [Action::Remove, Action::Move] {
+        let mut state = loaded(boards_deck());
+        let own = names(&state);
+        let mut swiped = Vec::new();
+        for _ in 0..2 {
+            let id = state.current().unwrap().scryfall_data.id;
+            let row = state.entry(id).unwrap().deck_card.clone();
+            swiped.push((swipe_and_land(&mut state, swipe.clone()), row));
+        }
+        let pick = |state: &mut State, board| {
+            let _ = state.update(Action::PickBoard(board));
+            let _ = state.update(Action::Filter(CardQueryBuilder::default()));
+        };
+        pick(&mut state, BoardFilter::Maybeboard);
+        while let Some((logged, row)) = swiped.pop() {
+            let effects = undo_with(&mut state, Some(logged));
+            land_undo(&mut state, &effects, &row);
+        }
+        pick(&mut state, BoardFilter::Deck);
+        let mut dealt = Vec::new();
+        for _ in 0..own.len() {
+            dealt.extend(top(&state));
+            let _ = state.update(Action::Keep);
+        }
+        assert_eq!(dealt, own, "{swipe:?}");
+    }
+}
+
 #[test]
 fn a_board_picked_while_an_undo_is_out_ends_with_the_card_where_it_belongs() {
     for swipe in [Action::Remove, Action::Move] {
@@ -1843,6 +1934,102 @@ fn undoing_a_keep_steps_back_only_the_pile_it_was_made_on() {
         "Main's keep moves nothing"
     );
     assert!(!state.can_undo());
+}
+
+/// Keeps on Main, a look at every other board and back, then the undos: each puts the card it
+/// kept on top, the last kept first.
+#[test]
+fn an_undone_keep_is_on_top_after_a_trip_to_another_board() {
+    for on in [BoardFilter::Maybeboard, BoardFilter::Sideboard] {
+        for keeps in 1..=3 {
+            let mut state = loaded(boards_deck());
+            let mut kept = Vec::new();
+            for _ in 0..keeps {
+                kept.extend(top(&state));
+                let _ = state.update(Action::Keep);
+            }
+            let _ = state.update(Action::PickBoard(on));
+            let _ = state.update(Action::PickBoard(BoardFilter::Deck));
+            while let Some(want) = kept.pop() {
+                let effects = state.update(Action::Undo);
+                assert_eq!(
+                    effects.first(),
+                    Some(&Effect::Enter(Direction::Left)),
+                    "{on:?}"
+                );
+                assert_eq!(top(&state), Some(want), "{keeps} kept, over {on:?}");
+            }
+            assert!(!state.can_undo());
+        }
+    }
+}
+
+/// A keep undone from another board: that board's pile stays, and the card is on top of its own.
+#[test]
+fn a_keep_undone_from_another_board_is_on_top_of_its_own() {
+    let mut state = loaded(boards_deck());
+    let own = names(&state);
+    let _ = state.update(Action::Keep);
+    let kept = top(&state);
+    let _ = state.update(Action::Keep);
+    let _ = state.update(Action::PickBoard(BoardFilter::Maybeboard));
+    let pile = names(&state);
+    let _ = state.update(Action::Undo);
+    assert_eq!(names(&state), pile);
+    assert_eq!(top(&state), pile.first().cloned());
+    let _ = state.update(Action::PickBoard(BoardFilter::Deck));
+    assert_eq!(top(&state), kept);
+    let mut dealt = names(&state);
+    dealt.sort();
+    assert_eq!(dealt, own, "dealt once each");
+}
+
+/// A keep undone once the filter hides its card leaves the pile on screen alone.
+#[test]
+fn undoing_a_keep_the_filter_hides_moves_nothing() {
+    let mut state = loaded(boards_deck());
+    let _ = state.update(Action::Keep);
+    let mut filter = CardQueryBuilder::default();
+    filter.set_name_contains("m3");
+    let _ = state.update(Action::Filter(filter));
+    assert_eq!(names(&state), ["m3"]);
+    assert_eq!(
+        state.update(Action::Undo),
+        [Effect::Confirm(Toast::quick(ToastKind::Info, UNDID_KEEP))]
+    );
+    assert_eq!(top(&state).as_deref(), Some("m3"));
+}
+
+/// Leaving Remove and coming back keeps which card each keep was of, and on which board.
+#[test]
+fn a_keep_undone_after_coming_back_to_remove_is_on_top() {
+    let deck = boards_deck();
+    let mut state = loaded(deck.clone());
+    let first = top(&state);
+    let _ = state.update(Action::Keep);
+    let second = top(&state);
+    let _ = state.update(Action::Keep);
+    let _ = state.update(Action::PickBoard(BoardFilter::Maybeboard));
+    let _ = state.update(Action::Keep);
+    let parked = state.parked().expect("three swipes park");
+
+    let mut back = State::new();
+    let ticket = ticket_of(&back.update(Action::Load {
+        deck_id: deck.deck_profile.id,
+        filter: CardQueryBuilder::default(),
+    }));
+    let _ = back.update(Action::Resume(Box::new(parked)));
+    let _ = back.update(Action::Loaded {
+        ticket,
+        deck: Box::new(deck),
+    });
+    let _ = back.update(Action::PickBoard(BoardFilter::Deck));
+    let _ = back.update(Action::Undo);
+    assert_eq!(top(&back), first, "Maybe's keep moves nothing on Main");
+    let _ = back.update(Action::Undo);
+    assert_eq!(top(&back), second, "Main's last keep puts its card on top");
+    let _ = back.update(Action::Undo);
+    assert_eq!(top(&back), first, "then the one before it");
 }
 
 /// The orderings of one card's remove, its undo and a second remove while the first restore is

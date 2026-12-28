@@ -6,16 +6,20 @@
 //! lists the rows alone; a "Sort" row whose key chips and direction chip match
 //! the filter sheet's Sort by and Sort order; and an unlabeled color row seeded
 //! from the decks themselves (color pips, deck tags, descriptive tags) with All
-//! as the reset. Group by and Show last one visit; the sort lasts the session, in
-//! `DeckSortMemory`.
+//! as the reset. Group by, Show and the folds last one visit, which Back from a deck returns
+//! to, scrolled where it was; the sort lasts the session, in `DeckSortMemory`.
 //!
 //! What the screen knows and does is `zwipe_ui::screens::deck_list`; this
 //! file draws its state and performs its effects.
 
 use std::collections::HashSet;
 
+use components::hint::{ContentHintDialog, guide_for_one_time};
 use components::icons::{self};
-use components::{DeckGroups, DeckListControls, DockAction, LoadFailed, use_settle};
+use components::{
+    DeckGroups, DeckListControls, DockAction, ScreenLoadFailed, use_kept, use_kept_scroll,
+    use_settle,
+};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use dioxus_primitives::toast::{Toasts, use_toast};
@@ -23,10 +27,10 @@ use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_ui::deck::list::{self, GroupBy, Sort};
+use zwipe_ui::hint::one_time::{self, DeckLayout, TagsChip};
 use zwipe_ui::screens::deck_list::{self, Action, Destination, Effect, State, Status};
 
 use crate::inbound::components::auth::authed::{Authed, use_authed};
-use crate::inbound::components::hint_dialog::OneTimeHintDialog;
 use crate::inbound::components::navigation::back_handler;
 use crate::inbound::components::navigation::deck_opener::DeckOpener;
 use crate::inbound::components::screen_header::ScreenHeader;
@@ -102,7 +106,10 @@ impl Driver {
                 spawn(async move {
                     let reply = authed
                         .try_run_load("load_decks", /* shown */ false, |c, s| async move {
-                            c.fetch_deck_profiles(&s).await
+                            components::known_decks::note(
+                                s.user.id,
+                                c.fetch_deck_profiles(&s).await,
+                            )
                         })
                         .await;
                     self.dispatch(match reply {
@@ -144,13 +151,16 @@ fn route(destination: Destination) -> Router {
     }
 }
 
+/// An anchor inside the box the list scrolls in.
+const LIST_SCROLLERS: [&str; 1] = [".deck-list-stack"];
+
 /// Screen displaying all user's decks with navigation to view/edit.
 #[component]
 pub fn DeckList() -> Element {
     use_settle();
     let sort_memory: DeckSortMemory = use_context();
     let driver = Driver {
-        model: use_signal(|| State::with_sort(*sort_memory.0.peek())),
+        model: use_kept("decks model", || State::with_sort(*sort_memory.0.peek())),
         navigator: use_navigator(),
         toast: use_toast(),
         authed: use_authed(Screen::Deck(DeckScreen::List)),
@@ -164,8 +174,11 @@ pub fn DeckList() -> Element {
     let session = driver.session;
 
     // Refreshes the user, so email_verified_at is current without re-login,
-    // and fetches the decks, once per mount.
-    use_effect(move || driver.dispatch(Action::Load));
+    // and fetches the decks, once per mount and before the first draw, so a list
+    // kept for Back never shows its old decks.
+    use_hook(move || driver.dispatch(Action::Load));
+    let listed = use_memo(move || driver.model.read().status() == Status::Loaded);
+    use_kept_scroll("decks scroll", &LIST_SCROLLERS, listed.into());
 
     // Snapshot the model once per render.
     let state = driver.model.read();
@@ -181,6 +194,7 @@ pub fn DeckList() -> Element {
     let show = state.show().clone();
     let tags_open = state.tags_open();
     let tags_present = state.tags();
+    let tags_chip = TagsChip::for_tags(&tags_present);
     let message = state.message();
     let groups = state.groups();
     let folded: HashSet<String> = groups
@@ -211,7 +225,11 @@ pub fn DeckList() -> Element {
 
                 // Auto-opens once per account (HINT_DECK_LIST) when the model
                 // offers it; the title's ? reopens it on demand.
-                OneTimeHintDialog { open: decks_hint_open, hint: OneTimeHint::DeckList }
+                ContentHintDialog {
+                    open: decks_hint_open,
+                    content: one_time::deck_list_with(DeckLayout::Narrow, tags_chip),
+                    actions: guide_for_one_time(OneTimeHint::DeckList),
+                }
 
                 div { class: "screen-content",
                 // The decks settle into place on a sort, a regroup or a filter. The app's webview
@@ -246,7 +264,7 @@ pub fn DeckList() -> Element {
                         components::DeckListGhost {}
                     }
                     if failed {
-                        LoadFailed { message: deck_list::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Load) }
+                        ScreenLoadFailed { message: deck_list::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Load) }
                     } else if empty {
                         components::DeckListEmpty { on_create: move |()| create(()) }
                     } else if let Some(message) = message {

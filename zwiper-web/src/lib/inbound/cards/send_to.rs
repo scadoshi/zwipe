@@ -52,8 +52,29 @@ pub fn SendToHost(send_to: SendTo) -> Element {
     let toast = use_toast();
     let CardStores { mut undo, .. } = use_context();
     let mut decks = use_signal(|| None::<Vec<Target>>);
+    let mut failed = use_signal(|| false);
     // The decks load once signed in, so the first open already lists them at full size, and
-    // again at each open for any change since, the last list showing until the new one lands.
+    // again at each open for any change since, the last list showing until the new one lands. With no list
+    // held the popup says a failure itself.
+    let load = use_callback(move |asked: bool| {
+        failed.set(false);
+        spawn(async move {
+            // Ahead of an open nobody waits on the list, and opening Send to asks again.
+            let call = |c: ZwipeClient, s: Session| async move {
+                components::known_decks::note(s.user.id, c.fetch_deck_profiles(&s).await)
+            };
+            let loaded = if asked {
+                let held = decks.peek().is_some();
+                authed.try_run_load("send_to_decks", held, call).await.ok()
+            } else {
+                authed.run_quiet("send_to_decks", call).await
+            };
+            match loaded {
+                Some(loaded) => decks.set(Some(send_to::recent_first(&loaded))),
+                None => failed.set(true),
+            }
+        });
+    });
     use_effect(move || {
         if !signed_in() {
             if decks.peek().is_some() {
@@ -62,27 +83,17 @@ pub fn SendToHost(send_to: SendTo) -> Element {
             return;
         }
         let asked = open();
-        if !asked && decks.peek().is_some() {
-            return;
+        if asked || decks.peek().is_none() {
+            load.call(asked);
         }
-        spawn(async move {
-            // Ahead of an open nobody waits on the list, and opening Send to asks again.
-            let call = |c: ZwipeClient, s: Session| async move { c.fetch_deck_profiles(&s).await };
-            let loaded = if asked {
-                authed.run("send_to_decks", call).await
-            } else {
-                authed.run_quiet("send_to_decks", call).await
-            };
-            if let Some(loaded) = loaded {
-                decks.set(Some(send_to::recent_first(&loaded)));
-            }
-        });
     });
     rsx! {
         SendToPopup {
             open,
             decks: decks(),
             current,
+            failed: failed(),
+            on_retry: move |()| load.call(true),
             on_send: move |(target, board): (Target, Board)| {
                 let Some(sent) = card.peek().clone() else {
                     return;

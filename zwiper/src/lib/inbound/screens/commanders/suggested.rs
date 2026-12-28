@@ -7,8 +7,8 @@
 
 use components::hint::HintButton;
 use components::{
-    AlertDialog, Button, ButtonVariant, COMMANDER_LIST_CLASS, DialogAction, ListMore, LoadFailed,
-    MoreGhostRows, MoreMenu, MoreMenuItem, PlainSection, Toasts, use_toast,
+    AlertDialog, COMMANDER_LIST_CLASS, DialogAction, ListMore, LoadFailed, MoreGhostRows, MoreMenu,
+    MoreMenuItem, PlainSection, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -134,7 +134,7 @@ impl Driver {
 /// The Suggested list over `model`, dealt under the screen's `filter`, again each time the filter
 /// sheet's Apply bumps `filter_applied`. Its rows open into `expanded_card` and their image and
 /// Printings into the screen's overlays; Create deck goes through `on_create`, and a row's save
-/// calls `on_saved`. Its Swipe opens `swipe_open`, the screen's swipe over this deal, which the
+/// calls `on_saved`. `swipe_open` is the screen's swipe over this deal, which the
 /// screen renders at its root; closing it deals again. `deck_count` is the count the reasons count
 /// against, which it loads once for the rows and the swipe. Its Show row's Art chip shows or hides
 /// this list's art only.
@@ -143,7 +143,7 @@ pub(crate) fn SuggestedSection(
     model: Signal<State>,
     filter: Signal<CardQueryBuilder>,
     filter_applied: Signal<u32>,
-    mut swipe_open: Signal<bool>,
+    swipe_open: Signal<bool>,
     mut deck_count: Signal<u32>,
     expanded_card: Signal<Option<Uuid>>,
     preview_card: Signal<Option<(ScryfallData, usize)>>,
@@ -221,8 +221,7 @@ pub(crate) fn SuggestedSection(
             } else if load_failed {
                 LoadFailed { message: model::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Redeal) }
             } else {
-                // Swipe sits in the list's header, so it says what gets swiped, and the clear
-                // waits in the more options menu beside it.
+                // The clear waits in the more options menu.
                 PlainSection {
                     title: model::LIST_TITLE,
                     class: COMMANDER_LIST_CLASS,
@@ -233,11 +232,6 @@ pub(crate) fn SuggestedSection(
                         MoreMenu {
                             id: "suggested-more",
                             items: vec![MoreMenuItem::danger(model::CLEAR_SKIPS, ask_clear)],
-                        }
-                        Button {
-                            variant: ButtonVariant::Action,
-                            onclick: move |_| swipe_open.set(true),
-                            {maybeboard_model::SWIPE}
                         }
                     },
                     components::ShowArtRow { art: show_row_art(), on_toggle: move |()| show_row_art.set(!show_row_art()) }

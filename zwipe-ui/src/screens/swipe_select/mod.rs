@@ -18,13 +18,15 @@ use zwipe_core::domain::deck::Format;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::suggestions::{
     HttpCommanderDeal, HttpCommanderDealPage, HttpCommanderSuggestion, HttpSuggestionReasons,
+    RankedBy,
 };
 
-use crate::commander::deal::{self, Door};
+use crate::commander::deal::{self, Door, EndStep, PileNow, SuggestionsEnd};
 use crate::commander::maybeboard;
 use crate::deck::form;
 use crate::generation::{Generation, Ticket};
 use crate::screens::add_cards::Source;
+use crate::screens::commander_maybeboard::SCREEN_TITLE;
 use crate::stack::{CardStack, Direction, NO_CARDS_LEFT, StackAction};
 use crate::timing::{LOAD_MORE_AT, MAYBEBOARD_TOAST, PAGE_SIZE};
 use crate::toast::{Line, Toast, ToastKind, keep_one};
@@ -32,8 +34,8 @@ use crate::toast::{Line, Toast, ToastKind, keep_one};
 /// The overlay's title in every mode but [`Mode::Suggested`].
 pub const TITLE: &str = "Swipe select";
 
-/// The suggestions' full name, for the first-visit hint's title.
-pub const SUGGESTED_TITLE: &str = "Suggested commanders";
+/// The suggestions' swipe on the Commanders screen, for its hint's title: the screen's own.
+pub const SUGGESTED_TITLE: &str = SCREEN_TITLE;
 
 /// The quiet chip's word once the server turns a save to the commander maybeboard down.
 pub const NOT_SAVED: &str = "Not saved";
@@ -62,7 +64,7 @@ pub fn pick_title(noun: &str) -> &'static str {
 }
 
 /// The overlay's title in [`Mode::Suggested`], short enough for a phone's header bar.
-pub const SUGGESTED_HEADER: &str = "Suggested";
+pub const SUGGESTED_HEADER: &str = "Commanders";
 
 /// The button that closes the overlay.
 pub const BACK: &str = "Back";
@@ -213,6 +215,9 @@ pub enum Action {
     Filter(CardQueryBuilder),
     /// Refresh: the pile is dealt again from the top with `filter`.
     Refresh(CardQueryBuilder),
+    /// The bolt was tapped in [`Mode::Suggested`]: the same filter deals again from the top, by
+    /// popularity while [`State::suggested_on`] is off and in the suggested order while it is on.
+    ToggleSuggested,
     /// A page of the merged ranking arrived for the deal holding `ticket`, or failed (`Err`,
     /// already logged).
     Dealt {
@@ -400,6 +405,16 @@ enum HintOffer {
     Offered,
 }
 
+/// The order [`Mode::Suggested`] deals in under a filter with no picked sort.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+enum DealOrder {
+    /// The user's own ranking.
+    #[default]
+    Suggested,
+    /// Most popular first.
+    Popularity,
+}
+
 /// Swipe select for as long as its overlay stays mounted. Starts with no mode and no card; send [`Action::Open`] when it opens.
 ///
 /// Every request takes a fresh [`Ticket`] from one [`Generation`] and waits in a list keyed by it. A fresh deal drops the pile's searches from the list, so a page for an older pile changes nothing; maybeboard requests stay, so their toasts still land.
@@ -414,6 +429,12 @@ pub struct State {
     deck_count: u32,
     /// The reasons behind every suggested card dealt, kept for the cards behind the top one.
     suggestions: Vec<HttpCommanderSuggestion>,
+    /// The order [`Mode::Suggested`] deals in, which the bolt switches.
+    order: DealOrder,
+    /// What the suggested pile's last page was ranked by.
+    ranked_by: Option<RankedBy>,
+    /// Watches the suggested pile for its last suggestion.
+    suggestions_end: SuggestionsEnd,
     stack: CardStack<Swipe>,
     offset: u32,
     exhausted: bool,
@@ -445,7 +466,11 @@ impl State {
     pub fn update(&mut self, action: Action) -> Vec<Effect> {
         let leaves = matches!(action, Action::Choose | Action::Back);
         let before = self.status();
+        let moves_on = matches!(action, Action::Dealt { .. } | Action::Skip | Action::Save);
         let mut effects = self.apply(action);
+        if moves_on {
+            effects.extend(self.watch_suggestions());
+        }
         if !leaves
             && before != Status::Empty
             && self.status() == Status::Empty
@@ -496,8 +521,19 @@ impl State {
                 self.filter = filter;
                 self.deal()
             }
+            Action::ToggleSuggested => {
+                if !self.is_suggested() {
+                    return Vec::new();
+                }
+                self.order = match self.order {
+                    DealOrder::Suggested => DealOrder::Popularity,
+                    DealOrder::Popularity => DealOrder::Suggested,
+                };
+                self.deal()
+            }
             Action::Refresh(filter) => {
                 self.filter = filter;
+                self.suggestions_end = SuggestionsEnd::default();
                 let mut effects = vec![Effect::Toast(Toast::quick(
                     ToastKind::Info,
                     STACK_REFRESHED,
@@ -564,9 +600,53 @@ impl State {
             effects.extend(self.drop_excluded_ahead());
         } else {
             self.filter = filter;
+            self.suggestions_end = SuggestionsEnd::default();
             effects.extend(self.deal());
         }
         effects
+    }
+
+    /// Says once that the suggested pile's suggestions ran out, asking for the next page early
+    /// when that decides it.
+    fn watch_suggestions(&mut self) -> Vec<Effect> {
+        let suggested = self.is_suggested()
+            && deal::is_suggested_order(
+                self.suggested_on(),
+                &self.filter,
+                self.deck_count,
+                self.ranked_by,
+            );
+        if !suggested {
+            return Vec::new();
+        }
+        let mut effects = Vec::new();
+        let mut step = self.check_suggestions();
+        if step == EndStep::Ask {
+            effects.extend(self.load_more());
+            // With nothing left to ask for, the pile has ended here.
+            if self.exhausted {
+                step = self.check_suggestions();
+            }
+        }
+        if step == EndStep::Say {
+            effects.push(Effect::Toast(Toast::normal(
+                ToastKind::Info,
+                deal::SUGGESTIONS_SPENT,
+            )));
+        }
+        effects
+    }
+
+    /// The suggested pile's next step toward saying its suggestions ran out.
+    fn check_suggestions(&mut self) -> EndStep {
+        self.suggestions_end.check(
+            self.stack.cards().iter().skip(self.stack.index()),
+            PileNow {
+                suggestions: &self.suggestions,
+                dealt: self.stack.len(),
+                ended: self.exhausted,
+            },
+        )
     }
 
     /// Drops the host's excluded cards from the kept pile ahead of the cursor, so a commander saved since it was dealt is not dealt again; asks for the next page when that leaves none ahead.
@@ -596,6 +676,7 @@ impl State {
         self.exhausted = false;
         self.failed = false;
         self.maybe_note = None;
+        self.suggestions_end.redealt();
         self.dealt = Some(mode.clone());
         if self.on_maybe() {
             self.exhausted = true;
@@ -628,8 +709,11 @@ impl State {
                 .iter()
                 .filter_map(|c| c.scryfall_data.oracle_id),
         );
-        let Some(request) = deal::next_page(Door::Suggested, &self.filter, &dealt, PAGE_SIZE)
-        else {
+        let filter = match self.order {
+            DealOrder::Suggested => self.filter.clone(),
+            DealOrder::Popularity => deal::by_popularity(&self.filter),
+        };
+        let Some(request) = deal::next_page(Door::Suggested, &filter, &dealt, PAGE_SIZE) else {
             self.exhausted = true;
             return Vec::new();
         };
@@ -658,6 +742,7 @@ impl State {
         let cards: Vec<Card> = page.suggestions.iter().map(|s| s.card.clone()).collect();
         if matches!(pending, Some(Pending::Search | Pending::More { .. })) {
             self.failed = false;
+            self.ranked_by = Some(page.ranked_by);
         }
         match pending {
             Some(Pending::Search) => {
@@ -729,8 +814,11 @@ impl State {
         }
     }
 
-    /// Sends the load that failed again: the first page when none came, else the next one.
+    /// Sends the load that failed again: the saved commanders, the first page when none came, else the next one.
     fn retry(&mut self) -> Vec<Effect> {
+        if self.maybe_failed() {
+            return self.deal();
+        }
         if !self.failed || self.status() == Status::Loading {
             return Vec::new();
         }
@@ -984,6 +1072,22 @@ impl State {
         }
     }
 
+    /// Whether the saved commanders' last load failed.
+    fn maybe_failed(&self) -> bool {
+        self.maybe_note == Some(maybeboard::LOAD_FAILED)
+    }
+
+    /// The line to show with a Retry in place of the card when what the pile deals from didn't
+    /// load: [`LOAD_FAILED`], or the maybeboard's own on the From chip's Maybe pile.
+    #[must_use]
+    pub fn load_failure(&self) -> Option<&'static str> {
+        if self.maybe_failed() {
+            Some(maybeboard::LOAD_FAILED)
+        } else {
+            (self.status() == Status::Failed).then_some(LOAD_FAILED)
+        }
+    }
+
     /// The line in place of the card when the pile holds nothing: the saved commanders' line on the
     /// From chip's Maybe pile, or a pile that dealt no card, [`empty_pile_line`].
     #[must_use]
@@ -1007,6 +1111,13 @@ impl State {
     #[must_use]
     pub fn is_suggested(&self) -> bool {
         self.mode == Some(Mode::Suggested)
+    }
+
+    /// Whether [`Mode::Suggested`] deals the suggested order, which lights the bolt; off, it deals
+    /// by popularity.
+    #[must_use]
+    pub fn suggested_on(&self) -> bool {
+        self.order == DealOrder::Suggested
     }
 
     /// The overlay's title: what it picks for a slot, [`SUGGESTED_HEADER`] over the suggested

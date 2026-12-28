@@ -11,8 +11,6 @@ use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCur
 use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
 use zwipe_core::domain::deck::deck_tag_label;
 use zwipe_ui::colors::ColorCounts;
-use zwipe_ui::deck::command_zone::Slot;
-use zwipe_ui::deck::profile::DeckInfo;
 use zwipe_ui::deck::view::StatsProfile;
 
 use crate::target_bars::{self, EditTargetsButton, TargetBars, TargetBarsGhost, Targets};
@@ -86,37 +84,6 @@ pub fn InfoRow(label: String, value: String) -> Element {
         div { class: "settings-row",
             span { class: "settings-row-label", "{label}" }
             span { class: "settings-row-value", "{value}" }
-        }
-    }
-}
-
-/// The Profile's rows: name, card count, format, the command zone and power
-/// level, and who shares a shared deck.
-#[component]
-pub fn ProfileRows(info: DeckInfo) -> Element {
-    let label = Slot::Commander.label(info.format);
-    let commander_name = info.commander.clone().unwrap_or_else(|| "None".to_owned());
-    let format = info
-        .format
-        .map_or_else(|| "None".to_owned(), |f| f.display_name().to_owned());
-    rsx! {
-        InfoRow { label: "Name", value: info.name.clone() }
-        InfoRow { label: "Cards", value: info.cards.to_string() }
-        InfoRow { label: "Format", value: format }
-        if info.format.is_some_and(|f| f.has_commander()) {
-            InfoRow { label, value: commander_name }
-        }
-        if let Some(name) = info.partner.clone() {
-            InfoRow { label: Slot::Partner.label(info.format), value: name }
-        }
-        if let Some(name) = info.background.clone() {
-            InfoRow { label: Slot::Background.label(info.format), value: name }
-        }
-        if let Some(name) = info.signature_spell.clone() {
-            InfoRow { label: Slot::SignatureSpell.label(info.format), value: name }
-        }
-        if let Some(power) = info.power_level {
-            InfoRow { label: "Power level", value: power.display_name() }
         }
     }
 }
@@ -241,11 +208,7 @@ pub fn DistributionsBody(
 ) -> Element {
     let average_pt = (metrics.avg_power.is_some() || metrics.avg_toughness.is_some()).then(|| {
         let one = |v: Option<f64>| v.map_or_else(|| "-".to_owned(), |v| format!("{v:.1}"));
-        format!(
-            "{} / {}",
-            one(metrics.avg_power),
-            one(metrics.avg_toughness)
-        )
+        format!("{}/{}", one(metrics.avg_power), one(metrics.avg_toughness))
     });
     rsx! {
         div { class: "deck-stat-body",
@@ -343,8 +306,8 @@ pub fn first_folded() -> std::collections::HashSet<String> {
 }
 
 /// A deck's stat folds, in one order at every width and on every client: Targets, Mana,
-/// Distributions and Draw odds, then the host's `profile` fold, then Budget (with its currency chips once
-/// there are cards) and Tags, each shown when it has something to show. `stats` and `metrics`
+/// Distributions, Draw odds, Budget (with its currency chips once there are cards) and Tags, each
+/// shown when it has something to show. `stats` and `metrics`
 /// are `None` until they load; while `loading`, what has not landed draws as ghosts in its
 /// place, open or shut as `folded` holds it.
 #[component]
@@ -363,9 +326,6 @@ pub fn DeckStats(
     #[props(default)] describe_tag: Option<Callback<String, Option<String>>>,
     #[props(default)] on_examples: Option<Callback<String>>,
     #[props(default)] loading: bool,
-    /// The deck's Profile fold, which sits after Draw odds and before Budget.
-    #[props(default)]
-    profile: Option<Element>,
 ) -> Element {
     let charts = charted(metrics.as_ref());
     let has_cards = metrics.is_some();
@@ -424,7 +384,6 @@ pub fn DeckStats(
                 crate::DeckFoldGhost { key: "{key}", chars, hint: key == "Draw odds", folded: shut(key) }
             }
         }
-        {profile}
         if ghost {
             crate::deck_fold_ghost::BudgetGhost { folded: shut("Budget") }
         }
@@ -468,5 +427,21 @@ mod tests {
             html.contains(r#"<span class="settings-row-value">$4.75</span>"#),
             "{html}"
         );
+    }
+
+    #[test]
+    fn the_average_power_and_toughness_read_as_a_card_s_do() {
+        fn app() -> Element {
+            let metrics = DeckMetrics {
+                avg_power: Some(2.1),
+                avg_toughness: Some(2.2),
+                ..DeckMetrics::from_entries_and_command_zone(&[], &[])
+            };
+            rsx! { DistributionsBody { metrics } }
+        }
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert!(html.contains(">2.1/2.2</span>"), "{html}");
     }
 }

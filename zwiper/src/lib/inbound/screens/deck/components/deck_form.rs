@@ -3,8 +3,8 @@
 //! What the form knows and does is `zwipe_ui::screens::deck_form`; this file draws its state, opens the swipe pickers and performs its effects.
 
 use components::{
-    DeckFields, DeckFormPickers, DeckFormSkeleton, DockAction, LeaveCopy, LoadFailed, TOAST_NORMAL,
-    ToastOptions, Toasts, icons, use_toast,
+    DeckFields, DeckFormPickers, DeckFormSkeleton, DockAction, LeaveCopy, ScreenLoadFailed,
+    TOAST_NORMAL, ToastOptions, Toasts, icons, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -186,7 +186,10 @@ impl Driver {
                         })
                         .await;
                     self.dispatch(match reply {
-                        Ok(_) => Action::Updated { ticket },
+                        Ok(saved) => {
+                            components::known_decks::learn([&saved]);
+                            Action::Updated { ticket }
+                        }
                         Err(e) if e.is_deck_name_taken() => Action::NameTaken { ticket },
                         Err(_) => Action::Failed { ticket },
                     });
@@ -334,8 +337,16 @@ pub(crate) fn DeckForm(open: Open) -> Element {
     });
     let deck_tags_catalog =
         use_memo(move || -> Option<Vec<DeckTagView>> { cache.0.read().deck_tags.ready().cloned() });
+    let retry_deck_tags = use_callback(move |(): ()| {
+        if let Some(s) = session.peek().clone() {
+            cache.ensure_deck_tags(client, s);
+        }
+    });
+    let deck_tags_failed = use_memo(move || cache.0.read().deck_tags.answer() == Some(None));
     use_effect(move || cache.ensure_oracle_tags(client));
     let oracle_tags_catalog = use_memo(move || cache.0.read().oracle_tags.ready().cloned());
+    let oracle_tags_failed = use_memo(move || cache.0.read().oracle_tags.answer() == Some(None));
+    let retry_oracle_tags = use_callback(move |(): ()| cache.ensure_oracle_tags(client));
     let mut dictionary_open = use_signal(|| false);
     use_effect(move || {
         driver.dispatch(Action::Catalog(deck_tags_catalog().unwrap_or_default()));
@@ -414,7 +425,7 @@ pub(crate) fn DeckForm(open: Open) -> Element {
                             }
                         },
                         Status::Failed => rsx! {
-                            LoadFailed { message: deck_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
+                            ScreenLoadFailed { message: deck_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
                         },
                         Status::Loading => rsx! { DeckFormSkeleton {} }
                     }
@@ -486,6 +497,8 @@ pub(crate) fn DeckForm(open: Open) -> Element {
                 oracle_tags: oracle_tags_catalog(),
                 on_action: dispatch,
                 on_dictionary: move |()| dictionary_open.set(true),
+                on_retry_deck_tags: deck_tags_failed().then_some(retry_deck_tags),
+                on_retry_oracle_tags: oracle_tags_failed().then_some(retry_oracle_tags),
             }
             OracleTagDictionary {
                 open: dictionary_open,

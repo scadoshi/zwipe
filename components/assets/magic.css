@@ -1592,8 +1592,10 @@ button.set-chip:focus-visible {
 
 /* A read-only chip stating a plain fact is flat gray in the text color. Only a
    chip marking something worth noticing (Previews on Sets) keeps a tint. The
-   heat map's readout counts are plain facts too. */
+   heat map's readout counts and a featured card's name are plain facts too. */
 .stat-chip.stat-chip-muted,
+.stat-chip.featured-name,
+.stat-chip.deck-head-card-name,
 .tag.heat-readout-tag {
     --tone: var(--text-primary);
     --tone-ink: var(--text-primary);
@@ -1844,18 +1846,21 @@ button.set-chip:focus-visible {
     fill: currentColor;
 }
 
-/* In a drawer the row sits centered under the centered card. Floating, it
-   spans the sheet's bottom between the corner gaps. The wide flow's row
+/* In a drawer the row sits centered under the centered card. In the app it
+   sits at the sheet's foot, 1rem from its bottom as a drawer's dock does,
+   and takes its own room there, on one line or two, so it never covers
+   the prices.
+   The wide flow's row
    keeps the base rule's bottom-right corner, clear of the centered details. */
 .bottom-sheet:not(.web-flow-sheet) .printing-actions {
     justify-content: center;
 }
 
-.bottom-sheet .printing-actions.sheet-dock {
-    left: var(--corner-gap);
-    right: var(--corner-gap);
-    bottom: calc(var(--corner-gap) + var(--keyboard-inset, 0px));
-    max-width: calc(100% - 2 * var(--corner-gap));
+.sheet-form-drawer > .bottom-sheet.app-printing-sheet .printing-actions.sheet-dock {
+    position: static;
+    flex: none;
+    margin: auto 0 1rem;
+    padding-top: var(--space-2);
 }
 
 /* The details' ghost while the printings load, each line at about its
@@ -2321,6 +2326,11 @@ button.set-chip:focus-visible {
 
 :is(.card-details-drawer, .deck-drawer-sheet) > .sheet-header > .page-header-corner {
     margin-top: calc((var(--button-h) - var(--control-h, 1.625rem)) / 2);
+}
+
+/* A card's name is a page title, in the text color. */
+.card-details-panel .panel-title {
+    color: var(--text-primary);
 }
 
 /* The cost's pips right after the name, centered in the title's line box,
@@ -3449,13 +3459,13 @@ h1.changelog-title {
     padding: 0 var(--space-4);
 }
 
-/* A deck chart: the label over the bars, in its section's side padding. */
+/* A deck chart: the label over the bars, in the section rows' side padding. */
 .chart-block,
 .color-chart {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
-    padding: 0 var(--space-3);
+    padding: 0 var(--space-4);
 }
 
 /* Inside a deck chart the bars take the chart's own side padding. */
@@ -3465,7 +3475,7 @@ h1.changelog-title {
 
 /* The Targets panel's bars share the deck charts' edges. */
 .target-bars {
-    padding: 0 var(--space-3);
+    padding: 0 var(--space-4);
 }
 
 /* A color row's label is its pip, at the label column's left edge. */
@@ -3562,13 +3572,44 @@ h1.changelog-title {
     }
 }
 
-/* A chart's title: an h3 on the type scale (16px bold), centered over its
-   chart with its "?" beside it at the button's own margin. */
+/* A chart's title: an h3 on the type scale (16px bold), at its chart's left
+   edge, the section rows' own, with its "?" beside it at the button's own
+   margin. */
 .chart-label {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
+    align-self: flex-start;
+}
+
+/* Draw odds' heading stands between its turn buttons, and the three start at
+   that edge together. */
+:has(> .stepper-btn):has(> .chart-label) {
+    align-self: flex-start;
+}
+
+/* The heading and the buttons beside it share one center line. */
+.stepper-btn ~ .chart-label {
     align-self: center;
+}
+
+/* Under 370px the heading's one-line width would push the later button off
+   the screen, so the row keeps to its column and the heading wraps. It holds the
+   heading's two lines at every turn, so stepping moves nothing under it. */
+@media (max-width: 369.98px) {
+    :has(> .stepper-btn):has(> .chart-label) {
+        align-self: stretch;
+        min-height: 3.2rem;
+    }
+
+    .stepper-btn:has(~ .chart-label),
+    .chart-label ~ .stepper-btn {
+        flex: none;
+    }
+
+    .stepper-btn ~ .chart-label {
+        flex: 1 1 0;
+        min-width: 0 !important;
+    }
 }
 
 .chart-title {
@@ -3609,19 +3650,51 @@ h1.changelog-title {
     letter-spacing: 0.1em;
 }
 
-/* A failed load: its chip, then Retry under it, the pair centered. The
-   button is a control, not a note, so the block's fade lifts. */
+/* A failed load: its line in plain muted text, then Retry under it, the
+   pair centered. The button is a control, not a note, so the block's fade
+   lifts. */
 .message-empty.load-failed {
     flex-direction: column;
     gap: var(--space-2);
     opacity: 1;
-}
-
-/* A list a filter emptied says so in plain muted text, not a chip. */
-.message-empty.no-match {
     letter-spacing: normal;
 }
 
+.load-failed-line {
+    color: var(--ink-text-muted, var(--text-muted));
+}
+
+/* Settings' failed load sits over the lists at its own height. */
+.message-empty.load-failed.settings-load-failed {
+    flex: none;
+    padding: var(--space-4) 0;
+}
+
+/* A whole screen that couldn't load: its heading over a full-width Retry,
+   centered where an empty screen's title and button stand. */
+.screen-load-failed {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    align-self: center;
+    width: 100%;
+    margin-top: 3rem;
+    padding: 0 var(--space-4);
+    box-sizing: border-box;
+    text-align: center;
+}
+
+.screen-load-failed-title {
+    margin: 0 0 var(--space-5);
+    font-size: 1.3125rem;
+    font-weight: 700;
+}
+
+.screen-load-failed > .btn {
+    max-width: 22rem;
+}
+
+/* A list a filter emptied says so in plain muted text, not a chip. */
 .no-match-line {
     color: var(--text-subtle);
 }
@@ -4048,7 +4121,7 @@ html.keyboard-up .swipe-dock-pair {
 /* Where the title is on the page (the wide web), it sits a section's gap
    under the nav like every screen's title, which the screen's content
    padding leaves short. */
-.home-page:has(> .home-head > .screen-title) {
+.home-page:has(> .home-head .screen-title) {
     padding-top: calc(var(--space-5) - var(--space-4));
 }
 
@@ -4064,17 +4137,82 @@ html.keyboard-up .swipe-dock-pair {
     gap: var(--space-3) var(--space-6);
 }
 
-.home-head > .screen-title {
+.home-head-start {
+    display: contents;
+}
+
+.home-head .screen-title {
     flex: none;
     align-self: flex-start;
     margin: 0;
     padding: 0;
 }
 
+/* While it is unknown whether the account is new, all but the title keeps out
+   of sight, so everything is first seen where it stays. */
+.home-waiting > :not(.home-head),
+.home-waiting > .home-head > :not(.home-head-start),
+.home-waiting > .home-head > .home-head-start > :not(.screen-title) {
+    visibility: hidden;
+}
+
+.home-recent-none {
+    margin: 0;
+    color: var(--ink-text-muted, var(--text-muted));
+}
+
 @media (max-width: 599px) {
-    .home-head > .screen-title,
+    .home-head .screen-title,
     .home-head > .home-colors {
         flex-basis: 100%;
+    }
+}
+
+/* From where the foot takes two columns, the header line and the columns at
+   the page's foot share one grid, so Playstyle starts on This week's edge.
+   The first column holds the title and the counts, which may run into half
+   the gap, and is a plain share of the page while they fit it. Nothing else
+   sizes the columns. */
+@media (min-width: 700px) {
+    .home-page:has(> .home-head > .home-colors):has(> .home-split > .home-week) {
+        display: grid;
+        grid-template-columns: minmax(max-content, 1fr) minmax(0, 1fr);
+        column-gap: var(--space-6);
+        align-content: start;
+    }
+
+    .home-page:has(> .home-head > .home-colors):has(> .home-split > .home-week) > * {
+        grid-column: 1 / -1;
+        min-width: 0;
+    }
+
+    .home-page:has(> .home-head > .home-colors):has(> .home-split > .home-week) > :is(.home-head, .home-split) {
+        display: grid;
+        grid-auto-flow: row;
+        grid-template-columns: subgrid;
+    }
+
+    .home-page:has(> .home-head > .home-colors):has(> .home-split > .home-week) > .home-head > .home-head-start {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--space-6);
+        margin-right: calc(-1 * var(--space-3));
+    }
+
+    .home-page:has(> .home-head > .home-colors):has(> .home-split > .home-week) > .home-head > .home-colors {
+        grid-column: 2 / -1;
+        min-width: 0;
+    }
+
+    .home-page:has(> .home-head > .home-colors):has(> .home-split > .home-week) > :not(.home-head, .home-split),
+    .home-page:has(> .home-head > .home-colors):has(> .home-split > .home-week) > .home-split > * {
+        contain: inline-size;
+    }
+}
+
+@media (min-width: 1100px) {
+    .home-page:has(> .home-head > .home-colors):has(> .home-split > .home-week) {
+        grid-template-columns: minmax(max-content, 1fr) minmax(0, 1fr) minmax(0, 1fr);
     }
 }
 
@@ -4169,6 +4307,16 @@ html.keyboard-up .swipe-dock-pair {
     align-items: center;
     justify-content: flex-start;
     gap: var(--space-3) var(--space-5);
+}
+
+/* Counts that failed to load say so in the figures' place, at the strip's height, with Retry
+   beside the words. */
+.home-counts > .load-failed {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    min-height: 3rem;
+    padding: 0;
 }
 
 .home-counts .stats-strip {
@@ -4284,7 +4432,7 @@ html.keyboard-up .swipe-dock-pair {
    reaches shows itself after a second.
 
    Room above holds a lifted card and its chip, since a lift never moves the
-   page: the card rises 1.5rem and grows 6% from its bottom (0.084 of a
+   page: the card rises 1.5rem (--out-rise) and grows 6% from its bottom (0.084 of a
    card's width, at Scryfall's 488 by 680), and its chip of one 0.75rem line
    (1.175rem with its border) sits 0.75rem over it, both grown 6%, so 3.6rem
    plus 0.084 of a card. Room below holds the outer cards' lowest corners:
@@ -4293,8 +4441,13 @@ html.keyboard-up .swipe-dock-pair {
    sits 1.5rem over its slot's, the button --space-4 under it and 2.1875rem
    tall), selected or not, so selecting moves nothing below the hand. The
    sides hold 0.625rem for the shadows, the same in both layouts, since
-   the hand's script measures against it. */
+   the hand's script measures against it.
+
+   Nothing in the hand anchors the page's scroll: the ghost gives way to cards
+   that move as they are dealt, and WebKit would scroll the page to follow one. */
 .home-hand {
+    overflow-anchor: none;
+    --out-rise: 1.5rem;
     --lift-grow: 1.06;
     --label-font: 0.75rem;
     --chip-pad: var(--control-pad-x-sm);
@@ -4303,7 +4456,7 @@ html.keyboard-up .swipe-dock-pair {
     --over: calc(var(--over-a, 0) * var(--label-font));
     --hand-w: clamp(var(--two-row-least), (100% - var(--row-b) - var(--over)) / var(--row-a), var(--one-row-most));
     --row-extra: calc((100% - var(--row-a) * var(--hand-w) - var(--row-b) - var(--over)) / var(--row-strips));
-    --go-room: calc(var(--space-4) + 2.1875rem - 1.5rem);
+    --go-room: calc(var(--space-4) + 2.1875rem - var(--out-rise));
     isolation: isolate;
     display: flex;
     justify-content: center;
@@ -4313,6 +4466,20 @@ html.keyboard-up .swipe-dock-pair {
     list-style: none;
     overflow-x: clip;
     overflow-y: visible;
+}
+
+/* On a new account's page the hand comes first, a page's own gap under the
+   header. A held card has no room to rise into there: it turns upright and
+   grows where it is, its chip staying across its top edge. Room above holds
+   the resting chip's upper half, and the held card's where that is more than
+   the page's own gap leaves. */
+.home-new > .home-hand:not([data-rows="2"]) {
+    --out-rise: 0rem;
+    padding-top: max(var(--chip-half), var(--hand-w) * 0.084 + var(--chip-half) * var(--lift-grow) - var(--space-4));
+}
+
+.home-new > .home-hand:not([data-rows="2"]) .home-hand-labels {
+    --chip-gap: -50%;
 }
 
 .home-hand:not([data-rows]) {
@@ -4380,7 +4547,7 @@ html.keyboard-up .swipe-dock-pair {
    added weight. */
 :where(.home-hand:not([data-rows="1"])) .home-hand-card.lifted {
     --lift-turn: calc(-1 * var(--pose-turn));
-    --lift-rise: calc(-1 * var(--pose-drop) - 1.5rem);
+    --lift-rise: calc(-1 * var(--pose-drop) - var(--out-rise));
     --lift-scale: var(--lift-grow);
     --lift-z: 4;
     --lift-z-time: 0s;
@@ -4400,7 +4567,7 @@ html.keyboard-up .swipe-dock-pair {
 @media (hover: hover) {
     :where(.home-hand:not([data-rows="1"])) .home-hand-card:hover {
         --lift-turn: calc(-1 * var(--pose-turn));
-        --lift-rise: calc(-1 * var(--pose-drop) - 1.5rem);
+        --lift-rise: calc(-1 * var(--pose-drop) - var(--out-rise));
         --lift-scale: var(--lift-grow);
         --lift-z: 4;
         --lift-z-time: 0s;
@@ -4438,7 +4605,7 @@ html.keyboard-up .swipe-dock-pair {
 
 .home-hand-card[data-lift="out"] {
     --lift-turn: calc(-1 * var(--pose-turn));
-    --lift-rise: calc(-1 * var(--pose-drop) - 1.5rem);
+    --lift-rise: calc(-1 * var(--pose-drop) - var(--out-rise));
     --lift-scale: var(--lift-grow);
     --short-delay: 0ms;
     --full-delay: 110ms;
@@ -4497,7 +4664,7 @@ html.keyboard-up .swipe-dock-pair {
 
 .home-hand-card[data-drag="held"] {
     --lift-turn: calc(-1 * var(--pose-turn));
-    --lift-rise: calc(-1 * var(--pose-drop) - 1.5rem);
+    --lift-rise: calc(-1 * var(--pose-drop) - var(--out-rise));
     --lift-scale: 1.06;
 }
 
@@ -4884,7 +5051,7 @@ html.keyboard-up .swipe-dock-pair {
    or pointer; it comes in as the card lifts and leaves at once when the card
    is put back. */
 .home-hand-go {
-    --go-rise: -1.5rem;
+    --go-rise: calc(-1 * var(--out-rise));
     position: absolute;
     inset: 0;
     z-index: calc(var(--lift-z, 0) + 2);
@@ -5856,7 +6023,7 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 /* ---- Note chip (.chip-note) ----
-   Every empty or error line, on every client: a gray chip that does not
+   Every empty line, on every client: a gray chip that does not
    act, centered by whatever holds it (.message-empty, .deck-empty,
    .activity-total, .dict-empty). Same face as .chip-unselected, minus the
    pointer. */
@@ -7806,6 +7973,12 @@ nav.card-search-covers:has(.card-search-nav .card-search-slot:focus-within) .nav
         opacity 120ms ease-in;
 }
 
+/* Closed, nothing in the field takes a press: a filled field's ✕ keeps its
+   size at no width and would lie unseen over the header's Back. */
+.card-search-header .card-search-slot:not(:focus-within) .card-search-field * {
+    pointer-events: none;
+}
+
 .card-search-header .card-search-slot:focus-within .card-search-field {
     width: 100%;
     opacity: 1;
@@ -7898,15 +8071,16 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
 
 /* Its own grid, so the app, which loads no deck page sheet, lays it out
    too; two columns on a phone, each about half the screen, as the deck's
-   stacks are. Under .deck-stacks, so the deck page's own grid, which loads
-   after this sheet on the web, gives way. */
+   stacks are. The columns spread to both edges of the page, and a short last
+   row keeps to them from the left. Under .deck-stacks, so the deck page's own
+   grid, which loads after this sheet on the web, gives way. */
 .deck-stacks.card-list-results {
     display: grid;
     width: 100%;
-    grid-template-columns: repeat(auto-fit, minmax(12.5rem, 15rem));
+    grid-template-columns: repeat(auto-fill, minmax(12.5rem, 15rem));
     gap: var(--space-2) var(--space-4);
     align-items: start;
-    justify-content: center;
+    justify-content: space-between;
 }
 
 @media (max-width: 599px) {
@@ -7961,6 +8135,10 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     grid-auto-rows: 0;
     row-gap: 0;
     overflow: hidden;
+    /* A window's room under the row, so the footer and the dock over it wait
+       where a page of cards puts them. */
+    margin-bottom: 100vh;
+    margin-bottom: 100dvh;
 }
 
 /* ---- Data table (table.data-table) ----
@@ -8011,10 +8189,10 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     overflow-wrap: break-word;
 }
 
-/* A detail row under a row (a tapped tag's description) keeps only the
-   panel's edge padding. */
+/* A detail row under a row (a tapped tag's description) adds no padding of
+   its own. */
 .data-table .data-table-detail > td {
-    padding: 0 var(--space-4);
+    padding: 0;
 }
 
 /* A bar cell (.data-table-bar) holds a DataBar: a thin bar in its column's
@@ -8034,30 +8212,39 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
 /* A profile table (Card roles, Oracle tags) reads its panel's width, not the
    window's, so a narrow panel on a wide window and a phone behave alike. */
 :where(:has(> .tag-data-table)) {
+    container-name: tag-table;
     container-type: inline-size;
+}
+
+/* Its first and last cells stand on its heading's own edges. */
+.tag-data-table :is(th, td):first-child {
+    padding-left: 0;
+}
+
+.tag-data-table :is(th, td):last-child {
+    padding-right: 0;
 }
 
 /* Its columns come from the panel's width alone, never from the names in
    it, so two tables in panels of one width line up column for column, and
    a placeholder table lines up with the loaded one. Each bar column is a
-   third of what the panel has past 17rem, the room the longest name
-   (Repeatable creature tokens) takes on one line with the row's padding,
-   and a fifth of the panel at most, so in a wide panel the names get room
-   too. It never drops under 3rem, a column name's width: on a phone the
+   third of what the panel has past 15rem, the room the longest name
+   (Repeatable creature tokens) takes on one line, and a fifth of the panel
+   at most, so in a wide panel the names get room too. It never drops under 3rem, a column name's width: on a phone the
    name column gives way instead and a long name ends in an ellipsis. */
 .tag-data-table {
-    --data-bar-width: clamp(3rem, (100cqw - 17rem) / 3, 20cqw);
+    --data-bar-width: clamp(3rem, (100cqw - 15rem) / 3, 20cqw);
     table-layout: fixed;
 }
 
 /* A fixed table's column width takes in the cell's padding: a bar's pad
-   either side, and the last cell's edge padding in place of its right pad. */
+   either side, and none on the last cell's right. */
 .tag-data-table thead .data-table-bar {
     width: calc(var(--data-bar-width) + 2 * var(--bar-pad));
 }
 
 .tag-data-table thead .data-table-bar:last-child {
-    width: calc(var(--data-bar-width) + var(--bar-pad) + var(--space-4));
+    width: calc(var(--data-bar-width) + var(--bar-pad));
 }
 
 /* A name stays one line in its chip at every width, a long one ending in an
@@ -8107,7 +8294,7 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
 /* With Decks its only bar column (a profile whose server sends no cards or
    impact), that bar takes the room the other two would. */
 .tag-data-table.data-table-one-bar {
-    --data-bar-width: clamp(3rem, 100cqw - 17rem, 60cqw);
+    --data-bar-width: clamp(3rem, 100cqw - 15rem, 60cqw);
 }
 
 .data-bar {
@@ -8171,38 +8358,33 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     background-color: color-mix(in srgb, var(--data-bar-tone) 14%, transparent);
 }
 
+/* A name cut to its chip's room (components::CutText), and the whole of it in
+   bold over what the chip opens. */
+.cut-text {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.chip-full-name {
+    margin: var(--space-2) 0 0;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
 /* ---- Outcome table (.outcome-table) ----
    Activity's Card roles and Oracle tags: a profile table with two bar
    columns. Removed is as wide as one of a profile table's three bars and
    the split bar takes the other two, so the name column and the table's
-   right edge line up with Playstyle's. In a narrow panel the split bar
-   keeps 8rem, the room three segments need to read, and the name column
-   gives way: a long name wraps inside its chip. */
+   right edge line up with Playstyle's. */
 .outcome-table {
     --outcome-split-width: max(8rem, 2 * var(--data-bar-width) + 2 * var(--bar-pad));
 }
 
 .outcome-table thead .data-table-bar:not(:last-child) {
     width: calc(var(--outcome-split-width) + 2 * var(--bar-pad));
-}
-
-/* In a panel as narrow as a 320 phone's, the split bar gives up some of its
-   room and a name wraps inside its chip between words, never inside one; a
-   single word too long for the chip ends in an ellipsis. */
-@container (max-width: 22rem) {
-    .outcome-table {
-        --outcome-split-width: max(6.5rem, 2 * var(--data-bar-width) + 2 * var(--bar-pad));
-    }
-
-    .outcome-table tbody th > :is(.chip, .stat-chip) {
-        max-width: 100%;
-        overflow: hidden;
-        white-space: normal;
-        overflow-wrap: normal;
-        word-break: normal;
-        text-overflow: ellipsis;
-        text-align: start;
-    }
 }
 
 /* Removed stands a gap off the split bar, so it never reads as the bar's
@@ -8212,15 +8394,44 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
 }
 
 .outcome-table thead .data-table-bar:last-child {
-    width: calc(var(--data-bar-width) + var(--space-3) + var(--space-4));
+    width: calc(var(--data-bar-width) + var(--space-3));
 }
 
-/* Where a bar is at its 3rem least (a phone), the figure beside the track
-   would leave the track a sliver, so the column adds the figure's width and
-   the track keeps a full bar's length. The name column gives way. */
-@container (max-width: 28rem) {
+/* On a phone the names take the room they draw in and the split bar has the
+   rest. A role's short name always shows whole; an Oracle tag's has room for
+   eleven letters and an ellipsis, enough to tell apart names that start
+   alike. Removed keeps a bar's length beside its figure. */
+@container tag-table (max-width: 28rem) {
+    .outcome-table {
+        table-layout: auto;
+    }
+
+    .outcome-table :is(thead, tbody) th:first-child {
+        width: 1px;
+        white-space: nowrap;
+    }
+
+    .outcome-table tbody th > :is(.chip, .stat-chip) {
+        max-width: none;
+    }
+
+    .outcome-tags tbody th :is(.cut-text, .ghost-text) {
+        max-width: calc(12ch + 1px);
+    }
+
+    .outcome-table thead .data-table-bar:not(:last-child) {
+        width: auto;
+    }
+
     .outcome-table thead .data-table-bar:last-child {
-        width: calc(var(--data-bar-width) + 2.5rem + var(--space-3) + var(--space-4));
+        width: calc(3rem + 2.5rem + var(--space-3));
+    }
+}
+
+/* A 320 or 360 phone gives the split bar some of Removed's length. */
+@container tag-table (max-width: 22rem) {
+    .outcome-table thead .data-table-bar:last-child {
+        width: calc(2rem + 2.5rem + var(--space-3));
     }
 }
 
@@ -8311,6 +8522,21 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     }
 }
 
+/* On a phone the segments are short, so a percent of two figures drops its
+   padding and shows wherever its characters fit. */
+@container tag-table (max-width: 28rem) {
+    .outcome-seg-value {
+        padding-inline: 0;
+        text-align: center;
+    }
+
+    @container (min-width: 1.4rem) {
+        .outcome-seg-value {
+            display: block;
+        }
+    }
+}
+
 /* The removed bar: a faint track, the fill a share of the room the
    percent leaves, then the percent in the text color. */
 /* The removed bar: a track the share fills, then the figure beside it at a
@@ -8351,11 +8577,11 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     color: var(--text-primary);
 }
 
-/* The key over the table names the split's colors, on the table's edge
-   padding; the column of key and table sets the room between them. */
+/* The key over the table names the split's colors; the column of key and
+   table sets the room between them. */
 .home-week-key.outcome-key {
     margin-top: 0;
-    padding: 0 var(--space-4);
+    padding: 0;
 }
 
 /* The split bar is a button that toggles its row's percents; it draws as
@@ -8476,9 +8702,9 @@ button.outcome-split:focus-visible {
 
 .skeleton-bar.outcome-key-ghost {
     display: block;
-    width: min(100% - 2 * var(--space-4), 14rem);
+    width: min(100%, 14rem);
     height: 0.75rem;
-    margin: calc((0.75rem * 1.6 - 0.75rem) / 2) var(--space-4);
+    margin: calc((0.75rem * 1.6 - 0.75rem) / 2) 0;
 }
 
 /* A card stats panel with nothing counted yet says so in one muted line

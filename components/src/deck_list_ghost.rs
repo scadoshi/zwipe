@@ -10,8 +10,9 @@ use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::colors::Color;
 use zwipe_ui::deck::list::{GroupBy, Sort, SortBy};
 use zwipe_ui::screens::deck_list;
+use zwipe_ui::screens::home::{DeckChip, DeckShape};
 
-use crate::{ChipGhostItem, ChipRowGhost, SortDirectionGhost};
+use crate::{ChipGhostItem, ChipRowGhost, SortDirectionGhost, deck_entry};
 
 /// A row's chips after its name line: the format, the commander's name, the count toward the
 /// target in the warning tone a deck still short of its size wears, then the price, each as `(tone class, words as wide as a
@@ -104,6 +105,61 @@ pub fn DeckRowsGhost(names: &'static [&'static [u8]]) -> Element {
     }
 }
 
+/// Decks' rows while they load, each in the shape of `shapes` it stood in before: as many art
+/// crops and pips, a name of words as long, and chips as long in their colors, so it wraps where
+/// the row will.
+#[component]
+pub fn DeckShapesGhost(shapes: Vec<DeckShape>) -> Element {
+    rsx! {
+        crate::DeckUngrouped { ghost: true,
+            for (i, shape) in shapes.into_iter().enumerate() {
+                div { key: "{i}", class: "card-row deck-row card-row-ghost",
+                    div { class: "deck-list-row",
+                        for crop in 0..shape.art {
+                            div { key: "{crop}", class: "skeleton-bar skeleton-deck-list-art" }
+                        }
+                        div { class: "deck-row-text",
+                            div { class: "deck-row-title",
+                                div { class: "deck-list-name",
+                                    for (j, chars) in shape.name.iter().enumerate() {
+                                        span { key: "{j}", class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
+                                        " "
+                                    }
+                                }
+                                if shape.pips > 0 {
+                                    span { class: "identity-pips ghost-box",
+                                        for pip in 0..shape.pips {
+                                            i { key: "{pip}", class: "ms ms-w ms-cost" }
+                                        }
+                                    }
+                                }
+                            }
+                            div { class: "deck-row-chips",
+                                for (j, (chip, chars)) in shape.chips.iter().enumerate() {
+                                    span { key: "{j}", class: "{chip_class(*chip)} ghost-box",
+                                        {"0".repeat(usize::from(*chars))}
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The classes a loaded row gives `chip`.
+const fn chip_class(chip: DeckChip) -> &'static str {
+    match chip {
+        DeckChip::Format => "stat-chip stat-chip-muted",
+        DeckChip::Zone => "stat-chip stat-chip-zone",
+        DeckChip::Count => deck_entry::count_class(/* off_size */ false),
+        DeckChip::OffCount => deck_entry::count_class(/* off_size */ true),
+        DeckChip::Price => "stat-chip stat-chip-money",
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -129,6 +185,37 @@ mod tests {
             "{html}"
         );
         assert!(!html.contains("deck-fold-head"), "{html}");
+    }
+
+    #[test]
+    fn a_shaped_row_has_as_many_crops_pips_words_and_chips_as_the_row_it_stands_for() {
+        fn shaped() -> Element {
+            let bare = DeckShape {
+                art: 0,
+                pips: 0,
+                name: vec![5, 4],
+                chips: vec![(DeckChip::Count, 7)],
+            };
+            let paired = DeckShape {
+                art: 2,
+                pips: 3,
+                name: vec![8],
+                chips: vec![(DeckChip::Zone, 22), (DeckChip::OffCount, 12)],
+            };
+            rsx! { DeckShapesGhost { shapes: vec![bare, paired] } }
+        }
+        let html = render(shaped);
+        for (part, count) in [
+            ("card-row-ghost", 2),
+            ("skeleton-deck-list-art", 2),
+            ("identity-pips", 1),
+            ("ms-cost", 3),
+            ("ghost-text", 3),
+            (r#"class="stat-chip ghost-box""#, 1),
+            ("stat-chip-warning ghost-box", 1),
+        ] {
+            assert_eq!(html.matches(part).count(), count, "{part}: {html}");
+        }
     }
 
     /// The labels are plain text, so their ghosts are text lines, never boxes, and the color

@@ -11,7 +11,7 @@ use components::icons::{self, BoltIcon, EyeIcon};
 use components::swipe_stack::{SwipeDock, use_swipe_control};
 use components::{
     ADD_LABELS, DeckDrawerSheet, DeckOpener, DockAction, DockButtonGhost, DockFilter, FromRow,
-    LoadFailed, Mounted, ToastOptions, Toasts, spawn_in_order, use_back_online, use_mounted,
+    Mounted, ScreenLoadFailed, ToastOptions, Toasts, spawn_in_order, use_back_online, use_mounted,
     use_toast,
 };
 use dioxus::prelude::*;
@@ -774,6 +774,8 @@ fn AddFor(deck_id: Uuid) -> Element {
         filter_on,
         deck_loading,
         deck_failed,
+        deck_button,
+        synergy_button,
     ) = {
         let model = driver.model.read();
         (
@@ -792,6 +794,8 @@ fn AddFor(deck_id: Uuid) -> Element {
             model.filter_on(&filter_builder.read()),
             model.deck_loading(),
             model.deck_failed(),
+            model.deck_button(),
+            model.synergy_button(),
         )
     };
     let load_failed = load_failure.is_some();
@@ -941,7 +945,7 @@ fn AddFor(deck_id: Uuid) -> Element {
                                 CardSkeleton { spans: end_spans }
                             }
                         } else if let Some(message) = load_failure {
-                            LoadFailed { message, on_retry: move |()| driver.dispatch(Action::Retry) }
+                            ScreenLoadFailed { message, on_retry: move |()| driver.dispatch(Action::Retry) }
                         } else {
                             CardSkeleton { note: ghost_note.map(str::to_owned), detail: ghost_detail.map(str::to_owned), on_clear }
                         }
@@ -962,7 +966,7 @@ fn AddFor(deck_id: Uuid) -> Element {
                             }
 
                         } else if let Some(message) = load_failure {
-                            LoadFailed { message, on_retry: move |()| driver.dispatch(Action::Retry) }
+                            ScreenLoadFailed { message, on_retry: move |()| driver.dispatch(Action::Retry) }
                         } else {
                             CardSkeleton { note: ghost_note.map(str::to_owned), detail: ghost_detail.map(str::to_owned), spans: end_spans, on_clear }
                         }
@@ -1083,7 +1087,7 @@ fn AddFor(deck_id: Uuid) -> Element {
             DeckDrawerSheet { open: deck_open, drawer: deck_drawer, on_retry: deck_retry }
             ContentHintDialog {
                 open: driver.hint_open,
-                content: one_time::add_with(source, DeckLayout::Narrow, driver.model.read().deck_button()),
+                content: one_time::add_for_dock(source, DeckLayout::Narrow, deck_button, synergy_button),
                 actions: guide_for_one_time(OneTimeHint::AddDeckCards),
             }
 

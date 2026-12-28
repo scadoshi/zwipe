@@ -23,8 +23,8 @@ use components::hint::ContentHintDialog;
 use components::icons::{self, EyeIcon};
 use components::swipe_stack::{SwipeDock, use_swipe_control};
 use components::{
-    DockAction, DockButtonGhost, DockFilter, FromRow, LoadFailed, SELECT_LABELS, ToastOptions,
-    Toasts, spawn_in_order, use_overlay_back, use_toast,
+    DockAction, DockButtonGhost, DockFilter, FromRow, SELECT_LABELS, ScreenLoadFailed,
+    SuggestedBolt, ToastOptions, Toasts, spawn_in_order, use_overlay_back, use_toast,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -538,9 +538,11 @@ pub(crate) fn SwipeSelect(
     let can_undo = state.can_undo();
     let printing_card = current_card.clone();
     let status = state.status();
+    let load_failure = state.load_failure();
     let empty_line = (status == Status::Empty).then(|| state.message()).flatten();
     let noun = state.noun();
     let suggested = state.is_suggested();
+    let suggested_on = state.suggested_on();
     // Up-swipe = "maybe this commander" (per-user save), so it's only live in
     // the modes whose pool is commanders.
     let maybe_enabled = state.can_save();
@@ -585,6 +587,17 @@ pub(crate) fn SwipeSelect(
     };
     let dock = rsx! {
         div { class: "action-dock",
+            // The Commanders pile's own order, or popularity's with the bolt off.
+            if suggested {
+                if ghost {
+                    DockButtonGhost {}
+                } else {
+                    SuggestedBolt {
+                        on: suggested_on,
+                        onclick: move |()| driver.dispatch(Action::ToggleSuggested),
+                    }
+                }
+            }
             // Popularity order is this screen's default (no sort), so any user
             // filter or explicit sort lights the dot.
             DockFilter {
@@ -680,8 +693,8 @@ pub(crate) fn SwipeSelect(
                                 driver.dispatch(Action::Undo);
                             },
                         }
-                    } else if status == Status::Failed {
-                        LoadFailed { message: model::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
+                    } else if let Some(message) = load_failure {
+                        ScreenLoadFailed { message, on_retry: move |()| driver.dispatch(Action::Retry) }
                     } else if let Some(line) = empty_line {
                         // Why there is no card, inside the card's own box, as deck Add says it.
                         CardSkeleton { note: line }

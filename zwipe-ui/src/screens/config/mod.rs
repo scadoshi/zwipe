@@ -36,6 +36,9 @@ pub const UNIVERSES_BEYOND: &str = "Universes Beyond";
 /// The Exceptions row's label.
 pub const EXCEPTIONS: &str = "Exceptions";
 
+/// The line in place of the Exceptions row's chips when the franchises fail to load; Retry fetches them again.
+pub const EXCEPTIONS_FAILED: &str = "Couldn't load exceptions";
+
 /// The App icon row's label, and its sheet's title.
 pub const APP_ICON: &str = "App icon";
 

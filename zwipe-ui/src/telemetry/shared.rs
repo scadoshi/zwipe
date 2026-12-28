@@ -77,6 +77,12 @@ impl SharedUsageBuffer {
             .ok()
     }
 
+    /// Whether the user swiped or searched since the session began. See [`UsageBuffer::is_active`].
+    #[must_use]
+    pub fn is_active(&self) -> bool {
+        self.lock().is_some_and(|buffer| buffer.is_active())
+    }
+
     /// Records one committed swipe in `direction`.
     pub fn record_swipe(&self, direction: SwipeDirection) {
         if let Some(mut buffer) = self.lock() {

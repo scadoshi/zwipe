@@ -8,6 +8,7 @@
 //! many has no next page.
 
 use std::cmp::Ordering;
+use std::collections::HashSet;
 
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
@@ -98,6 +99,115 @@ pub fn ranked_line(ranked_by: RankedBy) -> Option<&'static str> {
     match ranked_by {
         RankedBy::Popularity => Some(POPULAR_LINE),
         RankedBy::Playstyle | RankedBy::Unknown => None,
+    }
+}
+
+/// The bolt's name in the Commanders swipe's dock, where Add has Synergy's: on, the pile deals the
+/// suggested order; off, popularity's.
+pub const SUGGESTED: &str = "Suggested";
+
+/// The toast when the first commander past the suggestions reaches the top.
+pub const SUGGESTIONS_SPENT: &str = "No suggestions left. Showing popular commanders";
+
+/// `filter` as the Commanders swipe deals it with [`SUGGESTED`] off: most popular first, unless
+/// the user picked a sort. The user's own filter stays as it is, so its button shows no dot for
+/// this order.
+#[must_use]
+pub fn by_popularity(filter: &CardQueryBuilder) -> CardQueryBuilder {
+    let mut dealt = filter.clone();
+    if dealt.sort().is_none() {
+        dealt.set_sort(CardSortKey::BestMatch);
+    }
+    dealt
+}
+
+/// Whether the pile deals the user's own suggested order, the one that can run out of
+/// suggestions: [`SUGGESTED`] on, no picked sort, and decks to rank by.
+#[must_use]
+pub fn is_suggested_order(
+    suggested: bool,
+    filter: &CardQueryBuilder,
+    deck_count: u32,
+    ranked_by: Option<RankedBy>,
+) -> bool {
+    suggested && filter.sort().is_none() && deck_count > 0 && ranked_by == Some(RankedBy::Playstyle)
+}
+
+/// What [`SuggestionsEnd::check`] asks of the pile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EndStep {
+    /// Nothing.
+    Wait,
+    /// Ask for the next page now, to see whether it holds a suggestion.
+    Ask,
+    /// Raise [`SUGGESTIONS_SPENT`].
+    Say,
+}
+
+/// A Commanders pile as [`SuggestionsEnd::check`] reads it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PileNow<'pile> {
+    /// The reasons behind every card dealt.
+    pub suggestions: &'pile [HttpCommanderSuggestion],
+    /// How many cards the pile has dealt.
+    pub dealt: usize,
+    /// Whether there are no more to load.
+    pub ended: bool,
+}
+
+/// Watches one Commanders pile for the end of its suggestions, to say so once.
+///
+/// The ranking spreads color identities, so commanders that are only popular deal among the
+/// suggested ones: one on top doesn't mean the suggestions ran out. They have once nothing from
+/// the top on shares a tag with the user's decks and either the pile has no more to load or a whole
+/// page held none either: the next one, asked for from there, or the first of the pile.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct SuggestionsEnd {
+    said: bool,
+    /// How many cards the pile had dealt when the page that decides it was asked for.
+    asked_at: Option<usize>,
+}
+
+impl SuggestionsEnd {
+    /// The same pile deals again, under another filter or order: what it said stays said.
+    pub fn redealt(&mut self) {
+        self.asked_at = Some(0);
+    }
+
+    /// What to do with the cards `ahead`, from the top one on, in the pile as it is `now`. A page
+    /// that never comes changes nothing: the next check waits for it.
+    pub fn check<'a>(
+        &mut self,
+        ahead: impl IntoIterator<Item = &'a Card>,
+        now: PileNow<'_>,
+    ) -> EndStep {
+        let mut ahead = ahead.into_iter().peekable();
+        if self.said || ahead.peek().is_none() {
+            return EndStep::Wait;
+        }
+        let suggested: HashSet<Uuid> = now
+            .suggestions
+            .iter()
+            .filter(|s| !s.reasons.tags.is_empty())
+            .filter_map(|s| s.card.scryfall_data.oracle_id)
+            .collect();
+        if ahead.any(|card| {
+            card.scryfall_data
+                .oracle_id
+                .is_some_and(|id| suggested.contains(&id))
+        }) {
+            self.asked_at = None;
+            return EndStep::Wait;
+        }
+        if now.ended || self.asked_at.is_some_and(|at| now.dealt > at) {
+            self.said = true;
+            return EndStep::Say;
+        }
+        if self.asked_at.is_some() {
+            return EndStep::Wait;
+        }
+        self.asked_at = Some(now.dealt);
+        EndStep::Ask
     }
 }
 

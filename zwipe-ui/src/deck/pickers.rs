@@ -22,6 +22,9 @@ pub const FORMAT_BAR_EMPTY: &str = "Pick a format to see its details";
 /// The deck tag picker's bar before a tap.
 pub const DECK_TAG_BAR_EMPTY: &str = "Pick a tag to see what it means";
 
+/// The deck tag picker's line when its catalog could not load, beside Retry.
+pub const DECK_TAGS_LOAD_FAILED: &str = "Couldn't load deck tags";
+
 /// The oracle tag picker's bar before a tap.
 pub const ORACLE_TAG_BAR_EMPTY: &str = "Pick a tag to see what it means";
 

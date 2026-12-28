@@ -9,7 +9,6 @@ use zwipe_core::domain::card::oracle_tag::OracleTag;
 use zwipe_core::domain::user::hints::OneTimeHint;
 
 use crate::dictionary;
-use crate::toast::{Toast, ToastKind};
 
 /// The screen's title, also the hint's.
 pub const TITLE: &str = "Oracle tags";
@@ -17,18 +16,8 @@ pub const TITLE: &str = "Oracle tags";
 /// The search box's placeholder.
 pub const SEARCH_PLACEHOLDER: &str = "Search tags or descriptions";
 
-/// The line in place of the dictionary when the catalog failed with nothing cached.
-pub const LOAD_FAILED: &str = "Couldn't load Oracle tags. Close this and try again.";
-
-/// The toast raised when the catalog fails with nothing cached while the dictionary is up.
-pub const LOAD_FAILED_TOAST: &str = "Couldn't load Oracle tags";
-
-/// The toast when the dictionary's tags fail to load: [`LOAD_FAILED_TOAST`], an error that carries
-/// over to the next screen, as every failure does.
-#[must_use]
-pub fn load_failed_toast() -> Toast {
-    Toast::normal(ToastKind::Error, LOAD_FAILED_TOAST).carried()
-}
+/// The line in place of the dictionary, with a Retry, when the catalog failed with nothing cached.
+pub const LOAD_FAILED: &str = "Couldn't load Oracle tags";
 
 /// A row's stand-in for a tag with no description.
 pub const NO_DESCRIPTION: &str = "No description yet";
@@ -89,7 +78,7 @@ pub enum Catalog<'tags> {
 pub enum Body {
     /// The catalog is loading: the controls and rows ghost.
     Loading,
-    /// The catalog failed: [`LOAD_FAILED`] alone, with no controls.
+    /// The catalog failed: [`LOAD_FAILED`] with a Retry, and no controls.
     Failed(&'static str),
     /// The search box, the letter rail and the list under them.
     Browse {
@@ -125,8 +114,8 @@ pub enum List {
 pub enum Action {
     /// Opens the dictionary: offers its hint once per visit and makes sure the catalog is warm.
     Load,
-    /// The client's catalog settled as failed with nothing cached while the dictionary is up. Sent each time it does.
-    CatalogFailed,
+    /// Fetches the tags again after a failure, from the Retry in the dictionary's place.
+    Retry,
     /// The search box's text changed to this.
     Search(String),
     /// Clears the search and browses this letter, lowercase, or [`dictionary::OTHER`].
@@ -144,14 +133,12 @@ pub enum Action {
 pub enum Effect {
     /// Opens this one-time hint if the user hasn't seen it, and records it as seen.
     OfferHint(OneTimeHint),
-    /// Fetches the oracle tag catalog unless it is fresh or a fetch is out. The client reports a failure with nothing cached as [`Action::CatalogFailed`].
+    /// Fetches the oracle tag catalog unless it is fresh or a fetch is out.
     EnsureCatalog,
     /// Hands the tag with this slug to the screen that opened the dictionary, which adopts it and says so.
     AdoptTag(String),
     /// Goes to this screen.
     Navigate(Destination),
-    /// Raises this toast.
-    Toast(Toast),
 }
 
 /// Whether the visit has offered the one-time hint yet.
@@ -200,9 +187,7 @@ impl State {
                 effects.push(Effect::EnsureCatalog);
                 effects
             }
-            Action::CatalogFailed => {
-                vec![Effect::Toast(load_failed_toast())]
-            }
+            Action::Retry => vec![Effect::EnsureCatalog],
             Action::Search(text) => {
                 self.query = text;
                 Vec::new()

@@ -6,7 +6,7 @@
 
 use components::icons::{CHECK, DockIcon};
 use components::{
-    DeckFields, DeckFormPickers, DeckFormSkeleton, LeaveCopy, LoadFailed, TOAST_NORMAL,
+    DeckFields, DeckFormPickers, DeckFormSkeleton, LeaveCopy, ScreenLoadFailed, TOAST_NORMAL,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -292,7 +292,10 @@ impl Driver {
                         .await
                 },
                 move |reply| match reply {
-                    Ok(_) => Action::Updated { ticket },
+                    Ok(saved) => {
+                        components::known_decks::learn([&saved]);
+                        Action::Updated { ticket }
+                    }
                     Err(e) => Self::save_failed(ticket, &e),
                 },
             ),
@@ -366,6 +369,10 @@ fn DeckForm(open: Open) -> Element {
     });
     let deck_tags = use_memo(move || cache.0.read().deck_tags.ready().cloned());
     let oracle_tags = use_memo(move || cache.0.read().oracle_tags.ready().cloned());
+    let deck_tags_failed = use_memo(move || cache.0.read().deck_tags.answer() == Some(None));
+    let retry_deck_tags = use_callback(move |(): ()| cache.ensure_deck_tags(driver.authed));
+    let oracle_tags_failed = use_memo(move || cache.0.read().oracle_tags.answer() == Some(None));
+    let retry_oracle_tags = use_callback(move |(): ()| cache.ensure_oracle_tags(driver.client));
     use_effect(move || driver.dispatch(Action::Catalog(deck_tags().unwrap_or_default())));
     let mut dictionary_open = use_signal(|| false);
     let swipes: Swipes = [
@@ -406,7 +413,7 @@ fn DeckForm(open: Open) -> Element {
                         DeckFields { model, name, on_action: dispatch, on_swipe: move |slot| swipe_open(swipes, slot).set(true) }
                     },
                     Status::Failed => rsx! {
-                        LoadFailed { message: deck_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
+                        ScreenLoadFailed { message: deck_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
                     },
                     Status::Loading => rsx! { DeckFormSkeleton {} },
                 }
@@ -431,6 +438,8 @@ fn DeckForm(open: Open) -> Element {
             oracle_tags: oracle_tags(),
             on_action: dispatch,
             on_dictionary: move |()| dictionary_open.set(true),
+            on_retry_deck_tags: deck_tags_failed().then_some(retry_deck_tags),
+            on_retry_oracle_tags: oracle_tags_failed().then_some(retry_oracle_tags),
         }
         OracleTagDictionary {
             open: dictionary_open,

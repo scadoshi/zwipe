@@ -21,6 +21,8 @@ pub struct ParkedRemove {
     pub ahead: Vec<Uuid>,
     /// The swipes, oldest first, for undo.
     pub history: Vec<RemoveAction>,
+    /// The board and the card of each keep in `history`, oldest first.
+    pub kept: Vec<(BoardFilter, Uuid)>,
     /// The board picked.
     pub board: BoardFilter,
     /// The filter the stack was dealt under; another filter makes the park stale.
@@ -55,10 +57,24 @@ impl ParkedRemove {
         Some(Self {
             ahead,
             history,
+            kept: Vec::new(),
             board,
             filter: filter.clone(),
             last: None,
         })
+    }
+
+    /// The place with the board and card of each keep still in its history, the newest of `kept`.
+    #[must_use]
+    pub fn with_kept(mut self, kept: &[(BoardFilter, Uuid)]) -> Self {
+        let keeps = self
+            .history
+            .iter()
+            .filter(|action| matches!(action, RemoveAction::Keep))
+            .count();
+        let excess = kept.len().saturating_sub(keeps);
+        self.kept = kept.iter().skip(excess).copied().collect();
+        self
     }
 
     /// Puts the parked place on `stack`, freshly dealt: its swipes back for undo and the top card

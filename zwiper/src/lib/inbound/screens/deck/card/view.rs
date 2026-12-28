@@ -5,7 +5,7 @@ use components::icons::{self};
 use components::{
     Button, ButtonVariant, CardsViewSwitch, Chip, DeckEditActions, DeckFacts, DeckHead,
     DeckMoreActions, DeckRowHost, DeckSection, DeckStackDrawer, DeckStacks, DockAction, DockFilter,
-    GroupBuyDialog, GroupFold, LoadFailed, MoreMenu, PickedCopy, ScreenHint, ScreenTitle,
+    GroupBuyDialog, GroupFold, MoreMenu, PickedCopy, ScreenHint, ScreenLoadFailed, ScreenTitle,
     TailPlace, Toasts, group_tail, use_back_online, use_group_buy, use_settle, use_stack_details,
     use_stack_details_sync, use_toast,
 };
@@ -884,6 +884,20 @@ pub fn View(deck_id: Uuid) -> Element {
             kept_place.set(Some(place));
         }
     });
+    // The cards it features are noted, so the next opening holds their place as they are.
+    use_effect(move || {
+        let model = driver.model.read();
+        if model.is_loaded() {
+            if let Some(profile) = model.profile() {
+                components::known_decks::learn([profile]);
+            }
+            let names = model.featured().into_iter();
+            components::known_decks::learn_featured(
+                deck_id,
+                names.map(|(card, _)| card.scryfall_data.name).collect(),
+            );
+        }
+    });
     let ready = use_memo(move || driver.model.read().is_loaded());
     components::use_kept_scroll("deck scroll", &DECK_SCROLLERS, ready.into());
 
@@ -1042,9 +1056,31 @@ pub fn View(deck_id: Uuid) -> Element {
         .into_iter()
         .map(|(card, role)| (card, role.to_string()))
         .collect();
-    let featured_ghost = deck_cards::holds_featured(
-        model.profile(),
-        model.is_loaded().then_some(featured_cards.len()),
+    // What a list or an earlier visit read of the deck shapes the page until the deck is in, and
+    // the deck itself from then until its rows show.
+    let user = session.peek().as_ref().map(|s| s.user.id);
+    let known = components::known_decks::known(deck_id, user).filter(|_| !model.is_loaded());
+    let zone_ghost = known.as_ref().map_or_else(
+        || deck_cards::holds_zone_chip(model.profile()),
+        components::KnownDeck::holds_zone_chip,
+    );
+    let featured_ghost = known.as_ref().map_or_else(
+        || {
+            deck_cards::holds_featured(
+                model.profile(),
+                model.is_loaded().then_some(featured_cards.len()),
+            )
+        },
+        components::KnownDeck::holds_featured,
+    );
+    let ghost_names = known.as_ref().map_or_else(
+        || {
+            let names = featured_cards.iter().map(|(c, _)| &c.scryfall_data.name);
+            names
+                .map(|name| components::known_decks::front_name(name))
+                .collect()
+        },
+        components::KnownDeck::featured_names,
     );
     let display = model.display(&filter);
     let group_by = model.group_by();
@@ -1235,7 +1271,7 @@ pub fn View(deck_id: Uuid) -> Element {
                 ScreenHeader { back: move |()| driver.dispatch(Action::Back) }
                 div { class: "screen-content",
                     ScreenTitle { title: deck_view::TITLE, on_hint: move |()| deck_cards_hint_open.set(true) }
-                    LoadFailed { message: deck_cards::LOAD_FAILED, on_retry: retry }
+                    ScreenLoadFailed { message: deck_cards::LOAD_FAILED, on_retry: retry }
                 }
                 OneTimeHintDialog { open: deck_cards_hint_open, hint: OneTimeHint::DeckCards }
             }
@@ -1300,6 +1336,7 @@ pub fn View(deck_id: Uuid) -> Element {
                                     components::DeckViewSwitchGhost { shown: DeckView::Cards }
                                 }
                             },
+                            known,
                         }
                     }
 
@@ -1311,6 +1348,7 @@ pub fn View(deck_id: Uuid) -> Element {
                         loaded,
                         faces: Some(stack_faces),
                         ghost: featured_ghost,
+                        ghost_names,
                         // The first tap opens the card's details, as a click does on the web:
                         // nothing covers a featured card, so there is nothing to float clear
                         // first. A card no listed row has opens its image.
@@ -1433,7 +1471,7 @@ pub fn View(deck_id: Uuid) -> Element {
                             maybe: show_maybe,
                             side: show_side,
                             tokens: Some(show_tokens),
-                            command_zone: Some(show_command_zone),
+                            command_zone: zone_ghost.then_some(show_command_zone),
                             art: show_row_art(),
                             flagged: Some(flagged_only),
                         }

@@ -9,7 +9,7 @@ pub use components::keys::{
     modal_hint_js, press_first_js, swipe_screen_shortcut,
 };
 pub use components::swipe_stack::SWIPE_LETTERS;
-pub use components::{ADD_LABELS, REMOVE_LABELS, SELECT_LABELS, SwipeLabels};
+pub use components::{ADD_LABELS, REMOVE_LABELS, SELECT_LABELS, SUGGESTED_LABELS, SwipeLabels};
 use zwipe_ui::shortcuts::{
     self, Editable, FILTER_NAME_ROW, FLIP_ROW, IMAGE_ROW, ListLayout, ScreenKeys, SheetGroup,
     SheetRow, card_page_groups, card_rows_groups, commander_maybeboard_groups, deck_cards_groups,
@@ -112,11 +112,15 @@ pub fn sheet_groups(screen: &ShortcutsScreen) -> Vec<SheetGroup> {
                 (&["v"], FLIP_ROW),
             ]);
             let tools: [SheetRow; 3] = [(&["f"], "Filter"), FILTER_NAME_ROW, (&["r"], "Refresh")];
-            let synergy = labels.synergy.then_some((&["s"][..], "Synergy on or off"));
+            let bolt = labels
+                .synergy
+                .then_some("Synergy on or off")
+                .or(labels.bolt_row)
+                .map(|does| (&["s"][..], does));
             shortcuts::sheet_groups(ScreenKeys {
                 swipe: swipe.into_iter().flatten().collect(),
                 card: card.collect(),
-                page: tools.into_iter().chain(synergy).collect(),
+                page: tools.into_iter().chain(bolt).collect(),
                 goes_back: labels.goes_back,
                 ..ScreenKeys::default()
             })
@@ -304,6 +308,13 @@ mod tests {
             !saved.iter().any(|(_, does)| *does == "Save"),
             "no up swipe, no Save row: {saved:?}"
         );
+    }
+
+    #[test]
+    fn the_commanders_swipe_lists_s_for_its_suggested_bolt() {
+        let row: SheetRow = (&["s"], "Suggested on or off");
+        assert!(sheet_rows(&ShortcutsScreen::Swipe(SUGGESTED_LABELS)).contains(&row));
+        assert!(!sheet_rows(&ShortcutsScreen::Swipe(SELECT_LABELS)).contains(&row));
     }
 
     #[test]

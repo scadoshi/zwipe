@@ -22,8 +22,8 @@ use components::swipe_stack::{
     self, Swipe, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    CardGhost, DeckDrawerSheet, DeckOpener, DockButtonGhost, DockEye, DockFilter, FromRow,
-    LoadFailed, Mounted, PileEnd, PrintingsFace, RootModel, TOAST_NORMAL, next_card_face,
+    CardGhost, DeckDrawerSheet, DeckOpener, DockButtonGhost, DockEye, DockFilter, FromRow, Mounted,
+    PileEnd, PrintingsFace, RootModel, ScreenLoadFailed, TOAST_NORMAL, next_card_face,
     open_on_shown_face, reset_image_ease, spawn_write, spawn_write_in_order, use_back_online,
     use_details_eye, use_mounted,
 };
@@ -810,9 +810,10 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     let synergy_on = filter.read().synergy();
     let deck_loading = state.deck_loading();
     let deck_button = state.deck_button();
-    let deck_retry = state
-        .deck_failed()
-        .then(|| EventHandler::new(move |()| driver.dispatch(Action::Retry)));
+    let synergy_button = state.synergy_button();
+    let deck_failed = state.deck_failed();
+    let deck_retry =
+        deck_failed.then(|| EventHandler::new(move |()| driver.dispatch(Action::Retry)));
     // Until a card shows the stats and details hold their ghosts, so the page keeps its layout:
     // while the deck or a pile loads, and past the pile's last card.
     let panes_ghost =
@@ -908,7 +909,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                         } else if pile == Pile::Loading {
                             CardGhost {}
                         } else if let Some(message) = load_failure {
-                            LoadFailed { message, on_retry: move |()| driver.dispatch(Action::Retry) }
+                            ScreenLoadFailed { message, on_retry: move |()| driver.dispatch(Action::Retry) }
                         } else {
                             CardGhost {
                                 note: ghost_note.map(str::to_owned),
@@ -919,7 +920,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
                         }
                 },
                 if deck_column {
-                    SwipeDeckDrawer { drawer: deck_drawer, on_retry: deck_retry.filter(|_| !load_failed) }
+                    SwipeDeckDrawer { drawer: deck_drawer, on_retry: deck_retry.filter(|_| !load_failed), failed: deck_failed }
                 }
                 SwipeDetails {
                     card: current.clone(),
@@ -1034,6 +1035,11 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
             config: panel_config,
             on_apply: apply_filter,
         }
-        AddCardsHintDialog { open: hint_open, source: at, deck: deck_button }
+        AddCardsHintDialog {
+            open: hint_open,
+            source: at,
+            deck: deck_button,
+            synergy: synergy_button,
+        }
     }
 }

@@ -67,10 +67,6 @@
     font-size: 0.75rem;
 }
 
-.chip-bubble > :last-child {
-    color: var(--ink-text-muted, var(--text-muted));
-}
-
 .chip-bubble-error {
     background-color: color-mix(in srgb, var(--color-error) 22%, transparent);
 }
@@ -356,6 +352,15 @@
 
 .settings-row-chips > * {
     opacity: var(--chips-dim, 1);
+}
+
+/* The franchises failed to load: the line and Retry stand where the chips
+   go, on one line where they fit. */
+.settings-row > .load-failed {
+    flex: none;
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 0;
 }
 
 /* ================================

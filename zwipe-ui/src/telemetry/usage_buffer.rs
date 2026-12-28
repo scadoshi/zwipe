@@ -191,6 +191,8 @@ pub struct UsageBuffer {
     errors: BTreeMap<HandledError, u32>,
     pile_ends: Vec<PileEndReport>,
     taken_back: TakenBack,
+    /// Whether a swipe or a search was counted since the last [`clear`](Self::clear), flushed or not.
+    active: bool,
 }
 
 impl UsageBuffer {
@@ -206,13 +208,21 @@ impl UsageBuffer {
             errors: BTreeMap::new(),
             pile_ends: Vec::new(),
             taken_back: TakenBack::default(),
+            active: false,
         }
+    }
+
+    /// Whether the user swiped or searched since the session began, which the server hears only at the next flush. An undo leaves it.
+    #[must_use]
+    pub fn is_active(&self) -> bool {
+        self.active
     }
 
     /// Counts one swipe on any swipe surface. Down is an undo, not a swipe, and counts nothing.
     pub fn record_swipe(&mut self, direction: SwipeDirection) {
         if let Some(counter) = self.counts.of(direction) {
             *counter = counter.saturating_add(1);
+            self.active = true;
         }
     }
 
@@ -234,6 +244,7 @@ impl UsageBuffer {
     /// Counts one card search.
     pub fn record_search(&mut self) {
         self.counts.searches = self.counts.searches.saturating_add(1);
+        self.active = true;
     }
 
     /// Counts one Add-stack swipe as a suggestion signal for `(card, deck)`.
@@ -354,6 +365,7 @@ impl UsageBuffer {
     /// Drops everything counted without sending it, as when the session ends.
     pub fn clear(&mut self) {
         drop(self.snapshot_and_zero());
+        self.active = false;
     }
 
     /// Drains everything counted into one batch, or `None` when nothing was counted.
@@ -432,6 +444,23 @@ mod tests {
             ErrorKind::Unprocessable,
             "deck limit reached",
         )
+    }
+
+    #[test]
+    fn a_swipe_or_a_search_marks_the_session_active_past_its_flush() {
+        for record in [
+            |b: &mut UsageBuffer| b.record_swipe(SwipeDirection::Left),
+            UsageBuffer::record_search,
+        ] {
+            let mut buffer = buffer();
+            buffer.record_swipe(SwipeDirection::Down);
+            assert!(!buffer.is_active(), "an undo is no swipe");
+            record(&mut buffer);
+            assert!(buffer.snapshot_and_zero().is_some());
+            assert!(buffer.is_active());
+            buffer.clear();
+            assert!(!buffer.is_active(), "the session ended");
+        }
     }
 
     #[test]

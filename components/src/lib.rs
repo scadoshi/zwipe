@@ -82,6 +82,7 @@ mod confirm_words;
 mod copy_room;
 mod counts_strip;
 mod cover_flow;
+mod cut_text;
 pub mod data_action;
 mod data_bar;
 mod deck_cards_view;
@@ -139,6 +140,7 @@ mod kept;
 mod kept_scroll;
 pub mod keys;
 mod keyword_chips;
+pub mod known_decks;
 mod layer_presence;
 mod leave_prompt;
 pub mod list_end;
@@ -156,6 +158,7 @@ mod menu_section;
 mod mode_switch;
 mod more_ghost_rows;
 mod more_menu;
+mod my_counts;
 mod no_match;
 mod opening;
 mod opening_art;
@@ -198,6 +201,7 @@ mod stacks_ghost;
 mod staple_decks_chip;
 mod stats_strip_ghost;
 mod step_glyph;
+mod suggested_bolt;
 mod suggestion_reasons;
 mod swipe_labels;
 mod swipe_lean;
@@ -285,18 +289,18 @@ pub use deck_cards_view::{
 };
 pub use deck_drawer::{DeckDrawerBody, DeckDrawerGhost, DeckDrawerSheet, DeckOpener};
 pub use deck_entry::{DeckEntry, DeckGroups, DeckUngrouped};
-pub use deck_fold_ghost::{DeckBandsGhost, DeckFoldGhost, DeckProfileGhost};
+pub use deck_fold_ghost::{DeckBandsGhost, DeckFoldGhost};
 pub use deck_form::{
     DeckFields, DeckFormPickers, DeckFormSkeleton, DeckTargetsDrawer, DiscardAsking, TargetsEditor,
     TargetsSave, use_targets_editor,
 };
 pub use deck_group::DeckGroupSection;
-pub use deck_head_ghost::{DeckHeadGhost, FeaturedRowGhost, GhostWords};
+pub use deck_head_ghost::{DeckHeadGhost, FeaturedRowGhost, GhostPhrase, GhostWords};
 pub use deck_hover_keys::{DeckHoverKeys, use_deck_hover_keys};
 pub use deck_list_controls::DeckListControls;
 pub use deck_list_create::CreateDeckButton;
 pub use deck_list_empty::DeckListEmpty;
-pub use deck_list_ghost::{DeckListControlsGhost, DeckListGhost, DeckRowsGhost};
+pub use deck_list_ghost::{DeckListControlsGhost, DeckListGhost, DeckRowsGhost, DeckShapesGhost};
 pub use deck_more_menu::DeckMoreActions;
 pub use deck_page::{
     DeckBand, DeckControls, DeckControlsGhost, DeckEmpty, DeckFacts, DeckFeatured, DeckFold,
@@ -305,8 +309,7 @@ pub use deck_page::{
 };
 pub use deck_stats::{
     BudgetBody, CurrencyChips, DeckStats, DistributionsBody, DrawOddsStepper, InfoRow, ManaBody,
-    ProfileRows, StatHints, StatTopic, TagsBody, charted, draw_odds_hint, first_folded,
-    use_stat_hints,
+    StatHints, StatTopic, TagsBody, charted, draw_odds_hint, first_folded, use_stat_hints,
 };
 pub use deck_warning_row::{DeckUnpricedRow, DeckWarningFix, DeckWarningRow, WarningRowKind};
 pub use details_eye::{DetailsEye, DockEye, use_details_eye};
@@ -341,10 +344,11 @@ pub use import_drawer::ImportDrawer;
 pub use kept::{KeptChips, KeptHistory, use_kept, use_kept_if, use_kept_open};
 pub use kept_scroll::use_kept_scroll;
 pub use keyword_chips::{KeywordChips, KeywordReminders};
+pub use known_decks::KnownDeck;
 pub use layer_presence::{LAYER_OUT, LayerPresence, use_layer_presence};
 pub use leave_prompt::{LeaveCopy, LeavePrompt};
 pub use list_more::{ListMore, ends_list_more_leave};
-pub use load_failed::LoadFailed;
+pub use load_failed::{LoadFailed, ScreenLoadFailed};
 pub use logout_dialog::LogoutDialog;
 pub use long_value::LongValue;
 pub use match_pane::{MatchButton, MatchNote, MatchPane};
@@ -362,6 +366,7 @@ pub use menu_section::MenuSection;
 pub use mode_switch::ModeSwitch;
 pub use more_ghost_rows::MoreGhostRows;
 pub use more_menu::{MORE_DOTS, MORE_OPTIONS, MoreMenu, MoreMenuGhost, MoreMenuItem};
+pub use my_counts::MyCounts;
 pub use no_match::{CLEAR_FILTERS, NoMatch};
 pub use opening::{
     Input as OpeningInput, Motion as OpeningMotion, Opening, OpeningContext, OpeningState,
@@ -423,8 +428,8 @@ pub use screen_task::{
     use_mounted, writes_settled,
 };
 pub use screen_title::{
-    HeaderTitle, ScreenHint, ScreenHintButton, ScreenTitle, TitleInHeader, use_screen_hint,
-    use_title_in_header,
+    HeaderTitle, ScreenHint, ScreenHintButton, ScreenTitle, TitleAction, TitleInHeader,
+    use_screen_hint, use_title_in_header,
 };
 pub use send_to::{SEND_TO_ACTION, SendTo, SendToButton, SendToPopup};
 pub use set_cards::{PileEnd, SetCardsGrid, SwipePile};
@@ -440,8 +445,11 @@ pub use sort_direction_chips::{SortDirectionChips, SortDirectionGhost};
 pub use stacks_ghost::DeckStacksGhost;
 pub use staple_decks_chip::StapleDecksChip;
 pub use stats_strip_ghost::StatsStripGhost;
+pub use suggested_bolt::SuggestedBolt;
 pub use suggestion_reasons::{OtagDescribe, OtagExamplesOpen, SuggestionReasons};
-pub use swipe_labels::{ADD_LABELS, CUTS_LABELS, REMOVE_LABELS, SELECT_LABELS, SwipeLabels, Tone};
+pub use swipe_labels::{
+    ADD_LABELS, CUTS_LABELS, REMOVE_LABELS, SELECT_LABELS, SUGGESTED_LABELS, SwipeLabels, Tone,
+};
 pub use swipe_lean::{Lean, SwipeArrows};
 pub use swipe_panel::{PanelSide, SwipePanel};
 pub use tag_selector::{PickOrder, TagChoice, TagSearch, TagSelector};

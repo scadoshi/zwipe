@@ -406,3 +406,22 @@ fn spent_results_resume_spent() {
     assert!(!back.has_more());
     assert_eq!(back.update(Action::LoadMore), []);
 }
+
+#[test]
+fn swipe_mode_offers_retry_when_its_first_lookup_fails() {
+    for (failure, line) in [
+        (Failure::Other, FAILED),
+        (Failure::RateLimited { retry_after: None }, RATE_LIMITED),
+    ] {
+        let mut state = State::new();
+        let (ticket, _) = loading(&mut state, "goblin");
+        let _ = state.update(Action::Failed { ticket, failure });
+        assert_eq!(state.pile(), Pile::Failed, "{line}");
+        assert_eq!(state.pile_failed(), line);
+        assert!(matches!(
+            state.update(Action::Retry)[..],
+            [Effect::Lookup { .. }]
+        ));
+        assert_eq!(state.pile(), Pile::Loading, "{line}");
+    }
+}

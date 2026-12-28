@@ -144,7 +144,9 @@ abstract class WryActivity : AppCompatActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (handleBackNavigation && keyCode == KeyEvent.KEYCODE_BACK && mWebView.canGoBack()) {
+        // The window can take keys before Rust hands over the web view.
+        if (handleBackNavigation && keyCode == KeyEvent.KEYCODE_BACK &&
+            ::mWebView.isInitialized && mWebView.canGoBack()) {
             mWebView.goBack()
             return true
         }

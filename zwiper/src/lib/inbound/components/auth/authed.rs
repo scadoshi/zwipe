@@ -218,7 +218,25 @@ impl Authed {
     where
         Fut: Future<Output = Result<T, ClientError>>,
     {
-        self.execute(component::NONE, op, Toasting::of_load(shown), f)
+        self.try_run_load_at(component::NONE, op, shown, f).await
+    }
+
+    /// [`try_run_load`](Self::try_run_load) with a component breadcrumb.
+    ///
+    /// # Errors
+    ///
+    /// As [`try_run_load`](Self::try_run_load).
+    pub async fn try_run_load_at<T, Fut>(
+        &self,
+        component: &'static str,
+        op: &'static str,
+        shown: bool,
+        f: impl FnOnce(ZwipeClient, Session) -> Fut,
+    ) -> Result<T, ClientError>
+    where
+        Fut: Future<Output = Result<T, ClientError>>,
+    {
+        self.execute(component, op, Toasting::of_load(shown), f)
             .await
     }
 

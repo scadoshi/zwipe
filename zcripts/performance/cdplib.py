@@ -1,5 +1,5 @@
 """Drives headless Chrome over --remote-debugging-pipe: open a URL, run JS steps, screenshot."""
-import json, os, subprocess
+import json, os, subprocess, tempfile
 
 # CHROME overrides; otherwise the Linux headless shell, then the macOS Chrome app.
 CHROME = os.environ.get("CHROME") or next(
@@ -19,7 +19,7 @@ class Pipe:
         # CHROME_EXTRA: more Chrome flags, space separated (--disable-web-security for a cross-port API).
         extra = os.environ.get("CHROME_EXTRA", "").split()
         self.proc = subprocess.Popen([CHROME, "--remote-debugging-pipe", "--no-sandbox", "--headless=new", "--hide-scrollbars",
-            f"--window-size={width},{height}", "--user-data-dir=" + os.environ.get("PROFILE") or __import__("tempfile").mkdtemp(prefix="cdp-"), *extra, "about:blank"],
+            f"--window-size={width},{height}", "--user-data-dir=" + (os.environ.get("PROFILE") or tempfile.mkdtemp(prefix="cdp-")), *extra, "about:blank"],
             pass_fds=(3, 4), preexec_fn=pre, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         os.close(r_in); os.close(w_out)
         self.w = os.fdopen(w_in, "wb", buffering=0); self.r = os.fdopen(r_out, "rb", buffering=0)

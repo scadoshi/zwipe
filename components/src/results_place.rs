@@ -205,7 +205,7 @@ requestAnimationFrame(settle);
 
 /// Calls `on_scroll` with the results list's scroll offset as it scrolls, while the caller is
 /// mounted.
-pub fn use_results_scroll(on_scroll: Callback<f64>) {
+fn use_results_scroll(on_scroll: Callback<f64>) {
     let key = use_hook(Uuid::new_v4).simple().to_string();
     let watch_key = key.clone();
     use_hook(move || {
@@ -222,6 +222,24 @@ pub fn use_results_scroll(on_scroll: Callback<f64>) {
     use_drop(move || {
         document::eval(&WATCH_DROP_JS.replace("__KEY__", &key));
     });
+}
+
+/// Keeps the results grid's offset in `scroll` for a page that swaps its grid for a swipe pile
+/// while `swiping`: the offset stays as the grid was left for the pile, and Back to the grid
+/// scrolls there.
+pub fn use_grid_place(mut scroll: Signal<f64>, swiping: bool) {
+    let mut away = use_signal(|| swiping);
+    use_results_scroll(Callback::new(move |y: f64| {
+        if !*away.peek() {
+            scroll.set(y);
+        }
+    }));
+    use_effect(use_reactive!(|swiping| {
+        let was_away = away.replace(swiping);
+        if was_away && !swiping {
+            restore_place(*scroll.peek());
+        }
+    }));
 }
 
 /// Scrolls the results list back to `scroll` and the keyboard cursor back onto its card, as

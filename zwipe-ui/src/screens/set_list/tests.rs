@@ -225,3 +225,15 @@ fn the_pages_choices_come_back_from_their_parts() {
         None
     );
 }
+
+#[test]
+fn a_retry_that_is_out_ghosts_the_list_instead_of_keeping_the_failure() {
+    let now = chrono::Utc::now();
+    let mut cache = catalog::Catalog::default();
+    assert_eq!(Catalog::from(&cache), Catalog::Loading);
+    assert!(cache.set_catalog.claim(now));
+    cache.set_catalog.settle(None, now);
+    assert_eq!(Catalog::from(&cache), Catalog::Failed);
+    assert!(cache.set_catalog.claim(now), "the Retry's fetch is out");
+    assert_eq!(Catalog::from(&cache), Catalog::Loading);
+}

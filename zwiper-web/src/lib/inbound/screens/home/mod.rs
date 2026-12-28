@@ -25,14 +25,15 @@ use zwipe_ui::generation::Ticket;
 use zwipe_ui::hint::HintTopic;
 use zwipe_ui::home::Figures;
 use zwipe_ui::screens::home::{
-    self, Action, Age, Cached, CachedFigures, Destination, Effect, FlavorCard, Hand, HandCard,
-    HeldHand, SetCard, State,
+    self, Action, Age, Cached, CachedFigures, DeckShape, Destination, Effect, FlavorCard, Hand,
+    HandCard, HeldHand, KeptSections, KeptWeek, SetCard, State,
 };
 use zwipe_ui::shortcuts::CardReadKey;
+use zwipe_ui::telemetry::SharedUsageBuffer;
 use zwipe_ui::telemetry::vocabulary::Screen;
 
 use crate::domain::counts::CachedCounts;
-use crate::inbound::caches::{CachedDecks, CachedHand, CachedMyCounts, CachedPlayStyle};
+use crate::inbound::caches::{CachedHand, CachedMyCounts, CachedPlayStyle};
 use crate::inbound::cards::card_grid::{CardGridHost, use_card_grid, use_card_keys};
 use crate::inbound::cards::image_preview::ImagePreview;
 use crate::inbound::cards::send_to::{SendToHost, use_send_to};
@@ -64,14 +65,19 @@ struct Caches {
     my_counts: Signal<Option<CachedMyCounts>>,
     play_style: Signal<Option<CachedPlayStyle>>,
     flavor: Signal<Option<FlavorCard>>,
-    decks: Signal<Option<CachedDecks>>,
     hand: Signal<Option<CachedHand>>,
 }
 
 impl Caches {
     /// What the caches hold for `session`'s user at `now`, for
-    /// [`Action::Load`]. The scope is the one stored by the last visit.
-    fn snapshot(self, session: Option<&Session>, now: DateTime<Utc>) -> Cached {
+    /// [`Action::Load`]. The scope is the one stored by the last visit, and
+    /// `active` is whether `usage` counted a swipe or a search.
+    fn snapshot(
+        self,
+        session: Option<&Session>,
+        usage: Signal<SharedUsageBuffer>,
+        now: DateTime<Utc>,
+    ) -> Cached {
         let user = session.map(|s| s.user.id);
         let everybody = self.counts.peek().as_ref().map(|c| CachedFigures {
             figures: Figures::from(&c.metrics),
@@ -102,12 +108,7 @@ impl Caches {
             .as_ref()
             .filter(|c| Some(c.user_id) == user)
             .map(|c| c.summary.clone());
-        let decks = self
-            .decks
-            .peek()
-            .as_ref()
-            .filter(|c| Some(c.user_id) == user)
-            .map(|c| c.decks.clone());
+        let decks = components::known_decks::peek_listed(user);
         let hand = self
             .hand
             .peek()
@@ -117,6 +118,7 @@ impl Caches {
         Cached {
             user,
             scope: ScopeStore::browser().load(),
+            active: usage.peek().is_active(),
             everybody,
             mine,
             play_style,
@@ -124,6 +126,8 @@ impl Caches {
             decks,
             hand,
             places: remembered_places(user),
+            sections: user.and_then(remembered_sections),
+            deck_rows: user.and_then(remembered_deck_rows),
             now,
         }
     }
@@ -277,13 +281,16 @@ impl Driver {
                     counts.set(Some(CachedCounts::fetched(metrics, Utc::now(), made_at)));
                     self.dispatch(Action::CountsLoaded { ticket, figures });
                 }
-                Err(e) => tracing::warn!("public counters not refreshed: {e}"),
+                Err(e) => {
+                    tracing::warn!("public counters not refreshed: {e}");
+                    self.dispatch(Action::CountsFailed { ticket });
+                }
             }
         });
     }
 
     /// Fetches the user's own counters into the cache, reporting a failure
-    /// without a toast and to the model, which settles the figures.
+    /// without a toast and to the model, which says so on the page.
     fn fetch_my_counts(self, ticket: Ticket) {
         let authed = self.authed;
         let mut my_counts = self.caches.my_counts;
@@ -336,28 +343,21 @@ impl Driver {
         });
     }
 
-    /// Fetches the user's decks into the cache, reporting a failure without
+    /// Fetches the user's decks, reporting a failure without
     /// a toast.
     fn fetch_decks(self, ticket: Ticket) {
         let authed = self.authed;
-        let mut cache = self.caches.decks;
-        let Some(user_id) = self.session.peek().as_ref().map(|s| s.user.id) else {
+        if self.session.peek().is_none() {
             return;
-        };
+        }
         spawn(async move {
             let action = match authed
                 .run_quiet("deck_profiles", |c, s| async move {
-                    c.fetch_deck_profiles(&s).await
+                    components::known_decks::note(s.user.id, c.fetch_deck_profiles(&s).await)
                 })
                 .await
             {
-                Some(decks) => {
-                    cache.set(Some(CachedDecks {
-                        user_id,
-                        decks: decks.clone(),
-                    }));
-                    Action::DecksLoaded { ticket, decks }
-                }
+                Some(decks) => Action::DecksLoaded { ticket, decks },
                 None => Action::DecksFailed { ticket },
             };
             self.dispatch(action);
@@ -544,6 +544,118 @@ fn remembered_places(user: Option<Uuid>) -> Option<Vec<usize>> {
     Some(places)
 }
 
+/// The sections this page load last read from or wrote to the store, with their user, as [`KEPT_PLACES`] holds the places.
+static KEPT_SECTIONS: Mutex<Option<(Uuid, KeptSections)>> = Mutex::new(None);
+
+/// The sections `user`'s Home last had, from this page load's copy or else the store.
+fn remembered_sections(user: Uuid) -> Option<KeptSections> {
+    let mut kept = KEPT_SECTIONS.lock().ok()?;
+    if let Some((owner, sections)) = *kept
+        && owner == user
+    {
+        return Some(sections);
+    }
+    let sections = HandPlacesStore::browser().load_sections(user)?;
+    *kept = Some((user, sections));
+    Some(sections)
+}
+
+/// Remembers `sections` as what `user`'s Home had, for the next visit's first paint.
+fn remember_sections(user: Uuid, sections: KeptSections) {
+    let Ok(mut kept) = KEPT_SECTIONS.lock() else {
+        return;
+    };
+    if *kept == Some((user, sections)) {
+        return;
+    }
+    HandPlacesStore::browser().save_sections(user, sections);
+    *kept = Some((user, sections));
+}
+
+/// The rows of Recent decks this page load last read from or wrote to the store, with their user, as [`KEPT_PLACES`] holds the places.
+static KEPT_DECK_ROWS: Mutex<Option<(Uuid, usize)>> = Mutex::new(None);
+
+/// How many rows `user`'s Recent decks last stood, from this page load's copy or else the store.
+fn remembered_deck_rows(user: Uuid) -> Option<usize> {
+    let mut kept = KEPT_DECK_ROWS.lock().ok()?;
+    if let Some((owner, rows)) = *kept
+        && owner == user
+    {
+        return Some(rows);
+    }
+    let rows = HandPlacesStore::browser().load_deck_rows(user)?;
+    *kept = Some((user, rows));
+    Some(rows)
+}
+
+/// Remembers `rows` as how many `user`'s Recent decks stood, for the next visit's ghosts.
+fn remember_deck_rows(user: Uuid, rows: usize) {
+    let Ok(mut kept) = KEPT_DECK_ROWS.lock() else {
+        return;
+    };
+    if *kept == Some((user, rows)) {
+        return;
+    }
+    HandPlacesStore::browser().save_deck_rows(user, rows);
+    *kept = Some((user, rows));
+}
+
+/// The shapes of Recent decks' rows this page load last read from or wrote to the store, with their user, as [`KEPT_PLACES`] holds the places.
+static KEPT_DECK_SHAPES: Mutex<Option<(Uuid, Vec<DeckShape>)>> = Mutex::new(None);
+
+/// The shapes of the rows `user`'s Recent decks last stood, from this page load's copy or else the store.
+fn remembered_deck_shapes(user: Uuid) -> Option<Vec<DeckShape>> {
+    let mut kept = KEPT_DECK_SHAPES.lock().ok()?;
+    if let Some((owner, shapes)) = kept.as_ref()
+        && *owner == user
+    {
+        return Some(shapes.clone());
+    }
+    let shapes = HandPlacesStore::browser().load_deck_shapes(user)?;
+    *kept = Some((user, shapes.clone()));
+    Some(shapes)
+}
+
+/// Remembers `shapes` as how `user`'s Recent decks stood, for the next visit's ghosts.
+fn remember_deck_shapes(user: Uuid, shapes: Vec<DeckShape>) {
+    let Ok(mut kept) = KEPT_DECK_SHAPES.lock() else {
+        return;
+    };
+    if matches!(&*kept, Some((owner, held)) if *owner == user && *held == shapes) {
+        return;
+    }
+    HandPlacesStore::browser().save_deck_shapes(user, &shapes);
+    *kept = Some((user, shapes));
+}
+
+/// Whether the week had a swipe, as this page load last read it from or wrote it to the store, with its user, as [`KEPT_PLACES`] holds the places.
+static KEPT_WEEK: Mutex<Option<(Uuid, KeptWeek)>> = Mutex::new(None);
+
+/// Whether `user`'s week last had a swipe, from this page load's copy or else the store.
+fn remembered_week(user: Uuid) -> Option<KeptWeek> {
+    let mut kept = KEPT_WEEK.lock().ok()?;
+    if let Some((owner, week)) = *kept
+        && owner == user
+    {
+        return Some(week);
+    }
+    let week = HandPlacesStore::browser().load_week(user)?;
+    *kept = Some((user, week));
+    Some(week)
+}
+
+/// Remembers `week` as whether `user`'s had a swipe, for the next visit's loading chart.
+fn remember_week(user: Uuid, week: KeptWeek) {
+    let Ok(mut kept) = KEPT_WEEK.lock() else {
+        return;
+    };
+    if *kept == Some((user, week)) {
+        return;
+    }
+    HandPlacesStore::browser().save_week(user, week);
+    *kept = Some((user, week));
+}
+
 /// Remembers `places` as the hand `user` was last dealt, for the next visit's loading hand.
 fn remember_places(user: Option<Uuid>, places: Vec<usize>) {
     let Ok(mut kept) = KEPT_PLACES.lock() else {
@@ -598,15 +710,15 @@ pub fn Home() -> Element {
         my_counts: use_context(),
         play_style: use_context(),
         flavor: use_context(),
-        decks: use_context(),
         hand: use_context(),
     };
+    let usage = telemetry::use_usage();
     // Opening Home takes in what the caches hold, so the first render draws
     // it, and keeps what the model asks for to perform below.
     let mut opening = Vec::new();
     let model = use_signal(|| {
         let mut state = State::new();
-        let cached = caches.snapshot(session.peek().as_ref(), Utc::now());
+        let cached = caches.snapshot(session.peek().as_ref(), usage, Utc::now());
         opening = state.update(Action::Load(Box::new(cached)));
         state
     });
@@ -640,6 +752,14 @@ pub fn Home() -> Element {
         driver.deal_newest_set();
     });
 
+    // The deck list read anywhere else on the page stands in for a load of Home's own that failed.
+    use_effect(move || {
+        let user = session.peek().as_ref().map(|s| s.user.id);
+        if let Some(decks) = components::known_decks::listed(user) {
+            driver.dispatch(Action::DecksListed { decks });
+        }
+    });
+
     // The hour's card is checked again whenever the session refreshes, not
     // only on mount.
     use_effect(move || {
@@ -649,20 +769,60 @@ pub fn Home() -> Element {
 
     let state = driver.model.read();
     let figures = state.figures();
+    let counts_failed = state.counts_failed();
     let scope = state.scope();
     let hand = state.hand();
     let decks = state.recent_decks();
+    let deck_ghosts = state.deck_ghosts();
     let play_style = state.play_style();
     let week = state.week(Local::now().date_naive());
     // The hand just dealt is what the next visit's loading hand stands for, once every source
     // of it has answered: a failed or unfinished load is not remembered as a short hand.
     let dealt = state.dealt_places();
+    let sections = state.sections();
+    let hand_unplaced = state.hand_unplaced();
+    let kept = state.kept_sections();
+    let kept_rows = state.kept_deck_rows();
+    let kept_shapes = state.kept_deck_shapes();
+    let kept_week = state.kept_week();
     drop(state);
     use_effect(use_reactive!(|dealt| {
         if let Some(places) = dealt {
             remember_places(session.peek().as_ref().map(|s| s.user.id), places);
         }
     }));
+    use_effect(use_reactive!(|kept| {
+        if let Some((user, kept)) = session.peek().as_ref().map(|s| s.user.id).zip(kept) {
+            remember_sections(user, kept);
+        }
+    }));
+    use_effect(use_reactive!(|kept_rows| {
+        if let Some((user, rows)) = session.peek().as_ref().map(|s| s.user.id).zip(kept_rows) {
+            remember_deck_rows(user, rows);
+        }
+    }));
+    use_effect(use_reactive!(|kept_shapes| {
+        if let Some((user, shapes)) = session.peek().as_ref().map(|s| s.user.id).zip(kept_shapes) {
+            remember_deck_shapes(user, shapes);
+        }
+    }));
+    use_effect(use_reactive!(|kept_week| {
+        if let Some((user, week)) = session.peek().as_ref().map(|s| s.user.id).zip(kept_week) {
+            remember_week(user, week);
+        }
+    }));
+    // Whether the week loads with its key: as it last stood, or with one when none is remembered.
+    let week_key = use_hook(|| {
+        let user = session.peek().as_ref().map(|s| s.user.id);
+        let today = Local::now().date_naive();
+        user.and_then(remembered_week)
+            .is_none_or(|kept| kept.swiped_by(today))
+    });
+    // The rows as they stood on the last visit, for this one's ghosts.
+    let deck_shapes = use_hook(|| {
+        let user = session.peek().as_ref().map(|s| s.user.id);
+        user.and_then(remembered_deck_shapes).unwrap_or_default()
+    });
     let explore = home::explore(changelog.read().shown(), Some(Local::now().date_naive()));
 
     // `?` opens the welcome, Home's own hint.
@@ -704,12 +864,18 @@ pub fn Home() -> Element {
             div { class: "screen-content",
                 HomePage {
                     figures,
+                    counts_failed,
                     scope,
                     hand,
                     decks,
+                    deck_ghosts,
+                    deck_shapes,
                     explore,
                     play_style,
                     week,
+                    week_key,
+                    sections,
+                    hand_unplaced,
                     href: Callback::new(|destination: Destination| route(destination).to_string()),
                     on_hint: open_welcome,
                     on_go: go,
@@ -732,8 +898,10 @@ pub fn Home() -> Element {
                         let everybody_fresh = caches.everybody_fresh(now);
                         driver.dispatch(Action::PickScope { scope, mine_fresh, everybody_fresh });
                     },
+                    on_retry_counts: move |()| driver.dispatch(Action::RetryCounts),
                     on_retry_decks: move |()| driver.dispatch(Action::RetryDecks),
                     on_retry_play_style: move |()| driver.dispatch(Action::RetryPlayStyle),
+                    on_retry_week: move |()| driver.dispatch(Action::RetryWeek),
                     on_colors_info: move |()| hint.set(Some(HintTopic::HomeColors)),
                 }
             }

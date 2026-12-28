@@ -303,6 +303,30 @@ fn retry_asks_for_the_failed_page_once_and_its_cards_clear_the_failure() {
 }
 
 #[test]
+fn a_failed_first_page_offers_retry_which_asks_for_it_again() {
+    let (mut state, ticket) = loading();
+    assert!(!state.load_failed(), "the page is out");
+    let _ = state.update(Action::Failed { ticket });
+    assert!(state.load_failed());
+
+    let (ticket, query) = searched(&state.update(Action::Retry));
+    assert_eq!(query, query_for("ramp", 0).unwrap(), "the first page");
+    assert_eq!(state.status(), Status::Loading);
+    let _ = state.update(Action::Loaded {
+        ticket,
+        cards: page(2),
+    });
+    assert_eq!(state.status(), Status::Showing);
+}
+
+#[test]
+fn a_tag_with_no_examples_offers_no_retry() {
+    let (mut state, _) = landed(0);
+    assert!(!state.load_failed());
+    assert_eq!(state.update(Action::Retry), []);
+}
+
+#[test]
 fn a_retry_that_fails_offers_retry_again() {
     let mut state = spent_with_every_page_failing();
     let (ticket, _) = searched(&state.update(Action::Retry));

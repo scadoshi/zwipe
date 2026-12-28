@@ -149,7 +149,7 @@ impl Section {
     }
 }
 
-/// One of the deck's actions in the head's more options menu. Buy deck sits there too, between
+/// One of the deck's actions in the head's more options menu. Buy sits there too, between
 /// Share and Clone, opening the client's store dialog rather than a model dialog.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum MoreItem {
@@ -178,21 +178,21 @@ impl MoreItem {
         Self::DeleteDeck,
     ];
 
-    /// The item's button text.
+    /// The item's button text. The menu is the deck's own, so an item names what it does and not
+    /// what to.
     #[must_use]
     pub fn label(self) -> &'static str {
         match self {
-            Self::ImportCards => "Import cards",
-            Self::ExportCards => "Export cards",
-            Self::CloneDeck => "Clone deck",
-            Self::ShareDeck => "Share deck",
+            Self::ImportCards => "Import",
+            Self::ExportCards => "Export",
+            Self::CloneDeck => "Clone",
+            Self::ShareDeck => "Share",
             Self::ClearSkips => "Clear skips",
-            Self::DeleteDeck => "Delete deck",
+            Self::DeleteDeck => "Delete",
         }
     }
 
-    /// The item's label as a button on the deck view itself, where the deck is
-    /// already the subject: `Clone`, not `Clone deck`.
+    /// The item's label in one word, as a button on the deck view itself.
     #[must_use]
     pub fn short_label(self) -> &'static str {
         match self {
@@ -1100,7 +1100,7 @@ impl State {
         self.profile.loaded()
     }
 
-    /// The commander's card, once it has loaded. The profile row falls back to the profile's commander name without it.
+    /// The commander's card, once it has loaded.
     #[must_use]
     pub fn commander(&self) -> Option<&Card> {
         self.commander.as_ref()
@@ -1152,7 +1152,7 @@ impl State {
         })
     }
 
-    /// The Profile card's card count: [`crate::deck::profile::card_count`], the command zone
+    /// The deck's card count: [`crate::deck::profile::card_count`], the command zone
     /// counted from the first frame.
     #[must_use]
     pub fn card_count(&self) -> usize {
@@ -1251,7 +1251,7 @@ impl State {
     }
 
     /// The store dialog's links for the deck, `TCGplayer` then `Card Kingdom`, once it has a
-    /// card: what the more options menu's Buy deck offers.
+    /// card: what the more options menu's Buy offers.
     #[must_use]
     pub fn store_links(&self) -> Option<Vec<crate::buy::BuyLink>> {
         self.buy_links()

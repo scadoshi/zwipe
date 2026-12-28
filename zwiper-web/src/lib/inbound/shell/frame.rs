@@ -1,7 +1,9 @@
 //! The frames screens draw in.
 
 use components::screen_return::{UNDER_LAYER, replay_entrances, use_screen_returns};
-use components::{ExternalLink, Opening, ScreenTitle, SiteFooter, use_title_in_header};
+use components::{
+    ExternalLink, Opening, ScreenTitle, SiteFooter, TitleAction, use_title_in_header,
+};
 use dioxus::prelude::*;
 use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
@@ -152,6 +154,7 @@ fn is_open(route: &Route) -> bool {
 /// none).
 /// `title_tail` follows the title on its row where the screen draws it, a fact chip beside it.
 /// `title_count` follows the title in the muted color wherever the title is drawn.
+/// `title_action` is the title's button, after the `?` wherever the title is drawn.
 /// `title_ghost` says the screen is loading: the title shows as a bar its length wherever it is
 /// drawn, and names the tab in words.
 /// While `covered`, a screen of its own is over it (a form's picker on a
@@ -166,6 +169,7 @@ pub fn ScreenFrame(
     #[props(default)] on_back: Option<Callback<()>>,
     #[props(default)] covered: bool,
     #[props(default)] title_tail: Option<Element>,
+    #[props(default)] title_action: Option<TitleAction>,
     #[props(default)] title_ghost: bool,
     #[props(default)] title_count: Option<String>,
     children: Element,
@@ -187,6 +191,7 @@ pub fn ScreenFrame(
                               title_ghost,
                               count,
                               on_hint,
+                              title_action,
                               on_back| {
         if let Some(mut page) = page {
             page.set(Some(PageTitle {
@@ -195,6 +200,7 @@ pub fn ScreenFrame(
                 ghost: title_ghost,
                 count,
                 on_hint,
+                action: title_action,
                 on_back,
             }));
         }
@@ -212,7 +218,7 @@ pub fn ScreenFrame(
             // A titled screen draws its own h1, with the `?` after it from the
             // shell's ScreenHint; the header draws a section's while it carries it.
             if !titled && !in_header {
-                ScreenTitle { title, on_hint, ghost: title_ghost,
+                ScreenTitle { title, on_hint, ghost: title_ghost, action: title_action,
                     if let Some(count) = title_count {
                         span { class: "title-count", "{count}" }
                     }

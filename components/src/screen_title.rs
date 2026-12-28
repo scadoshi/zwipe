@@ -3,7 +3,7 @@
 
 use dioxus::prelude::*;
 
-use crate::{GhostText, InfoButton};
+use crate::{Button, ButtonVariant, GhostText, InfoButton};
 
 /// The `?` of what is on view (an overlay screen's over the page's own),
 /// provided by the app's shell, so a screen that draws its own `h1` (a
@@ -58,6 +58,32 @@ pub fn use_title_in_header() -> bool {
     try_use_context::<TitleInHeader>().is_some_and(|TitleInHeader(held)| held())
 }
 
+/// The one button a section's title carries, right after its `?`: Commanders' Swipe.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TitleAction {
+    /// The button's word.
+    pub label: &'static str,
+    /// What a press does.
+    pub onpress: Callback<()>,
+}
+
+/// A title's `?` and then its button, where it has them.
+fn title_end(on_hint: Option<Callback<()>>, action: Option<TitleAction>) -> Element {
+    rsx! {
+        if let Some(open) = on_hint {
+            InfoButton { onclick: move |_| open.call(()) }
+        }
+        if let Some(TitleAction { label, onpress }) = action {
+            Button {
+                variant: ButtonVariant::Action,
+                class: "title-action",
+                onclick: move |_| onpress.call(()),
+                {label}
+            }
+        }
+    }
+}
+
 /// A section's title in the header bar: the screen's one `h1`, centered between the bar's left
 /// buttons and its menu, with the screen's `?` (`on_hint`) right after it. A long title ends in
 /// an ellipsis and never pushes the buttons; the `?` always shows. Not a link.
@@ -65,6 +91,9 @@ pub fn use_title_in_header() -> bool {
 /// `mirrors_page` is for a page that keeps its own `h1` in its markup at every width and only
 /// hides it from view while the bar shows the title (zwipe.net's prerendered pages): the bar's
 /// copy is then plain text kept from screen readers, so the page still has one heading.
+///
+/// With an `action` the title, its `?` and the button start after the bar's left buttons instead,
+/// and the title is never cut.
 ///
 /// With `ghost` the screen is loading: the heading holds a bar the title's length in its place,
 /// as a skeleton shows no words. `count` follows the title inside the heading in the muted
@@ -76,10 +105,13 @@ pub fn HeaderTitle(
     #[props(default)] on_hint: Option<Callback<()>>,
     #[props(default)] mirrors_page: bool,
     #[props(default)] ghost: bool,
+    #[props(default)] action: Option<TitleAction>,
 ) -> Element {
     rsx! {
-        div { class: "header-title",
-            if ghost {
+        div { class: if action.is_some() { "header-title header-title-start" } else { "header-title" },
+            if ghost && mirrors_page {
+                p { class: "header-title-text", "aria-hidden": "true", TitleGhost { title } }
+            } else if ghost {
                 h1 { class: "header-title-text", TitleGhost { title } }
             } else if mirrors_page {
                 p { class: "header-title-text", "aria-hidden": "true", "{title}" }
@@ -91,9 +123,7 @@ pub fn HeaderTitle(
                     }
                 }
             }
-            if let Some(open) = on_hint {
-                InfoButton { onclick: move |_| open.call(()) }
-            }
+            {title_end(on_hint, action)}
         }
     }
 }
@@ -102,12 +132,13 @@ pub fn HeaderTitle(
 /// edge, with the screen's `?` right after it when the screen has a hint. A
 /// long title wraps; it is never cut off. Where the header carries a
 /// section's title ([`TitleInHeader`]) the host draws [`HeaderTitle`] there
-/// instead. With `ghost` the heading is a bar the title's length, as [`HeaderTitle`]'s.
+/// instead. An `action` follows the `?`. With `ghost` the heading is a bar the title's length, as [`HeaderTitle`]'s.
 #[component]
 pub fn ScreenTitle(
     title: String,
     #[props(default)] on_hint: Option<Callback<()>>,
     #[props(default)] ghost: bool,
+    #[props(default)] action: Option<TitleAction>,
     children: Element,
 ) -> Element {
     rsx! {
@@ -117,9 +148,7 @@ pub fn ScreenTitle(
             } else {
                 h1 { class: "screen-title-text", "{title}" }
             }
-            if let Some(open) = on_hint {
-                InfoButton { onclick: move |_| open.call(()) }
-            }
+            {title_end(on_hint, action)}
             {children}
         }
     }
@@ -190,6 +219,31 @@ mod tests {
     }
 
     #[test]
+    fn a_title_s_button_follows_its_question_mark_in_the_bar_and_on_the_page() {
+        let mut dom = VirtualDom::new(|| {
+            let action = TitleAction {
+                label: "Swipe",
+                onpress: Callback::new(|()| {}),
+            };
+            let on_hint = Callback::new(|()| {});
+            rsx! {
+                HeaderTitle { title: "Commanders", on_hint, action }
+                hr {}
+                ScreenTitle { title: "Commanders", on_hint, action }
+            }
+        });
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        let (bar, page) = html.split_once("<hr/>").expect("both titles");
+        for html in [bar, page] {
+            let order = ["Commanders</h1>", "info-button", ">Swipe</button>"]
+                .map(|part| html.find(part).expect(part));
+            assert!(order.is_sorted(), "{html}");
+        }
+        assert!(bar.contains("header-title-start"), "{bar}");
+    }
+
+    #[test]
     fn a_loading_title_is_a_bar_its_length_with_no_words() {
         let mut dom = VirtualDom::new(|| {
             rsx! {
@@ -209,6 +263,21 @@ mod tests {
             "{html}"
         );
         assert!(!html.contains("Sol Ring"), "{html}");
+    }
+
+    #[test]
+    fn a_loading_title_that_mirrors_the_page_s_heading_adds_no_second_one() {
+        let mut dom = VirtualDom::new(|| {
+            rsx! { HeaderTitle { title: "NEO", mirrors_page: true, ghost: true } }
+        });
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        assert!(!html.contains("<h1"), "{html}");
+        assert!(
+            html.contains(r#"class="skeleton-bar ghost-text""#),
+            "{html}"
+        );
+        assert!(!html.contains("NEO"), "no words while it loads: {html}");
     }
 
     #[test]

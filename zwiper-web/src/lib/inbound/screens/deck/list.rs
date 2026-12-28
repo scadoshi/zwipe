@@ -12,7 +12,8 @@ use std::collections::HashSet;
 use components::deck_cursor::use_row_list_cursor;
 use components::icons::{DockIcon, PLUS};
 use components::{
-    CreateDeckButton, DeckGroups, DeckListControls, LoadFailed, TOAST_LONG, use_title_in_header,
+    CreateDeckButton, DeckGroups, DeckListControls, ScreenLoadFailed, TOAST_LONG, use_kept,
+    use_kept_scroll, use_title_in_header,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -20,6 +21,7 @@ use zwipe_client::{ClientError, ZwipeClient};
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::deck::DeckProfile;
 use zwipe_ui::deck::list::{self, GroupBy, Show, SortBy};
+use zwipe_ui::hint::one_time::TagsChip;
 use zwipe_ui::screens::deck_list::{self, Action};
 use zwipe_ui::telemetry::vocabulary::{DeckScreen, Screen};
 
@@ -35,6 +37,9 @@ use crate::inbound::shell::{DeckOpener, ScreenFrame};
 use crate::inbound::telemetry;
 use crate::outbound::deck_sort_store::DeckSortStore;
 use crate::outbound::session_store::SessionStore;
+
+/// An anchor inside the box the list scrolls in.
+const LIST_SCROLLERS: [&str; 1] = [".deck-list-stack"];
 
 /// The deck list screen.
 #[component]
@@ -52,16 +57,17 @@ pub fn DeckList() -> Element {
     let title_in_header = use_title_in_header();
     let mut hint_fired = use_signal(|| false);
 
-    let mut group_by = use_signal(GroupBy::default);
+    // Back from a deck finds the list as it was left: its groups, folds, picks and scroll.
+    let mut group_by = use_kept("decks group_by", GroupBy::default);
     // The order Decks was last left in, from browser storage.
     let mut sort = use_signal(|| DeckSortStore::browser().load());
     let mut set_sort = move |next| {
         sort.set(next);
         DeckSortStore::browser().save(next);
     };
-    let mut collapsed: Signal<HashSet<String>> = use_signal(HashSet::new);
-    let mut show = use_signal(Show::default);
-    let mut tags_open = use_signal(|| false);
+    let mut collapsed: Signal<HashSet<String>> = use_kept("decks collapsed", HashSet::new);
+    let mut show = use_kept("decks show", Show::default);
+    let mut tags_open = use_kept("decks tags_open", || false);
 
     // The user, so the Create gate reads a current verification state. A
     // failure only logs.
@@ -97,10 +103,13 @@ pub fn DeckList() -> Element {
         use_resource(move || async move {
             authed
                 .try_run_load("load_decks", /* shown */ false, |c, s| async move {
-                    c.fetch_deck_profiles(&s).await
+                    components::known_decks::note(s.user.id, c.fetch_deck_profiles(&s).await)
                 })
                 .await
         });
+
+    let listed = use_memo(move || matches!(&*decks.read(), Some(Ok(_))));
+    use_kept_scroll("decks scroll", &LIST_SCROLLERS, listed.into());
 
     // The hint teaches the chip rows, which an empty list hides, so it waits
     // for a list with decks.
@@ -141,6 +150,7 @@ pub fn DeckList() -> Element {
     let loading = !errored && profiles.is_none();
     let show_rows = profiles.as_ref().is_some_and(|p| !p.is_empty());
     let tags_present: Vec<(String, String)> = profiles.as_deref().map_or_default(list::all_tags);
+    let tags_chip = TagsChip::for_tags(&tags_present);
     let filter = show();
     // Last changed and Price only when the server sends them; a remembered
     // key it doesn't send sorts by name until it does.
@@ -202,7 +212,7 @@ pub fn DeckList() -> Element {
                         }
                     }
                     if errored {
-                        LoadFailed { message: deck_list::LOAD_FAILED, on_retry: move |()| decks.restart() }
+                        ScreenLoadFailed { message: deck_list::LOAD_FAILED, on_retry: move |()| decks.restart() }
                     } else if loading {
                         components::DeckListGhost {}
                     } else if !show_rows {
@@ -243,7 +253,7 @@ pub fn DeckList() -> Element {
                 }
             }
         }
-        DeckListHintDialog { open: hint_open, title_on_page: !title_in_header }
+        DeckListHintDialog { open: hint_open, title_on_page: !title_in_header, tags: tags_chip }
     }
 }
 

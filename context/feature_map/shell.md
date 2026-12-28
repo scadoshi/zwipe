@@ -23,7 +23,7 @@ Routes: web layouts `SignedOutGate` and `AuthFrame` over `/login`, `/register`, 
 | shell.leave.leave | Leave (Leave without saving dialog) | Disarms the guard and makes the held move (link, back arrow, browser or OS back) | both | destructive |
 | shell.leave.unload | Browser's own leave prompt | Reloading or closing the tab while a screen holds unsaved changes asks through the browser | web | - |
 | shell.browser-back | Browser back | Closes the top open sheet or dialog first; with none open, leaves the screen (through the leave guard when armed) | web | - |
-| shell.os-back | Edge swipe (iOS) or system back (Android) | Closes the top open overlay first, else goes back in the app's history; on a root screen Android leaves the app | app | - |
+| shell.os-back | Edge swipe (iOS) or system back (Android) | Closes the top open overlay first, else goes back in the app's history; on a root screen Android opens the home screen and the app stays in Recents, still running | app | - |
 | shell.hint.close | Hint dialog close (x, click outside) | Closes the `?` hint | both | - |
 | shell.hint.see-guide | See guide (hint and one-time hint dialogs) | Opens the matching guide: the web app's `/guides/...` page on the web, app.zwipe.net's in the app | both | external |
 | shell.hint.shortcuts | Keyboard button in a hint dialog | Opens the shortcuts sheet; not drawn on a touch screen | web | - |
@@ -89,7 +89,7 @@ Routes: web `/login`; app `Router::Login`. Purpose: sign in with a username or e
 |---|---|---|---|---|
 | auth.login.identifier | Username or email field | The account to sign in to | both | - |
 | auth.login.password | Password field | The password | both | - |
-| auth.login.submit | Log in (or Enter in a field) | Signs in, applies the account's theme and pips, then goes to the saved return route (web) or Home | both | auth |
+| auth.login.submit | Log in (or Enter in a field) | Signs in, applies the account's theme and pips, then goes to the screen that asked for the sign-in, or Home; in the app Back never reaches a signed-out form again, and Home is the first screen | both | auth |
 | auth.login.create-account | Create account link | Opens Register | both | - |
 | auth.login.forgot-password | Forgot password link | Opens Forgot password | both | - |
 
@@ -134,7 +134,7 @@ Routes: zwipe.net `/reset/:token` (zite, `zite/src/pages/reset.rs`), from the em
 
 ## Home `home`
 
-Routes: web `/`; app `Router::Home` (the app's default route). Purpose: the signed-in landing page: counts, playstyle colors, a hand of cards into the rest of the app, recent decks, Explore and the week chart. States: loading (counts, colors, deck rows, hand and week all ghost in their final shapes; a remembered hand ghosts as last visit's places); greeting toast "Hello, <username>!" once per page load or launch for a verified email, or "Verify your email!" on every visit while unverified; first visit opens the Welcome one-time hint; decks empty ("No decks yet"); decks failed ("Couldn't load your decks" with Retry); colors empty ("No playstyle yet"); colors failed ("Couldn't load your playstyle" with Retry); week failed (one line); hand with no card draws nothing; Explore with no entry draws nothing.
+Routes: web `/`; app `Router::Home` (the app's default route). Purpose: the signed-in landing page: counts, playstyle colors, a hand of cards into the rest of the app, recent decks, Explore and the week chart. States: loading (counts, colors, deck rows, hand and week all ghost in their final shapes; a remembered hand ghosts as last visit's places, and Recent decks as many rows as it last had, each in the shape its deck's row had, and the week's key only when this week had a swipe last time); greeting toast "Hello, <username>!" once per page load or launch for a verified email, or "Verify your email!" on every visit while unverified; first visit opens the Welcome one-time hint; decks empty ("No decks yet"); decks failed ("Couldn't load your decks" with Retry, until another place such as Decks or Send to loads the list, which then shows here); a new account (no deck, search or swipe ever) leaves out the counts and the week, and Playstyle until a deck has cards, so the hand comes first; until that is known, by a reply or the last visit's memory, everything under the title stays hidden, and with no deck and nothing remembered it also waits for the commander cards that set the hand's height, five seconds at most, after which the page shows in its loading shapes; counts failed with none held ("Couldn't load your counts", or "Couldn't load the counts" under All, with Retry); colors failed ("Couldn't load your playstyle" with Retry); week failed (one line); hand with no card draws nothing; Explore with no entry draws nothing.
 
 | id | control | does | where | flag |
 |---|---|---|---|---|
@@ -233,16 +233,18 @@ Routes: web `/settings` (old `/config` redirects); app `Router::Config` (`/confi
 | settings.ub | Universes Beyond: Show / Hide | Whether Universes Beyond cards show | both | writes |
 | settings.ub.hint | `?` beside Universes Beyond | Explains the row | both | - |
 | settings.ub.exceptions | Exceptions: a chip per franchise | Picks or unpicks a franchise whose cards still show while Universes Beyond is hidden; grayed and inert while it shows | both | writes |
+| settings.ub.exceptions.retry | Retry ("Couldn't load exceptions", in the chips' place) | Fetches the franchises again | both | - |
 | settings.ub.exceptions.hint | `?` beside Exceptions | Opens the Universes Beyond exceptions hint | both | - |
 
 ## Activity `activity`
 
-Routes: web `/activity`; app `Router::Activity`. Purpose: how the user picks, from their swipes: counts, totals, rates by card role and oracle tag, most skipped cards and the year's heatmap. States: loading (counts roll, then ghosts of Totals, both tables, ten card rows and the heatmap); failed ("Couldn't load your activity" with Retry); nothing swiped ("Swipe some cards to see your activity"); per section: no roles ("Swipe more cards"), no tags ("Swipe more cards" or "No tags stand out from other players yet"), no skips ("None yet"); Totals and Last year left out when empty. First visit opens the Activity one-time hint. Card roles and Oracle tags sit side by side on a wide web window.
+Routes: web `/activity`; app `Router::Activity`. Purpose: how the user picks, from their swipes: counts, totals, rates by card role and oracle tag, most skipped cards and the year's heatmap. States: loading (counts roll, then ghosts of Totals, both tables, ten card rows and the heatmap); failed ("Couldn't load your activity" with Retry); counts failed with none held ("Couldn't load your counts" with Retry in their place, unless the activity failed too: then its heading speaks for both); nothing swiped ("Swipe some cards to see your activity"); per section: no roles ("Swipe more cards"), no tags ("Swipe more cards" or "No tags stand out from other players yet"), no skips ("None yet"); Totals and Last year left out when empty. First visit opens the Activity one-time hint. Card roles and Oracle tags sit side by side on a wide web window.
 
 | id | control | does | where | flag |
 |---|---|---|---|---|
 | activity.hint | `?` beside Activity | Reopens the Activity hint | both | - |
-| activity.retry | Retry (failed load) | Fetches the activity again | both | - |
+| activity.retry | Retry (failed load) | Fetches the activity again, and the counts if they failed too | both | - |
+| activity.counts.retry | Retry (failed counts) | Fetches your counts again | both | - |
 | activity.roles.hint | `?` beside Card roles | Explains the table | both | - |
 | activity.roles.chip | Role chip | Eases open the tags swiped under that role, one row at a time | both | - |
 | activity.roles.tag | Tag chip under a role | Opens the tag's description with an Examples button | both | - |

@@ -108,6 +108,9 @@ pub fn FeaturedStrip(
     /// Whether to hold the strip's place with a ghost while the deck loads.
     #[props(default)]
     ghost: bool,
+    /// The names under the ghost's cards, first to last, where the deck's own are known.
+    #[props(default)]
+    ghost_names: Vec<String>,
     /// A host's count of entries: each change deals the cards again.
     #[props(default)]
     deal_key: u32,
@@ -142,7 +145,7 @@ pub fn FeaturedStrip(
     }));
     if !loaded {
         return if ghost {
-            rsx! { FeaturedGhost {} }
+            rsx! { FeaturedGhost { names: ghost_names } }
         } else {
             rsx! {}
         };
@@ -177,9 +180,9 @@ pub fn FeaturedStrip(
 
 /// The strip's ghost: three cards' image boxes with their name and role chips, from the row's
 /// left, the commander's role tint first and the MVP's after, as most decks feature a commander
-/// and MVPs.
+/// and MVPs. The first cards take `names`.
 #[component]
-fn FeaturedGhost() -> Element {
+fn FeaturedGhost(names: Vec<String>) -> Element {
     rsx! {
         section { class: "deck-featured", "aria-hidden": "true",
             div { class: "deck-featured-row scroll-fade-x",
@@ -188,7 +191,11 @@ fn FeaturedGhost() -> Element {
                         div { class: "deck-featured-image" }
                         // The loaded chips' own boxes in their colors, the name over its role.
                         div { class: "deck-featured-chips",
-                            span { class: "stat-chip featured-name deck-featured-name ghost-box", style: "width: {name};", "\u{a0}" }
+                            if let Some(text) = names.get(i) {
+                                span { class: "stat-chip featured-name deck-featured-name ghost-box", crate::GhostPhrase { text: text.clone() } }
+                            } else {
+                                span { class: "stat-chip featured-name deck-featured-name ghost-box", style: "width: {name};", "\u{a0}" }
+                            }
                             div { class: "featured-label deck-featured-label",
                                 span { class: "stat-chip {role_class} ghost-box", style: "width: {role};", "\u{a0}" }
                             }

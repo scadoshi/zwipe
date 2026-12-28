@@ -109,7 +109,9 @@ const LOCAL_FRAME_CAPACITY: i32 = 32;
 /// calls, so the frame is the only thing that frees them. A Java exception
 /// raised inside `f` is cleared and returned as an error carrying its
 /// `toString()`, so the VM is left clean for the next JNI call.
-fn with_env<T>(f: impl FnOnce(&mut jni::JNIEnv<'_>) -> anyhow::Result<T>) -> anyhow::Result<T> {
+pub(super) fn with_env<T>(
+    f: impl FnOnce(&mut jni::JNIEnv<'_>) -> anyhow::Result<T>,
+) -> anyhow::Result<T> {
     let ctx = ndk_context::android_context();
     // SAFETY: ndk-context guarantees a valid JavaVM pointer for the running
     // app.

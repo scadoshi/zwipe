@@ -5,23 +5,34 @@
 //!
 //! The buffer is zwipe-ui's [`SharedUsageBuffer`], tagged `web` with this
 //! build's version. It goes out every 30 seconds, when the tab goes to the
-//! background, and before a search or a Clear skips, and is emptied unsent
-//! when the session ends. A failed send drops the batch.
+//! background or its page is left, reloaded or closed, and before a search
+//! or a Clear skips, and is emptied unsent when the session ends. A failed
+//! send drops the batch.
 
 use std::time::Duration;
 
+#[cfg(any(target_arch = "wasm32", test))]
+use chrono::DateTime;
 use chrono::Utc;
 use dioxus::prelude::*;
 use uuid::Uuid;
+#[cfg(target_arch = "wasm32")]
+use wasm_bindgen::JsCast;
+#[cfg(target_arch = "wasm32")]
+use wasm_bindgen::closure::Closure;
 use zwipe_client::{ClientError, ZwipeClient};
 use zwipe_core::domain::auth::models::platform::ClientPlatform;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::http::contracts::metrics::HttpCrashReport;
+#[cfg(any(target_arch = "wasm32", test))]
+use zwipe_ui::session::{self, Freshness};
 use zwipe_ui::telemetry::vocabulary::Screen;
 use zwipe_ui::telemetry::{Failure, SharedUsageBuffer};
 
 use crate::config::APP_VERSION;
 use crate::inbound::session::ensure_fresh::ensure_fresh;
+#[cfg(target_arch = "wasm32")]
+use crate::outbound::leaving;
 use crate::outbound::storage::{BrowserStorage, Storage};
 use crate::outbound::timer;
 
@@ -97,11 +108,81 @@ pub async fn flush_once(
     }
 }
 
+/// The session a leaving page can send under as it stands: signed in, with an access token that
+/// still holds at `now`, since a refresh would outlast the page.
+#[cfg(any(target_arch = "wasm32", test))]
+fn usable(session: Option<Session>, now: DateTime<Utc>) -> Option<Session> {
+    session.filter(|s| {
+        session::freshness(s, now) != Freshness::Expired && s.access_token.expires_at > now
+    })
+}
+
+/// Sends everything buffered from a page that may be gone in a moment: the same batch
+/// [`flush_once`] sends, started before the browser's event returns and finished by the browser.
+/// With no [`usable`] session the batch stays for the next flush.
+#[cfg(target_arch = "wasm32")]
+fn flush_leaving(
+    usage: &SharedUsageBuffer,
+    session: Signal<Option<Session>>,
+    client: Signal<ZwipeClient>,
+) {
+    let Some(current) = usable(session.peek().clone(), Utc::now()) else {
+        return;
+    };
+    let Some(batch) = usage.snapshot_and_zero() else {
+        return;
+    };
+    let sent = client
+        .peek()
+        .record_usage_request(batch, &current)
+        .is_ok_and(|request| leaving::fetch(&request).is_ok());
+    if !sent {
+        tracing::debug!("usage not sent on leaving; dropping batch");
+    }
+}
+
+/// Runs [`flush_leaving`] each time the tab goes to the background and as its page is left,
+/// reloaded or closed. The listeners last as long as the page.
+#[cfg(target_arch = "wasm32")]
+fn listen_for_leaving(
+    usage: SharedUsageBuffer,
+    session: Signal<Option<Session>>,
+    client: Signal<ZwipeClient>,
+) {
+    let Some(window) = web_sys::window() else {
+        return;
+    };
+    let Some(document) = window.document() else {
+        return;
+    };
+    let page = document.clone();
+    let listener = Closure::<dyn Fn(web_sys::Event)>::new(move |event: web_sys::Event| {
+        if event.type_() == "pagehide"
+            || page.visibility_state() == web_sys::VisibilityState::Hidden
+        {
+            flush_leaving(&usage, session, client);
+        }
+    });
+    let listen = listener.as_ref().unchecked_ref();
+    let heard = document
+        .add_event_listener_with_callback("visibilitychange", listen)
+        .and_then(|()| window.add_event_listener_with_callback("pagehide", listen));
+    if let Err(e) = heard {
+        tracing::warn!("usage can't follow the page leaving: {e:?}");
+    }
+    listener.forget();
+}
+
 /// Provides the buffer, starts the flushes, empties it when the session
 /// ends, and sends a crash report the last load left. Call once, in the
 /// root, after the session context.
 pub fn use_telemetry(session: Signal<Option<Session>>, client: Signal<ZwipeClient>) {
     let buffer = use_context_provider(|| SharedUsageBuffer::new(ClientPlatform::Web, APP_VERSION));
+    #[cfg(target_arch = "wasm32")]
+    {
+        let buffer = buffer.clone();
+        use_hook(move || listen_for_leaving(buffer, session, client));
+    }
     let usage = use_signal(move || buffer);
 
     use_effect(move || {
@@ -179,6 +260,7 @@ pub fn install_panic_hook() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_fixtures;
 
     #[test]
     fn every_failure_keeps_its_kind() {
@@ -191,5 +273,18 @@ mod tests {
             failure(&ClientError::from(decode)),
             Failure::Decode(_)
         ));
+    }
+
+    #[test]
+    fn a_leaving_page_sends_only_under_a_token_that_still_holds() {
+        let session = test_fixtures::session();
+        let ends = session.access_token.expires_at;
+        let before = ends - chrono::TimeDelta::seconds(1);
+        assert!(usable(Some(session.clone()), before).is_some());
+        assert!(
+            usable(Some(session), ends).is_none(),
+            "it would need a refresh"
+        );
+        assert!(usable(None, before).is_none(), "signed out");
     }
 }

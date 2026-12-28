@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Holds API replies so loading skeletons stay up long enough to look at.
 
-Listens on PORT (default 3301) and forwards to UPSTREAM (default http://127.0.0.1:3300),
-holding every GET, every POST under /api/card (search and lookup) and the
+Listens on PORT (default 3301) and forwards to UPSTREAM (default http://127.0.0.1:3100,
+where up.sh starts zerver), holding every GET, every POST under /api/card (search and lookup) and the
 Suggested deal (POST /api/commander/deal) for HOLD_MS
 (default 4000). Writes pass straight through.
 
@@ -18,7 +18,7 @@ import urllib.error
 import urllib.request
 
 PORT = int(os.environ.get("PORT", "3301"))
-UPSTREAM = os.environ.get("UPSTREAM", "http://127.0.0.1:3300")
+UPSTREAM = os.environ.get("UPSTREAM", "http://127.0.0.1:3100")
 HOLD = int(os.environ.get("HOLD_MS", "4000")) / 1000
 SKIPPED = ("host", "content-length", "connection")
 DROPPED = ("transfer-encoding", "connection", "content-length")

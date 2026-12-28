@@ -19,11 +19,11 @@ use zwipe_ui::screens::oracle_tag_dictionary::{
     self as model, Action, Body, Catalog as Tags, Destination, Effect, List, State,
 };
 use zwipe_ui::stores::catalog::Catalog;
-use zwipe_ui::toast::Toast;
 
 use crate::keys::{DICTIONARY, focus_by_id, use_modal_keys};
 use crate::{
-    ChipGhost, CompactField, DrawerSheet, GhostText, GhostWords, use_content_held, use_overlay_back,
+    ChipGhost, CompactField, DrawerSheet, GhostText, GhostWords, LoadFailed, use_content_held,
+    use_overlay_back,
 };
 
 /// The search input's id, for `/`.
@@ -34,8 +34,9 @@ const DICTIONARY_CLASS: &str = "dict-drawer";
 
 /// The dictionary's drawer, open while `open`, over the host's `catalog`. Each open is a fresh
 /// visit: browsing `a`, nothing searched. As it opens it calls `on_open`, where the host offers
-/// its one-time hint and fetches the oracle tags unless they are fresh. The title bar's `?` calls `on_hint`, a row's `Examples` `on_examples` with
-/// its slug and its `Use` `on_use`. A failed catalog raises its toast through `on_toast`.
+/// its one-time hint, and `on_fetch`, where the host fetches the oracle tags unless they are fresh.
+/// A failed catalog says so with a Retry, which calls `on_fetch` again. The title bar's `?` calls `on_hint`, a row's `Examples` `on_examples` with
+/// its slug and its `Use` `on_use`.
 #[component]
 pub fn OracleTagDictionary(
     open: Signal<bool>,
@@ -44,7 +45,7 @@ pub fn OracleTagDictionary(
     on_examples: EventHandler<String>,
     on_open: EventHandler<()>,
     on_hint: EventHandler<()>,
-    on_toast: EventHandler<Toast>,
+    #[props(default)] on_fetch: Option<EventHandler>,
 ) -> Element {
     let layer = use_overlay_back(open);
     let held = use_content_held(open.into());
@@ -54,14 +55,17 @@ pub fn OracleTagDictionary(
         for effect in effects {
             match effect {
                 Effect::OfferHint(_) => on_open.call(()),
-                Effect::EnsureCatalog => {}
+                Effect::EnsureCatalog => {
+                    if let Some(on_fetch) = on_fetch {
+                        on_fetch.call(());
+                    }
+                }
                 Effect::AdoptTag(slug) => on_use.call(slug),
                 Effect::Navigate(Destination::Previous) => {
                     let mut open = open;
                     open.set(false);
                 }
                 Effect::Navigate(Destination::Examples(slug)) => on_examples.call(slug),
-                Effect::Toast(toast) => on_toast.call(toast),
             }
         }
     };
@@ -71,12 +75,6 @@ pub fn OracleTagDictionary(
         if open() {
             model.set(State::new());
             dispatch(Action::Load);
-        }
-    });
-    let failed = use_memo(move || catalog.read().oracle_tags.is_failed());
-    use_effect(move || {
-        if failed() && *open.peek() {
-            dispatch(Action::CatalogFailed);
         }
     });
 
@@ -103,9 +101,9 @@ pub fn OracleTagDictionary(
     let body = held().then(|| {
         let cache = catalog.read();
         let slot = &cache.oracle_tags;
-        let tags = match slot.ready() {
-            Some(data) => Tags::Loaded(data),
-            None if slot.is_failed() => Tags::Failed,
+        let tags = match slot.answer() {
+            Some(Some(data)) => Tags::Loaded(data),
+            Some(None) => Tags::Failed,
             None => Tags::Loading,
         };
         model.read().body(tags)
@@ -129,10 +127,8 @@ pub fn OracleTagDictionary(
             div { class: "dict-browse",
                 match body {
                     None | Some(Body::Loading) => rsx! { DictionarySkeleton {} },
-                    Some(Body::Failed(line)) => rsx! {
-                        div { class: "dict-empty",
-                            span { class: "chip-note", "{line}" }
-                        }
+                    Some(Body::Failed(message)) => rsx! {
+                        LoadFailed { message, on_retry: move |()| dispatch(Action::Retry) }
                     },
                     Some(Body::Browse { rail, list }) => rsx! {
                         div { class: "dict-controls",
@@ -334,7 +330,6 @@ mod tests {
                     on_examples: |_| {},
                     on_open: |()| {},
                     on_hint: |()| {},
-                    on_toast: |_| {},
                 }
             }
         }

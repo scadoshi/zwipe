@@ -162,7 +162,7 @@ pub fn ActivityRatesGhost(section: model::Section) -> Element {
                 ChipTableGhost {
                     name,
                     columns: vec![model::SWIPES_COLUMN, model::REMOVED_COLUMN],
-                    class: "outcome-table",
+                    class: table_class(name),
                     rows,
                 }
             }
@@ -217,7 +217,8 @@ pub fn ActivityHeatmap(layout: HeatLayout, rest: Vec<String>, label: String) -> 
 /// fits, and a bar of the added cards later removed. Over it a key names the split's colors.
 /// Tapping a row's bars floats every percent in a bubble just under the row, one row at a time;
 /// a tap anywhere else, the same bars again or Escape closes it. Tapping a name's chip eases
-/// `reveal`'s content for its row open under it, one row at a time.
+/// `reveal`'s content for its row open under it, one row at a time, under the whole name when
+/// the chip cuts it.
 #[component]
 pub fn OutcomeTable(
     name: &'static str,
@@ -295,7 +296,8 @@ pub fn OutcomeTable(
             ChipTable {
                 name,
                 columns: vec![model::SWIPES_COLUMN, model::REMOVED_COLUMN],
-                class: "outcome-table",
+                class: table_class(name),
+                names_cut: true,
                 rows,
                 reveal,
             }
@@ -392,6 +394,16 @@ fn RemovedBar(removed: Option<u32>, ontoggle: EventHandler<MouseEvent>) -> Eleme
     }
 }
 
+/// The classes of the table whose first column is `name`: Oracle tags' takes one more, for the
+/// room a phone holds its names to. A role's short name always shows whole.
+fn table_class(name: &str) -> &'static str {
+    if name == model::TAG_COLUMN {
+        "outcome-table outcome-tags"
+    } else {
+        "outcome-table"
+    }
+}
+
 /// The class that colors an outcome's segment, bar and key swatch as its Totals column.
 fn tone(kind: RateKind) -> &'static str {
     match kind {
@@ -430,6 +442,14 @@ mod tests {
             activity::TAG_ROWS,
             "each row ghosts its removed bar: {html}"
         );
+    }
+
+    #[test]
+    fn only_oracle_tags_names_are_held_to_a_phone_s_room() {
+        let html = render(|| rsx! { ActivityRatesGhost { section: model::Section::Tags } });
+        assert!(html.contains("outcome-table outcome-tags"), "{html}");
+        let html = render(|| rsx! { ActivityRatesGhost { section: model::Section::Roles } });
+        assert!(!html.contains("outcome-tags"), "{html}");
     }
 
     fn row(key: &str, revealable: bool, split: Split, removed: Option<u32>) -> OutcomeRow {

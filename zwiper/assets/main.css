@@ -195,10 +195,43 @@ body {
     margin: 0 calc(-1 * var(--panel-pad));
 }
 
+/* Between the title bar and the docks the card gives up height first, so
+   its details and the docks stay on screen; under 12rem of it the sheet
+   scrolls. The rest of the 19rem is the details. */
+.printing-sheet-body:has(> .cover-flow) {
+    display: flex;
+    flex-direction: column;
+    min-height: 19rem;
+}
+
+.printing-sheet-body > .cover-flow {
+    flex: 0 1 auto;
+    min-height: 0;
+}
+
+.printing-sheet-body > .cover-flow > .cover-flow-frame {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    min-height: 0;
+}
+
+.printing-sheet-body > .cover-flow .cover-flow-stage {
+    flex: 0 1 auto;
+    min-height: 0;
+}
+
 /* The printing's details under the flow keep the screen's gutter inside
    that full width, under the card's left edge. */
 .printing-sheet-body > .printing-info {
     padding-inline: var(--panel-pad);
+}
+
+/* A printing with no price keeps the prices' line empty, so the card over
+   it stays one size from printing to printing. */
+.printing-sheet-body > .printing-info:not(:has(> .card-details-facts))::after {
+    content: "";
+    height: var(--chip-h);
 }
 
 /* =========================

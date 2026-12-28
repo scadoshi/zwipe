@@ -7,17 +7,20 @@ use zwipe_core::domain::deck::{DeckTagView, Format};
 use zwipe_ui::deck::form::format_details;
 use zwipe_ui::deck::pickers::{self, Picker, TagPicker};
 use zwipe_ui::screens::deck_form::{Action, State};
+use zwipe_ui::screens::oracle_tag_dictionary;
 
 use super::card_targets::CardTargetsDrawer;
 use crate::hint::{ContentHintDialog, guide_for_screen};
 use crate::{
-    AlertDialog, DialogAction, PickOrder, PickerSheet, TagChoice, TagSearch, TagSelector,
-    use_overlay_back_action, use_picker_search,
+    AlertDialog, DialogAction, LoadFailed, PickOrder, PickerSheet, TagChoice, TagSearch,
+    TagSelector, use_overlay_back_action, use_picker_search,
 };
 
 /// The form's pickers and its Card targets as side drawers, each open while the model's picker is
 /// it, with the ask before a Back throws changes away. `deck_tags` and `oracle_tags` are the catalogs, `None`
-/// while they load; `on_dictionary` opens the oracle tag dictionary.
+/// while they load; `on_dictionary` opens the oracle tag dictionary. A host gives
+/// `on_retry_deck_tags` or `on_retry_oracle_tags` only while that catalog could not load, and its
+/// picker then says so with a Retry that calls it.
 #[component]
 pub fn DeckFormPickers(
     model: ReadSignal<State>,
@@ -25,16 +28,25 @@ pub fn DeckFormPickers(
     oracle_tags: Option<Vec<OracleTag>>,
     on_action: EventHandler<Action>,
     on_dictionary: EventHandler<()>,
+    #[props(default)] on_retry_deck_tags: Option<EventHandler>,
+    #[props(default)] on_retry_oracle_tags: Option<EventHandler>,
 ) -> Element {
     rsx! {
         PickerDrawer { model, picker: Picker::Format, catalog: Catalog::Formats, on_action }
-        PickerDrawer { model, picker: Picker::DeckTags, catalog: Catalog::DeckTags(deck_tags), on_action }
+        PickerDrawer {
+            model,
+            picker: Picker::DeckTags,
+            catalog: Catalog::DeckTags(deck_tags),
+            on_action,
+            failed: on_retry_deck_tags.map(|retry| (pickers::DECK_TAGS_LOAD_FAILED, retry)),
+        }
         PickerDrawer {
             model,
             picker: Picker::OracleTags,
             catalog: Catalog::OracleTags(oracle_tags),
             on_action,
             on_dictionary,
+            failed: on_retry_oracle_tags.map(|retry| (oracle_tag_dictionary::LOAD_FAILED, retry)),
         }
         CardTargetsDrawer { model, bars: model.read().target_bars().to_vec(), on_action }
         DiscardAsk { model, on_action }
@@ -219,7 +231,8 @@ pub(super) fn use_picker_open(model: ReadSignal<State>, picker: Picker) -> Signa
 /// its top, so each scroll of the body shows the chip again until a touch, a wheel or a key.
 const SHOW_ENTER_PICK_JS: &str = "(function seek(tries) { const pick = () => document.querySelector('.picker-body [data-enter-pick]'); const first = pick(); if (!first) { if (tries > 0) requestAnimationFrame(() => seek(tries - 1)); return; } const box = first.closest('.picker-body'); const acts = ['touchstart', 'pointerdown', 'wheel', 'keydown']; const stop = () => { box.removeEventListener('scroll', show); for (const act of acts) document.removeEventListener(act, stop, true); }; const show = () => { const chip = pick(); if (!chip) { stop(); return; } const area = box.getBoundingClientRect(); const view = window.visualViewport; const bottom = Math.min(area.bottom - parseFloat(getComputedStyle(box).paddingBottom), view ? view.offsetTop + view.height - 8 : window.innerHeight); const rect = chip.getBoundingClientRect(); if (rect.top >= area.top && rect.bottom <= bottom) return; box.scrollBy({ top: (rect.top + rect.bottom - area.top - bottom) / 2 }); }; box.addEventListener('scroll', show); for (const act of acts) document.addEventListener(act, stop, { capture: true, passive: true }); show(); })(60);";
 
-/// One picker: the side drawer at every width, its count, its selector, and Save in its dock.
+/// One picker: the side drawer at every width, its count, its selector, and Save in its dock. With
+/// `failed` its catalog could not load: that message and its Retry stand in the selector's place.
 #[component]
 fn PickerDrawer(
     model: ReadSignal<State>,
@@ -227,6 +240,7 @@ fn PickerDrawer(
     catalog: Catalog,
     on_action: EventHandler<Action>,
     #[props(default)] on_dictionary: Option<EventHandler<()>>,
+    #[props(default)] failed: Option<(&'static str, EventHandler)>,
 ) -> Element {
     let open = use_picker_open(model, picker);
     let query = use_picker_search(open.into());
@@ -344,24 +358,28 @@ fn PickerDrawer(
                     }
                 }
             }
-            TagSelector {
-                choices: view.choices,
-                on_toggle: move |key: String| {
-                    focused.set(Some(key.clone()));
-                    kept.write().push(key.clone());
-                    if let Some(action) = tap(picker, key) {
-                        on_action.call(action);
-                    }
-                },
-                search: TagSearch { id, name, query, on_enter: Some(EventHandler::new(on_enter)) },
-                full,
-                target: view.target,
-                enter_pick: enter_pick(),
-                definition,
-                loading: view.loading,
-                facts: view.facts,
-                // Every picker keeps its fixed order and lights a pick where it sits.
-                order: if picker == Picker::Format { PickOrder::InPlace } else { PickOrder::InPlaceLong },
+            if let Some((message, on_retry)) = failed {
+                LoadFailed { message, on_retry }
+            } else {
+                TagSelector {
+                    choices: view.choices,
+                    on_toggle: move |key: String| {
+                        focused.set(Some(key.clone()));
+                        kept.write().push(key.clone());
+                        if let Some(action) = tap(picker, key) {
+                            on_action.call(action);
+                        }
+                    },
+                    search: TagSearch { id, name, query, on_enter: Some(EventHandler::new(on_enter)) },
+                    full,
+                    target: view.target,
+                    enter_pick: enter_pick(),
+                    definition,
+                    loading: view.loading,
+                    facts: view.facts,
+                    // Every picker keeps its fixed order and lights a pick where it sits.
+                    order: if picker == Picker::Format { PickOrder::InPlace } else { PickOrder::InPlaceLong },
+                }
             }
         }
         ContentHintDialog { open: hint_open, content, actions: guide_for_screen(picker.topic()) }

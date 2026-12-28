@@ -4,9 +4,10 @@ use std::cell::RefCell;
 
 use crate::inbound::router::Router;
 
+// `default()`, as clippy for Android turns down a `const` initializer here as one that could be `const`.
 thread_local! {
     /// The screen the next sign-in returns to.
-    static RETURN_TO: RefCell<Option<Router>> = const { RefCell::new(None) };
+    static RETURN_TO: RefCell<Option<Router>> = RefCell::default();
 }
 
 /// Saves `route` for the next sign-in.

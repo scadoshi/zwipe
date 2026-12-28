@@ -91,8 +91,8 @@ fn toasting<T: 'static>(
 }
 
 /// Provides the sheet's [`PrintingsSource`] under it: each fetch runs for the session, its
-/// failure toasted and reported under the printing sheet. Signed out (a shared deck's reader) it
-/// runs on the public route with no session, and a failure offers Retry.
+/// failure reported under the printing sheet. Signed out (a shared deck's reader) it runs on the
+/// public route with no session. Either way the sheet says a failure itself, with a Retry.
 pub(crate) fn use_printings_source() {
     let authed = use_authed().in_component(component::PRINTING_SHEET);
     let session: Signal<Option<Session>> = use_context();
@@ -104,10 +104,13 @@ pub(crate) fn use_printings_source() {
         spawn(async move {
             let fetched = if signed_in {
                 authed
-                    .run("load_printings", |c, _| async move {
-                        c.fetch_printings(oracle_id).await
-                    })
+                    .try_run_load(
+                        "load_printings",
+                        /* shown */ false,
+                        |c, _| async move { c.fetch_printings(oracle_id).await },
+                    )
                     .await
+                    .ok()
             } else {
                 let http = client.peek().clone();
                 http.fetch_printings(oracle_id).await.ok()

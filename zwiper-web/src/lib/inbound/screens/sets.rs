@@ -5,10 +5,10 @@
 use components::deck_cursor::use_row_list_cursor;
 use components::hint::ContentHintDialog;
 use components::keys::use_page_keys;
-use components::results_place::{self, use_results_scroll};
+use components::results_place::{self, use_grid_place};
 use components::{
     DockFilter, SendTo, SetCardsGrid, SetFacts, SetFactsGhost, SetList, SetTitleGhost,
-    focus_card_search, use_kept, use_set_page_chips,
+    focus_card_search, use_kept, use_kept_scroll, use_set_page_chips,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -40,6 +40,9 @@ use crate::inbound::router::Route;
 use crate::inbound::shell::ScreenFrame;
 use crate::inbound::telemetry;
 use crate::outbound::view_memory::ViewMemory;
+
+/// An anchor inside the box the Sets list scrolls in.
+const LIST_SCROLLERS: [&str; 1] = [".set-list"];
 
 /// `/sets`: every set, newest first by year.
 #[component]
@@ -89,6 +92,9 @@ pub fn Sets() -> Element {
         }
     };
     use_hook(move || dispatch(set_list::Action::Load));
+    // Back from a set finds the list scrolled where it was.
+    let listed = use_memo(move || matches!(Catalog::from(&*cache.0.read()), Catalog::Loaded(_)));
+    use_kept_scroll("set-list scroll", &LIST_SCROLLERS, listed.into());
 
     let body = model
         .read()
@@ -257,8 +263,8 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     let mut filter = use_signal(|| driver.model.peek().filter().clone());
     // Back to the page finds the cards it kept, scrolled where they were; another set starts fresh, with the filter it was last left
     // with this session.
-    let mut scroll = use_kept("set-cards scroll", || 0.0_f64);
-    use_results_scroll(Callback::new(move |y: f64| scroll.set(y)));
+    let scroll = use_kept("set-cards scroll", || 0.0_f64);
+    use_grid_place(scroll, swiping);
     use_effect(use_reactive!(|code| {
         if driver.model.peek().code().eq_ignore_ascii_case(&code) {
             results_place::restore_place(*scroll.peek());
@@ -334,7 +340,7 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
         window: state.window().to_vec(),
         can_back_one: state.can_back_one(),
         message: message.unwrap_or(set_cards::EMPTY),
-        failed: set_cards::MORE_FAILED,
+        failed: state.pile_failed(),
     };
     drop(state);
     let applied = filter.read().clone();

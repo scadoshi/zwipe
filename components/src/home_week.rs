@@ -8,21 +8,34 @@
 use dioxus::prelude::*;
 use zwipe_ui::screens::home::{self, DayBar, DayFill, Outcome, WeekTotals, WeekView};
 
+use crate::LoadFailed;
+
 /// How many days the chart holds, Monday to Sunday.
 const DAYS: usize = 7;
 
-/// The week chart for `week`: the chart, its ghost while the week loads, one line when it
-/// failed with none held, or nothing at all signed out.
+/// The week chart for `week`: the chart, its ghost while the week loads, the failure with
+/// `on_retry` when none is held, or nothing at all signed out. The ghost has the key's shape when
+/// `ghost_key`, which is for a week expected to have a swipe.
 #[component]
-pub fn HomeWeek(week: WeekView) -> Element {
+pub fn HomeWeek(
+    week: WeekView,
+    #[props(default = true)] ghost_key: bool,
+    #[props(default)] on_retry: Option<EventHandler>,
+) -> Element {
     let loading = matches!(week, WeekView::Loading);
     let body = match week {
         WeekView::SignedOut => return rsx! {},
         WeekView::Loaded(totals) => chart(&totals),
-        WeekView::Loading => ghost(),
+        WeekView::Loading => ghost(ghost_key),
         WeekView::Failed => rsx! {
-            div { class: "message-empty home-section-line",
-                span { class: "chip-note", {home::WEEK_FAILED} }
+            LoadFailed {
+                message: home::WEEK_FAILED,
+                on_retry: move |()| {
+                    if let Some(on_retry) = on_retry {
+                        on_retry.call(());
+                    }
+                },
+                class: "home-section-line",
             }
         },
     };
@@ -157,9 +170,9 @@ fn tone(outcome: Outcome) -> &'static str {
     }
 }
 
-/// The chart's ghost while the week loads: the line, seven slots with their letters and the key,
-/// each a bare shape in its place.
-fn ghost() -> Element {
+/// The chart's ghost while the week loads: the line, seven slots with their letters and, when
+/// `key`, the key, each a bare shape in its place.
+fn ghost(key: bool) -> Element {
     rsx! {
         div { class: "home-week-body", "aria-hidden": "true",
             div { class: "home-week-head",
@@ -173,7 +186,9 @@ fn ghost() -> Element {
                     }
                 }
             }
-            span { class: "skeleton-bar ghost-text home-week-key-ghost" }
+            if key {
+                span { class: "skeleton-bar ghost-text home-week-key-ghost" }
+            }
         }
     }
 }
@@ -303,6 +318,19 @@ mod tests {
     }
 
     #[test]
+    fn a_week_expected_to_have_no_swipe_loads_with_no_key() {
+        let ghost = |ghost_key| {
+            dioxus_ssr::render_element(rsx! {
+                HomeWeek { week: WeekView::Loading, ghost_key }
+            })
+        };
+        let without = ghost(false);
+        assert!(!without.contains("home-week-key"), "{without}");
+        assert!(without.contains("home-week-line-ghost"), "{without}");
+        assert!(ghost(true).contains("home-week-key-ghost"));
+    }
+
+    #[test]
     fn the_loading_chart_ghosts_with_no_words() {
         let html = render(&WeekView::Loading);
         assert_eq!(
@@ -332,5 +360,16 @@ mod tests {
             "{html}"
         );
         assert!(!html.contains("home-week-body"), "{html}");
+    }
+
+    #[test]
+    fn a_failed_week_offers_retry_under_its_line() {
+        let html = render(&WeekView::Failed);
+        assert!(html.contains("load-failed"), "{html}");
+        assert!(html.contains(crate::load_failed::RETRY), "{html}");
+        assert!(
+            !render(&midweek(16, 10)).contains(crate::load_failed::RETRY),
+            "only a failed week"
+        );
     }
 }

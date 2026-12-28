@@ -138,3 +138,28 @@ fn the_deck_the_user_is_on_is_left_out() {
     assert!(!html.contains("Deck 1<"), "{html}");
     assert!(html.contains("Deck 2"), "{html}");
 }
+
+#[test]
+fn decks_that_could_not_load_say_so_with_retry_in_place_of_the_ghosts() {
+    let html = render(|| {
+        let open = use_signal(|| true);
+        rsx! {
+            SendToPopup { open, decks: None, current: None, on_send: move |_| {}, failed: true }
+        }
+    });
+    assert!(html.contains("load-failed"), "{html}");
+    assert!(html.contains("Retry"), "{html}");
+    assert!(!html.contains(r#"aria-busy="true""#), "{html}");
+}
+
+#[test]
+fn decks_held_stay_listed_when_a_refresh_fails() {
+    let html = render(|| {
+        let open = use_signal(|| true);
+        rsx! {
+            SendToPopup { open, decks: Some(decks(2)), current: None, on_send: move |_| {}, failed: true }
+        }
+    });
+    assert!(html.contains("Deck 2"), "{html}");
+    assert!(!html.contains("load-failed"), "{html}");
+}

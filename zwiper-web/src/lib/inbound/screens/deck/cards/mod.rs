@@ -53,11 +53,13 @@ fn confirm_out_loud(confirm: SwipeConfirm, said: &Toast) {
 /// The Deck drawer at the left, where it fits beside the card and its details: the deck's
 /// targets, command zone and charts on the page itself, or their ghost until the deck is in.
 /// `on_retry` is set when the deck failed to load and nothing else on the page says so: the panel
-/// does, with a Retry that calls it. `count` follows the deck's name in the title.
+/// does, with a Retry that calls it. With `failed` alone the page says it, and the panel stands
+/// empty, as the details do. `count` follows the deck's name in the title.
 #[component]
 fn SwipeDeckDrawer(
     drawer: ReadSignal<Option<DeckDrawer>>,
     #[props(default)] on_retry: Option<EventHandler<()>>,
+    #[props(default)] failed: bool,
     #[props(default)] count: Option<String>,
 ) -> Element {
     rsx! {
@@ -66,7 +68,7 @@ fn SwipeDeckDrawer(
                 DeckDrawerBody { drawer, count }
             } else if let Some(on_retry) = on_retry {
                 LoadFailed { message: deck_cards::LOAD_FAILED, on_retry }
-            } else {
+            } else if !failed {
                 DeckDrawerGhost {}
             }
         }

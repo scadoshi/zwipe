@@ -424,7 +424,7 @@ button {
     margin-inline: auto;
 }
 
-.deck-form h2 {
+.deck-form h2:not(.screen-load-failed-title) {
     margin-block: 0 1.5rem;
     font-size: 1.125rem;
     font-weight: 700;
@@ -794,6 +794,14 @@ button {
     border: 1px solid var(--ink-text-muted, var(--text-muted));
     border-radius: var(--chip-radius);
     cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+/* Under a mouse the whole field lightens, as other clickable things do. */
+@media (hover: hover) {
+    .tag-field:hover {
+        background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
+    }
 }
 
 /* The skeleton's shapes: a section's heading bar on the line its h2 takes, from the column's
@@ -936,8 +944,7 @@ form.deck-form {
     translate: 0 -1px;
 }
 
-/* The gap before a screen title's ? is the title's own end padding, so a ?
-   that wraps under a long title starts on the title's left edge. */
+/* The gap before a screen title's ? is the title's own end padding. */
 .screen-title > .screen-title-text,
 .with-hint > :is(h1, h2) {
     padding-inline-end: var(--space-2);
@@ -946,6 +953,17 @@ form.deck-form {
 .screen-title > .info-button,
 .with-hint > .info-button {
     margin-left: 0;
+}
+
+/* The ? never stands on a line of its own: the title's end padding holds its
+   room too, so the last word wraps with it, and the ? is drawn back over that
+   room, taking none on the line itself. */
+:is(.screen-title:not(:has(> .btn-action)) > .screen-title-text, .with-hint > :is(h1, h2)):has(+ .info-button) {
+    padding-inline-end: calc(var(--space-2) + var(--control-sm));
+}
+
+:is(.screen-title:not(:has(> .btn-action)) > .screen-title-text, .with-hint > :is(h1, h2)) + .info-button {
+    margin-left: calc(-1 * var(--control-sm));
 }
 
 /* A fact chip after the title and its `?`. */
@@ -1062,6 +1080,42 @@ form.deck-form {
     }
 }
 
+/* A title with a button (Commanders' Swipe) starts after the card search's
+   chip and is never cut: the title, its ? and the button keep their size. */
+.header-title.header-title-start {
+    justify-content: flex-start;
+    padding-inline: calc(2.25rem + var(--space-2)) 0;
+}
+
+.header-title-start > .header-title-text,
+.header-title-start > .title-action {
+    flex: none;
+}
+
+/* The narrowest phones can't hold all three, so the ? goes there. */
+@media (max-width: 359px) {
+    .header-title.header-title-start {
+        padding-inline-start: calc(2.25rem + var(--space-1));
+    }
+
+    .header-title-start > .info-button {
+        display: none;
+    }
+}
+
+/* A title's button stands as tall as the ? before it. */
+.title-action {
+    --control-h: var(--control-sm);
+
+    padding-inline: var(--space-2);
+    font-size: 0.75rem;
+}
+
+.screen-title > .title-action {
+    height: var(--control-h);
+    font-size: 0.75rem;
+}
+
 /* The card page (CardColumn): its title is the card's name, so two lines are
    held for it in every state and a longer name stops at two; a name that
    lands after the loading title moves nothing. The card is as wide as its
@@ -1137,6 +1191,22 @@ form.deck-form {
 
 .app-nav-logout:active {
     background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
+}
+
+/* On the narrowest phones the menu's foot, its icons and Log out, is wider
+   than the drawer leaves it, so the drawer's gaps to the window's edges, its
+   padding and the icons' gaps tighten. Nothing pressed gets smaller. */
+@media (max-width: 359px) {
+    .sheet-form-side:has(.menu-drawer-body) {
+        --sheet-side-inset: var(--space-2);
+        --sheet-side-inset-top: var(--space-2);
+        --panel-pad: var(--space-2);
+        --icon-gap-min: 2px;
+    }
+
+    .sheet-form-side > .bottom-sheet:has(.menu-drawer-body) {
+        width: calc(100vw - 2 * var(--sheet-side-inset));
+    }
 }
 
 /* ==================
@@ -3050,10 +3120,6 @@ img.card-ghost {
     font-size: 0.75rem;
 }
 
-.chip-bubble > :last-child {
-    color: var(--ink-text-muted, var(--text-muted));
-}
-
 .chip-bubble-error {
     background-color: color-mix(in srgb, var(--color-error) 22%, transparent);
 }
@@ -3339,6 +3405,15 @@ img.card-ghost {
 
 .settings-row-chips > * {
     opacity: var(--chips-dim, 1);
+}
+
+/* The franchises failed to load: the line and Retry stand where the chips
+   go, on one line where they fit. */
+.settings-row > .load-failed {
+    flex: none;
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 0;
 }
 
 /* ================================

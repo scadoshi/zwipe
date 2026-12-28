@@ -2522,3 +2522,19 @@ fn the_deck_button_is_a_chart_only_on_a_deck_with_no_fixed_size() {
         assert_eq!(with_deck(&built).0.deck_button(), button);
     }
 }
+
+#[test]
+fn the_hint_explains_synergy_only_on_a_deck_with_a_commander() {
+    assert_eq!(
+        State::new().synergy_button(),
+        SynergyButton::Shown,
+        "still loading, with the button's place held"
+    );
+    for (built, button) in [
+        (commander_deck(&[]), SynergyButton::Shown),
+        (sixty(Format::Modern, None), SynergyButton::Absent),
+        (pile_deck(), SynergyButton::Absent),
+    ] {
+        assert_eq!(with_deck(&built).0.synergy_button(), button);
+    }
+}

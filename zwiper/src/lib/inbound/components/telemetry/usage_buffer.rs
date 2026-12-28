@@ -61,6 +61,11 @@ impl UsageBuffer {
         }
     }
 
+    /// Whether the user swiped or searched since the session began.
+    pub fn is_active(&self) -> bool {
+        self.inner.is_active()
+    }
+
     /// Records one swipe in the given direction.
     pub fn record_swipe(&self, direction: Direction) {
         self.inner.record_swipe(direction.into());

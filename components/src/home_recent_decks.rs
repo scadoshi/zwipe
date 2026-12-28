@@ -4,24 +4,28 @@
 
 use dioxus::prelude::*;
 use orangui::{Button, ButtonVariant};
-use zwipe_ui::screens::home::{self, Destination, LATEST_DECKS, RecentDecks};
+use zwipe_ui::screens::home::{self, DeckShape, Destination, LATEST_DECKS, RecentDecks};
 
-use crate::{DeckEntry, DeckRowsGhost, DeckUngrouped, LoadFailed};
+use crate::{DeckEntry, DeckRowsGhost, DeckShapesGhost, DeckUngrouped, LoadFailed};
 
 /// The ghost rows' names, each its words' widths in characters, as short as most deck names, so
 /// each fits on one line wherever a typical name does and a ghost row stands as tall as the row
 /// that lands in its place.
 const GHOST_NAMES: [&[u8]; LATEST_DECKS] = [&[5, 4, 7], &[7, 9], &[6, 5, 5]];
 
-/// Recent decks for `decks`: the rows, their ghosts while they load, a line with no deck, or the
-/// failure with `on_retry`. `href` gives a destination's address for a link and `on_go` goes
+/// Recent decks for `decks`: the rows, `ghosts` ghost rows while they load (with none, the no-deck line's ghost), a line with no deck, or the
+/// failure with `on_retry`. The ghosts take `shapes`, the rows' own from the last visit, where there is one for each. `plain` sets the no-deck line as text instead of a chip, for a new
+/// account's page, and that line's ghost stands in for the rows'. `href` gives a destination's address for a link and `on_go` goes
 /// there.
 #[component]
 pub fn HomeRecentDecks(
     decks: RecentDecks,
+    #[props(default = LATEST_DECKS)] ghosts: usize,
+    #[props(default)] shapes: Vec<DeckShape>,
     href: Callback<Destination, String>,
     on_go: EventHandler<Destination>,
     on_retry: EventHandler,
+    #[props(default)] plain: bool,
 ) -> Element {
     let loading = decks == RecentDecks::Loading;
     rsx! {
@@ -59,8 +63,24 @@ pub fn HomeRecentDecks(
                         }
                     }
                 },
+                RecentDecks::Loading if plain => rsx! {
+                    p { class: "home-recent-none", "aria-hidden": "true",
+                        span { class: "ghost-box", {home::NO_DECKS} }
+                    }
+                },
+                RecentDecks::Loading if ghosts == 0 => rsx! {
+                    div { class: "message-empty home-section-line", "aria-hidden": "true",
+                        span { class: "chip-note ghost-box", {home::NO_DECKS} }
+                    }
+                },
+                RecentDecks::Loading if shapes.len() == ghosts => rsx! {
+                    DeckShapesGhost { shapes }
+                },
                 RecentDecks::Loading => rsx! {
-                    DeckRowsGhost { names: &GHOST_NAMES }
+                    DeckRowsGhost { names: GHOST_NAMES.get(..ghosts).unwrap_or(&GHOST_NAMES) }
+                },
+                RecentDecks::Empty if plain => rsx! {
+                    p { class: "home-recent-none", {home::NO_DECKS} }
                 },
                 RecentDecks::Empty => rsx! {
                     div { class: "message-empty home-section-line",
@@ -71,6 +91,55 @@ pub fn HomeRecentDecks(
                     LoadFailed { message: home::DECKS_FAILED, on_retry, class: "home-section-line" }
                 },
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn render(decks: RecentDecks, plain: bool) -> String {
+        crate::test_render::render(move || {
+            rsx! {
+                HomeRecentDecks {
+                    decks: decks.clone(),
+                    href: Callback::new(|d: Destination| format!("{d:?}")),
+                    on_go: move |_| {},
+                    on_retry: move |()| {},
+                    plain,
+                }
+            }
+        })
+    }
+
+    #[test]
+    fn a_new_accounts_ghost_is_the_no_deck_line_and_not_deck_rows() {
+        let new = render(RecentDecks::Loading, /* plain */ true);
+        assert_eq!(new.matches("home-recent-none").count(), 1, "{new}");
+        assert!(!new.contains("deck-list-row"), "{new}");
+        let known = render(RecentDecks::Loading, /* plain */ false);
+        assert!(known.contains("deck-list-row"), "{known}");
+        assert!(!known.contains("home-recent-none"), "{known}");
+    }
+
+    #[test]
+    fn it_loads_as_many_rows_as_it_is_told_and_none_as_the_no_deck_lines_ghost() {
+        for ghosts in 0..=LATEST_DECKS {
+            let html = crate::test_render::render(move || {
+                rsx! {
+                    HomeRecentDecks {
+                        decks: RecentDecks::Loading,
+                        ghosts,
+                        href: Callback::new(|d: Destination| format!("{d:?}")),
+                        on_go: move |_| {},
+                        on_retry: move |()| {},
+                    }
+                }
+            });
+            assert_eq!(html.matches("deck-list-row").count(), ghosts, "{html}");
+            let line = html.matches("chip-note ghost-box").count();
+            assert_eq!(line, usize::from(ghosts == 0), "{html}");
         }
     }
 }

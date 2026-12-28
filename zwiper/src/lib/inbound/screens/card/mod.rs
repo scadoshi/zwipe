@@ -13,9 +13,9 @@ use std::collections::HashMap;
 use components::hint::ContentHintDialog;
 use components::icons::{DockIcon, EyeIcon, SEND, ShareIcon};
 use components::{
-    CardColumn, CardImageGhost, CardPageDockGhost, CardResultsGrid, FlippableCardImage, LoadFailed,
-    SEND_TO_ACTION, ScreenTitle, SendTo, SheenMotion, Toasts, prints_sideways, share_face,
-    use_screen_hint, use_shared_face, use_toast,
+    CardColumn, CardImageGhost, CardPageDockGhost, CardResultsGrid, FlippableCardImage,
+    SEND_TO_ACTION, ScreenLoadFailed, ScreenTitle, SendTo, SheenMotion, Toasts, prints_sideways,
+    share_face, use_screen_hint, use_shared_face, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -284,7 +284,7 @@ fn CardScreen(open: Open) -> Element {
         (Status::Failed, _) => rsx! {
             div { class: "screen-content",
                 {heading}
-                LoadFailed {
+                ScreenLoadFailed {
                     message: "Couldn't load this card",
                     on_retry: move |()| dispatch(Action::Retry),
                 }

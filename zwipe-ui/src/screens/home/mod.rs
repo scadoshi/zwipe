@@ -7,6 +7,9 @@
 #[cfg(test)]
 mod tests;
 
+mod deck_shape;
+mod kept_week;
+
 use std::cmp::{Ordering, Reverse};
 
 use chrono::{DateTime, Datelike, Days, NaiveDate, TimeDelta, Utc};
@@ -23,6 +26,8 @@ use zwipe_core::http::contracts::suggestions::{
     HttpHome, HttpOutcomeDay, HttpPlayStyleSummary, HttpSwipeOutcomes,
 };
 
+pub use self::deck_shape::{DeckChip, DeckShape, deck_shapes_from_line, deck_shapes_line};
+pub use self::kept_week::KeptWeek;
 use crate::colors::{ColorCounts, Share};
 use crate::generation::{Generation, Ticket};
 use crate::home::{self, Figures, Scope, UserSource};
@@ -399,6 +404,103 @@ pub struct HeldHand {
     pub week: Option<Week>,
 }
 
+/// Whether the user has anything for a section to show.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum Presence {
+    /// The replies that tell are still out.
+    Unknown,
+    /// The user has nothing for it, so the section is left out.
+    Nothing,
+    /// The section is drawn, a load that failed included.
+    #[default]
+    Something,
+}
+
+/// The sections a new account has nothing for yet.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub struct Sections {
+    /// The counts and This week, there once the user has ever created a deck, searched or swiped.
+    pub activity: Presence,
+    /// The Playstyle colors bar, there once a deck has cards.
+    pub play_style: Presence,
+}
+
+impl Sections {
+    /// Whether it is still unknown which sections are drawn, so nothing under them has its place yet.
+    #[must_use]
+    pub fn waiting(self) -> bool {
+        self.activity == Presence::Unknown || self.play_style == Presence::Unknown
+    }
+
+    /// Whether the user has nothing for any of them: a new account's Home.
+    #[must_use]
+    pub fn none(self) -> bool {
+        self.activity == Presence::Nothing && self.play_style == Presence::Nothing
+    }
+}
+
+/// Which sections a user's Home last had, for a client to remember, so their next Home puts everything in its place at once.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum KeptSections {
+    /// None: a new account's Home.
+    None,
+    /// The counts and This week, with no colors for the Playstyle bar.
+    Activity,
+    /// The counts, This week and the Playstyle colors bar.
+    All,
+}
+
+impl KeptSections {
+    /// These sections and the user they are for, as one line for a client's store.
+    #[must_use]
+    pub fn line(self, user: Uuid) -> String {
+        let word = match self {
+            Self::None => KEPT_NONE,
+            Self::Activity => KEPT_ACTIVITY,
+            Self::All => KEPT_ALL,
+        };
+        format!("{user}|{word}")
+    }
+
+    /// The sections a [`line`](Self::line) holds for `user`, or `None` when it is another user's or is not one.
+    #[must_use]
+    pub fn from_line(line: &str, user: Uuid) -> Option<Self> {
+        let (owner, kept) = line.split_once('|')?;
+        if owner != user.to_string() {
+            return None;
+        }
+        match kept {
+            KEPT_NONE => Some(Self::None),
+            KEPT_ACTIVITY => Some(Self::Activity),
+            KEPT_ALL => Some(Self::All),
+            _ => None,
+        }
+    }
+}
+
+/// A [`KeptSections::line`]'s word for no section.
+const KEPT_NONE: &str = "none";
+/// A [`KeptSections::line`]'s word for every section.
+const KEPT_ALL: &str = "all";
+/// A [`KeptSections::line`]'s word for the counts and This week alone.
+const KEPT_ACTIVITY: &str = "activity";
+
+/// How many rows a user's Recent decks last stood, with the user they are for, as one line for a client's store.
+#[must_use]
+pub fn deck_rows_line(user: Uuid, rows: usize) -> String {
+    format!("{user}|{rows}")
+}
+
+/// The rows a [`deck_rows_line`] holds for `user`, or `None` when it is another user's, is not one, or counts more than Recent decks draws.
+#[must_use]
+pub fn deck_rows_from_line(line: &str, user: Uuid) -> Option<usize> {
+    let (owner, rows) = line.split_once('|')?;
+    if owner != user.to_string() {
+        return None;
+    }
+    rows.parse().ok().filter(|rows| *rows <= LATEST_DECKS)
+}
+
 /// What the client holds as Home opens, from its caches above the screens.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Cached {
@@ -420,6 +522,12 @@ pub struct Cached {
     pub hand: Option<HeldHand>,
     /// The places of the hand this user was last dealt ([`Hand::label_chars`]), if the client remembers them, for the card shapes to stand for while the hand loads. Another user's are left out.
     pub places: Option<Vec<usize>>,
+    /// The sections this user's Home last had ([`State::kept_sections`]), if the client remembers them. Another user's are left out.
+    pub sections: Option<KeptSections>,
+    /// How many rows this user's Recent decks last stood ([`State::kept_deck_rows`]), if the client remembers it, for as many ghosts while the decks load. Another user's is left out.
+    pub deck_rows: Option<usize>,
+    /// Whether the user swiped or searched since the session began, which their counters may not say yet.
+    pub active: bool,
     /// The time Home opens, for the featured card's expiry.
     pub now: DateTime<Utc>,
 }
@@ -447,12 +555,17 @@ pub enum Action {
         /// Whether the client has said hello this launch.
         greeted: bool,
     },
-    /// Everybody's counters arrived for the fetch holding `ticket`. A failed fetch keeps the copy on screen, so the client sends nothing.
+    /// Everybody's counters arrived for the fetch holding `ticket`.
     CountsLoaded {
         /// The ticket from the [`Effect::FetchCounts`] this answers.
         ticket: Ticket,
         /// Everybody's counters.
         figures: Figures,
+    },
+    /// Everybody's counters fetch holding `ticket` failed. Figures already held stay; with none, All says so with Retry.
+    CountsFailed {
+        /// The ticket from the [`Effect::FetchCounts`] this answers.
+        ticket: Ticket,
     },
     /// The user's own counters arrived for the fetch holding `ticket`.
     MyCountsLoaded {
@@ -461,7 +574,7 @@ pub enum Action {
         /// The user's own counters.
         figures: Figures,
     },
-    /// The user's own counters fetch holding `ticket` failed. Figures already held stay; with none, You settles on zeros instead of rolling on.
+    /// The user's own counters fetch holding `ticket` failed. Figures already held stay; with none, You says so with Retry.
     MyCountsFailed {
         /// The ticket from the [`Effect::FetchMyCounts`] this answers.
         ticket: Ticket,
@@ -482,6 +595,12 @@ pub enum Action {
     DecksLoaded {
         /// The ticket from the [`Effect::FetchDecks`] this answers.
         ticket: Ticket,
+        /// Every deck of the user's.
+        decks: Vec<DeckProfile>,
+    },
+    /// Another place read the deck list. It stands in for a fetch of Home's own that failed or is
+    /// still out with none held, and is left alone otherwise.
+    DecksListed {
         /// Every deck of the user's.
         decks: Vec<DeckProfile>,
     },
@@ -562,10 +681,14 @@ pub enum Action {
         /// The ticket from the [`Effect::FetchHome`] this answers.
         ticket: Ticket,
     },
+    /// Fetches the counters the scope shows again after a failed load, from the counts' Retry.
+    RetryCounts,
     /// Fetches the decks again after a failed load, from Recent decks' Retry.
     RetryDecks,
     /// Fetches the playstyle summary again after a failed load, from the colors bar's Retry.
     RetryPlayStyle,
+    /// Fetches Home's own data again after a failed load, from the week chart's Retry.
+    RetryWeek,
     /// Shows this scope's counters. Picking the one showing does nothing.
     PickScope {
         /// The scope picked.
@@ -586,7 +709,7 @@ pub enum Effect {
     FetchUser(Ticket),
     /// Fetches the settings and applies the theme and pip style. Nothing answers; a failure only logs.
     FetchSettings,
-    /// Fetches everybody's counters, stores them, and answers with [`Action::CountsLoaded`] carrying this ticket. A failure only logs.
+    /// Fetches everybody's counters, stores them, and answers with [`Action::CountsLoaded`] or [`Action::CountsFailed`] carrying this ticket.
     FetchCounts(Ticket),
     /// Fetches the user's own counters, stores them, and answers with [`Action::MyCountsLoaded`] or [`Action::MyCountsFailed`] carrying this ticket.
     FetchMyCounts(Ticket),
@@ -860,6 +983,12 @@ impl Week {
         }
     }
 }
+
+/// The counts' line when the user's own failed to load and none are held.
+pub const MY_COUNTS_FAILED: &str = "Couldn't load your counts";
+
+/// The counts' line when everybody's failed to load and none are held.
+pub const COUNTS_FAILED: &str = "Couldn't load the counts";
 
 /// The week chart's heading.
 pub const THIS_WEEK: &str = "This week";
@@ -1828,6 +1957,27 @@ struct Replies {
 }
 
 impl Replies {
+    /// The replies a visit opens waiting for. A signed-out one asks the user's own sources for
+    /// nothing, and a featured card held and not expired is its source's answer.
+    fn awaited(signed_in: bool) -> Self {
+        let own = if signed_in {
+            Reply::Pending
+        } else {
+            Reply::Answered
+        };
+        Self {
+            decks: own,
+            commander: own,
+            suggested: own,
+            maybe: own,
+            newest_set: Reply::Pending,
+            home: own,
+            flavor: Reply::Answered,
+        }
+    }
+}
+
+impl Replies {
     /// Whether every source answered.
     fn all_answered(self) -> bool {
         [
@@ -1867,6 +2017,8 @@ enum Part {
     Decks,
     /// The playstyle summary.
     PlayStyle,
+    /// Home's own data, which the week chart draws from.
+    Week,
 }
 
 /// Where the featured card's fetch stands.
@@ -1891,13 +2043,28 @@ pub struct State {
     user: Option<Uuid>,
     scope: Scope,
     everybody: Option<Figures>,
+    everybody_failed: bool,
     mine: Option<Figures>,
     mine_failed: bool,
     play_style: Option<HttpPlayStyleSummary>,
     play_style_failed: bool,
+    /// Whether the user's own counters answered or failed on this visit. Zeros held from an earlier visit may be out of date.
+    mine_settled: bool,
+    /// Whether the playstyle summary answered or failed on this visit.
+    play_style_settled: bool,
+    /// Whether the counts and This week stay for the whole visit: the client remembers them, the user swiped or searched since the session began, or picked a scope on them.
+    keeps_activity: bool,
+    /// Whether the colors bar stays for the whole visit, since the client remembers it.
+    keeps_play_style: bool,
+    /// Whether the client remembers the counts without the colors bar: the bar stays out until its reply has colors for it.
+    keeps_no_play_style: bool,
+    /// Whether the client remembers a new account and nothing held says otherwise: a section stays out until a reply has something for it.
+    keeps_none: bool,
     flavor: Option<FlavorCard>,
     flavor_fetch: FlavorFetch,
     decks: Option<Vec<DeckProfile>>,
+    /// How many rows the client remembers Recent decks standing, for its ghosts.
+    deck_rows: Option<usize>,
     decks_failed: bool,
     last_deck: Slot<DeckCommander>,
     suggested: Slot<Card>,
@@ -1962,26 +2129,38 @@ impl State {
             Action::CountsLoaded { ticket, figures } => {
                 if self.generations.counts.is_current(ticket) {
                     self.everybody = Some(figures);
+                    self.everybody_failed = false;
+                }
+            }
+            Action::CountsFailed { ticket } => {
+                if self.generations.counts.is_current(ticket) {
+                    self.everybody_failed = true;
                 }
             }
             Action::MyCountsLoaded { ticket, figures } => {
                 if self.generations.my_counts.is_current(ticket) {
                     self.mine = Some(figures);
                     self.mine_failed = false;
+                    self.mine_settled = true;
                 }
             }
             Action::MyCountsFailed { ticket } => {
-                self.mine_failed |= self.generations.my_counts.is_current(ticket);
+                if self.generations.my_counts.is_current(ticket) {
+                    self.mine_failed = true;
+                    self.mine_settled = true;
+                }
             }
             Action::PlayStyleLoaded { ticket, summary } => {
                 if self.generations.play_style.is_current(ticket) {
                     self.play_style = Some(summary);
                     self.play_style_failed = false;
+                    self.play_style_settled = true;
                 }
             }
             Action::PlayStyleFailed { ticket } => {
                 if self.generations.play_style.is_current(ticket) {
                     self.play_style_failed = true;
+                    self.play_style_settled = true;
                 }
             }
             Action::DecksLoaded { ticket, decks } => {
@@ -1989,6 +2168,16 @@ impl State {
                     self.decks = Some(decks);
                     self.decks_failed = false;
                     self.replies.decks = Reply::Answered;
+                    return self.find_last_deck();
+                }
+            }
+            Action::DecksListed { decks } => {
+                if self.user.is_some() && (self.decks.is_none() || self.decks_failed) {
+                    self.decks = Some(decks);
+                    self.decks_failed = false;
+                    if self.replies.decks == Reply::Failed {
+                        self.replies.decks = Reply::Answered;
+                    }
                     return self.find_last_deck();
                 }
             }
@@ -2116,8 +2305,10 @@ impl State {
                     return self.keep_hand();
                 }
             }
+            Action::RetryCounts => return self.fetch_counts().into_iter().collect(),
             Action::RetryDecks => return self.retry(Part::Decks).into_iter().collect(),
             Action::RetryPlayStyle => return self.retry(Part::PlayStyle).into_iter().collect(),
+            Action::RetryWeek => return self.retry(Part::Week).into_iter().collect(),
             Action::PickScope {
                 scope,
                 mine_fresh,
@@ -2127,12 +2318,14 @@ impl State {
                     return Vec::new();
                 }
                 self.scope = scope;
+                self.keeps_activity = true;
                 let mut effects = vec![Effect::SaveScope(scope)];
-                if !mine_fresh {
-                    effects.extend(self.fetch_my_counts());
-                }
-                if scope == Scope::Everybody && !everybody_fresh {
-                    effects.push(Effect::FetchCounts(self.generations.counts.next_ticket()));
+                let fresh = match scope {
+                    Scope::Everybody => everybody_fresh,
+                    Scope::OnlyMe => mine_fresh,
+                };
+                if !fresh {
+                    effects.extend(self.fetch_counts());
                 }
                 return effects;
             }
@@ -2153,16 +2346,23 @@ impl State {
             decks,
             hand,
             places,
+            sections,
+            deck_rows,
+            active,
             now,
         } = cached;
-        let mine_fresh = mine.is_some_and(|m| m.age == Age::Fresh);
+        // Zeros are asked for again however new, since the first deck or swipe ends them.
+        let mine_fresh = mine.is_some_and(|m| m.age == Age::Fresh && m.figures != Figures::ZERO);
         let everybody_fresh = everybody.is_some_and(|e| e.age == Age::Fresh);
         self.user = user;
         self.scope = scope;
         self.everybody = everybody.map(|e| e.figures);
         self.mine = mine.map(|m| m.figures);
+        self.mine_failed = false;
         self.play_style = play_style;
         self.play_style_failed = false;
+        self.mine_settled = false;
+        self.play_style_settled = false;
         self.flavor = flavor;
         self.flavor_fetch = FlavorFetch::Idle;
         self.decks = decks;
@@ -2187,22 +2387,9 @@ impl State {
         }
         self.week_fresh = false;
         self.week_failed = false;
-        // A signed-out visit asks the user's own sources for nothing, and a featured card held
-        // and not expired is its source's answer.
-        let own = if user.is_some() {
-            Reply::Pending
-        } else {
-            Reply::Answered
-        };
-        self.replies = Replies {
-            decks: own,
-            commander: own,
-            suggested: own,
-            maybe: own,
-            newest_set: Reply::Pending,
-            home: own,
-            flavor: Reply::Answered,
-        };
+        self.replies = Replies::awaited(user.is_some());
+        self.keep_sections(sections, active);
+        self.deck_rows = deck_rows;
 
         let mut effects = Vec::new();
         if user.is_some() {
@@ -2210,7 +2397,7 @@ impl State {
             effects.push(Effect::FetchSettings);
         }
         if !everybody_fresh {
-            effects.push(Effect::FetchCounts(self.generations.counts.next_ticket()));
+            effects.push(self.fetch_everybody());
         }
         if !mine_fresh {
             effects.extend(self.fetch_my_counts());
@@ -2300,10 +2487,29 @@ impl State {
         }))]
     }
 
+    /// Asks for the counters the scope shows.
+    fn fetch_counts(&mut self) -> Option<Effect> {
+        match self.scope {
+            Scope::Everybody => Some(self.fetch_everybody()),
+            Scope::OnlyMe => self.fetch_my_counts(),
+        }
+    }
+
+    /// Asks for everybody's counters.
+    fn fetch_everybody(&mut self) -> Effect {
+        self.everybody_failed = false;
+        Effect::FetchCounts(self.generations.counts.next_ticket())
+    }
+
     /// Asks for the user's own counters when they show and there is a user to ask for.
     fn fetch_my_counts(&mut self) -> Option<Effect> {
-        (self.scope == Scope::OnlyMe && self.user.is_some())
-            .then(|| Effect::FetchMyCounts(self.generations.my_counts.next_ticket()))
+        if self.scope != Scope::OnlyMe || self.user.is_none() {
+            return None;
+        }
+        self.mine_failed = false;
+        Some(Effect::FetchMyCounts(
+            self.generations.my_counts.next_ticket(),
+        ))
     }
 
     /// Asks for the featured card when none is held or it expired by `now`, unless a fetch is out.
@@ -2332,6 +2538,11 @@ impl State {
                     self.generations.play_style.next_ticket(),
                 ))
             }
+            Part::Week => {
+                self.week_failed = false;
+                self.replies.home = Reply::Pending;
+                Some(Effect::FetchHome(self.generations.home.next_ticket()))
+            }
         }
     }
 
@@ -2341,7 +2552,7 @@ impl State {
         self.scope
     }
 
-    /// The counts line's three figures for the scope, each `None` while it loads. The user's own, never fetched and failed, are zeros.
+    /// The counts line's three figures for the scope, each `None` while it loads. The user's own, never fetched and failed, are zeros, which [`Self::counts_failed`] stands in front of.
     #[must_use]
     pub fn figures(&self) -> Figures {
         match self.scope {
@@ -2351,6 +2562,17 @@ impl State {
                 .or_else(|| self.mine_failed.then_some(Figures::ZERO)),
         }
         .unwrap_or_default()
+    }
+
+    /// What the counts say in their place when the scope's failed to load and none are held. Figures held show even after a failed refetch.
+    #[must_use]
+    pub fn counts_failed(&self) -> Option<&'static str> {
+        match self.scope {
+            Scope::Everybody => {
+                (self.everybody_failed && self.everybody.is_none()).then_some(COUNTS_FAILED)
+            }
+            Scope::OnlyMe => (self.mine_failed && self.mine.is_none()).then_some(MY_COUNTS_FAILED),
+        }
     }
 
     /// What Recent decks draws: the most recently changed decks first. Decks held show even after a failed refetch.
@@ -2365,6 +2587,29 @@ impl State {
             }
             None if self.decks_failed => RecentDecks::Failed,
             None => RecentDecks::Loading,
+        }
+    }
+
+    /// How many ghost rows Recent decks draws while the decks load: as many as it last stood, or [`LATEST_DECKS`] when the client remembers none.
+    #[must_use]
+    pub fn deck_ghosts(&self) -> usize {
+        self.deck_rows.unwrap_or(LATEST_DECKS)
+    }
+
+    /// How many rows Recent decks stands, for the client to remember for the user's next Home. `None` until there are decks to count.
+    #[must_use]
+    pub fn kept_deck_rows(&self) -> Option<usize> {
+        self.user?;
+        Some(self.decks.as_ref()?.len().min(LATEST_DECKS))
+    }
+
+    /// The shapes of the rows Recent decks stands, for the client to remember beside their count, so the next Home's ghosts stand as tall as the rows. `None` until there are decks.
+    #[must_use]
+    pub fn kept_deck_shapes(&self) -> Option<Vec<DeckShape>> {
+        self.user?;
+        match self.recent_decks() {
+            RecentDecks::Loaded(decks) => Some(decks.iter().map(DeckShape::of).collect()),
+            RecentDecks::Loading | RecentDecks::Empty | RecentDecks::Failed => None,
         }
     }
 
@@ -2383,6 +2628,89 @@ impl State {
             (None, true) => WeekView::Failed,
             (None, false) => WeekView::Loading,
         }
+    }
+
+    /// Whether this week had a swipe, for the client to remember, so the next Home's chart loads at the height it lands at. `None` until the week arrives on this visit.
+    #[must_use]
+    pub fn kept_week(&self) -> Option<KeptWeek> {
+        self.user?;
+        let week = self.week.as_ref().filter(|_| self.week_fresh)?;
+        Some(KeptWeek::of(&week.totals()))
+    }
+
+    /// Takes what the client remembers of the user's sections, and whether they were `active` since the session began. What a load holds already outweighs a remembered new account.
+    fn keep_sections(&mut self, sections: Option<KeptSections>, active: bool) {
+        self.keeps_activity =
+            active || matches!(sections, Some(KeptSections::Activity | KeptSections::All));
+        self.keeps_play_style = sections == Some(KeptSections::All);
+        self.keeps_none =
+            sections == Some(KeptSections::None) && !self.keeps_activity && !self.has_activity();
+        self.keeps_no_play_style = sections == Some(KeptSections::Activity);
+    }
+
+    /// Whether anything held shows the user has ever created a deck, searched or swiped.
+    fn has_activity(&self) -> bool {
+        self.mine.is_some_and(|mine| {
+            [mine.decks_created, mine.searches, mine.cards_swiped]
+                .into_iter()
+                .flatten()
+                .any(|count| count > 0)
+        }) || self.decks.as_ref().is_some_and(|decks| !decks.is_empty())
+            || self.week.as_ref().is_some_and(|week| !week.days.is_empty())
+    }
+
+    /// Which sections the page draws. A section is left out only on this visit's word that the user has nothing for it, or the last visit's until this one's lands: a load that failed draws it with its message, and All, everybody's counts, always has something to show. Once drawn, a section stays for the visit.
+    #[must_use]
+    pub fn sections(&self) -> Sections {
+        if self.user.is_none() {
+            return Sections::default();
+        }
+        let unknown = if self.keeps_none {
+            Presence::Nothing
+        } else {
+            Presence::Unknown
+        };
+        let activity = if self.keeps_activity
+            || self.scope == Scope::Everybody
+            || self.has_activity()
+            // They failed, or their Retry is out: the section is on the page already.
+            || (self.mine_settled && self.mine.is_none())
+        {
+            Presence::Something
+        } else if self.mine_settled && self.replies.decks != Reply::Pending {
+            Presence::Nothing
+        } else {
+            unknown
+        };
+        let play_style = match self.play_style() {
+            PlayStyle::Colors { .. } | PlayStyle::Failed => Presence::Something,
+            _ if self.keeps_play_style => Presence::Something,
+            // A Retry is out: the bar is on the page already.
+            PlayStyle::Loading if self.play_style_settled => Presence::Something,
+            PlayStyle::Empty if self.play_style_settled => Presence::Nothing,
+            PlayStyle::Loading | PlayStyle::Empty if self.keeps_no_play_style => Presence::Nothing,
+            PlayStyle::Loading | PlayStyle::Empty => unknown,
+        };
+        Sections {
+            activity,
+            play_style,
+        }
+    }
+
+    /// The sections for the client to remember for the user's next Home, `None` until the replies that tell have answered. A load that failed tells nothing.
+    #[must_use]
+    pub fn kept_sections(&self) -> Option<KeptSections> {
+        if self.user.is_none() || !self.play_style_settled || self.play_style_failed {
+            return None;
+        }
+        if self.has_activity() {
+            return Some(match self.play_style() {
+                PlayStyle::Colors { .. } => KeptSections::All,
+                PlayStyle::Loading | PlayStyle::Empty | PlayStyle::Failed => KeptSections::Activity,
+            });
+        }
+        (self.sections().none() && !self.mine_failed && self.replies.decks != Reply::Failed)
+            .then_some(KeptSections::None)
     }
 
     /// What the colors bar draws. A summary held shows even after a failed refetch.
@@ -2430,7 +2758,13 @@ impl State {
             self.last_added.settled(),
         )
         else {
-            return self.ghost.clone().map_or(Hand::Loading, Hand::Remembered);
+            return match &self.ghost {
+                Some(places) => Hand::Remembered(places.clone()),
+                None if self.sections().none() || self.has_no_deck() => {
+                    Hand::Remembered(self.new_account_places())
+                }
+                None => Hand::Loading,
+            };
         };
         let featured = featured.and_then(|flavor| {
             let data = &flavor.card.scryfall_data;
@@ -2474,6 +2808,43 @@ impl State {
         .flatten()
         .collect();
         Hand::Dealt { cards }
+    }
+
+    /// Whether the user's playstyle summary counts no deck, so the hand deals no card of one.
+    fn has_no_deck(&self) -> bool {
+        self.play_style
+            .as_ref()
+            .is_some_and(|summary| summary.deck_count == 0)
+    }
+
+    /// Whether the hand's loading shape is still a guess the next replies could change, so the page
+    /// waits to show it and all under it. That is with no deck, where a hand of two stands taller
+    /// than one of three or four, until the commander cards say how many it holds. A page the
+    /// client remembers shows at once.
+    #[must_use]
+    pub fn hand_unplaced(&self) -> bool {
+        let remembered = self.ghost.is_some()
+            || self.keeps_none
+            || self.keeps_play_style
+            || self.keeps_no_play_style;
+        !remembered
+            && self.has_no_deck()
+            && (self.suggested.settled().is_none() || self.maybe.settled().is_none())
+    }
+
+    /// The places a new account's hand holds while it loads: the featured card and the newest set's, which everyone is dealt, after whichever commander cards have arrived.
+    fn new_account_places(&self) -> Vec<usize> {
+        let arrived = |slot: &Slot<Card>| slot.settled().flatten().is_some();
+        [
+            (COMMANDERS, arrived(&self.suggested)),
+            (MAYBEBOARD, arrived(&self.maybe)),
+            (FEATURED_SHORT, true),
+            (SET_SHORT, true),
+        ]
+        .into_iter()
+        .filter(|(_, dealt)| *dealt)
+        .map(|(label, _)| label.chars().count())
+        .collect()
     }
 
     /// The places of the hand dealt ([`Hand::label_chars`]), for the client to remember as what the next visit's loading hand stands for. `None` until the hand is dealt and every source it deals from has answered on this visit: a source that failed, or whose fetch is still out behind a card held from an earlier visit, leaves the hand short of what the user has, and a short hand remembered would ghost the next visit wrong.

@@ -55,6 +55,10 @@ pub const DELETE_COUNTDOWN: Duration = Duration::from_secs(5);
 /// the flavor card.
 pub const UPKEEP_INTERVAL: Duration = Duration::from_secs(60);
 
+/// The longest Home stays hidden while the replies that place its parts are out. Past it the
+/// page shows in its loading shapes, and a late reply may still move them.
+pub const HOME_HOLD: Duration = Duration::from_secs(5);
+
 /// How long home's counters stay fresh before a return to home fetches
 /// them again.
 pub const COUNTS_FRESH: Duration = Duration::from_secs(60);

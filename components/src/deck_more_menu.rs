@@ -1,6 +1,6 @@
 //! The deck's more options menu beside its name, on the deck page of both sites and both of the
-//! app's deck screens: Share deck and Buy deck, then Clone deck, Import cards and Export cards,
-//! then Clear skips and Delete deck, last and in the danger ink.
+//! app's deck screens: Share and Buy, then Clone, Import and Export, then Clear skips and
+//! Delete, last and in the danger ink.
 
 use dioxus::prelude::*;
 use zwipe_ui::buy;
@@ -40,7 +40,7 @@ impl DeckMoreActions {
         vec![
             MoreMenuItem::new(MoreItem::ShareDeck.label(), self.share)
                 .disabled(!self.profile_ready),
-            MoreMenuItem::new(buy::DECK_TITLE, self.buy).disabled(!self.buy_ready),
+            MoreMenuItem::new(buy::DECK_MENU, self.buy).disabled(!self.buy_ready),
             MoreMenuItem::new(MoreItem::CloneDeck.label(), self.clone)
                 .disabled(!self.profile_ready)
                 .after_break(),
@@ -84,13 +84,13 @@ mod tests {
         assert_eq!(
             read,
             [
-                ("Share deck", false, false, false),
-                ("Buy deck", false, false, true),
-                ("Clone deck", false, true, false),
-                ("Import cards", false, false, false),
-                ("Export cards", false, false, false),
+                ("Share", false, false, false),
+                ("Buy", false, false, true),
+                ("Clone", false, true, false),
+                ("Import", false, false, false),
+                ("Export", false, false, false),
                 ("Clear skips", true, true, false),
-                ("Delete deck", true, false, false),
+                ("Delete", true, false, false),
             ]
         );
     }

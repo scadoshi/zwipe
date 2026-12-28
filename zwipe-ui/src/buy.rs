@@ -28,6 +28,9 @@ pub const CARD_TITLE: &str = "Buy card";
 /// The store dialog's title for the whole deck.
 pub const DECK_TITLE: &str = "Buy deck";
 
+/// The deck's store dialog in the deck's more options menu.
+pub const DECK_MENU: &str = "Buy";
+
 /// A retailer link in the store dialog.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct BuyLink {

@@ -9,8 +9,8 @@ use std::collections::HashMap;
 use components::icons::{self, EyeIcon};
 use components::swipe_stack::{SwipeDock, use_swipe_control};
 use components::{
-    DeckDrawerSheet, DeckOpener, DockAction, DockButtonGhost, DockFilter, FromRow, LoadFailed,
-    REMOVE_LABELS, RootModel, use_back_online, use_mounted, use_toast,
+    DeckDrawerSheet, DeckOpener, DockAction, DockButtonGhost, DockFilter, FromRow, REMOVE_LABELS,
+    RootModel, ScreenLoadFailed, use_back_online, use_mounted, use_toast,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -271,7 +271,7 @@ fn RemoveFor(deck_id: Uuid) -> Element {
 
                 if failed {
                     div { class: "screen-content",
-                        LoadFailed { message: deck_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
+                        ScreenLoadFailed { message: deck_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
                     }
                 } else {
                     SwipeScreenBody {

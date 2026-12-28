@@ -5,14 +5,13 @@
 use components::hint::ContentHintDialog;
 use components::{
     DictionarySlot, ExamplesPage, ExamplesSource, OracleTagDictionary as SharedDictionary,
-    OracleTagExamples, raise_toast, use_toast,
+    OracleTagExamples,
 };
 use dioxus::prelude::*;
 use zwipe_core::domain::card::oracle_tag_examples::OracleTagSlug;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_ui::hint::one_time;
 use zwipe_ui::stores::catalog::Kind;
-use zwipe_ui::toast::Toast;
 
 use crate::api;
 use crate::catalog::SiteCatalog;
@@ -23,7 +22,6 @@ use crate::components::card_sources::use_printings_source;
 #[component]
 pub(crate) fn OracleTagBrowser(open: Signal<bool>, on_use: EventHandler<String>) -> Element {
     let cache: SiteCatalog = use_context();
-    let toast = use_toast();
     let mut hint_open = use_signal(|| false);
     let mut examples_open = use_signal(|| false);
     let mut examples_slug = use_signal(String::new);
@@ -36,9 +34,9 @@ pub(crate) fn OracleTagBrowser(open: Signal<bool>, on_use: EventHandler<String>)
                 examples_slug.set(slug);
                 examples_open.set(true);
             },
-            on_open: move |()| cache.ensure(&[Kind::OracleTags]),
+            on_open: |()| {},
             on_hint: move |()| hint_open.set(true),
-            on_toast: move |t: Toast| raise_toast(toast, &t),
+            on_fetch: move |()| cache.ensure(&[Kind::OracleTags]),
         }
         if let Some(content) = one_time::content_for(OneTimeHint::OracleTagDictionary) {
             ContentHintDialog { open: hint_open, content }

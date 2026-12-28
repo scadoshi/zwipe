@@ -16,8 +16,8 @@ use components::swipe_stack::{
 };
 use components::{
     CardGhost, DeckDrawerSheet, DeckOpener, DockButtonGhost, DockEye, DockFilter, FromRow,
-    LoadFailed, MeldSource, PrintingsFace, RootModel, open_on_shown_face, share_face, turn_face,
-    use_back_online, use_details_eye, use_mounted,
+    MeldSource, PrintingsFace, RootModel, ScreenLoadFailed, open_on_shown_face, share_face,
+    turn_face, use_back_online, use_details_eye, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::use_toast;
@@ -309,7 +309,7 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
             on_hint: move |()| hint_open.set(true),
             if failed {
                 div { class: "screen-content",
-                    LoadFailed { message: deck_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
+                    ScreenLoadFailed { message: deck_cards::LOAD_FAILED, on_retry: move |()| driver.dispatch(Action::Retry) }
                 }
             } else {
                 SwipeScreenBody {

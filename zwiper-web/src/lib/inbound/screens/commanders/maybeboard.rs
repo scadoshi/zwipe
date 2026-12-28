@@ -10,9 +10,8 @@
 use std::collections::HashSet;
 
 use components::{
-    Button, ButtonVariant, COMMANDER_LIST_CLASS, HeldConfirmDialog, ListMore, LoadFailed,
-    MoreGhostRows, MoreMenu, MoreMenuItem, PlainSection, TOAST_LONG, TOAST_QUICK, spawn_write,
-    use_mounted,
+    COMMANDER_LIST_CLASS, HeldConfirmDialog, ListMore, LoadFailed, MoreGhostRows, MoreMenu,
+    MoreMenuItem, PlainSection, TOAST_LONG, TOAST_QUICK, spawn_write, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -21,7 +20,6 @@ use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::cards::Cards;
-use zwipe_core::domain::deck::format::Format;
 use zwipe_core::http::contracts::card::UniversesBeyond;
 use zwipe_ui::commander::maybeboard::{Sort, Step};
 use zwipe_ui::commander::more_page::{MoreItem, MorePage};
@@ -33,7 +31,6 @@ use zwipe_ui::timing::QUICK_ADD_DEBOUNCE;
 use crate::inbound::caches::CreateDeckSeed;
 use crate::inbound::card_stores::CardStores;
 use crate::inbound::cards::card_row::{CardRow, ShowRowArt};
-use crate::inbound::cards::swipe_select::{SwipeMode, SwipeSelect};
 use crate::inbound::chrome::authed::use_authed;
 use crate::inbound::router::Route;
 use crate::inbound::telemetry;
@@ -133,7 +130,6 @@ impl SavedList {
 pub(super) struct Board {
     list: SavedList,
     saved_oracles: Memo<HashSet<Uuid>>,
-    swipe_open: Signal<bool>,
     show_clear_dialog: Signal<bool>,
     create_with: Callback<Card>,
     clear_maybeboard: Callback<()>,
@@ -199,11 +195,10 @@ pub(super) fn use_board(entries: Signal<Vec<Card>>) -> Board {
     let deck_profiles = use_resource(move || async move {
         authed
             .run_quiet("load_deck_profiles", |c, s| async move {
-                c.fetch_deck_profiles(&s).await
+                components::known_decks::note(s.user.id, c.fetch_deck_profiles(&s).await)
             })
             .await
     });
-    let swipe_open = use_signal(|| false);
     let create_with = use_callback(move |card: Card| {
         let at_limit = session.peek().as_ref().is_some_and(|s| {
             s.user.email_verified_at.is_none()
@@ -248,7 +243,6 @@ pub(super) fn use_board(entries: Signal<Vec<Card>>) -> Board {
     Board {
         list,
         saved_oracles,
-        swipe_open,
         show_clear_dialog,
         create_with,
         clear_maybeboard,
@@ -256,15 +250,12 @@ pub(super) fn use_board(entries: Signal<Vec<Card>>) -> Board {
     }
 }
 
-/// The Maybeboard list's Clear maybeboard dialog and its Swipe select, at the screen's root.
+/// The Maybeboard list's Clear maybeboard dialog, at the screen's root.
 #[component]
 pub(super) fn MaybeboardOverlays(board: Board) -> Element {
     let Board {
-        mut list,
-        saved_oracles,
-        mut swipe_open,
+        list,
         show_clear_dialog,
-        create_with,
         clear_maybeboard,
         ..
     } = board;
@@ -277,23 +268,6 @@ pub(super) fn MaybeboardOverlays(board: Board) -> Element {
             confirm: maybeboard_model::CLEAR_MAYBEBOARD,
             on_confirm: clear_maybeboard,
             {maybeboard_model::clear_body(saved)}
-        }
-        // Commanders not saved yet: up saves one here, right starts a deck
-        // with it.
-        SwipeSelect {
-            open: swipe_open,
-            mode: SwipeMode::Commander(Format::Commander),
-            exclude_oracle_ids: Some(saved_oracles.into()),
-            starts_deck: true,
-            on_select: move |card: Card| {
-                swipe_open.set(false);
-                list.refetch();
-                create_with.call(card);
-            },
-            on_close: move |()| {
-                swipe_open.set(false);
-                list.refetch();
-            },
         }
     }
 }
@@ -319,7 +293,6 @@ pub(super) fn MaybeboardPanel(
     let Board {
         mut list,
         saved_oracles,
-        mut swipe_open,
         mut show_clear_dialog,
         create_with,
         quick_focus,
@@ -476,10 +449,8 @@ pub(super) fn MaybeboardPanel(
                     if is_loading() {
                         components::MaybeboardGhost { art: show_row_art(), sort: sort() }
                     } else {
-                        // The list is there whether or not anything is saved. Swipe sits in
-                        // its head, so it says what gets swiped, and the clear waits in the
-                        // more options menu beside it; with nothing to list, one row says
-                        // why.
+                        // The list is there whether or not anything is saved, its clear in the
+                        // more options menu; with nothing to list, one row says why.
                         PlainSection {
                             title: LIST_TITLE,
                             class: COMMANDER_LIST_CLASS,
@@ -490,11 +461,6 @@ pub(super) fn MaybeboardPanel(
                                         MoreMenuItem::danger(maybeboard_model::CLEAR_MAYBEBOARD, ask_clear)
                                             .disabled(!has_entries),
                                     ],
-                                }
-                                Button {
-                                    variant: ButtonVariant::Action,
-                                    onclick: move |_| swipe_open.set(true),
-                                    "Swipe"
                                 }
                             },
                             components::CommanderQuickAdd {

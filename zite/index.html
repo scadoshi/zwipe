@@ -13,11 +13,15 @@
              `hydrated` itself. If the wasm is slow, blocked or broken, three
              seconds in this marks the page `late`: the hero shows as it
              stands, with no entrance once the app arrives, and each logo
-             still blank gets its art written in. -->
+             still blank gets its art written in. A swipe link to a set gets
+             the grid's page, the one served for every set, so the root is
+             marked `swipe-link` until the app opens swipe mode, and `placed`,
+             which leaves the page's entrance out. -->
         <script>
             (function () {
                 var root = document.documentElement;
                 root.classList.add("js");
+                if (/^\/sets\/[^/]+\/?$/.test(location.pathname) && /[?&]swipe=/.test(location.search)) root.classList.add("swipe-link", "placed");
                 setTimeout(function () {
                     if (root.classList.contains("hydrated")) return;
                     root.classList.add("hydrated", "late");
