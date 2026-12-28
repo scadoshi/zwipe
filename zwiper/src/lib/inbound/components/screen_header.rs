@@ -8,6 +8,7 @@
 //! for what it shows (a card, a set) leaves the middle empty and puts
 //! `components::ScreenTitle` at the top of its content.
 
+use components::tune::ProgressRule;
 use components::{BackArrow, HeaderTitle, NavBar};
 use dioxus::prelude::*;
 
@@ -28,6 +29,8 @@ use crate::inbound::router::Router;
 /// no title on the page. With `title_ghost` the screen is loading and the title is a bar its
 /// length. `title_count` follows the title in the muted color, as Cuts' place among its cards
 /// does.
+///
+/// While a Tune run shows, the bar's bottom rule is the run's [`ProgressRule`].
 #[component]
 pub fn ScreenHeader(
     back: Option<Callback<()>>,
@@ -75,6 +78,7 @@ pub fn ScreenHeader(
                     MenuFooter { open }
                 },
             }
+            ProgressRule {}
         }
     }
 }
