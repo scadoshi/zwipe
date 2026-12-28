@@ -6578,8 +6578,21 @@ html.keyboard-up .swipe-dock-pair {
     min-width: 0;
 }
 
+/* Flip and Meld stand a square of the chip beside them, and take a press
+   across a finger's 44px. */
 .featured-label > .card-flip-button {
+    position: relative;
     flex: none;
+    box-sizing: border-box;
+    width: var(--chip-h);
+    height: var(--chip-h);
+    padding: 0;
+}
+
+.featured-label > .card-flip-button::after {
+    content: "";
+    position: absolute;
+    inset: calc((var(--chip-h) - 2.75rem) / 2);
 }
 
 /* Compound selectors so the role colors outrank the chip's own tone. */
