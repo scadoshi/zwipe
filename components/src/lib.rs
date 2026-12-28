@@ -211,6 +211,7 @@ mod theme;
 #[cfg(feature = "toast")]
 mod toast_bridge;
 mod toast_screen;
+pub mod tune;
 mod turn_mark;
 mod two_sided;
 

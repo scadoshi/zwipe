@@ -437,6 +437,8 @@ body {
 .web-shell > .web-app-nav {
     flex: none;
     margin-right: var(--scrollbar-w, 0px);
+    /* A run's progress rule is placed on the bar's bottom edge. */
+    position: relative;
 }
 
 /* A page's dock is fixed to the window, so it stops short of the screen's

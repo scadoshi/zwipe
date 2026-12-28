@@ -17,6 +17,7 @@ use zwipe_core::http::contracts::tune::{
 };
 
 use crate::generation::{Generation, Ticket};
+use crate::hint::{Block, HintContent, Role, Span};
 use crate::screens::remove_cards;
 use crate::stack::NO_CARDS_LEFT;
 
@@ -64,6 +65,53 @@ pub const KEEP: &str = "Keep";
 
 /// The modal's right button: cuts the card, as a right swipe does.
 pub const CUT: &str = "Cut";
+
+/// The `?` beside the popup's title: what Tune is, that it uses AI and where the deck goes.
+#[must_use]
+pub fn tune_hint() -> HintContent {
+    HintContent {
+        title: TUNE.to_owned(),
+        blocks: vec![
+            line("Tune uses AI to read a deck and suggest changes."),
+            line("A run sends the deck's cards to Anthropic."),
+            line("Cuts picks the cards the deck would miss least, each with a reason."),
+            line("A deck that hasn't changed shows its last answer and uses no run."),
+        ],
+    }
+}
+
+/// The `?` beside the Cuts title: the swipes, and where the suggestions come from.
+#[must_use]
+pub fn cuts_hint() -> HintContent {
+    let swipe = |text: &str, role| Span::Emph {
+        text: text.to_owned(),
+        role,
+    };
+    let plain = |text: &str| Span::Text(text.to_owned());
+    HintContent {
+        title: TITLE.to_owned(),
+        blocks: vec![
+            Block::Line(vec![
+                plain("Swipe "),
+                swipe("right", Role::Error),
+                plain(" to cut the card, "),
+                swipe("left", Role::Plain),
+                plain(" to keep it and "),
+                swipe("down", Role::Plain),
+                plain(" to undo."),
+            ]),
+            line("Press the reason to read all of it."),
+            line(
+                "The reasons are written by AI from the deck's cards, which are sent to Anthropic.",
+            ),
+        ],
+    }
+}
+
+/// A line of plain text.
+fn line(text: &str) -> Block {
+    Block::Line(vec![Span::Text(text.to_owned())])
+}
 
 /// How many candidates the first pass is asked for, which fills the bar's second step.
 const CANDIDATES_ASKED: u32 = 8;

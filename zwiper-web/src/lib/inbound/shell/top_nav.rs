@@ -223,6 +223,7 @@ pub fn Shell() -> Element {
                         MenuFooter { open, signed_in: true }
                     },
                 }
+                components::tune::ProgressRule {}
             }
             main { class: "web-main", id: "content", tabindex: "-1",
                 Outlet::<Route> {}

@@ -3495,19 +3495,19 @@ img.card-ghost {
 
 /* Mid-morph the body holds its full size, pinned to the corner the popout
    grows from, and the popout's box uncovers it. */
-.popout-morphing > :is(.send-to-body, .set-year-body) {
+.popout-morphing > :is(.send-to-body, .set-year-body, .tune-body, .reason-modal-body) {
     position: absolute;
     right: 0;
     top: 0;
     box-sizing: border-box;
 }
 
-.popout-morphing.popout-start > :is(.send-to-body, .set-year-body) {
+.popout-morphing.popout-start > :is(.send-to-body, .set-year-body, .tune-body, .reason-modal-body) {
     right: auto;
     left: 0;
 }
 
-.popout-morphing.popout-up > :is(.send-to-body, .set-year-body) {
+.popout-morphing.popout-up > :is(.send-to-body, .set-year-body, .tune-body, .reason-modal-body) {
     top: auto;
     bottom: 0;
 }
@@ -4629,6 +4629,291 @@ img.card-ghost {
 @media (prefers-reduced-motion: reduce) {
     .maybeboard-list .card-list-ghosts ~ .card-row {
         animation: card-list-ghosts-fade-in var(--enter-duration) var(--ease-enter) both;
+    }
+}
+
+/* ---- Tune (components::tune) ----
+   The popup the deck dock's wrench opens: a popout with a title, a column of
+   full-width buttons and the runs line under them. */
+.tune-backdrop {
+    z-index: var(--overlay-z, 240);
+}
+
+.popout.tune-popup {
+    width: min(16rem, calc(100vw - 2 * var(--space-2)));
+}
+
+.tune-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    box-sizing: border-box;
+    width: 100%;
+    padding: var(--panel-pad);
+}
+
+.tune-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.tune-head > .panel-title {
+    margin: 0;
+    color: var(--text-primary);
+}
+
+.tune-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.tune-list > .btn {
+    margin: 0;
+    text-align: left;
+}
+
+.tune-runs {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+}
+
+/* ---- Cuts: the reason over the card ----
+   A filled box four lines tall at the card's width, which holds its place
+   while the card under it swipes. A reason past four lines is cut there, with
+   More at its end over the box's own fill. */
+.reason-bubble {
+    --reason-lines: 4;
+    --reason-line: 1.25rem;
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: calc(var(--reason-lines) * var(--reason-line) + 2 * var(--space-3));
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border: none;
+    border-radius: var(--panel-radius);
+    background-color: var(--bg-raised);
+    color: var(--text-primary);
+    font-family: var(--font-ui);
+    font-size: 0.8rem;
+    line-height: var(--reason-line);
+    text-align: left;
+    cursor: pointer;
+}
+
+.reason-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--reason-lines);
+    line-clamp: var(--reason-lines);
+    overflow: hidden;
+    animation: reason-in 240ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+@keyframes reason-in {
+    from {
+        opacity: 0;
+    }
+}
+
+.reason-more {
+    position: absolute;
+    right: var(--space-4);
+    bottom: var(--space-3);
+    display: none;
+    padding-left: var(--space-3);
+    background-color: var(--bg-raised);
+    box-shadow: calc(-1 * var(--space-3)) 0 var(--space-2) var(--bg-raised);
+    color: var(--accent-primary);
+    font-weight: 500;
+}
+
+.reason-clipped > .reason-more {
+    display: block;
+}
+
+@media (hover: hover) {
+    .reason-bubble:hover {
+        filter: brightness(1.08);
+    }
+}
+
+.reason-ghost {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    cursor: default;
+    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    padding-top: calc(var(--space-3) + 0.3rem);
+    padding-bottom: calc(var(--space-3) + 0.3rem);
+}
+
+.reason-ghost-line {
+    height: 0.6rem;
+    width: 92%;
+}
+
+.reason-ghost-line:nth-child(2) {
+    width: 100%;
+}
+
+.reason-ghost-line:nth-child(3) {
+    width: 96%;
+}
+
+.reason-ghost-line:nth-child(4) {
+    width: 58%;
+}
+
+/* The full reason: a popout that grows out of the bubble over the dimmed,
+   blurred page. Its head and its buttons stay; the middle scrolls. */
+.reason-backdrop {
+    z-index: var(--overlay-z, 240);
+}
+
+.popout.reason-modal {
+    width: min(26rem, calc(100vw - 2 * var(--space-4)));
+    max-height: min(var(--popout-room, 80vh), 44rem, var(--popout-fit, 100vh));
+}
+
+.reason-modal-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    box-sizing: border-box;
+    width: 100%;
+    max-height: inherit;
+    padding: var(--panel-pad);
+    gap: var(--space-4);
+}
+
+.reason-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex: none;
+}
+
+.reason-modal-head > .panel-title {
+    margin: 0;
+    min-width: 0;
+    color: var(--text-primary);
+}
+
+.reason-modal-head > .sheet-close {
+    position: static;
+    transform: none;
+    flex: none;
+}
+
+.reason-modal-middle {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.reason-full {
+    margin: 0;
+    line-height: 1.6;
+}
+
+.reason-chart > div {
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.reason-modal-actions {
+    flex: none;
+    margin: 0;
+}
+
+@media (max-width: 40rem) {
+    .reason-modal {
+        --chart-label-w: 7.5rem;
+    }
+}
+
+/* ---- The header's rule as a run's progress (components::tune::ProgressRule) ----
+   It sits beside the header's bar in a positioned box. While a run is going
+   the header draws no rule of its own: the three steps
+   stand in its place, unfilled in the rule's color. With every step done the
+   fills fade to the rule's color, then the steps fade as the rule comes back. */
+:has(> .progress-rule) > .nav-wrapper {
+    border-bottom-color: transparent;
+}
+
+:has(> .progress-rule-done) > .nav-wrapper {
+    border-bottom-color: var(--border-primary);
+    transition: border-bottom-color 300ms ease 900ms;
+}
+
+.progress-rule {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    display: flex;
+    gap: var(--space-1);
+    height: 2px;
+    pointer-events: none;
+}
+
+.progress-step {
+    flex: 1 1 0;
+    min-width: 0;
+    background-color: var(--border-primary);
+}
+
+.progress-fill {
+    display: block;
+    height: 100%;
+    background-color: var(--accent-primary);
+    transition: width 600ms cubic-bezier(0.2, 0.8, 0.3, 1), background-color 300ms ease;
+}
+
+.progress-fill-done {
+    background-color: var(--color-success);
+}
+
+.progress-rule-done {
+    animation: progress-rule-out 300ms ease 900ms forwards;
+}
+
+.progress-rule-done .progress-fill {
+    animation: progress-fill-out 300ms ease 600ms forwards;
+}
+
+@keyframes progress-fill-out {
+    to {
+        background-color: var(--border-primary);
+    }
+}
+
+@keyframes progress-rule-out {
+    to {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .reason-text,
+    .progress-rule-done,
+    .progress-rule-done .progress-fill {
+        animation-duration: 1ms;
+    }
+
+    .progress-fill {
+        transition: none;
     }
 }
 /* ---- Card lift ----
