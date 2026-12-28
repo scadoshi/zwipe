@@ -450,22 +450,23 @@ pub(crate) fn DeckPageBody(
                         components::DeckStacksGhost { touch: false }
                     } else if !loaded {
                         components::DeckBandsGhost {}
-                    }
-                    DeckCardsView {
-                        sections: sections.clone(),
-                        view: view(),
-                        currency: row_currency,
-                        collapsed,
-                        details,
-                        selected,
-                        face,
-                        faces,
-                        boards: row_boards.clone(),
-                        group_buy,
-                        dealing: dealing(),
-                        show_art: Some(show_art),
-                        actions,
-                        host,
+                    } else {
+                        DeckCardsView {
+                            sections: sections.clone(),
+                            view: view(),
+                            currency: row_currency,
+                            collapsed,
+                            details,
+                            selected,
+                            face,
+                            faces,
+                            boards: row_boards.clone(),
+                            group_buy,
+                            dealing: dealing(),
+                            show_art: Some(show_art),
+                            actions,
+                            host,
+                        }
                     }
                 }),
                 // The side column, one fold to a row: the stats, then Warnings.

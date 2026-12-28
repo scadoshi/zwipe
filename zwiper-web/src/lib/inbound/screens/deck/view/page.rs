@@ -102,11 +102,6 @@ pub fn DeckWidePage(
     // An unpriced card's chip opens its details, where a priced printing can be picked.
     let open_unpriced = use_callback(move |id: Uuid| stack_details_state.feature(id));
     let ed = use_deck_editor(deck_id, cards_failed, welcome_open);
-    // Back to the page finds it, and a phone's Cards layer, scrolled where they were left. It waits
-    // for the tokens too, whose Show chip can wrap the controls onto another line.
-    let (deck_loaded, deck_tokens) = (ed.loaded, ed.tokens);
-    let laid_out = use_memo(move || deck_loaded() && deck_tokens.read().is_some());
-    components::use_kept_scroll("deck scroll", &DECK_SCROLLERS, laid_out.into());
     // Each deck card's image shines as its copy is.
     let entries = ed.entries;
     let finishes = use_memo(move || components::copy_finishes(&entries.read()));
@@ -140,6 +135,13 @@ pub fn DeckWidePage(
     // The rows wait for the head's fade over its ghosts, so the fade paints before they mount.
     let head_in = use_memo(move || profile.read().is_some());
     let rows_loaded = components::use_after_head_fade(head_in.into(), loaded.into());
+    // Back to the page finds it, and a phone's Cards layer, scrolled where they were left, once the
+    // rows stand in for their ghosts and the tokens are in, whose Show chip can wrap the controls
+    // onto another line.
+    let laid_out = use_memo(use_reactive!(
+        |rows_loaded| rows_loaded && tokens.read().is_some()
+    ));
+    components::use_kept_scroll("deck scroll", &DECK_SCROLLERS, laid_out.into());
     let CardStores { undo, .. } = use_context();
     let examples = use_otag_reveals("deck-page");
     let row_host = use_deck_row_host(&ed);
