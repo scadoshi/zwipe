@@ -2350,19 +2350,33 @@ button.set-chip:focus-visible {
     opacity: 0.9;
 }
 
-/* An action button, so it stands the standard button height, its corner
-   scaled to that height as the kit's controls round. */
+/* The compact button: a chip tall at a chip's text size, its corner scaled
+   to that height, answering a press 44px across. */
 .otag-examples-btn {
-    --control-h: var(--button-h, 2.25rem);
+    --control-h: var(--chip-h);
     --chip-radius: min(var(--panel-radius), calc(var(--control-h) * 14 / 36 * var(--corner-scale, 1)));
+    position: relative;
+    height: var(--control-h);
+    padding: 0 var(--control-pad-x-sm);
+    border-radius: var(--chip-radius);
+    font-size: 0.75rem;
+}
+
+.otag-examples-btn::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+}
+
+.otag-examples-btn {
     display: inline-flex;
     align-items: center;
     box-sizing: border-box;
-    height: var(--control-h);
-    padding: 0 var(--space-3);
     border: 1px solid transparent;
-    border-radius: var(--chip-radius);
-    font-size: 0.72rem;
     color: var(--text-primary);
     background-color: color-mix(in srgb, var(--text-primary) var(--gray-rest), transparent);
     cursor: pointer;
