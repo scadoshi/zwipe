@@ -944,8 +944,7 @@ form.deck-form {
     translate: 0 -1px;
 }
 
-/* The gap before a screen title's ? is the title's own end padding, so a ?
-   that wraps under a long title starts on the title's left edge. */
+/* The gap before a screen title's ? is the title's own end padding. */
 .screen-title > .screen-title-text,
 .with-hint > :is(h1, h2) {
     padding-inline-end: var(--space-2);
@@ -954,6 +953,17 @@ form.deck-form {
 .screen-title > .info-button,
 .with-hint > .info-button {
     margin-left: 0;
+}
+
+/* The ? never stands on a line of its own: the title's end padding holds its
+   room too, so the last word wraps with it, and the ? is drawn back over that
+   room, taking none on the line itself. */
+:is(.screen-title:not(:has(> .btn-action)) > .screen-title-text, .with-hint > :is(h1, h2)):has(+ .info-button) {
+    padding-inline-end: calc(var(--space-2) + var(--control-sm));
+}
+
+:is(.screen-title:not(:has(> .btn-action)) > .screen-title-text, .with-hint > :is(h1, h2)) + .info-button {
+    margin-left: calc(-1 * var(--control-sm));
 }
 
 /* A fact chip after the title and its `?`. */

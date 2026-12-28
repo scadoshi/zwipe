@@ -81,6 +81,7 @@ pub const UPCOMING: &[Release] = &[
             "A commander's name under its card and a card page's title take the plain text color",
             "On zwipe.net, a link to a card in a set opens without the set's Filter button showing first, and the browser tab waits for the set's name",
             "On the web, every page's title starts at the same height, a guide's title comes first, and Settings, Account and the deck form are as wide as About",
+            "The ? after a long title stays beside its last word instead of dropping to a line of its own",
             "On the web and zwipe.net, a guide's topics are plain gray chips",
             "An open card's prices put a comma in the thousands, Import lists what came in count first, and a deck's average power and toughness reads 2.1/2.2",
             "On the web, the Deck tags and Oracle tags boxes on Edit and Create deck lighten under the mouse",
