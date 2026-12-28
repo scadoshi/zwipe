@@ -206,9 +206,8 @@ pub fn Config() -> Element {
     use_hook(move || driver.dispatch(Action::Load));
 
     // Server-driven franchise catalog; no compiled fallback. A failed fetch
-    // leaves the row's chips as ghosts and is reported by the catalog-failure
-    // toast: a chip writes a setting, so it needs the server regardless of
-    // what it could draw.
+    // says so in the row with Retry: a chip writes a setting, so it needs the
+    // server regardless of what it could draw.
     let cache: CatalogCache = use_context();
     use_effect(move || cache.ensure(&[Kind::UbFranchises], driver.client));
 
@@ -236,6 +235,7 @@ pub fn Config() -> Element {
         }
     };
 
+    let franchises_failed = cache.0.read().ub_franchises.answer() == Some(None);
     let state = driver.model.read();
     let shown = Shown {
         game_colors: game_colors(),
@@ -323,6 +323,12 @@ pub fn Config() -> Element {
                     },
                     on_exception: move |slug| driver.dispatch(Action::ToggleException(slug)),
                     on_exceptions_hint: move |()| ub_hint_open.set(true),
+                    on_retry_exceptions: franchises_failed
+                        .then(|| {
+                            EventHandler::new(move |()| {
+                                cache.ensure(&[Kind::UbFranchises], driver.client);
+                            })
+                        }),
                     app_icon: app_icon_row,
                 }
             }

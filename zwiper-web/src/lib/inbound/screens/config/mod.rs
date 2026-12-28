@@ -15,7 +15,7 @@ use zwipe_ui::settings::{self, ExceptionPicks, SettingChange, Toggles};
 use zwipe_ui::stores::parked::AddStackCache;
 use zwipe_ui::telemetry::vocabulary::{ProfileScreen, Screen};
 
-use crate::inbound::caches::UbFranchises;
+use crate::inbound::caches::{Load, UbFranchises};
 use crate::inbound::card_stores::CardStores;
 use crate::inbound::chrome::authed::{Authed, use_authed};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, use_one_time_hint};
@@ -219,7 +219,8 @@ pub fn Config() -> Element {
     };
 
     // Served, not compiled, and already sorted by the server. The row's chips stay ghosts while
-    // the list loads or after it failed.
+    // the list loads.
+    let franchises_failed = matches!(*franchises.0.read(), Load::Failed);
     let picks = ub_exceptions.read();
     let exceptions: Vec<Exception> = franchises.0.read().loaded().map_or_default(|offered| {
         offered
@@ -267,6 +268,8 @@ pub fn Config() -> Element {
                     on_font: move |face| font.set(face),
                     on_exception: toggle_exception,
                     on_exceptions_hint: move |()| ub_hint_open.set(true),
+                    on_retry_exceptions: franchises_failed
+                        .then(|| EventHandler::new(move |()| franchises.ensure(client))),
                 }
             }
         }

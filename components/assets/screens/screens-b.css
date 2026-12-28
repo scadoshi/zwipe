@@ -354,6 +354,15 @@
     opacity: var(--chips-dim, 1);
 }
 
+/* The franchises failed to load: the line and Retry stand where the chips
+   go, on one line where they fit. */
+.settings-row > .load-failed {
+    flex: none;
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 0;
+}
+
 /* ================================
   Zwipe select
 ================================== */

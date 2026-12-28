@@ -15,7 +15,7 @@ use zwipe_ui::screens::config;
 use zwipe_ui::settings::SettingChange;
 
 use crate::hint::HintButton;
-use crate::{ChipGhost, InfoButton};
+use crate::{ChipGhost, InfoButton, LoadFailed};
 
 /// One Universes Beyond franchise on the Exceptions row.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -113,7 +113,9 @@ fn rows(shown: &Shown) -> [Vec<Row>; 2] {
 /// Appearance and Cards over `shown`. A chip calls `on_pick` with its change. `font` is the
 /// device's face, which its row's buttons change through `on_font`. `app_icon` is the app's App
 /// icon row, which sits at the end of Appearance. An exception chip calls `on_exception` with its
-/// slug; while Universes Beyond show the chips are all there, grayed, and take no taps. While the
+/// slug; while Universes Beyond show the chips are all there, grayed, and take no taps. The host
+/// gives `on_retry_exceptions` once the franchises failed to load, and the row says so with Retry
+/// in the chips' place. While the
 /// settings load every row is shapes only: no words, no `?`, no lit chip.
 #[component]
 pub fn SettingsLists(
@@ -124,6 +126,7 @@ pub fn SettingsLists(
     on_font: EventHandler<Font>,
     on_exception: EventHandler<String>,
     on_exceptions_hint: EventHandler<()>,
+    #[props(default)] on_retry_exceptions: Option<EventHandler<()>>,
     #[props(default)] app_icon: Option<Element>,
 ) -> Element {
     let ghost = loaded == Loaded::Waiting;
@@ -185,23 +188,27 @@ pub fn SettingsLists(
                             InfoButton { onclick: move |_| on_exceptions_hint.call(()) }
                         }
                     }
-                    div { class: "settings-row-chips",
-                        if ghost || shown.exceptions.is_empty() {
-                            // The server's order, so each ghost sits where its chip lands.
-                            for franchise in universe::selectable_franchise_views() {
-                                ChipGhost { key: "{franchise.slug}", label: franchise.name }
-                            }
-                        } else {
-                            // The kit's chip classes on a plain button: a grayed chip keeps its
-                            // pick, which the kit's own disabled chip drops.
-                            for Exception { slug , name , picked } in shown.exceptions {
-                                button {
-                                    key: "{slug}",
-                                    r#type: "button",
-                                    class: if picked { "chip selected" } else { "chip" },
-                                    disabled: off || !hide,
-                                    onclick: move |_| on_exception.call(slug.clone()),
-                                    {name}
+                    if let Some(on_retry) = on_retry_exceptions.filter(|_| !ghost) {
+                        LoadFailed { message: config::EXCEPTIONS_FAILED, on_retry }
+                    } else {
+                        div { class: "settings-row-chips",
+                            if ghost || shown.exceptions.is_empty() {
+                                // The server's order, so each ghost sits where its chip lands.
+                                for franchise in universe::selectable_franchise_views() {
+                                    ChipGhost { key: "{franchise.slug}", label: franchise.name }
+                                }
+                            } else {
+                                // The kit's chip classes on a plain button: a grayed chip keeps its
+                                // pick, which the kit's own disabled chip drops.
+                                for Exception { slug , name , picked } in shown.exceptions {
+                                    button {
+                                        key: "{slug}",
+                                        r#type: "button",
+                                        class: if picked { "chip selected" } else { "chip" },
+                                        disabled: off || !hide,
+                                        onclick: move |_| on_exception.call(slug.clone()),
+                                        {name}
+                                    }
                                 }
                             }
                         }
@@ -428,6 +435,29 @@ mod tests {
         let html = render(Loaded::Failed);
         assert_eq!(html.matches("chip disabled").count(), 4, "{html}");
         assert!(html.contains(r#"class="chip selected">Classic<"#), "{html}");
+    }
+
+    #[test]
+    fn franchises_that_failed_to_load_say_so_with_retry_where_the_chips_go() {
+        let html = crate::test_render::render(|| {
+            use_context_provider(|| Signal::new(None::<HintTopic>));
+            rsx! {
+                SettingsLists {
+                    shown: Shown { exceptions: Vec::new(), ..shown() },
+                    loaded: Loaded::Yes,
+                    on_pick: |_| {},
+                    font: Font::JetBrainsMono,
+                    on_font: |_| {},
+                    on_exception: |_| {},
+                    on_exceptions_hint: |()| {},
+                    on_retry_exceptions: |()| {},
+                }
+            }
+        });
+        let row = html.split(">Exceptions<").nth(1).unwrap_or_default();
+        assert!(row.contains("load exceptions</span>"), "{html}");
+        assert!(row.contains("load-failed-retry"), "{html}");
+        assert!(!row.contains("ghost-box"), "{html}");
     }
 
     #[test]

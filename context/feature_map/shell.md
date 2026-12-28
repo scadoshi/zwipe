@@ -233,6 +233,7 @@ Routes: web `/settings` (old `/config` redirects); app `Router::Config` (`/confi
 | settings.ub | Universes Beyond: Show / Hide | Whether Universes Beyond cards show | both | writes |
 | settings.ub.hint | `?` beside Universes Beyond | Explains the row | both | - |
 | settings.ub.exceptions | Exceptions: a chip per franchise | Picks or unpicks a franchise whose cards still show while Universes Beyond is hidden; grayed and inert while it shows | both | writes |
+| settings.ub.exceptions.retry | Retry ("Couldn't load exceptions", in the chips' place) | Fetches the franchises again | both | - |
 | settings.ub.exceptions.hint | `?` beside Exceptions | Opens the Universes Beyond exceptions hint | both | - |
 
 ## Activity `activity`
