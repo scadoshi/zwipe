@@ -313,6 +313,34 @@ fn the_deck_page_keeps_its_full_width_below_the_fold() {
     sheet_rows::check("web.css", include_str!("../assets/web.css"), DECK_PAGE_ROWS);
 }
 
+/// The kit lays a banner's × over its corner, clear of the words by the banner's right padding.
+/// The new version notice ends in a button, which ran under it, so its × is a part of the row.
+const NOTICE_ROWS: &[Row] = &[
+    (
+        "",
+        ".new-build-notice .banner",
+        Want::Has("flex-direction: row;"),
+        "the notice's words, Reload and × are one row",
+    ),
+    (
+        "",
+        ".new-build-notice .banner .banner-dismiss",
+        Want::Has("position: relative;"),
+        "the × holds its own place in the row, never over Reload",
+    ),
+    (
+        "",
+        ".new-build-notice .banner .banner-dismiss",
+        Want::Has("inset: 0;"),
+        "the kit's corner offsets don't move the × out of its place",
+    ),
+];
+
+#[test]
+fn the_new_version_notice_s_close_never_lies_over_its_reload() {
+    sheet_rows::check("web.css", include_str!("../assets/web.css"), NOTICE_ROWS);
+}
+
 /// The blocks where the page, not the header, holds each screen's title.
 const TITLED: &str = "@media (min-width: 1240px) {";
 

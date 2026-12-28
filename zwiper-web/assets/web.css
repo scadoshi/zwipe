@@ -1776,13 +1776,37 @@ body {
 }
 
 /* ---- New version notice ----
-   The announcement banner, kept until its × or Reload: no countdown bar. */
+   The announcement banner, kept until its × or Reload: no countdown bar.
+   The words, Reload and the × are one row on one center line, 8px apart. */
+.new-build-notice .banner {
+    flex-direction: row;
+    align-items: center;
+    padding: var(--panel-pad);
+}
+
+.new-build-notice .banner-text {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+/* The kit lays the × over the banner's corner, where Reload would run under
+   it; here it takes its own place in the row. */
+.new-build-notice .banner .banner-dismiss {
+    position: relative;
+    inset: 0;
+    flex: none;
+    width: var(--control-h);
+    padding: 0;
+    font-size: 0.875rem;
+}
+
 .new-build-notice .banner-progress {
     display: none;
 }
 
 .new-build-notice .new-build-reload {
-    margin-left: var(--space-3);
+    flex: none;
 }
 
 /* The card screen: the deck page's wide card layout with the card in the
