@@ -617,7 +617,7 @@ mod tests {
         dom.rebuild_in_place();
         let ghost = dioxus_ssr::render(&dom);
         assert!(ghost.contains("zite-swipe-ghost"), "{ghost}");
-        assert!(ghost.contains("skeleton-image"), "{ghost}");
+        assert!(ghost.contains("card-ghost"), "{ghost}");
         let css = include_str!("../../assets/style.css");
         assert!(
             css.contains(".zite-swipe-ghost {\n    display: none;"),
