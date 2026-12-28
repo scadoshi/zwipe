@@ -543,4 +543,10 @@ mod tests {
             css.contains(".swipe-link .zite-screen") && css.contains(".placed .page.zite-sets")
         );
     }
+
+    #[test]
+    fn a_swipe_link_keeps_its_heading_s_place_while_a_slow_app_starts() {
+        let html = include_str!("../../index.html");
+        assert!(!html.contains(r#"classList.remove("swipe-link""#), "{html}");
+    }
 }

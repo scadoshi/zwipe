@@ -25,7 +25,6 @@
                 setTimeout(function () {
                     if (root.classList.contains("hydrated")) return;
                     root.classList.add("hydrated", "late");
-                    root.classList.remove("swipe-link");
                     var draw = function () {
                         document.querySelectorAll("[data-art]").forEach(function (el) {
                             el.childNodes.forEach(function (n) {
