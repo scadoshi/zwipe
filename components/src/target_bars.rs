@@ -7,6 +7,9 @@ use zwipe_ui::deck::targets::{Standing, TargetBar};
 use crate::GhostText;
 use crate::icons::EditIcon;
 
+/// The Targets panel's title, on the Profile's fold and over the bars wherever else they stand.
+pub(crate) const TITLE: &str = "Targets";
+
 /// What the Targets panel draws on a page of stats.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub enum Targets {
