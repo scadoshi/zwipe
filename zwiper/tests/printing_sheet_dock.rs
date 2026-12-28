@@ -34,6 +34,12 @@ const CARD: &[Row] = &[
         Want::Has("flex: 0 1 auto;"),
         "the card shrinks with its row",
     ),
+    (
+        "",
+        ".printing-sheet-body > .printing-info:not(:has(> .card-details-facts))::after",
+        Want::Has("height: var(--chip-h);"),
+        "a printing with no price holds the prices' line, so the card keeps its size",
+    ),
 ];
 
 #[test]

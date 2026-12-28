@@ -227,6 +227,13 @@ body {
     padding-inline: var(--panel-pad);
 }
 
+/* A printing with no price keeps the prices' line empty, so the card over
+   it stays one size from printing to printing. */
+.printing-sheet-body > .printing-info:not(:has(> .card-details-facts))::after {
+    content: "";
+    height: var(--chip-h);
+}
+
 /* =========================
   specific - info list (read-only card layout)
  =========================== */
