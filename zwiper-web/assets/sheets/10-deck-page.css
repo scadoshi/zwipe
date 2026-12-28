@@ -325,8 +325,10 @@
         animation: none;
     }
 
-    .web-card-page > :is(.web-swipe-details, .web-card-stats).content-enter {
-        animation-name: web-swipe-body-in;
+    @media (prefers-reduced-motion: no-preference) {
+        .web-card-page > :is(.web-swipe-details, .web-card-stats).content-enter {
+            animation: web-swipe-body-in 0.3s ease-out backwards;
+        }
     }
 
     /* The column's entrance does not hold its end state, so once it has run it

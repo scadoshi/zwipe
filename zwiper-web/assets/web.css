@@ -246,6 +246,18 @@ body {
             animation-range: entry 0px entry 100vh;
         }
     }
+
+    /* A card page's panels also fade in as they arrive, by the clock while
+       the shrink keeps to the footer's scroll. */
+    @media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+        .web-scroll-screen .web-card-page > :is(.web-swipe-details, .web-card-stats).content-enter {
+            animation:
+                web-swipe-body-in 0.3s ease-out backwards,
+                web-dock-panel-rise linear both;
+            animation-timeline: auto, --site-footer;
+            animation-range: normal, entry 0px entry 100vh;
+        }
+    }
 }
 
 @keyframes web-dock-panel-rise {
