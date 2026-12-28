@@ -2,7 +2,8 @@
 //! opened it, or off its swipe stack for a double tap on the top card, to the middle of the window,
 //! large, over a dimmed screen. A drag carries it and turns it in 3D as far as it goes, its back
 //! coming round, and letting go springs it home to face the viewer; a double-faced card dragged
-//! far enough turns over and rests on its other face. Letting go mid-flick throws it on off the
+//! far enough turns over and rests on its other face. At phone widths a sideways drag turns it
+//! right over while it stays whole on the screen. Letting go mid-flick throws it on off the
 //! screen and ends the view. A clear tap on the dimmed screen sets it back down into where it came
 //! from.
 //!
@@ -61,7 +62,8 @@ fn back_url(id: &str) -> String {
 /// under the dim takes the tap. A press on the card captures the pointer: each move notes where the
 /// pointer has carried the card and how far that turns it, and the next animation frame draws it,
 /// so a frame draws once however many moves came in. The turn has no limit, so the back comes
-/// round (a single-faced card's is the card back it was printed with). Letting go springs it home:
+/// round (a single-faced card's is the card back it was printed with). At phone widths a sideways
+/// drag turns it sooner and moves it only within the room beside it. Letting go springs it home:
 /// face on for a single-faced card, on the nearer face for a double-faced one. Letting go mid-flick
 /// (fast, straight and still moving) throws the card on instead, from that frame at that speed and
 /// turn, in an arc off the screen; the dim fades as it goes, and the host is told to close it. The lift and the set-down both ease out: the card moves at once and settles. It stays solid
@@ -82,6 +84,9 @@ pub(crate) const LIFT_JS: &str = r"if (!window.__zwipeLift) {
   // A mouse over the card, with no button down, leans it toward the pointer by at most HOVER
   // degrees each way.
   const HOVER = 4;
+  // At phone widths the card nearly fills the window, so a sideways drag turns it over in
+  // PHONE_SHARE of that way, and the card moves at most half the room beside it.
+  const PHONE = '(max-width: 599px)', PHONE_SHARE = 0.4;
   const START = 90 / QUARTER_WIDTHS, QUICKEN = 180 / FLIP_WIDTHS / FLIP_WIDTHS - START / FLIP_WIDTHS;
   // The turn in degrees for a drag of d px, and its rate in degrees per px there.
   const turn = (d) => { const u = Math.abs(d) / L.w; return Math.sign(d) * (START * u + QUICKEN * u * u); };
@@ -201,13 +206,17 @@ pub(crate) const LIFT_JS: &str = r"if (!window.__zwipeLift) {
     const at = { rx: L.rx, ry: L.ry, x: L.x, y: L.y };
     L.w = Math.max(1, place().offsetWidth);
     L.per = { x: rate(0), y: rate(0) };
-    drag = { id: e.pointerId, px: e.clientX, py: e.clientY, from: { ...at }, at, ty: L.ty, two: c.classList.contains('card-lift-two'), trail: [[e.timeStamp, e.clientX, e.clientY]] };
+    // How far a sideways drag may move the card at phone widths, in px; null moves it freely.
+    const room = matchMedia(PHONE).matches ? Math.max(0, innerWidth - L.w) / 4 : null;
+    drag = { id: e.pointerId, px: e.clientX, py: e.clientY, from: { ...at }, at, room, ty: L.ty, two: c.classList.contains('card-lift-two'), trail: [[e.timeStamp, e.clientX, e.clientY]] };
     L.v = { rx: 0, ry: 0, x: 0, y: 0 };
   });
   document.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.px, dy = e.clientY - drag.py, f = drag.from;
-    drag.at = { x: f.x + dx, y: f.y + dy, rx: f.rx - turn(dy), ry: f.ry + turn(dx) };
+    const { room } = drag, wide = room === null;
+    const x = wide ? f.x + dx : Math.max(-room, Math.min(room, f.x + dx * room / (FLIP_WIDTHS * PHONE_SHARE * L.w)));
+    drag.at = { x, y: f.y + dy, rx: f.rx - turn(dy), ry: f.ry + turn(wide ? dx : dx / PHONE_SHARE) };
     L.per = { x: rate(dx), y: rate(dy) };
     M.note(drag, e);
     kick();
@@ -226,11 +235,12 @@ pub(crate) const LIFT_JS: &str = r"if (!window.__zwipeLift) {
   // Keeps the pointer's last moments, for the speed it lets go at.
   // Throws the card on from where it was let go, at the speed it was moving and turning, so the
   // flight picks up the drag's last frame: it keeps turning at the rate the drag last turned for
-  // each px it travels, so its back comes round, and arcs down under gravity. A push along the
-  // throw, growing from nothing, carries it out through the edge it was thrown at by the end, as
-  // a throw up that gravity would bring back. The first frame is drawn at once, in the release.
-  // The dim fades over the flight, and the host is told to close it so that its clear,
-  // CARD_LIFT_MS after, lands as the flight ends; the view ends as a tap on the dim ends it.
+  // each px it travels (at phone widths, the rate of a wide screen's drag), so its back comes
+  // round, and arcs down under gravity. A push along the throw, growing from nothing, carries it
+  // out through the edge it was thrown at by the end, as a throw up that gravity would bring
+  // back. The first frame is drawn at once, in the release. The dim fades over the flight, and
+  // the host is told to close it so that its clear, CARD_LIFT_MS after, lands as the flight
+  // ends; the view ends as a tap on the dim ends it.
   let stopFly = null;
   const fly = (f) => {
     const p = place(), c = card(), lift = p && p.closest('.card-lift');
@@ -826,13 +836,35 @@ mod tests {
     /// the release, from where the drag left it, never before it.
     #[test]
     fn a_drag_turns_the_card_freely_and_a_flick_picks_up_its_last_frame() {
-        assert!(LIFT_JS.contains("rx: f.rx - turn(dy), ry: f.ry + turn(dx)"));
+        assert!(
+            LIFT_JS.contains("rx: f.rx - turn(dy), ry: f.ry + turn(wide ? dx : dx / PHONE_SHARE)")
+        );
         assert!(LIFT_JS.contains("QUARTER_WIDTHS = 0.875, FLIP_WIDTHS = 1.125"));
         assert!(LIFT_JS.contains("L.w = Math.max(1, place().offsetWidth);"));
         assert!(
             crate::card_motion::MOTION_JS.contains("Math.max(0, Math.min(T, (t - t0) / 1000))")
         );
         assert!(crate::card_motion::MOTION_JS.contains("tick(t0);"));
+    }
+
+    /// At the widths where the sheet sizes the card for a phone, a sideways drag turns it right
+    /// over in 0.4 of a wide screen's way, and moves it at most half the room beside it.
+    #[test]
+    fn a_sideways_drag_on_a_phone_turns_the_card_within_the_room_beside_it() {
+        let phone = "(max-width: 599px)";
+        assert!(LIFT_JS.contains(&format!("PHONE = '{phone}', PHONE_SHARE = 0.4;")));
+        assert!(
+            LIFT_JS
+                .contains("matchMedia(PHONE).matches ? Math.max(0, innerWidth - L.w) / 4 : null")
+        );
+        assert!(LIFT_JS.contains("Math.max(-room, Math.min(room, "));
+        let sized = include_str!("../assets/card_lift.css")
+            .split_once(&format!("@media {phone} {{"))
+            .and_then(|(_, rest)| rest.split_once("\n}"));
+        assert!(
+            sized.is_some_and(|(body, _)| body.contains(".card-lift-place {")),
+            "{phone} sizes the card for a phone"
+        );
     }
 
     /// A free mouse over the lifted card leans its resting angles a few degrees toward the
