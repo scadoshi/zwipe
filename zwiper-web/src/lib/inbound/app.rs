@@ -116,6 +116,7 @@ pub fn App() -> Element {
     let esc_back = use_context_provider(|| EscBack(Signal::new(None)));
     let esc_keeps = use_context_provider(|| EscKeeps(Signal::new(None)));
     use_future(move || async move {
+        document::eval(components::keys::HELD_ESCAPE_JS);
         let mut escapes = document::eval(&keys_js());
         while escapes.recv::<bool>().await.is_ok() {
             let closed = closes_on_escape(*esc_keeps.0.peek(), overlay_back_stack.depth())

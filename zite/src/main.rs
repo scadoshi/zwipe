@@ -250,6 +250,7 @@ fn App() -> Element {
     let esc_back = use_context_provider(|| EscBack(Signal::new(None))).0;
     use_effect(move || {
         spawn(async move {
+            document::eval(::components::keys::HELD_ESCAPE_JS);
             let mut escapes = document::eval(ESCAPE_JS);
             while escapes.recv::<bool>().await.is_ok() {
                 // One layer at a time: Back only from a bare page.

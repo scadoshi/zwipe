@@ -32,7 +32,7 @@ pub const UPCOMING: &[Release] = &[
             "Help and feedback opens over the menu, which stays open behind it, as Log out does",
             "Hints opened in a drawer sit beside their ? and stay on the screen",
             "Pressing another ? while a hint is open swaps the hint in one press",
-            "Escape closes a dialog or a hint and leaves the drawer under it open",
+            "Escape closes a dialog or a hint and leaves the drawer under it open, however long it is held",
             "On the web, only a lifted card's own keys work while it covers the page, so Q no longer types in Quick add behind it",
             "A double tap that closes a drawer, a dialog, a menu or a popup never presses what was behind it",
             "A double tap on Send to only opens it, instead of also sending the card to a deck that came up under it",
