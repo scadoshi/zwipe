@@ -11,6 +11,9 @@ use crate::role_odds::RoleOddsGhost;
 /// The mana curve's columns, in percent: a typical spread.
 const CURVE: [u8; 7] = [20, 45, 70, 100, 60, 35, 25];
 
+/// The first Oracle tags' names with their counts, in characters: a typical deck's.
+const TAGS: [u16; 8] = [15, 9, 28, 11, 19, 27, 21, 10];
+
 /// A chart's heading `chars` wide, with its `?` where the client has hints and `aside`
 /// characters at the row's right end.
 #[component]
@@ -66,9 +69,12 @@ pub(crate) fn CardsBodyGhost() -> Element {
             div { class: "chart-block",
                 HeadGhost { chars: 11 }
                 div { class: "tag-counts",
-                    for (i, chars) in [11u16, 9, 18, 14, 13, 16, 8, 12].into_iter().enumerate() {
+                    for (i, chars) in TAGS.into_iter().enumerate() {
                         span { key: "{i}", class: "chip ghost-box", GhostText { chars } }
                     }
+                }
+                div { class: "chart-see-more",
+                    span { class: "btn-action ghost-box", GhostText { chars: 9 } }
                 }
             }
         }

@@ -3747,7 +3747,7 @@ h1.changelog-title {
     align-items: flex-end;
     gap: var(--space-1);
     height: 6rem;
-    margin-bottom: 1.25rem;
+    margin-bottom: 1.3125rem;
 }
 
 .curve-ghost > .skeleton-bar {
@@ -5926,8 +5926,8 @@ html.keyboard-up .swipe-dock-pair {
 /* A bar with its values inside: a deck's Colors and its Types. No segment is
    narrower than its symbol and its value (--chars, inline), and one with no
    share stands at no width, its gap taken back, so it eases in and out. Its
-   ink is near black, or near white on a fill darker than OKLab lightness
-   0.6, where the two read alike. */
+   ink is black, or white on a fill whose luminance is under 0.179, where the
+   two read alike, so it is always at least 4.5 to 1. */
 .segments-inside {
     --segment-h: 1.375rem;
     --segment-neutral: color-mix(in srgb, var(--text-primary) 14%, var(--bg-primary));
@@ -5947,7 +5947,7 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 .segments-inside .home-colors-fill {
-    --segment-ink: color-mix(in oklab, var(--fill) 12%, black);
+    --segment-ink: black;
     gap: 0.2rem;
     height: var(--segment-h);
     border-radius: calc(var(--segment-h) * var(--bar-round));
@@ -5958,9 +5958,9 @@ html.keyboard-up .swipe-dock-pair {
     white-space: nowrap;
 }
 
-@supports (color: oklab(from red calc(l * 0.42 + clamp(0, (0.55 - l) * 1000, 1)) a b)) {
+@supports (color: color(from red xyz-d65 x y z)) {
     .segments-inside .home-colors-fill {
-        --segment-ink: oklab(from var(--fill) calc(0.12 + clamp(0, (0.6 - l) * 1000, 1) * 0.87) calc(a * 0.12) calc(b * 0.12));
+        --segment-ink: color(from var(--fill) xyz-d65 calc(clamp(0, (0.179 - y) * 100000, 1) * 0.9505) clamp(0, (0.179 - y) * 100000, 1) calc(clamp(0, (0.179 - y) * 100000, 1) * 1.089));
     }
 }
 
