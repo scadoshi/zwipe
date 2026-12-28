@@ -6755,7 +6755,11 @@ html.keyboard-up .swipe-dock-pair {
 .featured-label > .card-flip-button::after {
     content: "";
     position: absolute;
-    inset: calc((var(--chip-h) - 2.75rem) / 2 - 1px);
+    top: 50%;
+    left: 50%;
+    width: 2.75rem;
+    height: 2.75rem;
+    transform: translate(-50%, -50%);
 }
 
 /* Compound selectors so the role colors outrank the chip's own tone. */
