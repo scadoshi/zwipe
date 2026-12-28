@@ -26,6 +26,7 @@ use crate::commander::maybeboard;
 use crate::deck::form;
 use crate::generation::{Generation, Ticket};
 use crate::screens::add_cards::Source;
+use crate::screens::commander_maybeboard::SCREEN_TITLE;
 use crate::stack::{CardStack, Direction, NO_CARDS_LEFT, StackAction};
 use crate::timing::{LOAD_MORE_AT, MAYBEBOARD_TOAST, PAGE_SIZE};
 use crate::toast::{Line, Toast, ToastKind, keep_one};
@@ -33,8 +34,8 @@ use crate::toast::{Line, Toast, ToastKind, keep_one};
 /// The overlay's title in every mode but [`Mode::Suggested`].
 pub const TITLE: &str = "Swipe select";
 
-/// The suggestions' full name, for the first-visit hint's title.
-pub const SUGGESTED_TITLE: &str = "Suggested commanders";
+/// The suggestions' swipe on the Commanders screen, for its hint's title: the screen's own.
+pub const SUGGESTED_TITLE: &str = SCREEN_TITLE;
 
 /// The quiet chip's word once the server turns a save to the commander maybeboard down.
 pub const NOT_SAVED: &str = "Not saved";

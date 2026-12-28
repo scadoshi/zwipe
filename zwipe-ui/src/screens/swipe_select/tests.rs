@@ -1068,7 +1068,7 @@ fn the_filter_dot_lights_for_a_filter_or_a_sort() {
 #[test]
 fn the_copy_matches_the_app() {
     assert_eq!(TITLE, "Swipe select");
-    assert_eq!(SUGGESTED_TITLE, "Suggested commanders");
+    assert_eq!(SUGGESTED_TITLE, "Commanders");
     assert_eq!(BACK, "Back");
     assert_eq!(FILTER, "Filter");
     assert_eq!(REFRESH, "Refresh");

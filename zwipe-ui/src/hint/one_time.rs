@@ -34,7 +34,7 @@ pub enum SwipeSelectMode {
 impl SwipeSelectMode {
     /// The overlay's title on its screen: the Commanders screen's swipe names the source its
     /// From chip deals (the screen's title for Search, the maybeboard's header for Maybe), the
-    /// suggested ranking takes its own, and a command-zone pick says what it picks.
+    /// suggested ranking takes the screen's title too, and a command-zone pick says what it picks.
     #[must_use]
     pub fn title(self) -> &'static str {
         match self {
@@ -566,7 +566,7 @@ pub fn swipe_select(mode: SwipeSelectMode, layout: DeckLayout) -> HintContent {
                     text(" narrows what it deals"),
                 ]));
             }
-            "Suggested commanders"
+            mode.title()
         }
         SwipeSelectMode::Picking(_) | SwipeSelectMode::StartsDeck { .. } => {
             blocks.push(line(vec![text("Most-played first")]));
@@ -659,7 +659,7 @@ mod tests {
         );
         assert_eq!(
             SwipeSelectMode::Suggested { has_filter: true }.title(),
-            "Suggested commanders"
+            "Commanders"
         );
     }
 
@@ -997,7 +997,7 @@ mod tests {
             SwipeSelectMode::Suggested { has_filter: true },
             DeckLayout::Narrow,
         );
-        assert_eq!(suggested.title, "Suggested commanders");
+        assert_eq!(suggested.title, "Commanders");
         assert_eq!(suggested.blocks.len(), 8);
         assert_eq!(suggested.blocks[7].plain(), "funnel narrows what it deals");
         assert_eq!(suggested.blocks[7].spans()[0], icon_key(KeyIcon::Funnel));
