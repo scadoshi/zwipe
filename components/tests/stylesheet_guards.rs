@@ -781,6 +781,31 @@ fn a_loading_grid_keeps_the_footer_under_the_window() {
     );
 }
 
+/// A guide's topic tags.
+const GUIDE_TAG_ROWS: &[Row] = &[
+    (
+        "",
+        ":is(.guide-tags, .guide-title-tags) .tag {",
+        Want::Has("--tone: var(--text-primary);"),
+        "a guide's tags are plain gray chips",
+    ),
+    (
+        "",
+        ":is(.guide-tags, .guide-title-tags) .tag {",
+        Want::Has("    color: var(--text-primary);"),
+        "in the text color, on the tags that are links too",
+    ),
+];
+
+#[test]
+fn a_guide_s_tags_are_plain_gray() {
+    sheet_rows::check(
+        "guides.css",
+        include_str!("../assets/guides.css"),
+        GUIDE_TAG_ROWS,
+    );
+}
+
 /// A set's and a search's cards, and Home's columns.
 const EDGE_ROWS: &[Row] = &[
     (

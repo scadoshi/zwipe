@@ -296,9 +296,16 @@
     font-family: inherit;
 }
 
-/* Tag labels shown on each guide row, under the summary. Each tag takes a
-   tag-pN class keyed by its place in zwipe_ui::guides::TAGS, so the same tag reads the
-   same color on every row. */
+/* A guide's tags state a plain fact, so they are flat gray in the text color, on the index's
+   rows and under a guide's title alike. */
+:is(.guide-tags, .guide-title-tags) .tag {
+    --tone: var(--text-primary);
+    --tone-ink: var(--text-primary);
+
+    color: var(--text-primary);
+}
+
+/* Tag labels shown on each guide row, under the summary. */
 .guide-tags {
     display: flex;
     flex-wrap: wrap;
