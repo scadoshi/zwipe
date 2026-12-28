@@ -14,7 +14,7 @@ use crate::{DeckEntry, DeckRowsGhost, DeckShapesGhost, DeckUngrouped, LoadFailed
 const GHOST_NAMES: [&[u8]; LATEST_DECKS] = [&[5, 4, 7], &[7, 9], &[6, 5, 5]];
 
 /// Recent decks for `decks`: the rows, `ghosts` ghost rows while they load (with none, the no-deck line's ghost), a line with no deck, or the
-/// failure with `on_retry`. The ghosts take `shapes`, the rows' own from the last visit, where there is one for each. `plain` sets the no-deck line as text instead of a chip, for a new
+/// failure with `on_retry`. The rows take the ghosts' place in full. The ghosts take `shapes`, the rows' own from the last visit, where there is one for each. `plain` sets the no-deck line as text instead of a chip, for a new
 /// account's page, and that line's ghost stands in for the rows'. `href` gives a destination's address for a link and `on_go` goes
 /// there.
 #[component]
@@ -28,8 +28,9 @@ pub fn HomeRecentDecks(
     #[props(default)] plain: bool,
 ) -> Element {
     let loading = decks == RecentDecks::Loading;
+    let listed = matches!(decks, RecentDecks::Loaded(_));
     rsx! {
-        section { class: "home-recent",
+        section { class: "home-recent", class: if listed { "rows-land" },
             div { class: "home-section-head",
                 h2 {
                     if loading {
@@ -121,6 +122,15 @@ mod tests {
         let known = render(RecentDecks::Loading, /* plain */ false);
         assert!(known.contains("deck-list-row"), "{known}");
         assert!(!known.contains("home-recent-none"), "{known}");
+    }
+
+    #[test]
+    fn its_first_rows_take_the_ghosts_place_in_full() {
+        let landing = r#"class="home-recent rows-land""#;
+        let listed = render(RecentDecks::Loaded(Vec::new()), /* plain */ false);
+        assert!(listed.contains(landing), "{listed}");
+        let loading = render(RecentDecks::Loading, /* plain */ false);
+        assert!(!loading.contains("rows-land"), "{loading}");
     }
 
     #[test]
