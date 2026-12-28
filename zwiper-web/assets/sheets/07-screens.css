@@ -4981,6 +4981,17 @@ img.card-ghost {
     text-align: center;
 }
 
+/* Wide, its box is the card's: under the room the reason keeps, as tall as a card that
+   fills the stack. */
+@media (min-width: 900px) {
+    .cuts-stop {
+        --reason-lines: 4;
+        --reason-line: 1.25rem;
+        min-height: calc(var(--swipe-stack-h, min(68vh, 42rem)) - 3.25rem);
+        margin-top: calc(var(--reason-lines) * var(--reason-line) + 2 * var(--space-3) + var(--space-2));
+    }
+}
+
 .cuts-stop > h2 {
     margin: 0;
     font-size: 1rem;
