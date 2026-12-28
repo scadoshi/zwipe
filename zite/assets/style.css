@@ -1958,6 +1958,17 @@ nav > .zite-nav-back .app-nav-back-icon {
     display: none;
 }
 
+/* A set's plain link says the same in the grid's place, across the whole page: no details panel
+   will stand beside it, so the panel's room goes. */
+.app-failed:not(.swipe-link) .zite-swipe-failed {
+    display: flex;
+    padding-inline: 0;
+}
+
+.app-failed:not(.swipe-link) .zite-screen:has(> .zite-swipe-failed) > :not(.zite-swipe-failed) {
+    display: none;
+}
+
 @media (max-width: 60rem) {
     .swipe-link .zite-screen:not(.zite-set-swipe) > .screen-title {
         visibility: hidden;

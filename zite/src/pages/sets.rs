@@ -76,10 +76,11 @@ fn SwipeGhost() -> Element {
     }
 }
 
-/// What stands in [`SwipeGhost`]'s place when the app itself can't load, in the page served for
-/// every set: the failed screen every page shows, where a failed pile draws it. The stylesheet
-/// shows it only on a swipe link's page `index.html` has marked `app-failed`, and with no app to
-/// answer the press, `index.html` reloads the page for its Retry.
+/// What a set's page shows when the app itself can't load, in the page served for every set: the
+/// failed screen every page shows, where a failed pile draws it. It stands in [`SwipeGhost`]'s
+/// place on a swipe link and in the grid's on a plain one. The stylesheet shows it only once
+/// `index.html` has marked the page `app-failed`, and with no app to answer the press,
+/// `index.html` reloads the page for its Retry.
 #[component]
 fn SwipeFailed() -> Element {
     rsx! {
@@ -621,6 +622,17 @@ mod tests {
         assert!(css.contains(".swipe-link.app-failed .zite-swipe-failed {\n    display: flex;"));
         let html = include_str!("../../index.html");
         assert!(html.contains(r#"e.target.closest(".zite-swipe-failed button")"#));
+    }
+
+    #[test]
+    fn a_set_s_plain_link_whose_app_can_t_load_says_so_in_the_grid_s_place() {
+        let css = include_str!("../../assets/style.css");
+        assert!(css.contains(
+            ".app-failed:not(.swipe-link) .zite-swipe-failed {\n    display: flex;\n    padding-inline: 0;"
+        ));
+        assert!(css.contains(
+            ".app-failed:not(.swipe-link) .zite-screen:has(> .zite-swipe-failed) > :not(.zite-swipe-failed) {\n    display: none;"
+        ));
     }
 
     #[test]
