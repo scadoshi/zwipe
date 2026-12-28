@@ -133,6 +133,16 @@ body {
     min-height: 100vh;
 }
 
+/* The failed screen index.html draws when the app itself can't load: the
+   stored theme's page across the window, the screen where one under the nav
+   stands. */
+.app-failed {
+    box-sizing: border-box;
+    padding-top: 4rem;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+}
+
 /* A screen fills its frame instead of the whole viewport: one window tall
    under the nav, scrolling inside itself (see Scrolling below). */
 .screen.web-screen {
