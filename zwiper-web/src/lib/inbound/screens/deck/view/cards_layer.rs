@@ -231,7 +231,6 @@ pub(crate) fn DeckCardsLayer(
                         for (section, rows) in sections {
                             GroupFold {
                                 key: "{section.key}",
-                                class: "row-enter",
                                 title: section.title.clone(),
                                 pips: section.pips.clone(),
                                 open: !collapsed.read().contains(&section.key),
