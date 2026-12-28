@@ -4861,13 +4861,13 @@ img.card-ghost {
     position: absolute;
     left: 0;
     right: 0;
-    /* Its lower half lies on the header's own rule, hidden under it. */
+    /* The header's own rule: the same row, the same thickness. */
     bottom: 0;
+    height: 1px;
     /* Level with the sticky bar it follows in the page, so it paints over the bar's edge. */
     z-index: 101;
     display: flex;
     gap: var(--space-1);
-    height: 2px;
     pointer-events: none;
 }
 
