@@ -5,7 +5,7 @@ use dioxus::prelude::*;
 use zwipe_ui::commander::deal::LIST_PAGE_ROWS;
 use zwipe_ui::commander::maybeboard::{Sort, SortBy};
 use zwipe_ui::commander::more_page::{MORE_PAGE, SHOW_MORE};
-use zwipe_ui::screens::commander_maybeboard::{ART, BOARD_TITLE, SHOW, SWIPE};
+use zwipe_ui::screens::commander_maybeboard::{ART, BOARD_TITLE, SHOW};
 use zwipe_ui::screens::deck_list::SORT;
 use zwipe_ui::screens::suggested_commanders::LIST_TITLE;
 
@@ -53,14 +53,13 @@ pub fn MaybeboardGhost(art: bool, sort: Sort) -> Element {
     }
 }
 
-/// Suggested while it loads: the list's head with its `?`, the more options button and Swipe over
+/// Suggested while it loads: the list's head with its `?` and the more options button over
 /// Show with Art lit while `art` and a page of ghost rows, then Show more.
 #[component]
 pub fn SuggestedGhost(art: bool) -> Element {
     rsx! {
         PlainSectionGhost {
             chars: LIST_TITLE.len(),
-            action: SWIPE,
             menu: true,
             hint: true,
             class: COMMANDER_LIST_CLASS,

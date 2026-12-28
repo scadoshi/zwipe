@@ -1545,7 +1545,7 @@ mod tests {
         let suggested = SwipeMode::Commanders(Door::Suggested);
         assert_eq!(
             header_title(overlay_mode(suggested, false, false)),
-            "Suggested"
+            "Commanders"
         );
     }
 

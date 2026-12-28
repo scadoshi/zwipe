@@ -63,7 +63,7 @@ pub fn pick_title(noun: &str) -> &'static str {
 }
 
 /// The overlay's title in [`Mode::Suggested`], short enough for a phone's header bar.
-pub const SUGGESTED_HEADER: &str = "Suggested";
+pub const SUGGESTED_HEADER: &str = "Commanders";
 
 /// The button that closes the overlay.
 pub const BACK: &str = "Back";

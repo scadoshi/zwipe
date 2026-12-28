@@ -504,10 +504,10 @@ async fn the_commanders_ghosts_hold_each_list_s_show_row_and_suggested_s_header_
     let (_, header) = suggested.split_once("home-section-head").unwrap();
     let title = header.find("width: 9ch").unwrap();
     let hint = header.find("info-button ghost-box").unwrap();
-    let swipe = header.find("btn-action ghost-box").unwrap();
+    let more = header.find("more-menu-button ghost-box").unwrap();
     assert!(
-        title < hint && hint < swipe,
-        "the title, its ?, then Swipe: {header:.600}"
+        title < hint && hint < more,
+        "the title, its ?, then more options: {header:.600}"
     );
 
     let panel = html

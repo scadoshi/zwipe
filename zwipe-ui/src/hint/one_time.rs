@@ -555,6 +555,10 @@ pub fn swipe_select(mode: SwipeSelectMode, layout: DeckLayout) -> HintContent {
                     "Best fit first. Card details show why each one was suggested",
                 )],
             };
+            blocks.push(line(vec![
+                icon_key(KeyIcon::Bolt),
+                text(" off shows the most popular first"),
+            ]));
             blocks.push(line(why));
             if has_filter {
                 blocks.push(line(vec![
@@ -572,8 +576,8 @@ pub fn swipe_select(mode: SwipeSelectMode, layout: DeckLayout) -> HintContent {
     content(title, blocks)
 }
 
-/// The Commanders screen at a glance: its two lists, Show more, Swipe with its directions and
-/// From. The rest of each row's and list's controls are in the guide.
+/// The Commanders screen at a glance: its two lists, Show more, and Swipe with its directions.
+/// The rest of each row's and list's controls are in the guide.
 fn commanders_hint() -> HintContent {
     content(
         "Commanders",
@@ -585,10 +589,7 @@ fn commanders_hint() -> HintContent {
                 key("Show more"),
                 text(" adds 10 more, once"),
             ]),
-            bullet(vec![
-                key("Swipe"),
-                text(" on Maybeboard deals commanders you haven't saved"),
-            ]),
+            bullet(vec![key("Swipe"), text(" deals the suggested ones")]),
             bullet(vec![
                 emph("right", Role::Success),
                 text(" starts a deck, "),
@@ -597,7 +598,6 @@ fn commanders_hint() -> HintContent {
                 emph("left", Role::Plain),
                 text(" skips"),
             ]),
-            bullet(vec![key("From"), text(" switches to saved ones")]),
         ],
     )
 }
@@ -998,9 +998,9 @@ mod tests {
             DeckLayout::Narrow,
         );
         assert_eq!(suggested.title, "Suggested commanders");
-        assert_eq!(suggested.blocks.len(), 7);
-        assert_eq!(suggested.blocks[6].plain(), "funnel narrows what it deals");
-        assert_eq!(suggested.blocks[6].spans()[0], icon_key(KeyIcon::Funnel));
+        assert_eq!(suggested.blocks.len(), 8);
+        assert_eq!(suggested.blocks[7].plain(), "funnel narrows what it deals");
+        assert_eq!(suggested.blocks[7].spans()[0], icon_key(KeyIcon::Funnel));
         assert_eq!(
             swipe_select(
                 SwipeSelectMode::Suggested { has_filter: false },
@@ -1008,7 +1008,7 @@ mod tests {
             )
             .blocks
             .len(),
-            6
+            7
         );
         assert_eq!(
             swipe_select(
@@ -1027,17 +1027,10 @@ mod tests {
         let lines: Vec<String> = commanders.blocks.iter().map(Block::plain).collect();
         assert_eq!(
             lines.len(),
-            5,
-            "five bullets fit a phone without scrolling: {lines:?}"
+            4,
+            "four bullets fit a phone without scrolling: {lines:?}"
         );
-        for kept in [
-            "Maybeboard",
-            "Suggested",
-            "Show more",
-            "Swipe",
-            "right",
-            "From",
-        ] {
+        for kept in ["Maybeboard", "Suggested", "Show more", "Swipe", "right"] {
             assert!(
                 lines.iter().any(|l| l.contains(kept)),
                 "{kept} stays: {lines:?}"
@@ -1092,15 +1085,11 @@ mod tests {
             swipe,
             Some(
                 &[
-                    "Swipe on Maybeboard deals commanders you haven't saved".to_owned(),
+                    "Swipe deals the suggested ones".to_owned(),
                     "right starts a deck, up saves, left skips".to_owned(),
                 ][..]
             ),
             "Swipe's bullet names what each list deals, then the directions"
-        );
-        assert!(
-            lines.contains(&"From switches to saved ones".to_owned()),
-            "the hint names From, as the guide does: {lines:?}"
         );
     }
 }
