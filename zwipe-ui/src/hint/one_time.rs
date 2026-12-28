@@ -88,25 +88,54 @@ impl DeckLayout {
     }
 }
 
+/// Whether Decks shows its Tags chip, which the hint names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum TagsChip {
+    /// A deck has a tag, so the chip shows.
+    Shown,
+    /// No deck has a tag, or the decks aren't in yet.
+    Absent,
+}
+
+impl TagsChip {
+    /// The chip for `tags`, every distinct tag across the decks.
+    #[must_use]
+    pub fn for_tags(tags: &[(String, String)]) -> Self {
+        if tags.is_empty() {
+            Self::Absent
+        } else {
+            Self::Shown
+        }
+    }
+}
+
 /// The Decks hint for its `layout`: the wide page starts a deck with the Create deck button
 /// beside its title, the app and the narrow web with the dock's `+`.
 #[must_use]
 pub fn deck_list(layout: DeckLayout) -> HintContent {
+    deck_list_with(layout, TagsChip::Shown)
+}
+
+/// [`deck_list`] for a page whose Tags chip is `tags`: the hint names it only while it shows.
+#[must_use]
+pub fn deck_list_with(layout: DeckLayout, tags: TagsChip) -> HintContent {
+    let narrow = match tags {
+        TagsChip::Shown => vec![text("Color chips and "), key("Tags"), text(" narrow it")],
+        TagsChip::Absent => vec![text("Color chips narrow it")],
+    };
     let create = match layout {
         DeckLayout::Wide => vec![key("Create deck"), text(" starts a new deck")],
         DeckLayout::Narrow => vec![icon_key(KeyIcon::Plus), text(" starts a new deck")],
     };
-    content(
-        "Your decks",
-        vec![
-            bullet(vec![
-                text("Color chips and "),
-                key("Tags"),
-                text(" narrow it"),
-            ]),
-            bullet(create),
-        ],
-    )
+    content("Your decks", vec![bullet(narrow), bullet(create)])
+}
+
+/// The Add swipe hint's line on Synergy.
+fn synergy_line() -> Block {
+    bullet(vec![
+        icon_key(KeyIcon::Bolt),
+        text(" Synergy leads with cards that work with your commander. Off shows every legal card"),
+    ])
 }
 
 /// The Add swipe hint for its `layout`: every dock key it shows. The narrow screen keeps the card's
@@ -137,12 +166,7 @@ pub fn add_deck_cards(layout: DeckLayout) -> HintContent {
                 icon_key(KeyIcon::ArrowDown),
                 text(" undoes"),
             ]),
-            bullet(vec![
-                icon_key(KeyIcon::Bolt),
-                text(
-                    " Synergy leads with cards that work with your commander. Off shows every legal card",
-                ),
-            ]),
+            synergy_line(),
             bullet(dock),
         ],
     )
@@ -208,6 +232,32 @@ pub fn add_with(source: Source, layout: DeckLayout, deck: DeckButton) -> HintCon
     ]);
     hint.blocks.pop();
     hint.blocks.push(bullet(keys));
+    hint
+}
+
+/// Whether the Add dock has a place for its Synergy button, which the hint explains.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SynergyButton {
+    /// The button shows, or its place is held while the deck loads.
+    Shown,
+    /// The dock has none, as on a deck with no commander.
+    Absent,
+}
+
+/// [`add_with`] for a dock whose Synergy button is `synergy`: the hint explains it only while it
+/// shows.
+#[must_use]
+pub fn add_for_dock(
+    source: Source,
+    layout: DeckLayout,
+    deck: DeckButton,
+    synergy: SynergyButton,
+) -> HintContent {
+    let mut hint = add_with(source, layout, deck);
+    if synergy == SynergyButton::Absent {
+        let line = synergy_line();
+        hint.blocks.retain(|block| *block != line);
+    }
     hint
 }
 
@@ -817,6 +867,40 @@ mod tests {
         );
         for layout in [DeckLayout::Narrow, DeckLayout::Wide] {
             assert_eq!(add_from(Source::Search, layout), add_deck_cards(layout));
+        }
+    }
+
+    #[test]
+    fn the_add_hint_explains_synergy_only_where_its_button_shows() {
+        for layout in [DeckLayout::Narrow, DeckLayout::Wide] {
+            for deck in [DeckButton::Count, DeckButton::Chart] {
+                let with = add_for_dock(Source::Search, layout, deck, SynergyButton::Shown);
+                assert_eq!(with, add_with(Source::Search, layout, deck));
+                assert_eq!(
+                    with.blocks[1].plain(),
+                    "bolt Synergy leads with cards that work with your commander. Off shows every legal card"
+                );
+                let without = add_for_dock(Source::Search, layout, deck, SynergyButton::Absent);
+                assert!(!without.plain().contains("Synergy"), "{without:?}");
+                assert_eq!(
+                    without.blocks,
+                    [with.blocks[0].clone(), with.blocks[2].clone()],
+                    "only that line goes"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_decks_hint_names_tags_only_once_a_deck_has_one() {
+        let tagged = [("aggro".to_owned(), "Aggro".to_owned())];
+        for layout in [DeckLayout::Narrow, DeckLayout::Wide] {
+            let with = deck_list_with(layout, TagsChip::for_tags(&tagged));
+            assert_eq!(with, deck_list(layout));
+            assert_eq!(with.blocks[0].plain(), "Color chips and Tags narrow it");
+            let without = deck_list_with(layout, TagsChip::for_tags(&[]));
+            assert_eq!(without.blocks[0].plain(), "Color chips narrow it");
+            assert_eq!(without.blocks[1..], with.blocks[1..]);
         }
     }
 

@@ -68,7 +68,7 @@ pub const UPCOMING: &[Release] = &[
             "On Add, you can pick Land as an included type once the deck has the lands it wants",
             "Add asks for a filter on a deck with no commander once it has the lands it wants, as it does before then",
             "After you change a deck's format, commander or land target, Add deals by the new one, keeps the rest of your filter and no longer lets Undo bring back cards you skipped before the change",
-            "On Add, the ? shows only what works there, over your Maybe cards and on a deck with no fixed size",
+            "On Add, the ? shows only what works there, over your Maybe cards and on a deck with no commander or no fixed size, and on Decks it names Tags only once a deck has a tag",
             "On the web, the browser's Back asks before a drawer drops tags, a format or targets you haven't saved, instead of doing nothing",
             "On the web, a search counts in Activity even when you close or reload the page right after it",
             "On the web, one Back leaves a page you reloaded with a drawer open, instead of two",

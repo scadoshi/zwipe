@@ -774,6 +774,8 @@ fn AddFor(deck_id: Uuid) -> Element {
         filter_on,
         deck_loading,
         deck_failed,
+        deck_button,
+        synergy_button,
     ) = {
         let model = driver.model.read();
         (
@@ -792,6 +794,8 @@ fn AddFor(deck_id: Uuid) -> Element {
             model.filter_on(&filter_builder.read()),
             model.deck_loading(),
             model.deck_failed(),
+            model.deck_button(),
+            model.synergy_button(),
         )
     };
     let load_failed = load_failure.is_some();
@@ -1083,7 +1087,7 @@ fn AddFor(deck_id: Uuid) -> Element {
             DeckDrawerSheet { open: deck_open, drawer: deck_drawer, on_retry: deck_retry }
             ContentHintDialog {
                 open: driver.hint_open,
-                content: one_time::add_with(source, DeckLayout::Narrow, driver.model.read().deck_button()),
+                content: one_time::add_for_dock(source, DeckLayout::Narrow, deck_button, synergy_button),
                 actions: guide_for_one_time(OneTimeHint::AddDeckCards),
             }
 

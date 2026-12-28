@@ -113,13 +113,18 @@ pub fn FirstDeckHintDialog(open: Signal<bool>, wide: bool) -> Element {
 }
 
 /// The Decks hint for where Create lives: the Create deck button beside the title while the page
-/// draws it (`title_on_page`), the dock's `+` otherwise.
+/// draws it (`title_on_page`), the dock's `+` otherwise. It names the Tags chip while `tags` shows it.
 #[component]
-pub fn DeckListHintDialog(open: Signal<bool>, title_on_page: bool) -> Element {
+pub fn DeckListHintDialog(
+    open: Signal<bool>,
+    title_on_page: bool,
+    tags: one_time::TagsChip,
+) -> Element {
+    let layout = one_time::DeckLayout::at(title_on_page);
     rsx! {
         ContentHintDialog {
             open,
-            content: one_time::deck_list(one_time::DeckLayout::at(title_on_page)),
+            content: one_time::deck_list_with(layout, tags),
             actions: guide_for_one_time(OneTimeHint::DeckList),
         }
     }
@@ -127,18 +132,19 @@ pub fn DeckListHintDialog(open: Signal<bool>, title_on_page: bool) -> Element {
 
 /// The Add swipe hint for the pile `source` deals and the window: the narrow screen's dock holds
 /// the eye and the Deck button, which shows `deck`, and the wide page shows the details and the deck
-/// beside the card.
+/// beside the card. It explains Synergy while `synergy` has the button.
 #[component]
 pub fn AddCardsHintDialog(
     open: Signal<bool>,
     source: Source,
     deck: one_time::DeckButton,
+    synergy: one_time::SynergyButton,
 ) -> Element {
     let layout = one_time::DeckLayout::at(use_wide()());
     rsx! {
         ContentHintDialog {
             open,
-            content: one_time::add_with(source, layout, deck),
+            content: one_time::add_for_dock(source, layout, deck, synergy),
             actions: guide_for_one_time(OneTimeHint::AddDeckCards),
         }
     }

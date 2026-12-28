@@ -14,6 +14,7 @@
 
 use std::collections::HashSet;
 
+use components::hint::{ContentHintDialog, guide_for_one_time};
 use components::icons::{self};
 use components::{
     DeckGroups, DeckListControls, DockAction, ScreenLoadFailed, use_kept, use_kept_scroll,
@@ -26,10 +27,10 @@ use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_ui::deck::list::{self, GroupBy, Sort};
+use zwipe_ui::hint::one_time::{self, DeckLayout, TagsChip};
 use zwipe_ui::screens::deck_list::{self, Action, Destination, Effect, State, Status};
 
 use crate::inbound::components::auth::authed::{Authed, use_authed};
-use crate::inbound::components::hint_dialog::OneTimeHintDialog;
 use crate::inbound::components::navigation::back_handler;
 use crate::inbound::components::navigation::deck_opener::DeckOpener;
 use crate::inbound::components::screen_header::ScreenHeader;
@@ -193,6 +194,7 @@ pub fn DeckList() -> Element {
     let show = state.show().clone();
     let tags_open = state.tags_open();
     let tags_present = state.tags();
+    let tags_chip = TagsChip::for_tags(&tags_present);
     let message = state.message();
     let groups = state.groups();
     let folded: HashSet<String> = groups
@@ -223,7 +225,11 @@ pub fn DeckList() -> Element {
 
                 // Auto-opens once per account (HINT_DECK_LIST) when the model
                 // offers it; the title's ? reopens it on demand.
-                OneTimeHintDialog { open: decks_hint_open, hint: OneTimeHint::DeckList }
+                ContentHintDialog {
+                    open: decks_hint_open,
+                    content: one_time::deck_list_with(DeckLayout::Narrow, tags_chip),
+                    actions: guide_for_one_time(OneTimeHint::DeckList),
+                }
 
                 div { class: "screen-content",
                 // The decks settle into place on a sort, a regroup or a filter. The app's webview
