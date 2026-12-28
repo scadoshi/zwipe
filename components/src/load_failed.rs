@@ -48,6 +48,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_form_s_own_headings_leave_the_failed_screen_s_heading_its_size() {
+        let css = include_str!("../assets/screens/base.css");
+        assert!(css.contains("\n.deck-form h2:not(.screen-load-failed-title) {"));
+        assert!(!css.contains("\n.deck-form h2 {"));
+    }
+
+    #[test]
     fn the_message_is_plain_text_and_only_retry_is_a_button() {
         let html = crate::test_render::render(|| {
             rsx! {
