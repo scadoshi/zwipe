@@ -447,6 +447,18 @@ const MAGIC_ROWS: &[Row] = &[
         "e909b8470: a loaded image paints over its ghost and takes the box",
     ),
     (
+        "",
+        ".swipe-stack-card .flippable-card-wrapper .flip-face img.card-image-ghost.covered",
+        Want::Has("height: auto;"),
+        "a swipe card's ghost keeps the image's box while the image eases in, though the face is shorter",
+    ),
+    (
+        "",
+        ".swipe-stack-card .flippable-card-wrapper .flip-face img.card-image-ghost.covered",
+        Want::Has("margin-block: auto;"),
+        "a swipe card's ghost keeps the image's box while the image eases in, though the face is shorter",
+    ),
+    (
         REDUCED,
         ".flippable-card-wrapper img.card-image-ghost",
         Want::Has("animation: none;"),

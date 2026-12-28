@@ -2659,6 +2659,15 @@ button.set-chip:focus-visible {
     position: relative;
 }
 
+/* A swipe card's image can stand taller than its face, whose box leaves out the card's
+   margins while the image's cap is its whole layer. So the ghost under it takes the face's
+   width and the card's own shape, centered as the image is, and covers the same box while
+   the image eases in. */
+.swipe-stack-card .flippable-card-wrapper .flip-face img.card-image-ghost.covered {
+    height: auto;
+    margin-block: auto;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .flippable-card-wrapper img.card-image-ghost {
         animation: none;
