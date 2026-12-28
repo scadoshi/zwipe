@@ -68,6 +68,7 @@ pub const UPCOMING: &[Release] = &[
             "After you change a deck's format, commander or land target, Add deals by the new one, keeps the rest of your filter and no longer lets Undo bring back cards you skipped before the change",
             "On Add, the ? shows only what works there, over your Maybe cards and on a deck with no fixed size",
             "On the web, the browser's Back asks before a drawer drops tags, a format or targets you haven't saved, instead of doing nothing",
+            "On the web, a search counts in Activity even when you close or reload the page right after it",
             "On the web, one Back leaves a page you reloaded with a drawer open, instead of two",
             "On the web, a deck's page opens one hint at a time, so Back leaves without an extra press",
             "On zwipe.net, a link to swipe a set opens with its heading already in place",

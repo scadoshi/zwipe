@@ -20,4 +20,18 @@ impl ZwipeClient {
     ) -> Result<(), ClientError> {
         self.call(RecordUsage(batch.clone()), Some(session)).await
     }
+
+    /// The request [`Self::record_usage`] sends, for a page that is closing to hand to the
+    /// browser itself.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`ClientError`] when the request can't be built.
+    pub fn record_usage_request(
+        &self,
+        batch: HttpUsageBatch,
+        session: &Session,
+    ) -> Result<reqwest::Request, ClientError> {
+        Ok(self.request(&RecordUsage(batch), Some(session))?.build()?)
+    }
 }
