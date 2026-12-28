@@ -1791,6 +1791,65 @@ fn cards_undone_from_another_board_are_on_top_of_their_own() {
     }
 }
 
+/// Two cards swiped and undone on their own board are still on top of it after a look at another
+/// board, and after a second look, until they are swiped again.
+#[test]
+fn cards_undone_on_their_own_board_stay_on_top_after_a_look_at_another() {
+    for (from, on) in BoardFilter::ALL
+        .into_iter()
+        .flat_map(|from| BoardFilter::ALL.map(|on| (from, on)))
+        .filter(|(from, on)| from != on)
+    {
+        for swipe in [Action::Remove, Action::Move, Action::Keep] {
+            let case = format!("{swipe:?} on {from:?}, a look at {on:?}");
+            let mut state = loaded(boards_deck());
+            let _ = state.update(Action::PickBoard(from));
+            let own = names(&state);
+            let _ = state.update(Action::Keep);
+            if swipe == Action::Keep {
+                let _ = state.update(Action::Keep);
+                let _ = state.update(Action::Undo);
+            } else {
+                let id = state.current().unwrap().scryfall_data.id;
+                let row = state.entry(id).unwrap().deck_card.clone();
+                let logged = swipe_and_land(&mut state, swipe);
+                let effects = undo_with(&mut state, Some(logged));
+                land_undo(&mut state, &effects, &row);
+            }
+            assert_eq!(top(&state).as_ref(), own.get(1), "{case}: undone");
+            for look in 1..=2 {
+                let _ = state.update(Action::PickBoard(on));
+                let _ = state.update(Action::PickBoard(from));
+                assert_eq!(top(&state).as_ref(), own.get(1), "{case}: look {look}");
+                let mut dealt = names(&state);
+                dealt.sort();
+                assert_eq!(dealt, own, "{case}: dealt once each");
+            }
+            let _ = state.update(Action::Keep);
+            let _ = state.update(Action::PickBoard(on));
+            let _ = state.update(Action::PickBoard(from));
+            assert_eq!(top(&state).as_ref(), own.first(), "{case}: swiped again");
+        }
+    }
+}
+
+/// Refresh and another filter start the pile over, so a card undone before them is no longer first.
+#[test]
+fn a_pile_started_over_forgets_the_cards_undone_on_it() {
+    let mut filter = CardQueryBuilder::default();
+    filter.set_name_contains("m");
+    for start_over in [Action::Refresh, Action::Filter(filter)] {
+        let mut state = loaded(boards_deck());
+        let _ = state.update(Action::Keep);
+        let _ = state.update(Action::Keep);
+        let _ = state.update(Action::Undo);
+        let _ = state.update(start_over.clone());
+        let _ = state.update(Action::PickBoard(BoardFilter::Sideboard));
+        let _ = state.update(Action::PickBoard(BoardFilter::Deck));
+        assert_eq!(top(&state).as_deref(), Some("m1"), "{start_over:?}");
+    }
+}
+
 /// The app sends the filter again with every board picked. Cards undone from another board keep
 /// their order over it: the last undone on top, the first undone second, removed or moved.
 #[test]
