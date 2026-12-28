@@ -15,8 +15,8 @@ use std::path::PathBuf;
 
 use components::{
     Bar, BarChart, CardEditButtons, CardStack, ChangelogCollapseAll, ChangelogFilter,
-    ChangelogFilters, ChangelogReleases, ColorBars, DeckFacts, DeckHead, FlippableCardImage,
-    IdentityPips, Pressable, StackCard, use_collapse_set,
+    ChangelogFilters, ChangelogReleases, DeckFacts, DeckHead, FlippableCardImage, IdentityPips,
+    Pressable, StackCard, use_collapse_set,
 };
 use dioxus::dioxus_core::NoOpMutations;
 use dioxus::prelude::*;
@@ -56,22 +56,6 @@ fn render(app: fn() -> Element) -> String {
         dom.render_immediate(&mut NoOpMutations);
     }
     dioxus_ssr::render(&dom)
-}
-
-/// Six rows: a bar per color at its share, a zero count over an empty track
-/// and the colorless bar last in its neutral fill.
-#[test]
-fn color_bars() {
-    let counts = zwipe_ui::colors::ColorCounts {
-        cards: [180, 200, 0, 190, 80],
-        colorless: 50,
-    };
-    golden(
-        "color_bars",
-        &dioxus_ssr::render_element(rsx! {
-            ColorBars { bars: counts.bars() }
-        }),
-    );
 }
 
 /// A group header's Azorius pips: the symbols hidden from a screen reader,

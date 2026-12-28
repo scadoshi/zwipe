@@ -7,15 +7,17 @@
 #[path = "support/sheet_rows.rs"]
 mod sheet_rows;
 
+use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
 
-use components::{ColorBars, ColorBarsGhost, RoleOdds};
+use components::{DeckStats, RoleOdds, Targets};
 use dioxus::prelude::*;
 use sheet_rows::{Row, Want};
-use zwipe_core::domain::card::scryfall_data::colors::Color;
+use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
-use zwipe_ui::colors::Bar as ColorBar;
+use zwipe_ui::deck::form::CardTarget;
+use zwipe_ui::deck::targets::TargetBar;
 
 /// The variables every row reads.
 const ROW_VARIABLES: [&str; 4] = [
@@ -149,10 +151,19 @@ fn no_host_forces_a_label_or_count_width() {
 /// Every horizontal chart this crate exports, drawn once.
 fn charts() -> String {
     let mut dom = VirtualDom::new(|| {
+        let currency = use_signal(PriceCurrency::default);
+        let folded = use_signal(HashSet::new);
+        let bar = TargetBar {
+            target: CardTarget::Lands,
+            off: false,
+            count: 12,
+            goal: Some(36),
+        };
         rsx! {
             RoleOdds { metrics: DeckMetrics { land_count: 36, card_role_counts: vec![("ramp", 10)], ..DeckMetrics::from_entries(&[]) } }
-            ColorBars { bars: vec![ColorBar { color: Some(Color::Green), count: 12, pct: 100 }] }
-            ColorBarsGhost {}
+            for targets in [Targets::Loaded(vec![bar]), Targets::Loading] {
+                DeckStats { stats: None, metrics: None, land_target: None, targets, currency, folded }
+            }
         }
     });
     dom.rebuild_in_place();
