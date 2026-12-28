@@ -4843,12 +4843,6 @@ img.card-ghost {
     margin: 0;
 }
 
-@media (max-width: 40rem) {
-    .reason-modal {
-        --chart-label-w: 7.5rem;
-    }
-}
-
 /* ---- The header's rule as a run's progress (components::tune::ProgressRule) ----
    It sits beside the header's bar in a positioned box. While a run is going
    the header draws no rule of its own: the three steps
