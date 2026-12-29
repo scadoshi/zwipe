@@ -101,3 +101,13 @@ fn a_row_that_eases_keeps_its_chart_s_columns_and_its_chip_s_shadow() {
         assert!(MAGIC_CSS.contains(rule), "magic.css lost `{rule}`");
     }
 }
+
+#[test]
+fn a_row_that_grows_in_is_cut_until_it_has_its_height() {
+    for rule in [
+        ".chart-rows .entry-ease[data-entering] > .entry-ease-inner {\n        animation: chart-row-cut 0.25s;\n    }",
+        "@keyframes chart-row-cut {\n    from,\n    80% {\n        clip-path: inset(0 -1rem);\n    }",
+    ] {
+        assert!(MAGIC_CSS.contains(rule), "magic.css lost `{rule}`");
+    }
+}

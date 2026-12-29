@@ -453,6 +453,26 @@
     overflow-y: clip;
 }
 
+/* One that arrives is cut at its edges until it has nearly grown, so its chip
+   and bar never lie over the next row. The cut ends with the animation, and
+   the chip's shadow shows whole from then on. */
+@media (prefers-reduced-motion: no-preference) {
+    .chart-rows .entry-ease[data-entering] > .entry-ease-inner {
+        animation: chart-row-cut 0.25s;
+    }
+}
+
+@keyframes chart-row-cut {
+    from,
+    80% {
+        clip-path: inset(0 -1rem);
+    }
+
+    to {
+        clip-path: inset(-1rem);
+    }
+}
+
 /* A browser with no subgrid (Android's WebView before 117) can't hand a row
    its chart's columns, so there the row steps aside and its parts sit in the
    chart's own, the first of them holding the row's height. */
