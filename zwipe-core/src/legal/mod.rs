@@ -88,7 +88,7 @@ pub const PRIVACY_POLICY_HTML: &str = concat!(
 <h2>Tune and AI</h2>
 <p>Tune uses an AI model to suggest changes to a deck. It runs only when you press a Tune button. Nothing is sent to an AI model at any other time.</p>
 <p>AI suggestions can be wrong. Check a suggestion against the card before you act on it.</p>
-<p>Tune is in trial. It is free with a limit on runs per day, and that limit can change.</p>
+<p>Tune is in beta. It is free with a limit on runs per day, and that limit can change.</p>
 
 <h2>Third-party services</h2>
 <ul>
@@ -103,7 +103,7 @@ pub const PRIVACY_POLICY_HTML: &str = concat!(
     r#"</strong>: when you import a deck from Archidekt, we request that deck's public card data from the Archidekt API. This only happens when you use the import feature, and no account data is shared with Archidekt.</li>
 <li><strong>"#,
     "AI model providers",
-    r#"</strong>: Tune is in trial and uses an AI model from an outside provider. We switch among the main providers, such as Anthropic, Google, OpenAI, xAI and OpenCode, to find the best suggestions. When you run Tune on a deck, we send that deck to the provider in use: its name, format, tags, commander and cards, and the deck's stats. Your email, username and account are not sent. A deck's name and tags are text you typed and are sent as typed, so keep personal details out of them. This only happens when you use Tune. To ask which provider is in use right now, email support.</li>
+    r#"</strong>: Tune is in beta and uses an AI model from an outside provider. We switch among the main providers, such as Anthropic, Google, OpenAI, xAI and OpenCode, to find the best suggestions. When you run Tune on a deck, we send that deck to the provider in use: its name, format, tags, commander and cards, and the deck's stats. Your email, username and account are not sent. A deck's name and tags are text you typed and are sent as typed, so keep personal details out of them. This only happens when you use Tune. To ask which provider is in use right now, email support.</li>
 <li><strong>"#,
     out_link!("https://www.cloudflare.com", "Cloudflare"),
     r#"</strong>: all traffic between the app and our server passes through Cloudflare's network, which forwards requests to our server.</li>
