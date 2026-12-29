@@ -20,15 +20,16 @@ const READING: Duration = Duration::from_secs(1);
 /// How long a proposal thinks before its first candidate.
 const BEFORE_CANDIDATES: Duration = Duration::from_millis(1500);
 
-/// The pause before each candidate of a proposal.
-const PER_CANDIDATE: Duration = Duration::from_millis(900);
+/// The pause before each candidate of a proposal: long enough that the first candidates'
+/// checks land while later ones are still being written.
+const PER_CANDIDATE: Duration = Duration::from_secs(2);
 
 /// The shortest a check takes.
-const SHORTEST_CHECK: Duration = Duration::from_millis(1800);
+const SHORTEST_CHECK: Duration = Duration::from_millis(1500);
 
 /// How much longer a check takes for each step of its card's own pace, so checks started
 /// together land one at a time.
-const CHECK_STEP: Duration = Duration::from_millis(450);
+const CHECK_STEP: Duration = Duration::from_millis(400);
 
 /// How many paces a check can have.
 const CHECK_PACES: usize = 5;
@@ -67,9 +68,9 @@ const REASONS: [(&str, &[&str]); 5] = [
 /// An advisor that answers every call of a Cuts run from the prompt alone, at a model's pace.
 ///
 /// A proposal waits about a second before it is sent, then cuts the deck's most expensive
-/// nonland cards, three to five of them, one candidate at a time, with reasons and charts that
-/// differ from deck to deck. A check passes its cut two to four seconds after it is asked, each
-/// card at its own pace, so the first cuts are shown while later candidates still arrive. A
+/// nonland cards, three to five of them, one candidate every two seconds, with reasons and
+/// charts that differ from deck to deck. A check passes its cut one and a half to three
+/// seconds after it is asked, each card at its own pace, so the first cuts are shown while later candidates still arrive. A
 /// refill finds nothing more. A [`ScriptedState`] can make every proposal find nothing, or
 /// break the first proposal after its first cut and fail the refill that follows, which fails
 /// the run with one cut shown.

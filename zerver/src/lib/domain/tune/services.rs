@@ -464,7 +464,10 @@ impl<R: TuneRepository> Run<R> {
         // The code's notes come before the checks' own, whenever each check landed.
         work.answer.notes.splice(0..0, screened.notes);
         work.progress.candidates = work.progress.candidates.max(count(proposal.cuts.len()));
-        work.progress.stage = work.progress.stage.max(Stage::Checking);
+        // With nothing to check the run is still picking: the refill names cuts again.
+        if !checks.started.is_empty() {
+            work.progress.stage = work.progress.stage.max(Stage::Checking);
+        }
         self.save(work, Shown::Same).await;
         while let Some(landed) = checks.calls.join_next().await {
             self.land(landed, &mut checks, work).await;
@@ -556,6 +559,9 @@ impl<R: TuneRepository> Run<R> {
             .candidates
             .saturating_add(count(fresh.candidates.len()));
         work.progress.to_check = count(checks.started.len());
+        if !checks.started.is_empty() {
+            work.progress.stage = work.progress.stage.max(Stage::Checking);
+        }
         self.save(work, Shown::Same).await;
         while let Some(landed) = checks.calls.join_next().await {
             self.land(landed, checks, work).await;

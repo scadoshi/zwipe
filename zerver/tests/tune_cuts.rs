@@ -785,7 +785,7 @@ async fn a_failed_run_keeps_its_cost_and_gives_the_run_back(pool: PgPool) {
         .push(Scripted::Answer(json!({"plan": "p", "cuts": []})));
     let (_, run) = tune.finished(&token, deck_id).await;
     assert_eq!(run["state"], "done", "{run}");
-    assert_eq!(run["stage"], "checking");
+    assert_eq!(run["stage"], "picking", "nothing was ever checked");
     assert_eq!(run["cuts"], json!([]));
     assert_eq!(run["runs_left"], 2);
     assert_eq!(tune.advisor.requests().len(), 7);

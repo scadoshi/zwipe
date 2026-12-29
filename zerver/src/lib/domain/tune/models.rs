@@ -168,7 +168,8 @@ pub enum Stage {
     /// The proposal is under way: the model is naming cuts, and each complete one is already
     /// being checked.
     Picking,
-    /// The proposal has ended: the checks still out are landing, and a refill may follow.
+    /// The proposal has ended with cuts to check: the checks still out are landing, and a
+    /// refill may follow. A run with nothing to check stays picking through its refill.
     Checking,
 }
 
