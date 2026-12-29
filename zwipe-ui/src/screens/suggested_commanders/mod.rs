@@ -384,22 +384,4 @@ impl State {
     pub fn filter(&self) -> &CardQueryBuilder {
         &self.filter
     }
-
-    /// Swaps the printing of `picked`'s commander in place, so Create deck starts from it.
-    /// Returns whether a row held that commander.
-    pub fn swap_printing(&mut self, picked: &Card) -> bool {
-        let target = picked.scryfall_data.oracle_id;
-        if target.is_none() {
-            return false;
-        }
-        let Some(slot) = self
-            .entries
-            .iter_mut()
-            .find(|s| s.card.scryfall_data.oracle_id == target)
-        else {
-            return false;
-        };
-        slot.card = picked.clone();
-        true
-    }
 }

@@ -44,3 +44,20 @@ fn visit(dir: &Path, f: &mut dyn FnMut(&Path)) {
         }
     }
 }
+
+/// The deck cards screen never takes back the deck it wrote for the other screens: the effect that
+/// watches that deck can run after a later edit, which the older deck would undo on the page.
+#[test]
+fn the_cards_never_reload_from_their_own_write() {
+    let source = include_str!("../src/lib/inbound/screens/deck/card/view.rs");
+    let (before, _) = source
+        .split_once("let (taken, _) = seeded_state(")
+        .expect("the screen takes a deck changed elsewhere");
+    let (_, guard) = before
+        .rsplit_once("use_effect(move || {")
+        .expect("in an effect");
+    assert!(
+        guard.contains("if synced.peek().as_ref() == Some(&deck) {\n            return;"),
+        "the screen would load its own older deck again:\n{guard}"
+    );
+}

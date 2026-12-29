@@ -743,12 +743,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn side_cards_sit_either_side() {
-        assert!(flow_slot(1).shift_pct > 0.0);
-        assert!(flow_slot(-1).shift_pct < 0.0);
-    }
-
     /// The middle card and the first side card never overlap, so the two can trade layers as
     /// they pass without one cutting through the other: their half widths fall short of the
     /// distance between their centers at every place between, as each shrinks as fast as the

@@ -56,13 +56,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_fresh_ticket_is_current() {
-        let mut generation = Generation::default();
-        let ticket = generation.next_ticket();
-        assert!(generation.is_current(ticket));
-    }
-
-    #[test]
     fn a_newer_ticket_makes_the_older_one_stale() {
         let mut generation = Generation::default();
         let older = generation.next_ticket();

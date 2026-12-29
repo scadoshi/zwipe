@@ -1,6 +1,6 @@
 //! A deck's Colors: three bars of the same colors under one another, the cards that have each
 //! color, the share of the colored costs that ask for it and the share of the mana sources that
-//! make it, with a line under them naming the colors whose sources fall short.
+//! make it, with the colors whose sources fall short named beside the heading.
 
 use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::colors::Color;
@@ -9,7 +9,6 @@ use zwipe_ui::colors::{Bar, ColorCounts};
 
 use crate::GhostText;
 use crate::charts::ChartLabel;
-use crate::entry_ease::{EntryEase, use_entries};
 use crate::mana_fill::pip_and_fill;
 use crate::segment_bar::{Mark, Segment, SegmentBar, Values};
 
@@ -63,7 +62,8 @@ fn share_segments(
 }
 
 /// The deck's colors under a Colors label: `counts` as Cards, and with a colored cost in the deck
-/// `balance` as Costs and Sources and the line naming the colors that don't keep up.
+/// `balance` as Costs and Sources and, beside the heading, the colors that don't keep up. They
+/// are known only once the deck loads, so they stand where they move nothing.
 #[component]
 pub fn DeckColors(
     counts: ColorCounts,
@@ -75,15 +75,11 @@ pub fn DeckColors(
         .filter(|row| !row.keeps_up)
         .map(|row| row.color)
         .collect();
-    let line = use_entries(if short.is_empty() {
-        Vec::new()
-    } else {
-        vec![("short".to_owned(), short)]
-    });
+    let aside = (!short.is_empty()).then(|| rsx! { ShortLine { colors: short } });
     let [cards, costs, sources] = LABELS;
     rsx! {
         div { class: "chart-block",
-            ChartLabel { text: "Colors", hint }
+            ChartLabel { text: "Colors", hint, aside }
             div { class: "deck-colors",
                 div { class: "deck-colors-bars",
                     span { class: "chart-row-label", "aria-hidden": "true", {cards} }
@@ -104,11 +100,6 @@ pub fn DeckColors(
                     }
                 }
             }
-            for entry in line {
-                EntryEase { key: "{entry.key}", phase: entry.phase,
-                    ShortLine { colors: entry.item }
-                }
-            }
         }
     }
 }
@@ -117,7 +108,7 @@ pub fn DeckColors(
 #[component]
 fn ShortLine(colors: Vec<Color>) -> Element {
     rsx! {
-        p { class: "deck-colors-short",
+        span { class: "deck-colors-short",
             "Short on "
             for color in colors {
                 i {
@@ -193,6 +184,17 @@ mod tests {
         let line = html.split_once("Short on ").expect("the line").1;
         assert!(line.contains(r#"aria-label="Blue""#), "{line}");
         assert!(!line.contains(r#"aria-label="Red""#), "{line}");
+    }
+
+    /// The page can't know before the deck loads whether a color falls short, so the words stand in
+    /// the heading's own row, which its gray already holds, and move nothing under them.
+    #[test]
+    fn the_colors_that_fall_short_stand_in_the_heading_s_row() {
+        let html = colors([0, 13, 0, 0, 0], 0, vec![row(Color::Blue, 100, 20, false)]);
+        let (heading, bars) = html.split_once(r#"class="deck-colors""#).expect("the bars");
+        assert!(heading.contains(r#"class="chart-aside""#), "{heading}");
+        assert!(heading.contains("Short on "), "{heading}");
+        assert!(!bars.contains("Short on "), "{bars}");
     }
 
     #[test]

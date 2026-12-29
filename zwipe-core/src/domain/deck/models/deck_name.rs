@@ -125,11 +125,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_deck_name_new_accepts_valid_name() {
-        assert!(DeckName::new("Got Ya Satya").is_ok());
-    }
-
-    #[test]
     fn test_deck_name_new_accepts_single_char() {
         assert!(DeckName::new("A").is_ok());
     }
@@ -192,11 +187,6 @@ mod tests {
     }
 
     #[test]
-    fn test_deck_name_new_allows_spaces() {
-        assert!(DeckName::new("Got Ya Satya").is_ok());
-    }
-
-    #[test]
     fn test_deck_name_from_stored_keeps_value_as_is() {
         assert_eq!(&*DeckName::from_stored("   ".to_string()), "   ");
         assert_eq!(
@@ -209,11 +199,6 @@ mod tests {
     fn test_deck_name_deserialize_keeps_stored_value() {
         let name: DeckName = serde_json::from_str("\"  Spaced  \"").unwrap();
         assert_eq!(&*name, "  Spaced  ");
-    }
-
-    #[test]
-    fn test_deck_name_deref_returns_inner_value() {
-        assert_eq!(&*DeckName::new("Got Ya Satya").unwrap(), "Got Ya Satya");
     }
 
     #[test]

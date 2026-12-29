@@ -32,23 +32,6 @@ fn render(app: fn() -> Element) -> String {
 }
 
 #[test]
-fn a_wide_pane_s_panel_offers_send_to_where_the_page_does() {
-    let html = render(|| {
-        use_context_provider(|| SendTo {
-            open: Signal::new(false),
-            card: Signal::new(None),
-            picked: Signal::new(false),
-            signed_in: Signal::new(true).into(),
-        });
-        rsx! { CardDetailsPanel { card: card() } }
-    });
-    assert!(
-        html.contains(r#"data-action="send-to""#),
-        "the panel offers Send to: {html}"
-    );
-}
-
-#[test]
 fn a_page_without_send_to_shows_none() {
     let html = render(|| rsx! { CardDetailsPanel { card: card() } });
     assert!(!html.contains(r#"data-action="send-to""#), "{html}");

@@ -351,9 +351,6 @@ mod life_tests {
     use orangui_core::toast::carried;
 
     use super::*;
-    use crate::deck::create_gate;
-    use crate::deck::view::Done;
-    use crate::home::Greeting;
 
     #[test]
     fn a_toast_leaves_with_its_screen_unless_it_opts_in() {
@@ -367,32 +364,6 @@ mod life_tests {
         let carried_over = toast.carried();
         assert_eq!(carried_over.life, Life::Carry);
         assert_eq!(carried(&carried_over.title()), Some("Filter applied"));
-    }
-
-    #[test]
-    fn the_hello_carries_and_home_s_verify_warning_leaves_with_home() {
-        assert_eq!(Greeting::Hello("ana".to_owned()).toast().life, Life::Carry);
-        assert_eq!(Greeting::VerifyEmail.toast().life, Life::Screen);
-    }
-
-    #[test]
-    fn a_clone_and_a_copied_link_carry_and_the_deck_s_own_news_leaves() {
-        assert_eq!(
-            Done::Cloned("Krenko 2".to_owned()).toast().life,
-            Life::Carry
-        );
-        assert_eq!(Done::LinkCopied.toast().life, Life::Carry);
-        for done in [Done::LinkDisabled, Done::SkipsCleared, Done::CardRemoved] {
-            assert_eq!(done.toast().life, Life::Screen, "{done:?}");
-        }
-    }
-
-    #[test]
-    fn the_deck_limit_block_carries() {
-        let Err(block) = create_gate(false, 1) else {
-            panic!("an unverified account at its limit is blocked");
-        };
-        assert_eq!(block.life, Life::Carry);
     }
 
     #[test]

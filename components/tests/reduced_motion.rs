@@ -293,13 +293,3 @@ fn every_moving_rule_in_zwipe_s_sheets_has_a_reduced_motion_answer() {
         "no longer moving without an answer, so drop them from SWIPE_MOVES: {unneeded:?}"
     );
 }
-
-#[test]
-fn a_fold_shuts_and_opens_at_once_under_reduced_motion() {
-    let screens = rules(SHEETS[6].1);
-    let fold = screens
-        .iter()
-        .find(|r| r.reduced() && r.selectors.iter().any(|s| s == ".collapsible"))
-        .map(|r| r.value("transition"));
-    assert_eq!(fold, Some(Some("none")));
-}

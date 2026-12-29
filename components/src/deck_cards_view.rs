@@ -15,7 +15,9 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::{Board, Format};
+use zwipe_ui::deck::copies;
 use zwipe_ui::deck::form::Slot;
+use zwipe_ui::deck::type_symbol::TypeSymbol;
 use zwipe_ui::deck_cards::columns::{Side, Span};
 use zwipe_ui::deck_cards::keys::{RowInfo, RowKind, card_label};
 use zwipe_ui::deck_cards::listing::{Listed, RowMeta, main_row_of};
@@ -240,7 +242,8 @@ impl StackDetails {
 /// The deck's sections from `listed`, each with its rows, in the deck page's order: the commander
 /// and partner under the format's header, the background and the signature spell each under its
 /// own, the main board's groups and its lands, then the maybeboard, sideboard and tokens in the
-/// order of their chips. A main board header counts copies by `meta`; the others count cards.
+/// order of their chips. The boards' headers count copies, the main board's by `meta`; the command
+/// zone's and the tokens' count cards.
 #[must_use]
 pub fn deck_sections<S: BuildHasher>(
     listed: Listed,
@@ -266,6 +269,7 @@ pub fn deck_sections<S: BuildHasher>(
         if on_board.is_empty() {
             continue;
         }
+        let copies = copies::of_entries(&on_board);
         let rows = on_board
             .iter()
             .map(|entry| RowInfo {
@@ -277,7 +281,7 @@ pub fn deck_sections<S: BuildHasher>(
         sections.push((
             DeckSection {
                 key: title.to_owned(),
-                title: format!("{title} ({})", on_board.len()),
+                title: format!("{title} ({copies})"),
                 pips: None,
                 cards: on_board.into_iter().map(|e| e.card).collect(),
             },
@@ -471,7 +475,8 @@ pub fn use_stack_details_sync(
 /// Stacks, each group folding by `collapsed` and its cart opening `group_buy` on its cards. `boards` holds each listed card's board (the
 /// main board for one it lacks), `selected` the open row, `face` the open row's face and `faces`
 /// the face each card shows, and `show_art` whether rows show their art, read by each row so a
-/// toggle renders the rows alone. While `dealing` every stack deals its cards in.
+/// toggle renders the rows alone. While `dealing` every stack deals its cards in. While the deck is
+/// grouped `by_type` a type's group has its icon before its name.
 #[component]
 pub fn DeckCardsView(
     sections: Vec<(DeckSection, Vec<RowInfo>)>,
@@ -485,13 +490,14 @@ pub fn DeckCardsView(
     boards: HashMap<Uuid, Board>,
     group_buy: GroupBuy,
     #[props(default)] dealing: bool,
+    #[props(default)] by_type: bool,
     #[props(default)] show_art: Option<Signal<bool>>,
     actions: Option<DeckEditActions>,
     host: DeckRowHost,
 ) -> Element {
     if view == CardsView::Stacks {
         return rsx! {
-            DeckStacks { sections, currency, collapsed, details, faces, group_buy, dealing }
+            DeckStacks { sections, currency, collapsed, details, faces, group_buy, dealing, by_type }
         };
     }
     let row_counts: Vec<usize> = sections.iter().map(|(_, rows)| rows.len()).collect();
@@ -505,6 +511,7 @@ pub fn DeckCardsView(
                 accessory: group_tail(TailPlace::List, section.title.clone(), rows.clone(), currency, group_buy),
                 section,
                 folded: collapsed,
+                by_type,
                 for row in rows {
                     {
                         let card_id = row.card.scryfall_data.id;
@@ -715,11 +722,11 @@ pub fn DeckRow(
 ///
 /// With `touch`, for a touch screen, the stacks are in [`CardStack`]'s tap mode: a first tap reveals a
 /// card, a second opens it in the drawer. A reveal takes no back step: Back closes the drawer where
-/// one is open, else leaves the screen as it would with nothing revealed. The stacks lie in two columns of their own heights ([`columns::masonry`]), each
+/// one is open, else leaves the screen as it would with nothing revealed. The stacks lie in two columns of their own heights ([`columns::place`]), each
 /// under the one above it in its column (`.deck-stacks-touch`), so a fold or a reveal moves only
 /// its own column. A
 /// header press calls `on_fold` with the group's key where the host passes it, else folds it in
-/// `collapsed`.
+/// `collapsed`. While the deck is grouped `by_type` a type's stack has its icon before its name.
 #[component]
 pub fn DeckStacks(
     sections: Vec<(DeckSection, Vec<RowInfo>)>,
@@ -730,6 +737,7 @@ pub fn DeckStacks(
     group_buy: GroupBuy,
     #[props(default)] dealing: bool,
     #[props(default)] touch: bool,
+    #[props(default)] by_type: bool,
     #[props(default)] on_fold: Option<EventHandler<String>>,
 ) -> Element {
     // The badges ease in and out and pop on each change.
@@ -816,6 +824,7 @@ pub fn DeckStacks(
                         group_key: section.key.clone(),
                         header: section.title,
                         pips: section.pips,
+                        type_icon: TypeSymbol::of_group(&section.key, by_type),
                         count: None,
                         collapsed,
                         on_fold,

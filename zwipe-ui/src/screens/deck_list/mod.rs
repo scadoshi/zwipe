@@ -74,37 +74,6 @@ pub enum Status {
     Loaded,
 }
 
-/// A chip in the Show row, in the order [`State::show_chips`] lists them.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum ShowChip {
-    /// [`SHOW_ALL`], picked while nothing else is.
-    All,
-    /// One of the five colors.
-    Color(Color),
-    /// [`TAGS`], the fold for the tag row.
-    TagFold,
-    /// A picked tag, kept in the Show row while the tag row is folded.
-    Picked {
-        /// The tag's key, as [`Action::ToggleTag`] takes it.
-        key: String,
-        /// The tag's label.
-        label: String,
-    },
-}
-
-impl ShowChip {
-    /// The action pressing the chip takes.
-    #[must_use]
-    pub fn action(&self) -> Action {
-        match self {
-            Self::All => Action::ShowAll,
-            Self::Color(color) => Action::ToggleColor(*color),
-            Self::TagFold => Action::ToggleTagFold,
-            Self::Picked { key, .. } => Action::ToggleTag(key.clone()),
-        }
-    }
-}
-
 /// What a user does on the deck list, and each reply the client hands back.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Action {
@@ -340,45 +309,6 @@ impl State {
     #[must_use]
     pub fn tags(&self) -> Vec<(String, String)> {
         list::all_tags(self.decks())
-    }
-
-    /// The picked tags the Show row keeps in view while the tag row is folded, in the tag row's order. Empty while it is open.
-    #[must_use]
-    pub fn folded_picks(&self) -> Vec<(String, String)> {
-        if self.tags_open {
-            return Vec::new();
-        }
-        self.tags()
-            .into_iter()
-            .filter(|(key, _)| self.show.tags.contains(key))
-            .collect()
-    }
-
-    /// The Show row: All, the five colors, then the tag fold and [`Self::folded_picks`] when any deck has a tag.
-    #[must_use]
-    pub fn show_chips(&self) -> Vec<ShowChip> {
-        let mut chips = vec![ShowChip::All];
-        chips.extend(Color::all().map(ShowChip::Color));
-        if !self.tags().is_empty() {
-            chips.push(ShowChip::TagFold);
-            chips.extend(
-                self.folded_picks()
-                    .into_iter()
-                    .map(|(key, label)| ShowChip::Picked { key, label }),
-            );
-        }
-        chips
-    }
-
-    /// Whether a Show chip is picked: All while nothing is, a color or tag while it is, the fold while the tag row is open.
-    #[must_use]
-    pub fn is_picked(&self, chip: &ShowChip) -> bool {
-        match chip {
-            ShowChip::All => self.show.is_all(),
-            ShowChip::Color(color) => self.show.colors.contains(color),
-            ShowChip::TagFold => self.tags_open,
-            ShowChip::Picked { key, .. } => self.show.tags.contains(key),
-        }
     }
 
     /// The line above or in place of the list: [`LOAD_FAILED`], [`NO_DECKS`], or [`NO_MATCH`] when Show lets no deck through. `None` while loading or when decks show.

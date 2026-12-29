@@ -20,6 +20,23 @@ pub const UPCOMING: &[Release] = &[
             "60-card decks aim for 24 lands by default, up from 17",
         ],
     },
+    // Card type icons and typing.
+    Release {
+        version: Version::new(1, 38, 12),
+        date: None,
+        entries: &[
+            "Card types show their Magic icon beside the name in deck groups, the filter and card details",
+            "In the app, the filter, card search, sign-in and other text boxes keep every letter however fast you type",
+            "On a phone, the price target and other boxes near the end of a page stay in view above the keyboard, and a deck form's card matches stay inside the screen and clear of the box you're typing in",
+            "A deck's cards slide once to make or close a gap, however you add a card or take one off",
+            "Back to Activity or Playstyle finds the card you had open still open",
+            "Quick add says when the deck already has the card you typed, and Enter no longer adds another with a similar name",
+            "Every bar in a deck's charts is the same height, with the same space between them, and the Sideboard and Maybeboard headings count every copy, as the other headings do",
+            "On the web, a deck keeps a copy you added or took off right before a reload or closing the tab, and Undo right after you take off a card's last copy brings it back for good",
+            "On the web, leaving a deck right after changing a card's copies no longer breaks the next page, even if the change is refused",
+            "On the web, an Oracle tag's examples hold the card's place while it loads, so it no longer moves down",
+        ],
+    },
     // The deck's charts, Playstyle and compact buttons.
     Release {
         version: Version::new(1, 38, 11),
@@ -34,7 +51,7 @@ pub const UPCOMING: &[Release] = &[
             "Playstyle's Colors is one bar with each color's symbol and count, over Card roles and Oracle tags side by side on a wide window",
             "Activity shows what your swipes came to as one bar, with each count in it",
             "Tags opened under a card role are tinted, so they stand apart from the chips around them",
-            "An Oracle tag's Examples button and, on the web, Create deck beside the Decks title are smaller, and as easy to press",
+            "An Oracle tag's Examples button, the cart beside a deck group's price and, on the web, Create deck beside the Decks title are smaller, and as easy to press",
         ],
     },
     // Small fixes to cards, tags and Activity.
@@ -50,6 +67,8 @@ pub const UPCOMING: &[Release] = &[
             "In the app, a deck's name keeps every letter however fast it's typed",
             "A card page's title takes the plain text color",
             "On the web and zwipe.net, a guide's topics are plain gray chips",
+            "In Firefox, the page holds still when a card leaves a deck, and a card page scrolls from the wheel's first turn",
+            "Activity's Removed percent rounds to the nearest whole number",
         ],
     },
     // Fewer words and straighter pages.
@@ -75,7 +94,7 @@ pub const UPCOMING: &[Release] = &[
         entries: &[
             "A new account's Home opens on the cards and Create deck, and the counts, Playstyle and This week join in once there's something to show, with nothing moving as the cards land",
             "Home's Recent decks loads with as many rows as you have decks, each as tall as it was last time, so This week and Explore no longer jump when it lands, and shows your decks once any other page has loaded them",
-            "On an iPhone and in Safari, Home stays where you scrolled it while its cards load",
+            "On an iPhone and in Safari, Home and Activity stay where you scrolled them while they load",
             "Opening a deck, what's under its name and commander moves little or not at all as it loads, with no gap left for a commander it doesn't have",
             "A deck's featured cards show just their picture and role, and one with no picture shows its text there, and their places stay gray until the pictures drop in",
             "Activity's loading screen has the same shape as the page that replaces it",
@@ -125,7 +144,7 @@ pub const UPCOMING: &[Release] = &[
         date: None,
         entries: &[
             "A picked theme fades over the whole page instead of sweeping across it",
-            "Every button has the same gray and answers a press the same way, close buttons stay still under the pointer, and light and dark sit apart in Themes",
+            "Every button has the same gray and answers a press the same way, close buttons stay still under the pointer, light and dark sit apart in Themes, and Neovim is with the black and gray ones",
             "On Vantablack, menus, drawers, dialogs and notices have a faint edge",
             "On the web, Themes opened from the menu draws over it, answers the arrow keys and closes first",
             "Help and feedback opens over the menu, which stays open behind it, as Log out does",

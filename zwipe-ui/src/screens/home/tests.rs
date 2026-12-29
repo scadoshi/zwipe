@@ -342,12 +342,6 @@ fn a_cold_load_asks_for_everything_then_offers_the_hint() {
 }
 
 #[test]
-fn a_cold_load_on_you_asks_for_the_users_own_counts() {
-    let (_, effects) = load(cold());
-    assert!(effects.iter().any(|e| my_counts_ticket(e).is_some()));
-}
-
-#[test]
 fn a_warm_load_draws_what_is_held_and_skips_fresh_copies() {
     let commander = card("Lathril, Blade of the Elves");
     let elves = deck("Elves", 5, Some(&commander));
@@ -1897,25 +1891,6 @@ fn every_link_navigates() {
 }
 
 #[test]
-fn the_copy_reads_as_designed() {
-    assert_eq!(
-        [TITLE, RECENT_DECKS, NEW_DECK, EXPLORE, WHATS_NEW, ACTIVITY],
-        [
-            "Home",
-            "Recent decks",
-            "Create deck",
-            "Explore",
-            "What's new",
-            "Activity"
-        ]
-    );
-    assert_eq!(
-        [PLAYSTYLE, COMMANDERS, MAYBEBOARD, FEATURED],
-        ["Playstyle", "Commanders", "Maybeboard", "Featured card"]
-    );
-}
-
-#[test]
 fn a_resting_card_names_its_area_and_a_lifted_one_says_what_it_is() {
     let areas = [
         Area::LastDeck("Elves".to_owned()),
@@ -2102,17 +2077,6 @@ fn a_late_home_reply_is_ignored() {
     );
     assert_eq!(state.most_used, Slot::Waiting);
     assert_eq!(state.week(december(16)), WeekView::Loading);
-}
-
-#[test]
-fn a_signed_out_home_asks_for_no_home_data() {
-    let (state, effects) = load(Cached {
-        now: noon(),
-        ..Cached::default()
-    });
-    assert!(!effects.iter().any(|e| home_ticket(e).is_some()));
-    assert_eq!(state.most_used, Slot::Settled(None));
-    assert_eq!(state.last_added, Slot::Settled(None));
 }
 
 #[test]

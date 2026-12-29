@@ -18,8 +18,8 @@
 //! before the browser paints it, and measured at most once a frame. Only
 //! what can have moved is measured again: the groups, the things outside
 //! any group, and the things inside the groups the change touched. Then:
-//! - one that moved more than [`JUMP_PX`] slides from where it showed to
-//!   where it is, each move added on top of any still running, unless a tap
+//! - one that moved more than [`JUMP_PX`], or [`STRIP_PX`] in the stacks, slides from where it
+//!   showed to where it is, each move added on top of any still running, unless a tap
 //!   stack's push is easing it; outside any group, one that would travel
 //!   more than [`FAR_PX`] cross-fades instead: a copy fades out where it was as it fades in at its
 //!   new place;
@@ -32,8 +32,13 @@
 //! A change with no click or key behind it, such as the OS back, starts a
 //! watch through [`watch`] before it changes anything.
 //!
+//! The reader's own scroll during a watch is no move: what was noted goes with the page.
+//!
 //! Every move runs on the kit's `--ease-enter` over [`SETTLE_MS`]. Under
 //! `prefers-reduced-motion` nothing is watched.
+//!
+//! From a trigger until the last slide it can start is over, reduced motion included, the
+//! browser's scroll anchoring is off, so the page keeps its scroll position while things move.
 
 use dioxus::prelude::*;
 
@@ -49,12 +54,19 @@ pub const NO_COPIES: &str = "data-settle-no-copies";
 /// How long one thing takes to settle, in milliseconds, in line with the folds.
 pub const SETTLE_MS: u32 = 250;
 
+/// The most of a slide one frame may show, in milliseconds: a little over a frame at 60 a second.
+pub const PACE_MS: u32 = 20;
+
 /// How long a trigger keeps the page watched, in milliseconds: long enough to
 /// cover the render after a server answer.
 pub const WATCH_MS: u32 = 900;
 
 /// The smallest move that counts as a jump, in pixels.
 pub const JUMP_PX: u32 = 40;
+
+/// The smallest move that counts as a jump in the stacks, in pixels: a card there shows only a
+/// strip of itself, about 32 pixels on a phone, and that is how far one card moves the rest.
+pub const STRIP_PX: u32 = 16;
 
 /// The longest slide a thing outside any group takes, in pixels: one that would travel farther,
 /// such as a Decks list row crossing the grid as a filter drops the rows before it, cross-fades
@@ -81,7 +93,7 @@ const SETTLE_JS: &str = r"
 (() => {
   if (window.__zwSettle) return;
   window.__zwSettle = true;
-  const MS = __MS__, WATCH = __WATCH__, JUMP = __JUMP__, FAR = __FAR__, KEYS = __KEYS__;
+  const MS = __MS__, WATCH = __WATCH__, JUMP = __JUMP__, FAR = __FAR__, STRIP = __STRIP__, PACE = __PACE__, KEYS = __KEYS__;
   const ENTRANCES = new Set('__ENTRANCES__'.split(', '));
   const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ease = () => getComputedStyle(document.documentElement).getPropertyValue('--ease-enter').trim() || 'ease-out';
@@ -107,11 +119,23 @@ const SETTLE_JS: &str = r"
   // A keyed wrapper drawn as `display: contents` has no box of its own, so
   // its first child is measured and moved in its place.
   const boxOf = (el) => (getComputedStyle(el).display === 'contents' && el.firstElementChild) || el;
+  // What scrolls a scope: itself or its nearest ancestor that does, else the page.
+  const scroller = (scope) => {
+    for (let box = scope; box; box = box.parentElement) {
+      const y = getComputedStyle(box).overflowY;
+      if ((y === 'auto' || y === 'scroll') && box.scrollHeight > box.clientHeight) return box;
+    }
+    return document.scrollingElement;
+  };
+  // How far each scroller was down when its scopes were last measured.
+  const tops = new Map();
   // Where each keyed thing sits. `touched` names the groups whose insides to
   // measure (scope index and group key); null measures everything.
   const snapshot = (touched) => {
     const found = new Map();
     scopes().forEach((scope, s) => {
+      const holder = scroller(scope);
+      tops.set(holder, holder.scrollTop);
       for (const el of scope.querySelectorAll(KEYED)) {
         if (el.closest('[data-settle-ghost]')) continue;
         const group = groupOf(el, scope);
@@ -134,7 +158,7 @@ const SETTLE_JS: &str = r"
           x -= pr.left; y -= pr.top;
           parent = s + '|' + keyOf(up);
         }
-        found.set(key, { el: box, x, y, ax, ay, rect: r, parent, group: groupKey, scope });
+        found.set(key, { el: box, x, y, ax, ay, rect: r, parent, group: groupKey, scope, holder });
       }
     });
     return found;
@@ -158,6 +182,16 @@ const SETTLE_JS: &str = r"
       }
     }
     return inScope ? touched : undefined;
+  };
+  // A stack just put on the page skips its layout until the browser finds it on the screen, and
+  // meanwhile stands at a guessed height, which moves what is under it. It is laid out at once,
+  // so what is measured is where things stay.
+  const layOut = (records) => {
+    for (const r of records) for (const n of r.addedNodes) {
+      if (!(n instanceof HTMLElement) || !n.hasAttribute('data-fold')) continue;
+      n.style.contentVisibility = 'visible';
+      requestAnimationFrame(() => requestAnimationFrame(() => { n.style.contentVisibility = ''; }));
+    }
   };
   let prev = null, until = 0, observer = null, measured = false, queued = null;
   // `timing` is the check's, read once: reading the easing here would restyle the page once per
@@ -192,12 +226,29 @@ const SETTLE_JS: &str = r"
     const r = holder.getBoundingClientRect();
     return { left: r.left + holder.clientLeft - holder.scrollLeft, top: r.top + holder.clientTop - holder.scrollTop };
   };
+  // Carries the slides along at most PACE a frame. The page redraws again as the server answers,
+  // and a slide left to the clock would be most of the way along before that slow frame showed.
+  // Firefox runs a slide off the page's own thread, where a slow frame never stops it.
+  const pace = (slides) => {
+    if ('MozAppearance' in document.documentElement.style) return;
+    let at = performance.now(), ran = 0;
+    const step = () => {
+      const now = performance.now();
+      ran += Math.min(now - at, PACE);
+      at = now;
+      if (ran >= MS) { for (const slide of slides) slide.finish(); return; }
+      for (const slide of slides) { slide.pause(); slide.currentTime = ran; }
+      requestAnimationFrame(step);
+    };
+    step();
+  };
   // Measures what the change can have moved and moves what jumped.
   const check = (touched) => {
     if (!prev) return;
     const now = snapshot(touched);
     const timing = { duration: MS, easing: ease() };
     const fresh = new Set();
+    const slides = [];
     const bases = new Map();
     for (const [key, cur] of now) {
       const old = prev.get(key);
@@ -212,19 +263,28 @@ const SETTLE_JS: &str = r"
       const sameGroup = old.parent === cur.parent;
       const dx = sameGroup ? old.x - cur.x : old.ax - cur.ax;
       const dy = sameGroup ? old.y - cur.y : old.ay - cur.ay;
-      if (Math.hypot(dx, dy) < JUMP) continue;
+      const off = Math.hypot(dx, dy);
+      if (off < STRIP || (off < JUMP && !cur.el.closest('.deck-stacks'))) continue;
       // A tap stack's push eases its own cards and stacks.
       if (cur.el.getAnimations().some((a) => a.id === 'stack-push')) continue;
       // A far move cross-fades: a copy fades out where the thing showed as it fades in at its new
       // place, so it never drops out of sight at once.
-      if (!old.parent && !cur.parent && !key.includes('|f:') && Math.hypot(dx, dy) > FAR) {
+      if (!old.parent && !cur.parent && !key.includes('|f:') && off > FAR) {
         if (!bases.has(old.scope)) bases.set(old.scope, old.scope.isConnected ? baseOf(old.scope) : null);
         ghost(old, timing, bases.get(old.scope));
         cur.el.animate([{ opacity: 0 }, { opacity: 1 }], timing);
         continue;
       }
-      cur.el.animate([{ translate: dx + 'px ' + dy + 'px' }, { translate: '0px 0px' }], { ...timing, composite: 'add' });
+      const slide = cur.el.animate([{ translate: dx + 'px ' + dy + 'px' }, { translate: '0px 0px' }], { ...timing, composite: 'add' });
+      slide.pause();
+      slides.push(slide);
     }
+    // The first frame of a change is slow to draw, and a slide run from here would be most of the
+    // way along before anything showed, so the slides wait at their start until it has.
+    if (slides.length) requestAnimationFrame(() => requestAnimationFrame(() => {
+      for (const slide of slides) slide.play();
+      pace(slides);
+    }));
     // Only what was measured can have left: a thing in an untouched group
     // is still where it was.
     const gone = [];
@@ -260,11 +320,13 @@ const SETTLE_JS: &str = r"
     observer = null;
     prev = null;
     queued = null;
+    tops.clear();
   };
   const changed = (records) => {
     if (performance.now() > until) { stop(); return; }
     const touched = touchedBy(records);
     if (touched === undefined) return;
+    layOut(records);
     if (!measured) {
       measured = true;
       requestAnimationFrame(() => {
@@ -278,11 +340,61 @@ const SETTLE_JS: &str = r"
     if (!queued) queued = new Set();
     for (const g of touched) queued.add(g);
   };
+  // Turns the browser's scroll anchoring off on every scope's scroller until the last slide a
+  // watch can start is over. Firefox anchors to a row by where its slide shows it, so once a row
+  // leaves and the next one becomes the anchor, the page scrolls after that row's slide.
+  const held = new Set();
+  let release = null;
+  const hold = () => {
+    for (const scope of scopes()) {
+      const box = scroller(scope);
+      box.style.overflowAnchor = 'none';
+      held.add(box);
+    }
+    clearTimeout(release);
+    release = setTimeout(() => {
+      for (const box of held) box.style.overflowAnchor = '';
+      held.clear();
+    }, WATCH + MS);
+  };
+  // The reader's own scroll during a watch carries what was noted along with the page, so it is
+  // no move to slide. A scroll the change itself cut short, at the page's end, reads as measured
+  // with the change and slides with it.
+  document.addEventListener('scroll', (e) => {
+    const holder = e.target === document ? document.scrollingElement : e.target;
+    if (!prev || !tops.has(holder)) return;
+    const by = holder.scrollTop - tops.get(holder);
+    tops.set(holder, holder.scrollTop);
+    if (!by) return;
+    for (const [key, old] of prev) {
+      if (old.holder !== holder) continue;
+      const { left, top, width, height } = old.rect;
+      prev.set(key, { ...old, ay: old.ay - by, y: old.parent ? old.y : old.y - by, rect: { left, top: top - by, width, height } });
+    }
+  }, true);
+  // A row still opening or shutting pushes the ones below it a little every frame with no change
+  // to catch, so what was noted follows them, or the next slide would start where they were.
+  const folding = () => scopes().some((scope) => scope.getAnimations({ subtree: true }).some((a) => a.transitionProperty === 'grid-template-rows'));
+  let following = false;
+  const follow = () => {
+    following = !!prev && folding();
+    if (!following) return;
+    if (!queued) prev = snapshot(null);
+    requestAnimationFrame(follow);
+  };
+  document.addEventListener('transitionrun', (e) => {
+    if (e.propertyName === 'grid-template-rows' && !following) follow();
+  }, true);
   const watch = () => {
+    hold();
     if (reduce()) return;
     until = performance.now() + WATCH;
-    if (observer) return;
+    // A trigger during a running watch notes the places afresh, after any change still waiting for
+    // its frame: a row opened or shut since moved the rest without a check.
+    if (queued) { const t = queued; queued = null; check(t); }
     prev = snapshot(null);
+    if (!following) follow();
+    if (observer) return;
     observer = new MutationObserver(changed);
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'open'] });
     setTimeout(function end() { if (performance.now() < until) setTimeout(end, until - performance.now()); else stop(); }, WATCH);
@@ -314,6 +426,8 @@ fn script() -> String {
         .replace("__WATCH__", &WATCH_MS.to_string())
         .replace("__JUMP__", &JUMP_PX.to_string())
         .replace("__FAR__", &FAR_PX.to_string())
+        .replace("__STRIP__", &STRIP_PX.to_string())
+        .replace("__PACE__", &PACE_MS.to_string())
         .replace("__ENTRANCES__", ENTRANCES)
         .replace("__KEYS__", &format!("{KEYS:?}"))
         .replace("__SKIP__", NOT_TRIGGERS)
@@ -379,6 +493,159 @@ mod tests {
             "the script hands its watch to settle::watch"
         );
         assert!(WATCH_JS.contains("window.__zwSettleWatch"));
+    }
+
+    #[test]
+    fn a_card_put_back_in_a_stack_slides_the_strips_under_it() {
+        let script = script();
+        // A phone's column is about 175 pixels wide.
+        let strip = zwipe_ui::deck_cards::columns::STACK_STRIP * 175 / 1000;
+        assert!(strip > STRIP_PX && strip < JUMP_PX, "{strip}");
+        assert!(script.contains(&format!("STRIP = {STRIP_PX},")), "{script}");
+        assert!(
+            script.contains(
+                "if (off < STRIP || (off < JUMP && !cur.el.closest('.deck-stacks'))) continue;"
+            ),
+            "only the stacks take the smaller move: {script}"
+        );
+    }
+
+    #[test]
+    fn a_stack_put_on_the_page_is_laid_out_before_it_is_measured() {
+        let script = script();
+        let changed = script
+            .split_once("const changed = (records) => {")
+            .and_then(|(_, rest)| rest.split_once("\n  };"))
+            .map_or("", |(body, _)| body);
+        let laid = changed.find("layOut(records);");
+        assert!(
+            laid.is_some() && laid < changed.find("check(touched);"),
+            "{changed}"
+        );
+        assert!(
+            script.contains("n.style.contentVisibility = 'visible';")
+                && script.contains("n.style.contentVisibility = '';"),
+            "laid out for the measure, then its own to skip again: {script}"
+        );
+    }
+
+    #[test]
+    fn a_watch_holds_the_page_s_scroll_until_its_last_slide_ends() {
+        let script = script();
+        let watch = script
+            .split_once("const watch = () => {")
+            .map_or("", |(_, body)| body);
+        assert!(
+            watch.trim_start().starts_with("hold();"),
+            "the hold comes before the reduced motion check and the snapshot: {watch}"
+        );
+        let hold = script
+            .split_once("const hold = () => {")
+            .and_then(|(_, rest)| rest.split_once("\n  };"))
+            .map_or("", |(body, _)| body);
+        assert!(
+            hold.contains("box.style.overflowAnchor = 'none';"),
+            "{hold}"
+        );
+        assert!(
+            hold.contains("clearTimeout(release);")
+                && hold.contains("box.style.overflowAnchor = '';")
+                && hold.contains("}, WATCH + MS);"),
+            "each trigger starts the wait over, and the last slide ends before it does: {hold}"
+        );
+    }
+
+    #[test]
+    fn the_reader_s_own_scroll_during_a_watch_carries_the_noted_places_along() {
+        let script = script();
+        let scrolled = script
+            .split_once("document.addEventListener('scroll', (e) => {")
+            .and_then(|(_, rest)| rest.split_once("\n  }, true);"))
+            .map_or("", |(body, _)| body);
+        for part in [
+            "const by = holder.scrollTop - tops.get(holder);",
+            "tops.set(holder, holder.scrollTop);",
+            "ay: old.ay - by, y: old.parent ? old.y : old.y - by",
+            "top: top - by",
+        ] {
+            assert!(scrolled.contains(part), "{part}: {scrolled}");
+        }
+    }
+
+    #[test]
+    fn a_trigger_during_a_running_watch_notes_the_places_afresh() {
+        let script = script();
+        let watch = script
+            .split_once("const watch = () => {")
+            .map_or("", |(_, body)| body);
+        let (first, _) = watch
+            .split_once("if (observer) return;")
+            .unwrap_or_default();
+        assert!(
+            first.contains("if (queued) { const t = queued; queued = null; check(t); }")
+                && first.contains("prev = snapshot(null);"),
+            "a change still waiting is settled, then every place is noted again: {watch}"
+        );
+    }
+
+    #[test]
+    fn what_was_noted_follows_the_rows_a_fold_pushes() {
+        let script = script();
+        let follow = script
+            .split_once("const follow = () => {")
+            .and_then(|(_, rest)| rest.split_once("\n  };"))
+            .map_or("", |(body, _)| body);
+        assert!(
+            follow.contains("following = !!prev && folding();"),
+            "only while a row opens or shuts, inside a watch: {follow}"
+        );
+        assert!(
+            follow.contains("if (!queued) prev = snapshot(null);"),
+            "a change still waiting for its frame keeps the places it is measured against: {follow}"
+        );
+        assert!(
+            script.contains("    if (!following) follow();\n    if (observer) return;")
+                && script
+                    .contains("e.propertyName === 'grid-template-rows' && !following) follow();"),
+            "from a watch over a moving fold, and from a fold that starts in a watch: {script}"
+        );
+    }
+
+    #[test]
+    fn a_slow_frame_carries_a_slide_no_farther_than_one_frame_does() {
+        let script = script();
+        let pace = script
+            .split_once("const pace = (slides) => {")
+            .and_then(|(_, rest)| rest.split_once("\n  };"))
+            .map_or("", |(body, _)| body);
+        assert!(
+            pace.contains("ran += Math.min(now - at, PACE);")
+                && pace.contains("slide.pause(); slide.currentTime = ran;"),
+            "the slides follow the frames shown, not the clock: {pace}"
+        );
+        assert!(
+            script.contains("slide.play();\n      pace(slides);"),
+            "every slide is paced: {script}"
+        );
+        assert!(script.contains(&format!("PACE = {PACE_MS},")), "{script}");
+    }
+
+    #[test]
+    fn a_slide_waits_at_its_start_until_a_frame_has_shown_it() {
+        let script = script();
+        let check = script
+            .split_once("const check = (touched) => {")
+            .and_then(|(_, rest)| rest.split_once("\n  };"))
+            .map_or("", |(body, _)| body);
+        let made = check.find("const slide = cur.el.animate(");
+        let held = check.find("slide.pause();");
+        let run = check.find(
+            "requestAnimationFrame(() => requestAnimationFrame(() => {\n      for (const slide of slides) slide.play();",
+        );
+        assert!(
+            made.is_some() && made < held && held < run,
+            "made, held at its start, then run two frames on: {check}"
+        );
     }
 
     /// The body of the script's `ghost`, the copy a gone thing leaves.

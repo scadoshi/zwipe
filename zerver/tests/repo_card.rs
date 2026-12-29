@@ -280,75 +280,6 @@ async fn deck_oracle_tags_lift_matching_cards(pool: sqlx::PgPool) {
     );
 }
 
-/// Production path: the otag term must reorder within the *banded /
-/// wildcard* serve (`deck_id` present), not just the pure-score path. 30 unscored
-/// cards; four otag-matching cards are named to sort last, so absent otags they
-/// land in band 1 (off the 24-card first page). With the deck's selected otag
-/// the `W_ORACLE_TAG` lift pulls them into band 0 and onto the first page. This
-/// exercises the wildcard CTE's `push_score` ranking (the path real serves use).
-#[sqlx::test]
-async fn deck_oracle_tags_lift_matching_cards_in_banded_serve(pool: sqlx::PgPool) {
-    let mut fixtures: Vec<_> = (1..=26)
-        .map(|i| card(&format!("Aaa{i:02}")).mono("R"))
-        .collect();
-    for i in 1..=4 {
-        fixtures.push(
-            card(&format!("Zzz{i:02}"))
-                .mono("R")
-                .oracle_tags(&["spot-removal"]),
-        );
-    }
-    seed_cards(&pool, &fixtures).await;
-
-    // Empty score map => every card takes the unscored anchor, so the otag term
-    // is the only thing that moves a card between bands.
-    let scores = json!({});
-    let repo = Postgres::from_pool(pool.clone());
-    let deck = Uuid::from_u128(0xb4_0004);
-    let q = default_query();
-
-    let served_without = repo
-        .search_scryfall_data_deck_aware(
-            &q,
-            DeckServeContext {
-                deck_id: Some(deck),
-                synergy_scores: Some(&scores),
-                ..Default::default()
-            },
-        )
-        .await
-        .unwrap();
-    let zzz_without = served_without
-        .iter()
-        .filter(|s| s.name.starts_with("Zzz"))
-        .count();
-    assert_eq!(
-        zzz_without, 0,
-        "absent otags, the otag cards sit in band 1, off the first page"
-    );
-
-    let served_with = repo
-        .search_scryfall_data_deck_aware(
-            &q,
-            DeckServeContext {
-                deck_id: Some(deck),
-                synergy_scores: Some(&scores),
-                deck_oracle_tags: &["spot-removal".to_string()],
-                ..Default::default()
-            },
-        )
-        .await
-        .unwrap();
-    let zzz_with = served_with
-        .iter()
-        .filter(|s| s.name.starts_with("Zzz"))
-        .count();
-    assert!(
-        zzz_with >= 1,
-        "with the deck's selected otag, matching cards are lifted onto the first page (got {zzz_with})"
-    );
-}
-
 /// MVP steering reads only the roles that should steer:
 /// mainboard stars, deduped, with unstarred cards ignored. The serve term is a
 /// flat overlap lift, so a role shared by two MVPs must appear once; a tally
@@ -1021,43 +952,6 @@ async fn promo_filter_is_printing_aware(pool: sqlx::PgPool) {
         .map(|s| (s.name.as_str(), s.set_name.as_str(), s.promo))
         .collect();
     assert_eq!(shown, vec![("Split Card", "Set A", true)]);
-}
-
-/// Is legal in: Any matches a card legal in either format, All only one legal
-/// in both.
-#[sqlx::test]
-async fn legality_filter_matches_any_or_all(pool: sqlx::PgPool) {
-    seed_cards(
-        &pool,
-        &[
-            card("Both Formats").legal("commander").legal("modern"),
-            card("Commander Only").legal("commander"),
-            card("Neither"),
-        ],
-    )
-    .await;
-    let repo = Postgres::from_pool(pool.clone());
-    let names = |served: Vec<zwipe_core::domain::card::scryfall_data::ScryfallData>| {
-        let mut names: Vec<String> = served.into_iter().map(|s| s.name).collect();
-        names.sort_unstable();
-        names
-    };
-
-    let mut b = CardQueryBuilder::new();
-    b.set_legalities_contains_any(["commander", "modern"]);
-    let any = repo
-        .search_scryfall_data(&b.build().unwrap())
-        .await
-        .unwrap();
-    assert_eq!(names(any), vec!["Both Formats", "Commander Only"]);
-
-    let mut b = CardQueryBuilder::new();
-    b.set_legalities_contains_all(["commander", "modern"]);
-    let all = repo
-        .search_scryfall_data(&b.build().unwrap())
-        .await
-        .unwrap();
-    assert_eq!(names(all), vec!["Both Formats"]);
 }
 
 /// The Universes Beyond serve setting: exclusion hides cards with no

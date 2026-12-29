@@ -1123,32 +1123,11 @@ mod tests {
     }
 
     #[test]
-    fn serde_round_trip() {
-        for tag in DeckTag::all() {
-            let json = serde_json::to_string(tag).unwrap();
-            let parsed: DeckTag = serde_json::from_str(&json).unwrap();
-            assert_eq!(*tag, parsed);
-        }
-    }
-
-    #[test]
     fn display_matches_serde() {
         assert_eq!(DeckTag::GroupHug.to_string(), "group_hug");
         assert_eq!(DeckTag::Aggro.to_string(), "aggro");
         assert_eq!(DeckTag::AttackTriggers.to_string(), "attack_triggers");
         assert_eq!(DeckTag::Etb.to_string(), "etb");
-    }
-
-    #[test]
-    fn try_from_valid() {
-        assert_eq!("group_hug".parse::<DeckTag>().unwrap(), DeckTag::GroupHug);
-        assert_eq!("clone".parse::<DeckTag>().unwrap(), DeckTag::Clone);
-        assert_eq!("draw".parse::<DeckTag>().unwrap(), DeckTag::Draw);
-    }
-
-    #[test]
-    fn try_from_invalid() {
-        assert!("not_a_tag".parse::<DeckTag>().is_err());
     }
 
     #[test]

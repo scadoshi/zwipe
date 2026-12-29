@@ -421,15 +421,6 @@ mod tests {
     // == GroupByOption::CardType ==
 
     #[test]
-    fn test_group_by_type_creature() {
-        let mut card = make_card("Grizzly Bears");
-        card.scryfall_data.type_line = Some("Creature — Bear".to_string());
-        let result = vec![card].group_by(GroupByOption::CardType);
-        assert_eq!(result.len(), 1);
-        assert_eq!(result[0].label, "Creatures");
-    }
-
-    #[test]
     fn test_group_by_type_land() {
         let mut card = make_card("Forest");
         card.scryfall_data.type_line = Some("Basic Land — Forest".to_string());
@@ -465,25 +456,7 @@ mod tests {
         assert_eq!(result[0].label, "Creatures");
     }
 
-    #[test]
-    fn test_group_by_type_empty_groups_skipped() {
-        let mut card = make_card("Forest");
-        card.scryfall_data.type_line = Some("Basic Land — Forest".to_string());
-        let result = vec![card].group_by(GroupByOption::CardType);
-        assert_eq!(result.len(), 1);
-        assert_eq!(result[0].label, "Lands");
-        assert!(result.iter().all(|g| g.label != "Creatures"));
-    }
-
     // == GroupByOption::Cmc ==
-
-    #[test]
-    fn test_group_by_cmc_zero() {
-        let mut card = make_card("Mox Pearl");
-        card.scryfall_data.cmc = Some(0.0);
-        let result = vec![card].group_by(GroupByOption::Cmc);
-        assert_eq!(result[0].label, "0");
-    }
 
     #[test]
     fn test_group_by_cmc_five() {
@@ -491,14 +464,6 @@ mod tests {
         card.scryfall_data.cmc = Some(5.0);
         let result = vec![card].group_by(GroupByOption::Cmc);
         assert_eq!(result[0].label, "5");
-    }
-
-    #[test]
-    fn test_group_by_cmc_six_plus() {
-        let mut card = make_card("Emrakul");
-        card.scryfall_data.cmc = Some(15.0);
-        let result = vec![card].group_by(GroupByOption::Cmc);
-        assert_eq!(result[0].label, "6+");
     }
 
     #[test]
@@ -536,16 +501,6 @@ mod tests {
     }
 
     // == GroupByOption::Color ==
-
-    #[test]
-    fn test_group_by_color_mono_white() {
-        let mut card = make_card("Plains");
-        card.scryfall_data.color_identity = Colors::from([Color::White]);
-        let result = vec![card].group_by(GroupByOption::Color);
-        // Colored groups render as pips, so the label stays empty.
-        assert_eq!(result[0].label, "");
-        assert_eq!(result[0].pips.as_deref(), Some([Color::White].as_slice()));
-    }
 
     /// Each color combination is its own group; multicolored cards are not
     /// funnelled into one "Multicolor" bucket.

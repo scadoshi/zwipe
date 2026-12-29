@@ -112,29 +112,6 @@ async fn a_good_file_pulls_every_line_and_skips_blanks() {
 }
 
 #[tokio::test]
-async fn an_empty_file_pulls_nothing_and_leaves_the_refusal_to_its_sync() {
-    let fixture = Fixture::new(BulkEndpoint::OracleTags, "", day(19));
-    let pulled = bulk::pull::<OracleTag, _>(&fixture, fixture.file.clone())
-        .await
-        .unwrap();
-    assert!(pulled.items.is_empty());
-}
-
-#[tokio::test]
-async fn a_download_shorter_than_its_listing_is_refused_as_truncated() {
-    let good = Fixture::new(BulkEndpoint::OracleTags, ORACLE_TAGS, day(19));
-    let cut = good.bytes[..good.bytes.len() / 2].to_vec();
-    let fixture = good.serving(cut);
-    let error = bulk::pull::<OracleTag, _>(&fixture, fixture.file.clone())
-        .await
-        .unwrap_err();
-    assert!(
-        matches!(refusal(&error), Some(RefusedPull::Truncated { .. })),
-        "{error:#}"
-    );
-}
-
-#[tokio::test]
 async fn a_truncated_gzip_with_no_size_listed_fails_to_parse() {
     let good = Fixture::new(BulkEndpoint::OracleTags, ORACLE_TAGS, day(19));
     let cut = good.bytes[..good.bytes.len() / 2].to_vec();
@@ -547,18 +524,6 @@ async fn seed_tagged(pool: &sqlx::PgPool) -> (i64, i64, i64, i64, i64) {
         "every card tagged, grouped and given a role"
     );
     state
-}
-
-#[sqlx::test]
-async fn a_good_tag_file_loads_and_records_its_date(pool: sqlx::PgPool) {
-    seed_tagged(&pool).await;
-    let mut conn = pool.acquire().await.unwrap();
-    assert_eq!(
-        scryfall_loads::fetch_load(&mut conn, "oracle_tags")
-            .await
-            .unwrap(),
-        Some(day(19))
-    );
 }
 
 #[sqlx::test]

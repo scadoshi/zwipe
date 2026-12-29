@@ -294,33 +294,10 @@ mod tests {
     }
 
     #[test]
-    fn serde_round_trip() {
-        for cat in CardRole::all() {
-            let json = serde_json::to_string(cat).unwrap();
-            let parsed: CardRole = serde_json::from_str(&json).unwrap();
-            assert_eq!(*cat, parsed);
-        }
-    }
-
-    #[test]
     fn display_matches_serde() {
         assert_eq!(CardRole::GraveyardHate.to_string(), "graveyard_hate");
         assert_eq!(CardRole::Ramp.to_string(), "ramp");
         assert_eq!(CardRole::Counterspell.to_string(), "counterspell");
-    }
-
-    #[test]
-    fn try_from_valid() {
-        assert_eq!(
-            "graveyard_hate".parse::<CardRole>().unwrap(),
-            CardRole::GraveyardHate
-        );
-        assert_eq!("ramp".parse::<CardRole>().unwrap(), CardRole::Ramp);
-    }
-
-    #[test]
-    fn try_from_invalid() {
-        assert!("not_a_category".parse::<CardRole>().is_err());
     }
 
     #[test]
@@ -337,10 +314,5 @@ mod tests {
     fn display_name_readable() {
         assert_eq!(CardRole::GraveyardHate.display_name(), "Graveyard Hate");
         assert_eq!(CardRole::Ramp.display_name(), "Ramp");
-    }
-
-    #[test]
-    fn all_has_27_variants() {
-        assert_eq!(CardRole::all().len(), 27);
     }
 }

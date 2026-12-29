@@ -4,7 +4,7 @@
 //! as it appears and runs the same waves back to blank as it leaves.
 //!
 //! [`OpeningState`] is the whole sequence as a pure machine; [`Opening`] is
-//! the provider and the layer that runs it. The layer is a ball of cards in
+//! the layer that runs it. The layer is a ball of cards in
 //! CSS 3D (the rules are in `magic.css`), seen from inside, dimmed behind the
 //! page color: rows of art tiles on the ball's lines of latitude, each tile
 //! flat on the ball and cut to its own cell, so none reaches a neighbor. Nothing shows before it is loaded: the cards stay hidden until
@@ -258,16 +258,6 @@ impl OpeningState {
     }
 }
 
-/// The sequence for the host's screens to read.
-#[derive(Debug, Clone, Copy)]
-pub struct OpeningContext(pub Signal<OpeningState>);
-
-/// The sequence the nearest [`Opening`] runs; `None` outside one.
-#[must_use]
-pub fn use_opening() -> Option<OpeningState> {
-    try_use_context::<OpeningContext>().map(|context| (context.0)())
-}
-
 /// One card of the sphere.
 #[derive(Debug, Clone, PartialEq)]
 struct Spot {
@@ -423,7 +413,7 @@ fn spots(view: (f32, f32)) -> Vec<Spot> {
     all
 }
 
-/// The provider and the layer: runs the sequence, draws the logo and the sphere, and wraps
+/// The layer: runs the sequence, draws the logo and the sphere, and wraps
 /// `children`, the page, in an element that says what shows through `data-header` ("hold" or
 /// "show") for the host's rules. Mount it above the screens that keep the sphere from one to the
 /// next.
@@ -436,7 +426,6 @@ pub fn Opening(children: Element) -> Element {
     let mut spare = use_signal(|| false);
     let mut loaded = use_signal(|| 0usize);
     let mut failed = use_signal(|| false);
-    use_context_provider(|| OpeningContext(state));
     use_future(move || async move {
         let mut probe = document::eval(&format!(
             "let seen = false;\
@@ -663,13 +652,6 @@ mod tests {
         );
         assert_eq!(state.phase(), Phase::Settled);
         assert!(state.header_shown() && state.cards_shown());
-    }
-
-    #[test]
-    fn a_failed_image_never_loads_so_only_the_cap_moves_the_page() {
-        let state = run(OpeningState::start(false), &[Input::Landed, Input::Cap]);
-        assert_eq!(state.phase(), Phase::Capped);
-        assert!(!state.cards_shown());
     }
 
     #[test]

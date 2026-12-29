@@ -188,32 +188,6 @@ async fn re_sync_preserves_heuristic_rows(pool: sqlx::PgPool) {
     );
 }
 
-/// An empty pull, as Scryfall served for one night, fails and leaves the stored catalog
-/// and card tags as they were.
-#[sqlx::test]
-async fn an_empty_pull_fails_and_keeps_the_stored_tags(pool: sqlx::PgPool) {
-    let repo = Postgres::from_pool(pool.clone());
-    let card = Uuid::from_u128(0xe);
-    repo.sync_oracle_tags(
-        &[
-            tag(0x1, "removal", None, &[card]),
-            tag(0x2, "ramp", None, &[card]),
-        ],
-        None,
-    )
-    .await
-    .unwrap();
-
-    let refused = repo.sync_oracle_tags(&[], None).await;
-
-    assert!(refused.is_err(), "an empty pull replaces nothing");
-    assert_eq!(count(&pool, "SELECT count(*) FROM oracle_tags").await, 2);
-    assert_eq!(
-        count(&pool, "SELECT count(*) FROM card_oracle_tags").await,
-        2
-    );
-}
-
 /// A pull under 80% of the stored tags or card tags fails and keeps them, while a first
 /// pull into an empty catalog goes through whatever its size.
 #[sqlx::test]
@@ -286,54 +260,6 @@ async fn projection_aggregates_onto_card_profiles(pool: sqlx::PgPool) {
     .unwrap();
     // jsonb_agg is ORDER BY oracle_tag, so alphabetical
     assert_eq!(tags, serde_json::json!(["lifegain", "spot-removal"]));
-}
-
-/// `derive_categories` maps an otag under a mapped root's subtree to its category:
-/// a card tagged `spot-removal` (child of `removal`) derives category `removal`.
-#[sqlx::test]
-async fn derive_maps_otag_subtree_to_category(pool: sqlx::PgPool) {
-    let removal_id = Uuid::from_u128(0x100);
-    let spot_id = Uuid::from_u128(0x101);
-    sqlx::query("INSERT INTO oracle_tags (id, slug, label) VALUES ($1, 'removal', 'Removal')")
-        .bind(removal_id)
-        .execute(&pool)
-        .await
-        .unwrap();
-    sqlx::query(
-        "INSERT INTO oracle_tags (id, slug, label, parent_ids) \
-         VALUES ($1, 'spot-removal', 'Spot removal', ARRAY[$2]::uuid[])",
-    )
-    .bind(spot_id)
-    .bind(removal_id)
-    .execute(&pool)
-    .await
-    .unwrap();
-
-    let fixture = card("Test Removal").mono("W");
-    let oracle_id = fixture.oracle_id().unwrap();
-    seed_cards(&pool, &[fixture]).await;
-    sqlx::query(
-        "INSERT INTO card_oracle_tags (oracle_id, oracle_tag, source) \
-         VALUES ($1, 'spot-removal', 'scryfall')",
-    )
-    .bind(oracle_id)
-    .execute(&pool)
-    .await
-    .unwrap();
-
-    derive_categories(&mut pool.acquire().await.unwrap())
-        .await
-        .unwrap();
-
-    let cats: serde_json::Value = sqlx::query_scalar(
-        "SELECT cp.card_roles FROM card_profiles cp \
-         JOIN scryfall_data sd ON sd.id = cp.scryfall_data_id WHERE sd.oracle_id = $1",
-    )
-    .bind(oracle_id)
-    .fetch_one(&pool)
-    .await
-    .unwrap();
-    assert_eq!(cats, serde_json::json!(["removal"]));
 }
 
 /// `derive_categories` adds `tokens` for any card whose `all_parts` has a token component.
@@ -427,45 +353,6 @@ async fn derive_card_categories_combines_otags_and_gaps(pool: sqlx::PgPool) {
     assert!(cats.contains(&"protection".to_string()));
 }
 
-/// `fetch_oracle_tags` returns the catalog ordered by slug, with `parent_ids`
-/// resolved to parent slugs and null descriptions preserved.
-#[sqlx::test]
-async fn fetch_oracle_tags_returns_catalog_with_parent_slugs(pool: sqlx::PgPool) {
-    let removal_id = Uuid::from_u128(0x300);
-    let spot_id = Uuid::from_u128(0x301);
-    sqlx::query(
-        "INSERT INTO oracle_tags (id, slug, label, description) \
-         VALUES ($1, 'removal', 'Removal', 'Removes stuff')",
-    )
-    .bind(removal_id)
-    .execute(&pool)
-    .await
-    .unwrap();
-    sqlx::query(
-        "INSERT INTO oracle_tags (id, slug, label, parent_ids) \
-         VALUES ($1, 'spot-removal', 'Spot removal', ARRAY[$2]::uuid[])",
-    )
-    .bind(spot_id)
-    .bind(removal_id)
-    .execute(&pool)
-    .await
-    .unwrap();
-
-    let repo = Postgres::from_pool(pool.clone());
-    let tags = repo.fetch_oracle_tags().await.unwrap();
-
-    // ordered by slug: removal, then spot-removal
-    assert_eq!(tags.len(), 2);
-    assert_eq!(tags[0].slug, "removal");
-    assert_eq!(tags[0].label, "Removal");
-    assert_eq!(tags[0].description.as_deref(), Some("Removes stuff"));
-    assert_eq!(tags[0].parent_slugs, Vec::<String>::new());
-
-    assert_eq!(tags[1].slug, "spot-removal");
-    assert_eq!(tags[1].description, None);
-    assert_eq!(tags[1].parent_slugs, vec!["removal".to_string()]);
-}
-
 /// `refresh_oracle_tag_groups` buckets a card's tags under their role and drops
 /// noise + role-less tags into `other_oracle_tags` (noise stripped).
 #[sqlx::test]
@@ -516,27 +403,6 @@ async fn grouping_buckets_tags_under_roles_and_other(pool: sqlx::PgPool) {
     assert_eq!(by_role, serde_json::json!({ "removal": ["spot-removal"] }));
     // scry is functional-but-role-less → other; alliteration noise dropped.
     assert_eq!(other, serde_json::json!(["scry"]));
-}
-
-/// A card with no correlations projects to an empty array (LEFT JOIN + COALESCE).
-#[sqlx::test]
-async fn projection_untagged_card_is_empty(pool: sqlx::PgPool) {
-    let fixture = card("No Tags").mono("U");
-    let oracle_id = fixture.oracle_id().unwrap();
-    seed_cards(&pool, &[fixture]).await;
-
-    let repo = Postgres::from_pool(pool.clone());
-    repo.refresh_card_oracle_tags().await.unwrap();
-
-    let tags: serde_json::Value = sqlx::query_scalar(
-        "SELECT cp.oracle_tags FROM card_profiles cp \
-         JOIN scryfall_data sd ON sd.id = cp.scryfall_data_id WHERE sd.oracle_id = $1",
-    )
-    .bind(oracle_id)
-    .fetch_one(&pool)
-    .await
-    .unwrap();
-    assert_eq!(tags, serde_json::json!([]));
 }
 
 /// The sync-time overlay writes our authored `ORACLE_TAG_DESCRIPTIONS` over

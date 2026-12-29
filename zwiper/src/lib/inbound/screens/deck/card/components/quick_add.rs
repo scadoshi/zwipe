@@ -12,11 +12,12 @@ use zwipe_ui::screens::deck_cards::{self, QuickAddResults};
 
 /// Live card-name search that adds the picked card straight to the mainboard.
 ///
-/// `results` is `None` while the dropdown is closed.
+/// `results` is `None` while the dropdown is closed. `named` is the deck's card the query names in full, said over the matches.
 #[component]
 pub fn QuickAdd(
     query: String,
     results: Option<QuickAddResults>,
+    named: Option<String>,
     oninput: EventHandler<String>,
     onclear: EventHandler,
     onadd: EventHandler<Card>,
@@ -52,6 +53,9 @@ pub fn QuickAdd(
                             MatchNote { {deck_cards::already_in_deck(&name)} }
                         },
                         QuickAddResults::Found(cards) => rsx! {
+                            if let Some(name) = named {
+                                MatchNote { {deck_cards::already_in_deck(&name)} }
+                            }
                             for (i, card) in cards.iter().cloned().enumerate() {
                                 MatchButton {
                                     key: "{card.scryfall_data.id}",

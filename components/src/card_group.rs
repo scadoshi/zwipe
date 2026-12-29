@@ -5,8 +5,10 @@ use dioxus::prelude::*;
 use zwipe_core::domain::card::scryfall_data::colors::Color;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_ui::buy::{group_cards, group_price};
+use zwipe_ui::deck::type_symbol::TypeSymbol;
 use zwipe_ui::deck_cards::keys::RowInfo;
 
+use crate::type_icon::TypeIcon;
 use crate::{CartButton, CopyFinishes, GroupBuy, IdentityPips};
 
 /// The level a group's heading takes in the page's outline.
@@ -35,12 +37,13 @@ pub fn split_count(title: &str) -> (&str, Option<&str>) {
         })
 }
 
-/// A group header's words: the disclosure arrow, the `pips` for a color group, the name, then
-/// the count small and muted. The count is `count` when given, else the one `title` ends with.
+/// A group header's words: the disclosure arrow, the `pips` for a color group or the `type_icon`
+/// for a card type's, the name, then the count small and muted. The count is `count` when given, else the one `title` ends with.
 #[component]
 pub fn GroupTitle(
     title: String,
     #[props(default)] pips: Option<Vec<Color>>,
+    #[props(default)] type_icon: Option<TypeSymbol>,
     #[props(default)] count: Option<usize>,
 ) -> Element {
     let (name, counted) = split_count(&title);
@@ -51,6 +54,9 @@ pub fn GroupTitle(
         crate::FoldCaret {}
         if let Some(pips) = pips.filter(|p| !p.is_empty()) {
             IdentityPips { colors: pips }
+        }
+        if let Some(symbol) = type_icon {
+            TypeIcon { symbol }
         }
         if !name.is_empty() {
             span { class: "card-group-label", "{name}" }

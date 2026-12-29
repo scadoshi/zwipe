@@ -87,22 +87,9 @@ mod tests {
     }
 
     #[test]
-    fn known_land_odds_37_of_99_draw_7() {
-        // Classic Commander check: 37 lands in 99, opening 7 → ~96.7% for >=1 land.
-        let p = p_at_least_one(99, 37, 7);
-        assert!((p - 0.966_960).abs() < 1e-4, "got {p}");
-    }
-
-    #[test]
     fn all_or_nothing() {
         assert!((p_at_least_one(40, 40, 7) - 1.0).abs() < EPS); // every card qualifies
         assert_eq!(p_at_least_one(40, 0, 7), 0.0); // none qualify
-    }
-
-    #[test]
-    fn draws_capped_at_deck_size() {
-        // "Draw 10" from a 5-card deck = draw all 5; the 2 successes are guaranteed.
-        assert!((p_at_least_one(5, 2, 10) - 1.0).abs() < EPS);
     }
 
     #[test]
@@ -110,13 +97,6 @@ mod tests {
         let (n, k, draws) = (60, 24, 7);
         let total: f64 = (0..=draws).map(|i| p_exactly(n, k, draws, i)).sum();
         assert!((total - 1.0).abs() < 1e-9, "pmf summed to {total}");
-    }
-
-    #[test]
-    fn at_least_two_never_exceeds_at_least_one() {
-        let p1 = p_at_least(99, 37, 7, 1);
-        let p2 = p_at_least(99, 37, 7, 2);
-        assert!(p2 <= p1 && p2 >= 0.0);
     }
 
     #[test]

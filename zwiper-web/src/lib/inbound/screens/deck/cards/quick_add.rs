@@ -4,7 +4,8 @@
 //! A search waits for a pause in typing and two characters, offers five
 //! names, and surfaces skipped and removed cards too, since a typed name is
 //! deliberate. The results sit under the box, pushing the rows below down.
-//! ↑ and ↓ move through them and Enter adds the highlighted one; a pick
+//! ↑ and ↓ move through them and Enter adds the highlighted one, the first
+//! unless the deck already has the card typed; a pick
 //! clears the box, which closes them, and a refused add opens them again. Esc closes them and leaves the box, so the page's keys
 //! answer again. `q` focuses the box; `/` opens the filter at its name.
 
@@ -65,7 +66,8 @@ pub(crate) fn QuickAdd(
     let mut results: Signal<Vec<Card>> = use_signal(Vec::new);
     let mut searching = use_signal(|| false);
     let mut show = use_signal(|| false);
-    let mut highlight = use_signal(|| 0usize);
+    // The match the arrow keys reached, `None` before they move.
+    let mut highlight = use_signal(|| None::<usize>);
     let mut searches = use_signal(Generation::default);
     // What the last pick closed, until its add lands or the box is typed in.
     let mut closed: Signal<Option<ClosedSearch>> = use_signal(|| None);
@@ -75,7 +77,7 @@ pub(crate) fn QuickAdd(
     use_effect(move || {
         let q = query();
         let ticket = searches.write().next_ticket();
-        highlight.set(0);
+        highlight.set(None);
         if reopened.replace(false) {
             return;
         }
@@ -182,6 +184,8 @@ pub(crate) fn QuickAdd(
             };
             let card_name = card.scryfall_data.name.clone();
             if mounted.get() {
+                // The add lands well after its press, so it starts the settle itself.
+                components::settle::watch();
                 entries.write().push(DeckEntry { card, deck_card });
                 on_added.call(());
             }
@@ -200,7 +204,12 @@ pub(crate) fn QuickAdd(
     };
 
     let shown = results();
-    let lit = highlight().min(shown.len().saturating_sub(1));
+    let last = shown.len().saturating_sub(1);
+    let named = deck_cards::named_in_deck(&query(), &entries.read()).map(ToOwned::to_owned);
+    // The first match is lit from the start, unless the search names a card the deck has: the matches are then other cards, and Enter picks one only once the arrow keys have.
+    let lit = highlight()
+        .or_else(|| named.is_none().then_some(0))
+        .map(|i| i.min(last));
     let keyed = shown.clone();
     rsx! {
         div { class: "quick-add",
@@ -229,14 +238,14 @@ pub(crate) fn QuickAdd(
                     on_key: move |e: KeyboardEvent| match e.key() {
                         Key::ArrowDown => {
                             e.prevent_default();
-                            highlight.set(lit.saturating_add(1).min(keyed.len().saturating_sub(1)));
+                            highlight.set(Some(lit.map_or(0, |i| i.saturating_add(1)).min(last)));
                         }
                         Key::ArrowUp => {
                             e.prevent_default();
-                            highlight.set(lit.saturating_sub(1));
+                            highlight.set(Some(lit.map_or(0, |i| i.saturating_sub(1))));
                         }
                         Key::Enter => {
-                            if let Some(card) = keyed.get(lit).cloned()
+                            if let Some(card) = lit.and_then(|i| keyed.get(i)).cloned()
                                 && !searching()
                             {
                                 e.prevent_default();
@@ -267,11 +276,14 @@ pub(crate) fn QuickAdd(
                             },
                         }
                     } else {
+                        if let Some(name) = named {
+                            MatchNote { {deck_cards::already_in_deck(&name)} }
+                        }
                         for (i, card) in shown.into_iter().enumerate() {
                             MatchButton {
                                 key: "{card.scryfall_data.id}",
                                 label: card.scryfall_data.name.clone(),
-                                lit: i == lit,
+                                lit: Some(i) == lit,
                                 index: i,
                                 on_pick: move |()| add(card.clone()),
                             }
@@ -280,5 +292,20 @@ pub(crate) fn QuickAdd(
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    /// The card lands well after its press, so the add starts the watch, before the row comes in.
+    #[test]
+    fn an_added_card_starts_the_settle_before_its_row_comes_in() {
+        let (before, _) = include_str!("quick_add.rs")
+            .split_once("entries.write().push(DeckEntry { card, deck_card });")
+            .expect("the add");
+        assert!(
+            before.trim_end().ends_with("components::settle::watch();"),
+            "{before}"
+        );
     }
 }

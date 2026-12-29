@@ -217,16 +217,16 @@ pub fn tokens_title(count: usize) -> String {
     format!("Tokens ({count})")
 }
 
-/// The maybeboard section's header, counting rows.
+/// The maybeboard section's header, counting copies.
 #[must_use]
-pub fn maybeboard_title(count: usize) -> String {
-    format!("Maybeboard ({count})")
+pub fn maybeboard_title(copies: i32) -> String {
+    format!("Maybeboard ({copies})")
 }
 
-/// The sideboard section's header, counting rows.
+/// The sideboard section's header, counting copies.
 #[must_use]
-pub fn sideboard_title(count: usize) -> String {
-    format!("Sideboard ({count})")
+pub fn sideboard_title(copies: i32) -> String {
+    format!("Sideboard ({copies})")
 }
 
 /// One stack of the Stacks view: a section of the List with its rows as the stack's cards.
@@ -282,6 +282,16 @@ pub fn in_deck<'a>(query: &str, entries: &'a [DeckEntry]) -> Option<&'a str> {
         .find(|name| name.to_lowercase() == wanted)
         .or_else(|| names().find(|name| name.to_lowercase().starts_with(&wanted)))
         .or_else(|| names().find(|name| name.to_lowercase().contains(&wanted)))
+}
+
+/// The deck's card a Quick add search for `query` names in full, in any case. The server leaves the deck's own cards out of the search, so its matches are other cards whose names hold this one ("Mountain Valley" for "Mountain"): the pane says the deck has the named card, and Enter picks none of the others.
+#[must_use]
+pub fn named_in_deck<'a>(query: &str, entries: &'a [DeckEntry]) -> Option<&'a str> {
+    let wanted = query.trim().to_lowercase();
+    entries
+        .iter()
+        .map(|e| e.card.scryfall_data.name.as_str())
+        .find(|name| name.to_lowercase() == wanted)
 }
 
 /// The command zone slots a profile names, each with its card's printing: commander, signature spell, partner, background.
@@ -2567,8 +2577,8 @@ impl State {
         .map(|(board, key, entries)| StackGroup {
             key: key.to_owned(),
             title: match board {
-                Board::Sideboard => sideboard_title(entries.len()),
-                Board::Deck | Board::Maybeboard => maybeboard_title(entries.len()),
+                Board::Sideboard => sideboard_title(copies::of_entries(entries)),
+                Board::Deck | Board::Maybeboard => maybeboard_title(copies::of_entries(entries)),
             },
             pips: None,
             rows: entries
@@ -2740,6 +2750,12 @@ impl State {
         } else {
             QuickAddResults::Found(self.quick.results.clone())
         })
+    }
+
+    /// The deck's card the Quick add query names in full, said over the matches. See [`named_in_deck`].
+    #[must_use]
+    pub fn quick_add_named(&self) -> Option<&str> {
+        named_in_deck(&self.quick.query, &self.entries)
     }
 
     /// The deck's entries, as the screen holds them.

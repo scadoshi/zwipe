@@ -3,6 +3,7 @@
 
 use dioxus::prelude::*;
 
+use crate::type_icon::TypeIconGhost;
 use crate::{CardRowGhost, GhostText, HeadingLevel};
 
 /// Budget's rows while it loads, each its label's and value's widths in ch.
@@ -10,7 +11,7 @@ const BUDGET_ROWS: [(u16, u16); 2] = [(11, 9), (18, 6)];
 
 /// A [`crate::DeckFold`] while it loads: the arrow, a title `chars` wide and at the head's end
 /// `accessory`, else a `?` when `hint`, over the body, shut when `folded`. `class` joins the
-/// panel's own classes and `level` picks the head's, as a fold's. It does nothing. A ghost's title
+/// panel's own classes, `type_icon` leaves an icon's room before the title and `level` picks the head's, as a fold's. It does nothing. A ghost's title
 /// has no words yet, so it is no heading.
 #[component]
 pub fn DeckFoldGhost(
@@ -20,6 +21,7 @@ pub fn DeckFoldGhost(
     #[props(default)] folded: bool,
     #[props(default)] accessory: Option<Element>,
     #[props(default)] level: HeadingLevel,
+    #[props(default)] type_icon: bool,
     children: Element,
 ) -> Element {
     let shape = if folded {
@@ -38,6 +40,9 @@ pub fn DeckFoldGhost(
                 div { class: "group-heading",
                     span { class: "deck-fold-toggle",
                         crate::FoldCaret { class: "ghost-box" }
+                        if type_icon {
+                            TypeIconGhost {}
+                        }
                         span { class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
                         // Holds the title's text line.
                         span { "\u{200b}" }
@@ -103,12 +108,13 @@ pub(crate) fn BudgetGhost(folded: bool) -> Element {
 const BAND_ROWS: [usize; 2] = [1, 5];
 
 /// A deck's card groups while they load, as the loaded bands are: each a fold's head over its
-/// card rows' ghosts.
+/// card rows' ghosts, with a type icon's room before every name but the Commander's while the deck
+/// is grouped `by_type`.
 #[component]
-pub fn DeckBandsGhost() -> Element {
+pub fn DeckBandsGhost(#[props(default)] by_type: bool) -> Element {
     rsx! {
         for (i, rows) in BAND_ROWS.into_iter().enumerate() {
-            DeckFoldGhost { key: "{i}", chars: 12, hint: false,
+            DeckFoldGhost { key: "{i}", chars: 12, hint: false, type_icon: by_type && i > 0,
                 div { class: "deck-band-rows",
                     for r in 0..rows {
                         CardRowGhost { key: "{r}" }

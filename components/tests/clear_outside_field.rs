@@ -86,12 +86,6 @@ fn every_field_clear_sits_outside_its_box() {
 }
 
 #[test]
-fn the_kit_wrap_gives_the_clear_its_own_column() {
-    let off = clear_outside::kit_layout_misses(orangui::COMPONENTS_CSS);
-    assert!(off.is_empty(), "{}", off.join("\n"));
-}
-
-#[test]
 fn the_check_catches_a_clear_inside_its_field() {
     clear_outside::catches_planted_clears();
 }

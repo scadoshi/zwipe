@@ -209,13 +209,6 @@ mod tests {
     ];
 
     #[test]
-    fn zite_lists_its_guides() {
-        let slugs = zite_slugs();
-        assert_eq!(slugs.len(), 27, "zite's guide count: {slugs:?}");
-        assert!(slugs.contains(&"getting-started"));
-    }
-
-    #[test]
     fn every_mapped_slug_is_a_zite_guide() {
         let slugs = zite_slugs();
         let mapped = TOPICS

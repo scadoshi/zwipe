@@ -63,10 +63,15 @@ pub fn screen_name() -> &'static str {
 }
 
 /// The shared usage buffer, in a `Copy` handle closures and spawned tasks
-/// capture freely.
+/// capture freely. The root owns the handle, one for the whole app, so a write
+/// that fails after its screen has gone can still report it.
 pub fn use_usage() -> Signal<SharedUsageBuffer> {
     let buffer: SharedUsageBuffer = use_context();
-    use_signal(move || buffer)
+    use_hook(move || {
+        try_consume_context::<Signal<SharedUsageBuffer>>().unwrap_or_else(|| {
+            dioxus::core::provide_root_context(Signal::new_in_scope(buffer, ScopeId::ROOT))
+        })
+    })
 }
 
 /// The report a failed request makes.
@@ -111,7 +116,7 @@ pub async fn flush_once(
 /// The session a leaving page can send under as it stands: signed in, with an access token that
 /// still holds at `now`, since a refresh would outlast the page.
 #[cfg(any(target_arch = "wasm32", test))]
-fn usable(session: Option<Session>, now: DateTime<Utc>) -> Option<Session> {
+pub(crate) fn usable(session: Option<Session>, now: DateTime<Utc>) -> Option<Session> {
     session.filter(|s| {
         session::freshness(s, now) != Freshness::Expired && s.access_token.expires_at > now
     })
@@ -261,6 +266,44 @@ pub fn install_panic_hook() {
 mod tests {
     use super::*;
     use crate::test_fixtures;
+
+    /// A refusal that lands after its screen has gone, as when Decks is pressed right after One
+    /// more, still has a buffer to report to; every screen shares the one handle.
+    #[test]
+    fn the_usage_handle_outlives_the_screen_that_took_it() {
+        type Held = std::rc::Rc<std::cell::RefCell<Vec<Signal<SharedUsageBuffer>>>>;
+        #[component]
+        fn ScreenStandIn() -> Element {
+            let usage = use_usage();
+            let held: Held = use_context();
+            use_hook(|| held.borrow_mut().push(usage));
+            rsx! {}
+        }
+        #[component]
+        fn Page() -> Element {
+            let visit = dioxus::core::generation();
+            rsx! {
+                if visit != 1 {
+                    ScreenStandIn {}
+                }
+            }
+        }
+        let held = Held::default();
+        let mut dom = VirtualDom::new(Page)
+            .with_root_context(std::rc::Rc::clone(&held))
+            .with_root_context(SharedUsageBuffer::new(ClientPlatform::Web, APP_VERSION));
+        dom.rebuild_in_place();
+        for _ in 0..2 {
+            dom.mark_dirty(ScopeId::APP);
+            dom.render_immediate(&mut dioxus::core::NoOpMutations);
+            dom.in_runtime(|| {
+                assert!(held.borrow()[0].try_peek().is_ok(), "the first visit's");
+            });
+        }
+        let handles = held.borrow();
+        assert_eq!(handles.len(), 2, "two visits");
+        assert!(handles[0] == handles[1], "one handle for the app");
+    }
 
     #[test]
     fn every_failure_keeps_its_kind() {

@@ -67,18 +67,6 @@ pub fn artist(card: &ScryfallData) -> Option<&str> {
     card.artist.as_deref().filter(|artist| !artist.is_empty())
 }
 
-/// The set line: `Set: ` and the set's name.
-#[must_use]
-pub fn set_line(card: &ScryfallData) -> String {
-    format!("Set: {}", card.set_name)
-}
-
-/// The release line: `Released: ` and the printing's release date as `YYYY-MM-DD`.
-#[must_use]
-pub fn released_line(card: &ScryfallData) -> String {
-    format!("Released: {}", card.released_at)
-}
-
 /// The artist line: `Artist: ` and the card's top-level artist. `None` when the artist is missing or empty.
 ///
 /// Only the top-level artist shows, as in the app, even when a multi-faced card's faces name different artists.
@@ -89,7 +77,6 @@ pub fn artist_line(card: &ScryfallData) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use chrono::NaiveDate;
     use zwipe_core::domain::card::scryfall_data::card_faces::{CardFace, CardFaces};
 
     use super::*;
@@ -199,15 +186,6 @@ mod tests {
                 "price {price:?}"
             );
         }
-    }
-
-    #[test]
-    fn set_and_release_lines_read_as_the_app_shows_them() {
-        let mut data = card("Bolt").scryfall_data;
-        data.set_name = "Magic 2015".to_owned();
-        data.released_at = NaiveDate::from_ymd_opt(2014, 7, 8).unwrap();
-        assert_eq!(set_line(&data), "Set: Magic 2015");
-        assert_eq!(released_line(&data), "Released: 2014-07-08");
     }
 
     #[test]

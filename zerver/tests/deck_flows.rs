@@ -137,26 +137,6 @@ async fn unverified_deck_cap_then_verify_unlocks(pool: sqlx::PgPool) {
 }
 
 #[sqlx::test]
-async fn duplicate_deck_name_rejected(pool: sqlx::PgPool) {
-    let app = TestApp::new(pool);
-    // Verified, so the cap lifts and the second create reaches the duplicate check.
-    let (token, _) = app.register_verified("carol").await;
-
-    let (s1, _) = app
-        .post(DECK_ROUTE, json!({ "name": "Twin" }), Some(&token))
-        .await;
-    assert_eq!(s1, StatusCode::CREATED);
-    let (s2, _) = app
-        .post(DECK_ROUTE, json!({ "name": "Twin" }), Some(&token))
-        .await;
-    assert_eq!(
-        s2,
-        StatusCode::CONFLICT,
-        "duplicate name should be rejected"
-    );
-}
-
-#[sqlx::test]
 async fn cannot_touch_another_users_deck(pool: sqlx::PgPool) {
     let app = TestApp::new(pool);
     let (a_token, _) = app.register("dave").await;

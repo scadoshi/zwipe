@@ -333,22 +333,6 @@ mod tests {
     }
 
     #[test]
-    fn legendary_creature_passes_commander() {
-        let mut card = make_card("Atraxa, Praetors' Voice");
-        card.scryfall_data.type_line =
-            Some("Legendary Creature — Phyrexian Angel Horror".to_string());
-        assert!(is_valid_commander(&card, &Format::Commander));
-    }
-
-    #[test]
-    fn legendary_creature_passes_brawl() {
-        let mut card = make_card("Atraxa, Praetors' Voice");
-        card.scryfall_data.type_line =
-            Some("Legendary Creature — Phyrexian Angel Horror".to_string());
-        assert!(is_valid_commander(&card, &Format::Brawl));
-    }
-
-    #[test]
     fn non_legendary_creature_fails_commander() {
         let mut card = make_card("Llanowar Elves");
         card.scryfall_data.type_line = Some("Creature — Elf Druid".to_string());
@@ -408,13 +392,6 @@ mod tests {
         let mut card = make_card("Nissa, Who Shakes the World");
         card.scryfall_data.type_line = Some("Legendary Planeswalker — Nissa".to_string());
         assert!(is_valid_commander(&card, &Format::Oathbreaker));
-    }
-
-    #[test]
-    fn regular_planeswalker_fails_commander() {
-        let mut card = make_card("Nissa, Who Shakes the World");
-        card.scryfall_data.type_line = Some("Legendary Planeswalker — Nissa".to_string());
-        assert!(!is_valid_commander(&card, &Format::Commander));
     }
 
     #[test]

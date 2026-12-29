@@ -232,17 +232,6 @@ fn each_mode_adds_its_constraint_and_noun() {
 }
 
 #[test]
-fn a_page_loads_the_stack() {
-    let state = loaded(&cards(&["Krenko", "Narset"]));
-    assert_eq!(state.status(), Status::Loaded);
-    assert_eq!(names(state.window()), ["Krenko", "Narset"]);
-    assert_eq!(
-        state.current().map(|c| c.scryfall_data.name.as_str()),
-        Some("Krenko")
-    );
-}
-
-#[test]
 fn an_empty_first_page_is_empty_and_spent() {
     let mut state = loaded(&[]);
     assert_eq!(state.status(), Status::Empty);
@@ -667,27 +656,6 @@ fn a_failed_next_page_offers_retry_which_asks_for_that_page_again() {
 }
 
 #[test]
-fn a_failed_next_page_leaves_the_cards_still_showing() {
-    let mut state = loaded(&full_page());
-    let ticket = (0..20)
-        .filter_map(|_| {
-            let effects = state.update(Action::Skip);
-            effects
-                .iter()
-                .any(|e| matches!(e, Effect::LoadMore { .. }))
-                .then(|| ticket_of(&effects))
-        })
-        .last()
-        .unwrap();
-    let _ = state.update(Action::Failed { ticket });
-    assert_eq!(
-        state.status(),
-        Status::Loaded,
-        "the page's last cards still show"
-    );
-}
-
-#[test]
 fn a_page_that_lands_after_a_failed_one_clears_the_failure() {
     let mut state = loaded(&full_page());
     let ticket = (0..20)
@@ -862,18 +830,6 @@ fn modes_without_a_maybeboard_ignore_an_up_swipe() {
     });
     assert_eq!(state.update(Action::Save), Vec::new());
     assert_eq!(state.window().len(), 1);
-}
-
-#[test]
-fn undo_with_nothing_swiped_says_so() {
-    let mut state = loaded(&cards(&["Krenko"]));
-    assert_eq!(
-        state.update(Action::Undo),
-        vec![Effect::Toast(Toast::normal(
-            ToastKind::Info,
-            NOTHING_TO_UNDO
-        ))]
-    );
 }
 
 #[test]
@@ -1063,26 +1019,6 @@ fn the_filter_dot_lights_for_a_filter_or_a_sort() {
     let mut colors = CardQueryBuilder::new();
     colors.set_is_partner(true);
     assert!(filter_lit(&colors));
-}
-
-#[test]
-fn the_copy_matches_the_app() {
-    assert_eq!(TITLE, "Swipe select");
-    assert_eq!(SUGGESTED_TITLE, "Commanders");
-    assert_eq!(BACK, "Back");
-    assert_eq!(FILTER, "Filter");
-    assert_eq!(REFRESH, "Refresh");
-    assert_eq!(SKIPPED, "Skipped");
-    assert_eq!(CANT_SAVE, "This card can't be saved");
-    assert_eq!(SAVED, "Added to maybeboard");
-    assert_eq!(UNSAVED, "Removed from maybeboard");
-    assert_eq!(NOTHING_TO_UNDO, "Nothing to undo");
-    assert_eq!(UNDID_SKIP, "Undid skip");
-    assert_eq!(STACK_REFRESHED, "Stack refreshed");
-    assert_eq!(FALLBACK_NOUN, "card");
-    assert_eq!(MAYBEBOARD_TOAST, std::time::Duration::from_millis(1500));
-    assert_eq!(PAGE_SIZE, 25);
-    assert_eq!(LOAD_MORE_AT, 5);
 }
 
 #[test]

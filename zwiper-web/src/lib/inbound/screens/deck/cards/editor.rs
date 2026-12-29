@@ -11,7 +11,7 @@ use chrono::{DateTime, Utc};
 use components::keys::{focus_by_id, use_undo_key};
 use components::{
     DeckEditActions, DeckHoverKeys, DeckRowHost, PickedCopy, TOAST_NORMAL, TOAST_QUICK,
-    spawn_write, use_deck_hover_keys, use_kept, use_mounted,
+    spawn_write, spawn_write_in_order, use_deck_hover_keys, use_kept, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -29,7 +29,7 @@ use zwipe_core::domain::deck::{Board, Deck, DeckEntry, DeckProfile, Quantity, Ta
 use zwipe_core::http::contracts::deck_card::{HttpCreateDeckCard, HttpPatchDeckCard};
 use zwipe_ui::deck::copies;
 use zwipe_ui::deck::form::Slot;
-use zwipe_ui::deck_cards::{self, Boards, Burst, Bursts, Write, Zone};
+use zwipe_ui::deck_cards::{self, Boards, Burst, Bursts, Logged, Write, Zone};
 use zwipe_ui::deck_signals::{Crossing, budget_crossing, land_count, land_crossing};
 use zwipe_ui::filter::draft;
 use zwipe_ui::screens;
@@ -54,6 +54,45 @@ use crate::inbound::remembered::{deck_slot, use_remembered};
 use crate::inbound::router::Route;
 use crate::inbound::telemetry;
 use crate::outbound::{timer, view_memory};
+
+/// The write `burst` makes for `card_id`, for a page that is closing to hand to the browser
+/// itself. `None` when its taps cancelled out.
+#[cfg(any(target_arch = "wasm32", test))]
+fn burst_request(
+    client: &ZwipeClient,
+    session: &Session,
+    deck_id: Uuid,
+    card_id: Uuid,
+    burst: Burst,
+) -> Option<reqwest::Request> {
+    let built = match burst.write() {
+        Write::Nothing => return None,
+        Write::Delete => client.delete_deck_card_request(deck_id, card_id, session),
+        Write::Set(quantity) => {
+            let patch = HttpPatchDeckCard::new(Some(quantity), None);
+            client.update_deck_card_request(deck_id, card_id, patch, session)
+        }
+    };
+    built.ok()
+}
+
+/// The name of `card_id`'s card, among `entries` or else the row `removed` from them.
+fn card_name(entries: &[DeckEntry], removed: Option<&DeckEntry>, card_id: Uuid) -> String {
+    entries
+        .iter()
+        .chain(removed)
+        .find(|e| e.deck_card.scryfall_data_id == card_id)
+        .map_or_default(|e| e.card.scryfall_data.name.clone())
+}
+
+/// Settles `burst`'s entry on the undo log once its write is back, as [`Bursts::settle`] does. An
+/// editor that has gone holds no bursts, so the burst's own entry is the answer there.
+fn settle_burst(mut bursts: Signal<Bursts>, card_id: Uuid, burst: Burst) -> Option<Logged> {
+    match bursts.try_write() {
+        Ok(mut bursts) => bursts.settle(card_id, burst.logged),
+        Err(_) => burst.logged,
+    }
+}
 
 /// What a key does on the deck cards screen besides the hover keys.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -378,18 +417,37 @@ pub(crate) fn use_deck_editor(
         signal_toast(toast, price);
     };
 
+    // The bursts whose write has no answer yet, by card: a page that goes cancels it, so they go
+    // out with the page again.
+    let mut out: Signal<HashMap<Uuid, Burst>> = use_signal(HashMap::new);
+    let answered = move |card_id: Uuid, burst: Burst| {
+        let mut out = out;
+        if let Ok(mut out) = out.try_write()
+            && out.get(&card_id) == Some(&burst)
+        {
+            out.remove(&card_id);
+        }
+    };
     // A quantity undo's toast and entry, by card, until its debounced write lands: the toast
     // shows then, and a failed write puts the entry back on the log so the undo can be tried
     // again.
     let mut undo_retry: Signal<HashMap<Uuid, (String, UndoAction)>> = use_signal(HashMap::new);
-    // Sends a card's due burst, in the root so it lands even after the editor goes. What
+    // The cards whose delete was refused after Undo put them back: the server still has them, so
+    // the undo waiting on that delete sends nothing.
+    let mut kept: Signal<HashSet<Uuid>> = use_signal(HashSet::new);
+    // Sends a card's due burst, in the root so it lands even after the editor goes, and after the
+    // card's earlier writes, as its undo goes after it. What
     // it needs from the editor's own state is read now, and what it shows there afterwards
     // waits on `mounted`.
     let flush = move |card_id: Uuid, burst: Burst| {
+        let mut out = out;
+        out.write().insert(card_id, burst);
         let (mut rows, mut retries, mut entries) = (removed_rows, undo_retry, entries);
         let removed = rows.write().remove(&card_id);
         let retry = retries.write().remove(&card_id);
-        spawn_write(async move {
+        // A last copy has already left the entries for `removed`.
+        let name = card_name(&entries.peek(), removed.as_ref(), card_id);
+        spawn_write_in_order(card_id, async move {
             let mut undo = undo;
             let mut put_back = {
                 let retry = retry.clone();
@@ -404,32 +462,41 @@ pub(crate) fn use_deck_editor(
                     toast.info(message, ToastOptions::default().duration(TOAST_QUICK));
                 }
             };
-            let mut bursts = bursts;
             // Only a quantity write can fail with an entry still on the log: a removal's entry
             // is its own, and taps that cancel out leave none.
             if !matches!(burst.write(), Write::Set(_)) {
-                bursts.write().settle(card_id, burst.logged);
+                settle_burst(bursts, card_id, burst);
             }
             match burst.write() {
-                Write::Nothing => landed(),
+                Write::Nothing => {
+                    answered(card_id, burst);
+                    landed();
+                }
                 Write::Delete => {
                     // A lost earlier try that removed it reads as removed.
                     let reply = authed
-                        .run_write(
+                        .run_write_named(
                             "change_quantity",
                             WriteKey::remove_card(deck_id, card_id),
+                            Some(&screens::deck_cards::copies_failed(&name)),
                             |c, s| async move { c.delete_deck_card(deck_id, card_id, &s).await },
                         )
                         .await
                         .or_landed(|| ());
+                    answered(card_id, burst);
                     if reply.is_some() {
                         landed();
                         return;
                     }
                     put_back();
-                    undo.write().take_newest(deck_id, |a| {
+                    let logged = undo.write().take_newest(deck_id, |a| {
                         matches!(a, UndoAction::Removed { entry, .. } if entry.deck_card.scryfall_data_id == card_id)
                     });
+                    if logged.is_none()
+                        && let Ok(mut kept) = kept.try_write()
+                    {
+                        kept.insert(card_id);
+                    }
                     if !mounted.get() {
                         return;
                     }
@@ -451,16 +518,12 @@ pub(crate) fn use_deck_editor(
                             c.update_deck_card(deck_id, card_id, &request, &s).await
                         })
                         .await;
-                    let still_logged = bursts.write().settle(card_id, burst.logged);
+                    answered(card_id, burst);
+                    let still_logged = settle_burst(bursts, card_id, burst);
                     if reply.is_ok() {
                         landed();
                         return;
                     }
-                    let name = entries
-                        .peek()
-                        .iter()
-                        .find(|e| e.deck_card.scryfall_data_id == card_id)
-                        .map_or_default(|e| e.card.scryfall_data.name.clone());
                     toast.error(
                         screens::deck_cards::copies_failed(&name),
                         ToastOptions::default().duration(TOAST_NORMAL),
@@ -492,6 +555,28 @@ pub(crate) fn use_deck_editor(
             flush(card_id, burst);
         }
     });
+    // A reload or a closed tab drops no component, so the page hands these and the ones out to
+    // the browser as it goes. Sent twice they change nothing more: a quantity is absolute, and a
+    // card already gone is refused.
+    #[cfg(target_arch = "wasm32")]
+    use_hook(move || {
+        std::rc::Rc::new(crate::outbound::leaving::on_leave(move || {
+            let Some(current) = telemetry::usable(session.peek().clone(), Utc::now()) else {
+                return;
+            };
+            // A card's newer taps already count its write that is out.
+            let mut leaving = std::mem::take(&mut *out.write());
+            leaving.extend(bursts.write().drain());
+            for (card_id, burst) in leaving {
+                let request = burst_request(&client.peek(), &current, deck_id, card_id, burst);
+                if let Some(request) = request
+                    && let Err(e) = crate::outbound::leaving::fetch(&request)
+                {
+                    tracing::warn!("change_quantity not sent on leaving: {e:?}");
+                }
+            }
+        }))
+    });
     let change_quantity = use_callback(move |(card_id, delta, record): (Uuid, i32, bool)| {
         let current = meta.peek().get(&card_id).map_or(1, |m| m.qty);
         let Some(target) = current.checked_add(delta) else {
@@ -515,6 +600,8 @@ pub(crate) fn use_deck_editor(
                 .peek()
                 .record_removal(deck_id, entry.card.scryfall_data.oracle_id);
             removed_rows.write().insert(card_id, entry.clone());
+            // The stacks' drawer is outside what settles, so the change starts the watch itself.
+            components::settle::watch();
             if record {
                 let baseline = bursts.peek().baseline(card_id).unwrap_or(current);
                 bursts.write().forget(&mut undo.write(), deck_id, card_id);
@@ -680,6 +767,7 @@ pub(crate) fn use_deck_editor(
                 e.deck_card.mvp_at = mvp_at;
             }
         };
+        components::settle::watch();
         set_board(target, if unstars { None } else { was_starred });
         spawn_write(async move {
             let request = HttpPatchDeckCard::new(None, Some(target.display_name().to_owned()));
@@ -985,6 +1073,15 @@ pub(crate) fn use_deck_editor(
                     entry.deck_card.quantity = quantity;
                 }
                 let card_id = entry.deck_card.scryfall_data_id;
+                // A removal still waiting for more taps never goes out.
+                if bursts.write().drop_removal(card_id, baseline) {
+                    removed_rows.write().remove(&card_id);
+                    undo_retry.write().remove(&card_id);
+                    entries.write().push(entry);
+                    toast.info(message, quick);
+                    return;
+                }
+                kept.write().remove(&card_id);
                 let request = HttpCreateDeckCard::new(
                     &entry.card.scryfall_data,
                     baseline,
@@ -995,8 +1092,13 @@ pub(crate) fn use_deck_editor(
                     entry.deck_card.shown_finish(&entry.card.scryfall_data),
                 ));
                 let flagged = entry.deck_card.flagged;
+                // A page that goes now must not remove it again.
+                out.write().remove(&card_id);
                 entries.write().push(entry);
-                spawn_write(async move {
+                spawn_write_in_order(card_id, async move {
+                    if kept.try_write().is_ok_and(|mut kept| kept.remove(&card_id)) {
+                        return;
+                    }
                     let reply = authed
                         .try_run("undo", |c, s| async move {
                             c.create_deck_card(deck_id, &request, &s).await
@@ -1352,6 +1454,111 @@ pub(crate) fn use_deck_row_host(ed: &Editor) -> DeckRowHost {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The stacks' drawer is outside what settles, so its buttons only slide the cards below
+    /// when the change starts the watch, before the card goes.
+    #[test]
+    fn a_removal_and_a_board_move_start_the_settle_before_the_card_goes() {
+        let source = include_str!("editor.rs");
+        for (from, change) in [
+            ("let change_quantity = use_callback", ".retain(|e|"),
+            (
+                "let move_card = use_callback",
+                "set_board(target, if unstars",
+            ),
+        ] {
+            let (_, body) = source.split_once(from).expect("the edit");
+            let (before, _) = body.split_once(change).expect("the change");
+            assert!(before.contains("components::settle::watch();"), "{from}");
+        }
+    }
+
+    /// A reload unmounts nothing, so a tap still waiting for more goes out with the page.
+    #[test]
+    fn a_waiting_quantity_change_has_a_request_for_a_closing_page() {
+        let client = ZwipeClient::new("http://localhost:1/".parse().expect("a url"));
+        let session = crate::test_fixtures::session();
+        let (deck, card) = (Uuid::from_u128(1), Uuid::from_u128(2));
+        let request = |current, delta| {
+            let mut bursts = Bursts::default();
+            bursts.tap(card, current, delta);
+            let (id, burst) = bursts.drain().pop().expect("the waiting burst");
+            burst_request(&client, &session, deck, id, burst)
+        };
+        let removal = request(1, -1).expect("a removal is sent");
+        assert_eq!(removal.method(), "DELETE");
+        assert!(removal.url().path().ends_with(&card.to_string()));
+        let fewer = request(3, -1).expect("a change is sent");
+        assert_eq!(fewer.method(), "PATCH");
+        let body = fewer.body().and_then(reqwest::Body::as_bytes);
+        let body = String::from_utf8_lossy(body.expect("a body"));
+        assert!(body.contains("\"quantity\":2"), "{body}");
+        assert!(request(3, 0).is_none(), "taps that cancel out send nothing");
+    }
+
+    /// A last copy's row leaves the entries before its write is refused (QW466).
+    #[test]
+    fn a_removed_card_still_gives_its_name_to_a_refusal() {
+        let card: zwipe_core::domain::card::Card = serde_json::from_str(include_str!(
+            "../../../../../../../zwipe-ui/src/test_support/card.json"
+        ))
+        .unwrap();
+        let (id, name) = (card.scryfall_data.id, card.scryfall_data.name.clone());
+        let row = DeckEntry {
+            deck_card: zwipe_core::domain::deck::DeckCard {
+                deck_id: Uuid::from_u128(1),
+                scryfall_data_id: id,
+                oracle_id: Uuid::from_u128(2),
+                quantity: Quantity::new(1).unwrap(),
+                board: Board::default(),
+                mvp_at: None,
+                flagged: false,
+                finish: zwipe_core::domain::card::card_finish::CardFinish::Nonfoil,
+            },
+            card,
+        };
+        assert_ne!(name, "");
+        assert_eq!(card_name(&[], Some(&row), id), name);
+        assert_eq!(card_name(std::slice::from_ref(&row), None, id), name);
+    }
+
+    /// A write answers after its editor has gone, as when Decks is pressed right after One more.
+    #[test]
+    fn a_burst_settles_after_its_editor_has_gone() {
+        type Held = std::rc::Rc<std::cell::Cell<Option<Signal<Bursts>>>>;
+        #[component]
+        fn EditorStandIn() -> Element {
+            let bursts = use_signal(Bursts::default);
+            use_context::<Held>().set(Some(bursts));
+            rsx! {}
+        }
+        #[component]
+        fn Page() -> Element {
+            let open = dioxus::core::generation() == 0;
+            rsx! {
+                if open {
+                    EditorStandIn {}
+                }
+            }
+        }
+        let held = Held::default();
+        let mut dom = VirtualDom::new(Page).with_root_context(std::rc::Rc::clone(&held));
+        dom.rebuild_in_place();
+        let bursts = held.get().expect("the editor's bursts");
+        let logged = Logged::after_tap(None, 1, 1);
+        let burst = Burst {
+            baseline: 1,
+            delta: 1,
+            generation: 1,
+            logged,
+        };
+        dom.mark_dirty(ScopeId::APP);
+        dom.render_immediate(&mut dioxus::core::NoOpMutations);
+        dom.in_runtime(|| {
+            assert!(bursts.try_peek().is_err(), "the editor has gone");
+            assert_eq!(settle_burst(bursts, Uuid::from_u128(2), burst), logged);
+        });
+    }
 
     #[test]
     fn q_focuses_quick_add_and_f_and_slash_open_the_filter_while_shift_f_is_left_to_flag() {

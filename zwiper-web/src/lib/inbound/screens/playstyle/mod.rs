@@ -13,7 +13,7 @@ mod skeleton;
 mod suggestions;
 
 use components::deck_cursor::use_card_list_cursor;
-use components::{HoverStackHost, ScreenLoadFailed, use_hover_stack, use_kept_scroll};
+use components::{HoverStackHost, ScreenLoadFailed, use_hover_stack, use_kept, use_kept_scroll};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::http::contracts::suggestions::HttpStaple;
@@ -52,7 +52,7 @@ pub fn Playstyle() -> Element {
     let overlays = use_card_overlays();
     let hover_stack = use_hover_stack();
 
-    let expanded_card: Signal<Option<Uuid>> = use_signal(|| None);
+    let expanded_card: Signal<Option<Uuid>> = use_kept("expanded card", || None);
     let held = use_held();
     let Held {
         deck_count,

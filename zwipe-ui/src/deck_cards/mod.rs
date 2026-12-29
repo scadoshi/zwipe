@@ -551,6 +551,18 @@ impl Bursts {
         }
     }
 
+    /// Drops `card_id`'s open burst when it waits to delete the card from `baseline` copies, which
+    /// the server then still has, so an undo has nothing to send. Whether it did.
+    pub fn drop_removal(&mut self, card_id: Uuid, baseline: i32) -> bool {
+        let waits = self
+            .open(card_id)
+            .is_some_and(|b| b.baseline == baseline && b.write() == Write::Delete);
+        if waits {
+            self.open.remove(&card_id);
+        }
+        waits
+    }
+
     /// Undo took `entry` for `card_id` off the log: the burst holding it, open or with its
     /// write out, no longer has an entry to take back.
     pub fn unlog(&mut self, card_id: Uuid, entry: Logged) {
@@ -1198,6 +1210,19 @@ mod tests {
         );
         bursts.tap(card, 1, -1);
         assert_eq!(bursts.drain()[0].1.write(), Write::Delete);
+    }
+
+    #[test]
+    fn an_undone_removal_still_waiting_is_dropped_and_any_other_burst_is_kept() {
+        let card = Uuid::new_v4();
+        let mut bursts = Bursts::default();
+        let generation = bursts.tap(card, 2, -2);
+        assert!(!bursts.drop_removal(card, 1), "another removal's copies");
+        assert!(bursts.drop_removal(card, 2));
+        assert!(bursts.due(card, generation).is_none(), "nothing is written");
+        bursts.tap(card, 2, -1);
+        assert!(!bursts.drop_removal(card, 2), "a copy fewer is no removal");
+        assert!(bursts.open(card).is_some());
     }
 
     /// The deck's undo log, newest last.

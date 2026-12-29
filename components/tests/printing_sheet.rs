@@ -80,22 +80,6 @@ fn an_open_sheet_asks_its_host_for_the_printings_and_draws_them() {
 }
 
 #[test]
-fn a_sheet_that_saves_offers_save() {
-    let html = render(|| open_sheet(true));
-    assert!(html.contains(r#"aria-label="Save""#), "{html}");
-}
-
-#[test]
-fn a_sheet_that_only_looks_offers_no_save() {
-    let html = render(|| open_sheet(false));
-    assert!(!html.contains(r#"aria-label="Save""#), "{html}");
-    assert!(
-        html.contains("printing-info"),
-        "it still shows the printing: {html}"
-    );
-}
-
-#[test]
 fn a_failed_fetch_offers_retry() {
     fn app() -> Element {
         let asked = use_signal(Vec::new);

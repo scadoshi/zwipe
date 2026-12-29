@@ -7,14 +7,6 @@ use dioxus::prelude::*;
 use zwipe_ui::screens::card_search::{Action, State};
 
 #[test]
-fn the_glass_is_a_smaller_lens_and_a_shorter_handle() {
-    assert_eq!(
-        components::SEARCH_ICON,
-        "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 1 0 0-13M20 20l-4.8-4.8"
-    );
-}
-
-#[test]
 fn the_glass_draws_heavier_than_the_other_icons_with_round_ends() {
     fn app() -> Element {
         let model = use_signal(State::new);

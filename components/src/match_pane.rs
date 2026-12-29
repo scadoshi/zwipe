@@ -57,19 +57,36 @@ const KEYS_JS: &str = r"(() => {
     const next = e.key === 'ArrowDown' ? all[i + 1] : i > 0 ? all[i - 1] : field;
     if (next) { next.focus(); if (next !== field) next.scrollIntoView({ block: 'nearest' }); }
   }, true);
-  // A pane that would run under the on-screen keyboard (the visual viewport's foot) opens above
-  // its field instead when there is more room above.
+  // A pane stays inside the screen. One that would run under the on-screen keyboard (the visual
+  // viewport's foot) opens above its field instead when there is more room above, up to the edge
+  // of the box that scrolls the field or the status bar, which the pane's scroll margin measures. Where neither side holds it, it takes the room there is, a
+  // match's height at least, and its list scrolls inside it.
   const view = window.visualViewport;
+  const GAP = 4, LEAST = 60;
+  // The top of what shows, in the coordinates the panes are measured in. Not `offsetTop`: when
+  // iOS moves the whole window for the keyboard, they have moved with it already.
+  const shownTop = () => view.pageTop - window.scrollY;
+  const ceiling = (pane, host) => {
+    const top = shownTop() + (parseFloat(getComputedStyle(pane).scrollMarginTop) || 0);
+    for (let up = host.parentElement; up; up = up.parentElement)
+      if (/auto|scroll/.test(getComputedStyle(up).overflowY)) return Math.max(top, up.getBoundingClientRect().top);
+    return top;
+  };
   const place = () => {
     for (const pane of document.querySelectorAll('.match-pane')) {
+      const list = pane.firstElementChild, at = list ? list.scrollTop : 0;
       pane.classList.remove('match-pane-up');
-      if (!view) continue;
-      const foot = view.offsetTop + view.height;
-      const r = pane.getBoundingClientRect();
-      if (r.bottom <= foot - 4) continue;
+      pane.style.maxHeight = '';
       const host = pane.offsetParent;
-      const top = host ? host.getBoundingClientRect().top : r.top;
-      if (top - view.offsetTop > foot - r.top) pane.classList.add('match-pane-up');
+      if (!view || !host) continue;
+      const r = pane.getBoundingClientRect();
+      const under = shownTop() + view.height - GAP - r.top;
+      if (r.height <= under) continue;
+      const box = host.getBoundingClientRect().top;
+      const over = box - ceiling(pane, host) - 2 * GAP;
+      if (over > under) pane.classList.add('match-pane-up');
+      pane.style.maxHeight = Math.max(LEAST, over, under) + 'px';
+      if (list) list.scrollTop = at;
     }
   };
   let queued = false;
@@ -78,6 +95,7 @@ const KEYS_JS: &str = r"(() => {
     for (const r of records) for (const n of r.addedNodes) if (n instanceof Element && (n.matches('.match-pane, .match-btn') || n.querySelector('.match-pane'))) { later(); return; }
   }).observe(document.body, { childList: true, subtree: true });
   if (view) { view.addEventListener('resize', later); view.addEventListener('scroll', later); }
+  document.addEventListener('scroll', (e) => { if (!(e.target instanceof Element && e.target.closest('.match-pane')) && document.querySelector('.match-pane')) later(); }, { capture: true, passive: true });
 })();";
 
 /// The pane the matches float in. `class` names the host's place for it; `on_focus_out` hears
@@ -161,6 +179,35 @@ pub fn MatchNote(children: Element) -> Element {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_pane_with_no_room_on_either_side_shortens_to_the_wider_one() {
+        for part in [
+            "if (r.height <= under) continue;",
+            "if (over > under) pane.classList.add('match-pane-up');",
+            "pane.style.maxHeight = Math.max(LEAST, over, under) + 'px';",
+            "getComputedStyle(pane).scrollMarginTop",
+        ] {
+            assert!(KEYS_JS.contains(part), "{part}");
+        }
+        assert!(
+            crate::FILTER_CSS.contains("scroll-margin-top: env(safe-area-inset-top, 0px);"),
+            "the pane measures the status bar"
+        );
+    }
+
+    /// On iOS both `scrollY` and `offsetTop` read the move of the window (208 on a phone of 844),
+    /// and a pane at 264 to 494 over a keyboard at 475 read as clear of it.
+    #[test]
+    fn a_pane_counts_the_window_s_own_move_once() {
+        assert!(KEYS_JS.contains("const shownTop = () => view.pageTop - window.scrollY;"));
+        assert!(!KEYS_JS.contains("view.offsetTop"));
+        assert_eq!(
+            KEYS_JS.matches("shownTop() + ").count(),
+            2,
+            "its top and its foot"
+        );
+    }
 
     #[test]
     fn a_match_is_a_button_and_a_note_is_not() {

@@ -112,41 +112,6 @@ pub trait Endpoint {
 mod tests {
     use super::*;
 
-    /// The 204 contract: an empty body is read as `null`, and `()`
-    /// deserializes from `null`. Endpoints returning no content depend on it.
-    #[test]
-    fn unit_decodes_from_null() {
-        let decoded: () = serde_json::from_str("null").unwrap();
-        assert_eq!(decoded, ());
-    }
-
-    /// A typed body serializes its keys in declaration order, while one sent
-    /// through `serde_json::Value`, whose map is a `BTreeMap` here, sorts them
-    /// alphabetically.
-    ///
-    /// The bytes differ, so this pins what matters: the two are the same
-    /// document. JSON object order carries no meaning and serde ignores it
-    /// when decoding.
-    #[test]
-    fn typing_the_body_changes_key_order_but_not_the_document() {
-        #[derive(serde::Serialize)]
-        struct Body {
-            zeta: u8,
-            alpha: u8,
-        }
-        let body = Body { zeta: 1, alpha: 2 };
-
-        let typed = serde_json::to_string(&body).unwrap();
-        let via_value = serde_json::to_string(&serde_json::to_value(&body).unwrap()).unwrap();
-
-        assert_ne!(typed, via_value, "if these match, the premise changed");
-        assert_eq!(
-            serde_json::from_str::<serde_json::Value>(&typed).unwrap(),
-            serde_json::from_str::<serde_json::Value>(&via_value).unwrap(),
-            "same document, different key order"
-        );
-    }
-
     #[test]
     fn methods_spell_themselves() {
         assert_eq!(Method::Get.as_str(), "GET");

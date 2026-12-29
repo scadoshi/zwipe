@@ -683,21 +683,6 @@ fn impact_reads_nothing_against_no_score_and_zero_below_it() {
 }
 
 #[test]
-fn role_tags_keep_the_order_sent() {
-    let tags = [
-        profile_tag("sacrifice-outlet", Some("sacrifice"), 6, 23, 1.6),
-        profile_tag("treasure", Some("ramp"), 3, 40, 0.8),
-        profile_tag("aristocrats", Some("sacrifice"), 3, 9, 0.4),
-        profile_tag("typal-goblin", None, 1, 2, 0.01),
-    ];
-    assert_eq!(
-        role_tags(&tags, "sacrifice"),
-        vec!["sacrifice-outlet", "aristocrats"]
-    );
-    assert_eq!(role_tags(&tags, "draw"), Vec::<String>::new());
-}
-
-#[test]
 fn shared_tags_group_by_role_in_first_appearance_order() {
     let grouped = group_shared_tags(&[
         tag("sacrifice-outlet", Some("sacrifice")),

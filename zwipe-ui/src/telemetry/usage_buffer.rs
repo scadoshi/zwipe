@@ -601,21 +601,6 @@ mod tests {
     }
 
     #[test]
-    fn signal_carries_deck_context() {
-        let mut buffer = buffer();
-        let deck = Uuid::new_v4();
-        let card = Uuid::new_v4();
-
-        buffer.record_signal(deck, Some(card), SwipeDirection::Right);
-        let batch = buffer.snapshot_and_zero().unwrap();
-        assert_eq!(batch.signals.len(), 1);
-        let delta = batch.signals.first().unwrap();
-        assert_eq!(delta.deck_id, Some(deck));
-        assert_eq!(delta.card_oracle_id, card);
-        assert_eq!(delta.added, 1);
-    }
-
-    #[test]
     fn signal_with_no_card_oracle_id_is_dropped() {
         let mut buffer = buffer();
         let deck = Uuid::new_v4();

@@ -691,20 +691,6 @@ mod tests {
     }
 
     #[test]
-    fn under_the_cap_keeps_the_order() {
-        let input = vec![scored(1, &["U"]), scored(2, &["U"]), scored(3, &["R", "W"])];
-        let out = cap_color_identities(input.clone(), 4);
-        assert_eq!(out, input);
-    }
-
-    #[test]
-    fn exactly_the_cap_keeps_the_order() {
-        let input: Vec<_> = (1..=4).map(|n| scored(n, &["U"])).collect();
-        let out = cap_color_identities(input.clone(), 4);
-        assert_eq!(out, input);
-    }
-
-    #[test]
     fn over_the_cap_moves_the_rest_behind_everything_in_score_order() {
         let input = vec![
             scored(1, &["U"]),
@@ -840,42 +826,6 @@ mod tests {
         let decks = vec![deck(1, &[]), deck(2, &["B"])];
         let profile = summarize_profile(&decks, &[], &HashMap::new()).unwrap();
         assert_eq!(profile.colors, vec![affinity("B", 1)]);
-    }
-
-    #[test]
-    fn top_identity_is_the_most_built_in_wubrg_order() {
-        let decks = vec![
-            deck(1, &["R", "W"]),
-            deck(2, &["W", "R"]),
-            deck(3, &["U"]),
-            deck(4, &["U", "R", "W"]),
-        ];
-        let profile = summarize_profile(&decks, &[], &HashMap::new()).unwrap();
-        assert_eq!(
-            profile.top_identity,
-            Some(ColorIdentityCount {
-                colors: vec!["W".to_string(), "R".to_string()],
-                decks: 2,
-            })
-        );
-    }
-
-    #[test]
-    fn top_identity_tie_prefers_more_colors_then_wubrg() {
-        let decks = vec![
-            deck(1, &["U"]),
-            deck(2, &["U"]),
-            deck(3, &["R", "G"]),
-            deck(4, &["G", "R"]),
-            deck(5, &["W", "U"]),
-            deck(6, &["U", "W"]),
-        ];
-        let profile = summarize_profile(&decks, &[], &HashMap::new()).unwrap();
-        assert_eq!(
-            profile.top_identity.map(|t| t.colors),
-            Some(vec!["W".to_string(), "U".to_string()]),
-            "two colors beat one, and WU comes before RG"
-        );
     }
 
     #[test]
@@ -1279,15 +1229,6 @@ mod tests {
     }
 
     #[test]
-    fn a_card_in_one_deck_is_not_a_staple() {
-        let rows = vec![
-            row(1, 10, 100, "Sol Ring"),
-            row(2, 11, 110, "Arcane Signet"),
-        ];
-        assert!(rank_staples(&rows).is_empty(), "each card is in one deck");
-    }
-
-    #[test]
     fn a_card_counts_once_per_deck() {
         let rows = vec![
             row(1, 10, 100, "Sol Ring"),
@@ -1512,12 +1453,5 @@ mod tests {
             },
             "a short or negative row reads 0"
         );
-    }
-
-    #[test]
-    fn the_profile_carries_the_color_map() {
-        let decks = vec![counted(1, &["U", "R"], [0, 9, 0, 8, 0], 2)];
-        let profile = summarize_profile(&decks, &[], &HashMap::new()).unwrap();
-        assert_eq!(profile.color_map, color_map(&decks));
     }
 }

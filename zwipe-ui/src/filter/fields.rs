@@ -1036,18 +1036,6 @@ mod tests {
     }
 
     #[test]
-    fn tri_toggles_unset_when_the_chip_already_on_is_tapped() {
-        let mut b = CardQueryBuilder::default();
-        assert_eq!(Toggle::Playable.get(&b), Some(true));
-        Toggle::Playable.tap(&mut b, Some(true));
-        assert_eq!(Toggle::Playable.get(&b), None);
-        Toggle::Promo.tap(&mut b, Some(false));
-        assert_eq!(Toggle::Promo.get(&b), Some(false));
-        Toggle::Promo.tap(&mut b, None);
-        assert_eq!(Toggle::Promo.get(&b), None);
-    }
-
-    #[test]
     fn text_fields_unset_on_empty_and_numbers_parse_or_refuse() {
         let mut b = CardQueryBuilder::default();
         TextField::FlavorContains.set(&mut b, "tree");

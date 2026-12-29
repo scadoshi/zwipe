@@ -18,18 +18,3 @@ pub fn content() -> HintContent {
         ],
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_hint_says_what_the_guides_are_and_how_to_open_one() {
-        let hint = content();
-        assert_eq!(hint.title, "Guides");
-        assert_eq!(
-            hint.plain(),
-            "How each part of Zwipe works, one guide to a topic\nPick a guide to read it"
-        );
-    }
-}

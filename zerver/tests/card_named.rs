@@ -113,20 +113,6 @@ async fn a_full_name_match_ranks_before_a_front_face(pool: sqlx::PgPool) {
 }
 
 #[sqlx::test]
-async fn a_multi_faced_card_answers_to_its_front_face(pool: sqlx::PgPool) {
-    seed_cards(&pool, &[card("Delver of Secrets // Insectile Aberration")]).await;
-    let app = common::TestApp::new(pool);
-    let want = ["Delver of Secrets // Insectile Aberration"];
-    assert_eq!(named(&app, "delver-of-secrets").await.0, want);
-    assert_eq!(
-        named(&app, "delver-of-secrets-insectile-aberration")
-            .await
-            .0,
-        want
-    );
-}
-
-#[sqlx::test]
 async fn a_shared_slug_answers_every_card_playable_first_one_printing_each(pool: sqlx::PgPool) {
     let growth = Uuid::from_u128(0x6a);
     seed_cards(

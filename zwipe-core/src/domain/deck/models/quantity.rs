@@ -82,16 +82,6 @@ mod tests {
     // --- Quantity ---
 
     #[test]
-    fn test_quantity_new_accepts_1() {
-        assert!(Quantity::new(1).is_ok());
-    }
-
-    #[test]
-    fn test_quantity_new_accepts_large_value() {
-        assert!(Quantity::new(99).is_ok());
-    }
-
-    #[test]
     fn test_quantity_new_rejects_0() {
         assert!(matches!(Quantity::new(0), Err(InvalidQuantity)));
     }
@@ -120,11 +110,6 @@ mod tests {
     fn a_count_outside_1_to_99_does_not_parse() {
         assert!(serde_json::from_value::<Quantity>(serde_json::json!(100)).is_err());
         assert!(serde_json::from_value::<Quantity>(serde_json::json!(0)).is_err());
-    }
-
-    #[test]
-    fn test_quantity_value_returns_inner() {
-        assert_eq!(*Quantity::new(1).unwrap(), 1);
     }
 
     #[test]

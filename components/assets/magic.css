@@ -183,6 +183,25 @@
     vertical-align: middle;
 }
 
+/* ---- Type icon (components' TypeIcon) ----
+   Magic's icon for a card type before the type's word, in the word's color.
+   Its box is its own width in every type, so the word holds still as the
+   icon font arrives, and its ghost is the same box. */
+.type-icon.type-icon {
+    display: inline-block;
+    flex: none;
+    width: 1.2em;
+    height: 1em;
+    font-size: 1em;
+    line-height: 1em;
+    text-align: center;
+    vertical-align: -0.125em;
+}
+
+:is(.chip, .detail-chip) .type-icon {
+    margin-right: 0.35em;
+}
+
 /* ---- OracleText (components::OracleText) ---- */
 
 /* Inline mana/tap/energy glyphs inside oracle text, sized to sit with the
@@ -253,18 +272,26 @@
     opacity: 1;
 }
 
-/* The clip reaches a room past the content's sides and bottom, so the chips
-   and buttons a reveal holds keep their whole shadow. Shut, the margins take
-   the room back and the reveal adds no height. Open with something pressable
-   in it, the bottom room is real space, so the row under it never covers
-   the shadow. A reveal inside another leaves that space to the outer one. */
+/* The clip reaches a room past the content's sides and, open, its bottom, so
+   the chips and buttons a reveal holds keep their whole shadow. The margins
+   take the room back. Shut, there is no room under it, so nothing hangs past
+   what holds the reveal. Open with something pressable in it, the bottom room
+   is real space, so the row under it never covers the shadow. A reveal inside
+   another leaves that space to the outer one. */
 .keyword-reveal-inner {
     --reveal-shadow-room: var(--space-2);
     overflow: hidden;
     min-height: 0;
-    padding: 0 var(--reveal-shadow-room) var(--reveal-shadow-room);
-    margin: 0 calc(-1 * var(--reveal-shadow-room)) calc(-1 * var(--reveal-shadow-room));
-    transition: margin-bottom 0.2s ease;
+    padding: 0 var(--reveal-shadow-room);
+    margin: 0 calc(-1 * var(--reveal-shadow-room));
+    transition:
+        padding-bottom 0.2s ease,
+        margin-bottom 0.2s ease;
+}
+
+.keyword-reveal.open > .keyword-reveal-inner {
+    padding-bottom: var(--reveal-shadow-room);
+    margin-bottom: calc(-1 * var(--reveal-shadow-room));
 }
 
 .keyword-reveal.open > .keyword-reveal-inner:has(button):not(.keyword-reveal-inner *) {
@@ -344,13 +371,15 @@
    Every chart of horizontal bars is one grid of rows: a label column as wide
    as the chart's own widest label, the bar, and a count column as wide as
    its widest count. The bar keeps at least half the chart, so a longer label
-   ends in an ellipsis. A row's height, its bar's height, its type and its
-   gaps are the four variables here, and no chart or host sets its own. */
+   ends in an ellipsis. A bar's height, the gap to the next bar, the row's
+   type and its gaps are variables here, a deck's Colors reads the same bar
+   and gap, and no chart or host sets its own. */
 :root {
-    /* A chip's height and a gap under it, so a chart of chips and a chart
-       of words step alike. */
-    --chart-row-h: calc(var(--chip-h) + var(--space-1));
-    --chart-bar-h: 1rem;
+    /* A bar and the gap to the next, just over a chip's height, so chips
+       that label rows never overlap. */
+    --chart-row-h: calc(var(--chart-bar-h) + var(--chart-bar-gap));
+    --chart-bar-h: 1.375rem;
+    --chart-bar-gap: 0.375rem;
     /* Small on the type scale. */
     --chart-text: 0.75rem;
     --chart-gap: var(--space-2);
@@ -404,6 +433,76 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+}
+
+/* A row that comes or goes (components::EntryEase) keeps its chart's columns,
+   and its chip's shadow shows past it. One that leaves is cut at its bottom,
+   so tags open under it never lie over what slides up. */
+.chart-rows .entry-ease,
+.chart-rows .entry-ease-inner {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+}
+
+.chart-rows .entry-ease-inner {
+    display: grid;
+    overflow: visible;
+}
+
+.chart-rows .entry-ease[data-leaving] > .entry-ease-inner {
+    overflow-y: clip;
+}
+
+/* One that arrives is cut at its edges until it has nearly grown, so its chip
+   and bar never lie over the next row. The cut ends with the animation, and
+   the chip's shadow shows whole from then on. */
+@media (prefers-reduced-motion: no-preference) {
+    .chart-rows .entry-ease[data-entering] > .entry-ease-inner {
+        animation: chart-row-cut 0.25s;
+    }
+}
+
+@keyframes chart-row-cut {
+    from,
+    80% {
+        clip-path: inset(0 -1rem);
+    }
+
+    to {
+        clip-path: inset(-1rem);
+    }
+}
+
+/* A browser with no subgrid (Android's WebView before 117) can't hand a row
+   its chart's columns, so there the row steps aside and its parts sit in the
+   chart's own, the first of them holding the row's height. */
+@supports not (grid-template-columns: subgrid) {
+    .chart-row {
+        display: contents;
+    }
+
+    .chart-rows .entry-ease,
+    .chart-rows .entry-ease-inner {
+        display: contents;
+    }
+
+    /* With no box to shrink, a row that leaves goes at once. */
+    .chart-rows .entry-ease[data-leaving] {
+        display: none;
+    }
+
+    .chart-row > * {
+        align-self: center;
+    }
+
+    .chart-row > .chart-row-label:first-child {
+        line-height: var(--chart-row-h);
+    }
+
+    .chart-row > .chart-chip-label {
+        align-items: center;
+        height: var(--chart-row-h);
+    }
 }
 
 /* A row's reveal spans the chart under its row. */
@@ -2205,9 +2304,10 @@ button.set-chip:focus-visible {
 }
 
 /* The compact button: a chip tall at a chip's text size, its corner scaled
-   to that height, answering a press 44px across. A tag's Examples, and the
-   button after a screen's title (Decks' Create deck) with its ghost. */
-:is(.otag-examples-btn, .screen-title > .btn-action) {
+   to that height, answering a press 44px across. A tag's Examples, the
+   button after a screen's title (Decks' Create deck) with its ghost, and the
+   new version notice's Reload and x. */
+:is(.otag-examples-btn, .screen-title > .btn-action, .new-build-notice .btn-action, .new-build-notice .banner-dismiss) {
     --control-h: var(--chip-h);
     --chip-radius: min(var(--panel-radius), calc(var(--control-h) * 14 / 36 * var(--corner-scale, 1)));
     position: relative;
@@ -2217,7 +2317,7 @@ button.set-chip:focus-visible {
     font-size: 0.75rem;
 }
 
-:is(.otag-examples-btn, .screen-title > button.btn-action)::after {
+:is(.otag-examples-btn, .screen-title > button.btn-action, .new-build-notice .btn-action, .new-build-notice .banner-dismiss)::after {
     content: "";
     position: absolute;
     top: 50%;
@@ -5763,7 +5863,7 @@ html.keyboard-up .swipe-dock-pair {
    ink is black, or white on a fill whose luminance is under 0.179, where the
    two read alike, so it is always at least 4.5 to 1. */
 .segments-inside {
-    --segment-h: 1.375rem;
+    --segment-h: var(--chart-bar-h);
     --segment-pad: 1.45rem;
     --segment-neutral: color-mix(in srgb, var(--text-primary) 14%, var(--bg-primary));
     /* Segments at their least widths that still don't fit take a second line. */
@@ -5823,7 +5923,7 @@ html.keyboard-up .swipe-dock-pair {
 .deck-colors-bars {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    gap: 0.375rem var(--space-2);
+    gap: var(--chart-bar-gap) var(--space-2);
     align-items: center;
 }
 
@@ -5834,17 +5934,14 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 .skeleton-bar.segments-ghost {
-    --segment-h: 1.375rem;
+    --segment-h: var(--chart-bar-h);
     height: var(--segment-h);
     margin: 0;
     border-radius: calc(var(--segment-h) * var(--bar-round));
 }
 
 .deck-colors-short {
-    margin: 0;
-    padding-top: var(--space-1);
     color: var(--text-primary);
-    font-size: var(--chart-text);
 }
 
 /* Playstyle's Colors bar is a chip tall. */
@@ -5950,6 +6047,17 @@ html.keyboard-up .swipe-dock-pair {
     --home-week-line-h: 1.75rem;
 }
 
+/* What reads the section's width needs 31.5rem of it, so a narrower window
+   has no container here: WebKit can lay out a container's content with no
+   height for a moment as the page loads, which pulls a page at its end back
+   up. Where there is one it is the section, which stays as the chart takes
+   its ghost's place. */
+@media (min-width: 31.5rem) {
+    .home-week {
+        container-type: inline-size;
+    }
+}
+
 .home-week-added {
     --tone: var(--color-success);
 }
@@ -5968,13 +6076,12 @@ html.keyboard-up .swipe-dock-pair {
 
 .home-week-body {
     max-width: 36rem;
-    container-type: inline-size;
 }
 
 /* The summary line and every day's breakdown share one grid cell. The row
    holds two lines whatever it says, since a breakdown of four outcomes
    wraps in a narrow column, so the ghost, the empty week, the chart and
-   every hover or focus stand the same height. A body wide enough for the
+   every hover or focus stand the same height. A section wide enough for the
    longest line in one (a breakdown of four five-digit counts, 59
    characters of 0.6em at 0.875rem, under 31.5rem) holds one line. */
 .home-week-head {
@@ -6179,6 +6286,15 @@ html.keyboard-up .swipe-dock-pair {
     border: 1px solid transparent;
     border-radius: var(--chip-radius);
     color: var(--ink-text-muted, var(--text-muted));
+}
+
+/* Chrome before 123, an older Android WebView's too, centers no block's own
+   lines, so there even padding centers a read-only chip's one line. @supports
+   can't ask for that by name; light-dark() came in the same version. */
+@supports not (color: light-dark(red, red)) {
+    :is(.detail-chip, .chip-note, .card-row-price, .card-row-stat) {
+        padding-block: calc((var(--chip-h) - 2px - 1lh) / 2);
+    }
 }
 
 /* ---- DeckPage (components::DeckPage) ---- */
@@ -7513,12 +7629,8 @@ h3.group-heading {
     color: var(--text-primary);
 }
 
-.group-head :is(.btn-icon, .btn-action) {
+.group-head .btn-action:not(.btn-icon) {
     height: var(--button-h);
-}
-
-.group-head .btn-icon {
-    width: var(--button-h);
 }
 
 /* A heading's ? is the small square every ? is, wherever it sits. */
@@ -7577,11 +7689,11 @@ h3.group-heading {
 /* ---- More options (orangui::MoreMenu) ----
    The kit's own rules for the dots button and its menu are the first in this
    sheet; these are Zwipe's additions to them. */
-/* Beside a heading (a deck's name, a section's title) the dots, and the pencil
-   of a panel's title, are the size of
+/* Beside a heading (a deck's name, a section's title) the dots, and a group
+   head's icon buttons (a panel's pencil, a group's cart), are the size of
    the heading's `?`: the button scale's sm step, with a hit area that reaches
    past the square to 44px tall and half a gap to each side. */
-:is(:is(.deck-head-name-tail, .home-section-head) > .more-menu-button, .group-head .heading-edit) {
+:is(:is(.deck-head-name-tail, .home-section-head) > .more-menu-button, .group-head .btn-icon) {
     --control-h: var(--control-sm, 1.625rem);
     position: relative;
     width: var(--control-h);
@@ -7590,13 +7702,13 @@ h3.group-heading {
     min-height: var(--control-h);
 }
 
-:is(:is(.deck-head-name-tail, .home-section-head) > .more-menu-button, .group-head .heading-edit)::before {
+:is(:is(.deck-head-name-tail, .home-section-head) > .more-menu-button, .group-head .btn-icon)::before {
     content: "";
     position: absolute;
     inset: calc((var(--control-h) - 2.75rem) / 2) calc(-1 * var(--space-1));
 }
 
-:is(:is(.deck-head-name-tail, .home-section-head) > .more-menu-button, .group-head .heading-edit) .action-dock-icon {
+:is(:is(.deck-head-name-tail, .home-section-head) > .more-menu-button, .group-head .btn-icon) .action-dock-icon {
     width: var(--control-icon-sm, 1rem);
     height: var(--control-icon-sm, 1rem);
 }
@@ -7694,6 +7806,17 @@ h3.group-heading {
 
 .deck-stacks.deck-stacks-touch .deck-stack > .deck-fold.deck-group {
     display: contents;
+}
+
+/* A type's icon, its longest names and the count share half a phone's width,
+   so the headings here take the size of a group inside a group and half the
+   gap. */
+.deck-stacks.deck-stacks-touch .group-heading {
+    font-size: 1rem;
+}
+
+.deck-stacks.deck-stacks-touch .group-heading > .deck-fold-toggle {
+    gap: var(--space-1);
 }
 
 /* A tap shows no flash over the card it reveals. */
@@ -8397,6 +8520,33 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     container-type: inline-size;
 }
 
+/* Where Activity is one column its tables read the window's width instead,
+   less the page's side padding: a container that arrives with them has no
+   height in WebKit's first layout, which pulls a page at its end back up. */
+.app-activity :has(> .tag-data-table) {
+    container-type: normal;
+}
+
+.app-activity .tag-data-table {
+    --tag-table-width: calc(min(100vw, 40rem) - 2 * var(--space-4));
+}
+
+@media (max-width: 899px) {
+    .web-activity :has(> .tag-data-table) {
+        container-type: normal;
+    }
+
+    .web-activity .tag-data-table {
+        --tag-table-width: calc(100vw - 3rem);
+    }
+}
+
+@media (max-width: 479px) {
+    .web-activity .tag-data-table {
+        --tag-table-width: calc(100vw - 2rem);
+    }
+}
+
 /* Its first and last cells stand on its heading's own edges. */
 .tag-data-table :is(th, td):first-child {
     padding-left: 0;
@@ -8414,7 +8564,7 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
    at most, so in a wide panel the names get room too. It never drops under 3rem, a column name's width: on a phone the
    name column gives way instead and a long name ends in an ellipsis. */
 .tag-data-table {
-    --data-bar-width: clamp(3rem, (100cqw - 15rem) / 3, 20cqw);
+    --data-bar-width: clamp(3rem, (var(--tag-table-width, 100cqw) - 15rem) / 3, var(--tag-table-width, 100cqw) / 5);
     table-layout: fixed;
 }
 
@@ -8600,8 +8750,8 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
 /* On a phone the names take the room they draw in and the split bar has the
    rest. A role's short name always shows whole; an Oracle tag's has room for
    eleven letters and an ellipsis, enough to tell apart names that start
-   alike. */
-@container tag-table (max-width: 28rem) {
+   alike. The second range is where two tables have just moved side by side. */
+@media (max-width: 31rem), (min-width: 900px) and (max-width: 60rem) {
     .outcome-table {
         table-layout: auto;
     }
@@ -8629,7 +8779,7 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
 }
 
 /* A 320 or 360 phone gives the split bar some of Removed's length. */
-@container tag-table (max-width: 22rem) {
+@media (max-width: 24rem) {
     .outcome-table thead .data-table-bar:last-child {
         width: calc(2rem + 2.5rem + var(--space-3));
     }
@@ -8717,7 +8867,7 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
 
 /* On a phone the segments are short, so a percent of two figures drops its
    padding and shows wherever its characters fit. */
-@container tag-table (max-width: 28rem) {
+@media (max-width: 31rem), (min-width: 900px) and (max-width: 60rem) {
     .outcome-seg-value {
         padding-inline: 0;
         text-align: center;
@@ -8808,7 +8958,7 @@ button.outcome-split:focus-visible {
     right: 1px;
     box-sizing: border-box;
     width: max-content;
-    max-width: calc(100cqw - var(--space-4) - var(--space-2));
+    max-width: calc(var(--tag-table-width, 100cqw) - var(--space-4) - var(--space-2));
     padding: var(--space-4) var(--space-5);
     border-radius: var(--panel-radius);
     background: var(--bg-raised);

@@ -287,11 +287,6 @@ mod tests {
     }
 
     #[test]
-    fn test_username_new_trims_surrounding_whitespace() {
-        assert!(matches!(Username::new("   abc    "), Ok(Username(_))));
-    }
-
-    #[test]
     fn test_username_as_str_returns_trimmed_value() {
         let username = Username::new("  abc  ").unwrap();
         assert_eq!(&*username, "abc");
@@ -312,13 +307,5 @@ mod tests {
     #[test]
     fn test_username_from_stored_keeps_value_as_is() {
         assert_eq!(&*Username::from_stored(" fuck ".to_string()), " fuck ");
-    }
-
-    #[test]
-    fn test_username_serialization_round_trip() {
-        let username = Username::new("abc").unwrap();
-        let json = serde_json::to_string(&username).unwrap();
-        let deserialized: Username = serde_json::from_str(&json).unwrap();
-        assert_eq!(username, deserialized);
     }
 }

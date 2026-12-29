@@ -1890,6 +1890,20 @@ fn the_stacks_follow_the_lists_sections_with_their_fold_keys() {
 }
 
 #[test]
+fn the_boards_stacks_count_copies_in_their_headings() {
+    let (mut state, _) = loaded();
+    let _ = state.update(Action::ToggleBoard(Board::Maybeboard));
+    let _ = state.update(Action::ToggleBoard(Board::Sideboard));
+    for entry in &mut state.entries {
+        entry.deck_card.quantity = Quantity::new(3).unwrap();
+    }
+    let titles: Vec<String> = stacks_of(&state).into_iter().map(|(_, t, _)| t).collect();
+    for title in ["Maybeboard (3)", "Sideboard (3)"] {
+        assert!(titles.iter().any(|t| t == title), "{title}: {titles:?}");
+    }
+}
+
+#[test]
 fn a_board_shown_off_leaves_its_stacks_out() {
     let (mut state, _) = loaded();
     let _ = state.update(Action::ToggleBoard(Board::Maybeboard));
@@ -2328,6 +2342,29 @@ fn a_search_for_a_card_the_deck_holds_says_so_instead_of_no_results() {
         cards: Vec::new(),
     });
     assert_eq!(state.quick_add(), Some(QuickAddResults::Empty));
+}
+
+#[test]
+fn a_full_name_the_deck_holds_is_named_over_other_cards_matches() {
+    let (mut state, _) = loaded();
+    for (query, named) in [
+        ("Sol Ring", Some("Sol Ring")),
+        (" sol ring ", Some("Sol Ring")),
+        ("sol r", None),
+        ("Sol Ring Relic", None),
+    ] {
+        let ticket = debounce(&state.update(Action::Type(query.to_owned())));
+        let _ = state.update(Action::Debounced { ticket });
+        let _ = state.update(Action::Searched {
+            ticket,
+            cards: vec![card("Sol Ring Relic")],
+        });
+        assert_eq!(state.quick_add_named(), named, "{query:?}");
+        assert!(
+            matches!(state.quick_add(), Some(QuickAddResults::Found(_))),
+            "the matches stay: {query:?}"
+        );
+    }
 }
 
 #[test]

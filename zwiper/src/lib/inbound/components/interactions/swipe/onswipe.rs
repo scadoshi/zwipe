@@ -36,7 +36,6 @@ impl OnSwipe for SwipeState {
     }
 
     fn onswipemove(&mut self, current_point: ClientPoint) {
-        self.return_animation_seconds = 0.0;
         let time_point = TimePoint::new(current_point, Utc::now().naive_utc());
 
         if self.traversing_axis.is_none() {

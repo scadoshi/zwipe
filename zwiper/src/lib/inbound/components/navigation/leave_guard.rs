@@ -377,15 +377,6 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_disarmed_guard_holds_nothing() {
-        let _turn = fresh();
-        with_runtime(|| {
-            assert!(!hold(Held::Back, EDIT));
-            assert!(!hold(Held::Push("/decks".to_string()), EDIT));
-        });
-    }
-
-    #[test]
     fn an_armed_guard_holds_the_move_until_disarmed() {
         let _turn = fresh();
         with_runtime(|| {

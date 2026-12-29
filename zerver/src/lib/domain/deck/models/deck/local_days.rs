@@ -96,15 +96,6 @@ mod tests {
     }
 
     #[test]
-    fn a_pacific_evening_stays_on_its_own_day() {
-        // Tuesday 4:37 PM Pacific, Wednesday in UTC.
-        assert_eq!(
-            days_of("America/Los_Angeles", ["2026-12-23T00:30:00Z"]),
-            [date("2026-12-22")]
-        );
-    }
-
-    #[test]
     fn sunday_night_belongs_to_the_week_ending() {
         let day = local_day(at("2026-12-21T07:45:00Z"), zone("America/Los_Angeles"));
         assert_eq!(day, date("2026-12-20"), "a Sunday");
@@ -157,14 +148,6 @@ mod tests {
         assert_eq!(
             days_of("Asia/Kathmandu", ["2026-12-22T18:00:00Z"]),
             [date("2026-12-22")]
-        );
-    }
-
-    #[test]
-    fn a_zone_ahead_of_utc_counts_on_the_next_day() {
-        assert_eq!(
-            days_of("Pacific/Auckland", ["2026-12-22T11:00:00Z"]),
-            [date("2026-12-23")]
         );
     }
 

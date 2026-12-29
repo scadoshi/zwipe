@@ -17,6 +17,7 @@ use std::future::Future;
 use std::time::Duration;
 
 use dioxus::prelude::*;
+use orangui::use_typed_text;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::http::contracts::card::HttpCardLookup;
@@ -199,9 +200,10 @@ pub fn CardSearchBar(
         }
     }));
     let header = use_header_media(&header_media);
+    let typed = use_typed_text(move || model.read().query().to_owned());
 
     let state = model.read();
-    let query = state.query().to_owned();
+    let filled = !state.query().is_empty();
     let status = state.status();
     let lit = state.highlight();
     let results: Vec<(Uuid, String)> = state
@@ -217,7 +219,6 @@ pub fn CardSearchBar(
         Status::RateLimited => Some(model::RATE_LIMITED),
         Status::Failed => Some(model::FAILED),
     };
-    let filled = !query.is_empty();
     let blur_id = input_id.clone();
     // Letting the box go shrinks it back over the links, or gives the header back.
     let let_go = use_callback(move |()| {
@@ -248,13 +249,14 @@ pub fn CardSearchBar(
                 placeholder: model::PLACEHOLDER,
                 maxlength: "{model::MAX_QUERY_CHARS}",
                 "aria-label": model::NAME,
-                value: "{query}",
+                "value": "{typed.opening}",
+                "data-typed": "{typed.mark}",
                 autocapitalize: "none",
                 autocorrect: "off",
                 autocomplete: "off",
                 spellcheck: "false",
                 enterkeyhint: "search",
-                oninput: move |event| on_action.call(Action::Type(event.value())),
+                oninput: move |event| typed.typed(&event.value(), |text| on_action.call(Action::Type(text))),
                 onkeydown: move |event: Event<KeyboardData>| {
                     // Read before the match: a guard in its scrutinee lives through the arms,
                     // and Escape's Clear writes the model.

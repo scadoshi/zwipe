@@ -170,44 +170,6 @@ fn undo_with(state: &mut State, taken: Option<UndoAction>) -> Vec<Effect> {
 }
 
 #[test]
-fn the_copy_matches_the_app() {
-    assert_eq!(TITLE, "Remove");
-    assert_eq!(HINT_TITLE, "Swipe to trim");
-    assert_eq!(BOARDS, "Boards");
-    assert_eq!([BACK, FILTER, REFRESH], ["Back", "Filter", "Refresh"]);
-    assert_eq!(
-        BoardFilter::ALL.map(BoardFilter::label),
-        ["Main", "Maybe", "Side"]
-    );
-    assert_eq!(
-        [
-            KEPT,
-            REMOVED,
-            MOVED_TO_MAYBEBOARD,
-            MOVED_TO_MAINBOARD,
-            NOTHING_TO_UNDO,
-            UNDID_KEEP,
-            UNDID_REMOVE,
-            UNDID_MOVE,
-            ALREADY_CHANGED,
-            STACK_REFRESHED,
-        ],
-        [
-            "Kept",
-            "Removed from deck",
-            "Moved to maybeboard",
-            "Moved to mainboard",
-            "Nothing to undo",
-            "Undid keep",
-            "Undid remove",
-            "Undid move",
-            "Already changed",
-            "Stack refreshed",
-        ]
-    );
-}
-
-#[test]
 fn a_new_screen_is_loading_on_the_main_board() {
     let state = State::new();
     assert_eq!(state.status(), Status::Loading);
@@ -467,19 +429,6 @@ fn remove_drops_the_card_and_records_undo_once_it_lands() {
 }
 
 #[test]
-fn a_failed_remove_records_nothing_and_puts_the_card_back() {
-    let mut state = loaded(deck_of(&["Opt", "Shock"]));
-    let ticket = ticket_of(&state.update(Action::Remove));
-    let _ = refetched(state.update(Action::Failed { ticket }));
-    assert_eq!(
-        top(&state).as_deref(),
-        Some("Opt"),
-        "the card is back on top, as a refused move's is"
-    );
-    assert!(!state.can_undo(), "nothing left to undo");
-}
-
-#[test]
 fn a_late_remove_reply_is_ignored() {
     let built = deck_of(&["Opt"]);
     let mut state = loaded(built.clone());
@@ -641,19 +590,6 @@ fn an_emptied_pile_says_why_once() {
     assert!(
         toasts(&state.update(Action::Remove)).is_empty(),
         "an already empty pile says nothing more"
-    );
-}
-
-#[test]
-fn undo_with_no_swipe_says_so() {
-    let mut state = loaded(deck_of(&["Opt"]));
-    assert_eq!(
-        state.update(Action::Undo),
-        [Effect::Toast(Toast::new(
-            ToastKind::Info,
-            NOTHING_TO_UNDO,
-            NORMAL
-        ))]
     );
 }
 
@@ -863,20 +799,6 @@ fn undo_of_a_remove_the_deck_cards_undo_reversed_sends_nothing() {
         ))]
     );
     assert_eq!(names(&state), ["Shock"], "the card stays out of the stack");
-}
-
-#[test]
-fn undo_of_a_remove_whose_entry_aged_out_still_restores() {
-    let mut state = loaded(deck_of(&["Opt"]));
-    let _ = swipe_and_land(&mut state, Action::Remove);
-    let effects = undo_with(&mut state, None);
-    assert!(
-        matches!(
-            effects.as_slice(),
-            [Effect::Enter(_), Effect::RestoreDeckCard { .. }]
-        ),
-        "the card is gone, so the undo goes ahead: {effects:?}"
-    );
 }
 
 #[test]

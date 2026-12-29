@@ -10,7 +10,7 @@
 //! [`RoleOdds`], [`ChartLabel`], with [`Fold`] and [`SeeMore`] behind their
 //! long rows), the deck page the sites share ([`DeckPage`],
 //! [`DeckHead`], [`FeaturedCard`], [`DeckControls`], [`DeckBand`],
-//! [`DeckFold`] and [`sections`]), [`ZwipeArchitecture`] and the [`hint`]
+//! [`DeckFold`] and [`sections`]), and the [`hint`]
 //! renderer that draws zwipe-ui's typed hint copy. orangui's [`icons`] and
 //! dock come through by name like the rest of the kit. The pieces the two
 //! clients' chrome shares sit here too: [`MenuSection`], the main menu's
@@ -42,7 +42,6 @@
 
 mod account_lists;
 mod activity_parts;
-mod architecture;
 mod auth_forms;
 mod back_arrow;
 mod back_online;
@@ -223,6 +222,7 @@ mod toast_screen;
 pub mod tune;
 mod turn_mark;
 mod two_sided;
+mod type_icon;
 mod types_line;
 
 pub use account_lists::{AccountLists, AccountShown};
@@ -230,7 +230,6 @@ pub use activity_parts::{
     ActivityHeatmap, ActivityPassesGhost, ActivityRatesGhost, ActivityTotalsGhost,
     ActivityYearGhost, OutcomeTable, OutcomeTotals,
 };
-pub use architecture::ZwipeArchitecture;
 pub use auth_forms::{AuthPress, CheckEmail, ForgotForm, LoginForm, RegisterErrors, RegisterForm};
 pub use back_arrow::{BackArrow, FoldCaret};
 pub use back_online::use_back_online;
@@ -360,7 +359,7 @@ pub use maybeboard_controls::{
 };
 pub use media::{
     COMPUTER_QUERY, DECK_SIDE_PX, KIT_MODAL_PX, POINTER_QUERY, STATS_COLUMN_PX, WIDE_PX,
-    use_computer, use_min_width, use_pointer, use_wide, use_wide_crossing,
+    use_min_width, use_pointer, use_wide, use_wide_crossing,
 };
 pub use media_frame::{MediaFrame, MediaSize};
 pub use meld::{MeldFetch, MeldSource, MeldToggle, use_meld};
@@ -372,8 +371,7 @@ pub use more_menu::{MORE_DOTS, MORE_OPTIONS, MoreMenu, MoreMenuGhost, MoreMenuIt
 pub use my_counts::MyCounts;
 pub use no_match::{CLEAR_FILTERS, NoMatch};
 pub use opening::{
-    Input as OpeningInput, Motion as OpeningMotion, Opening, OpeningContext, OpeningState,
-    Phase as OpeningPhase, use_opening,
+    Input as OpeningInput, Motion as OpeningMotion, Opening, OpeningState, Phase as OpeningPhase,
 };
 pub use oracle_tag_dictionary::OracleTagDictionary;
 pub use oracle_tag_examples::{ExamplesPage, ExamplesSource, OracleTagExamples};

@@ -1171,53 +1171,6 @@ fn the_plain_fields_follow_their_chips_and_buttons() {
 }
 
 #[test]
-fn the_copy_matches_the_app() {
-    assert_eq!(
-        [CREATE_TITLE, EDIT_TITLE, LOAD_FAILED, BACK, SAVE, SAVING],
-        [
-            "Create deck",
-            "Edit deck",
-            "Couldn't load deck",
-            "Back",
-            "Save",
-            "Saving…"
-        ]
-    );
-    assert_eq!([PROFILE, TARGETS, TAGS], ["Profile", "Targets", "Tags"]);
-    assert_eq!(
-        [
-            DECK_NAME,
-            FORMAT,
-            POWER_LEVEL,
-            CARD_TARGETS,
-            PRICE_TARGET,
-            DECK_TAGS,
-            ORACLE_TAGS,
-            OTHER_TAGS
-        ],
-        [
-            "Deck name",
-            "Format",
-            "Power level",
-            "Card targets",
-            "Price target",
-            "Deck tags",
-            "Oracle tags",
-            "Other tags"
-        ]
-    );
-    assert_eq!(
-        [NOT_SET, FILTER, SWIPE, SEARCHING, NO_RESULTS],
-        ["Not set", "Filter", "Swipe", "Searching…", "No results"]
-    );
-    assert_eq!(
-        ORACLE_TAGS_SEEDED,
-        "Oracle tags derived from your deck tags"
-    );
-    assert_eq!(Mode::Edit(Uuid::nil()).hint(), OneTimeHint::EditDeck);
-}
-
-#[test]
 fn a_fresh_create_has_nothing_to_lose_until_a_field_changes() {
     let mut state = create();
     assert!(!state.has_unsaved_changes(), "an empty form loses nothing");

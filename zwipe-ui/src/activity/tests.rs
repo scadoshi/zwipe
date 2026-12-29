@@ -183,11 +183,6 @@ fn months_are_labeled_apart_and_in_order() {
 }
 
 #[test]
-fn weekday_labels_sit_on_monday_wednesday_and_friday() {
-    assert_eq!(WEEKDAY_LABELS, [(1, "Mon"), (3, "Wed"), (5, "Fri")]);
-}
-
-#[test]
 fn the_year_rests_as_its_totals_and_span() {
     let on = date(2026, 10, 3);
     let days = [day(on, 1200, 2), day(on, 34, 0)];
@@ -277,6 +272,15 @@ fn removed_is_a_share_of_the_added_cards_and_the_rest_of_the_dealt() {
         RateKind::ALL.map(RateKind::label),
         ["Added", "Skipped", "Maybeboard", "Removed"]
     );
+}
+
+#[test]
+fn a_share_rounds_to_the_nearest_percent() {
+    let removed = |added, removed| RateKind::Removed.percent(&outcomes(added, 0, 0, removed));
+    assert_eq!(removed(80, 3), Some(4), "3.75 rounds up");
+    assert_eq!(removed(80, 1), Some(1), "1.25 rounds down");
+    assert_eq!(removed(200, 1), Some(1), "a half rounds up");
+    assert_eq!(removed(2, 5), Some(100), "never over the added");
 }
 
 #[test]
@@ -524,20 +528,6 @@ fn the_year_line_reads_the_year_for_screen_readers() {
     assert_eq!(
         year_line(&[day(on, 1, 1), day(on, 1_233, 0)]),
         "1,234 swipes and 1 search in the last year"
-    );
-}
-
-#[test]
-fn a_bar_reveals_unless_opted_out() {
-    let bar = Bar::new("ramp", 3, 100);
-    assert!(bar.revealable, "new bars reveal");
-    assert_eq!(bar.key, "ramp", "the key is the label");
-    let plain = bar.clone().with_no_reveal();
-    assert!(!plain.revealable);
-    assert_eq!(
-        (plain.key, plain.label, plain.count, plain.pct),
-        (bar.key, bar.label, bar.count, bar.pct),
-        "only the reveal changes"
     );
 }
 

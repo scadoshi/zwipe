@@ -2,7 +2,8 @@
 // shrunk under it (Android shrinks the page, iOS the visual viewport), the
 // root carries `keyboard-up`, which hides the floating docks, and the field
 // scrolls into view inside its own box if it sits under the keyboard or the
-// header, while the page and a drawer hold still. The
+// header, while the page and a drawer hold still. A box too near its end to
+// scroll that far gets the missing room under it while the keyboard is up. The
 // viewport's height with nothing focused is the reference, taken afresh
 // whenever no field has focus, so a rotation resets it. When the keyboard
 // goes down, the screen's content scrolls back to where it was when the
@@ -37,6 +38,30 @@
     // rotation is not read as the keyboard going down.
     let wasUp = false;
     let upWidth = 0;
+    // The box given room under its end while the keyboard is up.
+    let roomy = null;
+    // When a field last took focus, until the reader touches the page: a
+    // window that moves in between was moved by the browser, not by them.
+    let focusedAt = 0;
+
+    // The top of what shows, in the coordinates the boxes are measured in.
+    // Not `offsetTop`: when iOS moves the whole window for the keyboard, the
+    // boxes have already moved with it and `offsetTop` counts the move again.
+    const shownTop = () => (viewport ? viewport.pageTop - window.scrollY : 0);
+
+    // Scrolls `box` to `top`, or as near as it can, with room under its end
+    // for it to get to `least`, which clears the field of the keyboard. On a
+    // page shorter than its box the first of that room only fills the box, so
+    // it is measured again until the box can scroll that far.
+    const scrollBox = (box, top, least = top) => {
+        for (let tries = 0; tries < 8; tries++) {
+            const short = least - (box.scrollHeight - box.clientHeight);
+            if (short <= 0) break;
+            roomy = box;
+            box.style.paddingBottom = `${(parseFloat(getComputedStyle(box).paddingBottom) || 0) + short}px`;
+        }
+        box.scrollTo({ top, behavior: "smooth" });
+    };
 
     // The box a field scrolls in: its nearest ancestor inside `root` that
     // scrolls, else null.
@@ -61,7 +86,7 @@
         const sheet = field.closest(".bottom-sheet");
         const up = height() < resting - KEYBOARD_PX;
         if (up && (window.scrollX || window.scrollY)) window.scrollTo(0, 0);
-        const top = viewport ? viewport.offsetTop : 0;
+        const top = shownTop();
         const box = scrollerIn(field, sheet || document.documentElement);
         if (!box) {
             if (sheet) return;
@@ -84,15 +109,16 @@
             const shift = box.scrollTop - held.top;
             const bottom = rect.bottom + shift;
             const want = held.top + Math.max(0, bottom - to + 8);
-            if (Math.abs(box.scrollTop - want) > 1) box.scrollTo({ top: want, behavior: "smooth" });
+            if (Math.abs(box.scrollTop - want) > 1) scrollBox(box, want);
             return;
         }
         if (rect.top >= from + 8 && rect.bottom <= to) return;
+        const clear = box.scrollTop + rect.bottom - to + 8;
         if (!sheet && rect.top >= from + 8) {
-            box.scrollBy({ top: rect.bottom - to + 8, behavior: "smooth" });
+            scrollBox(box, clear);
             return;
         }
-        box.scrollBy({ top: rect.top - from - 16, behavior: "smooth" });
+        scrollBox(box, box.scrollTop + rect.top - from - 16, clear);
     };
 
     const update = () => {
@@ -105,6 +131,10 @@
         if (up) upWidth = width;
         document.documentElement.classList.toggle("keyboard-up", up);
         if (up) reveal();
+        if (!field && roomy) {
+            roomy.style.paddingBottom = "";
+            roomy = null;
+        }
         if (!field && held) {
             const { area, top } = held;
             held = null;
@@ -113,8 +143,13 @@
     };
 
     (viewport || window).addEventListener("resize", update);
+    document.addEventListener("touchstart", () => { focusedAt = 0; }, { capture: true, passive: true });
+    window.addEventListener("scroll", () => {
+        if (window.scrollY && performance.now() - focusedAt < 2 * SETTLE_MS) update();
+    }, { passive: true });
     document.addEventListener("focusin", () => {
         const field = focusedField();
+        focusedAt = performance.now();
         const area = field && !held ? field.closest(".screen-content") : null;
         if (area) held = { area, top: area.scrollTop, at: performance.now() };
         update();

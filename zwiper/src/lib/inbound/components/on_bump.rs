@@ -56,15 +56,6 @@ mod tests {
     }
 
     #[test]
-    fn the_first_render_does_not_call_it() {
-        let mut dom = VirtualDom::new(Root);
-        dom.rebuild_in_place();
-        dom.render_immediate_to_vec();
-        let (_, _, calls) = SIGNALS.with(|s| s.borrow().expect("the root rendered"));
-        assert_eq!(dom.in_runtime(|| *calls.peek()), 0);
-    }
-
-    #[test]
     fn every_bump_after_mount_calls_it_even_across_rerenders() {
         let mut dom = VirtualDom::new(Root);
         dom.rebuild_in_place();

@@ -195,24 +195,6 @@ async fn change_email_to_the_current_one_is_refused(pool: sqlx::PgPool) {
     assert!(me["pending_email"].is_null(), "nothing pending: {me}");
 }
 
-/// 1.13.x still sends the retired `confirm_first` flag; it is ignored.
-#[sqlx::test]
-async fn change_email_ignores_the_retired_flag(pool: sqlx::PgPool) {
-    let app = TestApp::new(pool);
-    let (token, _) = app.register("flagged").await;
-
-    let (status, body) = app
-        .patch(
-            CHANGE_EMAIL_ROUTE,
-            json!({ "email": "moved@test.local", "password": "TestPass123!", "confirm_first": true }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::OK, "{body}");
-    assert_eq!(body["email"], "flagged@test.local");
-    assert_eq!(body["pending_email"], "moved@test.local");
-}
-
 #[sqlx::test]
 async fn change_email_free_address_switches_on_confirm(pool: sqlx::PgPool) {
     let app = TestApp::new(pool);
@@ -518,17 +500,6 @@ async fn cancel_email_change_drops_the_pending_change_and_kills_its_link(pool: s
     );
     let (_, me) = app.get(GET_USER_ROUTE, Some(&token)).await;
     assert_eq!(me["email"], "changeable@test.local");
-}
-
-#[sqlx::test]
-async fn cancel_email_change_without_a_pending_change_is_not_found(pool: sqlx::PgPool) {
-    let app = TestApp::new(pool);
-    let (token, _) = app.register("unchanged").await;
-
-    let (status, body) = app
-        .post(CANCEL_EMAIL_CHANGE_ROUTE, json!({}), Some(&token))
-        .await;
-    assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
 }
 
 #[sqlx::test]

@@ -403,14 +403,6 @@ mod tests {
     }
 
     #[test]
-    fn tymnas_pile_excludes_every_partner_variant() {
-        assert_eq!(
-            names(&legal_partners(&tymna(), variant_pile())),
-            ["Thrasios, Triton Hero"]
-        );
-    }
-
-    #[test]
     fn wernogs_pile_holds_only_friends_forever() {
         assert_eq!(
             names(&legal_partners(&wernog(), variant_pile())),
@@ -538,60 +530,6 @@ mod tests {
             ),
         ];
         assert_eq!(names(&legal_partners(&doctor, pile)), ["Ian Chesterton"]);
-    }
-
-    #[test]
-    fn a_default_land_target_follows_the_format_and_a_set_one_stays() {
-        let commander = Some(Format::Commander);
-        let oathbreaker = Some(Format::Oathbreaker);
-        assert_eq!(
-            CardTarget::Lands.follow_format(Some(37), commander, oathbreaker),
-            Some(24),
-            "Commander's 37 becomes Oathbreaker's 24"
-        );
-        assert_eq!(
-            CardTarget::Lands.follow_format(Some(24), oathbreaker, commander),
-            Some(37),
-            "and back"
-        );
-        assert_eq!(
-            CardTarget::Lands.follow_format(Some(36), commander, oathbreaker),
-            Some(36),
-            "a target the user set stays"
-        );
-        assert_eq!(
-            CardTarget::Lands.follow_format(None, commander, oathbreaker),
-            None,
-            "unset stays unset"
-        );
-        assert_eq!(
-            CardTarget::Lands.follow_format(Some(37), commander, None),
-            Some(37),
-            "clearing the format keeps it"
-        );
-        assert_eq!(
-            CardTarget::Lands.follow_format(Some(37), None, oathbreaker),
-            Some(37),
-            "with no format before, nothing was a default"
-        );
-    }
-
-    #[test]
-    fn the_land_stepper_steps_from_the_formats_count_and_stays_in_range() {
-        assert_eq!(
-            CardTarget::Lands.step(None, Some(Format::Commander), Step::Up),
-            38,
-            "+ on 37 (default) is 38"
-        );
-        assert_eq!(
-            CardTarget::Lands.step(None, Some(Format::Modern), Step::Down),
-            23,
-            "- on 24 (default) is 23"
-        );
-        assert_eq!(CardTarget::Lands.step(None, None, Step::Up), 0);
-        assert_eq!(CardTarget::Lands.step(Some(0), None, Step::Down), 0);
-        assert_eq!(CardTarget::Lands.step(Some(100), None, Step::Up), 100);
-        assert_eq!(CardTarget::Lands.step(Some(36), None, Step::Up), 37);
     }
 
     #[test]

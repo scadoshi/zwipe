@@ -5,15 +5,15 @@
 
 mod card_targets;
 mod deck_targets;
-mod name_field;
 mod pickers;
 mod skeleton;
 mod slot_field;
 
 use dioxus::prelude::*;
+use orangui::use_typed_text;
 use zwipe_core::domain::card::oracle_tag;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
-use zwipe_core::domain::deck::{self, DeckOtherTag, Format, PowerLevel};
+use zwipe_core::domain::deck::{self, DeckOtherTag, Format, PowerLevel, deck_name};
 use zwipe_ui::deck::form::Slot;
 use zwipe_ui::deck::pickers::{Picker, TagPicker};
 use zwipe_ui::hint::HintTopic;
@@ -22,12 +22,11 @@ use zwipe_ui::text::sentence_case;
 
 use self::card_targets::CardTargetsField;
 pub use self::deck_targets::{DeckTargetsDrawer, TargetsEditor, TargetsSave, use_targets_editor};
-use self::name_field::NameField;
 pub use self::pickers::{DeckFormPickers, DiscardAsking};
 pub use self::skeleton::DeckFormSkeleton;
 use self::slot_field::SlotField;
 use crate::hint::HintButton;
-use crate::{ClearWrap, ClearX, Pressable, TagChoice, TagSelector};
+use crate::{ClearWrap, ClearX, Pressable, TagChoice, TagSelector, TextInput};
 
 /// One option button: a squircle in the neutral fill, the accent fill while `on`. `label` is what a
 /// screen reader calls it where its own words don't say enough.
@@ -118,6 +117,7 @@ pub fn DeckFields(
     on_swipe: EventHandler<Slot>,
     #[props(default)] tap_clears: bool,
 ) -> Element {
+    let price = use_typed_text(move || model.read().values().price_text.clone());
     let state = model.read();
     let values = state.values().clone();
     let name_error = state.name_error().map(sentence_case);
@@ -154,8 +154,14 @@ pub fn DeckFields(
             section { class: "form-section",
                 h2 { {model::PROFILE} }
                 div { class: "form-field",
-                    LabelRow { text: model::DECK_NAME, topic: HintTopic::DeckName, for_id: name_field::ID }
-                    NameField { name, error: name_error }
+                    LabelRow { text: model::DECK_NAME, topic: HintTopic::DeckName, for_id: "deck_name" }
+                    TextInput {
+                        value: name,
+                        id: "deck_name",
+                        maxlength: deck_name::MAX_LENGTH,
+                        error: name_error,
+                        on_clear: |()| {},
+                    }
                 }
                 div { class: "form-field",
                     LabelRow { text: model::FORMAT, topic: HintTopic::Format }
@@ -228,11 +234,12 @@ pub fn DeckFields(
                             "aria-label": model::PRICE_TARGET,
                             r#type: "text",
                             inputmode: "decimal",
-                            value: "{values.price_text}",
+                            "value": "{price.opening}",
+                            "data-typed": "{price.mark}",
                             autocapitalize: "none",
                             autocorrect: "off",
                             spellcheck: "false",
-                            oninput: move |event| on_action.call(Action::TypePrice(event.value())),
+                            oninput: move |event| price.typed(&event.value(), |text| on_action.call(Action::TypePrice(text))),
                         }
                         }
                         for currency in PriceCurrency::all().iter().copied() {
@@ -321,5 +328,31 @@ mod tests {
             "{html}"
         );
         assert!(html.contains(r#"aria-label="Clear other tags""#), "{html}");
+    }
+
+    /// The matches open above the box when the keyboard leaves no room under it, so what they
+    /// hang from holds the box.
+    #[test]
+    fn a_command_zone_fields_matches_hang_from_its_box() {
+        let html = render(vec![
+            Action::TapFormat(Format::Commander),
+            Action::Type {
+                slot: Slot::Commander,
+                text: "atraxa".to_owned(),
+            },
+        ]);
+        let (before, _) = html
+            .split_once(r#"class="match-pane"#)
+            .expect("typing opens the matches");
+        let (_, anchor) = before
+            .rsplit_once(r#"<div class="match-anchor">"#)
+            .expect("the matches hang from an anchor");
+        assert!(anchor.contains(r#"id="commander""#), "{anchor}");
+        // Still open where the matches start: every div the box opened has closed.
+        assert_eq!(
+            anchor.matches("<div").count(),
+            anchor.matches("</div>").count().saturating_add(1),
+            "{anchor}"
+        );
     }
 }

@@ -5,6 +5,9 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use dioxus::prelude::*;
+use orangui::use_typed_text;
+use zwipe_ui::deck::form;
+use zwipe_ui::deck::type_symbol::TypeSymbol;
 use zwipe_ui::filter::chips as filter_chips;
 use zwipe_ui::filter::draft::FilterDraft;
 use zwipe_ui::filter::fields::{End, Stat, TextField};
@@ -19,6 +22,7 @@ use super::raise;
 use crate::icons::DockIcon;
 use crate::sleep::sleep_ms;
 use crate::step_glyph::{StepGlyph, StepSign};
+use crate::type_icon::TypeIcon;
 use crate::{
     Chip, ClearWrap, ClearX, EntryPhase, MatchButton, MatchPane, PipChipFace, use_entries,
 };
@@ -207,30 +211,9 @@ fn RowView(
                 on_dictionary,
             }
         },
-        Row::Text(field) => {
-            let value = field.get(&draft.read().draft).to_owned();
-            rsx! {
-                ClearWrap {
-                    filled: !value.is_empty(),
-                    on_clear: move |()| {
-                        field.set(&mut draft.write().draft, "");
-                        bump(epoch);
-                    },
-                    input {
-                        class: "input input-compact",
-                        "aria-label": field.placeholder(),
-                        value,
-                        r#type: "text",
-                        autocapitalize: "none",
-                        autocorrect: "off",
-                        spellcheck: "false",
-                        "data-enter-applies": "true",
-                        "data-filter-name": takes_name_focus(field).then_some("true"),
-                        oninput: move |e| field.set(&mut draft.write().draft, &e.value()),
-                    }
-                }
-            }
-        }
+        Row::Text(field) => rsx! {
+            WordsBox { draft, field, epoch }
+        },
         Row::Number(field) => rsx! {
             NumberBox { draft, field, on_toast }
         },
@@ -328,7 +311,7 @@ fn LabelRow(
     }
 }
 
-/// A row of chips.
+/// A row of chips, a basic type's led by its icon.
 #[component]
 fn ChipRow(mut draft: Signal<FilterDraft>, set: ChipSet) -> Element {
     let (options, selected): (Vec<filter_chips::ChipOption>, Vec<bool>) = {
@@ -353,6 +336,9 @@ fn ChipRow(mut draft: Signal<FilterDraft>, set: ChipSet) -> Element {
             for (option, on) in options.into_iter().zip(selected) {
                 {
                     let value = option.value.clone();
+                    let type_icon = matches!(set, ChipSet::BasicIncludes | ChipSet::BasicExcludes)
+                        .then(|| TypeSymbol::named(&value))
+                        .flatten();
                     rsx! {
                         span { key: "{option.value}", title: option.title.unwrap_or_default(), class: "card-filter-chip",
                             Chip {
@@ -364,6 +350,9 @@ fn ChipRow(mut draft: Signal<FilterDraft>, set: ChipSet) -> Element {
                                 if let Some(symbol) = option.symbol.as_ref() {
                                     PipChipFace { symbol: symbol.clone(), name: option.label.clone() }
                                 } else {
+                                    if let Some(symbol) = type_icon {
+                                        TypeIcon { symbol }
+                                    }
                                     "{option.label}"
                                 }
                             }
@@ -547,9 +536,45 @@ fn enter_writes(
     }
 }
 
-/// A number box for the exact mana value. It writes to the draft as typing
-/// rests, quietly passing over text that isn't a number yet, and on losing
-/// focus, where invalid text raises a toast and valid text is tidied.
+/// What a number box keeps of `typed`: what the deck form's price target keeps.
+fn number_chars(typed: &str) -> String {
+    typed.chars().filter(|&c| form::price_char(c)).collect()
+}
+
+/// The box for `field`'s words, written to the draft on every key.
+#[component]
+fn WordsBox(mut draft: Signal<FilterDraft>, field: TextField, epoch: Signal<u32>) -> Element {
+    let typed = use_typed_text(move || field.get(&draft.read().draft).to_owned());
+    rsx! {
+        ClearWrap {
+            filled: !field.get(&draft.read().draft).is_empty(),
+            on_clear: move |()| {
+                field.set(&mut draft.write().draft, "");
+                bump(epoch);
+            },
+            input {
+                class: "input input-compact",
+                "aria-label": field.placeholder(),
+                "value": "{typed.opening}",
+                r#type: "text",
+                autocapitalize: "none",
+                autocorrect: "off",
+                spellcheck: "false",
+                "data-enter-applies": "true",
+                "data-filter-name": takes_name_focus(field).then_some("true"),
+                "data-typed": "{typed.mark}",
+                oninput: move |e| {
+                    typed.typed(&e.value(), |text| field.set(&mut draft.write().draft, &text));
+                },
+            }
+        }
+    }
+}
+
+/// A number box for the exact mana value. It takes no letters
+/// ([`number_chars`]). It writes to the draft as typing rests, quietly
+/// passing over text that isn't a number yet, and on losing focus, where
+/// invalid text raises a toast and valid text is tidied.
 #[component]
 fn NumberBox(
     mut draft: Signal<FilterDraft>,
@@ -557,6 +582,7 @@ fn NumberBox(
     on_toast: Option<EventHandler<Toast>>,
 ) -> Element {
     let mut text = use_signal(|| field.text(&draft.peek().draft));
+    let box_text = use_typed_text(move || text.read().clone());
     let keystrokes = use_signal(|| 0u32);
     let pending: PendingNumber = use_context();
     rsx! {
@@ -564,6 +590,7 @@ fn NumberBox(
             class: "input input-compact input-narrow input-number-single",
             "aria-label": field.placeholder(),
             value: text(),
+            "data-typed": "{box_text.mark}",
             r#type: "text",
             inputmode: "decimal",
             autocapitalize: "none",
@@ -571,7 +598,14 @@ fn NumberBox(
             spellcheck: "false",
             "data-enter-applies": "true",
             oninput: move |e| {
-                text.set(e.value());
+                box_text.typed(&e.value(), |typed| {
+                    let kept = number_chars(&typed);
+                    // A draw writes the bound text and drops the caret's place, so a key that
+                    // changed nothing draws nothing.
+                    if *text.peek() != kept {
+                        text.set(kept);
+                    }
+                });
                 settle(keystrokes, pending, move || {
                     let typed = text.peek().clone();
                     // Text that isn't a number yet waits for the blur's toast.
@@ -596,9 +630,9 @@ fn NumberBox(
     }
 }
 
-/// A min box, `to` and a max box. Each writes to the draft as typing rests,
-/// quietly passing over text that isn't a number yet, and on losing focus,
-/// where invalid text raises a toast.
+/// A min box, `to` and a max box, which take no letters ([`number_chars`]).
+/// Each writes to the draft as typing rests, quietly passing over text that
+/// isn't a number yet, and on losing focus, where invalid text raises a toast.
 #[component]
 fn NumberPair(
     mut draft: Signal<FilterDraft>,
@@ -608,6 +642,8 @@ fn NumberPair(
 ) -> Element {
     let mut min_text = use_signal(|| min.text(&draft.peek().draft));
     let mut max_text = use_signal(|| max.text(&draft.peek().draft));
+    let min_typed = use_typed_text(move || min_text.read().clone());
+    let max_typed = use_typed_text(move || max_text.read().clone());
     let keystrokes = use_signal(|| 0u32);
     let pending: PendingNumber = use_context();
     let texts = move |field: NumberField| {
@@ -636,7 +672,8 @@ fn NumberPair(
             input {
                 class: "input input-compact input-narrow",
                 "aria-label": min.placeholder(),
-                value: min_text(),
+                "value": "{min_typed.opening}",
+                "data-typed": "{min_typed.mark}",
                 r#type: "text",
                 inputmode: "decimal",
                 autocapitalize: "none",
@@ -644,7 +681,7 @@ fn NumberPair(
                 spellcheck: "false",
                 "data-enter-applies": "true",
                 oninput: move |e| {
-                    min_text.set(e.value());
+                    min_typed.typed(&e.value(), |text| min_text.set(number_chars(&text)));
                     quiet(min);
                 },
                 onkeydown: move |e: Event<KeyboardData>| {
@@ -657,7 +694,8 @@ fn NumberPair(
             input {
                 class: "input input-compact input-narrow",
                 "aria-label": max.placeholder(),
-                value: max_text(),
+                "value": "{max_typed.opening}",
+                "data-typed": "{max_typed.mark}",
                 r#type: "text",
                 inputmode: "decimal",
                 autocapitalize: "none",
@@ -665,7 +703,7 @@ fn NumberPair(
                 spellcheck: "false",
                 "data-enter-applies": "true",
                 oninput: move |e| {
-                    max_text.set(e.value());
+                    max_typed.typed(&e.value(), |text| max_text.set(number_chars(&text)));
                     quiet(max);
                 },
                 onkeydown: move |e: Event<KeyboardData>| {
@@ -706,6 +744,7 @@ fn Picker(
     // Names this picker's field, so a blur can tell its own box from another picker's.
     let mark = use_hook(|| NEXT_PICKER.fetch_add(1, Ordering::Relaxed));
     let mut query = use_signal(String::new);
+    let typed = use_typed_text(move || query.read().clone());
     let mut highlight = use_signal(|| 0usize);
     let mut open = use_signal(|| false);
     // While the results ease away: whether the typed search goes with them.
@@ -824,7 +863,8 @@ fn Picker(
             input {
                 class: "input input-compact match-field",
                 "aria-label": field.placeholder(),
-                value: query(),
+                "value": "{typed.opening}",
+                "data-typed": "{typed.mark}",
                 r#type: "text",
                 autocapitalize: "none",
                 autocorrect: "off",
@@ -842,7 +882,7 @@ fn Picker(
                     });
                 },
                 oninput: move |e| {
-                    query.set(e.value());
+                    typed.typed(&e.value(), |text| query.set(text));
                     highlight.set(0);
                     reopen();
                 },
@@ -1000,6 +1040,34 @@ mod tests {
                 on_dictionary: None,
             }
         }
+    }
+
+    #[test]
+    fn every_basic_type_chip_leads_with_its_icon() {
+        let mut dom = VirtualDom::new(types_section);
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        for name in [
+            "Artifact",
+            "Creature",
+            "Planeswalker",
+            "Instant",
+            "Sorcery",
+            "Enchantment",
+            "Land",
+        ] {
+            let symbol = TypeSymbol::named(name).unwrap();
+            let led = format!(
+                r#"<i class="{} type-icon" aria-hidden="true"></i>{name}"#,
+                symbol.class()
+            );
+            assert_eq!(
+                html.matches(&led).count(),
+                2,
+                "{name} in Includes and Excludes: {html}"
+            );
+        }
+        assert_eq!(html.matches("type-icon").count(), 14, "{html}");
     }
 
     /// Types with a basic type picked, its Any left as it was.
@@ -1217,5 +1285,20 @@ mod tests {
         let mut dom = VirtualDom::new(pending_slot);
         dom.rebuild_in_place();
         assert_eq!(RAN.with(|r| r.borrow().clone()), ["a2", "b1", "b2"]);
+    }
+
+    /// The mana value's three boxes and the price's two hold numbers alone, as the price target
+    /// does. The two components draw all five.
+    #[test]
+    fn number_boxes_take_no_letters() {
+        assert_eq!(number_chars("x2"), "2");
+        assert_eq!(number_chars("$12.5a"), "12.5");
+        assert_eq!(number_chars("x"), "");
+        let source = include_str!("rows.rs");
+        let (drawn, _) = source.split_once("mod tests {").unwrap();
+        let boxes = drawn.matches("inputmode: \"decimal\"").count();
+        assert_eq!(boxes, 3);
+        assert_eq!(drawn.matches("(number_chars(&text))").count(), 2);
+        assert_eq!(drawn.matches("= number_chars(&typed);").count(), 1);
     }
 }

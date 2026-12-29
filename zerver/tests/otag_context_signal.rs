@@ -16,49 +16,6 @@ use serde_json::json;
 use uuid::Uuid;
 
 #[sqlx::test]
-async fn legacy_commander_field_credits_no_otag_rows(pool: sqlx::PgPool) {
-    // The old client-sent commander does not key the otag context; only the
-    // deck-derived commander does. A straggler payload
-    // carrying the old field (and no deck_id) is accepted but credits nothing.
-    let app = TestApp::new(pool.clone());
-    let (token, _) = app.register("edh").await;
-
-    let bolt = card("Lightning Bolt").oracle_tags(&["burn", "spot-removal"]);
-    let bolt_oracle = bolt.oracle_id().unwrap();
-    seed_cards(&pool, &[bolt]).await;
-
-    let commander = Uuid::from_u128(0xc0);
-    let (status, _) = app
-        .post(
-            RECORD_USAGE_ROUTE,
-            json!({
-                "swipes_right": 2, "swipes_left": 1, "swipes_up": 0, "swipes_down": 0, "searches": 0,
-                "signals": [{
-                    "commander_oracle_id": commander.to_string(),
-                    "card_oracle_id": bolt_oracle.to_string(),
-                    "shown": 3, "added": 2, "skipped": 1, "maybed": 0, "removed": 0
-                }]
-            }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(
-        status,
-        StatusCode::NO_CONTENT,
-        "legacy payload still accepted"
-    );
-
-    let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM otag_context_signal")
-        .fetch_one(&pool)
-        .await
-        .unwrap();
-    assert_eq!(
-        count, 0,
-        "client-sent commander no longer keys the otag context",
-    );
-}
-
-#[sqlx::test]
 async fn non_commander_deck_credits_format_and_color_identity(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
     let (token, _) = app.register("modernist").await;

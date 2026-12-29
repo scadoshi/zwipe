@@ -13,12 +13,13 @@ use dioxus::prelude::*;
 /// rather than a topic because the hint system lives in the app and this
 /// crate is shared with the site, which has none.
 ///
-/// `aside` is the chart's one average, small and muted at the row's right end.
+/// `aside` is the one thing the chart says beside its heading, such as its average: small and
+/// muted at the row's right end.
 #[component]
 pub fn ChartLabel(
     text: &'static str,
     hint: Option<Element>,
-    #[props(default)] aside: Option<String>,
+    #[props(default)] aside: Option<Element>,
 ) -> Element {
     let class = if aside.is_some() {
         "chart-label chart-label-wide"
@@ -30,7 +31,7 @@ pub fn ChartLabel(
             h3 { class: "chart-title", "{text}" }
             if let Some(h) = hint { {h} }
             if let Some(aside) = aside {
-                span { class: "chart-aside", "{aside}" }
+                span { class: "chart-aside", {aside} }
             }
         }
     }
@@ -80,7 +81,7 @@ pub fn ManaCurve(
 ) -> Element {
     rsx! {
         div { class: "chart-block",
-            ChartLabel { text: "Mana curve", hint, aside: format!("{average:.1} average") }
+            ChartLabel { text: "Mana curve", hint, aside: rsx! { "{average:.1} average" } }
             div { style: "display:flex;align-items:flex-end;gap:var(--space-1);height:6rem;",
                 for (count, pct) in mana_curve_bars.iter() {
                     div { style: "flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:0.15rem;",

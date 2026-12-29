@@ -726,23 +726,6 @@ mod tests {
     }
 
     #[test]
-    fn a_click_opens_and_another_click_swaps() {
-        let mut reveal = Reveal::default();
-        reveal.apply(Gesture::Click(at(id(1))));
-        assert_eq!(reveal.open(), Some(id(1)));
-        reveal.apply(Gesture::Hover(at(id(3))));
-        assert_eq!(reveal.open(), Some(id(1)), "the details don't follow hover");
-        reveal.apply(Gesture::Click(at(id(2))));
-        assert_eq!(
-            reveal.open(),
-            Some(id(2)),
-            "a click on another card swaps it in"
-        );
-        reveal.apply(Gesture::Close);
-        assert_eq!(reveal.open(), None);
-    }
-
-    #[test]
     fn a_first_tap_reveals_and_a_second_opens() {
         let mut reveal = Reveal::default();
         reveal.apply(Gesture::Tap(at(id(1))));

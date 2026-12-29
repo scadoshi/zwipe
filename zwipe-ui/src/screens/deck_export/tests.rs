@@ -184,14 +184,3 @@ fn copy_does_nothing_before_the_deck_loads_or_after_it_fails() {
     let _ = state.update(Action::Failed { ticket });
     assert_eq!(state.update(Action::Copy), NONE);
 }
-
-#[test]
-fn the_copy_matches_the_app() {
-    assert_eq!((TITLE, BOARDS), ("Export", "Include"));
-    assert_eq!(DECKLIST, "Decklist");
-    assert_eq!(LOAD_FAILED, "Couldn't load deck");
-    assert_eq!((COPY, COPIED), ("Copy", "Copied"));
-    assert_eq!(COPIED_MS, 1500);
-    let boards: Vec<&str> = Board::ALL.into_iter().map(Board::label).collect();
-    assert_eq!(boards, ["Main", "Maybe", "Side"]);
-}

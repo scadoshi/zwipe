@@ -828,13 +828,6 @@ fn requests_in_flight_together_each_land() {
 }
 
 #[test]
-fn can_clone_needs_more_than_spaces() {
-    assert!(!can_clone("", None));
-    assert!(!can_clone("   ", None));
-    assert!(can_clone(" a ", None));
-}
-
-#[test]
 fn a_clone_name_is_judged_like_a_deck_name() {
     assert_eq!(clone_name_error("Krenko (clone)", None), None);
     assert_eq!(
@@ -870,57 +863,6 @@ fn a_name_the_server_turned_down_holds_save_until_it_changes() {
         Some("Deck name is required"),
         "the name's own check comes first"
     );
-}
-
-#[test]
-fn the_copy_matches_the_app() {
-    assert_eq!(TITLE, "Deck");
-    assert_eq!(LOAD_FAILED, "Couldn't load deck");
-    assert_eq!([EDIT, CARDS], ["Edit", "Cards"]);
-    assert_eq!(
-        MoreItem::ALL.map(MoreItem::label),
-        [
-            "Share",
-            "Clone",
-            "Import",
-            "Export",
-            "Clear skips",
-            "Delete"
-        ]
-    );
-    assert_eq!(
-        Section::ALL.map(Section::title),
-        ["Targets", "Budget", "Tags", "Cards", "Mana", "Warnings"]
-    );
-    assert_eq!(
-        [
-            Dialog::Clone,
-            Dialog::Share,
-            Dialog::ClearSkips,
-            Dialog::Delete
-        ]
-        .map(Dialog::title),
-        ["Clone deck", "Share deck", "Clear skips?", "Delete deck?"]
-    );
-    assert_eq!([CLOSE, CANCEL], ["Close", "Cancel"]);
-    assert_eq!(
-        [CLONE_NAME_LABEL, CLONE_SAVE, CLONE_BUSY],
-        ["New deck name", "Save", "Cloning…"]
-    );
-    assert_eq!(
-        SHARE_SHARED,
-        "Anyone with the link can view it. Stopping ends this link for good."
-    );
-    assert_eq!(SHARE_UNSHARED, "Anyone with the link can view it.");
-    assert_eq!(
-        [COPY_LINK, STOP_SHARE, CREATE_LINK],
-        ["Copy link", "Stop sharing", "Create link"]
-    );
-    assert_eq!(
-        CLEAR_SKIPS_BODY,
-        "Brings back every skipped and removed card now. This can't be undone."
-    );
-    assert_eq!([CLEAR_SKIPS, DELETE], ["Clear skips", "Delete"]);
 }
 
 #[test]

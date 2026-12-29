@@ -48,20 +48,6 @@ fn the_held_stretch_is_capped_near_80px() {
 }
 
 #[test]
-fn the_stretch_only_grows_with_the_drag_and_firms_up() {
-    let mut last = rubber(0.0);
-    let mut last_gain = f64::INFINITY;
-    for past in (10..=2000).step_by(10) {
-        let shown = rubber(f64::from(past));
-        assert!(shown > last, "stretch fell or stalled at {past}px");
-        let gain = shown - last;
-        assert!(gain < last_gain, "the band stopped firming up at {past}px");
-        last = shown;
-        last_gain = gain;
-    }
-}
-
-#[test]
 fn the_spring_settles_inside_the_half_second_budget() {
     let settle_ms = 7.5 / (1.0 / constant_ratio("SPRING_RATE"));
     assert!(

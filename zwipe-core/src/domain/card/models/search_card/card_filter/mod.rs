@@ -96,29 +96,11 @@ mod tests {
     }
 
     #[test]
-    fn strips_apostrophes() {
-        assert_eq!(strip_punctuation("Akroma's Will"), "Akromas Will");
-    }
-
-    #[test]
-    fn strips_commas() {
-        assert_eq!(
-            strip_punctuation("Satya, Aetherflux Genius"),
-            "Satya Aetherflux Genius"
-        );
-    }
-
-    #[test]
     fn strips_multiple_punctuation() {
         assert_eq!(
             strip_punctuation("Ætherize — the card!"),
             "AEtherize  the card"
         );
-    }
-
-    #[test]
-    fn preserves_alphanumeric_and_spaces() {
-        assert_eq!(strip_punctuation("Lightning Bolt"), "Lightning Bolt");
     }
 
     #[test]

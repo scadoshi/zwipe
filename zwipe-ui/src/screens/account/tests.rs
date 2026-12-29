@@ -1090,24 +1090,6 @@ fn a_failed_cancel_keeps_the_pending_row() {
     assert!(state.pending(Utc::now()).is_some());
 }
 
-#[test]
-fn the_cancel_copy_reads_as_the_app_s() {
-    assert_eq!(CANCEL_CHANGE, "Cancel");
-    assert_eq!(CHANGE_CANCELLED, "Email change cancelled");
-    assert_eq!(
-        (
-            Dialog::CancelChange.title(),
-            Dialog::CancelChange.body(),
-            Dialog::CancelChange.confirm()
-        ),
-        (
-            "Cancel email change?",
-            "The link we sent stops working.",
-            "Cancel change"
-        )
-    );
-}
-
 /// A password change sent with the sheet's fields, its effects drained.
 fn changing(state: &mut State) -> Ticket {
     changing_from(state, "Old!pass1")

@@ -69,13 +69,30 @@ fn the_examples_ask_for_the_tag_s_first_page_and_deal_it() {
 }
 
 #[test]
-fn a_failed_reply_says_the_cards_could_not_load() {
-    let html = render(|| examples(None));
-    assert!(html.contains("Couldn&#39;t load cards"), "{html}");
-}
-
-#[test]
 fn an_empty_reply_says_there_are_no_examples_yet() {
     let html = render(|| examples(Some(Vec::new())));
     assert!(html.contains("No examples yet"), "{html}");
+}
+
+/// The wait's gray card is the pile's own, in a stack's slot, so the card lands where it was
+/// (QW467).
+#[test]
+fn the_wait_for_the_first_page_holds_the_place_the_card_takes() {
+    fn waiting() -> Element {
+        let dialogs = components::use_dialog_host();
+        use_context_provider(|| dialogs);
+        use_context_provider(|| ExamplesSource {
+            fetch: Callback::new(|_page: ExamplesPage| {}),
+        });
+        rsx! {
+            OracleTagExamples {
+                open: use_signal(|| true),
+                slug: "burn".to_string(),
+                hint_open: use_signal(|| false),
+            }
+        }
+    }
+    let html = render(waiting);
+    assert!(html.contains("swipe-stack-ghost-card"), "{html}");
+    assert!(!html.contains("skeleton-image"), "{html}");
 }

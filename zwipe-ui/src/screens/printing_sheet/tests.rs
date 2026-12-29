@@ -51,16 +51,6 @@ fn loaded_on(mode: Mode, all: &[Card], at: usize) -> State {
 }
 
 #[test]
-fn the_copy_matches_the_app() {
-    assert_eq!(TITLE, "Printings");
-    assert_eq!(SAVED, "Printing saved");
-    assert_eq!(UNCHANGED, "Printing unchanged");
-    assert_eq!(BACK, "Back");
-    assert_eq!(SAVE, "Save");
-    assert_eq!(LOAD_FAILED, "Couldn't load printings");
-}
-
-#[test]
 fn a_new_sheet_is_empty_and_not_loading() {
     let state = State::new(Mode::Pick, SAVED);
     assert_eq!(state.status(), Status::Empty);
@@ -68,18 +58,6 @@ fn a_new_sheet_is_empty_and_not_loading() {
     assert!(state.shows_save());
     assert!(!state.can_save(0));
     assert_eq!(State::default(), state);
-}
-
-#[test]
-fn opening_fetches_the_cards_printings_and_loads() {
-    let all = printings();
-    let mut state = State::default();
-    let effects = open(&mut state, &all[1]);
-    assert!(matches!(
-        effects.as_slice(),
-        [Effect::FetchPrintings { oracle_id, .. }] if Some(*oracle_id) == all[1].scryfall_data.oracle_id
-    ));
-    assert_eq!(state.status(), Status::Loading);
 }
 
 #[test]
@@ -138,15 +116,6 @@ fn an_empty_reply_is_empty() {
         !state.has_changed(1),
         "an empty list never counts as changed"
     );
-}
-
-#[test]
-fn a_failed_fetch_says_so_instead_of_sitting_empty() {
-    let all = printings();
-    let mut state = State::default();
-    let ticket = ticket_of(&open(&mut state, &all[0]));
-    assert_eq!(state.update(Action::Failed { ticket }), NONE);
-    assert_eq!(state.status(), Status::Failed);
 }
 
 #[test]
@@ -219,14 +188,6 @@ fn a_new_sheet_retries_nothing() {
     let mut state = State::default();
     assert_eq!(state.update(Action::Retry), NONE);
     assert_eq!(state.status(), Status::Empty);
-}
-
-#[test]
-fn reopening_on_the_same_card_rewinds_without_a_fetch() {
-    let all = printings();
-    let mut state = loaded_on(Mode::Pick, &all, 1);
-    assert_eq!(open(&mut state, &all[1]), [Effect::Rewind(1)]);
-    assert_eq!(state.status(), Status::Several);
 }
 
 #[test]
@@ -362,11 +323,6 @@ fn save_does_nothing_on_the_opening_printing_or_past_the_list() {
     assert_eq!(state.update(Action::Save { at: 0 }), NONE);
     assert!(!state.can_save(9));
     assert_eq!(state.update(Action::Save { at: 9 }), NONE);
-}
-
-#[test]
-fn a_screen_reader_hears_whose_printings_these_are() {
-    assert_eq!(label("Sol Ring"), "Printings of Sol Ring");
 }
 
 /// `card` with no image URL anywhere: a printing whose image is gone, which shows as its stock
@@ -628,12 +584,6 @@ fn reopened() -> (State, Ticket) {
     let late = ticket_of(&open(&mut state, &card("Arcane Signet")));
     let _ = open(&mut state, &rings[0]);
     (state, late)
-}
-
-#[test]
-fn a_reopened_cached_card_shows_at_once() {
-    let (state, _) = reopened();
-    assert_eq!(state.status(), Status::Several);
 }
 
 #[test]

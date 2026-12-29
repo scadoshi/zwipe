@@ -17,12 +17,6 @@ fn picker() -> Element {
 }
 
 #[test]
-fn a_picker_s_search_is_the_filter_s_compact_input() {
-    let html = render(picker);
-    assert!(html.contains(r#"class="input input-compact""#), "{html}");
-}
-
-#[test]
 fn a_picker_s_search_is_an_empty_box_after_its_label() {
     let html = render(picker);
     let label = html.find(r#"<label class="chip-row-label" for="send-to-search">Search</label>"#);

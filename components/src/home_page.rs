@@ -303,41 +303,6 @@ mod tests {
         assert!(!html.contains("home-new"), "{html}");
     }
 
-    #[test]
-    fn a_hand_with_no_place_yet_keeps_a_new_accounts_page_waiting() {
-        let page = |hand_unplaced| {
-            crate::test_render::render(move || {
-                rsx! {
-                    HomePage {
-                        figures: Figures::ZERO,
-                        scope: Scope::OnlyMe,
-                        hand: Hand::Loading,
-                        decks: RecentDecks::Empty,
-                        explore: Explore { guide: None, whats_new: None },
-                        play_style: PlayStyle::Empty,
-                        week: WeekView::Loading,
-                        href: Callback::new(|d: Destination| format!("{d:?}")),
-                        on_hint: move |()| {},
-                        on_go: move |_| {},
-                        on_scope: move |_| {},
-                        on_retry_decks: move |()| {},
-                        on_retry_play_style: move |()| {},
-                        on_colors_info: move |()| {},
-                        on_inspect: move |_| {},
-                        on_flavor_expired: move |()| {},
-                        sections: Sections {
-                            activity: Presence::Nothing,
-                            play_style: Presence::Nothing,
-                        },
-                        hand_unplaced,
-                    }
-                }
-            })
-        };
-        assert!(page(true).contains("home-page home-waiting"));
-        assert!(page(false).contains("home-page home-new"));
-    }
-
     /// Lets `dom`'s tasks run for `time` on the paused clock.
     async fn run_for(dom: &mut VirtualDom, time: std::time::Duration) {
         let mut over = std::pin::pin!(tokio::time::sleep(time));

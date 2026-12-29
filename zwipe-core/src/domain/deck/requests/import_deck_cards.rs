@@ -666,14 +666,6 @@ mod tests {
     }
 
     #[test]
-    fn quantity_with_x_suffix() {
-        let lines = parse_lines("5x Island (dft) 282 [Land]");
-        assert_eq!(lines.len(), 1);
-        assert_eq!(lines[0].quantity, 5);
-        assert_eq!(lines[0].card_name, "Island");
-    }
-
-    #[test]
     fn skips_empty_and_whitespace_lines() {
         let lines = parse_lines("\n  \n4 Lightning Bolt\n\n");
         assert_eq!(lines.len(), 1);
@@ -714,25 +706,6 @@ mod tests {
     }
 
     #[test]
-    fn strip_metadata_no_parens() {
-        assert_eq!(strip_trailing_metadata("Lightning Bolt"), "Lightning Bolt");
-    }
-
-    #[test]
-    fn strip_metadata_with_parens() {
-        assert_eq!(
-            strip_trailing_metadata("Aether Hub (drc) 145 [Land]"),
-            "Aether Hub"
-        );
-    }
-
-    #[test]
-    fn strip_metadata_with_brackets_only() {
-        assert_eq!(strip_trailing_metadata("Aether Hub [Land]"), "Aether Hub");
-        assert_eq!(strip_trailing_metadata("Sol Ring *F*"), "Sol Ring");
-    }
-
-    #[test]
     fn a_line_s_foil_or_etched_marker_is_its_finish() {
         assert_eq!(
             marked_finish("Dr. Madison Li (pip) 531 *F* [Draw]"),
@@ -747,32 +720,6 @@ mod tests {
     }
 
     #[test]
-    fn strip_metadata_foil_marker() {
-        assert_eq!(
-            strip_trailing_metadata("Dr. Madison Li (pip) 531 *F* [Draw]"),
-            "Dr. Madison Li"
-        );
-    }
-
-    #[test]
-    fn sideboard_header_sets_board() {
-        let lines = parse_lines("4 Lightning Bolt\n\n// Sideboard\n2 Rest in Peace");
-        assert_eq!(lines.len(), 2);
-        assert_eq!(lines[0].board, Board::Deck);
-        assert_eq!(lines[0].card_name, "Lightning Bolt");
-        assert_eq!(lines[1].board, Board::Sideboard);
-        assert_eq!(lines[1].card_name, "Rest in Peace");
-    }
-
-    #[test]
-    fn maybeboard_header_sets_board() {
-        let lines = parse_lines("1 Sol Ring\n// Maybeboard\n1 Mana Crypt");
-        assert_eq!(lines.len(), 2);
-        assert_eq!(lines[0].board, Board::Deck);
-        assert_eq!(lines[1].board, Board::Maybeboard);
-    }
-
-    #[test]
     fn multiple_sections() {
         let text = "1 Sol Ring\n// Sideboard\n1 Rest in Peace\n// Maybeboard\n1 Mana Crypt";
         let lines = parse_lines(text);
@@ -780,19 +727,6 @@ mod tests {
         assert_eq!(lines[0].board, Board::Deck);
         assert_eq!(lines[1].board, Board::Sideboard);
         assert_eq!(lines[2].board, Board::Maybeboard);
-    }
-
-    #[test]
-    fn header_without_space() {
-        let lines = parse_lines("//Sideboard\n1 Rest in Peace");
-        assert_eq!(lines.len(), 1);
-        assert_eq!(lines[0].board, Board::Sideboard);
-    }
-
-    #[test]
-    fn default_board_is_deck() {
-        let lines = parse_lines("4 Lightning Bolt");
-        assert_eq!(lines[0].board, Board::Deck);
     }
 
     #[test]

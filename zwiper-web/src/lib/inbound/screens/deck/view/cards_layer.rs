@@ -23,6 +23,7 @@ use dioxus::router::Navigator;
 use uuid::Uuid;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::Board;
+use zwipe_ui::deck::type_symbol::TypeSymbol;
 use zwipe_ui::deck::view::DeckView;
 use zwipe_ui::deck_cards::keys::RowInfo;
 use zwipe_ui::deck_cards::stacks::CardsView;
@@ -135,6 +136,8 @@ pub(crate) fn DeckCardsLayer(
     group_buy: GroupBuy,
     // Whether the stacks deal their cards in.
     dealing: bool,
+    // Whether the deck is grouped by type, so a type's group has its icon.
+    by_type: bool,
     // Whether the deck's cards have arrived; until then the layer shows the saved view's ghost.
     loaded: bool,
     // Whether the deck has no main board cards to show.
@@ -211,9 +214,9 @@ pub(crate) fn DeckCardsLayer(
                 }
                 div { class: "web-deck-cards-list",
                     if !loaded && stacks_on {
-                        DeckStacksGhost { key: "{touch}", touch }
+                        DeckStacksGhost { key: "{touch}", touch, by_type }
                     } else if !loaded {
-                        components::DeckBandsGhost {}
+                        components::DeckBandsGhost { by_type }
                     } else if stacks_on {
                         DeckStacks {
                             // A change of input lays the stacks out again for it.
@@ -225,14 +228,18 @@ pub(crate) fn DeckCardsLayer(
                             faces,
                             group_buy,
                             dealing,
+                            by_type,
                             touch,
                         }
                     } else {
                         for (section, rows) in sections {
                             GroupFold {
                                 key: "{section.key}",
+                                // Its rows settle inside it, as the wide page's do.
+                                fold_key: section.key.clone(),
                                 title: section.title.clone(),
                                 pips: section.pips.clone(),
+                                type_icon: TypeSymbol::of_group(&section.key, by_type),
                                 open: !collapsed.read().contains(&section.key),
                                 on_toggle: {
                                     let key = section.key.clone();
@@ -277,5 +284,18 @@ pub(crate) fn DeckCardsLayer(
             WebFooter {}
             div { class: "action-dock action-dock-right", {dock} }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    /// The settle slides a row within its group, and cross-fades one outside any that moves far.
+    #[test]
+    fn a_list_group_names_itself_for_the_settle() {
+        let (_, list) = include_str!("cards_layer.rs")
+            .split_once("GroupFold {")
+            .expect("List's groups");
+        let (group, _) = list.split_once("for row in rows").expect("its rows");
+        assert!(group.contains("fold_key: section.key.clone()"), "{group}");
     }
 }

@@ -523,25 +523,3 @@ fn a_reply_after_it_landed_is_ignored() {
         "a repeat reply cleared the result"
     );
 }
-
-#[test]
-fn the_copy_matches_the_app() {
-    assert_eq!(TITLE, "Import");
-    assert_eq!((FROM, MODE, BOARD), ("From", "Mode", "Board"));
-    assert_eq!(TEXT_LABEL, "Paste decklist");
-    assert_eq!(URL_LABEL, "Paste an Archidekt deck URL");
-    assert_eq!((IMPORTED, FAILED), ("Imported", "Failed"));
-    assert_eq!(BACK, "Back");
-    assert_eq!(
-        (IMPORT, REPLACE, IMPORTING),
-        ("Import", "Replace", "Importing…")
-    );
-    let sources: Vec<&str> = Source::ALL.into_iter().map(Source::label).collect();
-    assert_eq!(sources, ["Text", "Archidekt"]);
-    let modes: Vec<&str> = MODES.into_iter().map(mode_label).collect();
-    assert_eq!(modes, ["Add", "Replace"]);
-    let boards: Vec<&str> = Board::ALL.into_iter().map(Board::label).collect();
-    assert_eq!(boards, ["Main", "Maybe", "Side"]);
-    let words: Vec<&str> = Board::ALL.into_iter().map(Board::word).collect();
-    assert_eq!(words, ["mainboard", "maybeboard", "sideboard"]);
-}

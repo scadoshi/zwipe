@@ -64,9 +64,6 @@ pub const FILTER: &str = "Filter";
 /// The button that searches again, or reloads the maybeboard.
 pub const REFRESH: &str = "Refresh";
 
-/// The printings sheet's toast once a printing is picked.
-pub const PRINTING_SWAPPED: &str = "Printing swapped";
-
 /// The toast for a left swipe.
 pub const SKIPPED: &str = "Skipped";
 

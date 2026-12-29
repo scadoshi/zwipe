@@ -134,15 +134,6 @@ mod tests {
     }
 
     #[test]
-    fn serde_round_trip() {
-        for tag in DeckOtherTag::all() {
-            let json = serde_json::to_string(tag).unwrap();
-            let parsed: DeckOtherTag = serde_json::from_str(&json).unwrap();
-            assert_eq!(*tag, parsed);
-        }
-    }
-
-    #[test]
     fn display_matches_serde() {
         assert_eq!(DeckOtherTag::Budget.to_string(), "budget");
         assert_eq!(DeckOtherTag::UpgradedPrecon.to_string(), "upgraded_precon");

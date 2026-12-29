@@ -12,7 +12,7 @@ pub mod sections;
 use components::deck_cursor::use_card_list_cursor;
 use components::{
     ActivityPassesGhost, ActivityRatesGhost, ActivityTotalsGhost, ActivityYearGhost,
-    HoverStackHost, MyCounts, ScreenLoadFailed, use_hover_stack, use_kept_scroll,
+    HoverStackHost, MyCounts, ScreenLoadFailed, use_hover_stack, use_kept, use_kept_scroll,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -72,7 +72,7 @@ pub fn Activity() -> Element {
     let examples = use_otag_reveals("activity");
     let overlays = use_card_overlays();
     let hover_stack = use_hover_stack();
-    let expanded_card: Signal<Option<Uuid>> = use_signal(|| None);
+    let expanded_card: Signal<Option<Uuid>> = use_kept("expanded card", || None);
     use_row_faces();
 
     let mut activity: Signal<Option<HttpActivity>> = use_signal(|| None);

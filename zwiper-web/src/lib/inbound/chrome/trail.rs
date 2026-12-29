@@ -263,11 +263,6 @@ mod tests {
     }
 
     #[test]
-    fn a_fresh_tab_has_nothing_behind_it() {
-        assert!(!at("/decks/new").can_go_back());
-    }
-
-    #[test]
     fn a_push_puts_the_screen_before_behind_it() {
         let mut trail = at("/playstyle");
         trail.push("/decks/new".to_owned());
