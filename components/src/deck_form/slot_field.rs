@@ -94,52 +94,52 @@ pub(super) fn SlotField(
                     OptionButton { on: filter_on, onclick: move |()| on_action.call(Action::ToggleFilter(slot)), {model::FILTER} }
                     OptionButton { on: false, onclick: move |()| on_swipe.call(slot), {model::SWIPE} }
                 }
-                // The × clears what the box shows: the search typed, or the card picked.
-                ClearWrap {
-                    filled: has_query || has_card,
-                    on_clear: move |()| {
-                        on_action.call(if has_query { Action::ClearSearch(slot) } else { Action::ClearSlot(slot) });
-                    },
-                    input { class: "input match-field",
-                        id,
-                        r#type: "text",
-                        value: "{display}",
-                        autocapitalize: "none",
-                        autocorrect: "off",
-                        spellcheck: "false",
-                        onfocus: move |_| pane_open.set(true),
-                        onblur: move |_| close_unless_held(),
-                        onclick: move |_| {
-                            pane_open.set(true);
-                            if tap_clears {
-                                on_action.call(Action::TapInput(slot));
-                            }
+                // The matches pop out from the box, over the fields around it, which hold still.
+                div { class: "match-anchor",
+                    // The × clears what the box shows: the search typed, or the card picked.
+                    ClearWrap {
+                        filled: has_query || has_card,
+                        on_clear: move |()| {
+                            on_action.call(if has_query { Action::ClearSearch(slot) } else { Action::ClearSlot(slot) });
                         },
-                        oninput: move |event| {
-                            pane_open.set(true);
-                            lit.set(0);
-                            on_action.call(Action::Type { slot, text: event.value() });
-                        },
-                        onkeydown: move |event: KeyboardEvent| {
-                            let key = event.key();
-                            if let Some(next) = step(lit(), found, &key) {
-                                event.prevent_default();
-                                lit.set(next);
-                            } else if key == Key::Enter {
-                                // Held back from the form, whose submit would save.
-                                event.prevent_default();
-                                // Bound first, so the model's read ends before the pick writes it.
-                                let pick = enter_pick(model.peek().results(slot).as_ref(), lit());
-                                if let Some(card) = pick {
-                                    on_action.call(Action::PickResult { slot, card: Box::new(card) });
+                        input { class: "input match-field",
+                            id,
+                            r#type: "text",
+                            value: "{display}",
+                            autocapitalize: "none",
+                            autocorrect: "off",
+                            spellcheck: "false",
+                            onfocus: move |_| pane_open.set(true),
+                            onblur: move |_| close_unless_held(),
+                            onclick: move |_| {
+                                pane_open.set(true);
+                                if tap_clears {
+                                    on_action.call(Action::TapInput(slot));
                                 }
-                            }
-                        },
+                            },
+                            oninput: move |event| {
+                                pane_open.set(true);
+                                lit.set(0);
+                                on_action.call(Action::Type { slot, text: event.value() });
+                            },
+                            onkeydown: move |event: KeyboardEvent| {
+                                let key = event.key();
+                                if let Some(next) = step(lit(), found, &key) {
+                                    event.prevent_default();
+                                    lit.set(next);
+                                } else if key == Key::Enter {
+                                    // Held back from the form, whose submit would save.
+                                    event.prevent_default();
+                                    // Bound first, so the model's read ends before the pick writes it.
+                                    let pick = enter_pick(model.peek().results(slot).as_ref(), lit());
+                                    if let Some(card) = pick {
+                                        on_action.call(Action::PickResult { slot, card: Box::new(card) });
+                                    }
+                                }
+                            },
+                        }
                     }
-                }
-                if let Some(results) = results.filter(|_| pane_open()) {
-                    // The matches pop out under the field, over the fields below, which hold still.
-                    div { class: "match-anchor",
+                    if let Some(results) = results.filter(|_| pane_open()) {
                         MatchPane {
                             on_focus_out: move |()| close_unless_held(),
                             match results {

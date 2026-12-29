@@ -457,6 +457,7 @@ button {
 
 /* The kit's bottom margin on a field's box would stack on these gaps wherever a collapsible stands
    between two fields, since a grid neither passes a margin through nor folds one into its own. */
+.deck-form .form-field > .match-anchor > .input-clear-wrap,
 .deck-form .form-field > .input-clear-wrap {
     margin-bottom: 0;
 }

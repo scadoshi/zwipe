@@ -325,4 +325,30 @@ mod tests {
         );
         assert!(html.contains(r#"aria-label="Clear other tags""#), "{html}");
     }
+
+    /// The matches open above the box when the keyboard leaves no room under it, so what they
+    /// hang from holds the box.
+    #[test]
+    fn a_command_zone_fields_matches_hang_from_its_box() {
+        let html = render(vec![
+            Action::TapFormat(Format::Commander),
+            Action::Type {
+                slot: Slot::Commander,
+                text: "atraxa".to_owned(),
+            },
+        ]);
+        let (before, _) = html
+            .split_once(r#"class="match-pane"#)
+            .expect("typing opens the matches");
+        let (_, anchor) = before
+            .rsplit_once(r#"<div class="match-anchor">"#)
+            .expect("the matches hang from an anchor");
+        assert!(anchor.contains(r#"id="commander""#), "{anchor}");
+        // Still open where the matches start: every div the box opened has closed.
+        assert_eq!(
+            anchor.matches("<div").count(),
+            anchor.matches("</div>").count().saturating_add(1),
+            "{anchor}"
+        );
+    }
 }

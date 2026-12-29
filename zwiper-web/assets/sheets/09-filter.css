@@ -169,10 +169,9 @@ button.chip-xs:not(.selected, :disabled):active {
     min-width: 0;
 }
 
-/* A zero-height mark under a field that its matches hang from. */
+/* A field's box and the matches that hang from it: under it, or above it, never over it. */
 .match-anchor {
     position: relative;
-    height: 0;
 }
 
 /* Quick add's matches hang from its row, over what follows it. */
