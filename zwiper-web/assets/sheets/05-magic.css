@@ -8704,6 +8704,12 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     }
 }
 
+@media (max-width: 479px) {
+    .web-activity .tag-data-table {
+        --tag-table-width: calc(100vw - 2rem);
+    }
+}
+
 /* Its first and last cells stand on its heading's own edges. */
 .tag-data-table :is(th, td):first-child {
     padding-left: 0;
@@ -9115,7 +9121,7 @@ button.outcome-split:focus-visible {
     right: 1px;
     box-sizing: border-box;
     width: max-content;
-    max-width: calc(100cqw - var(--space-4) - var(--space-2));
+    max-width: calc(var(--tag-table-width, 100cqw) - var(--space-4) - var(--space-2));
     padding: var(--space-4) var(--space-5);
     border-radius: var(--panel-radius);
     background: var(--bg-raised);
