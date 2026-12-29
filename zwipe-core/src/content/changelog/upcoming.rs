@@ -20,6 +20,15 @@ pub const UPCOMING: &[Release] = &[
             "60-card decks aim for 24 lands by default, up from 17",
         ],
     },
+    // Card type icons and typing.
+    Release {
+        version: Version::new(1, 38, 12),
+        date: None,
+        entries: &[
+            "Card types show their Magic icon beside the name in deck groups, the filter and card details",
+            "In the app, the filter, card search, sign-in and other text boxes keep every letter however fast you type",
+        ],
+    },
     // The deck's charts, Playstyle and compact buttons.
     Release {
         version: Version::new(1, 38, 11),
