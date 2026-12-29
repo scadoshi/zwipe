@@ -351,6 +351,83 @@ fn the_bar_never_moves_backward() {
 }
 
 #[test]
+fn checks_started_late_never_take_the_bar_or_the_fraction_back() {
+    let built = deck_of(&["Ant"]);
+    let (mut state, ticket) = opened(&built);
+    let mut effects = state.update(Action::Asked {
+        ticket,
+        reply: Box::new(HttpTuneCuts::Running {
+            run_id: Uuid::from_u128(9),
+            runs_left: 2,
+        }),
+    });
+    // Two checks land, then the run asks for more cuts and starts three more.
+    let mut shown = Vec::new();
+    for (checked, to_check) in [(1, 2), (2, 2), (2, 5), (3, 5), (4, 5), (5, 5)] {
+        effects = state.update(Action::Read {
+            ticket: run_ticket(&effects),
+            run: Box::new(HttpTuneRun {
+                checked,
+                to_check,
+                ..reading(TuneRunState::Running, TuneStage::Checking, Vec::new())
+            }),
+        });
+        let third = state.steps().map(|steps| steps.map(|s| s.percent)[2]);
+        shown.push((state.status_line().unwrap_or_default(), third));
+    }
+    let lines: Vec<&str> = shown.iter().map(|(line, _)| line.as_str()).collect();
+    assert_eq!(
+        lines,
+        [
+            "Checking 1/2",
+            "Checking 2/2",
+            "Checking 2/2",
+            "Checking 2/2",
+            "Checking 2/2",
+            "Checking 5/5"
+        ]
+    );
+    let fills: Vec<Option<u8>> = shown.iter().map(|(_, fill)| *fill).collect();
+    assert!(fills.is_sorted(), "the third step only grows: {fills:?}");
+    assert_eq!(fills.first(), Some(&Some(50)));
+}
+
+#[test]
+fn checks_started_while_picking_show_once_the_run_checks() {
+    let built = deck_of(&["Ant"]);
+    let (mut state, ticket) = opened(&built);
+    let effects = state.update(Action::Asked {
+        ticket,
+        reply: Box::new(HttpTuneCuts::Running {
+            run_id: Uuid::from_u128(9),
+            runs_left: 2,
+        }),
+    });
+    let effects = state.update(Action::Read {
+        ticket: run_ticket(&effects),
+        run: Box::new(HttpTuneRun {
+            checked: 1,
+            to_check: 1,
+            ..reading(TuneRunState::Running, TuneStage::Picking, Vec::new())
+        }),
+    });
+    assert_eq!(state.status_line().as_deref(), Some(PICKING));
+    drop(state.update(Action::Read {
+        ticket: run_ticket(&effects),
+        run: Box::new(HttpTuneRun {
+            checked: 1,
+            to_check: 4,
+            ..reading(TuneRunState::Running, TuneStage::Checking, Vec::new())
+        }),
+    }));
+    assert_eq!(state.status_line().as_deref(), Some("Checking 1/4"));
+    assert_eq!(
+        state.steps().map(|s| s.map(|s| s.percent)),
+        Some([100, 100, 25])
+    );
+}
+
+#[test]
 fn a_failed_run_keeps_its_cuts_usable_then_offers_retry() {
     let built = deck_of(&["Ant", "Bat"]);
     let (mut state, ticket) = opened(&built);

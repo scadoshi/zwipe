@@ -420,8 +420,30 @@ struct Returning {
 struct Progress {
     stage: TuneStage,
     candidates: u32,
+    /// The checks landed and started, as the bar's third step and the status line show them:
+    /// the fullest fraction read while checking. A run that asks for more cuts starts more
+    /// checks, which would take the fraction back; it holds until the count passes it.
+    checks: Checks,
+}
+
+/// How many of a run's checks have landed, of how many started.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+struct Checks {
     checked: u32,
     to_check: u32,
+}
+
+impl Checks {
+    /// Whether this fraction is at least as full as `other`. No checks started is empty.
+    fn at_least(self, other: Self) -> bool {
+        if other.to_check == 0 || self.to_check == 0 {
+            return other.to_check == 0;
+        }
+        let scaled = |part: u32, whole: u32| u64::from(part).saturating_mul(u64::from(whole));
+        let ours = scaled(self.checked.min(self.to_check), other.to_check);
+        let theirs = scaled(other.checked.min(other.to_check), self.to_check);
+        ours >= theirs
+    }
 }
 
 /// Cuts for one visit. Starts waiting with no card; send [`Action::Open`] with the deck.
@@ -698,8 +720,7 @@ impl State {
                 self.progress = Some(Progress {
                     stage: TuneStage::Reading,
                     candidates: 0,
-                    checked: 0,
-                    to_check: 0,
+                    checks: Checks::default(),
                 });
                 self.read_run(/* wait */ false)
             }
@@ -717,11 +738,22 @@ impl State {
     fn read(&mut self, run: HttpTuneRun) -> Vec<Effect> {
         // A run only moves forward, so a reading never takes the bar back.
         let before = self.progress;
+        let stage = before.map_or(run.stage, |p| later(p.stage, run.stage));
+        let shown = before.map_or_default(|p| p.checks);
+        let read = Checks {
+            checked: run.checked,
+            to_check: run.to_check,
+        };
+        // Checks start while the run still picks; their fraction is only shown once it checks.
+        let checking = stage == TuneStage::Checking && run.stage == TuneStage::Checking;
         self.progress = Some(Progress {
-            stage: before.map_or(run.stage, |p| later(p.stage, run.stage)),
+            stage,
             candidates: before.map_or(run.candidates, |p| p.candidates.max(run.candidates)),
-            checked: before.map_or(run.checked, |p| p.checked.max(run.checked)),
-            to_check: before.map_or(run.to_check, |p| p.to_check.max(run.to_check)),
+            checks: if checking && read.at_least(shown) {
+                read
+            } else {
+                shown
+            },
         });
         self.take_cuts(run.cuts);
         match run.state {
@@ -946,7 +978,7 @@ impl State {
             Some(p) => match p.stage {
                 TuneStage::Reading => READING.to_owned(),
                 TuneStage::Picking => PICKING.to_owned(),
-                TuneStage::Checking => checking(p.checked, p.to_check),
+                TuneStage::Checking => checking(p.checks.checked, p.checks.to_check),
             },
         })
     }
@@ -982,7 +1014,7 @@ impl State {
             TuneStage::Checking => [
                 Step::DONE,
                 Step::DONE,
-                Step::part(progress.checked, progress.to_check),
+                Step::part(progress.checks.checked, progress.checks.to_check),
             ],
         })
     }
