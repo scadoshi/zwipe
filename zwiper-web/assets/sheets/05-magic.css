@@ -435,18 +435,26 @@
     opacity: 1;
 }
 
-/* The clip reaches a room past the content's sides and bottom, so the chips
-   and buttons a reveal holds keep their whole shadow. Shut, the margins take
-   the room back and the reveal adds no height. Open with something pressable
-   in it, the bottom room is real space, so the row under it never covers
-   the shadow. A reveal inside another leaves that space to the outer one. */
+/* The clip reaches a room past the content's sides and, open, its bottom, so
+   the chips and buttons a reveal holds keep their whole shadow. The margins
+   take the room back. Shut, there is no room under it, so nothing hangs past
+   what holds the reveal. Open with something pressable in it, the bottom room
+   is real space, so the row under it never covers the shadow. A reveal inside
+   another leaves that space to the outer one. */
 .keyword-reveal-inner {
     --reveal-shadow-room: var(--space-2);
     overflow: hidden;
     min-height: 0;
-    padding: 0 var(--reveal-shadow-room) var(--reveal-shadow-room);
-    margin: 0 calc(-1 * var(--reveal-shadow-room)) calc(-1 * var(--reveal-shadow-room));
-    transition: margin-bottom 0.2s ease;
+    padding: 0 var(--reveal-shadow-room);
+    margin: 0 calc(-1 * var(--reveal-shadow-room));
+    transition:
+        padding-bottom 0.2s ease,
+        margin-bottom 0.2s ease;
+}
+
+.keyword-reveal.open > .keyword-reveal-inner {
+    padding-bottom: var(--reveal-shadow-room);
+    margin-bottom: calc(-1 * var(--reveal-shadow-room));
 }
 
 .keyword-reveal.open > .keyword-reveal-inner:has(button):not(.keyword-reveal-inner *) {
