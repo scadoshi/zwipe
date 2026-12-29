@@ -2467,6 +2467,32 @@ async fn a_note_is_cleaned_before_it_is_counted_and_one_too_long_is_refused_whol
 }
 
 #[sqlx::test]
+async fn a_note_is_stored_without_direction_or_zero_width_marks(pool: PgPool) {
+    let tune = Tune::new(pool, default_limits()).await;
+    let (token, _) = tune.tuner("tuner").await;
+    let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE, STONE]).await;
+    tune.script(&[charge()], &[CHARGE]);
+    let (run_id, _) = tune.finished(&token, deck_id).await;
+    let route = tune_run_ratings_route(run_id.parse().unwrap());
+    let body = json!({
+        "scryfall_data_id": tune.id(CHARGE),
+        "verdict": "down",
+        "reason": "good_in_deck",
+        "note": "\u{202e}Boots\u{200b} are how\u{200f} Namor survives\u{2066}",
+    });
+    let (status, reply) = tune.app.post(&route, body, Some(&token)).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{reply}");
+    assert_eq!(
+        ratings(&tune)
+            .await
+            .pop()
+            .and_then(|rating| rating.3)
+            .as_deref(),
+        Some("Boots are how Namor survives")
+    );
+}
+
+#[sqlx::test]
 async fn a_note_reaches_no_model(pool: PgPool) {
     let tune = Tune::new(pool, default_limits()).await;
     let (token, _) = tune.tuner("tuner").await;

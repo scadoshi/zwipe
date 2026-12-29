@@ -461,16 +461,32 @@ pub struct NoteTooLongError {
     pub chars: usize,
 }
 
-/// A player's own words about a cut: plain text with no control characters, trimmed, not empty
-/// and [`NOTE_MAX_CHARS`] characters at most. It is stored for people to read and goes into no
-/// prompt.
+/// Whether `c` draws nothing and can change how the text around it prints: the marks that set
+/// or override reading direction, and the zero-width spaces and joiners. None of them is a
+/// control character to [`char::is_control`]. A right-to-left override left in a note would
+/// print the rest of its line backwards wherever the note is read.
+const fn is_invisible_mark(c: char) -> bool {
+    matches!(
+        c,
+        '\u{61c}'
+            | '\u{200b}'..='\u{200f}'
+            | '\u{202a}'..='\u{202e}'
+            | '\u{2060}'..='\u{2064}'
+            | '\u{2066}'..='\u{2069}'
+            | '\u{feff}'
+    )
+}
+
+/// A player's own words about a cut: plain text with no control characters and no invisible
+/// marks, trimmed, not empty and [`NOTE_MAX_CHARS`] characters at most. It is stored for people
+/// to read and goes into no prompt.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Note(String);
 
 impl Note {
     /// The note in `raw`, or `None` when nothing is left of it. A line break or a tab becomes a
     /// space, so the words on either side stay apart; every other control character is taken
-    /// out; then the ends are trimmed.
+    /// out, and so is every mark [`is_invisible_mark`] names; then the ends are trimmed.
     ///
     /// # Errors
     ///
@@ -486,7 +502,7 @@ impl Note {
                     c
                 }
             })
-            .filter(|c| !c.is_control())
+            .filter(|c| !c.is_control() && !is_invisible_mark(*c))
             .collect();
         let text = cleaned.trim();
         let chars = text.chars().count();
@@ -536,5 +552,43 @@ impl TryFrom<HttpTuneRating> for Rating {
                 None => None,
             },
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_note_loses_its_direction_and_zero_width_marks_before_it_is_counted() {
+        let marks = [
+            '\u{61c}', '\u{200b}', '\u{200c}', '\u{200d}', '\u{200e}', '\u{200f}', '\u{202a}',
+            '\u{202b}', '\u{202c}', '\u{202d}', '\u{202e}', '\u{2060}', '\u{2066}', '\u{2067}',
+            '\u{2068}', '\u{2069}', '\u{feff}',
+        ];
+        for mark in marks {
+            let raw = format!("{mark}Boots{mark} stay{mark}");
+            let note = Note::try_new(&raw).unwrap().unwrap();
+            assert_eq!(note.as_str(), "Boots stay", "U+{:04X}", u32::from(mark));
+        }
+
+        let full = "x".repeat(NOTE_MAX_CHARS);
+        let padded = format!("\u{202e}{full}\u{200b}");
+        assert_eq!(
+            Note::try_new(&padded).unwrap().unwrap().as_str(),
+            full,
+            "marks don't count toward the limit"
+        );
+        assert_eq!(
+            Note::try_new("\u{202e}\u{200b} \u{feff}").unwrap(),
+            None,
+            "a note of marks alone is no note"
+        );
+    }
+
+    #[test]
+    fn a_note_keeps_letters_of_every_script_and_plain_emoji() {
+        let raw = "caf\u{e9} \u{5e9}\u{5dc}\u{5d5}\u{5dd} \u{1f600}";
+        assert_eq!(Note::try_new(raw).unwrap().unwrap().as_str(), raw);
     }
 }
