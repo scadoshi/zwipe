@@ -14,7 +14,7 @@ use crate::domain::tune::ports::AdvisorError;
 /// the run's own task.
 pub const CALL_LIMIT: Duration = Duration::from_secs(120);
 
-/// How long a run may stay pending: its two calls and the work between them. A pending run
+/// How long a run may stay pending: every call it makes and the work between them. A pending run
 /// older than this was lost with its task, reads as failed, and no longer counts against the
 /// account's day.
 pub const RUN_LIMIT: Duration = Duration::from_secs(300);
@@ -163,11 +163,12 @@ pub struct CheckedAnswer {
 /// Where a run is in its work. The order is the order a run moves through them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Stage {
-    /// Before the first call is sent.
+    /// Before the proposal is sent.
     Reading,
-    /// The first call is under way: the model is proposing cuts.
+    /// The proposal is under way: the model is naming cuts, and each complete one is already
+    /// being checked.
     Picking,
-    /// The second call is under way: the model is checking each cut's reason.
+    /// The proposal has ended: the checks still out are landing, and a refill may follow.
     Checking,
 }
 
@@ -198,11 +199,11 @@ impl Stage {
 pub struct Progress {
     /// Where the run is.
     pub stage: Stage,
-    /// Candidate cuts the first call has written so far.
+    /// Candidate cuts the model has written so far, the refill's that the code kept included.
     pub candidates: u32,
-    /// Verdicts the second call has given so far.
+    /// Checks that have landed so far, with a verdict or without.
     pub checked: u32,
-    /// Candidates sent to the second call. Zero until it is sent.
+    /// Checks started so far, one for each candidate the code's own checks kept.
     pub to_check: u32,
 }
 

@@ -116,6 +116,21 @@ pub struct Brief {
     pub cards: Vec<BriefCard>,
 }
 
+/// Most cards a check of one cut reads in full besides the cut card.
+pub const MAX_NEAR_CARDS: usize = 12;
+
+/// How much nearer a card the reason names is than one that only shares a role.
+const NAMED_NEARNESS: usize = 10;
+
+/// Whether a deck's size says how far over its limit it is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Over {
+    /// It does, for a deck over its limit.
+    Said,
+    /// It never does.
+    Unsaid,
+}
+
 /// Whether the brief says how often other decks with the commander play each card.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum PlayRates {
@@ -276,26 +291,6 @@ impl Brief {
         hex::encode(hasher.finalize())
     }
 
-    /// The lines the brief shows for the card named `name`, number included.
-    #[must_use]
-    pub fn card_text(&self, name: &str) -> Option<String> {
-        let name = name.trim().to_lowercase();
-        self.cards
-            .iter()
-            .position(|card| card.name.to_lowercase() == name)
-            .and_then(|at| {
-                let card = self.cards.get(at)?;
-                let facts = Facts::of(self);
-                let notes = notes::notes_for(card, self, &facts);
-                Some(card_lines(
-                    card,
-                    at.saturating_add(1),
-                    &notes,
-                    PlayRates::Shown,
-                ))
-            })
-    }
-
     /// The deck's target for `kind`, when it has one on.
     #[must_use]
     pub fn target(&self, kind: TargetKind) -> Option<&BriefTarget> {
@@ -307,16 +302,46 @@ impl Brief {
 
     /// The brief's text, with or without play rates.
     fn render_with(&self, rates: PlayRates) -> String {
-        let metrics = &self.metrics;
-        let size = match self.limit {
-            Some(limit) if self.size > limit => format!(
+        let facts = Facts::of(self);
+        let cards = self
+            .cards
+            .iter()
+            .zip(1_usize..)
+            .map(|(card, number)| {
+                let notes = notes::notes_for(card, self, &facts);
+                format!("{}\n", card_lines(card, number, &notes, rates))
+            })
+            .collect::<Vec<String>>()
+            .join("\n");
+        format!(
+            "<deck_labels>\nname: {name}\ntags: {tags}\n</deck_labels>\n\n\
+             Format: {format}. {size}.\n\n\
+             {deck}\n\n\
+             <cards>\n{cards}</cards>",
+            name = json_string(&self.name),
+            tags = json_list(&self.tags),
+            format = self.format,
+            size = self.size_words(Over::Said),
+            deck = self.deck_block(&facts),
+        )
+    }
+
+    /// The deck's size against its format's limit, in words.
+    fn size_words(&self, over: Over) -> String {
+        match (self.limit, over) {
+            (Some(limit), Over::Said) if self.size > limit => format!(
                 "{} of {limit} cards, {} over the limit",
                 self.size,
                 self.size.saturating_sub(limit)
             ),
-            Some(limit) => format!("{} of {limit} cards", self.size),
-            None => format!("{} cards", self.size),
-        };
+            (Some(limit), _) => format!("{} of {limit} cards", self.size),
+            (None, _) => format!("{} cards", self.size),
+        }
+    }
+
+    /// The command zone and the Profile's numbers, as every prompt shows them.
+    fn deck_block(&self, facts: &Facts) -> String {
+        let metrics = &self.metrics;
         let commanders = if self.commanders.is_empty() {
             "none".to_owned()
         } else {
@@ -349,31 +374,18 @@ impl Brief {
             })
             .collect::<Vec<String>>()
             .join(", ");
-        let facts = Facts::of(self);
-        let creature_types = &facts.types;
-        let tribes = if creature_types.is_empty() {
+        let tribes = if facts.types.is_empty() {
             "no creature type appears four or more times".to_owned()
         } else {
-            creature_types
+            facts
+                .types
                 .iter()
                 .map(|(name, count)| format!("{count} {name}"))
                 .collect::<Vec<String>>()
                 .join(", ")
         };
-        let cards = self
-            .cards
-            .iter()
-            .zip(1_usize..)
-            .map(|(card, number)| {
-                let notes = notes::notes_for(card, self, &facts);
-                format!("{}\n", card_lines(card, number, &notes, rates))
-            })
-            .collect::<Vec<String>>()
-            .join("\n");
         format!(
-            "<deck_labels>\nname: {name}\ntags: {tags}\n</deck_labels>\n\n\
-             Format: {format}. {size}.\n\n\
-             <commander>\n{commanders}\n</commander>\n\n\
+            "<commander>\n{commanders}\n</commander>\n\n\
              <metrics>\n\
              mana_curve (nonland cards by mana value): {curve}\n\
              average_mana_value: {average:.1}\n\
@@ -382,13 +394,9 @@ impl Brief {
              card_targets (have of target): {targets}\n\
              creature types with four or more creatures (commander included): {tribes}\n\
              deck colors: {colors}, every one of them fully part of the deck{deck_facts}\n\
-             </metrics>\n\n\
-             <cards>\n{cards}</cards>",
+             </metrics>",
             colors = notes::colors(self),
             deck_facts = facts.deck_lines(),
-            name = json_string(&self.name),
-            tags = json_list(&self.tags),
-            format = self.format,
             curve = json_counts(curve),
             average = metrics.average_mana_value,
             types = json_counts(
@@ -404,6 +412,88 @@ impl Brief {
                     .map(|(name, count)| (name.as_str(), *count))
             ),
         )
+    }
+
+    /// The deck as the check of one cut reads it: the cut of the card named `name` for
+    /// `reason`, with that card and the cards nearest to it in full and every other card as one
+    /// line. A card is near when the reason names it, by its whole name or the part before a
+    /// comma, or when it shares a role with the cut card; the [`MAX_NEAR_CARDS`] nearest are
+    /// shown, in the deck's order. `None` when the deck holds no card of that name.
+    #[must_use]
+    pub fn render_for_check(&self, name: &str, reason: &str) -> Option<String> {
+        let asked = name.trim().to_lowercase();
+        let at = self
+            .cards
+            .iter()
+            .position(|card| card.name.to_lowercase() == asked)?;
+        let cut = self.cards.get(at)?;
+        let facts = Facts::of(self);
+        let reason_lower = reason.to_lowercase();
+        let nearness = |card: &BriefCard| {
+            let short = card.name.split(',').next().unwrap_or(&card.name);
+            let named = reason_lower.contains(&card.name.to_lowercase())
+                || reason_lower.contains(&short.to_lowercase());
+            let shared = card
+                .roles
+                .iter()
+                .filter(|role| cut.roles.contains(role))
+                .count();
+            shared.saturating_add(if named { NAMED_NEARNESS } else { 0 })
+        };
+        let mut near: Vec<(usize, usize)> = self
+            .cards
+            .iter()
+            .enumerate()
+            .filter(|(other, _)| *other != at)
+            .map(|(other, card)| (other, nearness(card)))
+            .filter(|(_, nearness)| *nearness > 0)
+            .collect();
+        near.sort_by_key(|(_, nearness)| std::cmp::Reverse(*nearness));
+        near.truncate(MAX_NEAR_CARDS);
+        near.sort_by_key(|(other, _)| *other);
+        let lines = |at: usize, card: &BriefCard| {
+            let notes = notes::notes_for(card, self, &facts);
+            card_lines(card, at.saturating_add(1), &notes, PlayRates::Shown)
+        };
+        let closest: String = near
+            .iter()
+            .filter_map(|(other, _)| Some(format!("{}\n", lines(*other, self.cards.get(*other)?))))
+            .collect::<Vec<String>>()
+            .join("\n");
+        let others = self
+            .cards
+            .iter()
+            .enumerate()
+            .filter(|(other, _)| *other != at && near.iter().all(|(full, _)| full != other))
+            .map(|(_, card)| {
+                let mut line = card.name.clone();
+                if card.quantity > 1 {
+                    let _ = write!(line, " x{}", card.quantity);
+                }
+                let cost = if card.cost.is_empty() {
+                    "no cost"
+                } else {
+                    card.cost.as_str()
+                };
+                let _ = write!(line, " | {cost} | {}", card.type_line);
+                if !card.roles.is_empty() {
+                    let _ = write!(line, " | roles: {}", card.roles.join(", "));
+                }
+                line
+            })
+            .collect::<Vec<String>>()
+            .join("\n");
+        Some(format!(
+            "Format: {format}. {size}.\n\n\
+             {deck}\n\n\
+             <closest_cards>\n{closest}</closest_cards>\n\n\
+             <other_cards>\n{others}\n</other_cards>\n\n\
+             <cut_to_check>\n{cut}\nreason: {reason}\n</cut_to_check>",
+            format = self.format,
+            size = self.size_words(Over::Unsaid),
+            deck = self.deck_block(&facts),
+            cut = lines(at, cut),
+        ))
     }
 }
 

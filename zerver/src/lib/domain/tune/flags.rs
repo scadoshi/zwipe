@@ -517,9 +517,9 @@ pub fn mono_note(card: &BriefCard, mono: &Mono) -> Option<String> {
         } else {
             typed
         };
-        how.push_str(&format!(
-            ". It adds extra mana from about {from} of your {lands} lands, so weigh it as a mana doubler first"
-        ));
+        how = format!(
+            "{how}. It adds extra mana from about {from} of your {lands} lands, so weigh it as a mana doubler first"
+        );
     }
     Some(format!(
         "mono-color fact: this deck is mono-{word} with {typed} {basic}s ({basics} basic) in {lands} lands and {colored} {word} creatures of {creatures}; {how}"
@@ -555,10 +555,10 @@ pub fn same_name_note(card: &BriefCard, brief: &Brief) -> Option<String> {
         top.quantity, top.name, top.name
     );
     if text::found(&SAME_NAME_MANA, &plain) {
-        note.push_str(&format!(
-            ". Exile one and the other {} each make one more mana, so weigh it as a mana doubler first",
+        note = format!(
+            "{note}. Exile one and the other {} each make one more mana, so weigh it as a mana doubler first",
             top.quantity.saturating_sub(1)
-        ));
+        );
     }
     Some(note)
 }
@@ -967,7 +967,10 @@ mod tests {
             &[],
         );
         assert_eq!(commander_type_note(&shock, &brief, &types), None);
-        assert!(commander_types(&fixture_brief("isshin")).is_empty());
+        assert_eq!(
+            commander_types(&fixture_brief("isshin")),
+            Vec::<CommanderType>::new()
+        );
     }
 
     #[test]

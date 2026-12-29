@@ -22,6 +22,56 @@ pub struct AdvisorRequest {
     pub user: String,
     /// The JSON schema the answer has to match.
     pub schema: Value,
+    /// How hard the model works on it.
+    pub effort: Effort,
+    /// Most tokens the answer may take, thinking included.
+    pub max_tokens: u32,
+}
+
+/// How hard a model works on one question, as the Messages API's `output_config.effort` names
+/// it. Lower is faster and cheaper.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Effort {
+    /// The least thinking.
+    Low,
+    /// The API's middle setting.
+    Medium,
+    /// More thinking.
+    High,
+}
+
+impl Effort {
+    /// Every effort, lowest first.
+    pub const ALL: [Self; 3] = [Self::Low, Self::Medium, Self::High];
+
+    /// The effort's name in a request and in a setting.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Low => "low",
+            Self::Medium => "medium",
+            Self::High => "high",
+        }
+    }
+}
+
+/// The efforts of a Cuts run's two kinds of call. The refill's proposal is always at
+/// [`Effort::Medium`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Efforts {
+    /// The first proposal's.
+    pub propose: Effort,
+    /// Each check's.
+    pub verify: Effort,
+}
+
+impl Default for Efforts {
+    fn default() -> Self {
+        Self {
+            propose: Effort::Low,
+            verify: Effort::Medium,
+        }
+    }
 }
 
 /// The model's answer to one question.
@@ -50,9 +100,6 @@ pub enum NoAnswer {
     /// The answer holds no JSON text.
     #[error("the answer isn't JSON")]
     NotJson,
-    /// The second pass's verdicts can't be read, so no cut was checked.
-    #[error("the verdicts on the cuts can't be read")]
-    UnreadableVerdicts,
     /// The model stopped for another reason.
     #[error("the model stopped early: {0}")]
     Stopped(String),
@@ -101,7 +148,8 @@ pub type AdviseFuture<'a> = Pin<Box<dyn Future<Output = Result<Advice, AdvisorEr
 /// The Tune service holds it as `Arc<dyn DeckAdvisor>`: the Anthropic adapter in
 /// `outbound/anthropic` asks a real model, and the integration tests swap in one that answers
 /// from a script. Each call is billed, so the service makes one only after a run is reserved.
-/// A Cuts run makes two: one to propose cuts, one to check their reasons.
+/// A Cuts run makes one to propose cuts and one to check each cut's reason, the checks running
+/// side by side, and when few cuts pass one more proposal with its own checks.
 pub trait DeckAdvisor: std::fmt::Debug + Send + Sync + 'static {
     /// Asks the model one question and returns its parsed answer. The answer is read as a
     /// stream: `events` gets [`CallEvent::Sent`] once, then the answer's text as it arrives.

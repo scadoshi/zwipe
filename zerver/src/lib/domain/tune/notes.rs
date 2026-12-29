@@ -133,10 +133,10 @@ impl Facts {
     pub fn deck_lines(&self) -> String {
         let mut lines = String::new();
         if let Some(mono) = &self.mono {
-            lines.push_str(&format!(
+            lines = format!(
                 "\nmono-color: every colored card is {}; {} of the {} lands are {}s ({} basic)",
                 mono.word, mono.typed, mono.lands, mono.basic, mono.basics
-            ));
+            );
         }
         if !self.commander_types.is_empty() {
             let does: Vec<&str> = self
@@ -144,10 +144,10 @@ impl Facts {
                 .iter()
                 .map(|named| named.does.as_str())
                 .collect();
-            lines.push_str(&format!(
-                "\ncreature types the commander's own text uses: {}",
+            lines = format!(
+                "{lines}\ncreature types the commander's own text uses: {}",
                 does.join("; ")
-            ));
+            );
         }
         lines
     }
@@ -160,6 +160,10 @@ impl Facts {
 /// mono-color, same-name, commander type, commander, champion and commander ability. Then the
 /// keyword reminders, and last the group note of a near-identical card.
 #[must_use]
+#[expect(
+    clippy::too_many_lines,
+    reason = "one note after another in the order the brief lists them"
+)]
 pub fn notes_for(card: &BriefCard, brief: &Brief, facts: &Facts) -> Vec<String> {
     let types = facts.types.as_slice();
     let mut notes = Vec::new();

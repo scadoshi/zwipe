@@ -104,10 +104,17 @@ fn shape(card: &BriefCard) -> (String, String, String) {
     )
 }
 
+/// What two cards of one group share: three texts that must all match.
+type Shape = (String, String, String);
+
 /// The deck's groups of near-identical nonland cards, by their first member's name. Within a
 /// group the card whose colors the deck's costs ask for least comes first, and among equals the
 /// first by name.
 #[must_use]
+#[expect(
+    clippy::too_many_lines,
+    reason = "the three kinds of group in turn, each with the wording of its own note"
+)]
 pub fn groups(brief: &Brief) -> Vec<Group> {
     let costs = brief
         .cards
@@ -150,7 +157,7 @@ pub fn groups(brief: &Brief) -> Vec<Group> {
             .join(" and ")
     };
 
-    let mut shapes: Vec<((String, String, String), Vec<&BriefCard>)> = Vec::new();
+    let mut shapes: Vec<(Shape, Vec<&BriefCard>)> = Vec::new();
     for card in brief
         .cards
         .iter()

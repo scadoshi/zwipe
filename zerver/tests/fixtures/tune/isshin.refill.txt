@@ -1,0 +1,445 @@
+<deck_labels>
+name: "isshin"
+tags: ["aggro", "attack_triggers", "tokens"]
+</deck_labels>
+
+Format: commander. 100 of 100 cards.
+
+<commander>
+Isshin, Two Heavens as One | {R}{W}{B} | Legendary Creature — Human Samurai
+If a creature attacking causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.
+</commander>
+
+<metrics>
+mana_curve (nonland cards by mana value): {"0": 0, "1": 6, "2": 19, "3": 19, "4": 9, "5": 6, "6+": 2}
+average_mana_value: 2.9
+types: {"Land": 38, "Creature": 24, "Planeswalker": 1, "Artifact": 13, "Enchantment": 10, "Instant": 11, "Sorcery": 2}
+card_roles (a card can have several): {"aggression": 36, "tokens": 21, "ramp": 18, "removal": 13, "burn": 12, "anthem": 10, "sacrifice": 9, "evasion": 9, "lifegain": 8, "protection": 7, "pump": 6, "card_advantage": 6, "counters": 6, "draw": 4, "drain": 4, "stax": 4, "untap": 3, "wipe": 2, "copy": 2, "tutor": 1, "recursion": 1}
+card_targets (have of target): lands 38 of 37 (format default, the player set no target), ramp 18 of 10 (format default, the player set no target), draw 4 of 10 (format default, the player set no target), removal 13 of 8 (format default, the player set no target), wipes 2 of 3 (format default, the player set no target)
+creature types with four or more creatures (commander included): 11 Human, 4 Soldier
+deck colors: WBR, every one of them fully part of the deck
+</metrics>
+
+<cards>
+#1 Curse of Opulence | {R} | Enchantment — Aura Curse | roles: aggression, ramp, tokens
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+early ramp: at this cost it speeds the deck up from the first turns
+(1) Enchant player
+(2) Whenever enchanted player is attacked, create a Gold token. Each opponent attacking that player does the same. (A Gold token is an artifact with "Sacrifice this token: Add one mana of any color.")
+
+#2 Great Train Heist | {R} | Instant | roles: aggression, anthem, pump, ramp, tokens, untap
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+early ramp: at this cost it speeds the deck up from the first turns
+keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one mana of any color"
+(1) Spree (Choose one or more additional costs.)
+(2) + {2}{R} — Untap all creatures you control. If it's your combat phase, there is an additional combat phase after this phase.
+(3) + {2} — Creatures you control get +1/+0 and gain first strike until end of turn.
+(4) + {R} — Choose target opponent. Whenever a creature you control deals combat damage to that player this turn, create a tapped Treasure token.
+
+#3 Skullclamp | {1} | Artifact — Equipment | roles: card_advantage, draw
+draw count: the deck has 4. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+(1) Equipped creature gets +1/-1.
+(2) Whenever equipped creature dies, draw two cards.
+(3) Equip {1}
+
+#4 Sol Ring | {1} | Artifact | roles: ramp
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+early ramp: at this cost it speeds the deck up from the first turns
+{T}: Add {C}{C}.
+
+#5 Swords to Plowshares | {W} | Instant | roles: lifegain, removal
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+Exile target creature. Its controller gains life equal to its power.
+
+#6 Vandalblast | {R} | Sorcery | roles: removal, wipe
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+wipe count: the deck has 2. The player set no wipe target; the format default is 3, which is not a reason to cut on its own
+(1) Destroy target artifact you don't control.
+(2) Overload {4}{R} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")
+
+#7 Andúril, Narsil Reforged | {2} | Legendary Artifact — Equipment | roles: aggression, anthem
+(1) Ascend (If you control ten or more permanents, you get the city's blessing for the rest of the game.)
+(2) Whenever equipped creature attacks, put a +1/+1 counter on each creature you control. If you have the city's blessing, put two +1/+1 counters on each creature you control instead.
+(3) Equip {3}
+
+#8 Arabella, Abandoned Doll | {R}{W} | Legendary Artifact Creature — Toy | roles: aggression, burn, drain, lifegain
+Whenever Arabella attacks, it deals X damage to each opponent and you gain X life, where X is the number of creatures you control with power 2 or less.
+
+#9 Arcane Signet | {2} | Artifact | roles: ramp
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+early ramp: at this cost it speeds the deck up from the first turns
+{T}: Add one mana of any color in your commander's color identity.
+
+#10 Boros Charm | {R}{W} | Instant | roles: burn, protection, pump, removal
+mode note: you choose which modes happen each time; a drawback in one mode is avoided by not choosing it
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+keyword reminder: indestructible: damage and "destroy" effects do not destroy it; it can still be exiled, sacrificed or returned to hand
+(1) Choose one —
+(2) • Boros Charm deals 4 damage to target player or planeswalker.
+(3) • Permanents you control gain indestructible until end of turn.
+(4) • Target creature gains double strike until end of turn.
+
+#11 Boros Signet | {2} | Artifact | roles: ramp
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+early ramp: at this cost it speeds the deck up from the first turns
+group note: one of 3 near-identical signets in this deck (Orzhov Signet, Rakdos Signet, Boros Signet). The app's order for cutting them: Orzhov Signet first, then Rakdos Signet, then Boros Signet. The ground for that order: counting the mana symbols in this deck's costs, Orzhov Signet is the one that does not make red (36), the most asked for of these colors; it makes white (31) and black (13). Cut at most one, and only Orzhov Signet
+{1}, {T}: Add {R}{W}.
+
+#12 Caustic Bronco | {1}{B} | Creature — Snake Horse Mount | roles: stax, card_advantage, aggression
+(1) Whenever this creature attacks, reveal the top card of your library and put it into your hand. You lose life equal to that card's mana value if this creature isn't saddled. Otherwise, each opponent loses that much life.
+(2) Saddle 3 (Tap any number of other creatures you control with total power 3 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)
+
+#13 Chivalric Alliance | {1}{W} | Enchantment | roles: aggression, card_advantage, draw, tokens
+draw count: the deck has 4. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+(1) Whenever you attack with two or more creatures, draw a card.
+(2) {2}, Discard a card: Create a 2/2 white and blue Knight creature token with vigilance.
+
+#14 Damn | {B}{B} | Sorcery | roles: removal, wipe
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+wipe count: the deck has 2. The player set no wipe target; the format default is 3, which is not a reason to cut on its own
+(1) Destroy target creature. A creature destroyed this way can't be regenerated.
+(2) Overload {2}{W}{W} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")
+
+#15 Deadly Dispute | {1}{B} | Instant | roles: card_advantage, ramp, sacrifice, tokens
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+early ramp: at this cost it speeds the deck up from the first turns
+(1) As an additional cost to cast this spell, sacrifice an artifact or creature.
+(2) Draw two cards and create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+#16 Firebender Ascension | {1}{R} | Enchantment | roles: aggression, copy, counters, ramp, tokens
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+early ramp: at this cost it speeds the deck up from the first turns
+its text names a creature type the deck has: 4 Soldier
+(1) When this enchantment enters, create a 2/2 red Soldier creature token with firebending 1.
+(2) Whenever a creature you control attacking causes a triggered ability of that creature to trigger, put a quest counter on this enchantment. Then if it has four or more quest counters on it, you may copy that ability. You may choose new targets for the copy.
+
+#17 Goblin Bombardment | {1}{R} | Enchantment | roles: burn, removal, sacrifice
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+Sacrifice a creature: This enchantment deals 1 damage to any target.
+
+#18 Impact Tremors | {1}{R} | Enchantment | roles: burn
+Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.
+
+#19 Orzhov Signet | {2} | Artifact | roles: ramp
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+early ramp: at this cost it speeds the deck up from the first turns
+group note: one of 3 near-identical signets in this deck (Orzhov Signet, Rakdos Signet, Boros Signet). The app's order for cutting them: Orzhov Signet first, then Rakdos Signet, then Boros Signet. The ground for that order: counting the mana symbols in this deck's costs, Orzhov Signet is the one that does not make red (36), the most asked for of these colors; it makes white (31) and black (13). Cut at most one, and only Orzhov Signet
+{1}, {T}: Add {W}{B}.
+
+#20 Rakdos Signet | {2} | Artifact | roles: ramp
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+early ramp: at this cost it speeds the deck up from the first turns
+group note: one of 3 near-identical signets in this deck (Orzhov Signet, Rakdos Signet, Boros Signet). The app's order for cutting them: Orzhov Signet first, then Rakdos Signet, then Boros Signet. The ground for that order: counting the mana symbols in this deck's costs, Orzhov Signet is the one that does not make red (36), the most asked for of these colors; it makes white (31) and black (13). Cut at most one, and only Orzhov Signet
+{1}, {T}: Add {B}{R}.
+
+#21 Swiftfoot Boots | {2} | Artifact — Equipment | roles: aggression, protection
+commander fact: this equips your commander Isshin, Two Heavens as One (3 mana, always there to cast from the command zone). It gives hexproof and haste, which keeps it on the battlefield and lets it attack or use a tap ability the turn it comes down
+(1) Equipped creature has hexproof and haste. (It can't be the target of spells or abilities your opponents control. It can attack and {T} no matter when it came under your control.)
+(2) Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+#22 Sword of the Animist | {2} | Legendary Artifact — Equipment | roles: ramp, pump, tutor, aggression
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+early ramp: at this cost it speeds the deck up from the first turns
+(1) Equipped creature gets +1/+1.
+(2) Whenever equipped creature attacks, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+(3) Equip {2}
+
+#23 Talisman of Conviction | {2} | Artifact | roles: ramp
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+early ramp: at this cost it speeds the deck up from the first turns
+group note: one of 3 near-identical talismans in this deck (Talisman of Hierarchy, Talisman of Indulgence, Talisman of Conviction). The app's order for cutting them: Talisman of Hierarchy first, then Talisman of Indulgence, then Talisman of Conviction. The ground for that order: counting the mana symbols in this deck's costs, Talisman of Hierarchy is the one that does not make red (36), the most asked for of these colors; it makes white (31) and black (13). Cut at most one, and only Talisman of Hierarchy
+(1) {T}: Add {C}.
+(2) {T}: Add {R} or {W}. This artifact deals 1 damage to you.
+
+#24 Talisman of Hierarchy | {2} | Artifact | roles: ramp
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+early ramp: at this cost it speeds the deck up from the first turns
+group note: one of 3 near-identical talismans in this deck (Talisman of Hierarchy, Talisman of Indulgence, Talisman of Conviction). The app's order for cutting them: Talisman of Hierarchy first, then Talisman of Indulgence, then Talisman of Conviction. The ground for that order: counting the mana symbols in this deck's costs, Talisman of Hierarchy is the one that does not make red (36), the most asked for of these colors; it makes white (31) and black (13). Cut at most one, and only Talisman of Hierarchy
+(1) {T}: Add {C}.
+(2) {T}: Add {W} or {B}. This artifact deals 1 damage to you.
+
+#25 Talisman of Indulgence | {2} | Artifact | roles: ramp
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+early ramp: at this cost it speeds the deck up from the first turns
+group note: one of 3 near-identical talismans in this deck (Talisman of Hierarchy, Talisman of Indulgence, Talisman of Conviction). The app's order for cutting them: Talisman of Hierarchy first, then Talisman of Indulgence, then Talisman of Conviction. The ground for that order: counting the mana symbols in this deck's costs, Talisman of Hierarchy is the one that does not make red (36), the most asked for of these colors; it makes white (31) and black (13). Cut at most one, and only Talisman of Hierarchy
+(1) {T}: Add {C}.
+(2) {T}: Add {B} or {R}. This artifact deals 1 damage to you.
+
+#26 Adeline, Resplendent Cathar | {1}{W}{W} | Legendary Creature — Human Knight | roles: aggression, tokens
+shares a creature type with the deck: 11 Human
+(1) Vigilance
+(2) Adeline's power is equal to the number of creatures you control.
+(3) Whenever you attack, for each opponent, create a 1/1 white Human creature token that's tapped and attacking that player or a planeswalker they control.
+
+#27 Anguished Unmaking | {1}{W}{B} | Instant | roles: removal
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+Exile target nonland permanent. You lose 3 life.
+
+#28 Anim Pakal, Thousandth Moon | {1}{R}{W} | Legendary Creature — Human Soldier | roles: aggression, counters, tokens
+shares a creature type with the deck: 11 Human, 4 Soldier
+Whenever you attack with one or more non-Gnome creatures, put a +1/+1 counter on Anim Pakal, then create X 1/1 colorless Gnome artifact creature tokens that are tapped and attacking, where X is the number of +1/+1 counters on Anim Pakal.
+
+#29 Ashnod's Altar | {3} | Artifact | roles: ramp, sacrifice
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+Sacrifice a creature: Add {C}{C}.
+
+#30 Captain Lannery Storm | {2}{R} | Legendary Creature — Human Pirate | roles: aggression, ramp, sacrifice, tokens
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+shares a creature type with the deck: 11 Human
+(1) Haste
+(2) Whenever Captain Lannery Storm attacks, create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+(3) Whenever you sacrifice a Treasure, Captain Lannery Storm gets +1/+0 until end of turn.
+
+#31 Chaos Warp | {2}{R} | Instant | roles: removal
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+The owner of target permanent shuffles it into their library, then reveals the top card of their library. If it's a permanent card, they put it onto the battlefield.
+
+#32 Crackling Doom | {R}{W}{B} | Instant | roles: removal, burn, stax
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+Crackling Doom deals 2 damage to each opponent. Each opponent sacrifices a creature with the greatest power among creatures that player controls.
+
+#33 Craig Boone, Novac Guard | {1}{R}{W} | Legendary Creature — Human Soldier | roles: aggression, burn, counters, drain, lifegain, removal
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+shares a creature type with the deck: 11 Human, 4 Soldier
+(1) Reach, lifelink
+(2) One for My Baby — Whenever you attack with two or more creatures, put two quest counters on Craig Boone. When you do, Craig Boone deals damage equal to the number of quest counters on it to up to one target creature unless that creature's controller has Craig Boone deal that much damage to them.
+
+#34 Endless Foot Assault | {2}{W} | Enchantment | roles: aggression, copy, tokens
+(1) Squad {1}{W} (As an additional cost to cast this spell, you may pay {1}{W} any number of times. When this enchantment enters, create that many tokens that are copies of it.)
+(2) Whenever you attack, for each opponent, create a 1/1 black Ninja creature token that's tapped and attacking that player.
+
+#35 Fervor | {2}{R} | Enchantment | roles: aggression, anthem
+Creatures you control have haste. (They can attack and {T} as soon as they come under your control.)
+
+#36 Generous Gift | {2}{W} | Instant | roles: removal, tokens
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+Destroy target permanent. Its controller creates a 3/3 green Elephant creature token.
+
+#37 Hanweir Garrison | {2}{R} | Creature — Human Soldier | roles: aggression, tokens
+shares a creature type with the deck: 11 Human, 4 Soldier
+(1) Whenever this creature attacks, create two 1/1 red Human creature tokens that are tapped and attacking.
+(2) (Melds with Hanweir Battlements.)
+
+#38 Ingris Stingerquill | {B}{R}{R} | Legendary Creature — Elder Sphinx | roles: aggression, burn, evasion, tokens
+its text names a creature type the deck has: 4 Soldier
+(1) Flying
+(2) Whenever a creature you control attacks, that creature deals 1 damage to each opponent.
+(3) {4}: Create a 2/2 colorless Wizard Soldier creature token named Cadet. Then creatures you control gain haste until end of turn.
+
+#39 Kellogg, Dangerous Mind | {1}{B}{R} | Legendary Creature — Human Mercenary | roles: aggression, ramp, sacrifice, tokens
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+shares a creature type with the deck: 11 Human
+keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one mana of any color"
+(1) First strike, haste
+(2) Whenever Kellogg attacks, create a Treasure token.
+(3) Sacrifice five Treasures: Gain control of target creature for as long as you control Kellogg. Activate only as a sorcery.
+
+#40 Krenko, Tin Street Kingpin | {2}{R} | Legendary Creature — Goblin | roles: aggression, tokens
+Whenever Krenko attacks, put a +1/+1 counter on it, then create a number of 1/1 red Goblin creature tokens equal to Krenko's power.
+
+#41 Star Athlete | {1}{R}{R} | Creature — Human Warrior | roles: aggression, burn, evasion, removal
+cost note: not always its printed cost. blitz: can also be cast for {3}{R}
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+shares a creature type with the deck: 11 Human
+(1) Menace
+(2) Whenever this creature attacks, choose up to one target nonland permanent. Its controller may sacrifice it. If they don't, this creature deals 5 damage to that player.
+(3) Blitz {3}{R} (If you cast this spell for its blitz cost, it gains haste and "When this creature dies, draw a card." Sacrifice it at the beginning of the next end step.)
+
+#42 Teferi's Protection | {2}{W} | Instant | roles: protection
+(1) Until your next turn, your life total can't change and you gain protection from everything. All permanents you control phase out. (While they're phased out, they're treated as though they don't exist. They phase in before you untap during your untap step.)
+(2) Exile Teferi's Protection.
+
+#43 Warleader's Call | {1}{R}{W} | Enchantment | roles: anthem, burn
+(1) Creatures you control get +1/+1.
+(2) Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.
+
+#44 Windcrag Siege | {1}{R}{W} | Enchantment | roles: aggression, lifegain, tokens
+(1) As this enchantment enters, choose Mardu or Jeskai.
+(2) • Mardu — If a creature attacking causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.
+(3) • Jeskai — At the beginning of your upkeep, create a 1/1 red Goblin creature token. It gains lifelink and haste until end of turn.
+
+#45 Akroma's Will | {3}{W} | Instant | roles: evasion, lifegain, protection, pump
+keyword reminder: indestructible: damage and "destroy" effects do not destroy it; it can still be exiled, sacrificed or returned to hand
+keyword reminder: protection from X: it cannot be damaged, enchanted, equipped, blocked or targeted by anything that is X
+(1) Choose one. If you control a commander as you cast this spell, you may choose both instead.
+(2) • Creatures you control gain flying, vigilance, and double strike until end of turn.
+(3) • Creatures you control gain lifelink, indestructible, and protection from each color until end of turn.
+
+#46 Big Mother Mouser | {4} | Artifact Creature — Robot | roles: aggression, counters, tokens
+(1) This creature enters with two +1/+1 counters on it.
+(2) Whenever this creature attacks, double the number of +1/+1 counters on it.
+(3) When this creature dies, create a number of 1/1 colorless Robot artifact creature tokens equal to the number of +1/+1 counters on this creature.
+
+#47 Brutal Hordechief | {3}{B} | Creature — Orc Warrior | roles: aggression, drain, lifegain
+(1) Whenever a creature you control attacks, defending player loses 1 life and you gain 1 life.
+(2) {3}{R/W}{R/W}: Creatures your opponents control block this turn if able, and you choose how those creatures block.
+
+#48 Caesar, Legion's Emperor | {1}{R}{W}{B} | Legendary Creature — Human Soldier | roles: aggression, burn, card_advantage, draw, sacrifice, tokens
+mode note: you choose which modes happen each time; a drawback in one mode is avoided by not choosing it
+draw count: the deck has 4. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+shares a creature type with the deck: 11 Human, 4 Soldier
+(1) Whenever you attack, you may sacrifice another creature. When you do, choose two —
+(2) • Create two 1/1 red and white Soldier creature tokens with haste that are tapped and attacking.
+(3) • You draw a card and you lose 1 life.
+(4) • Caesar deals damage equal to the number of creature tokens you control to target opponent.
+
+#49 Fervent Charge | {1}{R}{W}{B} | Enchantment | roles: aggression
+Whenever a creature you control attacks, it gets +2/+2 until end of turn.
+
+#50 Flare of Fortitude | {2}{W}{W} | Instant | roles: protection, pump, sacrifice
+cost note: not always its printed cost. can be cast without paying its mana cost when its own condition is met
+keyword reminder: indestructible: damage and "destroy" effects do not destroy it; it can still be exiled, sacrificed or returned to hand
+keyword reminder: hexproof: opponents cannot target it; its controller still can
+(1) You may sacrifice a nontoken white creature rather than pay this spell's mana cost.
+(2) Until end of turn, your life total can't change, and permanents you control gain hexproof and indestructible.
+
+#51 Hero of Bladehold | {2}{W}{W} | Creature — Human Knight | roles: aggression, anthem, tokens
+shares a creature type with the deck: 11 Human
+its text names a creature type the deck has: 4 Soldier
+(1) Battle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)
+(2) Whenever this creature attacks, create two 1/1 white Soldier creature tokens that are tapped and attacking.
+
+#52 Iroas, God of Victory | {2}{R}{W} | Legendary Enchantment Creature — God | roles: aggression, anthem, evasion, protection
+keyword reminder: indestructible: damage and "destroy" effects do not destroy it; it can still be exiled, sacrificed or returned to hand
+(1) Indestructible
+(2) As long as your devotion to red and white is less than seven, Iroas isn't a creature.
+(3) Creatures you control have menace.
+(4) Prevent all damage that would be dealt to attacking creatures you control.
+
+#53 Purphoros, God of the Forge | {3}{R} | Legendary Enchantment Creature — God | roles: protection, burn, pump, anthem
+keyword reminder: indestructible: damage and "destroy" effects do not destroy it; it can still be exiled, sacrificed or returned to hand
+(1) Indestructible
+(2) As long as your devotion to red is less than five, Purphoros isn't a creature.
+(3) Whenever another creature you control enters, Purphoros deals 2 damage to each opponent.
+(4) {2}{R}: Creatures you control get +1/+0 until end of turn.
+
+#54 Adriana, Captain of the Guard | {3}{R}{W} | Legendary Creature — Human Knight | roles: aggression, anthem
+shares a creature type with the deck: 11 Human
+(1) Melee (Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)
+(2) Other creatures you control have melee. (If a creature has multiple instances of melee, each triggers separately.)
+
+#55 Aurelia, the Law Above | {3}{R}{W} | Legendary Creature — Angel | roles: aggression, burn, card_advantage, drain, draw, evasion, lifegain, stax
+draw count: the deck has 4. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+(1) Flying, vigilance, haste
+(2) Whenever a player attacks with three or more creatures, you draw a card.
+(3) Whenever a player attacks with five or more creatures, Aurelia deals 3 damage to each of your opponents and you gain 3 life.
+
+#56 Elspeth, Storm Slayer | {3}{W}{W} | Legendary Planeswalker — Elspeth | roles: anthem, evasion, removal, tokens
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+its text names a creature type the deck has: 4 Soldier
+(1) If one or more tokens would be created under your control, twice that many of those tokens are created instead.
+(2) +1: Create a 1/1 white Soldier creature token.
+(3) 0: Put a +1/+1 counter on each creature you control. Those creatures gain flying until your next turn.
+(4) −3: Destroy target creature an opponent controls with mana value 3 or greater.
+
+#57 Goldspan Dragon | {3}{R}{R} | Creature — Dragon | roles: aggression, evasion, ramp, tokens
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one mana of any color"
+(1) Flying, haste
+(2) Whenever this creature attacks or becomes the target of a spell, create a Treasure token.
+(3) Treasures you control have "{T}, Sacrifice this artifact: Add two mana of any one color."
+
+#58 Karlach, Fury of Avernus | {4}{R} | Legendary Creature — Tiefling Barbarian | roles: aggression, anthem, untap
+(1) Whenever you attack, if it's the first combat phase of the turn, untap all attacking creatures. They gain first strike until end of turn. After this phase, there is an additional combat phase.
+(2) Choose a Background (You can have a Background as a second commander.)
+
+#59 Otharri, Suns' Glory | {3}{R}{W} | Legendary Creature — Phoenix | roles: aggression, counters, evasion, lifegain, recursion, tokens
+keyword reminder: experience counters: the player keeps them for the whole game, even if the commander leaves
+(1) Flying, lifelink, haste
+(2) Whenever Otharri attacks, you get an experience counter. Then create a 2/2 red Rebel creature token that's tapped and attacking for each experience counter you have.
+(3) {2}{R}{W}, Tap an untapped Rebel you control: Return this card from your graveyard to the battlefield tapped.
+
+#60 Aurelia, the Warleader | {2}{R}{R}{W}{W} | Legendary Creature — Angel | roles: aggression, evasion, untap
+(1) Flying, vigilance, haste
+(2) Whenever Aurelia attacks for the first time each turn, untap all creatures you control. After this phase, there is an additional combat phase.
+
+#61 Rottenmouth Viper | {5}{B} | Creature — Elemental Snake | roles: removal, counters, sacrifice, stax, aggression
+cost note: not always its printed cost. costs {1} less for each permanent sacrificed this way
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+(1) As an additional cost to cast this spell, you may sacrifice any number of nonland permanents. This spell costs {1} less to cast for each permanent sacrificed this way.
+(2) Whenever this creature enters or attacks, put a blight counter on it. Then for each blight counter on it, each opponent loses 4 life unless that player sacrifices a nonland permanent of their choice or discards a card.
+
+#62 Battlefield Forge | no cost | Land
+(1) {T}: Add {C}.
+(2) {T}: Add {R} or {W}. This land deals 1 damage to you.
+
+#63 Caves of Koilos | no cost | Land
+(1) {T}: Add {C}.
+(2) {T}: Add {W} or {B}. This land deals 1 damage to you.
+
+#64 Clifftop Retreat | no cost | Land
+(1) This land enters tapped unless you control a Mountain or a Plains.
+(2) {T}: Add {R} or {W}.
+
+#65 Command Tower | no cost | Land
+{T}: Add one mana of any color in your commander's color identity.
+
+#66 Furycalm Snarl | no cost | Land
+(1) As this land enters, you may reveal a Mountain or Plains card from your hand. If you don't, this land enters tapped.
+(2) {T}: Add {R} or {W}.
+
+#67 Godless Shrine | no cost | Land — Plains Swamp
+(1) ({T}: Add {W} or {B}.)
+(2) As this land enters, you may pay 2 life. If you don't, it enters tapped.
+
+#68 Hanweir Battlements | no cost | Land | roles: aggression
+(1) {T}: Add {C}.
+(2) {R}, {T}: Target creature gains haste until end of turn.
+(3) {3}{R}{R}, {T}: If you both own and control this land and a creature named Hanweir Garrison, exile them, then meld them into Hanweir, the Writhing Township.
+
+#69 Luxury Suite | no cost | Land
+(1) This land enters tapped unless you have two or more opponents.
+(2) {T}: Add {B} or {R}.
+
+#70 Mountain x8 | no cost | Basic Land — Mountain
+({T}: Add {R}.)
+
+#71 Nomad Outpost | no cost | Land
+(1) This land enters tapped.
+(2) {T}: Add {R}, {W}, or {B}.
+
+#72 Path of Ancestry | no cost | Land
+(1) This land enters tapped.
+(2) {T}: Add one mana of any color in your commander's color identity. When that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+
+#73 Phyrexian Tower | no cost | Legendary Land | roles: ramp, sacrifice
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+(1) {T}: Add {C}.
+(2) {T}, Sacrifice a creature: Add {B}{B}.
+
+#74 Plains x7 | no cost | Basic Land — Plains
+({T}: Add {W}.)
+
+#75 Rugged Prairie | no cost | Land
+(1) {T}: Add {C}.
+(2) {R/W}, {T}: Add {R}{R}, {R}{W}, or {W}{W}.
+
+#76 Spectator Seating | no cost | Land
+(1) This land enters tapped unless you have two or more opponents.
+(2) {T}: Add {R} or {W}.
+
+#77 Sulfurous Springs | no cost | Land
+(1) {T}: Add {C}.
+(2) {T}: Add {B} or {R}. This land deals 1 damage to you.
+
+#78 Sundown Pass | no cost | Land
+(1) This land enters tapped unless you control two or more other lands.
+(2) {T}: Add {R} or {W}.
+
+#79 Swamp x6 | no cost | Basic Land — Swamp
+({T}: Add {B}.)
+
+#80 Tainted Field | no cost | Land
+(1) {T}: Add {C}.
+(2) {T}: Add {W} or {B}. Activate only if you control a Swamp.
+
+#81 Windbrisk Heights | no cost | Land | roles: aggression
+(1) Hideaway 4 (When this land enters, look at the top four cards of your library, exile one face down, then put the rest on the bottom in a random order.)
+(2) This land enters tapped.
+(3) {T}: Add {W}.
+(4) {W}, {T}: You may play the exiled card without paying its mana cost if you attacked with three or more creatures this turn.
+</cards>
+
+Which cards would this deck miss least?
+
+These cards have already been looked at and are settled, so do not name any of them again: Curse of Opulence; Star Athlete. Name the next 6 cards this deck would miss least, weakest first, by the same rules.

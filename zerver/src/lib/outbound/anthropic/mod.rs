@@ -16,9 +16,6 @@ const API_URL: &str = "https://api.anthropic.com";
 /// The API version every request names.
 const API_VERSION: &str = "2023-06-01";
 
-/// Most tokens one answer may take, thinking included. A Cuts answer is about 1,500.
-const MAX_TOKENS: u32 = 16_000;
-
 /// Most of an error reply's body kept for the log.
 const ERROR_BODY_CHARS: usize = 500;
 
@@ -295,8 +292,8 @@ impl EventData {
     }
 }
 
-/// The Claude Messages API, asked for one schema-shaped answer per call at medium effort and
-/// read as it streams. A call has no time limit of its own: the run that makes it sets one.
+/// The Claude Messages API, asked for one schema-shaped answer per call at the request's effort
+/// and read as it streams. A call has no time limit of its own: the run that makes it sets one.
 ///
 /// Construct once: the inner client is a connection pool. Its `Debug` output never shows the
 /// key.
@@ -343,7 +340,7 @@ impl Anthropic {
     ) -> Result<Advice, AdvisorError> {
         let body = MessagesRequest {
             model: &self.model,
-            max_tokens: MAX_TOKENS,
+            max_tokens: request.max_tokens,
             stream: true,
             system: [SystemBlock {
                 r#type: "text",
@@ -357,7 +354,7 @@ impl Anthropic {
                 content: &request.user,
             }],
             output_config: OutputConfig {
-                effort: "medium",
+                effort: request.effort.as_str(),
                 format: OutputFormat {
                     r#type: "json_schema",
                     schema: &request.schema,
@@ -427,6 +424,7 @@ mod tests {
     use tokio::task::JoinHandle;
 
     use super::*;
+    use crate::domain::tune::ports::Effort;
 
     /// What the test server received: the request's head in lowercase, and its body.
     struct Received {
@@ -544,6 +542,8 @@ mod tests {
             system: "You help.".to_owned(),
             user: "Which cards?".to_owned(),
             schema: json!({"type": "object", "properties": {}, "additionalProperties": false}),
+            effort: Effort::Low,
+            max_tokens: 8_000,
         }
     }
 
@@ -624,7 +624,7 @@ mod tests {
             received.body,
             json!({
                 "model": "claude-haiku-5-5",
-                "max_tokens": 16_000,
+                "max_tokens": 8_000,
                 "stream": true,
                 "system": [{
                     "type": "text",
@@ -633,7 +633,7 @@ mod tests {
                 }],
                 "messages": [{"role": "user", "content": "Which cards?"}],
                 "output_config": {
-                    "effort": "medium",
+                    "effort": "low",
                     "format": {"type": "json_schema", "schema": request().schema},
                 },
             })

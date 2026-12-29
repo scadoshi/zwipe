@@ -1,9 +1,9 @@
 //! Reads a model's JSON answer while it is still arriving.
 //!
-//! Both of a Cuts run's answers are one object holding one array of objects: the candidate cuts,
-//! then the verdicts on them. [`ArrayItems`] is fed the answer's text piece by piece and hands
-//! back each of those objects the moment its closing brace arrives, so a run can count
-//! candidates and show a cut before the answer ends. It only counts braces and brackets, minding
+//! A proposal's answer is one object holding one array of objects: the candidate cuts.
+//! [`ArrayItems`] is fed the answer's text piece by piece and hands back each of those objects
+//! the moment its closing brace arrives, so a run can count candidates and start a cut's check
+//! before the answer ends. It only counts braces and brackets, minding
 //! strings and escapes, and never judges whether the text is valid JSON: the whole answer is
 //! still parsed once the message ends.
 

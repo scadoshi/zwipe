@@ -1,8 +1,12 @@
 //! The Tune service: a deck's cuts within the run limits, and what players did with them.
 
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
+use std::time::Duration;
 
+use regex::Regex;
+use serde_json::{Value, json};
 use tokio::sync::mpsc;
+use tokio::task::{JoinError, JoinSet};
 use tokio::time;
 use uuid::Uuid;
 use zwipe_core::domain::deck::Deck;
@@ -14,14 +18,17 @@ use crate::domain::card::ports::CardRepository;
 use crate::domain::card::requests::get_scryfall_data::ScryfallDataIds;
 use crate::domain::deck::ports::DeckService;
 use crate::domain::tune::brief::Brief;
-use crate::domain::tune::checks::{self, Verifying};
+use crate::domain::tune::checks::{self, Candidate, Screen};
 use crate::domain::tune::models::{
-    CALL_LIMIT, CutsOutcome, Feature, KeyedRun, Limits, MIN_CARDS_FOR_CUTS, Progress, Reservation,
-    RunKey, RunReport, RunState, RunToday, Stage, TokenUsage, TuneError, TuneStatus,
+    CALL_LIMIT, CheckedAnswer, CutsOutcome, Feature, KeyedRun, Limits, MIN_CARDS_FOR_CUTS,
+    Progress, RUN_LIMIT, Reservation, RunKey, RunReport, RunState, RunToday, Stage, TokenUsage,
+    TuneError, TuneStatus,
 };
 use crate::domain::tune::ports::{
-    Advice, AdvisorError, AdvisorRequest, CallEvent, DeckAdvisor, NoAnswer, TuneRepository,
+    Advice, AdvisorError, AdvisorRequest, CallEvent, DeckAdvisor, Effort, Efforts, NoAnswer,
+    TuneRepository,
 };
+use crate::domain::tune::prompt::{MAX_CANDIDATES, MAX_CUTS};
 use crate::domain::tune::stream::ArrayItems;
 use crate::domain::tune::{pricing, prompt};
 
@@ -38,6 +45,7 @@ pub struct Service<R, D, C> {
     advisor: Option<Arc<dyn DeckAdvisor>>,
     model: String,
     limits: Limits,
+    efforts: Efforts,
 }
 
 impl<R: TuneRepository, D: DeckService, C: CardRepository> Service<R, D, C> {
@@ -58,6 +66,7 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository> Service<R, D, C> {
             advisor,
             model,
             limits,
+            efforts: Efforts::default(),
         }
     }
 
@@ -177,6 +186,7 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository> Service<R, D, C> {
             repo: self.repo.clone(),
             advisor: Arc::clone(advisor),
             model: self.model.clone(),
+            efforts: self.efforts,
         };
         tokio::spawn(async move { run.finish(&brief).await });
         Ok(CutsOutcome::Running {
@@ -290,6 +300,7 @@ struct Run<R> {
     repo: R,
     advisor: Arc<dyn DeckAdvisor>,
     model: String,
+    efforts: Efforts,
 }
 
 /// What a run has learned from its calls so far.
@@ -297,22 +308,58 @@ struct Run<R> {
 struct Work {
     /// How far the run has come. Its stage and counts only go up.
     progress: Progress,
-    /// Finds each object of the answer now streaming.
-    items: ArrayItems,
-    /// The second pass, once the first has left cuts to check.
-    verifying: Option<Verifying>,
+    /// What every call so far used, the failed ones included.
+    usage: TokenUsage,
+    /// The answer so far: the cuts that have passed their checks, in the order they passed.
+    answer: CheckedAnswer,
 }
 
+/// The checks of a run: one call for each cut, running side by side.
+#[derive(Debug, Default)]
+struct Checks {
+    /// The calls still out, each handing back its cut with its outcome.
+    calls: JoinSet<(Candidate, Result<Advice, AdvisorError>)>,
+    /// The cuts whose check has started, in the order they started.
+    started: Vec<Candidate>,
+    /// The cuts whose check passed, in the order they passed.
+    passed: Vec<Candidate>,
+}
+
+/// A proposal as far as its stream has come.
+#[derive(Debug, Default)]
+struct Proposal {
+    /// Finds each cut the moment it is complete.
+    items: ArrayItems,
+    /// The answer's text so far.
+    text: String,
+    /// The complete cuts so far that name a card and give a reason.
+    cuts: Vec<Value>,
+}
+
+/// The plan in a proposal's text, complete or not: the root's `plan` string.
+static PLAN: LazyLock<Option<Regex>> =
+    LazyLock::new(|| Regex::new(r#""plan"\s*:\s*("(?:[^"\\]|\\.)*")"#).ok());
+
+/// How long a run may work before it is stored as failed: inside [`RUN_LIMIT`], past which a
+/// pending run reads as failed anyway and another may start on the deck.
+const RUN_BUDGET: Duration = RUN_LIMIT.saturating_sub(Duration::from_secs(15));
+
 impl<R: TuneRepository> Run<R> {
-    /// Asks the model for cuts, checks them against `brief`, asks it again to check each
-    /// reason, and stores the run as finished with the cuts that passed. Both answers are read
-    /// as they stream: the run's stored progress follows the first, and each cut is stored the
-    /// moment the second passes it. When either call gives nothing to use the run is stored as
-    /// failed, with what both calls used; the cuts already stored stay. An answer with no cut
-    /// left after the first checks skips the second call.
+    /// Does the run and logs how it ended. A run still at work after [`RUN_BUDGET`] is stopped
+    /// and stored as failed with what its finished calls used; the cuts already stored stay.
     async fn finish(self, brief: &Brief) {
         let mut work = Work::default();
-        match self.work(brief, &mut work).await {
+        let within = time::timeout(RUN_BUDGET, self.work(brief, &mut work)).await;
+        let ended = if let Ok(ended) = within {
+            ended
+        } else {
+            let late = AdvisorError::NoAnswer {
+                reason: NoAnswer::TimedOut,
+                usage: TokenUsage::default(),
+            };
+            self.fail(&mut work, late).await
+        };
+        match ended {
             Ok(()) => {}
             Err(TuneError::Advisor(error)) => {
                 tracing::warn!(event = "tune_run_failed", run_id = %self.id, "{error}");
@@ -323,127 +370,319 @@ impl<R: TuneRepository> Run<R> {
         }
     }
 
-    /// The run itself. An error is one the run couldn't store or already has stored.
+    /// The run itself: asks the model for cuts and checks each one against `brief` with a call
+    /// of its own, started the moment the cut is complete in the proposal's stream. A cut is
+    /// stored, and so shown, the moment its check passes. When fewer than
+    /// [`prompt::MIN_KEPT`] pass, the model is asked once more for other cards and those are
+    /// checked the same way. The run is stored as finished with the first [`MAX_CUTS`] cuts
+    /// that passed.
+    ///
+    /// The run fails when the proposal gives no answer before its first complete cut, and when
+    /// the refill it needed gives none. A proposal that breaks after a complete cut keeps its
+    /// cuts and their checks, and a check that gives no answer only drops its cut. A failed
+    /// run is stored with what every call used; the cuts already stored stay.
+    ///
+    /// An error is one the run couldn't store or already has stored.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "the run's steps in order; the stream loop and its reconciling share the proposal's state"
+    )]
     async fn work(&self, brief: &Brief, work: &mut Work) -> Result<(), TuneError> {
-        let proposal = AdvisorRequest {
+        let screen = Screen::new(brief);
+        let mut checks = Checks::default();
+        let mut proposal = Proposal::default();
+        let request = AdvisorRequest {
             system: prompt::system(),
             user: prompt::user(brief),
             schema: prompt::schema(),
+            effort: self.efforts.propose,
+            max_tokens: prompt::PROPOSE_MAX_TOKENS,
         };
-        let proposed = match self.ask(proposal, work).await {
-            Ok(advice) => advice,
-            Err(error) => return self.fail(TokenUsage::default(), error).await,
+        let (events, mut arriving) = mpsc::unbounded_channel();
+        let outcome = {
+            let call = time::timeout(CALL_LIMIT, self.advisor.advise(request, events));
+            tokio::pin!(call);
+            loop {
+                tokio::select! {
+                    biased;
+                    Some(event) = arriving.recv() => {
+                        self.follow(event, brief, &screen, &mut proposal, &mut checks, work).await;
+                    }
+                    Some(landed) = checks.calls.join_next() => {
+                        self.land(landed, &mut checks, work).await;
+                    }
+                    outcome = &mut call => break outcome,
+                }
+            }
         };
-        let mut usage = proposed.usage;
-        let mut answer = checks::check(brief, &proposed.answer);
-        if !answer.cuts.is_empty() {
-            let verification = AdvisorRequest {
-                system: prompt::verify_system(),
-                user: prompt::verify_user(brief, &answer.cuts),
-                schema: prompt::verify_schema(),
-            };
-            work.progress.to_check = count(answer.cuts.len());
-            work.items = ArrayItems::new();
-            work.verifying = Some(Verifying::new(answer));
-            let verdicts = match self.ask(verification, work).await {
-                Ok(advice) => advice,
-                Err(error) => return self.fail(usage, error).await,
-            };
-            usage = usage.plus(verdicts.usage);
-            let verified = work
-                .verifying
-                .as_mut()
-                .map(|verifying| verifying.finish(&verdicts.answer));
-            let Some(Ok(verified)) = verified else {
-                let error = AdvisorError::NoAnswer {
-                    reason: NoAnswer::UnreadableVerdicts,
-                    usage: TokenUsage::default(),
-                };
-                return self.fail(usage, error).await;
-            };
-            answer = verified;
+        while let Ok(event) = arriving.try_recv() {
+            self.follow(event, brief, &screen, &mut proposal, &mut checks, work)
+                .await;
         }
-        let cost = pricing::cost_micro_usd(&self.model, usage);
+        let mut model = self.model.clone();
+        match outcome.unwrap_or(Err(timed_out())) {
+            Ok(advice) => {
+                work.usage = work.usage.plus(advice.usage);
+                model = advice.model;
+                let plan = advice.answer.get("plan").and_then(Value::as_str);
+                plan.unwrap_or_default().clone_into(&mut work.answer.plan);
+                let whole = advice
+                    .answer
+                    .get("cuts")
+                    .and_then(Value::as_array)
+                    .map_or_default(Vec::as_slice);
+                let names = |cuts: &[Value]| {
+                    cuts.iter()
+                        .map(|cut| cut.get("name").cloned())
+                        .collect::<Vec<_>>()
+                };
+                if names(whole) != names(&proposal.cuts) {
+                    work.answer.notes.push(format!(
+                        "stream scan saw {} cuts, the whole answer has {}",
+                        proposal.cuts.len(),
+                        whole.len()
+                    ));
+                    // What the scan missed joins at the end; no check already out is restarted.
+                    let missed = whole.iter().skip(proposal.cuts.len()).cloned();
+                    proposal.cuts.extend(missed);
+                }
+            }
+            Err(error) if proposal.cuts.is_empty() => return self.fail(work, error).await,
+            Err(error) => {
+                work.usage = work.usage.plus(usage_of(&error));
+                work.answer.plan = proposal.plan();
+                work.answer.notes.push(format!(
+                    "proposal stream failed ({error}) after {} complete cuts; those go on, the refill covers the rest",
+                    proposal.cuts.len()
+                ));
+            }
+        }
+        let screened = screen.check(&json!({"cuts": proposal.cuts}), &[]);
+        self.start(brief, &screened.candidates, &mut checks, work);
+        // The code's notes come before the checks' own, whenever each check landed.
+        work.answer.notes.splice(0..0, screened.notes);
+        work.progress.candidates = work.progress.candidates.max(count(proposal.cuts.len()));
+        work.progress.stage = work.progress.stage.max(Stage::Checking);
+        self.save(work, Shown::Same).await;
+        while let Some(landed) = checks.calls.join_next().await {
+            self.land(landed, &mut checks, work).await;
+        }
+
+        if checks.passed.len() < prompt::MIN_KEPT {
+            self.refill(brief, &screen, screened.capped, &mut checks, work)
+                .await?;
+        }
+
+        let cost = pricing::cost_micro_usd(&self.model, work.usage);
         tracing::info!(
             event = "tune_run",
             run_id = %self.id,
             feature = Feature::Cuts.as_str(),
             prompt_version = prompt::PROMPT_VERSION,
-            model = %proposed.model,
-            tokens_in = usage.tokens_in,
-            tokens_out = usage.tokens_out,
+            model = %model,
+            tokens_in = work.usage.tokens_in,
+            tokens_out = work.usage.tokens_out,
             cost_micro_usd = cost,
-            kept = answer.cuts.len(),
-            notes = answer.notes.len(),
+            checked = checks.started.len(),
+            kept = work.answer.cuts.len(),
+            notes = work.answer.notes.len(),
         );
         self.repo
-            .complete_run(self.id, usage, cost, &answer)
+            .complete_run(self.id, work.usage, cost, &work.answer)
             .await?;
         Ok(())
     }
 
-    /// Makes one call, following its events into `work` and the run's stored progress while it
-    /// is under way. A call still going after [`CALL_LIMIT`] is dropped and counts as failed.
-    async fn ask(&self, request: AdvisorRequest, work: &mut Work) -> Result<Advice, AdvisorError> {
-        let (events, mut arriving) = mpsc::unbounded_channel();
-        let call = time::timeout(CALL_LIMIT, self.advisor.advise(request, events));
-        tokio::pin!(call);
-        let outcome = loop {
-            tokio::select! {
-                biased;
-                Some(event) = arriving.recv() => self.follow(event, work).await,
-                outcome = &mut call => break outcome,
+    /// Asks once more for cuts when too few passed: the proposal again, told every card
+    /// already looked at, `capped` included, with each new cut the code keeps checked like
+    /// the first round's. The run fails when this call gives no answer.
+    async fn refill(
+        &self,
+        brief: &Brief,
+        screen: &Screen<'_>,
+        capped: Vec<String>,
+        checks: &mut Checks,
+        work: &mut Work,
+    ) -> Result<(), TuneError> {
+        let tried: Vec<String> = checks
+            .started
+            .iter()
+            .map(|candidate| candidate.cut.name.clone())
+            .chain(capped)
+            .collect();
+        let refill = AdvisorRequest {
+            system: prompt::system(),
+            user: prompt::refill_user(
+                brief,
+                &tried,
+                MAX_CANDIDATES.saturating_sub(checks.passed.len()),
+            ),
+            schema: prompt::schema(),
+            effort: REFILL_EFFORT,
+            max_tokens: prompt::PROPOSE_MAX_TOKENS,
+        };
+        let (unfollowed, _events) = mpsc::unbounded_channel();
+        let call = time::timeout(CALL_LIMIT, self.advisor.advise(refill, unfollowed));
+        let advice = match call.await.unwrap_or(Err(timed_out())) {
+            Ok(advice) => advice,
+            Err(error) => {
+                work.answer.notes.push("refill: no answer".to_owned());
+                return self.fail(work, error).await;
             }
         };
-        while let Ok(event) = arriving.try_recv() {
-            self.follow(event, work).await;
+        work.usage = work.usage.plus(advice.usage);
+        let named = advice
+            .answer
+            .get("cuts")
+            .and_then(Value::as_array)
+            .map_or_default(Vec::as_slice);
+        let is_tried = |cut: &Value| {
+            let name = cut.get("name").and_then(Value::as_str).unwrap_or_default();
+            tried
+                .iter()
+                .any(|tried| tried.eq_ignore_ascii_case(name.trim()))
+        };
+        let new: Vec<&Value> = named.iter().filter(|cut| !is_tried(cut)).collect();
+        let fresh = screen.check(&json!({"cuts": new}), &checks.passed);
+        let passed_before = checks.passed.len();
+        let started_before = checks.started.len();
+        for candidate in &fresh.candidates {
+            self.check(brief, candidate, checks);
         }
-        outcome.unwrap_or(Err(AdvisorError::NoAnswer {
-            reason: NoAnswer::TimedOut,
-            usage: TokenUsage::default(),
-        }))
+        work.progress.candidates = work
+            .progress
+            .candidates
+            .saturating_add(count(fresh.candidates.len()));
+        work.progress.to_check = count(checks.started.len());
+        self.save(work, Shown::Same).await;
+        while let Some(landed) = checks.calls.join_next().await {
+            self.land(landed, checks, work).await;
+        }
+        work.answer.notes.push(format!(
+            "refill: model named {}, {} new after checks, {} kept",
+            named.len(),
+            checks.started.len().saturating_sub(started_before),
+            checks.passed.len().saturating_sub(passed_before)
+        ));
+        Ok(())
     }
 
-    /// Takes one event of a call into `work`, and stores the run's progress when it moved. A
-    /// call that is sent moves the stage on. Text is scanned for finished objects: each one of
-    /// the first call is a candidate, and each one of the second is a verdict, whose cut is
-    /// stored at once when it passes. Progress that fails to store is logged and the run goes
-    /// on, since the finished run stores its whole answer again.
-    async fn follow(&self, event: CallEvent, work: &mut Work) {
-        let mut passed = false;
+    /// Takes one event of the first proposal into the run. Once the call is sent the run is
+    /// picking. Text is scanned for complete cuts; each one that names a card and gives a
+    /// reason is a candidate, and the check of every candidate the code's checks keep starts
+    /// at once.
+    async fn follow(
+        &self,
+        event: CallEvent,
+        brief: &Brief,
+        screen: &Screen<'_>,
+        proposal: &mut Proposal,
+        checks: &mut Checks,
+        work: &mut Work,
+    ) {
         match event {
-            CallEvent::Sent => {
-                let stage = if work.verifying.is_some() {
-                    Stage::Checking
-                } else {
-                    Stage::Picking
-                };
-                work.progress.stage = work.progress.stage.max(stage);
-            }
+            CallEvent::Sent => work.progress.stage = work.progress.stage.max(Stage::Picking),
             CallEvent::Text(text) => {
-                let items = work.items.feed(&text);
-                if items.is_empty() {
+                proposal.text.push_str(&text);
+                let found = proposal.cuts.len();
+                let complete = proposal.items.feed(&text);
+                proposal.cuts.extend(
+                    complete
+                        .iter()
+                        .filter_map(|item| serde_json::from_str::<Value>(item).ok())
+                        .filter(is_a_cut),
+                );
+                if proposal.cuts.len() == found {
                     return;
                 }
-                match work.verifying.as_mut() {
-                    Some(verifying) => {
-                        for verdict in &items {
-                            passed |= verifying.judge(verdict);
-                        }
-                        work.progress.checked = count(verifying.judged());
-                    }
-                    None => {
-                        work.progress.candidates =
-                            work.progress.candidates.saturating_add(count(items.len()));
-                    }
-                }
+                work.progress.candidates = count(proposal.cuts.len());
+                let screened = screen.check(&json!({"cuts": proposal.cuts}), &[]);
+                self.start(brief, &screened.candidates, checks, work);
             }
         }
-        let answer = work
-            .verifying
-            .as_ref()
-            .filter(|_| passed)
-            .map(Verifying::passed);
+        self.save(work, Shown::Same).await;
+    }
+
+    /// Starts the check of each of `candidates` that has none yet. The code's checks keep the
+    /// same cuts of a longer answer as of the same answer cut short, so the candidates past the
+    /// ones already started are the new ones.
+    fn start(&self, brief: &Brief, candidates: &[Candidate], checks: &mut Checks, work: &mut Work) {
+        for candidate in candidates.iter().skip(checks.started.len()) {
+            self.check(brief, candidate, checks);
+        }
+        work.progress.to_check = count(checks.started.len());
+    }
+
+    /// Starts the check of `candidate` as a call of its own, which ends after [`CALL_LIMIT`]
+    /// at the latest.
+    fn check(&self, brief: &Brief, candidate: &Candidate, checks: &mut Checks) {
+        checks.started.push(candidate.clone());
+        let Some(user) = prompt::verify_user(brief, &candidate.cut) else {
+            return;
+        };
+        let request = AdvisorRequest {
+            system: prompt::verify_system(),
+            user,
+            schema: prompt::verify_schema(),
+            effort: self.efforts.verify,
+            max_tokens: prompt::VERIFY_MAX_TOKENS,
+        };
+        let advisor = Arc::clone(&self.advisor);
+        let candidate = candidate.clone();
+        checks.calls.spawn(async move {
+            // Nothing follows a check's stream: its whole answer is its verdict.
+            let (unfollowed, _events) = mpsc::unbounded_channel();
+            let call = time::timeout(CALL_LIMIT, advisor.advise(request, unfollowed));
+            (candidate, call.await.unwrap_or(Err(timed_out())))
+        });
+    }
+
+    /// Takes one finished check into the run: a cut that passed is stored at once, while there
+    /// is room for it, and any other is noted. A check that gave no answer drops its cut.
+    async fn land(
+        &self,
+        landed: Result<(Candidate, Result<Advice, AdvisorError>), JoinError>,
+        checks: &mut Checks,
+        work: &mut Work,
+    ) {
+        work.progress.checked = work.progress.checked.saturating_add(1);
+        let mut shown = Shown::Same;
+        match landed {
+            Ok((candidate, Ok(advice))) => {
+                work.usage = work.usage.plus(advice.usage);
+                match checks::verdict(&advice.answer) {
+                    Some(true) => {
+                        if work.answer.cuts.len() < MAX_CUTS {
+                            work.answer.cuts.push(candidate.cut.clone());
+                            shown = Shown::More;
+                        }
+                        checks.passed.push(candidate);
+                    }
+                    Some(false) => {
+                        work.answer
+                            .notes
+                            .push(format!("verify dropped: {}", candidate.cut.name));
+                    }
+                    None => work.answer.notes.push(no_verdict(&candidate)),
+                }
+            }
+            Ok((candidate, Err(error))) => {
+                tracing::warn!(run_id = %self.id, card = %candidate.cut.name, "tune: a check gave no answer: {error}");
+                work.usage = work.usage.plus(usage_of(&error));
+                work.answer.notes.push(no_verdict(&candidate));
+            }
+            Err(error) => {
+                tracing::error!(run_id = %self.id, "tune: a check never ended: {error}");
+            }
+        }
+        self.save(work, shown).await;
+    }
+
+    /// Stores the run's progress, and with [`Shown::More`] its cuts so far. Progress that fails
+    /// to store is logged and the run goes on, since the finished run stores its whole answer
+    /// again.
+    async fn save(&self, work: &Work, shown: Shown) {
+        let answer = (shown == Shown::More).then_some(&work.answer);
         if let Err(error) = self
             .repo
             .save_progress(self.id, work.progress, answer)
@@ -453,16 +692,67 @@ impl<R: TuneRepository> Run<R> {
         }
     }
 
-    /// Stores the run as failed with `error`, which it returns. The run's cost is what the
-    /// calls before the failing one used, `used`, plus what the failing call itself used.
-    async fn fail(&self, used: TokenUsage, error: AdvisorError) -> Result<(), TuneError> {
-        let usage = match &error {
-            AdvisorError::NoAnswer { usage, .. } => used.plus(*usage),
-            AdvisorError::Call(_) => used,
-        };
-        let cost = pricing::cost_micro_usd(&self.model, usage);
-        self.repo.fail_run(self.id, usage, cost).await?;
+    /// Stores the run as failed with `error`, which it returns. The run's cost is what every
+    /// call before used plus what the failing call itself used.
+    async fn fail(&self, work: &mut Work, error: AdvisorError) -> Result<(), TuneError> {
+        work.usage = work.usage.plus(usage_of(&error));
+        let cost = pricing::cost_micro_usd(&self.model, work.usage);
+        self.repo.fail_run(self.id, work.usage, cost).await?;
         Err(TuneError::Advisor(error))
+    }
+}
+
+impl Proposal {
+    /// The plan as far as the text holds it whole, else empty.
+    fn plan(&self) -> String {
+        PLAN.as_ref()
+            .and_then(|plan| plan.captures(&self.text))
+            .and_then(|found| serde_json::from_str(found.get(1)?.as_str()).ok())
+            .unwrap_or_default()
+    }
+}
+
+/// Whether a run's stored cuts changed with its progress.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Shown {
+    /// The same cuts as before.
+    Same,
+    /// One more cut.
+    More,
+}
+
+/// The effort of the refill's proposal. It only runs when the first list was thin, and it is
+/// already the slow path.
+const REFILL_EFFORT: Effort = Effort::Medium;
+
+/// Whether an object out of a proposal's stream is a cut worth checking: it names a card and
+/// gives a reason.
+fn is_a_cut(item: &Value) -> bool {
+    ["name", "reason"].into_iter().all(|field| {
+        item.get(field)
+            .and_then(Value::as_str)
+            .is_some_and(|text| !text.is_empty())
+    })
+}
+
+/// The note for a cut whose check gave no verdict.
+fn no_verdict(candidate: &Candidate) -> String {
+    format!("verify: no answer for {}, dropped", candidate.cut.name)
+}
+
+/// A call that ran past [`CALL_LIMIT`].
+fn timed_out() -> AdvisorError {
+    AdvisorError::NoAnswer {
+        reason: NoAnswer::TimedOut,
+        usage: TokenUsage::default(),
+    }
+}
+
+/// The tokens a failed call used all the same.
+fn usage_of(error: &AdvisorError) -> TokenUsage {
+    match error {
+        AdvisorError::NoAnswer { usage, .. } => *usage,
+        AdvisorError::Call(_) => TokenUsage::default(),
     }
 }
 

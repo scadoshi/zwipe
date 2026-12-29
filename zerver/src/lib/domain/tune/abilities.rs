@@ -250,9 +250,6 @@ pub fn commander_abilities(brief: &Brief) -> Vec<CommanderAbilities> {
                 .copied()
                 .filter(|line| text::found(&ACTIVATED, line))
                 .collect();
-            fn cost_and_effect(line: &str) -> (&str, &str) {
-                line.split_once(": ").unwrap_or((line, ""))
-            }
             let first = |pattern: &Pattern| {
                 lines
                     .iter()
@@ -375,10 +372,19 @@ fn head(text: &str, count: usize) -> &str {
         .map_or(text, |(at, _)| text.get(..at).unwrap_or(text))
 }
 
+/// An activated ability's `line` as its cost and its effect.
+fn cost_and_effect(line: &str) -> (&str, &str) {
+    line.split_once(": ").unwrap_or((line, ""))
+}
+
 /// The commander ability facts for the card named `name` with rules text `rules`: for each of
 /// `commanders`, one line for each [`Kind`] of reuse the card's text shows, in the order
 /// untap, again, double, copy, ability.
 #[must_use]
+#[expect(
+    clippy::too_many_lines,
+    reason = "one block per kind of reuse, each with the wording of its own fact line"
+)]
 pub fn ability_facts(
     name: &str,
     rules: &str,

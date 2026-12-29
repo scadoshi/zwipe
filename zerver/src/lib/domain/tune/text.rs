@@ -117,7 +117,7 @@ mod tests {
         assert!(!is_land(line));
         assert_eq!(subtypes(line), ["Human", "Soldier", "//", "Land"]);
         assert!(is_land("Basic Land — Forest"));
-        assert!(subtypes("Instant").is_empty());
+        assert_eq!(subtypes("Instant").len(), 0);
     }
 
     #[test]

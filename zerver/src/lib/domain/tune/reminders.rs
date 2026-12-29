@@ -320,12 +320,13 @@ mod tests {
 
     #[test]
     fn a_line_with_its_own_reminder_text_a_longer_word_and_the_cards_name_get_nothing() {
-        assert!(
+        let none = Vec::<String>::new();
+        assert_eq!(
             reminders(
                 "Guard",
                 "Hexproof (This can't be the target of spells your opponents control.)"
-            )
-            .is_empty()
+            ),
+            none
         );
         assert!(
             reminders("Guard", "Creatures you control gain forward momentum.").is_empty(),
@@ -335,7 +336,10 @@ mod tests {
             reminders("Storm Crow", "Flying").is_empty(),
             "the name is not a keyword"
         );
-        assert!(reminders("Guard", "Non-hexproof creatures get -1/-1.").is_empty());
+        assert_eq!(
+            reminders("Guard", "Non-hexproof creatures get -1/-1."),
+            Vec::<String>::new()
+        );
     }
 
     #[test]
@@ -345,12 +349,12 @@ mod tests {
             1,
             "in a comma list at the start of a line"
         );
-        assert!(
+        assert_eq!(
             reminders(
                 "Guard",
                 "Whenever you cast a spell with storm, draw a card."
-            )
-            .is_empty()
+            ),
+            Vec::<String>::new()
         );
         assert_eq!(
             reminders(
