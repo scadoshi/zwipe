@@ -76,6 +76,15 @@ fn burst_request(
     built.ok()
 }
 
+/// The name of `card_id`'s card, among `entries` or else the row `removed` from them.
+fn card_name(entries: &[DeckEntry], removed: Option<&DeckEntry>, card_id: Uuid) -> String {
+    entries
+        .iter()
+        .chain(removed)
+        .find(|e| e.deck_card.scryfall_data_id == card_id)
+        .map_or_default(|e| e.card.scryfall_data.name.clone())
+}
+
 /// Settles `burst`'s entry on the undo log once its write is back, as [`Bursts::settle`] does. An
 /// editor that has gone holds no bursts, so the burst's own entry is the answer there.
 fn settle_burst(mut bursts: Signal<Bursts>, card_id: Uuid, burst: Burst) -> Option<Logged> {
@@ -432,11 +441,8 @@ pub(crate) fn use_deck_editor(
         let (mut rows, mut retries, mut entries) = (removed_rows, undo_retry, entries);
         let removed = rows.write().remove(&card_id);
         let retry = retries.write().remove(&card_id);
-        let name = entries
-            .peek()
-            .iter()
-            .find(|e| e.deck_card.scryfall_data_id == card_id)
-            .map_or_default(|e| e.card.scryfall_data.name.clone());
+        // A last copy has already left the entries for `removed`.
+        let name = card_name(&entries.peek(), removed.as_ref(), card_id);
         spawn_write(async move {
             let mut undo = undo;
             let mut put_back = {
@@ -1467,6 +1473,32 @@ mod tests {
         let body = String::from_utf8_lossy(body.expect("a body"));
         assert!(body.contains("\"quantity\":2"), "{body}");
         assert!(request(3, 0).is_none(), "taps that cancel out send nothing");
+    }
+
+    /// A last copy's row leaves the entries before its write is refused (QW466).
+    #[test]
+    fn a_removed_card_still_gives_its_name_to_a_refusal() {
+        let card: zwipe_core::domain::card::Card = serde_json::from_str(include_str!(
+            "../../../../../../../zwipe-ui/src/test_support/card.json"
+        ))
+        .unwrap();
+        let (id, name) = (card.scryfall_data.id, card.scryfall_data.name.clone());
+        let row = DeckEntry {
+            deck_card: zwipe_core::domain::deck::DeckCard {
+                deck_id: Uuid::from_u128(1),
+                scryfall_data_id: id,
+                oracle_id: Uuid::from_u128(2),
+                quantity: Quantity::new(1).unwrap(),
+                board: Board::default(),
+                mvp_at: None,
+                flagged: false,
+                finish: zwipe_core::domain::card::card_finish::CardFinish::Nonfoil,
+            },
+            card,
+        };
+        assert!(!name.is_empty());
+        assert_eq!(card_name(&[], Some(&row), id), name);
+        assert_eq!(card_name(std::slice::from_ref(&row), None, id), name);
     }
 
     /// A write answers after its editor has gone, as when Decks is pressed right after One more.
