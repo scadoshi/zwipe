@@ -30,6 +30,7 @@ early ramp: at this cost it speeds the deck up from the first turns
 #2 Great Train Heist | {R} | Instant | roles: aggression, anthem, pump, ramp, tokens, untap
 ramp count: the deck has 18 against a target of 10, over target
 early ramp: at this cost it speeds the deck up from the first turns
+keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one mana of any color"
 (1) Spree (Choose one or more additional costs.)
 (2) + {2}{R} — Untap all creatures you control. If it's your combat phase, there is an additional combat phase after this phase.
 (3) + {2} — Creatures you control get +1/+0 and gain first strike until end of turn.
@@ -72,6 +73,7 @@ early ramp: at this cost it speeds the deck up from the first turns
 #10 Boros Charm | {R}{W} | Instant | roles: burn, protection, pump, removal
 mode note: you choose which modes happen each time; a drawback in one mode is avoided by not choosing it
 removal count: the deck has 13 against a target of 8, over target
+keyword reminder: indestructible: damage and "destroy" effects do not destroy it; it can still be exiled, sacrificed or returned to hand
 (1) Choose one —
 (2) • Boros Charm deals 4 damage to target player or planeswalker.
 (3) • Permanents you control gain indestructible until end of turn.
@@ -128,6 +130,7 @@ early ramp: at this cost it speeds the deck up from the first turns
 {1}, {T}: Add {B}{R}.
 
 #21 Swiftfoot Boots | {2} | Artifact — Equipment | roles: aggression, protection
+commander fact: this equips your commander Isshin, Two Heavens as One (3 mana, always there to cast from the command zone). It gives hexproof and haste, which keeps it on the battlefield and lets it attack or use a tap ability the turn it comes down
 (1) Equipped creature has hexproof and haste. (It can't be the target of spells or abilities your opponents control. It can attack and {T} no matter when it came under your control.)
 (2) Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
 
@@ -220,6 +223,7 @@ its text names a creature type the deck has: 4 Soldier
 #39 Kellogg, Dangerous Mind | {1}{B}{R} | Legendary Creature — Human Mercenary | roles: aggression, ramp, sacrifice, tokens
 ramp count: the deck has 18 against a target of 10, over target
 shares a creature type with the deck: 11 Human
+keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one mana of any color"
 (1) First strike, haste
 (2) Whenever Kellogg attacks, create a Treasure token.
 (3) Sacrifice five Treasures: Gain control of target creature for as long as you control Kellogg. Activate only as a sorcery.
@@ -249,6 +253,8 @@ shares a creature type with the deck: 11 Human
 (3) • Jeskai — At the beginning of your upkeep, create a 1/1 red Goblin creature token. It gains lifelink and haste until end of turn.
 
 #45 Akroma's Will | {3}{W} | Instant | roles: evasion, lifegain, protection, pump
+keyword reminder: indestructible: damage and "destroy" effects do not destroy it; it can still be exiled, sacrificed or returned to hand
+keyword reminder: protection from X: it cannot be damaged, enchanted, equipped, blocked or targeted by anything that is X
 (1) Choose one. If you control a commander as you cast this spell, you may choose both instead.
 (2) • Creatures you control gain flying, vigilance, and double strike until end of turn.
 (3) • Creatures you control gain lifelink, indestructible, and protection from each color until end of turn.
@@ -276,6 +282,8 @@ Whenever a creature you control attacks, it gets +2/+2 until end of turn.
 
 #50 Flare of Fortitude | {2}{W}{W} | Instant | roles: protection, pump, sacrifice
 cost note: not always its printed cost. can be cast without paying its mana cost when its own condition is met
+keyword reminder: indestructible: damage and "destroy" effects do not destroy it; it can still be exiled, sacrificed or returned to hand
+keyword reminder: hexproof: opponents cannot target it; its controller still can
 (1) You may sacrifice a nontoken white creature rather than pay this spell's mana cost.
 (2) Until end of turn, your life total can't change, and permanents you control gain hexproof and indestructible.
 
@@ -286,12 +294,14 @@ its text names a creature type the deck has: 4 Soldier
 (2) Whenever this creature attacks, create two 1/1 white Soldier creature tokens that are tapped and attacking.
 
 #52 Iroas, God of Victory | {2}{R}{W} | Legendary Enchantment Creature — God | roles: aggression, anthem, evasion, protection
+keyword reminder: indestructible: damage and "destroy" effects do not destroy it; it can still be exiled, sacrificed or returned to hand
 (1) Indestructible
 (2) As long as your devotion to red and white is less than seven, Iroas isn't a creature.
 (3) Creatures you control have menace.
 (4) Prevent all damage that would be dealt to attacking creatures you control.
 
 #53 Purphoros, God of the Forge | {3}{R} | Legendary Enchantment Creature — God | roles: protection, burn, pump, anthem
+keyword reminder: indestructible: damage and "destroy" effects do not destroy it; it can still be exiled, sacrificed or returned to hand
 (1) Indestructible
 (2) As long as your devotion to red is less than five, Purphoros isn't a creature.
 (3) Whenever another creature you control enters, Purphoros deals 2 damage to each opponent.
@@ -318,6 +328,7 @@ its text names a creature type the deck has: 4 Soldier
 
 #57 Goldspan Dragon | {3}{R}{R} | Creature — Dragon | roles: aggression, evasion, ramp, tokens
 ramp count: the deck has 18 against a target of 10, over target
+keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one mana of any color"
 (1) Flying, haste
 (2) Whenever this creature attacks or becomes the target of a spell, create a Treasure token.
 (3) Treasures you control have "{T}, Sacrifice this artifact: Add two mana of any one color."
@@ -327,6 +338,7 @@ ramp count: the deck has 18 against a target of 10, over target
 (2) Choose a Background (You can have a Background as a second commander.)
 
 #59 Otharri, Suns' Glory | {3}{R}{W} | Legendary Creature — Phoenix | roles: aggression, counters, evasion, lifegain, recursion, tokens
+keyword reminder: experience counters: the player keeps them for the whole game, even if the commander leaves
 (1) Flying, lifelink, haste
 (2) Whenever Otharri attacks, you get an experience counter. Then create a 2/2 red Rebel creature token that's tapped and attacking for each experience counter you have.
 (3) {2}{R}{W}, Tap an untapped Rebel you control: Return this card from your graveyard to the battlefield tapped.

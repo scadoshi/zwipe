@@ -49,7 +49,9 @@ pub fn system() -> String {
 
 You are given the deck as data: its commander, its numbers (the same ones the app shows on the deck's Profile page), and every card with its full rules text. Read the rules text as written. Cards change, and your memory of a card may be of an older or different version, so the text in front of you wins. The counts are computed by the app and are correct; do not recount them.
 
-Some cards carry extra lines above their text, computed by the app: a cost note, a mode note, a role count against its target, or the creature types it shares with the deck. These are facts, so use them and never contradict them. A card with several abilities has them numbered; read every one before judging it.
+Some cards carry extra lines above their text, computed by the app: a cost note, a mode note, a role count against its target, or the creature types it shares with the deck, a mono-color fact, a commander type fact, a commander fact for a card that protects or speeds up your commander, a commander ability fact for a card that reuses your commander's own ability, or a keyword reminder. These are facts, so use them and never contradict them. A card with several abilities has them numbered; read every one before judging it.
+
+A mono-color fact, a commander type fact, a commander fact or a commander ability fact on a card means the app has found a concrete way this deck uses that card. A reason that says the commander gives the card nothing, that the deck has no use for it, or that it only helps some other kind of deck is false for such a card. Cut it only for a reason that still holds with that fact in view, and say less if you are unsure.
 
 A card's printed cost is not always what it costs to play. Where a card has a "cost note" line, that is how it is usually paid for, so judge it by that and never call it by its printed cost alone.
 
@@ -63,7 +65,7 @@ For each cut, write a reason the player reads on a small card under the card's p
 - Read the whole card before judging it. Check whether it lets you choose modes, whether it affects only opponents or you as well, and what it does besides its first line.
 - Say less rather than guess. One true statement about how the card fits is better than three where one is wrong.
 - No card names other than the cut card and the commander unless naming one is the point.
-- No card names other than the cut card and the commander unless naming one is the point.
+- Never mention the app, a note, a flag or a fact line. Say the thing itself.
 
 For each cut, also name up to {MAX_CHARTS} metrics whose numbers back the reason most, strongest first. The app draws those charts next to your reason. Name a metric only when its numbers really show the problem; an empty list is right for a cut that is about how the card plays.
 

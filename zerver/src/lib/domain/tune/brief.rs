@@ -14,18 +14,20 @@ use zwipe_core::domain::deck::{
 };
 
 use crate::domain::card::models::synergy::SynergyPayload;
-use crate::domain::tune::notes;
+use crate::domain::tune::notes::{self, Facts};
 
 /// The mana curve's bucket labels, in the order [`DeckMetrics::cmc_histogram`] holds them.
 const CURVE_LABELS: [&str; 7] = ["0", "1", "2", "3", "4", "5", "6+"];
 
 /// A card in the command zone.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct BriefCommander {
     /// The card's name.
     pub name: String,
     /// Its mana cost, both faces of a two-faced card.
     pub cost: String,
+    /// Its mana value.
+    pub mana_value: f64,
     /// Its type line.
     pub type_line: String,
     /// Its rules text, both faces of a two-faced card.
@@ -182,6 +184,7 @@ impl Brief {
                     BriefCommander {
                         name: card.scryfall_data.name.clone(),
                         cost,
+                        mana_value: card.scryfall_data.cmc.unwrap_or(0.0),
                         type_line,
                         text,
                     }
@@ -271,8 +274,8 @@ impl Brief {
             .position(|card| card.name.to_lowercase() == name)
             .and_then(|at| {
                 let card = self.cards.get(at)?;
-                let types = notes::creature_types(self);
-                let notes = notes::notes_for(card, self, &types);
+                let facts = Facts::of(self);
+                let notes = notes::notes_for(card, self, &facts);
                 Some(card_lines(
                     card,
                     at.saturating_add(1),
@@ -331,7 +334,8 @@ impl Brief {
             })
             .collect::<Vec<String>>()
             .join(", ");
-        let creature_types = notes::creature_types(self);
+        let facts = Facts::of(self);
+        let creature_types = &facts.types;
         let tribes = if creature_types.is_empty() {
             "no creature type appears four or more times".to_owned()
         } else {
@@ -346,7 +350,7 @@ impl Brief {
             .iter()
             .zip(1_usize..)
             .map(|(card, number)| {
-                let notes = notes::notes_for(card, self, &creature_types);
+                let notes = notes::notes_for(card, self, &facts);
                 format!("{}\n", card_lines(card, number, &notes, rates))
             })
             .collect::<Vec<String>>()
@@ -362,10 +366,11 @@ impl Brief {
              card_roles (a card can have several): {roles}\n\
              card_targets (have of target): {targets}\n\
              creature types with four or more creatures (commander included): {tribes}\n\
-             deck colors: {colors}, every one of them fully part of the deck\n\
+             deck colors: {colors}, every one of them fully part of the deck{deck_facts}\n\
              </metrics>\n\n\
              <cards>\n{cards}</cards>",
             colors = notes::colors(self),
+            deck_facts = facts.deck_lines(),
             name = json_string(&self.name),
             tags = json_list(&self.tags),
             format = self.format,
@@ -617,10 +622,31 @@ pub(crate) mod tests {
     use super::*;
     use crate::domain::tune::prompt;
 
-    /// The prototype's brief for one deck, and the prompt the prototype renders from it.
-    const PROTOTYPE_BRIEF: &str = include_str!("../../../../tests/fixtures/tune/isshin.brief.json");
-    const PROTOTYPE_PROMPT: &str =
-        include_str!("../../../../tests/fixtures/tune/isshin.prompt.txt");
+    /// The prototype's briefs, each with the prompt the prototype renders from it: a deck of
+    /// three colors, two of one color, and one whose commander's text names creature types and
+    /// that holds near-identical cards.
+    const FIXTURES: [(&str, &str, &str); 4] = [
+        (
+            "isshin",
+            include_str!("../../../../tests/fixtures/tune/isshin.brief.json"),
+            include_str!("../../../../tests/fixtures/tune/isshin.prompt.txt"),
+        ),
+        (
+            "themberchaud",
+            include_str!("../../../../tests/fixtures/tune/themberchaud.brief.json"),
+            include_str!("../../../../tests/fixtures/tune/themberchaud.prompt.txt"),
+        ),
+        (
+            "namor",
+            include_str!("../../../../tests/fixtures/tune/namor.brief.json"),
+            include_str!("../../../../tests/fixtures/tune/namor.prompt.txt"),
+        ),
+        (
+            "doomprevails",
+            include_str!("../../../../tests/fixtures/tune/doomprevails.brief.json"),
+            include_str!("../../../../tests/fixtures/tune/doomprevails.prompt.txt"),
+        ),
+    ];
 
     #[derive(Deserialize)]
     struct ProtoCard {
@@ -691,9 +717,39 @@ pub(crate) mod tests {
         cards: Vec<ProtoCard>,
     }
 
-    /// The prototype's brief as a [`Brief`], card ids counted from 1.
+    /// The prototype's first brief as a [`Brief`].
     pub(crate) fn prototype_brief() -> Brief {
-        let proto: ProtoBrief = serde_json::from_str(PROTOTYPE_BRIEF).unwrap();
+        fixture_brief("isshin")
+    }
+
+    /// A card of one copy with no play rate, for a test that needs one.
+    pub(crate) fn test_card(
+        name: &str,
+        cost: &str,
+        type_line: &str,
+        text: &str,
+        roles: &[&str],
+    ) -> BriefCard {
+        BriefCard {
+            scryfall_data_id: Uuid::nil(),
+            name: name.to_owned(),
+            cost: cost.to_owned(),
+            mana_value: 0.0,
+            type_line: type_line.to_owned(),
+            text: text.to_owned(),
+            roles: roles.iter().map(ToString::to_string).collect(),
+            quantity: 1,
+            played_in_percent: None,
+        }
+    }
+
+    /// The prototype's brief named `name` as a [`Brief`], card ids counted from 1.
+    pub(crate) fn fixture_brief(name: &str) -> Brief {
+        let (_, json, _) = FIXTURES
+            .into_iter()
+            .find(|(known, _, _)| *known == name)
+            .unwrap();
+        let proto: ProtoBrief = serde_json::from_str(json).unwrap();
         let curve = proto.metrics.mana_curve;
         let kinds = [
             TargetKind::Lands,
@@ -712,6 +768,7 @@ pub(crate) mod tests {
                 .map(|card| BriefCommander {
                     name: card.name,
                     cost: card.cost,
+                    mana_value: card.mana_value,
                     type_line: card.r#type,
                     text: card.text,
                 })
@@ -757,11 +814,13 @@ pub(crate) mod tests {
 
     #[test]
     fn the_prompt_matches_the_prototypes_for_the_same_deck() {
-        let ours = prompt::user(&prototype_brief());
-        for (at, (ours, theirs)) in ours.lines().zip(PROTOTYPE_PROMPT.lines()).enumerate() {
-            assert_eq!(ours, theirs, "line {}", at + 1);
+        for (name, _, theirs) in FIXTURES {
+            let ours = prompt::user(&fixture_brief(name));
+            for (at, (ours, theirs)) in ours.lines().zip(theirs.lines()).enumerate() {
+                assert_eq!(ours, theirs, "{name}, line {}", at + 1);
+            }
+            assert_eq!(ours, theirs, "{name}");
         }
-        assert_eq!(ours, PROTOTYPE_PROMPT);
     }
 
     #[test]

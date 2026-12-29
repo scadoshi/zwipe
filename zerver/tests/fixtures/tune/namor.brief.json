@@ -1,0 +1,1028 @@
+{
+ "name": "namor",
+ "format": "commander",
+ "strategy_tags": [
+  "counterspells",
+  "tribal",
+  "tokens",
+  "spellslinger"
+ ],
+ "commanders": [
+  {
+   "name": "Namor the Sub-Mariner",
+   "cost": "{1}{U}{U}",
+   "mana_value": 3.0,
+   "type": "Legendary Creature \u2014 Mutant Merfolk Villain",
+   "text": "Flying\nNamor's power is equal to the number of Merfolk you control.\nWhenever you cast a noncreature spell with one or more blue mana symbols in its mana cost, create that many 1/1 blue Merfolk creature tokens.",
+   "roles": [
+    "evasion",
+    "tokens"
+   ],
+   "quantity": 1
+  }
+ ],
+ "size": 101,
+ "limit": 100,
+ "over_by": 1,
+ "metrics": {
+  "mana_curve": {
+   "0": 0,
+   "1": 11,
+   "2": 17,
+   "3": 15,
+   "4": 11,
+   "5": 5,
+   "6+": 6
+  },
+  "average_mana_value": 3.1,
+  "types": {
+   "Land": 35,
+   "Creature": 20,
+   "Artifact": 12,
+   "Enchantment": 7,
+   "Instant": 18,
+   "Sorcery": 8
+  },
+  "card_roles": {
+   "card_advantage": 16,
+   "counterspell": 15,
+   "draw": 14,
+   "removal": 13,
+   "tokens": 12,
+   "ramp": 11,
+   "evasion": 10,
+   "anthem": 10,
+   "protection": 7,
+   "stax": 7,
+   "copy": 5,
+   "pump": 4,
+   "wipe": 4,
+   "aggression": 4,
+   "untap": 3,
+   "sacrifice": 2,
+   "recursion": 2,
+   "counters": 1
+  },
+  "card_targets": {
+   "lands": {
+    "have": 35,
+    "target": 35
+   },
+   "ramp": {
+    "have": 11,
+    "target": 10
+   },
+   "draw": {
+    "have": 14,
+    "target": 10
+   },
+   "removal": {
+    "have": 13,
+    "target": 8
+   },
+   "wipes": {
+    "have": 4,
+    "target": 3
+   }
+  }
+ },
+ "cards": [
+  {
+   "name": "An Offer You Can't Refuse",
+   "cost": "{U}",
+   "mana_value": 1.0,
+   "type": "Instant",
+   "text": "Counter target noncreature spell. Its controller creates two Treasure tokens. (They're artifacts with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+   "roles": [
+    "counterspell",
+    "removal",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 1
+  },
+  {
+   "name": "Brainstorm",
+   "cost": "{U}",
+   "mana_value": 1.0,
+   "type": "Instant",
+   "text": "Draw three cards, then put two cards from your hand on top of your library in any order.",
+   "roles": [
+    "card_advantage",
+    "draw"
+   ],
+   "quantity": 1,
+   "n": 2
+  },
+  {
+   "name": "Commander's Plate",
+   "cost": "{1}",
+   "mana_value": 1.0,
+   "type": "Artifact \u2014 Equipment",
+   "text": "Equipped creature gets +3/+3 and has protection from each color that's not in your commander's color identity.\nEquip commander {3}\nEquip {5}",
+   "roles": [
+    "protection",
+    "evasion",
+    "pump"
+   ],
+   "quantity": 1,
+   "n": 3
+  },
+  {
+   "name": "High Tide",
+   "cost": "{U}",
+   "mana_value": 1.0,
+   "type": "Instant",
+   "text": "Until end of turn, whenever a player taps an Island for mana, that player adds an additional {U}.",
+   "roles": [
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 4
+  },
+  {
+   "name": "Into the Flood Maw",
+   "cost": "{U}",
+   "mana_value": 1.0,
+   "type": "Instant",
+   "text": "Gift a tapped Fish (You may promise an opponent a gift as you cast this spell. If you do, they create a tapped 1/1 blue Fish creature token before its other effects.)\nReturn target creature an opponent controls to its owner's hand. If the gift was promised, instead return target nonland permanent an opponent controls to its owner's hand.",
+   "roles": [
+    "removal",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 5
+  },
+  {
+   "name": "Pongify",
+   "cost": "{U}",
+   "mana_value": 1.0,
+   "type": "Instant",
+   "text": "Destroy target creature. It can't be regenerated. Its controller creates a 3/3 green Ape creature token.",
+   "roles": [
+    "removal",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 6
+  },
+  {
+   "name": "Preordain",
+   "cost": "{U}",
+   "mana_value": 1.0,
+   "type": "Sorcery",
+   "text": "Scry 2, then draw a card. (To scry 2, look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)",
+   "roles": [
+    "card_advantage",
+    "draw"
+   ],
+   "quantity": 1,
+   "n": 7
+  },
+  {
+   "name": "Sol Ring",
+   "cost": "{1}",
+   "mana_value": 1.0,
+   "type": "Artifact",
+   "text": "{T}: Add {C}{C}.",
+   "roles": [
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 8
+  },
+  {
+   "name": "Spell Pierce",
+   "cost": "{U}",
+   "mana_value": 1.0,
+   "type": "Instant",
+   "text": "Counter target noncreature spell unless its controller pays {2}.",
+   "roles": [
+    "counterspell",
+    "stax"
+   ],
+   "quantity": 1,
+   "n": 9
+  },
+  {
+   "name": "Strix Serenade",
+   "cost": "{U}",
+   "mana_value": 1.0,
+   "type": "Instant",
+   "text": "Counter target artifact, creature, or planeswalker spell. Its controller creates a 2/2 blue Bird creature token with flying.",
+   "roles": [
+    "counterspell",
+    "evasion",
+    "removal",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 10
+  },
+  {
+   "name": "Swan Song",
+   "cost": "{U}",
+   "mana_value": 1.0,
+   "type": "Instant",
+   "text": "Counter target enchantment, instant, or sorcery spell. Its controller creates a 2/2 blue Bird creature token with flying.",
+   "roles": [
+    "counterspell",
+    "evasion",
+    "removal",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 11
+  },
+  {
+   "name": "Baral, Chief of Compliance",
+   "cost": "{1}{U}",
+   "mana_value": 2.0,
+   "type": "Legendary Creature \u2014 Human Wizard",
+   "text": "Instant and sorcery spells you cast cost {1} less to cast.\nWhenever a spell or ability you control counters a spell, you may draw a card. If you do, discard a card.",
+   "roles": [
+    "card_advantage"
+   ],
+   "quantity": 1,
+   "n": 12
+  },
+  {
+   "name": "Counterspell",
+   "cost": "{U}{U}",
+   "mana_value": 2.0,
+   "type": "Instant",
+   "text": "Counter target spell.",
+   "roles": [
+    "counterspell"
+   ],
+   "quantity": 1,
+   "n": 13
+  },
+  {
+   "name": "Cyber Conversion",
+   "cost": "{U}{U}",
+   "mana_value": 2.0,
+   "type": "Instant",
+   "text": "Turn target creature face down. It's a 2/2 Cyberman artifact creature.",
+   "roles": [
+    "pump",
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 14
+  },
+  {
+   "name": "Cyclonic Rift",
+   "cost": "{1}{U}",
+   "mana_value": 2.0,
+   "type": "Instant",
+   "text": "Return target nonland permanent you don't control to its owner's hand.\nOverload {6}{U} (You may cast this spell for its overload cost. If you do, change \"target\" in its text to \"each.\")",
+   "roles": [
+    "protection",
+    "removal",
+    "wipe"
+   ],
+   "quantity": 1,
+   "n": 15
+  },
+  {
+   "name": "Daughter of the Deep",
+   "cost": "{1}{U}",
+   "mana_value": 2.0,
+   "type": "Creature \u2014 Merfolk Noble",
+   "text": "Whenever you draw your second card each turn, create a 1/1 blue Merfolk creature token.\n{U}, {T}: Target Merfolk can't be blocked this turn.",
+   "roles": [
+    "evasion",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 16
+  },
+  {
+   "name": "Eaten by Piranhas",
+   "cost": "{1}{U}",
+   "mana_value": 2.0,
+   "type": "Enchantment \u2014 Aura",
+   "text": "Flash (You may cast this spell any time you could cast an instant.)\nEnchant creature\nEnchanted creature loses all abilities and is a black Skeleton creature with base power and toughness 1/1. (It loses all other colors, card types, and creature types.)",
+   "roles": [
+    "pump",
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 17
+  },
+  {
+   "name": "Flow State",
+   "cost": "{1}{U}",
+   "mana_value": 2.0,
+   "type": "Sorcery",
+   "text": "Look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order. If there is an instant card and a sorcery card in your graveyard, instead put two of them into your hand and the rest on the bottom of your library in any order.",
+   "roles": [
+    "card_advantage"
+   ],
+   "quantity": 1,
+   "n": 18
+  },
+  {
+   "name": "Lord of Atlantis",
+   "cost": "{U}{U}",
+   "mana_value": 2.0,
+   "type": "Creature \u2014 Merfolk",
+   "text": "Other Merfolk get +1/+1 and have islandwalk. (They can't be blocked as long as defending player controls an Island.)",
+   "roles": [
+    "anthem",
+    "evasion"
+   ],
+   "quantity": 1,
+   "n": 19
+  },
+  {
+   "name": "Mana Drain",
+   "cost": "{U}{U}",
+   "mana_value": 2.0,
+   "type": "Instant",
+   "text": "Counter target spell. At the beginning of your next main phase, add an amount of {C} equal to that spell's mana value.",
+   "roles": [
+    "counterspell",
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 20
+  },
+  {
+   "name": "Master of the Pearl Trident",
+   "cost": "{U}{U}",
+   "mana_value": 2.0,
+   "type": "Creature \u2014 Merfolk",
+   "text": "Other Merfolk creatures you control get +1/+1 and have islandwalk. (They can't be blocked as long as defending player controls an Island.)",
+   "roles": [
+    "anthem",
+    "evasion"
+   ],
+   "quantity": 1,
+   "n": 21
+  },
+  {
+   "name": "Merrow Commerce",
+   "cost": "{1}{U}",
+   "mana_value": 2.0,
+   "type": "Kindred Enchantment \u2014 Merfolk",
+   "text": "At the beginning of your end step, untap all Merfolk you control.",
+   "roles": [
+    "untap"
+   ],
+   "quantity": 1,
+   "n": 22
+  },
+  {
+   "name": "Metallic Mimic",
+   "cost": "{2}",
+   "mana_value": 2.0,
+   "type": "Artifact Creature \u2014 Shapeshifter",
+   "text": "As this creature enters, choose a creature type.\nThis creature is the chosen type in addition to its other types.\nEach other creature you control of the chosen type enters with an additional +1/+1 counter on it.",
+   "roles": [
+    "anthem"
+   ],
+   "quantity": 1,
+   "n": 23
+  },
+  {
+   "name": "Narset's Reversal",
+   "cost": "{U}{U}",
+   "mana_value": 2.0,
+   "type": "Instant",
+   "text": "Copy target instant or sorcery spell, then return it to its owner's hand. You may choose new targets for the copy.",
+   "roles": [
+    "copy",
+    "counterspell"
+   ],
+   "quantity": 1,
+   "n": 24
+  },
+  {
+   "name": "Sapphire Medallion",
+   "cost": "{2}",
+   "mana_value": 2.0,
+   "type": "Artifact",
+   "text": "Blue spells you cast cost {1} less to cast.",
+   "roles": [],
+   "quantity": 1,
+   "n": 25
+  },
+  {
+   "name": "Swiftfoot Boots",
+   "cost": "{2}",
+   "mana_value": 2.0,
+   "type": "Artifact \u2014 Equipment",
+   "text": "Equipped creature has hexproof and haste. (It can't be the target of spells or abilities your opponents control. It can attack and {T} no matter when it came under your control.)\nEquip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)",
+   "roles": [
+    "aggression",
+    "protection"
+   ],
+   "quantity": 1,
+   "n": 26
+  },
+  {
+   "name": "Thought Vessel",
+   "cost": "{2}",
+   "mana_value": 2.0,
+   "type": "Artifact",
+   "text": "You have no maximum hand size.\n{T}: Add {C}.",
+   "roles": [
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 27
+  },
+  {
+   "name": "Vodalian Hexcatcher",
+   "cost": "{1}{U}",
+   "mana_value": 2.0,
+   "type": "Creature \u2014 Merfolk Wizard",
+   "text": "Flash\nOther Merfolk you control get +1/+1.\nSacrifice a Merfolk: Counter target noncreature spell unless its controller pays {1}.",
+   "roles": [
+    "anthem",
+    "counterspell",
+    "pump",
+    "sacrifice",
+    "stax"
+   ],
+   "quantity": 1,
+   "n": 28
+  },
+  {
+   "name": "Archmage's Charm",
+   "cost": "{U}{U}{U}",
+   "mana_value": 3.0,
+   "type": "Instant",
+   "text": "Choose one \u2014\n\u2022 Counter target spell.\n\u2022 Target player draws two cards.\n\u2022 Gain control of target nonland permanent with mana value 1 or less.",
+   "roles": [
+    "card_advantage",
+    "counterspell",
+    "draw"
+   ],
+   "quantity": 1,
+   "n": 29
+  },
+  {
+   "name": "Bender's Waterskin",
+   "cost": "{3}",
+   "mana_value": 3.0,
+   "type": "Artifact",
+   "text": "Untap this artifact during each other player's untap step.\n{T}: Add one mana of any color.",
+   "roles": [
+    "ramp",
+    "untap"
+   ],
+   "quantity": 1,
+   "n": 30
+  },
+  {
+   "name": "Decanter of Endless Water",
+   "cost": "{3}",
+   "mana_value": 3.0,
+   "type": "Artifact",
+   "text": "You have no maximum hand size.\n{T}: Add one mana of any color.",
+   "roles": [
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 31
+  },
+  {
+   "name": "Fierce Guardianship",
+   "cost": "{2}{U}",
+   "mana_value": 3.0,
+   "type": "Instant",
+   "text": "If you control a commander, you may cast this spell without paying its mana cost.\nCounter target noncreature spell.",
+   "roles": [
+    "counterspell"
+   ],
+   "quantity": 1,
+   "n": 32
+  },
+  {
+   "name": "Force of Negation",
+   "cost": "{1}{U}{U}",
+   "mana_value": 3.0,
+   "type": "Instant",
+   "text": "If it's not your turn, you may exile a blue card from your hand rather than pay this spell's mana cost.\nCounter target noncreature spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.",
+   "roles": [
+    "counterspell"
+   ],
+   "quantity": 1,
+   "n": 33
+  },
+  {
+   "name": "Harbinger of the Seas",
+   "cost": "{1}{U}{U}",
+   "mana_value": 3.0,
+   "type": "Creature \u2014 Merfolk Wizard",
+   "text": "Nonbasic lands are Islands.",
+   "roles": [
+    "removal",
+    "stax",
+    "wipe"
+   ],
+   "quantity": 1,
+   "n": 34
+  },
+  {
+   "name": "Imprisoned in the Moon",
+   "cost": "{2}{U}",
+   "mana_value": 3.0,
+   "type": "Enchantment \u2014 Aura",
+   "text": "Enchant creature, land, or planeswalker\nEnchanted permanent is a colorless land with \"{T}: Add {C}\" and loses all other card types and abilities.",
+   "roles": [
+    "ramp",
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 35
+  },
+  {
+   "name": "Kopala, Warden of Waves",
+   "cost": "{1}{U}{U}",
+   "mana_value": 3.0,
+   "type": "Legendary Creature \u2014 Merfolk Wizard",
+   "text": "Spells your opponents cast that target a Merfolk you control cost {2} more to cast.\nAbilities your opponents activate that target a Merfolk you control cost {2} more to activate.",
+   "roles": [
+    "protection"
+   ],
+   "quantity": 1,
+   "n": 36
+  },
+  {
+   "name": "Lullmage Mentor",
+   "cost": "{1}{U}{U}",
+   "mana_value": 3.0,
+   "type": "Creature \u2014 Merfolk Wizard",
+   "text": "Whenever a spell or ability you control counters a spell, you may create a 1/1 blue Merfolk creature token.\nTap seven untapped Merfolk you control: Counter target spell.",
+   "roles": [
+    "counterspell",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 37
+  },
+  {
+   "name": "Merfolk Sovereign",
+   "cost": "{1}{U}{U}",
+   "mana_value": 3.0,
+   "type": "Creature \u2014 Merfolk Noble",
+   "text": "Other Merfolk creatures you control get +1/+1.\n{T}: Target Merfolk creature can't be blocked this turn.",
+   "roles": [
+    "anthem",
+    "evasion"
+   ],
+   "quantity": 1,
+   "n": 38
+  },
+  {
+   "name": "Merrow Reejerey",
+   "cost": "{2}{U}",
+   "mana_value": 3.0,
+   "type": "Creature \u2014 Merfolk Soldier",
+   "text": "Other Merfolk creatures you control get +1/+1.\nWhenever you cast a Merfolk spell, you may tap or untap target permanent.",
+   "roles": [
+    "anthem",
+    "untap"
+   ],
+   "quantity": 1,
+   "n": 39
+  },
+  {
+   "name": "Patchwork Banner",
+   "cost": "{3}",
+   "mana_value": 3.0,
+   "type": "Artifact",
+   "text": "As this artifact enters, choose a creature type.\nCreatures you control of the chosen type get +1/+1.\n{T}: Add one mana of any color.",
+   "roles": [
+    "anthem",
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 40
+  },
+  {
+   "name": "Propaganda",
+   "cost": "{2}{U}",
+   "mana_value": 3.0,
+   "type": "Enchantment",
+   "text": "Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you.",
+   "roles": [
+    "stax"
+   ],
+   "quantity": 1,
+   "n": 41
+  },
+  {
+   "name": "Spirit Water Revival",
+   "cost": "{1}{U}{U}",
+   "mana_value": 3.0,
+   "type": "Sorcery",
+   "text": "As an additional cost to cast this spell, you may waterbend {6}. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)\nDraw two cards. If this spell's additional cost was paid, instead shuffle your graveyard into your library, draw seven cards, and you have no maximum hand size for the rest of the game.\nExile Spirit Water Revival.",
+   "roles": [
+    "card_advantage",
+    "draw",
+    "recursion"
+   ],
+   "quantity": 1,
+   "n": 42
+  },
+  {
+   "name": "Tishana's Tidebinder",
+   "cost": "{2}{U}",
+   "mana_value": 3.0,
+   "type": "Creature \u2014 Merfolk Wizard",
+   "text": "Flash\nWhen this creature enters, counter up to one target activated or triggered ability. If an ability of an artifact, creature, or planeswalker is countered this way, that permanent loses all abilities for as long as this creature remains on the battlefield. (Mana abilities can't be targeted.)",
+   "roles": [
+    "counterspell",
+    "stax"
+   ],
+   "quantity": 1,
+   "n": 43
+  },
+  {
+   "name": "Attuma, Atlantean Warlord",
+   "cost": "{2}{U}{U}",
+   "mana_value": 4.0,
+   "type": "Legendary Creature \u2014 Merfolk Warrior Villain",
+   "text": "Other Merfolk you control get +1/+1.\nWhenever one or more Merfolk you control attack a player, draw a card.",
+   "roles": [
+    "aggression",
+    "anthem",
+    "card_advantage",
+    "draw"
+   ],
+   "quantity": 1,
+   "n": 44
+  },
+  {
+   "name": "Bident of Thassa",
+   "cost": "{2}{U}{U}",
+   "mana_value": 4.0,
+   "type": "Legendary Enchantment Artifact",
+   "text": "Whenever a creature you control deals combat damage to a player, you may draw a card.\n{1}{U}, {T}: Creatures your opponents control attack this turn if able.",
+   "roles": [
+    "card_advantage",
+    "draw"
+   ],
+   "quantity": 1,
+   "n": 45
+  },
+  {
+   "name": "Cryptic Command",
+   "cost": "{1}{U}{U}{U}",
+   "mana_value": 4.0,
+   "type": "Instant",
+   "text": "Choose two \u2014\n\u2022 Counter target spell.\n\u2022 Return target permanent to its owner's hand.\n\u2022 Tap all creatures your opponents control.\n\u2022 Draw a card.",
+   "roles": [
+    "card_advantage",
+    "counterspell",
+    "draw",
+    "protection",
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 46
+  },
+  {
+   "name": "Distant Melody",
+   "cost": "{3}{U}",
+   "mana_value": 4.0,
+   "type": "Sorcery",
+   "text": "Choose a creature type. Draw a card for each permanent you control of that type.",
+   "roles": [
+    "card_advantage",
+    "draw"
+   ],
+   "quantity": 1,
+   "n": 47
+  },
+  {
+   "name": "Irenicus's Vile Duplication",
+   "cost": "{3}{U}",
+   "mana_value": 4.0,
+   "type": "Sorcery",
+   "text": "Create a token that's a copy of target creature you control, except the token has flying and it isn't legendary.",
+   "roles": [
+    "copy",
+    "evasion",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 48
+  },
+  {
+   "name": "Mister Fantastic, Reed Richards",
+   "cost": "{3}{U}",
+   "mana_value": 4.0,
+   "type": "Legendary Creature \u2014 Human Scientist Hero",
+   "text": "Reach\nWhenever one or more tokens you control enter, you may draw a card.",
+   "roles": [
+    "card_advantage",
+    "draw",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 49
+  },
+  {
+   "name": "Reconnaissance Mission",
+   "cost": "{2}{U}{U}",
+   "mana_value": 4.0,
+   "type": "Enchantment",
+   "text": "Whenever a creature you control deals combat damage to a player, you may draw a card.\nCycling {2} ({2}, Discard this card: Draw a card.)",
+   "roles": [
+    "card_advantage",
+    "draw"
+   ],
+   "quantity": 1,
+   "n": 50
+  },
+  {
+   "name": "Roaming Throne",
+   "cost": "{4}",
+   "mana_value": 4.0,
+   "type": "Artifact Creature \u2014 Golem",
+   "text": "Ward {2}\nAs this creature enters, choose a creature type.\nThis creature is the chosen type in addition to its other types.\nIf a triggered ability of another creature you control of the chosen type triggers, it triggers an additional time.",
+   "roles": [
+    "protection",
+    "stax"
+   ],
+   "quantity": 1,
+   "n": 51
+  },
+  {
+   "name": "Sakashima of a Thousand Faces",
+   "cost": "{3}{U}",
+   "mana_value": 4.0,
+   "type": "Legendary Creature \u2014 Human Rogue",
+   "text": "You may have Sakashima enter as a copy of another creature you control, except it has Sakashima's other abilities.\nThe \"legend rule\" doesn't apply to permanents you control.\nPartner (You can have two commanders if both have partner.)",
+   "roles": [
+    "copy"
+   ],
+   "quantity": 1,
+   "n": 52
+  },
+  {
+   "name": "Talrand, Sky Summoner",
+   "cost": "{2}{U}{U}",
+   "mana_value": 4.0,
+   "type": "Legendary Creature \u2014 Merfolk Wizard",
+   "text": "Whenever you cast an instant or sorcery spell, create a 2/2 blue Drake creature token with flying.",
+   "roles": [
+    "evasion",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 53
+  },
+  {
+   "name": "Teferi's Ageless Insight",
+   "cost": "{2}{U}{U}",
+   "mana_value": 4.0,
+   "type": "Legendary Enchantment",
+   "text": "If you would draw a card except the first one you draw in each of your draw steps, draw two cards instead.",
+   "roles": [
+    "card_advantage",
+    "draw"
+   ],
+   "quantity": 1,
+   "n": 54
+  },
+  {
+   "name": "Coat of Arms",
+   "cost": "{5}",
+   "mana_value": 5.0,
+   "type": "Artifact",
+   "text": "Each creature gets +1/+1 for each other creature on the battlefield that shares at least one creature type with it. (For example, if two Goblin Warriors and a Goblin Shaman are on the battlefield, each gets +2/+2.)",
+   "roles": [
+    "anthem"
+   ],
+   "quantity": 1,
+   "n": 55
+  },
+  {
+   "name": "Force of Will",
+   "cost": "{3}{U}{U}",
+   "mana_value": 5.0,
+   "type": "Instant",
+   "text": "You may pay 1 life and exile a blue card from your hand rather than pay this spell's mana cost.\nCounter target spell.",
+   "roles": [
+    "counterspell"
+   ],
+   "quantity": 1,
+   "n": 56
+  },
+  {
+   "name": "Kindred Discovery",
+   "cost": "{3}{U}{U}",
+   "mana_value": 5.0,
+   "type": "Enchantment",
+   "text": "As this enchantment enters, choose a creature type.\nWhenever a creature you control of the chosen type enters or attacks, draw a card.",
+   "roles": [
+    "aggression",
+    "card_advantage",
+    "draw"
+   ],
+   "quantity": 1,
+   "n": 57
+  },
+  {
+   "name": "Quantum Misalignment",
+   "cost": "{4}{U}",
+   "mana_value": 5.0,
+   "type": "Sorcery",
+   "text": "Create a token that's a copy of target creature you control, except it isn't legendary.\nRebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)",
+   "roles": [
+    "copy",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 58
+  },
+  {
+   "name": "Time Warp",
+   "cost": "{3}{U}{U}",
+   "mana_value": 5.0,
+   "type": "Sorcery",
+   "text": "Target player takes an extra turn after this one.",
+   "roles": [],
+   "quantity": 1,
+   "n": 59
+  },
+  {
+   "name": "Caged Sun",
+   "cost": "{6}",
+   "mana_value": 6.0,
+   "type": "Artifact",
+   "text": "As this artifact enters, choose a color.\nCreatures you control of the chosen color get +1/+1.\nWhenever a land's ability causes you to add one or more mana of the chosen color, add an additional one mana of that color.",
+   "roles": [
+    "anthem",
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 60
+  },
+  {
+   "name": "Inundate",
+   "cost": "{3}{U}{U}{U}",
+   "mana_value": 6.0,
+   "type": "Sorcery",
+   "text": "Return all nonblue creatures to their owners' hands.",
+   "roles": [
+    "removal",
+    "wipe"
+   ],
+   "quantity": 1,
+   "n": 61
+  },
+  {
+   "name": "Summon: Leviathan",
+   "cost": "{4}{U}{U}",
+   "mana_value": 6.0,
+   "type": "Enchantment Creature \u2014 Saga Leviathan",
+   "text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI \u2014 Return each creature that isn't a Kraken, Leviathan, Merfolk, Octopus, or Serpent to its owner's hand.\nII, III \u2014 Until end of turn, whenever a Kraken, Leviathan, Merfolk, Octopus, or Serpent attacks, draw a card.\nWard {2}",
+   "roles": [
+    "draw",
+    "removal",
+    "wipe",
+    "protection",
+    "stax",
+    "card_advantage",
+    "aggression"
+   ],
+   "quantity": 1,
+   "n": 62
+  },
+  {
+   "name": "Wanderwine Prophets",
+   "cost": "{4}{U}{U}",
+   "mana_value": 6.0,
+   "type": "Creature \u2014 Merfolk Wizard",
+   "text": "Champion a Merfolk (When this enters, sacrifice it unless you exile another Merfolk you control. When this leaves the battlefield, that card returns to the battlefield.)\nWhenever this creature deals combat damage to a player, you may sacrifice a Merfolk. If you do, take an extra turn after this one.",
+   "roles": [
+    "sacrifice"
+   ],
+   "quantity": 1,
+   "n": 63
+  },
+  {
+   "name": "Salinae, the Ocean Mother",
+   "cost": "{6}{U}{U}",
+   "mana_value": 8.0,
+   "type": "Legendary Creature \u2014 Whale God",
+   "text": "This spell costs {X} less to cast, where X is your devotion to blue. (Each {U} in the mana costs of permanents you control counts toward your devotion to blue.)\nTrample\nWhenever you cast an artifact or creature spell, copy it, except the copy is a 1/1 Fish creature in addition to its other types. (The copy becomes a token.)",
+   "roles": [
+    "copy",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 64
+  },
+  {
+   "name": "The Magic Mirror",
+   "cost": "{6}{U}{U}{U}",
+   "mana_value": 9.0,
+   "type": "Legendary Artifact",
+   "text": "This spell costs {1} less to cast for each instant and sorcery card in your graveyard.\nYou have no maximum hand size.\nAt the beginning of your upkeep, put a knowledge counter on The Magic Mirror, then draw a card for each knowledge counter on The Magic Mirror.",
+   "roles": [
+    "card_advantage",
+    "counters",
+    "draw"
+   ],
+   "quantity": 1,
+   "n": 65
+  },
+  {
+   "name": "Halimar Depths",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Land",
+   "text": "This land enters tapped.\nWhen this land enters, look at the top three cards of your library, then put them back in any order.\n{T}: Add {U}.",
+   "roles": [],
+   "quantity": 1,
+   "n": 66
+  },
+  {
+   "name": "Island",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Basic Land \u2014 Island",
+   "text": "({T}: Add {U}.)",
+   "roles": [],
+   "quantity": 28,
+   "n": 67
+  },
+  {
+   "name": "Mistrise Village",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Land",
+   "text": "This land enters tapped unless you control a Mountain or a Forest.\n{T}: Add {U}.\n{U}, {T}: The next spell you cast this turn can't be countered.",
+   "roles": [],
+   "quantity": 1,
+   "n": 68
+  },
+  {
+   "name": "Mystic Sanctuary",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Land \u2014 Island",
+   "text": "({T}: Add {U}.)\nThis land enters tapped unless you control three or more other Islands.\nWhen this land enters untapped, you may put target instant or sorcery card from your graveyard on top of your library.",
+   "roles": [
+    "recursion"
+   ],
+   "quantity": 1,
+   "n": 69
+  },
+  {
+   "name": "Nykthos, Shrine to Nyx",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Legendary Land",
+   "text": "{T}: Add {C}.\n{2}, {T}: Choose a color. Add an amount of mana of that color equal to your devotion to that color. (Your devotion to a color is the number of mana symbols of that color in the mana costs of permanents you control.)",
+   "roles": [
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 70
+  },
+  {
+   "name": "Reliquary Tower",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Land",
+   "text": "You have no maximum hand size.\n{T}: Add {C}.",
+   "roles": [],
+   "quantity": 1,
+   "n": 71
+  },
+  {
+   "name": "Secret Tunnel",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Land \u2014 Cave",
+   "text": "This land can't be blocked.\n{T}: Add {C}.\n{4}, {T}: Two target creatures you control that share a creature type can't be blocked this turn.",
+   "roles": [
+    "evasion"
+   ],
+   "quantity": 1,
+   "n": 72
+  },
+  {
+   "name": "Three Tree City",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Legendary Land",
+   "text": "As Three Tree City enters, choose a creature type.\n{T}: Add {C}.\n{2}, {T}: Choose a color. Add an amount of mana of that color equal to the number of creatures you control of the chosen type.",
+   "roles": [
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 73
+  }
+ ]
+}

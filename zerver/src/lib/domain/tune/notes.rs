@@ -7,8 +7,10 @@ use std::sync::LazyLock;
 use regex::Regex;
 use zwipe_core::domain::deck::{TargetKind, TargetRole};
 
-use crate::domain::tune::brief::{Brief, BriefCard};
-use crate::domain::tune::cost_note;
+use crate::domain::tune::abilities::{self, CommanderAbilities};
+use crate::domain::tune::brief::{Brief, BriefCard, BriefCommander};
+use crate::domain::tune::flags::{self, CommanderType, Mono};
+use crate::domain::tune::{cost_note, reminders};
 
 /// Fewest creatures of one type for the deck to count as having that type.
 const MIN_OF_A_TYPE: u32 = 4;
@@ -93,13 +95,69 @@ pub fn colors(brief: &Brief) -> String {
     }
 }
 
-/// The note lines for `card` in the deck of `brief`, whose creature types are `types` as
-/// [`creature_types`] gives them. In order: the cost note, the mode note, a count against its
-/// target for each role that has one, the early ramp note, the creature types the card shares
-/// with the deck, the deck's creature types its text names, and the deck's largest type when
-/// the card asks for one.
+/// What the code works out about a whole deck, once, for its cards' note lines.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Facts {
+    /// The deck's creature types, as [`creature_types`] gives them.
+    pub types: Vec<(String, u32)>,
+    /// The deck's one color and its counts, for a deck of one color.
+    pub mono: Option<Mono>,
+    /// The creature types the commanders' own text names.
+    pub commander_types: Vec<CommanderType>,
+    /// The commander the plan leans on, when there is one.
+    pub leaned_on: Option<BriefCommander>,
+    /// What each commander is and which of its abilities a card could reuse.
+    pub abilities: Vec<CommanderAbilities>,
+}
+
+impl Facts {
+    /// The facts of the deck in `brief`.
+    #[must_use]
+    pub fn of(brief: &Brief) -> Self {
+        Self {
+            types: creature_types(brief),
+            mono: flags::mono(brief),
+            commander_types: flags::commander_types(brief),
+            leaned_on: flags::leaned_on(brief).cloned(),
+            abilities: abilities::commander_abilities(brief),
+        }
+    }
+
+    /// The deck-level lines of the metrics block, each after a line break: the deck's one
+    /// color, and the creature types its commanders' text uses.
+    #[must_use]
+    pub fn deck_lines(&self) -> String {
+        let mut lines = String::new();
+        if let Some(mono) = &self.mono {
+            lines.push_str(&format!(
+                "\nmono-color: every colored card is {}; {} of the {} lands are {}s ({} basic)",
+                mono.word, mono.typed, mono.lands, mono.basic, mono.basics
+            ));
+        }
+        if !self.commander_types.is_empty() {
+            let does: Vec<&str> = self
+                .commander_types
+                .iter()
+                .map(|named| named.does.as_str())
+                .collect();
+            lines.push_str(&format!(
+                "\ncreature types the commander's own text uses: {}",
+                does.join("; ")
+            ));
+        }
+        lines
+    }
+}
+
+/// The note lines for `card` in the deck of `brief`, whose facts are `facts`. In order: the
+/// cost note, the mode note, a count against its target for each role that has one, the early
+/// ramp note, the creature types the card shares with the deck, the deck's creature types its
+/// text names, and the deck's largest type when the card asks for one. Then the fact lines:
+/// mono-color, same-name, commander type, commander, champion and commander ability. Then the
+/// keyword reminders.
 #[must_use]
-pub fn notes_for(card: &BriefCard, brief: &Brief, types: &[(String, u32)]) -> Vec<String> {
+pub fn notes_for(card: &BriefCard, brief: &Brief, facts: &Facts) -> Vec<String> {
+    let types = facts.types.as_slice();
     let mut notes = Vec::new();
     if !card.cost.is_empty()
         && let Some(note) = cost_note::cost_note(&card.text)
@@ -182,6 +240,31 @@ pub fn notes_for(card: &BriefCard, brief: &Brief, types: &[(String, u32)]) -> Ve
             "you choose the creature type: the deck's largest is {count} {name}"
         ));
     }
+    notes.extend(
+        facts
+            .mono
+            .as_ref()
+            .and_then(|mono| flags::mono_note(card, mono)),
+    );
+    notes.extend(flags::same_name_note(card, brief));
+    notes.extend(flags::commander_type_note(
+        card,
+        brief,
+        &facts.commander_types,
+    ));
+    notes.extend(
+        facts
+            .leaned_on
+            .as_ref()
+            .and_then(|commander| flags::commander_gear_note(card, commander)),
+    );
+    notes.extend(flags::champion_note(card, brief, &facts.commander_types));
+    notes.extend(
+        abilities::ability_facts(&card.name, &card.text, &facts.abilities)
+            .into_iter()
+            .map(|(_, line)| line),
+    );
+    notes.extend(reminders::reminder_notes(card));
     notes
 }
 
@@ -213,7 +296,7 @@ mod tests {
 
     fn notes(card: &BriefCard) -> Vec<String> {
         let brief = prototype_brief();
-        notes_for(card, &brief, &creature_types(&brief))
+        notes_for(card, &brief, &Facts::of(&brief))
     }
 
     #[test]
@@ -301,7 +384,7 @@ mod tests {
             "{1}{B}",
             2.0,
             "Instant",
-            "Choose one of your creatures. It fights.",
+            "Choose one of your creatures. It grows.",
             &[],
         );
         assert_eq!(notes(&no_modes).len(), 0);
@@ -335,7 +418,10 @@ mod tests {
             notes_for(
                 &card("{3}{W}", 4.0, "Sorcery", "Text.", &["draw", "wipe"]),
                 &brief,
-                &[]
+                &Facts {
+                    types: Vec::new(),
+                    ..Facts::of(&brief)
+                }
             ),
             ["wipe count: the deck has 2 against a target of 2, at target"],
             "a role whose target is off has no count"
@@ -413,6 +499,11 @@ mod tests {
             notes(&banner),
             ["you choose the creature type: the deck's largest is 11 Human"]
         );
-        assert_eq!(notes_for(&banner, &prototype_brief(), &[]).len(), 0);
+        let brief = prototype_brief();
+        let no_types = Facts {
+            types: Vec::new(),
+            ..Facts::of(&brief)
+        };
+        assert_eq!(notes_for(&banner, &brief, &no_types).len(), 0);
     }
 }
