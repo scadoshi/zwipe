@@ -135,6 +135,7 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
             stores,
             entering: use_signal(|| None),
             missing: use_signal(|| false),
+            unsaid: |_| false,
         },
         confirm: use_swipe_confirm("remove"),
         hint_open: use_signal(|| false),

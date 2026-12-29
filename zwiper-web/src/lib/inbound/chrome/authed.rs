@@ -274,12 +274,30 @@ impl Authed {
     where
         Fut: Future<Output = Result<T, ClientError>>,
     {
+        self.run_write_unless(op, key, failed, |_| false, f).await
+    }
+
+    /// [`run_write_named`](Self::run_write_named) for a screen that shows some failures itself:
+    /// one `unsaid` picks out still answers [`Written::Failed`], with no error toast.
+    pub async fn run_write_unless<T, Fut>(
+        &self,
+        op: &'static str,
+        key: WriteKey,
+        failed: Option<&str>,
+        unsaid: fn(&ClientError) -> bool,
+        f: impl FnOnce(ZwipeClient, Session) -> Fut,
+    ) -> Written<T>
+    where
+        Fut: Future<Output = Result<T, ClientError>>,
+    {
         let result = self.execute(op, Report::Quiet, f).await;
         match (self.settle(key, &result), result) {
             (Verdict::LandedEarlier, _) => Written::LandedEarlier,
             (Verdict::Done | Verdict::Failed, Ok(value)) => Written::Done(value),
             (Verdict::Done | Verdict::Failed, Err(e)) => {
-                self.toast_failed(&e, failed);
+                if !unsaid(&e) {
+                    self.toast_failed(&e, failed);
+                }
                 Written::Failed
             }
         }

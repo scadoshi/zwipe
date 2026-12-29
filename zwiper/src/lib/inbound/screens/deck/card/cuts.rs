@@ -184,6 +184,9 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
             usage_buffer: use_context(),
             undo_store: use_context(),
             entering: use_signal(|| None),
+            // A cut refused because the card already left the deck moves on to the next cut,
+            // which is what the player asked for.
+            unsaid: ClientError::is_deck_card_gone,
         },
     };
     use_back_online(Callback::new(move |()| {

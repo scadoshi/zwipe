@@ -64,6 +64,8 @@ pub(super) struct Pile<M: 'static> {
     /// The side the top card enters from after an undo; the swipe stack clears it when the
     /// entrance ends.
     pub(super) entering: Signal<Option<Direction>>,
+    /// The failed removals the screen raises no toast for, since what it shows next says enough.
+    pub(super) unsaid: fn(&ClientError) -> bool,
 }
 
 impl<M> Clone for Pile<M> {
@@ -257,12 +259,15 @@ impl<M: 'static> Pile<M> {
     /// Deletes the card from the deck and answers with [`Action::Landed`] or [`Action::Failed`].
     fn delete_card<D: Dispatch>(self, dispatch: D, ticket: Ticket, deck_id: Uuid, card_id: Uuid) {
         let authed = self.authed;
+        let unsaid = self.unsaid;
         self.write(dispatch, deck_id, card_id, async move {
             // A lost earlier try that removed it reads as removed.
             let reply = authed
-                .run_write(
+                .run_write_unless(
+                    component::NONE,
                     "remove_card",
                     WriteKey::remove_card(deck_id, card_id),
+                    unsaid,
                     |c, s| async move { c.delete_deck_card(deck_id, card_id, &s).await },
                 )
                 .await

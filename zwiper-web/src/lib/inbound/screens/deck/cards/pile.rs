@@ -64,6 +64,8 @@ pub(super) struct Pile<M: 'static> {
     pub(super) entering: Signal<Option<stack::Direction>>,
     /// Whether the server has no such deck, which the screen then says in place of the swipes.
     pub(super) missing: Signal<bool>,
+    /// The failed removals the screen raises no toast for, since what it shows next says enough.
+    pub(super) unsaid: fn(&ClientError) -> bool,
 }
 
 impl<M> Clone for Pile<M> {
@@ -206,16 +208,18 @@ impl<M: 'static> Pile<M> {
     /// Deletes the card from the deck.
     fn delete_card<D: Dispatch>(self, dispatch: D, ticket: Ticket, deck_id: Uuid, card_id: Uuid) {
         let authed = self.authed;
+        let unsaid = self.unsaid;
         let failed = self
             .card_name(card_id)
             .map(|name| remove_cards::remove_failed(&name));
         self.write(dispatch, deck_id, card_id, async move {
             // A lost earlier try that removed it reads as removed.
             let deleted = authed
-                .run_write_named(
+                .run_write_unless(
                     "remove_card",
                     WriteKey::remove_card(deck_id, card_id),
                     failed.as_deref(),
+                    unsaid,
                     |c, s| async move { c.delete_deck_card(deck_id, card_id, &s).await },
                 )
                 .await

@@ -26,6 +26,9 @@ use zwipe_core::domain::deck::{MAX_CARDS_PER_DECK, UNVERIFIED_MAX_CARDS_PER_DECK
 use zwipe_core::http::messages;
 use zwipe_core::text::sentence_case;
 
+/// The server's 422 text for a removal or a change of a card the deck doesn't hold.
+const DECK_CARD_NOT_FOUND: &str = "deck card not found";
+
 /// Errors surfaced by API client calls.
 #[derive(Debug, Error, Clone)]
 pub enum ClientError {
@@ -104,6 +107,13 @@ impl ClientError {
             ClientError::UnprocessableEntity(m) | ClientError::NotFound(m)
                 if [messages::ARCHIDEKT_BAD_LINK, messages::ARCHIDEKT_NOT_FOUND, messages::ARCHIDEKT_TOO_LARGE].contains(&m.as_str())
         )
+    }
+
+    /// Whether the server refused a card's removal or change because the deck no longer holds
+    /// the card: it left the deck somewhere else first.
+    #[must_use]
+    pub fn is_deck_card_gone(&self) -> bool {
+        matches!(self, ClientError::UnprocessableEntity(m) if m == DECK_CARD_NOT_FOUND)
     }
 
     /// Whether the server has no such deck: a 404 that is not Archidekt's answer about a link.
@@ -236,6 +246,17 @@ mod tests {
         assert!(!ClientError::Conflict(messages::USERNAME_TAKEN.to_owned()).is_deck_name_taken());
         assert!(
             !ClientError::BadRequest(messages::DECK_NAME_TAKEN.to_owned()).is_deck_name_taken()
+        );
+    }
+
+    #[test]
+    fn only_the_422_for_a_card_the_deck_no_longer_holds_is_a_card_gone() {
+        assert!(
+            ClientError::UnprocessableEntity("deck card not found".to_owned()).is_deck_card_gone()
+        );
+        assert!(!ClientError::NotFound("deck card not found".to_owned()).is_deck_card_gone());
+        assert!(
+            !ClientError::UnprocessableEntity(messages::CARD_LIMIT.to_owned()).is_deck_card_gone()
         );
     }
 
