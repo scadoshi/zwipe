@@ -1033,14 +1033,21 @@ async fn a_failed_run_keeps_its_cost_and_gives_the_run_back(pool: PgPool) {
 /// model called, no run used and Tune not down.
 async fn finishes_with_no_cuts_and_is_served_again(tune: &Tune, token: &str, deck_id: Uuid) {
     let (run_id, run) = tune.finished(token, deck_id).await;
-    assert_eq!(run["state"], "done", "{run}");
-    assert_eq!(run["cuts"], json!([]), "{run}");
+    assert_eq!(run.get("state"), Some(&json!("done")), "{run}");
+    assert_eq!(run.get("cuts"), Some(&json!([])), "{run}");
     assert_eq!(run.get("failure"), None, "{run}");
-    assert_eq!(run["runs_left"], 2, "a run its calls answered uses a run");
+    assert_eq!(
+        run.get("runs_left"),
+        Some(&json!(2)),
+        "a run its calls answered uses a run"
+    );
     let asked = tune.advisor.requests().len();
     let cost = tune.runs().await;
     assert_eq!(cost.len(), 1);
-    assert!(cost[0].3 > 0, "its calls are paid for: {cost:?}");
+    assert!(
+        cost.iter().all(|run| run.3 > 0),
+        "its calls are paid for: {cost:?}"
+    );
 
     for _ in 0..2 {
         let (status, again) = tune.cuts(token, deck_id).await;
