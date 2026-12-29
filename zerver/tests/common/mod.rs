@@ -176,6 +176,7 @@ impl TestApp {
             advisor,
             TUNE_TEST_MODEL.to_string(),
             tune_limits,
+            zwipe::domain::tune::ports::Efforts::default(),
         );
         let outreach_service = zwipe::domain::outreach::services::Service::new(
             db,

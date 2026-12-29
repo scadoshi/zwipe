@@ -115,6 +115,7 @@ async fn run() -> anyhow::Result<()> {
         advisor,
         config.tune.model,
         tune_limits,
+        config.tune.efforts,
     );
     let server_config = HttpServerConfig {
         bind_address: &config.bind_address,

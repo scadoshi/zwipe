@@ -50,7 +50,8 @@ pub struct Service<R, D, C> {
 
 impl<R: TuneRepository, D: DeckService, C: CardRepository> Service<R, D, C> {
     /// The service asking `advisor`, when there is one, under `limits`. `model` is the model the
-    /// advisor asks, which a stored run is keyed and priced by.
+    /// advisor asks, which a stored run is keyed and priced by, and `efforts` how hard it works
+    /// on a run's calls.
     pub fn new(
         repo: R,
         decks: D,
@@ -58,6 +59,7 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository> Service<R, D, C> {
         advisor: Option<Arc<dyn DeckAdvisor>>,
         model: String,
         limits: Limits,
+        efforts: Efforts,
     ) -> Self {
         Self {
             repo,
@@ -66,7 +68,7 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository> Service<R, D, C> {
             advisor,
             model,
             limits,
-            efforts: Efforts::default(),
+            efforts,
         }
     }
 

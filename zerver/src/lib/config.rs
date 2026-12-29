@@ -10,6 +10,7 @@ use chrono::Duration;
 
 use crate::domain::auth::models::access_token::JwtSecret;
 use crate::domain::outreach::models::unsubscribe::UnsubscribeSecret;
+use crate::domain::tune::ports::{Effort, Efforts};
 
 /// Environment variable key for the JWT signing secret.
 const JWT_SECRET_KEY: &str = "JWT_SECRET";
@@ -114,6 +115,12 @@ const TUNE_MONTHLY_USD_KEY: &str = "TUNE_MONTHLY_USD";
 /// Default monthly Tune cap, in whole US dollars.
 const TUNE_MONTHLY_USD_DEFAULT: u32 = 50;
 
+/// Environment variable key for how hard the model works on a Cuts run's proposal.
+const TUNE_PROPOSE_EFFORT_KEY: &str = "TUNE_PROPOSE_EFFORT";
+
+/// Environment variable key for how hard the model works on each check of a Cuts run.
+const TUNE_VERIFY_EFFORT_KEY: &str = "TUNE_VERIFY_EFFORT";
+
 /// Environment variable key for which advisor Tune asks. Unset, it is the real model.
 const TUNE_ADVISOR_KEY: &str = "TUNE_ADVISOR";
 
@@ -165,6 +172,10 @@ pub struct TuneConfig {
     /// What every account's runs together may cost per UTC month, in whole US dollars
     /// (`TUNE_MONTHLY_USD`). Past it Tune is paused until next month. Defaults to 50.
     pub monthly_usd: u32,
+    /// How hard the model works on a Cuts run's proposal (`TUNE_PROPOSE_EFFORT`, default `low`)
+    /// and on each cut's check (`TUNE_VERIFY_EFFORT`, default `medium`): `low`, `medium` or
+    /// `high`. Lower is faster and cheaper.
+    pub efforts: Efforts,
     /// The scripted advisor's state when `TUNE_ADVISOR=scripted` (`TUNE_SCRIPTED_STATE`,
     /// default `cuts`), and `None` when Tune asks the real model. Local work only: a release
     /// build refuses it, and so does a server that also has an API key.
@@ -182,6 +193,7 @@ impl std::fmt::Debug for TuneConfig {
             .field("model", &self.model)
             .field("daily_runs", &self.daily_runs)
             .field("monthly_usd", &self.monthly_usd)
+            .field("efforts", &self.efforts)
             .field("scripted", &self.scripted)
             .finish()
     }
@@ -193,7 +205,8 @@ impl TuneConfig {
     /// # Errors
     ///
     /// Returns an error if `TUNE_DAILY_RUNS` or `TUNE_MONTHLY_USD` is set to anything but a
-    /// whole number, if `TUNE_ADVISOR` or `TUNE_SCRIPTED_STATE` holds a value it doesn't take,
+    /// whole number, if `TUNE_PROPOSE_EFFORT`, `TUNE_VERIFY_EFFORT`, `TUNE_ADVISOR` or
+    /// `TUNE_SCRIPTED_STATE` holds a value it doesn't take,
     /// or if `TUNE_ADVISOR=scripted` is set in a release build or beside `ANTHROPIC_API_KEY`.
     pub fn from_vars(var: impl Fn(&str) -> Option<String>) -> anyhow::Result<Self> {
         Self::from_vars_in(var, cfg!(debug_assertions))
@@ -245,8 +258,21 @@ impl TuneConfig {
                 "invalid {TUNE_ADVISOR_KEY}: {other:?} (expected {TUNE_ADVISOR_SCRIPTED}, or unset for the real model)"
             ),
         };
+        let effort = |key: &str, default: Effort| match set(key) {
+            Some(name) => Effort::ALL
+                .into_iter()
+                .find(|effort| effort.as_str() == name)
+                .with_context(|| format!("invalid {key}: {name:?} (expected low, medium or high)")),
+            None => Ok(default),
+        };
+        let defaults = Efforts::default();
+        let efforts = Efforts {
+            propose: effort(TUNE_PROPOSE_EFFORT_KEY, defaults.propose)?,
+            verify: effort(TUNE_VERIFY_EFFORT_KEY, defaults.verify)?,
+        };
         Ok(Self {
             anthropic_api_key,
+            efforts,
             model: set(TUNE_MODEL_KEY).unwrap_or_else(|| TUNE_MODEL_DEFAULT.to_owned()),
             daily_runs: whole(TUNE_DAILY_RUNS_KEY, TUNE_DAILY_RUNS_DEFAULT)?,
             monthly_usd: whole(TUNE_MONTHLY_USD_KEY, TUNE_MONTHLY_USD_DEFAULT)?,
@@ -785,6 +811,10 @@ mod tests {
             assert_eq!(tune.model, "claude-haiku-5-5");
             assert_eq!(tune.daily_runs, 3);
             assert_eq!(tune.monthly_usd, 50);
+            assert_eq!(
+                (tune.efforts.propose, tune.efforts.verify),
+                (Effort::Low, Effort::Medium)
+            );
         }
     }
 
@@ -804,6 +834,24 @@ mod tests {
 
         let err = TuneConfig::from_vars(vars(&[("TUNE_DAILY_RUNS", "three")])).unwrap_err();
         assert!(err.to_string().contains("TUNE_DAILY_RUNS"), "{err}");
+    }
+
+    #[test]
+    fn tune_reads_how_hard_each_kind_of_call_works() {
+        let tune = TuneConfig::from_vars(vars(&[
+            ("TUNE_PROPOSE_EFFORT", "medium"),
+            ("TUNE_VERIFY_EFFORT", " high "),
+        ]))
+        .unwrap();
+        assert_eq!(
+            (tune.efforts.propose, tune.efforts.verify),
+            (Effort::Medium, Effort::High)
+        );
+        for key in ["TUNE_PROPOSE_EFFORT", "TUNE_VERIFY_EFFORT"] {
+            let err = TuneConfig::from_vars(vars(&[(key, "max")])).unwrap_err();
+            assert!(err.to_string().contains(key), "{err}");
+            assert!(err.to_string().contains("low, medium or high"), "{err}");
+        }
     }
 
     #[test]

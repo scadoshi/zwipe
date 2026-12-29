@@ -12,7 +12,7 @@ use crate::domain::tune::brief::Brief;
 use crate::domain::tune::models::CheckedCut;
 
 /// The prompt's version, stored with every run.
-pub const PROMPT_VERSION: &str = "cuts-8";
+pub const PROMPT_VERSION: &str = "cuts-12";
 
 /// Most cuts a proposal may name. More than are shown, so the checks can drop some.
 pub const MAX_CANDIDATES: usize = 8;
