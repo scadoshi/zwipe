@@ -1,6 +1,7 @@
 //! A deck's Card roles: its lands, then its top roles, each with its card count and the chance
 //! of drawing one by a turn, which the stepper over the rows picks from the opening hand on. A
-//! role's name opens its Oracle tags under its row.
+//! role's name opens its Oracle tags under its row. A role that comes or goes grows its row in or
+//! shrinks it out ([`EntryEase`]), so what sits under it slides.
 
 use dioxus::prelude::*;
 use zwipe_core::domain::card::card_role;
@@ -9,6 +10,7 @@ use zwipe_core::domain::deck::draw_odds;
 
 use crate::GhostText;
 use crate::charts::{ChartLabel, bar_delay};
+use crate::entry_ease::{EntryEase, use_entries};
 use crate::kept::{KeptChips, use_kept_if};
 use crate::role_tags::RoleTags;
 use crate::step_glyph::{StepGlyph, StepSign};
@@ -24,6 +26,18 @@ const LAND: &str = "Land";
 
 /// The rows the list shows, the lands' and the top roles'.
 const ROWS: usize = 8;
+
+/// One row, as the deck last had it.
+#[derive(Debug, Clone, PartialEq)]
+struct RoleRow {
+    /// The role's short name; none is the lands' row.
+    role: Option<&'static str>,
+    count: u32,
+    /// Whether its tags show.
+    open: bool,
+    /// The tags of the open role, and of the last one opened while it shuts.
+    tags: Option<Vec<String>>,
+}
 
 /// The turn one step from `turn`, held between the opening hand and [`MAX_TURN`].
 fn stepped_turn(turn: u32, sign: StepSign) -> u32 {
@@ -78,8 +92,16 @@ pub fn RoleOdds(
 
     let (deck_size, rows) = metrics.draw_groups(ROWS);
     let draws = turn().saturating_add(OPENING_HAND);
-    let rows = rows.into_iter().enumerate().map(|(index, (role, count))| {
-        let pct = whole_percent(draw_odds::p_at_least_one(deck_size, count, draws));
+    let order: Vec<Option<&'static str>> = rows.iter().map(|(role, _)| *role).collect();
+    let first_order = use_hook(|| order.clone());
+    // A row that changes places would play its bar's entrance again, so once the rows have changed
+    // the bars only ease.
+    let mut changed = use_hook(|| CopyValue::new(false));
+    if order != first_order {
+        changed.set(true);
+    }
+    let entrance = !stepped() && !*changed.peek();
+    let items = rows.into_iter().map(|(role, count)| {
         let open = role.is_some() && selected().as_deref() == role;
         let tags = role
             .filter(|role| shown().as_deref() == Some(*role))
@@ -90,9 +112,26 @@ pub fn RoleOdds(
                     .cloned()
                     .unwrap_or_default()
             });
-        let (fill, delay) = odds_fill((!stepped()).then_some(index));
-        (index, role, count, pct, open, tags, fill, delay)
+        let row = RoleRow {
+            role,
+            count,
+            open,
+            tags,
+        };
+        (role.unwrap_or(LAND).to_owned(), row)
     });
+    let rows = use_entries(items.collect())
+        .into_iter()
+        .enumerate()
+        .map(|(index, entry)| {
+            let pct = whole_percent(draw_odds::p_at_least_one(
+                deck_size,
+                entry.item.count,
+                draws,
+            ));
+            let (fill, delay) = odds_fill(entrance.then_some(index));
+            (entry.key, entry.phase, entry.item, pct, fill, delay)
+        });
     rsx! {
         div { class: "chart-block",
             ChartLabel { text: "Card roles", hint }
@@ -127,40 +166,41 @@ pub fn RoleOdds(
                 }
             }
             div { class: "chart-rows chart-chip-grid odds-rows",
-                // Rows are keyed by place, not by role: a moved node would play its entrance again.
-                for (index, role, count, pct, open, tags, fill, delay) in rows {
-                    div { key: "{index}", class: "chart-row",
-                        div { class: "chart-chip-label",
-                            if let Some(role) = role {
-                                button {
-                                    class: if open { "chip selected" } else { "chip" },
-                                    title: card_role::label_for_short_name(role),
-                                    onclick: move |event: MouseEvent| {
-                                        event.stop_propagation();
-                                        shown.set(Some(role.to_owned()));
-                                        selected.set((!open).then(|| role.to_owned()));
-                                    },
-                                    {card_role::label_for_short_name(role)}
+                for (key , phase , RoleRow { role, count, open, tags }, pct, fill, delay) in rows {
+                    EntryEase { key: "{key}", phase,
+                        div { class: "chart-row",
+                            div { class: "chart-chip-label",
+                                if let Some(role) = role {
+                                    button {
+                                        class: if open { "chip selected" } else { "chip" },
+                                        title: card_role::label_for_short_name(role),
+                                        onclick: move |event: MouseEvent| {
+                                            event.stop_propagation();
+                                            shown.set(Some(role.to_owned()));
+                                            selected.set((!open).then(|| role.to_owned()));
+                                        },
+                                        {card_role::label_for_short_name(role)}
+                                    }
+                                } else {
+                                    span { class: "chart-row-label", {LAND} }
                                 }
-                            } else {
-                                span { class: "chart-row-label", {LAND} }
                             }
+                            span { class: "chart-row-count", "{count}" }
+                            div { class: "chart-track",
+                                div { class: fill, style: "width:{pct}%;{delay}" }
+                            }
+                            span { class: "chart-row-count", "{pct}%" }
                         }
-                        span { class: "chart-row-count", "{count}" }
-                        div { class: "chart-track",
-                            div { class: fill, style: "width:{pct}%;{delay}" }
-                        }
-                        span { class: "chart-row-count", "{pct}%" }
-                    }
-                    div { class: if open { "keyword-reveal open" } else { "keyword-reveal" },
-                        div { class: "keyword-reveal-inner",
-                            if let Some((role, tags)) = role.zip(tags) {
-                                RoleTags {
-                                    key: "{role}",
-                                    tags,
-                                    describe_tag,
-                                    on_examples,
-                                    kept: chips.map(|c| c.slot(&format!("charts {role} tag"))),
+                        div { class: if open { "keyword-reveal open" } else { "keyword-reveal" },
+                            div { class: "keyword-reveal-inner",
+                                if let Some((role, tags)) = role.zip(tags) {
+                                    RoleTags {
+                                        key: "{role}",
+                                        tags,
+                                        describe_tag,
+                                        on_examples,
+                                        kept: chips.map(|c| c.slot(&format!("charts {role} tag"))),
+                                    }
                                 }
                             }
                         }

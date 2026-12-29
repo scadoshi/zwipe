@@ -598,12 +598,40 @@
     text-overflow: ellipsis;
 }
 
+/* A row that comes or goes (components::EntryEase) keeps its chart's columns,
+   and its chip's shadow shows past it. One that leaves is cut at its bottom,
+   so tags open under it never lie over what slides up. */
+.chart-rows .entry-ease,
+.chart-rows .entry-ease-inner {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+}
+
+.chart-rows .entry-ease-inner {
+    display: grid;
+    overflow: visible;
+}
+
+.chart-rows .entry-ease[data-leaving] > .entry-ease-inner {
+    overflow-y: clip;
+}
+
 /* A browser with no subgrid (Android's WebView before 117) can't hand a row
    its chart's columns, so there the row steps aside and its parts sit in the
    chart's own, the first of them holding the row's height. */
 @supports not (grid-template-columns: subgrid) {
     .chart-row {
         display: contents;
+    }
+
+    .chart-rows .entry-ease,
+    .chart-rows .entry-ease-inner {
+        display: contents;
+    }
+
+    /* With no box to shrink, a row that leaves goes at once. */
+    .chart-rows .entry-ease[data-leaving] {
+        display: none;
     }
 
     .chart-row > * {

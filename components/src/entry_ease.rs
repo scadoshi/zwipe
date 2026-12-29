@@ -1,6 +1,6 @@
 //! A list whose entries grow in and shrink out instead of popping, so what sits under the list
 //! slides to its new place: the deck page's Warnings, as a currency switch adds or drops the
-//! Unpriced entry or a fix clears a warning.
+//! Unpriced entry or a fix clears a warning, and its Card roles, as a card brings a role.
 //!
 //! [`use_entries`] keeps an entry that left on the page, marked [`EntryPhase::Leaving`], for
 //! [`ENTRY_MS`] while it shrinks out, and marks one that arrived after the first render
@@ -106,21 +106,38 @@ pub fn keyed_by_text<T: ToString>(items: Vec<T>) -> Vec<(String, T)> {
     keyed
 }
 
+/// Whether the items already on the page come in another order than they show in.
+fn changed_places<T>(shown: &[Entry<T>], items: &[(String, T)]) -> bool {
+    let before = shown
+        .iter()
+        .map(|entry| &entry.key)
+        .filter(|&key| items.iter().any(|(item, _)| item == key));
+    let after = items
+        .iter()
+        .map(|(key, _)| key)
+        .filter(|&key| shown.iter().any(|entry| entry.key == *key));
+    !before.eq(after)
+}
+
 /// Merges the entries on the page with the list's `items`, and says whether an entry started to
 /// leave; one that does is tagged with `leave`. Each leaver keeps its place after the entry it
-/// followed.
+/// followed. An entry that grew in settles once the entries change places, since a node the page
+/// moves would grow in again.
 fn merge<T: Clone>(
     shown: &[Entry<T>],
     items: Vec<(String, T)>,
     leave: u64,
 ) -> (Vec<Entry<T>>, bool) {
+    let moved = changed_places(shown, &items);
     let mut next: Vec<Entry<T>> = items
         .into_iter()
         .map(|(key, item)| {
             let phase = match shown.iter().find(|e| e.key == key).map(|e| e.phase) {
                 None => EntryPhase::Entering,
-                Some(EntryPhase::Leaving) => EntryPhase::Settled,
-                Some(phase @ (EntryPhase::Settled | EntryPhase::Entering)) => phase,
+                Some(EntryPhase::Entering) if !moved => EntryPhase::Entering,
+                Some(EntryPhase::Settled | EntryPhase::Entering | EntryPhase::Leaving) => {
+                    EntryPhase::Settled
+                }
             };
             Entry {
                 key,
@@ -261,6 +278,31 @@ mod tests {
                 ("u".to_owned(), EntryPhase::Settled),
                 ("a".to_owned(), EntryPhase::Settled)
             ]
+        );
+    }
+
+    #[test]
+    fn an_entry_that_grew_in_settles_once_the_entries_change_places() {
+        let shown = entries(&[("a", EntryPhase::Settled), ("b", EntryPhase::Entering)]);
+        let (same, _) = merge(&shown, items(&["a", "b", "c"]), 1);
+        assert_eq!(
+            phases(&same),
+            [
+                ("a".to_owned(), EntryPhase::Settled),
+                ("b".to_owned(), EntryPhase::Entering),
+                ("c".to_owned(), EntryPhase::Entering),
+            ],
+            "one more at the end moves nothing"
+        );
+        let (turned, _) = merge(&shown, items(&["b", "a", "c"]), 1);
+        assert_eq!(
+            phases(&turned),
+            [
+                ("b".to_owned(), EntryPhase::Settled),
+                ("a".to_owned(), EntryPhase::Settled),
+                ("c".to_owned(), EntryPhase::Entering),
+            ],
+            "only the new one grows in"
         );
     }
 
