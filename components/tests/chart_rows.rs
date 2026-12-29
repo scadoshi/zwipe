@@ -124,6 +124,34 @@ fn the_sheet_sets_a_row_once() {
 }
 
 #[test]
+fn every_bar_shares_one_height_and_one_gap() {
+    for (rule, why) in [
+        (
+            "--chart-row-h: calc(var(--chart-bar-h) + var(--chart-bar-gap));",
+            "a row is its bar and the gap to the next",
+        ),
+        (
+            "--segment-h: var(--chart-bar-h);",
+            "a deck's Colors bars are as tall as every other",
+        ),
+        (
+            "gap: var(--chart-bar-gap) var(--space-2);",
+            "Colors' bars stand as far apart as every other",
+        ),
+    ] {
+        assert!(
+            components::MAGIC_CSS.contains(rule),
+            "magic.css lost `{rule}`: {why}"
+        );
+    }
+    assert_eq!(
+        components::MAGIC_CSS.matches("--chart-bar-gap:").count(),
+        1,
+        "one gap for every chart"
+    );
+}
+
+#[test]
 fn no_host_forces_a_label_or_count_width() {
     let mut sheets = vec![
         ("magic.css".to_owned(), components::MAGIC_CSS.to_owned()),

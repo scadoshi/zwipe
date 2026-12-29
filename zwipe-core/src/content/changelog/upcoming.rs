@@ -31,6 +31,7 @@ pub const UPCOMING: &[Release] = &[
             "A deck's cards slide once to close the gap, however you take one off",
             "Back to Activity or Playstyle finds the card you had open still open",
             "Quick add says when the deck already has the card you typed, and Enter no longer adds another with a similar name",
+            "Every bar in a deck's charts is the same height, with the same space between them",
         ],
     },
     // The deck's charts, Playstyle and compact buttons.
