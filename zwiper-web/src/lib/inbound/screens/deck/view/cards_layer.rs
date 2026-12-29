@@ -235,6 +235,8 @@ pub(crate) fn DeckCardsLayer(
                         for (section, rows) in sections {
                             GroupFold {
                                 key: "{section.key}",
+                                // Its rows settle inside it, as the wide page's do.
+                                fold_key: section.key.clone(),
                                 title: section.title.clone(),
                                 pips: section.pips.clone(),
                                 type_icon: TypeSymbol::of_group(&section.key, by_type),
@@ -282,5 +284,18 @@ pub(crate) fn DeckCardsLayer(
             WebFooter {}
             div { class: "action-dock action-dock-right", {dock} }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    /// The settle slides a row within its group, and cross-fades one outside any that moves far.
+    #[test]
+    fn a_list_group_names_itself_for_the_settle() {
+        let (_, list) = include_str!("cards_layer.rs")
+            .split_once("GroupFold {")
+            .expect("List's groups");
+        let (group, _) = list.split_once("for row in rows").expect("its rows");
+        assert!(group.contains("fold_key: section.key.clone()"), "{group}");
     }
 }
