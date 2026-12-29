@@ -33,3 +33,38 @@ fn a_reveal_keeps_room_under_it_only_while_open() {
         "{open}"
     );
 }
+
+/// A role's button starts right under the shut tag list of the row above, so any height the shut
+/// list kept would lie over the button's top and take its presses, on the web and in the app.
+#[test]
+fn no_rule_gives_a_shut_reveal_a_height_over_the_button_under_it() {
+    const WEB_CSS: &str = include_str!("../../zwiper-web/assets/sheets/05-magic.css");
+    for (sheet, css) in [("the app's", MAGIC_CSS), ("the web's", WEB_CSS)] {
+        let mut shut_rules = 0;
+        for block in css.split('}') {
+            let Some((selector, body)) = block.rsplit_once('{') else {
+                continue;
+            };
+            let selector = selector.rsplit("*/").next().unwrap_or(selector).trim();
+            if !selector.contains(".keyword-reveal-inner") || selector.contains(".open") {
+                continue;
+            }
+            shut_rules += 1;
+            for line in body.lines().map(str::trim) {
+                for tall in ["padding-top", "padding-bottom", "margin-bottom", "height"] {
+                    assert!(
+                        !line.starts_with(&format!("{tall}:")),
+                        "{sheet} {selector}: {line}"
+                    );
+                }
+                if let Some(padding) = line.strip_prefix("padding:") {
+                    assert!(
+                        padding.trim().starts_with("0 "),
+                        "{sheet} {selector}: {line}"
+                    );
+                }
+            }
+        }
+        assert!(shut_rules > 0, "{sheet} sheet has the rule");
+    }
+}
