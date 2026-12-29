@@ -4848,6 +4848,14 @@ img.card-ghost {
     max-height: min(var(--popout-room, 80vh), 44rem, var(--popout-fit, 100vh));
 }
 
+/* On a phone a hint opened from the modal keeps to the modal's width. */
+@media (max-width: 30rem) {
+    body:has(.popout.reason-modal.popout-placed) .hint-popover {
+        left: var(--space-4);
+        right: var(--space-4);
+    }
+}
+
 .reason-modal-body {
     display: flex;
     flex-direction: column;
