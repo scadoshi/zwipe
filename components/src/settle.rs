@@ -32,6 +32,8 @@
 //! A change with no click or key behind it, such as the OS back, starts a
 //! watch through [`watch`] before it changes anything.
 //!
+//! The reader's own scroll during a watch is no move: what was noted goes with the page.
+//!
 //! Every move runs on the kit's `--ease-enter` over [`SETTLE_MS`]. Under
 //! `prefers-reduced-motion` nothing is watched.
 //!
@@ -110,11 +112,23 @@ const SETTLE_JS: &str = r"
   // A keyed wrapper drawn as `display: contents` has no box of its own, so
   // its first child is measured and moved in its place.
   const boxOf = (el) => (getComputedStyle(el).display === 'contents' && el.firstElementChild) || el;
+  // What scrolls a scope: itself or its nearest ancestor that does, else the page.
+  const scroller = (scope) => {
+    for (let box = scope; box; box = box.parentElement) {
+      const y = getComputedStyle(box).overflowY;
+      if ((y === 'auto' || y === 'scroll') && box.scrollHeight > box.clientHeight) return box;
+    }
+    return document.scrollingElement;
+  };
+  // How far each scroller was down when its scopes were last measured.
+  const tops = new Map();
   // Where each keyed thing sits. `touched` names the groups whose insides to
   // measure (scope index and group key); null measures everything.
   const snapshot = (touched) => {
     const found = new Map();
     scopes().forEach((scope, s) => {
+      const holder = scroller(scope);
+      tops.set(holder, holder.scrollTop);
       for (const el of scope.querySelectorAll(KEYED)) {
         if (el.closest('[data-settle-ghost]')) continue;
         const group = groupOf(el, scope);
@@ -137,7 +151,7 @@ const SETTLE_JS: &str = r"
           x -= pr.left; y -= pr.top;
           parent = s + '|' + keyOf(up);
         }
-        found.set(key, { el: box, x, y, ax, ay, rect: r, parent, group: groupKey, scope });
+        found.set(key, { el: box, x, y, ax, ay, rect: r, parent, group: groupKey, scope, holder });
       }
     });
     return found;
@@ -263,6 +277,7 @@ const SETTLE_JS: &str = r"
     observer = null;
     prev = null;
     queued = null;
+    tops.clear();
   };
   const changed = (records) => {
     if (performance.now() > until) { stop(); return; }
@@ -281,14 +296,6 @@ const SETTLE_JS: &str = r"
     if (!queued) queued = new Set();
     for (const g of touched) queued.add(g);
   };
-  // What scrolls a scope: itself or its nearest ancestor that does, else the page.
-  const scroller = (scope) => {
-    for (let box = scope; box; box = box.parentElement) {
-      const y = getComputedStyle(box).overflowY;
-      if ((y === 'auto' || y === 'scroll') && box.scrollHeight > box.clientHeight) return box;
-    }
-    return document.scrollingElement;
-  };
   // Turns the browser's scroll anchoring off on every scope's scroller until the last slide a
   // watch can start is over. Firefox anchors to a row by where its slide shows it, so once a row
   // leaves and the next one becomes the anchor, the page scrolls after that row's slide.
@@ -306,6 +313,21 @@ const SETTLE_JS: &str = r"
       held.clear();
     }, WATCH + MS);
   };
+  // The reader's own scroll during a watch carries what was noted along with the page, so it is
+  // no move to slide. A scroll the change itself cut short, at the page's end, reads as measured
+  // with the change and slides with it.
+  document.addEventListener('scroll', (e) => {
+    const holder = e.target === document ? document.scrollingElement : e.target;
+    if (!prev || !tops.has(holder)) return;
+    const by = holder.scrollTop - tops.get(holder);
+    tops.set(holder, holder.scrollTop);
+    if (!by) return;
+    for (const [key, old] of prev) {
+      if (old.holder !== holder) continue;
+      const { left, top, width, height } = old.rect;
+      prev.set(key, { ...old, ay: old.ay - by, y: old.parent ? old.y : old.y - by, rect: { left, top: top - by, width, height } });
+    }
+  }, true);
   const watch = () => {
     hold();
     if (reduce()) return;
@@ -434,6 +456,23 @@ mod tests {
                 && hold.contains("}, WATCH + MS);"),
             "each trigger starts the wait over, and the last slide ends before it does: {hold}"
         );
+    }
+
+    #[test]
+    fn the_reader_s_own_scroll_during_a_watch_carries_the_noted_places_along() {
+        let script = script();
+        let scrolled = script
+            .split_once("document.addEventListener('scroll', (e) => {")
+            .and_then(|(_, rest)| rest.split_once("\n  }, true);"))
+            .map_or("", |(body, _)| body);
+        for part in [
+            "const by = holder.scrollTop - tops.get(holder);",
+            "tops.set(holder, holder.scrollTop);",
+            "ay: old.ay - by, y: old.parent ? old.y : old.y - by",
+            "top: top - by",
+        ] {
+            assert!(scrolled.contains(part), "{part}: {scrolled}");
+        }
     }
 
     /// The body of the script's `ghost`, the copy a gone thing leaves.
