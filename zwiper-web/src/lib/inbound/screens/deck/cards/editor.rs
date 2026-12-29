@@ -11,7 +11,7 @@ use chrono::{DateTime, Utc};
 use components::keys::{focus_by_id, use_undo_key};
 use components::{
     DeckEditActions, DeckHoverKeys, DeckRowHost, PickedCopy, TOAST_NORMAL, TOAST_QUICK,
-    spawn_write, use_deck_hover_keys, use_kept, use_mounted,
+    spawn_write, spawn_write_in_order, use_deck_hover_keys, use_kept, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -432,7 +432,11 @@ pub(crate) fn use_deck_editor(
     // shows then, and a failed write puts the entry back on the log so the undo can be tried
     // again.
     let mut undo_retry: Signal<HashMap<Uuid, (String, UndoAction)>> = use_signal(HashMap::new);
-    // Sends a card's due burst, in the root so it lands even after the editor goes. What
+    // The cards whose delete was refused after Undo put them back: the server still has them, so
+    // the undo waiting on that delete sends nothing.
+    let mut kept: Signal<HashSet<Uuid>> = use_signal(HashSet::new);
+    // Sends a card's due burst, in the root so it lands even after the editor goes, and after the
+    // card's earlier writes, as its undo goes after it. What
     // it needs from the editor's own state is read now, and what it shows there afterwards
     // waits on `mounted`.
     let flush = move |card_id: Uuid, burst: Burst| {
@@ -443,7 +447,7 @@ pub(crate) fn use_deck_editor(
         let retry = retries.write().remove(&card_id);
         // A last copy has already left the entries for `removed`.
         let name = card_name(&entries.peek(), removed.as_ref(), card_id);
-        spawn_write(async move {
+        spawn_write_in_order(card_id, async move {
             let mut undo = undo;
             let mut put_back = {
                 let retry = retry.clone();
@@ -485,9 +489,14 @@ pub(crate) fn use_deck_editor(
                         return;
                     }
                     put_back();
-                    undo.write().take_newest(deck_id, |a| {
+                    let logged = undo.write().take_newest(deck_id, |a| {
                         matches!(a, UndoAction::Removed { entry, .. } if entry.deck_card.scryfall_data_id == card_id)
                     });
+                    if logged.is_none()
+                        && let Ok(mut kept) = kept.try_write()
+                    {
+                        kept.insert(card_id);
+                    }
                     if !mounted.get() {
                         return;
                     }
@@ -1064,6 +1073,15 @@ pub(crate) fn use_deck_editor(
                     entry.deck_card.quantity = quantity;
                 }
                 let card_id = entry.deck_card.scryfall_data_id;
+                // A removal still waiting for more taps never goes out.
+                if bursts.write().drop_removal(card_id, baseline) {
+                    removed_rows.write().remove(&card_id);
+                    undo_retry.write().remove(&card_id);
+                    entries.write().push(entry);
+                    toast.info(message, quick);
+                    return;
+                }
+                kept.write().remove(&card_id);
                 let request = HttpCreateDeckCard::new(
                     &entry.card.scryfall_data,
                     baseline,
@@ -1077,7 +1095,10 @@ pub(crate) fn use_deck_editor(
                 // A page that goes now must not remove it again.
                 out.write().remove(&card_id);
                 entries.write().push(entry);
-                spawn_write(async move {
+                spawn_write_in_order(card_id, async move {
+                    if kept.try_write().is_ok_and(|mut kept| kept.remove(&card_id)) {
+                        return;
+                    }
                     let reply = authed
                         .try_run("undo", |c, s| async move {
                             c.create_deck_card(deck_id, &request, &s).await
