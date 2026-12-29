@@ -19,7 +19,7 @@ type DeltaPoint = Point2D<f64, UnknownUnit>;
 const DOWN_FLICK_PX_PER_MS: f64 = 0.8;
 
 /// Tracks the state of an ongoing swipe gesture.
-#[derive(Debug, Clone)]
+#[derive(Debug, Default, Clone)]
 pub struct SwipeState {
     /// Starting position and timestamp of the swipe.
     pub start_point: Option<TimePoint>,
@@ -33,28 +33,11 @@ pub struct SwipeState {
     pub traversing_axis: Option<Axis>,
     /// Whether a swipe gesture is currently in progress.
     pub is_swiping: bool,
-    /// Duration for the return-to-origin animation in seconds.
-    pub return_animation_seconds: f64,
     /// The finger's delta from the start point at the moment the gesture
     /// ended, captured before [`Self::reset`] clears the tracked points. The
     /// exit animation seeds its first frame from this so a committed card
     /// flies out from where it was released instead of snapping to rest.
     pub release_delta: Option<DeltaPoint>,
-}
-
-impl Default for SwipeState {
-    fn default() -> Self {
-        Self {
-            start_point: None,
-            current_point: None,
-            previous_point: None,
-            latest_swipe: None,
-            traversing_axis: None,
-            is_swiping: false,
-            return_animation_seconds: 0.0,
-            release_delta: None,
-        }
-    }
 }
 
 impl SwipeState {
@@ -132,34 +115,9 @@ impl SwipeState {
         Some(distance / time)
     }
 
-    /// Calculates the return animation duration based on swipe distance.
-    ///
-    /// Longer swipes result in longer animation times for a smooth return.
-    pub fn calculate_return_animation_seconds(&mut self) {
-        let mut s = 0.0;
-
-        if let Some(d) = self.distance_from_start_point() {
-            if d > 0.0 {
-                s = 0.25;
-            }
-            if d > 25.0 {
-                s = 0.5;
-            }
-            if d > 50.0 {
-                s = 0.625;
-            }
-            if d > 100.0 {
-                s = 0.75;
-            }
-        }
-
-        self.return_animation_seconds = s;
-    }
-
     /// Ends the gesture with the finger lifted at `end`: decides the swipe against `config`,
     /// keeps where the finger let go for the exit's first frame, and clears the points.
     pub fn end_at(&mut self, end: TimePoint, config: &SwipeConfig) {
-        self.calculate_return_animation_seconds();
         // A lift reported where the last move was (Android's touchend) adds no segment, so the
         // last move's segment stays the one the speed is read from; otherwise a quick flick
         // would read as standing still.
@@ -417,83 +375,6 @@ mod tests {
         assert!(state.speed().unwrap().is_infinite());
     }
 
-    // ── calculate_return_animation_seconds ────────────────────────────────────
-
-    #[test]
-    fn test_animation_zero_when_no_points() {
-        let mut state = SwipeState::default();
-        state.calculate_return_animation_seconds();
-        assert_eq!(state.return_animation_seconds, 0.0);
-    }
-
-    #[test]
-    fn test_animation_0_25_at_1px() {
-        let mut state = SwipeState {
-            start_point: Some(tp(0.0, 0.0, 0)),
-            current_point: Some(tp(1.0, 0.0, 100)),
-            ..SwipeState::default()
-        };
-        state.calculate_return_animation_seconds();
-        assert_eq!(state.return_animation_seconds, 0.25);
-    }
-
-    #[test]
-    fn test_animation_boundary_exactly_25() {
-        // distance = 25.0, which is NOT > 25, so stays at 0.25
-        let mut state = SwipeState {
-            start_point: Some(tp(0.0, 0.0, 0)),
-            current_point: Some(tp(25.0, 0.0, 100)),
-            ..SwipeState::default()
-        };
-        state.calculate_return_animation_seconds();
-        assert_eq!(state.return_animation_seconds, 0.25);
-    }
-
-    #[test]
-    fn test_animation_0_5_at_26px() {
-        let mut state = SwipeState {
-            start_point: Some(tp(0.0, 0.0, 0)),
-            current_point: Some(tp(26.0, 0.0, 100)),
-            ..SwipeState::default()
-        };
-        state.calculate_return_animation_seconds();
-        assert_eq!(state.return_animation_seconds, 0.5);
-    }
-
-    #[test]
-    fn test_animation_0_625_at_51px() {
-        let mut state = SwipeState {
-            start_point: Some(tp(0.0, 0.0, 0)),
-            current_point: Some(tp(51.0, 0.0, 100)),
-            ..SwipeState::default()
-        };
-        state.calculate_return_animation_seconds();
-        assert_eq!(state.return_animation_seconds, 0.625);
-    }
-
-    #[test]
-    fn test_animation_boundary_exactly_100() {
-        // distance = 100.0, which is NOT > 100, so stays at 0.625
-        let mut state = SwipeState {
-            start_point: Some(tp(0.0, 0.0, 0)),
-            current_point: Some(tp(100.0, 0.0, 100)),
-            ..SwipeState::default()
-        };
-        state.calculate_return_animation_seconds();
-        assert_eq!(state.return_animation_seconds, 0.625);
-    }
-
-    #[test]
-    fn test_animation_0_75_at_101px() {
-        let mut state = SwipeState {
-            start_point: Some(tp(0.0, 0.0, 0)),
-            current_point: Some(tp(101.0, 0.0, 100)),
-            ..SwipeState::default()
-        };
-        state.calculate_return_animation_seconds();
-        assert_eq!(state.return_animation_seconds, 0.75);
-    }
-
     // ── set_traversing_axis ───────────────────────────────────────────────────
 
     #[test]
@@ -705,7 +586,6 @@ mod tests {
             latest_swipe: Some(Direction::Right),
             traversing_axis: Some(Axis::X),
             is_swiping: true,
-            return_animation_seconds: 0.5,
             release_delta: None,
         };
         state.reset();
@@ -714,6 +594,6 @@ mod tests {
         assert!(state.current_point.is_none());
         assert!(state.traversing_axis.is_none());
         assert!(!state.is_swiping);
-        // latest_swipe and return_animation_seconds are intentionally NOT cleared by reset
+        // latest_swipe is intentionally NOT cleared by reset
     }
 }

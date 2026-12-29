@@ -14,8 +14,6 @@ pub mod card_search;
 pub mod card_stats_source;
 /// App-wide cache of slow-changing filter catalogs (artists, sets, oracle tags…).
 pub mod catalog_cache;
-/// Generation counter that keeps a stale async reply from landing over a newer one.
-pub mod generation;
 /// One-time hint dialogs (per-account, tracked via `hints_shown`).
 pub mod hint_dialog;
 /// Home's Decks panel: the deck count and the All decks chip over the latest decks as tiles.
