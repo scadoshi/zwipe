@@ -6045,10 +6045,17 @@ html.keyboard-up .swipe-dock-pair {
     --home-week-gap: var(--space-2);
     --home-week-slot-h: 8rem;
     --home-week-line-h: 1.75rem;
-    /* The section stays as the chart takes its ghost's place. A container
-       that arrives with the chart has no height in WebKit's first layout,
-       which pulls a page at its end back up. */
-    container-type: inline-size;
+}
+
+/* What reads the section's width needs 31.5rem of it, so a narrower window
+   has no container here: WebKit can lay out a container's content with no
+   height for a moment as the page loads, which pulls a page at its end back
+   up. Where there is one it is the section, which stays as the chart takes
+   its ghost's place. */
+@media (min-width: 31.5rem) {
+    .home-week {
+        container-type: inline-size;
+    }
 }
 
 .home-week-added {
