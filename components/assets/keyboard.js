@@ -8,7 +8,8 @@
 // whenever no field has focus, so a rotation resets it. When the keyboard
 // goes down, the screen's content scrolls back to where it was when the
 // first field took focus, which brings back the header that slid up with
-// that scroll, so nothing stays shifted. A keyboard that goes down under a
+// that scroll, so nothing stays shifted. A reader who has scrolled the screen
+// since then keeps it where they put it. A keyboard that goes down under a
 // field that keeps focus (iOS's Done bar, Android's Back) counts as leaving
 // the field, so it is blurred and a form hears its blur. It guards itself so
 // a second load does nothing.
@@ -32,8 +33,11 @@
     };
     let resting = height();
     // The focused field's screen content and its scroll from before the
-    // keyboard, until no field has focus.
+    // keyboard, until no field has focus. `placed` once the reader scrolls it.
     let held = null;
+    // Whether a finger has moved since a field took focus or the script last
+    // scrolled a box: a scroll after that is the reader's, momentum included.
+    let dragged = false;
     // Whether the keyboard was up at the last update, and the width it came up at, so a
     // rotation is not read as the keyboard going down.
     let wasUp = false;
@@ -60,6 +64,7 @@
             roomy = box;
             box.style.paddingBottom = `${(parseFloat(getComputedStyle(box).paddingBottom) || 0) + short}px`;
         }
+        dragged = false;
         box.scrollTo({ top, behavior: "smooth" });
     };
 
@@ -86,6 +91,7 @@
         const sheet = field.closest(".bottom-sheet");
         const up = height() < resting - KEYBOARD_PX;
         if (up && (window.scrollX || window.scrollY)) window.scrollTo(0, 0);
+        if (!sheet && held && held.placed) return;
         const top = shownTop();
         const box = scrollerIn(field, sheet || document.documentElement);
         if (!box) {
@@ -132,27 +138,40 @@
         document.documentElement.classList.toggle("keyboard-up", up);
         if (up) reveal();
         if (!field && roomy) {
+            const box = roomy;
             roomy.style.paddingBottom = "";
             roomy = null;
+            // The header's script takes a scroll from past the box's new end for
+            // a bounce, so it hears once more where the box came to rest.
+            requestAnimationFrame(() => box.dispatchEvent(new Event("scroll")));
         }
         if (!field && held) {
-            const { area, top } = held;
+            const { area, top, placed } = held;
             held = null;
+            if (placed) return;
             if (area.isConnected && area.scrollTop !== top) area.scrollTo({ top });
         }
     };
 
     (viewport || window).addEventListener("resize", update);
     document.addEventListener("touchstart", () => { focusedAt = 0; }, { capture: true, passive: true });
+    document.addEventListener("touchmove", () => { dragged = true; }, { capture: true, passive: true });
+    document.addEventListener("scroll", (event) => {
+        if (dragged && held && event.target === held.area) held.placed = true;
+    }, { capture: true, passive: true });
     window.addEventListener("scroll", () => {
         if (window.scrollY && performance.now() - focusedAt < 2 * SETTLE_MS) update();
     }, { passive: true });
     document.addEventListener("focusin", () => {
         const field = focusedField();
         focusedAt = performance.now();
+        if (field) dragged = false;
+        if (field && held && held.placed) held = null;
         const area = field && !held ? field.closest(".screen-content") : null;
         if (area) held = { area, top: area.scrollTop, at: performance.now() };
-        update();
+        // A pressed row takes focus before its click, so leaving a field waits
+        // for `focusout`: a list that moved in between would lose the click.
+        if (field) update();
         // After the keyboard has come up and the page has settled.
         setTimeout(() => {
             update();
