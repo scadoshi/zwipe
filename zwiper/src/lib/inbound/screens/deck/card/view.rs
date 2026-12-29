@@ -114,7 +114,7 @@ impl Driver {
     /// Applies `action` to the model and performs what it returns.
     fn dispatch(self, action: Action) {
         // A star or an undo can add or take a featured card and move the cards under it, and a card
-        // taken off moves the cards after it, so the page settles around it. The watch has to note
+        // added or taken off moves the cards after it, so the page settles around it. The watch has to note
         // the cards before they move, and the webview runs scripts apart from the screen's updates,
         // so the change waits for it.
         if matches!(
@@ -123,6 +123,7 @@ impl Driver {
                 | Action::ChangeQuantity { .. }
                 | Action::MoveTo { .. }
                 | Action::Undo(_)
+                | Action::Created { .. }
         ) {
             spawn(async move {
                 components::settle::watched().await;

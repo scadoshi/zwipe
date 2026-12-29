@@ -184,6 +184,8 @@ pub(crate) fn QuickAdd(
             };
             let card_name = card.scryfall_data.name.clone();
             if mounted.get() {
+                // The add lands well after its press, so it starts the settle itself.
+                components::settle::watch();
                 entries.write().push(DeckEntry { card, deck_card });
                 on_added.call(());
             }
