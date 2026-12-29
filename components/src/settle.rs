@@ -356,6 +356,19 @@ const SETTLE_JS: &str = r"
       prev.set(key, { ...old, ay: old.ay - by, y: old.parent ? old.y : old.y - by, rect: { left, top: top - by, width, height } });
     }
   }, true);
+  // A row still opening or shutting pushes the ones below it a little every frame with no change
+  // to catch, so what was noted follows them, or the next slide would start where they were.
+  const folding = () => scopes().some((scope) => scope.getAnimations({ subtree: true }).some((a) => a.transitionProperty === 'grid-template-rows'));
+  let following = false;
+  const follow = () => {
+    following = !!prev && folding();
+    if (!following) return;
+    if (!queued) prev = snapshot(null);
+    requestAnimationFrame(follow);
+  };
+  document.addEventListener('transitionrun', (e) => {
+    if (e.propertyName === 'grid-template-rows' && !following) follow();
+  }, true);
   const watch = () => {
     hold();
     if (reduce()) return;
@@ -364,6 +377,7 @@ const SETTLE_JS: &str = r"
     // its frame: a row opened or shut since moved the rest without a check.
     if (queued) { const t = queued; queued = null; check(t); }
     prev = snapshot(null);
+    if (!following) follow();
     if (observer) return;
     observer = new MutationObserver(changed);
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'open'] });
@@ -520,6 +534,29 @@ mod tests {
             first.contains("if (queued) { const t = queued; queued = null; check(t); }")
                 && first.contains("prev = snapshot(null);"),
             "a change still waiting is settled, then every place is noted again: {watch}"
+        );
+    }
+
+    #[test]
+    fn what_was_noted_follows_the_rows_a_fold_pushes() {
+        let script = script();
+        let follow = script
+            .split_once("const follow = () => {")
+            .and_then(|(_, rest)| rest.split_once("\n  };"))
+            .map_or("", |(body, _)| body);
+        assert!(
+            follow.contains("following = !!prev && folding();"),
+            "only while a row opens or shuts, inside a watch: {follow}"
+        );
+        assert!(
+            follow.contains("if (!queued) prev = snapshot(null);"),
+            "a change still waiting for its frame keeps the places it is measured against: {follow}"
+        );
+        assert!(
+            script.contains("    if (!following) follow();\n    if (observer) return;")
+                && script
+                    .contains("e.propertyName === 'grid-template-rows' && !following) follow();"),
+            "from a watch over a moving fold, and from a fold that starts in a watch: {script}"
         );
     }
 
