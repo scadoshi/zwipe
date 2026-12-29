@@ -32,6 +32,7 @@ pub const UPCOMING: &[Release] = &[
             "Back to Activity or Playstyle finds the card you had open still open",
             "Quick add says when the deck already has the card you typed, and Enter no longer adds another with a similar name",
             "Every bar in a deck's charts is the same height, with the same space between them",
+            "On the web, a deck keeps a copy you added or took off right before a reload or closing the tab",
         ],
     },
     // The deck's charts, Playstyle and compact buttons.
