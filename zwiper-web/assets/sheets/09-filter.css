@@ -869,6 +869,8 @@ button.chip-xs:not(.selected, :disabled):active {
     flex-direction: column;
     padding: var(--space-2) var(--space-1);
     overflow: hidden;
+    /* The status bar's height, which match_pane.rs reads to stay under it. */
+    scroll-margin-top: env(safe-area-inset-top, 0px);
     background-color: var(--bg-raised);
     border-radius: var(--panel-radius);
     box-shadow: var(--shadow-md);

@@ -27,7 +27,7 @@ pub const UPCOMING: &[Release] = &[
         entries: &[
             "Card types show their Magic icon beside the name in deck groups, the filter and card details",
             "In the app, the filter, card search, sign-in and other text boxes keep every letter however fast you type",
-            "On a phone, a deck form's card matches stay clear of the box you're typing in",
+            "On a phone, a deck form's card matches stay inside the screen and clear of the box you're typing in",
         ],
     },
     // The deck's charts, Playstyle and compact buttons.
