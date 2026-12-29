@@ -13,6 +13,7 @@
 //! list left with swipes made asks for the deck's cuts as any visit does, and has its swipes back
 //! for Undo when the answer is the same run.
 
+pub mod feedback;
 #[cfg(test)]
 mod tests;
 
@@ -22,8 +23,8 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::http::contracts::tune::{
-    HttpTuneCut, HttpTuneCuts, HttpTuneRun, HttpTuneStatus, TuneAction, TuneFailure, TuneRunState,
-    TuneStage,
+    HttpTuneCut, HttpTuneCuts, HttpTuneRating, HttpTuneRun, HttpTuneStatus, TuneAction,
+    TuneFailure, TuneRunState, TuneStage,
 };
 
 use crate::deck::drawer::{self, DeckDrawer, Verb};
@@ -32,6 +33,7 @@ use crate::generation::{Generation, Ticket};
 use crate::hint::{Block, HintContent, Role, Span};
 use crate::screens::remove_cards;
 use crate::screens::remove_cards::parked::ParkedRemove;
+use crate::screens::tune_cuts::feedback::Sent;
 use crate::stack::{NO_CARDS_LEFT, RemoveAction};
 
 /// The screen's title.
@@ -573,6 +575,8 @@ pub enum Action {
     Undo,
     /// The full reason was opened for the card on top.
     More,
+    /// The player rated the cut of the card on top.
+    Rate(Sent),
     /// Asks for a run again after one failed, or fetches the deck again after its load failed.
     /// Either way the deck is fetched first and the run asked for once it is in.
     Retry,
@@ -613,6 +617,13 @@ pub enum Effect {
         /// What the player did.
         action: TuneAction,
     },
+    /// Tells the server what the player thought of a cut. A failure is ignored.
+    Rate {
+        /// The run the cut belongs to.
+        run_id: Uuid,
+        /// The rating, which names the cut's card.
+        rating: HttpTuneRating,
+    },
     /// Fetches the card `card_id` for the end screen's list and answers with
     /// [`Action::Fetched`]. A failure is ignored: the row stays a ghost.
     FetchCard {
@@ -630,7 +641,7 @@ impl Effect {
     pub fn outlives_screen(&self) -> bool {
         match self {
             Self::Pile(effect) => effect.outlives_screen(),
-            Self::Record { .. } => true,
+            Self::Record { .. } | Self::Rate { .. } => true,
             Self::AskCuts { .. } | Self::ReadRun { .. } | Self::FetchCard { .. } => false,
         }
     }
@@ -729,6 +740,9 @@ pub struct State {
     /// The cuts made before a leave whose card the deck still held when it was read on the way
     /// back, the delete not having landed yet. Each stays cut: out of the pile and counted.
     standing: Vec<Uuid>,
+    /// The cuts rated on this visit, by card. A reading taken before a rating landed doesn't
+    /// know of it, so these stay rated whatever the newest reading says.
+    rated: Vec<Uuid>,
     /// The progress of a run that was read while it worked; `None` for a saved answer.
     progress: Option<Progress>,
     /// Why the run failed, when the server said.
@@ -795,6 +809,7 @@ impl State {
                 let card = self.current_cut().map(|cut| cut.scryfall_data_id);
                 self.record(card, TuneAction::More).into_iter().collect()
             }
+            Action::Rate(sent) => self.rate(sent).into_iter().collect(),
             Action::Retry => self.retry(),
             Action::Fetched(card) => {
                 self.keep_card(&card, 1);
@@ -1153,6 +1168,7 @@ impl State {
         };
         // A new run is a new list: the cuts decided so far stay decided in the deck.
         self.cuts.clear();
+        self.rated.clear();
         self.shown.clear();
         self.base = 0;
         self.returning = None;
@@ -1182,6 +1198,24 @@ impl State {
         })
     }
 
+    /// Marks the cut on top rated and asks for the rating to be sent.
+    fn rate(&mut self, sent: Sent) -> Option<Effect> {
+        let run_id = self.run_id?;
+        let card_id = self.current_cut()?.scryfall_data_id;
+        if !self.rated.contains(&card_id) {
+            self.rated.push(card_id);
+        }
+        Some(Effect::Rate {
+            run_id,
+            rating: HttpTuneRating {
+                scryfall_data_id: card_id,
+                verdict: sent.verdict,
+                reason: sent.reason,
+                note: sent.note,
+            },
+        })
+    }
+
     /// The cut waiting to be decided, once its card is on top of the pile.
     fn current_cut(&self) -> Option<&HttpTuneCut> {
         let id = *self.shown.get(self.decided())?;
@@ -1202,7 +1236,11 @@ impl State {
             return View::Stopped(why);
         }
         if let Some(cut) = self.current_cut() {
-            return View::Card(Box::new(cut.clone()));
+            let rated = cut.rated || self.rated.contains(&cut.scryfall_data_id);
+            return View::Card(Box::new(HttpTuneCut {
+                rated,
+                ..cut.clone()
+            }));
         }
         let deck_in = self.pile.status() != remove_cards::Status::Loading;
         match self.run {
@@ -1508,6 +1546,7 @@ fn is_remove_chrome(effect: &Effect) -> bool {
         | Effect::AskCuts { .. }
         | Effect::ReadRun { .. }
         | Effect::FetchCard { .. }
-        | Effect::Record { .. } => false,
+        | Effect::Record { .. }
+        | Effect::Rate { .. } => false,
     }
 }

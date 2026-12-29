@@ -1,13 +1,16 @@
 //! Tune's popup rows and the end of Cuts: a row is a button with its kind's icon before its
 //! label, only for the kinds with a screen, and the end lists the cards cut as the deck page's
-//! own rows.
+//! own rows. The reason modal asks what the player thought of the cut.
 
 #![expect(
     clippy::unwrap_used,
     reason = "test helpers: a failed parse fails the test"
 )]
 
-use components::tune::{CIRCLE_BACK, CutsEnd, SCISSORS, TunePopup, WARNING, kind_icon};
+use components::tune::{
+    CIRCLE_BACK, CutsEnd, ReasonModal, SCISSORS, THUMBS_DOWN, THUMBS_UP, TunePopup, WARNING,
+    kind_icon,
+};
 use components::{DeckRow, DialogHostView, icons, use_dialog_host, use_overlay_back_stack};
 use dioxus::dioxus_core::NoOpMutations;
 use dioxus::prelude::*;
@@ -17,7 +20,7 @@ use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCur
 use zwipe_core::domain::deck::Board;
 use zwipe_core::http::contracts::tune::HttpTuneStatus;
 use zwipe_ui::deck_cards::keys::{RowInfo, RowKind};
-use zwipe_ui::screens::tune_cuts::{CutRow, Kind};
+use zwipe_ui::screens::tune_cuts::{CutRow, Kind, feedback};
 
 /// A real card as the API serves it, shared with zwipe-ui's tests.
 const CARD_JSON: &str = include_str!("../../zwipe-ui/src/test_support/card.json");
@@ -328,4 +331,149 @@ fn want_more_reads_as_noted_once_the_server_has_it() {
     let button = button.split("</button>").next().unwrap_or_default();
     assert!(button.contains("disabled"), "{button}");
     assert!(button.ends_with(">Noted. Thanks"), "{button}");
+}
+
+/// The reason modal, open on a cut that is `rated` or not, with one chart's worth of children.
+fn modal(rated: bool) -> String {
+    #[component]
+    fn Page(rated: bool) -> Element {
+        let stack = use_overlay_back_stack();
+        use_context_provider(|| stack);
+        let open = use_signal(|| true);
+        rsx! {
+            ReasonModal {
+                open,
+                id: "boots",
+                title: "Swiftfoot Boots",
+                reason: "Boots only guards one creature at a time.",
+                rated,
+                on_keep: move |()| {},
+                on_cut: move |()| {},
+                on_rate: move |_| {},
+                div { class: "a-chart" }
+            }
+        }
+    }
+    let mut dom = VirtualDom::new_with_props(Page, PageProps { rated });
+    dom.rebuild_in_place();
+    for _ in 0..4 {
+        dom.process_events();
+        dom.render_immediate(&mut NoOpMutations);
+    }
+    dioxus_ssr::render(&dom)
+}
+
+/// `html` from the first `from` up to the next `to`.
+fn between<'html>(html: &'html str, from: &str, to: &str) -> &'html str {
+    let (_, rest) = html.split_once(from).unwrap();
+    rest.split_once(to).map_or(rest, |(part, _)| part)
+}
+
+#[test]
+fn the_reason_modal_asks_about_the_cut_under_its_charts_and_over_keep_and_cut() {
+    let html = modal(false);
+    let order = [
+        "Boots only guards one creature",
+        "a-chart",
+        feedback::QUESTION,
+        THUMBS_UP,
+        THUMBS_DOWN,
+        "reason-why",
+        "reason-send",
+        "reason-modal-actions",
+    ];
+    let places: Vec<usize> = order.iter().map(|part| html.find(part).unwrap()).collect();
+    assert!(places.is_sorted(), "{places:?}: {html}");
+
+    let rate = between(&html, r#"class="reason-rate""#, "reason-thanks");
+    for label in [feedback::GOOD, feedback::BAD] {
+        assert!(rate.contains(&format!(r#"aria-label="{label}""#)), "{rate}");
+    }
+    assert_eq!(
+        rate.matches(r#"class="chip reason-thumb""#).count(),
+        2,
+        "{rate}"
+    );
+    assert!(rate.contains(r#"aria-pressed="false""#), "{rate}");
+    assert!(!rate.contains("disabled"), "both thumbs are live: {rate}");
+    assert!(!rate.contains("inert"), "{rate}");
+    assert_eq!(
+        html.matches("inert").count(),
+        1,
+        "only the questions: {html}"
+    );
+    assert!(
+        html.contains(r#"class="reason-thanks reason-gone""#),
+        "no thanks before a rating: {html}"
+    );
+}
+
+#[test]
+fn the_questions_wait_folded_away_with_send_off_and_a_labeled_note_of_280_characters() {
+    let html = modal(false);
+    assert_eq!(
+        html.matches("reason-fold reason-fold-shut").count(),
+        1,
+        "only the questions are folded away: {html}"
+    );
+    let form = between(
+        &html,
+        "reason-fold reason-fold-shut",
+        "reason-modal-actions",
+    );
+    assert!(between(form, "", ">").contains("inert"), "{form}");
+    for why in [
+        "Wrong about the card",
+        "Good in this deck",
+        "Reason unclear",
+    ] {
+        assert!(form.contains(why), "{why}: {form}");
+    }
+    assert_eq!(form.matches(r#"class="chip""#).count(), 3, "{form}");
+    assert!(!form.contains("chip selected"), "no reason picked: {form}");
+    assert!(
+        form.contains(r#"<label class="label" for="reason-note">Note</label>"#),
+        "{form}"
+    );
+    let note = between(form, "<textarea", ">");
+    assert!(note.contains(r#"maxlength="280""#), "{note}");
+    assert!(!note.contains("placeholder"), "{note}");
+    assert!(form.contains(">0/280<"), "{form}");
+    let send = between(form, r#"class="btn reason-send""#, "</button>");
+    assert!(
+        send.contains("disabled") && send.ends_with(">Send"),
+        "{send}"
+    );
+}
+
+#[test]
+fn a_cut_rated_before_opens_on_thanks_beside_its_thumbs() {
+    let html = modal(true);
+    let rate = between(&html, r#"class="reason-rate""#, "reason-thanks");
+    assert!(rate.contains(">Thanks<"), "{rate}");
+    assert!(!html.contains(feedback::QUESTION), "{html}");
+    assert_eq!(
+        rate.matches(r#"class="chip reason-thumb""#).count(),
+        2,
+        "{rate}"
+    );
+}
+
+#[test]
+fn everything_pressable_in_the_reason_modal_is_one_of_the_kits_raised_buttons() {
+    let html = modal(false);
+    let raised = ["chip", "btn", "sheet-close", "alert-dialog-cancel"];
+    let mut buttons = 0;
+    for button in html.split("<button").skip(1) {
+        let class = between(button, r#"class=""#, r#"""#);
+        assert!(
+            class.split(' ').any(|name| raised.contains(&name)),
+            "a button that is none of {raised:?}: {class}"
+        );
+        buttons += 1;
+    }
+    assert_eq!(
+        buttons, 9,
+        "close, two thumbs, three reasons, Send, Keep and Cut"
+    );
 }

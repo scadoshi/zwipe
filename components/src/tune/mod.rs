@@ -16,5 +16,7 @@ pub use self::popup::{
     CIRCLE_BACK, SCISSORS, TUNE_ACTION, TuneButton, TunePopup, WARNING, WRENCH, kind_icon,
 };
 pub use self::progress_rule::{ProgressRule, RUN_STEPS};
-pub use self::reason::{REASON_ACTION, ReasonBubble, ReasonGhost, ReasonModal};
+pub use self::reason::{
+    REASON_ACTION, ReasonBubble, ReasonGhost, ReasonModal, THUMBS_DOWN, THUMBS_UP,
+};
 pub use self::reason_charts::ReasonCharts;

@@ -26,8 +26,8 @@ use crate::domain::tune::brief::{Brief, Read};
 use crate::domain::tune::checks::{self, Candidate, Screen};
 use crate::domain::tune::models::{
     Audience, CALL_LIMIT, CheckedAnswer, CutsOutcome, Failure, Feature, KeyedRun, Limits,
-    MIN_CARDS_FOR_CUTS, Progress, RUN_LIMIT, Reservation, RunKey, RunReport, RunState, RunToday,
-    Settings, Stage, TokenUsage, TuneError, TuneStatus,
+    MIN_CARDS_FOR_CUTS, Progress, RUN_LIMIT, Rating, Reservation, RunKey, RunReport, RunState,
+    RunToday, Settings, Stage, TokenUsage, TuneError, TuneStatus,
 };
 use crate::domain::tune::ports::{
     Advice, AdvisorError, AdvisorRequest, CallEvent, Checking, DeckAdvisor, Effort, Efforts,
@@ -228,6 +228,7 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
                 return Ok(CutsOutcome::Cuts {
                     run_id: id,
                     cuts: answer.cuts,
+                    rated: self.repo.fetch_rated(id).await?,
                     runs_left: self.runs_left(user_id, limits).await?,
                 });
             }
@@ -248,6 +249,7 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
                 RunState::Done => CutsOutcome::Cuts {
                     run_id: run.id,
                     cuts: run.cuts,
+                    rated: self.repo.fetch_rated(run.id).await?,
                     runs_left,
                 },
                 RunState::Running | RunState::Failed => CutsOutcome::Running {
@@ -354,7 +356,12 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
             Some(limits) => self.runs_left(user_id, limits).await?,
             None => 0,
         };
-        Ok(RunReport { run, runs_left })
+        let rated = self.repo.fetch_rated(run_id).await?;
+        Ok(RunReport {
+            run,
+            rated,
+            runs_left,
+        })
     }
 
     /// Fresh runs `user_id` has left today under `limits`.
@@ -385,6 +392,31 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
             .record_event(user_id, run_id, scryfall_data_id, action)
             .await?
         {
+            Ok(())
+        } else {
+            Err(TuneError::UnknownCut)
+        }
+    }
+
+    /// Stores what `user_id` thought of one cut of run `run_id`, in place of any rating they
+    /// gave that cut before. The rating is kept for people to read: nothing here reaches a
+    /// model, and the note is in no log line.
+    ///
+    /// # Errors
+    ///
+    /// [`TuneError::UnknownCut`] when the run isn't the caller's or hasn't shown a cut of that
+    /// card, or Tune isn't open to the account, and [`TuneError::Database`] on a database
+    /// failure.
+    pub async fn rate(
+        &self,
+        user_id: Uuid,
+        run_id: Uuid,
+        rating: &Rating,
+    ) -> Result<(), TuneError> {
+        if self.limits_of(user_id).await?.is_none() {
+            return Err(TuneError::UnknownCut);
+        }
+        if self.repo.record_rating(user_id, run_id, rating).await? {
             Ok(())
         } else {
             Err(TuneError::UnknownCut)

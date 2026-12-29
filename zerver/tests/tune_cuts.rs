@@ -2,8 +2,8 @@
 //! that answers at once and is read while it works, what the code and each cut's check drop,
 //! the saved answer, the daily and monthly limits, ownership, the feature turned off, who it is
 //! open to and the runs a grant carries, runs that fail or are lost, the events a player sends
-//! back, a run with no check of each cut, a proposal asked again or refused, and a deck read
-//! from a shortlist.
+//! back and the ratings they give, a run with no check of each cut, a proposal asked again or
+//! refused, and a deck read from a shortlist.
 //!
 //! Requires `DATABASE_URL`: `set -a; source zerver/.env; set +a`.
 
@@ -35,7 +35,8 @@ use zwipe::outbound::scripted_advisor::{Scripted, ScriptedAdvisor, checked_card,
 use zwipe::outbound::sqlx::postgres::Postgres;
 use zwipe_core::http::paths::{
     TUNE_STATUS_ROUTE, TUNE_WANT_MORE_ROUTE, create_deck_card_route, delete_deck_card_route,
-    tune_cuts_route, tune_run_events_route, tune_run_route, update_deck_card_route,
+    tune_cuts_route, tune_run_events_route, tune_run_ratings_route, tune_run_route,
+    update_deck_card_route,
 };
 
 const COMMANDER: &str = "Isshin, Two Heavens as One";
@@ -2272,4 +2273,224 @@ async fn a_run_stores_which_read_it_took(pool: PgPool) {
     let (_, run) = tune.finished(&token, deck_id).await;
     assert_eq!(run["state"], "failed", "{run}");
     assert_eq!(stored_read(&tune).await.as_deref(), Some("shortlist"));
+}
+
+/// A note as a player might write it.
+const NOTE: &str = "Charge is how this deck closes a game";
+
+/// The stored ratings, oldest rated first: card, verdict, reason, note.
+async fn ratings(tune: &Tune) -> Vec<(Uuid, String, Option<String>, Option<String>)> {
+    sqlx::query_as(
+        "SELECT scryfall_data_id, verdict, reason, note FROM tune_ratings ORDER BY rated_at",
+    )
+    .fetch_all(&tune.pool)
+    .await
+    .unwrap()
+}
+
+#[sqlx::test]
+async fn a_rating_is_stored_for_the_cut_and_a_new_one_replaces_it(pool: PgPool) {
+    let tune = Tune::new(pool, default_limits()).await;
+    let (token, _) = tune.tuner("tuner").await;
+    let (deck_id, run_id, _) = saved_cuts_of_charge_and_stone(&tune, &token).await;
+    let route = tune_run_ratings_route(run_id.parse().unwrap());
+    let charge_id = tune.id(CHARGE);
+
+    let up = json!({"scryfall_data_id": charge_id, "verdict": "up"});
+    let (status, body) = tune.app.post(&route, up, Some(&token)).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+    assert_eq!(
+        ratings(&tune).await,
+        [(charge_id, "up".to_owned(), None, None)]
+    );
+
+    for reason in ["wrong_about_card", "good_in_deck", "reason_unclear"] {
+        let down = json!({
+            "scryfall_data_id": charge_id,
+            "verdict": "down",
+            "reason": reason,
+            "note": NOTE,
+        });
+        let (status, body) = tune.app.post(&route, down, Some(&token)).await;
+        assert_eq!(status, StatusCode::NO_CONTENT, "{reason}: {body}");
+        assert_eq!(
+            ratings(&tune).await,
+            [(
+                charge_id,
+                "down".to_owned(),
+                Some(reason.to_owned()),
+                Some(NOTE.to_owned())
+            )],
+            "one rating a cut, the newest"
+        );
+    }
+
+    let rated = |cuts: &Value| -> Vec<(String, bool)> {
+        let cuts = cuts.as_array().unwrap().iter();
+        cuts.map(|cut| {
+            (
+                cut["scryfall_data_id"].as_str().unwrap().to_owned(),
+                cut.get("rated").is_some_and(|rated| rated == true),
+            )
+        })
+        .collect()
+    };
+    let marked = [
+        (charge_id.to_string(), true),
+        (tune.id(STONE).to_string(), false),
+    ];
+    let run = tune.run(&token, &run_id).await;
+    assert_eq!(
+        rated(&run["cuts"]),
+        marked,
+        "the run says which cut is rated"
+    );
+    assert!(
+        run["cuts"][1].get("rated").is_none(),
+        "an unrated cut says nothing: {run}"
+    );
+    let (_, saved) = tune.cuts(&token, deck_id).await;
+    assert_eq!(rated(&saved["cuts"]), marked, "so does the saved answer");
+}
+
+#[sqlx::test]
+async fn a_rating_is_refused_from_anyone_but_the_runs_owner_and_for_a_card_it_did_not_cut(
+    pool: PgPool,
+) {
+    let tune = Tune::new(pool, default_limits()).await;
+    let (token, _) = tune.tuner("tuner").await;
+    let (stranger, _) = tune.tuner("stranger").await;
+    let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE, STONE]).await;
+    tune.script(&[charge()], &[CHARGE]);
+    let (run_id, _) = tune.finished(&token, deck_id).await;
+    let route = tune_run_ratings_route(run_id.parse().unwrap());
+    let rating =
+        |name: &str, verdict: &str| json!({"scryfall_data_id": tune.id(name), "verdict": verdict});
+
+    let refused = [
+        (
+            route.clone(),
+            rating(CHARGE, "up"),
+            Some(stranger.as_str()),
+            StatusCode::NOT_FOUND,
+        ),
+        (
+            route.clone(),
+            rating(STONE, "up"),
+            Some(token.as_str()),
+            StatusCode::NOT_FOUND,
+        ),
+        (
+            route.clone(),
+            rating(CHARGE, "sideways"),
+            Some(token.as_str()),
+            StatusCode::UNPROCESSABLE_ENTITY,
+        ),
+        (
+            route.clone(),
+            json!({"scryfall_data_id": tune.id(CHARGE), "verdict": "down", "reason": "bored"}),
+            Some(token.as_str()),
+            StatusCode::UNPROCESSABLE_ENTITY,
+        ),
+        (
+            route.clone(),
+            rating(CHARGE, "up"),
+            None,
+            StatusCode::UNAUTHORIZED,
+        ),
+        (
+            tune_run_ratings_route(Uuid::new_v4()),
+            rating(CHARGE, "up"),
+            Some(token.as_str()),
+            StatusCode::NOT_FOUND,
+        ),
+    ];
+    for (path, body, who, expected) in refused {
+        let (status, reply) = tune.app.post(&path, body.clone(), who).await;
+        assert_eq!(status, expected, "{body}: {reply}");
+    }
+    assert!(
+        ratings(&tune).await.is_empty(),
+        "a refused rating stores nothing"
+    );
+}
+
+#[sqlx::test]
+async fn a_note_is_cleaned_before_it_is_counted_and_one_too_long_is_refused_whole(pool: PgPool) {
+    let tune = Tune::new(pool, default_limits()).await;
+    let (token, _) = tune.tuner("tuner").await;
+    let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE, STONE]).await;
+    tune.script(&[charge()], &[CHARGE]);
+    let (run_id, _) = tune.finished(&token, deck_id).await;
+    let route = tune_run_ratings_route(run_id.parse().unwrap());
+    let charge_id = tune.id(CHARGE);
+    let noted = |note: &str| {
+        json!({
+            "scryfall_data_id": charge_id,
+            "verdict": "down",
+            "reason": "good_in_deck",
+            "note": note,
+        })
+    };
+    let stored = async || ratings(&tune).await.pop().and_then(|rating| rating.3);
+
+    let long = "x".repeat(281);
+    let (status, reply) = tune.app.post(&route, noted(&long), Some(&token)).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{reply}");
+    assert!(
+        ratings(&tune).await.is_empty(),
+        "nothing of a long note is kept"
+    );
+
+    let full = "\u{e9}".repeat(280);
+    let padded = format!("  \u{7}{full}\u{0}\n ");
+    let (status, reply) = tune.app.post(&route, noted(&padded), Some(&token)).await;
+    assert_eq!(
+        status,
+        StatusCode::NO_CONTENT,
+        "280 characters once cleaned: {reply}"
+    );
+    assert_eq!(stored().await.as_deref(), Some(full.as_str()));
+
+    let messy = "<b>Boots</b>\u{1b}[31m is\nhow\tNamor \u{0}survives\u{7f}";
+    let (status, reply) = tune.app.post(&route, noted(messy), Some(&token)).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{reply}");
+    assert_eq!(
+        stored().await.as_deref(),
+        Some("<b>Boots</b>[31m is how Namor survives"),
+        "markup is kept as the plain text it is, control characters go"
+    );
+
+    let (status, reply) = tune.app.post(&route, noted(" \n\t "), Some(&token)).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{reply}");
+    assert_eq!(stored().await, None, "a note of nothing is no note");
+}
+
+#[sqlx::test]
+async fn a_note_reaches_no_model(pool: PgPool) {
+    let tune = Tune::new(pool, default_limits()).await;
+    let (token, _) = tune.tuner("tuner").await;
+    let (deck_id, run_id, _) = saved_cuts_of_charge_and_stone(&tune, &token).await;
+    let route = tune_run_ratings_route(run_id.parse().unwrap());
+    let down = json!({
+        "scryfall_data_id": tune.id(CHARGE),
+        "verdict": "down",
+        "reason": "good_in_deck",
+        "note": NOTE,
+    });
+    let (status, body) = tune.app.post(&route, down, Some(&token)).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+
+    let before = tune.advisor.requests().len();
+    tune.add(&token, deck_id, STUDY).await;
+    tune.script(&[charge(), stone()], &[CHARGE, STONE]);
+    let (next_run, _) = tune.finished(&token, deck_id).await;
+    assert_ne!(next_run, run_id, "the changed deck got a new run");
+    let asked = tune.advisor.requests();
+    assert!(asked.len() > before, "the new run asked the model");
+    for request in asked {
+        let sent = format!("{request:?}");
+        assert!(!sent.contains(NOTE), "the note went to a model: {sent}");
+        assert!(!sent.contains("good_in_deck"), "the reason went to a model");
+    }
 }

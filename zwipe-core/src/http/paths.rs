@@ -288,6 +288,12 @@ pub fn tune_run_events_route(run_id: Uuid) -> String {
     format!("{TUNE_RUNS_ROUTE}/{run_id}/events")
 }
 
+/// What the player thought of a cut of Tune run `run_id`.
+#[must_use]
+pub fn tune_run_ratings_route(run_id: Uuid) -> String {
+    format!("{TUNE_RUNS_ROUTE}/{run_id}/ratings")
+}
+
 #[must_use]
 pub fn search_deck_cards_route(deck_id: Uuid) -> String {
     format!("{DECK_ROUTE}/{deck_id}/card/search")

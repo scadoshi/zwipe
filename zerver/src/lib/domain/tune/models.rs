@@ -5,7 +5,9 @@ use std::time::Duration;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
-use zwipe_core::http::contracts::tune::TuneChart;
+use zwipe_core::http::contracts::tune::{
+    HttpTuneRating, NOTE_MAX_CHARS, TuneChart, TuneRatingReason, TuneVerdict,
+};
 
 use crate::domain::deck::models::deck::get_deck::GetDeckError;
 use crate::domain::tune::ports::{AdvisorError, Checking, Efforts};
@@ -361,6 +363,8 @@ pub struct RunView {
 pub struct RunReport {
     /// The run.
     pub run: RunView,
+    /// The cards of the run's cuts the account has rated.
+    pub rated: Vec<Uuid>,
     /// Fresh runs the account has left today.
     pub runs_left: u32,
 }
@@ -395,6 +399,8 @@ pub enum CutsOutcome {
         run_id: Uuid,
         /// The cuts, weakest card first. Empty when nothing is worth cutting.
         cuts: Vec<CheckedCut>,
+        /// The cards of those cuts the account has rated.
+        rated: Vec<Uuid>,
         /// Fresh runs the account has left today.
         runs_left: u32,
     },
@@ -442,4 +448,93 @@ pub enum TuneError {
     /// Tune isn't open to the account.
     #[error("tune isn't open to the account")]
     Closed,
+    /// A rating's note is too long.
+    #[error(transparent)]
+    Note(#[from] NoteTooLongError),
+}
+
+/// A rating's note ran past [`NOTE_MAX_CHARS`] characters once cleaned.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error("a note holds at most {NOTE_MAX_CHARS} characters, and this one has {chars}")]
+pub struct NoteTooLongError {
+    /// How many characters the cleaned note has.
+    pub chars: usize,
+}
+
+/// A player's own words about a cut: plain text with no control characters, trimmed, not empty
+/// and [`NOTE_MAX_CHARS`] characters at most. It is stored for people to read and goes into no
+/// prompt.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Note(String);
+
+impl Note {
+    /// The note in `raw`, or `None` when nothing is left of it. A line break or a tab becomes a
+    /// space, so the words on either side stay apart; every other control character is taken
+    /// out; then the ends are trimmed.
+    ///
+    /// # Errors
+    ///
+    /// [`NoteTooLongError`] when what is left runs past [`NOTE_MAX_CHARS`] characters. A long
+    /// note is refused whole, never shortened.
+    pub fn try_new(raw: &str) -> Result<Option<Self>, NoteTooLongError> {
+        let cleaned: String = raw
+            .chars()
+            .map(|c| {
+                if matches!(c, '\n' | '\r' | '\t') {
+                    ' '
+                } else {
+                    c
+                }
+            })
+            .filter(|c| !c.is_control())
+            .collect();
+        let text = cleaned.trim();
+        let chars = text.chars().count();
+        if chars > NOTE_MAX_CHARS {
+            return Err(NoteTooLongError { chars });
+        }
+        Ok((!text.is_empty()).then(|| Self(text.to_owned())))
+    }
+
+    /// The note's text.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Debug for Note {
+    /// A note's words stay out of logs: only its length is shown.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Note({} chars)", self.0.chars().count())
+    }
+}
+
+/// What a player thought of one cut.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Rating {
+    /// The cut's card.
+    pub scryfall_data_id: Uuid,
+    /// Good or bad.
+    pub verdict: TuneVerdict,
+    /// Why, when the player said.
+    pub reason: Option<TuneRatingReason>,
+    /// The player's own words, when there are any.
+    pub note: Option<Note>,
+}
+
+impl TryFrom<HttpTuneRating> for Rating {
+    type Error = NoteTooLongError;
+
+    fn try_from(value: HttpTuneRating) -> Result<Self, Self::Error> {
+        Ok(Self {
+            scryfall_data_id: value.scryfall_data_id,
+            verdict: value.verdict,
+            reason: value.reason,
+            note: match value.note.as_deref() {
+                Some(raw) => Note::try_new(raw)?,
+                None => None,
+            },
+        })
+    }
 }

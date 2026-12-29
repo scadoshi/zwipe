@@ -4,7 +4,9 @@ use std::borrow::Cow;
 
 use uuid::Uuid;
 
-use crate::http::contracts::tune::{HttpTuneCuts, HttpTuneEvent, HttpTuneRun, HttpTuneStatus};
+use crate::http::contracts::tune::{
+    HttpTuneCuts, HttpTuneEvent, HttpTuneRating, HttpTuneRun, HttpTuneStatus,
+};
 use crate::http::endpoint::{Endpoint, Method};
 use crate::http::paths;
 use crate::http::paths::{TUNE_STATUS_ROUTE, TUNE_WANT_MORE_ROUTE};
@@ -55,6 +57,22 @@ impl Endpoint for RecordTuneEvent {
     type Response = ();
     fn path(&self) -> Cow<'static, str> {
         Cow::Owned(paths::tune_run_events_route(self.0))
+    }
+    fn body(&self) -> Option<&Self::Request> {
+        Some(&self.1)
+    }
+}
+
+/// Records what the player thought of one cut of the run, in place of any rating they gave it
+/// before.
+#[derive(Debug)]
+pub struct RateTuneCut(pub Uuid, pub HttpTuneRating);
+impl Endpoint for RateTuneCut {
+    const METHOD: Method = Method::Post;
+    type Request = HttpTuneRating;
+    type Response = ();
+    fn path(&self) -> Cow<'static, str> {
+        Cow::Owned(paths::tune_run_ratings_route(self.0))
     }
     fn body(&self) -> Option<&Self::Request> {
         Some(&self.1)

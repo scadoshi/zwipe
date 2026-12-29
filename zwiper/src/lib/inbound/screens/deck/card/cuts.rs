@@ -25,7 +25,7 @@ use uuid::Uuid;
 use zwipe_client::ClientError;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
-use zwipe_core::http::contracts::tune::TuneAction;
+use zwipe_core::http::contracts::tune::{HttpTuneRating, TuneAction};
 use zwipe_ui::deck::targets;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::printing_sheet::PrintingsMode;
@@ -91,6 +91,7 @@ impl Driver {
                 card_id,
                 action,
             } => self.record(run_id, card_id, action),
+            Effect::Rate { run_id, rating } => self.rate(run_id, rating),
             Effect::FetchCard { card_id } => self.fetch_card(card_id),
             Effect::Pile(effect) => {
                 let answer = move |action| self.dispatch(Action::Pile(Box::new(action)));
@@ -166,6 +167,19 @@ impl Driver {
             let _unsent = authed
                 .try_run_quiet("tune_event", |c, s| async move {
                     c.record_tune_event(run_id, card_id, action, &s).await
+                })
+                .await;
+        });
+    }
+
+    /// Tells the server what the player thought of a cut, even once the screen has gone. A
+    /// failure changes nothing here.
+    fn rate(self, run_id: Uuid, rating: HttpTuneRating) {
+        let authed = self.pile.authed;
+        self.root.write(None, async move {
+            let _unsent = authed
+                .try_run_quiet("tune_rating", |c, s| async move {
+                    c.rate_tune_cut(run_id, rating, &s).await
                 })
                 .await;
         });
@@ -455,10 +469,13 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
                 if let Some(cut) = cut {
                     ReasonModal {
                         open: reason_open,
+                        id: "{card.scryfall_data.id}",
                         title: card.scryfall_data.name,
                         reason: cut.reason,
+                        rated: cut.rated,
                         on_keep: move |()| control.press(Swipe::Left),
                         on_cut: move |()| control.press(Swipe::Right),
+                        on_rate: move |sent| driver.dispatch(Action::Rate(sent)),
                         if let Some((metrics, bars)) = charts {
                             ReasonCharts { charts: cut.charts, metrics, targets: bars }
                         }

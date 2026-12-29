@@ -561,7 +561,8 @@ pub fn private_routes(jwt_secret: JwtSecret, limits: &RateLimits) -> Router<AppS
                                     .error_handler(unauthorized_on_missing_key),
                             ),
                         )
-                        .route("/runs/{run_id}/events", post(tune::create_tune_event)),
+                        .route("/runs/{run_id}/events", post(tune::create_tune_event))
+                        .route("/runs/{run_id}/ratings", post(tune::create_tune_rating)),
                 )
                 .nest(
                     "/metrics",

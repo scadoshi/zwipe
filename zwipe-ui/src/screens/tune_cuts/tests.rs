@@ -1,6 +1,6 @@
 use chrono::Utc;
 use zwipe_core::domain::deck::{Board, Deck};
-use zwipe_core::http::contracts::tune::TuneChart;
+use zwipe_core::http::contracts::tune::{TuneChart, TuneRatingReason, TuneVerdict};
 
 use super::*;
 use crate::test_support::{card, deck, deck_profile};
@@ -30,6 +30,7 @@ fn cut(built: &Deck, name: &str) -> HttpTuneCut {
         scryfall_data_id: id_of(built, name),
         reason: format!("{name} does little here, so it rarely earns its slot."),
         charts: vec![TuneChart::ManaCurve],
+        rated: false,
     }
 }
 
@@ -54,7 +55,10 @@ fn run_ticket(effects: &[Effect]) -> Ticket {
         .iter()
         .find_map(|e| match e {
             Effect::AskCuts { ticket, .. } | Effect::ReadRun { ticket, .. } => Some(*ticket),
-            Effect::Record { .. } | Effect::FetchCard { .. } | Effect::Pile(_) => None,
+            Effect::Record { .. }
+            | Effect::Rate { .. }
+            | Effect::FetchCard { .. }
+            | Effect::Pile(_) => None,
         })
         .unwrap_or_else(|| panic!("no run request in {effects:?}"))
 }
@@ -74,7 +78,8 @@ fn pile_ticket(effects: &[Effect]) -> Ticket {
             | Effect::AskCuts { .. }
             | Effect::ReadRun { .. }
             | Effect::FetchCard { .. }
-            | Effect::Record { .. } => None,
+            | Effect::Record { .. }
+            | Effect::Rate { .. } => None,
         })
         .unwrap_or_else(|| panic!("no pile request in {effects:?}"))
 }
@@ -90,6 +95,7 @@ fn recorded(effects: &[Effect]) -> Vec<(Uuid, TuneAction)> {
             Effect::Pile(_)
             | Effect::AskCuts { .. }
             | Effect::ReadRun { .. }
+            | Effect::Rate { .. }
             | Effect::FetchCard { .. } => None,
         })
         .collect()
@@ -113,7 +119,8 @@ fn fetched(effects: &[Effect]) -> Vec<Uuid> {
             Effect::Pile(_)
             | Effect::AskCuts { .. }
             | Effect::ReadRun { .. }
-            | Effect::Record { .. } => None,
+            | Effect::Record { .. }
+            | Effect::Rate { .. } => None,
         })
         .collect()
 }
@@ -653,7 +660,10 @@ fn a_deck_that_cannot_load_asks_for_no_run_until_retry_brings_it_in() {
     let failed_again = fail_load(&mut state, &retried);
     assert_eq!(state.view(), View::DeckFailed);
     let asked_of_tune = |effects: &&Effect| match effects {
-        Effect::AskCuts { .. } | Effect::ReadRun { .. } | Effect::Record { .. } => true,
+        Effect::AskCuts { .. }
+        | Effect::ReadRun { .. }
+        | Effect::Record { .. }
+        | Effect::Rate { .. } => true,
         Effect::FetchCard { .. } | Effect::Pile(_) => false,
     };
     let early: Vec<&Effect> = [&opened, &failed, &retried, &failed_again]
@@ -752,6 +762,7 @@ fn a_cut_whose_card_left_the_deck_is_not_shown() {
         scryfall_data_id: Uuid::from_u128(404),
         reason: "A card the deck no longer holds, named by an older answer.".to_owned(),
         charts: Vec::new(),
+        rated: false,
     };
     drop(state.update(Action::Asked {
         ticket,
@@ -1108,7 +1119,8 @@ fn a_cut_undone_after_another_card_went_returns_to_the_shorter_list() {
         | Effect::AskCuts { .. }
         | Effect::ReadRun { .. }
         | Effect::FetchCard { .. }
-        | Effect::Record { .. } => None,
+        | Effect::Record { .. }
+        | Effect::Rate { .. } => None,
     });
     let row = (then.entries.iter())
         .find(|e| e.card.scryfall_data.name == "Ant")
@@ -1796,4 +1808,99 @@ fn the_tune_help_opens_on_the_beta_and_the_accounts_own_runs_a_day() {
     assert_eq!(lines.last().unwrap(), "Runs come back at 4:00 PM.");
     let one = tune_hint(1, None);
     assert!(one.blocks[0].plain().contains("You get 1 run a day"));
+}
+
+/// Whether the cut on top reads as rated.
+fn top_is_rated(state: &State) -> bool {
+    let view = state.view();
+    let View::Card(cut) = view else {
+        panic!("no card on top: {view:?}");
+    };
+    cut.rated
+}
+
+/// A thumbs down as the feedback block sends it.
+fn thumbs_down() -> Sent {
+    Sent {
+        verdict: TuneVerdict::Down,
+        reason: Some(TuneRatingReason::GoodInDeck),
+        note: Some("Bat is how this deck wins".to_owned()),
+    }
+}
+
+#[test]
+fn a_rating_is_sent_for_the_card_on_top_and_the_cut_reads_as_rated_from_then_on() {
+    let built = deck_of(&["Ant", "Bat", "Cat"]);
+    let mut state = with_saved(&built, &["Bat", "Cat"]);
+    assert!(!top_is_rated(&state));
+
+    let effects = state.update(Action::Rate(thumbs_down()));
+    assert_eq!(
+        effects,
+        [Effect::Rate {
+            run_id: Uuid::from_u128(7),
+            rating: HttpTuneRating {
+                scryfall_data_id: id_of(&built, "Bat"),
+                verdict: TuneVerdict::Down,
+                reason: Some(TuneRatingReason::GoodInDeck),
+                note: Some("Bat is how this deck wins".to_owned()),
+            },
+        }]
+    );
+    assert!(effects.iter().all(Effect::outlives_screen));
+    assert!(top_is_rated(&state));
+
+    drop(state.update(Action::Keep));
+    assert_eq!(top(&state).as_deref(), Some("Cat"));
+    assert!(!top_is_rated(&state), "the next cut has its own rating");
+    drop(state.update(Action::Undo));
+    assert!(
+        top_is_rated(&state),
+        "Bat is still rated when it comes back"
+    );
+}
+
+#[test]
+fn a_cut_the_server_says_is_rated_opens_rated_and_a_stale_reading_does_not_unrate_one() {
+    let built = deck_of(&["Ant", "Bat", "Cat"]);
+    let (mut state, ticket) = opened(&built);
+    let rated = HttpTuneCut {
+        rated: true,
+        ..cut(&built, "Bat")
+    };
+    let effects = state.update(Action::Asked {
+        ticket,
+        reply: Box::new(HttpTuneCuts::Running {
+            run_id: Uuid::from_u128(9),
+            runs_left: 2,
+        }),
+    });
+    let cuts = vec![rated, cut(&built, "Cat")];
+    let running = reading(TuneRunState::Running, TuneStage::Checking, cuts);
+    let effects = state.update(Action::Read {
+        ticket: run_ticket(&effects),
+        run: Box::new(running.clone()),
+    });
+    assert!(top_is_rated(&state), "rated on an earlier visit");
+
+    drop(state.update(Action::Keep));
+    assert_eq!(top(&state).as_deref(), Some("Cat"));
+    assert!(!top_is_rated(&state));
+    drop(state.update(Action::Rate(thumbs_down())));
+    drop(state.update(Action::Read {
+        ticket: run_ticket(&effects),
+        run: Box::new(running),
+    }));
+    assert_eq!(top(&state).as_deref(), Some("Cat"));
+    assert!(
+        top_is_rated(&state),
+        "a reading from before the rating landed leaves it rated"
+    );
+}
+
+#[test]
+fn a_rating_with_no_card_on_top_sends_nothing() {
+    let built = deck_of(&["Ant", "Bat"]);
+    let (mut state, _) = opened(&built);
+    assert_eq!(state.update(Action::Rate(thumbs_down())), Vec::new());
 }

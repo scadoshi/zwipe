@@ -1,9 +1,17 @@
-//! A cut's reason: the bubble over the card, its ghost, and the modal that grows out of it.
+//! A cut's reason: the bubble over the card, its ghost, and the modal that grows out of it, with
+//! the question under the reason that asks what the player thought of the cut.
+
+use std::cell::Cell;
+use std::rc::Rc;
 
 use dioxus::prelude::*;
-use orangui::use_overlay_back_action;
+use orangui::{Chip, FieldLabel, use_overlay_back_action};
+use zwipe_core::http::contracts::tune::{NOTE_MAX_CHARS, TuneRatingReason};
 use zwipe_ui::screens::tune_cuts;
+use zwipe_ui::screens::tune_cuts::feedback::{self, Feedback, Sent};
 
+use crate::Remount;
+use crate::icons::DockIcon;
 use crate::popout::{Align, Popout, use_popout};
 
 /// The `data-action` the bubble carries, which the modal grows out of.
@@ -21,6 +29,25 @@ const MODAL: Popout = Popout {
     drop: false,
     focus: ".reason-modal .sheet-close",
 };
+
+/// The thumbs up, drawn in the dock icons' stroke.
+pub const THUMBS_UP: &str = "M7 10v11M7 10l4-8a2.5 2.5 0 0 1 2.5 2.5V8h5a2 2 0 0 1 2 2.3l-1.2 7A2.5 2.5 0 0 1 16.8 21H7M7 10H4a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3";
+
+/// The thumbs down, the thumbs up turned over.
+pub const THUMBS_DOWN: &str = "M17 14V3M17 14l-4 8a2.5 2.5 0 0 1-2.5-2.5V16h-5a2 2 0 0 1-2-2.3l1.2-7A2.5 2.5 0 0 1 7.2 3H17M17 14h3a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1h-3";
+
+/// Brings the thanks into view once the charts are back over it, in a window short enough that
+/// the modal's middle scrolls: the thanks is the last thing in the middle, so the middle goes to
+/// its end.
+const SHOW_THANKS_JS: &str = r"setTimeout(() => {
+  const middle = document.querySelector('#reason-modal .reason-modal-middle');
+  if (!middle || middle.scrollHeight <= middle.clientHeight + 1) return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  middle.scrollTo({ top: middle.scrollHeight, behavior: still ? 'auto' : 'smooth' });
+}, 200);";
+
+/// The note field's id, which its label points at.
+const NOTE_ID: &str = "reason-note";
 
 /// Marks the bubble as clipped when its reason runs past the lines it shows, which brings in its
 /// More.
@@ -65,17 +92,26 @@ pub fn ReasonGhost() -> Element {
 }
 
 /// The full reason, open while `open`: it grows out of the [`ReasonBubble`] as one box over a
-/// dimmed, blurred page and runs back into it. `title` is the card's name; `children` are the
-/// charts the reason points at ([`crate::tune::ReasonCharts`]). Keep and Cut at the bottom call
-/// `on_keep` and `on_cut` and close it. In a short window the middle scrolls and the title and
-/// the buttons stay. It stays mounted while closed so it can run back in.
+/// dimmed, blurred page and runs back into it. `id` is the cut's card and `title` its name;
+/// `children` are the charts the reason points at ([`crate::tune::ReasonCharts`]). Keep and Cut
+/// at the bottom call `on_keep` and `on_cut` and close it. In a short window the middle scrolls
+/// and the title and the buttons stay. It stays mounted while closed so it can run back in.
+///
+/// Under the reason and its charts the modal asks what the player thought of the cut. A thumbs
+/// up calls `on_rate` at once. A thumbs down eases the charts away and a reason to pick, a note
+/// and Send in, the box easing to its new height, and a second press takes them back; Send
+/// calls `on_rate`. Either way the line gives way to a thanks. A cut that is `rated` opens on
+/// "Thanks" beside the thumbs, which rate it again. Each opening starts the question over.
 #[component]
 pub fn ReasonModal(
     open: Signal<bool>,
+    id: String,
     title: String,
     reason: String,
+    rated: bool,
     on_keep: EventHandler<()>,
     on_cut: EventHandler<()>,
+    on_rate: EventHandler<Sent>,
     children: Element,
 ) -> Element {
     let close = Callback::new(move |()| {
@@ -84,6 +120,15 @@ pub fn ReasonModal(
     });
     let layer = use_overlay_back_action(open.into(), close);
     use_popout(MODAL, open.into(), "");
+    // Counts the openings, so the middle mounts afresh in the render that opens the modal and
+    // holds still while it runs back in.
+    let opened = use_hook(|| Rc::new(Cell::new(0_u32)));
+    let visit = use_memo(move || {
+        if open() {
+            opened.set(opened.get().wrapping_add(1));
+        }
+        opened.get()
+    });
     let z = layer().map(|z| format!("--overlay-z: {z};"));
     rsx! {
         div { class: if open() { "reason nav-dropdown-open" } else { "reason" }, style: z,
@@ -108,9 +153,8 @@ pub fn ReasonModal(
                             "\u{00d7}"
                         }
                     }
-                    div { class: "reason-modal-middle scroll-fade-y",
-                        p { class: "reason-full", "{reason}" }
-                        {children}
+                    Remount { id: "{id} {visit}",
+                        ReasonMiddle { reason, rated, on_rate, {children} }
                     }
                     div { class: "alert-dialog-actions reason-modal-actions",
                         button {
@@ -131,6 +175,124 @@ pub fn ReasonModal(
                             },
                             {tune_cuts::CUT}
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// A fold's classes: shut, it takes no room and shows nothing.
+fn fold(shut: bool) -> &'static str {
+    if shut {
+        "reason-fold reason-fold-shut"
+    } else {
+        "reason-fold"
+    }
+}
+
+/// The modal's scrolling middle for one opening on one cut: the reason, the charts in
+/// `children`, and the question with its thumbs. While the questions a thumbs down asks are
+/// open the charts are folded away and the reasons, the note and Send take their room; what is
+/// folded away takes no press and no focus.
+#[component]
+fn ReasonMiddle(
+    reason: String,
+    rated: bool,
+    on_rate: EventHandler<Sent>,
+    children: Element,
+) -> Element {
+    let mut block = use_signal(|| Feedback::new(rated));
+    let (asking, thanks, picked) = {
+        let block = block.read();
+        (block.asking_why(), block.thanks(), block.reason())
+    };
+    let thanked = thanks.is_some();
+    use_effect(move || {
+        if block.read().thanks().is_some() {
+            document::eval(SHOW_THANKS_JS);
+        }
+    });
+    rsx! {
+        div {
+            class: if asking {
+                "reason-modal-middle scroll-fade-y reason-asking"
+            } else {
+                "reason-modal-middle scroll-fade-y"
+            },
+            p { class: "reason-full", "{reason}" }
+            div { class: fold(asking), "inert": asking.then_some("true"),
+                div { class: "reason-fold-in reason-charts", {children} }
+            }
+            div { class: "reason-rate-swap",
+                div {
+                    class: if thanked { "reason-rate reason-gone" } else { "reason-rate" },
+                    "inert": thanked.then_some("true"),
+                    span { class: "reason-rate-line", {block.read().line()} }
+                    button {
+                        r#type: "button",
+                        class: if asking { "chip reason-thumb disabled" } else { "chip reason-thumb" },
+                        "aria-label": feedback::GOOD,
+                        disabled: asking,
+                        onclick: move |_| {
+                            let sent = block.write().up();
+                            if let Some(sent) = sent {
+                                on_rate.call(sent);
+                            }
+                        },
+                        DockIcon { path: THUMBS_UP }
+                    }
+                    button {
+                        r#type: "button",
+                        class: if asking { "chip reason-thumb selected" } else { "chip reason-thumb" },
+                        "aria-label": feedback::BAD,
+                        "aria-pressed": if asking { "true" } else { "false" },
+                        "aria-expanded": if asking { "true" } else { "false" },
+                        onclick: move |_| block.write().down(),
+                        DockIcon { path: THUMBS_DOWN }
+                    }
+                }
+                p {
+                    class: if thanked { "reason-thanks" } else { "reason-thanks reason-gone" },
+                    role: "status",
+                    {thanks.unwrap_or_default()}
+                }
+            }
+            div { class: fold(!asking), "inert": (!asking).then_some("true"),
+                div { class: "reason-fold-in reason-form",
+                    div { class: "reason-why", role: "group", "aria-label": feedback::BAD,
+                        for why in TuneRatingReason::ALL {
+                            Chip {
+                                key: "{why:?}",
+                                selected: picked == Some(why),
+                                toggle: true,
+                                onclick: move |_| block.write().pick(why),
+                                {feedback::reason_label(why)}
+                            }
+                        }
+                    }
+                    div { class: "reason-note-field",
+                        FieldLabel { label: feedback::NOTE, for_id: NOTE_ID.to_owned() }
+                        textarea {
+                            id: NOTE_ID,
+                            class: "input reason-note",
+                            maxlength: "{NOTE_MAX_CHARS}",
+                            value: "{block.read().note()}",
+                            oninput: move |e| block.write().write(&e.value()),
+                        }
+                        p { class: "reason-note-count", {block.read().note_count()} }
+                    }
+                    button {
+                        r#type: "button",
+                        class: "btn reason-send",
+                        disabled: !block.read().can_send(),
+                        onclick: move |_| {
+                            let sent = block.write().send();
+                            if let Some(sent) = sent {
+                                on_rate.call(sent);
+                            }
+                        },
+                        {feedback::SEND}
                     }
                 }
             }

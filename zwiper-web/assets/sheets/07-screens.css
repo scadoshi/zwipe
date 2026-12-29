@@ -4998,6 +4998,225 @@ img.card-ghost {
     margin: 0;
 }
 
+/* ---- Cuts: what the player thought of a cut (components::tune::ReasonModal) ----
+   Under the reason and its charts: a muted line with a thumbs up and a
+   thumbs down. A thumbs down folds the charts away and folds a reason to
+   pick, a note and Send in, and the box follows to its new height. */
+
+/* The middle scrolls, which would clip the shadows of the buttons inside
+   it, so it reaches a step past its column on the sides and below. */
+.reason-modal-middle {
+    margin: 0 calc(-1 * var(--space-2)) calc(-1 * var(--space-2));
+    padding: 0 var(--space-2) var(--space-2);
+}
+
+.reason-modal-middle > * {
+    flex: none;
+}
+
+/* A fold is one grid row that runs between its content's height and none,
+   which the box above it follows: the one height this sheet eases, since
+   the reason stays in view above it the whole time. Shut, it also gives
+   back the gap it stood in. The two folds trade places on one clock, so the
+   box goes straight from one height to the other: 280ms as the questions
+   come in, 180ms as they leave. The fold leaving fades first and the one
+   arriving a beat after. */
+.reason-fold {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition:
+        grid-template-rows 180ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        margin-top 180ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        opacity 140ms ease 40ms,
+        visibility 0s;
+}
+
+.reason-fold-shut {
+    grid-template-rows: 0fr;
+    margin-top: calc(-1 * var(--space-5));
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+        grid-template-rows 180ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        margin-top 180ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        opacity 100ms ease,
+        visibility 0s 180ms;
+}
+
+.reason-asking > .reason-fold {
+    transition:
+        grid-template-rows 280ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        margin-top 280ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        opacity 220ms ease 60ms,
+        visibility 0s;
+}
+
+.reason-asking > .reason-fold-shut {
+    transition:
+        grid-template-rows 280ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        margin-top 280ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        opacity 160ms ease,
+        visibility 0s 280ms;
+}
+
+/* What a fold holds is cut at the fold's edge as it runs, a step out on
+   every side so its buttons keep their shadows. */
+.reason-fold-in {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-height: 0;
+    margin: calc(-1 * var(--space-2));
+    padding: var(--space-2);
+    overflow: hidden;
+}
+
+/* A reason that points at no chart has no fold to hold a gap open. */
+.reason-fold:not(:has(> .reason-fold-in > *)) {
+    display: none;
+}
+
+/* The line with its thumbs, and the thanks that takes their place, share
+   one cell, so the swap moves nothing around it. */
+.reason-rate-swap {
+    display: grid;
+    align-items: center;
+}
+
+.reason-rate-swap > * {
+    grid-area: 1 / 1;
+    transition:
+        opacity 220ms ease,
+        transform 220ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.reason-rate {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.reason-rate-line {
+    margin-right: auto;
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
+}
+
+.reason-thanks {
+    margin: 0;
+}
+
+.reason-gone {
+    opacity: 0;
+    transform: translateY(0.25rem);
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+        opacity 140ms ease,
+        transform 180ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        visibility 0s 180ms;
+}
+
+/* A thumb is a chip, which fills with the accent when it is the pick, at
+   an icon button's size. */
+.chip.reason-thumb {
+    --control-h: var(--button-h);
+    display: inline-flex;
+    justify-content: center;
+    flex: none;
+    width: var(--button-h);
+    padding: 0;
+}
+
+/* The thumbs up is off while the questions are open. Held down, it keeps
+   its shadow and its fill. */
+.chip.reason-thumb:disabled {
+    box-shadow: var(--shadow-control);
+    filter: none;
+}
+
+.reason-thumb > .action-dock-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.reason-form {
+    gap: var(--space-4);
+}
+
+/* The reasons: chips at a button's height, one picked at a time. */
+.reason-why {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.reason-why > .chip {
+    --control-h: var(--button-h);
+    padding: 0 var(--control-pad-x-md);
+    font-size: 0.875rem;
+}
+
+.reason-note-field {
+    display: flex;
+    flex-direction: column;
+}
+
+.reason-note-field > .label {
+    margin: 0 0 var(--space-2);
+    font-size: 0.875rem;
+}
+
+.reason-note-field > .reason-note {
+    height: 4.5rem;
+    margin: 0;
+    padding: var(--space-2);
+    font-size: 0.875rem;
+    line-height: 1.45;
+    resize: none;
+}
+
+/* A touch screen zooms into a field set under 16px as it takes focus. */
+@media (pointer: coarse) {
+    .reason-note-field > .reason-note {
+        font-size: 1rem;
+    }
+}
+
+.reason-note-count {
+    margin: var(--space-1) 0 0;
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
+    text-align: right;
+}
+
+.reason-form > .btn.reason-send {
+    --control-h: var(--button-h);
+    margin: 0;
+}
+
+/* Send waits for a reason: grayed, it keeps its shadow and answers neither
+   hover nor press. */
+.reason-form > .btn.reason-send:disabled {
+    opacity: 0.45;
+    background-color: var(--fill);
+    box-shadow: var(--shadow-control);
+    filter: none;
+    cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .reason-fold,
+    .reason-fold-shut,
+    .reason-asking > .reason-fold,
+    .reason-asking > .reason-fold-shut,
+    .reason-rate-swap > *,
+    .reason-gone {
+        transition: none;
+    }
+}
+
 /* ---- The header's rule as a run's progress (components::tune::ProgressRule) ----
    It sits beside the header's bar in a positioned box. While a run is going
    the header draws no rule of its own: the three steps

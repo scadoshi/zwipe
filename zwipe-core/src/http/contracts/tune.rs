@@ -83,6 +83,9 @@ pub struct HttpTuneCut {
     /// doesn't know.
     #[serde(default, deserialize_with = "serde_helpers::lossy_vec")]
     pub charts: Vec<TuneChart>,
+    /// Whether the account has rated this cut. Left out when it hasn't.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub rated: bool,
 }
 
 /// The answer to a request for a deck's cuts. It comes at once: a run's work is read from
@@ -232,6 +235,73 @@ pub struct HttpTuneEvent {
     pub action: TuneAction,
 }
 
+/// The most characters a rating's note holds, counted after the server has cleaned it.
+pub const NOTE_MAX_CHARS: usize = 280;
+
+/// What a player thought of one cut.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TuneVerdict {
+    /// A good suggestion.
+    Up,
+    /// A bad one.
+    Down,
+}
+
+impl TuneVerdict {
+    /// The wire name.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Up => "up",
+            Self::Down => "down",
+        }
+    }
+}
+
+/// Why a player marked a cut down.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TuneRatingReason {
+    /// The reason says something untrue of the card.
+    WrongAboutCard,
+    /// The card earns its place in this deck.
+    GoodInDeck,
+    /// The reason is hard to follow.
+    ReasonUnclear,
+}
+
+impl TuneRatingReason {
+    /// Every reason, in the order a player is offered them.
+    pub const ALL: [Self; 3] = [Self::WrongAboutCard, Self::GoodInDeck, Self::ReasonUnclear];
+
+    /// The wire name.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::WrongAboutCard => "wrong_about_card",
+            Self::GoodInDeck => "good_in_deck",
+            Self::ReasonUnclear => "reason_unclear",
+        }
+    }
+}
+
+/// A player's rating of one cut of a run. A new rating of the same cut replaces the last.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HttpTuneRating {
+    /// The cut's card, as [`HttpTuneCut::scryfall_data_id`] gave it.
+    pub scryfall_data_id: Uuid,
+    /// What the player thought.
+    pub verdict: TuneVerdict,
+    /// Why, when the player said.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<TuneRatingReason>,
+    /// The player's own words, [`NOTE_MAX_CHARS`] characters at most once the server has taken
+    /// out control characters and trimmed it. A longer one is refused, not shortened.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::{Value, json};
@@ -246,6 +316,7 @@ mod tests {
                 scryfall_data_id: Uuid::nil(),
                 reason: "Your attacks give this nothing.".to_owned(),
                 charts: vec![TuneChart::ManaCurve],
+                rated: false,
             }],
             runs_left: 2,
             fresh: false,
@@ -422,5 +493,52 @@ mod tests {
             serde_json::to_value(HttpTuneCuts::Down).unwrap(),
             json!({"outcome": "down"})
         );
+    }
+
+    #[test]
+    fn a_rated_cut_says_so_and_an_unrated_one_says_nothing() {
+        let cut = HttpTuneCut {
+            scryfall_data_id: Uuid::nil(),
+            reason: "Your attacks give this nothing.".to_owned(),
+            charts: Vec::new(),
+            rated: false,
+        };
+        let wire = json!({
+            "scryfall_data_id": Uuid::nil(),
+            "reason": "Your attacks give this nothing.",
+            "charts": [],
+        });
+        assert_eq!(serde_json::to_value(&cut).unwrap(), wire);
+        assert_eq!(serde_json::from_value::<HttpTuneCut>(wire).unwrap(), cut);
+        let rated = HttpTuneCut { rated: true, ..cut };
+        assert_eq!(serde_json::to_value(&rated).unwrap()["rated"], json!(true));
+    }
+
+    #[test]
+    fn a_rating_names_its_verdict_and_reason_in_snake_case_and_leaves_out_what_it_lacks() {
+        let up = HttpTuneRating {
+            scryfall_data_id: Uuid::nil(),
+            verdict: TuneVerdict::Up,
+            reason: None,
+            note: None,
+        };
+        let wire = json!({"scryfall_data_id": Uuid::nil(), "verdict": "up"});
+        assert_eq!(serde_json::to_value(&up).unwrap(), wire);
+        assert_eq!(serde_json::from_value::<HttpTuneRating>(wire).unwrap(), up);
+        for reason in TuneRatingReason::ALL {
+            let down = HttpTuneRating {
+                verdict: TuneVerdict::Down,
+                reason: Some(reason),
+                note: Some("Boots is how Namor survives a wipe".to_owned()),
+                ..up.clone()
+            };
+            let wire = serde_json::to_value(&down).unwrap();
+            assert_eq!(wire["verdict"], json!(TuneVerdict::Down.as_str()));
+            assert_eq!(wire["reason"], json!(reason.as_str()));
+            assert_eq!(
+                serde_json::from_value::<HttpTuneRating>(wire).unwrap(),
+                down
+            );
+        }
     }
 }

@@ -3,11 +3,11 @@
 use sqlx::query;
 use sqlx::types::Json;
 use uuid::Uuid;
-use zwipe_core::http::contracts::tune::TuneAction;
+use zwipe_core::http::contracts::tune::{TuneAction, TuneRatingReason};
 
 use crate::domain::tune::models::{
-    CheckedAnswer, Failure, KeyedRun, Limits, Progress, RUN_LIMIT, Reservation, RunKey, RunState,
-    RunToday, RunView, Stage, TokenUsage, UsedSoFar,
+    CheckedAnswer, Failure, KeyedRun, Limits, Note, Progress, RUN_LIMIT, Rating, Reservation,
+    RunKey, RunState, RunToday, RunView, Stage, TokenUsage, UsedSoFar,
 };
 use crate::domain::tune::ports::TuneRepository;
 use crate::outbound::sqlx::postgres::Postgres;
@@ -370,5 +370,44 @@ impl TuneRepository for Postgres {
         .await?
         .rows_affected();
         Ok(recorded > 0)
+    }
+
+    async fn record_rating(
+        &self,
+        user_id: Uuid,
+        run_id: Uuid,
+        rating: &Rating,
+    ) -> Result<bool, anyhow::Error> {
+        let recorded = query!(
+            "INSERT INTO tune_ratings (run_id, scryfall_data_id, verdict, reason, note)
+             SELECT r.id, $3::uuid, $4, $5, $6
+             FROM tune_runs r
+             WHERE r.id = $1 AND r.user_id = $2
+               AND r.answer @> jsonb_build_object(
+                       'cuts', jsonb_build_array(jsonb_build_object('scryfall_data_id', $3::uuid::text)))
+             ON CONFLICT (run_id, scryfall_data_id) DO UPDATE
+             SET verdict = EXCLUDED.verdict, reason = EXCLUDED.reason, note = EXCLUDED.note,
+                 rated_at = now()",
+            run_id,
+            user_id,
+            rating.scryfall_data_id,
+            rating.verdict.as_str(),
+            rating.reason.map(TuneRatingReason::as_str),
+            rating.note.as_ref().map(Note::as_str),
+        )
+        .execute(&self.pool)
+        .await?
+        .rows_affected();
+        Ok(recorded > 0)
+    }
+
+    async fn fetch_rated(&self, run_id: Uuid) -> Result<Vec<Uuid>, anyhow::Error> {
+        let rows = query!(
+            "SELECT scryfall_data_id FROM tune_ratings WHERE run_id = $1",
+            run_id,
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows.into_iter().map(|row| row.scryfall_data_id).collect())
     }
 }

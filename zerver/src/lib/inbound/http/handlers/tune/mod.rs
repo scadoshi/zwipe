@@ -5,12 +5,12 @@ use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use uuid::Uuid;
 use zwipe_core::http::contracts::tune::{
-    HttpTuneCut, HttpTuneCuts, HttpTuneEvent, HttpTuneRun, HttpTuneStatus, TuneFailure,
-    TuneRunState, TuneStage,
+    HttpTuneCut, HttpTuneCuts, HttpTuneEvent, HttpTuneRating, HttpTuneRun, HttpTuneStatus,
+    TuneFailure, TuneRunState, TuneStage,
 };
 
 use crate::domain::tune::models::{
-    CheckedCut, CutsOutcome, Failure, RunReport, RunState, Stage, TuneError, TuneStatus,
+    CheckedCut, CutsOutcome, Failure, Rating, RunReport, RunState, Stage, TuneError, TuneStatus,
 };
 use crate::inbound::http::middleware::AuthenticatedUser;
 use crate::inbound::http::{ApiError, AppState, To500};
@@ -24,6 +24,7 @@ impl From<TuneError> for ApiError {
             TuneError::UnknownCut => Self::NotFound("cut not found".to_string()),
             TuneError::UnknownRun => Self::NotFound("run not found".to_string()),
             TuneError::Closed => Self::NotFound("tune not found".to_string()),
+            TuneError::Note(e) => Self::UnprocessableEntity(e.to_string()),
         }
     }
 }
@@ -41,14 +42,15 @@ impl From<TuneStatus> for HttpTuneStatus {
     }
 }
 
-impl From<CheckedCut> for HttpTuneCut {
-    fn from(value: CheckedCut) -> Self {
-        Self {
-            scryfall_data_id: value.scryfall_data_id,
-            reason: value.reason,
-            charts: value.charts,
-        }
-    }
+/// `cuts` as a client reads them, each marked when its card is among `rated`.
+fn cuts_with_ratings(cuts: Vec<CheckedCut>, rated: &[Uuid]) -> Vec<HttpTuneCut> {
+    let shown = cuts.into_iter().map(|cut| HttpTuneCut {
+        rated: rated.contains(&cut.scryfall_data_id),
+        scryfall_data_id: cut.scryfall_data_id,
+        reason: cut.reason,
+        charts: cut.charts,
+    });
+    shown.collect()
 }
 
 impl From<CutsOutcome> for HttpTuneCuts {
@@ -57,10 +59,11 @@ impl From<CutsOutcome> for HttpTuneCuts {
             CutsOutcome::Cuts {
                 run_id,
                 cuts,
+                rated,
                 runs_left,
             } => Self::Cuts {
                 run_id,
-                cuts: cuts.into_iter().map(HttpTuneCut::from).collect(),
+                cuts: cuts_with_ratings(cuts, &rated),
                 runs_left,
                 fresh: false,
             },
@@ -83,7 +86,11 @@ impl From<CutsOutcome> for HttpTuneCuts {
 
 impl From<RunReport> for HttpTuneRun {
     fn from(value: RunReport) -> Self {
-        let RunReport { run, runs_left } = value;
+        let RunReport {
+            run,
+            rated,
+            runs_left,
+        } = value;
         Self {
             state: match run.state {
                 RunState::Running => TuneRunState::Running,
@@ -99,7 +106,7 @@ impl From<RunReport> for HttpTuneRun {
             checked: run.progress.checked,
             to_check: run.progress.to_check,
             started_at: run.started_at,
-            cuts: run.cuts.into_iter().map(HttpTuneCut::from).collect(),
+            cuts: cuts_with_ratings(run.cuts, &rated),
             runs_left,
             failure: run.failure.map(|failure| match failure {
                 Failure::ProviderDown => TuneFailure::ProviderDown,
@@ -182,6 +189,30 @@ pub async fn create_tune_event(
     state
         .tune_service
         .record_event(user.id, run_id, body.scryfall_data_id, body.action)
+        .await
+        .map_err(ApiError::from)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Stores what the authenticated user thought of one cut of one of their runs, in place of any
+/// rating they gave it before. A note has its control characters taken out and its ends trimmed
+/// before it is counted.
+///
+/// # Errors
+///
+/// Returns 404 when the run isn't the caller's, hasn't shown a cut of that card, or Tune isn't
+/// open to the caller, 422 for a malformed body or a note longer than the limit, and 500 on a
+/// database failure.
+pub async fn create_tune_rating(
+    user: AuthenticatedUser,
+    State(state): State<AppState>,
+    Path(run_id): Path<Uuid>,
+    Json(body): Json<HttpTuneRating>,
+) -> Result<StatusCode, ApiError> {
+    let rating = Rating::try_from(body).map_err(TuneError::from)?;
+    state
+        .tune_service
+        .rate(user.id, run_id, &rating)
         .await
         .map_err(ApiError::from)?;
     Ok(StatusCode::NO_CONTENT)

@@ -3,10 +3,10 @@
 use uuid::Uuid;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::http::contracts::tune::{
-    HttpTuneCuts, HttpTuneEvent, HttpTuneRun, HttpTuneStatus, TuneAction,
+    HttpTuneCuts, HttpTuneEvent, HttpTuneRating, HttpTuneRun, HttpTuneStatus, TuneAction,
 };
 use zwipe_core::http::endpoints::tune::{
-    CreateTuneCuts, GetTuneRun, GetTuneStatus, RecordTuneEvent, WantMoreTuneRuns,
+    CreateTuneCuts, GetTuneRun, GetTuneStatus, RateTuneCut, RecordTuneEvent, WantMoreTuneRuns,
 };
 
 use crate::{ClientError, ZwipeClient};
@@ -72,6 +72,22 @@ impl ZwipeClient {
         };
         self.call(RecordTuneEvent(run_id, event), Some(session))
             .await
+    }
+
+    /// Records what the player thought of one cut of run `run_id`, in place of any rating they
+    /// gave it before.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`ClientError`] when the request fails to complete or the server answers with
+    /// an error status (404 for a run or cut that isn't the user's, 422 for a note too long).
+    pub async fn rate_tune_cut(
+        &self,
+        run_id: Uuid,
+        rating: HttpTuneRating,
+        session: &Session,
+    ) -> Result<(), ClientError> {
+        self.call(RateTuneCut(run_id, rating), Some(session)).await
     }
 
     /// Records that the user asked for more runs today. Asking again the same day changes

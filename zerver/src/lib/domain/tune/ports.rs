@@ -11,8 +11,8 @@ use zwipe_core::http::contracts::tune::TuneAction;
 
 use crate::domain::email::ports::EmailSender;
 use crate::domain::tune::models::{
-    CheckedAnswer, Failure, KeyedRun, Limits, Progress, Reservation, RunKey, RunToday, RunView,
-    TokenUsage, UsedSoFar,
+    CheckedAnswer, Failure, KeyedRun, Limits, Progress, Rating, Reservation, RunKey, RunToday,
+    RunView, TokenUsage, UsedSoFar,
 };
 
 /// One question for a model.
@@ -314,4 +314,20 @@ pub trait TuneRepository: Clone + Send + Sync + 'static {
         scryfall_data_id: Uuid,
         action: TuneAction,
     ) -> impl Future<Output = Result<bool, anyhow::Error>> + Send;
+
+    /// Stores what the player thought of the cut `rating` names in run `run_id`, in place of
+    /// any rating of that cut already there. `false`, and nothing stored, when the run isn't
+    /// `user_id`'s or hasn't shown a cut of that card.
+    fn record_rating(
+        &self,
+        user_id: Uuid,
+        run_id: Uuid,
+        rating: &Rating,
+    ) -> impl Future<Output = Result<bool, anyhow::Error>> + Send;
+
+    /// The cards of run `run_id`'s cuts that have a rating.
+    fn fetch_rated(
+        &self,
+        run_id: Uuid,
+    ) -> impl Future<Output = Result<Vec<Uuid>, anyhow::Error>> + Send;
 }
