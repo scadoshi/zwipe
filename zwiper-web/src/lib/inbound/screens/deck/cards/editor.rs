@@ -515,6 +515,8 @@ pub(crate) fn use_deck_editor(
                 .peek()
                 .record_removal(deck_id, entry.card.scryfall_data.oracle_id);
             removed_rows.write().insert(card_id, entry.clone());
+            // The stacks' drawer is outside what settles, so the change starts the watch itself.
+            components::settle::watch();
             if record {
                 let baseline = bursts.peek().baseline(card_id).unwrap_or(current);
                 bursts.write().forget(&mut undo.write(), deck_id, card_id);
@@ -680,6 +682,7 @@ pub(crate) fn use_deck_editor(
                 e.deck_card.mvp_at = mvp_at;
             }
         };
+        components::settle::watch();
         set_board(target, if unstars { None } else { was_starred });
         spawn_write(async move {
             let request = HttpPatchDeckCard::new(None, Some(target.display_name().to_owned()));
@@ -1352,6 +1355,24 @@ pub(crate) fn use_deck_row_host(ed: &Editor) -> DeckRowHost {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The stacks' drawer is outside what settles, so its buttons only slide the cards below
+    /// when the change starts the watch, before the card goes.
+    #[test]
+    fn a_removal_and_a_board_move_start_the_settle_before_the_card_goes() {
+        let source = include_str!("editor.rs");
+        for (from, change) in [
+            ("let change_quantity = use_callback", ".retain(|e|"),
+            (
+                "let move_card = use_callback",
+                "set_board(target, if unstars",
+            ),
+        ] {
+            let (_, body) = source.split_once(from).expect("the edit");
+            let (before, _) = body.split_once(change).expect("the change");
+            assert!(before.contains("components::settle::watch();"), "{from}");
+        }
+    }
 
     #[test]
     fn q_focuses_quick_add_and_f_and_slash_open_the_filter_while_shift_f_is_left_to_flag() {
