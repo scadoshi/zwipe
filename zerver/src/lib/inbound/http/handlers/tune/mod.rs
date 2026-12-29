@@ -223,7 +223,8 @@ pub async fn create_tune_rating(
 ///
 /// # Errors
 ///
-/// Returns 404 when Tune is off or isn't open to the caller, and 500 on a database failure.
+/// Returns 404 when Tune is off, isn't open to the caller, or the caller still has a run left
+/// today, and 500 on a database failure.
 pub async fn create_tune_want_more(
     user: AuthenticatedUser,
     State(state): State<AppState>,

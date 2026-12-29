@@ -2191,6 +2191,14 @@ async fn want_more_is_recorded_once_a_day_and_the_status_says_so(pool: PgPool) {
         .unwrap()
     };
 
+    // With a run still left there is nothing to ask for.
+    assert_eq!(asked(&token).await, StatusCode::NOT_FOUND);
+    assert_eq!(recorded().await, [], "a refused press records nothing");
+    assert_eq!(tune.status(&token).await.get("wanted_more"), None);
+
+    let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE, STONE]).await;
+    tune.script(&[charge()], &[CHARGE]);
+    tune.finished(&token, deck_id).await;
     assert_eq!(tune.status(&token).await.get("wanted_more"), None);
     assert_eq!(asked(&token).await, StatusCode::NO_CONTENT);
     assert_eq!(asked(&token).await, StatusCode::NO_CONTENT, "twice is fine");
@@ -2202,7 +2210,7 @@ async fn want_more_is_recorded_once_a_day_and_the_status_says_so(pool: PgPool) {
     );
     assert_eq!(
         tune.status(&token).await,
-        json!({"enabled": true, "runs_left": 1, "paused": false, "wanted_more": true})
+        json!({"enabled": true, "runs_left": 0, "paused": false, "runs_used": 1, "wanted_more": true})
     );
 
     // Yesterday's press doesn't count for today.

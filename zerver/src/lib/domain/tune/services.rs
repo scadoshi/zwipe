@@ -156,12 +156,13 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
     }
 
     /// Records that `user_id` asked for more runs today, with the runs a day the account has.
-    /// Asking again the same UTC day records nothing more.
+    /// Asking again the same UTC day records nothing more. Only an account that has used all of
+    /// today's runs has more to ask for.
     ///
     /// # Errors
     ///
-    /// [`TuneError::Closed`] when Tune is off or isn't open to the account, and
-    /// [`TuneError::Database`] on a database failure.
+    /// [`TuneError::Closed`] when Tune is off, isn't open to the account, or the account still
+    /// has a run left today, and [`TuneError::Database`] on a database failure.
     pub async fn want_more(&self, user_id: Uuid) -> Result<(), TuneError> {
         if self.advisor.is_none() {
             return Err(TuneError::Closed);
@@ -169,6 +170,9 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
         let Some(limits) = self.limits_of(user_id).await? else {
             return Err(TuneError::Closed);
         };
+        if self.repo.fetch_used(user_id).await?.runs_left(limits) > 0 {
+            return Err(TuneError::Closed);
+        }
         if self.repo.record_want_more(user_id).await? {
             tracing::info!(
                 event = "tune_want_more",
