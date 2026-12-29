@@ -6045,6 +6045,10 @@ html.keyboard-up .swipe-dock-pair {
     --home-week-gap: var(--space-2);
     --home-week-slot-h: 8rem;
     --home-week-line-h: 1.75rem;
+    /* The section stays as the chart takes its ghost's place. A container
+       that arrives with the chart has no height in WebKit's first layout,
+       which pulls a page at its end back up. */
+    container-type: inline-size;
 }
 
 .home-week-added {
@@ -6065,13 +6069,12 @@ html.keyboard-up .swipe-dock-pair {
 
 .home-week-body {
     max-width: 36rem;
-    container-type: inline-size;
 }
 
 /* The summary line and every day's breakdown share one grid cell. The row
    holds two lines whatever it says, since a breakdown of four outcomes
    wraps in a narrow column, so the ghost, the empty week, the chart and
-   every hover or focus stand the same height. A body wide enough for the
+   every hover or focus stand the same height. A section wide enough for the
    longest line in one (a breakdown of four five-digit counts, 59
    characters of 0.6em at 0.875rem, under 31.5rem) holds one line. */
 .home-week-head {
