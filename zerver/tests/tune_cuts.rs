@@ -1028,6 +1028,73 @@ async fn a_failed_run_keeps_its_cost_and_gives_the_run_back(pool: PgPool) {
     assert_eq!(tune.advisor.requests().len(), 7);
 }
 
+/// Asks for `deck_id`'s cuts with the script as it stands and asserts the run finished with no
+/// cut, used a run, and is the deck's saved answer: asked again it is served as it is, with no
+/// model called, no run used and Tune not down.
+async fn finishes_with_no_cuts_and_is_served_again(tune: &Tune, token: &str, deck_id: Uuid) {
+    let (run_id, run) = tune.finished(token, deck_id).await;
+    assert_eq!(run["state"], "done", "{run}");
+    assert_eq!(run["cuts"], json!([]), "{run}");
+    assert_eq!(run.get("failure"), None, "{run}");
+    assert_eq!(run["runs_left"], 2, "a run its calls answered uses a run");
+    let asked = tune.advisor.requests().len();
+    let cost = tune.runs().await;
+    assert_eq!(cost.len(), 1);
+    assert!(cost[0].3 > 0, "its calls are paid for: {cost:?}");
+
+    for _ in 0..2 {
+        let (status, again) = tune.cuts(token, deck_id).await;
+        assert_eq!(status, StatusCode::OK, "{again}");
+        assert_eq!(
+            again,
+            json!({
+                "outcome": "cuts",
+                "run_id": run_id,
+                "cuts": [],
+                "runs_left": 2,
+                "fresh": false,
+            })
+        );
+    }
+    assert_eq!(
+        tune.advisor.requests().len(),
+        asked,
+        "asking again called no model"
+    );
+    assert_eq!(tune.runs().await, cost, "and made no run and no cost");
+    assert_eq!(
+        tune.status(token).await,
+        json!({"enabled": true, "runs_left": 2, "paused": false, "runs_used": 1})
+    );
+}
+
+#[sqlx::test]
+async fn a_checked_run_with_no_cuts_uses_a_run_and_is_served_again_at_no_cost(pool: PgPool) {
+    let tune = Tune::new(pool, default_limits()).await;
+    let (token, _) = tune.tuner("tuner").await;
+    let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE, STONE]).await;
+    // The one cut fails its check and the refill names nothing more.
+    tune.script(&[charge()], &[]);
+    finishes_with_no_cuts_and_is_served_again(&tune, &token, deck_id).await;
+}
+
+#[sqlx::test]
+async fn an_unchecked_run_with_no_cuts_uses_a_run_and_is_served_again_at_no_cost(pool: PgPool) {
+    let tune = unchecked(pool, ScriptedAdvisor::new()).await;
+    let (token, _) = tune.tuner("tuner").await;
+    let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE, STONE]).await;
+    // Quiet Study is a real card this deck doesn't hold, so the code drops the one cut.
+    tune.advisor.push(Scripted::Answer(json!({
+        "plan": "Attack with many creatures.",
+        "cuts": [{
+            "card": 2, "name": STONE, "metrics": [],
+            "reason": "Quiet Study does this job better than this card ever does in your deck.",
+        }],
+    })));
+    finishes_with_no_cuts_and_is_served_again(&tune, &token, deck_id).await;
+    assert_eq!(models(&tune), [PROPOSER], "nothing more was asked");
+}
+
 /// One step of a held run: how many steps its proposal may take and how many checks may
 /// answer, then the stage, the counts (candidates, to check, checked) and the cuts it shows.
 type Step<'cut> = (usize, usize, &'static str, [u64; 3], Vec<&'cut Value>);
