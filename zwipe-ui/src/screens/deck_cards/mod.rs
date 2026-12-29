@@ -217,16 +217,16 @@ pub fn tokens_title(count: usize) -> String {
     format!("Tokens ({count})")
 }
 
-/// The maybeboard section's header, counting rows.
+/// The maybeboard section's header, counting copies.
 #[must_use]
-pub fn maybeboard_title(count: usize) -> String {
-    format!("Maybeboard ({count})")
+pub fn maybeboard_title(copies: i32) -> String {
+    format!("Maybeboard ({copies})")
 }
 
-/// The sideboard section's header, counting rows.
+/// The sideboard section's header, counting copies.
 #[must_use]
-pub fn sideboard_title(count: usize) -> String {
-    format!("Sideboard ({count})")
+pub fn sideboard_title(copies: i32) -> String {
+    format!("Sideboard ({copies})")
 }
 
 /// One stack of the Stacks view: a section of the List with its rows as the stack's cards.
@@ -2577,8 +2577,8 @@ impl State {
         .map(|(board, key, entries)| StackGroup {
             key: key.to_owned(),
             title: match board {
-                Board::Sideboard => sideboard_title(entries.len()),
-                Board::Deck | Board::Maybeboard => maybeboard_title(entries.len()),
+                Board::Sideboard => sideboard_title(copies::of_entries(entries)),
+                Board::Deck | Board::Maybeboard => maybeboard_title(copies::of_entries(entries)),
             },
             pips: None,
             rows: entries

@@ -15,6 +15,7 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::{Board, Format};
+use zwipe_ui::deck::copies;
 use zwipe_ui::deck::form::Slot;
 use zwipe_ui::deck::type_symbol::TypeSymbol;
 use zwipe_ui::deck_cards::columns::{Side, Span};
@@ -241,7 +242,8 @@ impl StackDetails {
 /// The deck's sections from `listed`, each with its rows, in the deck page's order: the commander
 /// and partner under the format's header, the background and the signature spell each under its
 /// own, the main board's groups and its lands, then the maybeboard, sideboard and tokens in the
-/// order of their chips. A main board header counts copies by `meta`; the others count cards.
+/// order of their chips. The boards' headers count copies, the main board's by `meta`; the command
+/// zone's and the tokens' count cards.
 #[must_use]
 pub fn deck_sections<S: BuildHasher>(
     listed: Listed,
@@ -267,6 +269,7 @@ pub fn deck_sections<S: BuildHasher>(
         if on_board.is_empty() {
             continue;
         }
+        let copies = copies::of_entries(&on_board);
         let rows = on_board
             .iter()
             .map(|entry| RowInfo {
@@ -278,7 +281,7 @@ pub fn deck_sections<S: BuildHasher>(
         sections.push((
             DeckSection {
                 key: title.to_owned(),
-                title: format!("{title} ({})", on_board.len()),
+                title: format!("{title} ({copies})"),
                 pips: None,
                 cards: on_board.into_iter().map(|e| e.card).collect(),
             },

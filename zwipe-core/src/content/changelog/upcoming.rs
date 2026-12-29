@@ -31,7 +31,7 @@ pub const UPCOMING: &[Release] = &[
             "A deck's cards slide once to close the gap, however you take one off",
             "Back to Activity or Playstyle finds the card you had open still open",
             "Quick add says when the deck already has the card you typed, and Enter no longer adds another with a similar name",
-            "Every bar in a deck's charts is the same height, with the same space between them",
+            "Every bar in a deck's charts is the same height, with the same space between them, and the Sideboard and Maybeboard headings count every copy, as the other headings do",
             "On the web, a deck keeps a copy you added or took off right before a reload or closing the tab",
             "On the web, leaving a deck right after changing a card's copies no longer breaks the next page, even if the change is refused",
             "On the web, an Oracle tag's examples hold the card's place while it loads, so it no longer moves down",

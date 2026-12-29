@@ -1661,7 +1661,7 @@ pub fn View(deck_id: Uuid) -> Element {
                     if show_maybe && !display.maybe.is_empty() {
                         GroupFold {
                             class: "row-enter",
-                            title: deck_cards::maybeboard_title(display.maybe.len()),
+                            title: deck_cards::maybeboard_title(copies::of_entries(&display.maybe)),
                             open: maybe_expanded,
                             fold_key: deck_cards::MAYBEBOARD_KEY,
                             on_toggle: toggle_section(deck_cards::MAYBEBOARD_KEY),
@@ -1693,7 +1693,7 @@ pub fn View(deck_id: Uuid) -> Element {
                     if show_side && !display.side.is_empty() {
                         GroupFold {
                             class: "row-enter",
-                            title: deck_cards::sideboard_title(display.side.len()),
+                            title: deck_cards::sideboard_title(copies::of_entries(&display.side)),
                             open: side_expanded,
                             fold_key: deck_cards::SIDEBOARD_KEY,
                             on_toggle: toggle_section(deck_cards::SIDEBOARD_KEY),

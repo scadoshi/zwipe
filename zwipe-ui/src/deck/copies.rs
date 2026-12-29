@@ -27,6 +27,14 @@ pub fn deck_total(entries: &[DeckEntry], zone_cards: usize) -> i64 {
     copies.saturating_add(i64::try_from(zone_cards).unwrap_or(i64::MAX))
 }
 
+/// The copies of every card in `entries`, for their section's header.
+#[must_use]
+pub fn of_entries(entries: &[DeckEntry]) -> i32 {
+    entries.iter().fold(0, |total, entry| {
+        total.saturating_add(*entry.deck_card.quantity)
+    })
+}
+
 /// Whether a card holding `quantity` copies may take one more in a deck at `total` of `limit`.
 #[must_use]
 pub fn can_add_copy(quantity: i32, total: i64, limit: i64) -> bool {
@@ -73,5 +81,18 @@ mod tests {
         }
         assert_eq!(deck_total(&deck.entries, 0), 5);
         assert_eq!(deck_total(&deck.entries, 2), 7);
+    }
+
+    #[test]
+    fn a_section_s_cards_count_every_copy() {
+        let mut deck = test_support::deck(
+            test_support::deck_profile("Copies"),
+            vec![test_support::card("Shock"), test_support::card("Smash")],
+        );
+        if let Some(shock) = deck.entries.first_mut() {
+            shock.deck_card.quantity = Quantity::new(2).unwrap();
+        }
+        assert_eq!(of_entries(&deck.entries), 3);
+        assert_eq!(of_entries(&[]), 0);
     }
 }

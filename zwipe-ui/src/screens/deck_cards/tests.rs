@@ -1890,6 +1890,20 @@ fn the_stacks_follow_the_lists_sections_with_their_fold_keys() {
 }
 
 #[test]
+fn the_boards_stacks_count_copies_in_their_headings() {
+    let (mut state, _) = loaded();
+    let _ = state.update(Action::ToggleBoard(Board::Maybeboard));
+    let _ = state.update(Action::ToggleBoard(Board::Sideboard));
+    for entry in &mut state.entries {
+        entry.deck_card.quantity = Quantity::new(3).unwrap();
+    }
+    let titles: Vec<String> = stacks_of(&state).into_iter().map(|(_, t, _)| t).collect();
+    for title in ["Maybeboard (3)", "Sideboard (3)"] {
+        assert!(titles.iter().any(|t| t == title), "{title}: {titles:?}");
+    }
+}
+
+#[test]
 fn a_board_shown_off_leaves_its_stacks_out() {
     let (mut state, _) = loaded();
     let _ = state.update(Action::ToggleBoard(Board::Maybeboard));
