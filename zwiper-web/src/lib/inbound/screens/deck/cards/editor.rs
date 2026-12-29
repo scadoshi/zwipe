@@ -29,7 +29,7 @@ use zwipe_core::domain::deck::{Board, Deck, DeckEntry, DeckProfile, Quantity, Ta
 use zwipe_core::http::contracts::deck_card::{HttpCreateDeckCard, HttpPatchDeckCard};
 use zwipe_ui::deck::copies;
 use zwipe_ui::deck::form::Slot;
-use zwipe_ui::deck_cards::{self, Boards, Burst, Bursts, Write, Zone};
+use zwipe_ui::deck_cards::{self, Boards, Burst, Bursts, Logged, Write, Zone};
 use zwipe_ui::deck_signals::{Crossing, budget_crossing, land_count, land_crossing};
 use zwipe_ui::filter::draft;
 use zwipe_ui::screens;
@@ -74,6 +74,15 @@ fn burst_request(
         }
     };
     built.ok()
+}
+
+/// Settles `burst`'s entry on the undo log once its write is back, as [`Bursts::settle`] does. An
+/// editor that has gone holds no bursts, so the burst's own entry is the answer there.
+fn settle_burst(mut bursts: Signal<Bursts>, card_id: Uuid, burst: Burst) -> Option<Logged> {
+    match bursts.try_write() {
+        Ok(mut bursts) => bursts.settle(card_id, burst.logged),
+        Err(_) => burst.logged,
+    }
 }
 
 /// What a key does on the deck cards screen besides the hover keys.
@@ -423,6 +432,11 @@ pub(crate) fn use_deck_editor(
         let (mut rows, mut retries, mut entries) = (removed_rows, undo_retry, entries);
         let removed = rows.write().remove(&card_id);
         let retry = retries.write().remove(&card_id);
+        let name = entries
+            .peek()
+            .iter()
+            .find(|e| e.deck_card.scryfall_data_id == card_id)
+            .map_or_default(|e| e.card.scryfall_data.name.clone());
         spawn_write(async move {
             let mut undo = undo;
             let mut put_back = {
@@ -438,11 +452,10 @@ pub(crate) fn use_deck_editor(
                     toast.info(message, ToastOptions::default().duration(TOAST_QUICK));
                 }
             };
-            let mut bursts = bursts;
             // Only a quantity write can fail with an entry still on the log: a removal's entry
             // is its own, and taps that cancel out leave none.
             if !matches!(burst.write(), Write::Set(_)) {
-                bursts.write().settle(card_id, burst.logged);
+                settle_burst(bursts, card_id, burst);
             }
             match burst.write() {
                 Write::Nothing => {
@@ -490,16 +503,11 @@ pub(crate) fn use_deck_editor(
                         })
                         .await;
                     answered(card_id, burst);
-                    let still_logged = bursts.write().settle(card_id, burst.logged);
+                    let still_logged = settle_burst(bursts, card_id, burst);
                     if reply.is_ok() {
                         landed();
                         return;
                     }
-                    let name = entries
-                        .peek()
-                        .iter()
-                        .find(|e| e.deck_card.scryfall_data_id == card_id)
-                        .map_or_default(|e| e.card.scryfall_data.name.clone());
                     toast.error(
                         screens::deck_cards::copies_failed(&name),
                         ToastOptions::default().duration(TOAST_NORMAL),
@@ -1458,6 +1466,44 @@ mod tests {
         let body = String::from_utf8_lossy(body.expect("a body"));
         assert!(body.contains("\"quantity\":2"), "{body}");
         assert!(request(3, 0).is_none(), "taps that cancel out send nothing");
+    }
+
+    /// A write answers after its editor has gone, as when Decks is pressed right after One more.
+    #[test]
+    fn a_burst_settles_after_its_editor_has_gone() {
+        type Held = std::rc::Rc<std::cell::Cell<Option<Signal<Bursts>>>>;
+        #[component]
+        fn EditorStandIn() -> Element {
+            let bursts = use_signal(Bursts::default);
+            use_context::<Held>().set(Some(bursts));
+            rsx! {}
+        }
+        #[component]
+        fn Page() -> Element {
+            let open = dioxus::core::generation() == 0;
+            rsx! {
+                if open {
+                    EditorStandIn {}
+                }
+            }
+        }
+        let held = Held::default();
+        let mut dom = VirtualDom::new(Page).with_root_context(held.clone());
+        dom.rebuild_in_place();
+        let bursts = held.get().expect("the editor's bursts");
+        let logged = Logged::after_tap(None, 1, 1);
+        let burst = Burst {
+            baseline: 1,
+            delta: 1,
+            generation: 1,
+            logged,
+        };
+        dom.mark_dirty(ScopeId::APP);
+        dom.render_immediate(&mut dioxus::core::NoOpMutations);
+        dom.in_runtime(|| {
+            assert!(bursts.try_peek().is_err(), "the editor has gone");
+            assert_eq!(settle_burst(bursts, Uuid::from_u128(2), burst), logged);
+        });
     }
 
     #[test]

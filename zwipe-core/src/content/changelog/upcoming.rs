@@ -33,6 +33,7 @@ pub const UPCOMING: &[Release] = &[
             "Quick add says when the deck already has the card you typed, and Enter no longer adds another with a similar name",
             "Every bar in a deck's charts is the same height, with the same space between them",
             "On the web, a deck keeps a copy you added or took off right before a reload or closing the tab",
+            "On the web, leaving a deck right after changing a card's copies no longer breaks the next page",
         ],
     },
     // The deck's charts, Playstyle and compact buttons.
