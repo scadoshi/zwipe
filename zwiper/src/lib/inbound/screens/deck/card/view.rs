@@ -214,7 +214,8 @@ impl Driver {
                 deck_id,
                 card_id,
                 write,
-            } => flush(authed, deck_id, card_id, write),
+                op,
+            } => flush(authed, deck_id, card_id, write, op),
             Effect::RecordRemoval { deck_id, oracle_id } => {
                 usage_buffer.peek().record_removal(deck_id, oracle_id);
             }
@@ -646,7 +647,7 @@ fn route(destination: Destination) -> Option<Router> {
 /// What the error toast says when `op` fails with `e`: an undo says so where the error itself would
 /// only say something went wrong.
 fn failure(op: Op, e: &ClientError) -> String {
-    if op == Op::Undo {
+    if matches!(op, Op::Undo | Op::UndoQuantity) {
         e.user_message_or(UNDO_FAILED)
     } else {
         e.to_user_message()
@@ -655,7 +656,7 @@ fn failure(op: Op, e: &ClientError) -> String {
 
 /// Posts a burst the screen leaves behind. Detached, since the screen's scope
 /// is going away, so a failure only reports and toasts.
-fn flush(authed: Authed, deck_id: Uuid, card_id: Uuid, write: Write) {
+fn flush(authed: Authed, deck_id: Uuid, card_id: Uuid, write: Write, op: Op) {
     let target = match write {
         Write::Nothing => return,
         Write::Delete => None,
@@ -663,17 +664,21 @@ fn flush(authed: Authed, deck_id: Uuid, card_id: Uuid, write: Write) {
     };
     spawn_forever(async move {
         let _ = authed
-            .run("flush_quantity", |c, s| async move {
-                if let Some(target) = target {
-                    // PATCH: the burst's absolute target, replay-safe.
-                    let request = HttpPatchDeckCard::new(Some(target), None);
-                    c.update_deck_card(deck_id, card_id, &request, &s)
-                        .await
-                        .map(|_| ())
-                } else {
-                    c.delete_deck_card(deck_id, card_id, &s).await
-                }
-            })
+            .try_run_saying(
+                "flush_quantity",
+                |e| failure(op, e),
+                |c, s| async move {
+                    if let Some(target) = target {
+                        // PATCH: the burst's absolute target, replay-safe.
+                        let request = HttpPatchDeckCard::new(Some(target), None);
+                        c.update_deck_card(deck_id, card_id, &request, &s)
+                            .await
+                            .map(|_| ())
+                    } else {
+                        c.delete_deck_card(deck_id, card_id, &s).await
+                    }
+                },
+            )
             .await;
     });
 }

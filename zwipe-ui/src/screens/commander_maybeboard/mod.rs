@@ -105,6 +105,9 @@ pub fn remove_failed(name: &str) -> String {
     format!("Couldn't remove {name}")
 }
 
+/// The error after a clear fails.
+pub const CLEAR_FAILED: &str = "Couldn't clear your maybeboard";
+
 /// Where an action sends the user. The client maps each to its own route.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Destination {
@@ -567,8 +570,8 @@ impl State {
         }
     }
 
-    /// The words for the edit holding `ticket` failing, naming its commander. `None` for a clear,
-    /// which has none to name, and once the edit has its reply.
+    /// The words for the edit holding `ticket` failing, naming its commander or the clear. `None`
+    /// once the edit has its reply.
     #[must_use]
     pub fn edit_failed(&self, ticket: Ticket) -> Option<String> {
         let (_, edit) = self.edits.iter().find(|(t, _)| *t == ticket)?;
@@ -579,7 +582,7 @@ impl State {
                 .iter()
                 .find(|c| c.scryfall_data.oracle_id == Some(*oracle_id))
                 .map(|c| remove_failed(&c.scryfall_data.name)),
-            Edit::Clear => None,
+            Edit::Clear => Some(CLEAR_FAILED.to_owned()),
         }
     }
 

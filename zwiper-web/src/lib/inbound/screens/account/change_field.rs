@@ -6,11 +6,10 @@ use components::keys::{SHEET_ENTER, use_sheet_focus};
 use components::{ChangeFields, DrawerSheet, TOAST_NORMAL, change_focus, use_overlay_back};
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
-use zwipe_client::ClientError;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::http::contracts::auth::{HttpChangeEmail, HttpChangeUsername};
 use zwipe_ui::account;
-use zwipe_ui::screens::account::{Field, Sheet, USERNAME_FAILED};
+use zwipe_ui::screens::account::{EMAIL_FAILED, Field, Sheet, USERNAME_FAILED};
 use zwipe_ui::telemetry::vocabulary::{ProfileScreen, Screen};
 
 use crate::inbound::chrome::authed::use_authed;
@@ -89,7 +88,7 @@ pub(super) fn ChangeFieldSheet(sheet: Sheet, mut open: Signal<bool>) -> Element 
                 authed
                     .try_run_saying(
                         "change_email",
-                        ClientError::password_message,
+                        |e| e.password_message_or(EMAIL_FAILED),
                         |c, s| async move { c.change_email(request, &s).await },
                     )
                     .await

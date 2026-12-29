@@ -13,8 +13,8 @@ use zwipe_core::http::contracts::auth::{
 use zwipe_core::http::messages;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::account::{
-    Action, Destination, Dialog, Effect, Field, Password, Sheet, State, TICK, Typed,
-    USERNAME_FAILED,
+    Action, DELETE_FAILED, Destination, Dialog, EMAIL_FAILED, Effect, Field, PASSWORD_FAILED,
+    Password, Sheet, State, TICK, Typed, USERNAME_FAILED,
 };
 use zwipe_ui::write_repeat::FormAnswer;
 
@@ -190,7 +190,7 @@ impl Driver {
             .try_run_saying_at(
                 component::DELETE_ACCOUNT_DIALOG,
                 "delete_account",
-                ClientError::password_message,
+                |e| e.password_message_or(DELETE_FAILED),
                 |c, s| async move {
                     c.delete_user(
                         HttpDeleteUser {
@@ -432,7 +432,7 @@ impl Driver {
             let reply = authed
                 .try_run_saying(
                     "change_email",
-                    ClientError::password_message,
+                    |e| e.password_message_or(EMAIL_FAILED),
                     |c, s| async move { c.change_email(request, &s).await },
                 )
                 .await;
@@ -487,7 +487,7 @@ impl Driver {
                 Err(e) => Action::PasswordFailed {
                     ticket,
                     answer: password_answer(&e),
-                    message: e.password_message(),
+                    message: e.password_message_or(PASSWORD_FAILED),
                 },
             });
         });

@@ -107,13 +107,16 @@ impl Driver {
                 });
             }
             Effect::Dismiss(oracle_id) => {
+                let failed = self.model.peek().skip_failed(oracle_id);
                 spawn(async move {
                     if authed
-                        .run("dismiss_commander", |c, s| async move {
-                            c.dismiss_commander(oracle_id, &s).await
-                        })
+                        .try_run_saying(
+                            "dismiss_commander",
+                            |e| e.user_message_or(&failed),
+                            |c, s| async move { c.dismiss_commander(oracle_id, &s).await },
+                        )
                         .await
-                        .is_some()
+                        .is_ok()
                     {
                         self.dispatch(Action::Dismissed(oracle_id));
                     }
@@ -122,11 +125,13 @@ impl Driver {
             Effect::ClearDismissals => {
                 spawn(async move {
                     if authed
-                        .run("clear_commander_dismissals", |c, s| async move {
-                            c.clear_commander_dismissals(&s).await
-                        })
+                        .try_run_saying(
+                            "clear_commander_dismissals",
+                            |e| e.user_message_or(model::CLEAR_SKIPS_FAILED),
+                            |c, s| async move { c.clear_commander_dismissals(&s).await },
+                        )
                         .await
-                        .is_some()
+                        .is_ok()
                     {
                         self.dispatch(Action::Cleared);
                     }

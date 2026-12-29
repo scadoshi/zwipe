@@ -227,6 +227,15 @@ impl Dialog {
 /// The error after a new username fails to save.
 pub const USERNAME_FAILED: &str = "Couldn't change your username";
 
+/// The error after a new email fails to save.
+pub const EMAIL_FAILED: &str = "Couldn't change your email";
+
+/// The error after a new password fails to save.
+pub const PASSWORD_FAILED: &str = "Couldn't change your password";
+
+/// The error after the account fails to delete.
+pub const DELETE_FAILED: &str = "Couldn't delete your account";
+
 /// The pending email row's contents.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Pending {

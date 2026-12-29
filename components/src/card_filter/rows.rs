@@ -283,8 +283,7 @@ fn LabelRow(
                             "aria-pressed": if word == label { "true" } else { "false" },
                             onclick: move |_| {
                                 if word != label {
-                                    let d = &mut *draft.write();
-                                    d.modes.flip(&mut d.draft, chip);
+                                    draft.write().flip(chip);
                                     if matches!(chip, ModeChip::Range(_)) {
                                         bump(epoch);
                                     }
@@ -528,6 +527,15 @@ fn enter_writes(
     is_number
 }
 
+/// Takes a box's mark off as soon as `typed` is a number, by writing it to the draft at once. Text
+/// going bad waits for the box to lose focus.
+fn unmark(mut draft: Signal<FilterDraft>, field: NumberField, typed: &str, other: &str) {
+    if draft.peek().is_marked(field) && field.error(typed).is_none() {
+        // The other end's own text can still be bad, which its own box marks.
+        draft.write().set_number(field, typed, other).ok();
+    }
+}
+
 /// A number box's input classes, which mark the box red while it is `bad`.
 fn number_class(bad: bool) -> &'static str {
     if bad {
@@ -598,9 +606,9 @@ fn NumberBox(
     on_toast: Option<EventHandler<Toast>>,
 ) -> Element {
     let _: Option<EventHandler<Toast>> = on_toast;
-    let mut text = use_signal(|| field.text(&draft.peek().draft));
-    let mut left_bad = use_signal(|| false);
-    let error = field.error(&text.read()).filter(|_| left_bad());
+    let mut text = use_signal(|| draft.peek().number_text(field));
+    let marked = use_memo(move || draft.read().is_marked(field));
+    let error = field.error(&text.read()).filter(|_| marked());
     let box_text = use_typed_text(move || text.read().clone());
     let keystrokes = use_signal(|| 0u32);
     let pending: PendingNumber = use_context();
@@ -622,9 +630,7 @@ fn NumberBox(
                     // A draw writes the bound text and drops the caret's place, so a key that
                     // changed nothing draws nothing.
                     if *text.peek() != kept {
-                        if field.error(&kept).is_none() {
-                            left_bad.set(false);
-                        }
+                        unmark(draft, field, &kept, "");
                         text.set(kept);
                     }
                 });
@@ -639,15 +645,16 @@ fn NumberBox(
                 if enter_writes(&e, draft, field, &typed, "") {
                     text.set(field.text(&draft.peek().draft));
                 } else if e.key() == Key::Enter {
-                    left_bad.set(field.error(&typed).is_some());
+                    draft.write().mark_number(field);
                 }
             },
             onblur: move |_| {
                 let typed = text.peek().clone();
                 let is_number = draft.write().set_number(field, &typed, "").is_ok();
-                left_bad.set(!is_number);
                 if is_number {
                     text.set(field.text(&draft.peek().draft));
+                } else {
+                    draft.write().mark_number(field);
                 }
             },
         }
@@ -667,17 +674,16 @@ fn NumberPair(
     on_toast: Option<EventHandler<Toast>>,
 ) -> Element {
     let _: Option<EventHandler<Toast>> = on_toast;
-    let mut min_text = use_signal(|| min.text(&draft.peek().draft));
-    let mut max_text = use_signal(|| max.text(&draft.peek().draft));
+    let mut min_text = use_signal(|| draft.peek().number_text(min));
+    let mut max_text = use_signal(|| draft.peek().number_text(max));
     let min_typed = use_typed_text(move || min_text.read().clone());
     let max_typed = use_typed_text(move || max_text.read().clone());
     let keystrokes = use_signal(|| 0u32);
     let pending: PendingNumber = use_context();
-    // The boxes left holding text that isn't a number.
-    let mut min_left_bad = use_signal(|| false);
-    let mut max_left_bad = use_signal(|| false);
-    let min_error = min.error(&min_text.read()).filter(|_| min_left_bad());
-    let max_error = max.error(&max_text.read()).filter(|_| max_left_bad());
+    let min_marked = use_memo(move || draft.read().is_marked(min));
+    let max_marked = use_memo(move || draft.read().is_marked(max));
+    let min_error = min.error(&min_text.read()).filter(|_| min_marked());
+    let max_error = max.error(&max_text.read()).filter(|_| max_marked());
     let texts = move |field: NumberField| {
         if field == min {
             (min_text.peek().clone(), max_text.peek().clone())
@@ -692,24 +698,15 @@ fn NumberPair(
             draft.write().set_number(field, &typed, &other).ok();
         });
     };
-    let mut mark = move |field: NumberField| {
-        let bad = field.error(&texts(field).0).is_some();
-        if field == min {
-            min_left_bad.set(bad);
-        } else {
-            max_left_bad.set(bad);
-        }
-    };
-    // A box fixed as it is typed in loses its mark at once; one going bad waits for the blur.
-    let mut unmark = move |field: NumberField| {
-        if field.error(&texts(field).0).is_none() {
-            mark(field);
-        }
+    let unmark_typed = move |field: NumberField| {
+        let (typed, other) = texts(field);
+        unmark(draft, field, &typed, &other);
     };
     let mut commit = move |field: NumberField| {
         let (typed, other) = texts(field);
-        draft.write().set_number(field, &typed, &other).ok();
-        mark(field);
+        let mut d = draft.write();
+        d.set_number(field, &typed, &other).ok();
+        d.mark_number(field);
     };
     rsx! {
         div { class: "flex-row gap-1 flex-center mb-1",
@@ -726,14 +723,14 @@ fn NumberPair(
                 "data-enter-applies": "true",
                 oninput: move |e| {
                     min_typed.typed(&e.value(), |text| min_text.set(number_chars(&text)));
-                    unmark(min);
+                    unmark_typed(min);
                     quiet(min);
                 },
                 onkeydown: move |e: Event<KeyboardData>| {
                     let (typed, other) = texts(min);
                     enter_writes(&e, draft, min, &typed, &other);
                     if e.key() == Key::Enter {
-                        mark(min);
+                        draft.write().mark_number(min);
                     }
                 },
                 onblur: move |_| commit(min),
@@ -752,14 +749,14 @@ fn NumberPair(
                 "data-enter-applies": "true",
                 oninput: move |e| {
                     max_typed.typed(&e.value(), |text| max_text.set(number_chars(&text)));
-                    unmark(max);
+                    unmark_typed(max);
                     quiet(max);
                 },
                 onkeydown: move |e: Event<KeyboardData>| {
                     let (typed, other) = texts(max);
                     enter_writes(&e, draft, max, &typed, &other);
                     if e.key() == Key::Enter {
-                        mark(max);
+                        draft.write().mark_number(max);
                     }
                 },
                 onblur: move |_| commit(max),

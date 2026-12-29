@@ -34,6 +34,9 @@ pub const LIST_TITLE: &str = "Suggested";
 /// The line in place of the list when its first page failed to load.
 pub const LOAD_FAILED: &str = "Couldn't load your suggestions";
 
+/// The error after Clear skips fails.
+pub const CLEAR_SKIPS_FAILED: &str = "Couldn't clear your skips";
+
 /// The line in place of the rows when the ranking dealt none and no filter is set.
 pub const NO_SUGGESTIONS: &str = "No suggestions right now";
 
@@ -324,12 +327,21 @@ impl State {
     /// The error after a save of `oracle_id`'s commander to the maybeboard fails.
     #[must_use]
     pub fn add_failed(&self, oracle_id: Uuid) -> String {
-        let name = self
-            .entries
+        commander_maybeboard::add_failed(self.name(oracle_id))
+    }
+
+    /// The error after a skip of `oracle_id`'s commander fails.
+    #[must_use]
+    pub fn skip_failed(&self, oracle_id: Uuid) -> String {
+        format!("Couldn't skip {}", self.name(oracle_id))
+    }
+
+    /// The dealt name of `oracle_id`'s commander, for a message.
+    fn name(&self, oracle_id: Uuid) -> &str {
+        self.entries
             .iter()
             .find(|s| s.card.scryfall_data.oracle_id == Some(oracle_id))
-            .map_or("that commander", |s| s.card.scryfall_data.name.as_str());
-        commander_maybeboard::add_failed(name)
+            .map_or("that commander", |s| s.card.scryfall_data.name.as_str())
     }
 
     /// Show more's ghost rows.

@@ -195,11 +195,14 @@ pub fn CardFilterPanel(
         }
         let old = draft.peek().clone();
         if old.unchanged() {
-            draft.set(FilterDraft::new(&applied, current_config.peek().clone()));
+            let mut next = FilterDraft::new(&applied, current_config.peek().clone());
+            next.keep_bad_numbers(&old);
+            draft.set(next);
             bump(epoch);
             return;
         }
         let mut next = FilterDraft::new(&applied, current_config.peek().clone());
+        next.keep_bad_numbers(&old);
         next.draft = old.draft;
         next.draft.set_synergy(applied.synergy());
         next.modes = old.modes;
@@ -208,6 +211,16 @@ pub fn CardFilterPanel(
 
     let mut apply_outcome = move |outcome: ApplyOutcome| match outcome {
         ApplyOutcome::Disabled => {}
+        ApplyOutcome::BadNumber => {
+            draft.write().mark_numbers();
+            let shown = *open_section.peek();
+            let has_bad = |section: &Section| draft.peek().has_bad_number_in(*section);
+            if !shown.as_ref().is_some_and(has_bad) {
+                set_open(Section::ALL.into_iter().find(has_bad));
+                document::eval(OPEN_SECTION_SCROLL_JS);
+            }
+            document::eval(SHOW_BAD_NUMBER_JS);
+        }
         ApplyOutcome::Refused(t) => raise(on_toast, t),
         // The screen shows the filtered result and the filter button's badge, so no toast does.
         ApplyOutcome::Applied {
@@ -268,7 +281,9 @@ pub fn CardFilterPanel(
     });
 
     // A number still settling counts as an edit, so Apply is live to flush it.
-    let unchanged = draft.read().unchanged() && !pending.is_waiting();
+    // So does text that isn't a number, for Apply to point at it.
+    let unchanged =
+        draft.read().unchanged() && !draft.read().has_bad_number() && !pending.is_waiting();
     // Reset is off while it has nothing to undo, so it never looks dead to a press.
     let at_default = draft.read().at_default() && !pending.is_waiting();
     let show_format = config.show_format;
@@ -350,7 +365,7 @@ pub fn CardFilterPanel(
                                         path: ERASER,
                                         onclick: move |_| {
                                             if active {
-                                                section.clear(&mut draft.write().draft, show_format);
+                                                draft.write().clear_section(section);
                                                 bump(epoch);
                                                 // The eraser hides once the section is empty, so
                                                 // focus moves to the section's row.
@@ -457,6 +472,10 @@ fn section_id(section: Section) -> String {
 /// is held inside what is left for the close's 300 ms, because `WebKit` leaves a scroller where it
 /// was when its content shrinks, which draws the rows above the sheet's header.
 pub const OPEN_SECTION_SCROLL_JS: &str = "(() => { const acc = document.getElementById('filter-accordion'); if (!acc) return; const box = (n) => { for (let p = n.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if (o === 'auto' || o === 'scroll') return p; } return document.scrollingElement; }; requestAnimationFrame(() => { const el = acc.querySelector('.accordion-item[data-open=\"true\"]'); const sc = box(acc); if (!el) { acc.style.paddingBottom = ''; const clamp = () => { const max = Math.max(0, sc.scrollHeight - sc.clientHeight); if (sc.scrollTop > max) sc.scrollTop = max; }; const end = performance.now() + 360; const tick = () => { clamp(); if (performance.now() < end) requestAnimationFrame(tick); }; tick(); return; } const first = acc.querySelector('.accordion-item'); const top = sc === document.scrollingElement ? 0 : sc.getBoundingClientRect().top; el.style.scrollMarginTop = Math.max(0, first.getBoundingClientRect().top - top + sc.scrollTop) + 'px'; acc.style.paddingBottom = sc.clientHeight + 'px'; el.scrollIntoView({ behavior: 'instant', block: 'start' }); setTimeout(() => { const pad = parseFloat(acc.style.paddingBottom) || 0; const slack = sc.scrollHeight - sc.scrollTop - sc.clientHeight; acc.style.paddingBottom = Math.max(0, pad - slack) + 'px'; }, 220); }); })()";
+
+/// Scrolls the first red number line into view once its section has eased open, clear of the
+/// buttons over the sheet's bottom. A line already in view stays put.
+const SHOW_BAD_NUMBER_JS: &str = "setTimeout(() => { const line = document.querySelector('#filter-accordion .accordion-item[data-open=\"true\"] .message-error'); if (!line) return; line.style.scrollMarginBlock = '96px'; line.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 340);";
 
 /// How long a section takes to ease shut, in milliseconds: the accordion's
 /// 300ms collapse.

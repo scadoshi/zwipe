@@ -14,9 +14,9 @@ use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilde
 use zwipe_core::domain::deck::Format;
 use zwipe_core::domain::user::hints::OneTimeHint;
 
-use super::fields::{MatchGroup, parse_number};
+use super::fields::{MatchGroup, RangeGroup, parse_number};
 use super::picker::{PickerField, Sources};
-use super::sections::{Clear, Modes, NumberField};
+use super::sections::{Clear, ModeChip, Modes, NumberField, Section};
 use super::seeded::{drop_land_exclude, excludes_lands, includes_lands};
 use super::{AddContext, Adopted, AlreadyDefault, ApplyAction, FilterState, ensure_lands_excluded};
 use crate::stores::catalog::{Catalog, Kind};
@@ -73,6 +73,8 @@ pub enum ApplyOutcome {
     /// Nothing changed since the sheet opened, so Apply is disabled and does
     /// nothing, as in the app.
     Disabled,
+    /// A number box holds text that is not a number; the sheet stays open and the box says so.
+    BadNumber,
     /// Apply was refused; the sheet stays open with this toast.
     Refused(Toast),
     /// The draft is committed: the host takes the filter and shows the toast,
@@ -98,6 +100,19 @@ pub struct FilterDraft {
     pub modes: Modes,
     /// Whether picking Land as an included type took Add's Land exclude off.
     gave_lands: bool,
+    /// The number boxes holding text that is not a number, which the draft can't hold.
+    bad_numbers: Vec<BadNumber>,
+}
+
+/// A number box's text that is not a number.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct BadNumber {
+    /// The box.
+    field: NumberField,
+    /// What it holds.
+    text: String,
+    /// Whether the box shows its error. Text still being typed waits for it.
+    marked: bool,
 }
 
 impl FilterDraft {
@@ -110,6 +125,7 @@ impl FilterDraft {
             config,
             modes: Modes::default(),
             gave_lands: false,
+            bad_numbers: Vec::new(),
         }
     }
 
@@ -147,10 +163,14 @@ impl FilterDraft {
         self.draft == self.snapshot
     }
 
-    /// Apply: disabled while nothing changed, refused for a contradiction or
+    /// Apply: held back while a number box holds text that is not a number, disabled while nothing
+    /// changed, refused for a contradiction or
     /// an empty search, otherwise the draft to commit.
     #[must_use]
     pub fn apply(&self) -> ApplyOutcome {
+        if self.has_bad_number() {
+            return ApplyOutcome::BadNumber;
+        }
         if self.unchanged() {
             return ApplyOutcome::Disabled;
         }
@@ -212,13 +232,31 @@ impl FilterDraft {
     pub fn reset(&mut self) {
         let _ = reset_rule(&self.config.reset, &mut self.draft);
         self.gave_lands = false;
+        self.bad_numbers.clear();
     }
 
     /// A clear button in the draft: unsets what it clears.
     pub fn clear(&mut self, what: Clear) {
         what.apply(&mut self.draft);
+        self.bad_numbers.retain(|b| b.field.cleared_by() != what);
         if what == Clear::Includes(MatchGroup::BasicTypes) {
             self.settle_lands();
+        }
+    }
+
+    /// A section's clear button: unsets every field it covers.
+    pub fn clear_section(&mut self, section: Section) {
+        section.clear(&mut self.draft, self.config.show_format);
+        self.bad_numbers.retain(|b| b.field.section() != section);
+    }
+
+    /// Flips a mode chip. The mana value's swaps its boxes for others, so what they held that is
+    /// not a number goes with them.
+    pub fn flip(&mut self, chip: ModeChip) {
+        self.modes.flip(&mut self.draft, chip);
+        if chip == ModeChip::Range(RangeGroup::ManaValue) {
+            self.bad_numbers
+                .retain(|b| b.field.section() != Section::ManaStats);
         }
     }
 
@@ -246,7 +284,7 @@ impl FilterDraft {
     #[must_use]
     pub fn at_default(&self) -> bool {
         let mut probe = self.draft.clone();
-        reset_rule(&self.config.reset, &mut probe).is_err()
+        !self.has_bad_number() && reset_rule(&self.config.reset, &mut probe).is_err()
     }
 
     /// Takes a tag the oracle tag dictionary's Use picked for `field`'s
@@ -259,9 +297,78 @@ impl FilterDraft {
         }
     }
 
-    /// Writes what was typed in a number box into the draft as the box
-    /// loses focus. `min` and `max` are both range boxes' text when `field`
-    /// is one of them; a range needs both ends or neither.
+    /// Whether a number box holds text that is not a number, which holds Apply back.
+    #[must_use]
+    pub fn has_bad_number(&self) -> bool {
+        !self.bad_numbers.is_empty()
+    }
+
+    /// Whether one of `section`'s boxes holds text that is not a number.
+    #[must_use]
+    pub fn has_bad_number_in(&self, section: Section) -> bool {
+        self.bad_numbers
+            .iter()
+            .any(|b| b.field.section() == section)
+    }
+
+    /// What `field`'s box shows as it is drawn: its text that is not a number, or the draft's
+    /// value.
+    #[must_use]
+    pub fn number_text(&self, field: NumberField) -> String {
+        self.bad_numbers
+            .iter()
+            .find(|b| b.field == field)
+            .map_or_else(|| field.text(&self.draft), |b| b.text.clone())
+    }
+
+    /// Whether `field`'s box shows its error.
+    #[must_use]
+    pub fn is_marked(&self, field: NumberField) -> bool {
+        self.bad_numbers
+            .iter()
+            .any(|b| b.field == field && b.marked)
+    }
+
+    /// Shows `field`'s error if its text is not a number, as the box loses focus or takes Enter.
+    pub fn mark_number(&mut self, field: NumberField) {
+        for bad in self.bad_numbers.iter_mut().filter(|b| b.field == field) {
+            bad.marked = true;
+        }
+    }
+
+    /// Shows the error of every box whose text is not a number, as Apply is held back.
+    pub fn mark_numbers(&mut self) {
+        for bad in &mut self.bad_numbers {
+            bad.marked = true;
+        }
+    }
+
+    /// Takes over the texts in `old`'s boxes that are not numbers, for a draft that replaces it
+    /// while the sheet is open.
+    pub fn keep_bad_numbers(&mut self, old: &Self) {
+        self.bad_numbers.clone_from(&old.bad_numbers);
+    }
+
+    /// Records whether `text` in `field`'s box is a number. Text that goes from one bad number to
+    /// another keeps its mark.
+    fn note_number(&mut self, field: NumberField, text: &str) {
+        if parse_number(text).is_ok() {
+            self.bad_numbers.retain(|b| b.field != field);
+        } else if let Some(bad) = self.bad_numbers.iter_mut().find(|b| b.field == field) {
+            text.clone_into(&mut bad.text);
+        } else {
+            self.bad_numbers.push(BadNumber {
+                field,
+                text: text.to_owned(),
+                marked: false,
+            });
+        }
+    }
+
+    /// Writes what was typed in a number box into the draft as typing rests or the box loses
+    /// focus. `min` and `max` are both range boxes' text when `field` is one of them; a range
+    /// needs both ends or neither. Text that is not a number is kept beside the draft and holds
+    /// Apply back.
     ///
     /// # Errors
     ///
@@ -272,6 +379,7 @@ impl FilterDraft {
         text: &str,
         other: &str,
     ) -> Result<(), NumberError> {
+        self.note_number(field, text);
         let invalid = || NumberError {
             text: field.hint().to_owned(),
         };

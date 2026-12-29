@@ -230,11 +230,13 @@ pub(super) fn use_board(entries: Signal<Vec<Card>>) -> Board {
     let clear_maybeboard = use_callback(move |()| {
         spawn_write(async move {
             if authed
-                .run("clear_commander_maybeboard", |c, s| async move {
-                    c.clear_commander_maybeboard(&s).await
-                })
+                .try_run_saying(
+                    "clear_commander_maybeboard",
+                    |e| e.user_message_or(maybeboard_model::CLEAR_FAILED),
+                    |c, s| async move { c.clear_commander_maybeboard(&s).await },
+                )
                 .await
-                .is_some()
+                .is_ok()
             {
                 if mounted.get() {
                     list.clear();

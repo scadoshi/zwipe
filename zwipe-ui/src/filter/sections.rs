@@ -429,6 +429,24 @@ pub enum NumberField {
 }
 
 impl NumberField {
+    /// The section that draws the box.
+    #[must_use]
+    pub fn section(self) -> Section {
+        match self {
+            Self::ManaValue | Self::ManaMin | Self::ManaMax => Section::ManaStats,
+            Self::PriceMin | Self::PriceMax => Section::Printing,
+        }
+    }
+
+    /// The label's clear button that empties the box.
+    #[must_use]
+    pub fn cleared_by(self) -> Clear {
+        match self {
+            Self::ManaValue | Self::ManaMin | Self::ManaMax => Clear::Range(RangeGroup::ManaValue),
+            Self::PriceMin | Self::PriceMax => Clear::Price,
+        }
+    }
+
     /// The empty box's placeholder.
     #[must_use]
     pub fn placeholder(self) -> &'static str {

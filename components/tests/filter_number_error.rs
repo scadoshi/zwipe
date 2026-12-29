@@ -328,6 +328,107 @@ async fn enter_on_a_bad_price_marks_it_too() {
     assert_eq!(TOASTS.take(), [""; 0], "no popup");
 }
 
+impl Screen {
+    fn is_open(&self) -> bool {
+        self.html().contains("bottom-sheet show")
+    }
+
+    /// Presses the dock's `label` button.
+    fn press(&mut self, label: &str) {
+        let button = self.field(label);
+        self.send("click", button, "");
+    }
+
+    /// Shuts every section: a header's press opens its own in place of the open one, and its next
+    /// press shuts it.
+    fn shut_sections(&mut self) {
+        let header = self
+            .listening
+            .iter()
+            .find(|(event, id)| {
+                event == "click" && self.listening.contains(&("keydown".to_owned(), *id))
+            })
+            .unwrap()
+            .1;
+        for _ in 0..2 {
+            if self.section_is_open() {
+                self.send("click", header, "");
+            }
+        }
+        assert!(!self.section_is_open(), "{}", self.html());
+        assert!(!self.html().contains(">USD<"), "the price boxes are gone");
+    }
+
+    fn section_is_open(&self) -> bool {
+        self.html().contains(r#"aria-expanded="true""#)
+    }
+}
+
+#[tokio::test]
+async fn apply_waits_for_a_bad_price() {
+    let mut screen = Screen::at_price();
+    let min = screen.field("Min");
+    screen.send("input", min, "2");
+    screen.send("blur", min, "");
+    let max = screen.field("Max");
+    screen.send("input", max, "1.2.3");
+    screen.press("Apply");
+    assert!(screen.is_open(), "{}", screen.html());
+    assert_eq!(screen.red_boxes(), 1, "{}", screen.html());
+    assert!(screen.says(LINE), "{}", screen.html());
+    assert_eq!(TOASTS.take(), [""; 0], "no popup");
+
+    screen.send("input", max, "12");
+    assert_eq!(screen.red_boxes(), 0, "{}", screen.html());
+    screen.press("Apply");
+    assert!(!screen.is_open(), "a fixed price applies");
+    assert_eq!(TOASTS.take(), [""; 0], "no popup");
+}
+
+#[tokio::test]
+async fn apply_opens_the_shut_section_that_holds_a_bad_price() {
+    let mut screen = Screen::at_price();
+    let max = screen.field("Max");
+    screen.send("input", max, "1.2.3");
+    screen.send("blur", max, "");
+    screen.shut_sections();
+    screen.press("Apply");
+    assert!(screen.is_open(), "{}", screen.html());
+    assert!(screen.section_is_open(), "{}", screen.html());
+    assert_eq!(screen.red_boxes(), 1, "{}", screen.html());
+    assert!(screen.says(LINE), "{}", screen.html());
+    assert!(screen.html().contains("1.2.3"), "the box keeps its text");
+}
+
+#[tokio::test]
+async fn a_cleared_price_no_longer_holds_apply_back() {
+    let mut screen = Screen::at_price();
+    let min = screen.field("Min");
+    screen.send("input", min, "2");
+    screen.send("blur", min, "");
+    let max = screen.field("Max");
+    screen.send("input", max, "1.2.3");
+    screen.press("Apply");
+    assert!(screen.is_open());
+    screen.send("input", max, "");
+    assert_eq!(screen.red_boxes(), 0, "{}", screen.html());
+    screen.press("Apply");
+    assert!(!screen.is_open(), "an empty box applies");
+}
+
+#[tokio::test]
+async fn reset_clears_the_bad_price_and_its_line() {
+    let mut screen = Screen::at_price();
+    let max = screen.field("Max");
+    screen.send("input", max, "1.2.3");
+    screen.press("Apply");
+    assert_eq!(screen.red_boxes(), 1, "{}", screen.html());
+    screen.press("Reset");
+    assert_eq!(screen.red_boxes(), 0, "{}", screen.html());
+    assert!(!screen.html().contains(LINE), "{}", screen.html());
+    assert!(!screen.html().contains("1.2.3"), "{}", screen.html());
+}
+
 #[test]
 fn the_line_keeps_its_gap_inside_what_grows() {
     assert!(

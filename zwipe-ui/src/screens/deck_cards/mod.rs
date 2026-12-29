@@ -349,6 +349,8 @@ pub enum Destination {
 pub enum Op {
     /// A quantity burst's write.
     ChangeQuantity,
+    /// An undone quantity change's write, which goes out as a burst does.
+    UndoQuantity,
     /// A row's move to another board.
     MoveBoard,
     /// A star or unstar.
@@ -368,7 +370,7 @@ impl Op {
     #[must_use]
     pub fn name(self) -> &'static str {
         match self {
-            Self::ChangeQuantity => "change_quantity",
+            Self::ChangeQuantity | Self::UndoQuantity => "change_quantity",
             Self::MoveBoard => "move_board",
             Self::ToggleMvp => "toggle_mvp",
             Self::ToggleFlag => "toggle_flag",
@@ -686,6 +688,8 @@ pub enum Effect {
         card_id: Uuid,
         /// What to write.
         write: Write,
+        /// Which write this is.
+        op: Op,
     },
     /// Records a deliberate removal for suggestions: the deck and the removed card's oracle id.
     RecordRemoval {
@@ -761,6 +765,8 @@ struct Burst {
     ticket: Ticket,
     /// The burst's entry on the undo log, put there as its recorded taps change the row, so Undo reaches the burst before its write does. `None` for an undo's own taps, or once Undo took the entry or the taps cancelled out.
     logged: Option<Logged>,
+    /// Which write this is: [`Op::UndoQuantity`] when its newest tap is an undo's.
+    op: Op,
 }
 
 /// The effect that takes `logged`, `card_id`'s burst entry, off the undo log.
@@ -1765,7 +1771,13 @@ impl State {
         }
 
         let ticket = self.tickets.next_ticket();
+        let op = if record {
+            Op::ChangeQuantity
+        } else {
+            Op::UndoQuantity
+        };
         if let Some(burst) = burst_at.and_then(|at| self.bursts.get_mut(at)) {
+            burst.op = op;
             burst.delta = folded;
             burst.ticket = ticket;
             burst.logged = logged;
@@ -1776,6 +1788,7 @@ impl State {
                 delta: folded,
                 ticket,
                 logged,
+                op,
             });
         }
         effects.push(Effect::Debounce {
@@ -1849,7 +1862,7 @@ impl State {
                 ticket,
                 deck_id,
                 card_id,
-                op: Op::ChangeQuantity,
+                op: burst.op,
             }]
         } else {
             let ticket = self.request(Pending::Quantity {
@@ -1862,7 +1875,7 @@ impl State {
                 deck_id,
                 card_id,
                 request: Box::new(HttpPatchDeckCard::new(Some(target), None)),
-                op: Op::ChangeQuantity,
+                op: burst.op,
             }]
         }
     }
@@ -1885,6 +1898,7 @@ impl State {
                     deck_id,
                     card_id: b.card_id,
                     write,
+                    op: b.op,
                 })
             })
             .collect()

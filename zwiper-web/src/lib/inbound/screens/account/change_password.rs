@@ -14,7 +14,7 @@ use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::http::contracts::auth::{HttpChangePassword, HttpRequestPasswordReset};
 use zwipe_core::http::messages;
 use zwipe_ui::account;
-use zwipe_ui::screens::account::{Field, RESET_LINK_SENT, Sheet};
+use zwipe_ui::screens::account::{Field, PASSWORD_FAILED, RESET_LINK_SENT, Sheet};
 use zwipe_ui::telemetry::vocabulary::{ProfileScreen, Screen};
 use zwipe_ui::write_repeat::{self, FormAnswer, FormRepeat};
 
@@ -117,7 +117,7 @@ pub(super) fn ChangePasswordSheet(mut open: Signal<bool>) -> Element {
             let note = repeat.write().settle(sent, answer);
             if let Err(e) = &changed {
                 let text = note.map_or_else(
-                    || e.password_message(),
+                    || e.password_message_or(PASSWORD_FAILED),
                     |_| write_repeat::PASSWORD_UNCONFIRMED.to_owned(),
                 );
                 toast.error(
