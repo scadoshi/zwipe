@@ -67,7 +67,7 @@ pub const PRIVACY_POLICY_HTML: &str = concat!(
 <li><strong>Session data</strong>: authentication tokens stored securely on your device.</li>
 <li><strong>Usage activity</strong>: how you interact with the app, including swiping, searches, and card decisions (adds, skips, maybes, removals). This is kept both in aggregate and per account, so the app can improve overall and personalize your experience.</li>
 <li><strong>Diagnostics</strong>: anonymous error and crash reports, covering what went wrong, which screen it happened on, the app version, and the platform. These are not linked to your account.</li>
-<li><strong>Tune data</strong>: each time you run Tune, the answer the AI gave for that deck, what you did with each suggestion (cut, kept, undid, or opened to read more), and how many runs you have used that day.</li>
+<li><strong>Tune data</strong>: each time you run Tune, the answer the AI gave for that deck, what you did with each suggestion (cut, kept, undid, or opened to read more), and how many runs you have used that day. Ratings and notes you send about a suggestion are stored with the run.</li>
 </ul>
 <p>We do not collect location data or device identifiers, or any data beyond what is required to operate and improve the app. Your device's time zone is sent to group your activity into your own days, and is not kept.</p>
 
