@@ -904,7 +904,7 @@ body {
     /* Activity's two bars: the split bar takes three shares of the room
        and Removed one. */
     .tag-data-table.outcome-table {
-        --data-bar-width: max(3rem, (100cqw - var(--name-width) - 2px - var(--space-3)) / 4);
+        --data-bar-width: max(3rem, (var(--tag-table-width) - var(--name-width) - 2px - var(--space-3)) / 4);
         --outcome-split-width: max(8rem, 3 * var(--data-bar-width));
     }
 

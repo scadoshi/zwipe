@@ -847,6 +847,51 @@ fn a_loading_grid_keeps_the_footer_under_the_window() {
     );
 }
 
+/// The rule, at every window width, that undoes the shared container on Activity's panels.
+const ACTIVITY_PANELS: &str =
+    "\n:is(.app-activity, .web-activity) :has(> .tag-data-table) {\n    container-type: normal;\n}";
+
+/// The boxes round Activity's tables, as a selector names them.
+const ACTIVITY_BOXES: [&str; 6] = [
+    "tag-data-table)",
+    "outcome-table)",
+    ".activity-rates",
+    ".web-column",
+    ".web-activity",
+    ".app-activity",
+];
+
+/// Safari's first layout gives a new size container no height, which pulls a page at its end up.
+#[test]
+fn activity_s_panels_are_never_size_containers() {
+    let magic = include_str!("../assets/magic.css");
+    assert!(
+        magic.contains(ACTIVITY_PANELS),
+        "magic.css: Activity's panels are containers at some width"
+    );
+    for (sheet, css) in [
+        ("magic.css", magic),
+        (
+            "screens-b.css",
+            include_str!("../assets/screens/screens-b.css"),
+        ),
+        ("web.css", include_str!("../../zwiper-web/assets/web.css")),
+    ] {
+        for (head, body) in css.split('}').filter_map(|rule| rule.rsplit_once('{')) {
+            let selector = head.rsplit(['{', '/']).next().unwrap_or(head).trim();
+            let sized = body
+                .lines()
+                .map(str::trim)
+                .any(|line| line.starts_with("container") && line.contains("size"));
+            let shared = selector == ":where(:has(> .tag-data-table))";
+            assert!(
+                !sized || shared || !ACTIVITY_BOXES.iter().any(|name| selector.contains(name)),
+                "{sheet}: `{selector}` makes a box round Activity's tables a size container"
+            );
+        }
+    }
+}
+
 /// A guide's topic tags.
 const GUIDE_TAG_ROWS: &[Row] = &[
     (

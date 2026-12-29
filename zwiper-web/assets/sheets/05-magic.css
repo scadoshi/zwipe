@@ -8683,10 +8683,11 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     container-type: inline-size;
 }
 
-/* Where Activity is one column its tables read the window's width instead,
-   less the page's side padding: a container that arrives with them has no
-   height in WebKit's first layout, which pulls a page at its end back up. */
-.app-activity :has(> .tag-data-table) {
+/* Activity's tables read the window's width instead, less the scrollbar's
+   gutter, the page's side padding and, on a wide window, the other column
+   and the gap: a container that arrives with them has no height in WebKit's
+   first layout, which pulls a page at its end back up. */
+:is(.app-activity, .web-activity) :has(> .tag-data-table) {
     container-type: normal;
 }
 
@@ -8694,11 +8695,13 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     --tag-table-width: calc(min(100vw, 40rem) - 2 * var(--space-4));
 }
 
-@media (max-width: 899px) {
-    .web-activity :has(> .tag-data-table) {
-        container-type: normal;
-    }
+.web-activity .tag-data-table {
+    --tag-table-width: calc(
+        (min(100vw - var(--scrollbar-w, 0px), var(--web-page-max)) - 2 * var(--space-5) - var(--panel-gap)) / 2
+    );
+}
 
+@media (max-width: 899px) {
     .web-activity .tag-data-table {
         --tag-table-width: calc(100vw - 3rem);
     }
