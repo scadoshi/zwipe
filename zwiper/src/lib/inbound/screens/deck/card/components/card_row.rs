@@ -104,41 +104,45 @@ pub(crate) fn CardRow(
             open.call(picked);
         })
     });
+    // Names the row for the deck page's settling, so it slides when a card above it goes.
+    let settle_key = group.is_some().then(|| row_key.to_string());
     rsx! {
-        SharedCardRow {
-            card,
-            qty,
-            expanded_card,
-            open_key: Some(row_key),
-            show_art,
-            on_image: move |()| {
-                let face = shared_face.unwrap_or(current_face)();
-                preview_card.set(Some((scryfall_data_for_preview.clone(), face)));
-            },
-            on_face_change: move |face: usize| {
-                current_face.set(face);
-                if let Some(share) = share {
-                    share.call(face);
-                }
-            },
-            face: shared_face.map(|face| face()),
-            on_qty_change,
-            on_move_to,
-            current_board,
-            on_printing,
-            mvp,
-            on_toggle_mvp,
-            extra_actions,
-            footer,
-            qty_tags,
-            price_currency,
-            show_classification: true,
-            describe_tag,
-            on_examples,
-            // Every opened row offers Send to, as the web's rows and its key do.
-            send_to: true,
-            flagged,
-            on_toggle_flag,
+        div { style: "display: contents;", "data-settle-key": settle_key,
+            SharedCardRow {
+                card,
+                qty,
+                expanded_card,
+                open_key: Some(row_key),
+                show_art,
+                on_image: move |()| {
+                    let face = shared_face.unwrap_or(current_face)();
+                    preview_card.set(Some((scryfall_data_for_preview.clone(), face)));
+                },
+                on_face_change: move |face: usize| {
+                    current_face.set(face);
+                    if let Some(share) = share {
+                        share.call(face);
+                    }
+                },
+                face: shared_face.map(|face| face()),
+                on_qty_change,
+                on_move_to,
+                current_board,
+                on_printing,
+                mvp,
+                on_toggle_mvp,
+                extra_actions,
+                footer,
+                qty_tags,
+                price_currency,
+                show_classification: true,
+                describe_tag,
+                on_examples,
+                // Every opened row offers Send to, as the web's rows and its key do.
+                send_to: true,
+                flagged,
+                on_toggle_flag,
+            }
         }
     }
 }
@@ -162,6 +166,38 @@ mod tests {
               "type_line": "Creature — Human Insect", "oracle_text": "Flying" }
         ]);
         serde_json::from_value(card).expect("the two-faced card parses")
+    }
+
+    #[test]
+    fn a_deck_page_row_names_its_showing_for_the_settle() {
+        #[component]
+        fn Row(group: Option<String>) -> Element {
+            rsx! {
+                CardRow {
+                    card: delver(),
+                    qty: 1,
+                    group,
+                    expanded_card: use_signal(|| None),
+                    preview_card: use_signal(|| None),
+                    on_qty_change: None,
+                    on_move_to: None,
+                    current_board: None,
+                    on_printing: None,
+                    mvp: None,
+                    on_toggle_mvp: None,
+                }
+            }
+        }
+        let html = |group: Option<&str>| {
+            let group = group.map(str::to_owned);
+            let mut dom = VirtualDom::new_with_props(Row, RowProps { group });
+            dom.rebuild_in_place();
+            dioxus_ssr::render(&dom)
+        };
+        let key = Spot::new("lands", delver().scryfall_data.id).key();
+        let named = format!(r#"data-settle-key="{key}""#);
+        assert!(html(Some("lands")).contains(&named));
+        assert!(!html(None).contains("data-settle-key"));
     }
 
     #[test]

@@ -113,10 +113,17 @@ struct Driver {
 impl Driver {
     /// Applies `action` to the model and performs what it returns.
     fn dispatch(self, action: Action) {
-        // A star or an undo can add or take a featured card and move the cards under it, so the
-        // page settles around it. The watch has to note the cards before they move, and the
-        // webview runs scripts apart from the screen's updates, so the change waits for it.
-        if matches!(action, Action::ToggleMvp { .. } | Action::Undo(_)) {
+        // A star or an undo can add or take a featured card and move the cards under it, and a card
+        // taken off moves the cards after it, so the page settles around it. The watch has to note
+        // the cards before they move, and the webview runs scripts apart from the screen's updates,
+        // so the change waits for it.
+        if matches!(
+            action,
+            Action::ToggleMvp { .. }
+                | Action::ChangeQuantity { .. }
+                | Action::MoveTo { .. }
+                | Action::Undo(_)
+        ) {
             spawn(async move {
                 components::settle::watched().await;
                 self.apply(action);
@@ -1490,6 +1497,7 @@ pub fn View(deck_id: Uuid) -> Element {
                             }
                         }
                     } else if loaded {
+                    div { "data-settle-scope": "",
                     if show_command_zone {
                         // Pinned commander/oathbreaker group (includes partner if present)
                         if displayed_commander.is_some() || has_partner {
@@ -1498,6 +1506,7 @@ pub fn View(deck_id: Uuid) -> Element {
                                 title: Slot::Commander.group_header(deck_format, has_partner),
                                 count: usize::from(displayed_commander.is_some()).saturating_add(usize::from(has_partner)),
                                 open: commander_expanded,
+                                fold_key: Slot::Commander.group_key(),
                                 on_toggle: toggle_section(Slot::Commander.group_key()),
                                 accessory: tail(Slot::Commander.group_key()),
                                 if let Some(cmd) = displayed_commander {
@@ -1530,6 +1539,7 @@ pub fn View(deck_id: Uuid) -> Element {
                                 title: Slot::Background.group_header(deck_format, has_partner),
                                 count: 1,
                                 open: background_expanded,
+                                fold_key: Slot::Background.group_key(),
                                 on_toggle: toggle_section(Slot::Background.group_key()),
                                 accessory: tail(Slot::Background.group_key()),
                                 CardRow {
@@ -1550,6 +1560,7 @@ pub fn View(deck_id: Uuid) -> Element {
                                 title: Slot::SignatureSpell.group_header(deck_format, has_partner),
                                 count: 1,
                                 open: spell_expanded,
+                                fold_key: Slot::SignatureSpell.group_key(),
                                 on_toggle: toggle_section(Slot::SignatureSpell.group_key()),
                                 accessory: tail(Slot::SignatureSpell.group_key()),
                                 CardRow {
@@ -1568,6 +1579,7 @@ pub fn View(deck_id: Uuid) -> Element {
                     if show_deck {
                         for (title, key, pips, group_expanded, rows) in groups {
                             GroupFold {
+                                key: "{key}",
                                 class: "row-enter",
                                 // Color groups show pips in place of a label, so the
                                 // title is just the count; the key comes from the pips.
@@ -1575,6 +1587,7 @@ pub fn View(deck_id: Uuid) -> Element {
                                 pips,
                                 type_icon: TypeSymbol::of_group(&key, by_type),
                                 open: group_expanded,
+                                fold_key: key.clone(),
                                 on_toggle: toggle_section(&key),
                                 accessory: tail(&key),
                                 for (card, row) in rows {
@@ -1584,6 +1597,7 @@ pub fn View(deck_id: Uuid) -> Element {
                                         let is_mvp = row.is_some_and(|r| r.mvp);
                                         rsx! {
                                             CardRow {
+                                                key: "{card_id}",
                                                 card,
                                                 qty,
                                                 group: Some(key.clone()),
@@ -1612,6 +1626,7 @@ pub fn View(deck_id: Uuid) -> Element {
                             title: lands_title,
                             type_icon: TypeSymbol::of_group(deck_cards::LANDS_KEY, by_type),
                             open: lands_expanded,
+                            fold_key: deck_cards::LANDS_KEY,
                             on_toggle: toggle_section(deck_cards::LANDS_KEY),
                             accessory: tail(deck_cards::LANDS_KEY),
                             for (card, row) in lands {
@@ -1621,6 +1636,7 @@ pub fn View(deck_id: Uuid) -> Element {
                                     let is_mvp = row.is_some_and(|r| r.mvp);
                                     rsx! {
                                         CardRow {
+                                            key: "{card_id}",
                                             group: Some(deck_cards::LANDS_KEY.to_owned()),
                                             card,
                                             qty,
@@ -1645,6 +1661,7 @@ pub fn View(deck_id: Uuid) -> Element {
                             class: "row-enter",
                             title: deck_cards::maybeboard_title(display.maybe.len()),
                             open: maybe_expanded,
+                            fold_key: deck_cards::MAYBEBOARD_KEY,
                             on_toggle: toggle_section(deck_cards::MAYBEBOARD_KEY),
                             accessory: tail(deck_cards::MAYBEBOARD_KEY),
                             for entry in display.maybe.iter() {
@@ -1653,6 +1670,7 @@ pub fn View(deck_id: Uuid) -> Element {
                                     let qty = *entry.deck_card.quantity;
                                     rsx! {
                                         CardRow {
+                                            key: "{card_id}",
                                             group: Some(deck_cards::MAYBEBOARD_KEY.to_owned()),
                                             card: entry.card.clone(),
                                             qty,
@@ -1675,6 +1693,7 @@ pub fn View(deck_id: Uuid) -> Element {
                             class: "row-enter",
                             title: deck_cards::sideboard_title(display.side.len()),
                             open: side_expanded,
+                            fold_key: deck_cards::SIDEBOARD_KEY,
                             on_toggle: toggle_section(deck_cards::SIDEBOARD_KEY),
                             accessory: tail(deck_cards::SIDEBOARD_KEY),
                             for entry in display.side.iter() {
@@ -1683,6 +1702,7 @@ pub fn View(deck_id: Uuid) -> Element {
                                     let qty = *entry.deck_card.quantity;
                                     rsx! {
                                         CardRow {
+                                            key: "{card_id}",
                                             group: Some(deck_cards::SIDEBOARD_KEY.to_owned()),
                                             card: entry.card.clone(),
                                             qty,
@@ -1707,10 +1727,12 @@ pub fn View(deck_id: Uuid) -> Element {
                                     class: "row-enter",
                                     title: deck_cards::tokens_title(tokens.len()),
                                     open: tokens_expanded,
+                                    fold_key: deck_cards::TOKENS_KEY,
                                     on_toggle: toggle_section(deck_cards::TOKENS_KEY),
                                     accessory: tail(deck_cards::TOKENS_KEY),
                                     for token in tokens.iter() {
                                         CardRow {
+                                            key: "{token.scryfall_data.id}",
                                             group: Some(deck_cards::TOKENS_KEY.to_owned()),
                                             card: token.clone(),
                                             qty: 1,
@@ -1723,6 +1745,7 @@ pub fn View(deck_id: Uuid) -> Element {
                         }
                     }
 
+                    }
                     }
 
                     if no_cards {
@@ -1833,5 +1856,46 @@ pub fn View(deck_id: Uuid) -> Element {
                 OracleTagExamples { open: otag_examples_open, slug: otag_examples_slug() }
             }
             }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    /// The settle slides a row within its group, and only what sits in a scope.
+    #[test]
+    fn the_list_names_its_groups_and_rows_for_the_settle() {
+        let (_, list) = include_str!("view.rs")
+            .split_once("} else if loaded {")
+            .expect("the List view");
+        let (list, _) = list.split_once("if no_cards {").expect("its end");
+        assert!(
+            list.trim_start()
+                .starts_with(r#"div { "data-settle-scope": "","#),
+            "{list}"
+        );
+        assert_eq!(
+            list.matches("GroupFold {").count(),
+            list.matches("fold_key: ").count(),
+            "every group has its key"
+        );
+        assert_eq!(
+            list.matches("CardRow {").count(),
+            list.matches("group: Some(").count(),
+            "every row is named by its group's showing"
+        );
+    }
+
+    /// A drawer's buttons sit outside the scope, so the change waits for the watch itself.
+    #[test]
+    fn every_way_of_taking_a_card_off_settles_the_page() {
+        let (_, dispatch) = include_str!("view.rs")
+            .split_once("fn dispatch(self, action: Action) {")
+            .expect("dispatch");
+        let (watched, _) = dispatch
+            .split_once("components::settle::watched().await;")
+            .expect("its watch");
+        for action in ["ChangeQuantity", "MoveTo", "Undo"] {
+            assert!(watched.contains(&format!("Action::{action}")), "{action}");
+        }
     }
 }
