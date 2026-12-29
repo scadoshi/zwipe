@@ -1247,6 +1247,11 @@
     padding: 0;
 }
 
+/* Playstyle's Summary: a deck count starts 8px after the last symbol. */
+.summary-figures .identity-pips > i + span {
+    margin-left: calc(var(--space-2) - var(--pip-gap));
+}
+
 /* A pip's ghost: the pip's square, neutral. */
 .identity-pip-ghost {
     display: inline-block;
@@ -1892,7 +1897,7 @@ button.set-chip:focus-visible {
     background-color: var(--bg-primary);
     color: var(--text-primary);
     font-family: inherit;
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     padding: var(--space-1) var(--space-2);
     transition: border-color 0.15s;
 }
@@ -7733,6 +7738,14 @@ footer.site-footer .site-footer-note {
     cursor: default;
 }
 
+/* On a phone a deck's card groups stand a panel gap apart, as a wide window's
+   do: 22px with the 6px an open group's last row keeps under it. */
+@media (max-width: 899px) {
+    .deck-list-groups > .deck-fold + .deck-fold {
+        margin-top: var(--panel-gap);
+    }
+}
+
 .group-heading {
     display: flex;
     flex: 0 1 auto;
@@ -9265,7 +9278,7 @@ button.outcome-split:focus-visible {
     width: auto;
     gap: var(--space-1);
     padding: 0 var(--control-pad-x-sm, 0.375rem);
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     white-space: nowrap;
 }
 

@@ -326,8 +326,41 @@
     gap: var(--space-2);
 }
 
-.account-email > :not(.long-value) {
+.account-email > button,
+.account-address > :not(.long-value) {
     flex: none;
+}
+
+/* The address and its badge, laid out as the row's own on a wide window. */
+.account-address {
+    display: contents;
+}
+
+/* On a phone the pencil stays beside the label, and the whole address and
+   its badge take the line under them, wrapping rather than cut. */
+@media (max-width: 899px) {
+    .settings-row-value.account-email {
+        display: contents;
+    }
+
+    .account-address {
+        display: flex;
+        flex: 1 0 100%;
+        flex-wrap: wrap;
+        align-items: center;
+        order: 1;
+        gap: var(--space-2);
+        min-width: 0;
+    }
+
+    .account-address > .long-value > .long-value-cut {
+        display: none;
+    }
+
+    .account-address > .long-value > .long-value-full {
+        grid-template-rows: 1fr;
+        opacity: 1;
+    }
 }
 
 /* A pending email change: the address, its link's time left and its
@@ -1807,7 +1840,7 @@
     background-color: var(--bg-raised);
     color: var(--text-primary);
     font-family: var(--font-ui);
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     line-height: var(--reason-line);
     text-align: left;
     cursor: pointer;

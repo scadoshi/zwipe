@@ -52,9 +52,11 @@ pub fn AccountLists(
                 }
                 SettingRow { label: Row::Email.label(), topic: HintTopic::Email,
                     div { class: "settings-row-value account-email",
-                        LongValue { text: shown.email }
-                        span { class: if shown.verified { "badge-verified" } else { "badge-unverified" },
-                            if shown.verified { {model::VERIFIED} } else { {model::UNVERIFIED} }
+                        div { class: "account-address",
+                            LongValue { text: shown.email }
+                            span { class: if shown.verified { "badge-verified" } else { "badge-unverified" },
+                                if shown.verified { {model::VERIFIED} } else { {model::UNVERIFIED} }
+                            }
                         }
                         {pencil(model::CHANGE_EMAIL, on_email)}
                     }

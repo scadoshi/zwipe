@@ -401,7 +401,7 @@ button.chip-xs:not(.selected, :disabled):active {
   outline: none;
   text-align: left;
   border-radius: var(--chip-radius);
-  font-size: 0.95rem;
+  font-size: 1rem;
   font-weight: 400;
   cursor: pointer;
   transition: background-color 0.2s ease;
@@ -973,7 +973,7 @@ button.chip-xs:not(.selected, :disabled):active {
     margin: 0;
     align-self: center;
     padding: 0 var(--space-1);
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     color: var(--ink-text-muted, var(--text-muted));
 }
 

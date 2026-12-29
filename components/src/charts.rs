@@ -88,7 +88,7 @@ pub fn ManaCurve(
                         if *count > 0 {
                             span {
                                 class: "chart-ride",
-                                style: format!("font-size:0.6rem;color:var(--text-primary);opacity:0.9;line-height:1;{}", ride_from(*pct)),
+                                style: format!("font-size:0.75rem;color:var(--text-primary);opacity:0.9;line-height:1;{}", ride_from(*pct)),
                                 "{count}"
                             }
                         }
@@ -101,7 +101,7 @@ pub fn ManaCurve(
             }
             div { style: "display:flex;gap:var(--space-1);",
                 for label in ["0", "1", "2", "3", "4", "5", "6+"] {
-                    span { style: "flex:1;text-align:center;font-size:0.65rem;color:var(--text-primary);opacity:0.9;", "{label}" }
+                    span { style: "flex:1;text-align:center;font-size:0.75rem;color:var(--text-primary);opacity:0.9;", "{label}" }
                 }
             }
         }

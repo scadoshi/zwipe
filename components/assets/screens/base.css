@@ -261,7 +261,7 @@ button {
     align-self: center;
     padding: 0 var(--space-2);
     color: var(--text-primary);
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
@@ -415,8 +415,9 @@ button {
     padding-bottom: 2rem;
 }
 
+/* 40px over a section's heading and 24px under it, so it sits with its own fields. */
 .deck-form .form-section + .form-section {
-    margin-top: var(--space-5);
+    margin-top: 2.5rem;
 }
 
 .deck-form .form-section > * {
@@ -1159,8 +1160,7 @@ form.deck-form {
     border: none;
     background: none;
     color: var(--text-primary);
-    /* The bar's link pills' size, so Log out reads as one of them. */
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     font-weight: 500;
     cursor: pointer;
 }

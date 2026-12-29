@@ -1517,7 +1517,7 @@ pub fn View(deck_id: Uuid) -> Element {
                         if view() == CardsView::Stacks {
                             components::DeckStacksGhost { touch: true, by_type }
                         } else {
-                            components::DeckBandsGhost { by_type }
+                            div { class: "deck-list-groups", components::DeckBandsGhost { by_type } }
                         }
                     }
 
@@ -1537,7 +1537,7 @@ pub fn View(deck_id: Uuid) -> Element {
                             }
                         }
                     } else if loaded {
-                    div { "data-settle-scope": "",
+                    div { "data-settle-scope": "", class: "deck-list-groups",
                     if show_command_zone {
                         // Pinned commander/oathbreaker group (includes partner if present)
                         if displayed_commander.is_some() || has_partner {

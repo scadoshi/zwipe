@@ -212,7 +212,7 @@ pub(crate) fn DeckCardsLayer(
                     {head}
                     {controls}
                 }
-                div { class: "web-deck-cards-list",
+                div { class: "web-deck-cards-list deck-list-groups",
                     if !loaded && stacks_on {
                         DeckStacksGhost { key: "{touch}", touch, by_type }
                     } else if !loaded {

@@ -81,7 +81,7 @@ pub const UPCOMING: &[Release] = &[
             "The deck's menu says Share, Buy, Clone, Import, Export and Delete, without repeating deck or cards",
             "The ? after a long title stays beside its last word instead of dropping to a line of its own",
             "A long deck name keeps its ? and its menu beside its last word",
-            "On a phone, Activity's bars have more room, role names always show whole, and pressing an Oracle tag too long for its row shows its full name",
+            "On a phone, Account shows your whole email, a deck's card groups stand further apart, Activity's bars have more room, role names always show whole, and pressing an Oracle tag too long for its row shows its full name",
             "On the web, every page's title starts at the same height, a guide's title comes first, and Settings, Account and the deck form are as wide as About",
             "On the web, a set's and Search's cards start under the title and fill the page's width, and Home's Playstyle lines up with This week",
             "On zwipe.net in a narrow window, a set's cards run three to a row across the page, with no hole between them",

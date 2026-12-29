@@ -399,7 +399,7 @@ body {
     }
 
     .web-hero .home-hero .stat-label {
-        font-size: clamp(0.6rem, 2.4vw, 0.75rem);
+        font-size: 0.75rem;
     }
 
     .web-columns {
@@ -1717,7 +1717,7 @@ body {
     }
 
     .home-hero .stat-label {
-        font-size: clamp(0.6rem, 2.4vw, 0.75rem);
+        font-size: 0.75rem;
     }
 }
 
