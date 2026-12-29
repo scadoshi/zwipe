@@ -60,13 +60,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_policy_has_its_seven_sections_in_order() {
+    fn the_policy_has_its_eight_sections_in_order() {
         let headings: Vec<String> = sections().into_iter().map(|s| s.heading).collect();
         assert_eq!(
             headings,
             [
                 "Data we collect",
                 "How we use your data",
+                "Tune and AI",
                 "Third-party services",
                 "Data retention",
                 "Where your data lives",
