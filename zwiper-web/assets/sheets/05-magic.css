@@ -8683,27 +8683,24 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     container-type: inline-size;
 }
 
-/* Where Activity is one column its tables read the page's width, the same as
-   their panels', since the page stays as they take their ghosts' place. A
-   container that arrives with them has no height in WebKit's first layout,
-   which pulls a page at its end back up. */
-.app-activity {
-    container-name: tag-table;
-    container-type: inline-size;
-}
-
+/* Where Activity is one column its tables read the window's width instead,
+   less the page's side padding: a container that arrives with them has no
+   height in WebKit's first layout, which pulls a page at its end back up. */
 .app-activity :has(> .tag-data-table) {
     container-type: normal;
 }
 
-@media (max-width: 899px) {
-    .web-activity {
-        container-name: tag-table;
-        container-type: inline-size;
-    }
+.app-activity .tag-data-table {
+    --tag-table-width: calc(min(100vw, 40rem) - 2 * var(--space-4));
+}
 
+@media (max-width: 899px) {
     .web-activity :has(> .tag-data-table) {
         container-type: normal;
+    }
+
+    .web-activity .tag-data-table {
+        --tag-table-width: calc(100vw - 3rem);
     }
 }
 
@@ -8724,7 +8721,7 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
    at most, so in a wide panel the names get room too. It never drops under 3rem, a column name's width: on a phone the
    name column gives way instead and a long name ends in an ellipsis. */
 .tag-data-table {
-    --data-bar-width: clamp(3rem, (100cqw - 15rem) / 3, 20cqw);
+    --data-bar-width: clamp(3rem, (var(--tag-table-width, 100cqw) - 15rem) / 3, var(--tag-table-width, 100cqw) / 5);
     table-layout: fixed;
 }
 
@@ -8910,8 +8907,8 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
 /* On a phone the names take the room they draw in and the split bar has the
    rest. A role's short name always shows whole; an Oracle tag's has room for
    eleven letters and an ellipsis, enough to tell apart names that start
-   alike. */
-@container tag-table (max-width: 28rem) {
+   alike. The second range is where two tables have just moved side by side. */
+@media (max-width: 31rem), (min-width: 900px) and (max-width: 60rem) {
     .outcome-table {
         table-layout: auto;
     }
@@ -8939,7 +8936,7 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
 }
 
 /* A 320 or 360 phone gives the split bar some of Removed's length. */
-@container tag-table (max-width: 22rem) {
+@media (max-width: 24rem) {
     .outcome-table thead .data-table-bar:last-child {
         width: calc(2rem + 2.5rem + var(--space-3));
     }
@@ -9027,7 +9024,7 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
 
 /* On a phone the segments are short, so a percent of two figures drops its
    padding and shows wherever its characters fit. */
-@container tag-table (max-width: 28rem) {
+@media (max-width: 31rem), (min-width: 900px) and (max-width: 60rem) {
     .outcome-seg-value {
         padding-inline: 0;
         text-align: center;
