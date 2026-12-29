@@ -364,7 +364,7 @@ impl RateKind {
         }
     }
 
-    /// The share as a [`whole_percent`]; `None` with nothing to take a share of.
+    /// The share as a whole percent; `None` with nothing to take a share of.
     #[must_use]
     pub fn percent(self, outcomes: &HttpSwipeOutcomes) -> Option<u32> {
         let (count, of) = self.parts(outcomes);
