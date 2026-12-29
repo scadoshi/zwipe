@@ -215,6 +215,7 @@ const SETTLE_JS: &str = r"
     const now = snapshot(touched);
     const timing = { duration: MS, easing: ease() };
     const fresh = new Set();
+    const slides = [];
     const bases = new Map();
     for (const [key, cur] of now) {
       const old = prev.get(key);
@@ -240,8 +241,15 @@ const SETTLE_JS: &str = r"
         cur.el.animate([{ opacity: 0 }, { opacity: 1 }], timing);
         continue;
       }
-      cur.el.animate([{ translate: dx + 'px ' + dy + 'px' }, { translate: '0px 0px' }], { ...timing, composite: 'add' });
+      const slide = cur.el.animate([{ translate: dx + 'px ' + dy + 'px' }, { translate: '0px 0px' }], { ...timing, composite: 'add' });
+      slide.pause();
+      slides.push(slide);
     }
+    // The first frame of a change is slow to draw, and a slide run from here would be most of the
+    // way along before anything showed, so the slides wait at their start until it has.
+    if (slides.length) requestAnimationFrame(() => requestAnimationFrame(() => {
+      for (const slide of slides) slide.play();
+    }));
     // Only what was measured can have left: a thing in an untouched group
     // is still where it was.
     const gone = [];
@@ -491,6 +499,24 @@ mod tests {
             first.contains("if (queued) { const t = queued; queued = null; check(t); }")
                 && first.contains("prev = snapshot(null);"),
             "a change still waiting is settled, then every place is noted again: {watch}"
+        );
+    }
+
+    #[test]
+    fn a_slide_waits_at_its_start_until_a_frame_has_shown_it() {
+        let script = script();
+        let check = script
+            .split_once("const check = (touched) => {")
+            .and_then(|(_, rest)| rest.split_once("\n  };"))
+            .map_or("", |(body, _)| body);
+        let made = check.find("const slide = cur.el.animate(");
+        let held = check.find("slide.pause();");
+        let run = check.find(
+            "requestAnimationFrame(() => requestAnimationFrame(() => {\n      for (const slide of slides) slide.play();",
+        );
+        assert!(
+            made.is_some() && made < held && held < run,
+            "made, held at its start, then run two frames on: {check}"
         );
     }
 
