@@ -3,7 +3,8 @@
 // root carries `keyboard-up`, which hides the floating docks, and the field
 // scrolls into view inside its own box if it sits under the keyboard or the
 // header, while the page and a drawer hold still. A box too near its end to
-// scroll that far gets the missing room under it while the keyboard is up. The
+// scroll that far gets the missing room under it while the keyboard is up, and
+// a box of lines taller than what shows is held to it, its cursor in view. The
 // viewport's height with nothing focused is the reference, taken afresh
 // whenever no field has focus, so a rotation resets it. When the keyboard
 // goes down, the screen's content scrolls back to where it was when the
@@ -44,6 +45,9 @@
     let upWidth = 0;
     // The box given room under its end while the keyboard is up.
     let roomy = null;
+    // The box of lines held to a height while the keyboard is up, and the
+    // height it had before.
+    let fitted = null;
     // When a field last took focus, until the reader touches the page: a
     // window that moves in between was moved by the browser, not by them.
     let focusedAt = 0;
@@ -69,13 +73,41 @@
     };
 
     // The box a field scrolls in: its nearest ancestor inside `root` that
-    // scrolls, else null.
-    const scrollerIn = (field, root) => {
+    // scrolls, else null. With `still`, when none does it is the outermost one
+    // whose content fits: given room, it scrolls too.
+    const scrollerIn = (field, root, still) => {
+        let fits = null;
         for (let el = field.parentElement; el && root.contains(el) && el !== root; el = el.parentElement) {
             const y = getComputedStyle(el).overflowY;
-            if ((y === "auto" || y === "scroll") && el.scrollHeight > el.clientHeight) return el;
+            if (y !== "auto" && y !== "scroll") continue;
+            if (el.scrollHeight > el.clientHeight) return el;
+            fits = el;
         }
-        return null;
+        return still ? fits : null;
+    };
+
+    // Scrolls a box of lines to its cursor, which only a copy of its text can
+    // place: the browser does it as the reader types, not as the box shrinks.
+    const showCursor = (area) => {
+        const { font, fontSize, letterSpacing, padding } = getComputedStyle(area);
+        const copy = document.body.appendChild(document.createElement("div"));
+        copy.style.cssText = `position: absolute; top: 0; visibility: hidden; box-sizing: border-box; width: ${area.clientWidth}px; white-space: pre-wrap; overflow-wrap: break-word; font: ${font}; letter-spacing: ${letterSpacing}; padding: ${padding}; padding-bottom: 0;`;
+        copy.textContent = `${area.value.slice(0, area.selectionEnd)}|`;
+        const bottom = copy.offsetHeight;
+        const line = 2 * parseFloat(fontSize);
+        copy.remove();
+        area.scrollTop = Math.max(Math.min(area.scrollTop, bottom - 2 * line), bottom + line - area.clientHeight);
+    };
+
+    // Holds a box of lines to its own height or `room`, the smaller, so room
+    // under its scroller's end can't shrink it either. At once, with no ease,
+    // since it is measured right after.
+    const fit = (area, room) => {
+        if (!fitted) fitted = { area, height: area.offsetHeight };
+        const height = `${Math.min(fitted.height, room)}px`;
+        if (area.style.maxHeight === height) return;
+        Object.assign(area.style, { minHeight: height, maxHeight: height, transition: "none" });
+        showCursor(area);
     };
 
     // A field scrolls inside its own box only (a drawer's body, a screen's
@@ -93,7 +125,7 @@
         if (up && (window.scrollX || window.scrollY)) window.scrollTo(0, 0);
         if (!sheet && held && held.placed) return;
         const top = shownTop();
-        const box = scrollerIn(field, sheet || document.documentElement);
+        const box = scrollerIn(field, sheet || document.documentElement, sheet && up);
         if (!box) {
             if (sheet) return;
             const rect = field.getBoundingClientRect();
@@ -105,6 +137,7 @@
         const shown = box.getBoundingClientRect();
         const from = Math.max(shown.top, top + (sheet ? 0 : HEADER_PX));
         const to = Math.min(shown.bottom, top + height() - 8);
+        if (up && field.matches("textarea")) fit(field, to - from - 16);
         const rect = field.getBoundingClientRect();
         // In a screen the content moves only as far as clears the field of the
         // keyboard, so the rest of the screen keeps its place; its matches
@@ -136,6 +169,10 @@
         wasUp = up;
         if (up) upWidth = width;
         document.documentElement.classList.toggle("keyboard-up", up);
+        if (fitted && fitted.area !== field) {
+            Object.assign(fitted.area.style, { minHeight: "", maxHeight: "", transition: "" });
+            fitted = null;
+        }
         if (up) reveal();
         if (!field && roomy) {
             const box = roomy;
