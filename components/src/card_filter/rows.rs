@@ -21,6 +21,7 @@ use crate::icons::DockIcon;
 use crate::sleep::sleep_ms;
 use crate::step_glyph::{StepGlyph, StepSign};
 use crate::type_icon::TypeIcon;
+use crate::typed_text::use_typed_text;
 use crate::{
     Chip, ClearWrap, ClearX, EntryPhase, MatchButton, MatchPane, PipChipFace, use_entries,
 };
@@ -209,30 +210,9 @@ fn RowView(
                 on_dictionary,
             }
         },
-        Row::Text(field) => {
-            let value = field.get(&draft.read().draft).to_owned();
-            rsx! {
-                ClearWrap {
-                    filled: !value.is_empty(),
-                    on_clear: move |()| {
-                        field.set(&mut draft.write().draft, "");
-                        bump(epoch);
-                    },
-                    input {
-                        class: "input input-compact",
-                        "aria-label": field.placeholder(),
-                        value,
-                        r#type: "text",
-                        autocapitalize: "none",
-                        autocorrect: "off",
-                        spellcheck: "false",
-                        "data-enter-applies": "true",
-                        "data-filter-name": takes_name_focus(field).then_some("true"),
-                        oninput: move |e| field.set(&mut draft.write().draft, &e.value()),
-                    }
-                }
-            }
-        }
+        Row::Text(field) => rsx! {
+            WordsBox { draft, field, epoch }
+        },
         Row::Number(field) => rsx! {
             NumberBox { draft, field, on_toast }
         },
@@ -555,6 +535,36 @@ fn enter_writes(
     }
 }
 
+/// The box for `field`'s words, written to the draft on every key.
+#[component]
+fn WordsBox(mut draft: Signal<FilterDraft>, field: TextField, epoch: Signal<u32>) -> Element {
+    let typed = use_typed_text(move || field.get(&draft.read().draft).to_owned());
+    rsx! {
+        ClearWrap {
+            filled: !field.get(&draft.read().draft).is_empty(),
+            on_clear: move |()| {
+                field.set(&mut draft.write().draft, "");
+                bump(epoch);
+            },
+            input {
+                class: "input input-compact",
+                "aria-label": field.placeholder(),
+                "value": "{typed.opening}",
+                r#type: "text",
+                autocapitalize: "none",
+                autocorrect: "off",
+                spellcheck: "false",
+                "data-enter-applies": "true",
+                "data-filter-name": takes_name_focus(field).then_some("true"),
+                "data-typed-box": "{typed.mark}",
+                oninput: move |e| {
+                    typed.typed(&e.value(), |text| field.set(&mut draft.write().draft, &text));
+                },
+            }
+        }
+    }
+}
+
 /// A number box for the exact mana value. It writes to the draft as typing
 /// rests, quietly passing over text that isn't a number yet, and on losing
 /// focus, where invalid text raises a toast and valid text is tidied.
@@ -616,6 +626,8 @@ fn NumberPair(
 ) -> Element {
     let mut min_text = use_signal(|| min.text(&draft.peek().draft));
     let mut max_text = use_signal(|| max.text(&draft.peek().draft));
+    let min_typed = use_typed_text(move || min_text.read().clone());
+    let max_typed = use_typed_text(move || max_text.read().clone());
     let keystrokes = use_signal(|| 0u32);
     let pending: PendingNumber = use_context();
     let texts = move |field: NumberField| {
@@ -644,7 +656,8 @@ fn NumberPair(
             input {
                 class: "input input-compact input-narrow",
                 "aria-label": min.placeholder(),
-                value: min_text(),
+                "value": "{min_typed.opening}",
+                "data-typed-box": "{min_typed.mark}",
                 r#type: "text",
                 inputmode: "decimal",
                 autocapitalize: "none",
@@ -652,7 +665,7 @@ fn NumberPair(
                 spellcheck: "false",
                 "data-enter-applies": "true",
                 oninput: move |e| {
-                    min_text.set(e.value());
+                    min_typed.typed(&e.value(), |text| min_text.set(text));
                     quiet(min);
                 },
                 onkeydown: move |e: Event<KeyboardData>| {
@@ -665,7 +678,8 @@ fn NumberPair(
             input {
                 class: "input input-compact input-narrow",
                 "aria-label": max.placeholder(),
-                value: max_text(),
+                "value": "{max_typed.opening}",
+                "data-typed-box": "{max_typed.mark}",
                 r#type: "text",
                 inputmode: "decimal",
                 autocapitalize: "none",
@@ -673,7 +687,7 @@ fn NumberPair(
                 spellcheck: "false",
                 "data-enter-applies": "true",
                 oninput: move |e| {
-                    max_text.set(e.value());
+                    max_typed.typed(&e.value(), |text| max_text.set(text));
                     quiet(max);
                 },
                 onkeydown: move |e: Event<KeyboardData>| {
@@ -714,6 +728,7 @@ fn Picker(
     // Names this picker's field, so a blur can tell its own box from another picker's.
     let mark = use_hook(|| NEXT_PICKER.fetch_add(1, Ordering::Relaxed));
     let mut query = use_signal(String::new);
+    let typed = use_typed_text(move || query.read().clone());
     let mut highlight = use_signal(|| 0usize);
     let mut open = use_signal(|| false);
     // While the results ease away: whether the typed search goes with them.
@@ -832,7 +847,8 @@ fn Picker(
             input {
                 class: "input input-compact match-field",
                 "aria-label": field.placeholder(),
-                value: query(),
+                "value": "{typed.opening}",
+                "data-typed-box": "{typed.mark}",
                 r#type: "text",
                 autocapitalize: "none",
                 autocorrect: "off",
@@ -850,7 +866,7 @@ fn Picker(
                     });
                 },
                 oninput: move |e| {
-                    query.set(e.value());
+                    typed.typed(&e.value(), |text| query.set(text));
                     highlight.set(0);
                     reopen();
                 },

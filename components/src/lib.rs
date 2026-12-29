@@ -223,6 +223,7 @@ mod toast_screen;
 mod turn_mark;
 mod two_sided;
 mod type_icon;
+mod typed_text;
 mod types_line;
 
 pub use account_lists::{AccountLists, AccountShown};

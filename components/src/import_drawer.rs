@@ -15,6 +15,7 @@ use zwipe_ui::screens::deck_import::{
 };
 
 use crate::icons::CHECK;
+use crate::typed_text::use_typed_text;
 use crate::{
     AlertDialog, Button, ButtonVariant, DialogAction, DockAction, DrawerSheet, PickRow,
     use_overlay_back,
@@ -126,7 +127,7 @@ pub fn ImportDrawer(
 #[component]
 fn ImportForm(
     model: ReadSignal<State>,
-    mut text: Signal<String>,
+    text: Signal<String>,
     url: Signal<String>,
     on_action: EventHandler<Action>,
 ) -> Element {
@@ -165,15 +166,7 @@ fn ImportForm(
         }
         if source == Source::Text {
             FieldLabel { label: TEXT_LABEL, for_id: IMPORT_TEXT_ID.to_owned() }
-            textarea {
-                id: IMPORT_TEXT_ID,
-                class: "input import-text",
-                value: "{text}",
-                autocapitalize: "none",
-                autocorrect: "off",
-                spellcheck: "false",
-                oninput: move |e| text.set(e.value()),
-            }
+            DecklistBox { text }
         } else {
             // Enter in the link sends the import; the decklist's Enter is a new line.
             form {
@@ -196,6 +189,24 @@ fn ImportForm(
                     }),
                 }
             }
+        }
+    }
+}
+
+/// The box a decklist is pasted or typed into, holding `text`.
+#[component]
+fn DecklistBox(mut text: Signal<String>) -> Element {
+    let typed = use_typed_text(move || text.read().clone());
+    rsx! {
+        textarea {
+            id: IMPORT_TEXT_ID,
+            class: "input import-text",
+            "value": "{typed.opening}",
+            autocapitalize: "none",
+            autocorrect: "off",
+            spellcheck: "false",
+            "data-typed-box": "{typed.mark}",
+            oninput: move |event| typed.typed(&event.value(), |kept| text.set(kept)),
         }
     }
 }
