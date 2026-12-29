@@ -486,7 +486,8 @@ pub struct Note(String);
 impl Note {
     /// The note in `raw`, or `None` when nothing is left of it. A line break or a tab becomes a
     /// space, so the words on either side stay apart; every other control character is taken
-    /// out, and so is every mark [`is_invisible_mark`] names; then the ends are trimmed.
+    /// out, and so is every mark that sets reading direction or has no width; then the ends
+    /// are trimmed.
     ///
     /// # Errors
     ///
