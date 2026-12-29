@@ -102,8 +102,8 @@ pub const PRIVACY_POLICY_HTML: &str = concat!(
     out_link!("https://archidekt.com", "Archidekt"),
     r#"</strong>: when you import a deck from Archidekt, we request that deck's public card data from the Archidekt API. This only happens when you use the import feature, and no account data is shared with Archidekt.</li>
 <li><strong>"#,
-    out_link!("https://www.anthropic.com", "Anthropic"),
-    r#"</strong>: Tune uses Anthropic's Claude AI models. When you run Tune on a deck, we send that deck to Anthropic: its name, format, tags, commander and cards, and the deck's stats. Your email, username and account are not sent. A deck's name and tags are text you typed and are sent as typed, so keep personal details out of them. This only happens when you use Tune.</li>
+    "AI model providers",
+    r#"</strong>: Tune is in trial and uses an AI model from an outside provider. We switch among the main providers, such as Anthropic, Google, OpenAI, xAI and OpenCode, to find the best suggestions. When you run Tune on a deck, we send that deck to the provider in use: its name, format, tags, commander and cards, and the deck's stats. Your email, username and account are not sent. A deck's name and tags are text you typed and are sent as typed, so keep personal details out of them. This only happens when you use Tune. To ask which provider is in use right now, email support.</li>
 <li><strong>"#,
     out_link!("https://www.cloudflare.com", "Cloudflare"),
     r#"</strong>: all traffic between the app and our server passes through Cloudflare's network, which forwards requests to our server.</li>
