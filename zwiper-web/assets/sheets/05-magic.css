@@ -8676,6 +8676,30 @@ nav:has(> .card-search-header .card-search-slot:focus-within) > :not(.card-searc
     container-type: inline-size;
 }
 
+/* Where Activity is one column its tables read the page's width, the same as
+   their panels', since the page stays as they take their ghosts' place. A
+   container that arrives with them has no height in WebKit's first layout,
+   which pulls a page at its end back up. */
+.app-activity {
+    container-name: tag-table;
+    container-type: inline-size;
+}
+
+.app-activity :has(> .tag-data-table) {
+    container-type: normal;
+}
+
+@media (max-width: 899px) {
+    .web-activity {
+        container-name: tag-table;
+        container-type: inline-size;
+    }
+
+    .web-activity :has(> .tag-data-table) {
+        container-type: normal;
+    }
+}
+
 /* Its first and last cells stand on its heading's own edges. */
 .tag-data-table :is(th, td):first-child {
     padding-left: 0;

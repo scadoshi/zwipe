@@ -94,7 +94,7 @@ pub const UPCOMING: &[Release] = &[
         entries: &[
             "A new account's Home opens on the cards and Create deck, and the counts, Playstyle and This week join in once there's something to show, with nothing moving as the cards land",
             "Home's Recent decks loads with as many rows as you have decks, each as tall as it was last time, so This week and Explore no longer jump when it lands, and shows your decks once any other page has loaded them",
-            "On an iPhone and in Safari, Home stays where you scrolled it while it loads",
+            "On an iPhone and in Safari, Home and Activity stay where you scrolled them while they load",
             "Opening a deck, what's under its name and commander moves little or not at all as it loads, with no gap left for a commander it doesn't have",
             "A deck's featured cards show just their picture and role, and one with no picture shows its text there, and their places stay gray until the pictures drop in",
             "Activity's loading screen has the same shape as the page that replaces it",
