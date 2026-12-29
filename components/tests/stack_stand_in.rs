@@ -34,3 +34,12 @@ fn a_drawn_stack_skips_off_the_screen_at_the_height_it_had() {
     let stack = rule(".deck-stacks.deck-stacks-touch .deck-stack");
     assert!(stack.contains("contain-intrinsic-size: auto "), "{stack}");
 }
+
+#[test]
+fn no_card_in_a_stack_anchors_the_scroll() {
+    let stacks = rule(".deck-stacks.deck-stacks-columns.deck-stacks-touch");
+    assert!(
+        stacks.contains("overflow-anchor: none;"),
+        "WebKit scrolls the page after a card that is being dealt: {stacks}"
+    );
+}

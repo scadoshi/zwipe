@@ -7768,9 +7768,13 @@ h3.group-heading {
    right under the one above it, so a long stack never holds the other
    column's next stack down, and a fold or a reveal moves only its own
    column. Two flex columns, not CSS multi-column, so a change in one
-   stack never lays out the rest again. */
+   stack never lays out the rest again.
+
+   Nothing in the stacks anchors the page's scroll: their cards move as they
+   are dealt, and WebKit would scroll the page to follow one. */
 .deck-stacks.deck-stacks-columns.deck-stacks-touch {
     display: flex;
+    overflow-anchor: none;
     gap: var(--space-2);
     align-items: flex-start;
 }
