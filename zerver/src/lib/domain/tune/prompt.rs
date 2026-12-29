@@ -12,10 +12,13 @@ use crate::domain::tune::brief::{Brief, Read};
 use crate::domain::tune::models::CheckedCut;
 
 /// The prompt's version, stored with every run.
-pub const PROMPT_VERSION: &str = "cuts-16";
+pub const PROMPT_VERSION: &str = "cuts-20";
 
 /// Most cuts a proposal may name. More than are shown, so the checks can drop some.
 pub const MAX_CANDIDATES: usize = 8;
+
+/// Fewest cuts a proposal is told to name, however tight the deck.
+pub const MIN_CANDIDATES: usize = 3;
 
 /// Most cuts a player is shown.
 pub const MAX_CUTS: usize = 5;
@@ -89,7 +92,7 @@ A mono-color fact, a commander type fact, a commander fact or a commander abilit
 
 A card's printed cost is not always what it costs to play. Where a card has a "cost note" line, that is how it is usually paid for, so judge it by that and never call it by its printed cost alone.
 
-Pick up to {MAX_CANDIDATES} cards to cut, weakest first{pick} Judge each card by what this deck is trying to do, which you work out from the commander's text and the cards around it. Good reasons to cut are things like: the commander gives it nothing, it costs too much for what it does here, the deck already has more of that effect than it needs, or it pulls toward a plan the rest of the deck does not share. Never cut a card only because it is unpopular or expensive in the abstract. Do not cut lands unless the deck is clearly above its land target. If the deck has fewer than {MAX_CANDIDATES} weak cards, return fewer. Returning a strong card to fill the list is worse than a short list.
+Pick up to {MAX_CANDIDATES} cards to cut, weakest first{pick} Judge each card by what this deck is trying to do, which you work out from the commander's text and the cards around it. Good reasons to cut are things like: the commander gives it nothing, it costs too much for what it does here, the deck already has more of that effect than it needs, or it pulls toward a plan the rest of the deck does not share. Never cut a card only because it is unpopular or expensive in the abstract. Do not cut lands unless the deck is clearly above its land target. Always name at least {MIN_CANDIDATES} cuts, even when the deck is tight: every deck has {MIN_CANDIDATES} cards it would miss least, so name those. Past those {MIN_CANDIDATES}, if the deck has fewer than {MAX_CANDIDATES} weak cards, return fewer. Returning a strong card to fill the list past {MIN_CANDIDATES} is worse than a short list.
 
 For each cut, write a reason the player reads on a small card under the card's picture:
 - Say something the card does not already show. The player can see its cost, type and text. Tell them how it fits this commander or what the deck has too much of.

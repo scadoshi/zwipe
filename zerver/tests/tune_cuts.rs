@@ -526,7 +526,7 @@ async fn a_run_proposes_checks_each_cut_and_shows_the_ones_that_pass(pool: PgPoo
         stored,
         (
             TUNE_TEST_MODEL.to_owned(),
-            "cuts-16".to_owned(),
+            "cuts-20".to_owned(),
             "cuts".to_owned()
         )
     );
