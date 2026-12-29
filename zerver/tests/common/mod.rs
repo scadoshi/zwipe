@@ -40,7 +40,7 @@ use zwipe::domain::auth::models::access_token::JwtSecret;
 use zwipe::domain::email::models::{SendEmail, SendEmailError};
 use zwipe::domain::email::ports::{EmailSender, SendEmailFuture};
 use zwipe::domain::outreach::models::unsubscribe::UnsubscribeSecret;
-use zwipe::domain::tune::models::Limits;
+use zwipe::domain::tune::models::{Audience, Limits, Settings};
 use zwipe::domain::tune::ports::DeckAdvisor;
 use zwipe::domain::{auth, card, deck, health, metrics, user};
 use zwipe::inbound::http::rate_limits::RateLimits;
@@ -137,16 +137,17 @@ impl TestApp {
 
     /// The app with its rate limiters' buckets set by `limits`.
     pub(crate) fn with_limits(pool: PgPool, limits: &RateLimits) -> Self {
-        Self::with_tune(pool, limits, None, Limits::new(3, 50))
+        Self::with_tune(pool, limits, None, Limits::new(3, 50), Audience::Granted)
     }
 
-    /// The app with Tune asking `advisor` under `tune_limits`. With no advisor Tune is off, as
-    /// on a server with no API key.
+    /// The app with Tune asking `advisor` under `tune_limits`, open to `audience`. With no
+    /// advisor Tune is off, as on a server with no API key.
     pub(crate) fn with_tune(
         pool: PgPool,
         limits: &RateLimits,
         advisor: Option<Arc<dyn DeckAdvisor>>,
         tune_limits: Limits,
+        audience: Audience,
     ) -> Self {
         let db = Postgres::from_pool(pool.clone());
         let emails = FakeEmailSender::default();
@@ -173,10 +174,14 @@ impl TestApp {
             db.clone(),
             deck_service.clone(),
             db.clone(),
+            zwipe::domain::access::services::Service::new(db.clone()),
             advisor,
-            TUNE_TEST_MODEL.to_string(),
-            tune_limits,
-            zwipe::domain::tune::ports::Efforts::default(),
+            Settings {
+                model: TUNE_TEST_MODEL.to_string(),
+                limits: tune_limits,
+                efforts: zwipe::domain::tune::ports::Efforts::default(),
+                audience,
+            },
         );
         let outreach_service = zwipe::domain::outreach::services::Service::new(
             db,

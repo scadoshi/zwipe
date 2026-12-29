@@ -19,7 +19,7 @@ pub type Decks = deck::services::Service<Postgres, Postgres>;
 pub type Metrics = metrics::services::Service<Postgres>;
 /// Outreach email: opt-outs and campaign sends.
 pub type Outreach = outreach::services::Service<Postgres>;
-/// Tune: a deck's cuts, within the run limits.
-pub type Tune = tune::services::Service<Postgres, Decks, Postgres>;
+/// Tune: a deck's cuts, within the run limits, for the accounts it is open to.
+pub type Tune = tune::services::Service<Postgres, Decks, Postgres, Access>;
 /// Feature access: who holds a grant.
 pub type Access = access::services::Service<Postgres>;

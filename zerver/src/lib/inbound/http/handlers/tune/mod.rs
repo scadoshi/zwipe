@@ -100,7 +100,7 @@ impl From<RunReport> for HttpTuneRun {
 }
 
 /// Returns whether Tune can run for the authenticated user: on or off, runs left today, paused
-/// or not.
+/// or not. It is off for an account Tune isn't open to, as it is on a server with Tune off.
 ///
 /// # Errors
 ///
@@ -121,7 +121,7 @@ pub async fn get_tune_status(
 /// the saved cuts when the deck hasn't changed, no cuts for a deck too small to cut from, else
 /// the id of the run now at work. Answers 200
 /// with an outcome of its own when nothing ran: no runs left today, paused for the month, or
-/// Tune off.
+/// Tune off, which is also the answer for an account Tune isn't open to.
 ///
 /// # Errors
 ///
@@ -162,8 +162,8 @@ pub async fn get_tune_run(
 ///
 /// # Errors
 ///
-/// Returns 404 when the run isn't the caller's or hasn't shown a cut of that card, 422
-/// for a malformed body, and 500 on a database failure.
+/// Returns 404 when the run isn't the caller's, hasn't shown a cut of that card, or Tune isn't
+/// open to the caller, 422 for a malformed body, and 500 on a database failure.
 pub async fn create_tune_event(
     user: AuthenticatedUser,
     State(state): State<AppState>,

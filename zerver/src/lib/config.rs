@@ -10,6 +10,7 @@ use chrono::Duration;
 
 use crate::domain::auth::models::access_token::JwtSecret;
 use crate::domain::outreach::models::unsubscribe::UnsubscribeSecret;
+use crate::domain::tune::models::Audience;
 use crate::domain::tune::ports::{Effort, Efforts};
 
 /// Environment variable key for the JWT signing secret.
@@ -127,6 +128,9 @@ const TUNE_ADVISOR_KEY: &str = "TUNE_ADVISOR";
 /// The one value `TUNE_ADVISOR` takes: the scripted advisor, for local work.
 const TUNE_ADVISOR_SCRIPTED: &str = "scripted";
 
+/// Environment variable key for who Tune is open to. Unset, it is accounts with a grant.
+const TUNE_ACCESS_KEY: &str = "TUNE_ACCESS";
+
 /// Environment variable key for the state the scripted advisor shows.
 const TUNE_SCRIPTED_STATE_KEY: &str = "TUNE_SCRIPTED_STATE";
 
@@ -166,8 +170,8 @@ pub struct TuneConfig {
     pub anthropic_api_key: Option<String>,
     /// The model Tune asks (`TUNE_MODEL`). Defaults to `claude-haiku-5-5`.
     pub model: String,
-    /// Fresh runs one account gets per UTC day across every Tune feature (`TUNE_DAILY_RUNS`).
-    /// Defaults to 3.
+    /// Fresh runs one account gets per UTC day across every Tune feature (`TUNE_DAILY_RUNS`),
+    /// unless its grant carries a number of its own. Defaults to 3.
     pub daily_runs: u32,
     /// What every account's runs together may cost per UTC month, in whole US dollars
     /// (`TUNE_MONTHLY_USD`). Past it Tune is paused until next month. Defaults to 50.
@@ -176,6 +180,9 @@ pub struct TuneConfig {
     /// and on each cut's check (`TUNE_VERIFY_EFFORT`, default `medium`): `low`, `medium` or
     /// `high`. Lower is faster and cheaper.
     pub efforts: Efforts,
+    /// Who Tune is open to (`TUNE_ACCESS`): `granted`, the default, for accounts with a live
+    /// `tune` grant only, or `everyone`.
+    pub audience: Audience,
     /// The scripted advisor's state when `TUNE_ADVISOR=scripted` (`TUNE_SCRIPTED_STATE`,
     /// default `cuts`), and `None` when Tune asks the real model. Local work only: a release
     /// build refuses it, and so does a server that also has an API key.
@@ -194,6 +201,7 @@ impl std::fmt::Debug for TuneConfig {
             .field("daily_runs", &self.daily_runs)
             .field("monthly_usd", &self.monthly_usd)
             .field("efforts", &self.efforts)
+            .field("audience", &self.audience)
             .field("scripted", &self.scripted)
             .finish()
     }
@@ -205,8 +213,8 @@ impl TuneConfig {
     /// # Errors
     ///
     /// Returns an error if `TUNE_DAILY_RUNS` or `TUNE_MONTHLY_USD` is set to anything but a
-    /// whole number, if `TUNE_PROPOSE_EFFORT`, `TUNE_VERIFY_EFFORT`, `TUNE_ADVISOR` or
-    /// `TUNE_SCRIPTED_STATE` holds a value it doesn't take,
+    /// whole number, if `TUNE_PROPOSE_EFFORT`, `TUNE_VERIFY_EFFORT`, `TUNE_ACCESS`, `TUNE_ADVISOR`
+    /// or `TUNE_SCRIPTED_STATE` holds a value it doesn't take,
     /// or if `TUNE_ADVISOR=scripted` is set in a release build or beside `ANTHROPIC_API_KEY`.
     pub fn from_vars(var: impl Fn(&str) -> Option<String>) -> anyhow::Result<Self> {
         Self::from_vars_in(var, cfg!(debug_assertions))
@@ -270,9 +278,19 @@ impl TuneConfig {
             propose: effort(TUNE_PROPOSE_EFFORT_KEY, defaults.propose)?,
             verify: effort(TUNE_VERIFY_EFFORT_KEY, defaults.verify)?,
         };
+        let audience = match set(TUNE_ACCESS_KEY) {
+            Some(name) => Audience::ALL
+                .into_iter()
+                .find(|audience| audience.as_str() == name)
+                .with_context(|| {
+                    format!("invalid {TUNE_ACCESS_KEY}: {name:?} (expected granted or everyone)")
+                })?,
+            None => Audience::default(),
+        };
         Ok(Self {
             anthropic_api_key,
             efforts,
+            audience,
             model: set(TUNE_MODEL_KEY).unwrap_or_else(|| TUNE_MODEL_DEFAULT.to_owned()),
             daily_runs: whole(TUNE_DAILY_RUNS_KEY, TUNE_DAILY_RUNS_DEFAULT)?,
             monthly_usd: whole(TUNE_MONTHLY_USD_KEY, TUNE_MONTHLY_USD_DEFAULT)?,
@@ -834,6 +852,30 @@ mod tests {
 
         let err = TuneConfig::from_vars(vars(&[("TUNE_DAILY_RUNS", "three")])).unwrap_err();
         assert!(err.to_string().contains("TUNE_DAILY_RUNS"), "{err}");
+    }
+
+    #[test]
+    fn tune_is_open_to_granted_accounts_unless_the_setting_says_everyone() {
+        let audience =
+            |pairs: &[(&str, &str)]| TuneConfig::from_vars(vars(pairs)).map(|tune| tune.audience);
+        assert_eq!(audience(&[]).unwrap(), Audience::Granted);
+        assert_eq!(
+            audience(&[("TUNE_ACCESS", " ")]).unwrap(),
+            Audience::Granted
+        );
+        assert_eq!(
+            audience(&[("TUNE_ACCESS", "granted")]).unwrap(),
+            Audience::Granted
+        );
+        assert_eq!(
+            audience(&[("TUNE_ACCESS", " everyone ")]).unwrap(),
+            Audience::Everyone
+        );
+        for bad in ["all", "Everyone", "true"] {
+            let err = audience(&[("TUNE_ACCESS", bad)]).unwrap_err().to_string();
+            assert!(err.contains("TUNE_ACCESS"), "{err}");
+            assert!(err.contains("granted or everyone"), "{err}");
+        }
     }
 
     #[test]

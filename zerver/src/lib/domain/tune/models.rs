@@ -8,7 +8,7 @@ use uuid::Uuid;
 use zwipe_core::http::contracts::tune::TuneChart;
 
 use crate::domain::deck::models::deck::get_deck::GetDeckError;
-use crate::domain::tune::ports::AdvisorError;
+use crate::domain::tune::ports::{AdvisorError, Efforts};
 
 /// How long one model call of a run may take. No request waits on a call, so this only bounds
 /// the run's own task.
@@ -63,7 +63,8 @@ impl TokenUsage {
 /// How much Tune may be used.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Limits {
-    /// Fresh runs one account gets per UTC day, across every feature.
+    /// Fresh runs one account gets per UTC day, across every feature: the free number, or the
+    /// number the account's grant carries.
     pub daily_runs: u32,
     /// What every account's runs together may cost per UTC month, in millionths of a US dollar.
     pub monthly_micro_usd: i64,
@@ -78,6 +79,50 @@ impl Limits {
             monthly_micro_usd: i64::from(monthly_usd).saturating_mul(1_000_000),
         }
     }
+
+    /// These limits with `daily_runs` a day, as an account's grant sets it.
+    #[must_use]
+    pub fn with_daily_runs(self, daily_runs: u32) -> Self {
+        Self { daily_runs, ..self }
+    }
+}
+
+/// Who Tune is open to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Audience {
+    /// Accounts with a live Tune grant only.
+    #[default]
+    Granted,
+    /// Every account. One with no grant gets the free daily runs.
+    Everyone,
+}
+
+impl Audience {
+    /// Every audience.
+    pub const ALL: [Self; 2] = [Self::Granted, Self::Everyone];
+
+    /// The audience's name in a setting.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Granted => "granted",
+            Self::Everyone => "everyone",
+        }
+    }
+}
+
+/// What a Tune service runs under.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Settings {
+    /// The model the advisor asks, which a stored run is keyed and priced by.
+    pub model: String,
+    /// The free daily runs and the monthly cap. A grant's own daily number replaces the free
+    /// one for its account.
+    pub limits: Limits,
+    /// How hard the model works on a run's calls.
+    pub efforts: Efforts,
+    /// Who Tune is open to.
+    pub audience: Audience,
 }
 
 /// What has been used so far, against [`Limits`].

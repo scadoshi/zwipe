@@ -13,6 +13,8 @@ use zwipe_core::domain::deck::Deck;
 use zwipe_core::domain::deck::requests::get_deck_profile::GetDeckProfile;
 use zwipe_core::http::contracts::tune::TuneAction;
 
+use crate::domain::access;
+use crate::domain::access::ports::AccessService;
 use crate::domain::card::models::synergy::SynergyPayload;
 use crate::domain::card::ports::CardRepository;
 use crate::domain::card::requests::get_scryfall_data::ScryfallDataIds;
@@ -20,9 +22,9 @@ use crate::domain::deck::ports::DeckService;
 use crate::domain::tune::brief::Brief;
 use crate::domain::tune::checks::{self, Candidate, Screen};
 use crate::domain::tune::models::{
-    CALL_LIMIT, CheckedAnswer, CutsOutcome, Feature, KeyedRun, Limits, MIN_CARDS_FOR_CUTS,
-    Progress, RUN_LIMIT, Reservation, RunKey, RunReport, RunState, RunToday, Stage, TokenUsage,
-    TuneError, TuneStatus,
+    Audience, CALL_LIMIT, CheckedAnswer, CutsOutcome, Feature, KeyedRun, Limits,
+    MIN_CARDS_FOR_CUTS, Progress, RUN_LIMIT, Reservation, RunKey, RunReport, RunState, RunToday,
+    Settings, Stage, TokenUsage, TuneError, TuneStatus,
 };
 use crate::domain::tune::ports::{
     Advice, AdvisorError, AdvisorRequest, CallEvent, DeckAdvisor, Effort, Efforts, NoAnswer,
@@ -32,64 +34,99 @@ use crate::domain::tune::prompt::{MAX_CANDIDATES, MAX_CUTS};
 use crate::domain::tune::stream::ArrayItems;
 use crate::domain::tune::{pricing, prompt};
 
-/// Tune over its run store, the deck service that loads and guards decks, and the card
-/// repository that knows how often a commander's decks play each card.
+/// Tune over its run store, the deck service that loads and guards decks, the card repository
+/// that knows how often a commander's decks play each card, and the access service that knows
+/// who holds a Tune grant.
 ///
 /// With no advisor the feature is off: every request for cuts answers [`CutsOutcome::Off`] and
-/// no model is ever called.
+/// no model is ever called. It is off the same way for an account Tune isn't open to: under
+/// [`Audience::Granted`], one with no live grant.
 #[derive(Debug, Clone)]
-pub struct Service<R, D, C> {
+pub struct Service<R, D, C, A> {
     repo: R,
     decks: D,
     cards: C,
+    access: A,
     advisor: Option<Arc<dyn DeckAdvisor>>,
     model: String,
     limits: Limits,
     efforts: Efforts,
+    audience: Audience,
 }
 
-impl<R: TuneRepository, D: DeckService, C: CardRepository> Service<R, D, C> {
-    /// The service asking `advisor`, when there is one, under `limits`. `model` is the model the
-    /// advisor asks, which a stored run is keyed and priced by, and `efforts` how hard it works
-    /// on a run's calls.
+impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Service<R, D, C, A> {
+    /// The service asking `advisor`, when there is one, under `settings`.
     pub fn new(
         repo: R,
         decks: D,
         cards: C,
+        access: A,
         advisor: Option<Arc<dyn DeckAdvisor>>,
-        model: String,
-        limits: Limits,
-        efforts: Efforts,
+        settings: Settings,
     ) -> Self {
+        let Settings {
+            model,
+            limits,
+            efforts,
+            audience,
+        } = settings;
         Self {
             repo,
             decks,
             cards,
+            access,
             advisor,
             model,
             limits,
             efforts,
+            audience,
         }
     }
 
-    /// How Tune stands for `user_id`. With Tune off the account has no runs and nothing is read.
+    /// The limits `user_id` runs under, or `None` when Tune isn't open to the account. A live
+    /// grant's own daily number stands in for the free one; a grant with no number, and an
+    /// account with no grant under [`Audience::Everyone`], get the free one. The monthly cap is
+    /// everyone's.
+    async fn limits_of(&self, user_id: Uuid) -> Result<Option<Limits>, TuneError> {
+        let grant = self
+            .access
+            .fetch_live_grant(user_id, access::models::Feature::Tune)
+            .await
+            .map_err(|access::ports::AccessError::Database(e)| TuneError::Database(e))?;
+        Ok(match (grant, self.audience) {
+            (Some(grant), Audience::Granted | Audience::Everyone) => Some(
+                grant
+                    .daily_runs
+                    .map_or(self.limits, |runs| self.limits.with_daily_runs(runs.get())),
+            ),
+            (None, Audience::Everyone) => Some(self.limits),
+            (None, Audience::Granted) => None,
+        })
+    }
+
+    /// How Tune stands for `user_id`. With Tune off, or not open to the account, the account has
+    /// no runs and no run is read.
     ///
     /// # Errors
     ///
     /// [`TuneError::Database`] on a database failure.
     pub async fn status(&self, user_id: Uuid) -> Result<TuneStatus, TuneError> {
+        const OFF: TuneStatus = TuneStatus {
+            enabled: false,
+            runs_left: 0,
+            paused: false,
+        };
         if self.advisor.is_none() {
-            return Ok(TuneStatus {
-                enabled: false,
-                runs_left: 0,
-                paused: false,
-            });
+            return Ok(OFF);
         }
+        let Some(limits) = self.limits_of(user_id).await? else {
+            return Ok(OFF);
+        };
         let used = self.repo.fetch_used(user_id).await?;
         Ok(TuneStatus {
             enabled: true,
-            runs_left: used.runs_left(self.limits),
-            paused: used.paused(self.limits),
+            runs_left: used.runs_left(limits),
+            paused: used.paused(limits),
         })
     }
 
@@ -100,6 +137,7 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository> Service<R, D, C> {
     /// and model, is served again and uses no run. A run already at work on it is named again.
     /// So is a run of today whose deck differed from this one only by cards it proposed to cut
     /// that have left the deck since: its whole list is served, the cards now gone included.
+    /// An account Tune isn't open to is answered [`CutsOutcome::Off`] before its deck is read.
     /// A deck with fewer than [`MIN_CARDS_FOR_CUTS`] cards besides its commanders has nothing to
     /// cut and uses no run. Otherwise a run is reserved against the day and the month and starts in a task of its
     /// own, which [`Service::run`] reads. A run that started goes on whether or not anyone
@@ -111,6 +149,9 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository> Service<R, D, C> {
     /// [`TuneError::Database`] on a database failure.
     pub async fn cuts(&self, user_id: Uuid, deck_id: Uuid) -> Result<CutsOutcome, TuneError> {
         let Some(advisor) = self.advisor.as_ref() else {
+            return Ok(CutsOutcome::Off);
+        };
+        let Some(limits) = self.limits_of(user_id).await? else {
             return Ok(CutsOutcome::Off);
         };
         let deck = self
@@ -136,13 +177,13 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository> Service<R, D, C> {
                 return Ok(CutsOutcome::Cuts {
                     run_id: id,
                     cuts: answer.cuts,
-                    runs_left: self.runs_left(user_id).await?,
+                    runs_left: self.runs_left(user_id, limits).await?,
                 });
             }
             Some(KeyedRun::Running { id }) => {
                 return Ok(CutsOutcome::Running {
                     run_id: id,
-                    runs_left: self.runs_left(user_id).await?,
+                    runs_left: self.runs_left(user_id, limits).await?,
                 });
             }
             None => {}
@@ -151,7 +192,7 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository> Service<R, D, C> {
             .run_before_its_cuts(&deck, play_rates.as_ref(), &brief, &key)
             .await?
         {
-            let runs_left = self.runs_left(user_id).await?;
+            let runs_left = self.runs_left(user_id, limits).await?;
             return Ok(match run.state {
                 RunState::Done => CutsOutcome::Cuts {
                     run_id: run.id,
@@ -166,17 +207,17 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository> Service<R, D, C> {
         }
         if brief.card_count() < MIN_CARDS_FOR_CUTS {
             return Ok(CutsOutcome::TooSmall {
-                runs_left: self.runs_left(user_id).await?,
+                runs_left: self.runs_left(user_id, limits).await?,
             });
         }
 
         let run_id = Uuid::new_v4();
-        match self.repo.reserve_run(run_id, &key, self.limits).await? {
+        match self.repo.reserve_run(run_id, &key, limits).await? {
             Reservation::Reserved => {}
             Reservation::AlreadyRunning(id) => {
                 return Ok(CutsOutcome::Running {
                     run_id: id,
-                    runs_left: self.runs_left(user_id).await?,
+                    runs_left: self.runs_left(user_id, limits).await?,
                 });
             }
             Reservation::NoRunsLeft => return Ok(CutsOutcome::NoRunsLeft),
@@ -193,7 +234,7 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository> Service<R, D, C> {
         tokio::spawn(async move { run.finish(&brief).await });
         Ok(CutsOutcome::Running {
             run_id,
-            runs_left: self.runs_left(user_id).await?,
+            runs_left: self.runs_left(user_id, limits).await?,
         })
     }
 
@@ -235,7 +276,8 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository> Service<R, D, C> {
     }
 
     /// Run `run_id` as it stands, with what `user_id` has left today: its state, how far it has
-    /// come, and the cuts that have passed so far.
+    /// come, and the cuts that have passed so far. An account Tune is no longer open to still
+    /// reads its own runs, with no runs left.
     ///
     /// # Errors
     ///
@@ -247,16 +289,17 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository> Service<R, D, C> {
             .fetch_run(user_id, run_id)
             .await?
             .ok_or(TuneError::UnknownRun)?;
-        Ok(RunReport {
-            run,
-            runs_left: self.runs_left(user_id).await?,
-        })
+        let runs_left = match self.limits_of(user_id).await? {
+            Some(limits) => self.runs_left(user_id, limits).await?,
+            None => 0,
+        };
+        Ok(RunReport { run, runs_left })
     }
 
-    /// Fresh runs `user_id` has left today.
-    async fn runs_left(&self, user_id: Uuid) -> Result<u32, TuneError> {
+    /// Fresh runs `user_id` has left today under `limits`.
+    async fn runs_left(&self, user_id: Uuid, limits: Limits) -> Result<u32, TuneError> {
         let used = self.repo.fetch_used(user_id).await?;
-        Ok(used.runs_left(self.limits))
+        Ok(used.runs_left(limits))
     }
 
     /// Records what `user_id` did with the cut of card `scryfall_data_id` in run `run_id`.
@@ -264,7 +307,8 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository> Service<R, D, C> {
     /// # Errors
     ///
     /// [`TuneError::UnknownCut`] when the run isn't the caller's or hasn't shown a cut of that
-    /// card, and [`TuneError::Database`] on a database failure.
+    /// card, or Tune isn't open to the account, and [`TuneError::Database`] on a database
+    /// failure.
     pub async fn record_event(
         &self,
         user_id: Uuid,
@@ -272,6 +316,9 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository> Service<R, D, C> {
         scryfall_data_id: Uuid,
         action: TuneAction,
     ) -> Result<(), TuneError> {
+        if self.limits_of(user_id).await?.is_none() {
+            return Err(TuneError::UnknownCut);
+        }
         if self
             .repo
             .record_event(user_id, run_id, scryfall_data_id, action)

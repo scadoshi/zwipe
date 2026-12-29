@@ -7,9 +7,9 @@ use tracing_subscriber::EnvFilter;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 use zwipe::config::{Config, ScriptedState};
-use zwipe::domain::tune::models::Limits;
+use zwipe::domain::tune::models::{Limits, Settings};
 use zwipe::domain::tune::ports::DeckAdvisor;
-use zwipe::domain::{auth, card, deck, health, metrics, outreach, tune, user};
+use zwipe::domain::{access, auth, card, deck, health, metrics, outreach, tune, user};
 use zwipe::inbound::http::{HttpServer, HttpServerConfig};
 use zwipe::outbound::anthropic::Anthropic;
 use zwipe::outbound::resend::Resend;
@@ -112,10 +112,14 @@ async fn run() -> anyhow::Result<()> {
         db.clone(),
         deck_service.clone(),
         db.clone(),
+        access::services::Service::new(db.clone()),
         advisor,
-        config.tune.model,
-        tune_limits,
-        config.tune.efforts,
+        Settings {
+            model: config.tune.model,
+            limits: tune_limits,
+            efforts: config.tune.efforts,
+            audience: config.tune.audience,
+        },
     );
     let server_config = HttpServerConfig {
         bind_address: &config.bind_address,

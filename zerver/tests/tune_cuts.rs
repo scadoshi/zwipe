@@ -1,7 +1,8 @@
 //! Tune's Cuts through the real router, with a scripted advisor in place of the model: a run
 //! that answers at once and is read while it works, what the code and each cut's check drop,
-//! the saved answer, the daily and monthly limits, ownership, the feature turned off, runs that
-//! fail or are lost, and the events a player sends back.
+//! the saved answer, the daily and monthly limits, ownership, the feature turned off, who it is
+//! open to and the runs a grant carries, runs that fail or are lost, and the events a player
+//! sends back.
 //!
 //! Requires `DATABASE_URL`: `set -a; source zerver/.env; set +a`.
 
@@ -20,7 +21,9 @@ use common::{CardFixture, TUNE_TEST_MODEL, TestApp, card, seed_cards};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
-use zwipe::domain::tune::models::{Feature, Limits, Reservation, RunKey};
+use zwipe::domain::access;
+use zwipe::domain::access::models::{GrantOutcome, NewGrant, Source};
+use zwipe::domain::tune::models::{Audience, Feature, Limits, Reservation, RunKey};
 use zwipe::domain::tune::ports::{AdvisorRequest, Effort, NoAnswer, TuneRepository};
 use zwipe::inbound::http::rate_limits::{Limit, RateLimits};
 use zwipe::outbound::scripted_advisor::{Scripted, ScriptedAdvisor, checked_card, verdict};
@@ -138,11 +141,22 @@ impl Tune {
     }
 
     async fn with_advisor(pool: PgPool, limits: Limits, advisor: ScriptedAdvisor) -> Self {
+        Self::open_to(pool, limits, advisor, Audience::Granted).await
+    }
+
+    /// A Tune open to `audience`.
+    async fn open_to(
+        pool: PgPool,
+        limits: Limits,
+        advisor: ScriptedAdvisor,
+        audience: Audience,
+    ) -> Self {
         let app = TestApp::with_tune(
             pool.clone(),
             &rate_limits(),
             Some(Arc::new(advisor.clone())),
             limits,
+            audience,
         );
         let fixtures = fixtures();
         let cards = fixtures
@@ -156,6 +170,31 @@ impl Tune {
             pool,
             cards,
         }
+    }
+
+    /// A verified account that holds a Tune grant with no daily number of its own, so it runs
+    /// under the test's limits. Returns its token and id.
+    async fn tuner(&self, username: &str) -> (String, String) {
+        let (token, user_id) = self.app.register_verified(username).await;
+        self.grant(&user_id, None).await;
+        (token, user_id)
+    }
+
+    /// Gives `user_id` a Tune grant of `daily_runs` a day, or of the free number.
+    async fn grant(&self, user_id: &str, daily_runs: Option<u32>) {
+        let outcome = access::services::Service::new(Postgres::from_pool(self.pool.clone()))
+            .grant(&NewGrant {
+                user_id: user_id.parse().unwrap(),
+                feature: access::models::Feature::Tune,
+                source: Source::Admin,
+                expires_at: None,
+                daily_runs: daily_runs.map(|runs| runs.try_into().unwrap()),
+                note: None,
+                external_ref: None,
+            })
+            .await
+            .unwrap();
+        assert!(matches!(outcome, GrantOutcome::Granted(_)), "{outcome:?}");
     }
 
     fn id(&self, name: &str) -> Uuid {
@@ -341,7 +380,7 @@ fn default_limits() -> Limits {
 #[sqlx::test]
 async fn a_run_proposes_checks_each_cut_and_shows_the_ones_that_pass(pool: PgPool) {
     let tune = Tune::new(pool, default_limits()).await;
-    let (token, _) = tune.app.register_verified("tuner").await;
+    let (token, _) = tune.tuner("tuner").await;
     let deck_id = tune
         .deck(&token, "Two Heavens", &[CHARGE, STONE, SENTINEL])
         .await;
@@ -474,7 +513,7 @@ async fn a_run_proposes_checks_each_cut_and_shows_the_ones_that_pass(pool: PgPoo
 #[sqlx::test]
 async fn the_code_and_each_cuts_own_check_drop_what_does_not_hold_up(pool: PgPool) {
     let tune = Tune::new(pool, default_limits()).await;
-    let (token, _) = tune.app.register_verified("tuner").await;
+    let (token, _) = tune.tuner("tuner").await;
     let deck_id = tune
         .deck(&token, "Two Heavens", &[CHARGE, STONE, SENTINEL, STUDY])
         .await;
@@ -550,7 +589,7 @@ async fn the_code_and_each_cuts_own_check_drop_what_does_not_hold_up(pool: PgPoo
 #[sqlx::test]
 async fn an_unchanged_deck_is_served_its_saved_answer_and_uses_no_run(pool: PgPool) {
     let tune = Tune::new(pool, default_limits()).await;
-    let (token, _) = tune.app.register_verified("tuner").await;
+    let (token, _) = tune.tuner("tuner").await;
     let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE, STONE]).await;
 
     tune.script(&[charge()], &[CHARGE]);
@@ -588,7 +627,7 @@ async fn an_unchanged_deck_is_served_its_saved_answer_and_uses_no_run(pool: PgPo
 #[sqlx::test]
 async fn the_fourth_run_in_a_day_is_refused(pool: PgPool) {
     let tune = Tune::new(pool, default_limits()).await;
-    let (token, _) = tune.app.register_verified("tuner").await;
+    let (token, _) = tune.tuner("tuner").await;
     let hands = [
         &[CHARGE][..],
         &[CHARGE, STONE],
@@ -622,7 +661,7 @@ async fn the_fourth_run_in_a_day_is_refused(pool: PgPool) {
         "a saved answer needs no run: {saved}"
     );
 
-    let (other, _) = tune.app.register_verified("other").await;
+    let (other, _) = tune.tuner("other").await;
     assert_eq!(
         tune.status(&other).await["runs_left"],
         3,
@@ -644,7 +683,7 @@ async fn the_fourth_run_in_a_day_is_refused(pool: PgPool) {
 async fn the_monthly_cap_pauses_tune_for_everyone(pool: PgPool) {
     // A cap of zero dollars is reached by the first run that costs anything.
     let tune = Tune::new(pool, Limits::new(3, 0)).await;
-    let (token, user_id) = tune.app.register_verified("tuner").await;
+    let (token, user_id) = tune.tuner("tuner").await;
     let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE]).await;
     assert_eq!(
         tune.status(&token).await["paused"],
@@ -658,6 +697,7 @@ async fn the_monthly_cap_pauses_tune_for_everyone(pool: PgPool) {
             &rate_limits(),
             Some(Arc::new(tune.advisor.clone())),
             Limits::new(3, 1),
+            Audience::Granted,
         ),
         advisor: tune.advisor.clone(),
         pool: tune.pool.clone(),
@@ -700,8 +740,8 @@ async fn the_monthly_cap_pauses_tune_for_everyone(pool: PgPool) {
 #[sqlx::test]
 async fn another_accounts_deck_is_not_found_and_calls_no_model(pool: PgPool) {
     let tune = Tune::new(pool, default_limits()).await;
-    let (owner, _) = tune.app.register_verified("owner").await;
-    let (stranger, _) = tune.app.register_verified("stranger").await;
+    let (owner, _) = tune.tuner("owner").await;
+    let (stranger, _) = tune.tuner("stranger").await;
     let deck_id = tune.deck(&owner, "Two Heavens", &[CHARGE]).await;
 
     let (status, body) = tune.cuts(&stranger, deck_id).await;
@@ -743,9 +783,183 @@ async fn with_no_key_tune_is_off(pool: PgPool) {
 }
 
 #[sqlx::test]
+async fn an_account_with_no_grant_finds_tune_off_and_a_grant_turns_it_on(pool: PgPool) {
+    let tune = Tune::new(pool, default_limits()).await;
+    let (token, user_id) = tune.app.register_verified("tuner").await;
+    let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE, STONE]).await;
+    let off = json!({"enabled": false, "runs_left": 0, "paused": false});
+    let events = |run_id: Uuid| tune_run_events_route(run_id);
+    let cut_charge = json!({"scryfall_data_id": tune.id(CHARGE), "action": "cut"});
+
+    assert_eq!(tune.status(&token).await, off);
+    let (status, body) = tune.cuts(&token, deck_id).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, json!({"outcome": "off"}));
+    let (status, _) = tune
+        .app
+        .post(&events(Uuid::new_v4()), cut_charge.clone(), Some(&token))
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert!(tune.advisor.requests().is_empty(), "no model was called");
+    assert_eq!(tune.runs().await.len(), 0);
+
+    tune.grant(&user_id, None).await;
+    assert_eq!(
+        tune.status(&token).await,
+        json!({"enabled": true, "runs_left": 3, "paused": false})
+    );
+    tune.script(&[charge()], &[CHARGE]);
+    let (run_id, run) = tune.finished(&token, deck_id).await;
+    assert_eq!(run["state"], "done", "{run}");
+    assert_eq!(run["runs_left"], 2, "{run}");
+    let run_uuid: Uuid = run_id.parse().unwrap();
+    let (status, body) = tune
+        .app
+        .post(&events(run_uuid), cut_charge.clone(), Some(&token))
+        .await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+
+    let revoked = access::services::Service::new(Postgres::from_pool(tune.pool.clone()))
+        .revoke(user_id.parse().unwrap(), access::models::Feature::Tune)
+        .await
+        .unwrap();
+    assert!(revoked.is_some());
+    assert_eq!(tune.status(&token).await, off);
+    let (status, body) = tune.cuts(&token, deck_id).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        body,
+        json!({"outcome": "off"}),
+        "not even the saved answer is served"
+    );
+    let still = tune.run(&token, &run_id).await;
+    assert_eq!(still["state"], "done", "its owner still reads the run");
+    assert_eq!(still["cuts"], run["cuts"]);
+    assert_eq!(still["runs_left"], 0);
+    let (status, _) = tune
+        .app
+        .post(&events(run_uuid), cut_charge, Some(&token))
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let recorded: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM tune_events")
+        .fetch_one(&tune.pool)
+        .await
+        .unwrap();
+    assert_eq!(recorded, 1, "a refused event records nothing");
+}
+
+#[sqlx::test]
+async fn a_grant_that_ran_out_turns_tune_off_again(pool: PgPool) {
+    let tune = Tune::new(pool, default_limits()).await;
+    let (token, _) = tune.tuner("tuner").await;
+    assert_eq!(tune.status(&token).await["enabled"], true);
+    sqlx::query("UPDATE feature_grants SET expires_at = now() - INTERVAL '1 second'")
+        .execute(&tune.pool)
+        .await
+        .unwrap();
+    assert_eq!(
+        tune.status(&token).await,
+        json!({"enabled": false, "runs_left": 0, "paused": false})
+    );
+}
+
+#[sqlx::test]
+async fn open_to_everyone_an_account_gets_the_free_runs_or_its_grants_own_number(pool: PgPool) {
+    let tune = Tune::open_to(
+        pool,
+        Limits::new(1, 50),
+        ScriptedAdvisor::new(),
+        Audience::Everyone,
+    )
+    .await;
+    let (free, _) = tune.app.register_verified("free").await;
+    let (plain, plain_id) = tune.app.register_verified("plain").await;
+    let (paid, paid_id) = tune.app.register_verified("paid").await;
+    tune.grant(&plain_id, None).await;
+    tune.grant(&paid_id, Some(20)).await;
+
+    for (who, token, runs) in [
+        ("free", &free, 1),
+        ("plain", &plain, 1),
+        ("paid", &paid, 20),
+    ] {
+        assert_eq!(
+            tune.status(token).await,
+            json!({"enabled": true, "runs_left": runs, "paused": false}),
+            "{who}"
+        );
+    }
+
+    // The daily check counts against the same number the status shows.
+    let hands = [&[CHARGE][..], &[CHARGE, STONE]];
+    for (who, token, second) in [("free", &free, None), ("paid", &paid, Some(18))] {
+        let mut decks = Vec::new();
+        for (at, hand) in hands.iter().enumerate() {
+            decks.push(tune.deck(token, &format!("{who} {at}"), hand).await);
+        }
+        tune.script(&[charge()], &[CHARGE]);
+        let (_, run) = tune.finished(token, decks[0]).await;
+        assert_eq!(run["state"], "done", "{who}: {run}");
+        match second {
+            None => {
+                let (_, body) = tune.cuts(token, decks[1]).await;
+                assert_eq!(body, json!({"outcome": "no_runs_left"}), "{who}");
+            }
+            Some(left) => {
+                tune.script(&[charge()], &[CHARGE]);
+                let (_, run) = tune.finished(token, decks[1]).await;
+                assert_eq!(run["state"], "done", "{who}: {run}");
+                assert_eq!(run["runs_left"], left, "{who}: {run}");
+            }
+        }
+    }
+}
+
+#[sqlx::test]
+async fn open_to_granted_accounts_a_grant_carries_its_own_daily_runs(pool: PgPool) {
+    let tune = Tune::new(pool, default_limits()).await;
+    let (ungranted, _) = tune.app.register_verified("ungranted").await;
+    let (plain, _) = tune.tuner("plain").await;
+    let (paid, paid_id) = tune.app.register_verified("paid").await;
+    tune.grant(&paid_id, Some(20)).await;
+
+    assert_eq!(
+        tune.status(&ungranted).await,
+        json!({"enabled": false, "runs_left": 0, "paused": false})
+    );
+    assert_eq!(
+        tune.status(&plain).await,
+        json!({"enabled": true, "runs_left": 3, "paused": false}),
+        "a grant with no number gets the free runs"
+    );
+    assert_eq!(
+        tune.status(&paid).await,
+        json!({"enabled": true, "runs_left": 20, "paused": false})
+    );
+}
+
+#[sqlx::test]
+async fn the_monthly_cap_pauses_a_granted_account_too(pool: PgPool) {
+    let tune = Tune::new(pool, Limits::new(3, 0)).await;
+    let (paid, paid_id) = tune.app.register_verified("paid").await;
+    tune.grant(&paid_id, Some(20)).await;
+    let deck_id = tune.deck(&paid, "Two Heavens", &[CHARGE]).await;
+    assert_eq!(
+        tune.status(&paid).await,
+        json!({"enabled": true, "runs_left": 20, "paused": true})
+    );
+    let (_, body) = tune.cuts(&paid, deck_id).await;
+    assert_eq!(body, json!({"outcome": "paused"}));
+    assert!(
+        tune.advisor.requests().is_empty(),
+        "a paused request called no model"
+    );
+}
+
+#[sqlx::test]
 async fn a_failed_run_keeps_its_cost_and_gives_the_run_back(pool: PgPool) {
     let tune = Tune::new(pool, default_limits()).await;
-    let (token, _) = tune.app.register_verified("tuner").await;
+    let (token, _) = tune.tuner("tuner").await;
     let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE, STONE]).await;
     let proposal = json!({"plan": "p", "cuts": [charge()]});
     let failed = async || {
@@ -806,8 +1020,8 @@ fn stage_order(stage: &Value) -> usize {
 #[sqlx::test]
 async fn a_new_run_answers_before_the_model_is_asked_and_only_moves_forward(pool: PgPool) {
     let tune = Tune::held(pool).await;
-    let (token, _) = tune.app.register_verified("tuner").await;
-    let (stranger, _) = tune.app.register_verified("stranger").await;
+    let (token, _) = tune.tuner("tuner").await;
+    let (stranger, _) = tune.tuner("stranger").await;
     let deck_id = tune
         .deck(&token, "Two Heavens", &[CHARGE, STONE, SENTINEL])
         .await;
@@ -957,7 +1171,7 @@ fn broken_after_charge() -> Scripted {
 #[sqlx::test]
 async fn a_proposal_that_breaks_after_a_cut_keeps_it_and_the_refill_covers_the_rest(pool: PgPool) {
     let tune = Tune::new(pool, default_limits()).await;
-    let (token, _) = tune.app.register_verified("tuner").await;
+    let (token, _) = tune.tuner("tuner").await;
     let deck_id = tune
         .deck(&token, "Two Heavens", &[CHARGE, STONE, SENTINEL])
         .await;
@@ -1020,7 +1234,7 @@ async fn a_proposal_that_breaks_after_a_cut_keeps_it_and_the_refill_covers_the_r
 #[sqlx::test]
 async fn a_run_whose_refill_fails_is_failed_and_keeps_the_cuts_that_passed(pool: PgPool) {
     let tune = Tune::new(pool, default_limits()).await;
-    let (token, _) = tune.app.register_verified("tuner").await;
+    let (token, _) = tune.tuner("tuner").await;
     let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE, STONE]).await;
     tune.advisor.push(broken_after_charge());
     tune.advisor
@@ -1071,7 +1285,7 @@ async fn a_run_whose_refill_fails_is_failed_and_keeps_the_cuts_that_passed(pool:
 #[sqlx::test]
 async fn two_reservations_for_one_deck_at_once_start_one_run(pool: PgPool) {
     let tune = Tune::held(pool).await;
-    let (token, user_id) = tune.app.register_verified("tuner").await;
+    let (token, user_id) = tune.tuner("tuner").await;
     let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE]).await;
     let repo = Postgres::from_pool(tune.pool.clone());
     let key = RunKey {
@@ -1112,7 +1326,7 @@ async fn two_reservations_for_one_deck_at_once_start_one_run(pool: PgPool) {
 #[sqlx::test]
 async fn a_pending_run_past_its_limit_reads_as_failed_and_gives_its_run_back(pool: PgPool) {
     let tune = Tune::held(pool).await;
-    let (token, _) = tune.app.register_verified("tuner").await;
+    let (token, _) = tune.tuner("tuner").await;
     let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE]).await;
 
     let (_, started) = tune.cuts(&token, deck_id).await;
@@ -1148,8 +1362,8 @@ async fn a_pending_run_past_its_limit_reads_as_failed_and_gives_its_run_back(poo
 #[sqlx::test]
 async fn events_are_recorded_for_the_owners_own_cuts_only(pool: PgPool) {
     let tune = Tune::new(pool, default_limits()).await;
-    let (token, _) = tune.app.register_verified("tuner").await;
-    let (stranger, _) = tune.app.register_verified("stranger").await;
+    let (token, _) = tune.tuner("tuner").await;
+    let (stranger, _) = tune.tuner("stranger").await;
     let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE, STONE]).await;
     tune.script(&[charge()], &[CHARGE]);
     let (run_id, _) = tune.finished(&token, deck_id).await;
@@ -1224,7 +1438,7 @@ async fn events_are_recorded_for_the_owners_own_cuts_only(pool: PgPool) {
 #[sqlx::test]
 async fn a_deck_under_ten_cards_has_no_cuts_and_uses_no_run(pool: PgPool) {
     let tune = Tune::new(pool, default_limits()).await;
-    let (token, _) = tune.app.register_verified("tuner").await;
+    let (token, _) = tune.tuner("tuner").await;
     let mut nine: Vec<&str> = FILLERS.iter().copied().take(7).collect();
     nine.extend([CHARGE, STONE]);
     let deck_id = tune.small_deck(&token, "Nine Cards", &nine).await;
@@ -1269,7 +1483,7 @@ async fn saved_cuts_of_charge_and_stone(tune: &Tune, token: &str) -> (Uuid, Stri
 #[sqlx::test]
 async fn a_deck_short_only_its_runs_own_cuts_is_served_that_run(pool: PgPool) {
     let tune = Tune::new(pool, default_limits()).await;
-    let (token, _) = tune.app.register_verified("tuner").await;
+    let (token, _) = tune.tuner("tuner").await;
     let (deck_id, run_id, cuts) = saved_cuts_of_charge_and_stone(&tune, &token).await;
     let saved = json!({
         "outcome": "cuts",
@@ -1299,7 +1513,7 @@ async fn a_deck_short_only_its_runs_own_cuts_is_served_that_run(pool: PgPool) {
 #[sqlx::test]
 async fn a_proposed_cut_moved_off_the_main_board_is_served_that_run(pool: PgPool) {
     let tune = Tune::new(pool, default_limits()).await;
-    let (token, _) = tune.app.register_verified("tuner").await;
+    let (token, _) = tune.tuner("tuner").await;
     let (deck_id, run_id, cuts) = saved_cuts_of_charge_and_stone(&tune, &token).await;
     let saved = json!({
         "outcome": "cuts",
@@ -1329,7 +1543,7 @@ async fn a_proposed_cut_moved_off_the_main_board_is_served_that_run(pool: PgPool
 #[sqlx::test]
 async fn a_deck_short_a_card_its_run_did_not_propose_is_a_new_run(pool: PgPool) {
     let tune = Tune::new(pool, default_limits()).await;
-    let (token, _) = tune.app.register_verified("tuner").await;
+    let (token, _) = tune.tuner("tuner").await;
     let (deck_id, run_id, _) = saved_cuts_of_charge_and_stone(&tune, &token).await;
 
     // A proposed cut gone as well doesn't excuse the card the run never named.
@@ -1345,7 +1559,7 @@ async fn a_deck_short_a_card_its_run_did_not_propose_is_a_new_run(pool: PgPool) 
 #[sqlx::test]
 async fn a_deck_with_a_card_added_since_its_run_is_a_new_run(pool: PgPool) {
     let tune = Tune::new(pool, default_limits()).await;
-    let (token, _) = tune.app.register_verified("tuner").await;
+    let (token, _) = tune.tuner("tuner").await;
     let (deck_id, run_id, _) = saved_cuts_of_charge_and_stone(&tune, &token).await;
 
     tune.remove(&token, deck_id, CHARGE).await;
@@ -1360,7 +1574,7 @@ async fn a_deck_with_a_card_added_since_its_run_is_a_new_run(pool: PgPool) {
 #[sqlx::test]
 async fn a_run_still_checking_is_named_again_once_its_first_cut_is_gone(pool: PgPool) {
     let tune = Tune::held(pool).await;
-    let (token, _) = tune.app.register_verified("tuner").await;
+    let (token, _) = tune.tuner("tuner").await;
     let deck_id = tune
         .deck(&token, "Two Heavens", &[CHARGE, STONE, SENTINEL])
         .await;
