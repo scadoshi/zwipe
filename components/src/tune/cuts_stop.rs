@@ -1,8 +1,8 @@
-//! A stop or the end of Cuts, in the card's place.
+//! A stop of Cuts, in the card's place.
 
 use dioxus::prelude::*;
 
-/// A stop or the end in the card's place: `heading`, and one button that calls `on_action`.
+/// A stop in the card's place: `heading`, and one button that calls `on_action`.
 #[component]
 pub fn CutsStop(heading: String, action: &'static str, on_action: EventHandler<()>) -> Element {
     rsx! {

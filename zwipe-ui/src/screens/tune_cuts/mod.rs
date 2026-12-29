@@ -25,7 +25,8 @@ use zwipe_core::http::contracts::tune::{
     HttpTuneCut, HttpTuneCuts, HttpTuneRun, TuneAction, TuneRunState, TuneStage,
 };
 
-use crate::deck::drawer::{DeckDrawer, Verb};
+use crate::deck::drawer::{self, DeckDrawer, Verb};
+use crate::deck_signals::DeckFill;
 use crate::generation::{Generation, Ticket};
 use crate::hint::{Block, HintContent, Role, Span};
 use crate::screens::remove_cards;
@@ -104,6 +105,9 @@ pub const BACK: &str = "Back";
 /// The button that leaves the screen once every cut is decided.
 pub const DONE: &str = "Done";
 
+/// The end screen's heading when every cut was kept.
+pub const NOTHING_CUT: &str = "Nothing cut";
+
 /// The button at the end of a clipped reason, and the modal it opens.
 pub const MORE: &str = "More";
 
@@ -173,10 +177,50 @@ pub fn checking(checked: u32, to_check: u32) -> String {
     format!("Checking {}/{to_check}", checked.min(to_check))
 }
 
-/// The end screen's line: "3 cut".
+/// The end screen's heading: "3 cut", or [`NOTHING_CUT`].
 #[must_use]
 pub fn cut_count(cut: usize) -> String {
-    format!("{cut} cut")
+    if cut == 0 {
+        NOTHING_CUT.to_owned()
+    } else {
+        format!("{cut} cut")
+    }
+}
+
+/// The end screen's line under its list for a deck short of its format's size: "3 open slots".
+#[must_use]
+pub fn open_slots(slots: i64) -> String {
+    if slots == 1 {
+        "1 open slot".to_owned()
+    } else {
+        format!("{slots} open slots")
+    }
+}
+
+/// One row of the end screen's list: a card the player cut.
+#[derive(Debug, Clone, PartialEq)]
+pub enum CutRow {
+    /// The card, with the copies the deck held of it when the visit last saw it there.
+    Card {
+        /// The card.
+        card: Box<Card>,
+        /// How many copies.
+        copies: i32,
+    },
+    /// A card cut on an earlier visit, on its way in by [`Effect::FetchCard`]: a ghost row
+    /// until it lands.
+    Loading(Uuid),
+}
+
+impl CutRow {
+    /// The printing the row stands for.
+    #[must_use]
+    pub fn id(&self) -> Uuid {
+        match self {
+            Self::Card { card, .. } => card.scryfall_data.id,
+            Self::Loading(id) => *id,
+        }
+    }
 }
 
 /// The popup's runs line: "2 left today".
@@ -258,8 +302,9 @@ pub enum View {
     Stopped(Stopped),
     /// The run finished with nothing to cut: [`NO_CUTS`].
     NoCuts,
-    /// Every cut is decided: [`cut_count`] of this many, and [`DONE`]. Undo still works. A cut
-    /// whose card left the main board on an earlier visit is decided, and counted.
+    /// Every cut is decided: [`cut_count`] of this many, the cards cut ([`State::cut_rows`],
+    /// as many), [`State::open_slots`] and [`DONE`]. Undo still works. A cut whose card left
+    /// the main board on an earlier visit is decided, and counted.
     End {
         /// How many of the run's cuts the player cut.
         cut: usize,
@@ -362,6 +407,8 @@ pub enum Action {
     /// Asks for a run again after one failed, or fetches the deck again after its load failed.
     /// Either way the deck is fetched first and the run asked for once it is in.
     Retry,
+    /// A card asked for by [`Effect::FetchCard`] arrived.
+    Fetched(Box<Card>),
     /// A reply or event for the pile: a deck that loaded, a write that landed, an undo log entry
     /// taken, the connection coming back, Back.
     Pile(Box<remove_cards::Action>),
@@ -397,6 +444,12 @@ pub enum Effect {
         /// What the player did.
         action: TuneAction,
     },
+    /// Fetches the card `card_id` for the end screen's list and answers with
+    /// [`Action::Fetched`]. A failure is ignored: the row stays a ghost.
+    FetchCard {
+        /// The printing.
+        card_id: Uuid,
+    },
     /// One of the pile's own effects, performed as Remove performs it.
     Pile(remove_cards::Effect),
 }
@@ -409,7 +462,7 @@ impl Effect {
         match self {
             Self::Pile(effect) => effect.outlives_screen(),
             Self::Record { .. } => true,
-            Self::AskCuts { .. } | Self::ReadRun { .. } => false,
+            Self::AskCuts { .. } | Self::ReadRun { .. } | Self::FetchCard { .. } => false,
         }
     }
 }
@@ -509,6 +562,11 @@ pub struct State {
     standing: Vec<Uuid>,
     /// The progress of a run that was read while it worked; `None` for a saved answer.
     progress: Option<Progress>,
+    /// The cuts' cards with their copies, each kept from the deck's rows while it held the
+    /// card or from the swipe that cut it, for the end screen's list once the card is gone.
+    cards: Vec<(Card, i32)>,
+    /// The cards asked for by [`Effect::FetchCard`].
+    fetching: Vec<Uuid>,
     generation: Generation,
     /// The ticket of the request whose reply is awaited.
     awaited: Option<Ticket>,
@@ -528,6 +586,7 @@ impl State {
         effects.extend(self.come_back());
         effects.extend(self.start());
         self.deal();
+        effects.extend(self.fetch_cut_cards());
         effects.retain(|effect| !is_remove_chrome(effect));
         effects
     }
@@ -566,6 +625,10 @@ impl State {
                 self.record(card, TuneAction::More).into_iter().collect()
             }
             Action::Retry => self.retry(),
+            Action::Fetched(card) => {
+                self.keep_card(&card, 1);
+                Vec::new()
+            }
             Action::Pile(action) => {
                 let undo_taken = matches!(*action, remove_cards::Action::Taken { .. });
                 let effects = self.pile(*action);
@@ -622,7 +685,13 @@ impl State {
             return Vec::new();
         };
         let swipes = pile.as_mut().map(|pile| mem::take(&mut pile.history));
-        let mut swipes = swipes.unwrap_or_default().into_iter();
+        let swipes = swipes.unwrap_or_default();
+        for swipe in &swipes {
+            if let RemoveAction::Remove { card, quantity, .. } = swipe {
+                self.keep_card(card, *quantity);
+            }
+        }
+        let mut swipes = swipes.into_iter();
         let unlanded = pile.as_mut().map(|pile| mem::take(&mut pile.unlanded));
         let unlanded = unlanded.unwrap_or_default();
         // The swipes are the newest decisions, one for each decided cut after the first `base`.
@@ -825,6 +894,7 @@ impl State {
         }
         let before = self.shown.len();
         self.drop_gone();
+        self.keep_cut_cards();
         for cut in &self.cuts {
             let id = cut.scryfall_data_id;
             if !self.shown.contains(&id) && self.in_deck(id) {
@@ -971,17 +1041,97 @@ impl State {
         }
     }
 
-    /// How many of the run's cuts have left the main board: the decided ones, and the ones not
-    /// in the list because their card had gone before the deck was last read. A cut that stands
-    /// against the deck's rows counts as gone.
+    /// How many of the run's cuts have left the main board.
     fn cut_so_far(&self) -> usize {
+        self.cut_ids().len()
+    }
+
+    /// The run's cuts that have left the main board, in the order they went: the ones not in
+    /// the list because their card had gone before the deck was last read, then the decided
+    /// ones. A cut that stands against the deck's rows counts as gone; one undone, kept or put
+    /// back is in the deck and not here.
+    fn cut_ids(&self) -> Vec<Uuid> {
         let decided = self.shown.iter().take(self.decided()).copied();
         let cuts = self.cuts.iter().map(|cut| cut.scryfall_data_id);
         let never_dealt = cuts.filter(|id| !self.shown.contains(id));
-        decided
-            .chain(never_dealt)
+        never_dealt
+            .chain(decided)
             .filter(|id| !self.in_deck(*id) || self.standing.contains(id))
-            .count()
+            .collect()
+    }
+
+    /// The end screen's list: the cards cut, in the order they went, as many as
+    /// [`View::End`] counts.
+    #[must_use]
+    pub fn cut_rows(&self) -> Vec<CutRow> {
+        let row = |id: Uuid| {
+            let kept = self
+                .cards
+                .iter()
+                .find(|(card, _)| card.scryfall_data.id == id);
+            kept.map_or(CutRow::Loading(id), |(card, copies)| CutRow::Card {
+                card: Box::new(card.clone()),
+                copies: *copies,
+            })
+        };
+        self.cut_ids().into_iter().map(row).collect()
+    }
+
+    /// How many cards the deck is short of its format's fixed size: `None` at or over it, when
+    /// the format has no fixed size, and before the deck is in.
+    #[must_use]
+    pub fn open_slots(&self) -> Option<i64> {
+        let profile = self.pile.profile()?;
+        let count = drawer::card_count(profile, self.pile.entries());
+        let fill = DeckFill::new(profile.format, count)?;
+        Some(fill.limit.saturating_sub(fill.count)).filter(|open| *open > 0)
+    }
+
+    /// Keeps `card` and its `copies` for the end screen's list.
+    fn keep_card(&mut self, card: &Card, copies: i32) {
+        let id = card.scryfall_data.id;
+        self.fetching.retain(|asked| *asked != id);
+        if !self.holds_card(id) {
+            self.cards.push((card.clone(), copies));
+        }
+    }
+
+    /// Whether the card `id` is kept for the end screen's list.
+    fn holds_card(&self, id: Uuid) -> bool {
+        self.cards
+            .iter()
+            .any(|(card, _)| card.scryfall_data.id == id)
+    }
+
+    /// Keeps the card of each cut the deck's rows hold, while they hold it.
+    fn keep_cut_cards(&mut self) {
+        let cuts = &self.cuts;
+        let entries = self.pile.entries().iter();
+        let found: Vec<(Card, i32)> = entries
+            .filter(|e| {
+                let id = e.card.scryfall_data.id;
+                !self.holds_card(id) && cuts.iter().any(|cut| cut.scryfall_data_id == id)
+            })
+            .map(|e| (e.card.clone(), *e.deck_card.quantity))
+            .collect();
+        self.cards.extend(found);
+    }
+
+    /// Asks for each card the end screen lists and the visit never held, once.
+    fn fetch_cut_cards(&mut self) -> Vec<Effect> {
+        if !matches!(self.view(), View::End { .. }) {
+            return Vec::new();
+        }
+        let mut effects = Vec::new();
+        for row in self.cut_rows() {
+            if let CutRow::Loading(card_id) = row
+                && !self.fetching.contains(&card_id)
+            {
+                self.fetching.push(card_id);
+                effects.push(Effect::FetchCard { card_id });
+            }
+        }
+        effects
     }
 
     /// Whether the board the pile deals holds the printing `id` now. A card moved to another
@@ -1180,6 +1330,7 @@ fn is_remove_chrome(effect: &Effect) -> bool {
         Effect::Pile(_)
         | Effect::AskCuts { .. }
         | Effect::ReadRun { .. }
+        | Effect::FetchCard { .. }
         | Effect::Record { .. } => false,
     }
 }

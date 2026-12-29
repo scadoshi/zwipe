@@ -14,7 +14,9 @@ use components::keys::use_undo_key;
 use components::swipe_stack::{
     Swipe, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
-use components::tune::{CutsStop, RUN_STEPS, ReasonBubble, ReasonCharts, ReasonGhost, ReasonModal};
+use components::tune::{
+    CutsEnd, CutsStop, RUN_STEPS, ReasonBubble, ReasonCharts, ReasonGhost, ReasonModal,
+};
 use components::{
     CUTS_LABELS, CardGhost, DeckDrawerSheet, DeckOpener, DockEye, RootModel, ScreenLoadFailed,
     share_face, use_back_online, use_details_eye, use_mounted,
@@ -30,7 +32,7 @@ use zwipe_ui::deck::targets;
 use zwipe_ui::deck::view::DeckView;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::printing_sheet::PrintingsMode;
-use zwipe_ui::screens::tune_cuts::{self, Action, Effect, Left, State, View};
+use zwipe_ui::screens::tune_cuts::{self, Action, Effect, Kind, Left, State, View};
 use zwipe_ui::screens::{deck_cards, remove_cards};
 
 use super::pile::Pile;
@@ -93,12 +95,25 @@ impl Driver {
                 card_id,
                 action,
             } => self.record(run_id, card_id, action),
+            Effect::FetchCard { card_id } => self.fetch_card(card_id),
             Effect::Pile(effect) => {
                 let answer = move |action| self.dispatch(Action::Pile(Box::new(action)));
                 // The model sends none of what Remove's own screen shows around its pile.
                 let _chrome = self.pile.perform(effect, answer);
             }
         }
+    }
+
+    /// Fetches a card the end's list shows and the visit never held. A failure says nothing:
+    /// its row stays a ghost.
+    fn fetch_card(self, card_id: Uuid) {
+        let client = self.pile.client;
+        spawn(async move {
+            let http = client.peek().clone();
+            if let Ok(card) = http.fetch_card(card_id).await {
+                self.dispatch(Action::Fetched(Box::new(card)));
+            }
+        });
     }
 
     /// Asks the server for the deck's cuts.
@@ -279,6 +294,11 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
     let can_undo = state.can_undo();
     let status_line = state.status_line();
     let count = state.count().map(|(at, of)| format!("{at}/{of}"));
+    let cut_rows = state.cut_rows();
+    let open_slots = state.open_slots().map(tune_cuts::open_slots);
+    let currency = (state.pile_state().profile())
+        .and_then(|profile| profile.price_target_currency)
+        .unwrap_or_default();
     // The charts a reason points at read the deck as the swipes have left it, and stay drawn
     // while the modal runs back into the bubble.
     let charts = state.current().is_some().then(|| {
@@ -374,10 +394,14 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
                                 CutsStop { heading: tune_cuts::NO_CUTS, action: tune_cuts::BACK, on_action: back_to_deck }
                             },
                             View::End { cut } => rsx! {
-                                CutsStop {
+                                CutsEnd {
                                     heading: tune_cuts::cut_count(cut),
-                                    action: tune_cuts::DONE,
-                                    on_action: back_to_deck,
+                                    rows: cut_rows,
+                                    slots: open_slots,
+                                    currency,
+                                    // Adds has no screen yet, so its button waits for one.
+                                    on_adds: Kind::Adds.is_built().then(|| EventHandler::new(|()| {})),
+                                    on_done: back_to_deck,
                                 }
                             },
                         }

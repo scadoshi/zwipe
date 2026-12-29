@@ -5056,6 +5056,60 @@ img.card-ghost {
 .cuts-stop > .btn {
     margin: 0;
 }
+
+/* ---- Cuts: the end ----
+   The heading, the cards cut as the deck page's list rows, the open slots
+   line and the buttons, centered in the card's place. A list taller than
+   that place scrolls with the rest, from its heading. */
+.cuts-end {
+    justify-content: safe center;
+    overflow-y: auto;
+}
+
+/* On a phone the place is what the screen has left, so the end may be shorter than its list. */
+@media (max-width: 899px) {
+    .cuts-end {
+        min-height: 0;
+    }
+}
+
+/* The rows keep the deck page's own spacing, which is each row's margin. */
+.cuts-end-list {
+    text-align: left;
+}
+
+.cuts-end-list > :last-child:is(.card-row),
+.cuts-end-list > :last-child .card-row {
+    margin-bottom: 0;
+}
+
+.cuts-end-slots {
+    margin: 0;
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
+}
+
+/* Adds and Done share the row evenly; Done alone fills it. */
+.cuts-end-actions {
+    display: flex;
+    gap: var(--space-2);
+}
+
+.cuts-end-actions > .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+}
+
+.cuts-end-actions > .btn > .action-dock-icon {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+}
 /* ---- Card lift ----
 
    The layer a lifted card sits in, over everything, which the app's older

@@ -53,7 +53,7 @@ fn run_ticket(effects: &[Effect]) -> Ticket {
         .iter()
         .find_map(|e| match e {
             Effect::AskCuts { ticket, .. } | Effect::ReadRun { ticket, .. } => Some(*ticket),
-            Effect::Record { .. } | Effect::Pile(_) => None,
+            Effect::Record { .. } | Effect::FetchCard { .. } | Effect::Pile(_) => None,
         })
         .unwrap_or_else(|| panic!("no run request in {effects:?}"))
 }
@@ -66,11 +66,13 @@ fn pile_ticket(effects: &[Effect]) -> Ticket {
             Effect::Pile(
                 remove_cards::Effect::FetchDeck { ticket, .. }
                 | remove_cards::Effect::DeleteDeckCard { ticket, .. }
+                | remove_cards::Effect::RestoreDeckCard { ticket, .. }
                 | remove_cards::Effect::TakeUndo { ticket, .. },
             ) => Some(*ticket),
             Effect::Pile(_)
             | Effect::AskCuts { .. }
             | Effect::ReadRun { .. }
+            | Effect::FetchCard { .. }
             | Effect::Record { .. } => None,
         })
         .unwrap_or_else(|| panic!("no pile request in {effects:?}"))
@@ -84,7 +86,33 @@ fn recorded(effects: &[Effect]) -> Vec<(Uuid, TuneAction)> {
             Effect::Record {
                 card_id, action, ..
             } => Some((*card_id, *action)),
-            Effect::Pile(_) | Effect::AskCuts { .. } | Effect::ReadRun { .. } => None,
+            Effect::Pile(_)
+            | Effect::AskCuts { .. }
+            | Effect::ReadRun { .. }
+            | Effect::FetchCard { .. } => None,
+        })
+        .collect()
+}
+
+/// The names on the end screen's list, a card still on its way as `?`.
+fn listed(state: &State) -> Vec<String> {
+    let name = |row: CutRow| match row {
+        CutRow::Card { card, .. } => card.scryfall_data.name.clone(),
+        CutRow::Loading(_) => "?".to_owned(),
+    };
+    state.cut_rows().into_iter().map(name).collect()
+}
+
+/// The cards `effects` ask to be fetched for the end screen's list.
+fn fetched(effects: &[Effect]) -> Vec<Uuid> {
+    effects
+        .iter()
+        .filter_map(|e| match e {
+            Effect::FetchCard { card_id } => Some(*card_id),
+            Effect::Pile(_)
+            | Effect::AskCuts { .. }
+            | Effect::ReadRun { .. }
+            | Effect::Record { .. } => None,
         })
         .collect()
 }
@@ -428,6 +456,137 @@ fn checks_started_while_picking_show_once_the_run_checks() {
 }
 
 #[test]
+fn the_end_lists_the_cards_cut_in_the_order_they_went() {
+    let built = deck_of(&["Ant", "Bat", "Cat", "Dog"]);
+    let mut state = with_saved(&built, &["Dog", "Ant", "Cat"]);
+    drop(state.update(Action::Cut));
+    drop(state.update(Action::Keep));
+    let last = state.update(Action::Cut);
+    assert_eq!(state.view(), View::End { cut: 2 });
+    assert_eq!(
+        listed(&state),
+        ["Dog", "Cat"],
+        "the kept card is not listed"
+    );
+    assert_eq!(
+        fetched(&last),
+        Vec::<Uuid>::new(),
+        "every card was in the deck this visit"
+    );
+}
+
+#[test]
+fn an_undo_from_the_end_takes_the_card_back_off_the_list() {
+    let built = deck_of(&["Ant", "Bat", "Cat"]);
+    let mut state = with_saved(&built, &["Ant", "Cat"]);
+    cut_and_land(&mut state);
+    cut_and_land(&mut state);
+    assert_eq!(listed(&state), ["Ant", "Cat"]);
+
+    let undone = state.update(Action::Undo);
+    let taken = state.update(Action::Pile(Box::new(remove_cards::Action::Taken {
+        ticket: pile_ticket(&undone),
+        taken: None,
+    })));
+    let row = (built.entries.iter())
+        .find(|e| e.card.scryfall_data.name == "Cat")
+        .map(|e| e.deck_card.clone());
+    drop(
+        state.update(Action::Pile(Box::new(remove_cards::Action::Restored {
+            ticket: pile_ticket(&taken),
+            deck_card: Box::new(row.expect("Cat was in the deck")),
+        }))),
+    );
+    assert_eq!(top(&state).as_deref(), Some("Cat"), "the cut card is back");
+    assert_eq!(listed(&state), ["Ant"], "the count and the list agree");
+    drop(state.update(Action::Keep));
+    assert_eq!(state.view(), View::End { cut: 1 });
+    assert_eq!(listed(&state), ["Ant"]);
+}
+
+#[test]
+fn nothing_cut_has_no_list() {
+    let built = deck_of(&["Ant", "Bat"]);
+    let mut state = with_saved(&built, &["Ant"]);
+    drop(state.update(Action::Keep));
+    assert_eq!(state.view(), View::End { cut: 0 });
+    assert_eq!(state.cut_rows(), Vec::new());
+    assert_eq!(cut_count(0), NOTHING_CUT);
+    assert_eq!(cut_count(1), "1 cut");
+}
+
+#[test]
+fn a_card_cut_on_an_earlier_visit_is_fetched_once_and_listed_first() {
+    let then = deck_of(&["Ant", "Bat", "Cat"]);
+    let now = without(&then, &["Ant"]);
+    let ant = id_of(&then, "Ant");
+    let (mut state, ticket) = opened(&now);
+    let asked = state.update(Action::Asked {
+        ticket,
+        reply: Box::new(HttpTuneCuts::Cuts {
+            run_id: Uuid::from_u128(7),
+            cuts: vec![cut(&then, "Ant"), cut(&then, "Bat")],
+            runs_left: 2,
+            fresh: false,
+        }),
+    });
+    assert_eq!(
+        fetched(&asked),
+        Vec::<Uuid>::new(),
+        "not before the end shows"
+    );
+
+    let last = state.update(Action::Cut);
+    assert_eq!(state.view(), View::End { cut: 2 });
+    assert_eq!(fetched(&last), [ant], "the card this visit never held");
+    assert_eq!(listed(&state), ["?", "Bat"], "a ghost row until it lands");
+    assert_eq!(state.cut_rows().first().map(CutRow::id), Some(ant));
+
+    let again = state.update(Action::More);
+    assert_eq!(fetched(&again), Vec::<Uuid>::new(), "asked for once");
+
+    let card = then.entries.iter().find(|e| e.card.scryfall_data.id == ant);
+    let card = card.map(|e| e.card.clone()).expect("Ant");
+    assert_eq!(state.update(Action::Fetched(Box::new(card))), Vec::new());
+    assert_eq!(listed(&state), ["Ant", "Bat"]);
+}
+
+#[test]
+fn a_cut_put_back_while_away_is_not_listed() {
+    let then = deck_of(&["Ant", "Bat", "Cat", "Dog"]);
+    let names = ["Ant", "Bat", "Cat"];
+    let mut state = with_saved(&then, &names);
+    cut_and_land(&mut state);
+    cut_and_land(&mut state);
+    // Ant is put back on the deck page while Bat stays cut; the swipe that cut Bat comes back
+    // with the place, and its card with it.
+    let mut back = back_in(&state, &then, &without(&then, &["Bat"]), &names);
+    drop(keep_the_rest(&mut back));
+    assert_eq!(back.view(), View::End { cut: 1 });
+    assert_eq!(listed(&back), ["Bat"], "only the card still cut");
+}
+
+#[test]
+fn open_slots_show_only_for_a_deck_under_its_formats_size() {
+    use zwipe_core::domain::deck::Format;
+
+    let mut built = deck_of(&["Ant", "Bat", "Cat"]);
+    let state = with_saved(&built, &["Ant"]);
+    assert_eq!(state.open_slots(), None, "no format, no fixed size");
+
+    built.deck_profile.format = Some(Format::Commander);
+    let mut state = with_saved(&built, &["Ant"]);
+    assert_eq!(state.open_slots(), Some(97));
+    drop(state.update(Action::Cut));
+    assert_eq!(state.open_slots(), Some(98), "the cut card's slot is open");
+    assert_eq!(open_slots(98), "98 open slots");
+    assert_eq!(open_slots(1), "1 open slot");
+
+    built.deck_profile.format = Some(Format::Standard);
+    assert_eq!(with_saved(&built, &["Ant"]).open_slots(), None);
+}
+
+#[test]
 fn the_popup_lists_only_the_kinds_with_a_screen() {
     assert_eq!(Kind::BUILT, [Kind::Cuts]);
     assert!(Kind::Cuts.is_built());
@@ -494,7 +653,7 @@ fn a_deck_that_cannot_load_asks_for_no_run_until_retry_brings_it_in() {
     assert_eq!(state.view(), View::DeckFailed);
     let asked_of_tune = |effects: &&Effect| match effects {
         Effect::AskCuts { .. } | Effect::ReadRun { .. } | Effect::Record { .. } => true,
-        Effect::Pile(_) => false,
+        Effect::FetchCard { .. } | Effect::Pile(_) => false,
     };
     let early: Vec<&Effect> = [&opened, &failed, &retried, &failed_again]
         .into_iter()
@@ -947,6 +1106,7 @@ fn a_cut_undone_after_another_card_went_returns_to_the_shorter_list() {
         Effect::Pile(_)
         | Effect::AskCuts { .. }
         | Effect::ReadRun { .. }
+        | Effect::FetchCard { .. }
         | Effect::Record { .. } => None,
     });
     let row = (then.entries.iter())

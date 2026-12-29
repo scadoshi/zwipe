@@ -1,12 +1,14 @@
 //! Tune: the popup the deck page's wrench opens, and the parts of the Cuts screen both clients
 //! draw (the reason bubble, its modal with the Profile's charts, and the header's progress rule).
 
+mod cuts_end;
 mod cuts_stop;
 mod popup;
 mod progress_rule;
 mod reason;
 mod reason_charts;
 
+pub use self::cuts_end::CutsEnd;
 pub use self::cuts_stop::CutsStop;
 pub use self::popup::{
     CIRCLE_BACK, SCISSORS, TUNE_ACTION, TuneButton, TunePopup, WARNING, WRENCH, kind_icon,
