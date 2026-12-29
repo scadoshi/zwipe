@@ -1496,7 +1496,7 @@ mod tests {
             },
             card,
         };
-        assert!(!name.is_empty());
+        assert_ne!(name, "");
         assert_eq!(card_name(&[], Some(&row), id), name);
         assert_eq!(card_name(std::slice::from_ref(&row), None, id), name);
     }
