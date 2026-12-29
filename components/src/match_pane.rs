@@ -63,8 +63,11 @@ const KEYS_JS: &str = r"(() => {
   // match's height at least, and its list scrolls inside it.
   const view = window.visualViewport;
   const GAP = 4, LEAST = 60;
+  // The top of what shows, in the coordinates the panes are measured in. Not `offsetTop`: when
+  // iOS moves the whole window for the keyboard, they have moved with it already.
+  const shownTop = () => view.pageTop - window.scrollY;
   const ceiling = (pane, host) => {
-    const top = view.offsetTop + (parseFloat(getComputedStyle(pane).scrollMarginTop) || 0);
+    const top = shownTop() + (parseFloat(getComputedStyle(pane).scrollMarginTop) || 0);
     for (let up = host.parentElement; up; up = up.parentElement)
       if (/auto|scroll/.test(getComputedStyle(up).overflowY)) return Math.max(top, up.getBoundingClientRect().top);
     return top;
@@ -77,7 +80,7 @@ const KEYS_JS: &str = r"(() => {
       const host = pane.offsetParent;
       if (!view || !host) continue;
       const r = pane.getBoundingClientRect();
-      const under = view.offsetTop + view.height - GAP - r.top;
+      const under = shownTop() + view.height - GAP - r.top;
       if (r.height <= under) continue;
       const box = host.getBoundingClientRect().top;
       const over = box - ceiling(pane, host) - 2 * GAP;
@@ -190,6 +193,19 @@ mod tests {
         assert!(
             crate::FILTER_CSS.contains("scroll-margin-top: env(safe-area-inset-top, 0px);"),
             "the pane measures the status bar"
+        );
+    }
+
+    /// On iOS both `scrollY` and `offsetTop` read the move of the window (208 on a phone of 844),
+    /// and a pane at 264 to 494 over a keyboard at 475 read as clear of it.
+    #[test]
+    fn a_pane_counts_the_window_s_own_move_once() {
+        assert!(KEYS_JS.contains("const shownTop = () => view.pageTop - window.scrollY;"));
+        assert!(!KEYS_JS.contains("view.offsetTop"));
+        assert_eq!(
+            KEYS_JS.matches("shownTop() + ").count(),
+            2,
+            "its top and its foot"
         );
     }
 
