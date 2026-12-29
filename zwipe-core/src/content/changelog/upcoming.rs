@@ -67,7 +67,7 @@ pub const UPCOMING: &[Release] = &[
             "In the app, a deck's name keeps every letter however fast it's typed",
             "A card page's title takes the plain text color",
             "On the web and zwipe.net, a guide's topics are plain gray chips",
-            "In Firefox, the page holds still when a card leaves a deck",
+            "In Firefox, the page holds still when a card leaves a deck, and a card page scrolls from the wheel's first turn",
             "Activity's Removed percent rounds to the nearest whole number",
         ],
     },
