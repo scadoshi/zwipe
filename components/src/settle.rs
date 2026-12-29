@@ -54,6 +54,9 @@ pub const NO_COPIES: &str = "data-settle-no-copies";
 /// How long one thing takes to settle, in milliseconds, in line with the folds.
 pub const SETTLE_MS: u32 = 250;
 
+/// The most of a slide one frame may show, in milliseconds: a little over a frame at 60 a second.
+pub const PACE_MS: u32 = 20;
+
 /// How long a trigger keeps the page watched, in milliseconds: long enough to
 /// cover the render after a server answer.
 pub const WATCH_MS: u32 = 900;
@@ -86,7 +89,7 @@ const SETTLE_JS: &str = r"
 (() => {
   if (window.__zwSettle) return;
   window.__zwSettle = true;
-  const MS = __MS__, WATCH = __WATCH__, JUMP = __JUMP__, FAR = __FAR__, KEYS = __KEYS__;
+  const MS = __MS__, WATCH = __WATCH__, JUMP = __JUMP__, FAR = __FAR__, PACE = __PACE__, KEYS = __KEYS__;
   const ENTRANCES = new Set('__ENTRANCES__'.split(', '));
   const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ease = () => getComputedStyle(document.documentElement).getPropertyValue('--ease-enter').trim() || 'ease-out';
@@ -209,6 +212,22 @@ const SETTLE_JS: &str = r"
     const r = holder.getBoundingClientRect();
     return { left: r.left + holder.clientLeft - holder.scrollLeft, top: r.top + holder.clientTop - holder.scrollTop };
   };
+  // Carries the slides along at most PACE a frame. The page redraws again as the server answers,
+  // and a slide left to the clock would be most of the way along before that slow frame showed.
+  // Firefox runs a slide off the page's own thread, where a slow frame never stops it.
+  const pace = (slides) => {
+    if ('MozAppearance' in document.documentElement.style) return;
+    let at = performance.now(), ran = 0;
+    const step = () => {
+      const now = performance.now();
+      ran += Math.min(now - at, PACE);
+      at = now;
+      if (ran >= MS) { for (const slide of slides) slide.finish(); return; }
+      for (const slide of slides) { slide.pause(); slide.currentTime = ran; }
+      requestAnimationFrame(step);
+    };
+    step();
+  };
   // Measures what the change can have moved and moves what jumped.
   const check = (touched) => {
     if (!prev) return;
@@ -249,6 +268,7 @@ const SETTLE_JS: &str = r"
     // way along before anything showed, so the slides wait at their start until it has.
     if (slides.length) requestAnimationFrame(() => requestAnimationFrame(() => {
       for (const slide of slides) slide.play();
+      pace(slides);
     }));
     // Only what was measured can have left: a thing in an untouched group
     // is still where it was.
@@ -376,6 +396,7 @@ fn script() -> String {
         .replace("__WATCH__", &WATCH_MS.to_string())
         .replace("__JUMP__", &JUMP_PX.to_string())
         .replace("__FAR__", &FAR_PX.to_string())
+        .replace("__PACE__", &PACE_MS.to_string())
         .replace("__ENTRANCES__", ENTRANCES)
         .replace("__KEYS__", &format!("{KEYS:?}"))
         .replace("__SKIP__", NOT_TRIGGERS)
@@ -500,6 +521,25 @@ mod tests {
                 && first.contains("prev = snapshot(null);"),
             "a change still waiting is settled, then every place is noted again: {watch}"
         );
+    }
+
+    #[test]
+    fn a_slow_frame_carries_a_slide_no_farther_than_one_frame_does() {
+        let script = script();
+        let pace = script
+            .split_once("const pace = (slides) => {")
+            .and_then(|(_, rest)| rest.split_once("\n  };"))
+            .map_or("", |(body, _)| body);
+        assert!(
+            pace.contains("ran += Math.min(now - at, PACE);")
+                && pace.contains("slide.pause(); slide.currentTime = ran;"),
+            "the slides follow the frames shown, not the clock: {pace}"
+        );
+        assert!(
+            script.contains("slide.play();\n      pace(slides);"),
+            "every slide is paced: {script}"
+        );
+        assert!(script.contains(&format!("PACE = {PACE_MS},")), "{script}");
     }
 
     #[test]
