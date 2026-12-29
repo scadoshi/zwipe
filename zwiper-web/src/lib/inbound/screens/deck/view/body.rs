@@ -135,6 +135,10 @@ pub(crate) fn DeckPageBody(
     overlays: CardOverlays,
     // The Oracle tags' example cards.
     examples: OtagExamples,
+    // The folded stats panels and whether the side column fits, from a caller that draws the page
+    // once for its ghosts and again for the deck; `None` keeps them here.
+    #[props(default)] kept_folded: Option<Signal<HashSet<String>>>,
+    #[props(default)] kept_side_fits: Option<Signal<bool>>,
     // The view the route shows below the side column breakpoint, what the switch under the head
     // moves to, and where the back arrow over the Cards layer goes, as the page's own does.
     #[props(default)] shown: DeckView,
@@ -162,10 +166,11 @@ pub(crate) fn DeckPageBody(
     // The rows' hover stack, drawn outside the rows and the page's entrance, whose transforms
     // would pin it to them instead of the window.
     let hover_stack = use_hover_stack();
-    let folded: Signal<HashSet<String>> =
-        components::use_kept("deck folded", components::first_folded);
+    let own_folded = components::use_kept("deck folded", components::first_folded);
+    let folded = kept_folded.unwrap_or(own_folded);
     // Below the side column breakpoint the page draws the Profile and the Cards as a layer over it.
-    let side_fits = use_min_width(DECK_SIDE_PX);
+    let own_side_fits = use_min_width(DECK_SIDE_PX);
+    let side_fits = kept_side_fits.unwrap_or(own_side_fits);
     let split = !side_fits();
     let by_type = group_by() == GroupByOption::CardType;
     let cards_open = shown == DeckView::Cards;

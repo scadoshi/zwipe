@@ -10,8 +10,9 @@ use std::collections::{HashMap, HashSet};
 use components::hint::ContentHintDialog;
 use components::keys::{ShortcutsList, use_offer_shortcuts};
 use components::{
-    DeckFacts, DeckHoverKeys, DeckRowHost, DockFilter, MoreMenu, MoreMenuItem, ScreenLoadFailed,
-    use_deck_hover_keys, use_stack_details,
+    DECK_SIDE_PX, DeckFacts, DeckHoverKeys, DeckRowHost, DockFilter, KeptChips, MoreMenu,
+    MoreMenuItem, Remount, ScreenLoadFailed, use_deck_hover_keys, use_kept, use_kept_scroll,
+    use_min_width, use_stack_details,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -37,7 +38,7 @@ use zwipe_ui::deck_cards::{self, Boards, Zone, listing};
 use zwipe_ui::filter::draft;
 use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::hint::shared_deck as hint_copy;
-use zwipe_ui::screens::deck_view::MoreItem;
+use zwipe_ui::screens::deck_view::{KEPT_CHIPS, MoreItem};
 use zwipe_ui::shortcuts::{self, CardKey, Editable};
 use zwipe_ui::{buy, filter};
 
@@ -132,11 +133,23 @@ fn has_cards(deck: &HttpSharedDeck) -> bool {
         || deck.signature_spell.is_some()
 }
 
+/// Anchors inside the boxes a shared deck scrolls in: the page's column, and a phone's Cards layer.
+const SHARED_DECK_SCROLLERS: [&str; 2] = [".deck-profile-page", ".web-deck-cards-view"];
+
+/// The shared deck at its link, started over for each `token`, so one deck's controls never carry
+/// into another.
+#[component]
+pub fn SharedDeck(owner: String, slug: String, token: String, view: Option<DeckView>) -> Element {
+    rsx! {
+        Remount { id: token.clone(), SharedDeckPage { owner, slug, token, view } }
+    }
+}
+
 /// The shared deck `token` names, at the link that carried `owner` and `slug`. Once it loads, the
 /// link moves in place to the deck's current owner and slug when they differ; a server that sends
 /// no owner leaves it as it is.
 #[component]
-pub fn SharedDeck(owner: String, slug: String, token: String, view: Option<DeckView>) -> Element {
+fn SharedDeckPage(owner: String, slug: String, token: String, view: Option<DeckView>) -> Element {
     let navigator = use_navigator();
     let on_view = {
         let (owner, slug, token) = (owner.clone(), slug.clone(), token.clone());
@@ -166,6 +179,7 @@ pub fn SharedDeck(owner: String, slug: String, token: String, view: Option<DeckV
 
     // A stale owner or slug moves to the canonical link, in place.
     let at = (owner, slug);
+    let link = at.clone();
     use_effect(move || {
         let canonical = match &*result.read() {
             Some(Ok(deck)) => deck
@@ -216,7 +230,6 @@ pub fn SharedDeck(owner: String, slug: String, token: String, view: Option<DeckV
             named: !not_shared,
             div { class: "screen-content",
             match &*result.read() {
-                None => rsx! { SharedDeckView { deck: None, shown, on_view, on_leave: back_out, on_hint } },
                 Some(Err(e)) if e.is_dead_end() => rsx! {
                     DeadEnd { line: NOT_SHARED_LINE }
                 },
@@ -228,9 +241,11 @@ pub fn SharedDeck(owner: String, slug: String, token: String, view: Option<DeckV
                         }
                     }
                 },
-                Some(Ok(deck)) => rsx! {
-                    SharedDeckView { deck: Some(deck.clone()), shown, on_view, on_leave: back_out, on_hint }
-                },
+                // One arm, so the view and what it keeps for Back stay mounted as the deck comes in.
+                loaded @ (None | Some(Ok(_))) => {
+                    let deck = loaded.as_ref().and_then(|deck| deck.as_ref().ok()).cloned();
+                    rsx! { SharedDeckView { deck, link, shown, on_view, on_leave: back_out, on_hint } }
+                }
             }
             }
         }
@@ -247,12 +262,16 @@ pub fn SharedDeck(owner: String, slug: String, token: String, view: Option<DeckV
 #[component]
 fn SharedDeckView(
     deck: Option<HttpSharedDeck>,
+    // The link's owner and slug. A move to the current ones draws the view again, which keeps its
+    // values under the path the link moved to.
+    link: (String, String),
     shown: DeckView,
     on_view: Callback<DeckView>,
     on_leave: Callback<()>,
     // What the title's `?` opens, over the page or its Cards.
     on_hint: Callback<()>,
 ) -> Element {
+    let _ = link;
     // The image preview and the printing sheet, to look at only.
     let overlays = use_card_overlays();
     let CardOverlays {
@@ -266,9 +285,10 @@ fn SharedDeckView(
 
     // Export, a drawer over the page.
     let mut export_open = use_signal(|| false);
-    // The controls' state, ephemeral per visit.
-    let group_by = use_signal(|| GroupByOption::CardType);
-    let mut card_filter: Signal<CardQueryBuilder> = use_signal(CardQueryBuilder::default);
+    // The controls' state, which Back finds as it was left, with the role and tag chips.
+    use_context_provider(|| KeptChips(KEPT_CHIPS));
+    let group_by = use_kept("shared-deck group_by", || GroupByOption::CardType);
+    let mut card_filter = use_kept("shared-deck filter", CardQueryBuilder::default);
     let mut filter_open = use_signal(|| false);
     // The read-only deck page's keys on the shortcuts sheet.
     use_offer_shortcuts(ShortcutsList {
@@ -276,16 +296,18 @@ fn SharedDeckView(
         note: None,
         claims_steps: true,
     });
-    let boards = use_signal(Boards::default);
-    let show_zone = use_signal(|| true);
-    let show_tokens = use_signal(|| false);
-    let flagged_only = use_signal(|| false);
-    let show_art = use_signal(|| true);
-    let view = use_signal(|| CardsView::List);
-    let collapsed: Signal<HashSet<String>> = use_signal(HashSet::new);
-    let selected: Signal<Option<Uuid>> = use_signal(|| None);
-    let face = use_signal(|| 0usize);
-    let faces: Signal<HashMap<Uuid, usize>> = use_signal(HashMap::new);
+    let boards = use_kept("shared-deck boards", Boards::default);
+    let show_zone = use_kept("shared-deck show_zone", || true);
+    let show_tokens = use_kept("shared-deck show_tokens", || false);
+    let flagged_only = use_kept("shared-deck flagged_only", || false);
+    let show_art = use_kept("shared-deck show_art", || true);
+    let view = use_kept("shared-deck view", || CardsView::List);
+    let collapsed: Signal<HashSet<String>> = use_kept("shared-deck collapsed", HashSet::new);
+    let selected: Signal<Option<Uuid>> = use_kept("shared-deck selected", || None);
+    let face = use_kept("shared-deck face", || 0usize);
+    let faces: Signal<HashMap<Uuid, usize>> = use_kept("shared-deck faces", HashMap::new);
+    let folded = use_kept("shared-deck folded", components::first_folded);
+    let side_fits = use_min_width(DECK_SIDE_PX);
     let mut currency = use_signal(PriceCurrency::default);
     // Each time the page opens a deck, Budget, the rows and their group totals open in the deck's
     // own currency. A pick moves them together for the visit and is never kept.
@@ -302,6 +324,14 @@ fn SharedDeckView(
             currency.set(open_in);
         }
     }));
+    // Back to the page finds it scrolled where it was left, once the deck is in and priced in its
+    // own currency, with every row and chart at its height.
+    let laid_out = use_memo(move || seeded_for.read().is_some());
+    use_kept_scroll(
+        "shared-deck scroll",
+        &SHARED_DECK_SCROLLERS,
+        laid_out.into(),
+    );
     // The stacks' reveal and whether the open card's drawer shows.
     let reveal = use_signal(Reveal::default);
     let details_open = use_signal(|| false);
@@ -438,6 +468,8 @@ fn SharedDeckView(
                 drawer_host: host,
                 overlays,
                 examples,
+                kept_folded: folded,
+                kept_side_fits: side_fits,
                 shown,
                 on_view,
                 on_leave,
@@ -568,6 +600,8 @@ fn SharedDeckView(
             drawer_host: host,
             overlays,
             examples,
+            kept_folded: folded,
+            kept_side_fits: side_fits,
             shown,
             on_view,
             on_leave,

@@ -157,3 +157,66 @@ fn commanders_keeps_the_rows_show_more_opened() {
         assert!(source.contains("if !first_view.replace(false) {"));
     }
 }
+
+#[test]
+fn a_shared_deck_keeps_its_place_and_controls() {
+    let source = include_str!("../src/lib/inbound/screens/shared_deck.rs");
+    assert!(source.contains(
+        r#"const SHARED_DECK_SCROLLERS: [&str; 2] = [".deck-profile-page", ".web-deck-cards-view"];"#
+    ));
+    for slot in [
+        "scroll",
+        "group_by",
+        "filter",
+        "boards",
+        "show_zone",
+        "show_tokens",
+        "flagged_only",
+        "show_art",
+        "view",
+        "collapsed",
+        "selected",
+        "face",
+        "faces",
+        "folded",
+    ] {
+        assert!(
+            source.contains(&format!(r#""shared-deck {slot}""#)),
+            "{slot}"
+        );
+    }
+    assert!(source.contains("use_context_provider(|| KeptChips(KEPT_CHIPS));"));
+    // One view through the load: a second would mount before the first lets go of what it took.
+    assert_eq!(source.matches("rsx! { SharedDeckView {").count(), 1);
+    for handed in ["kept_folded: folded,", "kept_side_fits: side_fits,"] {
+        assert_eq!(
+            source.matches(handed).count(),
+            2,
+            "the ghosts and the deck take {handed}"
+        );
+    }
+}
+
+#[test]
+fn a_shared_deck_scrolls_back_once_it_is_in_its_currency() {
+    let source = include_str!("../src/lib/inbound/screens/shared_deck.rs");
+    assert!(source.contains("let laid_out = use_memo(move || seeded_for.read().is_some());"));
+    let scroll = source
+        .split_once(r#""shared-deck scroll","#)
+        .and_then(|(_, rest)| rest.split_once(')'))
+        .map_or_default(|(args, _)| args);
+    assert!(
+        scroll.contains("&SHARED_DECK_SCROLLERS") && scroll.contains("laid_out.into("),
+        "{scroll}"
+    );
+    assert!(source.contains("let mut currency = use_signal(PriceCurrency::default);"));
+}
+
+#[test]
+fn a_shared_deck_opened_from_another_starts_over() {
+    let source = include_str!("../src/lib/inbound/screens/shared_deck.rs");
+    assert!(
+        source
+            .contains("Remount { id: token.clone(), SharedDeckPage { owner, slug, token, view } }")
+    );
+}
