@@ -42,6 +42,7 @@ use crate::domain::deck::models::deck::commander_suggestions::{
     CommanderSuggestionsError, DeckTagProfile, ScoredCommander,
 };
 use crate::domain::deck::models::deck::role_lifts::Shortfalls;
+use crate::domain::deck::models::deck_card::import_deck_cards::Accents;
 use crate::inbound::external::scryfall::bulk::BulkSource;
 use crate::inbound::external::scryfall::oracle_tag::OracleTag as ScryfallOracleTag;
 use crate::inbound::external::scryfall::sets::{ScryfallSet, SetSource};
@@ -360,9 +361,13 @@ pub trait CardRepository: Clone + Send + Sync + 'static {
     /// card last, then the most widely legal, then by id.
     /// Names with no matching card are silently omitted; no `NotFound` error is returned.
     /// Used for bulk import operations where substring match is undesirable.
+    ///
+    /// [`Accents::Folded`] unaccents every name in the catalog, so it's for the names
+    /// [`Accents::Kept`] missed. No names, no query.
     fn find_cards_by_exact_names(
         &self,
         names: &[String],
+        accents: Accents,
     ) -> impl Future<Output = Result<Vec<Card>, SearchCardsError>> + Send;
 
     /// The cheapest normal printing of each of `oracle_ids` sold in `finish`, by

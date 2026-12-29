@@ -10,6 +10,7 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
+use zwipe_core::domain::card::search_card::card_filter::accent_fold;
 use zwipe_core::domain::deck::Board;
 use zwipe_core::domain::deck::requests::import_deck_cards::{self, NamedPrinting};
 
@@ -102,11 +103,35 @@ pub struct ImportRow {
     pub finish: Option<CardFinish>,
 }
 
-/// The cards an import's names can mean, by [`import_deck_cards::name_key`]. A name can
+/// Whether an import's name lookup tells "Séance" from "Seance".
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Accents {
+    /// They are two names.
+    #[default]
+    Kept,
+    /// They are one name.
+    Folded,
+}
+
+impl Accents {
+    /// The spelling `name` is matched by: its [`import_deck_cards::name_key`], less any
+    /// accents that are folded.
+    #[must_use]
+    pub fn key(self, name: &str) -> String {
+        let key = import_deck_cards::name_key(name);
+        match self {
+            Self::Kept => key,
+            Self::Folded => accent_fold::fold_accents(&key),
+        }
+    }
+}
+
+/// The cards an import's names can mean, by [`Accents::key`]. A name can
 /// belong to more than one card, and the first of its cards is the one a line lands
 /// unless it names a printing of another.
 #[derive(Debug, Clone, Default)]
 pub struct CardsByName<'c> {
+    accents: Accents,
     /// Full name's key -> its cards, in the order they were given.
     full: HashMap<String, Vec<&'c Card>>,
     /// Front face of a double-faced name -> its cards, in the order they were given.
@@ -116,10 +141,13 @@ pub struct CardsByName<'c> {
 impl<'c> CardsByName<'c> {
     /// Indexes `cards`, which come best first within a name.
     #[must_use]
-    pub fn new(cards: &'c [Card]) -> Self {
-        let mut by_name = Self::default();
+    pub fn new(cards: &'c [Card], accents: Accents) -> Self {
+        let mut by_name = Self {
+            accents,
+            ..Self::default()
+        };
         for card in cards {
-            let full = import_deck_cards::name_key(&card.scryfall_data.name);
+            let full = accents.key(&card.scryfall_data.name);
             if let Some(front) = import_deck_cards::dfc_front_face(&full) {
                 by_name
                     .front
@@ -137,7 +165,7 @@ impl<'c> CardsByName<'c> {
     /// Empty when no card matches.
     #[must_use]
     pub fn find(&self, name: &str) -> &[&'c Card] {
-        let key = import_deck_cards::name_key(name);
+        let key = self.accents.key(name);
         self.named(&key)
             .or_else(|| self.named(import_deck_cards::entry_front_face(&key)))
             .unwrap_or_default()
@@ -221,6 +249,18 @@ impl NamedPrintings {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_folded_key_is_one_for_every_spelling() {
+        for typed in [
+            "Lim-D\u{fb}l's Vault",
+            "Lim-Du\u{302}l's  Vault",
+            "LIM-DUL\u{2019}S VAULT",
+        ] {
+            assert_eq!(Accents::Folded.key(typed), "lim-dul's vault", "{typed}");
+        }
+        assert_eq!(Accents::Kept.key("S\u{e9}ance"), "s\u{e9}ance");
+    }
 
     fn named(set_code: &str, collector_number: Option<&str>) -> NamedPrinting {
         NamedPrinting {

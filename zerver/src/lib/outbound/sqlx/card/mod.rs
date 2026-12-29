@@ -59,6 +59,7 @@ use crate::domain::deck::models::deck::commander_deal::{CommanderDeal, DealSigna
 use crate::domain::deck::models::deck::commander_suggestions::{
     CommanderSuggestionsError, DeckTagProfile, MAX_PER_COLOR_IDENTITY, ScoredCommander,
 };
+use crate::domain::deck::models::deck_card::import_deck_cards::Accents;
 use crate::inbound::external::scryfall::sets::ScryfallSet;
 use crate::outbound::sqlx::card::card_profile::DatabaseCardProfile;
 use crate::outbound::sqlx::card::helpers::commander_scoring::SCORE_COMMANDER_SUGGESTIONS_SQL;
@@ -2859,6 +2860,7 @@ impl CardRepository for MyPostgres {
     async fn find_cards_by_exact_names(
         &self,
         names: &[String],
+        accents: Accents,
     ) -> Result<Vec<Card>, SearchCardsError> {
         if names.is_empty() {
             return Ok(vec![]);
@@ -2868,11 +2870,11 @@ impl CardRepository for MyPostgres {
         // name, just the front ("Boggart Trawler"), or a "/" spelling. Each entry
         // contributes both itself and its pre-slash front to the match set, and
         // the query checks each card's full name and its front face. Each entry is
-        // looked up as written and by its `name_key`, so a name typed with curly
+        // looked up as written and by its `Accents::key`, so a name typed with curly
         // quotes or extra spaces finds the plainly spelled card.
         let mut lowered: std::collections::HashSet<String> = std::collections::HashSet::new();
         for name in names {
-            for spelling in [name.to_lowercase(), import_deck_cards::name_key(name)] {
+            for spelling in [name.to_lowercase(), accents.key(name)] {
                 let front = import_deck_cards::entry_front_face(&spelling);
                 if !front.is_empty() {
                     lowered.insert(front.to_string());
@@ -2881,6 +2883,10 @@ impl CardRepository for MyPostgres {
             }
         }
         let lowered: Vec<String> = lowered.into_iter().collect();
+        let name = match accents {
+            Accents::Kept => "latest_cards.name",
+            Accents::Folded => "f_unaccent(latest_cards.name)",
+        };
         // `latest_cards` holds one printing per card and prefers the newest, which
         // can be a memorabilia one. That pick stays when an import may land it;
         // otherwise the card's next importable printing takes its place.
@@ -2897,8 +2903,8 @@ impl CardRepository for MyPostgres {
                  ORDER BY (sd.id = latest_cards.id) DESC, {} \
                  LIMIT 1 \
              ) printing \
-             WHERE (LOWER(latest_cards.name) = ANY($1) \
-                OR LOWER(split_part(latest_cards.name, ' // ', 1)) = ANY($1)) \
+             WHERE (LOWER({name}) = ANY($1) \
+                OR LOWER(split_part({name}, ' // ', 1)) = ANY($1)) \
                AND {COMMANDER_CANDIDATE_LAYOUT} \
              ORDER BY latest_cards.name, \
                       (printing.set_type = 'funny'), \

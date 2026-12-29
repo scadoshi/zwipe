@@ -65,7 +65,8 @@ use crate::domain::deck::models::deck::update_deck_profile::UpdateDeckProfileErr
 use crate::domain::deck::models::deck_card::create_deck_card::CreateDeckCardError;
 use crate::domain::deck::models::deck_card::delete_deck_card::DeleteDeckCardError;
 use crate::domain::deck::models::deck_card::import_deck_cards::{
-    CardsByName, CheapestPrintings, ImportDeckCardsError, ImportRow, NamedPrintings, RowPrinting,
+    Accents, CardsByName, CheapestPrintings, ImportDeckCardsError, ImportRow, NamedPrintings,
+    RowPrinting,
 };
 use crate::domain::deck::models::deck_card::update_deck_card::UpdateDeckCardError;
 use crate::domain::deck::ports::{DeckRepository, DeckService};
@@ -1107,11 +1108,27 @@ where
         // Resolve names (single batch query)
         let cards = self
             .card_repo
-            .find_cards_by_exact_names(&names)
+            .find_cards_by_exact_names(&names, Accents::Kept)
             .await
             .map_err(|e| ImportDeckCardsError::Database(e.into()))?;
 
-        let by_name = CardsByName::new(&cards);
+        let by_name = CardsByName::new(&cards, Accents::Kept);
+
+        // A line whose names all found nothing is looked up again without its accents.
+        let missed: Vec<String> = request
+            .lines
+            .iter()
+            .map(|line| iter::once(&line.card_name).chain(&line.other_name))
+            .filter(|names| names.clone().all(|name| by_name.find(name).is_empty()))
+            .flatten()
+            .cloned()
+            .collect();
+        let unaccented_cards = self
+            .card_repo
+            .find_cards_by_exact_names(&missed, Accents::Folded)
+            .await
+            .map_err(|e| ImportDeckCardsError::Database(e.into()))?;
+        let by_unaccented_name = CardsByName::new(&unaccented_cards, Accents::Folded);
 
         // Resolve oracle_ids for additional cards (commander, partner, background, signature spell)
         // so we can skip them by oracle_id rather than scryfall_data_id (which is printing-specific).
@@ -1143,9 +1160,13 @@ where
             .lines
             .iter()
             .map(|line| {
-                iter::once(&line.card_name)
-                    .chain(&line.other_name)
-                    .map(|name| by_name.find(name))
+                [&by_name, &by_unaccented_name]
+                    .into_iter()
+                    .flat_map(|index| {
+                        iter::once(&line.card_name)
+                            .chain(&line.other_name)
+                            .map(|name| index.find(name))
+                    })
                     .find(|cards| !cards.is_empty())
                     .unwrap_or_default()
             })
@@ -1367,7 +1388,7 @@ where
             Vec::new()
         } else {
             self.card_repo
-                .find_cards_by_exact_names(&fallback_names)
+                .find_cards_by_exact_names(&fallback_names, Accents::Kept)
                 .await
                 .map_err(|e| ImportDeckCardsError::Database(e.into()))?
         };

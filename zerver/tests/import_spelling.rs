@@ -223,3 +223,53 @@ async fn replace_leaves_a_board_whose_heading_has_no_cards(pool: sqlx::PgPool) {
         .collect();
     assert_eq!(kept, [("Opt", "deck"), ("Rest in Peace", "maybeboard")]);
 }
+
+#[sqlx::test]
+async fn a_name_typed_without_its_accents_finds_the_card(pool: sqlx::PgPool) {
+    let spellings = [
+        "Lim-D\u{fb}l's Vault",
+        "Lim-Dul's Vault",
+        "lim-dul\u{2019}s  vault",
+        "Lim-Du\u{302}l's Vault",
+    ];
+    assert_lands(pool, card("Lim-D\u{fb}l's Vault"), &spellings).await;
+}
+
+#[sqlx::test]
+async fn a_double_faced_name_without_its_accents_finds_the_card(pool: sqlx::PgPool) {
+    let spellings = [
+        "Seance Hall // Dandan Pool",
+        "Seance Hall / Dandan Pool",
+        "Seance Hall",
+        "Se\u{301}ance Hall",
+    ];
+    assert_lands(
+        pool,
+        card("S\u{e9}ance Hall // Dand\u{e2}n Pool"),
+        &spellings,
+    )
+    .await;
+}
+
+#[sqlx::test]
+async fn the_spelling_as_written_wins(pool: sqlx::PgPool) {
+    let (plain, accented) = (card("Seance"), card("S\u{e9}ance"));
+    seed_cards(&pool, &[plain.clone(), accented.clone()]).await;
+    let deck = Deck::new(pool).await;
+    for (typed, want) in [("Seance", &plain), ("S\u{e9}ance", &accented)] {
+        // The unknown line sends the import to its second lookup.
+        let (landed, body) = deck.import(&format!("1 {typed}\n1 Nobody")).await;
+        assert_eq!(landed, [want.id()], "{typed}: {body}");
+    }
+}
+
+#[sqlx::test]
+async fn a_name_two_accented_cards_share_lands_the_first_by_name(pool: sqlx::PgPool) {
+    seed_cards(&pool, &[card("S\u{ea}ance"), card("S\u{e9}ance")]).await;
+    let first: Uuid = sqlx::query_scalar("SELECT id FROM latest_cards ORDER BY name LIMIT 1")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    let (landed, body) = Deck::new(pool).await.import("1 Seance").await;
+    assert_eq!(landed, [first], "{body}");
+}
