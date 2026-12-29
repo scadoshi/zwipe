@@ -29,6 +29,7 @@ pub const UPCOMING: &[Release] = &[
             "In the app, the filter, card search, sign-in and other text boxes keep every letter however fast you type",
             "On a phone, a deck form's card matches stay inside the screen and clear of the box you're typing in",
             "A deck's cards slide once to close the gap, however you take one off",
+            "Back to Activity or Playstyle finds the card you had open still open",
         ],
     },
     // The deck's charts, Playstyle and compact buttons.
