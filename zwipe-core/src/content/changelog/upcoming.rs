@@ -204,7 +204,7 @@ pub const UPCOMING: &[Release] = &[
             "A tag picked for a deck lights up where it is in the list instead of moving to the top, and on a phone its × takes it off again",
             "On the web, Back right after you log in goes to the page you were on before Log in, instead of showing Home again",
             "On the web, Back to a shared deck finds it as you left it, with your place in the List or Stacks, the open card, the grouping, the filter and what's shown",
-            "Import finds a card typed without its accents, and no longer lists the headings from Magic Arena under Failed",
+            "Import finds a card typed without its accents, puts a line that starts with SB: in the sideboard, and no longer lists the headings from Magic Arena under Failed",
         ],
     },
     // Swiping and Undo.

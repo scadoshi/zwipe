@@ -89,6 +89,7 @@ impl ImportDeckCards {
     /// Empty and whitespace-only lines are skipped. A line asking for more than
     /// [`MAX_IMPORT_LINE_QUANTITY`] copies lands in `rejected` with its line
     /// number instead of `lines`.
+    /// A line that starts with `SB:` goes to the sideboard.
     /// When `board_override` is `Some`, every imported line is placed on that
     /// board and section headers in the text are ignored.
     /// With [`ImportMode::Replace`], each board present in the import is
@@ -136,6 +137,12 @@ impl ImportDeckCards {
                 continue;
             }
 
+            // An `SB:` line names its own board and leaves the lines after it on theirs.
+            let (trimmed, board) = match after_sideboard_mark(trimmed) {
+                Some(card) => (card, board_override.unwrap_or(Board::Sideboard)),
+                None => (trimmed, current_board),
+            };
+
             card_lines = card_lines.saturating_add(1);
             if card_lines > MAX_IMPORT_LINES {
                 return Err(TooManyImportLines);
@@ -176,7 +183,7 @@ impl ImportDeckCards {
                 other_name,
                 printing,
                 finish,
-                board: current_board,
+                board,
             });
         }
         Ok(Self {
@@ -224,6 +231,13 @@ fn read_heading(line: &str) -> Option<Heading> {
         "about" => Some(Heading::About),
         _ => None,
     }
+}
+
+/// The card a trimmed line holds after an `SB:` in front, the mark some lists put on each
+/// sideboard card in place of a heading. Letter case doesn't matter.
+fn after_sideboard_mark(line: &str) -> Option<&str> {
+    let (mark, card) = line.split_once(':')?;
+    mark.eq_ignore_ascii_case("sb").then(|| card.trim_start())
 }
 
 /// Whether a trimmed line is MTGA's `Name` followed by the deck's name, which may be missing.
@@ -493,6 +507,25 @@ mod tests {
                 ("Swamp", Board::Deck),
                 ("Plains", Board::Sideboard)
             ]
+        );
+    }
+
+    #[test]
+    fn a_line_marked_sb_goes_to_the_sideboard_and_the_next_stays_where_it_was() {
+        let text = "2 Sol Ring\nSB: 1 Pithing Needle (MID) 257\nsb:3x Duress\n1 Island\nSB:";
+        let got: Vec<_> = parse_lines(text)
+            .into_iter()
+            .map(|line| (line.quantity, line.card_name, line.board))
+            .collect();
+        let want = [
+            (2, "Sol Ring", Board::Deck),
+            (1, "Pithing Needle", Board::Sideboard),
+            (3, "Duress", Board::Sideboard),
+            (1, "Island", Board::Deck),
+        ];
+        assert_eq!(
+            got,
+            want.map(|(quantity, name, board)| (quantity, name.to_owned(), board)),
         );
     }
 
