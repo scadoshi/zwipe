@@ -84,7 +84,9 @@ pub fn DeckRowsGhost(names: &'static [&'static [u8]]) -> Element {
                                 div { class: "deck-list-name",
                                     for (j, chars) in words.iter().enumerate() {
                                         span { key: "{j}", class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
-                                        " "
+                                        if j + 1 < words.len() {
+                                            " "
+                                        }
                                     }
                                 }
                                 span { class: "identity-pips ghost-box",
@@ -123,7 +125,9 @@ pub fn DeckShapesGhost(shapes: Vec<DeckShape>) -> Element {
                                 div { class: "deck-list-name",
                                     for (j, chars) in shape.name.iter().enumerate() {
                                         span { key: "{j}", class: "skeleton-bar ghost-text", style: "width: {chars}ch;" }
-                                        " "
+                                        if j + 1 < shape.name.len() {
+                                            " "
+                                        }
                                     }
                                 }
                                 if shape.pips > 0 {
@@ -185,6 +189,26 @@ mod tests {
             "{html}"
         );
         assert!(!html.contains("deck-fold-head"), "{html}");
+    }
+
+    #[test]
+    fn a_name_s_words_are_spaced_apart_and_nothing_follows_the_last() {
+        fn shaped() -> Element {
+            let row = DeckShape {
+                art: 0,
+                pips: 1,
+                name: vec![5, 4],
+                chips: Vec::new(),
+            };
+            rsx! { DeckShapesGhost { shapes: vec![row] } }
+        }
+        for html in [render(shaped), render(DeckListGhost)] {
+            assert!(
+                html.contains("</span> <span class=\"skeleton-bar ghost-text\""),
+                "{html}"
+            );
+            assert!(!html.contains("</span> </div>"), "{html}");
+        }
     }
 
     #[test]
