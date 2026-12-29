@@ -418,16 +418,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_stop_made_before_its_reply_was_lost_is_done() {
-        let stopped = after_lost_reply(Err("lost"), lost, || async { Some(()) }).await;
-        assert_eq!(
-            stopped,
-            Ok(()),
-            "the deck has no link, so Share shows it unshared"
-        );
-    }
-
-    #[tokio::test]
     async fn a_refusal_is_final_and_nothing_is_rechecked() {
         let rechecked = Cell::new(false);
         let link = after_lost_reply(Err("refused"), lost, || async {

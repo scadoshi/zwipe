@@ -674,7 +674,4 @@ mod tests {
             })
         );
     }
-
-    #[test]
-    fn send_to_signed_out_goes_to_login() {}
 }

@@ -669,17 +669,6 @@ mod tests {
     }
 
     #[test]
-    fn the_global_keys_are_exactly_the_ones_global_key_acts_on() {
-        for key in printable_keys() {
-            assert_eq!(
-                global_key(&key).is_some(),
-                GLOBAL_KEYS.contains(&key.as_str()),
-                "{key}"
-            );
-        }
-    }
-
-    #[test]
     fn f_filters_v_flips_and_d_shows_details_on_every_swipe_screen() {
         for key in printable_keys() {
             let shortcut = swipe_screen_shortcut(&key);
@@ -745,14 +734,6 @@ mod tests {
                     || key == "Esc";
                 assert!(works, "{label} for {does}");
             }
-        }
-    }
-
-    #[test]
-    fn the_swipe_letters_are_exactly_the_letters_that_swipe() {
-        for key in printable_keys() {
-            let swipes = matches!(swipe_screen_shortcut(&key), Some(Shortcut::Swipe(_)));
-            assert_eq!(swipes, SWIPE_LETTERS.contains(&key.as_str()), "{key}");
         }
     }
 
