@@ -465,9 +465,10 @@ pub(crate) fn use_deck_editor(
                 Write::Delete => {
                     // A lost earlier try that removed it reads as removed.
                     let reply = authed
-                        .run_write(
+                        .run_write_named(
                             "change_quantity",
                             WriteKey::remove_card(deck_id, card_id),
+                            Some(&screens::deck_cards::copies_failed(&name)),
                             |c, s| async move { c.delete_deck_card(deck_id, card_id, &s).await },
                         )
                         .await
