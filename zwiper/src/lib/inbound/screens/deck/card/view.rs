@@ -813,6 +813,11 @@ pub fn View(deck_id: Uuid) -> Element {
         else {
             return;
         };
+        // This effect can run after a later edit here: the deck this screen wrote is no change to
+        // take, and taking it would undo that edit on the page.
+        if synced.peek().as_ref() == Some(&deck) {
+            return;
+        }
         let filter = Box::new(filter_builder.peek().clone());
         let (taken, _) = seeded_state(deck_id, &deck, filter.clone());
         let model = driver.model.peek();
