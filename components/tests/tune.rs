@@ -485,14 +485,13 @@ const TUNE_SHEET: &str = include_str!("../assets/screens/screens-b.css");
 /// The declarations of the rule in `css` whose selector is exactly `selector`.
 fn rule<'css>(css: &'css str, selector: &str) -> &'css str {
     let opening = format!("\n{selector} {{\n");
-    let Some((_, rest)) = css.split_once(&opening) else {
-        panic!("no rule for {selector}");
-    };
+    let (_, rest) = css.split_once(&opening).unwrap();
     rest.split_once('}').unwrap().0
 }
 
 #[test]
 fn the_reason_bubble_is_a_raised_button_at_the_size_it_had() {
+    #[component]
     fn Page() -> Element {
         rsx! {
             ReasonBubble { id: "boots", reason: "Boots only guards one creature.", onclick: move |()| {} }
