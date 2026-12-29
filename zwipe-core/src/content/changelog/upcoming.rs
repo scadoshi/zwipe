@@ -133,7 +133,7 @@ pub const UPCOMING: &[Release] = &[
             "Dragging beside an open drawer leaves the page behind it still",
             "Leaving a screen while one of its dialogs is open closes the dialog instead of crashing the app",
             "On the web, the browser's Back asks before a drawer drops tags, a format or targets you haven't saved, instead of doing nothing",
-            "Hints opened in a drawer sit beside their ? and stay on the screen",
+            "Hints opened in a drawer sit beside their ? and stay on the screen, and a page's own first hint opens beside its ? too",
             "Pressing another ? while a hint is open swaps the hint in one press",
             "A deck's page opens one hint at a time, so Back leaves without an extra press",
             "On the web, only a lifted card's own keys work while it covers the page, so Q no longer types in Quick add behind it, and Tab stays on the card there and on zwipe.net",
