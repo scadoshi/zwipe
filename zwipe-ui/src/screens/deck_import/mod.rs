@@ -7,8 +7,11 @@
 #[cfg(test)]
 mod tests;
 
+use std::slice;
+
 use uuid::Uuid;
-use zwipe_core::domain::deck::{ImportDeckCardsResult, ImportMode, UnresolvedCard};
+use zwipe_core::domain::deck::requests::import_deck_cards::{self, ImportDeckCards};
+use zwipe_core::domain::deck::{self, ImportDeckCardsResult, ImportMode, UnresolvedCard};
 use zwipe_core::domain::user::hints::OneTimeHint;
 
 use crate::generation::{Generation, Ticket};
@@ -89,20 +92,51 @@ pub const REPLACE: &str = "Replace";
 /// The confirm dialog's Cancel, which keeps the board as it is.
 pub const CANCEL: &str = "Cancel";
 
-/// The confirm dialog's title before a [`ImportMode::Replace`] import into `board`.
+/// The confirm dialog's title before a [`ImportMode::Replace`] import that clears `boards`.
 #[must_use]
-pub fn replace_title(board: Board) -> String {
-    format!("Replace the {}?", board.word())
+pub fn replace_title(boards: impl AsRef<[Board]>) -> String {
+    format!("Replace the {}?", board_words(boards.as_ref()))
 }
 
-/// The confirm dialog's line before a [`ImportMode::Replace`] import into `board`. The import
-/// also clears the deck's undo history, so nothing brings the old cards back.
+/// The confirm dialog's line before a [`ImportMode::Replace`] import that clears `boards`. The
+/// import also clears the deck's undo history, so nothing brings the old cards back.
 #[must_use]
-pub fn replace_body(board: Board) -> String {
+pub fn replace_body(boards: impl AsRef<[Board]>) -> String {
     format!(
         "Every card on the {} comes off. You can't undo this.",
-        board.word()
+        board_words(boards.as_ref())
     )
+}
+
+/// The names of `boards` in a sentence: "mainboard", "mainboard and sideboard".
+fn board_words(boards: &[Board]) -> String {
+    let words: Vec<&str> = boards.iter().map(|board| board.word()).collect();
+    match words.split_last() {
+        Some((last, rest)) if !rest.is_empty() => format!("{} and {last}", rest.join(", ")),
+        _ => words.concat(),
+    }
+}
+
+/// The boards a replace into `picked` clears: every board the lines of `text` land on, since a
+/// list's own headings and `SB:` marks sort its cards while Main is picked. `picked` alone when
+/// no line says more.
+fn cleared_boards(picked: Board, text: &str) -> Vec<Board> {
+    // The ids play no part in reading the lines.
+    let id = Uuid::nil();
+    let lines = match picked {
+        Board::Main => ImportDeckCards::parse(id, id, text, true, None, ImportMode::Replace)
+            .map_or_default(|import| import.lines),
+        Board::Maybe | Board::Side => Vec::new(),
+    };
+    let named: Vec<Board> = Board::ALL
+        .into_iter()
+        .filter(|board| lines.iter().any(|line| Board::from(line.board) == *board))
+        .collect();
+    if named.is_empty() {
+        vec![picked]
+    } else {
+        named
+    }
 }
 
 /// The submit button while an import is out.
@@ -128,6 +162,7 @@ fn failed_lines(sent: &str, failed: &[UnresolvedCard]) -> String {
     let names: Vec<String> = failed.iter().map(|c| c.name.to_lowercase()).collect();
     let names_a_failed = |line: &str| {
         let body = line.trim_start();
+        let body = import_deck_cards::after_sideboard_mark(body).unwrap_or(body);
         let body = body
             .split_once(' ')
             .filter(|(count, _)| {
@@ -226,6 +261,23 @@ impl Board {
     }
 }
 
+impl From<deck::Board> for Board {
+    fn from(board: deck::Board) -> Self {
+        match board {
+            deck::Board::Deck => Self::Main,
+            deck::Board::Maybeboard => Self::Maybe,
+            deck::Board::Sideboard => Self::Side,
+        }
+    }
+}
+
+/// One board where a list of them is asked for.
+impl AsRef<[Self]> for Board {
+    fn as_ref(&self) -> &[Self] {
+        slice::from_ref(self)
+    }
+}
+
 /// The line under the chips: [`before`](Self::before), the board highlighted, then [`after`](Self::after).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Explainer {
@@ -313,7 +365,7 @@ pub enum Effect {
         /// Whether the import adds or replaces.
         mode: ImportMode,
     },
-    /// Asks the user to confirm a replace: the client opens a dialog with [`replace_title`] and [`replace_body`] for this board, and answers with [`Action::ConfirmReplace`] if the user goes ahead.
+    /// Asks the user to confirm a replace: the client opens a dialog with [`replace_title`] and [`replace_body`] for [`State::cleared`], this picked board or the ones the list names, and answers with [`Action::ConfirmReplace`] if the user goes ahead.
     ConfirmReplace(Board),
     /// Clears this deck's undo history, after an import that brought cards in.
     ClearUndo(Uuid),
@@ -357,6 +409,8 @@ pub struct State {
     tickets: Generation,
     /// The input a replace waits to send until the user confirms it.
     held: Option<String>,
+    /// The boards the last replace that asked would clear.
+    cleared: Vec<Board>,
     /// The input the last import sent, which [`Action::Again`] takes its failed lines from.
     sent: Option<String>,
     /// What the link field shows under it.
@@ -399,6 +453,10 @@ impl State {
             Action::PickBoard(board) => self.board = board,
             Action::Submit { input } => {
                 if self.mode.is_replace() && self.deck_id.is_some() && self.can_submit(&input) {
+                    self.cleared = match self.source {
+                        Source::Text => cleared_boards(self.board, &input),
+                        Source::Archidekt => vec![self.board],
+                    };
                     self.held = Some(input);
                     return vec![Effect::ConfirmReplace(self.board)];
                 }
@@ -521,6 +579,13 @@ impl State {
     #[must_use]
     pub fn board(&self) -> Board {
         self.board
+    }
+
+    /// The boards the replace being confirmed clears, which its dialog names. They stay until
+    /// the next one asks, so the words hold while the dialog closes.
+    #[must_use]
+    pub fn cleared(&self) -> &[Board] {
+        &self.cleared
     }
 
     /// Whether an import is out.

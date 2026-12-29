@@ -251,6 +251,40 @@ fn the_replace_confirm_names_the_board() {
 }
 
 #[test]
+fn the_replace_confirm_names_every_board_the_list_clears() {
+    let asked = |board: Board, text: &str| {
+        let (mut state, _) = opened();
+        let _ = state.update(Action::PickMode(ImportMode::Replace));
+        let _ = state.update(Action::PickBoard(board));
+        assert_eq!(submit(&mut state, text), [Effect::ConfirmReplace(board)]);
+        replace_title(state.cleared())
+    };
+    let both = "1 Opt\nSB: 3 Duress";
+    for (board, text, title) in [
+        (Board::Main, "1 Opt", "Replace the mainboard?"),
+        (Board::Main, "SB: 3 Duress", "Replace the sideboard?"),
+        (Board::Main, "Sideboard\n3 Duress", "Replace the sideboard?"),
+        (Board::Main, both, "Replace the mainboard and sideboard?"),
+        (
+            Board::Main,
+            "1 Opt\nMaybeboard\n1 Shock\nSideboard\n3 Duress",
+            "Replace the mainboard, maybeboard and sideboard?",
+        ),
+        (Board::Main, "Deck", "Replace the mainboard?"),
+        (Board::Maybe, both, "Replace the maybeboard?"),
+    ] {
+        assert_eq!(asked(board, text), title, "{text:?}");
+    }
+}
+
+#[test]
+fn a_failed_sb_line_comes_back_with_its_mark() {
+    let sent = "1 Opt\nSB: 2 Dures\nSB: 1 Negate";
+    let (_, effects) = again_after(Source::Text, ImportMode::Add, sent, &["Dures"]);
+    assert_eq!(effects, [Effect::Refill("SB: 2 Dures".to_owned())]);
+}
+
+#[test]
 fn a_blank_input_sends_nothing() {
     let (mut state, _) = opened();
     assert!(!state.can_submit("  \n "));

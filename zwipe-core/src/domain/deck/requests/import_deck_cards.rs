@@ -234,8 +234,9 @@ fn read_heading(line: &str) -> Option<Heading> {
 }
 
 /// The card a trimmed line holds after an `SB:` in front, the mark some lists put on each
-/// sideboard card in place of a heading. Letter case doesn't matter.
-fn after_sideboard_mark(line: &str) -> Option<&str> {
+/// sideboard card in place of a heading, or `None` without one. Letter case doesn't matter.
+#[must_use]
+pub fn after_sideboard_mark(line: &str) -> Option<&str> {
     let (mark, card) = line.split_once(':')?;
     mark.eq_ignore_ascii_case("sb").then(|| card.trim_start())
 }

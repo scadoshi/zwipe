@@ -103,10 +103,10 @@ pub fn ImportDrawer(
                 }
             }
         }
-        if let Some(board) = confirm() {
+        if confirm().is_some() {
             AlertDialog {
                 open: confirm_open,
-                title: deck_import::replace_title(board),
+                title: deck_import::replace_title(model.read().cleared()),
                 actions: vec![
                     DialogAction::Dismiss(deck_import::CANCEL.into()),
                     DialogAction::Confirm {
@@ -115,7 +115,7 @@ pub fn ImportDrawer(
                         on_confirm: Callback::new(move |()| on_action.call(Action::ConfirmReplace)),
                     },
                 ],
-                {deck_import::replace_body(board)}
+                {deck_import::replace_body(model.read().cleared())}
             }
         }
     }
