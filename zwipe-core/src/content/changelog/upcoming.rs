@@ -202,6 +202,7 @@ pub const UPCOMING: &[Release] = &[
             "On Add, the ? shows only what works there, over your Maybe cards and on a deck with no commander or no fixed size, and on Decks it names Tags only once a deck has a tag",
             "On Add, Remove and a shared deck, the card count takes the deck page's color, yellow until the deck is the right size",
             "A tag picked for a deck lights up where it is in the list instead of moving to the top, and on a phone its × takes it off again",
+            "On the web, Back right after you log in goes to the page you were on before Log in, instead of showing Home again",
         ],
     },
     // Swiping and Undo.

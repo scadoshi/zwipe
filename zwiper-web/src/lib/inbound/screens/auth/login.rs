@@ -101,8 +101,9 @@ impl Driver {
                 session.set(Some(*new_session));
             }
             Effect::Navigate(Destination::Home) => {
+                // Takes Login's place in the history: a signed-in Back onto Login lands on Home.
                 self.navigator
-                    .push(return_to::take().unwrap_or(Route::Home {}));
+                    .replace(return_to::take().unwrap_or(Route::Home {}));
             }
             Effect::Navigate(to) => {
                 self.navigator.push(route(to));

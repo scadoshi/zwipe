@@ -156,3 +156,13 @@ fn the_check_passes_a_stored_set_and_a_sign_out() {
     let other = "fn f() { old_session.set(Some(s)); session.peek(); }";
     assert_eq!(stray_sets(other), (Vec::new(), 0));
 }
+
+#[test]
+fn signing_in_leaves_no_login_page_behind_it() {
+    let login = include_str!("../src/lib/inbound/screens/auth/login.rs");
+    let squeezed = squeezed(login);
+    assert!(
+        squeezed.contains(".replace(return_to::take()"),
+        "a sign-in replaces Login in the history, or Back after it shows Home again"
+    );
+}
