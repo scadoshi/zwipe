@@ -81,17 +81,8 @@ pub fn clear_body(count: usize) -> String {
 /// The Clear maybeboard dialog's button that closes it without clearing.
 pub const CANCEL: &str = "Cancel";
 
-/// The toast after a remove.
-pub const REMOVED: &str = "Removed";
-
 /// The toast after Clear maybeboard.
 pub const CLEARED: &str = "Maybeboard cleared";
-
-/// The toast after Quick add saves `name`.
-#[must_use]
-pub fn added(name: &str) -> String {
-    format!("Added {name}")
-}
 
 /// The error after a save of `name` fails.
 #[must_use]

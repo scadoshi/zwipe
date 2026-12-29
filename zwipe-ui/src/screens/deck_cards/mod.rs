@@ -107,9 +107,6 @@ pub const RESET_FILTER: &str = "Reset filter";
 /// The words for a filter that is on. A remembered filter is not toasted when the deck loads; the dock shows it.
 pub const FILTER_ACTIVE: &str = "Filter is active";
 
-/// The toast when a quantity tap takes a card below one copy.
-pub const CARD_REMOVED: &str = "Card removed";
-
 /// The toast for an undo entry the deck has moved past.
 pub const ALREADY_CHANGED: &str = "Already changed";
 

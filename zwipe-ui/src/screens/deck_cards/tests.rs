@@ -988,10 +988,7 @@ fn a_tap_below_one_removes_the_row_and_records_it() {
     let [UndoAction::Removed { baseline: 1, .. }] = undo_records(&effects).as_slice() else {
         panic!("the removal is undoable");
     };
-    assert_eq!(
-        toasts(&effects),
-        [(ToastKind::Info, CARD_REMOVED.to_owned())]
-    );
+    assert!(toasts(&effects).is_empty(), "{effects:?}");
     assert!(state.row(ring).is_none());
     let ticket = debounce(&effects);
     let effects = state.update(Action::Debounced { ticket });
@@ -1731,7 +1728,6 @@ fn the_copy_matches_the_app() {
         ("Back", "Add", "Remove", "Filter", "Undo", "Reset filter")
     );
     assert_eq!(FILTER_ACTIVE, "Filter is active");
-    assert_eq!(CARD_REMOVED, "Card removed");
     assert_eq!(ALREADY_CHANGED, "Already changed");
     assert_eq!(MVP, "MVP");
     let labels: Vec<&str> = BOARD_CHIPS.into_iter().map(board_label).collect();

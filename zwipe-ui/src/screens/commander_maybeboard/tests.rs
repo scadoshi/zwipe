@@ -388,11 +388,10 @@ fn an_add_leaves_the_results_at_once_and_joins_the_top_when_it_lands() {
     );
 
     let effects = state.update(Action::Added { ticket: *ticket });
-    let [refetch, Effect::Toast(toast)] = effects.as_slice() else {
+    let [refetch] = effects.as_slice() else {
         panic!("{effects:?}");
     };
     let _ = fetch_ticket(refetch);
-    assert_eq!(*toast, Toast::new(ToastKind::Info, "Added Krenko", QUICK));
     assert_eq!(shown(&state)[0], "Krenko");
 }
 
@@ -469,11 +468,7 @@ fn a_remove_drops_the_row_when_it_lands() {
         "the row left before the server said so"
     );
     let effects = state.update(Action::Removed { ticket });
-    assert_eq!(
-        effects,
-        [Effect::Toast(Toast::new(ToastKind::Info, "Removed", QUICK))],
-        "a settled list fetched again"
-    );
+    assert!(effects.is_empty(), "a settled list fetched again");
     assert_eq!(shown(&state), ["Krenko", "Kenrith"]);
 }
 
@@ -485,7 +480,7 @@ fn a_load_sent_before_a_remove_does_not_bring_the_row_back() {
     let older_load = fetch_ticket(&state.update(Action::SwipeClosed)[0]);
     let remove = edit_ticket(&mut state, Action::Remove(atraxa));
     let effects = state.update(Action::Removed { ticket: remove });
-    let [refetch, Effect::Toast(_)] = effects.as_slice() else {
+    let [refetch] = effects.as_slice() else {
         panic!("the older_load load was not sent again: {effects:?}");
     };
     let fresh = fetch_ticket(refetch);
@@ -547,7 +542,8 @@ fn a_reply_of_the_wrong_kind_is_ignored() {
     assert_eq!(state.update(Action::Cleared { ticket }), []);
     assert_eq!(shown(&state).len(), 3);
     let effects = state.update(Action::Removed { ticket });
-    assert_eq!(effects.len(), 1, "the remove still waits: {effects:?}");
+    assert_eq!(effects, []);
+    assert_eq!(shown(&state).len(), 2, "the remove still waits");
 }
 
 #[test]
@@ -670,9 +666,7 @@ fn the_copy_matches_the_app() {
         "The 1 commander on your maybeboard will be removed. This can't be undone."
     );
     assert_eq!(CANCEL, "Cancel");
-    assert_eq!(REMOVED, "Removed");
     assert_eq!(CLEARED, "Maybeboard cleared");
-    assert_eq!(added("Krenko, Mob Boss"), "Added Krenko, Mob Boss");
     assert_eq!(LIST_TITLE, "Commanders");
     assert_eq!(NO_COMMANDERS, "No commanders");
     assert_eq!(NO_MATCH, "No commanders match");
@@ -751,7 +745,7 @@ fn a_failed_add_puts_the_chip_back_where_it_was() {
     assert_eq!(names(&found), ["Kresh", "Krenko", "Kreios"]);
 
     let again = edit_ticket(&mut state, Action::Add(oracle(&krenko)));
-    assert_eq!(state.update(Action::Added { ticket: again }).len(), 2);
+    assert_eq!(state.update(Action::Added { ticket: again }).len(), 1);
     assert_eq!(shown(&state), ["Krenko"], "the second tap saves it");
 }
 

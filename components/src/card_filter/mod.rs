@@ -385,7 +385,6 @@ pub fn CardFilterPanel(
                                             epoch,
                                             sources: sources.clone(),
                                             catalog,
-                                            on_toast,
                                             on_dictionary,
                                         }
                                     }

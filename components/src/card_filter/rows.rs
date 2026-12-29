@@ -16,7 +16,6 @@ use zwipe_ui::filter::sections::{
     self, ChipSet, Clear, ModeChip, NumberField, Row, Section, StepRow,
 };
 use zwipe_ui::stores::catalog::Catalog;
-use zwipe_ui::toast::Toast;
 
 use crate::icons::DockIcon;
 use crate::sleep::sleep_ms;
@@ -55,7 +54,6 @@ pub(super) fn SectionRows(
     epoch: Signal<u32>,
     sources: Sources,
     catalog: ReadSignal<Catalog>,
-    on_toast: Option<EventHandler<Toast>>,
     on_dictionary: Option<EventHandler<PickerField>>,
 ) -> Element {
     let rows = {
@@ -113,7 +111,7 @@ pub(super) fn SectionRows(
         };
         if let Some((min, max)) = paired {
             out.push(rsx! {
-                NumberPair { key: "{generation}-{min:?}", draft, min, max, on_toast }
+                NumberPair { key: "{generation}-{min:?}", draft, min, max }
             });
             i = i.saturating_add(2);
             continue;
@@ -135,7 +133,6 @@ pub(super) fn SectionRows(
                 epoch,
                 sources: sources.clone(),
                 catalog,
-                on_toast,
                 on_dictionary,
             }
         });
@@ -187,7 +184,6 @@ fn RowView(
     epoch: Signal<u32>,
     sources: Sources,
     catalog: ReadSignal<Catalog>,
-    on_toast: Option<EventHandler<Toast>>,
     on_dictionary: Option<EventHandler<PickerField>>,
 ) -> Element {
     match row {
@@ -215,7 +211,7 @@ fn RowView(
             WordsBox { draft, field, epoch }
         },
         Row::Number(field) => rsx! {
-            NumberBox { draft, field, on_toast }
+            NumberBox { draft, field }
         },
         Row::Chips(set) => rsx! {
             ChipRow { draft, set }
@@ -603,9 +599,7 @@ fn WordsBox(mut draft: Signal<FilterDraft>, field: TextField, epoch: Signal<u32>
 fn NumberBox(
     mut draft: Signal<FilterDraft>,
     field: NumberField,
-    on_toast: Option<EventHandler<Toast>>,
 ) -> Element {
-    let _: Option<EventHandler<Toast>> = on_toast;
     let mut text = use_signal(|| draft.peek().number_text(field));
     let marked = use_memo(move || draft.read().is_marked(field));
     let error = field.error(&text.read()).filter(|_| marked());
@@ -634,8 +628,9 @@ fn NumberBox(
                         text.set(kept);
                     }
                 });
+                // The write can outlive the box, whose signals go with it.
+                let typed = text.peek().clone();
                 settle(keystrokes, pending, move || {
-                    let typed = text.peek().clone();
                     // Text that isn't a number yet is marked on the blur.
                     draft.write().set_number(field, &typed, "").ok();
                 });
@@ -649,6 +644,7 @@ fn NumberBox(
                 }
             },
             onblur: move |_| {
+                pending.discard();
                 let typed = text.peek().clone();
                 let is_number = draft.write().set_number(field, &typed, "").is_ok();
                 if is_number {
@@ -671,9 +667,7 @@ fn NumberPair(
     mut draft: Signal<FilterDraft>,
     min: NumberField,
     max: NumberField,
-    on_toast: Option<EventHandler<Toast>>,
 ) -> Element {
-    let _: Option<EventHandler<Toast>> = on_toast;
     let mut min_text = use_signal(|| draft.peek().number_text(min));
     let mut max_text = use_signal(|| draft.peek().number_text(max));
     let min_typed = use_typed_text(move || min_text.read().clone());
@@ -692,8 +686,9 @@ fn NumberPair(
         }
     };
     let quiet = move |field: NumberField| {
+        // The write can outlive the boxes, whose signals go with them.
+        let (typed, other) = texts(field);
         settle(keystrokes, pending, move || {
-            let (typed, other) = texts(field);
             // Text that isn't a number yet is marked on the blur.
             draft.write().set_number(field, &typed, &other).ok();
         });
@@ -703,6 +698,7 @@ fn NumberPair(
         unmark(draft, field, &typed, &other);
     };
     let mut commit = move |field: NumberField| {
+        pending.discard();
         let (typed, other) = texts(field);
         let mut d = draft.write();
         d.set_number(field, &typed, &other).ok();
@@ -1086,7 +1082,6 @@ mod tests {
                 epoch,
                 sources: Sources::Catalog,
                 catalog,
-                on_toast: None,
                 on_dictionary: None,
             }
         }
@@ -1140,7 +1135,6 @@ mod tests {
                 epoch,
                 sources: Sources::Catalog,
                 catalog,
-                on_toast: None,
                 on_dictionary: None,
             }
         }
@@ -1189,7 +1183,6 @@ mod tests {
                 epoch,
                 sources: Sources::Catalog,
                 catalog,
-                on_toast: None,
                 on_dictionary: None,
             }
         }
@@ -1240,7 +1233,6 @@ mod tests {
                     epoch,
                     sources: Sources::Catalog,
                     catalog,
-                    on_toast: None,
                     on_dictionary: None,
                 }
             }
@@ -1281,8 +1273,8 @@ mod tests {
         let draft =
             use_signal(|| FilterDraft::new(&CardQueryBuilder::default(), SheetConfig::default()));
         rsx! {
-            NumberBox { draft, field: NumberField::ManaValue, on_toast: None }
-            NumberPair { draft, min: NumberField::PriceMin, max: NumberField::PriceMax, on_toast: None }
+            NumberBox { draft, field: NumberField::ManaValue }
+            NumberPair { draft, min: NumberField::PriceMin, max: NumberField::PriceMax }
         }
     }
 
