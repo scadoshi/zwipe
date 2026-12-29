@@ -113,6 +113,17 @@
         showCursor(area);
     };
 
+    // The bottom of a field and of the red line right under it, so a box marked
+    // bad comes into view with what is wrong with it.
+    const endOf = (field, { bottom }) => {
+        if (!field.matches("input.input-error")) return bottom;
+        const lines = (field.closest(".bottom-sheet") || document).querySelectorAll(".message-error");
+        const near = [...lines]
+            .map((line) => line.getBoundingClientRect())
+            .find((line) => line.height && line.top >= bottom && line.top < bottom + 24);
+        return near ? near.bottom : bottom;
+    };
+
     // A field scrolls inside its own box only (a drawer's body, a screen's
     // content): in a drawer near the top of what shows of it, so its matches
     // have room under it; in a screen just clear of the keyboard and the
@@ -142,6 +153,7 @@
         const to = Math.min(shown.bottom, top + height() - 8);
         if (up && field.matches("textarea")) fit(field, to - from - 16);
         const rect = field.getBoundingClientRect();
+        const end = endOf(field, rect);
         // In a screen the content moves only as far as clears the field of the
         // keyboard, so the rest of the screen keeps its place; its matches
         // open above it when there is more room there. Just after the focus
@@ -149,13 +161,13 @@
         // jump to the field (iOS centers it, header and all) is taken back.
         if (!sheet && held && held.area === box && performance.now() - held.at < SETTLE_MS) {
             const shift = box.scrollTop - held.top;
-            const bottom = rect.bottom + shift;
+            const bottom = end + shift;
             const want = held.top + Math.max(0, bottom - to + 8);
             if (Math.abs(box.scrollTop - want) > 1) scrollBox(box, want);
             return;
         }
-        if (rect.top >= from + 8 && rect.bottom <= to) return;
-        const clear = box.scrollTop + rect.bottom - to + 8;
+        if (rect.top >= from + 8 && end <= to) return;
+        const clear = box.scrollTop + end - to + 8;
         if (!sheet && rect.top >= from + 8) {
             scrollBox(box, clear);
             return;
