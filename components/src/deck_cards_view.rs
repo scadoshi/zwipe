@@ -722,7 +722,7 @@ pub fn DeckRow(
 ///
 /// With `touch`, for a touch screen, the stacks are in [`CardStack`]'s tap mode: a first tap reveals a
 /// card, a second opens it in the drawer. A reveal takes no back step: Back closes the drawer where
-/// one is open, else leaves the screen as it would with nothing revealed. The stacks lie in two columns of their own heights ([`columns::masonry`]), each
+/// one is open, else leaves the screen as it would with nothing revealed. The stacks lie in two columns of their own heights ([`columns::place`]), each
 /// under the one above it in its column (`.deck-stacks-touch`), so a fold or a reveal moves only
 /// its own column. A
 /// header press calls `on_fold` with the group's key where the host passes it, else folds it in

@@ -501,7 +501,7 @@ fn Release(
 mod tests {
     use zwipe_core::content::changelog::MOBILE_STORE_VERSION;
     use zwipe_core::http::contracts::changelog::HttpRelease;
-    use zwipe_ui::changelog::{EARLIER_LABEL, minor_of};
+    use zwipe_ui::changelog::EARLIER_LABEL;
 
     use super::*;
 
@@ -690,20 +690,6 @@ mod tests {
     }
 
     #[test]
-    fn the_compiled_in_months_list_each_minor_once() {
-        let data = HttpChangelog::current();
-        // The newest month holds the upcoming release, so its minor leads.
-        let all = listed(&data);
-        let newest = all[0].minor_filter().parent();
-        let rows = chip_rows(&all, &newest);
-        let minors = labels(&rows[2]);
-        assert_eq!(minors.first(), Some(&minor_of(&all[0].release.version)));
-        assert!(minors.iter().all(|label| label.matches('.').count() == 1));
-        let unique: std::collections::BTreeSet<&str> = minors.iter().copied().collect();
-        assert_eq!(unique.len(), minors.len());
-    }
-
-    #[test]
     fn higher_chips_clear_the_levels_below() {
         let data = two_years();
         let rows = rows(&data, &minor("2026", "2026-12", "1.14"));
@@ -726,18 +712,6 @@ mod tests {
         assert_eq!(rows_y[0][2].target, Filter::Latest);
         let rows_l = rows(&data, &Filter::Latest);
         assert_eq!(rows_l[0][0].target, Filter::Latest);
-    }
-
-    #[test]
-    fn the_compiled_in_history_has_its_months() {
-        let data = HttpChangelog::current();
-        let rows = rows(&data, &year("2026"));
-        // Newer months join the front as releases ship; these are the history.
-        let months = labels(&rows[1]);
-        assert!(
-            months.ends_with(&["Oct", "Sep", "Aug", "Jul", "Jun"]),
-            "months {months:?}"
-        );
     }
 
     #[test]

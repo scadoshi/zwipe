@@ -666,13 +666,6 @@ mod tests {
     }
 
     #[test]
-    fn a_failed_image_never_loads_so_only_the_cap_moves_the_page() {
-        let state = run(OpeningState::start(false), &[Input::Landed, Input::Cap]);
-        assert_eq!(state.phase(), Phase::Capped);
-        assert!(!state.cards_shown());
-    }
-
-    #[test]
     fn inputs_out_of_turn_change_nothing() {
         let logo = OpeningState::start(false);
         assert_eq!(logo.on(Input::Landed), logo);

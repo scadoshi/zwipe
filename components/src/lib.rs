@@ -10,7 +10,7 @@
 //! [`RoleOdds`], [`ChartLabel`], with [`Fold`] and [`SeeMore`] behind their
 //! long rows), the deck page the sites share ([`DeckPage`],
 //! [`DeckHead`], [`FeaturedCard`], [`DeckControls`], [`DeckBand`],
-//! [`DeckFold`] and [`sections`]), [`ZwipeArchitecture`] and the [`hint`]
+//! [`DeckFold`] and [`sections`]), and the [`hint`]
 //! renderer that draws zwipe-ui's typed hint copy. orangui's [`icons`] and
 //! dock come through by name like the rest of the kit. The pieces the two
 //! clients' chrome shares sit here too: [`MenuSection`], the main menu's
@@ -42,7 +42,6 @@
 
 mod account_lists;
 mod activity_parts;
-mod architecture;
 mod auth_forms;
 mod back_arrow;
 mod back_online;
@@ -230,7 +229,6 @@ pub use activity_parts::{
     ActivityHeatmap, ActivityPassesGhost, ActivityRatesGhost, ActivityTotalsGhost,
     ActivityYearGhost, OutcomeTable, OutcomeTotals,
 };
-pub use architecture::ZwipeArchitecture;
 pub use auth_forms::{AuthPress, CheckEmail, ForgotForm, LoginForm, RegisterErrors, RegisterForm};
 pub use back_arrow::{BackArrow, FoldCaret};
 pub use back_online::use_back_online;

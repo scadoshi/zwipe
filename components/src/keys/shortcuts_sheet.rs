@@ -13,10 +13,9 @@ use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_ui::shortcuts::{self, GlobalKey, RowPart, SheetGroup};
 
+use crate::HintKey;
 use crate::hint::KeyGlyph;
 use crate::keys::guard;
-use crate::media::use_pointer;
-use crate::{DialogAction, HintKey};
 
 /// The forms Enter submits with nothing focused, as the web's page keys find them: a form in a
 /// panel, or the deck form around its panels.
@@ -28,12 +27,6 @@ fn one_form_js() -> String {
         "return [...document.querySelectorAll('{SUBMIT_FORMS}')].filter((form) => form.offsetParent !== null).length === 1;"
     )
 }
-
-/// The hint's keyboard button's icon: a keyboard, its keys and space bar.
-const KEYBOARD: &str = "M3 7h18v10H3zM7 10.5h.01M10.5 10.5h.01M14 10.5h.01M17.5 10.5h.01M8 14h8";
-
-/// The keyboard button's name for a screen reader and its tooltip.
-const SHORTCUTS_LABEL: &str = "Keyboard shortcuts";
 
 /// Whether the shortcuts sheet is open, shared by the frame that draws it and everything that
 /// opens it.
@@ -299,34 +292,6 @@ pub fn ShortcutsSheet(open: Signal<bool>) -> Element {
     }
 }
 
-/// The keyboard button a screen's hint offers beside its guide link, which closes the hint and
-/// runs `on_click`: only while a screen with keys is `offered` and a `keyboard` is likely (a
-/// pointer that hovers and is precise, at any width; not touch).
-#[must_use]
-fn shortcuts_action(offered: bool, keyboard: bool, on_click: Callback<()>) -> Option<DialogAction> {
-    (offered && keyboard).then(|| DialogAction::Icon {
-        label: SHORTCUTS_LABEL.to_owned(),
-        path: KEYBOARD,
-        on_click,
-    })
-}
-
-/// The keyboard button for the hint of the screen on top (`shortcuts_action`), opening the
-/// shortcuts sheet, kept current as screens mount and the window changes.
-#[must_use]
-pub fn use_shortcuts_action() -> Option<DialogAction> {
-    let open = try_use_context::<ShortcutsOpen>().map(|ShortcutsOpen(open)| open);
-    let offered = try_use_context::<ShortcutsOffered>().map(|ShortcutsOffered(stack)| stack);
-    let keyboard = use_pointer();
-    let on_click = use_callback(move |()| {
-        if let Some(mut open) = open {
-            open.set(true);
-        }
-    });
-    let offered_here = offered.is_some_and(|stack| !stack.read().is_empty());
-    shortcuts_action(offered_here, keyboard(), on_click)
-}
-
 /// Registers one page's listener for the keys that work everywhere. Only the newest
 /// registration answers, so a page's `?` reaches its own hint.
 const GLOBAL_KEYS_JS: &str = r"
@@ -400,26 +365,6 @@ mod tests {
             js.contains(".theme-search"),
             "focuses the search field: {js}"
         );
-    }
-
-    /// The action for `offered` and `keyboard`, built inside a runtime as a callback needs.
-    fn action(offered: bool, keyboard: bool) -> Option<DialogAction> {
-        let dom = VirtualDom::new(|| rsx! {});
-        dom.in_runtime(|| {
-            dom.in_scope(ScopeId::ROOT, || {
-                shortcuts_action(offered, keyboard, Callback::new(|()| {}))
-            })
-        })
-    }
-
-    #[test]
-    fn the_hint_offers_the_keyboard_button_where_a_keyboard_is_likely_and_a_screen_has_keys() {
-        let Some(DialogAction::Icon { label, path, .. }) = action(true, true) else {
-            panic!("the keyboard button");
-        };
-        assert_eq!((label.as_str(), path), (SHORTCUTS_LABEL, KEYBOARD));
-        assert!(action(false, true).is_none(), "a screen with no keys");
-        assert!(action(true, false).is_none(), "a phone or a narrow window");
     }
 
     #[test]

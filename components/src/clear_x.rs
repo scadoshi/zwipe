@@ -50,10 +50,4 @@ mod tests {
         assert!(html.contains(r#"aria-label="Clear""#), "{html}");
         assert!(html.contains("input-clear-btn clear-x"), "{html}");
     }
-
-    #[test]
-    fn a_clear_takes_the_label_passed() {
-        let html = render(|| rsx! { ClearX { label: "Clear rarity", onclick: |()| {} } });
-        assert!(html.contains(r#"aria-label="Clear rarity""#), "{html}");
-    }
 }

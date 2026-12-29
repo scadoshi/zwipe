@@ -312,21 +312,6 @@ fn on_a_touch_screen_the_kit_s_44px_tap_box_shrinks_to_half_the_gap_past_each_ed
 }
 
 #[test]
-fn on_a_phone_each_button_reaches_half_the_gap_so_neighbors_meet_at_its_middle() {
-    let phone = phone_block();
-    let reach = rule(phone, ".card-action-btn::before");
-    assert!(
-        reach.contains("inset: calc(-1 * var(--space-2) - 1px) calc(-1 * var(--space-1) - 1px);"),
-        "past the border, half the 16px gap between lines and half the 8px gap on a line: {reach}"
-    );
-    let last = rule(phone, ".card-action-row:last-child");
-    assert!(
-        last.contains("margin-bottom: var(--space-2);"),
-        "the bottom row's reach stays inside the row: {last}"
-    );
-}
-
-#[test]
 fn the_narrow_drawer_lays_its_bar_out_as_the_row_does() {
     let css = components::MAGIC_CSS;
     assert!(

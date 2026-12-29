@@ -26,6 +26,6 @@ pub use sheet_enter::{ENTER_APPLIES, SHEET_ENTER, SHEET_ENTER_JS, SHEET_ENTER_OR
 pub use sheet_focus::{SheetFocus, tab_round_js, use_sheet_focus, use_sheet_focus_handing_back};
 pub use shortcuts_sheet::{
     SUBMIT_FORMS, ShortcutsList, ShortcutsSheet, use_global_keys, use_offer_shortcuts,
-    use_shortcuts_action, use_shortcuts_root,
+    use_shortcuts_root,
 };
 pub use swipe_shortcut::{Shortcut, swipe_screen_shortcut};
