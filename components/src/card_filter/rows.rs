@@ -596,10 +596,7 @@ fn WordsBox(mut draft: Signal<FilterDraft>, field: TextField, epoch: Signal<u32>
 /// valid text is tidied and invalid text turns the box red over a line that
 /// says what to type, until it is fixed.
 #[component]
-fn NumberBox(
-    mut draft: Signal<FilterDraft>,
-    field: NumberField,
-) -> Element {
+fn NumberBox(mut draft: Signal<FilterDraft>, field: NumberField) -> Element {
     let mut text = use_signal(|| draft.peek().number_text(field));
     let marked = use_memo(move || draft.read().is_marked(field));
     let error = field.error(&text.read()).filter(|_| marked());
@@ -663,11 +660,7 @@ fn NumberBox(
 /// isn't a number yet, and on losing focus, where invalid text turns its box
 /// red over a line under the pair that says what to type, until it is fixed.
 #[component]
-fn NumberPair(
-    mut draft: Signal<FilterDraft>,
-    min: NumberField,
-    max: NumberField,
-) -> Element {
+fn NumberPair(mut draft: Signal<FilterDraft>, min: NumberField, max: NumberField) -> Element {
     let mut min_text = use_signal(|| draft.peek().number_text(min));
     let mut max_text = use_signal(|| draft.peek().number_text(max));
     let min_typed = use_typed_text(move || min_text.read().clone());
