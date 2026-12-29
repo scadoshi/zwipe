@@ -221,7 +221,7 @@ pub const UPCOMING: &[Release] = &[
             "Looking at Search and coming back to Maybe keeps your place there, and Undo still takes back a card you added",
             "A card added from Maybe comes back to the pile when it couldn't be added, and the deck's count goes back too",
             "Adding a card from Maybe says when it reaches your land target or moves you through your budget, as adding one from Search does",
-            "On a phone, a page you scroll with the keyboard up stays where you left it when the keyboard closes, a set or card you press there opens, and Import's decklist box stays above the keyboard with the line you're typing in view",
+            "On a phone, a page you scroll with the keyboard up stops at its end and stays where you left it, header and all, when the keyboard closes, a set or card you press there opens, and Import's decklist box stays above the keyboard with the line you're typing in view",
         ],
     },
     // Your week, the Home hand and opened cards.
