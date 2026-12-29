@@ -29,13 +29,6 @@ pub const COMPUTER_QUERY: &str = "(hover: hover) and (pointer: fine) and (min-wi
 /// Without it the input is touch.
 pub const POINTER_QUERY: &str = "(hover: hover) and (pointer: fine)";
 
-/// True on a computer's wide layout ([`COMPUTER_QUERY`]), kept current as the window resizes.
-/// Off the browser it stays false.
-#[must_use]
-pub fn use_computer() -> Signal<bool> {
-    use_media(COMPUTER_QUERY.to_owned())
-}
-
 /// True while the main input is a pointer ([`POINTER_QUERY`]), kept current as it changes. Off
 /// the browser, and until the browser answers, it stays false.
 #[must_use]

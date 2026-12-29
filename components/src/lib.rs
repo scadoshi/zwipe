@@ -358,7 +358,7 @@ pub use maybeboard_controls::{
 };
 pub use media::{
     COMPUTER_QUERY, DECK_SIDE_PX, KIT_MODAL_PX, POINTER_QUERY, STATS_COLUMN_PX, WIDE_PX,
-    use_computer, use_min_width, use_pointer, use_wide, use_wide_crossing,
+    use_min_width, use_pointer, use_wide, use_wide_crossing,
 };
 pub use media_frame::{MediaFrame, MediaSize};
 pub use meld::{MeldFetch, MeldSource, MeldToggle, use_meld};
@@ -370,8 +370,7 @@ pub use more_menu::{MORE_DOTS, MORE_OPTIONS, MoreMenu, MoreMenuGhost, MoreMenuIt
 pub use my_counts::MyCounts;
 pub use no_match::{CLEAR_FILTERS, NoMatch};
 pub use opening::{
-    Input as OpeningInput, Motion as OpeningMotion, Opening, OpeningContext, OpeningState,
-    Phase as OpeningPhase, use_opening,
+    Input as OpeningInput, Motion as OpeningMotion, Opening, OpeningState, Phase as OpeningPhase,
 };
 pub use oracle_tag_dictionary::OracleTagDictionary;
 pub use oracle_tag_examples::{ExamplesPage, ExamplesSource, OracleTagExamples};

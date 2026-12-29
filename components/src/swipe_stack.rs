@@ -724,7 +724,7 @@ pub fn flip_top_card() {
     ));
 }
 
-/// Listens for arrow keys like [`use_swipe_keys`], routed by
+/// Listens for arrow keys like [`use_swipe_key_handler`], routed by
 /// [`SwipeRoute::of`]: through `control` while `card_on_top` says a card is
 /// on top, else down calls `on_undo` and the rest do nothing.
 pub fn use_swipe_keys_or_undo(
@@ -774,15 +774,8 @@ pub fn use_browse_keys(
 }
 
 /// Listens for the arrow keys in `keys` while this surface is the top one
-/// and no text field or dialog has focus, and presses them on `control`.
+/// and no text field or dialog has focus, and hands each to `on_key`.
 /// Surfaces stack: one mounted over another takes the keys until it goes.
-pub fn use_swipe_keys(control: SwipeControl, keys: Vec<Swipe>) {
-    use_swipe_key_handler(keys, Callback::new(move |swipe| control.press(swipe)));
-}
-
-/// [`use_swipe_keys`] that hands each key to `on_key` instead, for a host
-/// that answers a key itself when no card is on top, such as undo at the
-/// end of the results.
 pub fn use_swipe_key_handler(keys: Vec<Swipe>, on_key: Callback<Swipe>) {
     use_swipe_key_listener(keys, Letters::Arrows, on_key);
 }
