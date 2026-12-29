@@ -280,6 +280,15 @@ fn removed_is_a_share_of_the_added_cards_and_the_rest_of_the_dealt() {
 }
 
 #[test]
+fn a_share_rounds_to_the_nearest_percent() {
+    let removed = |added, removed| RateKind::Removed.percent(&outcomes(added, 0, 0, removed));
+    assert_eq!(removed(80, 3), Some(4), "3.75 rounds up");
+    assert_eq!(removed(80, 1), Some(1), "1.25 rounds down");
+    assert_eq!(removed(200, 1), Some(1), "a half rounds up");
+    assert_eq!(removed(2, 5), Some(100), "never over the added");
+}
+
+#[test]
 fn a_split_rounds_to_whole_percents_that_fill_the_bar() {
     let split = |o| Split::of(&o).map(|s| (s.added, s.skipped, s.maybed));
     assert_eq!(split(outcomes(4, 5, 1, 1)), Some((40, 50, 10)));

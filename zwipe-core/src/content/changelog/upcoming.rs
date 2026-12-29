@@ -51,6 +51,7 @@ pub const UPCOMING: &[Release] = &[
             "A card page's title takes the plain text color",
             "On the web and zwipe.net, a guide's topics are plain gray chips",
             "In Firefox, the page holds still when a card leaves a deck",
+            "Activity's Removed percent rounds to the nearest whole number",
         ],
     },
     // Fewer words and straighter pages.

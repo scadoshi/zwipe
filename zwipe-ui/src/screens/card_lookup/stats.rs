@@ -13,6 +13,8 @@
 use orangui_core::number;
 use zwipe_core::http::contracts::card::{HttpCardStats, HttpCardSwipes, HttpCommanderPicks};
 
+use crate::activity;
+
 /// One cell after a row's label.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Cell {
@@ -159,17 +161,9 @@ fn share(parts: Option<(u64, u64)>) -> Vec<Cell> {
     let Some((n, of)) = parts else {
         return vec![Cell::Loading, Cell::Loading];
     };
-    let rate = percent(n, of).map_or(Cell::Blank, |pct| Cell::Figure(format!("{pct}%")));
+    let rate =
+        activity::whole_percent(n, of).map_or(Cell::Blank, |pct| Cell::Figure(format!("{pct}%")));
     vec![Cell::Figure(number::with_separators(n)), rate]
-}
-
-/// `n` as a whole percent of `of`, rounded to the nearest (a half rounds up) and at most 100;
-/// `None` when `of` is zero.
-fn percent(n: u64, of: u64) -> Option<u64> {
-    n.min(of)
-        .saturating_mul(100)
-        .saturating_add(of / 2)
-        .checked_div(of)
 }
 
 #[cfg(test)]

@@ -364,13 +364,23 @@ impl RateKind {
         }
     }
 
-    /// The share as a whole percent, rounded down; `None` with nothing to take a share of.
+    /// The share as a [`whole_percent`]; `None` with nothing to take a share of.
     #[must_use]
     pub fn percent(self, outcomes: &HttpSwipeOutcomes) -> Option<u32> {
         let (count, of) = self.parts(outcomes);
-        let pct = count.saturating_mul(100).checked_div(of)?;
-        Some(u32::try_from(pct).unwrap_or(100))
+        whole_percent(count, of)
     }
+}
+
+/// `n` as a whole percent of `of`, rounded to the nearest (a half rounds up) and at most 100;
+/// `None` when `of` is zero.
+pub(crate) fn whole_percent(n: u64, of: u64) -> Option<u32> {
+    let pct = n
+        .min(of)
+        .saturating_mul(100)
+        .saturating_add(of / 2)
+        .checked_div(of)?;
+    Some(u32::try_from(pct).unwrap_or(100))
 }
 
 /// The cards dealt, split by what the user did with them: whole percents that sum to 100.
