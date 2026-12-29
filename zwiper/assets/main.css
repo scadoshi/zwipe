@@ -72,6 +72,12 @@ body {
     border-bottom-color: var(--border-primary);
 }
 
+/* What's new on Home opens the changelog at a release. The header covers the top of
+   the scroll area, so the release stops below it. */
+.changelog .changelog-release {
+    scroll-margin-top: calc(env(safe-area-inset-top, 0px) + var(--app-nav-h));
+}
+
 /* The kit's NavBar as the app's header. A phone is always under the kit's
    60rem fold, so the bar shows the back arrow (or nothing, on Home and the
    auth screens), the card search and the hamburger, and the links wait in the
