@@ -1170,6 +1170,7 @@ pub fn View(deck_id: Uuid) -> Element {
     let printing_finish = model.printing_finish();
     let quick_query = model.quick_query().to_owned();
     let quick_results = model.quick_add();
+    let quick_named = model.quick_add_named().map(ToOwned::to_owned);
     let stacks_on = view() == CardsView::Stacks;
     // The groups as stacks, which the List's group carts read too.
     let stack_groups = model.stack_groups(&display, &filter);
@@ -1369,6 +1370,7 @@ pub fn View(deck_id: Uuid) -> Element {
                         QuickAdd {
                             query: quick_query,
                             results: quick_results,
+                            named: quick_named,
                             oninput: move |query: String| driver.dispatch(Action::Type(query)),
                             onclear: move |()| driver.dispatch(Action::ClearQuickAdd),
                             onadd: move |card: Card| driver.dispatch(Action::AddCard(Box::new(card))),

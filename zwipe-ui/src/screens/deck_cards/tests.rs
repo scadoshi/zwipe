@@ -2331,6 +2331,29 @@ fn a_search_for_a_card_the_deck_holds_says_so_instead_of_no_results() {
 }
 
 #[test]
+fn a_full_name_the_deck_holds_is_named_over_other_cards_matches() {
+    let (mut state, _) = loaded();
+    for (query, named) in [
+        ("Sol Ring", Some("Sol Ring")),
+        (" sol ring ", Some("Sol Ring")),
+        ("sol r", None),
+        ("Sol Ring Relic", None),
+    ] {
+        let ticket = debounce(&state.update(Action::Type(query.to_owned())));
+        let _ = state.update(Action::Debounced { ticket });
+        let _ = state.update(Action::Searched {
+            ticket,
+            cards: vec![card("Sol Ring Relic")],
+        });
+        assert_eq!(state.quick_add_named(), named, "{query:?}");
+        assert!(
+            matches!(state.quick_add(), Some(QuickAddResults::Found(_))),
+            "the matches stay: {query:?}"
+        );
+    }
+}
+
+#[test]
 fn quick_add_keeps_the_server_s_order() {
     let (mut state, _) = loaded();
     let ticket = debounce(&state.update(Action::Type("bolt".to_owned())));

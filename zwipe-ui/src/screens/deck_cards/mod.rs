@@ -284,6 +284,16 @@ pub fn in_deck<'a>(query: &str, entries: &'a [DeckEntry]) -> Option<&'a str> {
         .or_else(|| names().find(|name| name.to_lowercase().contains(&wanted)))
 }
 
+/// The deck's card a Quick add search for `query` names in full, in any case. The server leaves the deck's own cards out of the search, so its matches are other cards whose names hold this one ("Mountain Valley" for "Mountain"): the pane says the deck has the named card, and Enter picks none of the others.
+#[must_use]
+pub fn named_in_deck<'a>(query: &str, entries: &'a [DeckEntry]) -> Option<&'a str> {
+    let wanted = query.trim().to_lowercase();
+    entries
+        .iter()
+        .map(|e| e.card.scryfall_data.name.as_str())
+        .find(|name| name.to_lowercase() == wanted)
+}
+
 /// The command zone slots a profile names, each with its card's printing: commander, signature spell, partner, background.
 #[must_use]
 pub fn zone_requests(profile: &DeckProfile) -> Vec<(Slot, Uuid)> {
@@ -2740,6 +2750,12 @@ impl State {
         } else {
             QuickAddResults::Found(self.quick.results.clone())
         })
+    }
+
+    /// The deck's card the Quick add query names in full, said over the matches. See [`named_in_deck`].
+    #[must_use]
+    pub fn quick_add_named(&self) -> Option<&str> {
+        named_in_deck(&self.quick.query, &self.entries)
     }
 
     /// The deck's entries, as the screen holds them.

@@ -30,6 +30,7 @@ pub const UPCOMING: &[Release] = &[
             "On a phone, a deck form's card matches stay inside the screen and clear of the box you're typing in",
             "A deck's cards slide once to close the gap, however you take one off",
             "Back to Activity or Playstyle finds the card you had open still open",
+            "Quick add says when the deck already has the card you typed, and Enter no longer adds another with a similar name",
         ],
     },
     // The deck's charts, Playstyle and compact buttons.
