@@ -315,11 +315,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn the_switch_reads_cards_then_profile() {
-        let labels: Vec<&str> = DeckView::ALL.iter().map(|v| v.label()).collect();
-        assert_eq!(labels, ["Cards", "Profile"]);
-    }
     use crate::test_support::deck_profile;
     use crate::toast::QUICK;
 

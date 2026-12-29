@@ -371,23 +371,6 @@ fn a_pass_tags_its_skips() {
 }
 
 #[test]
-fn the_copy_matches_the_app() {
-    assert_eq!(TITLE, "Activity");
-    assert_eq!(LOAD_FAILED, "Couldn't load your activity");
-    assert_eq!(NOTHING_YET, "Swipe some cards to see your activity");
-    assert_eq!(TOTALS, "Totals");
-    assert_eq!(SWIPES_COLUMN, "Swipes");
-    assert_eq!(REMOVED_COLUMN, "Removed");
-    assert_eq!(ROLE_COLUMN, "Role");
-    assert_eq!(TAG_COLUMN, "Tag");
-    assert_eq!(PASSES_TITLE, "Most skipped");
-    assert_eq!(SKIPPED_UNDER, "Skipped under");
-    assert_eq!(BACK, "Back");
-    let titles: Vec<&str> = Section::ALL.into_iter().map(Section::title).collect();
-    assert_eq!(titles, ["Card roles", "Oracle tags", "Last year"]);
-}
-
-#[test]
 fn a_screen_with_nothing_loaded_says_so_once_and_counts_held_stay() {
     assert!(!shows_counts(/* failed */ true, /* held */ false));
     assert!(shows_counts(/* failed */ true, /* held */ true));

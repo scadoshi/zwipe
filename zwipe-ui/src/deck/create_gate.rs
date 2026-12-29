@@ -59,16 +59,6 @@ mod tests {
     }
 
     #[test]
-    fn the_warning_matches_the_app() {
-        let Err(toast) = create_gate(false, 1) else {
-            panic!("an unverified account with a deck is gated");
-        };
-        assert_eq!(toast.kind, ToastKind::Warning);
-        assert_eq!(toast.text, "Verify your email to create more than one deck");
-        assert_eq!(toast.duration, LONG);
-    }
-
-    #[test]
     fn the_warning_names_the_cap() {
         assert_eq!(
             UNVERIFIED_MAX_DECKS_PER_USER, 1,

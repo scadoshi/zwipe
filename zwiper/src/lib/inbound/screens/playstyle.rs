@@ -15,13 +15,13 @@
 use components::hint::HintButton;
 use components::{
     CardRowGhost, PlainSection, PlainSectionGhost, ProfileColors, RoleTable, ScreenLoadFailed,
-    StapleColorChips, StapleDecksChip, StapleTypeChips, SummaryRows, TagTable, Toasts, use_kept,
-    use_kept_scroll, use_toast,
+    StapleColorChips, StapleDecksChip, StapleTypeChips, SummaryRows, TagTable, use_kept,
+    use_kept_scroll,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
-use zwipe_client::{ClientError, ZwipeClient};
+use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
@@ -29,7 +29,6 @@ use zwipe_core::domain::card::search_card::card_type::CardType;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::suggestions::{HttpCommanderSuggestion, HttpStaple};
 use zwipe_ui::colors::ColorCounts;
-use zwipe_ui::generation::Ticket;
 use zwipe_ui::hint::HintTopic;
 use zwipe_ui::playstyle::{self, BarColumns, ProfileRow, ProfileSummary, StapleColor, StapleDeck};
 use zwipe_ui::screens::playstyle::{
@@ -43,7 +42,6 @@ use crate::inbound::components::hint_dialog::{self, OneTimeHintDialog};
 use crate::inbound::components::home_play_style::ColorsEmpty;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::telemetry::vocabulary::{Screen, screen};
-use crate::inbound::components::ui_toast;
 use crate::inbound::router::Router;
 use crate::inbound::screens::deck::card::components::card_row::{
     CardRow, OtagDescribe, OtagExamplesOpen, ShowRowArt,
@@ -51,7 +49,6 @@ use crate::inbound::screens::deck::card::components::card_row::{
 use crate::inbound::screens::deck::card::components::image_preview::ImagePreview;
 use crate::inbound::screens::deck::card::components::printing_sheet::PrintingSheet;
 use crate::inbound::screens::deck::components::skeletons::BuilderProfileSkeleton;
-use crate::inbound::screens::deck::create::CreateDeckCommanderSeed;
 use crate::inbound::screens::oracle_tag_examples::OracleTagExamples;
 
 /// One staple: the shared expandable card row with its percent of the user's
@@ -307,12 +304,10 @@ const PLAYSTYLE_SCROLLERS: [&str; 1] = [".app-playstyle"];
 struct Driver {
     model: Signal<State>,
     navigator: Navigator,
-    toast: Toasts,
     authed: Authed,
     session: Signal<Option<Session>>,
     client: Signal<ZwipeClient>,
     hint_open: Signal<bool>,
-    seed: CreateDeckCommanderSeed,
 }
 
 impl Driver {
@@ -356,8 +351,8 @@ impl Driver {
             }
             Effect::FetchDeckProfiles => {
                 spawn(async move {
-                    // Quiet: backs the create gate only; a failure leaves the
-                    // gate open and telemetry records it.
+                    // Quiet: only names a staple's decks; telemetry records a
+                    // failure.
                     let found = authed
                         .run_quiet("load_deck_profiles", |c, s| async move {
                             components::known_decks::note(
@@ -373,35 +368,10 @@ impl Driver {
                     }
                 });
             }
-            Effect::AddToMaybeboard { ticket, oracle_id } => self.edit(
-                "add_commander_maybeboard",
-                ticket,
-                Action::Saved { ticket },
-                move |c, s| async move { c.add_commander_maybeboard_card(oracle_id, &s).await },
-            ),
-            Effect::DismissCommander { ticket, oracle_id } => self.edit(
-                "dismiss_commander",
-                ticket,
-                Action::Dismissed { ticket },
-                move |c, s| async move { c.dismiss_commander(oracle_id, &s).await },
-            ),
-            Effect::ClearDismissals(ticket) => self.edit(
-                "clear_commander_dismissals",
-                ticket,
-                Action::Cleared { ticket },
-                |c, s| async move { c.clear_commander_dismissals(&s).await },
-            ),
-            Effect::SeedCommander(card) => {
-                let mut slot = self.seed.0;
-                slot.set(Some(*card));
-            }
             Effect::Navigate(destination) => match destination {
                 // Back to wherever it opened from: Home's panel or the Decks
                 // screen's More menu.
                 Destination::Previous => self.navigator.go_back(),
-                Destination::CreateDeck => {
-                    self.navigator.push(Router::CreateDeck);
-                }
                 Destination::Deck(deck_id) => {
                     self.navigator.push(Router::ViewDeck {
                         deck_id,
@@ -409,31 +379,7 @@ impl Driver {
                     });
                 }
             },
-            Effect::Toast(toast) => ui_toast::raise(self.toast, toast),
         }
-    }
-
-    /// Runs the ranking edit `call`, reported under `op`, and answers with
-    /// `done`, or with [`Action::Failed`] carrying `ticket` once the runner
-    /// has raised its error toast.
-    fn edit<T, Fut>(
-        self,
-        op: &'static str,
-        ticket: Ticket,
-        done: Action,
-        call: impl FnOnce(ZwipeClient, Session) -> Fut + 'static,
-    ) where
-        T: 'static,
-        Fut: Future<Output = Result<T, ClientError>> + 'static,
-    {
-        let authed = self.authed;
-        spawn(async move {
-            let reply = authed.run(op, call).await;
-            self.dispatch(match reply {
-                Some(_) => done,
-                None => Action::Failed { ticket },
-            });
-        });
     }
 }
 
@@ -443,12 +389,10 @@ pub fn Playstyle() -> Element {
     let driver = Driver {
         model: use_signal(State::new),
         navigator: use_navigator(),
-        toast: use_toast(),
         authed: use_authed(Screen::SuggestedCommanders),
         session: use_context(),
         client: use_context(),
         hint_open: use_signal(|| false),
-        seed: use_context(),
     };
     let listed = use_memo(move || driver.model.read().status() == Status::Loaded);
     use_kept_scroll("playstyle scroll", &PLAYSTYLE_SCROLLERS, listed.into());

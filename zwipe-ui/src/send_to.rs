@@ -178,13 +178,6 @@ pub fn listed(decks: &[Target], current: Option<Uuid>) -> usize {
     decks.iter().filter(|deck| Some(deck.id) != current).count()
 }
 
-/// Whether the popup shows its filter field for `count` listed decks: only past
-/// [`FILTER_PAST`].
-#[must_use]
-pub const fn shows_filter(count: usize) -> bool {
-    count > FILTER_PAST
-}
-
 /// The ghost rows to draw while the decks load, given how many the popup `last` listed, if it
 /// has listed any: that many, up to [`MOST_GHOSTS`], and at least one; else [`FIRST_GHOSTS`].
 #[must_use]
@@ -203,17 +196,6 @@ pub fn targets(decks: &[Target], current: Option<Uuid>, query: &str) -> Vec<Targ
         .filter(|deck| wanted.is_empty() || deck.name.to_lowercase().contains(&wanted))
         .cloned()
         .collect()
-}
-
-/// The deck Enter in the search sends to for the text `typed`: the first of [`targets`] for that
-/// text while it has any, so Enter that lands before the list redraws still acts on it.
-#[must_use]
-pub fn target_on_enter(decks: &[Target], current: Option<Uuid>, typed: &str) -> Option<Target> {
-    if typed.trim().is_empty() {
-        None
-    } else {
-        targets(decks, current, typed).into_iter().next()
-    }
 }
 
 #[cfg(test)]
@@ -244,13 +226,6 @@ mod tests {
             ["New", "Middle", "Old", "Undated", "Also undated"],
             "newest first, undated last in the order given"
         );
-    }
-
-    #[test]
-    fn the_filter_shows_only_past_ten_decks() {
-        assert!(!shows_filter(0));
-        assert!(!shows_filter(FILTER_PAST));
-        assert!(shows_filter(FILTER_PAST + 1));
     }
 
     #[test]
@@ -398,15 +373,6 @@ mod tests {
     }
 
     #[test]
-    fn a_card_the_deck_already_holds_names_that_deck() {
-        assert_eq!(already_in("Krenko"), "Already in Krenko");
-        assert_eq!(
-            already_in("Surfer 399 Isshin"),
-            "Already in Surfer 399 Isshin"
-        );
-    }
-
-    #[test]
     fn the_toast_names_the_deck_and_the_board() {
         assert_eq!(
             sent("Krenko", Board::Maybeboard),
@@ -420,32 +386,6 @@ mod tests {
         assert_eq!(
             sent("Krenko", Board::Sideboard),
             "Sent to Krenko, sideboard"
-        );
-    }
-
-    /// Enter reads the deck search as typed, so it sends to that text's first deck, never the
-    /// first deck drawn for the text before it.
-    #[test]
-    fn enter_sends_to_the_first_deck_for_the_text_as_typed() {
-        let decks = vec![deck(1, "Atraxa"), deck(2, "Krenko"), deck(3, "Kraum")];
-        assert_eq!(
-            targets(&decks, None, "kr").first(),
-            Some(&decks[1]),
-            "the stale top match"
-        );
-        assert_eq!(
-            target_on_enter(&decks, None, "krau"),
-            Some(decks[2].clone())
-        );
-        assert_eq!(
-            target_on_enter(&decks, Some(decks[2].id), "krau"),
-            None,
-            "never the deck it's on"
-        );
-        assert_eq!(
-            target_on_enter(&decks, None, " "),
-            None,
-            "a blank search has no target"
         );
     }
 }

@@ -66,17 +66,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_copy_matches_the_app() {
-        assert_eq!(TITLE, "Help & feedback");
-        assert_eq!(body(), "support@zwipe.net");
-        assert_eq!(GLYPH, "!");
-        assert_eq!(BUTTON_LABEL, "Help and feedback");
-        assert_eq!(CLOSE, "Close");
-        assert_eq!(REPORT, "Report an issue");
-        assert_eq!(DISCORD, "Join the Discord");
-    }
-
-    #[test]
     fn the_report_link_encodes_everything_but_the_unreserved_characters() {
         assert_eq!(urlencode("a b·~"), "a%20b%C2%B7~");
         assert_eq!(

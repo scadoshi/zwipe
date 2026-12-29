@@ -67,15 +67,6 @@ pub const COUNTS_FRESH: Duration = Duration::from_secs(60);
 /// older one, as an edge cache serves, reads "as of" its day.
 pub const COUNTS_LIVE: Duration = Duration::from_mins(5);
 
-/// How long Activity's heatmap keeps a picked day's readout before letting
-/// it go: orangui's heat pick, [`orangui_core::heat::PICK_MS`], so every
-/// client releases the pick at the same moment.
-#[expect(
-    clippy::as_conversions,
-    reason = "u32 to u64 is lossless, and u64::from is not callable in a const"
-)]
-pub const HEAT_PICK: Duration = Duration::from_millis(orangui_core::heat::PICK_MS as u64);
-
 /// Cards one page of a card search or a swipe deck asks for.
 pub const PAGE_SIZE: u32 = 25;
 
@@ -99,17 +90,3 @@ pub const PILE_REVEAL_FALLBACK: Duration = Duration::from_millis(1500);
 /// just loaded and decoded, so a phone's browser has painted it before the
 /// cards under it may show.
 pub const TOP_PAINT_GRACE: Duration = Duration::from_millis(400);
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_heat_pick_is_orangui_s() {
-        assert_eq!(
-            HEAT_PICK,
-            Duration::from_millis(u64::from(orangui_core::heat::PICK_MS))
-        );
-        assert_eq!(HEAT_PICK, Duration::from_secs(4), "the app's 4 s pick");
-    }
-}

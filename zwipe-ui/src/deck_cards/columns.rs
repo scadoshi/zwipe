@@ -4,7 +4,7 @@
 //! from laying out the whole list again, as a balanced CSS multi-column does.
 //!
 //! The Stacks view lays its stacks in columns of their own heights, each stack under the one
-//! above it in its column: two on a phone ([`masonry`]), as many as the page's width fits
+//! above it in its column: two on a phone, as many as the page's width fits
 //! ([`column_count`]) on a wide page ([`place`]).
 
 /// The height a group's header counts for, in rows.
@@ -52,7 +52,7 @@ pub const STACK_CARD: u32 = 1393;
 /// its tuck leaves showing (`magic.css`).
 pub const STACK_STRIP: u32 = 181;
 
-/// A stack's height, in thousandths of its column's width, as [`masonry`] weighs it: its header,
+/// A stack's height, in thousandths of its column's width, as [`place`] weighs it: its header,
 /// then, unless `folded`, its first card whole and a strip for each card after it. A revealed card
 /// counts for nothing, so a reveal never moves a stack to the other column.
 #[must_use]
@@ -64,17 +64,6 @@ pub fn stack_height(cards: usize, folded: bool) -> u32 {
     STACK_HEADER
         .saturating_add(STACK_CARD)
         .saturating_add(STACK_STRIP.saturating_mul(strips))
-}
-
-/// The column each of a list of stacks, `heights` tall, goes in, in order: under the shorter
-/// column so far, the left on a tie, so the groups read left to right and down as a page does
-/// and each column holds its stacks in their order. The phones' two columns of [`place`].
-#[must_use]
-pub fn masonry(heights: &[u32]) -> Vec<Side> {
-    place(heights, 2)
-        .into_iter()
-        .map(|column| if column == 0 { Side::Left } else { Side::Right })
-        .collect()
 }
 
 /// The column, `0` the leftmost, each of a list of stacks, `heights` tall, goes in among
@@ -276,43 +265,6 @@ mod tests {
     }
 
     #[test]
-    fn each_stack_goes_under_the_shorter_column() {
-        use Side::{Left, Right};
-        let tall = stack_height(50, false);
-        let short = stack_height(1, false);
-        assert_eq!(
-            masonry(&[tall, short, short, short]),
-            [Left, Right, Right, Right],
-            "the stacks after a long one fill the short column under each other"
-        );
-        assert_eq!(
-            masonry(&[short, short, short, short]),
-            [Left, Right, Left, Right]
-        );
-        assert_eq!(masonry(&[]), Vec::<Side>::new());
-    }
-
-    #[test]
-    fn a_tie_goes_left_so_the_order_reads_left_then_right() {
-        use Side::{Left, Right};
-        let even = stack_height(2, false);
-        assert_eq!(masonry(&[even, even]), [Left, Right]);
-        assert_eq!(masonry(&[even]), [Left]);
-    }
-
-    #[test]
-    fn a_folded_stack_counts_only_its_header() {
-        use Side::{Left, Right};
-        let folded = stack_height(40, true);
-        let open = stack_height(3, false);
-        assert_eq!(
-            masonry(&[folded, open, open]),
-            [Left, Right, Left],
-            "the folded header leaves its column the shorter"
-        );
-    }
-
-    #[test]
     fn stacks_go_under_the_shortest_of_any_number_of_columns() {
         let tall = stack_height(50, false);
         let short = stack_height(1, false);
@@ -337,21 +289,6 @@ mod tests {
             "no room still lays one column"
         );
         assert_eq!(place(&[], 3), Vec::<usize>::new());
-    }
-
-    #[test]
-    fn two_columns_place_as_the_phone_does() {
-        let heights = [
-            stack_height(30, false),
-            stack_height(1, false),
-            stack_height(2, true),
-            stack_height(4, false),
-        ];
-        let sides: Vec<usize> = masonry(&heights)
-            .into_iter()
-            .map(|side| usize::from(side == Side::Right))
-            .collect();
-        assert_eq!(place(&heights, 2), sides);
     }
 
     #[test]

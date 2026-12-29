@@ -123,15 +123,6 @@ impl Bar {
             tone: None,
         }
     }
-
-    /// The same bar with a gray, untappable chip in a chip chart.
-    #[must_use]
-    pub fn with_no_reveal(self) -> Self {
-        Self {
-            revealable: false,
-            ..self
-        }
-    }
 }
 
 /// A day's activity, the number its cell is shaded by.

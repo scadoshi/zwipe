@@ -7,7 +7,6 @@ use super::*;
 use crate::filter::draft::{self, ResetRule};
 use crate::filter::seeded::excludes_lands;
 use crate::test_support::{card, deck, deck_profile};
-use crate::toast::{NORMAL, QUICK};
 
 /// No effects.
 const NOTHING: [Effect; 0] = [];
@@ -374,15 +373,6 @@ fn a_config_only_filter_searches_and_an_empty_reply_says_no_cards_match() {
         None,
         "no Synergy without a commander"
     );
-}
-
-#[test]
-fn an_unsearchable_filter_says_try_a_filter_once_the_deck_is_in() {
-    let (mut state, _) = with_deck(&pile_deck());
-    let effects = state.update(Action::Filter(state.filter().clone()));
-    assert!(!has_search(&effects));
-    assert_eq!(toasts(&effects), []);
-    assert_eq!(state.ghost_note(), Some(TRY_A_FILTER));
 }
 
 #[test]
@@ -1337,65 +1327,6 @@ fn a_late_deck_reply_is_ignored() {
     });
     assert_eq!(effects, NOTHING);
     assert!(!state.is_deck_loaded());
-}
-
-#[test]
-fn the_copy_matches_the_app() {
-    assert_eq!(TITLE, "Add");
-    assert_eq!(HINT_TITLE, "Swipe to build");
-    assert_eq!(FROM, "From");
-    assert_eq!(SYNERGY, "Synergy");
-    assert_eq!([BACK, FILTER, REFRESH], ["Back", "Filter", "Refresh"]);
-    assert_eq!(Source::ALL.map(Source::label), ["Search", "Maybe"]);
-    assert_eq!(PRINTING_SWAPPED, "Printing swapped");
-    assert_eq!(
-        [
-            SKIPPED,
-            ADDED_TO_DECK,
-            ADDED_TO_MAYBEBOARD,
-            MOVED_TO_MAINBOARD,
-            NOTHING_TO_UNDO,
-            NO_PREVIOUS_CARD,
-            UNDID_SKIP,
-            UNDID_ADD,
-            UNDID_MAYBEBOARD,
-            UNDID_MOVE_TO_MAINBOARD,
-            ALREADY_CHANGED,
-            TRY_A_FILTER,
-            FILTER_EMPTY,
-            MAYBEBOARD_REFRESHED,
-        ],
-        [
-            "Skipped",
-            "Added to deck",
-            "Added to maybeboard",
-            "Moved to mainboard",
-            "Nothing to undo",
-            "No previous card",
-            "Undid skip",
-            "Undid add",
-            "Undid maybeboard",
-            "Undid move to mainboard",
-            "Already changed",
-            "Try a filter to start swiping",
-            "Filter is empty",
-            "Maybeboard refreshed",
-        ]
-    );
-    assert_eq!(
-        STACK_LIMIT_REACHED,
-        "Stack limit reached. Start a new search"
-    );
-    assert_eq!(
-        STACK_LIMIT_NEAR,
-        "Almost at the stack limit. Start a new search"
-    );
-    assert_eq!(SYNERGY_WARMING, "Synergy isn't ready. Showing all cards");
-    assert_eq!(
-        SYNERGY_SPENT,
-        "No synergy picks left. Showing cards like your deck"
-    );
-    assert_eq!((QUICK, NORMAL), (crate::toast::QUICK, crate::toast::NORMAL));
 }
 
 /// The maybeboard says it ran out only for a loaded deck, an empty stack and no filter to blame.

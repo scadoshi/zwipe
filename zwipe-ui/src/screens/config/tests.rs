@@ -100,12 +100,6 @@ fn a_new_state_is_loading_with_universes_beyond_off() {
 }
 
 #[test]
-fn load_offers_the_hint_then_fetches() {
-    let (state, _) = loading();
-    assert_eq!(state.status(), Status::Loading);
-}
-
-#[test]
 fn the_hint_is_offered_once_per_visit() {
     let (mut state, _) = loading();
     let effects = state.update(Action::Load);

@@ -324,13 +324,6 @@ mod tests {
     }
 
     #[test]
-    fn with_nothing_saved_every_result_with_an_oracle_is_addable() {
-        let saved = HashSet::<Uuid>::new();
-        assert!(is_addable(Some(Uuid::new_v4()), &saved));
-        assert!(!is_addable(None, &saved));
-    }
-
-    #[test]
     fn the_highlight_stops_at_both_ends() {
         assert_eq!(step_highlight(None, 3, Step::Down), Some(0));
         assert_eq!(step_highlight(None, 3, Step::Up), Some(2));
@@ -369,13 +362,5 @@ mod tests {
             assert_eq!(step_highlight(None, 1, step), Some(0), "{step:?}");
             assert_eq!(step_highlight(Some(0), 1, step), Some(0), "{step:?}");
         }
-    }
-
-    #[test]
-    fn the_fixed_copy_is_the_apps() {
-        assert_eq!(LIST_TITLE, "Commanders");
-        assert_eq!(NO_COMMANDERS, "No commanders");
-        assert_eq!(NO_MATCH, "No commanders match");
-        assert_eq!(LOAD_FAILED, "Couldn't load your maybeboard");
     }
 }

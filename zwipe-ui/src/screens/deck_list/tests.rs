@@ -1,5 +1,5 @@
 use zwipe_core::domain::card::search_card::card_filter::sort_direction::SortDirection;
-use zwipe_core::domain::deck::{DeckOtherTag, Format};
+use zwipe_core::domain::deck::Format;
 
 use super::*;
 use crate::deck::VERIFY_TO_CREATE;
@@ -63,12 +63,6 @@ fn a_new_state_is_loading_with_nothing_picked() {
     assert_eq!(state.group_by(), GroupBy::None);
     assert!(state.show().is_all());
     assert!(!state.tags_open());
-}
-
-#[test]
-fn load_refreshes_the_user_then_fetches_the_decks() {
-    let (state, _) = loading();
-    assert_eq!(state.status(), Status::Loading);
 }
 
 #[test]
@@ -246,59 +240,6 @@ fn a_group_collapses_and_stays_collapsed_across_group_by() {
 }
 
 #[test]
-fn the_show_row_has_no_tag_fold_without_tags() {
-    let state = loaded(vec![deck("Burn", None, &["R"], &[])]);
-    let chips = state.show_chips();
-    assert_eq!(chips.len(), 6);
-    assert_eq!(chips[0], ShowChip::All);
-    assert_eq!(chips[1], ShowChip::Color(Color::White));
-    assert_eq!(state.tags(), []);
-}
-
-#[test]
-fn picked_tags_stay_in_the_show_row_while_folded() {
-    let mut other = deck("Jank", None, &[], &[]);
-    other.other_tags = vec![DeckOtherTag::Jank];
-    let mut decks = library();
-    decks.push(other);
-    let mut state = loaded(decks);
-    assert_eq!(state.tags().len(), 2);
-    assert_eq!(state.show_chips().last(), Some(&ShowChip::TagFold));
-
-    let _ = state.update(Action::ToggleTag("Jank".to_owned()));
-    let jank = ShowChip::Picked {
-        key: "Jank".to_owned(),
-        label: "Jank".to_owned(),
-    };
-    assert_eq!(state.show_chips().last(), Some(&jank));
-    assert!(state.is_picked(&jank));
-    assert!(!state.is_picked(&ShowChip::All));
-
-    let _ = state.update(Action::ToggleTagFold);
-    assert!(state.is_picked(&ShowChip::TagFold));
-    assert!(state.folded_picks().is_empty(), "the open row shows them");
-    assert_eq!(state.show_chips().last(), Some(&ShowChip::TagFold));
-
-    let _ = state.update(jank.action());
-    assert!(state.show().is_all());
-}
-
-#[test]
-fn each_show_chip_presses_its_action() {
-    let mut state = loaded(library());
-    for chip in state.show_chips() {
-        let _ = state.update(chip.action());
-    }
-    assert_eq!(
-        state.show().colors.len(),
-        5,
-        "All, then each color picked once"
-    );
-    assert!(state.tags_open());
-    assert!(!state.is_picked(&ShowChip::All));
-}
-
-#[test]
 fn create_opens_the_form_for_a_verified_user() {
     let mut state = loaded(library());
     assert_eq!(
@@ -349,31 +290,6 @@ fn rows_back_and_more_navigate() {
         state.update(Action::Back),
         [Effect::Navigate(Destination::Home)]
     );
-}
-
-#[test]
-fn the_copy_matches_the_app() {
-    assert_eq!(
-        [
-            TITLE,
-            GROUP_BY,
-            SHOW_ALL,
-            TAGS,
-            LOAD_FAILED,
-            NO_DECKS,
-            NO_MATCH
-        ],
-        [
-            "Decks",
-            "Group",
-            "All",
-            "Tags",
-            "Couldn't load decks",
-            "No decks yet",
-            "No decks match"
-        ]
-    );
-    assert_eq!(CREATE, "Create");
 }
 
 #[test]

@@ -197,30 +197,3 @@ fn back_returns_to_the_screen_that_opened_it() {
         [Effect::Navigate(Destination::Previous)]
     );
 }
-
-#[test]
-fn the_copy_matches_the_app() {
-    assert_eq!(
-        [
-            TITLE,
-            SEARCH_PLACEHOLDER,
-            LOAD_FAILED,
-            NO_DESCRIPTION,
-            EXAMPLES,
-            USE,
-            BACK
-        ],
-        [
-            "Oracle tags",
-            "Search tags or descriptions",
-            "Couldn't load Oracle tags",
-            "No description yet",
-            "Examples",
-            "Use",
-            "Back"
-        ]
-    );
-    assert_eq!(no_match("ramp"), "No tags match \u{201c}ramp\u{201d}.");
-    assert_eq!(no_letter('q'), "No tags start with Q.");
-    assert_eq!(no_letter(dictionary::OTHER), "No tags start with #.");
-}

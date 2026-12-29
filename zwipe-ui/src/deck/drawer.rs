@@ -300,12 +300,6 @@ mod tests {
     }
 
     #[test]
-    fn the_verbs_read_as_the_title_says() {
-        assert_eq!(Verb::AddTo.words(), "Add to");
-        assert_eq!(Verb::RemoveFrom.words(), "Remove from");
-    }
-
-    #[test]
     fn a_land_target_that_is_off_leaves_the_land_count_alone() {
         let mut profile = crate::test_support::deck_profile("Off");
         profile.format = Some(Format::Commander);

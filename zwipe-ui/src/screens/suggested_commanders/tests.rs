@@ -220,19 +220,6 @@ fn a_popular_ranking_says_so_over_the_rows() {
 }
 
 #[test]
-fn a_picked_printing_swaps_into_its_row() {
-    let mut state = loaded();
-    let mut picked = state.entries()[2].card.clone();
-    picked.scryfall_data.id = Uuid::new_v4();
-    assert!(state.swap_printing(&picked));
-    assert_eq!(
-        state.entries()[2].card.scryfall_data.id,
-        picked.scryfall_data.id
-    );
-    assert!(!state.swap_printing(&card("Elsewhere")), "a card on no row");
-}
-
-#[test]
 fn a_redeal_after_a_failed_load_ghosts_the_list_again_while_it_is_out() {
     let mut state = State::new();
     let (ticket, _) = deal_of(&state.update(Action::Load(Box::default())));

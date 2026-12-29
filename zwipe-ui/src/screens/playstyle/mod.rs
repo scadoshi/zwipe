@@ -1,14 +1,13 @@
 //! Playstyle: what the user builds, read from every deck they own, over their top 10 suggested commanders with the reasons each ranked, and the staples across their decks.
 //!
-//! The client keeps a [`State`] while the screen is up and sends [`Action::Load`] when it opens. The ranking is fetched [`HELD_SIZE`] deep and held; the list shows the first [`LIST_SIZE`] that pass the Show chip, and a row that leaves fills from the held list, fetching again only when fewer than ten remain or a load is still out. The numbers and filters come from [`crate::playstyle`] and the Create check from [`crate::deck::create_gate`].
+//! The client keeps a [`State`] while the screen is up and sends [`Action::Load`] when it opens. The ranking is fetched [`HELD_SIZE`] deep and held; the list shows the first [`LIST_SIZE`] that pass the Show chip. The numbers and filters come from [`crate::playstyle`].
 //!
-//! The revealed role and tag, the Art chip, the expanded row and whether the Clear skips dialog is up stay in the client. So does the Swipe overlay: its swipes save and skip on their own, and the client sends [`Action::SwipeClosed`] when it closes and [`Action::Create`] for a right swipe.
+//! The revealed role and tag, the Art chip and the expanded row stay in the client. So does the Swipe overlay: its swipes save and skip on their own, and the client sends [`Action::SwipeClosed`] when it closes.
 
 #[cfg(test)]
 mod tests;
 
 use uuid::Uuid;
-use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::colors::{self, Color};
 use zwipe_core::domain::card::search_card::card_type::CardType;
 use zwipe_core::domain::user::hints::OneTimeHint;
@@ -18,13 +17,11 @@ use zwipe_core::http::contracts::suggestions::{
 };
 
 use crate::colors::ColorCounts;
-use crate::deck;
 use crate::generation::{Generation, Ticket};
 use crate::playstyle::{
     self, BarColumns, ProfileRow, ProfileSummary, SharedTags, StapleColor, StapleDeck,
 };
 pub use crate::playstyle::{HELD_SIZE, LIST_SIZE};
-use crate::toast::{Toast, ToastKind};
 
 /// The screen's title, also the hint's.
 pub const TITLE: &str = "Playstyle";
@@ -122,32 +119,14 @@ pub const SWIPE: &str = "Swipe";
 /// The button that asks to clear the skips, and the title of the dialog it opens.
 pub const CLEAR_SKIPS: &str = "Clear skips";
 
-/// The Clear skips dialog's line.
-pub const CLEAR_BODY: &str =
-    "Commanders you skipped will be suggested again. This can't be undone.";
-
 /// The Clear skips dialog's button that closes it without clearing.
 pub const CANCEL: &str = "Cancel";
-
-/// The Clear skips dialog's button that clears.
-pub const CLEAR: &str = "Clear";
-
-/// The toast after Maybeboard saves a suggestion.
-pub const ADDED: &str = "Added to maybeboard";
-
-/// The toast after Remove skips a suggestion.
-pub const SKIPPED: &str = "Skipped for a week";
-
-/// The toast after Clear skips.
-pub const SKIPS_CLEARED: &str = "Skips cleared";
 
 /// Where an action sends the user. The client maps each to its own route.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Destination {
     /// The screen the user came from, from Back: Home's Playstyle panel or the deck list's More menu.
     Previous,
-    /// The Create deck form, after [`Effect::SeedCommander`].
-    CreateDeck,
     /// A deck's page, from a staple's deck chip.
     Deck(Uuid),
 }
@@ -203,17 +182,6 @@ pub struct Reasons {
     pub colors: Vec<String>,
 }
 
-/// Whether the printing sheet over `card` picks a printing: only for one of `suggestions`, whose picked printing carries into Create deck ([`Action::PickPrinting`]). A staple or a card with no oracle id only browses its printings.
-#[must_use]
-pub fn picks_printing(suggestions: &[HttpCommanderSuggestion], card: &Card) -> bool {
-    let Some(oracle_id) = card.scryfall_data.oracle_id else {
-        return false;
-    };
-    suggestions
-        .iter()
-        .any(|s| s.card.scryfall_data.oracle_id == Some(oracle_id))
-}
-
 /// A suggestion's reasons against `deck_count` decks, or `None` when it has neither a shared tag nor a color line, so the block draws nothing at all.
 #[must_use]
 pub fn reasons(reasons: &HttpSuggestionReasons, deck_count: u32) -> Option<Reasons> {
@@ -234,7 +202,7 @@ pub enum Action {
         /// The ranking, the deck count and the profile.
         found: Box<HttpCommanderSuggestions>,
     },
-    /// The user's decks arrived, for the create gate and to name a staple's decks. A failure sends nothing: the gate counts no deck, and a staple's chip stays its count.
+    /// The user's decks arrived, to name a staple's decks. A failure sends nothing: a staple's chip stays its count.
     DeckProfilesLoaded {
         /// Every deck the user owns.
         decks: Vec<StapleDeck>,
@@ -256,36 +224,6 @@ pub enum Action {
     ColorAll,
     /// Picks the Staples Color chip, or All when it is already picked.
     ToggleColor(StapleColor),
-    /// Starts a deck with this commander, through the create gate: a row's Create deck or a right swipe.
-    Create {
-        /// The commander, in the printing on screen.
-        card: Box<Card>,
-        /// Whether the user's email is verified. A client with no session passes `true`, so only the server can refuse.
-        verified: bool,
-    },
-    /// Saves the suggestion with this oracle id to the commander maybeboard.
-    Maybeboard(Uuid),
-    /// The save holding `ticket` went through.
-    Saved {
-        /// The ticket from the [`Effect::AddToMaybeboard`] this answers.
-        ticket: Ticket,
-    },
-    /// Skips the suggestion with this oracle id for a week.
-    Dismiss(Uuid),
-    /// The skip holding `ticket` went through.
-    Dismissed {
-        /// The ticket from the [`Effect::DismissCommander`] this answers.
-        ticket: Ticket,
-    },
-    /// Clears every skip, from the Clear skips dialog.
-    ClearSkips,
-    /// The clear holding `ticket` went through.
-    Cleared {
-        /// The ticket from the [`Effect::ClearDismissals`] this answers.
-        ticket: Ticket,
-    },
-    /// Swaps in a printing picked from a row, on the suggestion sharing its oracle id. A card with no oracle id, or one no suggestion shares, changes nothing. The client keeps the row expanded under the new printing's id.
-    PickPrinting(Box<Card>),
     /// The Swipe overlay closed. Its swipes may have saved or skipped commanders, so the ranking fetches again.
     SwipeClosed,
     /// A staple's deck chip: opens that deck.
@@ -295,7 +233,7 @@ pub enum Action {
 }
 
 /// What an action asks the client to do, in the order it should do it.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Effect {
     /// Opens this one-time hint if the user hasn't seen it, and records it as seen.
     OfferHint(OneTimeHint),
@@ -303,44 +241,8 @@ pub enum Effect {
     FetchSuggestions(Ticket),
     /// Fetches the user's decks, quietly; answers with [`Action::DeckProfilesLoaded`], or nothing on failure.
     FetchDeckProfiles,
-    /// Saves a commander to the commander maybeboard; answers with [`Action::Saved`] or [`Action::Failed`].
-    AddToMaybeboard {
-        /// The ticket to hand back.
-        ticket: Ticket,
-        /// The commander's oracle id.
-        oracle_id: Uuid,
-    },
-    /// Skips a commander for a week; answers with [`Action::Dismissed`] or [`Action::Failed`].
-    DismissCommander {
-        /// The ticket to hand back.
-        ticket: Ticket,
-        /// The commander's oracle id.
-        oracle_id: Uuid,
-    },
-    /// Clears every skip; answers with [`Action::Cleared`] or [`Action::Failed`].
-    ClearDismissals(Ticket),
-    /// Hands this commander to Create deck, which opens with it in the commander slot.
-    SeedCommander(Box<Card>),
     /// Goes to this screen.
     Navigate(Destination),
-    /// Raises this toast.
-    Toast(Toast),
-}
-
-/// A request that changes the ranking, waiting for its reply.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Edit {
-    Maybeboard(Uuid),
-    Dismiss(Uuid),
-    ClearSkips,
-}
-
-/// A reply that an [`Edit`] went through.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Landed {
-    Saved,
-    Dismissed,
-    Cleared,
 }
 
 /// Whether the visit has offered the one-time hint yet.
@@ -353,7 +255,7 @@ enum HintOffer {
 
 /// Playstyle for one visit. Starts loading with nothing held and every chip on All; send [`Action::Load`] to start the fetches.
 ///
-/// Every request takes a fresh [`Ticket`] from one [`Generation`], so a ticket names exactly one request. A load's reply lands only while it is the newest load, and a load still out when a row drops is sent again, since its reply left before the drop and could bring the row back. A refetch with the ranking on screen is silent.
+/// Every request takes a fresh [`Ticket`] from one [`Generation`], so a ticket names exactly one request. A load's reply lands only while it is the newest load. A refetch with the ranking on screen is silent.
 #[derive(Debug, Clone, PartialEq)]
 pub struct State {
     /// Until the first load's reply lands.
@@ -367,7 +269,7 @@ pub struct State {
     profile: Option<HttpBuilderProfile>,
     /// The newest load, while it is out.
     load_waiting: Option<Ticket>,
-    /// The user's decks, for the create gate and a staple's deck chips, once fetched.
+    /// The user's decks, for a staple's deck chips, once fetched.
     deck_profiles: Option<Vec<StapleDeck>>,
     /// The Show chip in effect; `None` is All.
     identity: Option<Vec<Color>>,
@@ -375,7 +277,6 @@ pub struct State {
     staple_type: Option<CardType>,
     /// The Staples Color chip in effect; `None` is All.
     staple_color: Option<StapleColor>,
-    edits: Vec<(Ticket, Edit)>,
     hint: HintOffer,
     tickets: Generation,
 }
@@ -393,7 +294,6 @@ impl Default for State {
             identity: None,
             staple_type: None,
             staple_color: None,
-            edits: Vec::new(),
             hint: HintOffer::Waiting,
             tickets: Generation::default(),
         }
@@ -444,8 +344,6 @@ impl State {
             Action::Failed { ticket } => {
                 if self.settle_load(ticket) {
                     self.failed = self.entries.is_empty();
-                } else {
-                    self.edits.retain(|(t, _)| *t != ticket);
                 }
                 Vec::new()
             }
@@ -471,33 +369,6 @@ impl State {
             }
             Action::ToggleColor(color) => {
                 self.staple_color = toggled(self.staple_color.as_ref(), color);
-                Vec::new()
-            }
-            Action::Create { card, verified } => {
-                match deck::create_gate(verified, self.deck_profiles.as_ref().map_or(0, Vec::len)) {
-                    Ok(()) => vec![
-                        Effect::SeedCommander(card),
-                        Effect::Navigate(Destination::CreateDeck),
-                    ],
-                    Err(warning) => vec![Effect::Toast(warning)],
-                }
-            }
-            Action::Maybeboard(oracle_id) => self.edit(Edit::Maybeboard(oracle_id)),
-            Action::Saved { ticket } => self.land(ticket, Landed::Saved),
-            Action::Dismiss(oracle_id) => self.edit(Edit::Dismiss(oracle_id)),
-            Action::Dismissed { ticket } => self.land(ticket, Landed::Dismissed),
-            Action::ClearSkips => self.edit(Edit::ClearSkips),
-            Action::Cleared { ticket } => self.land(ticket, Landed::Cleared),
-            Action::PickPrinting(card) => {
-                let target = card.scryfall_data.oracle_id;
-                if target.is_some()
-                    && let Some(slot) = self
-                        .entries
-                        .iter_mut()
-                        .find(|s| s.card.scryfall_data.oracle_id == target)
-                {
-                    slot.card = *card;
-                }
                 Vec::new()
             }
             Action::SwipeClosed => vec![self.fetch()],
@@ -532,54 +403,6 @@ impl State {
         self.load_waiting = None;
         self.loading = false;
         true
-    }
-
-    /// Sends the request for `edit` and waits for its reply.
-    fn edit(&mut self, edit: Edit) -> Vec<Effect> {
-        let ticket = self.tickets.next_ticket();
-        let effect = match edit {
-            Edit::Maybeboard(oracle_id) => Effect::AddToMaybeboard { ticket, oracle_id },
-            Edit::Dismiss(oracle_id) => Effect::DismissCommander { ticket, oracle_id },
-            Edit::ClearSkips => Effect::ClearDismissals(ticket),
-        };
-        self.edits.push((ticket, edit));
-        vec![effect]
-    }
-
-    /// Lands the reply to the edit holding `ticket`, when it is waiting and is the kind `landed` answers.
-    fn land(&mut self, ticket: Ticket, landed: Landed) -> Vec<Effect> {
-        let Some(at) = self.edits.iter().position(|(t, _)| *t == ticket) else {
-            return Vec::new();
-        };
-        let (_, edit) = self.edits.remove(at);
-        match (edit, landed) {
-            (Edit::Maybeboard(oracle_id), Landed::Saved) => {
-                self.drop_row(oracle_id, Toast::quick(ToastKind::Success, ADDED))
-            }
-            (Edit::Dismiss(oracle_id), Landed::Dismissed) => {
-                self.drop_row(oracle_id, Toast::quick(ToastKind::Info, SKIPPED))
-            }
-            (Edit::ClearSkips, Landed::Cleared) => vec![
-                Effect::Toast(Toast::quick(ToastKind::Info, SKIPS_CLEARED)),
-                self.fetch(),
-            ],
-            (edit, _) => {
-                self.edits.insert(at, (ticket, edit));
-                Vec::new()
-            }
-        }
-    }
-
-    /// Drops the suggestion with `oracle_id`, so the next held one of the Show identity moves up, then raises `toast`. The ranking fetches again first when the filtered list runs short of [`LIST_SIZE`] or a load from before the drop is still out.
-    fn drop_row(&mut self, oracle_id: Uuid, toast: Toast) -> Vec<Effect> {
-        self.entries
-            .retain(|s| s.card.scryfall_data.oracle_id != Some(oracle_id));
-        let mut effects = Vec::new();
-        if self.filtered().len() < LIST_SIZE || self.load_waiting.is_some() {
-            effects.push(self.fetch());
-        }
-        effects.push(Effect::Toast(toast));
-        effects
     }
 
     /// Where the ranking stands.
@@ -689,12 +512,6 @@ impl State {
         self.profile
             .as_ref()
             .map_or_default(|p| playstyle::tag_rows(&p.tags, p.deck_count))
-    }
-
-    /// Whether the printing sheet over `card` picks a printing; see [`picks_printing`].
-    #[must_use]
-    pub fn picks_printing(&self, card: &Card) -> bool {
-        picks_printing(&self.entries, card)
     }
 
     /// The held ranking, best fit first, unnarrowed.

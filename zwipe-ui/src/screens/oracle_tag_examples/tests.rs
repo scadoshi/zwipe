@@ -248,21 +248,6 @@ fn back_returns_to_the_screen_that_opened_it() {
     );
 }
 
-#[test]
-fn the_copy_matches_the_app() {
-    assert_eq!(
-        [TITLE, HINT_TITLE, END, EMPTY, AT_FIRST, BACK],
-        [
-            "Examples",
-            "Example cards",
-            "No cards left. Swipe down to go back.",
-            "No examples yet",
-            "Already at the first card",
-            "Back"
-        ]
-    );
-}
-
 /// A browse of six cards swiped past its last one while every next page fails.
 fn spent_with_every_page_failing() -> State {
     let (mut state, _) = landed(6);

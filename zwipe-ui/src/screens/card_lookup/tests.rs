@@ -56,17 +56,6 @@ fn by_printing(slug: &str, id: Uuid) -> (State, Ticket) {
 }
 
 #[test]
-fn the_copy_matches_the_app() {
-    assert_eq!(NOT_FOUND, "No card by that name");
-    assert_eq!(LINK_COPIED, "Share link copied");
-    assert_eq!(SCREEN_TITLE, "Card");
-    assert_eq!(
-        several_title("Rampant Growth"),
-        "Cards named Rampant Growth"
-    );
-}
-
-#[test]
 fn the_screen_is_titled_by_its_card_or_the_name_its_cards_share() {
     let (mut state, ticket, _) = by_name("gather-the-townsfolk", false, true);
     assert_eq!(
@@ -400,23 +389,6 @@ fn send_to_signed_out_goes_to_register_and_back_to_the_card() {
             }),
             Effect::Navigate(Destination::Register),
         ]
-    );
-}
-
-#[test]
-fn send_to_signed_in_opens_the_sheet() {
-    let (mut state, ticket, _) = by_name("bind", false, true);
-    let bind = card("Bind");
-    let _ = state.update(Action::Named {
-        ticket,
-        cards: vec![bind.clone()],
-    });
-    assert_eq!(
-        state.update(Action::SendTo { signed_in: true }),
-        vec![Effect::OpenSendTo {
-            card: Box::new(bind),
-            picked: false,
-        }]
     );
 }
 

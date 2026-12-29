@@ -1,6 +1,6 @@
 //! Activity: how the user picks, read from their swipes. Totals, the Card roles and Oracle tags tables, the Most skipped cards, and the year's heatmap last.
 //!
-//! The client keeps a [`State`] while the screen is up and drops it on leaving. The numbers come from [`crate::activity`]; the model decides what shows and which line stands in for an empty part. The heatmap's picked day and its release after [`crate::timing::HEAT_PICK`], the table row a tap opens, and every sweep stay in the client: they are layout and animation.
+//! The client keeps a [`State`] while the screen is up and drops it on leaving. The numbers come from [`crate::activity`]; the model decides what shows and which line stands in for an empty part. The heatmap's picked day and its release after orangui's heat pick, the table row a tap opens, and every sweep stay in the client: they are layout and animation.
 
 #[cfg(test)]
 mod tests;
