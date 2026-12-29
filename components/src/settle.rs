@@ -18,8 +18,8 @@
 //! before the browser paints it, and measured at most once a frame. Only
 //! what can have moved is measured again: the groups, the things outside
 //! any group, and the things inside the groups the change touched. Then:
-//! - one that moved more than [`JUMP_PX`] slides from where it showed to
-//!   where it is, each move added on top of any still running, unless a tap
+//! - one that moved more than [`JUMP_PX`], or [`STRIP_PX`] in the stacks, slides from where it
+//!   showed to where it is, each move added on top of any still running, unless a tap
 //!   stack's push is easing it; outside any group, one that would travel
 //!   more than [`FAR_PX`] cross-fades instead: a copy fades out where it was as it fades in at its
 //!   new place;
@@ -64,6 +64,10 @@ pub const WATCH_MS: u32 = 900;
 /// The smallest move that counts as a jump, in pixels.
 pub const JUMP_PX: u32 = 40;
 
+/// The smallest move that counts as a jump in the stacks, in pixels: a card there shows only a
+/// strip of itself, about 32 pixels on a phone, and that is how far one card moves the rest.
+pub const STRIP_PX: u32 = 16;
+
 /// The longest slide a thing outside any group takes, in pixels: one that would travel farther,
 /// such as a Decks list row crossing the grid as a filter drops the rows before it, cross-fades
 /// from where it was to its new place instead of sweeping across the rows leaving.
@@ -89,7 +93,7 @@ const SETTLE_JS: &str = r"
 (() => {
   if (window.__zwSettle) return;
   window.__zwSettle = true;
-  const MS = __MS__, WATCH = __WATCH__, JUMP = __JUMP__, FAR = __FAR__, PACE = __PACE__, KEYS = __KEYS__;
+  const MS = __MS__, WATCH = __WATCH__, JUMP = __JUMP__, FAR = __FAR__, STRIP = __STRIP__, PACE = __PACE__, KEYS = __KEYS__;
   const ENTRANCES = new Set('__ENTRANCES__'.split(', '));
   const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ease = () => getComputedStyle(document.documentElement).getPropertyValue('--ease-enter').trim() || 'ease-out';
@@ -179,6 +183,16 @@ const SETTLE_JS: &str = r"
     }
     return inScope ? touched : undefined;
   };
+  // A stack just put on the page skips its layout until the browser finds it on the screen, and
+  // meanwhile stands at a guessed height, which moves what is under it. It is laid out at once,
+  // so what is measured is where things stay.
+  const layOut = (records) => {
+    for (const r of records) for (const n of r.addedNodes) {
+      if (!(n instanceof HTMLElement) || !n.hasAttribute('data-fold')) continue;
+      n.style.contentVisibility = 'visible';
+      requestAnimationFrame(() => requestAnimationFrame(() => { n.style.contentVisibility = ''; }));
+    }
+  };
   let prev = null, until = 0, observer = null, measured = false, queued = null;
   // `timing` is the check's, read once: reading the easing here would restyle the page once per
   // copy, each copy just added to it. `base` is where the scope's copies are placed from, also
@@ -249,12 +263,13 @@ const SETTLE_JS: &str = r"
       const sameGroup = old.parent === cur.parent;
       const dx = sameGroup ? old.x - cur.x : old.ax - cur.ax;
       const dy = sameGroup ? old.y - cur.y : old.ay - cur.ay;
-      if (Math.hypot(dx, dy) < JUMP) continue;
+      const off = Math.hypot(dx, dy);
+      if (off < STRIP || (off < JUMP && !cur.el.closest('.deck-stacks'))) continue;
       // A tap stack's push eases its own cards and stacks.
       if (cur.el.getAnimations().some((a) => a.id === 'stack-push')) continue;
       // A far move cross-fades: a copy fades out where the thing showed as it fades in at its new
       // place, so it never drops out of sight at once.
-      if (!old.parent && !cur.parent && !key.includes('|f:') && Math.hypot(dx, dy) > FAR) {
+      if (!old.parent && !cur.parent && !key.includes('|f:') && off > FAR) {
         if (!bases.has(old.scope)) bases.set(old.scope, old.scope.isConnected ? baseOf(old.scope) : null);
         ghost(old, timing, bases.get(old.scope));
         cur.el.animate([{ opacity: 0 }, { opacity: 1 }], timing);
@@ -311,6 +326,7 @@ const SETTLE_JS: &str = r"
     if (performance.now() > until) { stop(); return; }
     const touched = touchedBy(records);
     if (touched === undefined) return;
+    layOut(records);
     if (!measured) {
       measured = true;
       requestAnimationFrame(() => {
@@ -410,6 +426,7 @@ fn script() -> String {
         .replace("__WATCH__", &WATCH_MS.to_string())
         .replace("__JUMP__", &JUMP_PX.to_string())
         .replace("__FAR__", &FAR_PX.to_string())
+        .replace("__STRIP__", &STRIP_PX.to_string())
         .replace("__PACE__", &PACE_MS.to_string())
         .replace("__ENTRANCES__", ENTRANCES)
         .replace("__KEYS__", &format!("{KEYS:?}"))
@@ -476,6 +493,40 @@ mod tests {
             "the script hands its watch to settle::watch"
         );
         assert!(WATCH_JS.contains("window.__zwSettleWatch"));
+    }
+
+    #[test]
+    fn a_card_put_back_in_a_stack_slides_the_strips_under_it() {
+        let script = script();
+        // A phone's column is about 175 pixels wide.
+        let strip = zwipe_ui::deck_cards::columns::STACK_STRIP * 175 / 1000;
+        assert!(strip > STRIP_PX && strip < JUMP_PX, "{strip}");
+        assert!(script.contains(&format!("STRIP = {STRIP_PX},")), "{script}");
+        assert!(
+            script.contains(
+                "if (off < STRIP || (off < JUMP && !cur.el.closest('.deck-stacks'))) continue;"
+            ),
+            "only the stacks take the smaller move: {script}"
+        );
+    }
+
+    #[test]
+    fn a_stack_put_on_the_page_is_laid_out_before_it_is_measured() {
+        let script = script();
+        let changed = script
+            .split_once("const changed = (records) => {")
+            .and_then(|(_, rest)| rest.split_once("\n  };"))
+            .map_or("", |(body, _)| body);
+        let laid = changed.find("layOut(records);");
+        assert!(
+            laid.is_some() && laid < changed.find("check(touched);"),
+            "{changed}"
+        );
+        assert!(
+            script.contains("n.style.contentVisibility = 'visible';")
+                && script.contains("n.style.contentVisibility = '';"),
+            "laid out for the measure, then its own to skip again: {script}"
+        );
     }
 
     #[test]
