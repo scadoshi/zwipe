@@ -51,6 +51,9 @@
     // When a field last took focus, until the reader touches the page: a
     // window that moves in between was moved by the browser, not by them.
     let focusedAt = 0;
+    // Whether a finger is down, and the wait for a moved window to come to rest.
+    let touching = false;
+    let settling = 0;
 
     // The top of what shows, in the coordinates the boxes are measured in.
     // Not `offsetTop`: when iOS moves the whole window for the keyboard, the
@@ -160,6 +163,42 @@
         scrollBox(box, box.scrollTop + rect.top - from - 16, clear);
     };
 
+    // Once no finger is down and it has stopped, a window the reader moved under
+    // the keyboard goes back, and the field's box scrolls that far instead, with
+    // room for its end to clear the keyboard and no more.
+    const settleWindow = (event) => {
+        if (event.touches) touching = event.touches.length > 0;
+        clearTimeout(settling);
+        settling = setTimeout(() => {
+            const field = focusedField();
+            const moved = window.scrollY;
+            if (touching || !field || !wasUp || !moved) return;
+            const box = scrollerIn(field, field.closest(".bottom-sheet") || document.documentElement, true);
+            window.scrollTo(0, 0);
+            if (!box) return;
+            const top = box.scrollTop + moved;
+            box.style.paddingBottom = "";
+            const covered = Math.max(0, box.getBoundingClientRect().bottom - height());
+            box.style.paddingBottom = `${(parseFloat(getComputedStyle(box).paddingBottom) || 0) + covered}px`;
+            roomy = box;
+            box.scrollTop = top;
+        }, 120);
+    };
+
+    // Leaves a screen at `top` with its header `pushed` up. The header's script
+    // knows only scrolls, so it hears one up that shows the header whole, then
+    // one down by `pushed`, with room for both, before anything is drawn.
+    const placeHeader = (area, top, header, pushed) => {
+        const shown = Math.max(0, top - pushed);
+        scrollBox(area, area.scrollTop, shown + header.offsetHeight);
+        for (const at of [shown + header.offsetHeight, shown, top]) {
+            area.scrollTop = at;
+            area.dispatchEvent(new Event("scroll"));
+        }
+        area.style.paddingBottom = "";
+        roomy = null;
+    };
+
     const update = () => {
         const field = focusedField();
         if (!field) resting = height();
@@ -183,15 +222,19 @@
             requestAnimationFrame(() => box.dispatchEvent(new Event("scroll")));
         }
         if (!field && held) {
-            const { area, top, placed } = held;
+            const { area, top, placed, header, pushed } = held;
             held = null;
             if (placed) return;
             if (area.isConnected && area.scrollTop !== top) area.scrollTo({ top });
+            if (area.isConnected && header) placeHeader(area, top, header, pushed);
         }
     };
 
     (viewport || window).addEventListener("resize", update);
     document.addEventListener("touchstart", () => { focusedAt = 0; }, { capture: true, passive: true });
+    for (const type of ["touchstart", "touchend", "touchcancel", "scroll"]) {
+        window.addEventListener(type, settleWindow, { capture: true, passive: true });
+    }
     document.addEventListener("touchmove", () => { dragged = true; }, { capture: true, passive: true });
     document.addEventListener("scroll", (event) => {
         if (dragged && held && event.target === held.area) held.placed = true;
@@ -206,6 +249,8 @@
         if (field && held && held.placed) held = null;
         const area = field && !held ? field.closest(".screen-content") : null;
         if (area) held = { area, top: area.scrollTop, at: performance.now() };
+        const header = area && area.parentElement.querySelector(":scope > .header-hides");
+        if (header) Object.assign(held, { header, pushed: Math.abs(parseFloat(header.style.transform.slice(11))) || 0 });
         // A pressed row takes focus before its click, so leaving a field waits
         // for `focusout`: a list that moved in between would lose the click.
         if (field) update();
