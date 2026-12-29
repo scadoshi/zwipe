@@ -46,6 +46,15 @@
 //!   days. An account verified, locked or deleted after the list is skipped, a rerun never sends
 //!   twice, and each send writes the rows `resend-verification` writes. It stops at the first email
 //!   that may or may not have gone, and names that account.
+//! - `access grant <account> <feature> [--daily <n>] [--expires <date>] [--note <text>]` gives the
+//!   account a feature the server hands out account by account (`tune`). `--daily` is the fresh
+//!   runs a day the grant carries; without it the account gets the server's free number.
+//!   `--expires` is the last UTC day it is good for. An account that already holds the feature
+//!   is told so and nothing changes: revoke first to change a grant's terms.
+//! - `access revoke <account> <feature>` takes the feature back. The grant's row stays, marked
+//!   revoked.
+//! - `access list [--feature <feature>] [--user <account>]` prints every grant, newest first,
+//!   revoked and run out ones included, and changes nothing.
 //!
 //! A command that takes something away asks for the account's username to be typed back before
 //! it acts; `--yes` skips that and `--dry-run` says what it would do and changes nothing. An error
@@ -53,13 +62,17 @@
 
 use std::collections::HashSet;
 use std::io::{self, BufRead, Write};
+use std::num::NonZeroU32;
 use std::process::ExitCode;
 use std::sync::Arc;
 
 use anyhow::{Context, bail};
-use chrono::{DateTime, Duration, Utc};
+use chrono::{DateTime, Days, Duration, NaiveDate, NaiveTime, Utc};
 use clap::{Args, Parser, Subcommand};
 use zwipe::config::{AdminConfig, AdminMail};
+use zwipe::domain::access::models::{
+    Feature, Grant, GrantFilter, GrantOutcome, HeldGrant, NewGrant, Source, UnknownFeatureError,
+};
 use zwipe::domain::auth::models::access_token::JwtSecret;
 use zwipe::domain::auth::models::account_ref::AccountRef;
 use zwipe::domain::auth::ports::AuthService;
@@ -73,14 +86,14 @@ use zwipe::domain::outreach::models::unsubscribe::{UnsubscribeLink, UnsubscribeS
 use zwipe::domain::outreach::models::verify_again;
 use zwipe::domain::outreach::services::SendOutcome;
 use zwipe::domain::user::models::account_summary::AccountSummary;
-use zwipe::domain::{auth, card, metrics, outreach, user};
+use zwipe::domain::{access, auth, card, metrics, outreach, user};
 use zwipe::inbound::admin::{
     self, NoticeOutcome, RenameNotice, VerifyAgainOutcome, VerifyAgainSkip,
 };
 use zwipe::inbound::external::scryfall::bulk::{self, BulkEndpoint, BulkSource, Scryfall};
 use zwipe::outbound::resend::Resend;
 use zwipe::outbound::sqlx::postgres::{Jit, Postgres};
-use zwipe::wiring::{Auth, Cards, Metrics, Outreach, Users};
+use zwipe::wiring::{Access, Auth, Cards, Metrics, Outreach, Users};
 use zwipe_core::domain::Email;
 use zwipe_core::domain::site::SUPPORT_EMAIL;
 use zwipe_core::domain::user::User;
@@ -121,6 +134,118 @@ enum Command {
     FeedbackAsk(FeedbackAskArgs),
     /// List the unverified accounts a new verification link would go to, and with --confirm send it
     VerifyAgain(VerifyAgainArgs),
+    /// Give, take back or list the features handed out account by account
+    #[command(subcommand)]
+    Access(AccessCommand),
+}
+
+/// One `access` command.
+#[derive(Debug, Subcommand)]
+enum AccessCommand {
+    /// Give an account a feature
+    Grant(GrantArgs),
+    /// Take a feature back from an account
+    Revoke(RevokeArgs),
+    /// Print every grant, newest first; changes nothing
+    List(ListArgs),
+}
+
+/// What `access grant` asks for.
+#[derive(Debug, Args)]
+struct GrantArgs {
+    /// The account: its exact username, its id or its exact email
+    account: AccountRef,
+    /// The feature: tune
+    #[arg(value_parser = parse_feature)]
+    feature: Feature,
+    /// Fresh runs a day the grant carries [default: the server's free number]
+    #[arg(long, value_name = "N")]
+    daily: Option<NonZeroU32>,
+    /// The last UTC day the grant is good for: 2027-01-31 [default: no end]
+    #[arg(long, value_name = "DATE")]
+    expires: Option<NaiveDate>,
+    /// A note kept with the grant and shown by `access list`
+    #[arg(long, value_name = "TEXT")]
+    note: Option<String>,
+}
+
+/// What `access revoke` asks for.
+#[derive(Debug, Args)]
+struct RevokeArgs {
+    /// The account: its exact username, its id or its exact email
+    account: AccountRef,
+    /// The feature: tune
+    #[arg(value_parser = parse_feature)]
+    feature: Feature,
+    /// How it confirms.
+    #[command(flatten)]
+    confirm: ConfirmArgs,
+}
+
+/// What `access list` asks for.
+#[derive(Debug, Args)]
+struct ListArgs {
+    /// Only this feature's grants
+    #[arg(long, value_name = "FEATURE", value_parser = parse_feature)]
+    feature: Option<Feature>,
+    /// Only this account's grants: its exact username, its id or its exact email
+    #[arg(long, value_name = "ACCOUNT")]
+    user: Option<AccountRef>,
+}
+
+/// Reads a feature's name.
+fn parse_feature(raw: &str) -> Result<Feature, UnknownFeatureError> {
+    raw.parse()
+}
+
+/// The instant a grant good through `day` runs out: the start of the next UTC day.
+///
+/// # Errors
+///
+/// A `day` that has already ended at `now`, or one past the calendar's end.
+fn expires_at(day: NaiveDate, now: DateTime<Utc>) -> anyhow::Result<DateTime<Utc>> {
+    let end = day
+        .checked_add_days(Days::new(1))
+        .with_context(|| format!("{day} is too far off"))?
+        .and_time(NaiveTime::MIN)
+        .and_utc();
+    if end <= now {
+        bail!("--expires {day} has already passed; nothing changed");
+    }
+    Ok(end)
+}
+
+/// A grant's terms: its runs a day and when it ends.
+fn terms(grant: &Grant) -> String {
+    let runs = grant.daily_runs.map_or_else(
+        || "the free runs a day".to_owned(),
+        |runs| format!("{runs} runs a day"),
+    );
+    let until = grant
+        .expires_at
+        .map_or_else(|| "no end".to_owned(), |at| format!("until {at}"));
+    format!("{runs}, {until}")
+}
+
+/// One grant's line in `access list`.
+fn grant_line(held: &HeldGrant, now: DateTime<Utc>) -> String {
+    let grant = &held.grant;
+    let source = grant.source.map_or("unknown", Source::as_str);
+    let mut parts = vec![
+        held.username.to_string(),
+        grant.feature_name.clone(),
+        grant.standing(now).as_str().to_owned(),
+        terms(grant),
+        format!("by {source}"),
+        format!("granted {}", grant.granted_at),
+    ];
+    if let Some(at) = grant.revoked_at {
+        parts.push(format!("revoked {at}"));
+    }
+    if let Some(note) = &grant.note {
+        parts.push(format!("({note})"));
+    }
+    parts.join("  ")
 }
 
 /// What `feedback-ask` asks for.
@@ -273,6 +398,8 @@ enum Change<'a> {
     Delete,
     /// `change-email`, to this address.
     Email(&'a Email),
+    /// `access revoke`, of this feature.
+    Revoke(Feature),
 }
 
 impl Change<'_> {
@@ -283,6 +410,7 @@ impl Change<'_> {
             Self::SignOutAll => format!("sign {who} out everywhere"),
             Self::Delete => format!("delete {who}"),
             Self::Email(email) => format!("move {who} to {email}"),
+            Self::Revoke(feature) => format!("take {feature} from {who}"),
         }
     }
 }
@@ -425,6 +553,8 @@ struct Services {
     metrics: Metrics,
     /// The card catalog, for the printing removal's preview.
     cards: Cards,
+    /// Feature grants.
+    access: Access,
     /// The server's support address, the default reply-to.
     support: Email,
     /// Opt-outs and campaign sends, with the unsubscribe secret when it is set.
@@ -470,6 +600,7 @@ impl Services {
             auth,
             users: user::services::Service::new(db.clone()),
             cards: card::services::Service::new(db.clone()),
+            access: access::services::Service::new(db.clone()),
             metrics: metrics::services::Service::new(db.clone()),
             support,
             outreach: outreach::services::Service::new(db, config.unsubscribe_secret),
@@ -535,7 +666,8 @@ impl Command {
             | Self::Unlock(_)
             | Self::SignOutAll(_)
             | Self::Delete(_)
-            | Self::RemovedPrintings => AdminMail::Silent,
+            | Self::RemovedPrintings
+            | Self::Access(_) => AdminMail::Silent,
         }
     }
 }
@@ -641,7 +773,100 @@ async fn run(command: Command) -> anyhow::Result<()> {
         Command::RemovedPrintings => preview_removed_printings(&s.cards).await?,
         Command::FeedbackAsk(ask) => feedback_ask(&s, &ask).await?,
         Command::VerifyAgain(verify) => verify_again(&s, &verify).await?,
+        Command::Access(command) => run_access(&s, command).await?,
     }
+    Ok(())
+}
+
+/// Runs one `access` command.
+///
+/// # Errors
+///
+/// Whatever stopped it: a missing account, a wrong confirmation, a database failure.
+async fn run_access(s: &Services, command: AccessCommand) -> anyhow::Result<()> {
+    match command {
+        AccessCommand::Grant(grant) => grant_access(s, grant).await,
+        AccessCommand::Revoke(revoke) => revoke_access(s, &revoke).await,
+        AccessCommand::List(list) => list_access(s, &list).await,
+    }
+}
+
+/// `access grant`: gives the account the feature, or says it already holds it.
+///
+/// # Errors
+///
+/// No such account, an `--expires` day that has passed, or a database failure.
+async fn grant_access(s: &Services, grant: GrantArgs) -> anyhow::Result<()> {
+    let user = s.fetch(&grant.account).await?;
+    let expires_at = grant
+        .expires
+        .map(|day| expires_at(day, Utc::now()))
+        .transpose()?;
+    let new = NewGrant {
+        user_id: user.id,
+        feature: grant.feature,
+        source: Source::Admin,
+        expires_at,
+        daily_runs: grant.daily,
+        note: grant.note,
+        external_ref: None,
+    };
+    let who = format!("{} ({})", user.username, user.id);
+    match admin::grant_access(&s.access, &s.metrics, &new).await? {
+        GrantOutcome::Granted(given) => {
+            report(&format!("{who} holds {}: {}", new.feature, terms(&given)));
+        }
+        GrantOutcome::AlreadyHeld(held) => report(&format!(
+            "{who} already holds {} ({}, granted {}); nothing changed, revoke it first to change it",
+            new.feature,
+            terms(&held),
+            held.granted_at
+        )),
+    }
+    Ok(())
+}
+
+/// `access revoke`: takes the feature back, or says the account holds none.
+///
+/// # Errors
+///
+/// No such account, a wrong confirmation, or a database failure.
+async fn revoke_access(s: &Services, revoke: &RevokeArgs) -> anyhow::Result<()> {
+    let user = s.fetch(&revoke.account).await?;
+    let feature = revoke.feature;
+    if !confirmed(revoke.confirm, &user, &Change::Revoke(feature))? {
+        return Ok(());
+    }
+    let who = format!("{} ({})", user.username, user.id);
+    match admin::revoke_access(&s.access, &s.metrics, &user, feature).await? {
+        Some(_) => report(&format!("{who} no longer holds {feature}")),
+        None => report(&format!("{who} holds no {feature} grant; nothing changed")),
+    }
+    Ok(())
+}
+
+/// `access list`: prints the grants the filters let through, newest first.
+///
+/// # Errors
+///
+/// No such account for `--user`, or a database failure.
+async fn list_access(s: &Services, list: &ListArgs) -> anyhow::Result<()> {
+    let user_id = match &list.user {
+        Some(account) => Some(s.fetch(account).await?.id),
+        None => None,
+    };
+    let grants = s
+        .access
+        .fetch_grants(GrantFilter {
+            feature: list.feature,
+            user_id,
+        })
+        .await?;
+    let now = Utc::now();
+    for held in &grants {
+        report(&grant_line(held, now));
+    }
+    report(&format!("{} grant(s)", grants.len()));
     Ok(())
 }
 
@@ -939,7 +1164,8 @@ mod tests {
             | Command::ChangeEmail(_)
             | Command::RemovedPrintings
             | Command::FeedbackAsk(_)
-            | Command::VerifyAgain(_)) => Err(clap::Error::raw(
+            | Command::VerifyAgain(_)
+            | Command::Access(_)) => Err(clap::Error::raw(
                 ErrorKind::InvalidSubcommand,
                 format!("not a rename: {other:?}"),
             )),
@@ -1097,7 +1323,12 @@ mod tests {
             "resend-verification",
             "delete",
             "change-email",
+            "access",
         ] {
+            assert!(help.contains(name), "{name} in:\n{help}");
+        }
+        let help = command(&["access", "--help"]).unwrap_err().to_string();
+        for name in ["grant", "revoke", "list"] {
             assert!(help.contains(name), "{name} in:\n{help}");
         }
 
@@ -1172,6 +1403,10 @@ mod tests {
             (
                 Change::Email(&new),
                 "Type zatest1 to move it to new@test.local: ",
+            ),
+            (
+                Change::Revoke(Feature::Tune),
+                "Type zatest1 to take tune from it: ",
             ),
         ] {
             let (go, output) = confirm_with(ASK, &change, "zatest1\n");
@@ -1283,6 +1518,9 @@ mod tests {
                 AdminMail::Sends,
             ),
             (&["removed-printings"], AdminMail::Silent),
+            (&["access", "grant", "zatest1", "tune"], AdminMail::Silent),
+            (&["access", "revoke", "zatest1", "tune"], AdminMail::Silent),
+            (&["access", "list"], AdminMail::Silent),
             (
                 &[
                     "feedback-ask",
@@ -1307,6 +1545,182 @@ mod tests {
         ] {
             assert_eq!(command(args).unwrap().mail(), mail, "{args:?}");
         }
+    }
+
+    fn access_command(args: &[&str]) -> AccessCommand {
+        let Command::Access(access) = command(args).unwrap() else {
+            panic!("not an access command: {args:?}");
+        };
+        access
+    }
+
+    #[test]
+    fn access_grant_reads_its_account_feature_and_terms() {
+        let AccessCommand::Grant(plain) = access_command(&["access", "grant", "zatest1", "tune"])
+        else {
+            panic!("a grant");
+        };
+        assert!(matches!(plain.account, AccountRef::Username(_)));
+        assert_eq!(plain.feature, Feature::Tune);
+        assert_eq!((plain.daily, plain.expires, plain.note), (None, None, None));
+
+        let AccessCommand::Grant(full) = access_command(&[
+            "access",
+            "grant",
+            "dummy@test.local",
+            "tune",
+            "--daily",
+            "20",
+            "--expires",
+            "2027-01-31",
+            "--note",
+            "beta tester",
+        ]) else {
+            panic!("a grant");
+        };
+        assert!(matches!(full.account, AccountRef::Email(_)));
+        assert_eq!(full.daily.map(NonZeroU32::get), Some(20));
+        assert_eq!(full.expires, NaiveDate::from_ymd_opt(2027, 1, 31));
+        assert_eq!(full.note.as_deref(), Some("beta tester"));
+    }
+
+    #[test]
+    fn access_refuses_an_unknown_feature_a_zero_daily_and_a_bad_date() {
+        let err = command(&["access", "grant", "zatest1", "cuts"]).unwrap_err();
+        assert_eq!(err.kind(), ErrorKind::ValueValidation, "{err}");
+        assert!(
+            err.to_string()
+                .contains("no feature named cuts (expected tune)"),
+            "{err}"
+        );
+        for args in [
+            &["access", "revoke", "zatest1", "Tune"][..],
+            &["access", "list", "--feature", "adds"],
+            &["access", "grant", "zatest1", "tune", "--daily", "0"],
+            &["access", "grant", "zatest1", "tune", "--daily", "unlimited"],
+            &[
+                "access",
+                "grant",
+                "zatest1",
+                "tune",
+                "--expires",
+                "tomorrow",
+            ],
+            &[
+                "access",
+                "grant",
+                "zatest1",
+                "tune",
+                "--expires",
+                "2027-02-30",
+            ],
+        ] {
+            let err = command(args).unwrap_err();
+            assert_eq!(err.kind(), ErrorKind::ValueValidation, "{args:?}: {err}");
+        }
+        for args in [
+            &["access", "grant", "zatest1"][..],
+            &["access", "revoke", "zatest1"],
+            &["access", "grant"],
+        ] {
+            let err = command(args).unwrap_err();
+            assert_eq!(
+                err.kind(),
+                ErrorKind::MissingRequiredArgument,
+                "{args:?}: {err}"
+            );
+        }
+    }
+
+    #[test]
+    fn access_revoke_confirms_and_access_list_filters() {
+        let AccessCommand::Revoke(revoke) =
+            access_command(&["access", "revoke", "zatest1", "tune", "--yes"])
+        else {
+            panic!("a revoke");
+        };
+        assert_eq!(revoke.feature, Feature::Tune);
+        assert!(revoke.confirm.yes && !revoke.confirm.dry_run);
+        let (go, output) = confirm_with(
+            ConfirmArgs {
+                yes: false,
+                dry_run: true,
+            },
+            &Change::Revoke(Feature::Tune),
+            "",
+        );
+        assert_eq!(go, Go::DryRun);
+        assert!(
+            output.starts_with("dry run: would take tune from zatest1 ("),
+            "{output}"
+        );
+
+        let AccessCommand::List(all) = access_command(&["access", "list"]) else {
+            panic!("a list");
+        };
+        assert!(all.feature.is_none() && all.user.is_none());
+        let AccessCommand::List(some) =
+            access_command(&["access", "list", "--feature", "tune", "--user", "zatest1"])
+        else {
+            panic!("a list");
+        };
+        assert_eq!(some.feature, Some(Feature::Tune));
+        assert!(matches!(some.user, Some(AccountRef::Username(_))));
+    }
+
+    #[test]
+    fn a_grant_expires_at_the_end_of_its_last_utc_day_and_a_past_day_is_refused() {
+        let now = Utc.with_ymd_and_hms(2026, 12, 29, 18, 0, 0).unwrap();
+        let day = |d| NaiveDate::from_ymd_opt(2026, 12, d).unwrap();
+        assert_eq!(
+            expires_at(day(29), now).unwrap(),
+            Utc.with_ymd_and_hms(2026, 12, 30, 0, 0, 0).unwrap(),
+            "today is good until midnight UTC"
+        );
+        let err = expires_at(day(28), now).unwrap_err().to_string();
+        assert_eq!(
+            err,
+            "--expires 2026-12-28 has already passed; nothing changed"
+        );
+    }
+
+    #[test]
+    fn a_grants_line_names_its_account_terms_and_standing() {
+        let at = Utc.with_ymd_and_hms(2026, 12, 29, 9, 30, 0).unwrap();
+        let mut held = HeldGrant {
+            username: Username::new("zatest1").unwrap(),
+            grant: Grant {
+                id: uuid::Uuid::nil(),
+                user_id: uuid::Uuid::nil(),
+                feature: Some(Feature::Tune),
+                feature_name: "tune".to_owned(),
+                source: Some(Source::Admin),
+                granted_at: at,
+                expires_at: None,
+                revoked_at: None,
+                daily_runs: None,
+                note: None,
+                external_ref: None,
+            },
+        };
+        assert_eq!(
+            grant_line(&held, at),
+            "zatest1  tune  live  the free runs a day, no end  by admin  granted 2026-12-29 09:30:00 UTC"
+        );
+        held.grant.daily_runs = NonZeroU32::new(20);
+        held.grant.expires_at = Some(Utc.with_ymd_and_hms(2027, 2, 1, 0, 0, 0).unwrap());
+        held.grant.note = Some("beta tester".to_owned());
+        assert_eq!(
+            grant_line(&held, at),
+            "zatest1  tune  live  20 runs a day, until 2027-02-01 00:00:00 UTC  by admin  granted 2026-12-29 09:30:00 UTC  (beta tester)"
+        );
+        held.grant.revoked_at = Some(at);
+        assert!(
+            grant_line(&held, at).contains("  revoked  20 runs a day")
+                && grant_line(&held, at).contains("  revoked 2026-12-29 09:30:00 UTC  (beta"),
+            "{}",
+            grant_line(&held, at)
+        );
     }
 
     #[test]

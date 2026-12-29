@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE feature_grants SET revoked_at = now()\n             WHERE user_id = $1 AND feature = $2 AND revoked_at IS NULL AND expires_at <= now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "39b8a153c58857eb827d92129744a4fa2b265b58d9811c92bac2eafb30322074"
+}

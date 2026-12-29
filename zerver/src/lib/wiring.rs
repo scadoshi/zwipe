@@ -2,7 +2,7 @@
 //!
 //! Handlers name these aliases, so no sqlx type reaches the HTTP layer.
 
-use crate::domain::{auth, card, deck, health, metrics, outreach, tune, user};
+use crate::domain::{access, auth, card, deck, health, metrics, outreach, tune, user};
 use crate::outbound::sqlx::postgres::Postgres;
 
 /// Registration, login, sessions and account changes.
@@ -21,3 +21,5 @@ pub type Metrics = metrics::services::Service<Postgres>;
 pub type Outreach = outreach::services::Service<Postgres>;
 /// Tune: a deck's cuts, within the run limits.
 pub type Tune = tune::services::Service<Postgres, Decks, Postgres>;
+/// Feature access: who holds a grant.
+pub type Access = access::services::Service<Postgres>;

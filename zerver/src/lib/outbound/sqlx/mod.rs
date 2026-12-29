@@ -1,5 +1,6 @@
 //! `SQLx` repository implementations for PostgreSQL.
 
+pub mod access;
 pub mod auth;
 pub mod card;
 pub mod deck;
