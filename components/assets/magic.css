@@ -7782,6 +7782,16 @@ h3.group-heading {
     min-width: 0;
 }
 
+/* A stack mounts drawn, wherever it lies, and only then may skip, so the
+   height it keeps is its own: how many lines its header takes depends on its
+   words. Starting at auto instead leaves it with no height in WebKit's first
+   layout. */
+@keyframes deck-stack-skip {
+    to {
+        content-visibility: auto;
+    }
+}
+
 /* A stack off the screen skips its layout and paint until it scrolls near,
    keeping the height it last had. That clips its paint to its box, so the
    box reaches --stack-paint-room past the stack on every side, room for the
@@ -7793,7 +7803,7 @@ h3.group-heading {
     display: flex;
     flex-direction: column;
     min-width: 0;
-    content-visibility: auto;
+    animation: deck-stack-skip 1ms 0.1s forwards;
     contain-intrinsic-size: auto 30rem;
     padding: var(--stack-paint-room);
     margin: calc(-1 * var(--stack-paint-room)) calc(-1 * var(--stack-paint-room)) calc(var(--space-3) - var(--stack-paint-room));
