@@ -13,8 +13,8 @@ use components::hint::ContentHintDialog;
 use components::icons::EyeIcon;
 use components::swipe_stack::{Swipe, SwipeDock, use_swipe_control};
 use components::tune::{
-    CutsDown, CutsEnd, CutsStop, CutsStopped, RUN_STEPS, ReasonBubble, ReasonCharts, ReasonGhost,
-    ReasonModal,
+    CutsDown, CutsEnd, CutsNoCuts, CutsStop, CutsStopped, RUN_STEPS, ReasonBubble, ReasonCharts,
+    ReasonGhost, ReasonModal,
 };
 use components::{
     CUTS_LABELS, DeckDrawerSheet, DeckOpener, DockButtonGhost, RootModel, ScreenLoadFailed,
@@ -333,7 +333,7 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
             CutsStopped { why, on_back: back }
         },
         View::NoCuts => rsx! {
-            CutsStop { heading: tune_cuts::NO_CUTS, action: tune_cuts::BACK, on_action: back }
+            CutsNoCuts { on_done: back }
         },
         View::End { cut } => rsx! {
             CutsEnd {

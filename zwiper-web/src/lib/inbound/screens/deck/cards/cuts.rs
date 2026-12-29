@@ -15,8 +15,8 @@ use components::swipe_stack::{
     Swipe, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::tune::{
-    CutsDown, CutsEnd, CutsStop, CutsStopped, RUN_STEPS, ReasonBubble, ReasonCharts, ReasonGhost,
-    ReasonModal,
+    CutsDown, CutsEnd, CutsNoCuts, CutsStop, CutsStopped, RUN_STEPS, ReasonBubble, ReasonCharts,
+    ReasonGhost, ReasonModal,
 };
 use components::{
     CUTS_LABELS, CardGhost, DeckDrawerSheet, DeckOpener, DockEye, RootModel, ScreenLoadFailed,
@@ -418,7 +418,7 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
                                 CutsStopped { why, on_back: back_to_deck }
                             },
                             View::NoCuts => rsx! {
-                                CutsStop { heading: tune_cuts::NO_CUTS, action: tune_cuts::BACK, on_action: back_to_deck }
+                                CutsNoCuts { on_done: back_to_deck }
                             },
                             View::End { cut } => rsx! {
                                 CutsEnd {

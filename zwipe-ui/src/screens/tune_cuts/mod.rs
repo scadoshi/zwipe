@@ -125,7 +125,7 @@ pub const BETA: &str = "Beta";
 pub const OFF: &str = "Tune is off";
 
 /// The line when a run finished and found no card to cut.
-pub const NO_CUTS: &str = "Nothing worth cutting";
+pub const NO_CUTS: &str = "Nothing to cut here";
 
 /// The button that leaves the screen from a line with nothing else to do.
 pub const BACK: &str = "Back";
@@ -471,7 +471,8 @@ pub enum View {
     Down,
     /// No run was made: [`Stopped::line`], [`Stopped::note`] under it and [`BACK`].
     Stopped(Stopped),
-    /// The run finished with nothing to cut: [`NO_CUTS`].
+    /// The run finished with nothing to cut: [`NO_CUTS`] and [`DONE`], which leaves the screen.
+    /// Asking again would be answered the same, so there is no Retry.
     NoCuts,
     /// Every cut is decided: [`cut_count`] of this many, the cards cut ([`State::cut_rows`],
     /// as many), [`State::open_slots`] and [`DONE`]. Undo still works. A cut whose card left

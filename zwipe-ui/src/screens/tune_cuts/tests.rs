@@ -755,6 +755,28 @@ fn a_finished_run_with_no_cuts_says_so() {
 }
 
 #[test]
+fn a_run_read_to_its_end_with_no_cuts_says_so_and_is_read_no_more() {
+    let built = deck_of(&["Ant"]);
+    let (mut state, ticket) = opened(&built);
+    let effects = state.update(Action::Asked {
+        ticket,
+        reply: Box::new(HttpTuneCuts::Running {
+            run_id: Uuid::from_u128(9),
+            runs_left: 2,
+        }),
+    });
+    let after = state.update(Action::Read {
+        ticket: run_ticket(&effects),
+        run: Box::new(reading(TuneRunState::Done, TuneStage::Picking, Vec::new())),
+    });
+    assert_eq!(after, Vec::new(), "a finished run is read no more");
+    assert_eq!(state.view(), View::NoCuts);
+    assert!(!state.running());
+    assert_eq!(NO_CUTS, "Nothing to cut here");
+    assert!(!NO_CUTS.contains(','), "no header carries a comma");
+}
+
+#[test]
 fn a_cut_whose_card_left_the_deck_is_not_shown() {
     let built = deck_of(&["Ant", "Bat"]);
     let (mut state, ticket) = opened(&built);

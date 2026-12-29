@@ -58,6 +58,15 @@ pub fn CutsDown(on_done: EventHandler<()>) -> Element {
     }
 }
 
+/// The stop for a run that finished with nothing to cut: that line alone and a Done that calls
+/// `on_done`. No Retry, which would be answered the same, and no word about runs.
+#[component]
+pub fn CutsNoCuts(on_done: EventHandler<()>) -> Element {
+    rsx! {
+        CutsStop { heading: tune_cuts::NO_CUTS, action: tune_cuts::DONE, on_action: on_done }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -79,6 +88,17 @@ mod tests {
         );
         assert!(html.contains(">Done</button>"), "{html}");
         assert!(!html.contains("Retry"), "{html}");
+    }
+
+    #[test]
+    fn a_run_with_nothing_to_cut_ends_on_done_with_no_retry_and_no_word_about_runs() {
+        let html = html(|| rsx! { CutsNoCuts { on_done: move |()| {} } });
+        assert!(html.contains("<h2>Nothing to cut here</h2>"), "{html}");
+        assert!(html.contains(">Done</button>"), "{html}");
+        assert!(!html.contains("cuts-stop-line"), "{html}");
+        for word in ["Retry", "Back", "run", "down"] {
+            assert!(!html.contains(word), "{word}: {html}");
+        }
     }
 
     #[test]
