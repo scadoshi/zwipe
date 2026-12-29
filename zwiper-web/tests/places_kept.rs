@@ -220,3 +220,14 @@ fn a_shared_deck_opened_from_another_starts_over() {
             .contains("Remount { id: token.clone(), SharedDeckPage { owner, slug, token, view } }")
     );
 }
+
+#[test]
+fn a_shared_deck_keeps_the_card_a_visitor_opened_in_a_stack() {
+    let source = include_str!("../src/lib/inbound/screens/shared_deck.rs");
+    for slot in ["reveal", "details_open"] {
+        assert!(
+            source.contains(&format!(r#"use_kept("shared-deck {slot}""#)),
+            "{slot}"
+        );
+    }
+}

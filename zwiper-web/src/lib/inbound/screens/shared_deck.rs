@@ -333,8 +333,8 @@ fn SharedDeckView(
         laid_out.into(),
     );
     // The stacks' reveal and whether the open card's drawer shows.
-    let reveal = use_signal(Reveal::default);
-    let details_open = use_signal(|| false);
+    let reveal = use_kept("shared-deck reveal", Reveal::default);
+    let details_open = use_kept("shared-deck details_open", || false);
     let stack_details = use_stack_details(reveal, details_open);
     let details = use_context_provider(|| stack_details);
     // An unpriced card's chip opens its details.
