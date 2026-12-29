@@ -11,7 +11,7 @@ pub(crate) mod sections;
 
 use components::{
     ActivityPassesGhost, ActivityRatesGhost, ActivityTotalsGhost, ActivityYearGhost, MyCounts,
-    ScreenLoadFailed, use_kept_scroll,
+    ScreenLoadFailed, use_kept, use_kept_scroll,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -168,7 +168,7 @@ pub fn Activity() -> Element {
     use_context_provider(|| OtagDescribe(describe_tag));
     use_context_provider(|| OtagExamplesOpen(open_examples));
 
-    let expanded_card: Signal<Option<Uuid>> = use_signal(|| None);
+    let expanded_card: Signal<Option<Uuid>> = use_kept("expanded card", || None);
     let preview_card: Signal<Option<(ScryfallData, usize)>> = use_signal(|| None);
     let preview_dismissing = use_signal(|| false);
     let mut printing_card: Signal<Option<Card>> = use_signal(|| None);

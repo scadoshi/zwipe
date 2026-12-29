@@ -15,7 +15,7 @@
 use components::hint::HintButton;
 use components::{
     CardRowGhost, PlainSection, PlainSectionGhost, ProfileColors, RoleTable, ScreenLoadFailed,
-    StapleColorChips, StapleDecksChip, StapleTypeChips, SummaryRows, TagTable, Toasts,
+    StapleColorChips, StapleDecksChip, StapleTypeChips, SummaryRows, TagTable, Toasts, use_kept,
     use_kept_scroll, use_toast,
 };
 use dioxus::prelude::*;
@@ -479,7 +479,7 @@ pub fn Playstyle() -> Element {
     use_context_provider(|| OtagDescribe(describe_tag));
     use_context_provider(|| OtagExamplesOpen(open_examples));
 
-    let expanded_card: Signal<Option<Uuid>> = use_signal(|| None);
+    let expanded_card: Signal<Option<Uuid>> = use_kept("expanded card", || None);
     let preview_card: Signal<Option<(ScryfallData, usize)>> = use_signal(|| None);
     let preview_dismissing = use_signal(|| false);
     let mut printing_card: Signal<Option<Card>> = use_signal(|| None);
