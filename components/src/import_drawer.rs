@@ -8,14 +8,13 @@
 //! effects with its own client, and opens its own hint.
 
 use dioxus::prelude::*;
-use orangui::{FieldLabel, TextInput};
+use orangui::{FieldLabel, TextInput, use_typed_text};
 use zwipe_ui::screens::deck_import::{
     self, Action, BACK, BOARD, Board, FAILED, FROM, IMPORTED, MODE, MODES, SET_ON_DECK, Source,
     State, TEXT_LABEL, TITLE, URL_LABEL, count_line, mode_label,
 };
 
 use crate::icons::CHECK;
-use crate::typed_text::use_typed_text;
 use crate::{
     AlertDialog, Button, ButtonVariant, DialogAction, DockAction, DrawerSheet, PickRow,
     use_overlay_back,
@@ -205,7 +204,7 @@ fn DecklistBox(mut text: Signal<String>) -> Element {
             autocapitalize: "none",
             autocorrect: "off",
             spellcheck: "false",
-            "data-typed-box": "{typed.mark}",
+            "data-typed": "{typed.mark}",
             oninput: move |event| typed.typed(&event.value(), |kept| text.set(kept)),
         }
     }

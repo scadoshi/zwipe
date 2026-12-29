@@ -11,6 +11,7 @@ mod skeleton;
 mod slot_field;
 
 use dioxus::prelude::*;
+use orangui::use_typed_text;
 use zwipe_core::domain::card::oracle_tag;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::{self, DeckOtherTag, Format, PowerLevel};
@@ -27,7 +28,6 @@ pub use self::pickers::{DeckFormPickers, DiscardAsking};
 pub use self::skeleton::DeckFormSkeleton;
 use self::slot_field::SlotField;
 use crate::hint::HintButton;
-use crate::typed_text::use_typed_text;
 use crate::{ClearWrap, ClearX, Pressable, TagChoice, TagSelector};
 
 /// One option button: a squircle in the neutral fill, the accent fill while `on`. `label` is what a
@@ -231,7 +231,7 @@ pub fn DeckFields(
                             r#type: "text",
                             inputmode: "decimal",
                             "value": "{price.opening}",
-                            "data-typed-box": "{price.mark}",
+                            "data-typed": "{price.mark}",
                             autocapitalize: "none",
                             autocorrect: "off",
                             spellcheck: "false",

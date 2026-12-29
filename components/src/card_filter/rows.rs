@@ -5,6 +5,7 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use dioxus::prelude::*;
+use orangui::use_typed_text;
 use zwipe_ui::deck::type_symbol::TypeSymbol;
 use zwipe_ui::filter::chips as filter_chips;
 use zwipe_ui::filter::draft::FilterDraft;
@@ -21,7 +22,6 @@ use crate::icons::DockIcon;
 use crate::sleep::sleep_ms;
 use crate::step_glyph::{StepGlyph, StepSign};
 use crate::type_icon::TypeIcon;
-use crate::typed_text::use_typed_text;
 use crate::{
     Chip, ClearWrap, ClearX, EntryPhase, MatchButton, MatchPane, PipChipFace, use_entries,
 };
@@ -556,7 +556,7 @@ fn WordsBox(mut draft: Signal<FilterDraft>, field: TextField, epoch: Signal<u32>
                 spellcheck: "false",
                 "data-enter-applies": "true",
                 "data-filter-name": takes_name_focus(field).then_some("true"),
-                "data-typed-box": "{typed.mark}",
+                "data-typed": "{typed.mark}",
                 oninput: move |e| {
                     typed.typed(&e.value(), |text| field.set(&mut draft.write().draft, &text));
                 },
@@ -657,7 +657,7 @@ fn NumberPair(
                 class: "input input-compact input-narrow",
                 "aria-label": min.placeholder(),
                 "value": "{min_typed.opening}",
-                "data-typed-box": "{min_typed.mark}",
+                "data-typed": "{min_typed.mark}",
                 r#type: "text",
                 inputmode: "decimal",
                 autocapitalize: "none",
@@ -679,7 +679,7 @@ fn NumberPair(
                 class: "input input-compact input-narrow",
                 "aria-label": max.placeholder(),
                 "value": "{max_typed.opening}",
-                "data-typed-box": "{max_typed.mark}",
+                "data-typed": "{max_typed.mark}",
                 r#type: "text",
                 inputmode: "decimal",
                 autocapitalize: "none",
@@ -848,7 +848,7 @@ fn Picker(
                 class: "input input-compact match-field",
                 "aria-label": field.placeholder(),
                 "value": "{typed.opening}",
-                "data-typed-box": "{typed.mark}",
+                "data-typed": "{typed.mark}",
                 r#type: "text",
                 autocapitalize: "none",
                 autocorrect: "off",

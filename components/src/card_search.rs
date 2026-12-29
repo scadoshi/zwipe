@@ -17,6 +17,7 @@ use std::future::Future;
 use std::time::Duration;
 
 use dioxus::prelude::*;
+use orangui::use_typed_text;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::http::contracts::card::HttpCardLookup;
@@ -27,7 +28,6 @@ use zwipe_ui::shortcuts;
 
 use crate::deck_cursor::HAND_BACK_JS;
 use crate::keys::use_fallback_page_keys;
-use crate::typed_text::use_typed_text;
 use crate::{ClearWrap, MatchButton, MatchNote, ResultChipsGhost, results_place};
 
 /// The search icon: a lens and its handle as one path, Lucide's `search` (ISC,
@@ -250,7 +250,7 @@ pub fn CardSearchBar(
                 maxlength: "{model::MAX_QUERY_CHARS}",
                 "aria-label": model::NAME,
                 "value": "{typed.opening}",
-                "data-typed-box": "{typed.mark}",
+                "data-typed": "{typed.mark}",
                 autocapitalize: "none",
                 autocorrect: "off",
                 autocomplete: "off",
