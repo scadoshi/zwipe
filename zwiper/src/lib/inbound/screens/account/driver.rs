@@ -14,6 +14,7 @@ use zwipe_core::http::messages;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::account::{
     Action, Destination, Dialog, Effect, Field, Password, Sheet, State, TICK, Typed,
+    USERNAME_FAILED,
 };
 use zwipe_ui::write_repeat::FormAnswer;
 
@@ -186,9 +187,10 @@ impl Driver {
         let deleted = self
             .runners
             .main
-            .run_at(
+            .try_run_saying_at(
                 component::DELETE_ACCOUNT_DIALOG,
                 "delete_account",
+                ClientError::password_message,
                 |c, s| async move {
                     c.delete_user(
                         HttpDeleteUser {
@@ -200,7 +202,7 @@ impl Driver {
                 },
             )
             .await
-            .is_some();
+            .is_ok();
         self.dispatch(if deleted {
             Action::Deleted { ticket }
         } else {
@@ -405,17 +407,19 @@ impl Driver {
         let authed = self.runners.username;
         spawn(async move {
             let reply = authed
-                .run("change_username", |c, s| async move {
-                    c.change_username(request, &s).await
-                })
+                .try_run_saying(
+                    "change_username",
+                    |e| e.password_message_or(USERNAME_FAILED),
+                    |c, s| async move { c.change_username(request, &s).await },
+                )
                 .await;
             self.dispatch(match reply {
-                Some(updated_user) => {
+                Ok(updated_user) => {
                     let username = updated_user.username;
                     self.store_user(|current| current.user.username = username.clone());
                     Action::UsernameChanged { ticket, username }
                 }
-                None => Action::Failed { ticket },
+                Err(_) => Action::Failed { ticket },
             });
         });
     }
@@ -426,19 +430,21 @@ impl Driver {
         let authed = self.runners.email;
         spawn(async move {
             let reply = authed
-                .run("change_email", |c, s| async move {
-                    c.change_email(request, &s).await
-                })
+                .try_run_saying(
+                    "change_email",
+                    ClientError::password_message,
+                    |c, s| async move { c.change_email(request, &s).await },
+                )
                 .await;
             self.dispatch(match reply {
-                Some(updated_user) => {
+                Ok(updated_user) => {
                     self.store_user(|current| current.user = updated_user.clone());
                     Action::EmailChanged {
                         ticket,
                         user: Box::new(updated_user),
                     }
                 }
-                None => Action::Failed { ticket },
+                Err(_) => Action::Failed { ticket },
             });
         });
     }
@@ -481,7 +487,7 @@ impl Driver {
                 Err(e) => Action::PasswordFailed {
                     ticket,
                     answer: password_answer(&e),
-                    message: e.to_user_message(),
+                    message: e.password_message(),
                 },
             });
         });

@@ -3,7 +3,7 @@
 
 use components::{ActionButton, AlertDialog, DialogAction, TextInput, use_hold_countdown};
 use dioxus::prelude::*;
-use zwipe_client::ZwipeClient;
+use zwipe_client::{ClientError, ZwipeClient};
 use zwipe_core::domain::auth::models::secret::Secret;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::http::contracts::auth::HttpDeleteUser;
@@ -45,17 +45,21 @@ pub(super) fn DeleteAccountDialog(open: Signal<bool>) -> Element {
             let password = password();
             async move {
                 let deleted = authed
-                    .run("delete_account", |c, s| async move {
-                        c.delete_user(
-                            HttpDeleteUser {
-                                password: Secret::new(password),
-                            },
-                            &s,
-                        )
-                        .await
-                    })
+                    .try_run_saying(
+                        "delete_account",
+                        ClientError::password_message,
+                        |c, s| async move {
+                            c.delete_user(
+                                HttpDeleteUser {
+                                    password: Secret::new(password),
+                                },
+                                &s,
+                            )
+                            .await
+                        },
+                    )
                     .await
-                    .is_some();
+                    .is_ok();
                 if deleted {
                     logout::logout(session, client);
                 }

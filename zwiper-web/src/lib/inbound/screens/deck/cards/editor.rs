@@ -34,7 +34,7 @@ use zwipe_ui::deck_signals::{Crossing, budget_crossing, land_count, land_crossin
 use zwipe_ui::filter::draft;
 use zwipe_ui::screens;
 use zwipe_ui::stores::filters::FilterScope;
-use zwipe_ui::stores::undo::{UndoAction, create_board_field};
+use zwipe_ui::stores::undo::{UNDO_FAILED, UndoAction, create_board_field};
 use zwipe_ui::timing::QUANTITY_FLUSH;
 
 use super::quick_add::QUICK_ADD_ID;
@@ -617,12 +617,6 @@ pub(crate) fn use_deck_editor(
                 .write()
                 .retain(|e| e.deck_card.scryfall_data_id != card_id);
             crossings(&before);
-            if record {
-                toast.info(
-                    "Card removed".to_string(),
-                    ToastOptions::default().duration(TOAST_QUICK),
-                );
-            }
         } else {
             if let Ok(quantity) = Quantity::new(target)
                 && let Some(entry) = entries
@@ -1023,12 +1017,17 @@ pub(crate) fn use_deck_editor(
                     .write()
                     .retain(|e| e.deck_card.scryfall_data_id != card_id);
                 spawn_write(async move {
-                    let deleted = authed
-                        .run("undo", |c, s| async move {
-                            c.delete_undone_deck_card(deck_id, card_id, &s).await
-                        })
-                        .await;
-                    if deleted.is_some() {
+                    let deleted =
+                        authed
+                            .try_run_saying(
+                                "undo",
+                                |e| e.user_message_or(UNDO_FAILED),
+                                |c, s| async move {
+                                    c.delete_undone_deck_card(deck_id, card_id, &s).await
+                                },
+                            )
+                            .await;
+                    if deleted.is_ok() {
                         toast.info(message, quick);
                     } else {
                         if let Some(row) = row.filter(|_| mounted.get()) {
@@ -1050,16 +1049,20 @@ pub(crate) fn use_deck_editor(
                 // moved boards or left the deck it went to is left alone.
                 spawn_write(async move {
                     let took_back = authed
-                        .run("undo", |c, s| async move {
-                            send_to::take_back(&c, &s, target, card_id, board, copies).await
-                        })
+                        .try_run_saying(
+                            "undo",
+                            |e| e.user_message_or(UNDO_FAILED),
+                            |c, s| async move {
+                                send_to::take_back(&c, &s, target, card_id, board, copies).await
+                            },
+                        )
                         .await;
                     match took_back {
-                        Some(true) => toast.info(message, quick),
-                        Some(false) => {
+                        Ok(true) => toast.info(message, quick),
+                        Ok(false) => {
                             toast.info(zwipe_ui::send_to::left_alone(&deck_name), quick);
                         }
-                        None => put_back(),
+                        Err(_) => put_back(),
                     }
                 });
             }
@@ -1100,9 +1103,11 @@ pub(crate) fn use_deck_editor(
                         return;
                     }
                     let reply = authed
-                        .try_run("undo", |c, s| async move {
-                            c.create_deck_card(deck_id, &request, &s).await
-                        })
+                        .try_run_saying(
+                            "undo",
+                            |e| e.user_message_or(UNDO_FAILED),
+                            |c, s| async move { c.create_deck_card(deck_id, &request, &s).await },
+                        )
                         .await;
                     if let Ok(mut saved) = reply {
                         // The create carries no flag: a flagged row stays flagged and is
@@ -1131,9 +1136,13 @@ pub(crate) fn use_deck_editor(
                         if reflag {
                             let request = HttpPatchDeckCard::with_flagged(true);
                             let flag = authed
-                                .try_run("undo", |c, s| async move {
-                                    c.update_deck_card(deck_id, card_id, &request, &s).await
-                                })
+                                .try_run_saying(
+                                    "undo",
+                                    |e| e.user_message_or(UNDO_FAILED),
+                                    |c, s| async move {
+                                        c.update_deck_card(deck_id, card_id, &request, &s).await
+                                    },
+                                )
                                 .await;
                             if flag.is_err() {
                                 set_flag(false);
@@ -1226,11 +1235,15 @@ pub(crate) fn use_deck_editor(
                 let request = deck_cards::copy_patch(new_id, old_id, old_finish);
                 spawn_write(async move {
                     let saved = authed
-                        .run("undo", |c, s| async move {
-                            c.update_deck_card(deck_id, new_id, &request, &s).await
-                        })
+                        .try_run_saying(
+                            "undo",
+                            |e| e.user_message_or(UNDO_FAILED),
+                            |c, s| async move {
+                                c.update_deck_card(deck_id, new_id, &request, &s).await
+                            },
+                        )
                         .await;
-                    if saved.is_some() {
+                    if saved.is_ok() {
                         toast.info(message, quick);
                     } else {
                         // The printing the server still holds comes back on the row.
@@ -1259,11 +1272,11 @@ pub(crate) fn use_deck_editor(
                 let request = slot.update_request(Some(old_id));
                 spawn_write(async move {
                     let saved = authed
-                        .run("undo", |c, s| async move {
+                        .try_run_saying("undo", |e| e.user_message_or(UNDO_FAILED), |c, s| async move {
                             c.update_deck_profile(deck_id, &request, &s).await
                         })
                         .await;
-                    if saved.is_some() {
+                    if saved.is_ok() {
                         toast.info(message, quick);
                     } else {
                         if mounted.get() {

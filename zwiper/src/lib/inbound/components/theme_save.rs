@@ -14,7 +14,7 @@ use dioxus::prelude::*;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::http::contracts::user::HttpUpdateSettings;
 use zwipe_ui::pending_settings::PendingSettings;
-use zwipe_ui::screens::config::{Action, SaveTicket, Theme};
+use zwipe_ui::screens::config::{Action, SAVE_FAILED, SaveTicket, Theme};
 use zwipe_ui::settings::SettingChange;
 
 use crate::inbound::components::auth::authed::Authed;
@@ -65,9 +65,11 @@ pub fn save(
     let request = HttpUpdateSettings::from(change);
     spawn(async move {
         let reply = authed
-            .try_run("update_preferences", |c, s| async move {
-                c.update_settings(request, &s).await
-            })
+            .try_run_saying(
+                "update_preferences",
+                |e| e.user_message_or(SAVE_FAILED),
+                |c, s| async move { c.update_settings(request, &s).await },
+            )
             .await;
         let left = pending_settings_store::load().and_then(|p| p.answered(&sent));
         pending_settings_store::store(left.as_ref());

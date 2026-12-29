@@ -166,7 +166,56 @@ impl ClientError {
             message
         }
     }
+
+    /// [`to_user_message`](Self::to_user_message) for Log in, where a refused pair reads "Wrong
+    /// username or password".
+    #[must_use]
+    pub fn login_message(&self) -> String {
+        if self.is_wrong_credentials() {
+            WRONG_LOGIN.to_owned()
+        } else {
+            self.to_user_message()
+        }
+    }
+
+    /// [`to_user_message`](Self::to_user_message) for a signed-in change that asks for the
+    /// password, where a refused one reads "Wrong password".
+    #[must_use]
+    pub fn password_message(&self) -> String {
+        if self.is_wrong_credentials() {
+            WRONG_PASSWORD.to_owned()
+        } else {
+            self.to_user_message()
+        }
+    }
+
+    /// [`password_message`](Self::password_message), or `specific` where that would only say
+    /// something went wrong.
+    #[must_use]
+    pub fn password_message_or(&self, specific: &str) -> String {
+        if self.is_wrong_credentials() {
+            WRONG_PASSWORD.to_owned()
+        } else {
+            self.user_message_or(specific)
+        }
+    }
+
+    /// Whether the server refused the password, or the name and password together.
+    #[must_use]
+    pub fn is_wrong_credentials(&self) -> bool {
+        matches!(
+            self,
+            ClientError::Unauthorized(m) | ClientError::UnprocessableEntity(m)
+                if m == messages::INVALID_CREDENTIALS
+        )
+    }
 }
+
+/// What Log in says to a name and password that don't match an account.
+const WRONG_LOGIN: &str = "Wrong username or password";
+
+/// What a drawer or dialog that checks the account's password says to a wrong one.
+const WRONG_PASSWORD: &str = "Wrong password";
 
 /// What a failure says when nothing more specific can be said.
 const SOMETHING_WENT_WRONG: &str = "Something went wrong, please try again";
@@ -323,6 +372,28 @@ mod tests {
             "Deck not found",
             "a message the server sent still shows"
         );
+    }
+
+    #[test]
+    fn a_wrong_password_reads_for_the_screen_that_asked() {
+        let refused = [
+            ClientError::Unauthorized(messages::INVALID_CREDENTIALS.to_owned()),
+            ClientError::UnprocessableEntity(messages::INVALID_CREDENTIALS.to_owned()),
+        ];
+        for error in refused {
+            assert_eq!(error.login_message(), "Wrong username or password");
+            assert_eq!(error.password_message(), "Wrong password");
+        }
+        let expired = ClientError::Unauthorized("session expired".to_owned());
+        assert_eq!(expired.login_message(), expired.to_user_message());
+        assert_eq!(expired.password_message(), expired.to_user_message());
+
+        let named = "Couldn't change your username";
+        let wrong = ClientError::Unauthorized(messages::INVALID_CREDENTIALS.to_owned());
+        assert_eq!(wrong.password_message_or(named), "Wrong password");
+        let failed = ClientError::InternalServerError(String::new());
+        assert_eq!(failed.password_message_or(named), named);
+        assert_eq!(expired.password_message_or(named), "Session expired");
     }
 
     #[test]

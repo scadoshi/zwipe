@@ -117,7 +117,7 @@ pub(super) fn ChangePasswordSheet(mut open: Signal<bool>) -> Element {
             let note = repeat.write().settle(sent, answer);
             if let Err(e) = &changed {
                 let text = note.map_or_else(
-                    || e.to_user_message(),
+                    || e.password_message(),
                     |_| write_repeat::PASSWORD_UNCONFIRMED.to_owned(),
                 );
                 toast.error(
@@ -214,7 +214,7 @@ pub(super) fn ChangePasswordSheet(mut open: Signal<bool>) -> Element {
             actions: vec![
                 DialogAction::Dismiss("Cancel".into()),
                 DialogAction::Confirm {
-                    label: "Confirm".into(),
+                    label: "Change password".into(),
                     danger: false,
                     on_confirm: send,
                 },

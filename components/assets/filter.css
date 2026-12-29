@@ -450,8 +450,8 @@ button.chip-xs:not(.selected, :disabled):active {
 
 /* Every labeled row stacks, top to bottom: its label line, its picks, then
    its field or chips, each line the regular gap under the last. The picks'
-   box keeps that gap inside it (`.picks-ease`), so a row with nothing
-   picked adds nothing. A short control (a number box, a stepper, a min and
+   box keeps that gap inside it (`.picks-ease`), as the number boxes' red
+   line does (`.entry-ease`), so a row with nothing picked adds nothing. A short control (a number box, a stepper, a min and
    max, a row of three chips) keeps its own width at the line's start. */
 .filter-group {
   display: flex;
@@ -465,8 +465,16 @@ button.chip-xs:not(.selected, :disabled):active {
   margin: 0;
 }
 
-.card-filter-accordion .filter-group > * + :not(.picks-ease) {
+.card-filter-accordion .filter-group > * + :not(.picks-ease, .entry-ease) {
   margin-top: var(--space-2);
+}
+
+/* The red line under a number box that holds no number. It keeps its gap
+   inside the box that eases its height, so nothing under it jumps. */
+.filter-group > .entry-ease .message-error {
+  padding-top: var(--space-2);
+  text-align: left;
+  letter-spacing: normal;
 }
 
 .filter-group > :is(.stepper, .flex-row, .input-number-single, .chip-row, .card-filter-choice) {

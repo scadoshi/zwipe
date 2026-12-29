@@ -25,6 +25,7 @@ use zwipe_core::http::contracts::suggestions::{
 use crate::commander::deal::{self, Door, LIST_PAGE};
 use crate::commander::more_ghosts::{MoreGhosts, MoreItem};
 use crate::generation::{Generation, Ticket};
+use crate::screens::commander_maybeboard;
 use crate::toast::{Toast, ToastKind};
 
 /// The list's header.
@@ -318,6 +319,17 @@ impl State {
     #[must_use]
     pub fn entries(&self) -> &[HttpCommanderSuggestion] {
         &self.entries
+    }
+
+    /// The error after a save of `oracle_id`'s commander to the maybeboard fails.
+    #[must_use]
+    pub fn add_failed(&self, oracle_id: Uuid) -> String {
+        let name = self
+            .entries
+            .iter()
+            .find(|s| s.card.scryfall_data.oracle_id == Some(oracle_id))
+            .map_or("that commander", |s| s.card.scryfall_data.name.as_str());
+        commander_maybeboard::add_failed(name)
     }
 
     /// Show more's ghost rows.

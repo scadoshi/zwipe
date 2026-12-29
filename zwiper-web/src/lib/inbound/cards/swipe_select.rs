@@ -68,6 +68,7 @@ use zwipe_ui::screens::swipe_select::{
     LOAD_FAILED, NOT_SAVED, SUGGESTED_HEADER, empty_pile_line, filter_lit, save_failed,
 };
 use zwipe_ui::stack::{CardStack, Direction, NO_CARDS_LEFT, StackAction};
+use zwipe_ui::stores::undo::UNDO_FAILED;
 use zwipe_ui::telemetry::vocabulary::component;
 use zwipe_ui::timing::{LOAD_MORE_AT, PAGE_SIZE};
 
@@ -1014,9 +1015,13 @@ fn SwipeSelectBody(
                         return;
                     }
                     let removed = authed
-                        .try_run("undo_commander_maybeboard", |c, s| async move {
-                            c.remove_commander_maybeboard_card(oracle_id, &s).await
-                        })
+                        .try_run_saying(
+                            "undo_commander_maybeboard",
+                            |e| e.user_message_or(UNDO_FAILED),
+                            |c, s| async move {
+                                c.remove_commander_maybeboard_card(oracle_id, &s).await
+                            },
+                        )
                         .await
                         .is_ok();
                     if removed && let Some(stores) = stores {

@@ -202,7 +202,7 @@ Routes: web `/account`; app `Router::Account` (`/user`). Purpose: change usernam
 | account.password.rules | `?` beside New password | Opens the password rules | both | - |
 | account.password.confirm | Confirm password field | Must match | both | - |
 | account.password.save | Save (check button) | Opens "Change password?" warning it logs out every other device | both | - |
-| account.password.confirm-dialog | Confirm (Change password?) | Changes the password and signs out other devices; toasts "Password changed" | both | writes, auth |
+| account.password.confirm-dialog | Change password (Change password?) | Changes the password and signs out other devices; toasts "Password changed" | both | writes, auth |
 | account.password.cancel-dialog | Cancel (Change password?) | Closes the dialog | both | - |
 | account.password.reset-link | Email me a reset link | Emails a reset link to the account's address and closes the sheet ("Reset link sent to <email>") | both | external |
 | account.sheet.close | Sheet close (x, outside, Esc) | Closes a change sheet without saving | both | - |

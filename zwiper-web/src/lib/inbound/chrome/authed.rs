@@ -130,6 +130,27 @@ impl Authed {
         self.execute(op, Report::Toast, f).await
     }
 
+    /// [`try_run`](Self::try_run) whose error toast says what `say` makes of the failure, for a
+    /// caller that knows what failed ([`ClientError::user_message_or`]) or that asked for the
+    /// password ([`ClientError::password_message`]).
+    ///
+    /// # Errors
+    ///
+    /// The refresh's or the call's [`ClientError`], already logged and toasted.
+    pub async fn try_run_saying<T, Fut>(
+        &self,
+        op: &'static str,
+        say: impl FnOnce(&ClientError) -> String,
+        f: impl FnOnce(ZwipeClient, Session) -> Fut,
+    ) -> Result<T, ClientError>
+    where
+        Fut: Future<Output = Result<T, ClientError>>,
+    {
+        self.execute(op, Report::Quiet, f)
+            .await
+            .inspect_err(|e| self.toast_text(&say(e)))
+    }
+
     /// [`try_run`](Self::try_run) for a call whose failure `on_field` picks out raises no toast,
     /// since the caller shows it on its field: a deck name save's taken name
     /// ([`ClientError::is_deck_name_taken`]), Import's link ([`ClientError::is_archidekt_link`]).
@@ -383,9 +404,13 @@ impl Authed {
 
     /// Toasts `e`, or `failed` where `e` would only say something went wrong.
     pub fn toast_failed(&self, e: &ClientError, failed: Option<&str>) {
-        let message = failed.map_or_else(|| e.to_user_message(), |f| e.user_message_or(f));
+        self.toast_text(&failed.map_or_else(|| e.to_user_message(), |f| e.user_message_or(f)));
+    }
+
+    /// Raises `message` as an error toast that carries over to the next screen.
+    fn toast_text(&self, message: &str) {
         self.toast.error(
-            components::carry_title(&message),
+            components::carry_title(message),
             ToastOptions::default().duration(TOAST_NORMAL),
         );
     }

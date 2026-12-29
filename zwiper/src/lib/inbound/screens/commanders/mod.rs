@@ -237,7 +237,7 @@ impl Driver {
 
     /// Runs the list edit `call`, reported under `op`, and answers with
     /// `done`, or with [`Action::Failed`] carrying `ticket` once the runner
-    /// has raised its error toast.
+    /// has raised its error toast, naming the commander.
     fn edit<Fut>(
         self,
         op: &'static str,
@@ -248,11 +248,18 @@ impl Driver {
         Fut: Future<Output = Result<(), ClientError>> + 'static,
     {
         let authed = self.authed;
+        let failed = self.model.peek().edit_failed(ticket);
         spawn(async move {
-            let reply = authed.run(op, call).await;
+            let reply = authed
+                .try_run_saying(
+                    op,
+                    |e| failed.map_or_else(|| e.to_user_message(), |f| e.user_message_or(&f)),
+                    call,
+                )
+                .await;
             self.dispatch(match reply {
-                Some(()) => done,
-                None => Action::Failed { ticket },
+                Ok(()) => done,
+                Err(_) => Action::Failed { ticket },
             });
         });
     }

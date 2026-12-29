@@ -10,6 +10,7 @@ use dioxus::prelude::*;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::http::contracts::user::HttpUpdateSettings;
 use zwipe_ui::generation::Generation;
+use zwipe_ui::screens::config::SAVE_FAILED;
 use zwipe_ui::settings::{self, SettingChange};
 use zwipe_ui::shortcuts;
 
@@ -47,9 +48,11 @@ pub(crate) fn use_toggle_dark_mode() -> Callback<()> {
         });
         spawn(async move {
             let reply = authed
-                .try_run("update_preferences", |c, s| async move {
-                    c.update_settings(request, &s).await
-                })
+                .try_run_saying(
+                    "update_preferences",
+                    |e| e.user_message_or(SAVE_FAILED),
+                    |c, s| async move { c.update_settings(request, &s).await },
+                )
                 .await
                 .ok();
             let synced = reply.is_some();
@@ -91,10 +94,12 @@ pub(crate) fn ThemesSheet(open: Signal<bool>) -> Element {
             dark_mode: picked.is_dark,
         });
         spawn(async move {
-            if let Some(settings) = authed
-                .run("update_preferences", |c, s| async move {
-                    c.update_settings(request, &s).await
-                })
+            if let Ok(settings) = authed
+                .try_run_saying(
+                    "update_preferences",
+                    |e| e.user_message_or(SAVE_FAILED),
+                    |c, s| async move { c.update_settings(request, &s).await },
+                )
                 .await
             {
                 let saved = components::theme_from_settings(&settings);

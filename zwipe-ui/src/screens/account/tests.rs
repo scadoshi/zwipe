@@ -860,7 +860,7 @@ fn the_copy_matches_the_app() {
         (
             "Change password?",
             "This logs you out on all other devices.",
-            "Confirm"
+            "Change password"
         )
     );
     assert_eq!((LOG_OUT, LOG_OUT_TITLE), ("Log out", "Log out?"));

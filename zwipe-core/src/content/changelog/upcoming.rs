@@ -76,7 +76,7 @@ pub const UPCOMING: &[Release] = &[
         version: Version::new(1, 38, 9),
         date: None,
         entries: &[
-            "Guides, hints, dialogs, notices and empty screens say less, and lines that only repeated their title are gone",
+            "Guides, hints, dialogs, notices and empty screens say less, a change that fails says what failed, and a price in the filter that isn't a number is marked at its box",
             "A deck's page drops its Profile section, which repeated what's under the deck's name",
             "The deck's menu says Share, Buy, Clone, Import, Export and Delete, without repeating deck or cards",
             "The ? after a long title stays beside its last word instead of dropping to a line of its own",

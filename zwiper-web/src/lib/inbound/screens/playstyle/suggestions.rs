@@ -282,13 +282,18 @@ impl Driver {
                 });
             }
             Effect::AddMaybeboard(oracle_id) => {
+                let failed = self.model.peek().add_failed(oracle_id);
                 spawn_write(async move {
                     if authed
-                        .run("add_commander_maybeboard", |c, s| async move {
-                            c.add_commander_maybeboard_card(oracle_id, &s).await
-                        })
+                        .try_run_saying(
+                            "add_commander_maybeboard",
+                            |e| e.user_message_or(&failed),
+                            |c, s| async move {
+                                c.add_commander_maybeboard_card(oracle_id, &s).await
+                            },
+                        )
                         .await
-                        .is_some()
+                        .is_ok()
                     {
                         if let Some(stores) = self.stores {
                             stores.maybeboard_written();

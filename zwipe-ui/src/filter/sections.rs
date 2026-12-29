@@ -5,6 +5,7 @@ use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCur
 
 use super::fields::{
     Exactness, Match, MatchGroup, RangeGroup, Side, SideGroup, Stat, TextField, Toggle,
+    parse_number,
 };
 use super::picker::PickerField;
 
@@ -436,6 +437,22 @@ impl NumberField {
             Self::ManaMin | Self::PriceMin => "Min",
             Self::ManaMax | Self::PriceMax => "Max",
         }
+    }
+
+    /// The line under the box while its text is not a number.
+    #[must_use]
+    pub fn hint(self) -> &'static str {
+        match self {
+            Self::ManaValue | Self::ManaMin | Self::ManaMax => "Enter a number like 3",
+            Self::PriceMin | Self::PriceMax => "Enter a price like 2.50",
+        }
+    }
+
+    /// What is wrong with `text` typed in the box: [`hint`](Self::hint) when it is not a number,
+    /// `None` when it is one or the box is empty.
+    #[must_use]
+    pub fn error(self, text: &str) -> Option<&'static str> {
+        parse_number(text).is_err().then(|| self.hint())
     }
 
     /// The value the builder holds, as the box shows it.

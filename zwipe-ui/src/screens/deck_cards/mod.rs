@@ -1745,7 +1745,6 @@ impl State {
             self.entries.retain(|e| e.card.scryfall_data.id != card_id);
             effects.push(Effect::Refilter);
             effects.extend(self.crossings(before_lands, before_price));
-            effects.push(Effect::Toast(Toast::quick(ToastKind::Info, CARD_REMOVED)));
         } else {
             if let Some(entry) = self.entry_mut(card_id)
                 && let Ok(quantity) = Quantity::new(target)

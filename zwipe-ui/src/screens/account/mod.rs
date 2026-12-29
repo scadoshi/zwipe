@@ -217,12 +217,15 @@ impl Dialog {
     #[must_use]
     pub fn confirm(self) -> &'static str {
         match self {
-            Self::ConfirmPassword => "Confirm",
+            Self::ConfirmPassword => "Change password",
             Self::DeleteAccount => "Delete",
             Self::CancelChange => "Cancel change",
         }
     }
 }
+
+/// The error after a new username fails to save.
+pub const USERNAME_FAILED: &str = "Couldn't change your username";
 
 /// The pending email row's contents.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

@@ -45,6 +45,7 @@ use zwipe_ui::screens::deck_cards::{
 use zwipe_ui::screens::deck_view::{self, MoreItem};
 use zwipe_ui::screens::printing_sheet::PrintingsMode;
 use zwipe_ui::send_to::{self, SendUndo};
+use zwipe_ui::stores::undo::UNDO_FAILED;
 use zwipe_ui::write_repeat::{self, WriteKey, Written};
 
 use super::components::card_row::{
@@ -381,7 +382,10 @@ impl Driver {
                             Written::Failed => None,
                         }
                     } else {
-                        authed.try_run(op.name(), call).await.ok()
+                        authed
+                            .try_run_saying(op.name(), |e| failure(op, e), call)
+                            .await
+                            .ok()
                     };
                     self.dispatch(match created {
                         Some(deck_card) => Action::Created {
@@ -401,9 +405,13 @@ impl Driver {
             } => {
                 spawn(async move {
                     let patched = authed
-                        .try_run(op.name(), |c, s| async move {
-                            c.update_deck_card(deck_id, card_id, &request, &s).await
-                        })
+                        .try_run_saying(
+                            op.name(),
+                            |e| failure(op, e),
+                            |c, s| async move {
+                                c.update_deck_card(deck_id, card_id, &request, &s).await
+                            },
+                        )
                         .await;
                     self.dispatch(match patched {
                         Ok(deck_card) => Action::Patched {
@@ -425,9 +433,13 @@ impl Driver {
                     // serve in Add again. A removal's lost earlier try reads as removed.
                     let deleted = if op == Op::Undo {
                         authed
-                            .try_run(op.name(), |c, s| async move {
-                                c.delete_undone_deck_card(deck_id, card_id, &s).await
-                            })
+                            .try_run_saying(
+                                op.name(),
+                                |e| failure(op, e),
+                                |c, s| async move {
+                                    c.delete_undone_deck_card(deck_id, card_id, &s).await
+                                },
+                            )
                             .await
                             .is_ok()
                     } else {
@@ -456,7 +468,7 @@ impl Driver {
             } => {
                 spawn(async move {
                     let patched = authed
-                        .try_run(op.name(), |c, s| async move {
+                        .try_run_saying(op.name(), |e| failure(op, e), |c, s| async move {
                             c.update_deck_profile(deck_id, &request, &s).await
                         })
                         .await;
@@ -496,27 +508,31 @@ impl Driver {
         let authed = self.authed;
         spawn(async move {
             let took_back = authed
-                .try_run(Op::Undo.name(), |c, s| async move {
-                    let deck = c.fetch_deck(deck_id, &s).await?;
-                    let row = deck
-                        .entries
-                        .iter()
-                        .find(|e| e.deck_card.scryfall_data_id == card_id)
-                        .map(|e| &e.deck_card);
-                    match send_to::send_undo(row, board, copies) {
-                        None => Ok(false),
-                        Some(SendUndo::Remove) => c
-                            .delete_undone_deck_card(deck_id, card_id, &s)
-                            .await
-                            .map(|()| true),
-                        Some(SendUndo::Lower(quantity)) => {
-                            let request = HttpPatchDeckCard::new(Some(*quantity), None);
-                            c.update_deck_card(deck_id, card_id, &request, &s)
+                .try_run_saying(
+                    Op::Undo.name(),
+                    |e| failure(Op::Undo, e),
+                    |c, s| async move {
+                        let deck = c.fetch_deck(deck_id, &s).await?;
+                        let row = deck
+                            .entries
+                            .iter()
+                            .find(|e| e.deck_card.scryfall_data_id == card_id)
+                            .map(|e| &e.deck_card);
+                        match send_to::send_undo(row, board, copies) {
+                            None => Ok(false),
+                            Some(SendUndo::Remove) => c
+                                .delete_undone_deck_card(deck_id, card_id, &s)
                                 .await
-                                .map(|_| true)
+                                .map(|()| true),
+                            Some(SendUndo::Lower(quantity)) => {
+                                let request = HttpPatchDeckCard::new(Some(*quantity), None);
+                                c.update_deck_card(deck_id, card_id, &request, &s)
+                                    .await
+                                    .map(|_| true)
+                            }
                         }
-                    }
-                })
+                    },
+                )
                 .await;
             self.dispatch(match took_back {
                 Ok(true) => Action::Deleted { ticket },
@@ -624,6 +640,16 @@ fn route(destination: Destination) -> Option<Router> {
         Destination::AddCards(deck_id) => Some(Router::AddDeckCard { deck_id }),
         Destination::RemoveCards(deck_id) => Some(Router::RemoveDeckCard { deck_id }),
         Destination::DeckList => Some(Router::DeckList {}),
+    }
+}
+
+/// What the error toast says when `op` fails with `e`: an undo says so where the error itself would
+/// only say something went wrong.
+fn failure(op: Op, e: &ClientError) -> String {
+    if op == Op::Undo {
+        e.user_message_or(UNDO_FAILED)
+    } else {
+        e.to_user_message()
     }
 }
 

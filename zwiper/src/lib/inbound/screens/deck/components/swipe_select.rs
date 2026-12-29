@@ -43,6 +43,7 @@ use zwipe_ui::screens::printing_sheet::PrintingsMode;
 pub(crate) use zwipe_ui::screens::swipe_select::Mode as SwipeMode;
 use zwipe_ui::screens::swipe_select::{self as model, Action, Destination, Effect, State, Status};
 use zwipe_ui::stack;
+use zwipe_ui::stores::undo::UNDO_FAILED;
 use zwipe_ui::toast::{Toast, ToastKind};
 
 use crate::inbound::components::auth::ensure_session::EnsureFresh;
@@ -323,7 +324,7 @@ impl Driver {
         self.session.ensure_fresh(self.client).await
     }
 
-    /// Answers a maybeboard request: [`Action::Landed`], or on a failure a
+    /// Answers the undo of a maybeboard save: [`Action::Landed`], or on a failure a
     /// warning, a report under `op`, the error toast and [`Action::Failed`].
     fn settle(
         self,
@@ -338,7 +339,7 @@ impl Driver {
                 tracing::warn!("{warning}: {e}");
                 self.report(op, &e);
                 self.toast.error(
-                    components::carry_title(&e.to_user_message()),
+                    components::carry_title(&e.user_message_or(UNDO_FAILED)),
                     ToastOptions::default(),
                 );
                 self.dispatch(Action::Failed { ticket });

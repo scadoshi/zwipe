@@ -329,7 +329,7 @@ Routes: none; the side drawer from a dock's funnel, `f` or `/`, on Add, Remove a
 | card.filter.picker | Typeahead and Browse on picker rows (types, artist, set, card roles, Oracle tags) | Search a list and pick values; picked chips have a × to take them off, and an Includes or Excludes label line has a × that clears its picks | both | - |
 | card.filter.oracle-info | Oracle tags info button | Explains Oracle tags | both | - |
 | card.filter.dictionary | Oracle tags Browse | Opens the Oracle tags dictionary (`card.oracle-tags`) | both | - |
-| card.filter.number | Mana value, power, toughness, price boxes and steppers | Set an exact value or a range | both | - |
+| card.filter.number | Mana value, power, toughness, price boxes and steppers | Set an exact value or a range. A mana value or price that isn't a number turns its box red over a line that says what to type, until it is fixed | both | - |
 | card.filter.config | Config tri-toggles: Is playable, Is digital, Is oversized, Is promo, Has content warning | Each cycles through on, off and either | both | - |
 | card.filter.reset | Reset (eraser) | Stages the screen's default filter for Apply; quiet on a set's page; Add's keeps Synergy | both | - |
 | card.filter.apply | Apply (check) | Applies the draft to the screen. Add's Search refuses an empty filter | both | - |

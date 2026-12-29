@@ -265,9 +265,16 @@ impl FilterDraft {
     ///
     /// # Errors
     ///
-    /// Returns the error toast for text that is not a number.
-    pub fn set_number(&mut self, field: NumberField, text: &str, other: &str) -> Result<(), Toast> {
-        let invalid = |message: &str| Toast::quick(ToastKind::Error, message);
+    /// Returns the line to show under the box for text that is not a number.
+    pub fn set_number(
+        &mut self,
+        field: NumberField,
+        text: &str,
+        other: &str,
+    ) -> Result<(), NumberError> {
+        let invalid = || NumberError {
+            text: field.hint().to_owned(),
+        };
         match field {
             NumberField::ManaValue => match parse_number(text) {
                 Ok(None) => {
@@ -276,7 +283,7 @@ impl FilterDraft {
                 Ok(Some(n)) => {
                     self.draft.set_cmc_equals(n);
                 }
-                Err(_) => return Err(invalid("Invalid mana value")),
+                Err(_) => return Err(invalid()),
             },
             NumberField::ManaMin | NumberField::ManaMax => {
                 let (min, max) = if field == NumberField::ManaMin {
@@ -292,12 +299,12 @@ impl FilterDraft {
                         self.draft.set_cmc_range((min, max));
                     }
                     (Ok(_), Ok(_)) => {}
-                    _ => return Err(invalid("Invalid mana value range")),
+                    _ => return Err(invalid()),
                 }
             }
             NumberField::PriceMin | NumberField::PriceMax => {
                 let Ok(value) = parse_number(text) else {
-                    return Err(invalid("Invalid price"));
+                    return Err(invalid());
                 };
                 match (field == NumberField::PriceMin, value) {
                     (true, None) => self.draft.unset_price_min(),
@@ -310,6 +317,21 @@ impl FilterDraft {
         Ok(())
     }
 }
+
+/// A number box's text that is not a number, from [`FilterDraft::set_number`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NumberError {
+    /// The line to show under the box.
+    pub text: String,
+}
+
+impl std::fmt::Display for NumberError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.text)
+    }
+}
+
+impl std::error::Error for NumberError {}
 
 /// What [`ResetRule::Plain`] leaves of `filter`: a blank filter with its price currency.
 #[must_use]
@@ -579,12 +601,28 @@ mod tests {
             draft
                 .set_number(NumberField::PriceMin, "abc", "")
                 .map_err(|t| t.text),
-            Err("Invalid price".to_owned())
+            Err("Enter a price like 2.50".to_owned())
         );
         assert!(draft.set_number(NumberField::ManaMin, "2", "").is_ok());
         assert_eq!(draft.draft.cmc_range(), None, "a range needs both ends");
         assert!(draft.set_number(NumberField::ManaMax, "5", "2").is_ok());
         assert_eq!(draft.draft.cmc_range(), Some((2.0, 5.0)));
+    }
+
+    #[test]
+    fn a_number_box_names_what_to_type_until_its_text_is_a_number() {
+        for (field, line) in [
+            (NumberField::ManaValue, "Enter a number like 3"),
+            (NumberField::ManaMin, "Enter a number like 3"),
+            (NumberField::ManaMax, "Enter a number like 3"),
+            (NumberField::PriceMin, "Enter a price like 2.50"),
+            (NumberField::PriceMax, "Enter a price like 2.50"),
+        ] {
+            assert_eq!(field.error("1.2.3"), Some(line), "{field:?}");
+            for fine in ["", " ", "1.2", "3"] {
+                assert_eq!(field.error(fine), None, "{field:?} {fine:?}");
+            }
+        }
     }
 
     #[test]

@@ -775,3 +775,46 @@ fn one_accented_letter_is_too_short_to_search() {
     assert_eq!(state.update(Action::Type("é".to_owned())), []);
     assert_eq!(state.quick_add(), None);
 }
+
+#[test]
+fn a_landed_add_or_remove_raises_no_toast() {
+    let cards = library();
+    let atraxa = oracle(&cards[0]);
+    let mut state = loaded(cards);
+    let ticket = edit_ticket(&mut state, Action::Remove(atraxa));
+    let effects = state.update(Action::Removed { ticket });
+    assert!(effects.is_empty(), "the row going says it: {effects:?}");
+
+    let krenko = commander("Krenko, Mob Boss", &[]);
+    searched(&mut state, "kre", vec![krenko.clone()]);
+    let ticket = edit_ticket(&mut state, Action::Add(oracle(&krenko)));
+    let effects = state.update(Action::Added { ticket });
+    assert!(
+        !effects.iter().any(|e| matches!(e, Effect::Toast(_))),
+        "the new row says it: {effects:?}"
+    );
+    assert_eq!(shown(&state)[0], "Krenko, Mob Boss");
+}
+
+#[test]
+fn a_failed_add_or_remove_names_its_commander() {
+    let cards = library();
+    let atraxa = oracle(&cards[0]);
+    let name = cards[0].scryfall_data.name.clone();
+    let mut state = loaded(cards);
+    let ticket = edit_ticket(&mut state, Action::Remove(atraxa));
+    assert_eq!(
+        state.edit_failed(ticket),
+        Some(format!("Couldn't remove {name}"))
+    );
+    let _ = state.update(Action::Failed { ticket });
+    assert_eq!(state.edit_failed(ticket), None, "it has its reply");
+
+    let krenko = commander("Krenko, Mob Boss", &[]);
+    searched(&mut state, "kre", vec![krenko.clone()]);
+    let ticket = edit_ticket(&mut state, Action::Add(oracle(&krenko)));
+    assert_eq!(
+        state.edit_failed(ticket).as_deref(),
+        Some("Couldn't add Krenko, Mob Boss")
+    );
+}

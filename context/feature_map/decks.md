@@ -129,7 +129,7 @@ Routes: web `/decks/:deck_id` with `?view=profile` or `?view=cards` (`/decks/:de
 | deck.card.flip | Flip or Meld button | Turns the card to its other face, or shows its meld | both | - |
 | deck.card.star | Star / Unstar button | Stars the card as an MVP (main board only); a fourth toasts "This deck already has 3 MVPs" | both | writes |
 | deck.card.flag | Flag / Unflag button | Flags the card; the flag also shows on its row and tile | both | writes |
-| deck.card.fewer | `−` on the stepper (One fewer) | One copy fewer; at one copy it removes the card ("Card removed") | both | writes |
+| deck.card.fewer | `−` on the stepper (One fewer) | One copy fewer; at one copy it removes the card, with no notice | both | writes |
 | deck.card.more | `+` on the stepper (One more) | One copy more; off at 99 copies | both | writes |
 | deck.card.move | Mainboard, Maybeboard, Sideboard buttons | Move the card to the other board; each row offers the two boards it isn't on | both | writes |
 | deck.card.role | A card role chip in the details | Opens that role's Oracle tags under it | both | - |
@@ -167,7 +167,7 @@ Routes: web `/decks/:deck_id` with `?view=profile` or `?view=cards` (`/decks/:de
 | deck.buy.store | TCGplayer, Card Kingdom (store dialog) | Opens the deck's or group's cards at that store | both | external |
 | deck.buy.close | Close (store dialog) | Closes it | both | - |
 | deck.clone.name | New deck name field (Clone dialog) | Prefilled "name (clone)", judged as Create's name; a taken name says so under it | both | - |
-| deck.clone.save | Save ("Cloning…" while out) | Copies the deck under the new name, toasts "Cloned as "name"" and opens the copy; off until the name passes | both | writes |
+| deck.clone.save | Clone ("Cloning…" while out) | Copies the deck under the new name, toasts "Cloned as "name"" and opens the copy; off until the name passes | both | writes |
 | deck.clone.cancel | Cancel | Closes the Clone dialog | both | - |
 | deck.clear-skips.confirm | Clear skips (Clear skips? dialog) | Brings back every card this deck's Add screen skipped or removed ("Skips cleared"); can't be undone | both | writes, destructive |
 | deck.clear-skips.cancel | Cancel | Closes the dialog | both | - |
@@ -257,7 +257,7 @@ Routes: web `/commanders` (`/maybeboard` redirects here); app `Router::Commander
 | commanders.maybeboard.more | More options button on the Maybeboard head | Opens a menu with Clear maybeboard, off while the list is empty | both | - |
 | commanders.maybeboard.clear | Clear maybeboard (Clear maybeboard? dialog) | Off for a short countdown, then empties the maybeboard ("Maybeboard cleared"); Cancel closes | both | writes, destructive |
 | commanders.maybeboard.quick-add | Quick add field | Searches commanders by name after a pause; the results drop down as chips | both | - |
-| commanders.maybeboard.quick-add.result | A Quick add result chip | Saves that commander to the maybeboard ("Added name") | both | writes |
+| commanders.maybeboard.quick-add.result | A Quick add result chip | Puts that commander on the maybeboard, with no notice; a failure says "Couldn't add name" | both | writes |
 | commanders.maybeboard.quick-add.key | `↑` `↓`, `Enter`, `Esc` in Quick add | Move through the results, save the lit one, close the results keeping the text | web | writes |
 | commanders.maybeboard.quick-add.clear | × in Quick add | Clears the search | both | - |
 | commanders.maybeboard.art | Show: Art chip | Shows or hides the Maybeboard rows' art | both | - |
@@ -265,7 +265,7 @@ Routes: web `/commanders` (`/maybeboard` redirects here); app `Router::Commander
 | commanders.maybeboard.sort.direction | Ascending and Descending chips | Picks the order | both | - |
 | commanders.maybeboard.row | A saved commander's row | Opens its details and actions in place (Printings, Image, Send to, Flip, role and tag chips), or shuts them | both | - |
 | commanders.maybeboard.row.create | Create deck (open row) | Opens Create deck with this commander, or toasts "Verify your email to create more than one deck" | both | - |
-| commanders.maybeboard.row.remove | Remove (open row) | Takes it off the maybeboard ("Removed") | both | writes |
+| commanders.maybeboard.row.remove | Remove (open row) | Takes it off the maybeboard, with no notice; a failure says "Couldn't remove name" | both | writes |
 | commanders.maybeboard.more-rows | Show more under the list | Shows ten more saved commanders | both | - |
 | commanders.suggested.hint | `?` on the Suggested head | Opens the suggestion list's hint | both | - |
 | commanders.suggested.more | More options button on the Suggested head | Opens a menu with Clear skips | both | - |

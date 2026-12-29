@@ -93,6 +93,18 @@ pub fn added(name: &str) -> String {
     format!("Added {name}")
 }
 
+/// The error after a save of `name` fails.
+#[must_use]
+pub fn add_failed(name: &str) -> String {
+    format!("Couldn't add {name}")
+}
+
+/// The error after a remove of `name` fails.
+#[must_use]
+pub fn remove_failed(name: &str) -> String {
+    format!("Couldn't remove {name}")
+}
+
 /// Where an action sends the user. The client maps each to its own route.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Destination {
@@ -528,7 +540,6 @@ impl State {
         let (_, edit) = self.edits.remove(at);
         match (edit, landed) {
             (Edit::Add { oracle_id, card }, Landed::Added) => {
-                let toast = Toast::quick(ToastKind::Info, added(&card.scryfall_data.name));
                 if !self
                     .entries
                     .iter()
@@ -536,16 +547,18 @@ impl State {
                 {
                     self.entries.insert(0, *card);
                 }
-                vec![self.fetch(), Effect::Toast(toast)]
+                vec![self.fetch()]
             }
             (Edit::Remove(oracle_id), Landed::Removed) => {
                 self.entries
                     .retain(|c| c.scryfall_data.oracle_id != Some(oracle_id));
-                self.after_edit(REMOVED)
+                self.refetch_stale().into_iter().collect()
             }
             (Edit::Clear, Landed::Cleared) => {
                 self.entries.clear();
-                self.after_edit(CLEARED)
+                let mut effects: Vec<Effect> = self.refetch_stale().into_iter().collect();
+                effects.push(Effect::Toast(Toast::quick(ToastKind::Info, CLEARED)));
+                effects
             }
             (edit, _) => {
                 self.edits.insert(at, (ticket, edit));
@@ -554,11 +567,20 @@ impl State {
         }
     }
 
-    /// The load sent again if one is out, then the `text` toast.
-    fn after_edit(&mut self, text: &str) -> Vec<Effect> {
-        let mut effects: Vec<Effect> = self.refetch_stale().into_iter().collect();
-        effects.push(Effect::Toast(Toast::quick(ToastKind::Info, text)));
-        effects
+    /// The words for the edit holding `ticket` failing, naming its commander. `None` for a clear,
+    /// which has none to name, and once the edit has its reply.
+    #[must_use]
+    pub fn edit_failed(&self, ticket: Ticket) -> Option<String> {
+        let (_, edit) = self.edits.iter().find(|(t, _)| *t == ticket)?;
+        match edit {
+            Edit::Add { card, .. } => Some(add_failed(&card.scryfall_data.name)),
+            Edit::Remove(oracle_id) => self
+                .entries
+                .iter()
+                .find(|c| c.scryfall_data.oracle_id == Some(*oracle_id))
+                .map(|c| remove_failed(&c.scryfall_data.name)),
+            Edit::Clear => None,
+        }
     }
 
     /// Where the saved list stands.

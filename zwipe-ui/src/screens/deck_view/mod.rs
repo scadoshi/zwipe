@@ -44,7 +44,7 @@ pub const CANCEL: &str = "Cancel";
 pub const CLONE_NAME_LABEL: &str = "New deck name";
 
 /// The Clone dialog's button that clones.
-pub const CLONE_SAVE: &str = "Save";
+pub const CLONE_SAVE: &str = "Clone";
 
 /// The Clone dialog's button while the clone is on its way.
 pub const CLONE_BUSY: &str = "Cloning…";

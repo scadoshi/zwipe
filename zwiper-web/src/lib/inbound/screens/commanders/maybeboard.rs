@@ -292,7 +292,6 @@ pub(super) fn MaybeboardPanel(
     filter: Signal<CardQueryBuilder>,
     expanded_card: Signal<Option<Uuid>>,
 ) -> Element {
-    let toast = use_toast();
     // A save or remove lands even after the screen goes; its list update waits on this.
     let mounted = use_mounted();
     let authed = use_authed();
@@ -362,19 +361,21 @@ pub(super) fn MaybeboardPanel(
         let Some(card) = quick.write().take(oracle_id) else {
             return;
         };
-        // A phone's keyboard drops with the focus, so the Added toast below it shows.
+        // A phone's keyboard drops with the focus, so the row that lands shows.
         document::eval(&format!(
             "document.getElementById('{QUICK_ADD_ID}')?.blur();"
         ));
         spawn_write(async move {
+            let failed = maybeboard_model::add_failed(&card.scryfall_data.name);
             if authed
-                .run("add_commander_maybeboard", |c, s| async move {
-                    c.add_commander_maybeboard_card(oracle_id, &s).await
-                })
+                .try_run_saying(
+                    "add_commander_maybeboard",
+                    |e| e.user_message_or(&failed),
+                    |c, s| async move { c.add_commander_maybeboard_card(oracle_id, &s).await },
+                )
                 .await
-                .is_some()
+                .is_ok()
             {
-                let name = card.scryfall_data.name.clone();
                 if mounted.get() {
                     let already_saved = entries
                         .peek()
@@ -385,10 +386,6 @@ pub(super) fn MaybeboardPanel(
                     }
                     list.refetch();
                 }
-                toast.info(
-                    format!("Added {name}"),
-                    ToastOptions::default().duration(TOAST_QUICK),
-                );
             } else if mounted.get() {
                 quick.write().put_back(oracle_id);
             }
@@ -396,21 +393,24 @@ pub(super) fn MaybeboardPanel(
     });
 
     let on_remove = use_callback(move |oracle_id: Uuid| {
+        let name = entries
+            .peek()
+            .iter()
+            .find(|c| c.scryfall_data.oracle_id == Some(oracle_id))
+            .map_or_default(|c| c.scryfall_data.name.clone());
         spawn_write(async move {
+            let failed = maybeboard_model::remove_failed(&name);
             if authed
-                .run("remove_commander_maybeboard", |c, s| async move {
-                    c.remove_commander_maybeboard_card(oracle_id, &s).await
-                })
+                .try_run_saying(
+                    "remove_commander_maybeboard",
+                    |e| e.user_message_or(&failed),
+                    |c, s| async move { c.remove_commander_maybeboard_card(oracle_id, &s).await },
+                )
                 .await
-                .is_some()
+                .is_ok()
+                && mounted.get()
             {
-                if mounted.get() {
-                    list.remove(oracle_id);
-                }
-                toast.info(
-                    "Removed".to_string(),
-                    ToastOptions::default().duration(TOAST_QUICK),
-                );
+                list.remove(oracle_id);
             }
         });
     });

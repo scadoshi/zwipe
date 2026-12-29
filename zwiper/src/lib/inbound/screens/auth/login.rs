@@ -73,7 +73,7 @@ impl Driver {
                             tracing::warn!("login failed: {e}");
                             Action::Failed {
                                 ticket,
-                                message: e.to_user_message(),
+                                message: e.login_message(),
                             }
                         }
                     };

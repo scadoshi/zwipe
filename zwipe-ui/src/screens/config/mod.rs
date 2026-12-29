@@ -21,6 +21,9 @@ pub const TITLE: &str = "Settings";
 /// The line over the lists when the account's settings fail to load; Retry fetches them again.
 pub const LOAD_FAILED: &str = "Couldn't load your settings";
 
+/// The error after a setting, the theme included, fails to save.
+pub const SAVE_FAILED: &str = "Couldn't save that setting";
+
 /// The header of the list with the theme and game colors.
 pub const APPEARANCE: &str = "Appearance";
 

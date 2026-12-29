@@ -79,9 +79,11 @@ impl Toggler {
         let request = HttpUpdateSettings::from(sent);
         spawn(async move {
             let reply = authed
-                .try_run("update_preferences", |c, s| async move {
-                    c.update_settings(request, &s).await
-                })
+                .try_run_saying(
+                    "update_preferences",
+                    |e| e.user_message_or(config::SAVE_FAILED),
+                    |c, s| async move { c.update_settings(request, &s).await },
+                )
                 .await
                 .ok();
             if reshapes_piles {
@@ -207,10 +209,13 @@ pub fn Config() -> Element {
             while let Some(slugs) = next {
                 let request = HttpUpdateSettings::from(SettingChange::Exceptions(slugs));
                 let reply = authed
-                    .run("update_preferences", |c, s| async move {
-                        c.update_settings(request, &s).await
-                    })
+                    .try_run_saying(
+                        "update_preferences",
+                        |e| e.user_message_or(config::SAVE_FAILED),
+                        |c, s| async move { c.update_settings(request, &s).await },
+                    )
                     .await
+                    .ok()
                     .map(|saved| saved.universes_beyond_exceptions);
                 next = ub_exceptions.write().settle(reply);
             }

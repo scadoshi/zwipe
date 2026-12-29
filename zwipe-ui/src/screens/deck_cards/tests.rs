@@ -3187,3 +3187,16 @@ fn a_land_target_that_is_off_means_no_land_toast() {
         assert_eq!(toasts(&effects).is_empty(), off);
     }
 }
+
+#[test]
+fn a_tap_below_one_raises_no_toast_and_keeps_its_undo() {
+    let (mut state, cards) = loaded();
+    let ring = id(&cards[0]);
+    let effects = state.update(Action::ChangeQuantity {
+        card_id: ring,
+        delta: -1,
+    });
+    assert!(state.row(ring).is_none(), "the row going says it");
+    assert!(toasts(&effects).is_empty(), "{effects:?}");
+    assert_eq!(undo_records(&effects).len(), 1, "Undo brings it back");
+}

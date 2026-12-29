@@ -354,9 +354,11 @@ impl Driver {
         let Self { authed, .. } = self;
         spawn_in_order(oracle_id, async move {
             let _ = authed
-                .run("undo_skip", |c, s| async move {
-                    c.unskip_deck_card(deck_id, oracle_id, &s).await
-                })
+                .try_run_saying(
+                    "undo_skip",
+                    |e| e.user_message_or(undo::UNDO_FAILED),
+                    |c, s| async move { c.unskip_deck_card(deck_id, oracle_id, &s).await },
+                )
                 .await;
         });
     }
@@ -366,9 +368,11 @@ impl Driver {
         let Self { authed, .. } = self;
         spawn(async move {
             let _ = authed
-                .run("undo_add", |c, s| async move {
-                    c.delete_undone_deck_card(deck_id, card_id, &s).await
-                })
+                .try_run_saying(
+                    "undo_add",
+                    |e| e.user_message_or(undo::UNDO_FAILED),
+                    |c, s| async move { c.delete_undone_deck_card(deck_id, card_id, &s).await },
+                )
                 .await;
         });
     }

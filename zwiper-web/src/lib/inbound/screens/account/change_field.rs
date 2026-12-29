@@ -6,10 +6,11 @@ use components::keys::{SHEET_ENTER, use_sheet_focus};
 use components::{ChangeFields, DrawerSheet, TOAST_NORMAL, change_focus, use_overlay_back};
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
+use zwipe_client::ClientError;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::http::contracts::auth::{HttpChangeEmail, HttpChangeUsername};
 use zwipe_ui::account;
-use zwipe_ui::screens::account::{Field, Sheet};
+use zwipe_ui::screens::account::{Field, Sheet, USERNAME_FAILED};
 use zwipe_ui::telemetry::vocabulary::{ProfileScreen, Screen};
 
 use crate::inbound::chrome::authed::use_authed;
@@ -86,19 +87,23 @@ pub(super) fn ChangeFieldSheet(sheet: Sheet, mut open: Signal<bool>) -> Element 
             let saved = if sheet == Sheet::Email {
                 let request = HttpChangeEmail::new(&typed, &typed_password);
                 authed
-                    .run("change_email", |c, s| async move {
-                        c.change_email(request, &s).await
-                    })
+                    .try_run_saying(
+                        "change_email",
+                        ClientError::password_message,
+                        |c, s| async move { c.change_email(request, &s).await },
+                    )
                     .await
             } else {
                 let request = HttpChangeUsername::new(&typed, &typed_password);
                 authed
-                    .run("change_username", |c, s| async move {
-                        c.change_username(request, &s).await
-                    })
+                    .try_run_saying(
+                        "change_username",
+                        |e| e.password_message_or(USERNAME_FAILED),
+                        |c, s| async move { c.change_username(request, &s).await },
+                    )
                     .await
             };
-            if let Some(user) = saved {
+            if let Ok(user) = saved {
                 let latest = session.peek().clone();
                 if let Some(mut latest) = latest {
                     latest.user = user;

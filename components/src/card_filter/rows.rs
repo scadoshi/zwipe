@@ -18,13 +18,13 @@ use zwipe_ui::filter::sections::{
 use zwipe_ui::stores::catalog::Catalog;
 use zwipe_ui::toast::Toast;
 
-use super::raise;
 use crate::icons::DockIcon;
 use crate::sleep::sleep_ms;
 use crate::step_glyph::{StepGlyph, StepSign};
 use crate::type_icon::TypeIcon;
 use crate::{
-    Chip, ClearWrap, ClearX, EntryPhase, MatchButton, MatchPane, PipChipFace, use_entries,
+    Chip, ClearWrap, ClearX, EntryEase, EntryPhase, MatchButton, MatchPane, PipChipFace,
+    use_entries,
 };
 
 /// The open book on the Oracle tags rows that opens the tag dictionary.
@@ -504,8 +504,8 @@ fn settle(mut keystrokes: Signal<u32>, pending: PendingNumber, commit: impl FnOn
 const APPLY_AFTER_DRAW_JS: &str = "requestAnimationFrame(() => requestAnimationFrame(() => { const sheet = document.activeElement && document.activeElement.closest('.bottom-sheet.show'); const action = sheet && sheet.querySelector('.sheet-enter'); if (action && !action.disabled) action.click(); }))";
 
 /// Enter in a number box: writes `typed` to the draft at once instead of when typing rests. A
-/// value that changes the draft applies it once the sheet has drawn; invalid text raises its
-/// toast and keeps the sheet open; a value already in the draft leaves Enter to the sheet.
+/// value that changes the draft applies it once the sheet has drawn; invalid text keeps the
+/// sheet open for the box to mark; a value already in the draft leaves Enter to the sheet.
 /// Returns whether the text was a number.
 fn enter_writes(
     e: &Event<KeyboardData>,
@@ -513,25 +513,40 @@ fn enter_writes(
     field: NumberField,
     typed: &str,
     other: &str,
-    on_toast: Option<EventHandler<Toast>>,
 ) -> bool {
     if e.key() != Key::Enter || !e.modifiers().is_empty() {
         return false;
     }
     let before = draft.peek().draft.clone();
-    let result = draft.write().set_number(field, typed, other);
-    match result {
-        Ok(()) => {
-            if draft.peek().draft != before {
-                e.prevent_default();
-                document::eval(APPLY_AFTER_DRAW_JS);
+    let is_number = draft.write().set_number(field, typed, other).is_ok();
+    if !is_number || draft.peek().draft != before {
+        e.prevent_default();
+    }
+    if is_number && draft.peek().draft != before {
+        document::eval(APPLY_AFTER_DRAW_JS);
+    }
+    is_number
+}
+
+/// A number box's input classes, which mark the box red while it is `bad`.
+fn number_class(bad: bool) -> &'static str {
+    if bad {
+        "input input-compact input-narrow input-error"
+    } else {
+        "input input-compact input-narrow"
+    }
+}
+
+/// The red line under a number box or a pair of them, growing in as `error` comes and shrinking
+/// out as it goes, so the section around it eases to its new height.
+#[component]
+fn NumberErrorLine(error: Option<&'static str>) -> Element {
+    let lines = use_entries(error.map(|e| (e.to_owned(), e)).into_iter().collect());
+    rsx! {
+        for line in lines {
+            EntryEase { key: "{line.key}", phase: line.phase,
+                div { class: "message-error", "{line.item}" }
             }
-            true
-        }
-        Err(t) => {
-            e.prevent_default();
-            raise(on_toast, t);
-            false
         }
     }
 }
@@ -574,20 +589,24 @@ fn WordsBox(mut draft: Signal<FilterDraft>, field: TextField, epoch: Signal<u32>
 /// A number box for the exact mana value. It takes no letters
 /// ([`number_chars`]). It writes to the draft as typing rests, quietly
 /// passing over text that isn't a number yet, and on losing focus, where
-/// invalid text raises a toast and valid text is tidied.
+/// valid text is tidied and invalid text turns the box red over a line that
+/// says what to type, until it is fixed.
 #[component]
 fn NumberBox(
     mut draft: Signal<FilterDraft>,
     field: NumberField,
     on_toast: Option<EventHandler<Toast>>,
 ) -> Element {
+    let _: Option<EventHandler<Toast>> = on_toast;
     let mut text = use_signal(|| field.text(&draft.peek().draft));
+    let mut left_bad = use_signal(|| false);
+    let error = field.error(&text.read()).filter(|_| left_bad());
     let box_text = use_typed_text(move || text.read().clone());
     let keystrokes = use_signal(|| 0u32);
     let pending: PendingNumber = use_context();
     rsx! {
         input {
-            class: "input input-compact input-narrow input-number-single",
+            class: "{number_class(error.is_some())} input-number-single",
             "aria-label": field.placeholder(),
             value: text(),
             "data-typed": "{box_text.mark}",
@@ -603,36 +622,43 @@ fn NumberBox(
                     // A draw writes the bound text and drops the caret's place, so a key that
                     // changed nothing draws nothing.
                     if *text.peek() != kept {
+                        if field.error(&kept).is_none() {
+                            left_bad.set(false);
+                        }
                         text.set(kept);
                     }
                 });
                 settle(keystrokes, pending, move || {
                     let typed = text.peek().clone();
-                    // Text that isn't a number yet waits for the blur's toast.
+                    // Text that isn't a number yet is marked on the blur.
                     draft.write().set_number(field, &typed, "").ok();
                 });
             },
             onkeydown: move |e: Event<KeyboardData>| {
                 let typed = text.peek().clone();
-                if enter_writes(&e, draft, field, &typed, "", on_toast) {
+                if enter_writes(&e, draft, field, &typed, "") {
                     text.set(field.text(&draft.peek().draft));
+                } else if e.key() == Key::Enter {
+                    left_bad.set(field.error(&typed).is_some());
                 }
             },
             onblur: move |_| {
                 let typed = text.peek().clone();
-                let result = draft.write().set_number(field, &typed, "");
-                match result {
-                    Ok(()) => text.set(field.text(&draft.peek().draft)),
-                    Err(t) => raise(on_toast, t),
+                let is_number = draft.write().set_number(field, &typed, "").is_ok();
+                left_bad.set(!is_number);
+                if is_number {
+                    text.set(field.text(&draft.peek().draft));
                 }
             },
         }
+        NumberErrorLine { error }
     }
 }
 
 /// A min box, `to` and a max box, which take no letters ([`number_chars`]).
 /// Each writes to the draft as typing rests, quietly passing over text that
-/// isn't a number yet, and on losing focus, where invalid text raises a toast.
+/// isn't a number yet, and on losing focus, where invalid text turns its box
+/// red over a line under the pair that says what to type, until it is fixed.
 #[component]
 fn NumberPair(
     mut draft: Signal<FilterDraft>,
@@ -640,12 +666,18 @@ fn NumberPair(
     max: NumberField,
     on_toast: Option<EventHandler<Toast>>,
 ) -> Element {
+    let _: Option<EventHandler<Toast>> = on_toast;
     let mut min_text = use_signal(|| min.text(&draft.peek().draft));
     let mut max_text = use_signal(|| max.text(&draft.peek().draft));
     let min_typed = use_typed_text(move || min_text.read().clone());
     let max_typed = use_typed_text(move || max_text.read().clone());
     let keystrokes = use_signal(|| 0u32);
     let pending: PendingNumber = use_context();
+    // The boxes left holding text that isn't a number.
+    let mut min_left_bad = use_signal(|| false);
+    let mut max_left_bad = use_signal(|| false);
+    let min_error = min.error(&min_text.read()).filter(|_| min_left_bad());
+    let max_error = max.error(&max_text.read()).filter(|_| max_left_bad());
     let texts = move |field: NumberField| {
         if field == min {
             (min_text.peek().clone(), max_text.peek().clone())
@@ -656,21 +688,33 @@ fn NumberPair(
     let quiet = move |field: NumberField| {
         settle(keystrokes, pending, move || {
             let (typed, other) = texts(field);
-            // Text that isn't a number yet waits for the blur's toast.
+            // Text that isn't a number yet is marked on the blur.
             draft.write().set_number(field, &typed, &other).ok();
         });
     };
+    let mut mark = move |field: NumberField| {
+        let bad = field.error(&texts(field).0).is_some();
+        if field == min {
+            min_left_bad.set(bad);
+        } else {
+            max_left_bad.set(bad);
+        }
+    };
+    // A box fixed as it is typed in loses its mark at once; one going bad waits for the blur.
+    let mut unmark = move |field: NumberField| {
+        if field.error(&texts(field).0).is_none() {
+            mark(field);
+        }
+    };
     let mut commit = move |field: NumberField| {
         let (typed, other) = texts(field);
-        let result = draft.write().set_number(field, &typed, &other);
-        if let Err(t) = result {
-            raise(on_toast, t);
-        }
+        draft.write().set_number(field, &typed, &other).ok();
+        mark(field);
     };
     rsx! {
         div { class: "flex-row gap-1 flex-center mb-1",
             input {
-                class: "input input-compact input-narrow",
+                class: number_class(min_error.is_some()),
                 "aria-label": min.placeholder(),
                 "value": "{min_typed.opening}",
                 "data-typed": "{min_typed.mark}",
@@ -682,17 +726,21 @@ fn NumberPair(
                 "data-enter-applies": "true",
                 oninput: move |e| {
                     min_typed.typed(&e.value(), |text| min_text.set(number_chars(&text)));
+                    unmark(min);
                     quiet(min);
                 },
                 onkeydown: move |e: Event<KeyboardData>| {
                     let (typed, other) = texts(min);
-                    enter_writes(&e, draft, min, &typed, &other, on_toast);
+                    enter_writes(&e, draft, min, &typed, &other);
+                    if e.key() == Key::Enter {
+                        mark(min);
+                    }
                 },
                 onblur: move |_| commit(min),
             }
             span { class: "text-muted", "to" }
             input {
-                class: "input input-compact input-narrow",
+                class: number_class(max_error.is_some()),
                 "aria-label": max.placeholder(),
                 "value": "{max_typed.opening}",
                 "data-typed": "{max_typed.mark}",
@@ -704,15 +752,20 @@ fn NumberPair(
                 "data-enter-applies": "true",
                 oninput: move |e| {
                     max_typed.typed(&e.value(), |text| max_text.set(number_chars(&text)));
+                    unmark(max);
                     quiet(max);
                 },
                 onkeydown: move |e: Event<KeyboardData>| {
                     let (typed, other) = texts(max);
-                    enter_writes(&e, draft, max, &typed, &other, on_toast);
+                    enter_writes(&e, draft, max, &typed, &other);
+                    if e.key() == Key::Enter {
+                        mark(max);
+                    }
                 },
                 onblur: move |_| commit(max),
             }
         }
+        NumberErrorLine { error: min_error.or(max_error) }
     }
 }
 
