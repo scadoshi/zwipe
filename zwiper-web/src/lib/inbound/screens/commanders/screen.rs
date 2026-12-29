@@ -6,7 +6,7 @@
 //! both lists' cards.
 
 use components::deck_cursor::use_card_list_cursor;
-use components::{HoverStackHost, TitleAction, use_hover_stack};
+use components::{HoverStackHost, TitleAction, use_hover_stack, use_kept, use_kept_scroll};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
@@ -30,6 +30,9 @@ use crate::inbound::telemetry;
 
 /// The screen's title.
 const TITLE: &str = "Commanders";
+
+/// An anchor inside the box the page scrolls in.
+const COMMANDERS_SCROLLERS: [&str; 1] = [".web-commanders"];
 
 /// What a key does on the Commanders screen, past the card keys.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -71,13 +74,15 @@ pub fn Commanders() -> Element {
     let examples = use_otag_reveals("commanders");
     let overlays = use_card_overlays();
     let hover_stack = use_hover_stack();
-    let expanded_card: Signal<Option<Uuid>> = use_signal(|| None);
+    let expanded_card: Signal<Option<Uuid>> = use_kept("expanded card", || None);
     use_row_faces();
 
     // The saved commanders, which the Maybeboard list loads and edits, and the suggestions.
     let saved: Signal<Vec<Card>> = use_signal(Vec::new);
     let board = use_board(saved);
     let suggestions = use_suggestions(filter);
+    let listed = use_memo(move || !board.is_loading() && (suggestions.settled)());
+    use_kept_scroll("commanders scroll", &COMMANDERS_SCROLLERS, listed.into());
 
     let open_swipe = use_callback(move |()| {
         let mut open = suggestions.swipe_open;

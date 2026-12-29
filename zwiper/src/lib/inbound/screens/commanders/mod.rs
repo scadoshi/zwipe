@@ -15,9 +15,13 @@
 /// The Suggested list under the Maybeboard.
 pub(crate) mod suggested;
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use components::{
     COMMANDER_LIST_CLASS, DockFilter, HeldConfirmDialog, ListMore, LoadFailed, MoreGhostRows,
-    MoreMenu, MoreMenuItem, PlainSection, TitleAction, Toasts, use_toast,
+    MoreMenu, MoreMenuItem, PlainSection, TitleAction, Toasts, use_kept, use_kept_scroll,
+    use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -267,6 +271,9 @@ impl Driver {
     }
 }
 
+/// An anchor inside the box the page scrolls in.
+const COMMANDERS_SCROLLERS: [&str; 1] = [".commanders-lists"];
+
 /// The Commanders screen: the Maybeboard, with search-to-add, its own commander Swipe overlay and
 /// per-entry Create deck and Remove, then the Suggested list.
 #[component]
@@ -311,7 +318,7 @@ pub fn Commanders() -> Element {
     use_context_provider(|| OtagDescribe(describe_tag));
     use_context_provider(|| OtagExamplesOpen(open_examples));
 
-    let expanded_card: Signal<Option<Uuid>> = use_signal(|| None);
+    let expanded_card: Signal<Option<Uuid>> = use_kept("expanded card", || None);
     let preview_card: Signal<Option<(ScryfallData, usize)>> = use_signal(|| None);
     let preview_dismissing = use_signal(|| false);
     // The title's Swipe deals Suggested's ranking.
@@ -328,10 +335,13 @@ pub fn Commanders() -> Element {
 
     // This screen's own filter, blank by default and Reset returns to blank;
     // no format filter (the list is commanders only). Apply bumps the counter.
-    let mut filter_builder = use_signal(CardQueryBuilder::new);
+    let mut filter_builder = use_kept("commanders filter", CardQueryBuilder::new);
     let mut filter_reset_counter = use_signal(|| 0u32);
     // The Suggested list's model, which a picked printing swaps into too.
     let suggested = use_signal(suggested_commanders::State::new);
+    let settled = use_signal(|| false);
+    let listed = use_memo(move || driver.model.read().status() != Status::Loading && settled());
+    use_kept_scroll("commanders scroll", &COMMANDERS_SCROLLERS, listed.into());
     let mut filters_overlay_open = use_signal(|| false);
     let mut show_clear_dialog = use_signal(|| false);
 
@@ -378,11 +388,15 @@ pub fn Commanders() -> Element {
     drop(view);
 
     // The list shows ten at a time; a new sort or an applied filter shows the first ten again.
-    let mut more_page = use_signal(MorePage::new);
+    // Back to the screen keeps the rows Show more opened.
+    let mut more_page = use_kept("maybeboard more", MorePage::new);
+    let first_view = use_hook(|| Rc::new(Cell::new(true)));
     let list_view = use_memo(move || (driver.model.read().sort(), filter_reset_counter()));
     use_effect(move || {
         let _view = list_view();
-        more_page.write().reset();
+        if !first_view.replace(false) {
+            more_page.write().reset();
+        }
     });
     let page = more_page.read().clone();
     let items = page
@@ -497,6 +511,7 @@ pub fn Commanders() -> Element {
                     // Suggested sits under the Maybeboard, under the same filter.
                     SuggestedSection {
                         model: suggested,
+                        settled,
                         filter: filter_builder,
                         filter_applied: filter_reset_counter,
                         swipe_open,

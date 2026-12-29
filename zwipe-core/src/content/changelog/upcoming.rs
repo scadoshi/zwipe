@@ -85,6 +85,7 @@ pub const UPCOMING: &[Release] = &[
             "On the web, every page's title starts at the same height, a guide's title comes first, and Settings, Account and the deck form are as wide as About",
             "On the web, a set's and Search's cards start under the title and fill the page's width, and Home's Playstyle lines up with This week",
             "On zwipe.net in a narrow window, a set's cards run three to a row across the page, with no hole between them",
+            "Back from a card or Create deck finds Commanders where you left it, with the rows Show more opened still there",
         ],
     },
     // Pages that hold still as they load.

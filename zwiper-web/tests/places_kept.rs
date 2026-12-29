@@ -105,3 +105,55 @@ fn a_guide_opened_from_another_starts_over() {
     let source = include_str!("../src/lib/inbound/screens/guides.rs");
     assert!(source.contains("Remount { id: slug.clone(), Guide { slug } }"));
 }
+
+/// Both clients' Commanders screens, each with the file that deals its Suggested list.
+const COMMANDERS: [(&str, &str, &str); 2] = [
+    (
+        "web-commanders",
+        include_str!("../src/lib/inbound/screens/commanders/screen.rs"),
+        include_str!("../src/lib/inbound/screens/playstyle/suggestions.rs"),
+    ),
+    (
+        "commanders-lists",
+        include_str!("../../zwiper/src/lib/inbound/screens/commanders/mod.rs"),
+        include_str!("../../zwiper/src/lib/inbound/screens/commanders/suggested.rs"),
+    ),
+];
+
+#[test]
+fn commanders_keeps_its_place_once_both_lists_are_in() {
+    for (anchor, screen, suggested) in COMMANDERS {
+        assert!(
+            screen.contains(&format!(
+                r#"const COMMANDERS_SCROLLERS: [&str; 1] = [".{anchor}"];"#
+            )),
+            "{anchor}"
+        );
+        assert!(
+            screen.contains(
+                r#"use_kept_scroll("commanders scroll", &COMMANDERS_SCROLLERS, listed.into());"#
+            ),
+            "{anchor}"
+        );
+        let listed = screen
+            .split_once("let listed = use_memo(")
+            .and_then(|(_, rest)| rest.split_once(';'))
+            .map_or_default(|(memo, _)| memo);
+        assert!(
+            listed.contains("oading") && listed.contains("settled"),
+            "{anchor} waits for both lists: {listed}"
+        );
+        assert!(suggested.contains(r#"use_kept("suggested more open", || false)"#));
+    }
+}
+
+#[test]
+fn commanders_keeps_the_rows_show_more_opened() {
+    for source in [
+        include_str!("../src/lib/inbound/screens/commanders/maybeboard.rs"),
+        include_str!("../../zwiper/src/lib/inbound/screens/commanders/mod.rs"),
+    ] {
+        assert!(source.contains(r#"use_kept("maybeboard more", MorePage::new);"#));
+        assert!(source.contains("if !first_view.replace(false) {"));
+    }
+}

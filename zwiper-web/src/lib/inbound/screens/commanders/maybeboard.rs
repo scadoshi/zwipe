@@ -7,11 +7,13 @@
 //! highlighted one. Swipe sits in the list's header by its title, and the
 //! more options menu beside it holds Clear maybeboard.
 
+use std::cell::Cell;
 use std::collections::HashSet;
+use std::rc::Rc;
 
 use components::{
     COMMANDER_LIST_CLASS, HeldConfirmDialog, ListMore, LoadFailed, MoreGhostRows, MoreMenu,
-    MoreMenuItem, PlainSection, TOAST_LONG, TOAST_QUICK, spawn_write, use_mounted,
+    MoreMenuItem, PlainSection, TOAST_LONG, TOAST_QUICK, spawn_write, use_kept, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -138,6 +140,11 @@ pub(super) struct Board {
 }
 
 impl Board {
+    /// Whether the list's first load is still out.
+    pub(super) fn is_loading(self) -> bool {
+        (self.list.is_loading)()
+    }
+
     /// Focuses Quick add.
     pub(super) fn focus_quick_add(mut self) {
         self.quick_focus.with_mut(|n| *n = n.wrapping_add(1));
@@ -422,11 +429,15 @@ pub(super) fn MaybeboardPanel(
         shown.sorted(applied.sort(), applied.direction()).into()
     });
     // The list shows ten at a time; a new sort or filter shows the first ten again.
-    let mut more_page = use_signal(MorePage::new);
+    // Back to the screen keeps the rows Show more opened.
+    let mut more_page = use_kept("maybeboard more", MorePage::new);
+    let first_view = use_hook(|| Rc::new(Cell::new(true)));
     let view = use_memo(move || (sort(), filter()));
     use_effect(move || {
         let _view = view();
-        more_page.write().reset();
+        if !first_view.replace(false) {
+            more_page.write().reset();
+        }
     });
     let filtered_rows = filtered;
     let filtered = filtered();

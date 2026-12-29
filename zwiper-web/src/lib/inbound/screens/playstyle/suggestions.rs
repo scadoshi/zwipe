@@ -9,7 +9,7 @@
 use components::hint::HintButton;
 use components::{
     AlertDialog, COMMANDER_LIST_CLASS, DialogAction, ListMore, MoreGhostRows, MoreMenu,
-    MoreMenuItem, Mounted, PlainSection, TOAST_LONG, spawn_write, use_mounted,
+    MoreMenuItem, Mounted, PlainSection, TOAST_LONG, spawn_write, use_kept, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, Toasts, use_toast};
@@ -19,7 +19,7 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::deck::deck_profile::DeckProfile;
 use zwipe_core::http::contracts::suggestions::HttpBuilderProfile;
-use zwipe_ui::commander::deal::Door;
+use zwipe_ui::commander::deal::{Door, LIST_PAGE_ROWS};
 use zwipe_ui::commander::more_ghosts::MoreItem;
 use zwipe_ui::generation::Generation;
 use zwipe_ui::hint::HintTopic;
@@ -51,6 +51,8 @@ pub(crate) struct Suggestions {
     filter: Signal<CardQueryBuilder>,
     /// Whether Swipe's pile over this list is open, which the screen's title opens.
     pub(crate) swipe_open: Signal<bool>,
+    /// Whether the rows the screen opens with are in, Show more's too on a return to it.
+    pub(crate) settled: Signal<bool>,
     clear_open: Signal<bool>,
     dispatch: Callback<Action>,
     create_with: Callback<Card>,
@@ -332,6 +334,7 @@ impl Driver {
 pub(crate) fn use_suggestions(filter: Signal<CardQueryBuilder>) -> Suggestions {
     let swipe_open = use_signal(|| false);
     let clear_open = use_signal(|| false);
+    let mut settled = use_signal(|| false);
     let held = use_held();
     let model = use_signal(State::new);
     let driver = Driver {
@@ -347,6 +350,24 @@ pub(crate) fn use_suggestions(filter: Signal<CardQueryBuilder>) -> Suggestions {
     use_effect(move || {
         let applied = filter();
         dispatch.call(Action::Load(Box::new(applied)));
+    });
+
+    // Back to the screen deals Show more's page again under the first when it was open, and the
+    // list has settled once that is in or has failed.
+    let mut more_open = use_kept("suggested more open", || false);
+    let mut reopening = use_signal(|| *more_open.peek());
+    use_effect(move || {
+        let state = model.read();
+        let (loading, offers) = (state.is_loading(), state.offers_more());
+        let open = state.entries().len() > LIST_PAGE_ROWS;
+        let dealing = loading || (!open && state.ghosts().drawn());
+        drop(state);
+        if !loading && reopening.replace(false) && offers {
+            dispatch.call(Action::ShowMore);
+        } else if !dealing {
+            more_open.set(open);
+            settled.set(true);
+        }
     });
 
     // The overlay's swipes dismissed and saved commanders the list must not
@@ -368,6 +389,7 @@ pub(crate) fn use_suggestions(filter: Signal<CardQueryBuilder>) -> Suggestions {
         deck_count: held.deck_count,
         filter,
         swipe_open,
+        settled,
         clear_open,
         dispatch,
         create_with,

@@ -8,13 +8,14 @@
 use components::hint::HintButton;
 use components::{
     AlertDialog, COMMANDER_LIST_CLASS, DialogAction, ListMore, LoadFailed, MoreGhostRows, MoreMenu,
-    MoreMenuItem, PlainSection, Toasts, use_toast,
+    MoreMenuItem, PlainSection, Toasts, use_kept, use_toast,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
+use zwipe_ui::commander::deal::LIST_PAGE_ROWS;
 use zwipe_ui::commander::more_ghosts::MoreItem;
 use zwipe_ui::hint::HintTopic;
 use zwipe_ui::screens::commander_maybeboard as maybeboard_model;
@@ -137,10 +138,12 @@ impl Driver {
 /// calls `on_saved`. `swipe_open` is the screen's swipe over this deal, which the
 /// screen renders at its root; closing it deals again. `deck_count` is the count the reasons count
 /// against, which it loads once for the rows and the swipe. Its Show row's Art chip shows or hides
-/// this list's art only.
+/// this list's art only. `settled` turns on once the rows the screen opens with are in, Show more's
+/// too on a return to it.
 #[component]
 pub(crate) fn SuggestedSection(
     model: Signal<State>,
+    mut settled: Signal<bool>,
     filter: Signal<CardQueryBuilder>,
     filter_applied: Signal<u32>,
     swipe_open: Signal<bool>,
@@ -167,6 +170,24 @@ pub(crate) fn SuggestedSection(
         let _applied = filter_applied();
         let applied = filter.peek().clone();
         driver.dispatch(Action::Load(Box::new(applied)));
+    });
+
+    // Back to the screen deals Show more's page again under the first when it was open, and the
+    // list has settled once that is in or has failed.
+    let mut more_open = use_kept("suggested more open", || false);
+    let mut reopening = use_signal(|| *more_open.peek());
+    use_effect(move || {
+        let state = model.read();
+        let (loading, offers) = (state.is_loading(), state.offers_more());
+        let open = state.entries().len() > LIST_PAGE_ROWS;
+        let dealing = loading || (!open && state.ghosts().drawn());
+        drop(state);
+        if !loading && reopening.replace(false) && offers {
+            driver.dispatch(Action::ShowMore);
+        } else if !dealing {
+            more_open.set(open);
+            settled.set(true);
+        }
     });
 
     // The deck count the reasons count against, once.
