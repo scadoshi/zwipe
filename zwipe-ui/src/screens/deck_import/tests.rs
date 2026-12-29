@@ -392,6 +392,32 @@ fn again_holds_only_the_failed_lines_as_typed() {
 }
 
 #[test]
+fn again_keeps_the_heading_over_a_failed_line() {
+    let again = |sent: &str| {
+        let failed = ["Durres", "Nope", "Nada"];
+        let (_, effects) = again_after(Source::Text, ImportMode::Add, sent, &failed);
+        effects
+    };
+    let refill = |text: &str| [Effect::Refill(text.to_owned())];
+
+    assert_eq!(
+        again("Mainboard\n2 Forest\nSideboard\n1 Opt\n2 Durres\n1 Nope"),
+        refill("Sideboard\n2 Durres\n1 Nope"),
+        "one heading over both, and none for the mainboard"
+    );
+    assert_eq!(
+        again("Deck\n1 Nope\n// Maybeboard\n1 Opt\nSideboard:\n2 Durres"),
+        refill("1 Nope\nSideboard:\n2 Durres"),
+        "a heading with nothing failed under it stays out"
+    );
+    assert_eq!(
+        again("Sideboard\n2 Durres\nDeck\n1 Nope\nSB: 1 Nada"),
+        refill("Sideboard\n2 Durres\nDeck\n1 Nope\nSB: 1 Nada"),
+        "the mainboard's heading comes back after another board's"
+    );
+}
+
+#[test]
 fn again_after_a_replace_comes_back_on_add_so_the_cards_in_stay() {
     let (state, _) = again_after(Source::Text, ImportMode::Replace, "1 Nope", &["Nope"]);
     assert_eq!(state.mode(), ImportMode::Add);

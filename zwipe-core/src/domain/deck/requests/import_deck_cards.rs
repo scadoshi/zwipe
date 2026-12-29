@@ -233,6 +233,17 @@ fn read_heading(line: &str) -> Option<Heading> {
     }
 }
 
+/// The board a list's line sends the cards under it to, when the line is a heading such as
+/// `Sideboard` or `// Maybeboard`, or `None` for any other line.
+#[must_use]
+pub fn heading_board(line: &str) -> Option<Board> {
+    if let Some(Heading::Board(board)) = read_heading(trim_line(line)) {
+        Some(board)
+    } else {
+        None
+    }
+}
+
 /// The card a trimmed line holds after an `SB:` in front, the mark some lists put on each
 /// sideboard card in place of a heading, or `None` without one. Letter case doesn't matter.
 #[must_use]

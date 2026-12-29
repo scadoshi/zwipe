@@ -158,6 +158,8 @@ pub fn count_line(result: &ImportDeckCardsResult) -> String {
 /// The lines of `sent` that name a card in `failed`, in their order: each kept as typed, so its
 /// count and printing come back with it. A line names a card when, past a leading count (`2` or
 /// `2x`), it starts with the card's name, ignoring case, followed by its end, a space or a `(`.
+/// The heading a kept line stood under comes back over it wherever the board changes, starting
+/// from the mainboard, so a corrected card goes where the list had it.
 fn failed_lines(sent: &str, failed: &[UnresolvedCard]) -> String {
     let names: Vec<String> = failed.iter().map(|c| c.name.to_lowercase()).collect();
     let names_a_failed = |line: &str| {
@@ -176,10 +178,21 @@ fn failed_lines(sent: &str, failed: &[UnresolvedCard]) -> String {
                 .is_some_and(|rest| rest.is_empty() || rest.starts_with([' ', '(']))
         })
     };
-    sent.lines()
-        .filter(|line| names_a_failed(line))
-        .collect::<Vec<_>>()
-        .join("\n")
+    let mut kept: Vec<&str> = Vec::new();
+    let mut kept_board = deck::Board::Deck;
+    let mut heading: Option<(&str, deck::Board)> = None;
+    for line in sent.lines() {
+        if let Some(board) = import_deck_cards::heading_board(line) {
+            heading = Some((line, board));
+        } else if names_a_failed(line) {
+            if let Some((words, board)) = heading.take_if(|(_, board)| *board != kept_board) {
+                kept.push(words);
+                kept_board = board;
+            }
+            kept.push(line);
+        }
+    }
+    kept.join("\n")
 }
 
 /// Where the cards come from.
