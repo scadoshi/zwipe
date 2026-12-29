@@ -10,6 +10,7 @@ use zwipe_core::domain::deck::{TargetKind, TargetRole};
 use crate::domain::tune::abilities::{self, CommanderAbilities};
 use crate::domain::tune::brief::{Brief, BriefCard, BriefCommander, TargetSource};
 use crate::domain::tune::flags::{self, CommanderType, Mono};
+use crate::domain::tune::groups::{self, Group};
 use crate::domain::tune::{cost_note, reminders};
 
 /// Fewest creatures of one type for the deck to count as having that type.
@@ -108,6 +109,8 @@ pub struct Facts {
     pub leaned_on: Option<BriefCommander>,
     /// What each commander is and which of its abilities a card could reuse.
     pub abilities: Vec<CommanderAbilities>,
+    /// The deck's groups of near-identical cards.
+    pub groups: Vec<Group>,
 }
 
 impl Facts {
@@ -120,6 +123,7 @@ impl Facts {
             commander_types: flags::commander_types(brief),
             leaned_on: flags::leaned_on(brief).cloned(),
             abilities: abilities::commander_abilities(brief),
+            groups: groups::groups(brief),
         }
     }
 
@@ -154,7 +158,7 @@ impl Facts {
 /// ramp note, the creature types the card shares with the deck, the deck's creature types its
 /// text names, and the deck's largest type when the card asks for one. Then the fact lines:
 /// mono-color, same-name, commander type, commander, champion and commander ability. Then the
-/// keyword reminders.
+/// keyword reminders, and last the group note of a near-identical card.
 #[must_use]
 pub fn notes_for(card: &BriefCard, brief: &Brief, facts: &Facts) -> Vec<String> {
     let types = facts.types.as_slice();
@@ -271,6 +275,7 @@ pub fn notes_for(card: &BriefCard, brief: &Brief, facts: &Facts) -> Vec<String> 
             .map(|(_, line)| line),
     );
     notes.extend(reminders::reminder_notes(card));
+    notes.extend(facts.groups.iter().find_map(|group| group.note(&card.name)));
     notes
 }
 

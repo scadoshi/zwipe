@@ -12,6 +12,7 @@ use zwipe_core::domain::deck::{TargetKind, TargetRole};
 use zwipe_core::http::contracts::tune::TuneChart;
 
 use crate::domain::tune::brief::{Brief, BriefCard, TargetSource};
+use crate::domain::tune::groups::{self, Group};
 use crate::domain::tune::models::{CheckedAnswer, CheckedCut};
 use crate::domain::tune::prompt::{
     self, MAX_CANDIDATES, MAX_CHARTS, MAX_CUTS, MAX_DEFAULT_TARGET_CUTS, MIN_REASON_CHARS,
@@ -106,6 +107,7 @@ impl From<Screened> for CheckedAnswer {
 pub struct Screen<'brief> {
     brief: &'brief Brief,
     shown: HashSet<String>,
+    groups: Vec<Group>,
 }
 
 /// The cuts in the first pass's `answer` that hold up against the deck in `brief`, in the
@@ -130,6 +132,7 @@ impl<'brief> Screen<'brief> {
         Self {
             brief,
             shown: shown_numbers(brief),
+            groups: groups::groups(brief),
         }
     }
 
@@ -143,6 +146,9 @@ impl<'brief> Screen<'brief> {
     /// either the model says so or the reason's first sentence leans on a target. The checks
     /// work down the answer in order and each looks only at the cuts before it, so what they
     /// keep of a longer answer starts with what they kept of the same answer cut short.
+    ///
+    /// Of a group of near-identical cards only its first member may be cut, once, `already`
+    /// included; any other member is dropped.
     #[must_use]
     pub fn check(&self, answer: &Value, already: &[Candidate]) -> Screened {
         let brief = self.brief;
@@ -151,7 +157,18 @@ impl<'brief> Screen<'brief> {
         let mut cuts: Vec<Candidate> = Vec::new();
         let mut notes: Vec<String> = Vec::new();
         let mut capped: Vec<String> = Vec::new();
+        let mut cap_notes: Vec<String> = Vec::new();
         let mut on_default = already.iter().filter(|kept| kept.rests_on_default).count();
+        let group_of = |name: &str| {
+            self.groups
+                .iter()
+                .find(|group| group.order.iter().any(|member| member == name))
+        };
+        let mut used: Vec<&str> = already
+            .iter()
+            .filter_map(|kept| group_of(&kept.cut.name))
+            .map(Group::first)
+            .collect();
 
         for cut in &raw.cuts {
             let asked = cut.name.as_deref().unwrap_or_default();
@@ -208,11 +225,29 @@ impl<'brief> Screen<'brief> {
             }
             let rests_on_default =
                 rests_on_default(brief, card, cut.rests_on_default_target, reason);
+            let group = group_of(name);
+            if let Some(group) = group
+                && (name != group.first() || used.contains(&name))
+            {
+                cap_notes.push(format!(
+                    "group rule dropped: {name} (the {} cut is {})",
+                    group.label,
+                    group.first()
+                ));
+                capped.push(name.to_owned());
+                continue;
+            }
             if rests_on_default && on_default >= MAX_DEFAULT_TARGET_CUTS {
+                cap_notes.push(format!(
+                    "default target rule dropped: {name} (already {MAX_DEFAULT_TARGET_CUTS} cuts rest on a default target)"
+                ));
                 capped.push(name.to_owned());
                 continue;
             }
             on_default = on_default.saturating_add(usize::from(rests_on_default));
+            if let Some(group) = group {
+                used.push(group.first());
+            }
             cuts.push(Candidate {
                 cut: CheckedCut {
                     scryfall_data_id: card.scryfall_data_id,
@@ -223,9 +258,7 @@ impl<'brief> Screen<'brief> {
                 rests_on_default,
             });
         }
-        notes.extend(capped.iter().map(|name| {
-        format!("default target rule dropped: {name} (already {MAX_DEFAULT_TARGET_CUTS} cuts rest on a default target)")
-    }));
+        notes.append(&mut cap_notes);
         if cuts.len() > MAX_CANDIDATES {
             notes.push(format!("trimmed: {} cuts to {MAX_CANDIDATES}", cuts.len()));
             cuts.truncate(MAX_CANDIDATES);
@@ -746,5 +779,42 @@ mod tests {
                 .any(|role| ["ramp", "draw", "removal", "wipe"].contains(&role.as_str())),
             "the model's word counts only for a card with a default target"
         );
+    }
+
+    #[test]
+    fn only_the_first_of_a_group_of_near_identical_cards_is_cut_and_only_once() {
+        let mut brief = prototype_brief();
+        let bear = |name: &str| {
+            crate::domain::tune::brief::tests::test_card(name, "{1}{G}", "Creature — Bear", "", &[])
+        };
+        brief.cards.push(bear("Grizzly Bears"));
+        brief.cards.push(bear("Balduvian Bears"));
+        let screen = Screen::new(&brief);
+        let cut = |name: &str| json!({"card": 0, "name": name, "reason": REASON, "metrics": []});
+        let both = screen.check(
+            &answer(&[cut("Grizzly Bears"), cut("Balduvian Bears")]),
+            &[],
+        );
+        let kept: Vec<&str> = both
+            .candidates
+            .iter()
+            .map(|kept| kept.cut.name.as_str())
+            .collect();
+        assert_eq!(kept, ["Balduvian Bears"]);
+        assert_eq!(both.capped, ["Grizzly Bears"]);
+        assert!(
+            both.notes.contains(
+                &"group rule dropped: Grizzly Bears (the bearss cut is Balduvian Bears)".to_owned()
+            ),
+            "{:?}",
+            both.notes
+        );
+        let again = screen.check(&answer(&[cut("Balduvian Bears")]), &both.candidates);
+        assert_eq!(
+            again.candidates.len(),
+            0,
+            "the group's one cut is already taken"
+        );
+        assert_eq!(again.capped, ["Balduvian Bears"]);
     }
 }

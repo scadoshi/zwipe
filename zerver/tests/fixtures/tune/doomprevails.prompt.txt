@@ -82,12 +82,14 @@ commander fact: this equips your commander Doctor Doom, King of Latveria (4 mana
 #11 Talisman of Dominance | {2} | Artifact | roles: ramp
 ramp count: the deck has 12. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
+group note: one of 2 near-identical talismans in this deck (Talisman of Dominance, Talisman of Indulgence). The app's order for cutting them: Talisman of Dominance first, then Talisman of Indulgence. The ground for that order: counting the mana symbols in this deck's costs, Talisman of Dominance makes blue (18) where the others make red (21), so it covers the color the deck asks for less; the rest of what they make is the same. Cut at most one, and only Talisman of Dominance
 (1) {T}: Add {C}.
 (2) {T}: Add {U} or {B}. This artifact deals 1 damage to you.
 
 #12 Talisman of Indulgence | {2} | Artifact | roles: ramp
 ramp count: the deck has 12. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
+group note: one of 2 near-identical talismans in this deck (Talisman of Dominance, Talisman of Indulgence). The app's order for cutting them: Talisman of Dominance first, then Talisman of Indulgence. The ground for that order: counting the mana symbols in this deck's costs, Talisman of Dominance makes blue (18) where the others make red (21), so it covers the color the deck asks for less; the rest of what they make is the same. Cut at most one, and only Talisman of Dominance
 (1) {T}: Add {C}.
 (2) {T}: Add {B} or {R}. This artifact deals 1 damage to you.
 

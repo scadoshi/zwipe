@@ -82,6 +82,7 @@ keyword reminder: indestructible: damage and "destroy" effects do not destroy it
 #11 Boros Signet | {2} | Artifact | roles: ramp
 ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
+group note: one of 3 near-identical signets in this deck (Orzhov Signet, Rakdos Signet, Boros Signet). The app's order for cutting them: Orzhov Signet first, then Rakdos Signet, then Boros Signet. The ground for that order: counting the mana symbols in this deck's costs, Orzhov Signet is the one that does not make red (36), the most asked for of these colors; it makes white (31) and black (13). Cut at most one, and only Orzhov Signet
 {1}, {T}: Add {R}{W}.
 
 #12 Caustic Bronco | {1}{B} | Creature — Snake Horse Mount | roles: stax, card_advantage, aggression
@@ -122,11 +123,13 @@ Whenever a creature you control enters, this enchantment deals 1 damage to each 
 #19 Orzhov Signet | {2} | Artifact | roles: ramp
 ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
+group note: one of 3 near-identical signets in this deck (Orzhov Signet, Rakdos Signet, Boros Signet). The app's order for cutting them: Orzhov Signet first, then Rakdos Signet, then Boros Signet. The ground for that order: counting the mana symbols in this deck's costs, Orzhov Signet is the one that does not make red (36), the most asked for of these colors; it makes white (31) and black (13). Cut at most one, and only Orzhov Signet
 {1}, {T}: Add {W}{B}.
 
 #20 Rakdos Signet | {2} | Artifact | roles: ramp
 ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
+group note: one of 3 near-identical signets in this deck (Orzhov Signet, Rakdos Signet, Boros Signet). The app's order for cutting them: Orzhov Signet first, then Rakdos Signet, then Boros Signet. The ground for that order: counting the mana symbols in this deck's costs, Orzhov Signet is the one that does not make red (36), the most asked for of these colors; it makes white (31) and black (13). Cut at most one, and only Orzhov Signet
 {1}, {T}: Add {B}{R}.
 
 #21 Swiftfoot Boots | {2} | Artifact — Equipment | roles: aggression, protection
@@ -144,18 +147,21 @@ early ramp: at this cost it speeds the deck up from the first turns
 #23 Talisman of Conviction | {2} | Artifact | roles: ramp
 ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
+group note: one of 3 near-identical talismans in this deck (Talisman of Hierarchy, Talisman of Indulgence, Talisman of Conviction). The app's order for cutting them: Talisman of Hierarchy first, then Talisman of Indulgence, then Talisman of Conviction. The ground for that order: counting the mana symbols in this deck's costs, Talisman of Hierarchy is the one that does not make red (36), the most asked for of these colors; it makes white (31) and black (13). Cut at most one, and only Talisman of Hierarchy
 (1) {T}: Add {C}.
 (2) {T}: Add {R} or {W}. This artifact deals 1 damage to you.
 
 #24 Talisman of Hierarchy | {2} | Artifact | roles: ramp
 ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
+group note: one of 3 near-identical talismans in this deck (Talisman of Hierarchy, Talisman of Indulgence, Talisman of Conviction). The app's order for cutting them: Talisman of Hierarchy first, then Talisman of Indulgence, then Talisman of Conviction. The ground for that order: counting the mana symbols in this deck's costs, Talisman of Hierarchy is the one that does not make red (36), the most asked for of these colors; it makes white (31) and black (13). Cut at most one, and only Talisman of Hierarchy
 (1) {T}: Add {C}.
 (2) {T}: Add {W} or {B}. This artifact deals 1 damage to you.
 
 #25 Talisman of Indulgence | {2} | Artifact | roles: ramp
 ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
+group note: one of 3 near-identical talismans in this deck (Talisman of Hierarchy, Talisman of Indulgence, Talisman of Conviction). The app's order for cutting them: Talisman of Hierarchy first, then Talisman of Indulgence, then Talisman of Conviction. The ground for that order: counting the mana symbols in this deck's costs, Talisman of Hierarchy is the one that does not make red (36), the most asked for of these colors; it makes white (31) and black (13). Cut at most one, and only Talisman of Hierarchy
 (1) {T}: Add {C}.
 (2) {T}: Add {B} or {R}. This artifact deals 1 damage to you.
 
