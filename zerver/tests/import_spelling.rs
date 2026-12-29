@@ -140,3 +140,86 @@ async fn a_name_that_finds_nothing_comes_back_as_typed(pool: sqlx::PgPool) {
         .collect();
     assert_eq!(names, [typed]);
 }
+
+#[sqlx::test]
+async fn a_list_copied_from_arena_fails_no_line(pool: sqlx::PgPool) {
+    let commander = card("Atraxa, Praetors' Voice").set("2x2", "Double Masters 2022");
+    let cards = [
+        commander.collector_number("190"),
+        card("Lurrus of the Dream-Den"),
+        card("Sol Ring"),
+        card("Rest in Peace"),
+        card("Opt"),
+    ];
+    seed_cards(&pool, &cards).await;
+    let deck = Deck::new(pool).await;
+    let (landed, body) = deck
+        .import(
+            "About\nName Counters\n\nCommander\n1 Atraxa, Praetors' Voice (2X2) 190\n\n\
+             Companion\n1 Lurrus of the Dream-Den\n\nDeck\n1 Sol Ring\n\n\
+             Sideboard\n1 Rest in Peace\n\nMaybeboard\n1 Opt\n",
+        )
+        .await;
+    assert_eq!(landed.len(), cards.len(), "{body}");
+    let failed = body
+        .pointer("/unresolved")
+        .or_else(|| body.pointer("/data/unresolved"))
+        .and_then(Value::as_array)
+        .unwrap();
+    assert!(failed.is_empty(), "{body}");
+    let boards: Vec<(String, String)> = sqlx::query_as(
+        "SELECT s.name, d.board::text FROM deck_cards d
+         JOIN scryfall_data s ON s.id = d.scryfall_data_id
+         WHERE d.deck_id = $1 ORDER BY s.name",
+    )
+    .bind(deck.id)
+    .fetch_all(&deck.pool)
+    .await
+    .unwrap();
+    let boards: Vec<(&str, &str)> = boards
+        .iter()
+        .map(|(name, board)| (name.as_str(), board.as_str()))
+        .collect();
+    assert_eq!(
+        boards,
+        [
+            ("Atraxa, Praetors' Voice", "deck"),
+            ("Lurrus of the Dream-Den", "deck"),
+            ("Opt", "maybeboard"),
+            ("Rest in Peace", "sideboard"),
+            ("Sol Ring", "deck"),
+        ]
+    );
+}
+
+#[sqlx::test]
+async fn replace_leaves_a_board_whose_heading_has_no_cards(pool: sqlx::PgPool) {
+    let cards = [card("Sol Ring"), card("Rest in Peace"), card("Opt")];
+    seed_cards(&pool, &cards).await;
+    let deck = Deck::new(pool).await;
+    deck.import("Deck\n1 Sol Ring\n\nMaybeboard\n1 Rest in Peace")
+        .await;
+    let (status, body) = deck
+        .app
+        .post(
+            &import_deck_cards_route(deck.id),
+            json!({ "text": "Deck\n1 Opt\n\nMaybeboard\n", "mode": "replace" }),
+            Some(&deck.token),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let kept: Vec<(String, String)> = sqlx::query_as(
+        "SELECT s.name, d.board::text FROM deck_cards d
+         JOIN scryfall_data s ON s.id = d.scryfall_data_id
+         WHERE d.deck_id = $1 ORDER BY s.name",
+    )
+    .bind(deck.id)
+    .fetch_all(&deck.pool)
+    .await
+    .unwrap();
+    let kept: Vec<(&str, &str)> = kept
+        .iter()
+        .map(|(name, board)| (name.as_str(), board.as_str()))
+        .collect();
+    assert_eq!(kept, [("Opt", "deck"), ("Rest in Peace", "maybeboard")]);
+}

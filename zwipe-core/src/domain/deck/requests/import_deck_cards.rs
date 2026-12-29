@@ -4,7 +4,8 @@
 //! resolves card names and named printings against the database, and
 //! bulk-inserts matched cards.
 //! Supports `// Sideboard` and `// Maybeboard` section headers, and MTGA's bare
-//! `Sideboard` line.
+//! ones: `Deck`, `Commander`, `Companion`, `Sideboard`, and `About` with the
+//! deck's name under it.
 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -111,47 +112,27 @@ impl ImportDeckCards {
         let mut rejected = Vec::new();
         let mut card_lines: usize = 0;
 
-        for (index, line) in text.lines().enumerate() {
-            let trimmed = line.trim_matches(|c: char| c.is_whitespace() || ZERO_WIDTH.contains(&c));
+        let mut text_lines = text.lines().enumerate().peekable();
+        while let Some((index, line)) = text_lines.next() {
+            let trimmed = trim_line(line);
             if trimmed.is_empty() {
                 continue;
             }
 
-            // MTGA marks its sideboard with a bare "Sideboard" line.
-            if without_colon(trimmed).eq_ignore_ascii_case("sideboard") {
-                if board_override.is_none() {
-                    current_board = Board::Sideboard;
+            match read_heading(trimmed) {
+                Some(Heading::Board(board)) => {
+                    current_board = board_override.unwrap_or(board);
+                    continue;
                 }
-                continue;
+                Some(Heading::About) => {
+                    text_lines.next_if(|(_, next)| is_deck_name(trim_line(next)));
+                    continue;
+                }
+                Some(Heading::Comment) => continue,
+                None => {}
             }
-
-            // Detect section headers: "// Sideboard", "// Maybeboard", "//Sideboard", etc.
-            // Skip header detection entirely when a board override is active.
-            if board_override.is_none() {
-                let header = trimmed
-                    .strip_prefix("//")
-                    .map(|s| without_colon(s).to_lowercase());
-                if let Some(ref h) = header {
-                    match h.as_str() {
-                        "sideboard" => {
-                            current_board = Board::Sideboard;
-                            continue;
-                        }
-                        "maybeboard" => {
-                            current_board = Board::Maybeboard;
-                            continue;
-                        }
-                        "deck" => {
-                            current_board = Board::Deck;
-                            continue;
-                        }
-                        // Skip other comment headers like "// Commander"
-                        _ if !h.is_empty() => continue,
-                        _ => {}
-                    }
-                }
-            } else if trimmed.starts_with("//") {
-                // With override active, still skip comment lines
+            // An empty comment is passed over only when the board is already chosen.
+            if board_override.is_some() && trimmed.starts_with("//") {
                 continue;
             }
 
@@ -207,6 +188,49 @@ impl ImportDeckCards {
             mode,
         })
     }
+}
+
+/// A line of the text without the whitespace and zero-width characters at its ends.
+fn trim_line(line: &str) -> &str {
+    line.trim_matches(|c: char| c.is_whitespace() || ZERO_WIDTH.contains(&c))
+}
+
+/// A line that says something about the list instead of naming a card.
+enum Heading {
+    /// The cards under it go on this board.
+    Board(Board),
+    /// MTGA's `About`, with the deck's name on the line under it.
+    About,
+    /// Any other `//` line.
+    Comment,
+}
+
+/// Reads a trimmed line as a heading, or `None` when it is a card line. Letter case and a
+/// closing colon don't matter.
+fn read_heading(line: &str) -> Option<Heading> {
+    if let Some(comment) = line.strip_prefix("//") {
+        return match without_colon(comment).to_lowercase().as_str() {
+            "" => None,
+            "sideboard" => Some(Heading::Board(Board::Sideboard)),
+            "maybeboard" => Some(Heading::Board(Board::Maybeboard)),
+            "deck" => Some(Heading::Board(Board::Deck)),
+            _ => Some(Heading::Comment),
+        };
+    }
+    match without_colon(line).to_lowercase().as_str() {
+        "deck" | "mainboard" | "commander" | "companion" => Some(Heading::Board(Board::Deck)),
+        "sideboard" => Some(Heading::Board(Board::Sideboard)),
+        "maybeboard" => Some(Heading::Board(Board::Maybeboard)),
+        "about" => Some(Heading::About),
+        _ => None,
+    }
+}
+
+/// Whether a trimmed line is MTGA's `Name` followed by the deck's name, which may be missing.
+fn is_deck_name(line: &str) -> bool {
+    line.split_whitespace()
+        .next()
+        .is_some_and(|word| word.eq_ignore_ascii_case("name"))
 }
 
 /// A section header's words, trimmed, without the colon some lists end one with.
@@ -800,5 +824,115 @@ mod tests {
         .lines;
         assert_eq!(lines.len(), 2);
         assert!(lines.iter().all(|l| l.board == Board::Maybeboard));
+    }
+
+    /// The name and board of each card line read from `text`.
+    fn names_and_boards(text: &str, board_override: Option<Board>) -> Vec<(String, Board)> {
+        ImportDeckCards::parse(
+            Uuid::nil(),
+            Uuid::nil(),
+            text,
+            /* email_verified */ false,
+            board_override,
+            ImportMode::Add,
+        )
+        .unwrap()
+        .lines
+        .into_iter()
+        .map(|line| (line.card_name, line.board))
+        .collect()
+    }
+
+    #[test]
+    fn a_bare_heading_names_the_board_for_the_lines_under_it() {
+        let headings = [
+            ("Deck", Board::Deck),
+            ("Mainboard", Board::Deck),
+            ("Commander", Board::Deck),
+            ("Companion", Board::Deck),
+            ("Maybeboard", Board::Maybeboard),
+            ("Sideboard", Board::Sideboard),
+        ];
+        for (heading, board) in headings {
+            // Every heading has to move the board, so it starts on another one.
+            let (first, start) = match board {
+                Board::Sideboard => ("// Maybeboard", Board::Maybeboard),
+                Board::Deck | Board::Maybeboard => ("// Sideboard", Board::Sideboard),
+            };
+            for typed in [
+                heading.to_owned(),
+                heading.to_lowercase(),
+                heading.to_uppercase(),
+                format!("{heading}:"),
+                format!("  {heading} :  "),
+            ] {
+                assert_eq!(
+                    names_and_boards(&format!("{first}\n1 Opt\n{typed}\n1 Shock"), None),
+                    [("Opt".to_owned(), start), ("Shock".to_owned(), board)],
+                    "{typed:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_heading_word_with_a_number_or_more_words_is_a_card_line() {
+        for (typed, name) in [
+            ("1 Companion", "Companion"),
+            ("4x Deck", "Deck"),
+            ("1 About", "About"),
+            ("Commander Greven il-Vec", "Commander Greven il-Vec"),
+            ("Companion of the Trials", "Companion of the Trials"),
+            ("About Face", "About Face"),
+        ] {
+            assert_eq!(
+                names_and_boards(&format!("Sideboard\n{typed}"), None),
+                [(name.to_owned(), Board::Sideboard)],
+                "{typed:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn bare_headings_are_passed_over_under_board_override() {
+        let text = "About\nName Counters\n\nCommander\n1 Opt\n\nDeck\n1 Shock\n\nMaybeboard:\n1 Duress\n\nCompanion\nMainboard\n1 Naturalize";
+        assert_eq!(
+            names_and_boards(text, Some(Board::Sideboard)),
+            ["Opt", "Shock", "Duress", "Naturalize"]
+                .map(|name| (name.to_owned(), Board::Sideboard))
+        );
+    }
+
+    #[test]
+    fn about_passes_over_only_the_name_line_right_after_it() {
+        let read = |text: &str| -> Vec<String> {
+            names_and_boards(text, None)
+                .into_iter()
+                .map(|(name, _)| name)
+                .collect()
+        };
+        assert_eq!(read("About\nName Counters\n\nDeck\n1 Opt"), ["Opt"]);
+        assert_eq!(read("\u{feff}ABOUT:\r\n name Counters \r\n1 Opt"), ["Opt"]);
+        assert_eq!(read("About\nName\n1 Opt"), ["Opt"], "a deck with no name");
+        assert_eq!(read("About\n1 Name Dropping"), ["Name Dropping"]);
+        assert_eq!(read("About\nNameless Race"), ["Nameless Race"]);
+        assert_eq!(
+            read("Name Dropping\nAbout\n1 Opt\nName Dropping"),
+            ["Name Dropping", "Opt", "Name Dropping"]
+        );
+        assert_eq!(
+            read("About\nName Counters\nName Dropping"),
+            ["Name Dropping"],
+            "only one line is the deck's name"
+        );
+    }
+
+    #[test]
+    fn bare_headings_do_not_count_toward_the_limit() {
+        let text = format!(
+            "About\nName Islands\n\nCommander\nCompanion\nDeck\n{}Mainboard\nMaybeboard\n",
+            "1 Island\n".repeat(MAX_IMPORT_LINES)
+        );
+        assert_eq!(parse_text(&text).unwrap().lines.len(), MAX_IMPORT_LINES);
     }
 }
