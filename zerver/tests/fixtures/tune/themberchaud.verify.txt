@@ -1,0 +1,161 @@
+Format: commander. 100 of 100 cards.
+
+<commander>
+Themberchaud | {4}{R}{R}{R} | Legendary Creature — Dragon
+Trample
+When Themberchaud enters, he deals X damage to each other creature without flying and each player, where X is the number of Mountains you control.
+You may exert Themberchaud as he attacks. When you do, he gains flying until end of turn. (An exerted creature won't untap during your next untap step.)
+</commander>
+
+<metrics>
+mana_curve (nonland cards by mana value): {"0": 0, "1": 8, "2": 11, "3": 18, "4": 10, "5": 11, "6+": 5}
+average_mana_value: 3.4
+types: {"Land": 36, "Creature": 21, "Planeswalker": 1, "Artifact": 18, "Enchantment": 2, "Instant": 10, "Sorcery": 11}
+card_roles (a card can have several): {"ramp": 25, "burn": 16, "removal": 16, "card_advantage": 12, "evasion": 12, "tokens": 9, "protection": 8, "draw": 8, "aggression": 6, "tutor": 5, "copy": 5, "recursion": 3, "blink": 3, "wipe": 2, "anthem": 2, "counters": 1, "pump": 1, "stax": 1}
+card_targets (have of target): lands 36 of 35 (the player's own target), ramp 25 of 10 (format default, the player set no target), draw 8 of 10 (format default, the player set no target), removal 16 of 8 (format default, the player set no target), wipes 2 of 3 (format default, the player set no target)
+creature types with four or more creatures (commander included): 10 Dragon
+deck colors: R, every one of them fully part of the deck
+mono-color: every colored card is red; 33 of the 36 lands are Mountains (33 basic)
+</metrics>
+
+<closest_cards>
+#11 Dragon's Fire | {1}{R} | Instant | roles: burn, removal
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+its text names a creature type the deck has: 10 Dragon
+(1) As an additional cost to cast this spell, you may reveal a Dragon card from your hand or choose a Dragon you control.
+(2) Dragon's Fire deals 3 damage to target creature or planeswalker. If you revealed a Dragon card or chose a Dragon as you cast this spell, Dragon's Fire deals damage equal to the power of that card or creature instead.
+
+#13 Molten Duplication | {1}{R} | Sorcery | roles: aggression, copy, tokens
+Create a token that's a copy of target artifact or creature you control, except it's an artifact in addition to its other types. It gains haste until end of turn. Sacrifice it at the beginning of the next end step.
+
+#15 Strionic Resonator | {2} | Artifact | roles: copy
+commander ability fact: your commander Themberchaud has an ability this card can copy ("When Themberchaud enters, he deals X damage to each other creature without flying and each player, where X is the number of Mountains you control."); this card copies an ability ("{2}, {T}: Copy target triggered ability you control. You may choose new targets for the copy."), so you get your commander's ability twice
+{2}, {T}: Copy target triggered ability you control. You may choose new targets for the copy. (A triggered ability uses the words "when," "whenever," or "at.")
+
+#16 Swiftfoot Boots | {2} | Artifact — Equipment | roles: aggression, protection
+commander fact: this equips your commander Themberchaud (7 mana, always there to cast from the command zone). It gives hexproof and haste, which keeps it on the battlefield and lets it attack or use a tap ability the turn it comes down
+(1) Equipped creature has hexproof and haste. (It can't be the target of spells or abilities your opponents control. It can attack and {T} no matter when it came under your control.)
+(2) Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+#17 Twinflame | {1}{R} | Sorcery | roles: copy, tokens
+(1) Strive — This spell costs {2}{R} more to cast for each target beyond the first.
+(2) Choose any number of target creatures you control. For each of them, create a token that's a copy of that creature, except it has haste. Exile those tokens at the beginning of the next end step.
+
+#24 Cursed Mirror | {2}{R} | Artifact | roles: aggression, copy, ramp
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+commander ability fact: your commander Themberchaud has an enters ability ("When Themberchaud enters, he deals X damage to each other creature without flying and each player, where X is the number of Mountains you control."); this card can enter as a copy of it ("As this artifact enters, you may have it become a copy of any creature on the battlefield until end of turn, except it has haste."), so that ability happens again, after which the legend rule lets you keep only one of the two
+(1) {T}: Add {R}.
+(2) As this artifact enters, you may have it become a copy of any creature on the battlefield until end of turn, except it has haste.
+
+#28 Gadrak, the Crown-Scourge | {2}{R} | Legendary Creature — Dragon | roles: evasion, ramp, tokens
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+shares a creature type with the deck: 10 Dragon
+(1) Flying
+(2) Gadrak can't attack unless you control four or more artifacts.
+(3) At the beginning of your end step, create a Treasure token for each nontoken creature that died this turn. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+#35 Seize the Spoils | {2}{R} | Sorcery | roles: card_advantage, ramp, tokens
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+(1) As an additional cost to cast this spell, discard a card.
+(2) Draw two cards and create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+#38 Atsushi, the Blazing Sky | {2}{R}{R} | Legendary Creature — Dragon Spirit | roles: card_advantage, draw, evasion, ramp, tokens
+mode note: you choose which modes happen each time; a drawback in one mode is avoided by not choosing it
+draw count: the deck has 8. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+shares a creature type with the deck: 10 Dragon
+keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one mana of any color"
+(1) Flying, trample
+(2) When Atsushi dies, choose one —
+(3) • Exile the top two cards of your library. Until the end of your next turn, you may play those cards.
+(4) • Create three Treasure tokens.
+
+#39 Big Score | {3}{R} | Instant | roles: card_advantage, ramp, tokens
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+(1) As an additional cost to cast this spell, discard a card.
+(2) Draw two cards and create two Treasure tokens. (They're artifacts with "{T}, Sacrifice this token: Add one mana of any color.")
+
+#48 Bonehoard Dracosaur | {3}{R}{R} | Creature — Dinosaur Dragon | roles: card_advantage, draw, evasion, ramp, tokens
+draw count: the deck has 8. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+shares a creature type with the deck: 10 Dragon
+mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
+keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one mana of any color"
+(1) Flying, first strike
+(2) At the beginning of your upkeep, exile the top two cards of your library. You may play them this turn. If you exiled a land card this way, create a 3/1 red Dinosaur creature token. If you exiled a nonland card this way, create a Treasure token.
+
+#52 Goldspan Dragon | {3}{R}{R} | Creature — Dragon | roles: aggression, evasion, ramp, tokens
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+shares a creature type with the deck: 10 Dragon
+keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one mana of any color"
+(1) Flying, haste
+(2) Whenever this creature attacks or becomes the target of a spell, create a Treasure token.
+(3) Treasures you control have "{T}, Sacrifice this artifact: Add two mana of any one color."
+</closest_cards>
+
+<other_cards>
+Earthquake | {X}{R} | Sorcery | roles: burn, removal, wipe
+Faithless Looting | {R} | Sorcery | roles: card_advantage, recursion
+Lightning Bolt | {R} | Instant | roles: burn, removal
+Shivan Devastator | {X}{R} | Creature — Dragon Hydra | roles: evasion
+Skred | {R} | Instant | roles: burn, removal
+Sol Ring | {1} | Artifact | roles: ramp
+Voyager Staff | {1} | Artifact | roles: blink, protection
+Wayfarer's Bauble | {1} | Artifact | roles: ramp, tutor
+Abrade | {1}{R} | Instant | roles: burn, removal
+Arcane Signet | {2} | Artifact | roles: ramp
+Endless Atlas | {2} | Artifact | roles: card_advantage, draw
+Ruby Medallion | {2} | Artifact
+Untimely Malfunction | {1}{R} | Instant | roles: removal
+Walking Atlas | {2} | Artifact Creature — Construct | roles: ramp
+Auntie Blyte, Bad Influence | {2}{R} | Legendary Creature — Devil Advisor | roles: burn, counters, evasion, removal
+Burnished Hart | {3} | Artifact Creature — Elk | roles: ramp, tutor
+Chandra's Spitfire | {2}{R} | Creature — Elemental | roles: evasion
+Chaos Warp | {2}{R} | Instant | roles: removal
+Deflecting Swat | {2}{R} | Instant
+Dragon's Hoard | {3} | Artifact | roles: card_advantage, draw, ramp
+Extraplanar Lens | {3} | Artifact | roles: ramp
+Hazoret's Monument | {3} | Legendary Artifact | roles: card_advantage
+Hex Magic | {2}{R} | Sorcery — Arcane | roles: card_advantage, draw
+Jeska's Will | {2}{R} | Sorcery | roles: card_advantage, draw, ramp
+Repercussion | {1}{R}{R} | Enchantment | roles: burn
+Screaming Nemesis | {2}{R} | Creature — Spirit | roles: burn, removal
+Seething Song | {2}{R} | Instant | roles: ramp
+Spit Flame | {2}{R} | Instant | roles: burn, recursion, removal
+Sword of Hearth and Home | {3} | Artifact — Equipment | roles: ramp, protection, evasion, blink, pump, tutor
+Chandra, Torch of Defiance | {2}{R}{R} | Legendary Planeswalker — Chandra | roles: burn, card_advantage, draw, ramp, removal
+Irencrag Feat | {1}{R}{R}{R} | Sorcery | roles: ramp
+Panharmonicon | {4} | Artifact
+Roaming Throne | {4} | Artifact Creature — Golem | roles: protection, stax
+Scampering Surveyor | {4} | Artifact Creature — Gnome | roles: ramp, tutor
+Solemn Simulacrum | {4} | Artifact Creature — Golem | roles: card_advantage, draw, ramp, tutor
+Solphim, Mayhem Dominus | {2}{R}{R} | Legendary Creature — Phyrexian Horror | roles: protection
+Brash Taunter | {4}{R} | Creature — Goblin | roles: removal, protection, burn
+Conjurer's Closet | {5} | Artifact | roles: blink
+Gauntlet of Power | {5} | Artifact | roles: anthem, ramp
+Isengard Unleashed | {2}{R}{R}{R} | Sorcery | roles: recursion
+Mana Geyser | {3}{R}{R} | Sorcery | roles: ramp
+Pariah's Shield | {5} | Artifact — Equipment | roles: protection
+Stuffy Doll | {5} | Artifact Creature — Construct | roles: protection, burn
+Terror of the Peaks | {3}{R}{R} | Creature — Dragon | roles: burn, evasion, removal
+Twinflame Tyrant | {3}{R}{R} | Creature — Dragon | roles: evasion
+Caged Sun | {6} | Artifact | roles: anthem, ramp
+Fiery Emancipation | {3}{R}{R}{R} | Enchantment
+Hellkite Courser | {4}{R}{R} | Creature — Dragon | roles: aggression, evasion
+Spawn of Thraxes | {5}{R}{R} | Creature — Dragon | roles: burn, evasion, removal
+Blasphemous Act | {8}{R} | Sorcery | roles: burn, removal, wipe
+Cavern of Souls | no cost | Land
+Nykthos, Shrine to Nyx | no cost | Legendary Land | roles: ramp
+Snow-Covered Mountain x33 | no cost | Basic Snow Land — Mountain
+Valakut, the Molten Pinnacle | no cost | Land | roles: burn, removal
+</other_cards>
+
+<cut_to_check>
+#41 Delina, Wild Mage | {3}{R} | Legendary Creature — Elf Shaman | roles: aggression, copy, tokens
+(1) Whenever Delina attacks, choose target creature you control, then roll a d20.
+(2) 1—14 | Create a tapped and attacking token that's a copy of that creature, except it's not legendary and it has "At end of combat, exile this token."
+(3) 15—20 | Create one of those tokens. You may roll again.
+reason: You already have Gadrak and Dragon's Fire doing this. It copies little here.
+</cut_to_check>
+
+Check this cut.

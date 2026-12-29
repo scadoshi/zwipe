@@ -26,6 +26,7 @@ const ROUTES = [
   "/decks/:deck_id",
   "/decks/:deck_id/add",
   "/decks/:deck_id/cards",
+  "/decks/:deck_id/cuts",
   "/decks/:deck_id/edit",
   "/decks/:deck_id/remove",
   "/decks/new",

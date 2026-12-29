@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO tune_runs\n                 (id, user_id, deck_id, feature, deck_fingerprint, prompt_version, model, status)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0e596cacd468084b47b6bf87b0f4ffaaf5552e6f93c679a63a6faaea490ae9b6"
+}

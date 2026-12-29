@@ -15,7 +15,7 @@ use zwipe_ui::deck::type_symbol::TypeSymbol;
 use zwipe_ui::deck::view::StatsProfile;
 
 use crate::deck_charts_ghost::{CardsBodyGhost, ManaBodyGhost};
-use crate::target_bars::{EditTargetsButton, TargetBars, TargetBarsGhost, Targets};
+use crate::target_bars::{self, EditTargetsButton, TargetBars, TargetBarsGhost, Targets};
 use crate::{Chip, DeckColors, ManaCurve, RoleOdds, TagCounts, TypesLine};
 
 /// What a stat panel's `?` explains.
@@ -316,8 +316,8 @@ pub fn DeckStats(
         Targets::Hidden => None,
         Targets::Loaded(bars) if !ghost => Some(rsx! {
             crate::DeckFold {
-                fold_key: "Targets",
-                title: "Targets",
+                fold_key: target_bars::TITLE,
+                title: target_bars::TITLE,
                 folded,
                 accessory: on_edit_targets.map(|onclick| rsx! { EditTargetsButton { onclick } }),
                 TargetBars { bars }
@@ -326,7 +326,7 @@ pub fn DeckStats(
         Targets::Loading | Targets::Loaded(_) => Some(rsx! {
             crate::DeckFoldGhost {
                 chars: 7,
-                folded: shut("Targets"),
+                folded: shut(target_bars::TITLE),
                 accessory: rsx! { span { class: "btn-action btn-icon heading-edit ghost-box" } },
                 TargetBarsGhost {}
             }

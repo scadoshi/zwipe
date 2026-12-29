@@ -192,9 +192,15 @@ const POPOUT_JS: &str = r#"if (!window.__zwipePopout) {
     if (!(e.target instanceof Element)) return;
     for (const S of Object.values(P.all)) if (S.closers && out(S) && e.target.closest(S.closers)) P.close(S.id);
   }, true);
+  // Escape closes one layer a press, the one on top: the popout drawn highest of those out, and
+  // not that one while a hint, a dialog or a sheet drawn over it takes the key for itself.
+  const layer = (el) => parseInt(getComputedStyle(el).zIndex, 10) || 0;
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    for (const S of Object.values(P.all)) if (out(S)) P.close(S.id);
+    const top = Object.values(P.all).filter(out).map((S) => ({ S, z: layer(document.getElementById(S.id)) })).sort((a, b) => b.z - a.z)[0];
+    if (!top) return;
+    const over = [...document.querySelectorAll('.hint-popover[data-state="open"], .alert-dialog[data-state="open"], .bottom-sheet.show')].some((el) => layer(el) > top.z);
+    if (!over) P.close(top.S.id);
   }, true);
   // The arrows stay in an open popout: ← → step through its buttons in order, ↑ ↓ (or j k) go
   // to the nearest one in the row above or below, and the page under it hears none of them. A
@@ -571,18 +577,37 @@ mod tests {
     }
 
     #[test]
-    fn a_closer_tap_and_escape_close_every_popout_that_is_out() {
+    fn a_closer_tap_closes_every_popout_that_is_out() {
         assert!(
             POPOUT_JS
                 .contains("if (S.closers && out(S) && e.target.closest(S.closers)) P.close(S.id);"),
             "a tap on a closer (its x, its click-away layer) closes it"
         );
+    }
+
+    #[test]
+    fn escape_closes_only_the_layer_on_top() {
+        let (_, escape) = POPOUT_JS
+            .split_once("if (e.key !== 'Escape') return;")
+            .expect("the Escape listener");
+        let (escape, _) = escape.split_once("}, true);").expect("its end");
         assert!(
-            POPOUT_JS.contains("if (e.key !== 'Escape') return;")
-                && POPOUT_JS
-                    .contains("for (const S of Object.values(P.all)) if (out(S)) P.close(S.id);"),
-            "Escape closes it"
+            !escape.contains("for (const S of Object.values(P.all))"),
+            "never every popout at once: {escape}"
         );
+        assert!(
+            escape.contains("Object.values(P.all).filter(out).map((S) => ({ S, z: layer(document.getElementById(S.id)) })).sort((a, b) => b.z - a.z)[0];"),
+            "of the popouts out, the one drawn highest: {escape}"
+        );
+        assert!(
+            escape.contains(r#"document.querySelectorAll('.hint-popover[data-state="open"], .alert-dialog[data-state="open"], .bottom-sheet.show')].some((el) => layer(el) > top.z);"#),
+            "a hint, a dialog or a sheet over it keeps the key: {escape}"
+        );
+        assert!(
+            escape.contains("if (!over) P.close(top.S.id);"),
+            "one close a press: {escape}"
+        );
+        assert_eq!(escape.matches("P.close(").count(), 1, "{escape}");
     }
 
     #[test]

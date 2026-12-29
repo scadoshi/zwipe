@@ -35,6 +35,8 @@ pub(super) struct PageTitle {
     pub(super) section: bool,
     /// Whether the screen is loading, its title then a bar in the header.
     pub(super) ghost: bool,
+    /// What follows the title in the header in the muted color, such as a place among cards.
+    pub(super) count: Option<String>,
     /// Opens the screen's hint, when it has one.
     pub(super) on_hint: Option<Callback<()>>,
     /// The button after the `?`, when the title carries one.
@@ -103,6 +105,7 @@ pub fn use_overlay_nav(
                 title: new.clone(),
                 section,
                 ghost: false,
+                count: None,
                 on_hint: Some(on_hint),
                 action: None,
                 on_back: Some(on_back),
@@ -152,10 +155,18 @@ fn NavTitle(page: Memo<Option<PageTitle>>, held: ReadSignal<bool>) -> Element {
         .read()
         .as_ref()
         .filter(|p| p.section && held())
-        .map(|p| (p.title.clone(), p.on_hint, p.ghost, p.action));
+        .map(|p| {
+            (
+                p.title.clone(),
+                p.on_hint,
+                p.ghost,
+                p.count.clone(),
+                p.action,
+            )
+        });
     rsx! {
-        if let Some((title, on_hint, ghost, action)) = shown {
-            HeaderTitle { title, on_hint, ghost, action }
+        if let Some((title, on_hint, ghost, count, action)) = shown {
+            HeaderTitle { title, on_hint, ghost, count, action }
         }
     }
 }
@@ -226,6 +237,7 @@ pub fn Shell() -> Element {
                         MenuFooter { open, signed_in: true }
                     },
                 }
+                components::tune::ProgressRule {}
             }
             main { class: "web-main", id: "content", tabindex: "-1",
                 Outlet::<Route> {}
@@ -390,6 +402,7 @@ fn esc_goes_back(route: &Route) -> bool {
         route,
         Route::AddDeckCard { .. }
             | Route::RemoveDeckCard { .. }
+            | Route::TuneCuts { .. }
             | Route::EditDeck { .. }
             | Route::Search { swipe: Some(_), .. }
             | Route::SetCards { swipe: Some(_), .. }
@@ -553,6 +566,7 @@ mod tests {
         for route in [
             Route::AddDeckCard { deck_id: d },
             Route::RemoveDeckCard { deck_id: d },
+            Route::TuneCuts { deck_id: d },
             Route::EditDeck { deck_id: d },
             Route::Search {
                 q: "bolt".to_owned(),

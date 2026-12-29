@@ -21,6 +21,8 @@ pub mod error;
 pub mod metrics;
 /// Suggested commanders and their dismissals.
 pub mod suggestions;
+/// Tune: its status, a deck's cuts and what the player did with each.
+pub mod tune;
 /// User profile operations.
 pub mod user;
 /// Client version gate operations.

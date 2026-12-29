@@ -1,0 +1,735 @@
+{
+ "payload": {
+  "lists": [
+   {
+    "tag": "newcards",
+    "header": "",
+    "cards": []
+   },
+   {
+    "tag": "topcards",
+    "header": "",
+    "cards": [
+     {
+      "name": "Solemn Simulacrum",
+      "slug": "",
+      "synergy": 0.5830898469797198,
+      "num_decks": 1611,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Wayfarer's Bauble",
+      "slug": "",
+      "synergy": 0.5915423922892045,
+      "num_decks": 1506,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Burnished Hart",
+      "slug": "",
+      "synergy": 0.6434020098562722,
+      "num_decks": 1450,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Chaos Warp",
+      "slug": "",
+      "synergy": 0.06845138725451616,
+      "num_decks": 1411,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Hellkite Courser",
+      "slug": "",
+      "synergy": 0.6624260594987894,
+      "num_decks": 1405,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Ruby Medallion",
+      "slug": "",
+      "synergy": 0.10299530356836084,
+      "num_decks": 1394,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Blasphemous Act",
+      "slug": "",
+      "synergy": 0.1193070779497174,
+      "num_decks": 1374,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Brash Taunter",
+      "slug": "",
+      "synergy": 0.5055591183322812,
+      "num_decks": 1311,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Conjurer's Closet",
+      "slug": "",
+      "synergy": 0.5647611034945969,
+      "num_decks": 1271,
+      "potential_decks": 2080
+     }
+    ]
+   },
+   {
+    "tag": "highliftcards",
+    "header": "",
+    "cards": [
+     {
+      "name": "Walking Atlas",
+      "slug": "",
+      "synergy": 0.41127536855403146,
+      "num_decks": 882,
+      "potential_decks": 2080
+     }
+    ]
+   },
+   {
+    "tag": "creatures",
+    "header": "",
+    "cards": [
+     {
+      "name": "Twinflame Tyrant",
+      "slug": "",
+      "synergy": 0.4600991366088001,
+      "num_decks": 1224,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Solphim, Mayhem Dominus",
+      "slug": "",
+      "synergy": 0.37555797055867224,
+      "num_decks": 1063,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Spawn of Thraxes",
+      "slug": "",
+      "synergy": 0.46203978647859134,
+      "num_decks": 1007,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Stuffy Doll",
+      "slug": "",
+      "synergy": 0.42433577392561195,
+      "num_decks": 947,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Goldspan Dragon",
+      "slug": "",
+      "synergy": 0.2938366029303371,
+      "num_decks": 906,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Terror of the Peaks",
+      "slug": "",
+      "synergy": 0.25119749683474324,
+      "num_decks": 741,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Scampering Surveyor",
+      "slug": "",
+      "synergy": 0.2638019566175224,
+      "num_decks": 578,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Bonehoard Dracosaur",
+      "slug": "",
+      "synergy": 0.12946563848084872,
+      "num_decks": 360,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Screaming Nemesis",
+      "slug": "",
+      "synergy": 0.12440501304143745,
+      "num_decks": 320,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Atsushi, the Blazing Sky",
+      "slug": "",
+      "synergy": 0.07287374471608211,
+      "num_decks": 296,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Auntie Blyte, Bad Influence",
+      "slug": "",
+      "synergy": 0.11329720494694163,
+      "num_decks": 252,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Gadrak, the Crown-Scourge",
+      "slug": "",
+      "synergy": 0.07364282547092833,
+      "num_decks": 226,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Roaming Throne",
+      "slug": "",
+      "synergy": 0.010667750711423354,
+      "num_decks": 221,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Shivan Devastator",
+      "slug": "",
+      "synergy": 0.08057629287630758,
+      "num_decks": 207,
+      "potential_decks": 2080
+     }
+    ]
+   },
+   {
+    "tag": "instants",
+    "header": "",
+    "cards": [
+     {
+      "name": "Big Score",
+      "slug": "",
+      "synergy": 0.17685756947348408,
+      "num_decks": 1057,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Abrade",
+      "slug": "",
+      "synergy": 0.003810720541988444,
+      "num_decks": 896,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Seething Song",
+      "slug": "",
+      "synergy": 0.029442760118867484,
+      "num_decks": 734,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Lightning Bolt",
+      "slug": "",
+      "synergy": -0.059061606047458415,
+      "num_decks": 627,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Deflecting Swat",
+      "slug": "",
+      "synergy": -0.03902056169124252,
+      "num_decks": 518,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Untimely Malfunction",
+      "slug": "",
+      "synergy": -0.0610596960044954,
+      "num_decks": 488,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Dragon's Fire",
+      "slug": "",
+      "synergy": 0.08073457090371469,
+      "num_decks": 194,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Spit Flame",
+      "slug": "",
+      "synergy": 0.0530003052161824,
+      "num_decks": 149,
+      "potential_decks": 2080
+     }
+    ]
+   },
+   {
+    "tag": "sorceries",
+    "header": "",
+    "cards": [
+     {
+      "name": "Mana Geyser",
+      "slug": "",
+      "synergy": 0.19737137294660223,
+      "num_decks": 1085,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Faithless Looting",
+      "slug": "",
+      "synergy": 0.03862163325193607,
+      "num_decks": 892,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Twinflame",
+      "slug": "",
+      "synergy": 0.2765031780150134,
+      "num_decks": 715,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Jeska's Will",
+      "slug": "",
+      "synergy": -0.02372662088906841,
+      "num_decks": 680,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Molten Duplication",
+      "slug": "",
+      "synergy": 0.20428584787662815,
+      "num_decks": 522,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Isengard Unleashed",
+      "slug": "",
+      "synergy": 0.15533539010376135,
+      "num_decks": 376,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Seize the Spoils",
+      "slug": "",
+      "synergy": 0.03393776823833761,
+      "num_decks": 376,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Earthquake",
+      "slug": "",
+      "synergy": 0.11131739711677029,
+      "num_decks": 305,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Irencrag Feat",
+      "slug": "",
+      "synergy": 0.1080706114904102,
+      "num_decks": 287,
+      "potential_decks": 2080
+     }
+    ]
+   },
+   {
+    "tag": "utilityartifacts",
+    "header": "",
+    "cards": [
+     {
+      "name": "Panharmonicon",
+      "slug": "",
+      "synergy": 0.3742025532074384,
+      "num_decks": 909,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Sword of Hearth and Home",
+      "slug": "",
+      "synergy": 0.39049759584423704,
+      "num_decks": 870,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Endless Atlas",
+      "slug": "",
+      "synergy": 0.28270278299582746,
+      "num_decks": 702,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Voyager Staff",
+      "slug": "",
+      "synergy": 0.13816354727098132,
+      "num_decks": 304,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Hazoret's Monument",
+      "slug": "",
+      "synergy": -0.02104031307114121,
+      "num_decks": 281,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Swiftfoot Boots",
+      "slug": "",
+      "synergy": -0.27961871507492214,
+      "num_decks": 249,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Strionic Resonator",
+      "slug": "",
+      "synergy": 0.080221332438045,
+      "num_decks": 244,
+      "potential_decks": 2080
+     }
+    ]
+   },
+   {
+    "tag": "enchantments",
+    "header": "",
+    "cards": [
+     {
+      "name": "Fiery Emancipation",
+      "slug": "",
+      "synergy": 0.30368225261599846,
+      "num_decks": 958,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Repercussion",
+      "slug": "",
+      "synergy": 0.3658483315783364,
+      "num_decks": 877,
+      "potential_decks": 2080
+     }
+    ]
+   },
+   {
+    "tag": "planeswalkers",
+    "header": "",
+    "cards": [
+     {
+      "name": "Chandra, Torch of Defiance",
+      "slug": "",
+      "synergy": -0.005467579180956972,
+      "num_decks": 219,
+      "potential_decks": 2080
+     }
+    ]
+   },
+   {
+    "tag": "utilitylands",
+    "header": "",
+    "cards": [
+     {
+      "name": "Valakut, the Molten Pinnacle",
+      "slug": "",
+      "synergy": 0.35732717922297963,
+      "num_decks": 1264,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Nykthos, Shrine to Nyx",
+      "slug": "",
+      "synergy": 0.012201403611224765,
+      "num_decks": 440,
+      "potential_decks": 2080
+     }
+    ]
+   },
+   {
+    "tag": "manaartifacts",
+    "header": "",
+    "cards": [
+     {
+      "name": "Sol Ring",
+      "slug": "",
+      "synergy": -0.04681746703001621,
+      "num_decks": 1649,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Arcane Signet",
+      "slug": "",
+      "synergy": -0.0770309832980246,
+      "num_decks": 1099,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Cursed Mirror",
+      "slug": "",
+      "synergy": 0.23500300239069652,
+      "num_decks": 979,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Dragon's Hoard",
+      "slug": "",
+      "synergy": 0.27355661510159757,
+      "num_decks": 651,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Caged Sun",
+      "slug": "",
+      "synergy": 0.14153219621806729,
+      "num_decks": 437,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Gauntlet of Power",
+      "slug": "",
+      "synergy": 0.09705000801946054,
+      "num_decks": 299,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Extraplanar Lens",
+      "slug": "",
+      "synergy": 0.08051004002813728,
+      "num_decks": 294,
+      "potential_decks": 2080
+     }
+    ]
+   },
+   {
+    "tag": "lands",
+    "header": "",
+    "cards": [
+     {
+      "name": "Cavern of Souls",
+      "slug": "",
+      "synergy": 0.044527760325429336,
+      "num_decks": 292,
+      "potential_decks": 2080
+     },
+     {
+      "name": "Snow-Covered Mountain",
+      "slug": "",
+      "synergy": 0.05271374619659792,
+      "num_decks": 240,
+      "potential_decks": 2080
+     }
+    ]
+   },
+   {
+    "tag": "decks",
+    "header": "",
+    "cards": [
+     {
+      "name": "\u0000decks",
+      "slug": "",
+      "synergy": null,
+      "num_decks": 0,
+      "potential_decks": 2080
+     }
+    ]
+   }
+  ]
+ },
+ "hard": [
+  "Conjurer's Closet",
+  "Cursed Mirror",
+  "Panharmonicon",
+  "Strionic Resonator",
+  "Voyager Staff"
+ ],
+ "candidates": [
+  "Swiftfoot Boots",
+  "Hazoret's Monument",
+  "Chandra, Torch of Defiance",
+  "Untimely Malfunction",
+  "Roaming Throne",
+  "Deflecting Swat",
+  "Spit Flame",
+  "Lightning Bolt",
+  "Seize the Spoils",
+  "Dragon's Fire",
+  "Gadrak, the Crown-Scourge",
+  "Shivan Devastator",
+  "Jeska's Will",
+  "Atsushi, the Blazing Sky",
+  "Extraplanar Lens",
+  "Gauntlet of Power",
+  "Auntie Blyte, Bad Influence",
+  "Irencrag Feat",
+  "Earthquake",
+  "Arcane Signet",
+  "Cavern of Souls",
+  "Skred",
+  "Pariah's Shield",
+  "Delina, Wild Mage",
+  "Chandra's Spitfire",
+  "Hex Magic"
+ ],
+ "wider": [
+  "Swiftfoot Boots",
+  "Hazoret's Monument",
+  "Chandra, Torch of Defiance",
+  "Untimely Malfunction",
+  "Roaming Throne",
+  "Deflecting Swat",
+  "Spit Flame",
+  "Lightning Bolt",
+  "Seize the Spoils",
+  "Dragon's Fire",
+  "Gadrak, the Crown-Scourge",
+  "Shivan Devastator",
+  "Jeska's Will",
+  "Atsushi, the Blazing Sky",
+  "Extraplanar Lens",
+  "Gauntlet of Power",
+  "Auntie Blyte, Bad Influence",
+  "Irencrag Feat",
+  "Earthquake",
+  "Arcane Signet",
+  "Screaming Nemesis",
+  "Seething Song",
+  "Bonehoard Dracosaur",
+  "Abrade",
+  "Isengard Unleashed",
+  "Caged Sun",
+  "Faithless Looting",
+  "Molten Duplication",
+  "Scampering Surveyor",
+  "Chaos Warp",
+  "Cavern of Souls",
+  "Skred",
+  "Pariah's Shield",
+  "Delina, Wild Mage",
+  "Chandra's Spitfire",
+  "Hex Magic"
+ ],
+ "classes": {
+  "Earthquake": "ranked",
+  "Faithless Looting": "ranked",
+  "Lightning Bolt": "ranked",
+  "Shivan Devastator": "ranked",
+  "Skred": "unknown",
+  "Sol Ring": "protected",
+  "Voyager Staff": "ranked",
+  "Wayfarer's Bauble": "protected",
+  "Abrade": "ranked",
+  "Arcane Signet": "ranked",
+  "Dragon's Fire": "ranked",
+  "Endless Atlas": "protected",
+  "Molten Duplication": "ranked",
+  "Ruby Medallion": "protected",
+  "Strionic Resonator": "ranked",
+  "Swiftfoot Boots": "ranked",
+  "Twinflame": "protected",
+  "Untimely Malfunction": "ranked",
+  "Walking Atlas": "protected",
+  "Auntie Blyte, Bad Influence": "ranked",
+  "Burnished Hart": "protected",
+  "Chandra's Spitfire": "unknown",
+  "Chaos Warp": "ranked",
+  "Cursed Mirror": "protected",
+  "Deflecting Swat": "ranked",
+  "Dragon's Hoard": "ranked",
+  "Extraplanar Lens": "ranked",
+  "Gadrak, the Crown-Scourge": "ranked",
+  "Hazoret's Monument": "ranked",
+  "Hex Magic": "unknown",
+  "Jeska's Will": "ranked",
+  "Repercussion": "protected",
+  "Screaming Nemesis": "ranked",
+  "Seething Song": "ranked",
+  "Seize the Spoils": "ranked",
+  "Spit Flame": "ranked",
+  "Sword of Hearth and Home": "protected",
+  "Atsushi, the Blazing Sky": "ranked",
+  "Big Score": "protected",
+  "Chandra, Torch of Defiance": "ranked",
+  "Delina, Wild Mage": "unknown",
+  "Irencrag Feat": "ranked",
+  "Panharmonicon": "protected",
+  "Roaming Throne": "ranked",
+  "Scampering Surveyor": "ranked",
+  "Solemn Simulacrum": "protected",
+  "Solphim, Mayhem Dominus": "protected",
+  "Bonehoard Dracosaur": "ranked",
+  "Brash Taunter": "protected",
+  "Conjurer's Closet": "protected",
+  "Gauntlet of Power": "ranked",
+  "Goldspan Dragon": "protected",
+  "Isengard Unleashed": "ranked",
+  "Mana Geyser": "protected",
+  "Pariah's Shield": "unknown",
+  "Stuffy Doll": "protected",
+  "Terror of the Peaks": "ranked",
+  "Twinflame Tyrant": "protected",
+  "Caged Sun": "ranked",
+  "Fiery Emancipation": "protected",
+  "Hellkite Courser": "protected",
+  "Spawn of Thraxes": "protected",
+  "Blasphemous Act": "protected",
+  "Cavern of Souls": "land",
+  "Nykthos, Shrine to Nyx": "land",
+  "Snow-Covered Mountain": "land",
+  "Valakut, the Molten Pinnacle": "land"
+ },
+ "sizes": {
+  "Earthquake": "",
+  "Faithless Looting": "",
+  "Lightning Bolt": "",
+  "Shivan Devastator": "0/0",
+  "Skred": "",
+  "Sol Ring": "",
+  "Voyager Staff": "",
+  "Wayfarer's Bauble": "",
+  "Abrade": "",
+  "Arcane Signet": "",
+  "Dragon's Fire": "",
+  "Endless Atlas": "",
+  "Molten Duplication": "",
+  "Ruby Medallion": "",
+  "Strionic Resonator": "",
+  "Swiftfoot Boots": "",
+  "Twinflame": "",
+  "Untimely Malfunction": "",
+  "Walking Atlas": "1/1",
+  "Auntie Blyte, Bad Influence": "2/2",
+  "Burnished Hart": "2/2",
+  "Chandra's Spitfire": "1/3",
+  "Chaos Warp": "",
+  "Cursed Mirror": "",
+  "Deflecting Swat": "",
+  "Dragon's Hoard": "",
+  "Extraplanar Lens": "",
+  "Gadrak, the Crown-Scourge": "5/4",
+  "Hazoret's Monument": "",
+  "Hex Magic": "",
+  "Jeska's Will": "",
+  "Repercussion": "",
+  "Screaming Nemesis": "3/3",
+  "Seething Song": "",
+  "Seize the Spoils": "",
+  "Spit Flame": "",
+  "Sword of Hearth and Home": "",
+  "Atsushi, the Blazing Sky": "4/4",
+  "Big Score": "",
+  "Chandra, Torch of Defiance": "loyalty 4",
+  "Delina, Wild Mage": "3/2",
+  "Irencrag Feat": "",
+  "Panharmonicon": "",
+  "Roaming Throne": "4/4",
+  "Scampering Surveyor": "3/2",
+  "Solemn Simulacrum": "2/2",
+  "Solphim, Mayhem Dominus": "5/4",
+  "Bonehoard Dracosaur": "5/5",
+  "Brash Taunter": "1/1",
+  "Conjurer's Closet": "",
+  "Gauntlet of Power": "",
+  "Goldspan Dragon": "4/4",
+  "Isengard Unleashed": "",
+  "Mana Geyser": "",
+  "Pariah's Shield": "",
+  "Stuffy Doll": "0/1",
+  "Terror of the Peaks": "5/4",
+  "Twinflame Tyrant": "3/5",
+  "Caged Sun": "",
+  "Fiery Emancipation": "",
+  "Hellkite Courser": "6/5",
+  "Spawn of Thraxes": "5/5",
+  "Blasphemous Act": "",
+  "Cavern of Souls": "",
+  "Nykthos, Shrine to Nyx": "",
+  "Snow-Covered Mountain": "",
+  "Valakut, the Molten Pinnacle": ""
+ }
+}

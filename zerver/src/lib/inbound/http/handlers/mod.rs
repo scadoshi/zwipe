@@ -9,4 +9,5 @@ pub mod deck_card;
 pub mod email;
 pub mod health;
 pub mod metrics;
+pub mod tune;
 pub mod user;

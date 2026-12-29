@@ -1,0 +1,1149 @@
+{
+ "name": "isshin",
+ "format": "commander",
+ "strategy_tags": [
+  "aggro",
+  "attack_triggers",
+  "tokens"
+ ],
+ "commanders": [
+  {
+   "name": "Isshin, Two Heavens as One",
+   "cost": "{R}{W}{B}",
+   "mana_value": 3.0,
+   "type": "Legendary Creature — Human Samurai",
+   "text": "If a creature attacking causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.",
+   "roles": [
+    "aggression"
+   ],
+   "quantity": 1
+  }
+ ],
+ "size": 100,
+ "limit": 100,
+ "over_by": 0,
+ "metrics": {
+  "mana_curve": {
+   "0": 0,
+   "1": 6,
+   "2": 19,
+   "3": 19,
+   "4": 9,
+   "5": 6,
+   "6+": 2
+  },
+  "average_mana_value": 2.9,
+  "types": {
+   "Land": 38,
+   "Creature": 24,
+   "Planeswalker": 1,
+   "Artifact": 13,
+   "Enchantment": 10,
+   "Instant": 11,
+   "Sorcery": 2
+  },
+  "card_roles": {
+   "aggression": 36,
+   "tokens": 21,
+   "ramp": 18,
+   "removal": 13,
+   "burn": 12,
+   "anthem": 10,
+   "sacrifice": 9,
+   "evasion": 9,
+   "lifegain": 8,
+   "protection": 7,
+   "pump": 6,
+   "card_advantage": 6,
+   "counters": 6,
+   "draw": 4,
+   "drain": 4,
+   "stax": 4,
+   "untap": 3,
+   "wipe": 2,
+   "copy": 2,
+   "tutor": 1,
+   "recursion": 1
+  },
+  "card_targets": {
+   "lands": {
+    "have": 38,
+    "target": 37
+   },
+   "ramp": {
+    "have": 18,
+    "target": 10
+   },
+   "draw": {
+    "have": 4,
+    "target": 10
+   },
+   "removal": {
+    "have": 13,
+    "target": 8
+   },
+   "wipes": {
+    "have": 2,
+    "target": 3
+   }
+  }
+ },
+ "cards": [
+  {
+   "name": "Curse of Opulence",
+   "cost": "{R}",
+   "mana_value": 1.0,
+   "type": "Enchantment — Aura Curse",
+   "text": "Enchant player\nWhenever enchanted player is attacked, create a Gold token. Each opponent attacking that player does the same. (A Gold token is an artifact with \"Sacrifice this token: Add one mana of any color.\")",
+   "roles": [
+    "aggression",
+    "ramp",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 1
+  },
+  {
+   "name": "Great Train Heist",
+   "cost": "{R}",
+   "mana_value": 1.0,
+   "type": "Instant",
+   "text": "Spree (Choose one or more additional costs.)\n+ {2}{R} — Untap all creatures you control. If it's your combat phase, there is an additional combat phase after this phase.\n+ {2} — Creatures you control get +1/+0 and gain first strike until end of turn.\n+ {R} — Choose target opponent. Whenever a creature you control deals combat damage to that player this turn, create a tapped Treasure token.",
+   "roles": [
+    "aggression",
+    "anthem",
+    "pump",
+    "ramp",
+    "tokens",
+    "untap"
+   ],
+   "quantity": 1,
+   "n": 2
+  },
+  {
+   "name": "Skullclamp",
+   "cost": "{1}",
+   "mana_value": 1.0,
+   "type": "Artifact — Equipment",
+   "text": "Equipped creature gets +1/-1.\nWhenever equipped creature dies, draw two cards.\nEquip {1}",
+   "roles": [
+    "card_advantage",
+    "draw"
+   ],
+   "quantity": 1,
+   "n": 3
+  },
+  {
+   "name": "Sol Ring",
+   "cost": "{1}",
+   "mana_value": 1.0,
+   "type": "Artifact",
+   "text": "{T}: Add {C}{C}.",
+   "roles": [
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 4
+  },
+  {
+   "name": "Swords to Plowshares",
+   "cost": "{W}",
+   "mana_value": 1.0,
+   "type": "Instant",
+   "text": "Exile target creature. Its controller gains life equal to its power.",
+   "roles": [
+    "lifegain",
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 5
+  },
+  {
+   "name": "Vandalblast",
+   "cost": "{R}",
+   "mana_value": 1.0,
+   "type": "Sorcery",
+   "text": "Destroy target artifact you don't control.\nOverload {4}{R} (You may cast this spell for its overload cost. If you do, change \"target\" in its text to \"each.\")",
+   "roles": [
+    "removal",
+    "wipe"
+   ],
+   "quantity": 1,
+   "n": 6
+  },
+  {
+   "name": "Andúril, Narsil Reforged",
+   "cost": "{2}",
+   "mana_value": 2.0,
+   "type": "Legendary Artifact — Equipment",
+   "text": "Ascend (If you control ten or more permanents, you get the city's blessing for the rest of the game.)\nWhenever equipped creature attacks, put a +1/+1 counter on each creature you control. If you have the city's blessing, put two +1/+1 counters on each creature you control instead.\nEquip {3}",
+   "roles": [
+    "aggression",
+    "anthem"
+   ],
+   "quantity": 1,
+   "n": 7
+  },
+  {
+   "name": "Arabella, Abandoned Doll",
+   "cost": "{R}{W}",
+   "mana_value": 2.0,
+   "type": "Legendary Artifact Creature — Toy",
+   "text": "Whenever Arabella attacks, it deals X damage to each opponent and you gain X life, where X is the number of creatures you control with power 2 or less.",
+   "roles": [
+    "aggression",
+    "burn",
+    "drain",
+    "lifegain"
+   ],
+   "quantity": 1,
+   "n": 8
+  },
+  {
+   "name": "Arcane Signet",
+   "cost": "{2}",
+   "mana_value": 2.0,
+   "type": "Artifact",
+   "text": "{T}: Add one mana of any color in your commander's color identity.",
+   "roles": [
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 9
+  },
+  {
+   "name": "Boros Charm",
+   "cost": "{R}{W}",
+   "mana_value": 2.0,
+   "type": "Instant",
+   "text": "Choose one —\n• Boros Charm deals 4 damage to target player or planeswalker.\n• Permanents you control gain indestructible until end of turn.\n• Target creature gains double strike until end of turn.",
+   "roles": [
+    "burn",
+    "protection",
+    "pump",
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 10
+  },
+  {
+   "name": "Boros Signet",
+   "cost": "{2}",
+   "mana_value": 2.0,
+   "type": "Artifact",
+   "text": "{1}, {T}: Add {R}{W}.",
+   "roles": [
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 11
+  },
+  {
+   "name": "Caustic Bronco",
+   "cost": "{1}{B}",
+   "mana_value": 2.0,
+   "type": "Creature — Snake Horse Mount",
+   "text": "Whenever this creature attacks, reveal the top card of your library and put it into your hand. You lose life equal to that card's mana value if this creature isn't saddled. Otherwise, each opponent loses that much life.\nSaddle 3 (Tap any number of other creatures you control with total power 3 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)",
+   "roles": [
+    "stax",
+    "card_advantage",
+    "aggression"
+   ],
+   "quantity": 1,
+   "n": 12
+  },
+  {
+   "name": "Chivalric Alliance",
+   "cost": "{1}{W}",
+   "mana_value": 2.0,
+   "type": "Enchantment",
+   "text": "Whenever you attack with two or more creatures, draw a card.\n{2}, Discard a card: Create a 2/2 white and blue Knight creature token with vigilance.",
+   "roles": [
+    "aggression",
+    "card_advantage",
+    "draw",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 13
+  },
+  {
+   "name": "Damn",
+   "cost": "{B}{B}",
+   "mana_value": 2.0,
+   "type": "Sorcery",
+   "text": "Destroy target creature. A creature destroyed this way can't be regenerated.\nOverload {2}{W}{W} (You may cast this spell for its overload cost. If you do, change \"target\" in its text to \"each.\")",
+   "roles": [
+    "removal",
+    "wipe"
+   ],
+   "quantity": 1,
+   "n": 14
+  },
+  {
+   "name": "Deadly Dispute",
+   "cost": "{1}{B}",
+   "mana_value": 2.0,
+   "type": "Instant",
+   "text": "As an additional cost to cast this spell, sacrifice an artifact or creature.\nDraw two cards and create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+   "roles": [
+    "card_advantage",
+    "ramp",
+    "sacrifice",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 15
+  },
+  {
+   "name": "Firebender Ascension",
+   "cost": "{1}{R}",
+   "mana_value": 2.0,
+   "type": "Enchantment",
+   "text": "When this enchantment enters, create a 2/2 red Soldier creature token with firebending 1.\nWhenever a creature you control attacking causes a triggered ability of that creature to trigger, put a quest counter on this enchantment. Then if it has four or more quest counters on it, you may copy that ability. You may choose new targets for the copy.",
+   "roles": [
+    "aggression",
+    "copy",
+    "counters",
+    "ramp",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 16
+  },
+  {
+   "name": "Goblin Bombardment",
+   "cost": "{1}{R}",
+   "mana_value": 2.0,
+   "type": "Enchantment",
+   "text": "Sacrifice a creature: This enchantment deals 1 damage to any target.",
+   "roles": [
+    "burn",
+    "removal",
+    "sacrifice"
+   ],
+   "quantity": 1,
+   "n": 17
+  },
+  {
+   "name": "Impact Tremors",
+   "cost": "{1}{R}",
+   "mana_value": 2.0,
+   "type": "Enchantment",
+   "text": "Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.",
+   "roles": [
+    "burn"
+   ],
+   "quantity": 1,
+   "n": 18
+  },
+  {
+   "name": "Orzhov Signet",
+   "cost": "{2}",
+   "mana_value": 2.0,
+   "type": "Artifact",
+   "text": "{1}, {T}: Add {W}{B}.",
+   "roles": [
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 19
+  },
+  {
+   "name": "Rakdos Signet",
+   "cost": "{2}",
+   "mana_value": 2.0,
+   "type": "Artifact",
+   "text": "{1}, {T}: Add {B}{R}.",
+   "roles": [
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 20
+  },
+  {
+   "name": "Swiftfoot Boots",
+   "cost": "{2}",
+   "mana_value": 2.0,
+   "type": "Artifact — Equipment",
+   "text": "Equipped creature has hexproof and haste. (It can't be the target of spells or abilities your opponents control. It can attack and {T} no matter when it came under your control.)\nEquip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)",
+   "roles": [
+    "aggression",
+    "protection"
+   ],
+   "quantity": 1,
+   "n": 21
+  },
+  {
+   "name": "Sword of the Animist",
+   "cost": "{2}",
+   "mana_value": 2.0,
+   "type": "Legendary Artifact — Equipment",
+   "text": "Equipped creature gets +1/+1.\nWhenever equipped creature attacks, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\nEquip {2}",
+   "roles": [
+    "ramp",
+    "pump",
+    "tutor",
+    "aggression"
+   ],
+   "quantity": 1,
+   "n": 22
+  },
+  {
+   "name": "Talisman of Conviction",
+   "cost": "{2}",
+   "mana_value": 2.0,
+   "type": "Artifact",
+   "text": "{T}: Add {C}.\n{T}: Add {R} or {W}. This artifact deals 1 damage to you.",
+   "roles": [
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 23
+  },
+  {
+   "name": "Talisman of Hierarchy",
+   "cost": "{2}",
+   "mana_value": 2.0,
+   "type": "Artifact",
+   "text": "{T}: Add {C}.\n{T}: Add {W} or {B}. This artifact deals 1 damage to you.",
+   "roles": [
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 24
+  },
+  {
+   "name": "Talisman of Indulgence",
+   "cost": "{2}",
+   "mana_value": 2.0,
+   "type": "Artifact",
+   "text": "{T}: Add {C}.\n{T}: Add {B} or {R}. This artifact deals 1 damage to you.",
+   "roles": [
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 25
+  },
+  {
+   "name": "Adeline, Resplendent Cathar",
+   "cost": "{1}{W}{W}",
+   "mana_value": 3.0,
+   "type": "Legendary Creature — Human Knight",
+   "text": "Vigilance\nAdeline's power is equal to the number of creatures you control.\nWhenever you attack, for each opponent, create a 1/1 white Human creature token that's tapped and attacking that player or a planeswalker they control.",
+   "roles": [
+    "aggression",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 26
+  },
+  {
+   "name": "Anguished Unmaking",
+   "cost": "{1}{W}{B}",
+   "mana_value": 3.0,
+   "type": "Instant",
+   "text": "Exile target nonland permanent. You lose 3 life.",
+   "roles": [
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 27
+  },
+  {
+   "name": "Anim Pakal, Thousandth Moon",
+   "cost": "{1}{R}{W}",
+   "mana_value": 3.0,
+   "type": "Legendary Creature — Human Soldier",
+   "text": "Whenever you attack with one or more non-Gnome creatures, put a +1/+1 counter on Anim Pakal, then create X 1/1 colorless Gnome artifact creature tokens that are tapped and attacking, where X is the number of +1/+1 counters on Anim Pakal.",
+   "roles": [
+    "aggression",
+    "counters",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 28
+  },
+  {
+   "name": "Ashnod's Altar",
+   "cost": "{3}",
+   "mana_value": 3.0,
+   "type": "Artifact",
+   "text": "Sacrifice a creature: Add {C}{C}.",
+   "roles": [
+    "ramp",
+    "sacrifice"
+   ],
+   "quantity": 1,
+   "n": 29
+  },
+  {
+   "name": "Captain Lannery Storm",
+   "cost": "{2}{R}",
+   "mana_value": 3.0,
+   "type": "Legendary Creature — Human Pirate",
+   "text": "Haste\nWhenever Captain Lannery Storm attacks, create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")\nWhenever you sacrifice a Treasure, Captain Lannery Storm gets +1/+0 until end of turn.",
+   "roles": [
+    "aggression",
+    "ramp",
+    "sacrifice",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 30
+  },
+  {
+   "name": "Chaos Warp",
+   "cost": "{2}{R}",
+   "mana_value": 3.0,
+   "type": "Instant",
+   "text": "The owner of target permanent shuffles it into their library, then reveals the top card of their library. If it's a permanent card, they put it onto the battlefield.",
+   "roles": [
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 31
+  },
+  {
+   "name": "Crackling Doom",
+   "cost": "{R}{W}{B}",
+   "mana_value": 3.0,
+   "type": "Instant",
+   "text": "Crackling Doom deals 2 damage to each opponent. Each opponent sacrifices a creature with the greatest power among creatures that player controls.",
+   "roles": [
+    "removal",
+    "burn",
+    "stax"
+   ],
+   "quantity": 1,
+   "n": 32
+  },
+  {
+   "name": "Craig Boone, Novac Guard",
+   "cost": "{1}{R}{W}",
+   "mana_value": 3.0,
+   "type": "Legendary Creature — Human Soldier",
+   "text": "Reach, lifelink\nOne for My Baby — Whenever you attack with two or more creatures, put two quest counters on Craig Boone. When you do, Craig Boone deals damage equal to the number of quest counters on it to up to one target creature unless that creature's controller has Craig Boone deal that much damage to them.",
+   "roles": [
+    "aggression",
+    "burn",
+    "counters",
+    "drain",
+    "lifegain",
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 33
+  },
+  {
+   "name": "Endless Foot Assault",
+   "cost": "{2}{W}",
+   "mana_value": 3.0,
+   "type": "Enchantment",
+   "text": "Squad {1}{W} (As an additional cost to cast this spell, you may pay {1}{W} any number of times. When this enchantment enters, create that many tokens that are copies of it.)\nWhenever you attack, for each opponent, create a 1/1 black Ninja creature token that's tapped and attacking that player.",
+   "roles": [
+    "aggression",
+    "copy",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 34
+  },
+  {
+   "name": "Fervor",
+   "cost": "{2}{R}",
+   "mana_value": 3.0,
+   "type": "Enchantment",
+   "text": "Creatures you control have haste. (They can attack and {T} as soon as they come under your control.)",
+   "roles": [
+    "aggression",
+    "anthem"
+   ],
+   "quantity": 1,
+   "n": 35
+  },
+  {
+   "name": "Generous Gift",
+   "cost": "{2}{W}",
+   "mana_value": 3.0,
+   "type": "Instant",
+   "text": "Destroy target permanent. Its controller creates a 3/3 green Elephant creature token.",
+   "roles": [
+    "removal",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 36
+  },
+  {
+   "name": "Hanweir Garrison",
+   "cost": "{2}{R}",
+   "mana_value": 3.0,
+   "type": "Creature — Human Soldier",
+   "text": "Whenever this creature attacks, create two 1/1 red Human creature tokens that are tapped and attacking.\n(Melds with Hanweir Battlements.)",
+   "roles": [
+    "aggression",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 37
+  },
+  {
+   "name": "Ingris Stingerquill",
+   "cost": "{B}{R}{R}",
+   "mana_value": 3.0,
+   "type": "Legendary Creature — Elder Sphinx",
+   "text": "Flying\nWhenever a creature you control attacks, that creature deals 1 damage to each opponent.\n{4}: Create a 2/2 colorless Wizard Soldier creature token named Cadet. Then creatures you control gain haste until end of turn.",
+   "roles": [
+    "aggression",
+    "burn",
+    "evasion",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 38
+  },
+  {
+   "name": "Kellogg, Dangerous Mind",
+   "cost": "{1}{B}{R}",
+   "mana_value": 3.0,
+   "type": "Legendary Creature — Human Mercenary",
+   "text": "First strike, haste\nWhenever Kellogg attacks, create a Treasure token.\nSacrifice five Treasures: Gain control of target creature for as long as you control Kellogg. Activate only as a sorcery.",
+   "roles": [
+    "aggression",
+    "ramp",
+    "sacrifice",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 39
+  },
+  {
+   "name": "Krenko, Tin Street Kingpin",
+   "cost": "{2}{R}",
+   "mana_value": 3.0,
+   "type": "Legendary Creature — Goblin",
+   "text": "Whenever Krenko attacks, put a +1/+1 counter on it, then create a number of 1/1 red Goblin creature tokens equal to Krenko's power.",
+   "roles": [
+    "aggression",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 40
+  },
+  {
+   "name": "Star Athlete",
+   "cost": "{1}{R}{R}",
+   "mana_value": 3.0,
+   "type": "Creature — Human Warrior",
+   "text": "Menace\nWhenever this creature attacks, choose up to one target nonland permanent. Its controller may sacrifice it. If they don't, this creature deals 5 damage to that player.\nBlitz {3}{R} (If you cast this spell for its blitz cost, it gains haste and \"When this creature dies, draw a card.\" Sacrifice it at the beginning of the next end step.)",
+   "roles": [
+    "aggression",
+    "burn",
+    "evasion",
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 41
+  },
+  {
+   "name": "Teferi's Protection",
+   "cost": "{2}{W}",
+   "mana_value": 3.0,
+   "type": "Instant",
+   "text": "Until your next turn, your life total can't change and you gain protection from everything. All permanents you control phase out. (While they're phased out, they're treated as though they don't exist. They phase in before you untap during your untap step.)\nExile Teferi's Protection.",
+   "roles": [
+    "protection"
+   ],
+   "quantity": 1,
+   "n": 42
+  },
+  {
+   "name": "Warleader's Call",
+   "cost": "{1}{R}{W}",
+   "mana_value": 3.0,
+   "type": "Enchantment",
+   "text": "Creatures you control get +1/+1.\nWhenever a creature you control enters, this enchantment deals 1 damage to each opponent.",
+   "roles": [
+    "anthem",
+    "burn"
+   ],
+   "quantity": 1,
+   "n": 43
+  },
+  {
+   "name": "Windcrag Siege",
+   "cost": "{1}{R}{W}",
+   "mana_value": 3.0,
+   "type": "Enchantment",
+   "text": "As this enchantment enters, choose Mardu or Jeskai.\n• Mardu — If a creature attacking causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.\n• Jeskai — At the beginning of your upkeep, create a 1/1 red Goblin creature token. It gains lifelink and haste until end of turn.",
+   "roles": [
+    "aggression",
+    "lifegain",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 44
+  },
+  {
+   "name": "Akroma's Will",
+   "cost": "{3}{W}",
+   "mana_value": 4.0,
+   "type": "Instant",
+   "text": "Choose one. If you control a commander as you cast this spell, you may choose both instead.\n• Creatures you control gain flying, vigilance, and double strike until end of turn.\n• Creatures you control gain lifelink, indestructible, and protection from each color until end of turn.",
+   "roles": [
+    "evasion",
+    "lifegain",
+    "protection",
+    "pump"
+   ],
+   "quantity": 1,
+   "n": 45
+  },
+  {
+   "name": "Big Mother Mouser",
+   "cost": "{4}",
+   "mana_value": 4.0,
+   "type": "Artifact Creature — Robot",
+   "text": "This creature enters with two +1/+1 counters on it.\nWhenever this creature attacks, double the number of +1/+1 counters on it.\nWhen this creature dies, create a number of 1/1 colorless Robot artifact creature tokens equal to the number of +1/+1 counters on this creature.",
+   "roles": [
+    "aggression",
+    "counters",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 46
+  },
+  {
+   "name": "Brutal Hordechief",
+   "cost": "{3}{B}",
+   "mana_value": 4.0,
+   "type": "Creature — Orc Warrior",
+   "text": "Whenever a creature you control attacks, defending player loses 1 life and you gain 1 life.\n{3}{R/W}{R/W}: Creatures your opponents control block this turn if able, and you choose how those creatures block.",
+   "roles": [
+    "aggression",
+    "drain",
+    "lifegain"
+   ],
+   "quantity": 1,
+   "n": 47
+  },
+  {
+   "name": "Caesar, Legion's Emperor",
+   "cost": "{1}{R}{W}{B}",
+   "mana_value": 4.0,
+   "type": "Legendary Creature — Human Soldier",
+   "text": "Whenever you attack, you may sacrifice another creature. When you do, choose two —\n• Create two 1/1 red and white Soldier creature tokens with haste that are tapped and attacking.\n• You draw a card and you lose 1 life.\n• Caesar deals damage equal to the number of creature tokens you control to target opponent.",
+   "roles": [
+    "aggression",
+    "burn",
+    "card_advantage",
+    "draw",
+    "sacrifice",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 48
+  },
+  {
+   "name": "Fervent Charge",
+   "cost": "{1}{R}{W}{B}",
+   "mana_value": 4.0,
+   "type": "Enchantment",
+   "text": "Whenever a creature you control attacks, it gets +2/+2 until end of turn.",
+   "roles": [
+    "aggression"
+   ],
+   "quantity": 1,
+   "n": 49
+  },
+  {
+   "name": "Flare of Fortitude",
+   "cost": "{2}{W}{W}",
+   "mana_value": 4.0,
+   "type": "Instant",
+   "text": "You may sacrifice a nontoken white creature rather than pay this spell's mana cost.\nUntil end of turn, your life total can't change, and permanents you control gain hexproof and indestructible.",
+   "roles": [
+    "protection",
+    "pump",
+    "sacrifice"
+   ],
+   "quantity": 1,
+   "n": 50
+  },
+  {
+   "name": "Hero of Bladehold",
+   "cost": "{2}{W}{W}",
+   "mana_value": 4.0,
+   "type": "Creature — Human Knight",
+   "text": "Battle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)\nWhenever this creature attacks, create two 1/1 white Soldier creature tokens that are tapped and attacking.",
+   "roles": [
+    "aggression",
+    "anthem",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 51
+  },
+  {
+   "name": "Iroas, God of Victory",
+   "cost": "{2}{R}{W}",
+   "mana_value": 4.0,
+   "type": "Legendary Enchantment Creature — God",
+   "text": "Indestructible\nAs long as your devotion to red and white is less than seven, Iroas isn't a creature.\nCreatures you control have menace.\nPrevent all damage that would be dealt to attacking creatures you control.",
+   "roles": [
+    "aggression",
+    "anthem",
+    "evasion",
+    "protection"
+   ],
+   "quantity": 1,
+   "n": 52
+  },
+  {
+   "name": "Purphoros, God of the Forge",
+   "cost": "{3}{R}",
+   "mana_value": 4.0,
+   "type": "Legendary Enchantment Creature — God",
+   "text": "Indestructible\nAs long as your devotion to red is less than five, Purphoros isn't a creature.\nWhenever another creature you control enters, Purphoros deals 2 damage to each opponent.\n{2}{R}: Creatures you control get +1/+0 until end of turn.",
+   "roles": [
+    "protection",
+    "burn",
+    "pump",
+    "anthem"
+   ],
+   "quantity": 1,
+   "n": 53
+  },
+  {
+   "name": "Adriana, Captain of the Guard",
+   "cost": "{3}{R}{W}",
+   "mana_value": 5.0,
+   "type": "Legendary Creature — Human Knight",
+   "text": "Melee (Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)\nOther creatures you control have melee. (If a creature has multiple instances of melee, each triggers separately.)",
+   "roles": [
+    "aggression",
+    "anthem"
+   ],
+   "quantity": 1,
+   "n": 54
+  },
+  {
+   "name": "Aurelia, the Law Above",
+   "cost": "{3}{R}{W}",
+   "mana_value": 5.0,
+   "type": "Legendary Creature — Angel",
+   "text": "Flying, vigilance, haste\nWhenever a player attacks with three or more creatures, you draw a card.\nWhenever a player attacks with five or more creatures, Aurelia deals 3 damage to each of your opponents and you gain 3 life.",
+   "roles": [
+    "aggression",
+    "burn",
+    "card_advantage",
+    "drain",
+    "draw",
+    "evasion",
+    "lifegain",
+    "stax"
+   ],
+   "quantity": 1,
+   "n": 55
+  },
+  {
+   "name": "Elspeth, Storm Slayer",
+   "cost": "{3}{W}{W}",
+   "mana_value": 5.0,
+   "type": "Legendary Planeswalker — Elspeth",
+   "text": "If one or more tokens would be created under your control, twice that many of those tokens are created instead.\n+1: Create a 1/1 white Soldier creature token.\n0: Put a +1/+1 counter on each creature you control. Those creatures gain flying until your next turn.\n−3: Destroy target creature an opponent controls with mana value 3 or greater.",
+   "roles": [
+    "anthem",
+    "evasion",
+    "removal",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 56
+  },
+  {
+   "name": "Goldspan Dragon",
+   "cost": "{3}{R}{R}",
+   "mana_value": 5.0,
+   "type": "Creature — Dragon",
+   "text": "Flying, haste\nWhenever this creature attacks or becomes the target of a spell, create a Treasure token.\nTreasures you control have \"{T}, Sacrifice this artifact: Add two mana of any one color.\"",
+   "roles": [
+    "aggression",
+    "evasion",
+    "ramp",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 57
+  },
+  {
+   "name": "Karlach, Fury of Avernus",
+   "cost": "{4}{R}",
+   "mana_value": 5.0,
+   "type": "Legendary Creature — Tiefling Barbarian",
+   "text": "Whenever you attack, if it's the first combat phase of the turn, untap all attacking creatures. They gain first strike until end of turn. After this phase, there is an additional combat phase.\nChoose a Background (You can have a Background as a second commander.)",
+   "roles": [
+    "aggression",
+    "anthem",
+    "untap"
+   ],
+   "quantity": 1,
+   "n": 58
+  },
+  {
+   "name": "Otharri, Suns' Glory",
+   "cost": "{3}{R}{W}",
+   "mana_value": 5.0,
+   "type": "Legendary Creature — Phoenix",
+   "text": "Flying, lifelink, haste\nWhenever Otharri attacks, you get an experience counter. Then create a 2/2 red Rebel creature token that's tapped and attacking for each experience counter you have.\n{2}{R}{W}, Tap an untapped Rebel you control: Return this card from your graveyard to the battlefield tapped.",
+   "roles": [
+    "aggression",
+    "counters",
+    "evasion",
+    "lifegain",
+    "recursion",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 59
+  },
+  {
+   "name": "Aurelia, the Warleader",
+   "cost": "{2}{R}{R}{W}{W}",
+   "mana_value": 6.0,
+   "type": "Legendary Creature — Angel",
+   "text": "Flying, vigilance, haste\nWhenever Aurelia attacks for the first time each turn, untap all creatures you control. After this phase, there is an additional combat phase.",
+   "roles": [
+    "aggression",
+    "evasion",
+    "untap"
+   ],
+   "quantity": 1,
+   "n": 60
+  },
+  {
+   "name": "Rottenmouth Viper",
+   "cost": "{5}{B}",
+   "mana_value": 6.0,
+   "type": "Creature — Elemental Snake",
+   "text": "As an additional cost to cast this spell, you may sacrifice any number of nonland permanents. This spell costs {1} less to cast for each permanent sacrificed this way.\nWhenever this creature enters or attacks, put a blight counter on it. Then for each blight counter on it, each opponent loses 4 life unless that player sacrifices a nonland permanent of their choice or discards a card.",
+   "roles": [
+    "removal",
+    "counters",
+    "sacrifice",
+    "stax",
+    "aggression"
+   ],
+   "quantity": 1,
+   "n": 61
+  },
+  {
+   "name": "Battlefield Forge",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Land",
+   "text": "{T}: Add {C}.\n{T}: Add {R} or {W}. This land deals 1 damage to you.",
+   "roles": [],
+   "quantity": 1,
+   "n": 62
+  },
+  {
+   "name": "Caves of Koilos",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Land",
+   "text": "{T}: Add {C}.\n{T}: Add {W} or {B}. This land deals 1 damage to you.",
+   "roles": [],
+   "quantity": 1,
+   "n": 63
+  },
+  {
+   "name": "Clifftop Retreat",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Land",
+   "text": "This land enters tapped unless you control a Mountain or a Plains.\n{T}: Add {R} or {W}.",
+   "roles": [],
+   "quantity": 1,
+   "n": 64
+  },
+  {
+   "name": "Command Tower",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Land",
+   "text": "{T}: Add one mana of any color in your commander's color identity.",
+   "roles": [],
+   "quantity": 1,
+   "n": 65
+  },
+  {
+   "name": "Furycalm Snarl",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Land",
+   "text": "As this land enters, you may reveal a Mountain or Plains card from your hand. If you don't, this land enters tapped.\n{T}: Add {R} or {W}.",
+   "roles": [],
+   "quantity": 1,
+   "n": 66
+  },
+  {
+   "name": "Godless Shrine",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Land — Plains Swamp",
+   "text": "({T}: Add {W} or {B}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+   "roles": [],
+   "quantity": 1,
+   "n": 67
+  },
+  {
+   "name": "Hanweir Battlements",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Land",
+   "text": "{T}: Add {C}.\n{R}, {T}: Target creature gains haste until end of turn.\n{3}{R}{R}, {T}: If you both own and control this land and a creature named Hanweir Garrison, exile them, then meld them into Hanweir, the Writhing Township.",
+   "roles": [
+    "aggression"
+   ],
+   "quantity": 1,
+   "n": 68
+  },
+  {
+   "name": "Luxury Suite",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Land",
+   "text": "This land enters tapped unless you have two or more opponents.\n{T}: Add {B} or {R}.",
+   "roles": [],
+   "quantity": 1,
+   "n": 69
+  },
+  {
+   "name": "Mountain",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Basic Land — Mountain",
+   "text": "({T}: Add {R}.)",
+   "roles": [],
+   "quantity": 8,
+   "n": 70
+  },
+  {
+   "name": "Nomad Outpost",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Land",
+   "text": "This land enters tapped.\n{T}: Add {R}, {W}, or {B}.",
+   "roles": [],
+   "quantity": 1,
+   "n": 71
+  },
+  {
+   "name": "Path of Ancestry",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Land",
+   "text": "This land enters tapped.\n{T}: Add one mana of any color in your commander's color identity. When that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1. (Look at the top card of your library. You may put that card on the bottom.)",
+   "roles": [],
+   "quantity": 1,
+   "n": 72
+  },
+  {
+   "name": "Phyrexian Tower",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Legendary Land",
+   "text": "{T}: Add {C}.\n{T}, Sacrifice a creature: Add {B}{B}.",
+   "roles": [
+    "ramp",
+    "sacrifice"
+   ],
+   "quantity": 1,
+   "n": 73
+  },
+  {
+   "name": "Plains",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Basic Land — Plains",
+   "text": "({T}: Add {W}.)",
+   "roles": [],
+   "quantity": 7,
+   "n": 74
+  },
+  {
+   "name": "Rugged Prairie",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Land",
+   "text": "{T}: Add {C}.\n{R/W}, {T}: Add {R}{R}, {R}{W}, or {W}{W}.",
+   "roles": [],
+   "quantity": 1,
+   "n": 75
+  },
+  {
+   "name": "Spectator Seating",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Land",
+   "text": "This land enters tapped unless you have two or more opponents.\n{T}: Add {R} or {W}.",
+   "roles": [],
+   "quantity": 1,
+   "n": 76
+  },
+  {
+   "name": "Sulfurous Springs",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Land",
+   "text": "{T}: Add {C}.\n{T}: Add {B} or {R}. This land deals 1 damage to you.",
+   "roles": [],
+   "quantity": 1,
+   "n": 77
+  },
+  {
+   "name": "Sundown Pass",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Land",
+   "text": "This land enters tapped unless you control two or more other lands.\n{T}: Add {R} or {W}.",
+   "roles": [],
+   "quantity": 1,
+   "n": 78
+  },
+  {
+   "name": "Swamp",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Basic Land — Swamp",
+   "text": "({T}: Add {B}.)",
+   "roles": [],
+   "quantity": 6,
+   "n": 79
+  },
+  {
+   "name": "Tainted Field",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Land",
+   "text": "{T}: Add {C}.\n{T}: Add {W} or {B}. Activate only if you control a Swamp.",
+   "roles": [],
+   "quantity": 1,
+   "n": 80
+  },
+  {
+   "name": "Windbrisk Heights",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Land",
+   "text": "Hideaway 4 (When this land enters, look at the top four cards of your library, exile one face down, then put the rest on the bottom in a random order.)\nThis land enters tapped.\n{T}: Add {W}.\n{W}, {T}: You may play the exiled card without paying its mana cost if you attacked with three or more creatures this turn.",
+   "roles": [
+    "aggression"
+   ],
+   "quantity": 1,
+   "n": 81
+  }
+ ]
+}

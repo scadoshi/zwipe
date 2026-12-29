@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT scryfall_data_id FROM tune_ratings WHERE run_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "scryfall_data_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tune_ratings",
+            "name": "scryfall_data_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e8d52c775156f40c7c0379c627cfe1a36c6f254b4b1235260f15c0b0850b4dfa"
+}

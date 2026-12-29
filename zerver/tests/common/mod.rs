@@ -40,6 +40,8 @@ use zwipe::domain::auth::models::access_token::JwtSecret;
 use zwipe::domain::email::models::{SendEmail, SendEmailError};
 use zwipe::domain::email::ports::{EmailSender, SendEmailFuture};
 use zwipe::domain::outreach::models::unsubscribe::UnsubscribeSecret;
+use zwipe::domain::tune::models::{Audience, Limits, Settings};
+use zwipe::domain::tune::ports::{Checking, DeckAdvisor};
 use zwipe::domain::{auth, card, deck, health, metrics, user};
 use zwipe::inbound::http::rate_limits::RateLimits;
 use zwipe::inbound::http::{AppState, build_router_with};
@@ -111,6 +113,16 @@ impl FakeEmailSender {
 // state across tests running in parallel.
 static IP_COUNTER: AtomicU32 = AtomicU32::new(1);
 
+/// How long a provider refusal holds Tune down in tests: long enough to read the status while
+/// it is down, short enough to wait out.
+pub(crate) const TUNE_TEST_DOWN_FOR: std::time::Duration = std::time::Duration::from_millis(1200);
+
+/// Where Tune mails the operator in tests.
+pub(crate) const TUNE_TEST_OPERATOR: &str = "operator@test.local";
+
+/// The model Tune's runs are stored and priced under in tests.
+pub(crate) const TUNE_TEST_MODEL: &str = "claude-haiku-5-5";
+
 pub(crate) struct TestApp {
     pub(crate) router: axum::Router,
     pub(crate) pool: PgPool,
@@ -132,6 +144,38 @@ impl TestApp {
 
     /// The app with its rate limiters' buckets set by `limits`.
     pub(crate) fn with_limits(pool: PgPool, limits: &RateLimits) -> Self {
+        Self::with_tune(pool, limits, None, Limits::new(3, 50), Audience::Granted)
+    }
+
+    /// The app with Tune asking `advisor` under `tune_limits`, open to `audience`, with one
+    /// model proposing and checking each cut. With no advisor Tune is off, as on a server with
+    /// no API key.
+    pub(crate) fn with_tune(
+        pool: PgPool,
+        limits: &RateLimits,
+        advisor: Option<Arc<dyn DeckAdvisor>>,
+        tune_limits: Limits,
+        audience: Audience,
+    ) -> Self {
+        let checking = Checking {
+            each_cut: true,
+            model: TUNE_TEST_MODEL.to_string(),
+        };
+        let models = (TUNE_TEST_MODEL, checking);
+        Self::with_tune_models(pool, limits, advisor, tune_limits, audience, models)
+    }
+
+    /// [`Self::with_tune`] with `tune_models` naming the model that proposes, and whether each
+    /// cut is checked and by which model.
+    pub(crate) fn with_tune_models(
+        pool: PgPool,
+        limits: &RateLimits,
+        advisor: Option<Arc<dyn DeckAdvisor>>,
+        tune_limits: Limits,
+        audience: Audience,
+        tune_models: (&str, Checking),
+    ) -> Self {
+        let (tune_model, tune_checking) = tune_models;
         let db = Postgres::from_pool(pool.clone());
         let emails = FakeEmailSender::default();
         let jwt_secret = JwtSecret::new(TEST_JWT_SECRET).unwrap();
@@ -153,6 +197,25 @@ impl TestApp {
         let card_service = card::services::Service::new(db.clone());
         let deck_service = deck::services::Service::new(db.clone(), db.clone());
         let metrics_service = metrics::services::Service::new(db.clone());
+        let tune_service = zwipe::domain::tune::services::Service::new(
+            db.clone(),
+            deck_service.clone(),
+            db.clone(),
+            zwipe::domain::access::services::Service::new(db.clone()),
+            advisor,
+            Settings {
+                model: tune_model.to_string(),
+                checking: tune_checking,
+                limits: tune_limits,
+                efforts: zwipe::domain::tune::ports::Efforts::default(),
+                audience,
+                down_for: TUNE_TEST_DOWN_FOR,
+            },
+            Some(zwipe::domain::tune::ports::Operator {
+                sender: Arc::new(emails.clone()),
+                address: TUNE_TEST_OPERATOR.to_owned(),
+            }),
+        );
         let outreach_service = zwipe::domain::outreach::services::Service::new(
             db,
             Some(UnsubscribeSecret::new(TEST_UNSUBSCRIBE_SECRET).unwrap()),
@@ -166,6 +229,7 @@ impl TestApp {
             deck_service: Arc::new(deck_service),
             metrics_service: Arc::new(metrics_service),
             outreach_service: Arc::new(outreach_service),
+            tune_service: Arc::new(tune_service),
             last_active_cache: Arc::new(DashMap::new()),
             featured_flavor: Arc::new(zwipe::inbound::http::cache::TtlSlot::new()),
             web_base_url: Arc::from("http://localhost"),

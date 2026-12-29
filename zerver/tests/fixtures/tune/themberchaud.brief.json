@@ -1,0 +1,961 @@
+{
+ "name": "themberchaud",
+ "format": "commander",
+ "strategy_tags": [
+  "commander_matters",
+  "burn",
+  "lands",
+  "etb"
+ ],
+ "commanders": [
+  {
+   "name": "Themberchaud",
+   "cost": "{4}{R}{R}{R}",
+   "mana_value": 7.0,
+   "type": "Legendary Creature \u2014 Dragon",
+   "text": "Trample\nWhen Themberchaud enters, he deals X damage to each other creature without flying and each player, where X is the number of Mountains you control.\nYou may exert Themberchaud as he attacks. When you do, he gains flying until end of turn. (An exerted creature won't untap during your next untap step.)",
+   "roles": [
+    "aggression",
+    "burn",
+    "evasion",
+    "removal",
+    "wipe"
+   ],
+   "quantity": 1
+  }
+ ],
+ "size": 100,
+ "limit": 100,
+ "over_by": 0,
+ "metrics": {
+  "mana_curve": {
+   "0": 0,
+   "1": 8,
+   "2": 11,
+   "3": 18,
+   "4": 10,
+   "5": 11,
+   "6+": 5
+  },
+  "average_mana_value": 3.4,
+  "types": {
+   "Land": 36,
+   "Creature": 21,
+   "Planeswalker": 1,
+   "Artifact": 18,
+   "Enchantment": 2,
+   "Instant": 10,
+   "Sorcery": 11
+  },
+  "card_roles": {
+   "ramp": 25,
+   "burn": 16,
+   "removal": 16,
+   "card_advantage": 12,
+   "evasion": 12,
+   "tokens": 9,
+   "protection": 8,
+   "draw": 8,
+   "aggression": 6,
+   "tutor": 5,
+   "copy": 5,
+   "recursion": 3,
+   "blink": 3,
+   "wipe": 2,
+   "anthem": 2,
+   "counters": 1,
+   "pump": 1,
+   "stax": 1
+  },
+  "card_targets": {
+   "lands": {
+    "have": 36,
+    "target": 35
+   },
+   "ramp": {
+    "have": 25,
+    "target": 10
+   },
+   "draw": {
+    "have": 8,
+    "target": 10
+   },
+   "removal": {
+    "have": 16,
+    "target": 8
+   },
+   "wipes": {
+    "have": 2,
+    "target": 3
+   }
+  }
+ },
+ "cards": [
+  {
+   "name": "Earthquake",
+   "cost": "{X}{R}",
+   "mana_value": 1.0,
+   "type": "Sorcery",
+   "text": "Earthquake deals X damage to each creature without flying and each player.",
+   "roles": [
+    "burn",
+    "removal",
+    "wipe"
+   ],
+   "quantity": 1,
+   "n": 1
+  },
+  {
+   "name": "Faithless Looting",
+   "cost": "{R}",
+   "mana_value": 1.0,
+   "type": "Sorcery",
+   "text": "Draw two cards, then discard two cards.\nFlashback {2}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+   "roles": [
+    "card_advantage",
+    "recursion"
+   ],
+   "quantity": 1,
+   "n": 2
+  },
+  {
+   "name": "Lightning Bolt",
+   "cost": "{R}",
+   "mana_value": 1.0,
+   "type": "Instant",
+   "text": "Lightning Bolt deals 3 damage to any target.",
+   "roles": [
+    "burn",
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 3
+  },
+  {
+   "name": "Shivan Devastator",
+   "cost": "{X}{R}",
+   "mana_value": 1.0,
+   "type": "Creature \u2014 Dragon Hydra",
+   "text": "Flying, haste\nThis creature enters with X +1/+1 counters on it.",
+   "roles": [
+    "evasion"
+   ],
+   "quantity": 1,
+   "n": 4
+  },
+  {
+   "name": "Skred",
+   "cost": "{R}",
+   "mana_value": 1.0,
+   "type": "Instant",
+   "text": "Skred deals damage to target creature equal to the number of snow permanents you control.",
+   "roles": [
+    "burn",
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 5
+  },
+  {
+   "name": "Sol Ring",
+   "cost": "{1}",
+   "mana_value": 1.0,
+   "type": "Artifact",
+   "text": "{T}: Add {C}{C}.",
+   "roles": [
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 6
+  },
+  {
+   "name": "Voyager Staff",
+   "cost": "{1}",
+   "mana_value": 1.0,
+   "type": "Artifact",
+   "text": "{2}, Sacrifice this artifact: Exile target creature. Return the exiled card to the battlefield under its owner's control at the beginning of the next end step.",
+   "roles": [
+    "blink",
+    "protection"
+   ],
+   "quantity": 1,
+   "n": 7
+  },
+  {
+   "name": "Wayfarer's Bauble",
+   "cost": "{1}",
+   "mana_value": 1.0,
+   "type": "Artifact",
+   "text": "{2}, {T}, Sacrifice this artifact: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.",
+   "roles": [
+    "ramp",
+    "tutor"
+   ],
+   "quantity": 1,
+   "n": 8
+  },
+  {
+   "name": "Abrade",
+   "cost": "{1}{R}",
+   "mana_value": 2.0,
+   "type": "Instant",
+   "text": "Choose one \u2014\n\u2022 Abrade deals 3 damage to target creature.\n\u2022 Destroy target artifact.",
+   "roles": [
+    "burn",
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 9
+  },
+  {
+   "name": "Arcane Signet",
+   "cost": "{2}",
+   "mana_value": 2.0,
+   "type": "Artifact",
+   "text": "{T}: Add one mana of any color in your commander's color identity.",
+   "roles": [
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 10
+  },
+  {
+   "name": "Dragon's Fire",
+   "cost": "{1}{R}",
+   "mana_value": 2.0,
+   "type": "Instant",
+   "text": "As an additional cost to cast this spell, you may reveal a Dragon card from your hand or choose a Dragon you control.\nDragon's Fire deals 3 damage to target creature or planeswalker. If you revealed a Dragon card or chose a Dragon as you cast this spell, Dragon's Fire deals damage equal to the power of that card or creature instead.",
+   "roles": [
+    "burn",
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 11
+  },
+  {
+   "name": "Endless Atlas",
+   "cost": "{2}",
+   "mana_value": 2.0,
+   "type": "Artifact",
+   "text": "{2}, {T}: Draw a card. Activate only if you control three or more lands with the same name.",
+   "roles": [
+    "card_advantage",
+    "draw"
+   ],
+   "quantity": 1,
+   "n": 12
+  },
+  {
+   "name": "Molten Duplication",
+   "cost": "{1}{R}",
+   "mana_value": 2.0,
+   "type": "Sorcery",
+   "text": "Create a token that's a copy of target artifact or creature you control, except it's an artifact in addition to its other types. It gains haste until end of turn. Sacrifice it at the beginning of the next end step.",
+   "roles": [
+    "aggression",
+    "copy",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 13
+  },
+  {
+   "name": "Ruby Medallion",
+   "cost": "{2}",
+   "mana_value": 2.0,
+   "type": "Artifact",
+   "text": "Red spells you cast cost {1} less to cast.",
+   "roles": [],
+   "quantity": 1,
+   "n": 14
+  },
+  {
+   "name": "Strionic Resonator",
+   "cost": "{2}",
+   "mana_value": 2.0,
+   "type": "Artifact",
+   "text": "{2}, {T}: Copy target triggered ability you control. You may choose new targets for the copy. (A triggered ability uses the words \"when,\" \"whenever,\" or \"at.\")",
+   "roles": [
+    "copy"
+   ],
+   "quantity": 1,
+   "n": 15
+  },
+  {
+   "name": "Swiftfoot Boots",
+   "cost": "{2}",
+   "mana_value": 2.0,
+   "type": "Artifact \u2014 Equipment",
+   "text": "Equipped creature has hexproof and haste. (It can't be the target of spells or abilities your opponents control. It can attack and {T} no matter when it came under your control.)\nEquip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)",
+   "roles": [
+    "aggression",
+    "protection"
+   ],
+   "quantity": 1,
+   "n": 16
+  },
+  {
+   "name": "Twinflame",
+   "cost": "{1}{R}",
+   "mana_value": 2.0,
+   "type": "Sorcery",
+   "text": "Strive \u2014 This spell costs {2}{R} more to cast for each target beyond the first.\nChoose any number of target creatures you control. For each of them, create a token that's a copy of that creature, except it has haste. Exile those tokens at the beginning of the next end step.",
+   "roles": [
+    "copy",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 17
+  },
+  {
+   "name": "Untimely Malfunction",
+   "cost": "{1}{R}",
+   "mana_value": 2.0,
+   "type": "Instant",
+   "text": "Choose one \u2014\n\u2022 Destroy target artifact.\n\u2022 Change the target of target spell or ability with a single target.\n\u2022 One or two target creatures can't block this turn.",
+   "roles": [
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 18
+  },
+  {
+   "name": "Walking Atlas",
+   "cost": "{2}",
+   "mana_value": 2.0,
+   "type": "Artifact Creature \u2014 Construct",
+   "text": "{T}: You may put a land card from your hand onto the battlefield.",
+   "roles": [
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 19
+  },
+  {
+   "name": "Auntie Blyte, Bad Influence",
+   "cost": "{2}{R}",
+   "mana_value": 3.0,
+   "type": "Legendary Creature \u2014 Devil Advisor",
+   "text": "Flying\nWhenever a source you control deals damage to you, put that many +1/+1 counters on Auntie Blyte.\n{1}{R}, {T}, Remove X +1/+1 counters from Auntie Blyte: It deals X damage to any target.",
+   "roles": [
+    "burn",
+    "counters",
+    "evasion",
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 20
+  },
+  {
+   "name": "Burnished Hart",
+   "cost": "{3}",
+   "mana_value": 3.0,
+   "type": "Artifact Creature \u2014 Elk",
+   "text": "{3}, Sacrifice this creature: Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.",
+   "roles": [
+    "ramp",
+    "tutor"
+   ],
+   "quantity": 1,
+   "n": 21
+  },
+  {
+   "name": "Chandra's Spitfire",
+   "cost": "{2}{R}",
+   "mana_value": 3.0,
+   "type": "Creature \u2014 Elemental",
+   "text": "Flying\nWhenever an opponent is dealt noncombat damage, this creature gets +3/+0 until end of turn.",
+   "roles": [
+    "evasion"
+   ],
+   "quantity": 1,
+   "n": 22
+  },
+  {
+   "name": "Chaos Warp",
+   "cost": "{2}{R}",
+   "mana_value": 3.0,
+   "type": "Instant",
+   "text": "The owner of target permanent shuffles it into their library, then reveals the top card of their library. If it's a permanent card, they put it onto the battlefield.",
+   "roles": [
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 23
+  },
+  {
+   "name": "Cursed Mirror",
+   "cost": "{2}{R}",
+   "mana_value": 3.0,
+   "type": "Artifact",
+   "text": "{T}: Add {R}.\nAs this artifact enters, you may have it become a copy of any creature on the battlefield until end of turn, except it has haste.",
+   "roles": [
+    "aggression",
+    "copy",
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 24
+  },
+  {
+   "name": "Deflecting Swat",
+   "cost": "{2}{R}",
+   "mana_value": 3.0,
+   "type": "Instant",
+   "text": "If you control a commander, you may cast this spell without paying its mana cost.\nYou may choose new targets for target spell or ability.",
+   "roles": [],
+   "quantity": 1,
+   "n": 25
+  },
+  {
+   "name": "Dragon's Hoard",
+   "cost": "{3}",
+   "mana_value": 3.0,
+   "type": "Artifact",
+   "text": "Whenever a Dragon you control enters, put a gold counter on this artifact.\n{T}, Remove a gold counter from this artifact: Draw a card.\n{T}: Add one mana of any color.",
+   "roles": [
+    "card_advantage",
+    "draw",
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 26
+  },
+  {
+   "name": "Extraplanar Lens",
+   "cost": "{3}",
+   "mana_value": 3.0,
+   "type": "Artifact",
+   "text": "Imprint \u2014 When this artifact enters, you may exile target land you control.\nWhenever a land with the same name as the exiled card is tapped for mana, its controller adds one mana of any type that land produced.",
+   "roles": [
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 27
+  },
+  {
+   "name": "Gadrak, the Crown-Scourge",
+   "cost": "{2}{R}",
+   "mana_value": 3.0,
+   "type": "Legendary Creature \u2014 Dragon",
+   "text": "Flying\nGadrak can't attack unless you control four or more artifacts.\nAt the beginning of your end step, create a Treasure token for each nontoken creature that died this turn. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+   "roles": [
+    "evasion",
+    "ramp",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 28
+  },
+  {
+   "name": "Hazoret's Monument",
+   "cost": "{3}",
+   "mana_value": 3.0,
+   "type": "Legendary Artifact",
+   "text": "Red creature spells you cast cost {1} less to cast.\nWhenever you cast a creature spell, you may discard a card. If you do, draw a card.",
+   "roles": [
+    "card_advantage"
+   ],
+   "quantity": 1,
+   "n": 29
+  },
+  {
+   "name": "Hex Magic",
+   "cost": "{2}{R}",
+   "mana_value": 3.0,
+   "type": "Sorcery \u2014 Arcane",
+   "text": "Exile all the cards from your hand, then draw that many cards. Until the end of your next turn, you may play cards exiled this way.",
+   "roles": [
+    "card_advantage",
+    "draw"
+   ],
+   "quantity": 1,
+   "n": 30
+  },
+  {
+   "name": "Jeska's Will",
+   "cost": "{2}{R}",
+   "mana_value": 3.0,
+   "type": "Sorcery",
+   "text": "Choose one. If you control a commander as you cast this spell, you may choose both instead.\n\u2022 Add {R} for each card in target opponent's hand.\n\u2022 Exile the top three cards of your library. You may play them this turn.",
+   "roles": [
+    "card_advantage",
+    "draw",
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 31
+  },
+  {
+   "name": "Repercussion",
+   "cost": "{1}{R}{R}",
+   "mana_value": 3.0,
+   "type": "Enchantment",
+   "text": "Whenever a creature is dealt damage, this enchantment deals that much damage to that creature's controller.",
+   "roles": [
+    "burn"
+   ],
+   "quantity": 1,
+   "n": 32
+  },
+  {
+   "name": "Screaming Nemesis",
+   "cost": "{2}{R}",
+   "mana_value": 3.0,
+   "type": "Creature \u2014 Spirit",
+   "text": "Haste\nWhenever this creature is dealt damage, it deals that much damage to any other target. If a player is dealt damage this way, they can't gain life for the rest of the game.",
+   "roles": [
+    "burn",
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 33
+  },
+  {
+   "name": "Seething Song",
+   "cost": "{2}{R}",
+   "mana_value": 3.0,
+   "type": "Instant",
+   "text": "Add {R}{R}{R}{R}{R}.",
+   "roles": [
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 34
+  },
+  {
+   "name": "Seize the Spoils",
+   "cost": "{2}{R}",
+   "mana_value": 3.0,
+   "type": "Sorcery",
+   "text": "As an additional cost to cast this spell, discard a card.\nDraw two cards and create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+   "roles": [
+    "card_advantage",
+    "ramp",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 35
+  },
+  {
+   "name": "Spit Flame",
+   "cost": "{2}{R}",
+   "mana_value": 3.0,
+   "type": "Instant",
+   "text": "Spit Flame deals 4 damage to target creature.\nWhenever a Dragon you control enters, you may pay {R}. If you do, return this card from your graveyard to your hand.",
+   "roles": [
+    "burn",
+    "recursion",
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 36
+  },
+  {
+   "name": "Sword of Hearth and Home",
+   "cost": "{3}",
+   "mana_value": 3.0,
+   "type": "Artifact \u2014 Equipment",
+   "text": "Equipped creature gets +2/+2 and has protection from green and from white.\nWhenever equipped creature deals combat damage to a player, exile up to one target creature you own, then search your library for a basic land card. Put both cards onto the battlefield under your control, then shuffle.\nEquip {2}",
+   "roles": [
+    "ramp",
+    "protection",
+    "evasion",
+    "blink",
+    "pump",
+    "tutor"
+   ],
+   "quantity": 1,
+   "n": 37
+  },
+  {
+   "name": "Atsushi, the Blazing Sky",
+   "cost": "{2}{R}{R}",
+   "mana_value": 4.0,
+   "type": "Legendary Creature \u2014 Dragon Spirit",
+   "text": "Flying, trample\nWhen Atsushi dies, choose one \u2014\n\u2022 Exile the top two cards of your library. Until the end of your next turn, you may play those cards.\n\u2022 Create three Treasure tokens.",
+   "roles": [
+    "card_advantage",
+    "draw",
+    "evasion",
+    "ramp",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 38
+  },
+  {
+   "name": "Big Score",
+   "cost": "{3}{R}",
+   "mana_value": 4.0,
+   "type": "Instant",
+   "text": "As an additional cost to cast this spell, discard a card.\nDraw two cards and create two Treasure tokens. (They're artifacts with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+   "roles": [
+    "card_advantage",
+    "ramp",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 39
+  },
+  {
+   "name": "Chandra, Torch of Defiance",
+   "cost": "{2}{R}{R}",
+   "mana_value": 4.0,
+   "type": "Legendary Planeswalker \u2014 Chandra",
+   "text": "+1: Exile the top card of your library. You may cast that card. If you don't, Chandra deals 2 damage to each opponent.\n+1: Add {R}{R}.\n\u22123: Chandra deals 4 damage to target creature.\n\u22127: You get an emblem with \"Whenever you cast a spell, this emblem deals 5 damage to any target.\"",
+   "roles": [
+    "burn",
+    "card_advantage",
+    "draw",
+    "ramp",
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 40
+  },
+  {
+   "name": "Delina, Wild Mage",
+   "cost": "{3}{R}",
+   "mana_value": 4.0,
+   "type": "Legendary Creature \u2014 Elf Shaman",
+   "text": "Whenever Delina attacks, choose target creature you control, then roll a d20.\n1\u201414 | Create a tapped and attacking token that's a copy of that creature, except it's not legendary and it has \"At end of combat, exile this token.\"\n15\u201420 | Create one of those tokens. You may roll again.",
+   "roles": [
+    "aggression",
+    "copy",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 41
+  },
+  {
+   "name": "Irencrag Feat",
+   "cost": "{1}{R}{R}{R}",
+   "mana_value": 4.0,
+   "type": "Sorcery",
+   "text": "Add seven {R}. You can cast only one more spell this turn.",
+   "roles": [
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 42
+  },
+  {
+   "name": "Panharmonicon",
+   "cost": "{4}",
+   "mana_value": 4.0,
+   "type": "Artifact",
+   "text": "If an artifact or creature entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.",
+   "roles": [],
+   "quantity": 1,
+   "n": 43
+  },
+  {
+   "name": "Roaming Throne",
+   "cost": "{4}",
+   "mana_value": 4.0,
+   "type": "Artifact Creature \u2014 Golem",
+   "text": "Ward {2}\nAs this creature enters, choose a creature type.\nThis creature is the chosen type in addition to its other types.\nIf a triggered ability of another creature you control of the chosen type triggers, it triggers an additional time.",
+   "roles": [
+    "protection",
+    "stax"
+   ],
+   "quantity": 1,
+   "n": 44
+  },
+  {
+   "name": "Scampering Surveyor",
+   "cost": "{4}",
+   "mana_value": 4.0,
+   "type": "Artifact Creature \u2014 Gnome",
+   "text": "When this creature enters, search your library for a basic land card or Cave card, put it onto the battlefield tapped, then shuffle.",
+   "roles": [
+    "ramp",
+    "tutor"
+   ],
+   "quantity": 1,
+   "n": 45
+  },
+  {
+   "name": "Solemn Simulacrum",
+   "cost": "{4}",
+   "mana_value": 4.0,
+   "type": "Artifact Creature \u2014 Golem",
+   "text": "When this creature enters, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.\nWhen this creature dies, you may draw a card.",
+   "roles": [
+    "card_advantage",
+    "draw",
+    "ramp",
+    "tutor"
+   ],
+   "quantity": 1,
+   "n": 46
+  },
+  {
+   "name": "Solphim, Mayhem Dominus",
+   "cost": "{2}{R}{R}",
+   "mana_value": 4.0,
+   "type": "Legendary Creature \u2014 Phyrexian Horror",
+   "text": "If a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, it deals double that damage to that player or permanent instead.\n{1}{R/P}{R/P}, Discard two cards: Put an indestructible counter on Solphim. ({R/P} can be paid with either {R} or 2 life.)",
+   "roles": [
+    "protection"
+   ],
+   "quantity": 1,
+   "n": 47
+  },
+  {
+   "name": "Bonehoard Dracosaur",
+   "cost": "{3}{R}{R}",
+   "mana_value": 5.0,
+   "type": "Creature \u2014 Dinosaur Dragon",
+   "text": "Flying, first strike\nAt the beginning of your upkeep, exile the top two cards of your library. You may play them this turn. If you exiled a land card this way, create a 3/1 red Dinosaur creature token. If you exiled a nonland card this way, create a Treasure token.",
+   "roles": [
+    "card_advantage",
+    "draw",
+    "evasion",
+    "ramp",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 48
+  },
+  {
+   "name": "Brash Taunter",
+   "cost": "{4}{R}",
+   "mana_value": 5.0,
+   "type": "Creature \u2014 Goblin",
+   "text": "Indestructible\nWhenever this creature is dealt damage, it deals that much damage to target opponent.\n{2}{R}, {T}: This creature fights another target creature.",
+   "roles": [
+    "removal",
+    "protection",
+    "burn"
+   ],
+   "quantity": 1,
+   "n": 49
+  },
+  {
+   "name": "Conjurer's Closet",
+   "cost": "{5}",
+   "mana_value": 5.0,
+   "type": "Artifact",
+   "text": "At the beginning of your end step, you may exile target creature you control, then return that card to the battlefield under your control.",
+   "roles": [
+    "blink"
+   ],
+   "quantity": 1,
+   "n": 50
+  },
+  {
+   "name": "Gauntlet of Power",
+   "cost": "{5}",
+   "mana_value": 5.0,
+   "type": "Artifact",
+   "text": "As this artifact enters, choose a color.\nCreatures of the chosen color get +1/+1.\nWhenever a basic land is tapped for mana of the chosen color, its controller adds an additional one mana of that color.",
+   "roles": [
+    "anthem",
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 51
+  },
+  {
+   "name": "Goldspan Dragon",
+   "cost": "{3}{R}{R}",
+   "mana_value": 5.0,
+   "type": "Creature \u2014 Dragon",
+   "text": "Flying, haste\nWhenever this creature attacks or becomes the target of a spell, create a Treasure token.\nTreasures you control have \"{T}, Sacrifice this artifact: Add two mana of any one color.\"",
+   "roles": [
+    "aggression",
+    "evasion",
+    "ramp",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 52
+  },
+  {
+   "name": "Isengard Unleashed",
+   "cost": "{2}{R}{R}{R}",
+   "mana_value": 5.0,
+   "type": "Sorcery",
+   "text": "Damage can't be prevented this turn. If a source you control would deal damage this turn to an opponent or a permanent an opponent controls, it deals triple that damage instead.\nFlashback {4}{R}{R}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+   "roles": [
+    "recursion"
+   ],
+   "quantity": 1,
+   "n": 53
+  },
+  {
+   "name": "Mana Geyser",
+   "cost": "{3}{R}{R}",
+   "mana_value": 5.0,
+   "type": "Sorcery",
+   "text": "Add {R} for each tapped land your opponents control.",
+   "roles": [
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 54
+  },
+  {
+   "name": "Pariah's Shield",
+   "cost": "{5}",
+   "mana_value": 5.0,
+   "type": "Artifact \u2014 Equipment",
+   "text": "All damage that would be dealt to you is dealt to equipped creature instead.\nEquip {3}",
+   "roles": [
+    "protection"
+   ],
+   "quantity": 1,
+   "n": 55
+  },
+  {
+   "name": "Stuffy Doll",
+   "cost": "{5}",
+   "mana_value": 5.0,
+   "type": "Artifact Creature \u2014 Construct",
+   "text": "Indestructible\nAs this creature enters, choose a player.\nWhenever this creature is dealt damage, it deals that much damage to the chosen player.\n{T}: This creature deals 1 damage to itself.",
+   "roles": [
+    "protection",
+    "burn"
+   ],
+   "quantity": 1,
+   "n": 56
+  },
+  {
+   "name": "Terror of the Peaks",
+   "cost": "{3}{R}{R}",
+   "mana_value": 5.0,
+   "type": "Creature \u2014 Dragon",
+   "text": "Flying\nSpells your opponents cast that target this creature cost an additional 3 life to cast.\nWhenever another creature you control enters, this creature deals damage equal to that creature's power to any target.",
+   "roles": [
+    "burn",
+    "evasion",
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 57
+  },
+  {
+   "name": "Twinflame Tyrant",
+   "cost": "{3}{R}{R}",
+   "mana_value": 5.0,
+   "type": "Creature \u2014 Dragon",
+   "text": "Flying\nIf a source you control would deal damage to an opponent or a permanent an opponent controls, it deals double that damage instead.",
+   "roles": [
+    "evasion"
+   ],
+   "quantity": 1,
+   "n": 58
+  },
+  {
+   "name": "Caged Sun",
+   "cost": "{6}",
+   "mana_value": 6.0,
+   "type": "Artifact",
+   "text": "As this artifact enters, choose a color.\nCreatures you control of the chosen color get +1/+1.\nWhenever a land's ability causes you to add one or more mana of the chosen color, add an additional one mana of that color.",
+   "roles": [
+    "anthem",
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 59
+  },
+  {
+   "name": "Fiery Emancipation",
+   "cost": "{3}{R}{R}{R}",
+   "mana_value": 6.0,
+   "type": "Enchantment",
+   "text": "If a source you control would deal damage to a permanent or player, it deals triple that damage to that permanent or player instead.",
+   "roles": [],
+   "quantity": 1,
+   "n": 60
+  },
+  {
+   "name": "Hellkite Courser",
+   "cost": "{4}{R}{R}",
+   "mana_value": 6.0,
+   "type": "Creature \u2014 Dragon",
+   "text": "Flying\nWhen this creature enters, you may put a commander you own from the command zone onto the battlefield. It gains haste. Return it to the command zone at the beginning of the next end step.",
+   "roles": [
+    "aggression",
+    "evasion"
+   ],
+   "quantity": 1,
+   "n": 61
+  },
+  {
+   "name": "Spawn of Thraxes",
+   "cost": "{5}{R}{R}",
+   "mana_value": 7.0,
+   "type": "Creature \u2014 Dragon",
+   "text": "Flying\nWhen this creature enters, it deals damage to any target equal to the number of Mountains you control.",
+   "roles": [
+    "burn",
+    "evasion",
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 62
+  },
+  {
+   "name": "Blasphemous Act",
+   "cost": "{8}{R}",
+   "mana_value": 9.0,
+   "type": "Sorcery",
+   "text": "This spell costs {1} less to cast for each creature on the battlefield.\nBlasphemous Act deals 13 damage to each creature.",
+   "roles": [
+    "burn",
+    "removal",
+    "wipe"
+   ],
+   "quantity": 1,
+   "n": 63
+  },
+  {
+   "name": "Cavern of Souls",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Land",
+   "text": "As this land enters, choose a creature type.\n{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered.",
+   "roles": [],
+   "quantity": 1,
+   "n": 64
+  },
+  {
+   "name": "Nykthos, Shrine to Nyx",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Legendary Land",
+   "text": "{T}: Add {C}.\n{2}, {T}: Choose a color. Add an amount of mana of that color equal to your devotion to that color. (Your devotion to a color is the number of mana symbols of that color in the mana costs of permanents you control.)",
+   "roles": [
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 65
+  },
+  {
+   "name": "Snow-Covered Mountain",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Basic Snow Land \u2014 Mountain",
+   "text": "({T}: Add {R}.)",
+   "roles": [],
+   "quantity": 33,
+   "n": 66
+  },
+  {
+   "name": "Valakut, the Molten Pinnacle",
+   "cost": "",
+   "mana_value": 0.0,
+   "type": "Land",
+   "text": "This land enters tapped.\nWhenever a Mountain you control enters, if you control at least five other Mountains, you may have this land deal 3 damage to any target.\n{T}: Add {R}.",
+   "roles": [
+    "burn",
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 67
+  }
+ ]
+}

@@ -16,6 +16,8 @@ pub enum Verb {
     AddTo,
     /// Remove's "Remove from".
     RemoveFrom,
+    /// Cuts' "Cuts from".
+    CutsFrom,
 }
 
 impl DeckDrawer {
@@ -33,6 +35,7 @@ impl Verb {
         match self {
             Self::AddTo => "Add to",
             Self::RemoveFrom => "Remove from",
+            Self::CutsFrom => "Cuts from",
         }
     }
 }

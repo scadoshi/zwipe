@@ -60,7 +60,8 @@ pub const fn section_of(route: &Router) -> Option<Section> {
         | Router::EditDeck { .. }
         | Router::ViewDeck { .. }
         | Router::AddDeckCard { .. }
-        | Router::RemoveDeckCard { .. } => Some(Section::Decks),
+        | Router::RemoveDeckCard { .. }
+        | Router::TuneCuts { .. } => Some(Section::Decks),
         Router::Playstyle {} => Some(Section::Playstyle),
         Router::Commanders {} => Some(Section::Maybeboard),
         Router::Activity {} => Some(Section::Activity),
@@ -242,6 +243,7 @@ mod tests {
             },
             Router::AddDeckCard { deck_id },
             Router::RemoveDeckCard { deck_id },
+            Router::TuneCuts { deck_id },
         ] {
             assert_eq!(section_of(&route), Some(Section::Decks), "{route:?}");
         }

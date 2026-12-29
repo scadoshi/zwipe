@@ -91,6 +91,19 @@ pub const REMOVE_LABELS: SwipeLabels = SwipeLabels {
     goes_back: true,
 };
 
+/// Cuts' swipes: right cuts, left keeps, and no up swipe.
+pub const CUTS_LABELS: SwipeLabels = SwipeLabels {
+    right: "Cut",
+    right_tone: Tone::Remove,
+    left: "Keep",
+    up: None,
+    down: "Undo",
+    synergy: false,
+    bolt_row: None,
+    printings: true,
+    goes_back: true,
+};
+
 /// Commander swipe's swipes; a mode that saves nothing for later has no up swipe.
 pub const SELECT_LABELS: SwipeLabels = SwipeLabels {
     right: "Pick",

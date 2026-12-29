@@ -10,6 +10,9 @@ use zwipe_core::domain::Email;
 use zwipe_core::domain::user::User;
 use zwipe_core::domain::user::username::Username;
 
+use crate::domain::access;
+use crate::domain::access::models::{Feature, Grant, GrantOutcome, NewGrant};
+use crate::domain::access::ports::{AccessError, AccessRepository};
 use crate::domain::auth::models::account_ref::{AccountRef, FetchAccountError};
 use crate::domain::auth::ports::AuthService;
 use crate::domain::auth::requests::admin_change_email::AdminChangeEmailError;
@@ -288,6 +291,44 @@ pub async fn change_email(
         verification,
         notice,
     })
+}
+
+/// Gives the account `grant` names its feature, recording the `access_grant` action. An account
+/// that already holds a live grant of the feature is answered that grant, and nothing is changed
+/// or recorded.
+///
+/// # Errors
+///
+/// A database failure.
+pub async fn grant_access<R: AccessRepository>(
+    access: &access::services::Service<R>,
+    metrics: &impl MetricsService,
+    grant: &NewGrant,
+) -> Result<GrantOutcome, AccessError> {
+    let outcome = access.grant(grant).await?;
+    if matches!(outcome, GrantOutcome::Granted(_)) {
+        log_action(metrics, grant.user_id, AdminAction::AccessGrant).await;
+    }
+    Ok(outcome)
+}
+
+/// Takes `feature` back from `user`, recording the `access_revoke` action. `None`, with nothing
+/// changed or recorded, when the account has no grant of it to take.
+///
+/// # Errors
+///
+/// A database failure.
+pub async fn revoke_access<R: AccessRepository>(
+    access: &access::services::Service<R>,
+    metrics: &impl MetricsService,
+    user: &User,
+    feature: Feature,
+) -> Result<Option<Grant>, AccessError> {
+    let revoked = access.revoke(user.id, feature).await?;
+    if revoked.is_some() {
+        log_action(metrics, user.id, AdminAction::AccessRevoke).await;
+    }
+    Ok(revoked)
 }
 
 /// Sends `recipient` the feedback `email` for `campaign` at most once, the way

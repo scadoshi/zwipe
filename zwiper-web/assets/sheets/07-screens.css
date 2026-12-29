@@ -3582,19 +3582,19 @@ img.card-ghost {
 
 /* Mid-morph the body holds its full size, pinned to the corner the popout
    grows from, and the popout's box uncovers it. */
-.popout-morphing > :is(.send-to-body, .set-year-body) {
+.popout-morphing > :is(.send-to-body, .set-year-body, .tune-body, .reason-modal-body) {
     position: absolute;
     right: 0;
     top: 0;
     box-sizing: border-box;
 }
 
-.popout-morphing.popout-start > :is(.send-to-body, .set-year-body) {
+.popout-morphing.popout-start > :is(.send-to-body, .set-year-body, .tune-body, .reason-modal-body) {
     right: auto;
     left: 0;
 }
 
-.popout-morphing.popout-up > :is(.send-to-body, .set-year-body) {
+.popout-morphing.popout-up > :is(.send-to-body, .set-year-body, .tune-body, .reason-modal-body) {
     top: auto;
     bottom: 0;
 }
@@ -4686,6 +4686,781 @@ img.card-ghost {
     .maybeboard-list .card-list-ghosts ~ .card-row {
         animation: card-list-ghosts-fade-in var(--enter-duration) var(--ease-enter) both;
     }
+}
+
+/* ---- Tune (components::tune) ----
+   The popup the deck dock's wrench opens: a popout with a title, a column of
+   full-width buttons and the runs line under them. */
+.tune-backdrop {
+    z-index: var(--overlay-z, 240);
+}
+
+.popout.tune-popup {
+    width: min(16rem, calc(100vw - 2 * var(--space-2)));
+}
+
+.tune-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    box-sizing: border-box;
+    width: 100%;
+    padding: var(--panel-pad);
+}
+
+.tune-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.tune-head > .panel-title {
+    margin: 0;
+    color: var(--text-primary);
+}
+
+.tune-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+/* Each choice is a button at the standard height, its icon before its label
+   in the label's color. */
+.tune-list > .btn {
+    --control-h: var(--button-h);
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--space-2);
+    margin: 0;
+    text-align: left;
+}
+
+.tune-list > .btn > .action-dock-icon {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+/* The Beta chip after the help key: a read-only chip in the warning tint. */
+.tune-head > .stat-chip {
+    flex: none;
+    margin: 0;
+}
+
+/* A row that can't start a run is grayed. It keeps its shadow and answers
+   neither hover nor press. */
+.tune-list > .btn:disabled {
+    opacity: 0.45;
+    background-color: var(--fill);
+}
+
+/* Held down, a disabled button of the popup keeps its shadow and its fill. */
+.tune-body > .btn:disabled,
+.tune-list > .btn:disabled {
+    box-shadow: var(--shadow-control);
+    filter: none;
+}
+
+/* Under the rows: the die, and beside it what it counts or why no run can
+   start, one line over the other. */
+.tune-foot {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+}
+
+.tune-runs {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin: 0;
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
+}
+
+/* Want more, under the die when the day's runs are used: a button at the
+   rows' height, its word centered. */
+.tune-body > .btn.tune-want {
+    --control-h: var(--button-h);
+    margin: 0;
+}
+
+/* ---- The run counter (components::tune::Die) ----
+   A d20 drawn in the text color: faint faces, a fainter line where two meet,
+   a firm outline, and the runs left on the face toward the reader. */
+.die {
+    display: inline-block;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    color: var(--text-primary);
+    transition: opacity 240ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.die-dimmed {
+    opacity: 0.5;
+}
+
+.die > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.die polygon {
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-width: 1.1;
+    stroke-opacity: 0.28;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.die line {
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.die text {
+    fill: currentColor;
+    font-family: var(--font-ui);
+    font-weight: 700;
+    text-anchor: middle;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .die {
+        transition: none;
+    }
+}
+
+/* ---- Cuts: the reason over the card ----
+   A filled box four lines tall at the card's width, which holds its place
+   while the card under it swipes. A reason past four lines is cut there, with
+   More at its end over the box's own fill. */
+.reason-bubble {
+    --reason-lines: 4;
+    --reason-line: 1.25rem;
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: calc(var(--reason-lines) * var(--reason-line) + 2 * var(--space-3));
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border: none;
+    border-radius: var(--panel-radius);
+    background-color: var(--bg-raised);
+    color: var(--text-primary);
+    font-family: var(--font-ui);
+    font-size: 0.8rem;
+    line-height: var(--reason-line);
+    text-align: left;
+    cursor: pointer;
+}
+
+.reason-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--reason-lines);
+    line-clamp: var(--reason-lines);
+    overflow: hidden;
+    animation: reason-in 240ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+@keyframes reason-in {
+    from {
+        opacity: 0;
+    }
+}
+
+.reason-more {
+    position: absolute;
+    right: var(--space-4);
+    bottom: var(--space-3);
+    display: none;
+    padding-left: var(--space-3);
+    background-color: var(--bg-raised);
+    box-shadow: calc(-1 * var(--space-3)) 0 var(--space-2) var(--bg-raised);
+    color: var(--ink-accent-primary, var(--accent-primary));
+    font-weight: 500;
+}
+
+.reason-clipped > .reason-more {
+    display: block;
+}
+
+/* A press on the bubble opens the full reason, so it is a raised button as
+   the kit's are: the control shadow at rest, a lighter fill over a deeper
+   shadow under the pointer, a darker fill and no shadow while pressed. Its
+   box and its four lines stay as they are. The ghost is a div and stays
+   flat. */
+.reason-bubble:where(button) {
+    transition: box-shadow 150ms ease, filter 150ms ease;
+}
+
+.reason-bubble:where(button):where(:not(:active)) {
+    box-shadow: var(--shadow-control);
+}
+
+@media (hover: hover) {
+    .reason-bubble:where(button):where(:not(:active)):hover {
+        box-shadow: var(--shadow-control-hover);
+        filter: brightness(var(--control-hover-brightness));
+    }
+}
+
+.reason-bubble:where(button):active {
+    filter: brightness(var(--control-press-brightness));
+}
+
+.reason-ghost {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    cursor: default;
+    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    padding-top: calc(var(--space-3) + 0.3rem);
+    padding-bottom: calc(var(--space-3) + 0.3rem);
+}
+
+.reason-ghost-line {
+    height: 0.6rem;
+    width: 92%;
+}
+
+.reason-ghost-line:nth-child(2) {
+    width: 100%;
+}
+
+.reason-ghost-line:nth-child(3) {
+    width: 96%;
+}
+
+.reason-ghost-line:nth-child(4) {
+    width: 58%;
+}
+
+/* The full reason: a popout that grows out of the bubble over the dimmed,
+   blurred page. Its head and its buttons stay; the middle scrolls. */
+.reason-backdrop {
+    z-index: var(--overlay-z, 240);
+}
+
+.popout.reason-modal {
+    width: min(26rem, calc(100vw - 2 * var(--space-4)));
+    max-height: min(var(--popout-room, 80vh), 44rem, var(--popout-fit, 100vh));
+}
+
+/* On a phone a hint opened from the modal keeps to the modal's width. */
+@media (max-width: 30rem) {
+    body:has(.popout.reason-modal.popout-placed) .hint-popover {
+        left: var(--space-4);
+        right: var(--space-4);
+    }
+}
+
+/* On a wider screen a hint opened from the modal drops from its help key as
+   any hint does and stays between the modal's edges, which the modal tells
+   the page as it opens. Its width is the kit's. */
+@media (min-width: 30.0625rem) {
+    body:has(.popout.reason-modal.popout-placed) .hint-popover.hint-anchored {
+        left: clamp(var(--reason-left, 0px), var(--hint-x), calc(var(--reason-right, 100vw) - min(22.5rem, 100vw - 2rem)));
+    }
+}
+
+.reason-modal-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    box-sizing: border-box;
+    width: 100%;
+    max-height: inherit;
+    padding: var(--panel-pad);
+    gap: var(--space-4);
+}
+
+.reason-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex: none;
+}
+
+.reason-modal-head > .panel-title {
+    margin: 0;
+    min-width: 0;
+    color: var(--text-primary);
+}
+
+.reason-modal-head > .sheet-close {
+    position: static;
+    transform: none;
+    flex: none;
+}
+
+.reason-modal-middle {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.reason-full {
+    margin: 0;
+    line-height: 1.6;
+}
+
+.reason-modal-actions {
+    flex: none;
+    margin: 0;
+}
+
+/* ---- Cuts: what the player thought of a cut (components::tune::ReasonModal) ----
+   Under the reason and its charts: a muted line with a thumbs up and a
+   thumbs down. A thumbs down folds the charts away and folds a reason to
+   pick, a note and Send in, and the box follows to its new height. */
+
+/* The middle scrolls, which would clip the shadows of the buttons inside
+   it, so it reaches a step past its column on the sides and below. */
+.reason-modal-middle {
+    margin: 0 calc(-1 * var(--space-2)) calc(-1 * var(--space-2));
+    padding: 0 var(--space-2) var(--space-2);
+}
+
+.reason-modal-middle > * {
+    flex: none;
+}
+
+/* A fold is one grid row that runs between its content's height and none,
+   which the box above it follows: the one height this sheet eases, since
+   the reason stays in view above it the whole time. Shut, it also gives
+   back the gap it stood in. The two folds trade places on one clock, so the
+   box goes straight from one height to the other: 280ms as the questions
+   come in, 180ms as they leave. The fold leaving fades first and the one
+   arriving a beat after. */
+.reason-fold {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition:
+        grid-template-rows 180ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        margin-top 180ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        opacity 140ms ease 40ms,
+        visibility 0s;
+}
+
+.reason-fold-shut {
+    grid-template-rows: 0fr;
+    margin-top: calc(-1 * var(--space-5));
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+        grid-template-rows 180ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        margin-top 180ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        opacity 100ms ease,
+        visibility 0s 180ms;
+}
+
+.reason-asking > .reason-fold {
+    transition:
+        grid-template-rows 280ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        margin-top 280ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        opacity 220ms ease 60ms,
+        visibility 0s;
+}
+
+.reason-asking > .reason-fold-shut {
+    transition:
+        grid-template-rows 280ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        margin-top 280ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        opacity 160ms ease,
+        visibility 0s 280ms;
+}
+
+/* What a fold holds is cut at the fold's edge as it runs, a step out on
+   every side so its buttons keep their shadows. */
+.reason-fold-in {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-height: 0;
+    margin: calc(-1 * var(--space-2));
+    padding: var(--space-2);
+    overflow: hidden;
+}
+
+/* A reason that points at no chart has no fold to hold a gap open. */
+.reason-fold:not(:has(> .reason-fold-in > *)) {
+    display: none;
+}
+
+/* The line with its thumbs, and the thanks that takes their place, share
+   one cell, so the swap moves nothing around it. */
+.reason-rate-swap {
+    display: grid;
+    align-items: center;
+}
+
+.reason-rate-swap > * {
+    grid-area: 1 / 1;
+    transition:
+        opacity 220ms ease,
+        transform 220ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.reason-rate {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.reason-rate-line {
+    margin-right: auto;
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
+}
+
+.reason-thanks {
+    margin: 0;
+}
+
+.reason-gone {
+    opacity: 0;
+    transform: translateY(0.25rem);
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+        opacity 140ms ease,
+        transform 180ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        visibility 0s 180ms;
+}
+
+/* A thumb is a chip, which fills with the accent when it is the pick, at
+   an icon button's size. */
+.chip.reason-thumb {
+    --control-h: var(--button-h);
+    display: inline-flex;
+    justify-content: center;
+    flex: none;
+    width: var(--button-h);
+    padding: 0;
+}
+
+/* The thumbs up is off while the questions are open. Held down, it keeps
+   its shadow and its fill. */
+.chip.reason-thumb:disabled {
+    box-shadow: var(--shadow-control);
+    filter: none;
+}
+
+.reason-thumb > .action-dock-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.reason-form {
+    gap: var(--space-4);
+}
+
+/* The reasons: chips at a button's height, one picked at a time. */
+.reason-why {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.reason-why > .chip {
+    --control-h: var(--button-h);
+    padding: 0 var(--control-pad-x-md);
+    font-size: 0.875rem;
+}
+
+.reason-note-field {
+    display: flex;
+    flex-direction: column;
+}
+
+.reason-note-field > .label {
+    margin: 0 0 var(--space-2);
+    font-size: 0.875rem;
+}
+
+.reason-note-field > .reason-note {
+    height: 4.5rem;
+    margin: 0;
+    padding: var(--space-2);
+    font-size: 0.875rem;
+    line-height: 1.45;
+    resize: none;
+}
+
+/* A touch screen zooms into a field set under 16px as it takes focus. */
+@media (pointer: coarse) {
+    .reason-note-field > .reason-note {
+        font-size: 1rem;
+    }
+}
+
+.reason-note-count {
+    margin: var(--space-1) 0 0;
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
+    text-align: right;
+}
+
+.reason-form > .btn.reason-send {
+    --control-h: var(--button-h);
+    margin: 0;
+}
+
+/* Send waits for a reason: grayed, it keeps its shadow and answers neither
+   hover nor press. */
+.reason-form > .btn.reason-send:disabled {
+    opacity: 0.45;
+    background-color: var(--fill);
+    box-shadow: var(--shadow-control);
+    filter: none;
+    cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .reason-fold,
+    .reason-fold-shut,
+    .reason-asking > .reason-fold,
+    .reason-asking > .reason-fold-shut,
+    .reason-rate-swap > *,
+    .reason-gone {
+        transition: none;
+    }
+}
+
+/* ---- The header's rule as a run's progress (components::tune::ProgressRule) ----
+   It sits beside the header's bar in a positioned box. While a run is going
+   the header draws no rule of its own: the three steps
+   stand in its place, unfilled in the rule's color. With every step done the
+   fills fade to the rule's color, then the steps fade as the rule comes back. */
+:has(> .progress-rule) > .nav-wrapper {
+    border-bottom-color: transparent;
+    /* The bar lies under the header and shows through its clear rule, so a menu or drawer the
+       header opens across its own bottom edge covers the bar too. */
+    background-clip: padding-box;
+}
+
+:has(> .progress-rule-done) > .nav-wrapper {
+    border-bottom-color: var(--border-primary);
+    transition: border-bottom-color 300ms ease 900ms;
+}
+
+.progress-rule {
+    position: absolute;
+    left: 0;
+    right: 0;
+    /* The header's own rule: the same row, the same thickness. */
+    bottom: 0;
+    height: 1px;
+    /* One under the sticky bar, whose menus and drawers are stacked inside it. */
+    z-index: 100;
+    display: flex;
+    gap: var(--space-1);
+    /* The gaps between steps are the page's color whatever scrolls under the header. */
+    background-color: var(--bg-primary);
+    pointer-events: none;
+}
+
+.progress-step {
+    flex: 1 1 0;
+    min-width: 0;
+    background-color: var(--border-primary);
+}
+
+.progress-fill {
+    display: block;
+    height: 100%;
+    background-color: var(--ink-accent-primary, var(--accent-primary));
+    transition: width 600ms cubic-bezier(0.2, 0.8, 0.3, 1), background-color 300ms ease;
+}
+
+.progress-fill-done {
+    background-color: var(--color-success);
+}
+
+.progress-rule-done {
+    animation: progress-rule-out 300ms ease 900ms forwards;
+}
+
+.progress-rule-done .progress-fill {
+    animation: progress-fill-out 300ms ease 600ms forwards;
+}
+
+@keyframes progress-fill-out {
+    to {
+        background-color: var(--border-primary);
+    }
+}
+
+@keyframes progress-rule-out {
+    to {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .reason-text,
+    .progress-rule-done,
+    .progress-rule-done .progress-fill {
+        animation-duration: 1ms;
+    }
+
+    .progress-fill {
+        transition: none;
+    }
+}
+
+/* A count after a screen's title, such as Cuts' place among its cards. */
+.title-count {
+    color: var(--ink-text-muted, var(--text-muted));
+    font-weight: 400;
+}
+
+/* ---- Cuts: the rows over the card ----
+   The status line's row keeps its height for the whole visit, so nothing
+   under it moves when the words go. Its left edge is the card's. */
+.cuts-top {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0 var(--space-4);
+    margin-bottom: var(--space-2);
+}
+
+/* The card starts right under the reason at every width: Cuts draws no confirmation chip over
+   the stack, so the stack keeps no room for one, and its card sits at the top of its box. */
+.cuts-top + :is(.web-swipe-stack, .form-container) .swipe-stack-card {
+    justify-content: flex-start;
+    padding-top: 0;
+}
+
+.cuts-top + :is(.web-swipe-stack, .form-container) .swipe-stack-card .flippable-card-wrapper.card-image {
+    align-items: flex-start;
+    margin-top: 0;
+}
+
+.cuts-status {
+    height: 1rem;
+    margin: 0;
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
+    line-height: 1rem;
+}
+
+/* A stop or the end, in the card's place: one line and one way forward. */
+.cuts-stop {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: var(--space-4);
+    flex: 1 1 auto;
+    box-sizing: border-box;
+    width: 100%;
+    padding: var(--space-6) var(--space-4);
+    text-align: center;
+}
+
+/* Wide, its box is the card's: under the room the reason keeps, as tall as a card that
+   fills the stack. */
+@media (min-width: 900px) {
+    .cuts-stop {
+        --reason-lines: 4;
+        --reason-line: 1.25rem;
+        min-height: calc(var(--swipe-stack-h, min(68vh, 42rem)) - 3.25rem);
+        margin-top: calc(var(--reason-lines) * var(--reason-line) + 2 * var(--space-3) + var(--space-2));
+    }
+}
+
+.cuts-stop > h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+/* What the stop means for the player, under its heading. */
+.cuts-stop-line {
+    margin: 0;
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
+}
+
+.cuts-stop > .btn {
+    margin: 0;
+}
+
+/* ---- Cuts: the end ----
+   The heading, the cards cut as the deck page's list rows, the open slots
+   line and the buttons, centered in the card's place. A list taller than
+   that place scrolls with the rest, from its heading. */
+.cuts-end {
+    justify-content: safe center;
+    overflow-y: auto;
+}
+
+/* On a phone the place is what the screen has left, so the end may be shorter than its list. */
+@media (max-width: 899px) {
+    .cuts-end {
+        min-height: 0;
+    }
+}
+
+/* The rows keep the deck page's own spacing, which is each row's margin. */
+.cuts-end-list {
+    text-align: left;
+}
+
+.cuts-end-list > :last-child:is(.card-row),
+.cuts-end-list > :last-child .card-row {
+    margin-bottom: 0;
+}
+
+.cuts-end-slots {
+    margin: 0;
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
+}
+
+/* Adds and Done share the row evenly; Done alone fills it. */
+.cuts-end-actions {
+    display: flex;
+    gap: var(--space-2);
+}
+
+.cuts-end-actions > .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+}
+
+.cuts-end-actions > .btn > .action-dock-icon {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
 }
 /* ---- Card lift ----
 

@@ -16,7 +16,7 @@ use crate::domain::auth::models::access_token::JwtSecret;
 use crate::inbound::http::AppState;
 use crate::inbound::http::family_limit::FamilyLimitLayer;
 use crate::inbound::http::handlers::{
-    auth, card, changelog, client, deck, deck_card, email, health, metrics, user,
+    auth, card, changelog, client, deck, deck_card, email, health, metrics, tune, user,
 };
 use crate::inbound::http::limiter_purge::{LIMITER_PURGE_EVERY, purging};
 use crate::inbound::http::middleware::UserIdKeyExtractor;
@@ -415,6 +415,24 @@ pub fn private_routes(jwt_secret: JwtSecret, limits: &RateLimits) -> Router<AppS
         GovernorConfigBuilder::default()
             .period(limits.archidekt_import.period)
             .burst_size(limits.archidekt_import.burst)
+            .key_extractor(UserIdKeyExtractor::new(jwt_secret.clone()))
+            .finish()
+            .expect("rate limit config: burst_size and period must be non-zero"),
+        LIMITER_PURGE_EVERY,
+    );
+    let tune_progress_config = purging(
+        GovernorConfigBuilder::default()
+            .period(limits.tune_progress.period)
+            .burst_size(limits.tune_progress.burst)
+            .key_extractor(UserIdKeyExtractor::new(jwt_secret.clone()))
+            .finish()
+            .expect("rate limit config: burst_size and period must be non-zero"),
+        LIMITER_PURGE_EVERY,
+    );
+    let tune_run_config = purging(
+        GovernorConfigBuilder::default()
+            .period(limits.tune_run.period)
+            .burst_size(limits.tune_run.burst)
             .key_extractor(UserIdKeyExtractor::new(jwt_secret))
             .finish()
             .expect("rate limit config: burst_size and period must be non-zero"),
@@ -532,6 +550,21 @@ pub fn private_routes(jwt_secret: JwtSecret, limits: &RateLimits) -> Router<AppS
                         ),
                 )
                 .nest(
+                    "/tune",
+                    Router::new()
+                        .route("/status", get(tune::get_tune_status))
+                        .route("/want-more", post(tune::create_tune_want_more))
+                        .route(
+                            "/runs/{run_id}",
+                            get(tune::get_tune_run).layer(
+                                GovernorLayer::new(tune_progress_config)
+                                    .error_handler(unauthorized_on_missing_key),
+                            ),
+                        )
+                        .route("/runs/{run_id}/events", post(tune::create_tune_event))
+                        .route("/runs/{run_id}/ratings", post(tune::create_tune_rating)),
+                )
+                .nest(
                     "/metrics",
                     Router::new().route(
                         "/usage",
@@ -578,6 +611,13 @@ pub fn private_routes(jwt_secret: JwtSecret, limits: &RateLimits) -> Router<AppS
                             delete(deck::unskip_deck_card),
                         )
                         .route("/{deck_id}/tokens", get(deck::get_deck_tokens))
+                        .route(
+                            "/{deck_id}/tune/cuts",
+                            post(tune::create_tune_cuts).layer(
+                                GovernorLayer::new(tune_run_config)
+                                    .error_handler(unauthorized_on_missing_key),
+                            ),
+                        )
                         .nest(
                             "/{deck_id}/card",
                             Router::new()

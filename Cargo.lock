@@ -8835,6 +8835,7 @@ dependencies = [
  "jsonwebtoken",
  "once_cell",
  "rand 0.10.2",
+ "regex",
  "reqwest",
  "resvg",
  "serde",

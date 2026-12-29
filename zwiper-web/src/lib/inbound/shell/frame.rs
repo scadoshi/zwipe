@@ -133,7 +133,8 @@ fn is_open(route: &Route) -> bool {
         | Route::EditDeck { .. }
         | Route::ViewDeck { .. }
         | Route::AddDeckCard { .. }
-        | Route::RemoveDeckCard { .. } => false,
+        | Route::RemoveDeckCard { .. }
+        | Route::TuneCuts { .. } => false,
     }
 }
 
@@ -152,6 +153,7 @@ fn is_open(route: &Route) -> bool {
 /// place of the one its route has (or the empty slot where the route has
 /// none).
 /// `title_tail` follows the title on its row where the screen draws it, a fact chip beside it.
+/// `title_count` follows the title in the muted color wherever the title is drawn.
 /// `title_action` is the title's button, after the `?` wherever the title is drawn.
 /// `title_ghost` says the screen is loading: the title shows as a bar its length wherever it is
 /// drawn, and names the tab in words.
@@ -171,6 +173,7 @@ pub fn ScreenFrame(
     #[props(default)] title_tail: Option<Element>,
     #[props(default)] title_action: Option<TitleAction>,
     #[props(default)] title_ghost: bool,
+    #[props(default)] title_count: Option<String>,
     #[props(default)] rows_in: bool,
     children: Element,
 ) -> Element {
@@ -189,9 +192,11 @@ pub fn ScreenFrame(
     use_global_keys(on_hint);
     let in_header = use_title_in_header() && !named;
     let page_title = title.clone();
+    let count = title_count.clone();
     use_effect(use_reactive!(|page_title,
                               named,
                               title_ghost,
+                              count,
                               on_hint,
                               title_action,
                               on_back| {
@@ -200,6 +205,7 @@ pub fn ScreenFrame(
                 title: page_title,
                 section: !named,
                 ghost: title_ghost,
+                count,
                 on_hint,
                 action: title_action,
                 on_back,
@@ -220,7 +226,12 @@ pub fn ScreenFrame(
             // A titled screen draws its own h1, with the `?` after it from the
             // shell's ScreenHint; the header draws a section's while it carries it.
             if !titled && !in_header {
-                ScreenTitle { title, on_hint, ghost: title_ghost, action: title_action, {title_tail} }
+                ScreenTitle { title, on_hint, ghost: title_ghost, action: title_action,
+                    if let Some(count) = title_count {
+                        span { class: "title-count", "{count}" }
+                    }
+                    {title_tail}
+                }
             }
             {children}
             WebFooter {}
@@ -326,6 +337,7 @@ mod tests {
             },
             Route::AddDeckCard { deck_id: id },
             Route::RemoveDeckCard { deck_id: id },
+            Route::TuneCuts { deck_id: id },
         ];
         for route in open {
             assert!(is_open(&route), "{route:?}");

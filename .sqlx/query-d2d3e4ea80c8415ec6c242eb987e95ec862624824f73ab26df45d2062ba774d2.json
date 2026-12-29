@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tune_runs\n             SET stage = CASE\n                     WHEN array_position(ARRAY['reading', 'picking', 'checking'], $2)\n                          > array_position(ARRAY['reading', 'picking', 'checking'], stage)\n                     THEN $2 ELSE stage END,\n                 candidates = GREATEST(candidates, $3),\n                 checked = GREATEST(checked, $4),\n                 to_check = GREATEST(to_check, $5),\n                 answer = COALESCE($6, answer)\n             WHERE id = $1 AND status = 'pending'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d2d3e4ea80c8415ec6c242eb987e95ec862624824f73ab26df45d2062ba774d2"
+}

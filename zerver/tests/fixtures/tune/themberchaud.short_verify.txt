@@ -1,0 +1,167 @@
+Format: commander. 100 of 100 cards.
+
+<commander>
+Themberchaud | {4}{R}{R}{R} | Legendary Creature — Dragon
+Trample
+When Themberchaud enters, he deals X damage to each other creature without flying and each player, where X is the number of Mountains you control.
+You may exert Themberchaud as he attacks. When you do, he gains flying until end of turn. (An exerted creature won't untap during your next untap step.)
+</commander>
+
+<metrics>
+mana_curve (nonland cards by mana value): {"0": 0, "1": 8, "2": 11, "3": 18, "4": 10, "5": 11, "6+": 5}
+average_mana_value: 3.4
+types: {"Land": 36, "Creature": 21, "Planeswalker": 1, "Artifact": 18, "Enchantment": 2, "Instant": 10, "Sorcery": 11}
+card_roles (a card can have several): {"ramp": 25, "burn": 16, "removal": 16, "card_advantage": 12, "evasion": 12, "tokens": 9, "protection": 8, "draw": 8, "aggression": 6, "tutor": 5, "copy": 5, "recursion": 3, "blink": 3, "wipe": 2, "anthem": 2, "counters": 1, "pump": 1, "stax": 1}
+card_targets (have of target): lands 36 of 35 (the player's own target), ramp 25 of 10 (format default, the player set no target), draw 8 of 10 (format default, the player set no target), removal 16 of 8 (format default, the player set no target), wipes 2 of 3 (format default, the player set no target)
+creature types with four or more creatures (commander included): 10 Dragon
+deck colors: R, every one of them fully part of the deck
+mono-color: every colored card is red; 33 of the 36 lands are Mountains (33 basic)
+highest mana values in the deck: Blasphemous Act 9, Spawn of Thraxes 7, Caged Sun 6, Fiery Emancipation 6, Hellkite Courser 6. Only a card at 9 is the deck's most expensive card
+</metrics>
+
+<closest_cards>
+#1 Earthquake | {X}{R} | Sorcery | roles: burn, removal, wipe
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+wipe count: the deck has 2. The player set no wipe target; the format default is 3, which is not a reason to cut on its own
+Earthquake deals X damage to each creature without flying and each player.
+
+#3 Lightning Bolt | {R} | Instant | roles: burn, removal
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+Lightning Bolt deals 3 damage to any target.
+
+#5 Skred | {R} | Instant | roles: burn, removal
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+Skred deals damage to target creature equal to the number of snow permanents you control.
+
+#9 Abrade | {1}{R} | Instant | roles: burn, removal
+mode note: you choose which modes happen each time; a drawback in one mode is avoided by not choosing it
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+(1) Choose one —
+(2) • Abrade deals 3 damage to target creature.
+(3) • Destroy target artifact.
+
+#11 Dragon's Fire | {1}{R} | Instant | roles: burn, removal
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+its text names a creature type the deck has: 10 Dragon
+choice note: "As an additional cost to cast this spell, you may reveal a Dragon card from your hand or choose a Dragon you control." says "you may", so that part is your choice each time and never forced on you
+(1) As an additional cost to cast this spell, you may reveal a Dragon card from your hand or choose a Dragon you control.
+(2) Dragon's Fire deals 3 damage to target creature or planeswalker. If you revealed a Dragon card or chose a Dragon as you cast this spell, Dragon's Fire deals damage equal to the power of that card or creature instead.
+
+#20 Auntie Blyte, Bad Influence | {2}{R} | Legendary Creature — Devil Advisor | roles: burn, counters, evasion, removal
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+(1) Flying
+(2) Whenever a source you control deals damage to you, put that many +1/+1 counters on Auntie Blyte.
+(3) {1}{R}, {T}, Remove X +1/+1 counters from Auntie Blyte: It deals X damage to any target.
+
+#23 Chaos Warp | {2}{R} | Instant | roles: removal
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+The owner of target permanent shuffles it into their library, then reveals the top card of their library. If it's a permanent card, they put it onto the battlefield.
+
+#33 Screaming Nemesis | {2}{R} | Creature — Spirit | roles: burn, removal
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+(1) Haste
+(2) Whenever this creature is dealt damage, it deals that much damage to any other target. If a player is dealt damage this way, they can't gain life for the rest of the game.
+
+#36 Spit Flame | {2}{R} | Instant | roles: burn, recursion, removal
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+its text names a creature type the deck has: 10 Dragon
+choice note: "Whenever a Dragon you control enters, you may pay {R}. If you do, return this card from your graveyard to your hand." says "you may", so that part is your choice each time and never forced on you
+(1) Spit Flame deals 4 damage to target creature.
+(2) Whenever a Dragon you control enters, you may pay {R}. If you do, return this card from your graveyard to your hand.
+
+#40 Chandra, Torch of Defiance | {2}{R}{R} | Legendary Planeswalker — Chandra | roles: burn, card_advantage, draw, ramp, removal
+draw count: the deck has 8. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+multiplayer note: "each opponent" means your opponents and not you. Commander starts with three opponents, so read "+1: Exile the top card of your library. You may cast that card. If you don't, ~ deals 2 damage to each opponent." as counted three times, not once
+(1) +1: Exile the top card of your library. You may cast that card. If you don't, Chandra deals 2 damage to each opponent.
+(2) +1: Add {R}{R}.
+(3) −3: Chandra deals 4 damage to target creature.
+(4) −7: You get an emblem with "Whenever you cast a spell, this emblem deals 5 damage to any target."
+
+#49 Brash Taunter | {4}{R} | Creature — Goblin | roles: removal, protection, burn
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+keyword reminder: indestructible: damage and "destroy" effects do not destroy it; it can still be exiled, sacrificed or returned to hand
+keyword reminder: fight: each of the two creatures deals damage equal to its power to the other
+(1) Indestructible
+(2) Whenever this creature is dealt damage, it deals that much damage to target opponent.
+(3) {2}{R}, {T}: This creature fights another target creature.
+
+#57 Terror of the Peaks | {3}{R}{R} | Creature — Dragon | roles: burn, evasion, removal
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+shares a creature type with the deck: 10 Dragon
+count fact: this card counts or rewards creatures ("Whenever another creature you control enters, this creature deals damage equal to that creature's power to any target."), and this deck has 22 creatures. Whether that is many is for you to weigh, but do not call it few or rare without this number in view
+(1) Flying
+(2) Spells your opponents cast that target this creature cost an additional 3 life to cast.
+(3) Whenever another creature you control enters, this creature deals damage equal to that creature's power to any target.
+</closest_cards>
+
+<other_cards>
+Faithless Looting | {R} | Sorcery | roles: card_advantage, recursion
+Shivan Devastator | {X}{R} | Creature — Dragon Hydra | roles: evasion
+Sol Ring | {1} | Artifact | roles: ramp
+Voyager Staff | {1} | Artifact | roles: blink, protection
+Wayfarer's Bauble | {1} | Artifact | roles: ramp, tutor
+Arcane Signet | {2} | Artifact | roles: ramp
+Endless Atlas | {2} | Artifact | roles: card_advantage, draw
+Molten Duplication | {1}{R} | Sorcery | roles: aggression, copy, tokens
+Ruby Medallion | {2} | Artifact
+Strionic Resonator | {2} | Artifact | roles: copy
+Swiftfoot Boots | {2} | Artifact — Equipment | roles: aggression, protection
+Twinflame | {1}{R} | Sorcery | roles: copy, tokens
+Walking Atlas | {2} | Artifact Creature — Construct | roles: ramp
+Burnished Hart | {3} | Artifact Creature — Elk | roles: ramp, tutor
+Chandra's Spitfire | {2}{R} | Creature — Elemental | roles: evasion
+Cursed Mirror | {2}{R} | Artifact | roles: aggression, copy, ramp
+Deflecting Swat | {2}{R} | Instant
+Dragon's Hoard | {3} | Artifact | roles: card_advantage, draw, ramp
+Extraplanar Lens | {3} | Artifact | roles: ramp
+Gadrak, the Crown-Scourge | {2}{R} | Legendary Creature — Dragon | roles: evasion, ramp, tokens
+Hazoret's Monument | {3} | Legendary Artifact | roles: card_advantage
+Hex Magic | {2}{R} | Sorcery — Arcane | roles: card_advantage, draw
+Jeska's Will | {2}{R} | Sorcery | roles: card_advantage, draw, ramp
+Repercussion | {1}{R}{R} | Enchantment | roles: burn
+Seething Song | {2}{R} | Instant | roles: ramp
+Seize the Spoils | {2}{R} | Sorcery | roles: card_advantage, ramp, tokens
+Sword of Hearth and Home | {3} | Artifact — Equipment | roles: ramp, protection, evasion, blink, pump, tutor
+Atsushi, the Blazing Sky | {2}{R}{R} | Legendary Creature — Dragon Spirit | roles: card_advantage, draw, evasion, ramp, tokens
+Big Score | {3}{R} | Instant | roles: card_advantage, ramp, tokens
+Delina, Wild Mage | {3}{R} | Legendary Creature — Elf Shaman | roles: aggression, copy, tokens
+Irencrag Feat | {1}{R}{R}{R} | Sorcery | roles: ramp
+Panharmonicon | {4} | Artifact
+Roaming Throne | {4} | Artifact Creature — Golem | roles: protection, stax
+Scampering Surveyor | {4} | Artifact Creature — Gnome | roles: ramp, tutor
+Solemn Simulacrum | {4} | Artifact Creature — Golem | roles: card_advantage, draw, ramp, tutor
+Solphim, Mayhem Dominus | {2}{R}{R} | Legendary Creature — Phyrexian Horror | roles: protection
+Bonehoard Dracosaur | {3}{R}{R} | Creature — Dinosaur Dragon | roles: card_advantage, draw, evasion, ramp, tokens
+Conjurer's Closet | {5} | Artifact | roles: blink
+Gauntlet of Power | {5} | Artifact | roles: anthem, ramp
+Goldspan Dragon | {3}{R}{R} | Creature — Dragon | roles: aggression, evasion, ramp, tokens
+Isengard Unleashed | {2}{R}{R}{R} | Sorcery | roles: recursion
+Mana Geyser | {3}{R}{R} | Sorcery | roles: ramp
+Pariah's Shield | {5} | Artifact — Equipment | roles: protection
+Stuffy Doll | {5} | Artifact Creature — Construct | roles: protection, burn
+Twinflame Tyrant | {3}{R}{R} | Creature — Dragon | roles: evasion
+Caged Sun | {6} | Artifact | roles: anthem, ramp
+Fiery Emancipation | {3}{R}{R}{R} | Enchantment
+Hellkite Courser | {4}{R}{R} | Creature — Dragon | roles: aggression, evasion
+Spawn of Thraxes | {5}{R}{R} | Creature — Dragon | roles: burn, evasion, removal
+Blasphemous Act | {8}{R} | Sorcery | roles: burn, removal, wipe
+Cavern of Souls | no cost | Land
+Nykthos, Shrine to Nyx | no cost | Legendary Land | roles: ramp
+Snow-Covered Mountain x33 | no cost | Basic Snow Land — Mountain
+Valakut, the Molten Pinnacle | no cost | Land | roles: burn, removal
+</other_cards>
+
+<cut_to_check>
+#18 Untimely Malfunction | {1}{R} | Instant | roles: removal
+mode note: you choose which modes happen each time; a drawback in one mode is avoided by not choosing it
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+(1) Choose one —
+(2) • Destroy target artifact.
+(3) • Change the target of target spell or ability with a single target.
+(4) • One or two target creatures can't block this turn.
+reason: Reason.
+</cut_to_check>
+
+Check this cut.

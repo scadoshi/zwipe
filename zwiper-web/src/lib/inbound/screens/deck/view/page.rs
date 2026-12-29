@@ -10,6 +10,7 @@
 //! filter and undo.
 
 use components::icons::{DockIcon, EditIcon, MINUS, PLUS, UNDO};
+use components::tune::{TuneButton, TunePopup};
 use components::{
     DeckFacts, DeckMoreActions, DeckRowHost, DeckTargetsDrawer, KnownDeck, MoreMenu, PickedCopy,
     Targets, TargetsSave, use_stack_details, use_targets_editor,
@@ -26,6 +27,7 @@ use zwipe_ui::deck_cards::stacks::Reveal;
 use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::screens::deck_view::{self, EDIT};
 use zwipe_ui::screens::printing_sheet::PrintingsMode;
+use zwipe_ui::screens::tune_cuts::Kind;
 use zwipe_ui::{add, buy, deck_cards};
 
 use super::body::DeckPageBody;
@@ -191,6 +193,17 @@ pub fn DeckWidePage(
     };
     // The Card targets drawer over the page. A save lands on the profile the panel reads.
     let authed = use_authed();
+    // Whether Tune can run, and how many runs the day has left: the dock has no wrench until
+    // the server says it is on.
+    let tune_status = use_resource(move || async move {
+        authed
+            .try_run_quiet("tune_status", |c, s| async move { c.tune_status(&s).await })
+            .await
+            .ok()
+    });
+    let tune = tune_status.read().as_ref().copied().flatten();
+    let tune_on = tune.as_ref().is_some_and(|status| status.enabled);
+    let tune_open = use_signal(|| false);
     let save_targets = use_callback(move |save: TargetsSave| {
         let TargetsSave {
             deck_id,
@@ -413,8 +426,12 @@ pub fn DeckWidePage(
                     DockIcon { path: MINUS }
                 }
             },
-            // The deck's own: edit, in the wide page's deck dock.
+            // The deck's own, in the wide page's deck dock: Tune where the server has it on, then
+            // edit.
             dock_tail: rsx! {
+                if tune_on {
+                    TuneButton { open: tune_open }
+                }
                 button {
                     class: "action-dock-btn",
                     "aria-label": EDIT,
@@ -425,6 +442,31 @@ pub fn DeckWidePage(
                 }
             },
             extra: rsx! {
+                if let Some(status) = tune.filter(|_| tune_on) {
+                    TunePopup {
+                        open: tune_open,
+                        status,
+                        on_pick: move |kind| match kind {
+                            Kind::Cuts => {
+                                navigator.push(Route::TuneCuts { deck_id });
+                            }
+                            Kind::Adds | Kind::Skips | Kind::Problems => {}
+                        },
+                        // The button reads as noted at once; a press the server never heard of
+                        // is offered again on the next visit.
+                        on_want_more: move |()| {
+                            spawn(async move {
+                                let asked = authed
+                                    .try_run_quiet(
+                                        "tune_want_more",
+                                        |c, s| async move { c.want_more_tune_runs(&s).await },
+                                    )
+                                    .await;
+                                drop(asked);
+                            });
+                        },
+                    }
+                }
                 DeckTargetsDrawer { editor: targets_editor, bars: target_bars.unwrap_or_default() }
                 OneTimeHintDialog { hint: OneTimeHint::DeckCards, open: hint_open }
                 ImportDeckDrawer { deck_id, open: import_open, on_imported: ed.reload }

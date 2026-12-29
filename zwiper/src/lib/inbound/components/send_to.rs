@@ -168,7 +168,8 @@ fn deck_of(route: &Router) -> Option<Uuid> {
     if let Router::ViewDeck { deck_id, .. }
     | Router::EditDeck { deck_id }
     | Router::AddDeckCard { deck_id }
-    | Router::RemoveDeckCard { deck_id } = route
+    | Router::RemoveDeckCard { deck_id }
+    | Router::TuneCuts { deck_id } = route
     {
         Some(*deck_id)
     } else {
@@ -194,7 +195,9 @@ const fn host_screen(route: &Router) -> Screen {
         Router::EditDeck { .. } => Screen::Deck(DeckScreen::Edit),
         Router::ViewDeck { .. } => Screen::Deck(DeckScreen::View),
         Router::AddDeckCard { .. } => Screen::Deck(DeckScreen::CardAdd),
-        Router::RemoveDeckCard { .. } => Screen::Deck(DeckScreen::CardRemove),
+        Router::RemoveDeckCard { .. } | Router::TuneCuts { .. } => {
+            Screen::Deck(DeckScreen::CardRemove)
+        }
         Router::CardNamed { .. }
         | Router::CardPrinting { .. }
         | Router::Search { .. }
@@ -231,6 +234,7 @@ mod tests {
         );
         assert_eq!(deck_of(&Router::AddDeckCard { deck_id: id }), Some(id));
         assert_eq!(deck_of(&Router::RemoveDeckCard { deck_id: id }), Some(id));
+        assert_eq!(deck_of(&Router::TuneCuts { deck_id: id }), Some(id));
         assert_eq!(deck_of(&Router::Commanders {}), None);
         assert_eq!(deck_of(&Router::Home {}), None);
     }

@@ -96,10 +96,12 @@ fn title_end(on_hint: Option<Callback<()>>, action: Option<TitleAction>) -> Elem
 /// and the title is never cut.
 ///
 /// With `ghost` the screen is loading: the heading holds a bar the title's length in its place,
-/// as a skeleton shows no words.
+/// as a skeleton shows no words. `count` follows the title inside the heading in the muted
+/// color, as Cuts' place among its cards does.
 #[component]
 pub fn HeaderTitle(
     title: String,
+    #[props(default)] count: Option<String>,
     #[props(default)] on_hint: Option<Callback<()>>,
     #[props(default)] mirrors_page: bool,
     #[props(default)] ghost: bool,
@@ -114,7 +116,12 @@ pub fn HeaderTitle(
             } else if mirrors_page {
                 p { class: "header-title-text", "aria-hidden": "true", "{title}" }
             } else {
-                h1 { class: "header-title-text", "{title}" }
+                h1 { class: "header-title-text",
+                    "{title}"
+                    if let Some(count) = count {
+                        span { class: "title-count", " {count}" }
+                    }
+                }
             }
             {title_end(on_hint, action)}
         }

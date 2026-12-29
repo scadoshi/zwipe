@@ -31,11 +31,13 @@ const DECK: &str = "Deck";
 /// The drawer's body for `drawer`. `titled` puts the title in as the page's h1, where the drawer
 /// stands beside the card; over the page the sheet's own title bar carries it. A page with an h1
 /// of its own, such as a demo embedded in it, clears `page_title` and the title is an h2.
+/// `count` follows the name in the muted color, as a place in a list such as 1/5.
 #[component]
 pub fn DeckDrawerBody(
     drawer: DeckDrawer,
     #[props(default = true)] titled: bool,
     #[props(default = true)] page_title: bool,
+    #[props(default)] count: Option<String>,
 ) -> Element {
     let charts = charted(Some(&drawer.metrics));
     let DeckDrawer {
@@ -56,11 +58,17 @@ pub fn DeckDrawerBody(
                             h1 { class: "deck-drawer-title",
                                 span { class: "deck-drawer-verb", "{verb.words()} " }
                                 "{name}"
+                                if let Some(count) = count.as_deref() {
+                                    span { class: "title-count", " {count}" }
+                                }
                             }
                         } else {
                             h2 { class: "deck-drawer-title",
                                 span { class: "deck-drawer-verb", "{verb.words()} " }
                                 "{name}"
+                                if let Some(count) = count.as_deref() {
+                                    span { class: "title-count", " {count}" }
+                                }
                             }
                         }
                         ScreenHintButton {}

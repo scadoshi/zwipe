@@ -10,6 +10,8 @@ use chrono::Duration;
 
 use crate::domain::auth::models::access_token::JwtSecret;
 use crate::domain::outreach::models::unsubscribe::UnsubscribeSecret;
+use crate::domain::tune::models::Audience;
+use crate::domain::tune::ports::{Checking, Effort, Efforts};
 
 /// Environment variable key for the JWT signing secret.
 const JWT_SECRET_KEY: &str = "JWT_SECRET";
@@ -92,6 +94,275 @@ const API_BASE_URL_KEY: &str = "API_BASE_URL";
 /// Default public API base URL: the shared `site` constant.
 const API_BASE_URL_DEFAULT: &str = zwipe_core::domain::site::API_BASE;
 
+/// Environment variable key for the Anthropic API key. Unset or blank, Tune is off.
+const ANTHROPIC_API_KEY_KEY: &str = "ANTHROPIC_API_KEY";
+
+/// Environment variable key for the model Tune asks.
+const TUNE_MODEL_KEY: &str = "TUNE_MODEL";
+
+/// Default Tune model: the owner's pick, about a fifth of a cent a run.
+const TUNE_MODEL_DEFAULT: &str = "claude-sonnet-5-6";
+
+/// Environment variable key for the fresh Tune runs one account gets per UTC day.
+const TUNE_DAILY_RUNS_KEY: &str = "TUNE_DAILY_RUNS";
+
+/// Default fresh Tune runs per account per UTC day.
+const TUNE_DAILY_RUNS_DEFAULT: u32 = 3;
+
+/// Environment variable key for what every account's Tune runs together may cost per UTC month,
+/// in whole US dollars.
+const TUNE_MONTHLY_USD_KEY: &str = "TUNE_MONTHLY_USD";
+
+/// Default monthly Tune cap, in whole US dollars.
+const TUNE_MONTHLY_USD_DEFAULT: u32 = 50;
+
+/// Environment variable key for how hard the model works on a Cuts run's proposal.
+const TUNE_PROPOSE_EFFORT_KEY: &str = "TUNE_PROPOSE_EFFORT";
+
+/// Environment variable key for how hard the model works on each check of a Cuts run.
+const TUNE_VERIFY_EFFORT_KEY: &str = "TUNE_VERIFY_EFFORT";
+
+/// Environment variable key for how long Tune stays down after the AI provider refuses a call
+/// for the account's own standing, in seconds.
+const TUNE_DOWN_SECONDS_KEY: &str = "TUNE_DOWN_SECONDS";
+
+/// Default time Tune stays down after such a refusal: five minutes.
+const TUNE_DOWN_SECONDS_DEFAULT: u32 = 300;
+
+/// Environment variable key for the address that hears of the day's first such refusal.
+const TUNE_OPERATOR_EMAIL_KEY: &str = "TUNE_OPERATOR_EMAIL";
+
+/// Environment variable key for which advisor Tune asks. Unset, it is the real model.
+const TUNE_VERIFY_KEY: &str = "TUNE_VERIFY";
+
+/// The value of `TUNE_VERIFY` that has a model check each cut.
+const TUNE_VERIFY_ON: &str = "on";
+
+/// The value of `TUNE_VERIFY` that shows each cut the code's checks keep.
+const TUNE_VERIFY_OFF: &str = "off";
+
+/// Environment variable for the model that checks each cut and that a refused run falls back to.
+const TUNE_VERIFY_MODEL_KEY: &str = "TUNE_VERIFY_MODEL";
+
+/// The checking model when `TUNE_VERIFY_MODEL` is unset.
+const TUNE_VERIFY_MODEL_DEFAULT: &str = "claude-haiku-5-5";
+
+const TUNE_ADVISOR_KEY: &str = "TUNE_ADVISOR";
+
+/// The one value `TUNE_ADVISOR` takes: the scripted advisor, for local work.
+const TUNE_ADVISOR_SCRIPTED: &str = "scripted";
+
+/// Environment variable key for who Tune is open to. Unset, it is accounts with a grant.
+const TUNE_ACCESS_KEY: &str = "TUNE_ACCESS";
+
+/// Environment variable key for the state the scripted advisor shows.
+const TUNE_SCRIPTED_STATE_KEY: &str = "TUNE_SCRIPTED_STATE";
+
+/// What the scripted advisor makes every request for cuts end in, so each screen can be seen
+/// without a model.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ScriptedState {
+    /// A few of the deck's own cards as cuts.
+    #[default]
+    Cuts,
+    /// A finished run that found nothing to cut.
+    ZeroCuts,
+    /// A run that shows one cut, then fails while checking the rest. A run that checks no cut
+    /// ends on that one cut.
+    Failed,
+    /// The account has used today's runs.
+    NoRunsLeft,
+    /// The month's spend has reached its cap.
+    Paused,
+    /// The model's service refuses every call, as with no credit left: the first run fails as
+    /// that kind of failure and Tune is down for `TUNE_DOWN_SECONDS` after it.
+    Down,
+}
+
+impl ScriptedState {
+    /// Every state with the name `TUNE_SCRIPTED_STATE` takes for it.
+    const NAMES: [(&'static str, Self); 6] = [
+        ("cuts", Self::Cuts),
+        ("zero_cuts", Self::ZeroCuts),
+        ("failed", Self::Failed),
+        ("no_runs_left", Self::NoRunsLeft),
+        ("paused", Self::Paused),
+        ("down", Self::Down),
+    ];
+}
+
+/// Tune's settings. Edit `.env` and restart; no deploy.
+#[derive(Clone, PartialEq, Eq)]
+pub struct TuneConfig {
+    /// The Anthropic API key (`ANTHROPIC_API_KEY`). `None` when unset or blank: Tune is off and
+    /// no model is ever called.
+    pub anthropic_api_key: Option<String>,
+    /// The model that proposes a Cuts run's cuts (`TUNE_MODEL`). Defaults to
+    /// `claude-sonnet-5-6`.
+    pub model: String,
+    /// Whether a model checks each cut before it is shown (`TUNE_VERIFY`: `on`, or `off`, the
+    /// default), and the model that does (`TUNE_VERIFY_MODEL`, default `claude-haiku-5-5`),
+    /// which is also the one a run falls back to, with a check of each cut, when the proposing
+    /// model refuses.
+    pub checking: Checking,
+    /// Fresh runs one account gets per UTC day across every Tune feature (`TUNE_DAILY_RUNS`),
+    /// unless its grant carries a number of its own. Defaults to 3.
+    pub daily_runs: u32,
+    /// What every account's runs together may cost per UTC month, in whole US dollars
+    /// (`TUNE_MONTHLY_USD`). Past it Tune is paused until next month. Defaults to 50.
+    pub monthly_usd: u32,
+    /// How hard the model works on a Cuts run's proposal (`TUNE_PROPOSE_EFFORT`, default `low`)
+    /// and on each cut's check (`TUNE_VERIFY_EFFORT`, default `medium`): `low`, `medium` or
+    /// `high`. Lower is faster and cheaper.
+    pub efforts: Efforts,
+    /// Who Tune is open to (`TUNE_ACCESS`): `granted`, the default, for accounts with a live
+    /// `tune` grant only, or `everyone`.
+    pub audience: Audience,
+    /// The scripted advisor's state when `TUNE_ADVISOR=scripted` (`TUNE_SCRIPTED_STATE`,
+    /// default `cuts`), and `None` when Tune asks the real model. Local work only: a release
+    /// build refuses it, and so does a server that also has an API key.
+    pub scripted: Option<ScriptedState>,
+    /// How long Tune stays down after the AI provider refuses a call for the account's credit,
+    /// billing, key or permissions (`TUNE_DOWN_SECONDS`, default 300). Each further refusal
+    /// starts it again.
+    pub down_for: std::time::Duration,
+    /// Where the first such refusal of a UTC day is mailed (`TUNE_OPERATOR_EMAIL`). `None` when
+    /// unset or blank: nothing is mailed.
+    pub operator_email: Option<String>,
+}
+
+/// Redacted: the API key is a secret.
+impl std::fmt::Debug for TuneConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TuneConfig")
+            .field(
+                "anthropic_api_key",
+                &self.anthropic_api_key.as_ref().map(|_| "REDACTED"),
+            )
+            .field("model", &self.model)
+            .field("checking", &self.checking)
+            .field("daily_runs", &self.daily_runs)
+            .field("monthly_usd", &self.monthly_usd)
+            .field("efforts", &self.efforts)
+            .field("audience", &self.audience)
+            .field("scripted", &self.scripted)
+            .field("down_for", &self.down_for)
+            .field("operator_email", &self.operator_email)
+            .finish()
+    }
+}
+
+impl TuneConfig {
+    /// Tune's settings from `var`, which answers a variable's value by name.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if `TUNE_DAILY_RUNS`, `TUNE_MONTHLY_USD` or `TUNE_DOWN_SECONDS` is set to anything but a
+    /// whole number, if `TUNE_PROPOSE_EFFORT`, `TUNE_VERIFY_EFFORT`, `TUNE_VERIFY`, `TUNE_ACCESS`,
+    /// `TUNE_ADVISOR` or `TUNE_SCRIPTED_STATE` holds a value it doesn't take,
+    /// or if `TUNE_ADVISOR=scripted` is set in a release build or beside `ANTHROPIC_API_KEY`.
+    pub fn from_vars(var: impl Fn(&str) -> Option<String>) -> anyhow::Result<Self> {
+        Self::from_vars_in(var, cfg!(debug_assertions))
+    }
+
+    /// [`Self::from_vars`] for a build that is a debug build or not, as `debug_build` says.
+    fn from_vars_in(
+        var: impl Fn(&str) -> Option<String>,
+        debug_build: bool,
+    ) -> anyhow::Result<Self> {
+        let set = |key: &str| {
+            var(key)
+                .map(|value| value.trim().to_owned())
+                .filter(|value| !value.is_empty())
+        };
+        let whole = |key: &str, default: u32| match set(key) {
+            Some(raw) => raw
+                .parse::<u32>()
+                .with_context(|| format!("invalid {key}: {raw:?} (expected a whole number)")),
+            None => Ok(default),
+        };
+        let anthropic_api_key = set(ANTHROPIC_API_KEY_KEY);
+        let scripted = match set(TUNE_ADVISOR_KEY) {
+            None => None,
+            Some(advisor) if advisor == TUNE_ADVISOR_SCRIPTED => {
+                anyhow::ensure!(
+                    debug_build,
+                    "{TUNE_ADVISOR_KEY}={TUNE_ADVISOR_SCRIPTED} is for local work: a release build refuses it"
+                );
+                anyhow::ensure!(
+                    anthropic_api_key.is_none(),
+                    "{TUNE_ADVISOR_KEY}={TUNE_ADVISOR_SCRIPTED} and {ANTHROPIC_API_KEY_KEY} are both set: unset one"
+                );
+                let state = match set(TUNE_SCRIPTED_STATE_KEY) {
+                    None => ScriptedState::default(),
+                    Some(name) => ScriptedState::NAMES
+                        .into_iter()
+                        .find(|(known, _)| *known == name)
+                        .map(|(_, state)| state)
+                        .with_context(|| {
+                            format!(
+                                "invalid {TUNE_SCRIPTED_STATE_KEY}: {name:?} (expected cuts, zero_cuts, failed, no_runs_left, paused or down)"
+                            )
+                        })?,
+                };
+                Some(state)
+            }
+            Some(other) => anyhow::bail!(
+                "invalid {TUNE_ADVISOR_KEY}: {other:?} (expected {TUNE_ADVISOR_SCRIPTED}, or unset for the real model)"
+            ),
+        };
+        let effort = |key: &str, default: Effort| match set(key) {
+            Some(name) => Effort::ALL
+                .into_iter()
+                .find(|effort| effort.as_str() == name)
+                .with_context(|| format!("invalid {key}: {name:?} (expected low, medium or high)")),
+            None => Ok(default),
+        };
+        let defaults = Efforts::default();
+        let efforts = Efforts {
+            propose: effort(TUNE_PROPOSE_EFFORT_KEY, defaults.propose)?,
+            verify: effort(TUNE_VERIFY_EFFORT_KEY, defaults.verify)?,
+        };
+        let each_cut = match set(TUNE_VERIFY_KEY) {
+            None => false,
+            Some(value) if value == TUNE_VERIFY_OFF => false,
+            Some(value) if value == TUNE_VERIFY_ON => true,
+            Some(other) => anyhow::bail!(
+                "invalid {TUNE_VERIFY_KEY}: {other:?} (expected {TUNE_VERIFY_ON} or {TUNE_VERIFY_OFF})"
+            ),
+        };
+        let checking = Checking {
+            each_cut,
+            model: set(TUNE_VERIFY_MODEL_KEY)
+                .unwrap_or_else(|| TUNE_VERIFY_MODEL_DEFAULT.to_owned()),
+        };
+        let audience = match set(TUNE_ACCESS_KEY) {
+            Some(name) => Audience::ALL
+                .into_iter()
+                .find(|audience| audience.as_str() == name)
+                .with_context(|| {
+                    format!("invalid {TUNE_ACCESS_KEY}: {name:?} (expected granted or everyone)")
+                })?,
+            None => Audience::default(),
+        };
+        Ok(Self {
+            anthropic_api_key,
+            efforts,
+            checking,
+            audience,
+            model: set(TUNE_MODEL_KEY).unwrap_or_else(|| TUNE_MODEL_DEFAULT.to_owned()),
+            daily_runs: whole(TUNE_DAILY_RUNS_KEY, TUNE_DAILY_RUNS_DEFAULT)?,
+            monthly_usd: whole(TUNE_MONTHLY_USD_KEY, TUNE_MONTHLY_USD_DEFAULT)?,
+            scripted,
+            down_for: std::time::Duration::from_secs(u64::from(whole(
+                TUNE_DOWN_SECONDS_KEY,
+                TUNE_DOWN_SECONDS_DEFAULT,
+            )?)),
+            operator_email: set(TUNE_OPERATOR_EMAIL_KEY),
+        })
+    }
+}
+
 /// Application configuration loaded from environment variables.
 ///
 /// All fields are required and validated at construction time.
@@ -150,6 +421,9 @@ pub struct Config {
     /// unset, every unsubscribe answers 500 and is logged, so set it before any outreach email
     /// goes out, to the same value zerver-admin signs with.
     pub unsubscribe_secret: Option<UnsubscribeSecret>,
+
+    /// Tune's settings: the Anthropic key that turns it on, its model and its limits.
+    pub tune: TuneConfig,
 }
 
 /// Redacted: the database URL carries its password, and the JWT secret and
@@ -171,6 +445,7 @@ impl std::fmt::Debug for Config {
             .field("web_base_url", &self.web_base_url)
             .field("support_email_address", &self.support_email_address)
             .field("unsubscribe_secret", &self.unsubscribe_secret)
+            .field("tune", &self.tune)
             .finish()
     }
 }
@@ -223,6 +498,7 @@ impl Config {
             support_email_address(std::env::var(SUPPORT_EMAIL_ADDRESS_KEY).ok());
         let unsubscribe_secret =
             unsubscribe_secret(std::env::var(EMAIL_UNSUBSCRIBE_SECRET_KEY).ok().as_deref())?;
+        let tune = TuneConfig::from_vars(|key| std::env::var(key).ok())?;
         Ok(Self {
             jwt_secret,
             database_url,
@@ -238,6 +514,7 @@ impl Config {
             web_base_url,
             support_email_address,
             unsubscribe_secret,
+            tune,
         })
     }
 }
@@ -602,5 +879,195 @@ mod tests {
         .unwrap();
         assert!(config.unsubscribe_secret.is_some());
         assert_eq!(config.api_base_url, "https://api.example.test");
+    }
+
+    #[test]
+    fn tune_is_off_without_a_key_and_keeps_its_defaults() {
+        for key in [None, Some(""), Some("  ")] {
+            let pairs: Vec<(&str, &str)> = key
+                .map(|key| ("ANTHROPIC_API_KEY", key))
+                .into_iter()
+                .collect();
+            let tune = TuneConfig::from_vars(vars(&pairs)).unwrap();
+            assert_eq!(tune.anthropic_api_key, None, "{key:?}");
+            assert_eq!(tune.model, "claude-sonnet-5-6");
+            assert_eq!(
+                tune.checking,
+                Checking {
+                    each_cut: false,
+                    model: "claude-haiku-5-5".to_owned()
+                }
+            );
+            assert_eq!(tune.daily_runs, 3);
+            assert_eq!(tune.monthly_usd, 50);
+            assert_eq!(
+                (tune.efforts.propose, tune.efforts.verify),
+                (Effort::Low, Effort::Medium)
+            );
+        }
+    }
+
+    #[test]
+    fn the_check_of_each_cut_and_its_model_are_settings() {
+        let checking =
+            |pairs: &[(&str, &str)]| TuneConfig::from_vars(vars(pairs)).map(|tune| tune.checking);
+        let haiku_arm = checking(&[("TUNE_MODEL", "claude-haiku-5-5"), ("TUNE_VERIFY", "on")]);
+        assert_eq!(
+            haiku_arm.unwrap(),
+            Checking {
+                each_cut: true,
+                model: "claude-haiku-5-5".to_owned()
+            }
+        );
+        let other = checking(&[
+            ("TUNE_VERIFY", " off "),
+            ("TUNE_VERIFY_MODEL", "some-model"),
+        ]);
+        assert_eq!(
+            other.unwrap(),
+            Checking {
+                each_cut: false,
+                model: "some-model".to_owned()
+            }
+        );
+        let err = checking(&[("TUNE_VERIFY", "yes")]).unwrap_err();
+        assert!(err.to_string().contains("TUNE_VERIFY"), "{err}");
+    }
+
+    #[test]
+    fn tune_reads_its_settings_and_hides_its_key() {
+        let tune = TuneConfig::from_vars(vars(&[
+            ("ANTHROPIC_API_KEY", " not-a-real-key "),
+            ("TUNE_MODEL", "claude-sonnet-5-6"),
+            ("TUNE_DAILY_RUNS", "5"),
+            ("TUNE_MONTHLY_USD", "20"),
+        ]))
+        .unwrap();
+        assert_eq!(tune.anthropic_api_key.as_deref(), Some("not-a-real-key"));
+        assert_eq!(tune.model, "claude-sonnet-5-6");
+        assert_eq!((tune.daily_runs, tune.monthly_usd), (5, 20));
+        assert!(!format!("{tune:?}").contains("not-a-real-key"));
+
+        let err = TuneConfig::from_vars(vars(&[("TUNE_DAILY_RUNS", "three")])).unwrap_err();
+        assert!(err.to_string().contains("TUNE_DAILY_RUNS"), "{err}");
+    }
+
+    #[test]
+    fn tune_is_open_to_granted_accounts_unless_the_setting_says_everyone() {
+        let audience =
+            |pairs: &[(&str, &str)]| TuneConfig::from_vars(vars(pairs)).map(|tune| tune.audience);
+        assert_eq!(audience(&[]).unwrap(), Audience::Granted);
+        assert_eq!(
+            audience(&[("TUNE_ACCESS", " ")]).unwrap(),
+            Audience::Granted
+        );
+        assert_eq!(
+            audience(&[("TUNE_ACCESS", "granted")]).unwrap(),
+            Audience::Granted
+        );
+        assert_eq!(
+            audience(&[("TUNE_ACCESS", " everyone ")]).unwrap(),
+            Audience::Everyone
+        );
+        for bad in ["all", "Everyone", "true"] {
+            let err = audience(&[("TUNE_ACCESS", bad)]).unwrap_err().to_string();
+            assert!(err.contains("TUNE_ACCESS"), "{err}");
+            assert!(err.contains("granted or everyone"), "{err}");
+        }
+    }
+
+    #[test]
+    fn tune_reads_how_hard_each_kind_of_call_works() {
+        let tune = TuneConfig::from_vars(vars(&[
+            ("TUNE_PROPOSE_EFFORT", "medium"),
+            ("TUNE_VERIFY_EFFORT", " high "),
+        ]))
+        .unwrap();
+        assert_eq!(
+            (tune.efforts.propose, tune.efforts.verify),
+            (Effort::Medium, Effort::High)
+        );
+        for key in ["TUNE_PROPOSE_EFFORT", "TUNE_VERIFY_EFFORT"] {
+            let err = TuneConfig::from_vars(vars(&[(key, "max")])).unwrap_err();
+            assert!(err.to_string().contains(key), "{err}");
+            assert!(err.to_string().contains("low, medium or high"), "{err}");
+        }
+    }
+
+    #[test]
+    fn the_scripted_advisor_is_for_debug_builds_with_no_key() {
+        let scripted = |pairs: &[(&str, &str)], debug_build: bool| {
+            TuneConfig::from_vars_in(vars(pairs), debug_build).map(|tune| tune.scripted)
+        };
+        assert_eq!(scripted(&[], true).unwrap(), None);
+        assert_eq!(
+            scripted(&[("TUNE_ADVISOR", "scripted")], true).unwrap(),
+            Some(ScriptedState::Cuts)
+        );
+        for (name, state) in ScriptedState::NAMES {
+            let pairs = [("TUNE_ADVISOR", "scripted"), ("TUNE_SCRIPTED_STATE", name)];
+            assert_eq!(scripted(&pairs, true).unwrap(), Some(state), "{name}");
+        }
+        assert_eq!(
+            scripted(&[("TUNE_SCRIPTED_STATE", "paused")], true).unwrap(),
+            None,
+            "a state alone turns nothing on"
+        );
+
+        let refused = [
+            (vec![("TUNE_ADVISOR", "scripted")], false, "release build"),
+            (
+                vec![
+                    ("TUNE_ADVISOR", "scripted"),
+                    ("ANTHROPIC_API_KEY", "not-a-real-key"),
+                ],
+                true,
+                "both set",
+            ),
+            (vec![("TUNE_ADVISOR", "fake")], true, "invalid TUNE_ADVISOR"),
+            (
+                vec![
+                    ("TUNE_ADVISOR", "scripted"),
+                    ("TUNE_SCRIPTED_STATE", "broken"),
+                ],
+                true,
+                "invalid TUNE_SCRIPTED_STATE",
+            ),
+        ];
+        for (pairs, debug_build, expected) in refused {
+            let err = scripted(&pairs, debug_build).unwrap_err().to_string();
+            assert!(err.contains(expected), "{err}");
+            assert!(!err.contains("not-a-real-key"), "{err}");
+        }
+    }
+
+    #[test]
+    fn the_down_window_defaults_to_five_minutes_and_the_operator_to_nobody() {
+        let tune = TuneConfig::from_vars_in(vars(&[]), true).unwrap();
+        assert_eq!(tune.down_for, std::time::Duration::from_secs(300));
+        assert_eq!(tune.operator_email, None);
+
+        let pairs = [
+            ("TUNE_DOWN_SECONDS", "45"),
+            ("TUNE_OPERATOR_EMAIL", "ops@example.com"),
+        ];
+        let tune = TuneConfig::from_vars_in(vars(&pairs), true).unwrap();
+        assert_eq!(tune.down_for, std::time::Duration::from_secs(45));
+        assert_eq!(tune.operator_email.as_deref(), Some("ops@example.com"));
+
+        let err = TuneConfig::from_vars_in(vars(&[("TUNE_DOWN_SECONDS", "soon")]), true)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("TUNE_DOWN_SECONDS"), "{err}");
+    }
+
+    #[test]
+    fn the_scripted_advisor_can_play_a_provider_that_is_down() {
+        let pairs = [
+            ("TUNE_ADVISOR", "scripted"),
+            ("TUNE_SCRIPTED_STATE", "down"),
+        ];
+        let tune = TuneConfig::from_vars_in(vars(&pairs), true).unwrap();
+        assert_eq!(tune.scripted, Some(ScriptedState::Down));
     }
 }

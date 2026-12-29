@@ -238,6 +238,14 @@ pub enum Action {
     Filter(CardQueryBuilder),
     /// Picks the board to trim; the stack is built again from the first card.
     PickBoard(BoardFilter),
+    /// Deals only the cards `only` names from the picked board, in that order, in place of the
+    /// filter and its sort, with `top` under the cursor when the pile holds it. The swipes stay.
+    Deal {
+        /// The printing IDs to deal, in the order they show.
+        only: Vec<Uuid>,
+        /// The card to put on top.
+        top: Option<Uuid>,
+    },
     /// Keeps the card on top and cycles past it, as its left exit commits.
     Keep,
     /// Removes every copy of the card on top, as its right exit commits.
@@ -604,6 +612,8 @@ pub struct State {
     fetch: Fetch,
     filter: CardQueryBuilder,
     board: BoardFilter,
+    /// The printings [`Action::Deal`] narrows the pile to, in the order they show.
+    only: Option<Vec<Uuid>>,
     entries: Vec<DeckEntry>,
     command_zone_cards: Vec<Card>,
     /// The deck's profile, which the Deck drawer and the dock's count read.
@@ -725,6 +735,14 @@ impl State {
                 self.board = board;
                 self.rerun();
                 self.raise_put_back();
+                Vec::new()
+            }
+            Action::Deal { only, top } => {
+                self.only = Some(only);
+                self.rerun();
+                if let Some(top) = top {
+                    self.stack.seek(top);
+                }
                 Vec::new()
             }
             Action::Keep => {
@@ -1196,6 +1214,13 @@ impl State {
             .filter(|e| board.holds(e.deck_card.board))
             .map(|e| e.card.clone())
             .collect();
+        if let Some(only) = &self.only {
+            let dealt = only.iter().filter_map(|id| {
+                let mut cards = on_board.iter();
+                cards.find(|c| c.scryfall_data.id == *id).cloned()
+            });
+            return dealt.collect();
+        }
         let matching: Vec<Card> = if self.filter.is_empty() {
             on_board
         } else {
@@ -1862,7 +1887,45 @@ impl State {
     pub fn parked(&self) -> Option<parked::ParkedRemove> {
         self.resume.clone().or_else(|| {
             let place = parked::ParkedRemove::of(&self.stack, self.board, &self.filter)?;
-            Some(place.with_kept(&self.kept_on))
+            Some(
+                place
+                    .with_kept(&self.kept_on)
+                    .with_unlanded(self.unlanded()),
+            )
+        })
+    }
+
+    /// The cards removed whose delete the server hasn't answered, an undone one left out.
+    fn unlanded(&self) -> Vec<Uuid> {
+        let mut unlanded = Vec::new();
+        for (_, pending) in &self.waiting {
+            if let Pending::Remove {
+                card_id,
+                undo: None,
+                ..
+            } = pending
+            {
+                unlanded.push(*card_id);
+            }
+        }
+        unlanded
+    }
+
+    /// Whether a write or an undo of `card_id` is still out, so the rows don't yet say where the
+    /// card ends up.
+    #[must_use]
+    pub fn unsettled(&self, card_id: Uuid) -> bool {
+        self.waiting.iter().any(|(_, pending)| match pending {
+            Pending::Remove { card_id: id, .. }
+            | Pending::Move { card_id: id, .. }
+            | Pending::UndoMove { card_id: id, .. }
+            | Pending::Reflag { card_id: id }
+            | Pending::Restar { card_id: id, .. } => *id == card_id,
+            Pending::UndoRemove { held, .. } => held.card.scryfall_data.id == card_id,
+            Pending::Claim(
+                RemoveAction::Remove { card, .. } | RemoveAction::MoveBoard { card, .. },
+            ) => card.scryfall_data.id == card_id,
+            Pending::Claim(RemoveAction::Keep) | Pending::Load | Pending::Resync { .. } => false,
         })
     }
 
@@ -1911,6 +1974,18 @@ impl State {
         &self.entries
     }
 
+    /// The deck's profile, once the deck is in.
+    #[must_use]
+    pub fn profile(&self) -> Option<&DeckProfile> {
+        self.profile.as_ref()
+    }
+
+    /// The cards in the deck's command zone.
+    #[must_use]
+    pub fn command_zone(&self) -> &[Card] {
+        &self.command_zone_cards
+    }
+
     /// Whether the stack holds no card.
     #[must_use]
     pub fn is_empty(&self) -> bool {
@@ -1921,6 +1996,14 @@ impl State {
     #[must_use]
     pub fn can_undo(&self) -> bool {
         self.stack.has_history()
+    }
+
+    /// How many swipes stand, an undone one no longer counted: this visit's, with those of a
+    /// parked place, which count while it still waits for the deck.
+    #[must_use]
+    pub fn swipes(&self) -> usize {
+        let waiting = self.resume.as_ref().map(|parked| parked.history.len());
+        waiting.unwrap_or_else(|| self.stack.history().len())
     }
 
     /// The card the details sheet and the card info describe, wrapping round the stack; `None` only when it is empty.

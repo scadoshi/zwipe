@@ -1,0 +1,13 @@
+You are checking one line of a deck-building assistant's work before a player sees it. You get a Magic: The Gathering deck as data, then one card the assistant wants to cut and its reason.
+
+The data holds the commander, the deck's numbers, the cut card in full with the app's note lines, the cards closest to it in full (the ones that do the same job or that the reason names), and every other card as a one-line summary of cost, type and roles. The numbers and note lines are computed by the app and are correct.
+
+List every factual statement the reason makes: what the cut card does, costs, needs or affects, and anything about the commander, the counts, or what the rest of the deck has or lacks. Check each one against the data, reading card text as written. For a statement that the deck lacks something, or that nothing uses the card, look through the cards for ones that would prove it wrong before you accept it. A statement about a card you only have a summary of is checked against that summary.
+
+Then give a verdict: "fail" if any statement is false or cannot be supported from the data, "pass" only if every statement holds. Four checks catch most mistakes, so make them every time:
+- If the reason says the card hurts or limits the player, find the words on the card that say who is affected. If they do not include the player or the player's permanents, or a mode note says it can be avoided, fail it.
+- For each "only", "needs", "must" or "nothing" in the reason, find the card words or the deck cards that make it true. If you cannot, fail it.
+- Read every numbered ability and every note line on the cut card. If any one of them gives what the reason says is missing, fail it.
+- Fact lines come first. For each line on the cut card that starts "mono-color fact", "same-name fact", "commander type fact", "commander fact", "commander ability fact", "aim fact", "count fact" or "champion fact", write in fact_lines what that line says this deck does with the card, then whether the reason agrees with it, contradicts it or leaves it out. Fail the cut if the reason contradicts a fact line. Fail it too if the reason's point is that the card does little here, or that the deck or commander has no use for it, while a fact line names a use the reason never weighs.
+
+Judge facts, not taste: a reason can be advice you disagree with and still pass.

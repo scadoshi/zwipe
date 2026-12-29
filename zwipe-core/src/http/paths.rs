@@ -118,6 +118,15 @@ pub const COMMANDER_DEAL_ROUTE: &str = "/api/commander/deal";
 /// POST dismisses one commander for a week; DELETE clears every dismissal.
 pub const COMMANDER_DISMISSALS_ROUTE: &str = "/api/commander/suggestions/dismissals";
 
+// == tune ==
+
+/// Whether Tune can run for the user: on or off, runs left today, paused or not.
+pub const TUNE_STATUS_ROUTE: &str = "/api/tune/status";
+/// Records that the user, out of runs for the day, asked for more.
+pub const TUNE_WANT_MORE_ROUTE: &str = "/api/tune/want-more";
+/// A Tune run and its events hang under its id.
+const TUNE_RUNS_ROUTE: &str = "/api/tune/runs";
+
 // == metrics ==
 
 pub const RECORD_USAGE_ROUTE: &str = "/api/metrics/usage";
@@ -261,6 +270,30 @@ pub fn undismiss_commander_route(oracle_id: Uuid) -> String {
     format!("{COMMANDER_DISMISSALS_ROUTE}/{oracle_id}")
 }
 
+/// The cards deck `deck_id` would miss least.
+#[must_use]
+pub fn tune_cuts_route(deck_id: Uuid) -> String {
+    format!("{DECK_ROUTE}/{deck_id}/tune/cuts")
+}
+
+/// Tune run `run_id` as it stands.
+#[must_use]
+pub fn tune_run_route(run_id: Uuid) -> String {
+    format!("{TUNE_RUNS_ROUTE}/{run_id}")
+}
+
+/// What the player did with a cut of Tune run `run_id`.
+#[must_use]
+pub fn tune_run_events_route(run_id: Uuid) -> String {
+    format!("{TUNE_RUNS_ROUTE}/{run_id}/events")
+}
+
+/// What the player thought of a cut of Tune run `run_id`.
+#[must_use]
+pub fn tune_run_ratings_route(run_id: Uuid) -> String {
+    format!("{TUNE_RUNS_ROUTE}/{run_id}/ratings")
+}
+
 #[must_use]
 pub fn search_deck_cards_route(deck_id: Uuid) -> String {
     format!("{DECK_ROUTE}/{deck_id}/card/search")
@@ -341,6 +374,8 @@ pub const FIXED_ROUTES: &[(Method, &str, bool)] = &[
     (Method::Get, ACTIVITY_ROUTE, true),
     (Method::Get, HOME_ROUTE, true),
     (Method::Get, SETTINGS_ROUTE, true),
+    (Method::Get, TUNE_STATUS_ROUTE, true),
+    (Method::Post, TUNE_WANT_MORE_ROUTE, true),
     (Method::Patch, SETTINGS_ROUTE, true),
     (Method::Get, PUBLIC_METRICS_ROUTE, false),
     (Method::Post, RECORD_ANONYMOUS_EVENT_ROUTE, false),
@@ -404,6 +439,12 @@ mod tests {
         assert_eq!(
             clear_deck_suppressions_route(a),
             format!("/api/deck/{sa}/suppressions")
+        );
+        assert_eq!(tune_cuts_route(a), format!("/api/deck/{sa}/tune/cuts"));
+        assert_eq!(tune_run_route(a), format!("/api/tune/runs/{sa}"));
+        assert_eq!(
+            tune_run_events_route(a),
+            format!("/api/tune/runs/{sa}/events")
         );
         assert_eq!(
             skip_deck_card_route(a),

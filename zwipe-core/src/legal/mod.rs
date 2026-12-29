@@ -67,6 +67,7 @@ pub const PRIVACY_POLICY_HTML: &str = concat!(
 <li><strong>Session data</strong>: authentication tokens stored securely on your device.</li>
 <li><strong>Usage activity</strong>: how you interact with the app, including swiping, searches, and card decisions (adds, skips, maybes, removals). This is kept both in aggregate and per account, so the app can improve overall and personalize your experience.</li>
 <li><strong>Diagnostics</strong>: anonymous error and crash reports, covering what went wrong, which screen it happened on, the app version, and the platform. These are not linked to your account.</li>
+<li><strong>Tune data</strong>: each time you run Tune, the answer the AI gave for that deck, what you did with each suggestion (cut, kept, undid, or opened to read more), and how many runs you have used that day. Ratings and notes you send about a suggestion are stored with the run.</li>
 </ul>
 <p>We do not collect location data or device identifiers, or any data beyond what is required to operate and improve the app. Your device's time zone is sent to group your activity into your own days, and is not kept.</p>
 
@@ -79,8 +80,15 @@ pub const PRIVACY_POLICY_HTML: &str = concat!(
 <li>To remember which cards you've skipped or removed for a deck so we stop suggesting them there.</li>
 <li>To analyze swiping and usage patterns, in aggregate and per account, so we can improve the app and personalize card suggestions.</li>
 <li>To find and fix bugs, using anonymous error and crash reports.</li>
+<li>To run Tune when you ask for it, limit how many runs each account gets per day, and show a saved answer again when the deck has not changed.</li>
+<li>To see which Tune suggestions people accept, so we can improve them.</li>
 </ul>
 <p>We do not sell, share, or use your data for advertising.</p>
+
+<h2>Tune and AI</h2>
+<p>Tune uses an AI model to suggest changes to a deck. It runs only when you press a Tune button. Nothing is sent to an AI model at any other time.</p>
+<p>AI suggestions can be wrong. Check a suggestion against the card before you act on it.</p>
+<p>Tune is in beta. It is free with a limit on runs per day, and that limit can change.</p>
 
 <h2>Third-party services</h2>
 <ul>
@@ -94,12 +102,15 @@ pub const PRIVACY_POLICY_HTML: &str = concat!(
     out_link!("https://archidekt.com", "Archidekt"),
     r#"</strong>: when you import a deck from Archidekt, we request that deck's public card data from the Archidekt API. This only happens when you use the import feature, and no account data is shared with Archidekt.</li>
 <li><strong>"#,
+    "AI model providers",
+    r#"</strong>: Tune is in beta and uses an AI model from an outside provider. We switch among the main providers, such as Anthropic, Google, OpenAI, xAI and OpenCode, to find the best suggestions. When you run Tune on a deck, we send that deck to the provider in use: its name, format, tags, commander and cards, and the deck's stats. Your email, username and account are not sent. A deck's name and tags are text you typed and are sent as typed, so keep personal details out of them. This only happens when you use Tune. To ask which provider is in use right now, email support.</li>
+<li><strong>"#,
     out_link!("https://www.cloudflare.com", "Cloudflare"),
     r#"</strong>: all traffic between the app and our server passes through Cloudflare's network, which forwards requests to our server.</li>
 </ul>
 
 <h2>Data retention</h2>
-<p>Your data is retained as long as your account exists. You can delete your account at any time from within the app, which permanently removes all associated data. Anonymous diagnostic reports are deleted automatically after 90 days. If you want a copy of your data, or can't reach the app to delete your account, contact support and we will do it for you.</p>
+<p>Your data is retained as long as your account exists. You can delete your account at any time from within the app, which permanently removes all associated data. Tune answers and your choices on them are kept with your account. Deleting a deck does not remove the record of Tune runs made on it. Deleting your account does. Anonymous diagnostic reports are deleted automatically after 90 days. If you want a copy of your data, or can't reach the app to delete your account, contact support and we will do it for you.</p>
 
 <h2>Where your data lives</h2>
 <p>Zwipe's server and database run on a virtual server rented from Hetzner in Hillsboro, Oregon, in the United States.</p>

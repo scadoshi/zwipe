@@ -116,6 +116,10 @@ pub enum AdminAction {
     /// `feedback-ask` tried to send it the feedback email; the campaign's own row says how it
     /// ended.
     FeedbackAsk,
+    /// `access grant` gave it a feature.
+    AccessGrant,
+    /// `access revoke` took a feature back.
+    AccessRevoke,
 }
 
 impl AdminAction {
@@ -132,6 +136,8 @@ impl AdminAction {
             AdminAction::Delete => "delete",
             AdminAction::ChangeEmail => "change_email",
             AdminAction::FeedbackAsk => "feedback_ask",
+            AdminAction::AccessGrant => "access_grant",
+            AdminAction::AccessRevoke => "access_revoke",
         }
     }
 }

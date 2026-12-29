@@ -1,0 +1,518 @@
+<deck_labels>
+name: "pre-doomprevails-msc"
+tags: []
+</deck_labels>
+
+Format: commander. 100 of 100 cards.
+
+<commander>
+Doctor Doom, King of Latveria | {1}{U}{B}{R} | Legendary Creature — Human Noble Villain
+Whenever you discard one or more land cards, each opponent loses 2 life.
+At the beginning of combat on your turn, target Villain you control gains menace until end of turn. It connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on that creature.)
+</commander>
+
+<metrics>
+mana_curve (nonland cards by mana value): {"0": 0, "1": 4, "2": 9, "3": 22, "4": 14, "5": 4, "6+": 9}
+average_mana_value: 3.6
+types: {"Land": 37, "Creature": 31, "Artifact": 12, "Enchantment": 6, "Instant": 5, "Sorcery": 8}
+card_roles (a card can have several): {"card_advantage": 26, "aggression": 18, "removal": 14, "evasion": 14, "draw": 13, "ramp": 12, "tokens": 12, "counters": 12, "recursion": 10, "anthem": 5, "graveyard_hate": 4, "wipe": 4, "burn": 4, "stax": 4, "copy": 4, "protection": 3, "drain": 3, "lifegain": 3, "sacrifice": 2, "mill": 1, "untap": 1, "pump": 1, "tutor": 1}
+card_targets (have of target): lands 37 of 37 (format default, the player set no target), ramp 12 of 10 (format default, the player set no target), draw 13 of 10 (format default, the player set no target), removal 14 of 8 (format default, the player set no target), wipes 4 of 3 (format default, the player set no target)
+creature types with four or more creatures (commander included): 29 Villain, 20 Human, 4 Rogue
+deck colors: UBR, every one of them fully part of the deck
+creature types the commander's own text uses: Doctor Doom, King of Latveria's text names Villain
+</metrics>
+
+<cards>
+#1 Currency Converter | {1} | Artifact | roles: ramp, tokens, graveyard_hate, card_advantage
+ramp count: the deck has 12. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+early ramp: at this cost it speeds the deck up from the first turns
+its text names a creature type the deck has: 4 Rogue
+keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one mana of any color"
+(1) Whenever you discard a card, you may exile that card from your graveyard.
+(2) {2}, {T}: Draw a card, then discard a card.
+(3) {T}: Put a card exiled with this artifact into its owner's graveyard. If it's a land card, create a Treasure token. If it's a nonland card, create a 2/2 black Rogue creature token.
+
+#2 Skullclamp | {1} | Artifact — Equipment | roles: card_advantage, draw
+draw count: the deck has 13. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+(1) Equipped creature gets +1/-1.
+(2) Whenever equipped creature dies, draw two cards.
+(3) Equip {1}
+
+#3 Sol Ring | {1} | Artifact | roles: ramp
+ramp count: the deck has 12. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+early ramp: at this cost it speeds the deck up from the first turns
+{T}: Add {C}{C}.
+
+#4 Vandalblast | {R} | Sorcery | roles: removal, wipe
+removal count: the deck has 14. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+wipe count: the deck has 4. The player set no wipe target; the format default is 3, which is not a reason to cut on its own
+(1) Destroy target artifact you don't control.
+(2) Overload {4}{R} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")
+
+#5 Arcane Signet | {2} | Artifact | roles: ramp
+ramp count: the deck has 12. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+early ramp: at this cost it speeds the deck up from the first turns
+{T}: Add one mana of any color in your commander's color identity.
+
+#6 Batroc the Leaper | {1}{R} | Legendary Creature — Human Villain | roles: burn, counters, removal
+removal count: the deck has 14. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+shares a creature type with the deck: 20 Human, 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card is a Villain. The deck has 28 Villain creature cards besides any tokens
+(1) Multikicker {2} (You may pay an additional {2} any number of times as you cast this spell.)
+(2) Batroc enters with a +1/+1 counter on him for each time he was kicked.
+(3) When Batroc enters, he deals damage equal to his power to each of up to X targets, where X is the number of times he was kicked.
+
+#7 Containment Construct | {2} | Artifact Creature — Construct | roles: recursion, graveyard_hate
+Whenever you discard a card, you may exile that card from your graveyard. If you do, you may play that card this turn.
+
+#8 Glorious Purpose | {1}{U} | Enchantment — Plan | roles: card_advantage, counters, sacrifice
+keyword reminder: connive: draw a card, then discard a card; if you discarded a nonland card, put a +1/+1 counter on the creature
+(1) Whenever a creature you control connives, put a +1/+1 counter on that creature and a plan counter on this enchantment.
+(2) When the sixth plan counter is put on this enchantment, sacrifice it. If you do, exile the top four cards of your library. You may cast any number of spells from among them without paying their mana costs. Put the rest into your hand.
+
+#9 Night's Whisper | {1}{B} | Sorcery | roles: card_advantage, draw
+draw count: the deck has 13. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+You draw two cards and lose 2 life.
+
+#10 Swiftfoot Boots | {2} | Artifact — Equipment | roles: aggression, protection
+commander fact: this equips your commander Doctor Doom, King of Latveria (4 mana, always there to cast from the command zone). It gives hexproof and haste, which keeps it on the battlefield and lets it attack or use a tap ability the turn it comes down
+(1) Equipped creature has hexproof and haste. (It can't be the target of spells or abilities your opponents control. It can attack and {T} no matter when it came under your control.)
+(2) Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+#11 Talisman of Dominance | {2} | Artifact | roles: ramp
+ramp count: the deck has 12. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+early ramp: at this cost it speeds the deck up from the first turns
+group note: one of 2 near-identical talismans in this deck (Talisman of Dominance, Talisman of Indulgence). The app's order for cutting them: Talisman of Dominance first, then Talisman of Indulgence. The ground for that order: counting the mana symbols in this deck's costs, Talisman of Dominance makes blue (18) where the others make red (21), so it covers the color the deck asks for less; the rest of what they make is the same. Cut at most one, and only Talisman of Dominance
+(1) {T}: Add {C}.
+(2) {T}: Add {U} or {B}. This artifact deals 1 damage to you.
+
+#12 Talisman of Indulgence | {2} | Artifact | roles: ramp
+ramp count: the deck has 12. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+early ramp: at this cost it speeds the deck up from the first turns
+group note: one of 2 near-identical talismans in this deck (Talisman of Dominance, Talisman of Indulgence). The app's order for cutting them: Talisman of Dominance first, then Talisman of Indulgence. The ground for that order: counting the mana symbols in this deck's costs, Talisman of Dominance makes blue (18) where the others make red (21), so it covers the color the deck asks for less; the rest of what they make is the same. Cut at most one, and only Talisman of Dominance
+(1) {T}: Add {C}.
+(2) {T}: Add {B} or {R}. This artifact deals 1 damage to you.
+
+#13 Terminate | {B}{R} | Instant | roles: removal
+removal count: the deck has 14. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+Destroy target creature. It can't be regenerated.
+
+#14 Archnemesis | {1}{U}{B} | Enchantment — Aura | roles: aggression, card_advantage, drain, draw, lifegain
+draw count: the deck has 13. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+(1) Enchant opponent
+(2) Whenever you attack enchanted player, that player loses 2 life. You draw a card and gain 2 life.
+(3) Whenever a player attacks you, you may attach this Aura to that player.
+
+#15 Baron Strucker, HYDRA Overlord | {2}{B} | Legendary Creature — Human Villain | roles: card_advantage, counters
+shares a creature type with the deck: 20 Human, 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card's text uses Villain and it is one itself. The deck has 28 Villain creature cards besides any tokens
+(1) Villain spells you cast cost {1} less to cast.
+(2) Whenever another Villain you control enters, you may have it connive. Do this only once each turn. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on that creature.)
+
+#16 Bedevil | {B}{B}{R} | Instant | roles: removal
+removal count: the deck has 14. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+Destroy target artifact, creature, or planeswalker.
+
+#17 Black Market Connections | {2}{B} | Enchantment | roles: card_advantage, draw, ramp, tokens
+mode note: you choose which modes happen each time; a drawback in one mode is avoided by not choosing it
+draw count: the deck has 13. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+ramp count: the deck has 12. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one mana of any color"
+(1) At the beginning of your first main phase, choose one or more —
+(2) • Sell Contraband — Create a Treasure token. You lose 1 life.
+(3) • Buy Information — Draw a card. You lose 2 life.
+(4) • Hire a Mercenary — Create a 3/2 colorless Shapeshifter creature token with changeling. You lose 3 life. (It is every creature type.)
+
+#18 Chaos Warp | {2}{R} | Instant | roles: removal
+removal count: the deck has 14. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+The owner of target permanent shuffles it into their library, then reveals the top card of their library. If it's a permanent card, they put it onto the battlefield.
+
+#19 Helmut Zemo, Mastermind | {2}{U} | Legendary Creature — Human Noble Villain | roles: aggression, counters, recursion
+shares a creature type with the deck: 20 Human, 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card is a Villain. The deck has 28 Villain creature cards besides any tokens
+Whenever Helmut Zemo attacks, you may cast target instant or sorcery card with mana value less than or equal to his power from your graveyard. If that spell would be put into your graveyard, exile it instead. If you cast a spell this way, put a +1/+1 counter on Helmut Zemo.
+
+#20 Iron Monger, Sadistic Tycoon | {2}{B} | Legendary Artifact Creature — Human Villain | roles: anthem, counters, evasion
+shares a creature type with the deck: 20 Human, 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card's text uses Villain and it is one itself. The deck has 28 Villain creature cards besides any tokens
+keyword reminder: connive: draw a card, then discard a card; if you discarded a nonland card, put a +1/+1 counter on the creature
+(1) Flying
+(2) Whenever a creature you control connives, put a +1/+1 counter on each Villain you control.
+
+#21 Killmonger, Ruthless Usurper | {2}{R} | Legendary Creature — Human Villain | roles: aggression, ramp, removal, tokens
+ramp count: the deck has 12. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+removal count: the deck has 14. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+shares a creature type with the deck: 20 Human, 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card is a Villain. The deck has 28 Villain creature cards besides any tokens
+keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one mana of any color"
+(1) Trample
+(2) Whenever Killmonger attacks, he gets +1/+0 until end of turn for each artifact defending player controls.
+(3) Whenever Killmonger deals combat damage to a player, that player sacrifices an artifact of their choice and you create a Treasure token.
+
+#22 Klaw, Master of Sound | {2}{B} | Legendary Creature — Elemental Rogue Villain | roles: card_advantage, mill, protection
+shares a creature type with the deck: 4 Rogue, 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card is a Villain. The deck has 28 Villain creature cards besides any tokens
+keyword reminder: indestructible: damage and "destroy" effects do not destroy it; it can still be exiled, sacrificed or returned to hand
+(1) Deathtouch
+(2) Whenever you play a card from exile, Klaw gains indestructible until end of turn.
+(3) Whenever Klaw deals combat damage to a player, look at the top card of that player's library, then exile it face down. You may play it for as long as it remains exiled. Mana of any type can be spent to cast a spell this way.
+
+#23 Loki's Scepter | {2}{R} | Legendary Artifact | roles: aggression, ramp, untap
+ramp count: the deck has 12. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+its text names a creature type the deck has: 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card's text uses Villain. The deck has 28 Villain creature cards besides any tokens
+(1) When Loki's Scepter enters, gain control of target creature until end of turn. Untap that creature. Until end of turn, it becomes a Villain in addition to its other types and gains haste.
+(2) {T}: Add one mana of any color.
+
+#24 Patchwork Banner | {3} | Artifact | roles: anthem, ramp
+ramp count: the deck has 12. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+you choose the creature type: the deck's largest is 29 Villain
+(1) As this artifact enters, choose a creature type.
+(2) Creatures you control of the chosen type get +1/+1.
+(3) {T}: Add one mana of any color.
+
+#25 Progenitor's Icon | {3} | Artifact | roles: ramp
+ramp count: the deck has 12. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+you choose the creature type: the deck's largest is 29 Villain
+(1) As this artifact enters, choose a creature type.
+(2) {T}: Add one mana of any color.
+(3) {T}: The next spell of the chosen type you cast this turn can be cast as though it had flash.
+
+#26 Propaganda | {2}{U} | Enchantment | roles: stax
+Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you.
+
+#27 Prowler, Clawed Thief | {1}{U}{B} | Legendary Creature — Human Rogue Villain | roles: card_advantage, counters, evasion
+shares a creature type with the deck: 20 Human, 4 Rogue, 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card's text uses Villain and it is one itself. The deck has 28 Villain creature cards besides any tokens
+(1) Menace (This creature can't be blocked except by two or more creatures.)
+(2) Whenever another Villain you control enters, Prowler connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)
+
+#28 Puppet Master, String Puller | {2}{R} | Legendary Creature — Human Artificer Villain | roles: aggression, ramp, tokens
+ramp count: the deck has 12. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+shares a creature type with the deck: 20 Human, 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card is a Villain. The deck has 28 Villain creature cards besides any tokens
+keyword reminder: goad: a goaded creature attacks each combat if able and attacks a player other than the one who goaded it if able
+keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one mana of any color"
+(1) Whenever you attack, goad target creature an opponent controls. It can't block this turn. (Until your next turn, that creature attacks each combat if able and attacks a player other than you if able.)
+(2) Whenever one or more goaded creatures deal combat damage to one of your opponents, create a Treasure token.
+
+#29 Stilt-Man, Towering Terror | {2}{R} | Legendary Creature — Human Rogue Villain
+shares a creature type with the deck: 20 Human, 4 Rogue, 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card's text uses Villain and it is one itself. The deck has 28 Villain creature cards besides any tokens
+(1) Reach
+(2) Whenever one or more Villains you control deal combat damage to a player, gain control of target noncreature, nonland permanent that player controls until the end of your next turn. It gains "This permanent can't be sacrificed" until the end of your next turn.
+
+#30 Superior Foes of Spider-Man | {2}{R} | Creature — Human Rogue Villain | roles: card_advantage, draw
+draw count: the deck has 13. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+shares a creature type with the deck: 20 Human, 4 Rogue, 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card is a Villain. The deck has 28 Villain creature cards besides any tokens
+(1) Trample
+(2) Whenever you cast a spell with mana value 4 or greater, you may exile the top card of your library. If you do, you may play that card until you exile another card with this creature.
+
+#31 Tombstone, Career Criminal | {2}{B} | Legendary Creature — Human Villain | roles: card_advantage, recursion
+shares a creature type with the deck: 20 Human, 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card's text uses Villain and it is one itself. The deck has 28 Villain creature cards besides any tokens
+(1) When Tombstone enters, return target Villain card from your graveyard to your hand.
+(2) Villain spells you cast cost {1} less to cast.
+
+#32 Toxic Deluge | {2}{B} | Sorcery | roles: removal, wipe
+removal count: the deck has 14. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+wipe count: the deck has 4. The player set no wipe target; the format default is 3, which is not a reason to cut on its own
+(1) As an additional cost to cast this spell, pay X life.
+(2) All creatures get -X/-X until end of turn.
+
+#33 Typhoid Mary, Fractured | {1}{B}{R} | Legendary Creature — Mutant Villain | roles: ramp, draw, tokens, lifegain, drain, stax, card_advantage, aggression
+ramp count: the deck has 12. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+draw count: the deck has 13. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+shares a creature type with the deck: 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card is a Villain. The deck has 28 Villain creature cards besides any tokens
+keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one mana of any color"
+(1) Whenever Typhoid Mary attacks, choose one at random. If you discarded a card this turn, you choose one instead.
+(2) • Mary — Create a Treasure token.
+(3) • Typhoid Mary — Draw a card.
+(4) • Bloody Mary — Each opponent loses 2 life and you gain 2 life.
+
+#34 Ultron, Unlimited | {1}{U}{B} | Legendary Artifact Creature — Robot Villain | roles: aggression, card_advantage, counters, evasion, tokens
+shares a creature type with the deck: 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card's text uses Villain and it is one itself. The deck has 28 Villain creature cards besides any tokens
+keyword reminder: connive: draw a card, then discard a card; if you discarded a nonland card, put a +1/+1 counter on the creature
+(1) Flying
+(2) Whenever Ultron attacks, he connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)
+(3) Whenever a creature you control connives, you may pay {1}. If you do, create a 2/2 colorless Robot Villain artifact creature token.
+
+#35 Withering Torment | {2}{B} | Instant | roles: removal
+removal count: the deck has 14. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+Destroy target creature or enchantment. You lose 2 life.
+
+#36 Chameleon, Master of Disguise | {3}{U} | Legendary Creature — Human Shapeshifter Villain | roles: copy, recursion
+shares a creature type with the deck: 20 Human, 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card is a Villain. The deck has 28 Villain creature cards besides any tokens
+(1) You may have Chameleon enter as a copy of a creature you control, except his name is Chameleon, Master of Disguise.
+(2) Mayhem {2}{U} (You may cast this card from your graveyard for {2}{U} if you discarded it this turn. Timing rules still apply.)
+
+#37 Doom's Time Platform | {4} | Artifact | roles: aggression, recursion
+Whenever you attack, exile target nonland card from your graveyard with two time counters on it. If it doesn't have suspend, it gains suspend. (At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. If it's a creature, it has haste.)
+
+#38 Endless Ranks of HYDRA | {3}{B} | Sorcery | roles: aggression, evasion, recursion, tokens
+its text names a creature type the deck has: 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card's text uses Villain. The deck has 28 Villain creature cards besides any tokens
+(1) For each opponent, you create a 2/1 black Villain creature token with menace.
+(2) Whenever your commander enters or attacks, you may pay {1}{B}. If you do, return this card from your graveyard to your hand.
+
+#39 Kang Dynasty | {3}{U} | Enchantment — Saga | roles: evasion, pump, card_advantage
+keyword reminder: goad: a goaded creature attacks each combat if able and attacks a player other than the one who goaded it if able
+(1) (As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+(2) I, II — For each opponent, tap up to one target creature that player controls. Goad those creatures. Until your next turn, whenever any of those creatures deals combat damage to a player, draw a card.
+(3) III — Target creature you control gets +1/+1 until end of turn for each card in your hand and can't be blocked this turn.
+
+#40 Kang, Temporal Tyrant | {2}{U}{B} | Legendary Creature — Human Villain | roles: lifegain, drain, counters, stax, card_advantage, aggression
+shares a creature type with the deck: 20 Human, 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card is a Villain. The deck has 28 Villain creature cards besides any tokens
+(1) Whenever Kang attacks, he connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)
+(2) Whenever you draw your second card each turn, each opponent loses 1 life and you gain 1 life.
+
+#41 Lethal Scheme | {2}{B}{B} | Instant | roles: card_advantage, counters, removal
+cost note: not always its printed cost. convoke: your creatures can be tapped to help pay
+removal count: the deck has 14. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+(1) Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+(2) Destroy target creature or planeswalker. Each creature that convoked this spell connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on that creature.)
+
+#42 Loki, the Deceiver | {1}{U}{B}{R} | Legendary Creature — God Sorcerer Villain | roles: aggression, card_advantage, copy, draw, tokens
+draw count: the deck has 13. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+shares a creature type with the deck: 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card's text uses Villain and it is one itself. The deck has 28 Villain creature cards besides any tokens
+(1) Whenever Loki attacks, create a tapped and attacking token that's a copy of another target Villain you control, except it isn't legendary and it's an Illusion in addition to its other types. Sacrifice that token at the beginning of the next end step.
+(2) Whenever one or more Villains you control deal combat damage to a player, draw a card.
+
+#43 Madame Hydra | {2}{B}{R} | Legendary Creature — Human Villain | roles: evasion, tokens
+shares a creature type with the deck: 20 Human, 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card's text uses Villain and it is one itself. The deck has 28 Villain creature cards besides any tokens
+Whenever you cast a Villain spell, create a 2/1 black Villain creature token with menace. (It can't be blocked except by two or more creatures.)
+
+#44 Moonstone, Harsh Mistress | {3}{B} | Legendary Creature — Human Doctor Villain | roles: evasion, recursion, graveyard_hate
+shares a creature type with the deck: 20 Human, 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card is a Villain. The deck has 28 Villain creature cards besides any tokens
+(1) Flying
+(2) Whenever you discard a card, you may exile that card from your graveyard. If you do, until the end of your next turn, you may play that card.
+
+#45 Red Ghost, Intangible Genius | {2}{U}{R} | Legendary Creature — Human Scientist Villain | roles: protection, evasion, tokens, stax
+shares a creature type with the deck: 20 Human, 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card's text uses Villain and it is one itself. The deck has 28 Villain creature cards besides any tokens
+keyword reminder: ward: a spell or ability an opponent controls that targets it is countered unless that opponent pays the ward cost
+(1) Ward {2}
+(2) Red Ghost can't be blocked.
+(3) Whenever you draw your second card each turn, create a 3/3 red Ape Villain creature token with haste.
+
+#46 Spark Double | {3}{U} | Creature — Illusion | roles: copy, counters
+commander ability fact: this card can copy your commander Doctor Doom, King of Latveria and the legend rule does not make you give one up ("You may have this creature enter as a copy of a creature or planeswalker you control, except it enters with an additional +1/+1 counter on it if it's a creature, it enters with an additional loyalty counter on it if it's a..."), so you keep both and have every ability of Doctor Doom, King of Latveria twice
+You may have this creature enter as a copy of a creature or planeswalker you control, except it enters with an additional +1/+1 counter on it if it's a creature, it enters with an additional loyalty counter on it if it's a planeswalker, and it isn't legendary.
+
+#47 Syphon Mind | {3}{B} | Sorcery | roles: card_advantage, draw
+draw count: the deck has 13. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+Each other player discards a card. You draw a card for each card discarded this way.
+
+#48 The Frightful Four | {3}{B} | Legendary Creature — Villain | roles: evasion
+shares a creature type with the deck: 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card is a Villain. The deck has 28 Villain creature cards besides any tokens
+(1) Menace
+(2) Whenever an opponent casts their first noncreature spell each turn, that player loses life equal to that spell's mana value.
+
+#49 Titania, Proud Pummeler | {3}{R} | Legendary Creature — Human Villain | roles: aggression, anthem
+shares a creature type with the deck: 20 Human, 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card is a Villain. The deck has 28 Villain creature cards besides any tokens
+(1) First strike
+(2) Melee (Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)
+(3) Other creatures you control have melee.
+
+#50 Age of Ultron | {4}{B} | Enchantment — Saga | roles: anthem, counters, removal, tokens
+removal count: the deck has 14. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+its text names a creature type the deck has: 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card's text uses Villain. The deck has 28 Villain creature cards besides any tokens
+(1) (As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+(2) I — For each opponent, destroy up to one target nonartifact creature that player controls.
+(3) II — For each opponent, you create a 2/2 colorless Robot Villain artifact creature token.
+(4) III — Artifact creatures you control gain deathtouch until end of turn. Put a +1/+1 counter on each of them.
+
+#51 Damocles Base, Sword of Kang | {4}{B} | Legendary Artifact — Vehicle | roles: card_advantage, draw, evasion, removal
+draw count: the deck has 13. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+removal count: the deck has 14. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+keyword reminder: crew N: tap creatures you control with total power N or more to make this Vehicle a creature until end of turn
+(1) Flying, deathtouch
+(2) Whenever Damocles Base deals combat damage to a player, that player faces a villainous choice — They sacrifice a nontoken creature of their choice, or they lose 2 life and you draw two cards.
+(3) Crew 3
+
+#52 Kang Prime | {3}{U}{B} | Legendary Creature — Human Villain | roles: aggression, card_advantage, evasion
+shares a creature type with the deck: 20 Human, 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card is a Villain. The deck has 28 Villain creature cards besides any tokens
+(1) Flying
+(2) Whenever Kang Prime enters or attacks, exile cards from the top of your library until you exile a nonland card. Put two time counters on that card. If it doesn't have suspend, it gains suspend. (At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. If it's a creature, it has haste.)
+
+#53 Living Laser | {4}{R} | Legendary Creature — Elemental Villain | roles: aggression, copy, tokens
+shares a creature type with the deck: 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card is a Villain. The deck has 28 Villain creature cards besides any tokens
+(1) Haste
+(2) Whenever Living Laser attacks, for each card you've discarded this turn, create a token that's a copy of Living Laser, except the token isn't legendary. The tokens enter tapped and attacking. Exile the tokens at the beginning of the next end step.
+
+#54 Extract Power | {5}{U} | Sorcery
+Look at the top card of each player's library, then exile those cards face down. You may play them without paying their mana costs for as long as they remain exiled.
+
+#55 Lady Loki, Agent of Chaos | {5}{R} | Legendary Creature — God Sorcerer Villain | roles: burn, card_advantage
+shares a creature type with the deck: 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card's text uses Villain and it is one itself. The deck has 28 Villain creature cards besides any tokens
+Whenever you cast your first instant, sorcery, or Villain spell each turn, exile it, then exile cards from the top of your library until you exile a nonland card. Lady Loki deals damage to each opponent equal to the difference between that spell's mana value and that nonland card's mana value. You may cast that card without paying its mana cost.
+
+#56 Molecule Man | {6} | Legendary Creature — Human Villain
+shares a creature type with the deck: 20 Human, 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card is a Villain. The deck has 28 Villain creature cards besides any tokens
+Nonland cards in your hand have miracle {0}. (You may cast a card for its miracle cost when you draw it if it's the first card you drew this turn.)
+
+#57 Titan of Littjara | {4}{U}{U} | Creature — Illusion | roles: aggression, card_advantage, draw
+draw count: the deck has 13. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+you choose the creature type: the deck's largest is 29 Villain
+(1) As this creature enters, choose a creature type.
+(2) This creature is the chosen type in addition to its other types.
+(3) Whenever this creature enters or attacks, you may draw a card for each other creature you control that shares a creature type with it. If you do, discard a card.
+
+#58 Kindred Dominance | {5}{B}{B} | Sorcery | roles: removal, wipe
+removal count: the deck has 14. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+wipe count: the deck has 4. The player set no wipe target; the format default is 3, which is not a reason to cut on its own
+you choose the creature type: the deck's largest is 29 Villain
+Choose a creature type. Destroy all creatures that aren't of the chosen type.
+
+#59 The Squadron Sinister | {5}{U}{R} | Legendary Creature — Human Villain | roles: aggression, anthem, evasion, recursion
+shares a creature type with the deck: 20 Human, 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card's text uses Villain and it is one itself. The deck has 28 Villain creature cards besides any tokens
+(1) Flying, haste
+(2) Other Villains you control get +2/+2 and have flying and haste.
+(3) Mayhem {3}{U}{R} (You may cast this card from your graveyard for {3}{U}{R} if you discarded it this turn. Timing rules still apply.)
+
+#60 Tri-Sentinel, Act of Vengeance | {7} | Legendary Artifact Creature — Robot Villain | roles: aggression, burn, evasion, recursion, removal
+removal count: the deck has 14. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+shares a creature type with the deck: 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card is a Villain. The deck has 28 Villain creature cards besides any tokens
+(1) Flying, menace, trample
+(2) When Tri-Sentinel enters, for each opponent, Tri-Sentinel deals 3 damage to up to one target creature that player controls.
+(3) Unearth {7} ({7}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)
+
+#61 Abomination, World Ravager | {7}{R} | Legendary Creature — Gamma Berserker Villain | roles: evasion, recursion
+shares a creature type with the deck: 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card is a Villain. The deck has 28 Villain creature cards besides any tokens
+(1) Menace, trample
+(2) Mayhem {4}{R} (You may cast this card from your graveyard for {4}{R} if you discarded it this turn. Timing rules still apply.)
+
+#62 Blasphemous Act | {8}{R} | Sorcery | roles: burn, removal, wipe
+cost note: not always its printed cost. costs {1} less for each creature on the battlefield
+removal count: the deck has 14. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+wipe count: the deck has 4. The player set no wipe target; the format default is 3, which is not a reason to cut on its own
+(1) This spell costs {1} less to cast for each creature on the battlefield.
+(2) Blasphemous Act deals 13 damage to each creature.
+
+#63 Canyon Slough | no cost | Land — Swamp Mountain | roles: card_advantage, draw
+draw count: the deck has 13. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+(1) ({T}: Add {B} or {R}.)
+(2) This land enters tapped.
+(3) Cycling {2} ({2}, Discard this card: Draw a card.)
+
+#64 Choked Estuary | no cost | Land
+(1) As this land enters, you may reveal an Island or Swamp card from your hand. If you don't, this land enters tapped.
+(2) {T}: Add {U} or {B}.
+
+#65 Coastal Peak | no cost | Land — Island Mountain | roles: card_advantage, draw
+draw count: the deck has 13. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+(1) ({T}: Add {U} or {R}.)
+(2) This land enters tapped.
+(3) Cycling {2} ({2}, Discard this card: Draw a card.)
+
+#66 Command Tower | no cost | Land
+{T}: Add one mana of any color in your commander's color identity.
+
+#67 Crumbling Necropolis | no cost | Land
+(1) This land enters tapped.
+(2) {T}: Add {U}, {B}, or {R}.
+
+#68 Dragonskull Summit | no cost | Land
+(1) This land enters tapped unless you control a Swamp or a Mountain.
+(2) {T}: Add {B} or {R}.
+
+#69 Drowned Catacomb | no cost | Land
+(1) This land enters tapped unless you control an Island or a Swamp.
+(2) {T}: Add {U} or {B}.
+
+#70 Exotic Orchard | no cost | Land
+{T}: Add one mana of any color that a land an opponent controls could produce.
+
+#71 Fetid Pools | no cost | Land — Island Swamp | roles: card_advantage, draw
+draw count: the deck has 13. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+(1) ({T}: Add {U} or {B}.)
+(2) This land enters tapped.
+(3) Cycling {2} ({2}, Discard this card: Draw a card.)
+
+#72 Foreboding Ruins | no cost | Land
+(1) As this land enters, you may reveal a Swamp or Mountain card from your hand. If you don't, this land enters tapped.
+(2) {T}: Add {B} or {R}.
+
+#73 Frostboil Snarl | no cost | Land
+(1) As this land enters, you may reveal an Island or Mountain card from your hand. If you don't, this land enters tapped.
+(2) {T}: Add {U} or {R}.
+
+#74 Island x4 | no cost | Basic Land — Island
+({T}: Add {U}.)
+
+#75 Luxury Suite | no cost | Land
+(1) This land enters tapped unless you have two or more opponents.
+(2) {T}: Add {B} or {R}.
+
+#76 Mountain x5 | no cost | Basic Land — Mountain
+({T}: Add {R}.)
+
+#77 Path of Ancestry | no cost | Land
+(1) This land enters tapped.
+(2) {T}: Add one mana of any color in your commander's color identity. When that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+
+#78 Scavenger Grounds | no cost | Land — Desert | roles: graveyard_hate, sacrifice
+(1) {T}: Add {C}.
+(2) {2}, {T}, Sacrifice a Desert: Exile all graveyards.
+
+#79 Scorched Geyser | no cost | Land — Island Mountain
+(1) ({T}: Add {U} or {R}.)
+(2) This land enters tapped unless you control two or more basic lands.
+
+#80 Secluded Courtyard | no cost | Land
+you choose the creature type: the deck's largest is 29 Villain
+(1) As this land enters, choose a creature type.
+(2) {T}: Add {C}.
+(3) {T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type or activate an ability of a creature source of the chosen type.
+
+#81 Smoldering Marsh | no cost | Land — Swamp Mountain
+(1) ({T}: Add {B} or {R}.)
+(2) This land enters tapped unless you control two or more basic lands.
+
+#82 Sulfur Falls | no cost | Land
+(1) This land enters tapped unless you control an Island or a Mountain.
+(2) {T}: Add {U} or {R}.
+
+#83 Sunken Hollow | no cost | Land — Island Swamp
+(1) ({T}: Add {U} or {B}.)
+(2) This land enters tapped unless you control two or more basic lands.
+
+#84 Swamp x6 | no cost | Basic Land — Swamp
+({T}: Add {B}.)
+
+#85 Terramorphic Expanse | no cost | Land | roles: tutor
+{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+
+#86 Unclaimed Territory | no cost | Land
+you choose the creature type: the deck's largest is 29 Villain
+(1) As this land enters, choose a creature type.
+(2) {T}: Add {C}.
+(3) {T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type.
+
+#87 Villainous Hideout | no cost | Land | roles: card_advantage, counters
+its text names a creature type the deck has: 29 Villain
+commander type fact: Doctor Doom, King of Latveria's text names Villain; this card's text uses Villain. The deck has 28 Villain creature cards besides any tokens
+(1) {T}: Add {C}.
+(2) {T}: Add one mana of any color. Spend this mana only to cast a Villain spell or to activate an ability of a Villain source.
+(3) {3}, {T}: Target Villain you control connives. Activate only as a sorcery. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on that creature.)
+</cards>
+
+Which cards would this deck miss least?

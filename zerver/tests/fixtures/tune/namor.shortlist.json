@@ -1,0 +1,810 @@
+{
+ "payload": {
+  "lists": [
+   {
+    "tag": "newcards",
+    "header": "",
+    "cards": []
+   },
+   {
+    "tag": "topcards",
+    "header": "",
+    "cards": [
+     {
+      "name": "Counterspell",
+      "slug": "",
+      "synergy": 0.20774202510096915,
+      "num_decks": 4842,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Master of the Pearl Trident",
+      "slug": "",
+      "synergy": 0.7335635213792422,
+      "num_decks": 4267,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Attuma, Atlantean Warlord",
+      "slug": "",
+      "synergy": 0.7166020118219052,
+      "num_decks": 4163,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Vodalian Hexcatcher",
+      "slug": "",
+      "synergy": 0.7106418447643265,
+      "num_decks": 4126,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Lord of Atlantis",
+      "slug": "",
+      "synergy": 0.7035349421052745,
+      "num_decks": 4080,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Archmage's Charm",
+      "slug": "",
+      "synergy": 0.5322633833862449,
+      "num_decks": 3913,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Sapphire Medallion",
+      "slug": "",
+      "synergy": 0.08488100522094999,
+      "num_decks": 3773,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Merfolk Sovereign",
+      "slug": "",
+      "synergy": 0.619938410952603,
+      "num_decks": 3611,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Kindred Discovery",
+      "slug": "",
+      "synergy": 0.571397600920813,
+      "num_decks": 3591,
+      "potential_decks": 5600
+     }
+    ]
+   },
+   {
+    "tag": "highliftcards",
+    "header": "",
+    "cards": [
+     {
+      "name": "Wanderwine Prophets",
+      "slug": "",
+      "synergy": 0.2654618869575123,
+      "num_decks": 1541,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Merrow Commerce",
+      "slug": "",
+      "synergy": 0.43271812619696026,
+      "num_decks": 2517,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Kopala, Warden of Waves",
+      "slug": "",
+      "synergy": 0.5542397327406656,
+      "num_decks": 3226,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Merrow Reejerey",
+      "slug": "",
+      "synergy": 0.5407708504839427,
+      "num_decks": 3159,
+      "potential_decks": 5600
+     }
+    ]
+   },
+   {
+    "tag": "creatures",
+    "header": "",
+    "cards": [
+     {
+      "name": "Lullmage Mentor",
+      "slug": "",
+      "synergy": 0.5506184885897847,
+      "num_decks": 3219,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Summon: Leviathan",
+      "slug": "",
+      "synergy": 0.41849861283473005,
+      "num_decks": 2479,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Harbinger of the Seas",
+      "slug": "",
+      "synergy": 0.3719743369565451,
+      "num_decks": 2470,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Daughter of the Deep",
+      "slug": "",
+      "synergy": 0.33923592485423754,
+      "num_decks": 1774,
+      "potential_decks": 4831
+     },
+     {
+      "name": "Talrand, Sky Summoner",
+      "slug": "",
+      "synergy": 0.2267078863427772,
+      "num_decks": 1981,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Tishana's Tidebinder",
+      "slug": "",
+      "synergy": 0.2273266328633977,
+      "num_decks": 1512,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Roaming Throne",
+      "slug": "",
+      "synergy": 0.21407163706552085,
+      "num_decks": 1454,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Mister Fantastic, Reed Richards",
+      "slug": "",
+      "synergy": 0.12590113813931436,
+      "num_decks": 802,
+      "potential_decks": 4961
+     },
+     {
+      "name": "Metallic Mimic",
+      "slug": "",
+      "synergy": 0.06851810405789688,
+      "num_decks": 455,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Baral, Chief of Compliance",
+      "slug": "",
+      "synergy": -0.02690624590266119,
+      "num_decks": 423,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Sakashima of a Thousand Faces",
+      "slug": "",
+      "synergy": -0.001939172385924712,
+      "num_decks": 338,
+      "potential_decks": 5600
+     }
+    ]
+   },
+   {
+    "tag": "instants",
+    "header": "",
+    "cards": [
+     {
+      "name": "Cryptic Command",
+      "slug": "",
+      "synergy": 0.5078880515689718,
+      "num_decks": 3532,
+      "potential_decks": 5600
+     },
+     {
+      "name": "High Tide",
+      "slug": "",
+      "synergy": 0.15419527997317517,
+      "num_decks": 3291,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Pongify",
+      "slug": "",
+      "synergy": 0.1475505007082351,
+      "num_decks": 3118,
+      "potential_decks": 5600
+     },
+     {
+      "name": "An Offer You Can't Refuse",
+      "slug": "",
+      "synergy": 0.13471618473006464,
+      "num_decks": 2998,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Brainstorm",
+      "slug": "",
+      "synergy": 0.12371212715560326,
+      "num_decks": 2981,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Mana Drain",
+      "slug": "",
+      "synergy": 0.11685256673423022,
+      "num_decks": 2108,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Narset's Reversal",
+      "slug": "",
+      "synergy": 0.25260328517907926,
+      "num_decks": 2108,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Cyclonic Rift",
+      "slug": "",
+      "synergy": 0.05957196915147206,
+      "num_decks": 2046,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Swan Song",
+      "slug": "",
+      "synergy": 0.061798025109566834,
+      "num_decks": 1940,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Fierce Guardianship",
+      "slug": "",
+      "synergy": 0.09745980309130106,
+      "num_decks": 1779,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Force of Negation",
+      "slug": "",
+      "synergy": 0.10457676773973056,
+      "num_decks": 1440,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Force of Will",
+      "slug": "",
+      "synergy": 0.07782594665990317,
+      "num_decks": 1359,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Cyber Conversion",
+      "slug": "",
+      "synergy": 0.15840323885899996,
+      "num_decks": 1055,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Spell Pierce",
+      "slug": "",
+      "synergy": 0.08097476899069514,
+      "num_decks": 942,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Into the Flood Maw",
+      "slug": "",
+      "synergy": 0.03787929266767116,
+      "num_decks": 640,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Strix Serenade",
+      "slug": "",
+      "synergy": 0.027309681971279406,
+      "num_decks": 589,
+      "potential_decks": 5600
+     }
+    ]
+   },
+   {
+    "tag": "sorceries",
+    "header": "",
+    "cards": [
+     {
+      "name": "Distant Melody",
+      "slug": "",
+      "synergy": 0.38004461934782185,
+      "num_decks": 2417,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Preordain",
+      "slug": "",
+      "synergy": 0.1668408281944197,
+      "num_decks": 2245,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Spirit Water Revival",
+      "slug": "",
+      "synergy": 0.2603907814637368,
+      "num_decks": 1709,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Inundate",
+      "slug": "",
+      "synergy": 0.23970394376248003,
+      "num_decks": 1454,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Irenicus's Vile Duplication",
+      "slug": "",
+      "synergy": 0.03250789913184779,
+      "num_decks": 602,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Flow State",
+      "slug": "",
+      "synergy": 0.05973994532522443,
+      "num_decks": 478,
+      "potential_decks": 5138
+     },
+     {
+      "name": "Time Warp",
+      "slug": "",
+      "synergy": 0.03039597756861498,
+      "num_decks": 468,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Quantum Misalignment",
+      "slug": "",
+      "synergy": 0.0389793193205242,
+      "num_decks": 434,
+      "potential_decks": 5600
+     }
+    ]
+   },
+   {
+    "tag": "utilityartifacts",
+    "header": "",
+    "cards": [
+     {
+      "name": "Bident of Thassa",
+      "slug": "",
+      "synergy": 0.3676936227675549,
+      "num_decks": 2793,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Swiftfoot Boots",
+      "slug": "",
+      "synergy": -0.01260588866845358,
+      "num_decks": 1453,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Coat of Arms",
+      "slug": "",
+      "synergy": 0.11337547099245338,
+      "num_decks": 738,
+      "potential_decks": 5600
+     },
+     {
+      "name": "The Magic Mirror",
+      "slug": "",
+      "synergy": 0.058063151678377445,
+      "num_decks": 609,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Commander's Plate",
+      "slug": "",
+      "synergy": 0.014575918717395928,
+      "num_decks": 324,
+      "potential_decks": 5600
+     }
+    ]
+   },
+   {
+    "tag": "enchantments",
+    "header": "",
+    "cards": [
+     {
+      "name": "Propaganda",
+      "slug": "",
+      "synergy": 0.022549447490655405,
+      "num_decks": 1914,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Reconnaissance Mission",
+      "slug": "",
+      "synergy": 0.17391367592280133,
+      "num_decks": 1366,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Imprisoned in the Moon",
+      "slug": "",
+      "synergy": 0.009951484821845031,
+      "num_decks": 737,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Teferi's Ageless Insight",
+      "slug": "",
+      "synergy": -0.08915118723414318,
+      "num_decks": 470,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Eaten by Piranhas",
+      "slug": "",
+      "synergy": 0.05074178758965783,
+      "num_decks": 416,
+      "potential_decks": 5600
+     }
+    ]
+   },
+   {
+    "tag": "battles",
+    "header": "",
+    "cards": []
+   },
+   {
+    "tag": "planeswalkers",
+    "header": "",
+    "cards": []
+   },
+   {
+    "tag": "utilitylands",
+    "header": "",
+    "cards": [
+     {
+      "name": "Mystic Sanctuary",
+      "slug": "",
+      "synergy": 0.07560097347396294,
+      "num_decks": 3206,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Reliquary Tower",
+      "slug": "",
+      "synergy": 0.011977853950962958,
+      "num_decks": 3177,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Three Tree City",
+      "slug": "",
+      "synergy": 0.37218923901805734,
+      "num_decks": 2325,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Nykthos, Shrine to Nyx",
+      "slug": "",
+      "synergy": 0.12371428195279438,
+      "num_decks": 1635,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Mistrise Village",
+      "slug": "",
+      "synergy": 0.07365504085980004,
+      "num_decks": 908,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Halimar Depths",
+      "slug": "",
+      "synergy": 0.002359621142590612,
+      "num_decks": 518,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Secret Tunnel",
+      "slug": "",
+      "synergy": 0.06726220639854971,
+      "num_decks": 421,
+      "potential_decks": 5600
+     }
+    ]
+   },
+   {
+    "tag": "manaartifacts",
+    "header": "",
+    "cards": [
+     {
+      "name": "Sol Ring",
+      "slug": "",
+      "synergy": -0.027295799381395924,
+      "num_decks": 4580,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Thought Vessel",
+      "slug": "",
+      "synergy": -0.11457692894650306,
+      "num_decks": 2244,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Patchwork Banner",
+      "slug": "",
+      "synergy": 0.2815470960212019,
+      "num_decks": 1814,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Bender's Waterskin",
+      "slug": "",
+      "synergy": 0.1817617501694571,
+      "num_decks": 1760,
+      "potential_decks": 5600
+     },
+     {
+      "name": "Decanter of Endless Water",
+      "slug": "",
+      "synergy": -0.06396996126738616,
+      "num_decks": 327,
+      "potential_decks": 5600
+     }
+    ]
+   },
+   {
+    "tag": "lands",
+    "header": "",
+    "cards": [
+     {
+      "name": "Island",
+      "slug": "",
+      "synergy": 0.016784986168458915,
+      "num_decks": 5357,
+      "potential_decks": 5600
+     }
+    ]
+   },
+   {
+    "tag": "decks",
+    "header": "",
+    "cards": [
+     {
+      "name": "\u0000decks",
+      "slug": "",
+      "synergy": null,
+      "num_decks": 0,
+      "potential_decks": 5600
+     }
+    ]
+   }
+  ]
+ },
+ "hard": [
+  "Irenicus's Vile Duplication",
+  "Quantum Misalignment",
+  "Sakashima of a Thousand Faces"
+ ],
+ "candidates": [
+  "Teferi's Ageless Insight",
+  "Decanter of Endless Water",
+  "Baral, Chief of Compliance",
+  "Commander's Plate",
+  "Time Warp",
+  "Imprisoned in the Moon",
+  "Strix Serenade",
+  "Thought Vessel",
+  "Eaten by Piranhas",
+  "Into the Flood Maw",
+  "Flow State",
+  "Metallic Mimic",
+  "The Magic Mirror",
+  "Swiftfoot Boots",
+  "Spell Pierce",
+  "Coat of Arms",
+  "Propaganda",
+  "Force of Will",
+  "Mister Fantastic, Reed Richards",
+  "Force of Negation",
+  "Swan Song",
+  "Cyclonic Rift",
+  "Cyber Conversion",
+  "Caged Sun",
+  "Salinae, the Ocean Mother"
+ ],
+ "wider": [
+  "Teferi's Ageless Insight",
+  "Decanter of Endless Water",
+  "Baral, Chief of Compliance",
+  "Commander's Plate",
+  "Time Warp",
+  "Imprisoned in the Moon",
+  "Strix Serenade",
+  "Thought Vessel",
+  "Eaten by Piranhas",
+  "Into the Flood Maw",
+  "Flow State",
+  "Metallic Mimic",
+  "The Magic Mirror",
+  "Swiftfoot Boots",
+  "Spell Pierce",
+  "Coat of Arms",
+  "Propaganda",
+  "Force of Will",
+  "Mister Fantastic, Reed Richards",
+  "Force of Negation",
+  "Swan Song",
+  "Cyclonic Rift",
+  "Cyber Conversion",
+  "Fierce Guardianship",
+  "Reconnaissance Mission",
+  "Mana Drain",
+  "Bender's Waterskin",
+  "Roaming Throne",
+  "Tishana's Tidebinder",
+  "Preordain",
+  "Inundate",
+  "Brainstorm",
+  "An Offer You Can't Refuse",
+  "Caged Sun",
+  "Salinae, the Ocean Mother"
+ ],
+ "classes": {
+  "An Offer You Can't Refuse": "ranked",
+  "Brainstorm": "ranked",
+  "Commander's Plate": "ranked",
+  "High Tide": "protected",
+  "Into the Flood Maw": "ranked",
+  "Pongify": "protected",
+  "Preordain": "ranked",
+  "Sol Ring": "protected",
+  "Spell Pierce": "ranked",
+  "Strix Serenade": "ranked",
+  "Swan Song": "ranked",
+  "Baral, Chief of Compliance": "ranked",
+  "Counterspell": "protected",
+  "Cyber Conversion": "ranked",
+  "Cyclonic Rift": "ranked",
+  "Daughter of the Deep": "protected",
+  "Eaten by Piranhas": "ranked",
+  "Flow State": "ranked",
+  "Lord of Atlantis": "protected",
+  "Mana Drain": "ranked",
+  "Master of the Pearl Trident": "protected",
+  "Merrow Commerce": "protected",
+  "Metallic Mimic": "ranked",
+  "Narset's Reversal": "protected",
+  "Sapphire Medallion": "protected",
+  "Swiftfoot Boots": "ranked",
+  "Thought Vessel": "ranked",
+  "Vodalian Hexcatcher": "protected",
+  "Archmage's Charm": "protected",
+  "Bender's Waterskin": "ranked",
+  "Decanter of Endless Water": "ranked",
+  "Fierce Guardianship": "ranked",
+  "Force of Negation": "ranked",
+  "Harbinger of the Seas": "protected",
+  "Imprisoned in the Moon": "ranked",
+  "Kopala, Warden of Waves": "protected",
+  "Lullmage Mentor": "protected",
+  "Merfolk Sovereign": "protected",
+  "Merrow Reejerey": "protected",
+  "Patchwork Banner": "protected",
+  "Propaganda": "ranked",
+  "Spirit Water Revival": "protected",
+  "Tishana's Tidebinder": "ranked",
+  "Attuma, Atlantean Warlord": "protected",
+  "Bident of Thassa": "protected",
+  "Cryptic Command": "protected",
+  "Distant Melody": "protected",
+  "Irenicus's Vile Duplication": "ranked",
+  "Mister Fantastic, Reed Richards": "ranked",
+  "Reconnaissance Mission": "ranked",
+  "Roaming Throne": "ranked",
+  "Sakashima of a Thousand Faces": "ranked",
+  "Talrand, Sky Summoner": "protected",
+  "Teferi's Ageless Insight": "ranked",
+  "Coat of Arms": "ranked",
+  "Force of Will": "ranked",
+  "Kindred Discovery": "protected",
+  "Quantum Misalignment": "ranked",
+  "Time Warp": "ranked",
+  "Caged Sun": "unknown",
+  "Inundate": "ranked",
+  "Summon: Leviathan": "protected",
+  "Wanderwine Prophets": "ranked",
+  "Salinae, the Ocean Mother": "unknown",
+  "The Magic Mirror": "ranked",
+  "Halimar Depths": "land",
+  "Island": "land",
+  "Mistrise Village": "land",
+  "Mystic Sanctuary": "land",
+  "Nykthos, Shrine to Nyx": "land",
+  "Reliquary Tower": "land",
+  "Secret Tunnel": "land",
+  "Three Tree City": "land"
+ },
+ "sizes": {
+  "An Offer You Can't Refuse": "",
+  "Brainstorm": "",
+  "Commander's Plate": "",
+  "High Tide": "",
+  "Into the Flood Maw": "",
+  "Pongify": "",
+  "Preordain": "",
+  "Sol Ring": "",
+  "Spell Pierce": "",
+  "Strix Serenade": "",
+  "Swan Song": "",
+  "Baral, Chief of Compliance": "1/3",
+  "Counterspell": "",
+  "Cyber Conversion": "",
+  "Cyclonic Rift": "",
+  "Daughter of the Deep": "2/1",
+  "Eaten by Piranhas": "",
+  "Flow State": "",
+  "Lord of Atlantis": "2/2",
+  "Mana Drain": "",
+  "Master of the Pearl Trident": "2/2",
+  "Merrow Commerce": "",
+  "Metallic Mimic": "2/1",
+  "Narset's Reversal": "",
+  "Sapphire Medallion": "",
+  "Swiftfoot Boots": "",
+  "Thought Vessel": "",
+  "Vodalian Hexcatcher": "1/1",
+  "Archmage's Charm": "",
+  "Bender's Waterskin": "",
+  "Decanter of Endless Water": "",
+  "Fierce Guardianship": "",
+  "Force of Negation": "",
+  "Harbinger of the Seas": "2/2",
+  "Imprisoned in the Moon": "",
+  "Kopala, Warden of Waves": "2/2",
+  "Lullmage Mentor": "2/2",
+  "Merfolk Sovereign": "2/2",
+  "Merrow Reejerey": "2/2",
+  "Patchwork Banner": "",
+  "Propaganda": "",
+  "Spirit Water Revival": "",
+  "Tishana's Tidebinder": "3/2",
+  "Attuma, Atlantean Warlord": "3/4",
+  "Bident of Thassa": "",
+  "Cryptic Command": "",
+  "Distant Melody": "",
+  "Irenicus's Vile Duplication": "",
+  "Mister Fantastic, Reed Richards": "2/4",
+  "Reconnaissance Mission": "",
+  "Roaming Throne": "4/4",
+  "Sakashima of a Thousand Faces": "3/1",
+  "Talrand, Sky Summoner": "2/2",
+  "Teferi's Ageless Insight": "",
+  "Coat of Arms": "",
+  "Force of Will": "",
+  "Kindred Discovery": "",
+  "Quantum Misalignment": "",
+  "Time Warp": "",
+  "Caged Sun": "",
+  "Inundate": "",
+  "Summon: Leviathan": "6/6",
+  "Wanderwine Prophets": "4/4",
+  "Salinae, the Ocean Mother": "",
+  "The Magic Mirror": "",
+  "Halimar Depths": "",
+  "Island": "",
+  "Mistrise Village": "",
+  "Mystic Sanctuary": "",
+  "Nykthos, Shrine to Nyx": "",
+  "Reliquary Tower": "",
+  "Secret Tunnel": "",
+  "Three Tree City": ""
+ }
+}

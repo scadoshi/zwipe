@@ -10,4 +10,5 @@ pub mod deck;
 pub mod meta;
 pub mod metrics;
 pub mod suggestions;
+pub mod tune;
 pub mod user;

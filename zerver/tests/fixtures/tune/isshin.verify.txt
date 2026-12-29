@@ -1,0 +1,177 @@
+Format: commander. 100 of 100 cards.
+
+<commander>
+Isshin, Two Heavens as One | {R}{W}{B} | Legendary Creature — Human Samurai
+If a creature attacking causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.
+</commander>
+
+<metrics>
+mana_curve (nonland cards by mana value): {"0": 0, "1": 6, "2": 19, "3": 19, "4": 9, "5": 6, "6+": 2}
+average_mana_value: 2.9
+types: {"Land": 38, "Creature": 24, "Planeswalker": 1, "Artifact": 13, "Enchantment": 10, "Instant": 11, "Sorcery": 2}
+card_roles (a card can have several): {"aggression": 36, "tokens": 21, "ramp": 18, "removal": 13, "burn": 12, "anthem": 10, "sacrifice": 9, "evasion": 9, "lifegain": 8, "protection": 7, "pump": 6, "card_advantage": 6, "counters": 6, "draw": 4, "drain": 4, "stax": 4, "untap": 3, "wipe": 2, "copy": 2, "tutor": 1, "recursion": 1}
+card_targets (have of target): lands 38 of 37 (format default, the player set no target), ramp 18 of 10 (format default, the player set no target), draw 4 of 10 (format default, the player set no target), removal 13 of 8 (format default, the player set no target), wipes 2 of 3 (format default, the player set no target)
+creature types with four or more creatures (commander included): 11 Human, 4 Soldier
+deck colors: WBR, every one of them fully part of the deck
+</metrics>
+
+<closest_cards>
+#8 Arabella, Abandoned Doll | {R}{W} | Legendary Artifact Creature — Toy | roles: aggression, burn, drain, lifegain
+Whenever Arabella attacks, it deals X damage to each opponent and you gain X life, where X is the number of creatures you control with power 2 or less.
+
+#10 Boros Charm | {R}{W} | Instant | roles: burn, protection, pump, removal
+mode note: you choose which modes happen each time; a drawback in one mode is avoided by not choosing it
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+keyword reminder: indestructible: damage and "destroy" effects do not destroy it; it can still be exiled, sacrificed or returned to hand
+(1) Choose one —
+(2) • Boros Charm deals 4 damage to target player or planeswalker.
+(3) • Permanents you control gain indestructible until end of turn.
+(4) • Target creature gains double strike until end of turn.
+
+#17 Goblin Bombardment | {1}{R} | Enchantment | roles: burn, removal, sacrifice
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+Sacrifice a creature: This enchantment deals 1 damage to any target.
+
+#32 Crackling Doom | {R}{W}{B} | Instant | roles: removal, burn, stax
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+Crackling Doom deals 2 damage to each opponent. Each opponent sacrifices a creature with the greatest power among creatures that player controls.
+
+#33 Craig Boone, Novac Guard | {1}{R}{W} | Legendary Creature — Human Soldier | roles: aggression, burn, counters, drain, lifegain, removal
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+shares a creature type with the deck: 11 Human, 4 Soldier
+(1) Reach, lifelink
+(2) One for My Baby — Whenever you attack with two or more creatures, put two quest counters on Craig Boone. When you do, Craig Boone deals damage equal to the number of quest counters on it to up to one target creature unless that creature's controller has Craig Boone deal that much damage to them.
+
+#38 Ingris Stingerquill | {B}{R}{R} | Legendary Creature — Elder Sphinx | roles: aggression, burn, evasion, tokens
+its text names a creature type the deck has: 4 Soldier
+(1) Flying
+(2) Whenever a creature you control attacks, that creature deals 1 damage to each opponent.
+(3) {4}: Create a 2/2 colorless Wizard Soldier creature token named Cadet. Then creatures you control gain haste until end of turn.
+
+#48 Caesar, Legion's Emperor | {1}{R}{W}{B} | Legendary Creature — Human Soldier | roles: aggression, burn, card_advantage, draw, sacrifice, tokens
+mode note: you choose which modes happen each time; a drawback in one mode is avoided by not choosing it
+draw count: the deck has 4. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+shares a creature type with the deck: 11 Human, 4 Soldier
+(1) Whenever you attack, you may sacrifice another creature. When you do, choose two —
+(2) • Create two 1/1 red and white Soldier creature tokens with haste that are tapped and attacking.
+(3) • You draw a card and you lose 1 life.
+(4) • Caesar deals damage equal to the number of creature tokens you control to target opponent.
+
+#52 Iroas, God of Victory | {2}{R}{W} | Legendary Enchantment Creature — God | roles: aggression, anthem, evasion, protection
+keyword reminder: indestructible: damage and "destroy" effects do not destroy it; it can still be exiled, sacrificed or returned to hand
+(1) Indestructible
+(2) As long as your devotion to red and white is less than seven, Iroas isn't a creature.
+(3) Creatures you control have menace.
+(4) Prevent all damage that would be dealt to attacking creatures you control.
+
+#55 Aurelia, the Law Above | {3}{R}{W} | Legendary Creature — Angel | roles: aggression, burn, card_advantage, drain, draw, evasion, lifegain, stax
+draw count: the deck has 4. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+(1) Flying, vigilance, haste
+(2) Whenever a player attacks with three or more creatures, you draw a card.
+(3) Whenever a player attacks with five or more creatures, Aurelia deals 3 damage to each of your opponents and you gain 3 life.
+
+#56 Elspeth, Storm Slayer | {3}{W}{W} | Legendary Planeswalker — Elspeth | roles: anthem, evasion, removal, tokens
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+its text names a creature type the deck has: 4 Soldier
+(1) If one or more tokens would be created under your control, twice that many of those tokens are created instead.
+(2) +1: Create a 1/1 white Soldier creature token.
+(3) 0: Put a +1/+1 counter on each creature you control. Those creatures gain flying until your next turn.
+(4) −3: Destroy target creature an opponent controls with mana value 3 or greater.
+
+#57 Goldspan Dragon | {3}{R}{R} | Creature — Dragon | roles: aggression, evasion, ramp, tokens
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one mana of any color"
+(1) Flying, haste
+(2) Whenever this creature attacks or becomes the target of a spell, create a Treasure token.
+(3) Treasures you control have "{T}, Sacrifice this artifact: Add two mana of any one color."
+
+#59 Otharri, Suns' Glory | {3}{R}{W} | Legendary Creature — Phoenix | roles: aggression, counters, evasion, lifegain, recursion, tokens
+keyword reminder: experience counters: the player keeps them for the whole game, even if the commander leaves
+(1) Flying, lifelink, haste
+(2) Whenever Otharri attacks, you get an experience counter. Then create a 2/2 red Rebel creature token that's tapped and attacking for each experience counter you have.
+(3) {2}{R}{W}, Tap an untapped Rebel you control: Return this card from your graveyard to the battlefield tapped.
+</closest_cards>
+
+<other_cards>
+Curse of Opulence | {R} | Enchantment — Aura Curse | roles: aggression, ramp, tokens
+Great Train Heist | {R} | Instant | roles: aggression, anthem, pump, ramp, tokens, untap
+Skullclamp | {1} | Artifact — Equipment | roles: card_advantage, draw
+Sol Ring | {1} | Artifact | roles: ramp
+Swords to Plowshares | {W} | Instant | roles: lifegain, removal
+Vandalblast | {R} | Sorcery | roles: removal, wipe
+Andúril, Narsil Reforged | {2} | Legendary Artifact — Equipment | roles: aggression, anthem
+Arcane Signet | {2} | Artifact | roles: ramp
+Boros Signet | {2} | Artifact | roles: ramp
+Caustic Bronco | {1}{B} | Creature — Snake Horse Mount | roles: stax, card_advantage, aggression
+Chivalric Alliance | {1}{W} | Enchantment | roles: aggression, card_advantage, draw, tokens
+Damn | {B}{B} | Sorcery | roles: removal, wipe
+Deadly Dispute | {1}{B} | Instant | roles: card_advantage, ramp, sacrifice, tokens
+Firebender Ascension | {1}{R} | Enchantment | roles: aggression, copy, counters, ramp, tokens
+Impact Tremors | {1}{R} | Enchantment | roles: burn
+Orzhov Signet | {2} | Artifact | roles: ramp
+Rakdos Signet | {2} | Artifact | roles: ramp
+Swiftfoot Boots | {2} | Artifact — Equipment | roles: aggression, protection
+Sword of the Animist | {2} | Legendary Artifact — Equipment | roles: ramp, pump, tutor, aggression
+Talisman of Conviction | {2} | Artifact | roles: ramp
+Talisman of Hierarchy | {2} | Artifact | roles: ramp
+Talisman of Indulgence | {2} | Artifact | roles: ramp
+Adeline, Resplendent Cathar | {1}{W}{W} | Legendary Creature — Human Knight | roles: aggression, tokens
+Anguished Unmaking | {1}{W}{B} | Instant | roles: removal
+Anim Pakal, Thousandth Moon | {1}{R}{W} | Legendary Creature — Human Soldier | roles: aggression, counters, tokens
+Ashnod's Altar | {3} | Artifact | roles: ramp, sacrifice
+Captain Lannery Storm | {2}{R} | Legendary Creature — Human Pirate | roles: aggression, ramp, sacrifice, tokens
+Chaos Warp | {2}{R} | Instant | roles: removal
+Endless Foot Assault | {2}{W} | Enchantment | roles: aggression, copy, tokens
+Fervor | {2}{R} | Enchantment | roles: aggression, anthem
+Generous Gift | {2}{W} | Instant | roles: removal, tokens
+Hanweir Garrison | {2}{R} | Creature — Human Soldier | roles: aggression, tokens
+Kellogg, Dangerous Mind | {1}{B}{R} | Legendary Creature — Human Mercenary | roles: aggression, ramp, sacrifice, tokens
+Krenko, Tin Street Kingpin | {2}{R} | Legendary Creature — Goblin | roles: aggression, tokens
+Teferi's Protection | {2}{W} | Instant | roles: protection
+Warleader's Call | {1}{R}{W} | Enchantment | roles: anthem, burn
+Windcrag Siege | {1}{R}{W} | Enchantment | roles: aggression, lifegain, tokens
+Akroma's Will | {3}{W} | Instant | roles: evasion, lifegain, protection, pump
+Big Mother Mouser | {4} | Artifact Creature — Robot | roles: aggression, counters, tokens
+Brutal Hordechief | {3}{B} | Creature — Orc Warrior | roles: aggression, drain, lifegain
+Fervent Charge | {1}{R}{W}{B} | Enchantment | roles: aggression
+Flare of Fortitude | {2}{W}{W} | Instant | roles: protection, pump, sacrifice
+Hero of Bladehold | {2}{W}{W} | Creature — Human Knight | roles: aggression, anthem, tokens
+Purphoros, God of the Forge | {3}{R} | Legendary Enchantment Creature — God | roles: protection, burn, pump, anthem
+Adriana, Captain of the Guard | {3}{R}{W} | Legendary Creature — Human Knight | roles: aggression, anthem
+Karlach, Fury of Avernus | {4}{R} | Legendary Creature — Tiefling Barbarian | roles: aggression, anthem, untap
+Aurelia, the Warleader | {2}{R}{R}{W}{W} | Legendary Creature — Angel | roles: aggression, evasion, untap
+Rottenmouth Viper | {5}{B} | Creature — Elemental Snake | roles: removal, counters, sacrifice, stax, aggression
+Battlefield Forge | no cost | Land
+Caves of Koilos | no cost | Land
+Clifftop Retreat | no cost | Land
+Command Tower | no cost | Land
+Furycalm Snarl | no cost | Land
+Godless Shrine | no cost | Land — Plains Swamp
+Hanweir Battlements | no cost | Land | roles: aggression
+Luxury Suite | no cost | Land
+Mountain x8 | no cost | Basic Land — Mountain
+Nomad Outpost | no cost | Land
+Path of Ancestry | no cost | Land
+Phyrexian Tower | no cost | Legendary Land | roles: ramp, sacrifice
+Plains x7 | no cost | Basic Land — Plains
+Rugged Prairie | no cost | Land
+Spectator Seating | no cost | Land
+Sulfurous Springs | no cost | Land
+Sundown Pass | no cost | Land
+Swamp x6 | no cost | Basic Land — Swamp
+Tainted Field | no cost | Land
+Windbrisk Heights | no cost | Land | roles: aggression
+</other_cards>
+
+<cut_to_check>
+#41 Star Athlete | {1}{R}{R} | Creature — Human Warrior | roles: aggression, burn, evasion, removal
+cost note: not always its printed cost. blitz: can also be cast for {3}{R}
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+shares a creature type with the deck: 11 Human
+(1) Menace
+(2) Whenever this creature attacks, choose up to one target nonland permanent. Its controller may sacrifice it. If they don't, this creature deals 5 damage to that player.
+(3) Blitz {3}{R} (If you cast this spell for its blitz cost, it gains haste and "When this creature dies, draw a card." Sacrifice it at the beginning of the next end step.)
+reason: Reason 41.
+</cut_to_check>
+
+Check this cut.

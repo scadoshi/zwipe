@@ -219,6 +219,7 @@ mod theme;
 #[cfg(feature = "toast")]
 mod toast_bridge;
 mod toast_screen;
+pub mod tune;
 mod turn_mark;
 mod two_sided;
 mod type_icon;
@@ -449,7 +450,7 @@ pub use stats_strip_ghost::StatsStripGhost;
 pub use suggested_bolt::SuggestedBolt;
 pub use suggestion_reasons::{OtagDescribe, OtagExamplesOpen, SuggestionReasons};
 pub use swipe_labels::{
-    ADD_LABELS, REMOVE_LABELS, SELECT_LABELS, SUGGESTED_LABELS, SwipeLabels, Tone,
+    ADD_LABELS, CUTS_LABELS, REMOVE_LABELS, SELECT_LABELS, SUGGESTED_LABELS, SwipeLabels, Tone,
 };
 pub use swipe_lean::{Lean, SwipeArrows};
 pub use swipe_panel::{PanelSide, SwipePanel};

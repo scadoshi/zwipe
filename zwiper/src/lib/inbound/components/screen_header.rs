@@ -8,6 +8,7 @@
 //! for what it shows (a card, a set) leaves the middle empty and puts
 //! `components::ScreenTitle` at the top of its content.
 
+use components::tune::ProgressRule;
 use components::{BackArrow, HeaderTitle, NavBar, TitleAction};
 use dioxus::prelude::*;
 
@@ -26,12 +27,16 @@ use crate::inbound::router::Router;
 /// `title` is the screen's section title, its one `h1`, centered in the bar
 /// with the `?` (`on_hint`) after it ([`HeaderTitle`]); the screen then puts
 /// no title on the page. With `title_ghost` the screen is loading and the title is a bar its
-/// length. `title_action` is the title's button, after the `?`.
+/// length. `title_count` follows the title in the muted color, as Cuts' place among its cards
+/// does. `title_action` is the title's button, after the `?`.
+///
+/// While a Tune run shows, the bar's bottom rule is the run's [`ProgressRule`].
 #[component]
 pub fn ScreenHeader(
     back: Option<Callback<()>>,
     #[props(default)] overlay: bool,
     #[props(default, into)] title: Option<String>,
+    #[props(default)] title_count: Option<String>,
     #[props(default)] on_hint: Option<Callback<()>>,
     #[props(default)] title_ghost: bool,
     #[props(default)] title_action: Option<TitleAction>,
@@ -67,7 +72,7 @@ pub fn ScreenHeader(
                     HeaderSearch {}
                 },
                 persistent: title.map(|title| rsx! {
-                    HeaderTitle { title, on_hint, ghost: title_ghost, action: title_action }
+                    HeaderTitle { title, count: title_count.clone(), on_hint, ghost: title_ghost, action: title_action }
                 }),
                 links: rsx! {
                     MenuLinks { open, route }
@@ -76,6 +81,7 @@ pub fn ScreenHeader(
                     MenuFooter { open }
                 },
             }
+            ProgressRule {}
         }
     }
 }

@@ -1,0 +1,1262 @@
+//! The Tune service: a deck's cuts within the run limits, and what players did with them.
+
+use std::sync::{Arc, LazyLock};
+use std::time::Duration;
+
+use chrono::Utc;
+use regex::Regex;
+use serde_json::{Value, json};
+use tokio::sync::mpsc;
+use tokio::task::{JoinError, JoinSet};
+use tokio::time;
+use uuid::Uuid;
+use zwipe_core::domain::deck::Deck;
+use zwipe_core::domain::deck::requests::get_deck_profile::GetDeckProfile;
+use zwipe_core::http::contracts::tune::TuneAction;
+
+use crate::domain::access;
+use crate::domain::access::ports::AccessService;
+use crate::domain::card::models::synergy::SynergyPayload;
+use crate::domain::card::ports::CardRepository;
+use crate::domain::card::requests::get_scryfall_data::ScryfallDataIds;
+use crate::domain::deck::models::deck_card::import_deck_cards::Accents;
+use crate::domain::deck::ports::DeckService;
+use crate::domain::email::models::SendEmail;
+use crate::domain::tune::breaker::Breaker;
+use crate::domain::tune::brief::{Brief, Read};
+use crate::domain::tune::checks::{self, Candidate, Screen};
+use crate::domain::tune::models::{
+    Audience, CALL_LIMIT, CheckedAnswer, CutsOutcome, Failure, Feature, KeyedRun, Limits,
+    MIN_CARDS_FOR_CUTS, Progress, RUN_LIMIT, Rating, Reservation, RunKey, RunReport, RunState,
+    RunToday, Settings, Stage, TokenUsage, TuneError, TuneStatus,
+};
+use crate::domain::tune::ports::{
+    Advice, AdvisorError, AdvisorRequest, CallEvent, Checking, DeckAdvisor, Effort, Efforts,
+    NoAnswer, Operator, Thinking, TuneRepository,
+};
+use crate::domain::tune::prompt::{MAX_CANDIDATES, MAX_CUTS};
+use crate::domain::tune::stream::ArrayItems;
+use crate::domain::tune::{factcheck, pricing, prompt, shortlist};
+
+/// Tune over its run store, the deck service that loads and guards decks, the card repository
+/// that knows how often a commander's decks play each card, and the access service that knows
+/// who holds a Tune grant.
+///
+/// With no advisor the feature is off: every request for cuts answers [`CutsOutcome::Off`] and
+/// no model is ever called. It is off the same way for an account Tune isn't open to: under
+/// [`Audience::Granted`], one with no live grant.
+///
+/// When the model's service refuses a call for the account's own standing, the run fails
+/// without using one of the player's, and Tune is down for a while: no run starts and no model
+/// is called until the window has passed. The first refusal of a UTC day is mailed to the
+/// operator, when there is one.
+#[derive(Debug, Clone)]
+pub struct Service<R, D, C, A> {
+    repo: R,
+    decks: D,
+    cards: C,
+    access: A,
+    advisor: Option<Arc<dyn DeckAdvisor>>,
+    model: String,
+    checking: Checking,
+    limits: Limits,
+    efforts: Efforts,
+    audience: Audience,
+    breaker: Arc<Breaker>,
+    operator: Option<Operator>,
+}
+
+impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Service<R, D, C, A> {
+    /// The service asking `advisor`, when there is one, under `settings`, and telling
+    /// `operator`, when there is one, that the model's service is refusing calls.
+    pub fn new(
+        repo: R,
+        decks: D,
+        cards: C,
+        access: A,
+        advisor: Option<Arc<dyn DeckAdvisor>>,
+        settings: Settings,
+        operator: Option<Operator>,
+    ) -> Self {
+        let Settings {
+            model,
+            checking,
+            limits,
+            efforts,
+            audience,
+            down_for,
+        } = settings;
+        Self {
+            repo,
+            decks,
+            cards,
+            access,
+            advisor,
+            model,
+            checking,
+            limits,
+            efforts,
+            audience,
+            breaker: Arc::new(Breaker::new(down_for)),
+            operator,
+        }
+    }
+
+    /// The limits `user_id` runs under, or `None` when Tune isn't open to the account. A live
+    /// grant's own daily number stands in for the free one; a grant with no number, and an
+    /// account with no grant under [`Audience::Everyone`], get the free one. The monthly cap is
+    /// everyone's.
+    async fn limits_of(&self, user_id: Uuid) -> Result<Option<Limits>, TuneError> {
+        let grant = self
+            .access
+            .fetch_live_grant(user_id, access::models::Feature::Tune)
+            .await
+            .map_err(|access::ports::AccessError::Database(e)| TuneError::Database(e))?;
+        Ok(match (grant, self.audience) {
+            (Some(grant), Audience::Granted | Audience::Everyone) => Some(
+                grant
+                    .daily_runs
+                    .map_or(self.limits, |runs| self.limits.with_daily_runs(runs.get())),
+            ),
+            (None, Audience::Everyone) => Some(self.limits),
+            (None, Audience::Granted) => None,
+        })
+    }
+
+    /// How Tune stands for `user_id`. With Tune off, or not open to the account, the account has
+    /// no runs and no run is read.
+    ///
+    /// # Errors
+    ///
+    /// [`TuneError::Database`] on a database failure.
+    pub async fn status(&self, user_id: Uuid) -> Result<TuneStatus, TuneError> {
+        const OFF: TuneStatus = TuneStatus {
+            enabled: false,
+            runs_left: 0,
+            paused: false,
+            down: false,
+            runs_used: 0,
+            wanted_more: false,
+        };
+        if self.advisor.is_none() {
+            return Ok(OFF);
+        }
+        let Some(limits) = self.limits_of(user_id).await? else {
+            return Ok(OFF);
+        };
+        let used = self.repo.fetch_used(user_id).await?;
+        Ok(TuneStatus {
+            enabled: true,
+            runs_left: used.runs_left(limits),
+            paused: used.paused(limits),
+            down: self.breaker.is_down(),
+            runs_used: used.runs_used(limits),
+            wanted_more: self.repo.fetch_wanted_more(user_id).await?,
+        })
+    }
+
+    /// Records that `user_id` asked for more runs today, with the runs a day the account has.
+    /// Asking again the same UTC day records nothing more.
+    ///
+    /// # Errors
+    ///
+    /// [`TuneError::Closed`] when Tune is off or isn't open to the account, and
+    /// [`TuneError::Database`] on a database failure.
+    pub async fn want_more(&self, user_id: Uuid) -> Result<(), TuneError> {
+        if self.advisor.is_none() {
+            return Err(TuneError::Closed);
+        }
+        let Some(limits) = self.limits_of(user_id).await? else {
+            return Err(TuneError::Closed);
+        };
+        if self.repo.record_want_more(user_id).await? {
+            tracing::info!(
+                event = "tune_want_more",
+                %user_id,
+                daily_runs = limits.daily_runs,
+                "an account asked for more Tune runs"
+            );
+        }
+        Ok(())
+    }
+
+    /// Starts finding the cards `user_id`'s deck `deck_id` would miss least, and answers at
+    /// once: no model call is waited on.
+    ///
+    /// A finished run for the same deck in the same state, asked with the same prompt version
+    /// and model, is served again and uses no run. A run already at work on it is named again.
+    /// So is a run of today whose deck differed from this one only by cards it proposed to cut
+    /// that have left the deck since: its whole list is served, the cards now gone included.
+    /// An account Tune isn't open to is answered [`CutsOutcome::Off`] before its deck is read.
+    /// A deck with fewer than [`MIN_CARDS_FOR_CUTS`] cards besides its commanders has nothing to
+    /// cut and uses no run. While the model's service is refusing calls, a deck with no answer
+    /// to serve is answered [`CutsOutcome::Down`]: nothing is reserved and no model is called.
+    /// Otherwise a run is reserved against the day and the month and starts in a task of its
+    /// own, which [`Service::run`] reads. A run that started goes on whether or not anyone
+    /// reads it.
+    ///
+    /// # Errors
+    ///
+    /// [`TuneError::Deck`] when the deck is missing, isn't the caller's or fails to load, and
+    /// [`TuneError::Database`] on a database failure.
+    pub async fn cuts(&self, user_id: Uuid, deck_id: Uuid) -> Result<CutsOutcome, TuneError> {
+        let Some(advisor) = self.advisor.as_ref() else {
+            return Ok(CutsOutcome::Off);
+        };
+        let Some(limits) = self.limits_of(user_id).await? else {
+            return Ok(CutsOutcome::Off);
+        };
+        let deck = self
+            .decks
+            .fetch_deck(&GetDeckProfile::new(user_id, deck_id))
+            .await?;
+        let play_rates = match deck.deck_profile.commander_id {
+            Some(commander_id) => self.play_rates(commander_id).await,
+            None => None,
+        };
+        let brief = Brief::from_deck(&deck, play_rates.as_ref());
+        let key = RunKey {
+            user_id,
+            deck_id,
+            feature: Feature::Cuts,
+            fingerprint: brief.fingerprint(),
+            prompt_version: prompt::PROMPT_VERSION,
+            model: self.model.clone(),
+        };
+
+        match self.repo.fetch_keyed_run(&key).await? {
+            Some(KeyedRun::Finished { id, answer }) => {
+                return Ok(CutsOutcome::Cuts {
+                    run_id: id,
+                    cuts: answer.cuts,
+                    rated: self.repo.fetch_rated(id).await?,
+                    runs_left: self.runs_left(user_id, limits).await?,
+                });
+            }
+            Some(KeyedRun::Running { id }) => {
+                return Ok(CutsOutcome::Running {
+                    run_id: id,
+                    runs_left: self.runs_left(user_id, limits).await?,
+                });
+            }
+            None => {}
+        }
+        if let Some(run) = self
+            .run_before_its_cuts(&deck, play_rates.as_ref(), &brief, &key)
+            .await?
+        {
+            let runs_left = self.runs_left(user_id, limits).await?;
+            return Ok(match run.state {
+                RunState::Done => CutsOutcome::Cuts {
+                    run_id: run.id,
+                    cuts: run.cuts,
+                    rated: self.repo.fetch_rated(run.id).await?,
+                    runs_left,
+                },
+                RunState::Running | RunState::Failed => CutsOutcome::Running {
+                    run_id: run.id,
+                    runs_left,
+                },
+            });
+        }
+        if brief.card_count() < MIN_CARDS_FOR_CUTS {
+            return Ok(CutsOutcome::TooSmall {
+                runs_left: self.runs_left(user_id, limits).await?,
+            });
+        }
+
+        if self.breaker.is_down() {
+            return Ok(CutsOutcome::Down);
+        }
+
+        let run_id = Uuid::new_v4();
+        match self.repo.reserve_run(run_id, &key, limits).await? {
+            Reservation::Reserved => {}
+            Reservation::AlreadyRunning(id) => {
+                return Ok(CutsOutcome::Running {
+                    run_id: id,
+                    runs_left: self.runs_left(user_id, limits).await?,
+                });
+            }
+            Reservation::NoRunsLeft => return Ok(CutsOutcome::NoRunsLeft),
+            Reservation::Paused => return Ok(CutsOutcome::Paused),
+        }
+
+        let run = Run {
+            id: run_id,
+            repo: self.repo.clone(),
+            cards: self.cards.clone(),
+            advisor: Arc::clone(advisor),
+            arm: Arm {
+                model: self.model.clone(),
+                checking: self.checking.clone(),
+                efforts: self.efforts,
+            },
+            breaker: Arc::clone(&self.breaker),
+            operator: self.operator.clone(),
+        };
+        tokio::spawn(async move { run.finish(&brief).await });
+        Ok(CutsOutcome::Running {
+            run_id,
+            runs_left: self.runs_left(user_id, limits).await?,
+        })
+    }
+
+    /// The newest run of today that saw this deck before the player took out cards it proposed:
+    /// the deck with one copy of each of the run's cuts it no longer holds put back has the
+    /// fingerprint the run was keyed by. A deck that changed any other way matches no run. A
+    /// card that can't be read back is logged and its run passed over.
+    async fn run_before_its_cuts(
+        &self,
+        deck: &Deck,
+        play_rates: Option<&SynergyPayload>,
+        brief: &Brief,
+        key: &RunKey,
+    ) -> Result<Option<RunToday>, TuneError> {
+        for run in self.repo.fetch_runs_today(key).await? {
+            let gone: ScryfallDataIds = run
+                .cuts
+                .iter()
+                .map(|cut| cut.scryfall_data_id)
+                .filter(|id| brief.cards.iter().all(|card| card.scryfall_data_id != *id))
+                .collect();
+            if gone.is_empty() {
+                continue;
+            }
+            let cards = match self.cards.fetch_cards(&gone).await {
+                Ok(cards) if cards.len() == gone.len() => cards,
+                Ok(_) => continue,
+                Err(e) => {
+                    tracing::warn!(run_id = %run.id, "tune: a cut card wasn't read back: {e}");
+                    continue;
+                }
+            };
+            let before = Brief::from_deck_with(deck, play_rates, cards);
+            if before.is_some_and(|before| before.fingerprint() == run.fingerprint) {
+                return Ok(Some(run));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Run `run_id` as it stands, with what `user_id` has left today: its state, how far it has
+    /// come, and the cuts that have passed so far. An account Tune is no longer open to still
+    /// reads its own runs, with no runs left.
+    ///
+    /// # Errors
+    ///
+    /// [`TuneError::UnknownRun`] when the run doesn't exist or isn't the caller's, and
+    /// [`TuneError::Database`] on a database failure.
+    pub async fn run(&self, user_id: Uuid, run_id: Uuid) -> Result<RunReport, TuneError> {
+        let run = self
+            .repo
+            .fetch_run(user_id, run_id)
+            .await?
+            .ok_or(TuneError::UnknownRun)?;
+        let runs_left = match self.limits_of(user_id).await? {
+            Some(limits) => self.runs_left(user_id, limits).await?,
+            None => 0,
+        };
+        let rated = self.repo.fetch_rated(run_id).await?;
+        Ok(RunReport {
+            run,
+            rated,
+            runs_left,
+        })
+    }
+
+    /// Fresh runs `user_id` has left today under `limits`.
+    async fn runs_left(&self, user_id: Uuid, limits: Limits) -> Result<u32, TuneError> {
+        let used = self.repo.fetch_used(user_id).await?;
+        Ok(used.runs_left(limits))
+    }
+
+    /// Records what `user_id` did with the cut of card `scryfall_data_id` in run `run_id`.
+    ///
+    /// # Errors
+    ///
+    /// [`TuneError::UnknownCut`] when the run isn't the caller's or hasn't shown a cut of that
+    /// card, or Tune isn't open to the account, and [`TuneError::Database`] on a database
+    /// failure.
+    pub async fn record_event(
+        &self,
+        user_id: Uuid,
+        run_id: Uuid,
+        scryfall_data_id: Uuid,
+        action: TuneAction,
+    ) -> Result<(), TuneError> {
+        if self.limits_of(user_id).await?.is_none() {
+            return Err(TuneError::UnknownCut);
+        }
+        if self
+            .repo
+            .record_event(user_id, run_id, scryfall_data_id, action)
+            .await?
+        {
+            Ok(())
+        } else {
+            Err(TuneError::UnknownCut)
+        }
+    }
+
+    /// Stores what `user_id` thought of one cut of run `run_id`, in place of any rating they
+    /// gave that cut before. The rating is kept for people to read: nothing here reaches a
+    /// model, and the note is in no log line.
+    ///
+    /// # Errors
+    ///
+    /// [`TuneError::UnknownCut`] when the run isn't the caller's or hasn't shown a cut of that
+    /// card, or Tune isn't open to the account, and [`TuneError::Database`] on a database
+    /// failure.
+    pub async fn rate(
+        &self,
+        user_id: Uuid,
+        run_id: Uuid,
+        rating: &Rating,
+    ) -> Result<(), TuneError> {
+        if self.limits_of(user_id).await?.is_none() {
+            return Err(TuneError::UnknownCut);
+        }
+        if self.repo.record_rating(user_id, run_id, rating).await? {
+            Ok(())
+        } else {
+            Err(TuneError::UnknownCut)
+        }
+    }
+
+    /// The commander's synergy payload, when it has one that parses. A failure here is logged
+    /// and the brief goes without play rates.
+    async fn play_rates(&self, commander_id: Uuid) -> Option<SynergyPayload> {
+        match self.cards.commander_synergy_payload(commander_id).await {
+            Ok(payload) => payload.and_then(|payload| serde_json::from_value(payload).ok()),
+            Err(e) => {
+                tracing::warn!(%commander_id, "tune: no play rates, the synergy read failed: {e}");
+                None
+            }
+        }
+    }
+}
+
+/// One reserved run and what finishing it needs, owned so it outlives the request.
+struct Run<R, C> {
+    id: Uuid,
+    repo: R,
+    cards: C,
+    advisor: Arc<dyn DeckAdvisor>,
+    arm: Arm,
+    breaker: Arc<Breaker>,
+    operator: Option<Operator>,
+}
+
+/// The models and settings one pass over a deck works with.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Arm {
+    /// The model that proposes.
+    model: String,
+    /// Whether each cut is checked, and by which model.
+    checking: Checking,
+    /// How hard the calls work.
+    efforts: Efforts,
+}
+
+impl Arm {
+    /// The arm a run falls back to when this one's proposing model refuses: the checking model
+    /// proposes, and checks each cut. `None` when this arm is that one already.
+    fn fallback(&self) -> Option<Self> {
+        let fallback = Self {
+            model: self.checking.model.clone(),
+            checking: Checking {
+                each_cut: true,
+                model: self.checking.model.clone(),
+            },
+            efforts: self.efforts,
+        };
+        (fallback != *self).then_some(fallback)
+    }
+}
+
+/// What a run has learned from its calls so far.
+#[derive(Debug, Default)]
+struct Work {
+    /// How far the run has come. Its stage and counts only go up.
+    progress: Progress,
+    /// What every call so far used, the failed ones included.
+    usage: TokenUsage,
+    /// What those calls cost in millionths of a US dollar, each at its own model's price.
+    cost_micro_usd: i64,
+    /// The answer so far: the cuts that have passed their checks, in the order they passed.
+    answer: CheckedAnswer,
+}
+
+impl Work {
+    /// Counts `usage` of a call to `model` into the run's tokens and cost.
+    fn bill(&mut self, model: &str, usage: TokenUsage) {
+        self.usage = self.usage.plus(usage);
+        self.cost_micro_usd = self
+            .cost_micro_usd
+            .saturating_add(pricing::cost_micro_usd(model, usage));
+    }
+}
+
+/// The checks of a run: one call for each cut, running side by side. A run that checks no cut
+/// passes each one as it starts.
+#[derive(Debug, Default)]
+struct Checks {
+    /// The calls still out, each handing back its cut with its outcome.
+    calls: JoinSet<(Candidate, Result<Advice, AdvisorError>)>,
+    /// The cuts whose check has started, in the order they started.
+    started: Vec<Candidate>,
+    /// The cuts whose check passed, in the order they passed.
+    passed: Vec<Candidate>,
+}
+
+/// A proposal as far as its stream has come.
+#[derive(Debug, Default)]
+struct Proposal {
+    /// Finds each cut the moment it is complete.
+    items: ArrayItems,
+    /// The answer's text so far.
+    text: String,
+    /// The complete cuts so far that name a card and give a reason.
+    cuts: Vec<Value>,
+}
+
+/// How one pass over the deck ended.
+enum Pass {
+    /// It has its answer, in the run's work.
+    Done,
+    /// The proposing model refused before any cut was complete. The refusal isn't billed yet.
+    Refused(AdvisorError),
+}
+
+/// The plan in a proposal's text, complete or not: the root's `plan` string.
+static PLAN: LazyLock<Option<Regex>> =
+    LazyLock::new(|| Regex::new(r#""plan"\s*:\s*("(?:[^"\\]|\\.)*")"#).ok());
+
+/// How long a run may work before it is stored as failed: inside [`RUN_LIMIT`], past which a
+/// pending run reads as failed anyway and another may start on the deck.
+const RUN_BUDGET: Duration = RUN_LIMIT.saturating_sub(Duration::from_secs(15));
+
+impl<R: TuneRepository, C: CardRepository> Run<R, C> {
+    /// Does the run and logs how it ended. A run still at work after [`RUN_BUDGET`] is stopped
+    /// and stored as failed with what its finished calls used; the cuts already stored stay.
+    async fn finish(self, brief: &Brief) {
+        let mut work = Work::default();
+        let within = time::timeout(RUN_BUDGET, self.work(brief, &mut work)).await;
+        let ended = if let Ok(ended) = within {
+            ended
+        } else {
+            self.fail(&mut work, timed_out(), &self.arm.model).await
+        };
+        match ended {
+            Ok(()) => {}
+            Err(TuneError::Advisor(error)) => {
+                tracing::warn!(event = "tune_run_failed", run_id = %self.id, "{error}");
+            }
+            Err(error) => {
+                tracing::error!(event = "tune_run_failed", run_id = %self.id, "{error:#}");
+            }
+        }
+    }
+
+    /// The run itself: one pass over the deck with the run's own arm, and when its proposing
+    /// model refuses, one more with the arm it falls back to. The run is stored as finished
+    /// with the first [`MAX_CUTS`] cuts that were shown, and as failed when a refusal has
+    /// nowhere to fall back to.
+    ///
+    /// An error is one the run couldn't store or already has stored.
+    async fn work(&self, brief: &Brief, work: &mut Work) -> Result<(), TuneError> {
+        let mut arm = self.arm.clone();
+        if let Pass::Refused(refusal) = self.pass(brief, &arm, work).await? {
+            let Some(fallback) = arm.fallback() else {
+                return self.fail(work, refusal, &arm.model).await;
+            };
+            work.bill(&arm.model, usage_of(&refusal));
+            work.answer.notes.push(format!(
+                "{} refused; the run goes on with {} and a check of each cut",
+                arm.model, fallback.model
+            ));
+            arm = fallback;
+            if let Pass::Refused(refusal) = self.pass(brief, &arm, work).await? {
+                return self.fail(work, refusal, &arm.model).await;
+            }
+        }
+        tracing::info!(
+            event = "tune_run",
+            run_id = %self.id,
+            feature = Feature::Cuts.as_str(),
+            prompt_version = prompt::PROMPT_VERSION,
+            model = %arm.model,
+            checks = arm.checking.each_cut,
+            tokens_in = work.usage.tokens_in,
+            tokens_out = work.usage.tokens_out,
+            cost_micro_usd = work.cost_micro_usd,
+            kept = work.answer.cuts.len(),
+            notes = work.answer.notes.len(),
+        );
+        self.repo
+            .complete_run(self.id, work.usage, work.cost_micro_usd, &work.answer)
+            .await?;
+        Ok(())
+    }
+
+    /// One pass over the deck with `arm`: asks its model for cuts, about a shortlist where the
+    /// commander's play data gives one and about the whole deck otherwise, and puts each cut
+    /// through the code's checks the moment it is complete in the proposal's stream.
+    ///
+    /// With `arm` checking each cut, a cut the code keeps gets a call of its own and is stored,
+    /// and so shown, the moment that passes; when fewer than [`prompt::MIN_KEPT`] pass, the
+    /// model is asked once more for other cards and those are checked the same way. Without,
+    /// a cut the code keeps is stored at once and nothing more is asked.
+    ///
+    /// A proposal whose answer breaks its schema before a complete cut is asked again, once.
+    /// The run fails when the proposal gives no answer before its first complete cut, and when
+    /// the refill it needed gives none. A proposal that breaks after a complete cut keeps its
+    /// cuts and their checks, and a check that gives no answer only drops its cut. A failed
+    /// run is stored with what every call cost; the cuts already stored stay.
+    async fn pass(&self, brief: &Brief, arm: &Arm, work: &mut Work) -> Result<Pass, TuneError> {
+        let candidates = shortlist::candidates(brief, shortlist::SIZE);
+        let mut screen = candidates.clone().map_or_else(
+            || Screen::new(brief),
+            |candidates| Screen::for_shortlist(brief, candidates),
+        );
+        let read = screen.read();
+        tracing::info!(
+            event = "tune_read",
+            run_id = %self.id,
+            read = read.as_str(),
+            model = %arm.model,
+            "a Cuts pass reads the deck"
+        );
+        work.answer.read = Some(read.as_str().to_owned());
+        // Stored before the call, so a run that fails with nothing to show still says it.
+        self.save(work, Shown::More).await;
+        let request = AdvisorRequest {
+            model: arm.model.clone(),
+            system: prompt::system(read),
+            user: candidates.as_deref().map_or_else(
+                || prompt::user(brief),
+                |candidates| prompt::shortlist_user(brief, candidates),
+            ),
+            schema: prompt::schema(read),
+            effort: arm.efforts.propose,
+            thinking: Thinking::Unset,
+            max_tokens: prompt::PROPOSE_MAX_TOKENS,
+        };
+        let mut checks = Checks::default();
+        let (mut proposal, mut outcome) = self
+            .propose(request.clone(), brief, arm, &mut screen, &mut checks, work)
+            .await;
+        if let Err(AdvisorError::NoAnswer {
+            reason: NoAnswer::SchemaMismatch,
+            usage,
+        }) = &outcome
+            && proposal.cuts.is_empty()
+        {
+            work.bill(&arm.model, *usage);
+            work.answer
+                .notes
+                .push("the proposal broke its schema and was asked again".to_owned());
+            (proposal, outcome) = self
+                .propose(request, brief, arm, &mut screen, &mut checks, work)
+                .await;
+        }
+        match outcome {
+            Ok(advice) => {
+                work.bill(&arm.model, advice.usage);
+                proposal.settle(&advice.answer, &mut work.answer);
+            }
+            Err(error) if proposal.cuts.is_empty() => {
+                if matches!(
+                    error,
+                    AdvisorError::NoAnswer {
+                        reason: NoAnswer::Refused,
+                        ..
+                    }
+                ) {
+                    return Ok(Pass::Refused(error));
+                }
+                return self
+                    .fail(work, error, &arm.model)
+                    .await
+                    .map(|()| Pass::Done);
+            }
+            Err(error) => {
+                work.bill(&arm.model, usage_of(&error));
+                work.answer.plan = proposal.plan();
+                let next = if arm.checking.each_cut {
+                    "those go on, the refill covers the rest"
+                } else {
+                    "those stay"
+                };
+                work.answer.notes.push(format!(
+                    "proposal stream failed ({error}) after {} complete cuts; {next}",
+                    proposal.cuts.len()
+                ));
+            }
+        }
+        self.learn(&mut screen, &proposal.cuts).await;
+        let screened = screen.check(&json!({"cuts": proposal.cuts}), &[]);
+        let shown = self.start(brief, arm, read, &screened.candidates, &mut checks, work);
+        // The code's notes come before the checks' own, whenever each check landed.
+        work.answer.notes.splice(0..0, screened.notes);
+        work.progress.candidates = work.progress.candidates.max(count(proposal.cuts.len()));
+        // With nothing to check the run is still picking: the refill names cuts again.
+        if arm.checking.each_cut && !checks.started.is_empty() {
+            work.progress.stage = work.progress.stage.max(Stage::Checking);
+        }
+        self.save(work, shown).await;
+        while let Some(landed) = checks.calls.join_next().await {
+            self.land(landed, arm, &mut checks, work).await;
+        }
+
+        if arm.checking.each_cut && checks.passed.len() < prompt::MIN_KEPT {
+            self.refill(brief, arm, &screen, screened.capped, &mut checks, work)
+                .await?;
+        }
+        Ok(Pass::Done)
+    }
+
+    /// Asks `arm`'s model for cuts with `request` and follows the answer as it streams: each
+    /// complete cut goes through `screen` and on to its check or straight to the player. Gives
+    /// back the proposal as far as it came and how the call ended.
+    async fn propose(
+        &self,
+        request: AdvisorRequest,
+        brief: &Brief,
+        arm: &Arm,
+        screen: &mut Screen<'_>,
+        checks: &mut Checks,
+        work: &mut Work,
+    ) -> (Proposal, Result<Advice, AdvisorError>) {
+        let mut proposal = Proposal::default();
+        let (events, mut arriving) = mpsc::unbounded_channel();
+        let outcome = {
+            let call = time::timeout(CALL_LIMIT, self.advisor.advise(request, events));
+            tokio::pin!(call);
+            loop {
+                tokio::select! {
+                    biased;
+                    Some(event) = arriving.recv() => {
+                        self.follow(event, brief, arm, screen, &mut proposal, checks, work).await;
+                    }
+                    Some(landed) = checks.calls.join_next() => {
+                        self.land(landed, arm, checks, work).await;
+                    }
+                    outcome = &mut call => break outcome,
+                }
+            }
+        };
+        while let Ok(event) = arriving.try_recv() {
+            self.follow(event, brief, arm, screen, &mut proposal, checks, work)
+                .await;
+        }
+        (proposal, outcome.unwrap_or(Err(timed_out())))
+    }
+
+    /// Asks once more for cuts when too few passed: the proposal again, told every card
+    /// already looked at, `capped` included, with each new cut the code keeps checked like
+    /// the first round's. A shortlist's proposal is asked about a longer shortlist without the
+    /// cards already looked at, with no thinking. The run fails when this call gives no answer.
+    async fn refill(
+        &self,
+        brief: &Brief,
+        arm: &Arm,
+        screen: &Screen<'_>,
+        capped: Vec<String>,
+        checks: &mut Checks,
+        work: &mut Work,
+    ) -> Result<(), TuneError> {
+        let tried: Vec<String> = checks
+            .started
+            .iter()
+            .map(|candidate| candidate.cut.name.clone())
+            .chain(capped)
+            .collect();
+        let want = MAX_CANDIDATES.saturating_sub(checks.passed.len());
+        let read = screen.read();
+        let wider = match read {
+            Read::Full => None,
+            Read::Shortlist => shortlist::candidates(
+                brief,
+                shortlist::SIZE.saturating_add(shortlist::REFILL_WIDENS_BY),
+            ),
+        };
+        let open: Option<Vec<String>> = wider.map(|wider| {
+            wider
+                .into_iter()
+                .filter(|name| !tried.contains(name))
+                .collect()
+        });
+        let wider_screen = open.clone().map(|open| {
+            let mut wider = Screen::for_shortlist(brief, open);
+            wider.learn(screen.known().iter().cloned());
+            wider
+        });
+        let refill = AdvisorRequest {
+            model: arm.model.clone(),
+            system: prompt::system(read),
+            user: open.as_deref().map_or_else(
+                || prompt::refill_user(brief, &tried, want),
+                |open| prompt::shortlist_refill_user(brief, open, &tried, want),
+            ),
+            schema: prompt::schema(read),
+            effort: match read {
+                Read::Full => REFILL_EFFORT,
+                Read::Shortlist => SHORTLIST_REFILL_EFFORT,
+            },
+            thinking: match read {
+                Read::Full => Thinking::Unset,
+                Read::Shortlist => Thinking::Off,
+            },
+            max_tokens: prompt::PROPOSE_MAX_TOKENS,
+        };
+        let advice = match ask(self.advisor.as_ref(), refill).await {
+            Ok(advice) => advice,
+            Err(error) => {
+                work.answer.notes.push("refill: no answer".to_owned());
+                return self.fail(work, error, &arm.model).await;
+            }
+        };
+        work.bill(&arm.model, advice.usage);
+        let named = advice
+            .answer
+            .get("cuts")
+            .and_then(Value::as_array)
+            .map_or_default(Vec::as_slice);
+        let is_tried = |cut: &Value| {
+            let name = cut.get("name").and_then(Value::as_str).unwrap_or_default();
+            tried
+                .iter()
+                .any(|tried| tried.eq_ignore_ascii_case(name.trim()))
+        };
+        let new: Vec<Value> = named.iter().filter(|cut| !is_tried(cut)).cloned().collect();
+        let mut again = wider_screen.unwrap_or_else(|| screen.clone());
+        self.learn(&mut again, &new).await;
+        let fresh = again.check(&json!({"cuts": new}), &checks.passed);
+        let passed_before = checks.passed.len();
+        let started_before = checks.started.len();
+        for candidate in &fresh.candidates {
+            self.check(brief, arm, read, candidate, checks);
+        }
+        work.progress.candidates = work
+            .progress
+            .candidates
+            .saturating_add(count(fresh.candidates.len()));
+        work.progress.to_check = count(checks.started.len());
+        if !checks.started.is_empty() {
+            work.progress.stage = work.progress.stage.max(Stage::Checking);
+        }
+        self.save(work, Shown::Same).await;
+        while let Some(landed) = checks.calls.join_next().await {
+            self.land(landed, arm, checks, work).await;
+        }
+        work.answer.notes.push(format!(
+            "refill: model named {}, {} new after checks, {} kept",
+            named.len(),
+            checks.started.len().saturating_sub(started_before),
+            checks.passed.len().saturating_sub(passed_before)
+        ));
+        Ok(())
+    }
+
+    /// Takes one event of the first proposal into the run. Once the call is sent the run is
+    /// picking. Text is scanned for complete cuts; each one that names a card and gives a
+    /// reason is a candidate, and every candidate the code's checks keep goes on at once: to
+    /// its check, or with no checks to the player.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the proposal's state, the run's and what both are read against"
+    )]
+    async fn follow(
+        &self,
+        event: CallEvent,
+        brief: &Brief,
+        arm: &Arm,
+        screen: &mut Screen<'_>,
+        proposal: &mut Proposal,
+        checks: &mut Checks,
+        work: &mut Work,
+    ) {
+        let mut shown = Shown::Same;
+        match event {
+            CallEvent::Sent => work.progress.stage = work.progress.stage.max(Stage::Picking),
+            CallEvent::Text(text) => {
+                proposal.text.push_str(&text);
+                let found = proposal.cuts.len();
+                let complete = proposal.items.feed(&text);
+                proposal.cuts.extend(
+                    complete
+                        .iter()
+                        .filter_map(|item| serde_json::from_str::<Value>(item).ok())
+                        .filter(is_a_cut),
+                );
+                if proposal.cuts.len() == found {
+                    return;
+                }
+                work.progress.candidates = work.progress.candidates.max(count(proposal.cuts.len()));
+                self.learn(screen, proposal.cuts.get(found..).unwrap_or_default())
+                    .await;
+                let screened = screen.check(&json!({"cuts": proposal.cuts}), &[]);
+                shown = self.start(
+                    brief,
+                    arm,
+                    screen.read(),
+                    &screened.candidates,
+                    checks,
+                    work,
+                );
+            }
+        }
+        self.save(work, shown).await;
+    }
+
+    /// Looks up which of the capitalized names in the reasons of `cuts` are real cards the deck
+    /// doesn't hold, so `screen` can drop a reason that leans on one. A lookup that fails is
+    /// logged and those reasons go unchecked for it.
+    async fn learn(&self, screen: &mut Screen<'_>, cuts: &[Value]) {
+        let mut names: Vec<String> = cuts
+            .iter()
+            .filter_map(|cut| cut.get("reason").and_then(Value::as_str))
+            .flat_map(factcheck::named_phrases)
+            .filter(|name| !screen.known().contains(name))
+            .collect();
+        names.sort();
+        names.dedup();
+        if names.is_empty() {
+            return;
+        }
+        match self
+            .cards
+            .find_cards_by_exact_names(&names, Accents::Kept)
+            .await
+        {
+            Ok(cards) => screen.learn(
+                cards
+                    .into_iter()
+                    .map(|card| card.scryfall_data.name)
+                    .filter(|name| names.contains(name)),
+            ),
+            Err(error) => {
+                tracing::warn!(run_id = %self.id, "tune: card names not looked up: {error}");
+            }
+        }
+    }
+
+    /// Sends on each of `candidates` that hasn't gone yet: to its check when `arm` checks each
+    /// cut, and otherwise straight into the answer, while there is room. The code's checks keep
+    /// the same cuts of a longer answer as of the same answer cut short, so the candidates past
+    /// the ones already started are the new ones. Says whether the answer grew.
+    fn start(
+        &self,
+        brief: &Brief,
+        arm: &Arm,
+        read: Read,
+        candidates: &[Candidate],
+        checks: &mut Checks,
+        work: &mut Work,
+    ) -> Shown {
+        let mut shown = Shown::Same;
+        for candidate in candidates.iter().skip(checks.started.len()) {
+            if arm.checking.each_cut {
+                self.check(brief, arm, read, candidate, checks);
+                continue;
+            }
+            checks.started.push(candidate.clone());
+            checks.passed.push(candidate.clone());
+            if work.answer.cuts.len() < MAX_CUTS {
+                work.answer.cuts.push(candidate.cut.clone());
+                shown = Shown::More;
+            }
+        }
+        if arm.checking.each_cut {
+            work.progress.to_check = count(checks.started.len());
+        }
+        shown
+    }
+
+    /// Starts the check of `candidate` as a call of its own to `arm`'s checking model, which
+    /// ends after [`CALL_LIMIT`] at the latest, or twice that when its answer breaks its schema
+    /// and it is asked again.
+    fn check(
+        &self,
+        brief: &Brief,
+        arm: &Arm,
+        read: Read,
+        candidate: &Candidate,
+        checks: &mut Checks,
+    ) {
+        checks.started.push(candidate.clone());
+        let Some(user) = prompt::verify_user(brief, &candidate.cut, read) else {
+            return;
+        };
+        let request = AdvisorRequest {
+            model: arm.checking.model.clone(),
+            system: prompt::verify_system(),
+            user,
+            schema: prompt::verify_schema(),
+            effort: arm.efforts.verify,
+            thinking: Thinking::Unset,
+            max_tokens: prompt::VERIFY_MAX_TOKENS,
+        };
+        let advisor = Arc::clone(&self.advisor);
+        let candidate = candidate.clone();
+        checks
+            .calls
+            .spawn(async move { (candidate, ask(advisor.as_ref(), request).await) });
+    }
+
+    /// Takes one finished check into the run: a cut that passed is stored at once, while there
+    /// is room for it, and any other is noted. A check that gave no answer drops its cut.
+    async fn land(
+        &self,
+        landed: Result<(Candidate, Result<Advice, AdvisorError>), JoinError>,
+        arm: &Arm,
+        checks: &mut Checks,
+        work: &mut Work,
+    ) {
+        work.progress.checked = work.progress.checked.saturating_add(1);
+        let mut shown = Shown::Same;
+        match landed {
+            Ok((candidate, Ok(advice))) => {
+                work.bill(&arm.checking.model, advice.usage);
+                match checks::verdict(&advice.answer) {
+                    Some(true) => {
+                        if work.answer.cuts.len() < MAX_CUTS {
+                            work.answer.cuts.push(candidate.cut.clone());
+                            shown = Shown::More;
+                        }
+                        checks.passed.push(candidate);
+                    }
+                    Some(false) => {
+                        work.answer
+                            .notes
+                            .push(format!("verify dropped: {}", candidate.cut.name));
+                    }
+                    None => work.answer.notes.push(no_verdict(&candidate)),
+                }
+            }
+            Ok((candidate, Err(error))) => {
+                tracing::warn!(run_id = %self.id, card = %candidate.cut.name, "tune: a check gave no answer: {error}");
+                if error.is_provider_refusal() {
+                    self.trip(&error).await;
+                }
+                work.bill(&arm.checking.model, usage_of(&error));
+                work.answer.notes.push(no_verdict(&candidate));
+            }
+            Err(error) => {
+                tracing::error!(run_id = %self.id, "tune: a check never ended: {error}");
+            }
+        }
+        self.save(work, shown).await;
+    }
+
+    /// Stores the run's progress, and with [`Shown::More`] its cuts so far. Progress that fails
+    /// to store is logged and the run goes on, since the finished run stores its whole answer
+    /// again.
+    async fn save(&self, work: &Work, shown: Shown) {
+        let answer = (shown == Shown::More).then_some(&work.answer);
+        if let Err(error) = self
+            .repo
+            .save_progress(self.id, work.progress, answer)
+            .await
+        {
+            tracing::warn!(run_id = %self.id, "tune: progress not stored: {error:#}");
+        }
+    }
+
+    /// Stores the run as failed with `error`, which it returns. The run's cost is what every
+    /// call before cost plus what the failing call to `model` itself used. A call the service
+    /// refused for the account's own standing used nothing, is stored as that kind of failure,
+    /// and takes Tune down for a while.
+    async fn fail(
+        &self,
+        work: &mut Work,
+        error: AdvisorError,
+        model: &str,
+    ) -> Result<(), TuneError> {
+        work.bill(model, usage_of(&error));
+        let failure = if error.is_provider_refusal() {
+            self.trip(&error).await;
+            Some(Failure::ProviderDown)
+        } else {
+            None
+        };
+        self.repo
+            .fail_run(self.id, work.usage, work.cost_micro_usd, failure)
+            .await?;
+        Err(TuneError::Advisor(error))
+    }
+
+    /// Takes Tune down for the breaker's window after `refusal`, and mails the operator when it
+    /// is the first of its UTC day. A mail that fails to send is logged; the run goes on to its
+    /// end either way.
+    async fn trip(&self, refusal: &AdvisorError) {
+        let trip = self.breaker.trip(Utc::now().date_naive());
+        let down_for_secs = self.breaker.window().as_secs();
+        tracing::error!(
+            event = "tune_provider_down",
+            run_id = %self.id,
+            down_for_secs,
+            "tune: the provider refused a call, Tune is down: {refusal}"
+        );
+        let Some(operator) = self.operator.as_ref().filter(|_| trip.first_today) else {
+            return;
+        };
+        let text = format!(
+            "The AI provider refused a Tune call, so Tune is down for players for the next \
+             {down_for_secs} seconds, and again after every further refusal. No player was \
+             charged a run.\n\nWhat it said: {refusal}\n\nCheck the provider account's \
+             credit, billing and API key. This is the only email about it today."
+        );
+        let email = SendEmail {
+            to: operator.address.clone(),
+            subject: "Tune is down: the AI provider refused a call".to_owned(),
+            html_body: format!("<pre>{}</pre>", escape_html(&text)),
+            text_body: Some(text),
+            reply_to: None,
+            from_name: None,
+            headers: Vec::new(),
+        };
+        if let Err(error) = operator.sender.send_email(email).await {
+            tracing::error!(run_id = %self.id, "tune: the operator wasn't mailed: {error}");
+        }
+    }
+}
+
+/// `text` with the characters HTML reads as markup written out.
+fn escape_html(text: &str) -> String {
+    let mut escaped = String::with_capacity(text.len());
+    for character in text.chars() {
+        match character {
+            '&' => escaped.push_str("&amp;"),
+            '<' => escaped.push_str("&lt;"),
+            '>' => escaped.push_str("&gt;"),
+            other => escaped.push(other),
+        }
+    }
+    escaped
+}
+
+/// Asks `advisor` one question nothing follows the stream of, within [`CALL_LIMIT`]. An answer
+/// that breaks its schema is thrown away and the question asked again, once; what the first
+/// call used is counted into whatever the second gives back.
+async fn ask(advisor: &dyn DeckAdvisor, request: AdvisorRequest) -> Result<Advice, AdvisorError> {
+    let once = |request: AdvisorRequest| async move {
+        let (unfollowed, _events) = mpsc::unbounded_channel();
+        let call = time::timeout(CALL_LIMIT, advisor.advise(request, unfollowed));
+        call.await.unwrap_or(Err(timed_out()))
+    };
+    let first = once(request.clone()).await;
+    let Err(AdvisorError::NoAnswer {
+        reason: NoAnswer::SchemaMismatch,
+        usage: thrown_away,
+    }) = first
+    else {
+        return first;
+    };
+    match once(request).await {
+        Ok(mut advice) => {
+            advice.usage = advice.usage.plus(thrown_away);
+            Ok(advice)
+        }
+        Err(AdvisorError::NoAnswer { reason, usage }) => Err(AdvisorError::NoAnswer {
+            reason,
+            usage: usage.plus(thrown_away),
+        }),
+        Err(AdvisorError::Call(error)) => {
+            tracing::warn!("tune: a call asked again after a broken schema failed: {error:#}");
+            Err(AdvisorError::NoAnswer {
+                reason: NoAnswer::SchemaMismatch,
+                usage: thrown_away,
+            })
+        }
+    }
+}
+
+impl Proposal {
+    /// Takes the whole `answer` of the call into `checked`: its plan, and any cut the scan of
+    /// the stream missed, which joins at the end so no check already out is restarted.
+    fn settle(&mut self, answer: &Value, checked: &mut CheckedAnswer) {
+        let plan = answer.get("plan").and_then(Value::as_str);
+        plan.unwrap_or_default().clone_into(&mut checked.plan);
+        let whole = answer
+            .get("cuts")
+            .and_then(Value::as_array)
+            .map_or_default(Vec::as_slice);
+        let names = |cuts: &[Value]| {
+            cuts.iter()
+                .map(|cut| cut.get("name").cloned())
+                .collect::<Vec<_>>()
+        };
+        if names(whole) != names(&self.cuts) {
+            checked.notes.push(format!(
+                "stream scan saw {} cuts, the whole answer has {}",
+                self.cuts.len(),
+                whole.len()
+            ));
+            let missed = whole.iter().skip(self.cuts.len()).cloned();
+            self.cuts.extend(missed);
+        }
+    }
+
+    /// The plan as far as the text holds it whole, else empty.
+    fn plan(&self) -> String {
+        PLAN.as_ref()
+            .and_then(|plan| plan.captures(&self.text))
+            .and_then(|found| serde_json::from_str(found.get(1)?.as_str()).ok())
+            .unwrap_or_default()
+    }
+}
+
+/// Whether a run's stored cuts changed with its progress.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Shown {
+    /// The same cuts as before.
+    Same,
+    /// One more cut.
+    More,
+}
+
+/// The effort of the refill of a proposal that read the whole deck. It only runs when the first
+/// list was thin, and it is already the slow path.
+const REFILL_EFFORT: Effort = Effort::Medium;
+
+/// The effort of the refill of a shortlist's proposal, which is asked with no thinking.
+const SHORTLIST_REFILL_EFFORT: Effort = Effort::Low;
+
+/// Whether an object out of a proposal's stream is a cut worth checking: it names a card and
+/// gives a reason.
+fn is_a_cut(item: &Value) -> bool {
+    ["name", "reason"].into_iter().all(|field| {
+        item.get(field)
+            .and_then(Value::as_str)
+            .is_some_and(|text| !text.is_empty())
+    })
+}
+
+/// The note for a cut whose check gave no verdict.
+fn no_verdict(candidate: &Candidate) -> String {
+    format!("verify: no answer for {}, dropped", candidate.cut.name)
+}
+
+/// A call that ran past [`CALL_LIMIT`].
+fn timed_out() -> AdvisorError {
+    AdvisorError::NoAnswer {
+        reason: NoAnswer::TimedOut,
+        usage: TokenUsage::default(),
+    }
+}
+
+/// The tokens a failed call used all the same.
+fn usage_of(error: &AdvisorError) -> TokenUsage {
+    match error {
+        AdvisorError::NoAnswer { usage, .. } => *usage,
+        AdvisorError::Call(_) => TokenUsage::default(),
+    }
+}
+
+/// `number` as a stored count.
+fn count(number: usize) -> u32 {
+    u32::try_from(number).unwrap_or(u32::MAX)
+}

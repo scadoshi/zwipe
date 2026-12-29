@@ -11,13 +11,14 @@ Read-only usage reports you run against the production database, then paste the 
 | `deck_cards` (`board`) | card contents per deck: deck / maybeboard / sideboard |
 | `user_lifetime_counters` | per-user totals: swipes (R/L/U/D), searches, decks; `updated_at` = last counter write (use `users.last_active_at` for last-active) |
 | `user_daily_activity` | per-user, per-day swipe + search counts (drives DAU/WAU/MAU) |
-| `user_events` | sparse log: `register`, `login`, `refresh`, `logout`, `deck_created`, `deck_completed`, `first_swipe` |
+| `user_events` | sparse log: `register`, `login`, `refresh`, `logout`, `deck_created`, `deck_completed`, `first_swipe`, `tune_want_more` (out of Tune runs and asked for more, once a UTC day) |
 | `user_audit_log` | auth timeline: `username_changed`, `email_changed`, `password_changed`, `login`, `refresh`, `logout` |
 | `anonymous_events` | pre-auth funnel: `app_opened`, `register_viewed`, `register_submitted` per random session UUID (no identity) |
 | `commander_card_signal` | global (commander, card) tallies: shown / added / skipped / maybed / removed |
 | `user_card_signal` | per-user mirror of the commander signal |
 | `user_week_signal` / `user_week_facet_signal` | per-user weekly counters + adds by category / color (Monday UTC weeks) |
 | `deck_card_suppressions` | durable per-deck skips (`skip` / `removal` provenance, 5,000 cap per deck) |
+| `tune_runs` / `tune_events` / `tune_ratings` | Tune: each model run with its answer and cost, what the player did with each cut, and the thumbs up or down, reason and note a player gave a cut (one rating a cut, the newest) |
 | `client_errors` | handled errors shown to users (1.7.4+): screen/component/action breadcrumbs, kind, message, dedupe count; anonymous, 90-day retention |
 | `crash_reports` | panics (1.7.4+): one row per crash_id, panic message with file:line; anonymous, 90-day retention |
 
@@ -37,6 +38,7 @@ Read-only usage reports you run against the production database, then paste the 
 | `zervice.sql` | Is the nightly job running, how long does it take, and what does it leave in the database? | Weekly, or after a sync looks off |
 | `totals_check.sql` | Why would the public lifetime totals on Home go down? The API's totals and their parts, the retire trigger, write statistics, the biggest accounts, and counter rows lower than their own records | When the totals look wrong |
 | `card_signal_size.sql` | What would per-card swipe numbers cost? The swipe signal tables' rows and sizes, rows per card, writes per day, timed rollup aggregates, and size estimates for a per-card table and a per-card index | Before building the card screen's metrics |
+| `tune_ratings.sql` | What do players think of Tune's suggestions? The newest ratings with the cut, its reason, the deck's commander, the harness version and the player's note, then thumbs up and down by harness version | After a Tune change, then weekly |
 | `themes.sql` | Which themes and light/dark modes do people use, overall and among users active in the last 30 days? | Before trimming themes |
 | `commander_search_check.sql` | Why does search/commanders hit its 10s statement timeout under load? The memory and timeout settings, cache hit rates for the database and the tables the search reads, the commander pool it ranks, its times from pg_stat_statements (when installed) and what is running now | When the commander swipe stack shows Couldn't load cards, or zerver logs statement timeouts |
 | `jit_check.sql` | Does Postgres spend longer compiling zerver's per-user queries (JIT) than running them? The JIT settings, then fetch_profiled_decks for the user with the most decks, as configured and with JIT off | Before turning JIT off for zerver (631) |
