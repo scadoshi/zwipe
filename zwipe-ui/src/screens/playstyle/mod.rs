@@ -83,14 +83,8 @@ pub const STAPLES_TITLE: &str = "Staples";
 /// The line in place of the staples when the Type and Color rows match nothing.
 pub const NO_STAPLES: &str = "No staples match";
 
-/// The Show row's label.
-pub const SHOW: &str = "Show";
-
 /// The chip on each chip row that picks everything.
 pub const ALL: &str = "All";
-
-/// The Show chip that toggles the rows' art.
-pub const ART: &str = "Art";
 
 /// The Staples Type row's label.
 pub const TYPE: &str = "Type";
