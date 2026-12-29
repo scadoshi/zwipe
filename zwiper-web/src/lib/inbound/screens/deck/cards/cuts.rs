@@ -33,6 +33,7 @@ use zwipe_ui::deck::targets;
 use zwipe_ui::deck::view::DeckView;
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::printing_sheet::PrintingsMode;
+use zwipe_ui::screens::tune_cuts::feedback::Drafts;
 use zwipe_ui::screens::tune_cuts::{self, Action, Effect, Kind, Left, State, View};
 use zwipe_ui::screens::{deck_cards, remove_cards};
 
@@ -269,6 +270,7 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
     let mut printing_open = use_signal(|| false);
     let mut hint_open = use_signal(|| false);
     let mut reason_open = use_signal(|| false);
+    let drafts = use_signal(Drafts::default);
     let mut entering = driver.pile.entering;
     let control = use_swipe_control();
     use_offer_shortcuts(ShortcutsScreen::Swipe(CUTS_LABELS));
@@ -486,6 +488,7 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
                     reason: cut.reason,
                     rated: cut.rated,
                     rating,
+                    drafts,
                     on_keep: move |()| control.press(Swipe::Left),
                     on_cut: move |()| control.press(Swipe::Right),
                     on_rate: move |sent| driver.dispatch(Action::Rate(sent)),

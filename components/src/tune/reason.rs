@@ -8,7 +8,7 @@ use dioxus::prelude::*;
 use orangui::{Chip, FieldLabel, use_overlay_back_action, use_typed_text};
 use zwipe_core::http::contracts::tune::{NOTE_MAX_CHARS, TuneRatingReason};
 use zwipe_ui::screens::tune_cuts;
-use zwipe_ui::screens::tune_cuts::feedback::{self, Attempt, Delivery, Feedback, Sent};
+use zwipe_ui::screens::tune_cuts::feedback::{self, Attempt, Drafts, Sent};
 
 use crate::Remount;
 use crate::icons::DockIcon;
@@ -138,8 +138,12 @@ pub fn ReasonGhost() -> Element {
 /// and Send in, the box easing to its new height, and a second press takes them back; Send
 /// calls `on_rate`. `rating` is how the newest rating sent for this cut stands: the line gives
 /// way to a thanks once it is accepted, and one that failed leaves the thumbs and the questions
-/// as they were, to press again. A cut that is `rated` opens on "Thanks" beside the thumbs,
-/// which rate it again. Each opening starts the question over.
+/// as they were, to press again, with a line under Send saying the questions weren't sent. A
+/// cut that is `rated` opens on "Thanks" beside the thumbs, which rate it again.
+///
+/// `drafts` is the screen's, made once with `use_signal` and handed to every cut's modal: it
+/// holds what was picked and written for each cut, so closing the modal and opening it again
+/// loses nothing until the answers are sent.
 #[component]
 pub fn ReasonModal(
     open: Signal<bool>,
@@ -148,6 +152,7 @@ pub fn ReasonModal(
     reason: String,
     rated: bool,
     rating: Option<Attempt>,
+    drafts: Signal<Drafts>,
     on_keep: EventHandler<()>,
     on_cut: EventHandler<()>,
     on_rate: EventHandler<Sent>,
@@ -198,7 +203,15 @@ pub fn ReasonModal(
                         }
                     }
                     Remount { id: "{id} {visit}",
-                        ReasonMiddle { reason, rated, rating, on_rate, {children} }
+                        ReasonMiddle {
+                            id: id.clone(),
+                            reason,
+                            rated,
+                            rating,
+                            drafts,
+                            on_rate,
+                            {children}
+                        }
                     }
                     div { class: "alert-dialog-actions reason-modal-actions",
                         button {
@@ -235,22 +248,28 @@ fn fold(shut: bool) -> &'static str {
     }
 }
 
-/// The modal's scrolling middle for one opening on one cut: the reason, the charts in
-/// `children`, and the question with its thumbs. While the questions a thumbs down asks are
-/// open the charts are folded away and the reasons, the note and Send take their room; what is
-/// folded away takes no press and no focus. A rating still on its way when the modal opens
-/// isn't stored yet, so the opening asks its question as an unrated cut does.
+/// The modal's scrolling middle for one opening on the cut of the card `id`: the reason, the
+/// charts in `children`, and the question with its thumbs. While the questions a thumbs down
+/// asks are open the charts are folded away and the reasons, the note and Send take their room;
+/// what is folded away takes no press and no focus. The opening starts from what `drafts` kept
+/// of the cut and keeps every change there.
 #[component]
 fn ReasonMiddle(
+    id: String,
     reason: String,
     rated: bool,
     rating: Option<Attempt>,
+    drafts: Signal<Drafts>,
     on_rate: EventHandler<Sent>,
     children: Element,
 ) -> Element {
     let mut block = use_signal(|| {
-        let sending = rating.is_some_and(|attempt| attempt.delivery == Delivery::Sending);
-        Feedback::new(rated && !sending)
+        let delivery = rating.map(|attempt| attempt.delivery);
+        drafts.peek().reopen(&id, rated, delivery)
+    });
+    use_effect(move || {
+        let mut drafts = drafts;
+        drafts.write().keep(&id, &block.read());
     });
     use_effect(use_reactive!(|rating| {
         if let Some(attempt) = rating
@@ -259,9 +278,14 @@ fn ReasonMiddle(
             block.write().settle(attempt.delivery);
         }
     }));
-    let (asking, thanks, picked) = {
+    let (asking, thanks, picked, error) = {
         let block = block.read();
-        (block.asking_why(), block.thanks(), block.reason())
+        (
+            block.asking_why(),
+            block.thanks(),
+            block.reason(),
+            block.error(),
+        )
     };
     let thanked = thanks.is_some();
     use_effect(move || {
@@ -357,6 +381,17 @@ fn ReasonMiddle(
                             }
                         },
                         {feedback::SEND}
+                    }
+                    div {
+                        class: if error.is_some() {
+                            "reason-fold reason-send-fold"
+                        } else {
+                            "reason-fold reason-send-fold reason-fold-shut"
+                        },
+                        "aria-hidden": error.is_none().then_some("true"),
+                        div { class: "reason-fold-in",
+                            p { class: "reason-send-error", role: "alert", {feedback::NOT_SENT} }
+                        }
                     }
                 }
             }

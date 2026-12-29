@@ -18,8 +18,9 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::Board;
-use zwipe_core::http::contracts::tune::HttpTuneStatus;
+use zwipe_core::http::contracts::tune::{HttpTuneStatus, TuneRatingReason};
 use zwipe_ui::deck_cards::keys::{RowInfo, RowKind};
+use zwipe_ui::screens::tune_cuts::feedback::{Delivery, Drafts, Feedback};
 use zwipe_ui::screens::tune_cuts::{CutRow, Kind, feedback};
 
 /// A real card as the API serves it, shared with zwipe-ui's tests.
@@ -335,11 +336,17 @@ fn want_more_reads_as_noted_once_the_server_has_it() {
 
 /// The reason modal, open on a cut that is `rated` or not, with one chart's worth of children.
 fn modal(rated: bool) -> String {
+    modal_after(rated, Drafts::default())
+}
+
+/// The reason modal as [`modal`] has it, on a screen that kept `kept` from its earlier openings.
+fn modal_after(rated: bool, kept: Drafts) -> String {
     #[component]
-    fn Page(rated: bool) -> Element {
+    fn Page(rated: bool, kept: Drafts) -> Element {
         let stack = use_overlay_back_stack();
         use_context_provider(|| stack);
         let open = use_signal(|| true);
+        let drafts = use_signal(|| kept);
         rsx! {
             ReasonModal {
                 open,
@@ -348,6 +355,7 @@ fn modal(rated: bool) -> String {
                 reason: "Boots only guards one creature at a time.",
                 rated,
                 rating: None,
+                drafts,
                 on_keep: move |()| {},
                 on_cut: move |()| {},
                 on_rate: move |_| {},
@@ -355,7 +363,7 @@ fn modal(rated: bool) -> String {
             }
         }
     }
-    let mut dom = VirtualDom::new_with_props(Page, PageProps { rated });
+    let mut dom = VirtualDom::new_with_props(Page, PageProps { rated, kept });
     dom.rebuild_in_place();
     for _ in 0..4 {
         dom.process_events();
@@ -458,6 +466,126 @@ fn a_cut_rated_before_opens_on_thanks_beside_its_thumbs() {
         2,
         "{rate}"
     );
+}
+
+/// The questions for the cut the modal opens on, answered and not yet sent.
+fn answered() -> Feedback {
+    let mut block = Feedback::new(false);
+    block.down();
+    block.pick(TuneRatingReason::GoodInDeck);
+    block.write("Boots is how Namor survives a wipe");
+    block
+}
+
+/// The line under Send, from its fold's opening tag to the end of the form.
+fn send_line(html: &str) -> &str {
+    let form = between(html, r#"class="btn reason-send""#, "reason-modal-actions");
+    form.split_once("</button>").unwrap().1
+}
+
+#[test]
+fn the_line_under_send_is_folded_away_until_the_questions_are_refused() {
+    let html = modal(false);
+    let line = send_line(&html);
+    assert!(
+        line.contains(r#"class="reason-fold reason-send-fold reason-fold-shut""#),
+        "{line}"
+    );
+    assert!(line.contains(r#"aria-hidden="true""#), "{line}");
+
+    let mut drafts = Drafts::default();
+    drafts.keep("boots", &answered());
+    let line_after = modal_after(false, drafts);
+    assert!(
+        send_line(&line_after).contains("reason-fold-shut"),
+        "answers that were never sent say nothing: {line_after}"
+    );
+}
+
+#[test]
+fn refused_questions_say_so_in_error_text_right_under_send_with_the_answers_as_they_were() {
+    let mut block = answered();
+    let _sent = block.offer_send();
+    block.settle(Delivery::Failed);
+    let mut drafts = Drafts::default();
+    drafts.keep("boots", &block);
+    let html = modal_after(false, drafts);
+
+    let line = send_line(&html);
+    assert!(
+        line.starts_with(r#"<div class="reason-fold reason-send-fold">"#),
+        "open, and the next thing after Send: {line}"
+    );
+    assert!(
+        line.contains(r#"<p class="reason-send-error" role="alert">Couldn&#39;t send that</p>"#)
+            || line.contains(r#"<p class="reason-send-error" role="alert">Couldn't send that</p>"#),
+        "{line}"
+    );
+    assert_eq!(html.matches("send that").count(), 1, "said once: {html}");
+
+    let form = between(&html, r#"class="reason-why""#, "reason-modal-actions");
+    assert_eq!(form.matches("chip selected").count(), 1, "{form}");
+    assert!(
+        between(form, "chip selected", "</button>").ends_with("Good in this deck"),
+        "{form}"
+    );
+    assert!(
+        form.contains("Boots is how Namor survives a wipe"),
+        "{form}"
+    );
+    let send = between(form, r#"class="btn reason-send""#, "</button>");
+    assert!(
+        !send.contains("disabled"),
+        "Send can be pressed again: {send}"
+    );
+    assert!(!html.contains("toast"), "{html}");
+
+    let sheet = rule(TUNE_SHEET, ".reason-send-error");
+    assert!(
+        sheet.contains("color: var(--ink-color-error, var(--color-error));"),
+        "{sheet}"
+    );
+    assert!(sheet.contains("text-align: left;"), "{sheet}");
+}
+
+#[test]
+fn a_cut_opens_again_on_the_reason_and_the_note_it_was_closed_with() {
+    let mut drafts = Drafts::default();
+    drafts.keep("boots", &answered());
+    drafts.keep("another card", &Feedback::new(false));
+    let html = modal_after(false, drafts);
+    assert!(
+        html.contains("reason-asking"),
+        "the questions are open: {html}"
+    );
+    let form = between(&html, r#"class="reason-why""#, "reason-modal-actions");
+    assert!(
+        between(form, "chip selected", "</button>").ends_with("Good in this deck"),
+        "{form}"
+    );
+    assert!(
+        form.contains("Boots is how Namor survives a wipe"),
+        "{form}"
+    );
+    assert!(form.contains(">34/280<"), "{form}");
+    let send = between(form, r#"class="btn reason-send""#, "</button>");
+    assert!(!send.contains("disabled"), "{send}");
+}
+
+#[test]
+fn a_cut_whose_answers_were_sent_opens_as_rated_with_none_of_them() {
+    let mut block = answered();
+    let _sent = block.offer_send();
+    block.settle(Delivery::Accepted);
+    let mut drafts = Drafts::default();
+    drafts.keep("boots", &block);
+    let html = modal_after(true, drafts);
+    let rate = between(&html, r#"class="reason-rate""#, "reason-thanks");
+    assert!(rate.contains(">Thanks<"), "{rate}");
+    assert!(!html.contains("reason-asking"), "{html}");
+    assert!(!html.contains("chip selected"), "{html}");
+    assert!(!html.contains("Boots is how Namor"), "{html}");
+    assert!(html.contains(">0/280<"), "{html}");
 }
 
 #[test]

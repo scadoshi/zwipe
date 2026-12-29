@@ -4,9 +4,12 @@
 //! [`Feedback`] is the block for one cut while its modal is open. A thumbs up is sent at once. A
 //! thumbs down opens the questions, and a second press closes them; Send needs a reason picked.
 //! Either way the block ends on its thanks, and only once the server has the rating: a rating
-//! on its way leaves the block as it stood, and one that failed can be sent again. Each opening
-//! of the modal starts a new block: a cut rated before opens on "Thanks" beside the thumbs, and
-//! rating it again replaces the old rating.
+//! on its way leaves the block as it stood, and one that failed can be sent again: the
+//! questions say so under Send until the next press. A cut rated before opens on "Thanks" beside
+//! the thumbs, and rating it again replaces the old rating.
+//!
+//! [`Drafts`] keeps each cut's block while the screen is open, so what was picked and written
+//! is still there when the modal is closed and opened again, until it is sent.
 
 use zwipe_core::http::contracts::tune::{NOTE_MAX_CHARS, TuneRatingReason, TuneVerdict};
 
@@ -30,6 +33,9 @@ pub const NOTE: &str = "Note";
 
 /// The button that sends the questions.
 pub const SEND: &str = "Send";
+
+/// What the questions say under Send when the server didn't take them.
+pub const NOT_SENT: &str = "Couldn't send that";
 
 /// The button a reason is picked with.
 #[must_use]
@@ -95,6 +101,8 @@ pub struct Feedback {
     rated: bool,
     /// The rating on its way to the server, which [`Feedback::settle`] ends.
     waiting: Option<TuneVerdict>,
+    /// Whether the questions were sent and not taken, with no press since.
+    refused: bool,
 }
 
 impl Feedback {
@@ -130,6 +138,7 @@ impl Feedback {
         if self.stage != Stage::Asking || self.waiting.is_some() {
             return None;
         }
+        self.refused = false;
         self.waiting = Some(TuneVerdict::Up);
         Some(Sent {
             verdict: TuneVerdict::Up,
@@ -145,14 +154,16 @@ impl Feedback {
         if !self.can_send() {
             return None;
         }
+        self.refused = false;
         self.waiting = Some(TuneVerdict::Down);
         Some(self.answers())
     }
 
     /// The rating on its way came to `delivery`. Accepted, the block says its thanks, as
     /// [`Feedback::up`] or [`Feedback::send`] leaves it. Failed, the block is as it was before
-    /// the press, so the same answers can be sent again. With no rating on its way, and while
-    /// one is still sending, nothing changes.
+    /// the press, so the same answers can be sent again, and questions that failed say so
+    /// ([`Feedback::error`]). With no rating on its way, and while one is still sending, nothing
+    /// changes.
     pub fn settle(&mut self, delivery: Delivery) {
         let landed = match delivery {
             Delivery::Sending => return,
@@ -167,7 +178,16 @@ impl Feedback {
                 TuneVerdict::Up => self.up(),
                 TuneVerdict::Down => self.send(),
             };
+        } else {
+            self.refused = verdict == TuneVerdict::Down;
         }
+    }
+
+    /// What the questions say under Send: that the server didn't take them, from the failure
+    /// until the next press of a thumb, a reason or Send.
+    #[must_use]
+    pub fn error(&self) -> Option<&'static str> {
+        (self.refused && self.stage == Stage::Questions).then_some(NOT_SENT)
     }
 
     /// Whether a rating is on its way: the thumbs and Send take no press until it settles.
@@ -183,6 +203,7 @@ impl Feedback {
         if self.waiting.is_some() {
             return;
         }
+        self.refused = false;
         self.stage = match self.stage {
             Stage::Asking => Stage::Questions,
             Stage::Questions => Stage::Asking,
@@ -192,6 +213,7 @@ impl Feedback {
 
     /// Picks `reason`, in place of any picked before.
     pub fn pick(&mut self, reason: TuneRatingReason) {
+        self.refused = false;
         self.reason = Some(reason);
     }
 
@@ -266,6 +288,49 @@ impl Feedback {
     #[must_use]
     pub fn can_send(&self) -> bool {
         self.stage == Stage::Questions && self.reason.is_some() && self.waiting.is_none()
+    }
+}
+
+/// Each cut's block as the modal last left it, by the cut's card, for as long as the screen is
+/// open.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct Drafts {
+    kept: Vec<(String, Feedback)>,
+}
+
+impl Drafts {
+    /// Keeps `block` as the one for the cut of `card`, in place of any kept before.
+    pub fn keep(&mut self, card: &str, block: &Feedback) {
+        match self.kept.iter_mut().find(|(id, _)| id == card) {
+            Some((_, kept)) => *kept = block.clone(),
+            None => self.kept.push((card.to_owned(), block.clone())),
+        }
+    }
+
+    /// The block the modal opens on for the cut of `card`. `rated` is whether the server has a
+    /// rating for the cut, and `rating` how the newest rating sent for it on this visit stands.
+    ///
+    /// A cut with nothing kept, and one whose kept block ended on its thanks, starts a new
+    /// block: the answers went with the rating. Any other opens as it was left, with the
+    /// questions open if they were and the reason and the note as they stood. A rating that was
+    /// on its way when the modal closed is settled by `rating`; one that `rating` no longer
+    /// tells of counts as not sent, so the block can be pressed again.
+    #[must_use]
+    pub fn reopen(&self, card: &str, rated: bool, rating: Option<Delivery>) -> Feedback {
+        let stored = rated && rating != Some(Delivery::Sending);
+        let Some((_, kept)) = self.kept.iter().find(|(id, _)| id == card) else {
+            return Feedback::new(stored);
+        };
+        let mut block = kept.clone();
+        match rating {
+            Some(delivery) => block.settle(delivery),
+            None => block.waiting = None,
+        }
+        if block.thanks().is_some() {
+            return Feedback::new(true);
+        }
+        block.rated = stored;
+        block
     }
 }
 
@@ -398,7 +463,10 @@ mod tests {
         assert_eq!(block.note(), "Boots is how Namor survives a wipe");
         assert!(block.can_send(), "Send is on again");
 
+        assert_eq!(block.error(), Some(NOT_SENT), "and the questions say so");
+
         assert_eq!(block.offer_send(), first, "the same answers go out again");
+        assert_eq!(block.error(), None, "the press clears the line");
         block.settle(Delivery::Accepted);
         assert_eq!(block.thanks(), Some(THANKS_IT_HELPS));
         assert!(!block.asking_why());
@@ -428,10 +496,162 @@ mod tests {
         }
     }
 
+    /// A block with the questions open, `reason` picked and a note written.
+    fn answered(reason: TuneRatingReason) -> Feedback {
+        let mut block = Feedback::new(false);
+        block.down();
+        block.pick(reason);
+        block.write("Boots is how Namor survives a wipe");
+        block
+    }
+
+    #[test]
+    fn refused_questions_say_so_until_any_press() {
+        type Press = fn(&mut Feedback);
+        let presses: [(&str, Press); 3] = [
+            ("a reason", |block| {
+                block.pick(TuneRatingReason::ReasonUnclear)
+            }),
+            ("the thumbs down", Feedback::down),
+            ("Send", |block| {
+                let _sent = block.offer_send();
+            }),
+        ];
+        for (name, press) in presses {
+            let mut block = answered(TuneRatingReason::GoodInDeck);
+            assert_eq!(block.error(), None, "{name}: nothing was refused yet");
+            let _sent = block.offer_send();
+            assert_eq!(block.error(), None, "{name}: nothing while it sends");
+            block.settle(Delivery::Failed);
+            assert_eq!(block.error(), Some(NOT_SENT), "{name}");
+            block.write("Boots is how Namor survives a wipe, twice");
+            assert_eq!(block.error(), Some(NOT_SENT), "{name}: typing is no press");
+            press(&mut block);
+            assert_eq!(block.error(), None, "{name} clears it");
+        }
+    }
+
+    #[test]
+    fn a_refused_thumbs_up_puts_no_line_under_send() {
+        let mut block = Feedback::new(false);
+        let _sent = block.offer_up();
+        block.settle(Delivery::Failed);
+        assert_eq!(block.error(), None);
+        block.down();
+        assert_eq!(block.error(), None, "nor once the questions open");
+    }
+
+    #[test]
+    fn a_cut_with_nothing_kept_opens_on_a_new_block() {
+        let drafts = Drafts::default();
+        assert_eq!(drafts.reopen("a", false, None), Feedback::new(false));
+        assert_eq!(drafts.reopen("a", true, None), Feedback::new(true));
+        assert_eq!(
+            drafts.reopen("a", true, Some(Delivery::Sending)),
+            Feedback::new(false),
+            "a rating on its way isn't stored yet"
+        );
+    }
+
+    #[test]
+    fn a_reason_and_a_note_are_still_there_when_the_modal_opens_again() {
+        let mut drafts = Drafts::default();
+        let block = answered(TuneRatingReason::GoodInDeck);
+        drafts.keep("a", &block);
+        drafts.keep("b", &answered(TuneRatingReason::ReasonUnclear));
+
+        let again = drafts.reopen("a", false, None);
+        assert_eq!(again, block);
+        assert!(
+            again.asking_why(),
+            "the questions are open as they were left"
+        );
+        assert_eq!(again.reason(), Some(TuneRatingReason::GoodInDeck));
+        assert_eq!(again.note(), "Boots is how Namor survives a wipe");
+        assert!(again.can_send());
+        assert_eq!(
+            drafts.reopen("b", false, None).reason(),
+            Some(TuneRatingReason::ReasonUnclear),
+            "each cut keeps its own"
+        );
+
+        let mut shut = block.clone();
+        shut.down();
+        drafts.keep("a", &shut);
+        let mut again = drafts.reopen("a", false, None);
+        assert!(!again.asking_why(), "closed questions open closed");
+        again.down();
+        assert_eq!(again.reason(), Some(TuneRatingReason::GoodInDeck));
+        assert_eq!(again.note(), "Boots is how Namor survives a wipe");
+    }
+
+    #[test]
+    fn a_sent_rating_opens_as_rated_with_its_answers_gone() {
+        let mut drafts = Drafts::default();
+        let mut block = answered(TuneRatingReason::GoodInDeck);
+        let _sent = block.offer_send();
+        block.settle(Delivery::Accepted);
+        drafts.keep("a", &block);
+        let again = drafts.reopen("a", true, Some(Delivery::Accepted));
+        assert_eq!(again, Feedback::new(true));
+        assert_eq!(again.line(), THANKS);
+        assert_eq!(again.note(), "");
+    }
+
+    #[test]
+    fn a_rating_that_settled_while_the_modal_was_closed_is_read_as_it_opens() {
+        let mut drafts = Drafts::default();
+        let mut block = answered(TuneRatingReason::GoodInDeck);
+        let _sent = block.offer_send();
+        drafts.keep("a", &block);
+
+        let sending = drafts.reopen("a", true, Some(Delivery::Sending));
+        assert!(sending.is_waiting(), "still on its way");
+        assert_eq!(sending.line(), QUESTION);
+
+        let accepted = drafts.reopen("a", true, Some(Delivery::Accepted));
+        assert_eq!(accepted, Feedback::new(true));
+
+        let failed = drafts.reopen("a", false, Some(Delivery::Failed));
+        assert!(!failed.is_waiting());
+        assert_eq!(failed.error(), Some(NOT_SENT));
+        assert_eq!(failed.note(), "Boots is how Namor survives a wipe");
+        assert!(failed.can_send());
+
+        let unknown = drafts.reopen("a", false, None);
+        assert!(
+            !unknown.is_waiting(),
+            "nothing tells of it: it can go again"
+        );
+        assert_eq!(unknown.error(), None);
+        assert!(unknown.can_send());
+    }
+
+    #[test]
+    fn a_refusal_is_still_said_when_the_modal_opens_again() {
+        let mut drafts = Drafts::default();
+        let mut block = answered(TuneRatingReason::GoodInDeck);
+        let _sent = block.offer_send();
+        block.settle(Delivery::Failed);
+        drafts.keep("a", &block);
+        let again = drafts.reopen("a", false, Some(Delivery::Failed));
+        assert_eq!(again.error(), Some(NOT_SENT));
+        assert_eq!(again, block);
+    }
+
     #[test]
     fn every_label_is_sentence_case_with_no_trailing_period() {
         let reasons = TuneRatingReason::ALL.map(reason_label);
-        let words = [QUESTION, THANKS, THANKS_IT_HELPS, GOOD, BAD, NOTE, SEND];
+        let words = [
+            QUESTION,
+            THANKS,
+            THANKS_IT_HELPS,
+            GOOD,
+            BAD,
+            NOTE,
+            SEND,
+            NOT_SENT,
+        ];
         for label in reasons.into_iter().chain(words) {
             assert!(!label.ends_with('.'), "{label}");
             for sentence in label.split(". ") {

@@ -5367,6 +5367,23 @@ img.card-ghost {
     cursor: default;
 }
 
+/* The line under Send that says the questions weren't sent: a fold of its
+   own, close under the button, which gives its room back when shut. */
+.reason-form > .reason-send-fold {
+    margin-top: calc(var(--space-2) - var(--space-4));
+}
+
+.reason-form > .reason-send-fold.reason-fold-shut {
+    margin-top: calc(-1 * var(--space-4));
+}
+
+.reason-send-error {
+    margin: 0;
+    color: var(--ink-color-error, var(--color-error));
+    font-size: 0.875rem;
+    text-align: left;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .reason-fold,
     .reason-fold-shut,
