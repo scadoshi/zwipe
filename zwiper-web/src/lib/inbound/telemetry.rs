@@ -111,7 +111,7 @@ pub async fn flush_once(
 /// The session a leaving page can send under as it stands: signed in, with an access token that
 /// still holds at `now`, since a refresh would outlast the page.
 #[cfg(any(target_arch = "wasm32", test))]
-fn usable(session: Option<Session>, now: DateTime<Utc>) -> Option<Session> {
+pub(crate) fn usable(session: Option<Session>, now: DateTime<Utc>) -> Option<Session> {
     session.filter(|s| {
         session::freshness(s, now) != Freshness::Expired && s.access_token.expires_at > now
     })

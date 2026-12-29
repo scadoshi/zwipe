@@ -23,6 +23,22 @@ impl ZwipeClient {
             .await
     }
 
+    /// The request [`Self::delete_deck_card`] sends, for a page that is closing to hand to the
+    /// browser itself.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`ClientError`] when the request can't be built.
+    pub fn delete_deck_card_request(
+        &self,
+        deck_id: Uuid,
+        scryfall_data_id: Uuid,
+        session: &Session,
+    ) -> Result<reqwest::Request, ClientError> {
+        let endpoint = DeleteDeckCard(deck_id, scryfall_data_id);
+        Ok(self.request(&endpoint, Some(session))?.build()?)
+    }
+
     /// Takes back a card whose add an undo reverses: the delete without the
     /// removal suppression [`delete_deck_card`](Self::delete_deck_card)
     /// leaves, so the card can come back in the deck's swipe pile.

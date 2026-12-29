@@ -55,6 +55,27 @@ use crate::inbound::router::Route;
 use crate::inbound::telemetry;
 use crate::outbound::{timer, view_memory};
 
+/// The write `burst` makes for `card_id`, for a page that is closing to hand to the browser
+/// itself. `None` when its taps cancelled out.
+#[cfg(any(target_arch = "wasm32", test))]
+fn burst_request(
+    client: &ZwipeClient,
+    session: &Session,
+    deck_id: Uuid,
+    card_id: Uuid,
+    burst: Burst,
+) -> Option<reqwest::Request> {
+    let built = match burst.write() {
+        Write::Nothing => return None,
+        Write::Delete => client.delete_deck_card_request(deck_id, card_id, session),
+        Write::Set(quantity) => {
+            let patch = HttpPatchDeckCard::new(Some(quantity), None);
+            client.update_deck_card_request(deck_id, card_id, patch, session)
+        }
+    };
+    built.ok()
+}
+
 /// What a key does on the deck cards screen besides the hover keys.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ScreenKey {
@@ -378,6 +399,17 @@ pub(crate) fn use_deck_editor(
         signal_toast(toast, price);
     };
 
+    // The bursts whose write has no answer yet, by card: a page that goes cancels it, so they go
+    // out with the page again.
+    let mut out: Signal<HashMap<Uuid, Burst>> = use_signal(HashMap::new);
+    let answered = move |card_id: Uuid, burst: Burst| {
+        let mut out = out;
+        if let Ok(mut out) = out.try_write()
+            && out.get(&card_id) == Some(&burst)
+        {
+            out.remove(&card_id);
+        }
+    };
     // A quantity undo's toast and entry, by card, until its debounced write lands: the toast
     // shows then, and a failed write puts the entry back on the log so the undo can be tried
     // again.
@@ -386,6 +418,8 @@ pub(crate) fn use_deck_editor(
     // it needs from the editor's own state is read now, and what it shows there afterwards
     // waits on `mounted`.
     let flush = move |card_id: Uuid, burst: Burst| {
+        let mut out = out;
+        out.write().insert(card_id, burst);
         let (mut rows, mut retries, mut entries) = (removed_rows, undo_retry, entries);
         let removed = rows.write().remove(&card_id);
         let retry = retries.write().remove(&card_id);
@@ -411,7 +445,10 @@ pub(crate) fn use_deck_editor(
                 bursts.write().settle(card_id, burst.logged);
             }
             match burst.write() {
-                Write::Nothing => landed(),
+                Write::Nothing => {
+                    answered(card_id, burst);
+                    landed();
+                }
                 Write::Delete => {
                     // A lost earlier try that removed it reads as removed.
                     let reply = authed
@@ -422,6 +459,7 @@ pub(crate) fn use_deck_editor(
                         )
                         .await
                         .or_landed(|| ());
+                    answered(card_id, burst);
                     if reply.is_some() {
                         landed();
                         return;
@@ -451,6 +489,7 @@ pub(crate) fn use_deck_editor(
                             c.update_deck_card(deck_id, card_id, &request, &s).await
                         })
                         .await;
+                    answered(card_id, burst);
                     let still_logged = bursts.write().settle(card_id, burst.logged);
                     if reply.is_ok() {
                         landed();
@@ -491,6 +530,28 @@ pub(crate) fn use_deck_editor(
         for (card_id, burst) in open.drain() {
             flush(card_id, burst);
         }
+    });
+    // A reload or a closed tab drops no component, so the page hands these and the ones out to
+    // the browser as it goes. Sent twice they change nothing more: a quantity is absolute, and a
+    // card already gone is refused.
+    #[cfg(target_arch = "wasm32")]
+    use_hook(move || {
+        std::rc::Rc::new(crate::outbound::leaving::on_leave(move || {
+            let Some(current) = telemetry::usable(session.peek().clone(), Utc::now()) else {
+                return;
+            };
+            // A card's newer taps already count its write that is out.
+            let mut leaving = std::mem::take(&mut *out.write());
+            leaving.extend(bursts.write().drain());
+            for (card_id, burst) in leaving {
+                let request = burst_request(&client.peek(), &current, deck_id, card_id, burst);
+                if let Some(request) = request
+                    && let Err(e) = crate::outbound::leaving::fetch(&request)
+                {
+                    tracing::warn!("change_quantity not sent on leaving: {e:?}");
+                }
+            }
+        }))
     });
     let change_quantity = use_callback(move |(card_id, delta, record): (Uuid, i32, bool)| {
         let current = meta.peek().get(&card_id).map_or(1, |m| m.qty);
@@ -998,6 +1059,8 @@ pub(crate) fn use_deck_editor(
                     entry.deck_card.shown_finish(&entry.card.scryfall_data),
                 ));
                 let flagged = entry.deck_card.flagged;
+                // A page that goes now must not remove it again.
+                out.write().remove(&card_id);
                 entries.write().push(entry);
                 spawn_write(async move {
                     let reply = authed
@@ -1372,6 +1435,29 @@ mod tests {
             let (before, _) = body.split_once(change).expect("the change");
             assert!(before.contains("components::settle::watch();"), "{from}");
         }
+    }
+
+    /// A reload unmounts nothing, so a tap still waiting for more goes out with the page.
+    #[test]
+    fn a_waiting_quantity_change_has_a_request_for_a_closing_page() {
+        let client = ZwipeClient::new("http://localhost:1/".parse().expect("a url"));
+        let session = crate::test_fixtures::session();
+        let (deck, card) = (Uuid::from_u128(1), Uuid::from_u128(2));
+        let request = |current, delta| {
+            let mut bursts = Bursts::default();
+            bursts.tap(card, current, delta);
+            let (id, burst) = bursts.drain().pop().expect("the waiting burst");
+            burst_request(&client, &session, deck, id, burst)
+        };
+        let removal = request(1, -1).expect("a removal is sent");
+        assert_eq!(removal.method(), "DELETE");
+        assert!(removal.url().path().ends_with(&card.to_string()));
+        let fewer = request(3, -1).expect("a change is sent");
+        assert_eq!(fewer.method(), "PATCH");
+        let body = fewer.body().and_then(reqwest::Body::as_bytes);
+        let body = String::from_utf8_lossy(body.expect("a body"));
+        assert!(body.contains("\"quantity\":2"), "{body}");
+        assert!(request(3, 0).is_none(), "taps that cancel out send nothing");
     }
 
     #[test]
