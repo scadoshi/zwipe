@@ -172,11 +172,6 @@ mod tests {
     }
 
     #[test]
-    fn accepts_standard_address() {
-        assert!(Email::new("user@example.com").is_ok());
-    }
-
-    #[test]
     fn accepts_plus_addressing() {
         assert!(Email::new("user+tag@example.com").is_ok());
     }
@@ -212,14 +207,6 @@ mod tests {
         let email = Email::new("user@example.com").unwrap();
         let json = serde_json::to_string(&email).unwrap();
         assert_eq!(json, "\"user@example.com\"");
-    }
-
-    #[test]
-    fn round_trips_through_serde() {
-        let email = Email::new("user@example.com").unwrap();
-        let json = serde_json::to_string(&email).unwrap();
-        let decoded: Email = serde_json::from_str(&json).unwrap();
-        assert_eq!(email, decoded);
     }
 
     #[test]

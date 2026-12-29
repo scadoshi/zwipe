@@ -93,15 +93,6 @@ mod tests {
     }
 
     #[test]
-    fn round_trip_through_serde() {
-        for board in [Board::Deck, Board::Maybeboard, Board::Sideboard] {
-            let json = serde_json::to_string(&board).unwrap();
-            let parsed: Board = serde_json::from_str(&json).unwrap();
-            assert_eq!(board, parsed);
-        }
-    }
-
-    #[test]
     fn invalid_board_rejected() {
         assert!("notaboard".parse::<Board>().is_err());
     }

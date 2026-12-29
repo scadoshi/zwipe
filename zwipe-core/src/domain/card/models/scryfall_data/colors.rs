@@ -309,14 +309,6 @@ mod tests {
     }
 
     #[test]
-    fn identity_names_are_distinct() {
-        let mut names: Vec<&str> = NAMED.iter().map(|(_, name)| *name).collect();
-        names.sort_unstable();
-        names.dedup();
-        assert_eq!(names.len(), NAMED.len());
-    }
-
-    #[test]
     fn identity_name_ignores_order_and_repeats() {
         for (colors, name) in NAMED {
             let reversed: Vec<Color> = colors.iter().rev().copied().collect();

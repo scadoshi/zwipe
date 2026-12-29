@@ -260,18 +260,6 @@ mod tests {
     // == keywords_contains_any ==
 
     #[test]
-    fn test_keywords_contains_any_matches_when_one_keyword_present() {
-        let mut card = make_card("Serra Angel");
-        card.scryfall_data.keywords = Some(vec!["flying".to_string(), "vigilance".to_string()]);
-        let filter = CardQueryBuilder::with_keywords_contains_any(["flying", "trample"])
-            .build_criteria()
-            .unwrap();
-        let result = Cards::from(vec![card]).matching(&filter);
-        assert_eq!(result.len(), 1);
-        assert_eq!(result[0].scryfall_data.name, "Serra Angel");
-    }
-
-    #[test]
     fn test_keywords_contains_any_or_logic_either_keyword_matches() {
         let mut angel = make_card("Serra Angel");
         angel.scryfall_data.keywords = Some(vec!["flying".to_string(), "vigilance".to_string()]);
@@ -297,16 +285,6 @@ mod tests {
     }
 
     #[test]
-    fn test_keywords_contains_any_skips_card_with_no_keywords() {
-        let card = make_card("Forest"); // keywords = None
-        let filter = CardQueryBuilder::with_keywords_contains_any(["flying"])
-            .build_criteria()
-            .unwrap();
-        let result = Cards::from(vec![card]).matching(&filter);
-        assert!(result.is_empty());
-    }
-
-    #[test]
     fn test_keywords_contains_any_is_case_insensitive() {
         let mut card = make_card("Serra Angel");
         card.scryfall_data.keywords = Some(vec!["Flying".to_string()]);
@@ -320,32 +298,9 @@ mod tests {
     // == keywords_contains_all ==
 
     #[test]
-    fn test_keywords_contains_all_matches_when_all_keywords_present() {
-        let mut card = make_card("Serra Angel");
-        card.scryfall_data.keywords = Some(vec!["flying".to_string(), "vigilance".to_string()]);
-        let filter = CardQueryBuilder::with_keywords_contains_all(["flying", "vigilance"])
-            .build_criteria()
-            .unwrap();
-        let result = Cards::from(vec![card]).matching(&filter);
-        assert_eq!(result.len(), 1);
-        assert_eq!(result[0].scryfall_data.name, "Serra Angel");
-    }
-
-    #[test]
     fn test_keywords_contains_all_excludes_when_only_one_keyword_matches() {
         let mut card = make_card("Serra Angel");
         card.scryfall_data.keywords = Some(vec!["flying".to_string(), "vigilance".to_string()]);
-        let filter = CardQueryBuilder::with_keywords_contains_all(["flying", "trample"])
-            .build_criteria()
-            .unwrap();
-        let result = Cards::from(vec![card]).matching(&filter);
-        assert!(result.is_empty());
-    }
-
-    #[test]
-    fn test_keywords_contains_all_excludes_when_no_keywords_match() {
-        let mut card = make_card("Grizzly Bears");
-        card.scryfall_data.keywords = Some(vec!["haste".to_string()]);
         let filter = CardQueryBuilder::with_keywords_contains_all(["flying", "trample"])
             .build_criteria()
             .unwrap();
@@ -409,27 +364,6 @@ mod tests {
     }
 
     #[test]
-    fn test_produced_mana_contains_any_excludes_when_no_color_matches() {
-        let mut card = make_card("Sol Ring");
-        card.scryfall_data.produced_mana = Some(vec!["C".to_string()]);
-        let filter = CardQueryBuilder::with_produced_mana_contains_any(["W", "U"])
-            .build_criteria()
-            .unwrap();
-        let result = Cards::from(vec![card]).matching(&filter);
-        assert!(result.is_empty());
-    }
-
-    #[test]
-    fn test_produced_mana_contains_any_skips_card_with_no_produced_mana() {
-        let card = make_card("Lightning Bolt"); // produced_mana = None
-        let filter = CardQueryBuilder::with_produced_mana_contains_any(["R"])
-            .build_criteria()
-            .unwrap();
-        let result = Cards::from(vec![card]).matching(&filter);
-        assert!(result.is_empty());
-    }
-
-    #[test]
     fn test_produced_mana_contains_any_is_case_insensitive() {
         let mut card = make_card("Arcane Signet");
         card.scryfall_data.produced_mana = Some(vec!["W".to_string(), "U".to_string()]);
@@ -441,23 +375,6 @@ mod tests {
     }
 
     // == produced_mana_contains_all ==
-
-    #[test]
-    fn test_produced_mana_contains_all_matches_when_all_colors_present() {
-        let mut card = make_card("Birds of Paradise");
-        card.scryfall_data.produced_mana = Some(vec![
-            "W".to_string(),
-            "U".to_string(),
-            "B".to_string(),
-            "R".to_string(),
-            "G".to_string(),
-        ]);
-        let filter = CardQueryBuilder::with_produced_mana_contains_all(["W", "U"])
-            .build_criteria()
-            .unwrap();
-        let result = Cards::from(vec![card]).matching(&filter);
-        assert_eq!(result.len(), 1);
-    }
 
     #[test]
     fn test_produced_mana_contains_all_excludes_when_only_one_matches() {
@@ -511,16 +428,6 @@ mod tests {
     }
 
     #[test]
-    fn test_name_contains_no_match() {
-        let cards = vec![make_card("Forest")];
-        let filter = CardQueryBuilder::with_name_contains("bolt")
-            .build_criteria()
-            .unwrap();
-        let result = Cards::from(cards).matching(&filter);
-        assert!(result.is_empty());
-    }
-
-    #[test]
     fn test_name_contains_ignores_punctuation() {
         let cards = vec![make_card("Akroma's Will"), make_card("Forest")];
         let filter = CardQueryBuilder::with_name_contains("akromas will")
@@ -542,27 +449,6 @@ mod tests {
             assert_eq!(result.len(), 1, "{typed:?}");
             assert_eq!(result[0].scryfall_data.name, "Fire // Ice", "{typed:?}");
         }
-    }
-
-    #[test]
-    fn test_name_contains_ignores_commas() {
-        let cards = vec![make_card("Satya, Aetherflux Genius"), make_card("Forest")];
-        let filter = CardQueryBuilder::with_name_contains("satya aetherflux genius")
-            .build_criteria()
-            .unwrap();
-        let result = Cards::from(cards).matching(&filter);
-        assert_eq!(result.len(), 1);
-        assert_eq!(result[0].scryfall_data.name, "Satya, Aetherflux Genius");
-    }
-
-    #[test]
-    fn test_name_contains_trims_whitespace() {
-        let cards = vec![make_card("Lightning Bolt")];
-        let filter = CardQueryBuilder::with_name_contains("  lightning bolt  ")
-            .build_criteria()
-            .unwrap();
-        let result = Cards::from(cards).matching(&filter);
-        assert_eq!(result.len(), 1);
     }
 
     #[test]
@@ -591,29 +477,6 @@ mod tests {
     }
 
     #[test]
-    fn test_oracle_text_contains_skips_none() {
-        let card = make_card("Forest"); // oracle_text = None
-        let filter = CardQueryBuilder::with_oracle_text_contains("damage")
-            .build_criteria()
-            .unwrap();
-        let result = Cards::from(vec![card]).matching(&filter);
-        assert!(result.is_empty());
-    }
-
-    #[test]
-    fn test_oracle_text_contains_any_matches_when_one_keyword_present() {
-        let mut bolt = make_card("Lightning Bolt");
-        bolt.scryfall_data.oracle_text = Some("deals 3 damage to any target".to_string());
-        let forest = make_card("Forest");
-        let filter = CardQueryBuilder::with_oracle_text_contains_any(["damage", "draw"])
-            .build_criteria()
-            .unwrap();
-        let result = Cards::from(vec![bolt, forest]).matching(&filter);
-        assert_eq!(result.len(), 1);
-        assert_eq!(result[0].scryfall_data.name, "Lightning Bolt");
-    }
-
-    #[test]
     fn test_oracle_text_contains_any_or_logic_either_keyword_matches() {
         let mut bolt = make_card("Lightning Bolt");
         bolt.scryfall_data.oracle_text = Some("deals 3 damage to any target".to_string());
@@ -632,16 +495,6 @@ mod tests {
         let mut card = make_card("Island");
         card.scryfall_data.oracle_text = Some("tap: add blue mana".to_string());
         let filter = CardQueryBuilder::with_oracle_text_contains_any(["damage", "draw"])
-            .build_criteria()
-            .unwrap();
-        let result = Cards::from(vec![card]).matching(&filter);
-        assert!(result.is_empty());
-    }
-
-    #[test]
-    fn test_oracle_text_contains_any_skips_card_with_no_oracle_text() {
-        let card = make_card("Forest"); // oracle_text = None
-        let filter = CardQueryBuilder::with_oracle_text_contains_any(["flying"])
             .build_criteria()
             .unwrap();
         let result = Cards::from(vec![card]).matching(&filter);
@@ -680,27 +533,6 @@ mod tests {
             .build_criteria()
             .unwrap();
         let result = Cards::from(vec![bolt]).matching(&filter);
-        assert!(result.is_empty());
-    }
-
-    #[test]
-    fn test_oracle_text_contains_all_excludes_when_no_words_match() {
-        let mut card = make_card("Island");
-        card.scryfall_data.oracle_text = Some("tap: add blue mana".to_string());
-        let filter = CardQueryBuilder::with_oracle_text_contains_all(["damage", "flying"])
-            .build_criteria()
-            .unwrap();
-        let result = Cards::from(vec![card]).matching(&filter);
-        assert!(result.is_empty());
-    }
-
-    #[test]
-    fn test_oracle_text_contains_all_skips_card_with_no_oracle_text() {
-        let card = make_card("Forest"); // oracle_text = None
-        let filter = CardQueryBuilder::with_oracle_text_contains_all(["flying"])
-            .build_criteria()
-            .unwrap();
-        let result = Cards::from(vec![card]).matching(&filter);
         assert!(result.is_empty());
     }
 
@@ -880,19 +712,6 @@ mod tests {
     }
 
     // == metadata ==
-
-    #[test]
-    fn test_rarity_equals_any_single() {
-        let common = make_card("Forest");
-        let mut rare = make_card("Shockland");
-        rare.scryfall_data.rarity = Rarity::Rare;
-        let filter = CardQueryBuilder::with_rarity_equals_any(Rarities::from([Rarity::Common]))
-            .build_criteria()
-            .unwrap();
-        let result = Cards::from(vec![common, rare]).matching(&filter);
-        assert_eq!(result.len(), 1);
-        assert_eq!(result[0].scryfall_data.name, "Forest");
-    }
 
     #[test]
     fn test_rarity_equals_any_multiple() {

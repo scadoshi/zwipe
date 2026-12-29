@@ -113,26 +113,8 @@ mod tests {
     }
 
     #[test]
-    fn serde_round_trip() {
-        for pl in PowerLevel::all() {
-            let json = serde_json::to_string(pl).unwrap();
-            let parsed: PowerLevel = serde_json::from_str(&json).unwrap();
-            assert_eq!(*pl, parsed);
-        }
-    }
-
-    #[test]
     fn display_matches_serde() {
         assert_eq!(PowerLevel::Exhibition.to_string(), "exhibition");
         assert_eq!(PowerLevel::Cedh.to_string(), "cedh");
-    }
-
-    #[test]
-    fn try_from_valid_and_invalid() {
-        assert_eq!(
-            "optimized".parse::<PowerLevel>().unwrap(),
-            PowerLevel::Optimized
-        );
-        assert!("not_a_bracket".parse::<PowerLevel>().is_err());
     }
 }

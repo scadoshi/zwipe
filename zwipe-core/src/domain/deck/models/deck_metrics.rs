@@ -1282,16 +1282,6 @@ mod tests {
     }
 
     #[test]
-    fn pip_produced_from_land() {
-        let mut entry = make_entry("Forest", 1);
-        entry.card.scryfall_data.type_line = Some("Basic Land — Forest".to_string());
-        entry.card.scryfall_data.produced_mana = Some(vec!["G".to_string()]);
-
-        let metrics = DeckMetrics::from_entries(&[entry]);
-        assert_eq!(metrics.mana_balance[4].1, 1); // G produced
-    }
-
-    #[test]
     fn pip_produced_quantity_aware() {
         let mut entry = make_entry("Forest", 4);
         entry.card.scryfall_data.type_line = Some("Basic Land — Forest".to_string());

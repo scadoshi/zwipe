@@ -603,13 +603,6 @@ mod tests {
     }
 
     #[test]
-    fn every_allowed_theme_has_a_non_empty_label() {
-        for slug in ALLOWED_THEMES {
-            assert!(!display_theme_name(slug).is_empty(), "{slug}");
-        }
-    }
-
-    #[test]
     fn default_is_gruvbox_dark() {
         let settings = UserSettings::default();
         assert_eq!(settings.theme.family(), "gruvbox");

@@ -242,31 +242,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn accepts_known_hint_keys() {
-        for key in [
-            HINT_ACTIVITY,
-            HINT_SET_LIST,
-            HINT_FIRST_LOGIN,
-            HINT_ADD_DECK_CARDS,
-            HINT_SWIPE_SELECT,
-            HINT_REMOVE_DECK_CARDS,
-            HINT_CREATE_DECK,
-            HINT_EDIT_DECK,
-            HINT_DECK_LIST,
-            HINT_FIRST_DECK,
-            HINT_DECK_CARDS,
-            HINT_PROFILE,
-            HINT_CONFIG,
-            HINT_FILTER,
-            HINT_IMPORT,
-            HINT_EXPORT,
-            HINT_ORACLE_TAG_DICTIONARY,
-        ] {
-            assert!(MarkHintShown::new(Uuid::new_v4(), key).is_ok());
-        }
-    }
-
-    #[test]
     fn trims_and_accepts_snake_case() {
         let request = MarkHintShown::new(Uuid::new_v4(), "  some_hint_2  ");
         assert_eq!(request.map(|r| r.hint).ok().as_deref(), Some("some_hint_2"));

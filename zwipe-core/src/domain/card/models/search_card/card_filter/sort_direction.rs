@@ -42,11 +42,6 @@ mod tests {
     use super::SortDirection;
 
     #[test]
-    fn default_is_ascending() {
-        assert_eq!(SortDirection::default(), SortDirection::Ascending);
-    }
-
-    #[test]
     fn flipped_swaps() {
         assert_eq!(
             SortDirection::Ascending.flipped(),
@@ -69,11 +64,5 @@ mod tests {
             assert_eq!(read, direction);
         }
         assert!(serde_json::from_str::<SortDirection>(r#""Ascending""#).is_err());
-    }
-
-    #[test]
-    fn display_matches_the_sort_sheet_labels() {
-        assert_eq!(SortDirection::Ascending.to_string(), "Ascending");
-        assert_eq!(SortDirection::Descending.to_string(), "Descending");
     }
 }

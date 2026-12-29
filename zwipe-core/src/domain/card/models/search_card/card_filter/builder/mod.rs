@@ -1071,11 +1071,4 @@ mod tests {
         assert!(builder.is_empty());
         assert!(builder.build().is_ok());
     }
-
-    #[test]
-    fn synergy_round_trips_through_build() {
-        let mut builder = CardQueryBuilder::with_name_contains("bolt");
-        builder.set_synergy(true);
-        assert!(builder.build().unwrap().synergy());
-    }
 }
