@@ -341,6 +341,32 @@ fn the_new_version_notice_s_close_never_lies_over_its_reload() {
     sheet_rows::check("web.css", include_str!("../assets/web.css"), NOTICE_ROWS);
 }
 
+/// The toasts and the new version notice share the bottom left corner. The notice stays where it
+/// is and the toasts stand clear of its whole height: a compact row, its padding and a gap.
+const NOTICE_TOAST_ROWS: &[Row] = &[
+    (
+        "",
+        "body:has(.new-build-notice .banner) .toast-container",
+        Want::Has("var(--corner-gap) + var(--chip-h) + 2 * var(--panel-pad) + var(--space-2)"),
+        "a toast stands a gap above the notice, never over its words",
+    ),
+    (
+        "",
+        "body:has(.new-build-notice .banner) .toast-container",
+        Want::Has("var(--toast-dock-clear, 0px) + var(--keyboard-inset, 0px)"),
+        "it still rises over a dock and the keyboard",
+    ),
+];
+
+#[test]
+fn a_toast_stacks_above_the_new_version_notice() {
+    sheet_rows::check(
+        "web.css",
+        include_str!("../assets/web.css"),
+        NOTICE_TOAST_ROWS,
+    );
+}
+
 /// The blocks where the page, not the header, holds each screen's title.
 const TITLED: &str = "@media (min-width: 1240px) {";
 
