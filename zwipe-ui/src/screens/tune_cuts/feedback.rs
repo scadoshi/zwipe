@@ -3,9 +3,10 @@
 //!
 //! [`Feedback`] is the block for one cut while its modal is open. A thumbs up is sent at once. A
 //! thumbs down opens the questions, and a second press closes them; Send needs a reason picked.
-//! Either way the block ends on its thanks. Each opening of the modal starts a new block: a cut
-//! rated before opens on "Thanks" beside the thumbs, and rating it again replaces the old
-//! rating.
+//! Either way the block ends on its thanks, and only once the server has the rating: a rating
+//! on its way leaves the block as it stood, and one that failed can be sent again. Each opening
+//! of the modal starts a new block: a cut rated before opens on "Thanks" beside the thumbs, and
+//! rating it again replaces the old rating.
 
 use zwipe_core::http::contracts::tune::{NOTE_MAX_CHARS, TuneRatingReason, TuneVerdict};
 
@@ -51,6 +52,27 @@ pub struct Sent {
     pub note: Option<String>,
 }
 
+/// How a rating on its way to the server stands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Delivery {
+    /// The server hasn't answered yet.
+    Sending,
+    /// The server stored it.
+    Accepted,
+    /// It didn't reach the server, or the server refused it.
+    Failed,
+}
+
+/// One try at sending a rating. A second try at the same cut has the next `number`, so a try
+/// that failed twice running still reads as news.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Attempt {
+    /// Which try this is on the visit, from one.
+    pub number: u32,
+    /// How it stands.
+    pub delivery: Delivery,
+}
+
 /// Where the block stands.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 enum Stage {
@@ -71,6 +93,8 @@ pub struct Feedback {
     note: String,
     /// Whether the cut had a rating before this visit to its modal.
     rated: bool,
+    /// The rating on its way to the server, which [`Feedback::settle`] ends.
+    waiting: Option<TuneVerdict>,
 }
 
 impl Feedback {
@@ -98,9 +122,67 @@ impl Feedback {
         })
     }
 
+    /// The thumbs up was pressed: the rating to send, with the block left as it stands until
+    /// [`Feedback::settle`] hears how it went. Nothing wherever [`Feedback::up`] gives nothing,
+    /// or while a rating is on its way.
+    #[must_use = "the rating is sent by the caller"]
+    pub fn offer_up(&mut self) -> Option<Sent> {
+        if self.stage != Stage::Asking || self.waiting.is_some() {
+            return None;
+        }
+        self.waiting = Some(TuneVerdict::Up);
+        Some(Sent {
+            verdict: TuneVerdict::Up,
+            reason: None,
+            note: None,
+        })
+    }
+
+    /// Send was pressed: the rating to send, with the questions left open as they stand until
+    /// [`Feedback::settle`] hears how it went. Nothing while Send is off.
+    #[must_use = "the rating is sent by the caller"]
+    pub fn offer_send(&mut self) -> Option<Sent> {
+        if !self.can_send() {
+            return None;
+        }
+        self.waiting = Some(TuneVerdict::Down);
+        Some(self.answers())
+    }
+
+    /// The rating on its way came to `delivery`. Accepted, the block says its thanks, as
+    /// [`Feedback::up`] or [`Feedback::send`] leaves it. Failed, the block is as it was before
+    /// the press, so the same answers can be sent again. With no rating on its way, and while
+    /// one is still sending, nothing changes.
+    pub fn settle(&mut self, delivery: Delivery) {
+        let landed = match delivery {
+            Delivery::Sending => return,
+            Delivery::Accepted => true,
+            Delivery::Failed => false,
+        };
+        let Some(verdict) = self.waiting.take() else {
+            return;
+        };
+        if landed {
+            let _sent = match verdict {
+                TuneVerdict::Up => self.up(),
+                TuneVerdict::Down => self.send(),
+            };
+        }
+    }
+
+    /// Whether a rating is on its way: the thumbs and Send take no press until it settles.
+    #[must_use]
+    pub fn is_waiting(&self) -> bool {
+        self.waiting.is_some()
+    }
+
     /// The thumbs down was pressed: opens the questions, or closes them when they are open.
-    /// What was picked and written stays for the next opening.
+    /// What was picked and written stays for the next opening. Nothing while a rating is on
+    /// its way.
     pub fn down(&mut self) {
+        if self.waiting.is_some() {
+            return;
+        }
         self.stage = match self.stage {
             Stage::Asking => Stage::Questions,
             Stage::Questions => Stage::Asking,
@@ -125,12 +207,17 @@ impl Feedback {
             return None;
         }
         self.stage = Stage::Thanked(TuneVerdict::Down);
+        Some(self.answers())
+    }
+
+    /// The thumbs down as it stands: the reason picked and the note, trimmed.
+    fn answers(&self) -> Sent {
         let note = self.note.trim();
-        Some(Sent {
+        Sent {
             verdict: TuneVerdict::Down,
             reason: self.reason,
             note: (!note.is_empty()).then(|| note.to_owned()),
-        })
+        }
     }
 
     /// The line beside the thumbs.
@@ -174,10 +261,11 @@ impl Feedback {
         format!("{}/{NOTE_MAX_CHARS}", self.note.chars().count())
     }
 
-    /// Whether Send is on: the questions are open and a reason is picked.
+    /// Whether Send is on: the questions are open, a reason is picked and no rating is on its
+    /// way.
     #[must_use]
     pub fn can_send(&self) -> bool {
-        self.stage == Stage::Questions && self.reason.is_some()
+        self.stage == Stage::Questions && self.reason.is_some() && self.waiting.is_none()
     }
 }
 
@@ -266,6 +354,78 @@ mod tests {
         block.down();
         block.pick(TuneRatingReason::WrongAboutCard);
         assert!(block.send().is_some());
+    }
+
+    #[test]
+    fn a_thumbs_up_on_its_way_says_no_thanks_until_the_server_has_it() {
+        let mut block = Feedback::new(false);
+        let sent = block.offer_up();
+        assert_eq!(sent.map(|sent| sent.verdict), Some(TuneVerdict::Up));
+        assert!(block.is_waiting());
+        assert_eq!(block.thanks(), None, "nothing is stored yet");
+        assert_eq!(block.line(), QUESTION);
+        assert_eq!(block.offer_up(), None, "one rating at a time");
+        block.down();
+        assert!(!block.asking_why(), "the thumbs wait with it");
+
+        block.settle(Delivery::Sending);
+        assert_eq!(block.thanks(), None);
+        block.settle(Delivery::Accepted);
+        assert_eq!(block.thanks(), Some(THANKS));
+        assert!(!block.is_waiting());
+    }
+
+    #[test]
+    fn a_rating_that_failed_leaves_the_questions_as_they_were_to_send_again() {
+        let mut block = Feedback::new(false);
+        block.down();
+        block.pick(TuneRatingReason::GoodInDeck);
+        block.write("Boots is how Namor survives a wipe");
+        let first = block.offer_send();
+        assert!(first.is_some());
+        assert!(block.asking_why(), "the questions stay open while it sends");
+        assert!(!block.can_send(), "Send is off while it sends");
+        assert_eq!(block.offer_send(), None);
+
+        block.settle(Delivery::Failed);
+        assert_eq!(
+            block.thanks(),
+            None,
+            "a rating that isn't stored gets no thanks"
+        );
+        assert!(block.asking_why());
+        assert_eq!(block.reason(), Some(TuneRatingReason::GoodInDeck));
+        assert_eq!(block.note(), "Boots is how Namor survives a wipe");
+        assert!(block.can_send(), "Send is on again");
+
+        assert_eq!(block.offer_send(), first, "the same answers go out again");
+        block.settle(Delivery::Accepted);
+        assert_eq!(block.thanks(), Some(THANKS_IT_HELPS));
+        assert!(!block.asking_why());
+    }
+
+    #[test]
+    fn a_thumbs_up_that_failed_can_be_pressed_again() {
+        let mut block = Feedback::new(false);
+        assert!(block.offer_up().is_some());
+        block.settle(Delivery::Failed);
+        assert_eq!(block.thanks(), None);
+        assert_eq!(block.line(), QUESTION);
+        assert!(block.offer_up().is_some());
+    }
+
+    #[test]
+    fn news_of_an_older_rating_changes_nothing_in_a_new_block() {
+        for delivery in [Delivery::Accepted, Delivery::Failed, Delivery::Sending] {
+            let mut block = Feedback::new(true);
+            block.settle(delivery);
+            assert_eq!(block.thanks(), None, "{delivery:?}");
+            assert_eq!(block.line(), THANKS, "{delivery:?}");
+            assert!(
+                block.offer_up().is_some(),
+                "{delivery:?}: it can be rated again"
+            );
+        }
     }
 
     #[test]

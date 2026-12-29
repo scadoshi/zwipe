@@ -8,7 +8,7 @@ use dioxus::prelude::*;
 use orangui::{Chip, FieldLabel, use_overlay_back_action};
 use zwipe_core::http::contracts::tune::{NOTE_MAX_CHARS, TuneRatingReason};
 use zwipe_ui::screens::tune_cuts;
-use zwipe_ui::screens::tune_cuts::feedback::{self, Feedback, Sent};
+use zwipe_ui::screens::tune_cuts::feedback::{self, Attempt, Delivery, Feedback, Sent};
 
 use crate::Remount;
 use crate::icons::DockIcon;
@@ -136,8 +136,10 @@ pub fn ReasonGhost() -> Element {
 /// Under the reason and its charts the modal asks what the player thought of the cut. A thumbs
 /// up calls `on_rate` at once. A thumbs down eases the charts away and a reason to pick, a note
 /// and Send in, the box easing to its new height, and a second press takes them back; Send
-/// calls `on_rate`. Either way the line gives way to a thanks. A cut that is `rated` opens on
-/// "Thanks" beside the thumbs, which rate it again. Each opening starts the question over.
+/// calls `on_rate`. `rating` is how the newest rating sent for this cut stands: the line gives
+/// way to a thanks once it is accepted, and one that failed leaves the thumbs and the questions
+/// as they were, to press again. A cut that is `rated` opens on "Thanks" beside the thumbs,
+/// which rate it again. Each opening starts the question over.
 #[component]
 pub fn ReasonModal(
     open: Signal<bool>,
@@ -145,6 +147,7 @@ pub fn ReasonModal(
     title: String,
     reason: String,
     rated: bool,
+    rating: Option<Attempt>,
     on_keep: EventHandler<()>,
     on_cut: EventHandler<()>,
     on_rate: EventHandler<Sent>,
@@ -195,7 +198,7 @@ pub fn ReasonModal(
                         }
                     }
                     Remount { id: "{id} {visit}",
-                        ReasonMiddle { reason, rated, on_rate, {children} }
+                        ReasonMiddle { reason, rated, rating, on_rate, {children} }
                     }
                     div { class: "alert-dialog-actions reason-modal-actions",
                         button {
@@ -235,15 +238,27 @@ fn fold(shut: bool) -> &'static str {
 /// The modal's scrolling middle for one opening on one cut: the reason, the charts in
 /// `children`, and the question with its thumbs. While the questions a thumbs down asks are
 /// open the charts are folded away and the reasons, the note and Send take their room; what is
-/// folded away takes no press and no focus.
+/// folded away takes no press and no focus. A rating still on its way when the modal opens
+/// isn't stored yet, so the opening asks its question as an unrated cut does.
 #[component]
 fn ReasonMiddle(
     reason: String,
     rated: bool,
+    rating: Option<Attempt>,
     on_rate: EventHandler<Sent>,
     children: Element,
 ) -> Element {
-    let mut block = use_signal(|| Feedback::new(rated));
+    let mut block = use_signal(|| {
+        let sending = rating.is_some_and(|attempt| attempt.delivery == Delivery::Sending);
+        Feedback::new(rated && !sending)
+    });
+    use_effect(use_reactive!(|rating| {
+        if let Some(attempt) = rating
+            && block.peek().is_waiting()
+        {
+            block.write().settle(attempt.delivery);
+        }
+    }));
     let (asking, thanks, picked) = {
         let block = block.read();
         (block.asking_why(), block.thanks(), block.reason())
@@ -282,7 +297,7 @@ fn ReasonMiddle(
                         "aria-label": feedback::GOOD,
                         disabled: asking,
                         onclick: move |_| {
-                            let sent = block.write().up();
+                            let sent = block.write().offer_up();
                             if let Some(sent) = sent {
                                 on_rate.call(sent);
                             }
@@ -334,7 +349,7 @@ fn ReasonMiddle(
                         class: "btn reason-send",
                         disabled: !block.read().can_send(),
                         onclick: move |_| {
-                            let sent = block.write().send();
+                            let sent = block.write().offer_send();
                             if let Some(sent) = sent {
                                 on_rate.call(sent);
                             }

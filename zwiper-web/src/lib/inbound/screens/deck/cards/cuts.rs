@@ -177,16 +177,23 @@ impl Driver {
         });
     }
 
-    /// Tells the server what the player thought of a cut, even once the screen has gone. A
-    /// failure changes nothing here.
+    /// Tells the server what the player thought of a cut, even once the screen has gone, and
+    /// tells the model whether the server took it. The model is written directly: the answer
+    /// asks for nothing, and it may land after the screen left.
     fn rate(self, run_id: Uuid, rating: HttpTuneRating) {
         let authed = self.pile.authed;
+        let card_id = rating.scryfall_data_id;
         self.root.write(None, async move {
-            let _unsent = authed
+            let sent = authed
                 .try_run_quiet("tune_rating", |c, s| async move {
                     c.rate_tune_cut(run_id, rating, &s).await
                 })
                 .await;
+            let mut model = self.root.model;
+            let _nothing = model.write().update(Action::Rated {
+                card_id,
+                accepted: sent.is_ok(),
+            });
         });
     }
 }
@@ -325,6 +332,7 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
             .map(|profile| targets::target_bars(profile, Some(&metrics)));
         (metrics, bars)
     });
+    let rating = state.rating();
     drop(state);
     let fill = deck_drawer.read().as_ref().and_then(|d| d.fill);
     if (driver.pile.missing)() {
@@ -477,6 +485,7 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
                     title: card.scryfall_data.name,
                     reason: cut.reason,
                     rated: cut.rated,
+                    rating,
                     on_keep: move |()| control.press(Swipe::Left),
                     on_cut: move |()| control.press(Swipe::Right),
                     on_rate: move |sent| driver.dispatch(Action::Rate(sent)),

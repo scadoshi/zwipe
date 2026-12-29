@@ -33,7 +33,7 @@ use crate::generation::{Generation, Ticket};
 use crate::hint::{Block, HintContent, Role, Span};
 use crate::screens::remove_cards;
 use crate::screens::remove_cards::parked::ParkedRemove;
-use crate::screens::tune_cuts::feedback::Sent;
+use crate::screens::tune_cuts::feedback::{Attempt, Delivery, Sent};
 use crate::stack::{NO_CARDS_LEFT, RemoveAction};
 
 /// The screen's title.
@@ -577,6 +577,13 @@ pub enum Action {
     More,
     /// The player rated the cut of the card on top.
     Rate(Sent),
+    /// The [`Effect::Rate`] for the cut of `card_id` was answered.
+    Rated {
+        /// The cut's card.
+        card_id: Uuid,
+        /// Whether the server stored the rating.
+        accepted: bool,
+    },
     /// Asks for a run again after one failed, or fetches the deck again after its load failed.
     /// Either way the deck is fetched first and the run asked for once it is in.
     Retry,
@@ -617,7 +624,8 @@ pub enum Effect {
         /// What the player did.
         action: TuneAction,
     },
-    /// Tells the server what the player thought of a cut. A failure is ignored.
+    /// Tells the server what the player thought of a cut and answers with [`Action::Rated`],
+    /// also once the screen has gone.
     Rate {
         /// The run the cut belongs to.
         run_id: Uuid,
@@ -645,6 +653,19 @@ impl Effect {
             Self::AskCuts { .. } | Self::ReadRun { .. } | Self::FetchCard { .. } => false,
         }
     }
+}
+
+/// A rating sent on this visit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Rating {
+    /// The cut's card.
+    card_id: Uuid,
+    /// Which rating of the visit this is, from one.
+    number: u32,
+    /// How it stands.
+    delivery: Delivery,
+    /// Whether the cut had no rating on this visit before this one.
+    first: bool,
 }
 
 /// Where the run stands.
@@ -741,8 +762,11 @@ pub struct State {
     /// back, the delete not having landed yet. Each stays cut: out of the pile and counted.
     standing: Vec<Uuid>,
     /// The cuts rated on this visit, by card. A reading taken before a rating landed doesn't
-    /// know of it, so these stay rated whatever the newest reading says.
+    /// know of it, so these stay rated whatever the newest reading says. A rating the server
+    /// didn't take is struck off again.
     rated: Vec<Uuid>,
+    /// The newest rating sent on this visit and how it stands.
+    rating: Option<Rating>,
     /// The progress of a run that was read while it worked; `None` for a saved answer.
     progress: Option<Progress>,
     /// Why the run failed, when the server said.
@@ -810,6 +834,10 @@ impl State {
                 self.record(card, TuneAction::More).into_iter().collect()
             }
             Action::Rate(sent) => self.rate(sent).into_iter().collect(),
+            Action::Rated { card_id, accepted } => {
+                self.rated(card_id, accepted);
+                Vec::new()
+            }
             Action::Retry => self.retry(),
             Action::Fetched(card) => {
                 self.keep_card(&card, 1);
@@ -1169,6 +1197,7 @@ impl State {
         // A new run is a new list: the cuts decided so far stay decided in the deck.
         self.cuts.clear();
         self.rated.clear();
+        self.rating = None;
         self.shown.clear();
         self.base = 0;
         self.returning = None;
@@ -1202,9 +1231,19 @@ impl State {
     fn rate(&mut self, sent: Sent) -> Option<Effect> {
         let run_id = self.run_id?;
         let card_id = self.current_cut()?.scryfall_data_id;
-        if !self.rated.contains(&card_id) {
+        let first = !self.rated.contains(&card_id);
+        if first {
             self.rated.push(card_id);
         }
+        let number = self
+            .rating
+            .map_or(1, |rating| rating.number.saturating_add(1));
+        self.rating = Some(Rating {
+            card_id,
+            number,
+            delivery: Delivery::Sending,
+            first,
+        });
         Some(Effect::Rate {
             run_id,
             rating: HttpTuneRating {
@@ -1214,6 +1253,38 @@ impl State {
                 note: sent.note,
             },
         })
+    }
+
+    /// Takes the server's answer to the newest rating, when it is the one for `card_id`. A
+    /// rating the server didn't take leaves the cut as it was before it: a cut with no earlier
+    /// rating on this visit reads as unrated again.
+    fn rated(&mut self, card_id: Uuid, accepted: bool) {
+        let Some(rating) = self.rating.as_mut().filter(|r| r.card_id == card_id) else {
+            return;
+        };
+        if rating.delivery != Delivery::Sending {
+            return;
+        }
+        rating.delivery = if accepted {
+            Delivery::Accepted
+        } else {
+            Delivery::Failed
+        };
+        if !accepted && rating.first {
+            self.rated.retain(|id| *id != card_id);
+        }
+    }
+
+    /// How the newest rating of the cut on top stands, when one was sent on this visit.
+    #[must_use]
+    pub fn rating(&self) -> Option<Attempt> {
+        let on_top = self.current_cut()?.scryfall_data_id;
+        self.rating
+            .filter(|rating| rating.card_id == on_top)
+            .map(|rating| Attempt {
+                number: rating.number,
+                delivery: rating.delivery,
+            })
     }
 
     /// The cut waiting to be decided, once its card is on top of the pile.

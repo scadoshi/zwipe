@@ -347,6 +347,7 @@ fn modal(rated: bool) -> String {
                 title: "Swiftfoot Boots",
                 reason: "Boots only guards one creature at a time.",
                 rated,
+                rating: None,
                 on_keep: move |()| {},
                 on_cut: move |()| {},
                 on_rate: move |_| {},

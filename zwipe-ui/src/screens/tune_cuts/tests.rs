@@ -1899,6 +1899,95 @@ fn a_cut_the_server_says_is_rated_opens_rated_and_a_stale_reading_does_not_unrat
 }
 
 #[test]
+fn a_rating_the_server_did_not_take_leaves_the_cut_unrated_and_can_be_sent_again() {
+    let built = deck_of(&["Ant", "Bat", "Cat"]);
+    let mut state = with_saved(&built, &["Bat", "Cat"]);
+    let bat = id_of(&built, "Bat");
+    assert_eq!(state.rating(), None);
+
+    drop(state.update(Action::Rate(thumbs_down())));
+    assert_eq!(
+        state.rating(),
+        Some(Attempt {
+            number: 1,
+            delivery: Delivery::Sending
+        })
+    );
+    let effects = state.update(Action::Rated {
+        card_id: bat,
+        accepted: false,
+    });
+    assert_eq!(effects, Vec::new());
+    assert_eq!(
+        state.rating(),
+        Some(Attempt {
+            number: 1,
+            delivery: Delivery::Failed
+        })
+    );
+    assert!(!top_is_rated(&state), "nothing was stored");
+
+    drop(state.update(Action::Rate(thumbs_down())));
+    assert_eq!(
+        state.rating(),
+        Some(Attempt {
+            number: 2,
+            delivery: Delivery::Sending
+        }),
+        "a second try is news even when it ends as the first did"
+    );
+    drop(state.update(Action::Rated {
+        card_id: bat,
+        accepted: true,
+    }));
+    assert_eq!(
+        state.rating(),
+        Some(Attempt {
+            number: 2,
+            delivery: Delivery::Accepted
+        })
+    );
+    assert!(top_is_rated(&state));
+
+    // Rated once already, a later rating that fails leaves the stored one standing.
+    drop(state.update(Action::Rate(thumbs_down())));
+    drop(state.update(Action::Rated {
+        card_id: bat,
+        accepted: false,
+    }));
+    assert!(top_is_rated(&state), "the earlier rating is still stored");
+
+    drop(state.update(Action::Keep));
+    assert_eq!(top(&state).as_deref(), Some("Cat"));
+    assert_eq!(
+        state.rating(),
+        None,
+        "the next cut has no rating on its way"
+    );
+}
+
+#[test]
+fn an_answer_for_another_cut_or_a_second_answer_changes_nothing() {
+    let built = deck_of(&["Ant", "Bat", "Cat"]);
+    let mut state = with_saved(&built, &["Bat", "Cat"]);
+    drop(state.update(Action::Rate(thumbs_down())));
+    drop(state.update(Action::Rated {
+        card_id: id_of(&built, "Cat"),
+        accepted: false,
+    }));
+    assert!(top_is_rated(&state));
+    drop(state.update(Action::Rated {
+        card_id: id_of(&built, "Bat"),
+        accepted: true,
+    }));
+    drop(state.update(Action::Rated {
+        card_id: id_of(&built, "Bat"),
+        accepted: false,
+    }));
+    assert!(top_is_rated(&state), "the first answer stands");
+}
+
+#[test]
 fn a_rating_with_no_card_on_top_sends_nothing() {
     let built = deck_of(&["Ant", "Bat"]);
     let (mut state, _) = opened(&built);
