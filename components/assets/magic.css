@@ -5893,10 +5893,7 @@ html.keyboard-up .swipe-dock-pair {
 }
 
 .deck-colors-short {
-    margin: 0;
-    padding-top: var(--space-1);
     color: var(--text-primary);
-    font-size: var(--chart-text);
 }
 
 /* Playstyle's Colors bar is a chip tall. */

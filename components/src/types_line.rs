@@ -33,7 +33,7 @@ pub fn TypesLine(
         .collect();
     rsx! {
         div { class: "chart-block",
-            ChartLabel { text: TYPES, hint, aside }
+            ChartLabel { text: TYPES, hint, aside: aside.map(|text| rsx! { "{text}" }) }
             div { class: "types-line",
                 SegmentBar { segments, values: Values::Inside, label: TYPES }
             }
