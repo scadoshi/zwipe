@@ -15,6 +15,7 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
 use zwipe_core::domain::deck::Board;
+use zwipe_core::http::contracts::tune::HttpTuneStatus;
 use zwipe_ui::deck_cards::keys::{RowInfo, RowKind};
 use zwipe_ui::screens::tune_cuts::{CutRow, Kind};
 
@@ -23,6 +24,41 @@ const CARD_JSON: &str = include_str!("../../zwipe-ui/src/test_support/card.json"
 
 fn card() -> Card {
     serde_json::from_str(CARD_JSON).unwrap()
+}
+
+/// Tune on, with `runs_left` of three runs a day.
+fn status(runs_left: u32) -> HttpTuneStatus {
+    HttpTuneStatus {
+        enabled: true,
+        runs_left,
+        paused: false,
+        down: false,
+        runs_used: 3_u32.saturating_sub(runs_left),
+        wanted_more: false,
+    }
+}
+
+/// The popup, open, for an account that stands as `status` says.
+fn popup(status: HttpTuneStatus) -> String {
+    #[component]
+    fn Page(status: HttpTuneStatus) -> Element {
+        let stack = use_overlay_back_stack();
+        use_context_provider(|| stack);
+        let dialogs = use_dialog_host();
+        use_context_provider(|| dialogs);
+        let open = use_signal(|| true);
+        rsx! {
+            TunePopup { open, status, on_pick: move |_| {}, on_want_more: move |()| {} }
+            DialogHostView {}
+        }
+    }
+    let mut dom = VirtualDom::new_with_props(Page, PageProps { status });
+    dom.rebuild_in_place();
+    for _ in 0..4 {
+        dom.process_events();
+        dom.render_immediate(&mut NoOpMutations);
+    }
+    dioxus_ssr::render(&dom)
 }
 
 /// Renders `app` once its effects have run.
@@ -67,7 +103,7 @@ fn the_popup_has_one_row_for_each_built_kind_with_its_icon_before_its_label() {
         use_context_provider(|| dialogs);
         let open = use_signal(|| true);
         rsx! {
-            TunePopup { open, runs_left: 3, paused: false, on_pick: move |_| {} }
+            TunePopup { open, status: status(3), on_pick: move |_| {}, on_want_more: move |()| {} }
             DialogHostView {}
         }
     });
@@ -189,4 +225,107 @@ fn adds_sits_before_done_once_it_is_offered() {
         actions.contains(&format!(r#"<path d="{}""#, icons::PLUS)),
         "its plus before the word: {actions}"
     );
+}
+
+#[test]
+fn the_popup_has_a_beta_chip_after_its_help_key_and_a_die_with_the_runs_on_it() {
+    let html = popup(status(2));
+    let head = html.split("tune-head").nth(1).unwrap_or_default();
+    let head = head.split("tune-list").next().unwrap_or_default();
+    let title = head.find(">Tune</h2>").unwrap();
+    let help = head.find("<button").unwrap();
+    let chip = head
+        .find(r#"<span class="stat-chip stat-chip-warning">Beta</span>"#)
+        .unwrap();
+    assert!(
+        title < help && help < chip,
+        "Tune, the help key, then Beta: {head}"
+    );
+
+    let foot = html.split("tune-foot").nth(1).unwrap_or_default();
+    assert!(foot.contains(r#"aria-label="2 left today""#), "{foot}");
+    assert!(
+        foot.contains(">2</text>"),
+        "the runs are on the die: {foot}"
+    );
+    assert!(foot.contains("<span>left today</span>"), "{foot}");
+    assert!(!foot.contains("die-dimmed"), "{foot}");
+    assert!(
+        !html.contains("tune-want"),
+        "no Want more while runs are left"
+    );
+    let row = html.split("btn tune-choice").nth(1).unwrap_or_default();
+    let row = row.split('>').next().unwrap_or_default();
+    assert!(!row.contains("disabled"), "the row works: {row}");
+}
+
+#[test]
+fn each_off_state_grays_the_rows_and_says_why_beside_the_die() {
+    let spent = status(0);
+    let paused = HttpTuneStatus {
+        paused: true,
+        ..status(2)
+    };
+    let down = HttpTuneStatus {
+        down: true,
+        ..status(2)
+    };
+    for (name, status, line, sub, number) in [
+        ("spent", spent, "No runs left today", None, None),
+        (
+            "paused",
+            paused,
+            "Tune is paused for now",
+            Some("Back next month"),
+            Some(2),
+        ),
+        (
+            "down",
+            down,
+            "Tune is down right now",
+            Some("Your runs are kept"),
+            Some(2),
+        ),
+    ] {
+        let html = popup(status);
+        let row = html.split("btn tune-choice").nth(1).unwrap_or_default();
+        let row = row.split('>').next().unwrap_or_default();
+        assert!(row.contains("disabled"), "{name}: the row is off: {row}");
+        let foot = html.split("tune-foot").nth(1).unwrap_or_default();
+        assert!(
+            foot.contains(&format!("<span>{line}</span>")),
+            "{name}: {foot}"
+        );
+        assert!(foot.contains("die die-dimmed"), "{name}: {foot}");
+        if let Some(sub) = sub {
+            assert!(
+                foot.contains(&format!("<span>{sub}</span>")),
+                "{name}: {foot}"
+            );
+        }
+        match number {
+            Some(number) => assert!(foot.contains(&format!(">{number}</text>")), "{name}"),
+            None => assert!(!foot.contains("<text"), "{name}: the die is blank: {foot}"),
+        }
+        assert!(!line.contains(','), "{name}: no header carries a comma");
+        let wants = html.contains(">Want more</button>");
+        assert_eq!(
+            wants,
+            name == "spent",
+            "{name}: Want more only when the runs are used"
+        );
+    }
+}
+
+#[test]
+fn want_more_reads_as_noted_once_the_server_has_it() {
+    let asked = HttpTuneStatus {
+        wanted_more: true,
+        ..status(0)
+    };
+    let html = popup(asked);
+    let button = html.split("btn tune-want").nth(1).unwrap_or_default();
+    let button = button.split("</button>").next().unwrap_or_default();
+    assert!(button.contains("disabled"), "{button}");
+    assert!(button.ends_with(">Noted. Thanks"), "{button}");
 }

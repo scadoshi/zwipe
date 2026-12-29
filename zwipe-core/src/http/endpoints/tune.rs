@@ -7,7 +7,7 @@ use uuid::Uuid;
 use crate::http::contracts::tune::{HttpTuneCuts, HttpTuneEvent, HttpTuneRun, HttpTuneStatus};
 use crate::http::endpoint::{Endpoint, Method};
 use crate::http::paths;
-use crate::http::paths::TUNE_STATUS_ROUTE;
+use crate::http::paths::{TUNE_STATUS_ROUTE, TUNE_WANT_MORE_ROUTE};
 
 /// Whether Tune can run for the user: on or off, runs left today, paused or not.
 #[derive(Debug)]
@@ -58,5 +58,17 @@ impl Endpoint for RecordTuneEvent {
     }
     fn body(&self) -> Option<&Self::Request> {
         Some(&self.1)
+    }
+}
+
+/// Records that the user asked for more runs today. Asking again the same day changes nothing.
+#[derive(Debug)]
+pub struct WantMoreTuneRuns;
+impl Endpoint for WantMoreTuneRuns {
+    const METHOD: Method = Method::Post;
+    type Request = ();
+    type Response = ();
+    fn path(&self) -> Cow<'static, str> {
+        Cow::Borrowed(TUNE_WANT_MORE_ROUTE)
     }
 }

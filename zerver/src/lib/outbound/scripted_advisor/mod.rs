@@ -24,7 +24,13 @@ pub enum Scripted {
     /// An answer whose stream breaks after this much of its text, given in the pieces it
     /// arrives in.
     Broken(Vec<String>),
+    /// A call the service turns away for the account's own standing, as with no credit left:
+    /// nothing is billed.
+    Refused,
 }
+
+/// What a scripted refusal says, as the Messages API words a call on an account out of credit.
+pub const REFUSAL: &str = "the Messages API answered 400 Bad Request: Your credit balance is too low to access the Anthropic API.";
 
 /// What opens the cut in a check's prompt. A prompt without it is a proposal's.
 pub const CUT_TO_CHECK: &str = "<cut_to_check>\n";
@@ -233,6 +239,10 @@ impl DeckAdvisor for ScriptedAdvisor {
                     Err(no_answer(NoAnswer::StreamBroke(
                         "the script broke it".to_owned(),
                     )))
+                }
+                Some(Scripted::Refused) => {
+                    Self::step(held).await;
+                    Err(AdvisorError::provider_refused(REFUSAL.to_owned()))
                 }
                 None => Err(AdvisorError::Call(anyhow::anyhow!(
                     "the script has no reply left"

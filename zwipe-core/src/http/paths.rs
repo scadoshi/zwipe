@@ -122,6 +122,8 @@ pub const COMMANDER_DISMISSALS_ROUTE: &str = "/api/commander/suggestions/dismiss
 
 /// Whether Tune can run for the user: on or off, runs left today, paused or not.
 pub const TUNE_STATUS_ROUTE: &str = "/api/tune/status";
+/// Records that the user, out of runs for the day, asked for more.
+pub const TUNE_WANT_MORE_ROUTE: &str = "/api/tune/want-more";
 /// A Tune run and its events hang under its id.
 const TUNE_RUNS_ROUTE: &str = "/api/tune/runs";
 
@@ -367,6 +369,7 @@ pub const FIXED_ROUTES: &[(Method, &str, bool)] = &[
     (Method::Get, HOME_ROUTE, true),
     (Method::Get, SETTINGS_ROUTE, true),
     (Method::Get, TUNE_STATUS_ROUTE, true),
+    (Method::Post, TUNE_WANT_MORE_ROUTE, true),
     (Method::Patch, SETTINGS_ROUTE, true),
     (Method::Get, PUBLIC_METRICS_ROUTE, false),
     (Method::Post, RECORD_ANONYMOUS_EVENT_ROUTE, false),

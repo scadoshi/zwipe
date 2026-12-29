@@ -122,6 +122,16 @@ const TUNE_PROPOSE_EFFORT_KEY: &str = "TUNE_PROPOSE_EFFORT";
 /// Environment variable key for how hard the model works on each check of a Cuts run.
 const TUNE_VERIFY_EFFORT_KEY: &str = "TUNE_VERIFY_EFFORT";
 
+/// Environment variable key for how long Tune stays down after the AI provider refuses a call
+/// for the account's own standing, in seconds.
+const TUNE_DOWN_SECONDS_KEY: &str = "TUNE_DOWN_SECONDS";
+
+/// Default time Tune stays down after such a refusal: five minutes.
+const TUNE_DOWN_SECONDS_DEFAULT: u32 = 300;
+
+/// Environment variable key for the address that hears of the day's first such refusal.
+const TUNE_OPERATOR_EMAIL_KEY: &str = "TUNE_OPERATOR_EMAIL";
+
 /// Environment variable key for which advisor Tune asks. Unset, it is the real model.
 const TUNE_VERIFY_KEY: &str = "TUNE_VERIFY";
 
@@ -164,16 +174,20 @@ pub enum ScriptedState {
     NoRunsLeft,
     /// The month's spend has reached its cap.
     Paused,
+    /// The model's service refuses every call, as with no credit left: the first run fails as
+    /// that kind of failure and Tune is down for `TUNE_DOWN_SECONDS` after it.
+    Down,
 }
 
 impl ScriptedState {
     /// Every state with the name `TUNE_SCRIPTED_STATE` takes for it.
-    const NAMES: [(&'static str, Self); 5] = [
+    const NAMES: [(&'static str, Self); 6] = [
         ("cuts", Self::Cuts),
         ("zero_cuts", Self::ZeroCuts),
         ("failed", Self::Failed),
         ("no_runs_left", Self::NoRunsLeft),
         ("paused", Self::Paused),
+        ("down", Self::Down),
     ];
 }
 
@@ -208,6 +222,13 @@ pub struct TuneConfig {
     /// default `cuts`), and `None` when Tune asks the real model. Local work only: a release
     /// build refuses it, and so does a server that also has an API key.
     pub scripted: Option<ScriptedState>,
+    /// How long Tune stays down after the AI provider refuses a call for the account's credit,
+    /// billing, key or permissions (`TUNE_DOWN_SECONDS`, default 300). Each further refusal
+    /// starts it again.
+    pub down_for: std::time::Duration,
+    /// Where the first such refusal of a UTC day is mailed (`TUNE_OPERATOR_EMAIL`). `None` when
+    /// unset or blank: nothing is mailed.
+    pub operator_email: Option<String>,
 }
 
 /// Redacted: the API key is a secret.
@@ -225,6 +246,8 @@ impl std::fmt::Debug for TuneConfig {
             .field("efforts", &self.efforts)
             .field("audience", &self.audience)
             .field("scripted", &self.scripted)
+            .field("down_for", &self.down_for)
+            .field("operator_email", &self.operator_email)
             .finish()
     }
 }
@@ -234,7 +257,7 @@ impl TuneConfig {
     ///
     /// # Errors
     ///
-    /// Returns an error if `TUNE_DAILY_RUNS` or `TUNE_MONTHLY_USD` is set to anything but a
+    /// Returns an error if `TUNE_DAILY_RUNS`, `TUNE_MONTHLY_USD` or `TUNE_DOWN_SECONDS` is set to anything but a
     /// whole number, if `TUNE_PROPOSE_EFFORT`, `TUNE_VERIFY_EFFORT`, `TUNE_VERIFY`, `TUNE_ACCESS`,
     /// `TUNE_ADVISOR` or `TUNE_SCRIPTED_STATE` holds a value it doesn't take,
     /// or if `TUNE_ADVISOR=scripted` is set in a release build or beside `ANTHROPIC_API_KEY`.
@@ -278,7 +301,7 @@ impl TuneConfig {
                         .map(|(_, state)| state)
                         .with_context(|| {
                             format!(
-                                "invalid {TUNE_SCRIPTED_STATE_KEY}: {name:?} (expected cuts, zero_cuts, failed, no_runs_left or paused)"
+                                "invalid {TUNE_SCRIPTED_STATE_KEY}: {name:?} (expected cuts, zero_cuts, failed, no_runs_left, paused or down)"
                             )
                         })?,
                 };
@@ -331,6 +354,11 @@ impl TuneConfig {
             daily_runs: whole(TUNE_DAILY_RUNS_KEY, TUNE_DAILY_RUNS_DEFAULT)?,
             monthly_usd: whole(TUNE_MONTHLY_USD_KEY, TUNE_MONTHLY_USD_DEFAULT)?,
             scripted,
+            down_for: std::time::Duration::from_secs(u64::from(whole(
+                TUNE_DOWN_SECONDS_KEY,
+                TUNE_DOWN_SECONDS_DEFAULT,
+            )?)),
+            operator_email: set(TUNE_OPERATOR_EMAIL_KEY),
         })
     }
 }
@@ -1011,5 +1039,35 @@ mod tests {
             assert!(err.contains(expected), "{err}");
             assert!(!err.contains("not-a-real-key"), "{err}");
         }
+    }
+
+    #[test]
+    fn the_down_window_defaults_to_five_minutes_and_the_operator_to_nobody() {
+        let tune = TuneConfig::from_vars_in(vars(&[]), true).unwrap();
+        assert_eq!(tune.down_for, std::time::Duration::from_secs(300));
+        assert_eq!(tune.operator_email, None);
+
+        let pairs = [
+            ("TUNE_DOWN_SECONDS", "45"),
+            ("TUNE_OPERATOR_EMAIL", "ops@example.com"),
+        ];
+        let tune = TuneConfig::from_vars_in(vars(&pairs), true).unwrap();
+        assert_eq!(tune.down_for, std::time::Duration::from_secs(45));
+        assert_eq!(tune.operator_email.as_deref(), Some("ops@example.com"));
+
+        let err = TuneConfig::from_vars_in(vars(&[("TUNE_DOWN_SECONDS", "soon")]), true)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("TUNE_DOWN_SECONDS"), "{err}");
+    }
+
+    #[test]
+    fn the_scripted_advisor_can_play_a_provider_that_is_down() {
+        let pairs = [
+            ("TUNE_ADVISOR", "scripted"),
+            ("TUNE_SCRIPTED_STATE", "down"),
+        ];
+        let tune = TuneConfig::from_vars_in(vars(&pairs), true).unwrap();
+        assert_eq!(tune.scripted, Some(ScriptedState::Down));
     }
 }

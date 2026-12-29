@@ -11,7 +11,7 @@ Read-only usage reports you run against the production database, then paste the 
 | `deck_cards` (`board`) | card contents per deck: deck / maybeboard / sideboard |
 | `user_lifetime_counters` | per-user totals: swipes (R/L/U/D), searches, decks; `updated_at` = last counter write (use `users.last_active_at` for last-active) |
 | `user_daily_activity` | per-user, per-day swipe + search counts (drives DAU/WAU/MAU) |
-| `user_events` | sparse log: `register`, `login`, `refresh`, `logout`, `deck_created`, `deck_completed`, `first_swipe` |
+| `user_events` | sparse log: `register`, `login`, `refresh`, `logout`, `deck_created`, `deck_completed`, `first_swipe`, `tune_want_more` (out of Tune runs and asked for more, once a UTC day) |
 | `user_audit_log` | auth timeline: `username_changed`, `email_changed`, `password_changed`, `login`, `refresh`, `logout` |
 | `anonymous_events` | pre-auth funnel: `app_opened`, `register_viewed`, `register_submitted` per random session UUID (no identity) |
 | `commander_card_signal` | global (commander, card) tallies: shown / added / skipped / maybed / removed |

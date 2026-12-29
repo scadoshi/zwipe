@@ -395,9 +395,12 @@ impl Anthropic {
         if !status.is_success() {
             let body = response.text().await.unwrap_or_default();
             let body: String = body.chars().take(ERROR_BODY_CHARS).collect();
-            return Err(AdvisorError::Call(anyhow::anyhow!(
-                "the Messages API answered {status}: {body}"
-            )));
+            let said = format!("the Messages API answered {status}: {body}");
+            return Err(if refuses_the_account(status.as_u16(), &body) {
+                AdvisorError::provider_refused(said)
+            } else {
+                AdvisorError::Call(anyhow::anyhow!(said))
+            });
         }
         let mut reply = Reply::default();
         let mut stream = EventData::default();
@@ -420,6 +423,17 @@ impl DeckAdvisor for Anthropic {
     fn advise(&self, request: AdvisorRequest, events: CallEvents) -> AdviseFuture<'_> {
         Box::pin(self.ask(request, events))
     }
+}
+
+/// What the Messages API says in the body of a call it turns away for an empty balance, which
+/// it answers with a plain 400.
+const NO_CREDIT: &str = "credit balance";
+
+/// Whether an error reply of `status` and `body` turns the call away for the account's own
+/// standing: its key (401), its billing (402), its permissions (403), or its credit. Any other
+/// error, an overloaded service or a bad request among them, says nothing about the account.
+fn refuses_the_account(status: u16, body: &str) -> bool {
+    matches!(status, 401..=403) || body.to_lowercase().contains(NO_CREDIT)
 }
 
 /// The tokens a call read and wrote. Cache writes and reads count as tokens read.
@@ -829,6 +843,46 @@ mod tests {
                 None,
                 "{always_thinks}"
             );
+        }
+    }
+
+    #[test]
+    fn only_a_reply_about_the_accounts_own_standing_refuses_the_account() {
+        let credit = r#"{"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API."}}"#;
+        for (status, body) in [(401, ""), (402, ""), (403, ""), (400, credit)] {
+            assert!(refuses_the_account(status, body), "{status} {body}");
+        }
+        let bad_request =
+            r#"{"type":"error","error":{"type":"invalid_request_error","message":"max_tokens"}}"#;
+        for (status, body) in [
+            (400, bad_request),
+            (404, ""),
+            (429, ""),
+            (500, ""),
+            (529, ""),
+        ] {
+            assert!(!refuses_the_account(status, body), "{status} {body}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_refused_account_is_told_apart_from_a_call_that_broke() {
+        let credit = json!({
+            "type": "error",
+            "error": {
+                "type": "invalid_request_error",
+                "message": "Your credit balance is too low to access the Anthropic API.",
+            },
+        });
+        for (status, body) in [(401, json!({})), (403, json!({})), (400, credit)] {
+            let (advice, _, _) = advise(status, body.to_string()).await;
+            let error = advice.unwrap_err();
+            assert!(error.is_provider_refusal(), "{status}: {error:?}");
+        }
+        for status in [429, 500, 529] {
+            let (advice, _, _) = advise(status, json!({}).to_string()).await;
+            let error = advice.unwrap_err();
+            assert!(!error.is_provider_refusal(), "{status}: {error:?}");
         }
     }
 }

@@ -445,13 +445,25 @@ pub fn DeckWidePage(
                 if let Some(status) = tune.filter(|_| tune_on) {
                     TunePopup {
                         open: tune_open,
-                        runs_left: status.runs_left,
-                        paused: status.paused,
+                        status,
                         on_pick: move |kind| match kind {
                             Kind::Cuts => {
                                 navigator.push(Route::TuneCuts { deck_id });
                             }
                             Kind::Adds | Kind::Skips | Kind::Problems => {}
+                        },
+                        // The button reads as noted at once; a press the server never heard of
+                        // is offered again on the next visit.
+                        on_want_more: move |()| {
+                            spawn(async move {
+                                let asked = authed
+                                    .try_run_quiet(
+                                        "tune_want_more",
+                                        |c, s| async move { c.want_more_tune_runs(&s).await },
+                                    )
+                                    .await;
+                                drop(asked);
+                            });
                         },
                     }
                 }

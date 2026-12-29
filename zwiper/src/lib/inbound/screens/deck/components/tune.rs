@@ -19,6 +19,8 @@ pub(crate) struct TuneDock {
     open: Signal<bool>,
     /// The server's word on Tune, `None` until it answers or when it can't be read.
     status: Signal<Option<HttpTuneStatus>>,
+    /// Tells the server the player asked for more runs today.
+    want_more: Callback<()>,
 }
 
 /// The status a wrench shows for: none until the server says Tune is on.
@@ -39,7 +41,23 @@ pub(crate) fn use_tune_dock(authed: Authed) -> TuneDock {
             status.set(answer.ok());
         });
     });
-    use_context_provider(|| TuneDock { open, status })
+    // The button reads as noted at once; a press the server never heard of is offered again on
+    // the next visit.
+    let want_more = use_callback(move |()| {
+        spawn(async move {
+            let asked = authed
+                .try_run_quiet("tune_want_more", |c, s| async move {
+                    c.want_more_tune_runs(&s).await
+                })
+                .await;
+            drop(asked);
+        });
+    });
+    use_context_provider(|| TuneDock {
+        open,
+        status,
+        want_more,
+    })
 }
 
 /// The wrench in a deck dock. Draws nothing until the server says Tune is on, or outside a deck
@@ -66,14 +84,14 @@ pub(crate) fn TuneDockPopup(deck_id: Uuid) -> Element {
         if let Some(status) = shown((dock.status)()) {
             TunePopup {
                 open: dock.open,
-                runs_left: status.runs_left,
-                paused: status.paused,
+                status,
                 on_pick: move |kind| match kind {
                     Kind::Cuts => {
                         navigator.push(Router::TuneCuts { deck_id });
                     }
                     Kind::Adds | Kind::Skips | Kind::Problems => {}
                 },
+                on_want_more: move |()| dock.want_more.call(()),
             }
         }
     }
@@ -89,6 +107,9 @@ mod tests {
         enabled: true,
         runs_left: 2,
         paused: false,
+        down: false,
+        runs_used: 0,
+        wanted_more: false,
     };
 
     /// A dock holding a wrench, on a page whose Tune stands as `status`.
@@ -97,7 +118,12 @@ mod tests {
         fn Page(status: Option<HttpTuneStatus>) -> Element {
             let open = use_signal(|| false);
             let status = use_signal(|| status);
-            use_context_provider(|| TuneDock { open, status });
+            let want_more = use_callback(|()| {});
+            use_context_provider(|| TuneDock {
+                open,
+                status,
+                want_more,
+            });
             rsx! {
                 TuneWrench {}
             }

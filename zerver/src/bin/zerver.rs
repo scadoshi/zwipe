@@ -8,7 +8,7 @@ use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 use zwipe::config::{Config, ScriptedState};
 use zwipe::domain::tune::models::{Limits, Settings};
-use zwipe::domain::tune::ports::DeckAdvisor;
+use zwipe::domain::tune::ports::{DeckAdvisor, Operator};
 use zwipe::domain::{access, auth, card, deck, health, metrics, outreach, tune, user};
 use zwipe::inbound::http::{HttpServer, HttpServerConfig};
 use zwipe::outbound::anthropic::Anthropic;
@@ -66,11 +66,12 @@ async fn run() -> anyhow::Result<()> {
     let db = Postgres::new(&config.database_url, Jit::Off)
         .await?
         .with_refresh_reuse_window(config.refresh_reuse_window);
-    let resend = Resend::new(config.resend_api_key, config.resend_from_email);
+    let resend: Arc<Resend> =
+        Arc::new(Resend::new(config.resend_api_key, config.resend_from_email));
     let auth_service = auth::services::Service::new(
         db.clone(),
         db.clone(),
-        Arc::new(resend),
+        Arc::<Resend>::clone(&resend),
         config.jwt_secret,
         config.access_token_lifetime,
         config.web_base_url.clone(),
@@ -85,26 +86,7 @@ async fn run() -> anyhow::Result<()> {
         tracing::warn!("EMAIL_UNSUBSCRIBE_SECRET is unset: unsubscribe links answer 500");
     }
     let outreach_service = outreach::services::Service::new(db.clone(), config.unsubscribe_secret);
-    let advisor: Option<Arc<dyn DeckAdvisor>> =
-        match (&config.tune.anthropic_api_key, config.tune.scripted) {
-            (Some(api_key), _) => Some(Arc::new(Anthropic::new(api_key.clone()))),
-            (None, Some(state)) => {
-                tracing::warn!(?state, "TUNE_ADVISOR=scripted: Tune answers from a script");
-                Some(Arc::new(DevAdvisor::new(state)))
-            }
-            (None, None) => {
-                tracing::info!("ANTHROPIC_API_KEY is unset: Tune is off");
-                None
-            }
-        };
-    // The two scripted states the advisor can't cause are limits that are already used up.
-    let tune_limits = match config.tune.scripted {
-        Some(ScriptedState::NoRunsLeft) => Limits::new(0, config.tune.monthly_usd),
-        Some(ScriptedState::Paused) => Limits::new(config.tune.daily_runs, 0),
-        Some(ScriptedState::Cuts | ScriptedState::ZeroCuts | ScriptedState::Failed) | None => {
-            Limits::new(config.tune.daily_runs, config.tune.monthly_usd)
-        }
-    };
+    let advisor = tune_advisor(config.tune.anthropic_api_key.as_ref(), config.tune.scripted);
     let tune_service = tune::services::Service::new(
         db.clone(),
         deck_service.clone(),
@@ -114,10 +96,19 @@ async fn run() -> anyhow::Result<()> {
         Settings {
             model: config.tune.model,
             checking: config.tune.checking,
-            limits: tune_limits,
+            limits: tune_limits(
+                config.tune.scripted,
+                config.tune.daily_runs,
+                config.tune.monthly_usd,
+            ),
             efforts: config.tune.efforts,
             audience: config.tune.audience,
+            down_for: config.tune.down_for,
         },
+        config.tune.operator_email.map(|address| Operator {
+            sender: resend,
+            address,
+        }),
     );
     let server_config = HttpServerConfig {
         bind_address: &config.bind_address,
@@ -137,4 +128,39 @@ async fn run() -> anyhow::Result<()> {
     )
     .await?;
     http_server.run().await
+}
+
+/// The limits Tune runs under: the configured ones, except that the two scripted states the
+/// advisor can't cause are limits already used up.
+fn tune_limits(scripted: Option<ScriptedState>, daily_runs: u32, monthly_usd: u32) -> Limits {
+    match scripted {
+        Some(ScriptedState::NoRunsLeft) => Limits::new(0, monthly_usd),
+        Some(ScriptedState::Paused) => Limits::new(daily_runs, 0),
+        Some(
+            ScriptedState::Cuts
+            | ScriptedState::ZeroCuts
+            | ScriptedState::Failed
+            | ScriptedState::Down,
+        )
+        | None => Limits::new(daily_runs, monthly_usd),
+    }
+}
+
+/// Who Tune asks: the real model with a key, the script when local work asks for it, and
+/// nobody otherwise, which leaves Tune off.
+fn tune_advisor(
+    api_key: Option<&String>,
+    scripted: Option<ScriptedState>,
+) -> Option<Arc<dyn DeckAdvisor>> {
+    match (api_key, scripted) {
+        (Some(api_key), _) => Some(Arc::new(Anthropic::new(api_key.to_owned()))),
+        (None, Some(state)) => {
+            tracing::warn!(?state, "TUNE_ADVISOR=scripted: Tune answers from a script");
+            Some(Arc::new(DevAdvisor::new(state)))
+        }
+        (None, None) => {
+            tracing::info!("ANTHROPIC_API_KEY is unset: Tune is off");
+            None
+        }
+    }
 }

@@ -125,6 +125,9 @@ pub struct Settings {
     pub efforts: Efforts,
     /// Who Tune is open to.
     pub audience: Audience,
+    /// How long Tune stays down after the model's service refuses a call for the account's own
+    /// standing.
+    pub down_for: Duration,
 }
 
 /// What has been used so far, against [`Limits`].
@@ -141,6 +144,12 @@ impl UsedSoFar {
     #[must_use]
     pub fn runs_left(&self, limits: Limits) -> u32 {
         limits.daily_runs.saturating_sub(self.runs_today)
+    }
+
+    /// Runs the account has used today under `limits`, never more than it gets a day.
+    #[must_use]
+    pub fn runs_used(&self, limits: Limits) -> u32 {
+        self.runs_today.min(limits.daily_runs)
     }
 
     /// Whether the month's spend has reached the cap in `limits`.
@@ -193,6 +202,24 @@ pub struct CheckedCut {
     pub charts: Vec<TuneChart>,
 }
 
+/// Why a run failed, when a reader is told the reason apart from any other failure.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Failure {
+    /// The model's service refused the call for the account's own standing.
+    ProviderDown,
+}
+
+impl Failure {
+    /// The name a run stores its failure under.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::ProviderDown => "provider_down",
+        }
+    }
+}
+
 /// A model's answer after the checks, as a run stores it.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct CheckedAnswer {
@@ -205,6 +232,13 @@ pub struct CheckedAnswer {
     /// What the checks dropped or flagged, and why.
     #[serde(default)]
     pub notes: Vec<String>,
+    /// How the deck was put to the model, for whoever reads the run later: `shortlist` or
+    /// `full`. Unset on a run stored before its first pass began.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub read: Option<String>,
+    /// Why the run failed, when it failed for a reason a reader is told.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub failure: Option<Failure>,
 }
 
 /// Where a run is in its work. The order is the order a run moves through them.
@@ -318,6 +352,8 @@ pub struct RunView {
     pub started_at: DateTime<Utc>,
     /// The cuts that have passed so far, in the order they passed.
     pub cuts: Vec<CheckedCut>,
+    /// Why it failed, when it failed for a reason a reader is told.
+    pub failure: Option<Failure>,
 }
 
 /// A run with what its account has left, which a reader is shown together.
@@ -330,6 +366,10 @@ pub struct RunReport {
 }
 
 /// How Tune stands for one account.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each flag is its own fact about the account or the app, and any of them can hold beside the others"
+)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TuneStatus {
     /// Whether this server runs Tune at all.
@@ -338,6 +378,12 @@ pub struct TuneStatus {
     pub runs_left: u32,
     /// Whether the month's spend has reached its cap.
     pub paused: bool,
+    /// Whether the model's service is refusing Tune's calls right now.
+    pub down: bool,
+    /// Fresh runs the account has used today, never more than it gets a day.
+    pub runs_used: u32,
+    /// Whether the account has asked for more runs today.
+    pub wanted_more: bool,
 }
 
 /// How a request for cuts ended.
@@ -369,6 +415,8 @@ pub enum CutsOutcome {
     NoRunsLeft,
     /// The month's spend has reached its cap.
     Paused,
+    /// The model's service is refusing Tune's calls right now. No run was made.
+    Down,
     /// This server doesn't run Tune.
     Off,
 }
@@ -391,4 +439,7 @@ pub enum TuneError {
     /// The run doesn't exist or isn't the caller's.
     #[error("no such run")]
     UnknownRun,
+    /// Tune isn't open to the account.
+    #[error("tune isn't open to the account")]
+    Closed,
 }

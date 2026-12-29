@@ -2,15 +2,17 @@
 
 use std::future::Future;
 use std::pin::Pin;
+use std::sync::Arc;
 
 use serde_json::Value;
 use tokio::sync::mpsc::UnboundedSender;
 use uuid::Uuid;
 use zwipe_core::http::contracts::tune::TuneAction;
 
+use crate::domain::email::ports::EmailSender;
 use crate::domain::tune::models::{
-    CheckedAnswer, KeyedRun, Limits, Progress, Reservation, RunKey, RunToday, RunView, TokenUsage,
-    UsedSoFar,
+    CheckedAnswer, Failure, KeyedRun, Limits, Progress, Reservation, RunKey, RunToday, RunView,
+    TokenUsage, UsedSoFar,
 };
 
 /// One question for a model.
@@ -153,6 +155,39 @@ pub enum AdvisorError {
     Call(#[source] anyhow::Error),
 }
 
+/// Marks an [`AdvisorError::Call`] the model's service refused for the account's own standing:
+/// no credit, a billing problem, a bad key or no permission. The same call would be refused
+/// again, whoever asks, until the operator puts the account right.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error("the provider refused the account")]
+pub struct ProviderRefused;
+
+impl AdvisorError {
+    /// A failed call the service refused for the account's own standing, said as `said`.
+    #[must_use]
+    pub fn provider_refused(said: String) -> Self {
+        Self::Call(anyhow::Error::new(ProviderRefused).context(said))
+    }
+
+    /// Whether the service refused the call for the account's own standing.
+    #[must_use]
+    pub fn is_provider_refusal(&self) -> bool {
+        match self {
+            Self::Call(error) => error.downcast_ref::<ProviderRefused>().is_some(),
+            Self::NoAnswer { .. } => false,
+        }
+    }
+}
+
+/// Who hears that the model's service is refusing Tune, and how.
+#[derive(Debug, Clone)]
+pub struct Operator {
+    /// Sends the email.
+    pub sender: Arc<dyn EmailSender>,
+    /// The operator's address.
+    pub address: String,
+}
+
 /// What an advisor reports while a call is under way.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CallEvent {
@@ -245,15 +280,29 @@ pub trait TuneRepository: Clone + Send + Sync + 'static {
         answer: &CheckedAnswer,
     ) -> impl Future<Output = Result<(), anyhow::Error>> + Send;
 
-    /// Marks run `run_id` failed, with what it used and cost all the same. The cuts it has
-    /// stored stay. A failed run doesn't count against the account's day; its cost counts toward
-    /// the month.
+    /// Marks run `run_id` failed, with what it used and cost all the same, and with `failure`
+    /// when a reader is told why. The cuts it has stored stay. A failed run doesn't count
+    /// against the account's day; its cost counts toward the month.
     fn fail_run(
         &self,
         run_id: Uuid,
         usage: TokenUsage,
         cost_micro_usd: i64,
+        failure: Option<Failure>,
     ) -> impl Future<Output = Result<(), anyhow::Error>> + Send;
+
+    /// Records that `user_id` asked for more runs, once a UTC day. `false`, and nothing
+    /// recorded, when the account has already asked today.
+    fn record_want_more(
+        &self,
+        user_id: Uuid,
+    ) -> impl Future<Output = Result<bool, anyhow::Error>> + Send;
+
+    /// Whether `user_id` has asked for more runs this UTC day.
+    fn fetch_wanted_more(
+        &self,
+        user_id: Uuid,
+    ) -> impl Future<Output = Result<bool, anyhow::Error>> + Send;
 
     /// Records what the player did with the cut of card `scryfall_data_id` in run `run_id`.
     /// `false`, and nothing recorded, when the run isn't `user_id`'s or hasn't shown a cut of

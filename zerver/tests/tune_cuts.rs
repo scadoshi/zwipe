@@ -18,7 +18,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::http::{Method, StatusCode};
-use common::{CardFixture, TUNE_TEST_MODEL, TestApp, card, seed_cards};
+use common::{
+    CardFixture, TUNE_TEST_DOWN_FOR, TUNE_TEST_MODEL, TUNE_TEST_OPERATOR, TestApp, card, seed_cards,
+};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -32,8 +34,8 @@ use zwipe::inbound::http::rate_limits::{Limit, RateLimits};
 use zwipe::outbound::scripted_advisor::{Scripted, ScriptedAdvisor, checked_card, verdict};
 use zwipe::outbound::sqlx::postgres::Postgres;
 use zwipe_core::http::paths::{
-    TUNE_STATUS_ROUTE, create_deck_card_route, delete_deck_card_route, tune_cuts_route,
-    tune_run_events_route, tune_run_route, update_deck_card_route,
+    TUNE_STATUS_ROUTE, TUNE_WANT_MORE_ROUTE, create_deck_card_route, delete_deck_card_route,
+    tune_cuts_route, tune_run_events_route, tune_run_route, update_deck_card_route,
 };
 
 const COMMANDER: &str = "Isshin, Two Heavens as One";
@@ -2014,4 +2016,260 @@ async fn a_shortlists_refill_reads_a_longer_list_without_the_cards_already_tried
         "{}",
         refill.user
     );
+}
+
+/// The newest run's stored word on how its deck was put to the model.
+async fn stored_read(tune: &Tune) -> Option<String> {
+    sqlx::query_scalar("SELECT answer ->> 'read' FROM tune_runs ORDER BY created_at DESC LIMIT 1")
+        .fetch_one(&tune.pool)
+        .await
+        .unwrap()
+}
+
+/// How many emails went to the operator so far.
+fn operator_mails(tune: &Tune) -> usize {
+    let sent = tune.app.emails.sent.lock().unwrap();
+    sent.iter()
+        .filter(|email| email.to == TUNE_TEST_OPERATOR)
+        .count()
+}
+
+#[sqlx::test]
+async fn a_provider_refusal_fails_the_run_as_down_uses_no_run_and_holds_tune_down(pool: PgPool) {
+    let tune = Tune::new(pool, default_limits()).await;
+    let (token, _) = tune.tuner("tuner").await;
+    let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE, STONE]).await;
+
+    tune.advisor.push(Scripted::Refused);
+    let (_, run) = tune.finished(&token, deck_id).await;
+    assert_eq!(run["state"], "failed", "{run}");
+    assert_eq!(run["failure"], "provider_down", "{run}");
+    assert_eq!(run["runs_left"], 3, "a refused run uses none: {run}");
+    assert_eq!(
+        tune.runs().await,
+        [("failed".to_owned(), 0, 0, 0)],
+        "a refused call costs nothing, so the month's spend stays where it was"
+    );
+    assert_eq!(
+        tune.status(&token).await,
+        json!({"enabled": true, "runs_left": 3, "paused": false, "down": true}),
+        "the status says Tune is down and the runs are kept"
+    );
+    assert_eq!(
+        operator_mails(&tune),
+        1,
+        "the first refusal of the day is mailed"
+    );
+    {
+        let sent = tune.app.emails.sent.lock().unwrap();
+        let mail = sent.last().unwrap();
+        assert!(mail.subject.contains("Tune is down"), "{}", mail.subject);
+        let text = mail.text_body.clone().unwrap();
+        assert!(
+            text.contains("credit balance"),
+            "what the provider said: {text}"
+        );
+    }
+
+    // While it is down the start route refuses, stores no run and calls no model.
+    let (status, body) = tune.cuts(&token, deck_id).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, json!({"outcome": "down"}));
+    assert_eq!(tune.advisor.requests().len(), 1, "no call while it is down");
+    assert_eq!(tune.runs().await.len(), 1, "no run while it is down");
+
+    // After the window the next run asks the provider again. Still refused: Tune is down once
+    // more, and the operator isn't mailed a second time that day.
+    tokio::time::sleep(TUNE_TEST_DOWN_FOR.saturating_add(Duration::from_millis(100))).await;
+    assert_eq!(
+        tune.status(&token).await.get("down"),
+        None,
+        "the window passed"
+    );
+    tune.advisor.push(Scripted::Refused);
+    let (_, run) = tune.finished(&token, deck_id).await;
+    assert_eq!(run["failure"], "provider_down", "{run}");
+    assert_eq!(
+        tune.advisor.requests().len(),
+        2,
+        "the provider was asked again"
+    );
+    assert_eq!(tune.status(&token).await["down"], true);
+    assert_eq!(operator_mails(&tune), 1, "one mail a day");
+
+    // The window passes and the provider answers: a run as any other.
+    tokio::time::sleep(TUNE_TEST_DOWN_FOR.saturating_add(Duration::from_millis(100))).await;
+    tune.script(&[charge()], &[CHARGE]);
+    let (_, run) = tune.finished(&token, deck_id).await;
+    assert_eq!(run["state"], "done", "{run}");
+    assert_eq!(run.get("failure"), None, "{run}");
+    assert_eq!(
+        tune.status(&token).await,
+        json!({"enabled": true, "runs_left": 2, "paused": false, "runs_used": 1})
+    );
+}
+
+#[sqlx::test]
+async fn while_tune_is_down_a_saved_answer_is_still_served(pool: PgPool) {
+    let tune = Tune::new(pool, default_limits()).await;
+    let (token, _) = tune.tuner("tuner").await;
+    let saved = tune.deck(&token, "Saved", &[CHARGE]).await;
+    let fresh = tune.deck(&token, "Fresh", &[CHARGE, STONE]).await;
+    tune.script(&[charge()], &[CHARGE]);
+    let (_, run) = tune.finished(&token, saved).await;
+    assert_eq!(run["state"], "done", "{run}");
+
+    tune.advisor.push(Scripted::Refused);
+    let (_, run) = tune.finished(&token, fresh).await;
+    assert_eq!(run["failure"], "provider_down", "{run}");
+
+    let (_, body) = tune.cuts(&token, saved).await;
+    assert_eq!(
+        body["outcome"], "cuts",
+        "a saved answer needs no provider: {body}"
+    );
+    let (_, body) = tune.cuts(&token, fresh).await;
+    assert_eq!(body, json!({"outcome": "down"}));
+}
+
+#[sqlx::test]
+async fn an_ordinary_failure_does_not_take_tune_down(pool: PgPool) {
+    let tune = Tune::new(pool, default_limits()).await;
+    let (token, _) = tune.tuner("tuner").await;
+    let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE, STONE]).await;
+
+    // A cut-off answer, a refusal by the model itself, a timeout-like break, and a service
+    // that can't be reached (the script is empty).
+    let failures = [
+        Some(Scripted::NoAnswer(NoAnswer::CutOff)),
+        Some(Scripted::NoAnswer(NoAnswer::Refused)),
+        Some(Scripted::NoAnswer(NoAnswer::TimedOut)),
+        None,
+    ];
+    let before = operator_mails(&tune);
+    for failure in failures {
+        let label = format!("{failure:?}");
+        if let Some(failure) = failure {
+            tune.advisor.push(failure);
+        }
+        let (_, run) = tune.finished(&token, deck_id).await;
+        assert_eq!(run["state"], "failed", "{label}: {run}");
+        assert_eq!(run.get("failure"), None, "{label}: {run}");
+        assert_eq!(
+            tune.status(&token).await,
+            json!({"enabled": true, "runs_left": 3, "paused": false}),
+            "{label}"
+        );
+    }
+    assert_eq!(
+        operator_mails(&tune),
+        before,
+        "nothing to tell the operator"
+    );
+}
+
+#[sqlx::test]
+async fn want_more_is_recorded_once_a_day_and_the_status_says_so(pool: PgPool) {
+    let tune = Tune::new(pool, Limits::new(1, 50)).await;
+    let (token, user_id) = tune.tuner("tuner").await;
+    let (other, _) = tune.app.register_verified("ungranted").await;
+    let asked = async |token: &str| {
+        let (status, body) = tune
+            .app
+            .post(TUNE_WANT_MORE_ROUTE, json!(null), Some(token))
+            .await;
+        assert_eq!(body, Value::Null, "no reply body");
+        status
+    };
+    let recorded = async || -> Vec<(Uuid, String)> {
+        sqlx::query_as(
+            "SELECT user_id, kind FROM user_events WHERE kind = 'tune_want_more' ORDER BY id",
+        )
+        .fetch_all(&tune.pool)
+        .await
+        .unwrap()
+    };
+
+    assert_eq!(tune.status(&token).await.get("wanted_more"), None);
+    assert_eq!(asked(&token).await, StatusCode::NO_CONTENT);
+    assert_eq!(asked(&token).await, StatusCode::NO_CONTENT, "twice is fine");
+    let user_id: Uuid = user_id.parse().unwrap();
+    assert_eq!(
+        recorded().await,
+        [(user_id, "tune_want_more".to_owned())],
+        "pressing twice in a day records once"
+    );
+    assert_eq!(
+        tune.status(&token).await,
+        json!({"enabled": true, "runs_left": 1, "paused": false, "wanted_more": true})
+    );
+
+    // Yesterday's press doesn't count for today.
+    sqlx::query("UPDATE user_events SET occurred_at = occurred_at - interval '1 day' WHERE kind = 'tune_want_more'")
+        .execute(&tune.pool)
+        .await
+        .unwrap();
+    assert_eq!(tune.status(&token).await.get("wanted_more"), None);
+    assert_eq!(asked(&token).await, StatusCode::NO_CONTENT);
+    assert_eq!(recorded().await.len(), 2, "a new day records again");
+
+    // An account Tune isn't open to has nothing to ask for.
+    assert_eq!(asked(&other).await, StatusCode::NOT_FOUND);
+    assert_eq!(recorded().await.len(), 2);
+    let (status, _) = tune.app.post(TUNE_WANT_MORE_ROUTE, json!(null), None).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+}
+
+#[sqlx::test]
+async fn want_more_is_not_found_with_tune_off(pool: PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (token, _) = app.register_verified("tuner").await;
+    let (status, _) = app
+        .post(TUNE_WANT_MORE_ROUTE, json!(null), Some(&token))
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let asked: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM user_events WHERE kind = 'tune_want_more'")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(asked, 0);
+}
+
+#[sqlx::test]
+async fn a_run_stores_which_read_it_took(pool: PgPool) {
+    // No play data: the whole deck is read.
+    let tune = unchecked(pool, ScriptedAdvisor::new()).await;
+    let (token, _) = tune.tuner("tuner").await;
+    let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE, STONE]).await;
+    tune.advisor.push(Scripted::Answer(
+        json!({"plan": "Attack with many creatures.", "cuts": [charge()]}),
+    ));
+    let (_, run) = tune.finished(&token, deck_id).await;
+    assert_eq!(run["state"], "done", "{run}");
+    assert_eq!(stored_read(&tune).await.as_deref(), Some("full"));
+
+    // With play data for the commander: a shortlist.
+    seed_play_data(&tune).await;
+    let deck_id = tune
+        .deck(
+            &token,
+            "Two Heavens again",
+            &[CHARGE, STONE, SENTINEL, STUDY],
+        )
+        .await;
+    tune.advisor.push(Scripted::Answer(json!({
+        "plan": "Attack with many creatures.",
+        "cuts": [quoting(CHARGE, "Creatures you control get +2/+0")],
+    })));
+    let (_, run) = tune.finished(&token, deck_id).await;
+    assert_eq!(run["state"], "done", "{run}");
+    assert_eq!(stored_read(&tune).await.as_deref(), Some("shortlist"));
+
+    // A run that fails before it shows anything still says how it read the deck.
+    tune.remove(&token, deck_id, STUDY).await;
+    tune.advisor.push(Scripted::NoAnswer(NoAnswer::CutOff));
+    let (_, run) = tune.finished(&token, deck_id).await;
+    assert_eq!(run["state"], "failed", "{run}");
+    assert_eq!(stored_read(&tune).await.as_deref(), Some("shortlist"));
 }

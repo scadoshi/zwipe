@@ -113,6 +113,13 @@ impl FakeEmailSender {
 // state across tests running in parallel.
 static IP_COUNTER: AtomicU32 = AtomicU32::new(1);
 
+/// How long a provider refusal holds Tune down in tests: long enough to read the status while
+/// it is down, short enough to wait out.
+pub(crate) const TUNE_TEST_DOWN_FOR: std::time::Duration = std::time::Duration::from_millis(1200);
+
+/// Where Tune mails the operator in tests.
+pub(crate) const TUNE_TEST_OPERATOR: &str = "operator@test.local";
+
 /// The model Tune's runs are stored and priced under in tests.
 pub(crate) const TUNE_TEST_MODEL: &str = "claude-haiku-5-5";
 
@@ -202,7 +209,12 @@ impl TestApp {
                 limits: tune_limits,
                 efforts: zwipe::domain::tune::ports::Efforts::default(),
                 audience,
+                down_for: TUNE_TEST_DOWN_FOR,
             },
+            Some(zwipe::domain::tune::ports::Operator {
+                sender: Arc::new(emails.clone()),
+                address: TUNE_TEST_OPERATOR.to_owned(),
+            }),
         );
         let outreach_service = zwipe::domain::outreach::services::Service::new(
             db,

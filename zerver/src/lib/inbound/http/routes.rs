@@ -553,6 +553,7 @@ pub fn private_routes(jwt_secret: JwtSecret, limits: &RateLimits) -> Router<AppS
                     "/tune",
                     Router::new()
                         .route("/status", get(tune::get_tune_status))
+                        .route("/want-more", post(tune::create_tune_want_more))
                         .route(
                             "/runs/{run_id}",
                             get(tune::get_tune_run).layer(

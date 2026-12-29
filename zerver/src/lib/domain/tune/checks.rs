@@ -169,6 +169,8 @@ impl From<Screened> for CheckedAnswer {
                 .map(|candidate| candidate.cut)
                 .collect(),
             notes: screened.notes,
+            read: None,
+            failure: None,
         }
     }
 }

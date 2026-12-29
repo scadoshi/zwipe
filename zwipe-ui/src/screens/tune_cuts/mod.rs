@@ -22,7 +22,8 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::http::contracts::tune::{
-    HttpTuneCut, HttpTuneCuts, HttpTuneRun, TuneAction, TuneRunState, TuneStage,
+    HttpTuneCut, HttpTuneCuts, HttpTuneRun, HttpTuneStatus, TuneAction, TuneFailure, TuneRunState,
+    TuneStage,
 };
 
 use crate::deck::drawer::{self, DeckDrawer, Verb};
@@ -93,6 +94,31 @@ pub const NO_RUNS_LEFT: &str = "No runs left today";
 /// The line when the month's spend has paused Tune for everyone.
 pub const PAUSED: &str = "Tune is paused for now";
 
+/// The line when the AI provider is turning Tune's calls away, and the heading a run that it
+/// turned away ends on.
+pub const DOWN: &str = "Tune is down right now";
+
+/// Under [`PAUSED`]: when Tune runs again.
+pub const BACK_NEXT_MONTH: &str = "Back next month";
+
+/// Under [`DOWN`] where no run was asked for: the day's runs are untouched.
+pub const RUNS_KEPT: &str = "Your runs are kept";
+
+/// Under [`DOWN`] on a run the provider turned away.
+pub const RUN_NOT_USED: &str = "This didn't use a run. Your deck is unchanged.";
+
+/// The words beside the popup's die, which carries the number.
+pub const LEFT_TODAY: &str = "left today";
+
+/// The button that tells the owner a player out of runs would like more.
+pub const WANT_MORE: &str = "Want more";
+
+/// What [`WANT_MORE`] says, disabled, once it was pressed that day.
+pub const NOTED: &str = "Noted. Thanks";
+
+/// The chip beside the popup's title while Tune is in beta.
+pub const BETA: &str = "Beta";
+
 /// The line when the server has Tune switched off.
 pub const OFF: &str = "Tune is off";
 
@@ -117,17 +143,123 @@ pub const KEEP: &str = "Keep";
 /// The modal's right button: cuts the card, as a right swipe does.
 pub const CUT: &str = "Cut";
 
-/// The `?` beside the popup's title: what Tune is, that it uses AI and where the deck goes.
+/// The `?` beside the popup's title: that Tune is in beta and how many runs a day that means
+/// for this account (`runs_a_day`), what Tune is, that it uses AI and where the deck goes, that
+/// a saved answer costs no run, and with `reset` when the runs come back.
 #[must_use]
-pub fn tune_hint() -> HintContent {
+pub fn tune_hint(runs_a_day: u32, reset: Option<&Reset>) -> HintContent {
+    let runs = if runs_a_day == 1 {
+        "1 run".to_owned()
+    } else {
+        format!("{runs_a_day} runs")
+    };
+    let mut blocks = vec![
+        Block::Line(vec![
+            Span::Emph {
+                text: "Tune is in beta.".to_owned(),
+                role: Role::Primary,
+            },
+            Span::Text(format!(
+                " You get {runs} a day for now and that number can change."
+            )),
+        ]),
+        line("Tune uses AI to read a deck and suggest changes."),
+        line("A run sends the deck's cards to Anthropic."),
+        line("Cuts picks the cards the deck would miss least, each with a reason."),
+        line("A deck that hasn't changed shows its saved answer, which costs no run."),
+    ];
+    if let Some(reset) = reset {
+        blocks.push(line(&format!("Runs come back {}.", reset.when())));
+    }
     HintContent {
         title: TUNE.to_owned(),
-        blocks: vec![
-            line("Tune uses AI to read a deck and suggest changes."),
-            line("A run sends the deck's cards to Anthropic."),
-            line("Cuts picks the cards the deck would miss least, each with a reason."),
-            line("A deck that hasn't changed shows its last answer and uses no run."),
-        ],
+        blocks,
+    }
+}
+
+/// When the day's runs come back, on the device's own clock: the next UTC midnight as the
+/// device tells the time, in 12 or 24 hours as it is set.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Reset {
+    /// Whether that moment is still today where the device is.
+    pub same_day: bool,
+    /// The time of day as the device writes it: "4:00 PM", "16:00".
+    pub time: String,
+}
+
+impl Reset {
+    /// "at 4:00 PM", or "tomorrow at 9:00 AM".
+    #[must_use]
+    pub fn when(&self) -> String {
+        if self.same_day {
+            format!("at {}", self.time)
+        } else {
+            format!("tomorrow at {}", self.time)
+        }
+    }
+
+    /// The line under [`NO_RUNS_LEFT`]: "More at 4:00 PM", or "More tomorrow at 9:00 AM".
+    #[must_use]
+    pub fn more(&self) -> String {
+        format!("More {}", self.when())
+    }
+}
+
+/// Whether the player can ask for more runs, where the popup offers it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum WantMore {
+    /// [`WANT_MORE`], pressable.
+    Offered,
+    /// [`NOTED`], disabled: the player asked today.
+    Noted,
+}
+
+/// What the Tune popup shows under its title for one account.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Popup {
+    /// Why no run can start, which grays the rows. `None` while runs can start.
+    pub stopped: Option<Stopped>,
+    /// The number on the die's front face: the runs left today. `None` draws the die blank,
+    /// once the day's runs are used.
+    pub runs: Option<u32>,
+    /// The line beside the die: [`LEFT_TODAY`], or why no run can start.
+    pub line: &'static str,
+    /// The line under it, when a stop has more to say. For [`Stopped::NoRunsLeft`] it is there
+    /// once the device has told the time.
+    pub sub: Option<String>,
+    /// The Want more button, offered only when the account's own runs are used up.
+    pub want_more: Option<WantMore>,
+}
+
+impl Popup {
+    /// The popup for an account that stands as `status` says, with `reset` once the device has
+    /// told when the runs come back, and `asked` when the player pressed Want more this visit.
+    #[must_use]
+    pub fn new(status: &HttpTuneStatus, reset: Option<&Reset>, asked: bool) -> Self {
+        let stopped = Stopped::of(status);
+        let noted = asked || status.wanted_more;
+        Self {
+            stopped,
+            runs: Some(status.runs_left).filter(|runs| *runs > 0),
+            line: stopped.map_or(LEFT_TODAY, Stopped::line),
+            sub: stopped.and_then(|stopped| stopped.note(reset)),
+            want_more: (stopped == Some(Stopped::NoRunsLeft)).then_some(if noted {
+                WantMore::Noted
+            } else {
+                WantMore::Offered
+            }),
+        }
+    }
+
+    /// What the die and its lines say together, for a reader that can't see the die: "2 left
+    /// today", or the stop's own line.
+    #[must_use]
+    pub fn spoken(&self) -> String {
+        match (self.stopped, self.runs) {
+            (None, Some(runs)) => runs_left(runs),
+            (None, None) => runs_left(0),
+            (Some(stopped), _) => stopped.line().to_owned(),
+        }
     }
 }
 
@@ -269,18 +401,51 @@ pub enum Stopped {
     NoRunsLeft,
     /// The month's spend paused Tune.
     Paused,
+    /// The AI provider is turning Tune's calls away. The day's runs are untouched.
+    Down,
     /// The server has Tune off.
     Off,
 }
 
 impl Stopped {
+    /// Why no run can start for an account that stands as `status` says, or `None` when one
+    /// can. A provider that is down comes before a pause, and a pause before the account's own
+    /// runs, as the server answers a request for a run.
+    #[must_use]
+    pub fn of(status: &HttpTuneStatus) -> Option<Self> {
+        if !status.enabled {
+            Some(Self::Off)
+        } else if status.down {
+            Some(Self::Down)
+        } else if status.paused {
+            Some(Self::Paused)
+        } else if status.runs_left == 0 {
+            Some(Self::NoRunsLeft)
+        } else {
+            None
+        }
+    }
+
     /// The line the screen says.
     #[must_use]
     pub fn line(self) -> &'static str {
         match self {
             Self::NoRunsLeft => NO_RUNS_LEFT,
             Self::Paused => PAUSED,
+            Self::Down => DOWN,
             Self::Off => OFF,
+        }
+    }
+
+    /// The line under it: when the runs come back, once `reset` is known, or what the stop
+    /// means for the player's runs. [`Stopped::Off`] has nothing more to say.
+    #[must_use]
+    pub fn note(self, reset: Option<&Reset>) -> Option<String> {
+        match self {
+            Self::NoRunsLeft => reset.map(Reset::more),
+            Self::Paused => Some(BACK_NEXT_MONTH.to_owned()),
+            Self::Down => Some(RUNS_KEPT.to_owned()),
+            Self::Off => None,
         }
     }
 }
@@ -298,7 +463,11 @@ pub enum View {
     /// The run failed, or asking for it did, with no cut left to decide: [`DID_NOT_FINISH`] and
     /// a Retry that sends [`Action::Retry`].
     Failed,
-    /// No run was made.
+    /// The AI provider turned the run away, with no cut left to decide: [`DOWN`],
+    /// [`RUN_NOT_USED`] and [`DONE`], which leaves the screen. Asking again would fail the same
+    /// way, so there is no Retry.
+    Down,
+    /// No run was made: [`Stopped::line`], [`Stopped::note`] under it and [`BACK`].
     Stopped(Stopped),
     /// The run finished with nothing to cut: [`NO_CUTS`].
     NoCuts,
@@ -562,6 +731,8 @@ pub struct State {
     standing: Vec<Uuid>,
     /// The progress of a run that was read while it worked; `None` for a saved answer.
     progress: Option<Progress>,
+    /// Why the run failed, when the server said.
+    failure: Option<TuneFailure>,
     /// The cuts' cards with their copies, each kept from the deck's rows while it held the
     /// card or from the swipe that cut it, for the end screen's list once the card is gone.
     cards: Vec<(Card, i32)>,
@@ -831,6 +1002,7 @@ impl State {
             }
             HttpTuneCuts::NoRunsLeft => self.stop(Stopped::NoRunsLeft),
             HttpTuneCuts::Paused => self.stop(Stopped::Paused),
+            HttpTuneCuts::Down => self.stop(Stopped::Down),
             HttpTuneCuts::Off => self.stop(Stopped::Off),
         }
     }
@@ -869,6 +1041,7 @@ impl State {
             }
             TuneRunState::Failed => {
                 self.run = Run::Failed;
+                self.failure = run.failure;
                 Vec::new()
             }
         }
@@ -986,6 +1159,7 @@ impl State {
         self.standing.clear();
         self.run_id = None;
         self.progress = None;
+        self.failure = None;
         self.run = Run::Asking;
         self.awaited = None;
         self.pending = Pending::Cuts;
@@ -1032,7 +1206,10 @@ impl State {
         }
         let deck_in = self.pile.status() != remove_cards::Status::Loading;
         match self.run {
-            Run::Failed => View::Failed,
+            Run::Failed => match self.failure {
+                Some(TuneFailure::ProviderDown) => View::Down,
+                None => View::Failed,
+            },
             Run::Done if deck_in && self.cuts.is_empty() => View::NoCuts,
             Run::Done if deck_in => View::End {
                 cut: self.cut_so_far(),

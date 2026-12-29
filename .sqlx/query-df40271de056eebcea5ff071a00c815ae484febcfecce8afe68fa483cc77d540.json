@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO user_events (user_id, kind)\n             SELECT $1, $2\n             WHERE NOT EXISTS (\n                 SELECT 1 FROM user_events\n                 WHERE user_id = $1 AND kind = $2\n                   AND occurred_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "df40271de056eebcea5ff071a00c815ae484febcfecce8afe68fa483cc77d540"
+}

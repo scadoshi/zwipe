@@ -6,8 +6,8 @@ use uuid::Uuid;
 use zwipe_core::http::contracts::tune::TuneAction;
 
 use crate::domain::tune::models::{
-    CheckedAnswer, KeyedRun, Limits, Progress, RUN_LIMIT, Reservation, RunKey, RunState, RunToday,
-    RunView, Stage, TokenUsage, UsedSoFar,
+    CheckedAnswer, Failure, KeyedRun, Limits, Progress, RUN_LIMIT, Reservation, RunKey, RunState,
+    RunToday, RunView, Stage, TokenUsage, UsedSoFar,
 };
 use crate::domain::tune::ports::TuneRepository;
 use crate::outbound::sqlx::postgres::Postgres;
@@ -15,6 +15,10 @@ use crate::outbound::sqlx::postgres::Postgres;
 /// The first key of the advisory lock that takes an account's reservations one at a time. The
 /// second key is a hash of the account's id.
 const RESERVE_LOCK: i32 = 0x7475_6e65;
+
+/// The kind a request for more runs is stored under in `user_events`: who asked and when, one
+/// row an account a UTC day.
+const WANT_MORE_KIND: &str = "tune_want_more";
 
 /// How many of a day's runs on one deck [`TuneRepository::fetch_runs_today`] returns: more than
 /// an account's daily runs ever come to on one deck.
@@ -162,6 +166,7 @@ impl TuneRepository for Postgres {
                 to_check: counted(row.to_check),
             },
             started_at: row.created_at,
+            failure: row.answer.as_ref().and_then(|answer| answer.0.failure),
             cuts: row.answer.map_or_default(|answer| answer.0.cuts),
         }))
     }
@@ -281,19 +286,65 @@ impl TuneRepository for Postgres {
         run_id: Uuid,
         usage: TokenUsage,
         cost_micro_usd: i64,
+        failure: Option<Failure>,
     ) -> Result<(), anyhow::Error> {
         query!(
             "UPDATE tune_runs
-             SET status = 'failed', tokens_in = $2, tokens_out = $3, cost_micro_usd = $4
+             SET status = 'failed', tokens_in = $2, tokens_out = $3, cost_micro_usd = $4,
+                 answer = CASE WHEN $5::text IS NULL THEN answer
+                               ELSE jsonb_set(COALESCE(answer, '{}'::jsonb), '{failure}',
+                                              to_jsonb($5::text)) END
              WHERE id = $1",
             run_id,
             stored(usage.tokens_in),
             stored(usage.tokens_out),
             cost_micro_usd,
+            failure.map(Failure::as_str),
         )
         .execute(&self.pool)
         .await?;
         Ok(())
+    }
+
+    async fn record_want_more(&self, user_id: Uuid) -> Result<bool, anyhow::Error> {
+        let mut tx = self.pool.begin().await?;
+        query!(
+            "SELECT pg_advisory_xact_lock($1, hashtext($2))",
+            RESERVE_LOCK,
+            user_id.to_string(),
+        )
+        .execute(&mut *tx)
+        .await?;
+        let recorded = query!(
+            "INSERT INTO user_events (user_id, kind)
+             SELECT $1, $2
+             WHERE NOT EXISTS (
+                 SELECT 1 FROM user_events
+                 WHERE user_id = $1 AND kind = $2
+                   AND occurred_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')",
+            user_id,
+            WANT_MORE_KIND,
+        )
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+        tx.commit().await?;
+        Ok(recorded > 0)
+    }
+
+    async fn fetch_wanted_more(&self, user_id: Uuid) -> Result<bool, anyhow::Error> {
+        let row = query!(
+            r#"SELECT EXISTS (
+                   SELECT 1 FROM user_events
+                   WHERE user_id = $1 AND kind = $2
+                     AND occurred_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+               ) AS "wanted!""#,
+            user_id,
+            WANT_MORE_KIND,
+        )
+        .fetch_one(&self.pool)
+        .await?;
+        Ok(row.wanted)
     }
 
     async fn record_event(

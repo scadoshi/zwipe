@@ -6,7 +6,7 @@ use zwipe_core::http::contracts::tune::{
     HttpTuneCuts, HttpTuneEvent, HttpTuneRun, HttpTuneStatus, TuneAction,
 };
 use zwipe_core::http::endpoints::tune::{
-    CreateTuneCuts, GetTuneRun, GetTuneStatus, RecordTuneEvent,
+    CreateTuneCuts, GetTuneRun, GetTuneStatus, RecordTuneEvent, WantMoreTuneRuns,
 };
 
 use crate::{ClientError, ZwipeClient};
@@ -72,5 +72,16 @@ impl ZwipeClient {
         };
         self.call(RecordTuneEvent(run_id, event), Some(session))
             .await
+    }
+
+    /// Records that the user asked for more runs today. Asking again the same day changes
+    /// nothing.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`ClientError`] when the request fails to complete or the server answers with
+    /// an error status (404 when Tune isn't open to the user).
+    pub async fn want_more_tune_runs(&self, session: &Session) -> Result<(), ClientError> {
+        self.call(WantMoreTuneRuns, Some(session)).await
     }
 }

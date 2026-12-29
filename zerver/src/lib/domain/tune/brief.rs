@@ -85,6 +85,17 @@ pub enum Read {
     Shortlist,
 }
 
+impl Read {
+    /// The read's name in a log line and in a stored run.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Full => "full",
+            Self::Shortlist => "shortlist",
+        }
+    }
+}
+
 /// Whose number a target is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TargetSource {

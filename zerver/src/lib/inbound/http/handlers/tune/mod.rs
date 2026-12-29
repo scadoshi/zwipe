@@ -5,11 +5,12 @@ use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use uuid::Uuid;
 use zwipe_core::http::contracts::tune::{
-    HttpTuneCut, HttpTuneCuts, HttpTuneEvent, HttpTuneRun, HttpTuneStatus, TuneRunState, TuneStage,
+    HttpTuneCut, HttpTuneCuts, HttpTuneEvent, HttpTuneRun, HttpTuneStatus, TuneFailure,
+    TuneRunState, TuneStage,
 };
 
 use crate::domain::tune::models::{
-    CheckedCut, CutsOutcome, RunReport, RunState, Stage, TuneError, TuneStatus,
+    CheckedCut, CutsOutcome, Failure, RunReport, RunState, Stage, TuneError, TuneStatus,
 };
 use crate::inbound::http::middleware::AuthenticatedUser;
 use crate::inbound::http::{ApiError, AppState, To500};
@@ -22,6 +23,7 @@ impl From<TuneError> for ApiError {
             TuneError::Advisor(e) => e.to_500(),
             TuneError::UnknownCut => Self::NotFound("cut not found".to_string()),
             TuneError::UnknownRun => Self::NotFound("run not found".to_string()),
+            TuneError::Closed => Self::NotFound("tune not found".to_string()),
         }
     }
 }
@@ -32,6 +34,9 @@ impl From<TuneStatus> for HttpTuneStatus {
             enabled: value.enabled,
             runs_left: value.runs_left,
             paused: value.paused,
+            down: value.down,
+            runs_used: value.runs_used,
+            wanted_more: value.wanted_more,
         }
     }
 }
@@ -70,6 +75,7 @@ impl From<CutsOutcome> for HttpTuneCuts {
             CutsOutcome::Running { run_id, runs_left } => Self::Running { run_id, runs_left },
             CutsOutcome::NoRunsLeft => Self::NoRunsLeft,
             CutsOutcome::Paused => Self::Paused,
+            CutsOutcome::Down => Self::Down,
             CutsOutcome::Off => Self::Off,
         }
     }
@@ -95,6 +101,9 @@ impl From<RunReport> for HttpTuneRun {
             started_at: run.started_at,
             cuts: run.cuts.into_iter().map(HttpTuneCut::from).collect(),
             runs_left,
+            failure: run.failure.map(|failure| match failure {
+                Failure::ProviderDown => TuneFailure::ProviderDown,
+            }),
         }
     }
 }
@@ -120,8 +129,8 @@ pub async fn get_tune_status(
 /// Starts finding the cards the authenticated user's deck would miss least and answers at once:
 /// the saved cuts when the deck hasn't changed, no cuts for a deck too small to cut from, else
 /// the id of the run now at work. Answers 200
-/// with an outcome of its own when nothing ran: no runs left today, paused for the month, or
-/// Tune off, which is also the answer for an account Tune isn't open to.
+/// with an outcome of its own when nothing ran: no runs left today, paused for the month, down
+/// while the AI provider refuses calls, or Tune off, which is also the answer for an account Tune isn't open to.
 ///
 /// # Errors
 ///
@@ -173,6 +182,24 @@ pub async fn create_tune_event(
     state
         .tune_service
         .record_event(user.id, run_id, body.scryfall_data_id, body.action)
+        .await
+        .map_err(ApiError::from)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Records that the authenticated user asked for more runs today. Asking again the same day
+/// answers the same and records nothing more.
+///
+/// # Errors
+///
+/// Returns 404 when Tune is off or isn't open to the caller, and 500 on a database failure.
+pub async fn create_tune_want_more(
+    user: AuthenticatedUser,
+    State(state): State<AppState>,
+) -> Result<StatusCode, ApiError> {
+    state
+        .tune_service
+        .want_more(user.id)
         .await
         .map_err(ApiError::from)?;
     Ok(StatusCode::NO_CONTENT)

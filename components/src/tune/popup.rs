@@ -2,11 +2,13 @@
 
 use dioxus::prelude::*;
 use orangui::{InfoButton, use_overlay_back_action};
-use zwipe_ui::screens::tune_cuts::{self, Kind};
+use zwipe_core::http::contracts::tune::HttpTuneStatus;
+use zwipe_ui::screens::tune_cuts::{self, Kind, Popup, Stopped, WantMore};
 
 use crate::hint::ContentHintDialog;
 use crate::icons::{self, DockIcon};
 use crate::popout::{Align, Popout, use_popout};
+use crate::tune::die::{Die, use_reset};
 
 /// The `data-action` the wrench carries, which the popup grows out of.
 pub const TUNE_ACTION: &str = "tune";
@@ -45,7 +47,7 @@ const POPUP: Popout = Popout {
     action: TUNE_ACTION,
     dock: "",
     body: ".tune-body",
-    closers: ".tune-backdrop, .tune-list > button",
+    closers: ".tune-backdrop, .tune-list > button:not(:disabled)",
     align: Align::End,
     drop: false,
     focus: ".tune-list > button",
@@ -67,17 +69,25 @@ pub fn TuneButton(open: Signal<bool>) -> Element {
     }
 }
 
-/// The Tune popup, open while `open`: its title with the `?` that says AI is used and where the
-/// deck goes, a button for each kind of run built so far ([`Kind::BUILT`]), its icon before its
-/// label, and under them how many runs the day has left, or that Tune is paused. It grows out
-/// of the [`TuneButton`] and runs back into it, and stays mounted while closed so it can.
-/// `on_pick` is called with the kind as its button is pressed.
+/// The Tune popup, open while `open`, for an account that stands as `status` says: its title
+/// with the `?` that says Tune is in beta, that AI is used and where the deck goes, and the Beta
+/// chip; a button for each kind of run built so far ([`Kind::BUILT`]), its icon before its
+/// label; and under them the die with the runs the day has left on its face.
+///
+/// When no run can start, the buttons are grayed and answer nothing, and the lines beside the
+/// die say why: the day's runs are used (the die blank, when they come back on the device's own
+/// clock, and a Want more button that calls `on_want_more` and then reads as noted for the
+/// day), Tune is paused for the month, or the AI provider is down (the die faded, its number
+/// kept).
+///
+/// It grows out of the [`TuneButton`] and runs back into it, and stays mounted while closed so
+/// it can. `on_pick` is called with the kind as its button is pressed.
 #[component]
 pub fn TunePopup(
     open: Signal<bool>,
-    runs_left: u32,
-    paused: bool,
+    status: HttpTuneStatus,
     on_pick: EventHandler<Kind>,
+    on_want_more: EventHandler<()>,
 ) -> Element {
     let close = Callback::new(move |()| {
         let mut open = open;
@@ -86,12 +96,12 @@ pub fn TunePopup(
     let layer = use_overlay_back_action(open.into(), close);
     use_popout(POPUP, open.into(), "");
     let mut hint_open = use_signal(|| false);
+    let mut asked = use_signal(|| false);
+    let reset = use_reset();
     let z = layer().map(|z| format!("--overlay-z: {z};"));
-    let foot = if paused {
-        tune_cuts::PAUSED.to_owned()
-    } else {
-        tune_cuts::runs_left(runs_left)
-    };
+    let reset = reset();
+    let popup = Popup::new(&status, reset.as_ref(), asked());
+    let stopped = popup.stopped.is_some();
     rsx! {
         div { class: if open() { "tune nav-dropdown-open" } else { "tune" }, style: z,
             if open() {
@@ -107,6 +117,7 @@ pub fn TunePopup(
                     div { class: "tune-head",
                         h2 { class: "panel-title", {tune_cuts::TUNE} }
                         InfoButton { onclick: move |_| hint_open.set(true) }
+                        span { class: "stat-chip stat-chip-warning", {tune_cuts::BETA} }
                     }
                     div { class: "tune-list",
                         for kind in Kind::BUILT.iter().copied() {
@@ -114,6 +125,7 @@ pub fn TunePopup(
                                 key: "{kind:?}",
                                 r#type: "button",
                                 class: "btn tune-choice",
+                                disabled: stopped,
                                 onclick: move |_| {
                                     close.call(());
                                     on_pick.call(kind);
@@ -123,10 +135,39 @@ pub fn TunePopup(
                             }
                         }
                     }
-                    p { class: "tune-runs", "{foot}" }
+                    div { class: "tune-foot", role: "group", "aria-label": popup.spoken(),
+                        Die { runs: popup.runs, dimmed: stopped, seen: open() }
+                        p { class: "tune-runs",
+                            span { {popup.line} }
+                            if let Some(sub) = &popup.sub {
+                                span { "{sub}" }
+                            } else if popup.stopped == Some(Stopped::NoRunsLeft) {
+                                // Holds the line's room until the device has told the time.
+                                span { "\u{a0}" }
+                            }
+                        }
+                    }
+                    if let Some(want) = popup.want_more {
+                        button {
+                            r#type: "button",
+                            class: "btn tune-want",
+                            disabled: want == WantMore::Noted,
+                            onclick: move |_| {
+                                asked.set(true);
+                                on_want_more.call(());
+                            },
+                            match want {
+                                WantMore::Offered => tune_cuts::WANT_MORE,
+                                WantMore::Noted => tune_cuts::NOTED,
+                            }
+                        }
+                    }
                 }
             }
         }
-        ContentHintDialog { open: hint_open, content: tune_cuts::tune_hint() }
+        ContentHintDialog {
+            open: hint_open,
+            content: tune_cuts::tune_hint(status.runs_a_day(), reset.as_ref()),
+        }
     }
 }

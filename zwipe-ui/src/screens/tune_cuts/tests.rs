@@ -44,6 +44,7 @@ fn reading(ended: TuneRunState, stage: TuneStage, cuts: Vec<HttpTuneCut>) -> Htt
         started_at: Utc::now(),
         cuts,
         runs_left: 2,
+        failure: None,
     }
 }
 
@@ -1571,4 +1572,228 @@ fn only_a_finished_list_with_swipes_is_left_as_ended() {
     drop(state.update(Action::Keep));
     drop(state.update(Action::Keep));
     assert!(matches!(state.left(), Some(Left::End(_))));
+}
+
+/// Tune on, with `runs_left` of three runs a day.
+fn status(runs_left: u32) -> HttpTuneStatus {
+    HttpTuneStatus {
+        enabled: true,
+        runs_left,
+        paused: false,
+        down: false,
+        runs_used: 3_u32.saturating_sub(runs_left),
+        wanted_more: false,
+    }
+}
+
+fn afternoon() -> Reset {
+    Reset {
+        same_day: true,
+        time: "4:00 PM".to_owned(),
+    }
+}
+
+#[test]
+fn a_provider_that_is_down_is_its_own_stop_with_the_runs_kept() {
+    let built = deck_of(&["Ant"]);
+    let (mut state, ticket) = opened(&built);
+    drop(state.update(Action::Asked {
+        ticket,
+        reply: Box::new(HttpTuneCuts::Down),
+    }));
+    assert_eq!(state.view(), View::Stopped(Stopped::Down));
+    assert!(!state.running());
+    assert_eq!(Stopped::Down.line(), "Tune is down right now");
+    assert_eq!(
+        Stopped::Down.note(None).as_deref(),
+        Some("Your runs are kept")
+    );
+    assert_eq!(state.parked(), None, "nothing to come back to");
+}
+
+#[test]
+fn a_run_the_provider_turned_away_ends_on_down_and_any_other_failure_on_retry() {
+    let built = deck_of(&["Ant"]);
+    let failed = |failure: Option<TuneFailure>| {
+        let (mut state, ticket) = opened(&built);
+        let effects = state.update(Action::Asked {
+            ticket,
+            reply: Box::new(HttpTuneCuts::Running {
+                run_id: Uuid::from_u128(7),
+                runs_left: 3,
+            }),
+        });
+        let after = state.update(Action::Read {
+            ticket: run_ticket(&effects),
+            run: Box::new(HttpTuneRun {
+                failure,
+                ..reading(TuneRunState::Failed, TuneStage::Picking, Vec::new())
+            }),
+        });
+        assert_eq!(after, Vec::new(), "a failed run is read no more");
+        state
+    };
+    let mut down = failed(Some(TuneFailure::ProviderDown));
+    assert_eq!(down.view(), View::Down);
+    assert!(!down.running());
+    assert_eq!(failed(None).view(), View::Failed);
+
+    // Asking again starts clean: a run that then fails some other way offers Retry.
+    let retried = down.update(Action::Retry);
+    assert!(
+        !retried.is_empty(),
+        "the deck is fetched again: {retried:?}"
+    );
+    assert_eq!(down.view(), View::Waiting);
+}
+
+#[test]
+fn the_popup_counts_the_runs_on_the_die_while_runs_can_start() {
+    let popup = Popup::new(&status(2), Some(&afternoon()), false);
+    assert_eq!(
+        popup,
+        Popup {
+            stopped: None,
+            runs: Some(2),
+            line: "left today",
+            sub: None,
+            want_more: None,
+        }
+    );
+    assert_eq!(popup.spoken(), "2 left today");
+}
+
+#[test]
+fn the_popup_with_the_days_runs_used_blanks_the_die_says_when_and_offers_want_more() {
+    let spent = status(0);
+    let waiting = Popup::new(&spent, None, false);
+    assert_eq!(waiting.stopped, Some(Stopped::NoRunsLeft));
+    assert_eq!(waiting.runs, None, "the die is blank");
+    assert_eq!(waiting.line, "No runs left today");
+    assert_eq!(waiting.sub, None, "the device hasn't told the time yet");
+    assert_eq!(waiting.want_more, Some(WantMore::Offered));
+    assert_eq!(waiting.spoken(), "No runs left today");
+
+    let told = Popup::new(&spent, Some(&afternoon()), false);
+    assert_eq!(told.sub.as_deref(), Some("More at 4:00 PM"));
+    let tomorrow = Reset {
+        same_day: false,
+        time: "9:00".to_owned(),
+    };
+    let told = Popup::new(&spent, Some(&tomorrow), false);
+    assert_eq!(told.sub.as_deref(), Some("More tomorrow at 9:00"));
+
+    // Pressed this visit, or on the server's word: noted for the day.
+    assert_eq!(
+        Popup::new(&spent, None, true).want_more,
+        Some(WantMore::Noted)
+    );
+    let asked = HttpTuneStatus {
+        wanted_more: true,
+        ..spent
+    };
+    assert_eq!(
+        Popup::new(&asked, None, false).want_more,
+        Some(WantMore::Noted)
+    );
+}
+
+#[test]
+fn a_pause_and_a_provider_down_keep_the_runs_on_the_die_and_offer_nothing() {
+    let paused = HttpTuneStatus {
+        paused: true,
+        ..status(2)
+    };
+    let popup = Popup::new(&paused, Some(&afternoon()), false);
+    assert_eq!(
+        (popup.stopped, popup.runs, popup.line, popup.sub.as_deref()),
+        (
+            Some(Stopped::Paused),
+            Some(2),
+            "Tune is paused for now",
+            Some("Back next month")
+        )
+    );
+    assert_eq!(popup.want_more, None);
+
+    let down = HttpTuneStatus {
+        down: true,
+        ..status(2)
+    };
+    let popup = Popup::new(&down, None, false);
+    assert_eq!(
+        (popup.stopped, popup.runs, popup.line, popup.sub.as_deref()),
+        (
+            Some(Stopped::Down),
+            Some(2),
+            "Tune is down right now",
+            Some("Your runs are kept")
+        )
+    );
+    assert_eq!(popup.want_more, None);
+
+    // Down comes before a pause, and a pause before the account's own runs.
+    let all = HttpTuneStatus {
+        down: true,
+        paused: true,
+        ..status(0)
+    };
+    assert_eq!(Stopped::of(&all), Some(Stopped::Down));
+    let paused_and_spent = HttpTuneStatus {
+        paused: true,
+        ..status(0)
+    };
+    let popup = Popup::new(&paused_and_spent, None, false);
+    assert_eq!(popup.stopped, Some(Stopped::Paused));
+    assert_eq!(popup.runs, None, "no runs, so the die is blank");
+    assert_eq!(popup.want_more, None, "more runs wouldn't lift a pause");
+    for stop in [
+        Stopped::NoRunsLeft,
+        Stopped::Paused,
+        Stopped::Down,
+        Stopped::Off,
+    ] {
+        assert!(
+            !stop.line().contains(','),
+            "{stop:?}: no header carries a comma"
+        );
+    }
+}
+
+#[test]
+fn the_tune_help_opens_on_the_beta_and_the_accounts_own_runs_a_day() {
+    let hint = tune_hint(status(1).runs_a_day(), None);
+    let lines: Vec<String> = hint.blocks.iter().map(Block::plain).collect();
+    assert_eq!(
+        lines[0],
+        "Tune is in beta. You get 3 runs a day for now and that number can change."
+    );
+    assert!(
+        matches!(&hint.blocks[0], Block::Line(spans) if matches!(
+            spans.first(),
+            Some(Span::Emph { text, role: Role::Primary }) if text == "Tune is in beta."
+        )),
+        "the beta is the emphasis: {:?}",
+        hint.blocks[0]
+    );
+    assert!(lines.iter().any(|line| line.contains("AI")), "{lines:?}");
+    assert!(
+        lines.iter().any(|line| line.contains("Anthropic")),
+        "{lines:?}"
+    );
+    assert!(
+        lines
+            .iter()
+            .any(|line| line.contains("saved answer") && line.contains("no run")),
+        "{lines:?}"
+    );
+    assert!(!lines.iter().any(|line| line.contains("come back")));
+    assert!(!lines.join(" ").contains("trial"));
+
+    let granted = tune_hint(20, Some(&afternoon()));
+    let lines: Vec<String> = granted.blocks.iter().map(Block::plain).collect();
+    assert!(lines[0].contains("You get 20 runs a day"), "{lines:?}");
+    assert_eq!(lines.last().unwrap(), "Runs come back at 4:00 PM.");
+    let one = tune_hint(1, None);
+    assert!(one.blocks[0].plain().contains("You get 1 run a day"));
 }

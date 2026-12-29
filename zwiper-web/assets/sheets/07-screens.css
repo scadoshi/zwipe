@@ -4742,10 +4742,100 @@ img.card-ghost {
     height: 1.25rem;
 }
 
+/* The Beta chip after the help key: a read-only chip in the warning tint. */
+.tune-head > .stat-chip {
+    flex: none;
+    margin: 0;
+}
+
+/* A row that can't start a run is grayed. It keeps its shadow and answers
+   neither hover nor press. */
+.tune-list > .btn:disabled {
+    opacity: 0.45;
+    background-color: var(--fill);
+}
+
+/* Held down, a disabled button of the popup keeps its shadow and its fill. */
+.tune-body > .btn:disabled,
+.tune-list > .btn:disabled {
+    box-shadow: var(--shadow-control);
+    filter: none;
+}
+
+/* Under the rows: the die, and beside it what it counts or why no run can
+   start, one line over the other. */
+.tune-foot {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+}
+
 .tune-runs {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
     margin: 0;
     color: var(--ink-text-muted, var(--text-muted));
     font-size: 0.75rem;
+}
+
+/* Want more, under the die when the day's runs are used: a button at the
+   rows' height, its word centered. */
+.tune-body > .btn.tune-want {
+    --control-h: var(--button-h);
+    margin: 0;
+}
+
+/* ---- The run counter (components::tune::Die) ----
+   A d20 drawn in the text color: faint faces, a fainter line where two meet,
+   a firm outline, and the runs left on the face toward the reader. */
+.die {
+    display: inline-block;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    color: var(--text-primary);
+    transition: opacity 240ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.die-dimmed {
+    opacity: 0.5;
+}
+
+.die > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.die polygon {
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-width: 1.1;
+    stroke-opacity: 0.28;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.die line {
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.die text {
+    fill: currentColor;
+    font-family: var(--font-ui);
+    font-weight: 700;
+    text-anchor: middle;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .die {
+        transition: none;
+    }
 }
 
 /* ---- Cuts: the reason over the card ----
@@ -5059,6 +5149,13 @@ img.card-ghost {
     margin: 0;
     font-size: 1rem;
     font-weight: 700;
+}
+
+/* What the stop means for the player, under its heading. */
+.cuts-stop-line {
+    margin: 0;
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
 }
 
 .cuts-stop > .btn {

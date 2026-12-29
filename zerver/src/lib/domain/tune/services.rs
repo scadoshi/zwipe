@@ -3,6 +3,7 @@
 use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 
+use chrono::Utc;
 use regex::Regex;
 use serde_json::{Value, json};
 use tokio::sync::mpsc;
@@ -19,16 +20,18 @@ use crate::domain::card::models::synergy::SynergyPayload;
 use crate::domain::card::ports::CardRepository;
 use crate::domain::card::requests::get_scryfall_data::ScryfallDataIds;
 use crate::domain::deck::ports::DeckService;
+use crate::domain::email::models::SendEmail;
+use crate::domain::tune::breaker::Breaker;
 use crate::domain::tune::brief::{Brief, Read};
 use crate::domain::tune::checks::{self, Candidate, Screen};
 use crate::domain::tune::models::{
-    Audience, CALL_LIMIT, CheckedAnswer, CutsOutcome, Feature, KeyedRun, Limits,
+    Audience, CALL_LIMIT, CheckedAnswer, CutsOutcome, Failure, Feature, KeyedRun, Limits,
     MIN_CARDS_FOR_CUTS, Progress, RUN_LIMIT, Reservation, RunKey, RunReport, RunState, RunToday,
     Settings, Stage, TokenUsage, TuneError, TuneStatus,
 };
 use crate::domain::tune::ports::{
     Advice, AdvisorError, AdvisorRequest, CallEvent, Checking, DeckAdvisor, Effort, Efforts,
-    NoAnswer, Thinking, TuneRepository,
+    NoAnswer, Operator, Thinking, TuneRepository,
 };
 use crate::domain::tune::prompt::{MAX_CANDIDATES, MAX_CUTS};
 use crate::domain::tune::stream::ArrayItems;
@@ -41,6 +44,11 @@ use crate::domain::tune::{factcheck, pricing, prompt, shortlist};
 /// With no advisor the feature is off: every request for cuts answers [`CutsOutcome::Off`] and
 /// no model is ever called. It is off the same way for an account Tune isn't open to: under
 /// [`Audience::Granted`], one with no live grant.
+///
+/// When the model's service refuses a call for the account's own standing, the run fails
+/// without using one of the player's, and Tune is down for a while: no run starts and no model
+/// is called until the window has passed. The first refusal of a UTC day is mailed to the
+/// operator, when there is one.
 #[derive(Debug, Clone)]
 pub struct Service<R, D, C, A> {
     repo: R,
@@ -53,10 +61,13 @@ pub struct Service<R, D, C, A> {
     limits: Limits,
     efforts: Efforts,
     audience: Audience,
+    breaker: Arc<Breaker>,
+    operator: Option<Operator>,
 }
 
 impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Service<R, D, C, A> {
-    /// The service asking `advisor`, when there is one, under `settings`.
+    /// The service asking `advisor`, when there is one, under `settings`, and telling
+    /// `operator`, when there is one, that the model's service is refusing calls.
     pub fn new(
         repo: R,
         decks: D,
@@ -64,6 +75,7 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
         access: A,
         advisor: Option<Arc<dyn DeckAdvisor>>,
         settings: Settings,
+        operator: Option<Operator>,
     ) -> Self {
         let Settings {
             model,
@@ -71,6 +83,7 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
             limits,
             efforts,
             audience,
+            down_for,
         } = settings;
         Self {
             repo,
@@ -83,6 +96,8 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
             limits,
             efforts,
             audience,
+            breaker: Arc::new(Breaker::new(down_for)),
+            operator,
         }
     }
 
@@ -118,6 +133,9 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
             enabled: false,
             runs_left: 0,
             paused: false,
+            down: false,
+            runs_used: 0,
+            wanted_more: false,
         };
         if self.advisor.is_none() {
             return Ok(OFF);
@@ -130,7 +148,35 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
             enabled: true,
             runs_left: used.runs_left(limits),
             paused: used.paused(limits),
+            down: self.breaker.is_down(),
+            runs_used: used.runs_used(limits),
+            wanted_more: self.repo.fetch_wanted_more(user_id).await?,
         })
+    }
+
+    /// Records that `user_id` asked for more runs today, with the runs a day the account has.
+    /// Asking again the same UTC day records nothing more.
+    ///
+    /// # Errors
+    ///
+    /// [`TuneError::Closed`] when Tune is off or isn't open to the account, and
+    /// [`TuneError::Database`] on a database failure.
+    pub async fn want_more(&self, user_id: Uuid) -> Result<(), TuneError> {
+        if self.advisor.is_none() {
+            return Err(TuneError::Closed);
+        }
+        let Some(limits) = self.limits_of(user_id).await? else {
+            return Err(TuneError::Closed);
+        };
+        if self.repo.record_want_more(user_id).await? {
+            tracing::info!(
+                event = "tune_want_more",
+                %user_id,
+                daily_runs = limits.daily_runs,
+                "an account asked for more Tune runs"
+            );
+        }
+        Ok(())
     }
 
     /// Starts finding the cards `user_id`'s deck `deck_id` would miss least, and answers at
@@ -142,7 +188,9 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
     /// that have left the deck since: its whole list is served, the cards now gone included.
     /// An account Tune isn't open to is answered [`CutsOutcome::Off`] before its deck is read.
     /// A deck with fewer than [`MIN_CARDS_FOR_CUTS`] cards besides its commanders has nothing to
-    /// cut and uses no run. Otherwise a run is reserved against the day and the month and starts in a task of its
+    /// cut and uses no run. While the model's service is refusing calls, a deck with no answer
+    /// to serve is answered [`CutsOutcome::Down`]: nothing is reserved and no model is called.
+    /// Otherwise a run is reserved against the day and the month and starts in a task of its
     /// own, which [`Service::run`] reads. A run that started goes on whether or not anyone
     /// reads it.
     ///
@@ -214,6 +262,10 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
             });
         }
 
+        if self.breaker.is_down() {
+            return Ok(CutsOutcome::Down);
+        }
+
         let run_id = Uuid::new_v4();
         match self.repo.reserve_run(run_id, &key, limits).await? {
             Reservation::Reserved => {}
@@ -237,6 +289,8 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
                 checking: self.checking.clone(),
                 efforts: self.efforts,
             },
+            breaker: Arc::clone(&self.breaker),
+            operator: self.operator.clone(),
         };
         tokio::spawn(async move { run.finish(&brief).await });
         Ok(CutsOutcome::Running {
@@ -357,6 +411,8 @@ struct Run<R, C> {
     cards: C,
     advisor: Arc<dyn DeckAdvisor>,
     arm: Arm,
+    breaker: Arc<Breaker>,
+    operator: Option<Operator>,
 }
 
 /// The models and settings one pass over a deck works with.
@@ -532,6 +588,16 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
             |candidates| Screen::for_shortlist(brief, candidates),
         );
         let read = screen.read();
+        tracing::info!(
+            event = "tune_read",
+            run_id = %self.id,
+            read = read.as_str(),
+            model = %arm.model,
+            "a Cuts pass reads the deck"
+        );
+        work.answer.read = Some(read.as_str().to_owned());
+        // Stored before the call, so a run that fails with nothing to show still says it.
+        self.save(work, Shown::More).await;
         let request = AdvisorRequest {
             model: arm.model.clone(),
             system: prompt::system(read),
@@ -935,6 +1001,9 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
             }
             Ok((candidate, Err(error))) => {
                 tracing::warn!(run_id = %self.id, card = %candidate.cut.name, "tune: a check gave no answer: {error}");
+                if error.is_provider_refusal() {
+                    self.trip(&error).await;
+                }
                 work.bill(&arm.checking.model, usage_of(&error));
                 work.answer.notes.push(no_verdict(&candidate));
             }
@@ -960,7 +1029,9 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
     }
 
     /// Stores the run as failed with `error`, which it returns. The run's cost is what every
-    /// call before cost plus what the failing call to `model` itself used.
+    /// call before cost plus what the failing call to `model` itself used. A call the service
+    /// refused for the account's own standing used nothing, is stored as that kind of failure,
+    /// and takes Tune down for a while.
     async fn fail(
         &self,
         work: &mut Work,
@@ -968,11 +1039,66 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
         model: &str,
     ) -> Result<(), TuneError> {
         work.bill(model, usage_of(&error));
+        let failure = if error.is_provider_refusal() {
+            self.trip(&error).await;
+            Some(Failure::ProviderDown)
+        } else {
+            None
+        };
         self.repo
-            .fail_run(self.id, work.usage, work.cost_micro_usd)
+            .fail_run(self.id, work.usage, work.cost_micro_usd, failure)
             .await?;
         Err(TuneError::Advisor(error))
     }
+
+    /// Takes Tune down for the breaker's window after `refusal`, and mails the operator when it
+    /// is the first of its UTC day. A mail that fails to send is logged; the run goes on to its
+    /// end either way.
+    async fn trip(&self, refusal: &AdvisorError) {
+        let trip = self.breaker.trip(Utc::now().date_naive());
+        let down_for_secs = self.breaker.window().as_secs();
+        tracing::error!(
+            event = "tune_provider_down",
+            run_id = %self.id,
+            down_for_secs,
+            "tune: the provider refused a call, Tune is down: {refusal}"
+        );
+        let Some(operator) = self.operator.as_ref().filter(|_| trip.first_today) else {
+            return;
+        };
+        let text = format!(
+            "The AI provider refused a Tune call, so Tune is down for players for the next \
+             {down_for_secs} seconds, and again after every further refusal. No player was \
+             charged a run.\n\nWhat it said: {refusal}\n\nCheck the provider account's \
+             credit, billing and API key. This is the only email about it today."
+        );
+        let email = SendEmail {
+            to: operator.address.clone(),
+            subject: "Tune is down: the AI provider refused a call".to_owned(),
+            html_body: format!("<pre>{}</pre>", escape_html(&text)),
+            text_body: Some(text),
+            reply_to: None,
+            from_name: None,
+            headers: Vec::new(),
+        };
+        if let Err(error) = operator.sender.send_email(email).await {
+            tracing::error!(run_id = %self.id, "tune: the operator wasn't mailed: {error}");
+        }
+    }
+}
+
+/// `text` with the characters HTML reads as markup written out.
+fn escape_html(text: &str) -> String {
+    let mut escaped = String::with_capacity(text.len());
+    for character in text.chars() {
+        match character {
+            '&' => escaped.push_str("&amp;"),
+            '<' => escaped.push_str("&lt;"),
+            '>' => escaped.push_str("&gt;"),
+            other => escaped.push(other),
+        }
+    }
+    escaped
 }
 
 /// Asks `advisor` one question nothing follows the stream of, within [`CALL_LIMIT`]. An answer

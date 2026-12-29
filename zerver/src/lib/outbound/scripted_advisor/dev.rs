@@ -71,7 +71,8 @@ const REASONS: [(&str, &[&str]); 5] = [
 /// nonland cards, three to five of them, one candidate every two seconds, with reasons and
 /// charts that differ from deck to deck. A check passes its cut one and a half to three
 /// seconds after it is asked, each card at its own pace, so the first cuts are shown while later candidates still arrive. A
-/// refill finds nothing more. A [`ScriptedState`] can make every proposal find nothing, or
+/// refill finds nothing more. A [`ScriptedState`] can make every proposal find nothing, have
+/// the service refuse every proposal as an account out of credit is refused, or
 /// break the first proposal after its first cut and fail the refill that follows, which fails
 /// the run with one cut shown. A run that checks no cut asks for no refill, so it ends on that
 /// one cut.
@@ -132,12 +133,18 @@ impl DevAdvisor {
                 ScriptedState::Cuts
                 | ScriptedState::Failed
                 | ScriptedState::NoRunsLeft
-                | ScriptedState::Paused,
+                | ScriptedState::Paused
+                | ScriptedState::Down,
             ) => proposal(&request.user),
         };
         time::sleep(READING).await;
         let _unfollowed = events.send(CallEvent::Sent);
         time::sleep(BEFORE_CANDIDATES).await;
+        if self.state == ScriptedState::Down {
+            return Err(AdvisorError::provider_refused(
+                scripted_advisor::REFUSAL.to_owned(),
+            ));
+        }
         if fails && call == Call::Refill {
             return Err(broke());
         }
