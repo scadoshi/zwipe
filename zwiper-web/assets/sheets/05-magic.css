@@ -598,6 +598,28 @@
     text-overflow: ellipsis;
 }
 
+/* A browser with no subgrid (Android's WebView before 117) can't hand a row
+   its chart's columns, so there the row steps aside and its parts sit in the
+   chart's own, the first of them holding the row's height. */
+@supports not (grid-template-columns: subgrid) {
+    .chart-row {
+        display: contents;
+    }
+
+    .chart-row > * {
+        align-self: center;
+    }
+
+    .chart-row > .chart-row-label:first-child {
+        line-height: var(--chart-row-h);
+    }
+
+    .chart-row > .chart-chip-label {
+        align-items: center;
+        height: var(--chart-row-h);
+    }
+}
+
 /* A row's reveal spans the chart under its row. */
 .chart-rows .keyword-reveal {
     grid-column: 1 / -1;

@@ -123,6 +123,45 @@ fn the_sheet_sets_a_row_once() {
     }
 }
 
+/// What a row does in a browser with no subgrid, as Android's `WebView` before 117.
+const NO_SUBGRID: &str = "@supports not (grid-template-columns: subgrid) {";
+
+const NO_SUBGRID_ROWS: &[Row] = &[
+    (
+        NO_SUBGRID,
+        ".chart-row",
+        Want::Has("display: contents;"),
+        "a row's parts sit in the chart's own columns",
+    ),
+    (
+        NO_SUBGRID,
+        ".chart-row > *",
+        Want::Has("align-self: center;"),
+        "a row's parts share one middle",
+    ),
+    (
+        NO_SUBGRID,
+        ".chart-row > .chart-row-label:first-child",
+        Want::Has("line-height: var(--chart-row-h);"),
+        "a row led by a word keeps its height",
+    ),
+    (
+        NO_SUBGRID,
+        ".chart-row > .chart-chip-label",
+        Want::Has("height: var(--chart-row-h);"),
+        "a row led by a chip keeps its height",
+    ),
+];
+
+#[test]
+fn a_browser_without_subgrid_still_lines_the_rows_up() {
+    sheet_rows::check("magic.css", components::MAGIC_CSS, NO_SUBGRID_ROWS);
+    let web = "../zwiper-web/assets/sheets/05-magic.css";
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join(web);
+    let css = fs::read_to_string(&file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
+    sheet_rows::check(web, &css, NO_SUBGRID_ROWS);
+}
+
 #[test]
 fn every_bar_shares_one_height_and_one_gap() {
     for (rule, why) in [
