@@ -6,6 +6,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use dioxus::prelude::*;
 use orangui::use_typed_text;
+use zwipe_ui::deck::form;
 use zwipe_ui::deck::type_symbol::TypeSymbol;
 use zwipe_ui::filter::chips as filter_chips;
 use zwipe_ui::filter::draft::FilterDraft;
@@ -535,6 +536,11 @@ fn enter_writes(
     }
 }
 
+/// What a number box keeps of `typed`: what the deck form's price target keeps.
+fn number_chars(typed: &str) -> String {
+    typed.chars().filter(|&c| form::price_char(c)).collect()
+}
+
 /// The box for `field`'s words, written to the draft on every key.
 #[component]
 fn WordsBox(mut draft: Signal<FilterDraft>, field: TextField, epoch: Signal<u32>) -> Element {
@@ -565,9 +571,10 @@ fn WordsBox(mut draft: Signal<FilterDraft>, field: TextField, epoch: Signal<u32>
     }
 }
 
-/// A number box for the exact mana value. It writes to the draft as typing
-/// rests, quietly passing over text that isn't a number yet, and on losing
-/// focus, where invalid text raises a toast and valid text is tidied.
+/// A number box for the exact mana value. It takes no letters
+/// ([`number_chars`]). It writes to the draft as typing rests, quietly
+/// passing over text that isn't a number yet, and on losing focus, where
+/// invalid text raises a toast and valid text is tidied.
 #[component]
 fn NumberBox(
     mut draft: Signal<FilterDraft>,
@@ -575,6 +582,7 @@ fn NumberBox(
     on_toast: Option<EventHandler<Toast>>,
 ) -> Element {
     let mut text = use_signal(|| field.text(&draft.peek().draft));
+    let box_text = use_typed_text(move || text.read().clone());
     let keystrokes = use_signal(|| 0u32);
     let pending: PendingNumber = use_context();
     rsx! {
@@ -582,6 +590,7 @@ fn NumberBox(
             class: "input input-compact input-narrow input-number-single",
             "aria-label": field.placeholder(),
             value: text(),
+            "data-typed": "{box_text.mark}",
             r#type: "text",
             inputmode: "decimal",
             autocapitalize: "none",
@@ -589,7 +598,14 @@ fn NumberBox(
             spellcheck: "false",
             "data-enter-applies": "true",
             oninput: move |e| {
-                text.set(e.value());
+                box_text.typed(&e.value(), |typed| {
+                    let kept = number_chars(&typed);
+                    // A draw writes the bound text and drops the caret's place, so a key that
+                    // changed nothing draws nothing.
+                    if *text.peek() != kept {
+                        text.set(kept);
+                    }
+                });
                 settle(keystrokes, pending, move || {
                     let typed = text.peek().clone();
                     // Text that isn't a number yet waits for the blur's toast.
@@ -614,9 +630,9 @@ fn NumberBox(
     }
 }
 
-/// A min box, `to` and a max box. Each writes to the draft as typing rests,
-/// quietly passing over text that isn't a number yet, and on losing focus,
-/// where invalid text raises a toast.
+/// A min box, `to` and a max box, which take no letters ([`number_chars`]).
+/// Each writes to the draft as typing rests, quietly passing over text that
+/// isn't a number yet, and on losing focus, where invalid text raises a toast.
 #[component]
 fn NumberPair(
     mut draft: Signal<FilterDraft>,
@@ -665,7 +681,7 @@ fn NumberPair(
                 spellcheck: "false",
                 "data-enter-applies": "true",
                 oninput: move |e| {
-                    min_typed.typed(&e.value(), |text| min_text.set(text));
+                    min_typed.typed(&e.value(), |text| min_text.set(number_chars(&text)));
                     quiet(min);
                 },
                 onkeydown: move |e: Event<KeyboardData>| {
@@ -687,7 +703,7 @@ fn NumberPair(
                 spellcheck: "false",
                 "data-enter-applies": "true",
                 oninput: move |e| {
-                    max_typed.typed(&e.value(), |text| max_text.set(text));
+                    max_typed.typed(&e.value(), |text| max_text.set(number_chars(&text)));
                     quiet(max);
                 },
                 onkeydown: move |e: Event<KeyboardData>| {
@@ -1269,5 +1285,20 @@ mod tests {
         let mut dom = VirtualDom::new(pending_slot);
         dom.rebuild_in_place();
         assert_eq!(RAN.with(|r| r.borrow().clone()), ["a2", "b1", "b2"]);
+    }
+
+    /// The mana value's three boxes and the price's two hold numbers alone, as the price target
+    /// does. The two components draw all five.
+    #[test]
+    fn number_boxes_take_no_letters() {
+        assert_eq!(number_chars("x2"), "2");
+        assert_eq!(number_chars("$12.5a"), "12.5");
+        assert_eq!(number_chars("x"), "");
+        let source = include_str!("rows.rs");
+        let (drawn, _) = source.split_once("mod tests {").unwrap();
+        let boxes = drawn.matches("inputmode: \"decimal\"").count();
+        assert_eq!(boxes, 3);
+        assert_eq!(drawn.matches("(number_chars(&text))").count(), 2);
+        assert_eq!(drawn.matches("= number_chars(&typed);").count(), 1);
     }
 }
