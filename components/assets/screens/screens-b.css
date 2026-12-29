@@ -1832,17 +1832,6 @@
     line-height: 1.6;
 }
 
-.reason-chart > div {
-    padding-left: 0;
-    padding-right: 0;
-}
-
-/* The target bars sit as close under their title as any chart's bars: the room the Profile's
-   panel keeps around them is the fold's, and there is no fold here. */
-.reason-chart .deck-stat-body {
-    padding: 0;
-}
-
 .reason-modal-actions {
     flex: none;
     margin: 0;
