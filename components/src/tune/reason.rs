@@ -46,6 +46,16 @@ const SHOW_THANKS_JS: &str = r"setTimeout(() => {
   middle.scrollTo({ top: middle.scrollHeight, behavior: still ? 'auto' : 'smooth' });
 }, 200);";
 
+/// Brings the reason back to the top of the modal's middle as the questions open, in a window
+/// short enough that the middle scrolls, so the reason being asked about stays on screen with the
+/// thumbs under it.
+const SHOW_REASON_JS: &str = r"(() => {
+  const middle = document.querySelector('#reason-modal .reason-modal-middle');
+  if (!middle || middle.scrollTop < 1) return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  middle.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
+})();";
+
 /// The note field's id, which its label points at.
 const NOTE_ID: &str = "reason-note";
 
@@ -211,6 +221,12 @@ fn ReasonMiddle(
     use_effect(move || {
         if block.read().thanks().is_some() {
             document::eval(SHOW_THANKS_JS);
+        }
+    });
+    let asked = use_memo(move || block.read().asking_why());
+    use_effect(move || {
+        if asked() {
+            document::eval(SHOW_REASON_JS);
         }
     });
     rsx! {
