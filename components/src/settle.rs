@@ -332,8 +332,11 @@ const SETTLE_JS: &str = r"
     hold();
     if (reduce()) return;
     until = performance.now() + WATCH;
-    if (observer) return;
+    // A trigger during a running watch notes the places afresh, after any change still waiting for
+    // its frame: a row opened or shut since moved the rest without a check.
+    if (queued) { const t = queued; queued = null; check(t); }
     prev = snapshot(null);
+    if (observer) return;
     observer = new MutationObserver(changed);
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'open'] });
     setTimeout(function end() { if (performance.now() < until) setTimeout(end, until - performance.now()); else stop(); }, WATCH);
@@ -473,6 +476,22 @@ mod tests {
         ] {
             assert!(scrolled.contains(part), "{part}: {scrolled}");
         }
+    }
+
+    #[test]
+    fn a_trigger_during_a_running_watch_notes_the_places_afresh() {
+        let script = script();
+        let watch = script
+            .split_once("const watch = () => {")
+            .map_or("", |(_, body)| body);
+        let (first, _) = watch
+            .split_once("if (observer) return;")
+            .unwrap_or_default();
+        assert!(
+            first.contains("if (queued) { const t = queued; queued = null; check(t); }")
+                && first.contains("prev = snapshot(null);"),
+            "a change still waiting is settled, then every place is noted again: {watch}"
+        );
     }
 
     /// The body of the script's `ghost`, the copy a gone thing leaves.
