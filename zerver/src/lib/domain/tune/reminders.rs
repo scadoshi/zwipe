@@ -241,7 +241,7 @@ static ON_A_LINE: LazyLock<Vec<(Regex, &str)>> = LazyLock::new(|| {
         .collect()
 });
 
-/// The keyword reminders for `card`, [`MAX_REMINDERS`] at most: one for each keyword on a line
+/// The keyword reminders for `card`, `MAX_REMINDERS` at most: one for each keyword on a line
 /// that carries no reminder text of its own. The card's own name is never read as a keyword.
 #[must_use]
 pub fn reminder_notes(card: &BriefCard) -> Vec<String> {
