@@ -554,3 +554,25 @@ fn the_reason_bubble_is_a_raised_button_at_the_size_it_had() {
     let text = rule(TUNE_SHEET, ".reason-text");
     assert!(text.contains("line-clamp: var(--reason-lines);"), "{text}");
 }
+
+#[test]
+fn a_hint_opened_from_the_reason_modal_is_kept_between_its_edges_on_a_wide_screen() {
+    let wide = between(
+        TUNE_SHEET,
+        "@media (min-width: 30.0625rem) {\n    body:has(.popout.reason-modal.popout-placed) .hint-popover.hint-anchored {",
+        "}",
+    );
+    assert!(
+        wide.contains("left: clamp(var(--reason-left, 0px), var(--hint-x), calc(var(--reason-right, 100vw) - min(22.5rem, 100vw - 2rem)));"),
+        "{wide}"
+    );
+    let phone = between(
+        TUNE_SHEET,
+        "@media (max-width: 30rem) {\n    body:has(.popout.reason-modal.popout-placed) .hint-popover {",
+        "}",
+    );
+    assert!(
+        phone.contains("left: var(--space-4);") && phone.contains("right: var(--space-4);"),
+        "{phone}"
+    );
+}

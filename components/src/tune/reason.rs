@@ -56,6 +56,32 @@ const SHOW_REASON_JS: &str = r"(() => {
   middle.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
 })();";
 
+/// Tells the page where the open modal's left and right edges are, once it has grown to its
+/// place and again when the window changes size, so a hint opened from inside it can be kept
+/// between them.
+const FENCE_JS: &str = r"(() => {
+  const root = document.documentElement;
+  const fence = () => {
+    const pop = document.getElementById('reason-modal');
+    if (!pop) return;
+    const box = pop.getBoundingClientRect();
+    root.style.setProperty('--reason-left', box.left + 'px');
+    root.style.setProperty('--reason-right', box.right + 'px');
+  };
+  let tries = 0;
+  const settled = () => {
+    const pop = document.getElementById('reason-modal');
+    if (!pop) return;
+    if (pop.classList.contains('popout-placed') && !pop.classList.contains('popout-morphing')) return fence();
+    if (++tries < 60) setTimeout(settled, 50);
+  };
+  settled();
+  if (!window.reasonFenced) {
+    window.reasonFenced = true;
+    addEventListener('resize', () => setTimeout(fence, 100));
+  }
+})();";
+
 /// The note field's id, which its label points at.
 const NOTE_ID: &str = "reason-note";
 
@@ -138,6 +164,11 @@ pub fn ReasonModal(
             opened.set(opened.get().wrapping_add(1));
         }
         opened.get()
+    });
+    use_effect(move || {
+        if open() {
+            document::eval(FENCE_JS);
+        }
     });
     let z = layer().map(|z| format!("--overlay-z: {z};"));
     rsx! {

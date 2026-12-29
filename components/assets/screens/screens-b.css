@@ -1914,6 +1914,15 @@
     }
 }
 
+/* On a wider screen a hint opened from the modal drops from its help key as
+   any hint does and stays between the modal's edges, which the modal tells
+   the page as it opens. Its width is the kit's. */
+@media (min-width: 30.0625rem) {
+    body:has(.popout.reason-modal.popout-placed) .hint-popover.hint-anchored {
+        left: clamp(var(--reason-left, 0px), var(--hint-x), calc(var(--reason-right, 100vw) - min(22.5rem, 100vw - 2rem)));
+    }
+}
+
 .reason-modal-body {
     display: flex;
     flex-direction: column;
