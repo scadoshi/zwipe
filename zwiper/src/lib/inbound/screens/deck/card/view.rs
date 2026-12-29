@@ -1906,4 +1906,16 @@ mod tests {
             assert!(watched.contains(&format!("Action::{action}")), "{action}");
         }
     }
+
+    /// Quick add's card lands well after its press, so the watch comes with the answer.
+    #[test]
+    fn an_added_card_settles_the_page_too() {
+        let (_, dispatch) = include_str!("view.rs")
+            .split_once("fn dispatch(self, action: Action) {")
+            .expect("dispatch");
+        let (watched, _) = dispatch
+            .split_once("components::settle::watched().await;")
+            .expect("its watch");
+        assert!(watched.contains("Action::Created { .. }"), "{watched}");
+    }
 }

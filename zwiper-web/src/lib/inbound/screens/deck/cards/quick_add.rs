@@ -294,3 +294,18 @@ pub(crate) fn QuickAdd(
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    /// The card lands well after its press, so the add starts the watch, before the row comes in.
+    #[test]
+    fn an_added_card_starts_the_settle_before_its_row_comes_in() {
+        let (before, _) = include_str!("quick_add.rs")
+            .split_once("entries.write().push(DeckEntry { card, deck_card });")
+            .expect("the add");
+        assert!(
+            before.trim_end().ends_with("components::settle::watch();"),
+            "{before}"
+        );
+    }
+}
