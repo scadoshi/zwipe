@@ -17,7 +17,7 @@ mana_curve (nonland cards by mana value): {"0": 0, "1": 11, "2": 17, "3": 15, "4
 average_mana_value: 3.1
 types: {"Land": 35, "Creature": 20, "Artifact": 12, "Enchantment": 7, "Instant": 18, "Sorcery": 8}
 card_roles (a card can have several): {"card_advantage": 16, "counterspell": 15, "draw": 14, "removal": 13, "tokens": 12, "ramp": 11, "evasion": 10, "anthem": 10, "protection": 7, "stax": 7, "copy": 5, "pump": 4, "wipe": 4, "aggression": 4, "untap": 3, "sacrifice": 2, "recursion": 2, "counters": 1}
-card_targets (have of target): lands 35 of 35, ramp 11 of 10, draw 14 of 10, removal 13 of 8, wipes 4 of 3
+card_targets (have of target): lands 35 of 35 (the player's own target), ramp 11 of 10 (format default, the player set no target), draw 14 of 10 (format default, the player set no target), removal 13 of 8 (format default, the player set no target), wipes 4 of 3 (format default, the player set no target)
 creature types with four or more creatures (commander included): 14 Merfolk, 8 Wizard
 deck colors: U, every one of them fully part of the deck
 mono-color: every colored card is blue; 29 of the 35 lands are Islands (28 basic)
@@ -26,11 +26,11 @@ creature types the commander's own text uses: Namor the Sub-Mariner makes Merfol
 
 <cards>
 #1 An Offer You Can't Refuse | {U} | Instant | roles: counterspell, removal, tokens
-removal count: the deck has 13 against a target of 8, over target
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 Counter target noncreature spell. Its controller creates two Treasure tokens. (They're artifacts with "{T}, Sacrifice this token: Add one mana of any color.")
 
 #2 Brainstorm | {U} | Instant | roles: card_advantage, draw
-draw count: the deck has 14 against a target of 10, over target
+draw count: the deck has 14. The player set no draw target; the format default is 10, which is not a reason to cut on its own
 Draw three cards, then put two cards from your hand on top of your library in any order.
 
 #3 Commander's Plate | {1} | Artifact — Equipment | roles: protection, evasion, pump
@@ -41,26 +41,26 @@ keyword reminder: protection from X: it cannot be damaged, enchanted, equipped, 
 (3) Equip {5}
 
 #4 High Tide | {U} | Instant | roles: ramp
-ramp count: the deck has 11 against a target of 10, over target
+ramp count: the deck has 11. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
 mono-color fact: this deck is mono-blue with 29 Islands (28 basic) in 35 lands and 18 blue creatures of 20; what its text says about blue or Islands applies to all of them. It adds extra mana from about 29 of your 35 lands, so weigh it as a mana doubler first
 Until end of turn, whenever a player taps an Island for mana, that player adds an additional {U}.
 
 #5 Into the Flood Maw | {U} | Instant | roles: removal, tokens
-removal count: the deck has 13 against a target of 8, over target
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 (1) Gift a tapped Fish (You may promise an opponent a gift as you cast this spell. If you do, they create a tapped 1/1 blue Fish creature token before its other effects.)
 (2) Return target creature an opponent controls to its owner's hand. If the gift was promised, instead return target nonland permanent an opponent controls to its owner's hand.
 
 #6 Pongify | {U} | Instant | roles: removal, tokens
-removal count: the deck has 13 against a target of 8, over target
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 Destroy target creature. It can't be regenerated. Its controller creates a 3/3 green Ape creature token.
 
 #7 Preordain | {U} | Sorcery | roles: card_advantage, draw
-draw count: the deck has 14 against a target of 10, over target
+draw count: the deck has 14. The player set no draw target; the format default is 10, which is not a reason to cut on its own
 Scry 2, then draw a card. (To scry 2, look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)
 
 #8 Sol Ring | {1} | Artifact | roles: ramp
-ramp count: the deck has 11 against a target of 10, over target
+ramp count: the deck has 11. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
 {T}: Add {C}{C}.
 
@@ -68,12 +68,12 @@ early ramp: at this cost it speeds the deck up from the first turns
 Counter target noncreature spell unless its controller pays {2}.
 
 #10 Strix Serenade | {U} | Instant | roles: counterspell, evasion, removal, tokens
-removal count: the deck has 13 against a target of 8, over target
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 mono-color fact: this deck is mono-blue with 29 Islands (28 basic) in 35 lands and 18 blue creatures of 20; what its text says about blue or Islands applies to all of them
 Counter target artifact, creature, or planeswalker spell. Its controller creates a 2/2 blue Bird creature token with flying.
 
 #11 Swan Song | {U} | Instant | roles: counterspell, evasion, removal, tokens
-removal count: the deck has 13 against a target of 8, over target
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 mono-color fact: this deck is mono-blue with 29 Islands (28 basic) in 35 lands and 18 blue creatures of 20; what its text says about blue or Islands applies to all of them
 Counter target enchantment, instant, or sorcery spell. Its controller creates a 2/2 blue Bird creature token with flying.
 
@@ -86,12 +86,12 @@ shares a creature type with the deck: 8 Wizard
 Counter target spell.
 
 #14 Cyber Conversion | {U}{U} | Instant | roles: pump, removal
-removal count: the deck has 13 against a target of 8, over target
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 Turn target creature face down. It's a 2/2 Cyberman artifact creature.
 
 #15 Cyclonic Rift | {1}{U} | Instant | roles: protection, removal, wipe
-removal count: the deck has 13 against a target of 8, over target
-wipe count: the deck has 4 against a target of 3, over target
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+wipe count: the deck has 4. The player set no wipe target; the format default is 3, which is not a reason to cut on its own
 (1) Return target nonland permanent you don't control to its owner's hand.
 (2) Overload {6}{U} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")
 
@@ -103,7 +103,7 @@ commander type fact: Namor the Sub-Mariner makes Merfolk tokens and counts Merfo
 (2) {U}, {T}: Target Merfolk can't be blocked this turn.
 
 #17 Eaten by Piranhas | {1}{U} | Enchantment — Aura | roles: pump, removal
-removal count: the deck has 13 against a target of 8, over target
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 (1) Flash (You may cast this spell any time you could cast an instant.)
 (2) Enchant creature
 (3) Enchanted creature loses all abilities and is a black Skeleton creature with base power and toughness 1/1. (It loses all other colors, card types, and creature types.)
@@ -117,7 +117,7 @@ commander type fact: Namor the Sub-Mariner makes Merfolk tokens and counts Merfo
 Other Merfolk get +1/+1 and have islandwalk. (They can't be blocked as long as defending player controls an Island.)
 
 #20 Mana Drain | {U}{U} | Instant | roles: counterspell, ramp
-ramp count: the deck has 11 against a target of 10, over target
+ramp count: the deck has 11. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
 Counter target spell. At the beginning of your next main phase, add an amount of {C} equal to that spell's mana value.
 
@@ -150,7 +150,7 @@ commander fact: this equips your commander Namor the Sub-Mariner (3 mana, always
 (2) Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
 
 #27 Thought Vessel | {2} | Artifact | roles: ramp
-ramp count: the deck has 11 against a target of 10, over target
+ramp count: the deck has 11. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
 (1) You have no maximum hand size.
 (2) {T}: Add {C}.
@@ -164,19 +164,19 @@ commander type fact: Namor the Sub-Mariner makes Merfolk tokens and counts Merfo
 
 #29 Archmage's Charm | {U}{U}{U} | Instant | roles: card_advantage, counterspell, draw
 mode note: you choose which modes happen each time; a drawback in one mode is avoided by not choosing it
-draw count: the deck has 14 against a target of 10, over target
+draw count: the deck has 14. The player set no draw target; the format default is 10, which is not a reason to cut on its own
 (1) Choose one —
 (2) • Counter target spell.
 (3) • Target player draws two cards.
 (4) • Gain control of target nonland permanent with mana value 1 or less.
 
 #30 Bender's Waterskin | {3} | Artifact | roles: ramp, untap
-ramp count: the deck has 11 against a target of 10, over target
+ramp count: the deck has 11. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 (1) Untap this artifact during each other player's untap step.
 (2) {T}: Add one mana of any color.
 
 #31 Decanter of Endless Water | {3} | Artifact | roles: ramp
-ramp count: the deck has 11 against a target of 10, over target
+ramp count: the deck has 11. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 (1) You have no maximum hand size.
 (2) {T}: Add one mana of any color.
 
@@ -192,16 +192,16 @@ mono-color fact: this deck is mono-blue with 29 Islands (28 basic) in 35 lands a
 (2) Counter target noncreature spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.
 
 #34 Harbinger of the Seas | {1}{U}{U} | Creature — Merfolk Wizard | roles: removal, stax, wipe
-removal count: the deck has 13 against a target of 8, over target
-wipe count: the deck has 4 against a target of 3, over target
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+wipe count: the deck has 4. The player set no wipe target; the format default is 3, which is not a reason to cut on its own
 shares a creature type with the deck: 14 Merfolk, 8 Wizard
 mono-color fact: this deck is mono-blue with 29 Islands (28 basic) in 35 lands and 18 blue creatures of 20; what its text says about blue or Islands applies to all of them
 commander type fact: Namor the Sub-Mariner makes Merfolk tokens and counts Merfolk; this card is a Merfolk. The deck has 13 Merfolk creature cards besides any tokens
 Nonbasic lands are Islands.
 
 #35 Imprisoned in the Moon | {2}{U} | Enchantment — Aura | roles: ramp, removal
-ramp count: the deck has 11 against a target of 10, over target
-removal count: the deck has 13 against a target of 8, over target
+ramp count: the deck has 11. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 (1) Enchant creature, land, or planeswalker
 (2) Enchanted permanent is a colorless land with "{T}: Add {C}" and loses all other card types and abilities.
 
@@ -231,7 +231,7 @@ commander type fact: Namor the Sub-Mariner makes Merfolk tokens and counts Merfo
 (2) Whenever you cast a Merfolk spell, you may tap or untap target permanent.
 
 #40 Patchwork Banner | {3} | Artifact | roles: anthem, ramp
-ramp count: the deck has 11 against a target of 10, over target
+ramp count: the deck has 11. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 you choose the creature type: the deck's largest is 14 Merfolk
 (1) As this artifact enters, choose a creature type.
 (2) Creatures you control of the chosen type get +1/+1.
@@ -241,7 +241,7 @@ you choose the creature type: the deck's largest is 14 Merfolk
 Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you.
 
 #42 Spirit Water Revival | {1}{U}{U} | Sorcery | roles: card_advantage, draw, recursion
-draw count: the deck has 14 against a target of 10, over target
+draw count: the deck has 14. The player set no draw target; the format default is 10, which is not a reason to cut on its own
 (1) As an additional cost to cast this spell, you may waterbend {6}. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)
 (2) Draw two cards. If this spell's additional cost was paid, instead shuffle your graveyard into your library, draw seven cards, and you have no maximum hand size for the rest of the game.
 (3) Exile Spirit Water Revival.
@@ -253,21 +253,21 @@ commander type fact: Namor the Sub-Mariner makes Merfolk tokens and counts Merfo
 (2) When this creature enters, counter up to one target activated or triggered ability. If an ability of an artifact, creature, or planeswalker is countered this way, that permanent loses all abilities for as long as this creature remains on the battlefield. (Mana abilities can't be targeted.)
 
 #44 Attuma, Atlantean Warlord | {2}{U}{U} | Legendary Creature — Merfolk Warrior Villain | roles: aggression, anthem, card_advantage, draw
-draw count: the deck has 14 against a target of 10, over target
+draw count: the deck has 14. The player set no draw target; the format default is 10, which is not a reason to cut on its own
 shares a creature type with the deck: 14 Merfolk
 commander type fact: Namor the Sub-Mariner makes Merfolk tokens and counts Merfolk; this card's text uses Merfolk and it is one itself, so the commander's tokens count for it. The deck has 13 Merfolk creature cards besides any tokens
 (1) Other Merfolk you control get +1/+1.
 (2) Whenever one or more Merfolk you control attack a player, draw a card.
 
 #45 Bident of Thassa | {2}{U}{U} | Legendary Enchantment Artifact | roles: card_advantage, draw
-draw count: the deck has 14 against a target of 10, over target
+draw count: the deck has 14. The player set no draw target; the format default is 10, which is not a reason to cut on its own
 (1) Whenever a creature you control deals combat damage to a player, you may draw a card.
 (2) {1}{U}, {T}: Creatures your opponents control attack this turn if able.
 
 #46 Cryptic Command | {1}{U}{U}{U} | Instant | roles: card_advantage, counterspell, draw, protection, removal
 mode note: you choose which modes happen each time; a drawback in one mode is avoided by not choosing it
-draw count: the deck has 14 against a target of 10, over target
-removal count: the deck has 13 against a target of 8, over target
+draw count: the deck has 14. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 (1) Choose two —
 (2) • Counter target spell.
 (3) • Return target permanent to its owner's hand.
@@ -275,7 +275,7 @@ removal count: the deck has 13 against a target of 8, over target
 (5) • Draw a card.
 
 #47 Distant Melody | {3}{U} | Sorcery | roles: card_advantage, draw
-draw count: the deck has 14 against a target of 10, over target
+draw count: the deck has 14. The player set no draw target; the format default is 10, which is not a reason to cut on its own
 you choose the creature type: the deck's largest is 14 Merfolk
 Choose a creature type. Draw a card for each permanent you control of that type.
 
@@ -284,12 +284,12 @@ commander ability fact: this card can copy your commander Namor the Sub-Mariner 
 Create a token that's a copy of target creature you control, except the token has flying and it isn't legendary.
 
 #49 Mister Fantastic, Reed Richards | {3}{U} | Legendary Creature — Human Scientist Hero | roles: card_advantage, draw, tokens
-draw count: the deck has 14 against a target of 10, over target
+draw count: the deck has 14. The player set no draw target; the format default is 10, which is not a reason to cut on its own
 (1) Reach
 (2) Whenever one or more tokens you control enter, you may draw a card.
 
 #50 Reconnaissance Mission | {2}{U}{U} | Enchantment | roles: card_advantage, draw
-draw count: the deck has 14 against a target of 10, over target
+draw count: the deck has 14. The player set no draw target; the format default is 10, which is not a reason to cut on its own
 (1) Whenever a creature you control deals combat damage to a player, you may draw a card.
 (2) Cycling {2} ({2}, Discard this card: Draw a card.)
 
@@ -314,7 +314,7 @@ commander type fact: Namor the Sub-Mariner makes Merfolk tokens and counts Merfo
 Whenever you cast an instant or sorcery spell, create a 2/2 blue Drake creature token with flying.
 
 #54 Teferi's Ageless Insight | {2}{U}{U} | Legendary Enchantment | roles: card_advantage, draw
-draw count: the deck has 14 against a target of 10, over target
+draw count: the deck has 14. The player set no draw target; the format default is 10, which is not a reason to cut on its own
 If you would draw a card except the first one you draw in each of your draw steps, draw two cards instead.
 
 #55 Coat of Arms | {5} | Artifact | roles: anthem
@@ -327,7 +327,7 @@ mono-color fact: this deck is mono-blue with 29 Islands (28 basic) in 35 lands a
 (2) Counter target spell.
 
 #57 Kindred Discovery | {3}{U}{U} | Enchantment | roles: aggression, card_advantage, draw
-draw count: the deck has 14 against a target of 10, over target
+draw count: the deck has 14. The player set no draw target; the format default is 10, which is not a reason to cut on its own
 you choose the creature type: the deck's largest is 14 Merfolk
 (1) As this enchantment enters, choose a creature type.
 (2) Whenever a creature you control of the chosen type enters or attacks, draw a card.
@@ -341,21 +341,21 @@ commander ability fact: this card can copy your commander Namor the Sub-Mariner 
 Target player takes an extra turn after this one.
 
 #60 Caged Sun | {6} | Artifact | roles: anthem, ramp
-ramp count: the deck has 11 against a target of 10, over target
+ramp count: the deck has 11. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 mono-color fact: this deck is mono-blue with 29 Islands (28 basic) in 35 lands and 18 blue creatures of 20; you choose blue, so its text applies to all of them. It adds extra mana from about 29 of your 35 lands, so weigh it as a mana doubler first
 (1) As this artifact enters, choose a color.
 (2) Creatures you control of the chosen color get +1/+1.
 (3) Whenever a land's ability causes you to add one or more mana of the chosen color, add an additional one mana of that color.
 
 #61 Inundate | {3}{U}{U}{U} | Sorcery | roles: removal, wipe
-removal count: the deck has 13 against a target of 8, over target
-wipe count: the deck has 4 against a target of 3, over target
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+wipe count: the deck has 4. The player set no wipe target; the format default is 3, which is not a reason to cut on its own
 Return all nonblue creatures to their owners' hands.
 
 #62 Summon: Leviathan | {4}{U}{U} | Enchantment Creature — Saga Leviathan | roles: draw, removal, wipe, protection, stax, card_advantage, aggression
-draw count: the deck has 14 against a target of 10, over target
-removal count: the deck has 13 against a target of 8, over target
-wipe count: the deck has 4 against a target of 3, over target
+draw count: the deck has 14. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+wipe count: the deck has 4. The player set no wipe target; the format default is 3, which is not a reason to cut on its own
 its text names a creature type the deck has: 14 Merfolk
 commander type fact: Namor the Sub-Mariner makes Merfolk tokens and counts Merfolk; this card's text uses Merfolk, so the commander's tokens count for it. The deck has 13 Merfolk creature cards besides any tokens
 keyword reminder: ward: a spell or ability an opponent controls that targets it is countered unless that opponent pays the ward cost
@@ -379,7 +379,7 @@ mono-color fact: this deck is mono-blue with 29 Islands (28 basic) in 35 lands a
 
 #65 The Magic Mirror | {6}{U}{U}{U} | Legendary Artifact | roles: card_advantage, counters, draw
 cost note: not always its printed cost. costs {1} less for each instant and sorcery card in your graveyard
-draw count: the deck has 14 against a target of 10, over target
+draw count: the deck has 14. The player set no draw target; the format default is 10, which is not a reason to cut on its own
 (1) This spell costs {1} less to cast for each instant and sorcery card in your graveyard.
 (2) You have no maximum hand size.
 (3) At the beginning of your upkeep, put a knowledge counter on The Magic Mirror, then draw a card for each knowledge counter on The Magic Mirror.
@@ -404,7 +404,7 @@ mono-color fact: this deck is mono-blue with 29 Islands (28 basic) in 35 lands a
 (3) When this land enters untapped, you may put target instant or sorcery card from your graveyard on top of your library.
 
 #70 Nykthos, Shrine to Nyx | no cost | Legendary Land | roles: ramp
-ramp count: the deck has 11 against a target of 10, over target
+ramp count: the deck has 11. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 mono-color fact: this deck is mono-blue with 29 Islands (28 basic) in 35 lands and 18 blue creatures of 20; you choose blue, so its text applies to all of them
 (1) {T}: Add {C}.
 (2) {2}, {T}: Choose a color. Add an amount of mana of that color equal to your devotion to that color. (Your devotion to a color is the number of mana symbols of that color in the mana costs of permanents you control.)
@@ -419,7 +419,7 @@ mono-color fact: this deck is mono-blue with 29 Islands (28 basic) in 35 lands a
 (3) {4}, {T}: Two target creatures you control that share a creature type can't be blocked this turn.
 
 #73 Three Tree City | no cost | Legendary Land | roles: ramp
-ramp count: the deck has 11 against a target of 10, over target
+ramp count: the deck has 11. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 you choose the creature type: the deck's largest is 14 Merfolk
 mono-color fact: this deck is mono-blue with 29 Islands (28 basic) in 35 lands and 18 blue creatures of 20; you choose blue, so its text applies to all of them
 (1) As Three Tree City enters, choose a creature type.

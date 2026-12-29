@@ -17,7 +17,7 @@ mana_curve (nonland cards by mana value): {"0": 0, "1": 8, "2": 11, "3": 18, "4"
 average_mana_value: 3.4
 types: {"Land": 36, "Creature": 21, "Planeswalker": 1, "Artifact": 18, "Enchantment": 2, "Instant": 10, "Sorcery": 11}
 card_roles (a card can have several): {"ramp": 25, "burn": 16, "removal": 16, "card_advantage": 12, "evasion": 12, "tokens": 9, "protection": 8, "draw": 8, "aggression": 6, "tutor": 5, "copy": 5, "recursion": 3, "blink": 3, "wipe": 2, "anthem": 2, "counters": 1, "pump": 1, "stax": 1}
-card_targets (have of target): lands 36 of 35, ramp 25 of 10, draw 8 of 10, removal 16 of 8, wipes 2 of 3
+card_targets (have of target): lands 36 of 35 (the player's own target), ramp 25 of 10 (format default, the player set no target), draw 8 of 10 (format default, the player set no target), removal 16 of 8 (format default, the player set no target), wipes 2 of 3 (format default, the player set no target)
 creature types with four or more creatures (commander included): 10 Dragon
 deck colors: R, every one of them fully part of the deck
 mono-color: every colored card is red; 33 of the 36 lands are Mountains (33 basic)
@@ -25,8 +25,8 @@ mono-color: every colored card is red; 33 of the 36 lands are Mountains (33 basi
 
 <cards>
 #1 Earthquake | {X}{R} | Sorcery | roles: burn, removal, wipe
-removal count: the deck has 16 against a target of 8, over target
-wipe count: the deck has 2 against a target of 3, under target
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+wipe count: the deck has 2. The player set no wipe target; the format default is 3, which is not a reason to cut on its own
 Earthquake deals X damage to each creature without flying and each player.
 
 #2 Faithless Looting | {R} | Sorcery | roles: card_advantage, recursion
@@ -34,7 +34,7 @@ Earthquake deals X damage to each creature without flying and each player.
 (2) Flashback {2}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
 
 #3 Lightning Bolt | {R} | Instant | roles: burn, removal
-removal count: the deck has 16 against a target of 8, over target
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 Lightning Bolt deals 3 damage to any target.
 
 #4 Shivan Devastator | {X}{R} | Creature — Dragon Hydra | roles: evasion
@@ -43,11 +43,11 @@ shares a creature type with the deck: 10 Dragon
 (2) This creature enters with X +1/+1 counters on it.
 
 #5 Skred | {R} | Instant | roles: burn, removal
-removal count: the deck has 16 against a target of 8, over target
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 Skred deals damage to target creature equal to the number of snow permanents you control.
 
 #6 Sol Ring | {1} | Artifact | roles: ramp
-ramp count: the deck has 25 against a target of 10, over target
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
 {T}: Add {C}{C}.
 
@@ -56,31 +56,31 @@ commander ability fact: your commander Themberchaud has an enters ability ("When
 {2}, Sacrifice this artifact: Exile target creature. Return the exiled card to the battlefield under its owner's control at the beginning of the next end step.
 
 #8 Wayfarer's Bauble | {1} | Artifact | roles: ramp, tutor
-ramp count: the deck has 25 against a target of 10, over target
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
 mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
 {2}, {T}, Sacrifice this artifact: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
 
 #9 Abrade | {1}{R} | Instant | roles: burn, removal
 mode note: you choose which modes happen each time; a drawback in one mode is avoided by not choosing it
-removal count: the deck has 16 against a target of 8, over target
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 (1) Choose one —
 (2) • Abrade deals 3 damage to target creature.
 (3) • Destroy target artifact.
 
 #10 Arcane Signet | {2} | Artifact | roles: ramp
-ramp count: the deck has 25 against a target of 10, over target
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
 {T}: Add one mana of any color in your commander's color identity.
 
 #11 Dragon's Fire | {1}{R} | Instant | roles: burn, removal
-removal count: the deck has 16 against a target of 8, over target
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 its text names a creature type the deck has: 10 Dragon
 (1) As an additional cost to cast this spell, you may reveal a Dragon card from your hand or choose a Dragon you control.
 (2) Dragon's Fire deals 3 damage to target creature or planeswalker. If you revealed a Dragon card or chose a Dragon as you cast this spell, Dragon's Fire deals damage equal to the power of that card or creature instead.
 
 #12 Endless Atlas | {2} | Artifact | roles: card_advantage, draw
-draw count: the deck has 8 against a target of 10, under target
+draw count: the deck has 8. The player set no draw target; the format default is 10, which is not a reason to cut on its own
 same-name fact: the deck runs 33 copies of Snow-Covered Mountain among its 36 lands, so this card's same-name text is met by Snow-Covered Mountain
 {2}, {T}: Draw a card. Activate only if you control three or more lands with the same name.
 
@@ -106,25 +106,25 @@ commander fact: this equips your commander Themberchaud (7 mana, always there to
 
 #18 Untimely Malfunction | {1}{R} | Instant | roles: removal
 mode note: you choose which modes happen each time; a drawback in one mode is avoided by not choosing it
-removal count: the deck has 16 against a target of 8, over target
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 (1) Choose one —
 (2) • Destroy target artifact.
 (3) • Change the target of target spell or ability with a single target.
 (4) • One or two target creatures can't block this turn.
 
 #19 Walking Atlas | {2} | Artifact Creature — Construct | roles: ramp
-ramp count: the deck has 25 against a target of 10, over target
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
 {T}: You may put a land card from your hand onto the battlefield.
 
 #20 Auntie Blyte, Bad Influence | {2}{R} | Legendary Creature — Devil Advisor | roles: burn, counters, evasion, removal
-removal count: the deck has 16 against a target of 8, over target
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 (1) Flying
 (2) Whenever a source you control deals damage to you, put that many +1/+1 counters on Auntie Blyte.
 (3) {1}{R}, {T}, Remove X +1/+1 counters from Auntie Blyte: It deals X damage to any target.
 
 #21 Burnished Hart | {3} | Artifact Creature — Elk | roles: ramp, tutor
-ramp count: the deck has 25 against a target of 10, over target
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
 {3}, Sacrifice this creature: Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.
 
@@ -133,11 +133,11 @@ mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands 
 (2) Whenever an opponent is dealt noncombat damage, this creature gets +3/+0 until end of turn.
 
 #23 Chaos Warp | {2}{R} | Instant | roles: removal
-removal count: the deck has 16 against a target of 8, over target
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 The owner of target permanent shuffles it into their library, then reveals the top card of their library. If it's a permanent card, they put it onto the battlefield.
 
 #24 Cursed Mirror | {2}{R} | Artifact | roles: aggression, copy, ramp
-ramp count: the deck has 25 against a target of 10, over target
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 commander ability fact: your commander Themberchaud has an enters ability ("When Themberchaud enters, he deals X damage to each other creature without flying and each player, where X is the number of Mountains you control."); this card can enter as a copy of it ("As this artifact enters, you may have it become a copy of any creature on the battlefield until end of turn, except it has haste."), so that ability happens again, after which the legend rule lets you keep only one of the two
 (1) {T}: Add {R}.
 (2) As this artifact enters, you may have it become a copy of any creature on the battlefield until end of turn, except it has haste.
@@ -148,21 +148,21 @@ cost note: not always its printed cost. can be cast without paying its mana cost
 (2) You may choose new targets for target spell or ability.
 
 #26 Dragon's Hoard | {3} | Artifact | roles: card_advantage, draw, ramp
-draw count: the deck has 8 against a target of 10, under target
-ramp count: the deck has 25 against a target of 10, over target
+draw count: the deck has 8. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 its text names a creature type the deck has: 10 Dragon
 (1) Whenever a Dragon you control enters, put a gold counter on this artifact.
 (2) {T}, Remove a gold counter from this artifact: Draw a card.
 (3) {T}: Add one mana of any color.
 
 #27 Extraplanar Lens | {3} | Artifact | roles: ramp
-ramp count: the deck has 25 against a target of 10, over target
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 same-name fact: the deck runs 33 copies of Snow-Covered Mountain among its 36 lands, so this card's same-name text is met by Snow-Covered Mountain. Exile one and the other 32 each make one more mana, so weigh it as a mana doubler first
 (1) Imprint — When this artifact enters, you may exile target land you control.
 (2) Whenever a land with the same name as the exiled card is tapped for mana, its controller adds one mana of any type that land produced.
 
 #28 Gadrak, the Crown-Scourge | {2}{R} | Legendary Creature — Dragon | roles: evasion, ramp, tokens
-ramp count: the deck has 25 against a target of 10, over target
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 shares a creature type with the deck: 10 Dragon
 (1) Flying
 (2) Gadrak can't attack unless you control four or more artifacts.
@@ -174,12 +174,12 @@ mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands 
 (2) Whenever you cast a creature spell, you may discard a card. If you do, draw a card.
 
 #30 Hex Magic | {2}{R} | Sorcery — Arcane | roles: card_advantage, draw
-draw count: the deck has 8 against a target of 10, under target
+draw count: the deck has 8. The player set no draw target; the format default is 10, which is not a reason to cut on its own
 Exile all the cards from your hand, then draw that many cards. Until the end of your next turn, you may play cards exiled this way.
 
 #31 Jeska's Will | {2}{R} | Sorcery | roles: card_advantage, draw, ramp
-draw count: the deck has 8 against a target of 10, under target
-ramp count: the deck has 25 against a target of 10, over target
+draw count: the deck has 8. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 (1) Choose one. If you control a commander as you cast this spell, you may choose both instead.
 (2) • Add {R} for each card in target opponent's hand.
 (3) • Exile the top three cards of your library. You may play them this turn.
@@ -188,27 +188,27 @@ ramp count: the deck has 25 against a target of 10, over target
 Whenever a creature is dealt damage, this enchantment deals that much damage to that creature's controller.
 
 #33 Screaming Nemesis | {2}{R} | Creature — Spirit | roles: burn, removal
-removal count: the deck has 16 against a target of 8, over target
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 (1) Haste
 (2) Whenever this creature is dealt damage, it deals that much damage to any other target. If a player is dealt damage this way, they can't gain life for the rest of the game.
 
 #34 Seething Song | {2}{R} | Instant | roles: ramp
-ramp count: the deck has 25 against a target of 10, over target
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 Add {R}{R}{R}{R}{R}.
 
 #35 Seize the Spoils | {2}{R} | Sorcery | roles: card_advantage, ramp, tokens
-ramp count: the deck has 25 against a target of 10, over target
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 (1) As an additional cost to cast this spell, discard a card.
 (2) Draw two cards and create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
 
 #36 Spit Flame | {2}{R} | Instant | roles: burn, recursion, removal
-removal count: the deck has 16 against a target of 8, over target
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 its text names a creature type the deck has: 10 Dragon
 (1) Spit Flame deals 4 damage to target creature.
 (2) Whenever a Dragon you control enters, you may pay {R}. If you do, return this card from your graveyard to your hand.
 
 #37 Sword of Hearth and Home | {3} | Artifact — Equipment | roles: ramp, protection, evasion, blink, pump, tutor
-ramp count: the deck has 25 against a target of 10, over target
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
 commander fact: this equips your commander Themberchaud (7 mana, always there to cast from the command zone). It gives protection, which keeps it on the battlefield
 keyword reminder: protection from X: it cannot be damaged, enchanted, equipped, blocked or targeted by anything that is X
@@ -218,8 +218,8 @@ keyword reminder: protection from X: it cannot be damaged, enchanted, equipped, 
 
 #38 Atsushi, the Blazing Sky | {2}{R}{R} | Legendary Creature — Dragon Spirit | roles: card_advantage, draw, evasion, ramp, tokens
 mode note: you choose which modes happen each time; a drawback in one mode is avoided by not choosing it
-draw count: the deck has 8 against a target of 10, under target
-ramp count: the deck has 25 against a target of 10, over target
+draw count: the deck has 8. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 shares a creature type with the deck: 10 Dragon
 keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one mana of any color"
 (1) Flying, trample
@@ -228,14 +228,14 @@ keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one m
 (4) • Create three Treasure tokens.
 
 #39 Big Score | {3}{R} | Instant | roles: card_advantage, ramp, tokens
-ramp count: the deck has 25 against a target of 10, over target
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 (1) As an additional cost to cast this spell, discard a card.
 (2) Draw two cards and create two Treasure tokens. (They're artifacts with "{T}, Sacrifice this token: Add one mana of any color.")
 
 #40 Chandra, Torch of Defiance | {2}{R}{R} | Legendary Planeswalker — Chandra | roles: burn, card_advantage, draw, ramp, removal
-draw count: the deck has 8 against a target of 10, under target
-ramp count: the deck has 25 against a target of 10, over target
-removal count: the deck has 16 against a target of 8, over target
+draw count: the deck has 8. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 (1) +1: Exile the top card of your library. You may cast that card. If you don't, Chandra deals 2 damage to each opponent.
 (2) +1: Add {R}{R}.
 (3) −3: Chandra deals 4 damage to target creature.
@@ -247,7 +247,7 @@ removal count: the deck has 16 against a target of 8, over target
 (3) 15—20 | Create one of those tokens. You may roll again.
 
 #42 Irencrag Feat | {1}{R}{R}{R} | Sorcery | roles: ramp
-ramp count: the deck has 25 against a target of 10, over target
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 Add seven {R}. You can cast only one more spell this turn.
 
 #43 Panharmonicon | {4} | Artifact
@@ -263,13 +263,13 @@ keyword reminder: ward: a spell or ability an opponent controls that targets it 
 (4) If a triggered ability of another creature you control of the chosen type triggers, it triggers an additional time.
 
 #45 Scampering Surveyor | {4} | Artifact Creature — Gnome | roles: ramp, tutor
-ramp count: the deck has 25 against a target of 10, over target
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
 When this creature enters, search your library for a basic land card or Cave card, put it onto the battlefield tapped, then shuffle.
 
 #46 Solemn Simulacrum | {4} | Artifact Creature — Golem | roles: card_advantage, draw, ramp, tutor
-draw count: the deck has 8 against a target of 10, under target
-ramp count: the deck has 25 against a target of 10, over target
+draw count: the deck has 8. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
 (1) When this creature enters, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
 (2) When this creature dies, you may draw a card.
@@ -279,8 +279,8 @@ mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands 
 (2) {1}{R/P}{R/P}, Discard two cards: Put an indestructible counter on Solphim. ({R/P} can be paid with either {R} or 2 life.)
 
 #48 Bonehoard Dracosaur | {3}{R}{R} | Creature — Dinosaur Dragon | roles: card_advantage, draw, evasion, ramp, tokens
-draw count: the deck has 8 against a target of 10, under target
-ramp count: the deck has 25 against a target of 10, over target
+draw count: the deck has 8. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 shares a creature type with the deck: 10 Dragon
 mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
 keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one mana of any color"
@@ -288,7 +288,7 @@ keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one m
 (2) At the beginning of your upkeep, exile the top two cards of your library. You may play them this turn. If you exiled a land card this way, create a 3/1 red Dinosaur creature token. If you exiled a nonland card this way, create a Treasure token.
 
 #49 Brash Taunter | {4}{R} | Creature — Goblin | roles: removal, protection, burn
-removal count: the deck has 16 against a target of 8, over target
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 keyword reminder: indestructible: damage and "destroy" effects do not destroy it; it can still be exiled, sacrificed or returned to hand
 keyword reminder: fight: each of the two creatures deals damage equal to its power to the other
 (1) Indestructible
@@ -300,14 +300,14 @@ commander ability fact: your commander Themberchaud has an enters ability ("When
 At the beginning of your end step, you may exile target creature you control, then return that card to the battlefield under your control.
 
 #51 Gauntlet of Power | {5} | Artifact | roles: anthem, ramp
-ramp count: the deck has 25 against a target of 10, over target
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; you choose red, so its text applies to all of them. It adds extra mana from about 33 of your 36 lands, so weigh it as a mana doubler first
 (1) As this artifact enters, choose a color.
 (2) Creatures of the chosen color get +1/+1.
 (3) Whenever a basic land is tapped for mana of the chosen color, its controller adds an additional one mana of that color.
 
 #52 Goldspan Dragon | {3}{R}{R} | Creature — Dragon | roles: aggression, evasion, ramp, tokens
-ramp count: the deck has 25 against a target of 10, over target
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 shares a creature type with the deck: 10 Dragon
 keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one mana of any color"
 (1) Flying, haste
@@ -319,7 +319,7 @@ keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one m
 (2) Flashback {4}{R}{R}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
 
 #54 Mana Geyser | {3}{R}{R} | Sorcery | roles: ramp
-ramp count: the deck has 25 against a target of 10, over target
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 Add {R} for each tapped land your opponents control.
 
 #55 Pariah's Shield | {5} | Artifact — Equipment | roles: protection
@@ -334,7 +334,7 @@ keyword reminder: indestructible: damage and "destroy" effects do not destroy it
 (4) {T}: This creature deals 1 damage to itself.
 
 #57 Terror of the Peaks | {3}{R}{R} | Creature — Dragon | roles: burn, evasion, removal
-removal count: the deck has 16 against a target of 8, over target
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 shares a creature type with the deck: 10 Dragon
 (1) Flying
 (2) Spells your opponents cast that target this creature cost an additional 3 life to cast.
@@ -346,7 +346,7 @@ shares a creature type with the deck: 10 Dragon
 (2) If a source you control would deal damage to an opponent or a permanent an opponent controls, it deals double that damage instead.
 
 #59 Caged Sun | {6} | Artifact | roles: anthem, ramp
-ramp count: the deck has 25 against a target of 10, over target
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; you choose red, so its text applies to all of them. It adds extra mana from about 33 of your 36 lands, so weigh it as a mana doubler first
 (1) As this artifact enters, choose a color.
 (2) Creatures you control of the chosen color get +1/+1.
@@ -361,7 +361,7 @@ shares a creature type with the deck: 10 Dragon
 (2) When this creature enters, you may put a commander you own from the command zone onto the battlefield. It gains haste. Return it to the command zone at the beginning of the next end step.
 
 #62 Spawn of Thraxes | {5}{R}{R} | Creature — Dragon | roles: burn, evasion, removal
-removal count: the deck has 16 against a target of 8, over target
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 shares a creature type with the deck: 10 Dragon
 mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
 (1) Flying
@@ -369,8 +369,8 @@ mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands 
 
 #63 Blasphemous Act | {8}{R} | Sorcery | roles: burn, removal, wipe
 cost note: not always its printed cost. costs {1} less for each creature on the battlefield
-removal count: the deck has 16 against a target of 8, over target
-wipe count: the deck has 2 against a target of 3, under target
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+wipe count: the deck has 2. The player set no wipe target; the format default is 3, which is not a reason to cut on its own
 (1) This spell costs {1} less to cast for each creature on the battlefield.
 (2) Blasphemous Act deals 13 damage to each creature.
 
@@ -381,7 +381,7 @@ you choose the creature type: the deck's largest is 10 Dragon
 (3) {T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered.
 
 #65 Nykthos, Shrine to Nyx | no cost | Legendary Land | roles: ramp
-ramp count: the deck has 25 against a target of 10, over target
+ramp count: the deck has 25. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; you choose red, so its text applies to all of them
 (1) {T}: Add {C}.
 (2) {2}, {T}: Choose a color. Add an amount of mana of that color equal to your devotion to that color. (Your devotion to a color is the number of mana symbols of that color in the mana costs of permanents you control.)
@@ -390,7 +390,7 @@ mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands 
 ({T}: Add {R}.)
 
 #67 Valakut, the Molten Pinnacle | no cost | Land | roles: burn, removal
-removal count: the deck has 16 against a target of 8, over target
+removal count: the deck has 16. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
 (1) This land enters tapped.
 (2) Whenever a Mountain you control enters, if you control at least five other Mountains, you may have this land deal 3 damage to any target.

@@ -8,7 +8,7 @@ use regex::Regex;
 use zwipe_core::domain::deck::{TargetKind, TargetRole};
 
 use crate::domain::tune::abilities::{self, CommanderAbilities};
-use crate::domain::tune::brief::{Brief, BriefCard, BriefCommander};
+use crate::domain::tune::brief::{Brief, BriefCard, BriefCommander, TargetSource};
 use crate::domain::tune::flags::{self, CommanderType, Mono};
 use crate::domain::tune::{cost_note, reminders};
 
@@ -185,10 +185,16 @@ pub fn notes_for(card: &BriefCard, brief: &Brief, facts: &Facts) -> Vec<String> 
                 std::cmp::Ordering::Equal => "at target",
                 std::cmp::Ordering::Less => "under target",
             };
-            notes.push(format!(
-                "{role} count: the deck has {} against a target of {}, {state}",
-                target.have, target.target
-            ));
+            notes.push(match target.source {
+                TargetSource::Player => format!(
+                    "{role} count: the deck has {} against the player's own target of {}, {state}",
+                    target.have, target.target
+                ),
+                TargetSource::Default => format!(
+                    "{role} count: the deck has {}. The player set no {role} target; the format default is {}, which is not a reason to cut on its own",
+                    target.have, target.target
+                ),
+            });
         }
     }
     if card.roles.iter().any(|role| role == "ramp")
@@ -397,9 +403,9 @@ mod tests {
         assert_eq!(
             notes(&card("{3}{W}", 4.0, "Sorcery", "Text.", &roles)),
             [
-                "draw count: the deck has 4 against a target of 10, under target",
-                "removal count: the deck has 13 against a target of 8, over target",
-                "wipe count: the deck has 2 against a target of 3, under target",
+                "draw count: the deck has 4. The player set no draw target; the format default is 10, which is not a reason to cut on its own",
+                "removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own",
+                "wipe count: the deck has 2. The player set no wipe target; the format default is 3, which is not a reason to cut on its own",
             ]
         );
         let mut brief = prototype_brief();
@@ -414,6 +420,7 @@ mod tests {
             .find(|target| target.kind == TargetKind::Wipes)
             .unwrap();
         wipes.target = 2;
+        wipes.source = TargetSource::Player;
         assert_eq!(
             notes_for(
                 &card("{3}{W}", 4.0, "Sorcery", "Text.", &["draw", "wipe"]),
@@ -423,14 +430,14 @@ mod tests {
                     ..Facts::of(&brief)
                 }
             ),
-            ["wipe count: the deck has 2 against a target of 2, at target"],
+            ["wipe count: the deck has 2 against the player's own target of 2, at target"],
             "a role whose target is off has no count"
         );
     }
 
     #[test]
     fn cheap_nonland_ramp_is_early_ramp() {
-        let count = "ramp count: the deck has 18 against a target of 10, over target";
+        let count = "ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own";
         let early = "early ramp: at this cost it speeds the deck up from the first turns";
         assert_eq!(
             notes(&card("{2}", 2.0, "Artifact", "{T}: Add {C}.", &["ramp"])),

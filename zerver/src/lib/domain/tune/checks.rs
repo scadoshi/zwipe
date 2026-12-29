@@ -8,13 +8,16 @@ use std::sync::LazyLock;
 use regex::Regex;
 use serde::Deserialize;
 use serde_json::Value;
+use zwipe_core::domain::deck::{TargetKind, TargetRole};
 use zwipe_core::http::contracts::tune::TuneChart;
 
-use crate::domain::tune::brief::Brief;
+use crate::domain::tune::brief::{Brief, BriefCard, TargetSource};
 use crate::domain::tune::models::{CheckedAnswer, CheckedCut};
 use crate::domain::tune::prompt::{
-    self, MAX_CANDIDATES, MAX_CHARTS, MAX_CUTS, MIN_REASON_CHARS, VERDICT_PASS,
+    self, MAX_CANDIDATES, MAX_CHARTS, MAX_CUTS, MAX_DEFAULT_TARGET_CUTS, MIN_REASON_CHARS,
+    VERDICT_PASS,
 };
+use crate::domain::tune::text;
 
 /// The numbers a reason may spell out as words, by their value.
 const NUMBER_WORDS: [&str; 13] = [
@@ -49,6 +52,60 @@ struct RawCut {
     reason: Option<String>,
     #[serde(default)]
     metrics: Vec<Value>,
+    #[serde(default)]
+    rests_on_default_target: Option<bool>,
+}
+
+/// A reason whose point is a count against a target.
+static LEANS_ON_TARGET: LazyLock<Option<Regex>> = LazyLock::new(|| {
+    Regex::new(
+        r"(?i)\btargets?\b|\bthan (?:it|you|the deck|this deck) needs?\b|\bdefault\b|\bover (?:its|your|the) (?:ramp|removal|draw|wipe)",
+    )
+    .ok()
+});
+
+/// A cut that holds up against the deck and waits on its verdict.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Candidate {
+    /// The cut as a player would see it.
+    pub cut: CheckedCut,
+    /// Whether its main point is a count against a target the player never set.
+    pub rests_on_default: bool,
+}
+
+/// What [`Screen::check`] made of one answer.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Screened {
+    /// The deck's plan as the model read it.
+    pub plan: String,
+    /// The cuts that hold up, in the model's order.
+    pub candidates: Vec<Candidate>,
+    /// What was dropped or flagged, and why.
+    pub notes: Vec<String>,
+    /// The cards a cap dropped, by name. They are settled: a later answer doesn't get to name
+    /// them again.
+    pub capped: Vec<String>,
+}
+
+impl From<Screened> for CheckedAnswer {
+    fn from(screened: Screened) -> Self {
+        Self {
+            plan: screened.plan,
+            cuts: screened
+                .candidates
+                .into_iter()
+                .map(|candidate| candidate.cut)
+                .collect(),
+            notes: screened.notes,
+        }
+    }
+}
+
+/// The checks for one deck, with what they need worked out once.
+#[derive(Debug, Clone)]
+pub struct Screen<'brief> {
+    brief: &'brief Brief,
+    shown: HashSet<String>,
 }
 
 /// The cuts in the first pass's `answer` that hold up against the deck in `brief`, in the
@@ -63,76 +120,147 @@ struct RawCut {
 /// expected shape keeps nothing.
 #[must_use]
 pub fn check(brief: &Brief, answer: &Value) -> CheckedAnswer {
-    let raw = RawAnswer::deserialize(answer).unwrap_or_default();
-    let shown = shown_numbers(brief);
-    let mut cuts: Vec<CheckedCut> = Vec::new();
-    let mut notes: Vec<String> = Vec::new();
+    Screen::new(brief).check(answer, &[]).into()
+}
 
-    for cut in &raw.cuts {
-        let asked = cut.name.as_deref().unwrap_or_default();
-        let said = cut
-            .card
-            .map_or_else(|| "?".to_owned(), |card| card.to_string());
-        let found = brief
-            .cards
-            .iter()
-            .zip(1_i64..)
-            .find(|(card, _)| card.name.to_lowercase() == asked.trim().to_lowercase());
-        let Some((card, number)) = found else {
-            notes.push(format!(
-                "dropped: #{said} named {asked:?}, which is not in the deck"
-            ));
-            continue;
-        };
-        let name = card.name.as_str();
-        if cut.card != Some(number) {
-            notes.push(format!("fixed: said #{said} but named {name} (#{number})"));
+impl<'brief> Screen<'brief> {
+    /// The checks for the deck in `brief`.
+    #[must_use]
+    pub fn new(brief: &'brief Brief) -> Self {
+        Self {
+            brief,
+            shown: shown_numbers(brief),
         }
-        if cuts.iter().any(|kept| kept.name == name) {
-            notes.push(format!("dropped: #{number} {name} named twice"));
-            continue;
-        }
-        let reason = cut.reason.as_deref().unwrap_or_default().trim();
-        if reason.chars().count() < MIN_REASON_CHARS || !reason.contains(' ') {
-            notes.push(format!("dropped: {name} has no real reason ({reason:?})"));
-            continue;
-        }
-        let mut charts: Vec<TuneChart> = cut
-            .metrics
-            .iter()
-            .filter_map(Value::as_str)
-            .filter_map(|metric| serde_json::from_value(Value::String(metric.to_lowercase())).ok())
-            .collect();
-        if charts.len() > MAX_CHARTS {
-            notes.push(format!("trimmed: {name} named {} metrics", charts.len()));
-            charts.truncate(MAX_CHARTS);
-        }
-        let odd = numbers_not_shown(reason, &shown);
-        if !odd.is_empty() {
-            notes.push(format!(
-                "flag: {name} quotes a number we did not give: {}",
-                odd.join(", ")
-            ));
-        }
-        if reason.contains(['—', '–']) {
-            notes.push(format!("flag: {name} has a dash in its reason"));
-        }
-        cuts.push(CheckedCut {
-            scryfall_data_id: card.scryfall_data_id,
-            name: name.to_owned(),
-            reason: reason.to_owned(),
-            charts,
-        });
     }
-    if cuts.len() > MAX_CANDIDATES {
-        notes.push(format!("trimmed: {} cuts to {MAX_CANDIDATES}", cuts.len()));
-        cuts.truncate(MAX_CANDIDATES);
+
+    /// The cuts in `answer` that hold up against the deck, as [`check`] describes, with the
+    /// caps counted from `already`: the cuts of an earlier answer that are kept whatever this
+    /// one says.
+    ///
+    /// At most [`MAX_DEFAULT_TARGET_CUTS`] cuts, `already` included, may rest mainly on a count
+    /// against a target the player never set; a further one is dropped. A cut rests on one
+    /// when its card has a role, or is a land, whose target is the format's default, and
+    /// either the model says so or the reason's first sentence leans on a target. The checks
+    /// work down the answer in order and each looks only at the cuts before it, so what they
+    /// keep of a longer answer starts with what they kept of the same answer cut short.
+    #[must_use]
+    pub fn check(&self, answer: &Value, already: &[Candidate]) -> Screened {
+        let brief = self.brief;
+        let shown = &self.shown;
+        let raw = RawAnswer::deserialize(answer).unwrap_or_default();
+        let mut cuts: Vec<Candidate> = Vec::new();
+        let mut notes: Vec<String> = Vec::new();
+        let mut capped: Vec<String> = Vec::new();
+        let mut on_default = already.iter().filter(|kept| kept.rests_on_default).count();
+
+        for cut in &raw.cuts {
+            let asked = cut.name.as_deref().unwrap_or_default();
+            let said = cut
+                .card
+                .map_or_else(|| "?".to_owned(), |card| card.to_string());
+            let found = brief
+                .cards
+                .iter()
+                .zip(1_i64..)
+                .find(|(card, _)| card.name.to_lowercase() == asked.trim().to_lowercase());
+            let Some((card, number)) = found else {
+                notes.push(format!(
+                    "dropped: #{said} named {asked:?}, which is not in the deck"
+                ));
+                continue;
+            };
+            let name = card.name.as_str();
+            if cut.card != Some(number) {
+                notes.push(format!("fixed: said #{said} but named {name} (#{number})"));
+            }
+            if cuts.iter().any(|kept| kept.cut.name == name)
+                || capped.iter().any(|kept| kept == name)
+            {
+                notes.push(format!("dropped: #{number} {name} named twice"));
+                continue;
+            }
+            let reason = cut.reason.as_deref().unwrap_or_default().trim();
+            if reason.chars().count() < MIN_REASON_CHARS || !reason.contains(' ') {
+                notes.push(format!("dropped: {name} has no real reason ({reason:?})"));
+                continue;
+            }
+            let mut charts: Vec<TuneChart> = cut
+                .metrics
+                .iter()
+                .filter_map(Value::as_str)
+                .filter_map(|metric| {
+                    serde_json::from_value(Value::String(metric.to_lowercase())).ok()
+                })
+                .collect();
+            if charts.len() > MAX_CHARTS {
+                notes.push(format!("trimmed: {name} named {} metrics", charts.len()));
+                charts.truncate(MAX_CHARTS);
+            }
+            let odd = numbers_not_shown(reason, shown);
+            if !odd.is_empty() {
+                notes.push(format!(
+                    "flag: {name} quotes a number we did not give: {}",
+                    odd.join(", ")
+                ));
+            }
+            if reason.contains(['—', '–']) {
+                notes.push(format!("flag: {name} has a dash in its reason"));
+            }
+            let rests_on_default =
+                rests_on_default(brief, card, cut.rests_on_default_target, reason);
+            if rests_on_default && on_default >= MAX_DEFAULT_TARGET_CUTS {
+                capped.push(name.to_owned());
+                continue;
+            }
+            on_default = on_default.saturating_add(usize::from(rests_on_default));
+            cuts.push(Candidate {
+                cut: CheckedCut {
+                    scryfall_data_id: card.scryfall_data_id,
+                    name: name.to_owned(),
+                    reason: reason.to_owned(),
+                    charts,
+                },
+                rests_on_default,
+            });
+        }
+        notes.extend(capped.iter().map(|name| {
+        format!("default target rule dropped: {name} (already {MAX_DEFAULT_TARGET_CUTS} cuts rest on a default target)")
+    }));
+        if cuts.len() > MAX_CANDIDATES {
+            notes.push(format!("trimmed: {} cuts to {MAX_CANDIDATES}", cuts.len()));
+            cuts.truncate(MAX_CANDIDATES);
+        }
+        Screened {
+            plan: raw.plan.unwrap_or_default(),
+            candidates: cuts,
+            notes,
+            capped,
+        }
     }
-    CheckedAnswer {
-        plan: raw.plan.unwrap_or_default(),
-        cuts,
-        notes,
-    }
+}
+
+/// Whether a cut of `card` for `reason` rests mainly on a count against a target the player
+/// never set: the card has a role, or is a land, whose target is the format's default, and
+/// either the model `said` so or the reason's first sentence leans on a target.
+fn rests_on_default(brief: &Brief, card: &BriefCard, said: Option<bool>, reason: &str) -> bool {
+    let land = text::is_land(&card.type_line).then_some(TargetKind::Lands);
+    let roles = TargetRole::ALL
+        .into_iter()
+        .filter(|target| {
+            card.roles
+                .iter()
+                .any(|role| *role == target.card_role().to_string())
+        })
+        .map(TargetKind::from);
+    let has_default = roles
+        .chain(land)
+        .filter_map(|kind| brief.target(kind))
+        .any(|target| target.source == TargetSource::Default);
+    has_default
+        && (said == Some(true)
+            || LEANS_ON_TARGET
+                .as_ref()
+                .is_some_and(|leans| leans.is_match(text::first_sentence(reason))))
 }
 
 /// The second pass's answer as it arrives.
@@ -525,5 +653,98 @@ mod tests {
             assert_eq!(names(verifying.passed()), [&first]);
             assert_eq!(verifying.judged(), 2);
         }
+    }
+
+    /// The deck's first four ramp cards as cuts: the first leans on a target in its first
+    /// sentence, the second is flagged by the model, the third leans again, the fourth does
+    /// neither.
+    fn ramp_cuts(brief: &Brief) -> Vec<Value> {
+        const LEANS: &str = "The deck runs more ramp than it needs. This is the slowest of it.";
+        let reasons = [
+            (LEANS, false),
+            (REASON, true),
+            (LEANS, false),
+            (REASON, false),
+        ];
+        brief
+            .cards
+            .iter()
+            .zip(1_usize..)
+            .filter(|(card, _)| card.roles.iter().any(|role| role == "ramp"))
+            .zip(reasons)
+            .map(|((card, number), (reason, flagged))| {
+                json!({"card": number, "name": card.name, "reason": reason, "metrics": [],
+                       "rests_on_default_target": flagged})
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_third_cut_that_rests_on_a_default_target_is_dropped() {
+        let brief = prototype_brief();
+        let cuts = ramp_cuts(&brief);
+        assert_eq!(cuts.len(), 4);
+        let screened = Screen::new(&brief).check(&answer(&cuts), &[]);
+        let rests: Vec<bool> = screened
+            .candidates
+            .iter()
+            .map(|kept| kept.rests_on_default)
+            .collect();
+        assert_eq!(rests, [true, true, false]);
+        let third = cuts[2]["name"].as_str().unwrap();
+        assert_eq!(screened.capped, [third]);
+        assert_eq!(
+            screened.notes,
+            [format!(
+                "default target rule dropped: {third} (already 2 cuts rest on a default target)"
+            )]
+        );
+        let again = Screen::new(&brief).check(&answer(&cuts[..2]), &screened.candidates[..1]);
+        assert_eq!(
+            again.candidates.len(),
+            1,
+            "an earlier answer's cuts count toward the two"
+        );
+        assert_eq!(again.capped, [cuts[1]["name"].as_str().unwrap()]);
+    }
+
+    #[test]
+    fn a_count_against_the_players_own_target_is_a_reason_like_any_other() {
+        let mut brief = prototype_brief();
+        for target in &mut brief.metrics.card_targets {
+            target.source = TargetSource::Player;
+        }
+        let screened = Screen::new(&brief).check(&answer(&ramp_cuts(&brief)), &[]);
+        assert_eq!(screened.candidates.len(), 4);
+        assert!(
+            screened
+                .candidates
+                .iter()
+                .all(|kept| !kept.rests_on_default)
+        );
+        let brief = prototype_brief();
+        let land = brief
+            .cards
+            .iter()
+            .position(|card| text::is_land(&card.type_line))
+            .unwrap();
+        let cut = json!({"card": land + 1, "name": brief.cards[land].name, "metrics": [],
+            "reason": "You are one land over your target, and this one enters tapped every time."});
+        let screened = Screen::new(&brief).check(&answer(&[cut]), &[]);
+        assert!(
+            screened.candidates[0].rests_on_default,
+            "a land leans on the land target"
+        );
+        let other = json!({"card": 1, "name": brief.cards[0].name, "metrics": [],
+            "rests_on_default_target": true, "reason": REASON});
+        let screened = Screen::new(&brief).check(&answer(&[other]), &[]);
+        assert_eq!(
+            screened.candidates[0].rests_on_default,
+            brief.cards[0]
+                .roles
+                .iter()
+                .any(|role| ["ramp", "draw", "removal", "wipe"].contains(&role.as_str())),
+            "the model's word counts only for a card with a default target"
+        );
     }
 }

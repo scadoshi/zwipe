@@ -15,20 +15,20 @@ mana_curve (nonland cards by mana value): {"0": 0, "1": 6, "2": 19, "3": 19, "4"
 average_mana_value: 2.9
 types: {"Land": 38, "Creature": 24, "Planeswalker": 1, "Artifact": 13, "Enchantment": 10, "Instant": 11, "Sorcery": 2}
 card_roles (a card can have several): {"aggression": 36, "tokens": 21, "ramp": 18, "removal": 13, "burn": 12, "anthem": 10, "sacrifice": 9, "evasion": 9, "lifegain": 8, "protection": 7, "pump": 6, "card_advantage": 6, "counters": 6, "draw": 4, "drain": 4, "stax": 4, "untap": 3, "wipe": 2, "copy": 2, "tutor": 1, "recursion": 1}
-card_targets (have of target): lands 38 of 37, ramp 18 of 10, draw 4 of 10, removal 13 of 8, wipes 2 of 3
+card_targets (have of target): lands 38 of 37 (format default, the player set no target), ramp 18 of 10 (format default, the player set no target), draw 4 of 10 (format default, the player set no target), removal 13 of 8 (format default, the player set no target), wipes 2 of 3 (format default, the player set no target)
 creature types with four or more creatures (commander included): 11 Human, 4 Soldier
 deck colors: WBR, every one of them fully part of the deck
 </metrics>
 
 <cards>
 #1 Curse of Opulence | {R} | Enchantment — Aura Curse | roles: aggression, ramp, tokens
-ramp count: the deck has 18 against a target of 10, over target
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
 (1) Enchant player
 (2) Whenever enchanted player is attacked, create a Gold token. Each opponent attacking that player does the same. (A Gold token is an artifact with "Sacrifice this token: Add one mana of any color.")
 
 #2 Great Train Heist | {R} | Instant | roles: aggression, anthem, pump, ramp, tokens, untap
-ramp count: the deck has 18 against a target of 10, over target
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
 keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one mana of any color"
 (1) Spree (Choose one or more additional costs.)
@@ -37,23 +37,23 @@ keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one m
 (4) + {R} — Choose target opponent. Whenever a creature you control deals combat damage to that player this turn, create a tapped Treasure token.
 
 #3 Skullclamp | {1} | Artifact — Equipment | roles: card_advantage, draw
-draw count: the deck has 4 against a target of 10, under target
+draw count: the deck has 4. The player set no draw target; the format default is 10, which is not a reason to cut on its own
 (1) Equipped creature gets +1/-1.
 (2) Whenever equipped creature dies, draw two cards.
 (3) Equip {1}
 
 #4 Sol Ring | {1} | Artifact | roles: ramp
-ramp count: the deck has 18 against a target of 10, over target
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
 {T}: Add {C}{C}.
 
 #5 Swords to Plowshares | {W} | Instant | roles: lifegain, removal
-removal count: the deck has 13 against a target of 8, over target
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 Exile target creature. Its controller gains life equal to its power.
 
 #6 Vandalblast | {R} | Sorcery | roles: removal, wipe
-removal count: the deck has 13 against a target of 8, over target
-wipe count: the deck has 2 against a target of 3, under target
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+wipe count: the deck has 2. The player set no wipe target; the format default is 3, which is not a reason to cut on its own
 (1) Destroy target artifact you don't control.
 (2) Overload {4}{R} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")
 
@@ -66,13 +66,13 @@ wipe count: the deck has 2 against a target of 3, under target
 Whenever Arabella attacks, it deals X damage to each opponent and you gain X life, where X is the number of creatures you control with power 2 or less.
 
 #9 Arcane Signet | {2} | Artifact | roles: ramp
-ramp count: the deck has 18 against a target of 10, over target
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
 {T}: Add one mana of any color in your commander's color identity.
 
 #10 Boros Charm | {R}{W} | Instant | roles: burn, protection, pump, removal
 mode note: you choose which modes happen each time; a drawback in one mode is avoided by not choosing it
-removal count: the deck has 13 against a target of 8, over target
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 keyword reminder: indestructible: damage and "destroy" effects do not destroy it; it can still be exiled, sacrificed or returned to hand
 (1) Choose one —
 (2) • Boros Charm deals 4 damage to target player or planeswalker.
@@ -80,7 +80,7 @@ keyword reminder: indestructible: damage and "destroy" effects do not destroy it
 (4) • Target creature gains double strike until end of turn.
 
 #11 Boros Signet | {2} | Artifact | roles: ramp
-ramp count: the deck has 18 against a target of 10, over target
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
 {1}, {T}: Add {R}{W}.
 
@@ -89,43 +89,43 @@ early ramp: at this cost it speeds the deck up from the first turns
 (2) Saddle 3 (Tap any number of other creatures you control with total power 3 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)
 
 #13 Chivalric Alliance | {1}{W} | Enchantment | roles: aggression, card_advantage, draw, tokens
-draw count: the deck has 4 against a target of 10, under target
+draw count: the deck has 4. The player set no draw target; the format default is 10, which is not a reason to cut on its own
 (1) Whenever you attack with two or more creatures, draw a card.
 (2) {2}, Discard a card: Create a 2/2 white and blue Knight creature token with vigilance.
 
 #14 Damn | {B}{B} | Sorcery | roles: removal, wipe
-removal count: the deck has 13 against a target of 8, over target
-wipe count: the deck has 2 against a target of 3, under target
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+wipe count: the deck has 2. The player set no wipe target; the format default is 3, which is not a reason to cut on its own
 (1) Destroy target creature. A creature destroyed this way can't be regenerated.
 (2) Overload {2}{W}{W} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")
 
 #15 Deadly Dispute | {1}{B} | Instant | roles: card_advantage, ramp, sacrifice, tokens
-ramp count: the deck has 18 against a target of 10, over target
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
 (1) As an additional cost to cast this spell, sacrifice an artifact or creature.
 (2) Draw two cards and create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
 
 #16 Firebender Ascension | {1}{R} | Enchantment | roles: aggression, copy, counters, ramp, tokens
-ramp count: the deck has 18 against a target of 10, over target
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
 its text names a creature type the deck has: 4 Soldier
 (1) When this enchantment enters, create a 2/2 red Soldier creature token with firebending 1.
 (2) Whenever a creature you control attacking causes a triggered ability of that creature to trigger, put a quest counter on this enchantment. Then if it has four or more quest counters on it, you may copy that ability. You may choose new targets for the copy.
 
 #17 Goblin Bombardment | {1}{R} | Enchantment | roles: burn, removal, sacrifice
-removal count: the deck has 13 against a target of 8, over target
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 Sacrifice a creature: This enchantment deals 1 damage to any target.
 
 #18 Impact Tremors | {1}{R} | Enchantment | roles: burn
 Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.
 
 #19 Orzhov Signet | {2} | Artifact | roles: ramp
-ramp count: the deck has 18 against a target of 10, over target
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
 {1}, {T}: Add {W}{B}.
 
 #20 Rakdos Signet | {2} | Artifact | roles: ramp
-ramp count: the deck has 18 against a target of 10, over target
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
 {1}, {T}: Add {B}{R}.
 
@@ -135,26 +135,26 @@ commander fact: this equips your commander Isshin, Two Heavens as One (3 mana, a
 (2) Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
 
 #22 Sword of the Animist | {2} | Legendary Artifact — Equipment | roles: ramp, pump, tutor, aggression
-ramp count: the deck has 18 against a target of 10, over target
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
 (1) Equipped creature gets +1/+1.
 (2) Whenever equipped creature attacks, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
 (3) Equip {2}
 
 #23 Talisman of Conviction | {2} | Artifact | roles: ramp
-ramp count: the deck has 18 against a target of 10, over target
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
 (1) {T}: Add {C}.
 (2) {T}: Add {R} or {W}. This artifact deals 1 damage to you.
 
 #24 Talisman of Hierarchy | {2} | Artifact | roles: ramp
-ramp count: the deck has 18 against a target of 10, over target
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
 (1) {T}: Add {C}.
 (2) {T}: Add {W} or {B}. This artifact deals 1 damage to you.
 
 #25 Talisman of Indulgence | {2} | Artifact | roles: ramp
-ramp count: the deck has 18 against a target of 10, over target
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
 (1) {T}: Add {C}.
 (2) {T}: Add {B} or {R}. This artifact deals 1 damage to you.
@@ -166,7 +166,7 @@ shares a creature type with the deck: 11 Human
 (3) Whenever you attack, for each opponent, create a 1/1 white Human creature token that's tapped and attacking that player or a planeswalker they control.
 
 #27 Anguished Unmaking | {1}{W}{B} | Instant | roles: removal
-removal count: the deck has 13 against a target of 8, over target
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 Exile target nonland permanent. You lose 3 life.
 
 #28 Anim Pakal, Thousandth Moon | {1}{R}{W} | Legendary Creature — Human Soldier | roles: aggression, counters, tokens
@@ -174,26 +174,26 @@ shares a creature type with the deck: 11 Human, 4 Soldier
 Whenever you attack with one or more non-Gnome creatures, put a +1/+1 counter on Anim Pakal, then create X 1/1 colorless Gnome artifact creature tokens that are tapped and attacking, where X is the number of +1/+1 counters on Anim Pakal.
 
 #29 Ashnod's Altar | {3} | Artifact | roles: ramp, sacrifice
-ramp count: the deck has 18 against a target of 10, over target
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 Sacrifice a creature: Add {C}{C}.
 
 #30 Captain Lannery Storm | {2}{R} | Legendary Creature — Human Pirate | roles: aggression, ramp, sacrifice, tokens
-ramp count: the deck has 18 against a target of 10, over target
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 shares a creature type with the deck: 11 Human
 (1) Haste
 (2) Whenever Captain Lannery Storm attacks, create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
 (3) Whenever you sacrifice a Treasure, Captain Lannery Storm gets +1/+0 until end of turn.
 
 #31 Chaos Warp | {2}{R} | Instant | roles: removal
-removal count: the deck has 13 against a target of 8, over target
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 The owner of target permanent shuffles it into their library, then reveals the top card of their library. If it's a permanent card, they put it onto the battlefield.
 
 #32 Crackling Doom | {R}{W}{B} | Instant | roles: removal, burn, stax
-removal count: the deck has 13 against a target of 8, over target
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 Crackling Doom deals 2 damage to each opponent. Each opponent sacrifices a creature with the greatest power among creatures that player controls.
 
 #33 Craig Boone, Novac Guard | {1}{R}{W} | Legendary Creature — Human Soldier | roles: aggression, burn, counters, drain, lifegain, removal
-removal count: the deck has 13 against a target of 8, over target
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 shares a creature type with the deck: 11 Human, 4 Soldier
 (1) Reach, lifelink
 (2) One for My Baby — Whenever you attack with two or more creatures, put two quest counters on Craig Boone. When you do, Craig Boone deals damage equal to the number of quest counters on it to up to one target creature unless that creature's controller has Craig Boone deal that much damage to them.
@@ -206,7 +206,7 @@ shares a creature type with the deck: 11 Human, 4 Soldier
 Creatures you control have haste. (They can attack and {T} as soon as they come under your control.)
 
 #36 Generous Gift | {2}{W} | Instant | roles: removal, tokens
-removal count: the deck has 13 against a target of 8, over target
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 Destroy target permanent. Its controller creates a 3/3 green Elephant creature token.
 
 #37 Hanweir Garrison | {2}{R} | Creature — Human Soldier | roles: aggression, tokens
@@ -221,7 +221,7 @@ its text names a creature type the deck has: 4 Soldier
 (3) {4}: Create a 2/2 colorless Wizard Soldier creature token named Cadet. Then creatures you control gain haste until end of turn.
 
 #39 Kellogg, Dangerous Mind | {1}{B}{R} | Legendary Creature — Human Mercenary | roles: aggression, ramp, sacrifice, tokens
-ramp count: the deck has 18 against a target of 10, over target
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 shares a creature type with the deck: 11 Human
 keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one mana of any color"
 (1) First strike, haste
@@ -233,7 +233,7 @@ Whenever Krenko attacks, put a +1/+1 counter on it, then create a number of 1/1 
 
 #41 Star Athlete | {1}{R}{R} | Creature — Human Warrior | roles: aggression, burn, evasion, removal
 cost note: not always its printed cost. blitz: can also be cast for {3}{R}
-removal count: the deck has 13 against a target of 8, over target
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 shares a creature type with the deck: 11 Human
 (1) Menace
 (2) Whenever this creature attacks, choose up to one target nonland permanent. Its controller may sacrifice it. If they don't, this creature deals 5 damage to that player.
@@ -270,7 +270,7 @@ keyword reminder: protection from X: it cannot be damaged, enchanted, equipped, 
 
 #48 Caesar, Legion's Emperor | {1}{R}{W}{B} | Legendary Creature — Human Soldier | roles: aggression, burn, card_advantage, draw, sacrifice, tokens
 mode note: you choose which modes happen each time; a drawback in one mode is avoided by not choosing it
-draw count: the deck has 4 against a target of 10, under target
+draw count: the deck has 4. The player set no draw target; the format default is 10, which is not a reason to cut on its own
 shares a creature type with the deck: 11 Human, 4 Soldier
 (1) Whenever you attack, you may sacrifice another creature. When you do, choose two —
 (2) • Create two 1/1 red and white Soldier creature tokens with haste that are tapped and attacking.
@@ -313,13 +313,13 @@ shares a creature type with the deck: 11 Human
 (2) Other creatures you control have melee. (If a creature has multiple instances of melee, each triggers separately.)
 
 #55 Aurelia, the Law Above | {3}{R}{W} | Legendary Creature — Angel | roles: aggression, burn, card_advantage, drain, draw, evasion, lifegain, stax
-draw count: the deck has 4 against a target of 10, under target
+draw count: the deck has 4. The player set no draw target; the format default is 10, which is not a reason to cut on its own
 (1) Flying, vigilance, haste
 (2) Whenever a player attacks with three or more creatures, you draw a card.
 (3) Whenever a player attacks with five or more creatures, Aurelia deals 3 damage to each of your opponents and you gain 3 life.
 
 #56 Elspeth, Storm Slayer | {3}{W}{W} | Legendary Planeswalker — Elspeth | roles: anthem, evasion, removal, tokens
-removal count: the deck has 13 against a target of 8, over target
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 its text names a creature type the deck has: 4 Soldier
 (1) If one or more tokens would be created under your control, twice that many of those tokens are created instead.
 (2) +1: Create a 1/1 white Soldier creature token.
@@ -327,7 +327,7 @@ its text names a creature type the deck has: 4 Soldier
 (4) −3: Destroy target creature an opponent controls with mana value 3 or greater.
 
 #57 Goldspan Dragon | {3}{R}{R} | Creature — Dragon | roles: aggression, evasion, ramp, tokens
-ramp count: the deck has 18 against a target of 10, over target
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one mana of any color"
 (1) Flying, haste
 (2) Whenever this creature attacks or becomes the target of a spell, create a Treasure token.
@@ -349,7 +349,7 @@ keyword reminder: experience counters: the player keeps them for the whole game,
 
 #61 Rottenmouth Viper | {5}{B} | Creature — Elemental Snake | roles: removal, counters, sacrifice, stax, aggression
 cost note: not always its printed cost. costs {1} less for each permanent sacrificed this way
-removal count: the deck has 13 against a target of 8, over target
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
 (1) As an additional cost to cast this spell, you may sacrifice any number of nonland permanents. This spell costs {1} less to cast for each permanent sacrificed this way.
 (2) Whenever this creature enters or attacks, put a blight counter on it. Then for each blight counter on it, each opponent loses 4 life unless that player sacrifices a nonland permanent of their choice or discards a card.
 
@@ -397,7 +397,7 @@ removal count: the deck has 13 against a target of 8, over target
 (2) {T}: Add one mana of any color in your commander's color identity. When that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1. (Look at the top card of your library. You may put that card on the bottom.)
 
 #73 Phyrexian Tower | no cost | Legendary Land | roles: ramp, sacrifice
-ramp count: the deck has 18 against a target of 10, over target
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 (1) {T}: Add {C}.
 (2) {T}, Sacrifice a creature: Add {B}{B}.
 

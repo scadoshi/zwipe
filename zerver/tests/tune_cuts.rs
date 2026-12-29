@@ -389,7 +389,7 @@ async fn a_run_asks_twice_and_shows_the_cuts_that_pass(pool: PgPool) {
     );
     assert!(
         brief.contains(
-            "Slow Stone | {5} | Artifact | roles: ramp\nramp count: the deck has 1 against a target of 10, under target\n{T}: Add"
+            "Slow Stone | {5} | Artifact | roles: ramp\nramp count: the deck has 1. The player set no ramp target; the format default is 10, which is not a reason to cut on its own\n{T}: Add"
         ),
         "{brief}"
     );

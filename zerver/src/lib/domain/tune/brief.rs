@@ -57,7 +57,16 @@ pub struct BriefCard {
     pub played_in_percent: Option<u32>,
 }
 
-/// How many cards of one kind the deck has against its own target.
+/// Whose number a target is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TargetSource {
+    /// The player set it for this deck.
+    Player,
+    /// The format's starting number, which the player never chose.
+    Default,
+}
+
+/// How many cards of one kind the deck has against its target.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BriefTarget {
     /// The kind of card counted.
@@ -66,6 +75,8 @@ pub struct BriefTarget {
     pub have: usize,
     /// Copies the deck aims for.
     pub target: i32,
+    /// Whose number that is.
+    pub source: TargetSource,
 }
 
 /// The Profile's numbers the model is shown.
@@ -325,8 +336,12 @@ impl Brief {
             .card_targets
             .iter()
             .map(|target| {
+                let whose = match target.source {
+                    TargetSource::Player => "the player's own target",
+                    TargetSource::Default => "format default, the player set no target",
+                };
                 format!(
-                    "{} {} of {}",
+                    "{} {} of {} ({whose})",
                     target_name(target.kind),
                     target.have,
                     target.target
@@ -520,6 +535,11 @@ fn targets(deck: &Deck, metrics: &DeckMetrics) -> Vec<BriefTarget> {
                 kind,
                 have,
                 target: i32::from(target),
+                source: if deck.deck_profile.own_target(kind).is_some() {
+                    TargetSource::Player
+                } else {
+                    TargetSource::Default
+                },
             })
         })
         .collect()
@@ -751,12 +771,14 @@ pub(crate) mod tests {
             .unwrap();
         let proto: ProtoBrief = serde_json::from_str(json).unwrap();
         let curve = proto.metrics.mana_curve;
+        // The prototype's briefs don't say whose a target is, so it reads a target at the
+        // format's starting number as the default. These are those numbers.
         let kinds = [
-            TargetKind::Lands,
-            TargetKind::Ramp,
-            TargetKind::Draw,
-            TargetKind::Removal,
-            TargetKind::Wipes,
+            (TargetKind::Lands, 37),
+            (TargetKind::Ramp, 10),
+            (TargetKind::Draw, 10),
+            (TargetKind::Removal, 8),
+            (TargetKind::Wipes, 3),
         ];
         Brief {
             name: proto.name,
@@ -783,12 +805,17 @@ pub(crate) mod tests {
                 card_targets: kinds
                     .into_iter()
                     .zip(proto.metrics.card_targets)
-                    .map(|(kind, (name, target))| {
+                    .map(|((kind, default), (name, target))| {
                         assert_eq!(name, target_name(kind));
                         BriefTarget {
                             kind,
                             have: target.have,
                             target: target.target,
+                            source: if target.target == default {
+                                TargetSource::Default
+                            } else {
+                                TargetSource::Player
+                            },
                         }
                     })
                     .collect(),
