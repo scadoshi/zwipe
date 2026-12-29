@@ -204,7 +204,7 @@ pub fn ReasonModal(
                     }
                     Remount { id: "{id} {visit}",
                         ReasonMiddle {
-                            id: id.clone(),
+                            id,
                             reason,
                             rated,
                             rating,

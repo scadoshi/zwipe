@@ -510,7 +510,7 @@ mod tests {
         type Press = fn(&mut Feedback);
         let presses: [(&str, Press); 3] = [
             ("a reason", |block| {
-                block.pick(TuneRatingReason::ReasonUnclear)
+                block.pick(TuneRatingReason::ReasonUnclear);
             }),
             ("the thumbs down", Feedback::down),
             ("Send", |block| {
