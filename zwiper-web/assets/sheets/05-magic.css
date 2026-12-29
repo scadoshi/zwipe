@@ -6396,6 +6396,15 @@ html.keyboard-up .swipe-dock-pair {
     color: var(--ink-text-muted, var(--text-muted));
 }
 
+/* Chrome before 123, an older Android WebView's too, centers no block's own
+   lines, so there even padding centers a read-only chip's one line. @supports
+   can't ask for that by name; light-dark() came in the same version. */
+@supports not (color: light-dark(red, red)) {
+    :is(.detail-chip, .chip-note, .card-row-price, .card-row-stat) {
+        padding-block: calc((var(--chip-h) - 2px - 1lh) / 2);
+    }
+}
+
 /* ---- DeckPage (components::DeckPage) ---- */
 
 /* The page: its parts one panel gap apart, each the page's width. */
