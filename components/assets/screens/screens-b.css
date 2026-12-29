@@ -1844,10 +1844,28 @@
     display: block;
 }
 
+/* A press on the bubble opens the full reason, so it is a raised button as
+   the kit's are: the control shadow at rest, a lighter fill over a deeper
+   shadow under the pointer, a darker fill and no shadow while pressed. Its
+   box and its four lines stay as they are. The ghost is a div and stays
+   flat. */
+.reason-bubble:where(button) {
+    transition: box-shadow 150ms ease, filter 150ms ease;
+}
+
+.reason-bubble:where(button):where(:not(:active)) {
+    box-shadow: var(--shadow-control);
+}
+
 @media (hover: hover) {
-    .reason-bubble:hover {
-        filter: brightness(1.08);
+    .reason-bubble:where(button):where(:not(:active)):hover {
+        box-shadow: var(--shadow-control-hover);
+        filter: brightness(var(--control-hover-brightness));
     }
+}
+
+.reason-bubble:where(button):active {
+    filter: brightness(var(--control-press-brightness));
 }
 
 .reason-ghost {

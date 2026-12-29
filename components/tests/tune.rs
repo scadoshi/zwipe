@@ -8,8 +8,8 @@
 )]
 
 use components::tune::{
-    CIRCLE_BACK, CutsEnd, ReasonModal, SCISSORS, THUMBS_DOWN, THUMBS_UP, TunePopup, WARNING,
-    kind_icon,
+    CIRCLE_BACK, CutsEnd, ReasonBubble, ReasonModal, SCISSORS, THUMBS_DOWN, THUMBS_UP, TunePopup,
+    WARNING, kind_icon,
 };
 use components::{DeckRow, DialogHostView, icons, use_dialog_host, use_overlay_back_stack};
 use dioxus::dioxus_core::NoOpMutations;
@@ -476,4 +476,81 @@ fn everything_pressable_in_the_reason_modal_is_one_of_the_kits_raised_buttons() 
         buttons, 9,
         "close, two thumbs, three reasons, Send, Keep and Cut"
     );
+}
+
+/// The stylesheet Tune's own rules live in.
+const TUNE_SHEET: &str = include_str!("../assets/screens/screens-b.css");
+
+/// The declarations of the rule in `css` whose selector is exactly `selector`.
+fn rule<'css>(css: &'css str, selector: &str) -> &'css str {
+    let opening = format!("\n{selector} {{\n");
+    let Some((_, rest)) = css.split_once(&opening) else {
+        panic!("no rule for {selector}");
+    };
+    rest.split_once('}').unwrap().0
+}
+
+#[test]
+fn the_reason_bubble_is_a_raised_button_at_the_size_it_had() {
+    fn Page() -> Element {
+        rsx! {
+            ReasonBubble { id: "boots", reason: "Boots only guards one creature.", onclick: move |()| {} }
+        }
+    }
+    let html = render(Page);
+    assert!(
+        html.starts_with(r#"<button type="button" class="reason-bubble""#),
+        "the bubble is a button: {html}"
+    );
+
+    let rest = rule(
+        TUNE_SHEET,
+        ".reason-bubble:where(button):where(:not(:active))",
+    );
+    assert!(
+        rest.contains("box-shadow: var(--shadow-control);"),
+        "{rest}"
+    );
+    let hover = between(
+        TUNE_SHEET,
+        ".reason-bubble:where(button):where(:not(:active)):hover {",
+        "}",
+    );
+    assert!(
+        hover.contains("box-shadow: var(--shadow-control-hover);")
+            && hover.contains("filter: brightness(var(--control-hover-brightness));"),
+        "{hover}"
+    );
+    let press = rule(TUNE_SHEET, ".reason-bubble:where(button):active");
+    assert!(
+        press.contains("filter: brightness(var(--control-press-brightness));"),
+        "{press}"
+    );
+    for rules in [rest, hover, press] {
+        for moved in [
+            "transform",
+            "translate",
+            "scale",
+            "width",
+            "height",
+            "padding",
+            "margin",
+        ] {
+            assert!(
+                !rules.contains(moved),
+                "a raised button never moves or grows: {rules}"
+            );
+        }
+    }
+
+    let own = rule(TUNE_SHEET, ".reason-bubble");
+    assert!(own.contains("--reason-lines: 4;"), "{own}");
+    assert!(
+        own.contains(
+            "height: calc(var(--reason-lines) * var(--reason-line) + 2 * var(--space-3));"
+        ),
+        "{own}"
+    );
+    let text = rule(TUNE_SHEET, ".reason-text");
+    assert!(text.contains("line-clamp: var(--reason-lines);"), "{text}");
 }
