@@ -130,6 +130,7 @@ pub fn App() -> Element {
         document::eval(&hint_focus_js());
         document::eval(DIALOG_FOCUS_JS);
         document::eval(FIND_KEYS_JS);
+        document::eval(&scroll_keys_js());
     });
     // The deck page's stat panels open the hints from their `?`.
     components::use_stat_hints();
@@ -461,6 +462,52 @@ const FIND_KEYS_JS: &str = r#"window.addEventListener('keydown', (e) => {
 }, true);
 "#;
 
+/// Page Down, Page Up, Space, Shift+Space, End and Home for the screen's own scroll box, which the
+/// browser scrolls only with the focus inside it. With the focus there the key stays the
+/// browser's; from the bare page, the content or the nav this scrolls the topmost box shown.
+///
+/// It hears a key last, on the window as it bubbles, so a list that takes Home and End keeps them.
+/// Space scrolls only with nothing focused but the page or its content, so it presses any control.
+/// A press soon after another adds to where that one was headed. The scroll glides unless motion
+/// is reduced or the key is held. [`scroll_keys_js`] fills in the boxes and what holds them back.
+const SCROLL_KEYS_JS: &str = r#"let sent = { at: -1000 };
+window.addEventListener('keydown', (e) => {
+    const pages = { PageDown: 0.9, PageUp: -0.9, ' ': e.shiftKey ? -0.9 : 0.9, End: Infinity, Home: -Infinity }[e.key];
+    if (!pages || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || (e.shiftKey && e.key !== ' ')) return;
+    const focus = document.activeElement;
+    const bare = !focus || focus === document.body || focus.id === 'content';
+    if (!bare && (e.key === ' ' || focus.closest('__BOXES__, input, textarea, select, [contenteditable]:not([contenteditable="false"])'))) return;
+    if (document.querySelector('__HELD_BY__')) return;
+    const box = [...document.querySelectorAll('__BOXES__')]
+        .filter((el) => el.getClientRects().length > 0 && !el.closest('[inert]') && el.scrollHeight > el.clientHeight).pop();
+    if (!box) return;
+    e.preventDefault();
+    const from = sent.box === box && e.timeStamp - sent.at < 500 ? sent.top : box.scrollTop;
+    const top = Math.max(0, Math.min(box.scrollHeight - box.clientHeight, from + pages * box.clientHeight));
+    sent = { box, top, at: e.timeStamp };
+    const still = e.repeat || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    box.scrollTo({ top, behavior: still ? 'instant' : 'smooth' });
+});
+"#;
+
+/// [`SCROLL_KEYS_JS`] with the boxes a screen scrolls in and every open layer that keeps the keys
+/// from the page: the modals, the popouts, a hint and a lifted card.
+fn scroll_keys_js() -> String {
+    let held_by = components::keys::MODAL_SELECTORS
+        .iter()
+        .chain(components::keys::OVERLAY_SELECTORS.iter())
+        .copied()
+        .chain([
+            ".hint-popover[data-state=\"open\"]",
+            ".image-preview-container",
+        ])
+        .collect::<Vec<_>>()
+        .join(", ");
+    SCROLL_KEYS_JS
+        .replace("__BOXES__", PAGE_SCROLLERS)
+        .replace("__HELD_BY__", &held_by)
+}
+
 /// The themed element every screen sits in. A picked theme eases over it.
 #[component]
 fn ThemeShell(children: Element) -> Element {
@@ -602,6 +649,45 @@ mod tests {
                 && !FIND_KEYS_JS.contains("stopImmediatePropagation"),
             "the app's own listeners still hear the key: {FIND_KEYS_JS}"
         );
+    }
+
+    /// Page Down, Space, End and their opposites scroll a screen whose box has no focus in it.
+    #[test]
+    fn the_scrolling_keys_reach_the_screen_s_box_after_every_other_listener_passed() {
+        let js = scroll_keys_js();
+        assert!(!js.contains("__"), "every blank is filled in: {js}");
+        for key in ["PageDown", "PageUp", "' '", "End", "Home"] {
+            assert!(js.contains(&format!("{key}: ")), "{key}: {js}");
+        }
+        assert!(
+            js.contains("window.addEventListener('keydown',") && js.trim_end().ends_with("\n});"),
+            "on window as the key bubbles, behind every document listener: {js}"
+        );
+        for passed in [
+            "e.defaultPrevented",
+            "e.ctrlKey || e.altKey || e.metaKey",
+            "!bare && (e.key === ' ' ||",
+            "input, textarea, select, [contenteditable]:not([contenteditable=\"false\"])",
+            "(prefers-reduced-motion: reduce)",
+        ] {
+            assert!(js.contains(passed), "{passed}: {js}");
+        }
+        let held_by = js
+            .split("if (document.querySelector('")
+            .nth(1)
+            .and_then(|rest| rest.split("')) return;").next())
+            .unwrap_or_default();
+        for layer in [
+            ".alert-dialog[data-state=\"open\"]",
+            ".bottom-sheet.show",
+            ".popout.popout-placed:not(.popout-closing)",
+            ".hint-popover[data-state=\"open\"]",
+            ".image-preview-container",
+            ".screen.web-large-modal",
+            ".swipe-select-screen.show",
+        ] {
+            assert!(held_by.contains(layer), "{layer}: {js}");
+        }
     }
 
     /// A closed dialog left in the page hands focus back instead of keeping it.

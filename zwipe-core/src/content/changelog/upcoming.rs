@@ -187,6 +187,7 @@ pub const UPCOMING: &[Release] = &[
             "On zwipe.net, a link to a set that can't load says so and offers Retry, instead of staying gray",
             "Links from Zwipe emails say when the server is busy instead of calling a working link expired, and on the web a changed username or email stays after a reload",
             "A card or commander goes back in the Quick add results when adding it fails, and Share says copied only when the link was",
+            "On the web, Page Down, Page Up and Space scroll the page wherever you are on it, and Home and End go to its top and bottom on pages where they don't already pick the first or last entry",
         ],
     },
     // Add and its filter.
