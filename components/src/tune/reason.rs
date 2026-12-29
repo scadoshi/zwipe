@@ -5,7 +5,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use dioxus::prelude::*;
-use orangui::{Chip, FieldLabel, use_overlay_back_action};
+use orangui::{Chip, FieldLabel, use_overlay_back_action, use_typed_text};
 use zwipe_core::http::contracts::tune::{NOTE_MAX_CHARS, TuneRatingReason};
 use zwipe_ui::screens::tune_cuts;
 use zwipe_ui::screens::tune_cuts::feedback::{self, Attempt, Delivery, Feedback, Sent};
@@ -270,6 +270,7 @@ fn ReasonMiddle(
         }
     });
     let asked = use_memo(move || block.read().asking_why());
+    let note = use_typed_text(move || block.read().note().to_owned());
     use_effect(move || {
         if asked() {
             document::eval(SHOW_REASON_JS);
@@ -339,8 +340,9 @@ fn ReasonMiddle(
                             id: NOTE_ID,
                             class: "input reason-note",
                             maxlength: "{NOTE_MAX_CHARS}",
-                            value: "{block.read().note()}",
-                            oninput: move |e| block.write().write(&e.value()),
+                            "value": "{note.opening}",
+                            "data-typed": "{note.mark}",
+                            oninput: move |e| note.typed(&e.value(), |kept| block.write().write(&kept)),
                         }
                         p { class: "reason-note-count", {block.read().note_count()} }
                     }
