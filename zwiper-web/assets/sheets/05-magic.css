@@ -7706,12 +7706,8 @@ h3.group-heading {
     color: var(--text-primary);
 }
 
-.group-head :is(.btn-icon, .btn-action) {
+.group-head .btn-action:not(.btn-icon) {
     height: var(--button-h);
-}
-
-.group-head .btn-icon {
-    width: var(--button-h);
 }
 
 /* A heading's ? is the small square every ? is, wherever it sits. */
@@ -7770,11 +7766,11 @@ h3.group-heading {
 /* ---- More options (orangui::MoreMenu) ----
    The kit's own rules for the dots button and its menu are the first in this
    sheet; these are Zwipe's additions to them. */
-/* Beside a heading (a deck's name, a section's title) the dots, and the pencil
-   of a panel's title, are the size of
+/* Beside a heading (a deck's name, a section's title) the dots, and a group
+   head's icon buttons (a panel's pencil, a group's cart), are the size of
    the heading's `?`: the button scale's sm step, with a hit area that reaches
    past the square to 44px tall and half a gap to each side. */
-:is(:is(.deck-head-name-tail, .home-section-head) > .more-menu-button, .group-head .heading-edit) {
+:is(:is(.deck-head-name-tail, .home-section-head) > .more-menu-button, .group-head .btn-icon) {
     --control-h: var(--control-sm, 1.625rem);
     position: relative;
     width: var(--control-h);
@@ -7783,13 +7779,13 @@ h3.group-heading {
     min-height: var(--control-h);
 }
 
-:is(:is(.deck-head-name-tail, .home-section-head) > .more-menu-button, .group-head .heading-edit)::before {
+:is(:is(.deck-head-name-tail, .home-section-head) > .more-menu-button, .group-head .btn-icon)::before {
     content: "";
     position: absolute;
     inset: calc((var(--control-h) - 2.75rem) / 2) calc(-1 * var(--space-1));
 }
 
-:is(:is(.deck-head-name-tail, .home-section-head) > .more-menu-button, .group-head .heading-edit) .action-dock-icon {
+:is(:is(.deck-head-name-tail, .home-section-head) > .more-menu-button, .group-head .btn-icon) .action-dock-icon {
     width: var(--control-icon-sm, 1rem);
     height: var(--control-icon-sm, 1rem);
 }

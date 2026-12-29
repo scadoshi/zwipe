@@ -33,7 +33,7 @@ pub const UPCOMING: &[Release] = &[
             "Quick add says when the deck already has the card you typed, and Enter no longer adds another with a similar name",
             "Every bar in a deck's charts is the same height, with the same space between them",
             "On the web, a deck keeps a copy you added or took off right before a reload or closing the tab",
-            "On the web, leaving a deck right after changing a card's copies no longer breaks the next page",
+            "On the web, leaving a deck right after changing a card's copies no longer breaks the next page, even if the change is refused",
         ],
     },
     // The deck's charts, Playstyle and compact buttons.
@@ -50,7 +50,7 @@ pub const UPCOMING: &[Release] = &[
             "Playstyle's Colors is one bar with each color's symbol and count, over Card roles and Oracle tags side by side on a wide window",
             "Activity shows what your swipes came to as one bar, with each count in it",
             "Tags opened under a card role are tinted, so they stand apart from the chips around them",
-            "An Oracle tag's Examples button and, on the web, Create deck beside the Decks title are smaller, and as easy to press",
+            "An Oracle tag's Examples button, the cart beside a deck group's price and, on the web, Create deck beside the Decks title are smaller, and as easy to press",
         ],
     },
     // Small fixes to cards, tags and Activity.
