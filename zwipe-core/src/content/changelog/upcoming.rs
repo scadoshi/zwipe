@@ -27,8 +27,8 @@ pub const UPCOMING: &[Release] = &[
         entries: &[
             "Card types show their Magic icon beside the name in deck groups, the filter and card details",
             "In the app, the filter, card search, sign-in and other text boxes keep every letter however fast you type",
-            "On a phone, a deck form's card matches stay inside the screen and clear of the box you're typing in",
-            "A deck's cards slide once to close the gap, however you take one off",
+            "On a phone, the price target and other boxes near the end of a page stay in view above the keyboard, and a deck form's card matches stay inside the screen and clear of the box you're typing in",
+            "A deck's cards slide once to make or close a gap, however you add a card or take one off",
             "Back to Activity or Playstyle finds the card you had open still open",
             "Quick add says when the deck already has the card you typed, and Enter no longer adds another with a similar name",
             "Every bar in a deck's charts is the same height, with the same space between them, and the Sideboard and Maybeboard headings count every copy, as the other headings do",
