@@ -1,0 +1,824 @@
+{
+ "payload": {
+  "lists": [
+   {
+    "tag": "newcards",
+    "header": "",
+    "cards": []
+   },
+   {
+    "tag": "topcards",
+    "header": "",
+    "cards": [
+     {
+      "name": "Swords to Plowshares",
+      "slug": "",
+      "synergy": 0.06927824903835722,
+      "num_decks": 22616,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Windcrag Siege",
+      "slug": "",
+      "synergy": 0.4288943339149114,
+      "num_decks": 18476,
+      "potential_decks": 30109
+     },
+     {
+      "name": "Adeline, Resplendent Cathar",
+      "slug": "",
+      "synergy": 0.42080719155132307,
+      "num_decks": 19447,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Krenko, Tin Street Kingpin",
+      "slug": "",
+      "synergy": 0.4904548205271128,
+      "num_decks": 18355,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Anim Pakal, Thousandth Moon",
+      "slug": "",
+      "synergy": 0.3942687591646446,
+      "num_decks": 17140,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Sword of the Animist",
+      "slug": "",
+      "synergy": 0.44078977609806985,
+      "num_decks": 17090,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Aurelia, the Warleader",
+      "slug": "",
+      "synergy": 0.2905660096490711,
+      "num_decks": 15509,
+      "potential_decks": 32595
+     }
+    ]
+   },
+   {
+    "tag": "highliftcards",
+    "header": "",
+    "cards": []
+   },
+   {
+    "tag": "creatures",
+    "header": "",
+    "cards": [
+     {
+      "name": "Hero of Bladehold",
+      "slug": "",
+      "synergy": 0.3789211902236997,
+      "num_decks": 15321,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Captain Lannery Storm",
+      "slug": "",
+      "synergy": 0.38570036761315046,
+      "num_decks": 15075,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Aurelia, the Law Above",
+      "slug": "",
+      "synergy": 0.3425388693697753,
+      "num_decks": 13762,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Caesar, Legion's Emperor",
+      "slug": "",
+      "synergy": 0.3216071828534268,
+      "num_decks": 13265,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Iroas, God of Victory",
+      "slug": "",
+      "synergy": 0.32302073807513637,
+      "num_decks": 12917,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Otharri, Suns' Glory",
+      "slug": "",
+      "synergy": 0.3263342877145452,
+      "num_decks": 12314,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Brutal Hordechief",
+      "slug": "",
+      "synergy": 0.3241430329803298,
+      "num_decks": 11975,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Goldspan Dragon",
+      "slug": "",
+      "synergy": 0.22286622895738728,
+      "num_decks": 10658,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Karlach, Fury of Avernus",
+      "slug": "",
+      "synergy": 0.2537573092074257,
+      "num_decks": 9652,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Kellogg, Dangerous Mind",
+      "slug": "",
+      "synergy": 0.20022416700718937,
+      "num_decks": 9266,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Ingris Stingerquill",
+      "slug": "",
+      "synergy": 0.2316772992607624,
+      "num_decks": 2024,
+      "potential_decks": 7125
+     },
+     {
+      "name": "Hanweir Garrison",
+      "slug": "",
+      "synergy": 0.22421631642256196,
+      "num_decks": 8533,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Arabella, Abandoned Doll",
+      "slug": "",
+      "synergy": 0.1888918825606437,
+      "num_decks": 7645,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Adriana, Captain of the Guard",
+      "slug": "",
+      "synergy": 0.1816263013516793,
+      "num_decks": 6828,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Caustic Bronco",
+      "slug": "",
+      "synergy": 0.1919167400012976,
+      "num_decks": 6819,
+      "potential_decks": 32595
+     }
+    ]
+   },
+   {
+    "tag": "instants",
+    "header": "",
+    "cards": [
+     {
+      "name": "Boros Charm",
+      "slug": "",
+      "synergy": 0.16928804178294582,
+      "num_decks": 14997,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Anguished Unmaking",
+      "slug": "",
+      "synergy": 0.025321458024910093,
+      "num_decks": 11782,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Akroma's Will",
+      "slug": "",
+      "synergy": 0.15360283825339016,
+      "num_decks": 9639,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Generous Gift",
+      "slug": "",
+      "synergy": 0.07664664093332482,
+      "num_decks": 7930,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Chaos Warp",
+      "slug": "",
+      "synergy": 0.07442926999804347,
+      "num_decks": 7578,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Teferi's Protection",
+      "slug": "",
+      "synergy": 0.0323665509513926,
+      "num_decks": 7098,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Crackling Doom",
+      "slug": "",
+      "synergy": -0.017036537747508823,
+      "num_decks": 4942,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Deadly Dispute",
+      "slug": "",
+      "synergy": -0.10890146160987645,
+      "num_decks": 3768,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Great Train Heist",
+      "slug": "",
+      "synergy": 0.033564507562824336,
+      "num_decks": 2496,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Flare of Fortitude",
+      "slug": "",
+      "synergy": 0.018505493173981903,
+      "num_decks": 1711,
+      "potential_decks": 32595
+     }
+    ]
+   },
+   {
+    "tag": "sorceries",
+    "header": "",
+    "cards": [
+     {
+      "name": "Damn",
+      "slug": "",
+      "synergy": 0.04875606560100948,
+      "num_decks": 7149,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Vandalblast",
+      "slug": "",
+      "synergy": 0.08028791910483081,
+      "num_decks": 5920,
+      "potential_decks": 32595
+     }
+    ]
+   },
+   {
+    "tag": "utilityartifacts",
+    "header": "",
+    "cards": [
+     {
+      "name": "Swiftfoot Boots",
+      "slug": "",
+      "synergy": 0.12677678396716063,
+      "num_decks": 14308,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Skullclamp",
+      "slug": "",
+      "synergy": 0.02948044155077878,
+      "num_decks": 10573,
+      "potential_decks": 32595
+     },
+     {
+      "name": "And\u00faril, Narsil Reforged",
+      "slug": "",
+      "synergy": 0.11449943518615088,
+      "num_decks": 4152,
+      "potential_decks": 32595
+     }
+    ]
+   },
+   {
+    "tag": "enchantments",
+    "header": "",
+    "cards": [
+     {
+      "name": "Fervent Charge",
+      "slug": "",
+      "synergy": 0.4023772627446696,
+      "num_decks": 15428,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Firebender Ascension",
+      "slug": "",
+      "synergy": 0.2010521002815095,
+      "num_decks": 5681,
+      "potential_decks": 21543
+     },
+     {
+      "name": "Curse of Opulence",
+      "slug": "",
+      "synergy": 0.17791308350802532,
+      "num_decks": 7898,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Impact Tremors",
+      "slug": "",
+      "synergy": 0.060879687727600384,
+      "num_decks": 7222,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Chivalric Alliance",
+      "slug": "",
+      "synergy": 0.16130256365056986,
+      "num_decks": 5984,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Warleader's Call",
+      "slug": "",
+      "synergy": 0.06019843392263928,
+      "num_decks": 5873,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Endless Foot Assault",
+      "slug": "",
+      "synergy": 0.07910142975356041,
+      "num_decks": 1901,
+      "potential_decks": 17038
+     },
+     {
+      "name": "Fervor",
+      "slug": "",
+      "synergy": 0.04136010020856395,
+      "num_decks": 1858,
+      "potential_decks": 32595
+     }
+    ]
+   },
+   {
+    "tag": "planeswalkers",
+    "header": "",
+    "cards": [
+     {
+      "name": "Elspeth, Storm Slayer",
+      "slug": "",
+      "synergy": 0.01952931087760605,
+      "num_decks": 3383,
+      "potential_decks": 30364
+     }
+    ]
+   },
+   {
+    "tag": "utilitylands",
+    "header": "",
+    "cards": [
+     {
+      "name": "Hanweir Battlements",
+      "slug": "",
+      "synergy": 0.15675116195402533,
+      "num_decks": 6085,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Windbrisk Heights",
+      "slug": "",
+      "synergy": 0.011664394087202795,
+      "num_decks": 3882,
+      "potential_decks": 32595
+     }
+    ]
+   },
+   {
+    "tag": "manaartifacts",
+    "header": "",
+    "cards": [
+     {
+      "name": "Sol Ring",
+      "slug": "",
+      "synergy": 0.0004789844076648064,
+      "num_decks": 28683,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Arcane Signet",
+      "slug": "",
+      "synergy": 0.00796819811742544,
+      "num_decks": 28136,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Talisman of Conviction",
+      "slug": "",
+      "synergy": 0.022003089251846464,
+      "num_decks": 14801,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Talisman of Hierarchy",
+      "slug": "",
+      "synergy": -0.030535851546250048,
+      "num_decks": 12697,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Talisman of Indulgence",
+      "slug": "",
+      "synergy": -0.052539086806461466,
+      "num_decks": 10789,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Boros Signet",
+      "slug": "",
+      "synergy": 0.07436223693592753,
+      "num_decks": 10713,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Orzhov Signet",
+      "slug": "",
+      "synergy": -0.0065980281771852445,
+      "num_decks": 9093,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Rakdos Signet",
+      "slug": "",
+      "synergy": 0.0009753543164999212,
+      "num_decks": 8682,
+      "potential_decks": 32595
+     }
+    ]
+   },
+   {
+    "tag": "lands",
+    "header": "",
+    "cards": [
+     {
+      "name": "Plains",
+      "slug": "",
+      "synergy": 0.02900744670211997,
+      "num_decks": 31997,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Mountain",
+      "slug": "",
+      "synergy": 0.03995430894413998,
+      "num_decks": 31975,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Swamp",
+      "slug": "",
+      "synergy": 0.013382332368431338,
+      "num_decks": 31500,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Command Tower",
+      "slug": "",
+      "synergy": -0.008741708626356481,
+      "num_decks": 29828,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Nomad Outpost",
+      "slug": "",
+      "synergy": 0.0233451415400856,
+      "num_decks": 19317,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Clifftop Retreat",
+      "slug": "",
+      "synergy": 0.03587212131577333,
+      "num_decks": 18509,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Godless Shrine",
+      "slug": "",
+      "synergy": -0.024203584107213297,
+      "num_decks": 15321,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Battlefield Forge",
+      "slug": "",
+      "synergy": 0.025854537995780913,
+      "num_decks": 14756,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Caves of Koilos",
+      "slug": "",
+      "synergy": 0.008074368925448328,
+      "num_decks": 13347,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Path of Ancestry",
+      "slug": "",
+      "synergy": -0.016100420445451902,
+      "num_decks": 11867,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Spectator Seating",
+      "slug": "",
+      "synergy": 0.0452902060814484,
+      "num_decks": 11830,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Luxury Suite",
+      "slug": "",
+      "synergy": 0.005624366571465478,
+      "num_decks": 10550,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Sundown Pass",
+      "slug": "",
+      "synergy": 0.08078054210884089,
+      "num_decks": 10297,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Sulfurous Springs",
+      "slug": "",
+      "synergy": -0.035632710263432954,
+      "num_decks": 8758,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Rugged Prairie",
+      "slug": "",
+      "synergy": -0.012067831065367268,
+      "num_decks": 5759,
+      "potential_decks": 32595
+     },
+     {
+      "name": "Furycalm Snarl",
+      "slug": "",
+      "synergy": 0.019125619001096383,
+      "num_decks": 3964,
+      "potential_decks": 32595
+     }
+    ]
+   },
+   {
+    "tag": "decks",
+    "header": "",
+    "cards": [
+     {
+      "name": "\u0000decks",
+      "slug": "",
+      "synergy": null,
+      "num_decks": 0,
+      "potential_decks": 32595
+     }
+    ]
+   }
+  ]
+ },
+ "hard": [],
+ "candidates": [
+  "Deadly Dispute",
+  "Flare of Fortitude",
+  "Crackling Doom",
+  "Fervor",
+  "Great Train Heist",
+  "Elspeth, Storm Slayer",
+  "Talisman of Indulgence",
+  "Orzhov Signet",
+  "Rakdos Signet",
+  "Endless Foot Assault",
+  "Teferi's Protection",
+  "Warleader's Call",
+  "Damn",
+  "Talisman of Hierarchy",
+  "Vandalblast",
+  "Impact Tremors",
+  "And\u00faril, Narsil Reforged",
+  "Chaos Warp",
+  "Rottenmouth Viper",
+  "Ashnod's Altar",
+  "Craig Boone, Novac Guard",
+  "Star Athlete",
+  "Goblin Bombardment",
+  "Big Mother Mouser",
+  "Purphoros, God of the Forge"
+ ],
+ "wider": [
+  "Deadly Dispute",
+  "Flare of Fortitude",
+  "Crackling Doom",
+  "Fervor",
+  "Great Train Heist",
+  "Elspeth, Storm Slayer",
+  "Talisman of Indulgence",
+  "Orzhov Signet",
+  "Rakdos Signet",
+  "Endless Foot Assault",
+  "Teferi's Protection",
+  "Warleader's Call",
+  "Damn",
+  "Talisman of Hierarchy",
+  "Vandalblast",
+  "Impact Tremors",
+  "And\u00faril, Narsil Reforged",
+  "Chaos Warp",
+  "Skullclamp",
+  "Generous Gift",
+  "Anguished Unmaking",
+  "Boros Signet",
+  "Talisman of Conviction",
+  "Chivalric Alliance",
+  "Adriana, Captain of the Guard",
+  "Caustic Bronco",
+  "Curse of Opulence",
+  "Akroma's Will",
+  "Rottenmouth Viper",
+  "Ashnod's Altar",
+  "Craig Boone, Novac Guard",
+  "Star Athlete",
+  "Goblin Bombardment",
+  "Big Mother Mouser",
+  "Purphoros, God of the Forge"
+ ],
+ "classes": {
+  "Curse of Opulence": "ranked",
+  "Great Train Heist": "ranked",
+  "Skullclamp": "ranked",
+  "Sol Ring": "protected",
+  "Swords to Plowshares": "protected",
+  "Vandalblast": "ranked",
+  "And\u00faril, Narsil Reforged": "ranked",
+  "Arabella, Abandoned Doll": "ranked",
+  "Arcane Signet": "protected",
+  "Boros Charm": "protected",
+  "Boros Signet": "ranked",
+  "Caustic Bronco": "ranked",
+  "Chivalric Alliance": "ranked",
+  "Damn": "ranked",
+  "Deadly Dispute": "ranked",
+  "Firebender Ascension": "ranked",
+  "Goblin Bombardment": "unknown",
+  "Impact Tremors": "ranked",
+  "Orzhov Signet": "ranked",
+  "Rakdos Signet": "ranked",
+  "Swiftfoot Boots": "ranked",
+  "Sword of the Animist": "protected",
+  "Talisman of Conviction": "ranked",
+  "Talisman of Hierarchy": "ranked",
+  "Talisman of Indulgence": "ranked",
+  "Adeline, Resplendent Cathar": "protected",
+  "Anguished Unmaking": "ranked",
+  "Anim Pakal, Thousandth Moon": "protected",
+  "Ashnod's Altar": "unknown",
+  "Captain Lannery Storm": "protected",
+  "Chaos Warp": "ranked",
+  "Crackling Doom": "ranked",
+  "Craig Boone, Novac Guard": "unknown",
+  "Endless Foot Assault": "ranked",
+  "Fervor": "ranked",
+  "Generous Gift": "ranked",
+  "Hanweir Garrison": "ranked",
+  "Ingris Stingerquill": "protected",
+  "Kellogg, Dangerous Mind": "ranked",
+  "Krenko, Tin Street Kingpin": "protected",
+  "Star Athlete": "unknown",
+  "Teferi's Protection": "ranked",
+  "Warleader's Call": "ranked",
+  "Windcrag Siege": "protected",
+  "Akroma's Will": "ranked",
+  "Big Mother Mouser": "unknown",
+  "Brutal Hordechief": "protected",
+  "Caesar, Legion's Emperor": "protected",
+  "Fervent Charge": "protected",
+  "Flare of Fortitude": "ranked",
+  "Hero of Bladehold": "protected",
+  "Iroas, God of Victory": "protected",
+  "Purphoros, God of the Forge": "unknown",
+  "Adriana, Captain of the Guard": "ranked",
+  "Aurelia, the Law Above": "protected",
+  "Elspeth, Storm Slayer": "ranked",
+  "Goldspan Dragon": "protected",
+  "Karlach, Fury of Avernus": "protected",
+  "Otharri, Suns' Glory": "protected",
+  "Aurelia, the Warleader": "protected",
+  "Rottenmouth Viper": "unknown",
+  "Battlefield Forge": "land",
+  "Caves of Koilos": "land",
+  "Clifftop Retreat": "land",
+  "Command Tower": "land",
+  "Furycalm Snarl": "land",
+  "Godless Shrine": "land",
+  "Hanweir Battlements": "land",
+  "Luxury Suite": "land",
+  "Mountain": "land",
+  "Nomad Outpost": "land",
+  "Path of Ancestry": "land",
+  "Phyrexian Tower": "land",
+  "Plains": "land",
+  "Rugged Prairie": "land",
+  "Spectator Seating": "land",
+  "Sulfurous Springs": "land",
+  "Sundown Pass": "land",
+  "Swamp": "land",
+  "Tainted Field": "land",
+  "Windbrisk Heights": "land"
+ },
+ "sizes": {
+  "Curse of Opulence": "",
+  "Great Train Heist": "",
+  "Skullclamp": "",
+  "Sol Ring": "",
+  "Swords to Plowshares": "",
+  "Vandalblast": "",
+  "And\u00faril, Narsil Reforged": "",
+  "Arabella, Abandoned Doll": "1/3",
+  "Arcane Signet": "",
+  "Boros Charm": "",
+  "Boros Signet": "",
+  "Caustic Bronco": "2/2",
+  "Chivalric Alliance": "",
+  "Damn": "",
+  "Deadly Dispute": "",
+  "Firebender Ascension": "",
+  "Goblin Bombardment": "",
+  "Impact Tremors": "",
+  "Orzhov Signet": "",
+  "Rakdos Signet": "",
+  "Swiftfoot Boots": "",
+  "Sword of the Animist": "",
+  "Talisman of Conviction": "",
+  "Talisman of Hierarchy": "",
+  "Talisman of Indulgence": "",
+  "Adeline, Resplendent Cathar": "*/4",
+  "Anguished Unmaking": "",
+  "Anim Pakal, Thousandth Moon": "1/2",
+  "Ashnod's Altar": "",
+  "Captain Lannery Storm": "2/2",
+  "Chaos Warp": "",
+  "Crackling Doom": "",
+  "Craig Boone, Novac Guard": "3/3",
+  "Endless Foot Assault": "",
+  "Fervor": "",
+  "Generous Gift": "",
+  "Hanweir Garrison": "2/3",
+  "Ingris Stingerquill": "1/4",
+  "Kellogg, Dangerous Mind": "3/2",
+  "Krenko, Tin Street Kingpin": "1/2",
+  "Star Athlete": "3/2",
+  "Teferi's Protection": "",
+  "Warleader's Call": "",
+  "Windcrag Siege": "",
+  "Akroma's Will": "",
+  "Big Mother Mouser": "0/0",
+  "Brutal Hordechief": "3/3",
+  "Caesar, Legion's Emperor": "4/4",
+  "Fervent Charge": "",
+  "Flare of Fortitude": "",
+  "Hero of Bladehold": "3/4",
+  "Iroas, God of Victory": "7/4",
+  "Purphoros, God of the Forge": "6/5",
+  "Adriana, Captain of the Guard": "4/4",
+  "Aurelia, the Law Above": "4/4",
+  "Elspeth, Storm Slayer": "loyalty 5",
+  "Goldspan Dragon": "4/4",
+  "Karlach, Fury of Avernus": "5/4",
+  "Otharri, Suns' Glory": "3/3",
+  "Aurelia, the Warleader": "3/4",
+  "Rottenmouth Viper": "6/6",
+  "Battlefield Forge": "",
+  "Caves of Koilos": "",
+  "Clifftop Retreat": "",
+  "Command Tower": "",
+  "Furycalm Snarl": "",
+  "Godless Shrine": "",
+  "Hanweir Battlements": "",
+  "Luxury Suite": "",
+  "Mountain": "",
+  "Nomad Outpost": "",
+  "Path of Ancestry": "",
+  "Phyrexian Tower": "",
+  "Plains": "",
+  "Rugged Prairie": "",
+  "Spectator Seating": "",
+  "Sulfurous Springs": "",
+  "Sundown Pass": "",
+  "Swamp": "",
+  "Tainted Field": "",
+  "Windbrisk Heights": ""
+ }
+}

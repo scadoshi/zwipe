@@ -11,7 +11,7 @@ use chrono::Duration;
 use crate::domain::auth::models::access_token::JwtSecret;
 use crate::domain::outreach::models::unsubscribe::UnsubscribeSecret;
 use crate::domain::tune::models::Audience;
-use crate::domain::tune::ports::{Effort, Efforts};
+use crate::domain::tune::ports::{Checking, Effort, Efforts};
 
 /// Environment variable key for the JWT signing secret.
 const JWT_SECRET_KEY: &str = "JWT_SECRET";
@@ -101,7 +101,7 @@ const ANTHROPIC_API_KEY_KEY: &str = "ANTHROPIC_API_KEY";
 const TUNE_MODEL_KEY: &str = "TUNE_MODEL";
 
 /// Default Tune model: the owner's pick, about a fifth of a cent a run.
-const TUNE_MODEL_DEFAULT: &str = "claude-haiku-5-5";
+const TUNE_MODEL_DEFAULT: &str = "claude-sonnet-5-6";
 
 /// Environment variable key for the fresh Tune runs one account gets per UTC day.
 const TUNE_DAILY_RUNS_KEY: &str = "TUNE_DAILY_RUNS";
@@ -123,6 +123,20 @@ const TUNE_PROPOSE_EFFORT_KEY: &str = "TUNE_PROPOSE_EFFORT";
 const TUNE_VERIFY_EFFORT_KEY: &str = "TUNE_VERIFY_EFFORT";
 
 /// Environment variable key for which advisor Tune asks. Unset, it is the real model.
+const TUNE_VERIFY_KEY: &str = "TUNE_VERIFY";
+
+/// The value of `TUNE_VERIFY` that has a model check each cut.
+const TUNE_VERIFY_ON: &str = "on";
+
+/// The value of `TUNE_VERIFY` that shows each cut the code's checks keep.
+const TUNE_VERIFY_OFF: &str = "off";
+
+/// Environment variable for the model that checks each cut and that a refused run falls back to.
+const TUNE_VERIFY_MODEL_KEY: &str = "TUNE_VERIFY_MODEL";
+
+/// The checking model when `TUNE_VERIFY_MODEL` is unset.
+const TUNE_VERIFY_MODEL_DEFAULT: &str = "claude-haiku-5-5";
+
 const TUNE_ADVISOR_KEY: &str = "TUNE_ADVISOR";
 
 /// The one value `TUNE_ADVISOR` takes: the scripted advisor, for local work.
@@ -143,7 +157,8 @@ pub enum ScriptedState {
     Cuts,
     /// A finished run that found nothing to cut.
     ZeroCuts,
-    /// A run that shows one cut, then fails while checking the rest.
+    /// A run that shows one cut, then fails while checking the rest. A run that checks no cut
+    /// ends on that one cut.
     Failed,
     /// The account has used today's runs.
     NoRunsLeft,
@@ -168,8 +183,14 @@ pub struct TuneConfig {
     /// The Anthropic API key (`ANTHROPIC_API_KEY`). `None` when unset or blank: Tune is off and
     /// no model is ever called.
     pub anthropic_api_key: Option<String>,
-    /// The model Tune asks (`TUNE_MODEL`). Defaults to `claude-haiku-5-5`.
+    /// The model that proposes a Cuts run's cuts (`TUNE_MODEL`). Defaults to
+    /// `claude-sonnet-5-6`.
     pub model: String,
+    /// Whether a model checks each cut before it is shown (`TUNE_VERIFY`: `on`, or `off`, the
+    /// default), and the model that does (`TUNE_VERIFY_MODEL`, default `claude-haiku-5-5`),
+    /// which is also the one a run falls back to, with a check of each cut, when the proposing
+    /// model refuses.
+    pub checking: Checking,
     /// Fresh runs one account gets per UTC day across every Tune feature (`TUNE_DAILY_RUNS`),
     /// unless its grant carries a number of its own. Defaults to 3.
     pub daily_runs: u32,
@@ -198,6 +219,7 @@ impl std::fmt::Debug for TuneConfig {
                 &self.anthropic_api_key.as_ref().map(|_| "REDACTED"),
             )
             .field("model", &self.model)
+            .field("checking", &self.checking)
             .field("daily_runs", &self.daily_runs)
             .field("monthly_usd", &self.monthly_usd)
             .field("efforts", &self.efforts)
@@ -213,8 +235,8 @@ impl TuneConfig {
     /// # Errors
     ///
     /// Returns an error if `TUNE_DAILY_RUNS` or `TUNE_MONTHLY_USD` is set to anything but a
-    /// whole number, if `TUNE_PROPOSE_EFFORT`, `TUNE_VERIFY_EFFORT`, `TUNE_ACCESS`, `TUNE_ADVISOR`
-    /// or `TUNE_SCRIPTED_STATE` holds a value it doesn't take,
+    /// whole number, if `TUNE_PROPOSE_EFFORT`, `TUNE_VERIFY_EFFORT`, `TUNE_VERIFY`, `TUNE_ACCESS`,
+    /// `TUNE_ADVISOR` or `TUNE_SCRIPTED_STATE` holds a value it doesn't take,
     /// or if `TUNE_ADVISOR=scripted` is set in a release build or beside `ANTHROPIC_API_KEY`.
     pub fn from_vars(var: impl Fn(&str) -> Option<String>) -> anyhow::Result<Self> {
         Self::from_vars_in(var, cfg!(debug_assertions))
@@ -278,6 +300,19 @@ impl TuneConfig {
             propose: effort(TUNE_PROPOSE_EFFORT_KEY, defaults.propose)?,
             verify: effort(TUNE_VERIFY_EFFORT_KEY, defaults.verify)?,
         };
+        let each_cut = match set(TUNE_VERIFY_KEY) {
+            None => false,
+            Some(value) if value == TUNE_VERIFY_OFF => false,
+            Some(value) if value == TUNE_VERIFY_ON => true,
+            Some(other) => anyhow::bail!(
+                "invalid {TUNE_VERIFY_KEY}: {other:?} (expected {TUNE_VERIFY_ON} or {TUNE_VERIFY_OFF})"
+            ),
+        };
+        let checking = Checking {
+            each_cut,
+            model: set(TUNE_VERIFY_MODEL_KEY)
+                .unwrap_or_else(|| TUNE_VERIFY_MODEL_DEFAULT.to_owned()),
+        };
         let audience = match set(TUNE_ACCESS_KEY) {
             Some(name) => Audience::ALL
                 .into_iter()
@@ -290,6 +325,7 @@ impl TuneConfig {
         Ok(Self {
             anthropic_api_key,
             efforts,
+            checking,
             audience,
             model: set(TUNE_MODEL_KEY).unwrap_or_else(|| TUNE_MODEL_DEFAULT.to_owned()),
             daily_runs: whole(TUNE_DAILY_RUNS_KEY, TUNE_DAILY_RUNS_DEFAULT)?,
@@ -826,7 +862,14 @@ mod tests {
                 .collect();
             let tune = TuneConfig::from_vars(vars(&pairs)).unwrap();
             assert_eq!(tune.anthropic_api_key, None, "{key:?}");
-            assert_eq!(tune.model, "claude-haiku-5-5");
+            assert_eq!(tune.model, "claude-sonnet-5-6");
+            assert_eq!(
+                tune.checking,
+                Checking {
+                    each_cut: false,
+                    model: "claude-haiku-5-5".to_owned()
+                }
+            );
             assert_eq!(tune.daily_runs, 3);
             assert_eq!(tune.monthly_usd, 50);
             assert_eq!(
@@ -834,6 +877,33 @@ mod tests {
                 (Effort::Low, Effort::Medium)
             );
         }
+    }
+
+    #[test]
+    fn the_check_of_each_cut_and_its_model_are_settings() {
+        let checking =
+            |pairs: &[(&str, &str)]| TuneConfig::from_vars(vars(pairs)).map(|tune| tune.checking);
+        let haiku_arm = checking(&[("TUNE_MODEL", "claude-haiku-5-5"), ("TUNE_VERIFY", "on")]);
+        assert_eq!(
+            haiku_arm.unwrap(),
+            Checking {
+                each_cut: true,
+                model: "claude-haiku-5-5".to_owned()
+            }
+        );
+        let other = checking(&[
+            ("TUNE_VERIFY", " off "),
+            ("TUNE_VERIFY_MODEL", "some-model"),
+        ]);
+        assert_eq!(
+            other.unwrap(),
+            Checking {
+                each_cut: false,
+                model: "some-model".to_owned()
+            }
+        );
+        let err = checking(&[("TUNE_VERIFY", "yes")]).unwrap_err();
+        assert!(err.to_string().contains("TUNE_VERIFY"), "{err}");
     }
 
     #[test]

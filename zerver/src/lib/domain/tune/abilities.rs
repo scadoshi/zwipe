@@ -195,7 +195,7 @@ fn own_text(name: &str, rules: &str) -> String {
 
 /// The line of `plain` around byte `at`, for quoting: trimmed, without a leading `~: `, double
 /// quotes made single, and cut at a word with `...` when longer than [`LONGEST_QUOTE`].
-fn sentence(plain: &str, at: usize) -> String {
+pub(crate) fn sentence(plain: &str, at: usize) -> String {
     let start = plain
         .get(..at)
         .and_then(|before| before.rfind('\n'))
@@ -575,6 +575,7 @@ mod tests {
                 mana_value: 0.0,
                 type_line: card.r#type.clone(),
                 text: card.text.clone(),
+                roles: Vec::new(),
             })
             .collect();
         ability_facts(&card.name, &card.text, &commander_abilities(&brief))

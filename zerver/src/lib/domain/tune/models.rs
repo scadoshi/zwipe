@@ -8,7 +8,7 @@ use uuid::Uuid;
 use zwipe_core::http::contracts::tune::TuneChart;
 
 use crate::domain::deck::models::deck::get_deck::GetDeckError;
-use crate::domain::tune::ports::{AdvisorError, Efforts};
+use crate::domain::tune::ports::{AdvisorError, Checking, Efforts};
 
 /// How long one model call of a run may take. No request waits on a call, so this only bounds
 /// the run's own task.
@@ -114,8 +114,10 @@ impl Audience {
 /// What a Tune service runs under.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Settings {
-    /// The model the advisor asks, which a stored run is keyed and priced by.
+    /// The model that proposes cuts, which a stored run is keyed by.
     pub model: String,
+    /// Whether a model checks each cut, and which.
+    pub checking: Checking,
     /// The free daily runs and the monthly cap. A grant's own daily number replaces the free
     /// one for its account.
     pub limits: Limits,

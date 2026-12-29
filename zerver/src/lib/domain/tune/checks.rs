@@ -2,7 +2,7 @@
 //! one was dropped or flagged. A proposal's cuts go through a [`Screen`], and each one left is
 //! shown only when its own check's [`verdict`] is a pass.
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
 use regex::Regex;
@@ -11,13 +11,16 @@ use serde_json::Value;
 use zwipe_core::domain::deck::{TargetKind, TargetRole};
 use zwipe_core::http::contracts::tune::TuneChart;
 
-use crate::domain::tune::brief::{Brief, BriefCard, TargetSource};
+use crate::domain::tune::brief::{Brief, BriefCard, Read, TargetSource};
+use crate::domain::tune::factcheck::{self, DeckFacts};
 use crate::domain::tune::groups::{self, Group};
 use crate::domain::tune::models::{CheckedAnswer, CheckedCut};
+use crate::domain::tune::notes::{self, Facts};
 use crate::domain::tune::prompt::{
     self, MAX_CANDIDATES, MAX_CHARTS, MAX_DEFAULT_TARGET_CUTS, MIN_REASON_CHARS, VERDICT_PASS,
 };
 use crate::domain::tune::text;
+use crate::domain::tune::text::Pattern;
 
 /// The numbers a reason may spell out as words, by their value.
 const NUMBER_WORDS: [&str; 13] = [
@@ -51,6 +54,78 @@ struct RawCut {
     metrics: Vec<Value>,
     #[serde(default)]
     rests_on_default_target: Option<bool>,
+    #[serde(default)]
+    card_text: Option<String>,
+}
+
+/// Cards no run offers as a cut, lowercased. Where a commander's play data ranks the deck its
+/// keep score already protects them; this covers a deck read whole.
+const NEVER_CUT: [&str; 2] = ["sol ring", "command tower"];
+
+/// A reason that argues for keeping its own card, apart from "keep it", which [`says_keep`]
+/// reads with what stands around it.
+static SAYS_KEEP: Pattern = LazyLock::new(|| {
+    text::compile(
+        r"(?i)\bkeep this\b|\bwould (?:normally |usually )?keep\b|\bweak cut\b|\bnot a weak card\b|\b(?:only cut it|cut it only) if\b|\bis (?:excellent|one of the strongest)\b|\bstrong card[- ]advantage spell, so\b",
+    )
+});
+
+/// "Keep it", wherever a reason says it.
+static KEEP_IT: Pattern = LazyLock::new(|| text::compile(r"(?i)\bkeep it\b"));
+
+/// What "keep it" goes on to when it is about a permanent staying in play, not the card
+/// staying in the deck.
+const KEEPS_IN_PLAY: [&str; 4] = [" around", " on the", " alive", " out"];
+
+/// Fewest characters, once [`quotable`], a copied clause needs to prove anything.
+const MIN_QUOTE_CHARS: usize = 6;
+
+/// An ability's number as a brief writes it before the ability.
+static ABILITY_NUMBER: Pattern = LazyLock::new(|| text::compile(r"\(\d+\)\s*"));
+
+/// Whether `reason` says to keep the card it is given for.
+fn says_keep(reason: &str) -> bool {
+    let keep_it = KEEP_IT.as_ref().is_some_and(|keep_it| {
+        keep_it.find_iter(reason).any(|found| {
+            let before = reason.get(..found.start()).unwrap_or_default();
+            let after = reason.get(found.end()..).unwrap_or_default().to_lowercase();
+            !before.to_lowercase().ends_with("to ")
+                && !KEEPS_IN_PLAY.iter().any(|next| after.starts_with(next))
+        })
+    });
+    keep_it || text::found(&SAYS_KEEP, reason)
+}
+
+/// `words` as a copied clause is compared: curly quotes and long dashes made plain, ability
+/// numbers, full stops and double quotes dropped, runs of space made one, lowercased.
+fn quotable(words: &str) -> String {
+    let plain: String = words
+        .chars()
+        .map(|character| match character {
+            '’' => '\'',
+            '“' | '”' => '"',
+            '−' | '—' | '–' => '-',
+            other => other,
+        })
+        .collect();
+    let plain = ABILITY_NUMBER.as_ref().map_or_else(
+        || plain.clone(),
+        |number| number.replace_all(&plain, "").into_owned(),
+    );
+    plain
+        .replace(['.', '"'], "")
+        .split_whitespace()
+        .collect::<Vec<&str>>()
+        .join(" ")
+        .to_lowercase()
+}
+
+/// Whether `quote` is a clause of `card`'s rules text of [`MIN_QUOTE_CHARS`] characters or
+/// more. A card with no text has nothing to quote, so any quote stands.
+fn is_quoted(card: &BriefCard, quote: &str) -> bool {
+    let text = quotable(&card.text);
+    let quote = quotable(quote);
+    text.is_empty() || (quote.chars().count() >= MIN_QUOTE_CHARS && text.contains(&quote))
 }
 
 /// A reason whose point is a count against a target.
@@ -102,15 +177,25 @@ impl From<Screened> for CheckedAnswer {
 #[derive(Debug, Clone)]
 pub struct Screen<'brief> {
     brief: &'brief Brief,
-    shown: HashSet<String>,
+    shown: BTreeSet<String>,
     groups: Vec<Group>,
+    /// What the code check of a reason needs of the deck.
+    deck: DeckFacts,
+    /// What the proposal read on each card, for the code check of a reason.
+    facts: Facts,
+    /// The only cards a cut may name, for a proposal that was asked about a shortlist.
+    candidates: Option<Vec<String>>,
+    /// The names in the reasons seen so far that are real cards.
+    known: BTreeSet<String>,
 }
 
 /// The cuts in a proposal's `answer` that hold up against the deck in `brief`, in the
 /// model's order.
 ///
 /// A card is found by its name alone, in any case; a card number that disagrees is noted and
-/// ignored. A cut is dropped when its card isn't in the deck (the commander isn't), when the
+/// ignored. A cut is dropped when it names a card no run cuts or its reason says to keep the
+/// card, when its card isn't in the deck (the commander isn't), when the clause it copied isn't
+/// on the card, when the brief contradicts a claim of its reason, when the
 /// card was already cut, or when its reason is under [`MIN_REASON_CHARS`] characters or one
 /// word. Its charts are the ones it names that exist, [`MAX_CHARTS`] at most. A number the
 /// model wasn't shown and a dash in a reason are noted, not dropped. At most
@@ -122,14 +207,51 @@ pub fn check(brief: &Brief, answer: &Value) -> CheckedAnswer {
 }
 
 impl<'brief> Screen<'brief> {
-    /// The checks for the deck in `brief`.
+    /// The checks for the deck in `brief`, for a proposal that read all of it.
     #[must_use]
     pub fn new(brief: &'brief Brief) -> Self {
         Self {
             brief,
-            shown: shown_numbers(brief),
+            shown: shown_numbers(&prompt::user(brief)),
             groups: groups::groups(brief),
+            deck: DeckFacts::of(brief),
+            facts: Facts::of(brief),
+            candidates: None,
+            known: BTreeSet::new(),
         }
+    }
+
+    /// The checks for the deck in `brief`, for a proposal that was asked about `candidates`
+    /// alone: a cut of any other card is dropped.
+    #[must_use]
+    pub fn for_shortlist(brief: &'brief Brief, candidates: Vec<String>) -> Self {
+        Self {
+            shown: shown_numbers(&prompt::shortlist_user(brief, &candidates)),
+            facts: Facts::with_text_facts(brief),
+            candidates: Some(candidates),
+            ..Self::new(brief)
+        }
+    }
+
+    /// How the proposal these checks are for read the deck.
+    #[must_use]
+    pub fn read(&self) -> Read {
+        if self.candidates.is_some() {
+            Read::Shortlist
+        } else {
+            Read::Full
+        }
+    }
+
+    /// Takes `names` as real cards' names, for the reasons that name them.
+    pub fn learn(&mut self, names: impl IntoIterator<Item = String>) {
+        self.known.extend(names);
+    }
+
+    /// The names taken as real cards' so far.
+    #[must_use]
+    pub fn known(&self) -> &BTreeSet<String> {
+        &self.known
     }
 
     /// The cuts in `answer` that hold up against the deck, as [`check`] describes, with the
@@ -145,6 +267,9 @@ impl<'brief> Screen<'brief> {
     ///
     /// Of a group of near-identical cards only its first member may be cut, once, `already`
     /// included; any other member is dropped.
+    ///
+    /// A cut the caps let through is dropped last when its card isn't one of the candidates
+    /// these checks were made for.
     #[must_use]
     #[expect(
         clippy::too_many_lines,
@@ -172,6 +297,20 @@ impl<'brief> Screen<'brief> {
 
         for cut in &raw.cuts {
             let asked = cut.name.as_deref().unwrap_or_default();
+            if NEVER_CUT.contains(&asked.trim().to_lowercase().as_str()) {
+                notes.push(format!(
+                    "dropped: {} is never offered as a cut",
+                    asked.trim()
+                ));
+                continue;
+            }
+            if says_keep(cut.reason.as_deref().unwrap_or_default()) {
+                notes.push(format!(
+                    "dropped: the reason for {} says to keep it",
+                    asked.trim()
+                ));
+                continue;
+            }
             let said = cut
                 .card
                 .map_or_else(|| "?".to_owned(), |card| card.to_string());
@@ -187,6 +326,29 @@ impl<'brief> Screen<'brief> {
                 continue;
             };
             let name = card.name.as_str();
+            if self.candidates.is_some()
+                && let Some(quote) = cut.card_text.as_deref()
+                && !is_quoted(card, quote)
+            {
+                notes.push(format!(
+                    "quote dropped: {name}: {quote:?} is not in its text"
+                ));
+                continue;
+            }
+            let failed = factcheck::check_reason(
+                &self.deck,
+                card,
+                cut.reason.as_deref().unwrap_or_default(),
+                &notes::notes_for(card, brief, &self.facts),
+                &self.known,
+            );
+            if let Some(failed) = failed.first() {
+                notes.push(format!(
+                    "code check dropped: {name} ({}): {}; {}",
+                    failed.rule, failed.what, failed.fact
+                ));
+                continue;
+            }
             if cut.card != Some(number) {
                 notes.push(format!("fixed: said #{said} but named {name} (#{number})"));
             }
@@ -263,6 +425,15 @@ impl<'brief> Screen<'brief> {
             notes.push(format!("trimmed: {} cuts to {MAX_CANDIDATES}", cuts.len()));
             cuts.truncate(MAX_CANDIDATES);
         }
+        if let Some(candidates) = &self.candidates {
+            cuts.retain(|kept| {
+                let listed = candidates.contains(&kept.cut.name);
+                if !listed {
+                    notes.push(format!("dropped: {} is not a candidate", kept.cut.name));
+                }
+                listed
+            });
+        }
         Screened {
             plan: raw.plan.unwrap_or_default(),
             candidates: cuts,
@@ -311,12 +482,12 @@ pub fn verdict(answer: &Value) -> Option<bool> {
         .map(|raw| raw.verdict.eq_ignore_ascii_case(VERDICT_PASS))
 }
 
-/// Every number the model was shown, as digits and, up to twelve, as a word.
-fn shown_numbers(brief: &Brief) -> HashSet<String> {
-    let prompt = prompt::user(brief);
-    let mut shown: HashSet<String> = NUMBER.as_ref().map_or_default(|number| {
+/// Every number in `prompt`, which the model was shown, as digits and, up to twelve, as a
+/// word.
+fn shown_numbers(prompt: &str) -> BTreeSet<String> {
+    let mut shown: BTreeSet<String> = NUMBER.as_ref().map_or_default(|number| {
         number
-            .find_iter(&prompt)
+            .find_iter(prompt)
             .map(|found| found.as_str().to_owned())
             .collect()
     });
@@ -330,7 +501,7 @@ fn shown_numbers(brief: &Brief) -> HashSet<String> {
 
 /// The numbers in `reason` the model wasn't shown: digits, and the words from two to twelve
 /// ("one" reads as a pronoun too).
-fn numbers_not_shown(reason: &str, shown: &HashSet<String>) -> Vec<String> {
+fn numbers_not_shown(reason: &str, shown: &BTreeSet<String>) -> Vec<String> {
     let mut odd: Vec<String> = NUMBER.as_ref().map_or_default(|number| {
         number
             .find_iter(reason)
@@ -354,7 +525,8 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::domain::tune::brief::tests::prototype_brief;
+    use crate::domain::tune::brief::tests::{prototype_brief, ranked_fixture_brief, test_card};
+    use crate::domain::tune::shortlist;
 
     const REASON: &str = "Your attacks give this nothing, so it rarely does anything in this deck.";
 
@@ -376,6 +548,7 @@ mod tests {
             .cards
             .iter()
             .zip(1_usize..)
+            .filter(|(card, _)| card.name != "Sol Ring")
             .take(count)
             .map(|(card, number)| cut(number, &card.name, REASON, &[]))
             .collect()
@@ -534,7 +707,7 @@ mod tests {
         assert_eq!(verdict(&json!("pass")), None);
     }
 
-    /// The deck's first four ramp cards as cuts: the first leans on a target in its first
+    /// The deck's first four ramp cards that may be cut together, as cuts: the first leans on a target in its first
     /// sentence, the second is flagged by the model, the third leans again, the fourth does
     /// neither.
     fn ramp_cuts(brief: &Brief) -> Vec<Value> {
@@ -550,6 +723,8 @@ mod tests {
             .iter()
             .zip(1_usize..)
             .filter(|(card, _)| card.roles.iter().any(|role| role == "ramp"))
+            // Sol Ring is never cut, and of two Signets only one is.
+            .filter(|(card, _)| !["Sol Ring", "Boros Signet"].contains(&card.name.as_str()))
             .zip(reasons)
             .map(|((card, number), (reason, flagged))| {
                 json!({"card": number, "name": card.name, "reason": reason, "metrics": [],
@@ -630,9 +805,7 @@ mod tests {
     #[test]
     fn only_the_first_of_a_group_of_near_identical_cards_is_cut_and_only_once() {
         let mut brief = prototype_brief();
-        let bear = |name: &str| {
-            crate::domain::tune::brief::tests::test_card(name, "{1}{G}", "Creature — Bear", "", &[])
-        };
+        let bear = |name: &str| test_card(name, "{1}{G}", "Creature — Bear", "", &[]);
         brief.cards.push(bear("Grizzly Bears"));
         brief.cards.push(bear("Balduvian Bears"));
         let screen = Screen::new(&brief);
@@ -662,5 +835,188 @@ mod tests {
             "the group's one cut is already taken"
         );
         assert_eq!(again.capped, ["Balduvian Bears"]);
+    }
+
+    #[test]
+    fn a_cut_whose_reason_says_keep_and_a_card_no_deck_cuts_are_dropped() {
+        let brief = prototype_brief();
+        let keeps = "This is excellent with your commander, so only cut it if you must.";
+        let cuts = [
+            cut(4, "Sol Ring", REASON, &[]),
+            cut(1, "Curse of Opulence", keeps, &[]),
+            cut(2, "Great Train Heist", REASON, &[]),
+        ];
+        let checked = check(&brief, &answer(&cuts));
+        assert_eq!(names(&checked), ["Great Train Heist"]);
+        assert_eq!(
+            checked.notes,
+            [
+                "dropped: Sol Ring is never offered as a cut",
+                "dropped: the reason for Curse of Opulence says to keep it",
+            ]
+        );
+    }
+
+    #[test]
+    fn keep_it_is_about_the_deck_only_when_nothing_says_otherwise() {
+        for keeps in [
+            "It is strong here, so keep it.",
+            "You would normally keep a card like this one.",
+            "This is a weak cut, but the deck has little else to lose.",
+            "Keep this unless you need the room.",
+        ] {
+            assert!(says_keep(keeps), "{keeps}");
+        }
+        for cuts in [
+            "You have no way to keep it alive long enough to matter.",
+            "It needs two more mana to keep it on the table.",
+            "You would need to keep it around for three turns.",
+            REASON,
+        ] {
+            assert!(!says_keep(cuts), "{cuts}");
+        }
+    }
+
+    fn quoting(card: usize, name: &str, quote: &str) -> Value {
+        json!({"card": card, "name": name, "card_text": quote, "reason": REASON, "metrics": []})
+    }
+
+    #[test]
+    fn a_shortlists_cut_has_to_quote_its_card() {
+        let brief = prototype_brief();
+        let curse = &brief.cards[0];
+        let clause: String = curse.text.chars().skip(8).take(40).collect();
+        let candidates = vec![curse.name.clone(), brief.cards[1].name.clone()];
+        let screen = Screen::for_shortlist(&brief, candidates);
+        assert_eq!(screen.read(), Read::Shortlist);
+
+        let screened = screen.check(&answer(&[quoting(1, &curse.name, &clause)]), &[]);
+        assert_eq!(screened.candidates.len(), 1, "{:?}", screened.notes);
+        let shouted = clause.to_uppercase().replace(' ', "  ");
+        let screened = screen.check(&answer(&[quoting(1, &curse.name, &shouted)]), &[]);
+        assert_eq!(
+            screened.candidates.len(),
+            1,
+            "case and spacing are not the card's words"
+        );
+
+        for wrong in ["Draw three cards, then discard a card.", "the", ""] {
+            let screened = screen.check(&answer(&[quoting(1, &curse.name, wrong)]), &[]);
+            assert!(screened.candidates.is_empty(), "{wrong:?}");
+            assert_eq!(
+                screened.notes,
+                [format!(
+                    "quote dropped: {}: {wrong:?} is not in its text",
+                    curse.name
+                )]
+            );
+        }
+        // The whole deck's read asks for no quote and checks none.
+        let whole = Screen::new(&brief).check(&answer(&[quoting(1, &curse.name, "x")]), &[]);
+        assert_eq!(whole.candidates.len(), 1);
+    }
+
+    #[test]
+    fn a_quote_is_compared_without_its_punctuation() {
+        let card = BriefCard {
+            text: "(1) Whenever this creature attacks, it gets +1/+0 — until end of turn.\n(2) “Ward” {2}."
+                .to_owned(),
+            ..test_card("Card", "{1}", "Creature", "", &[])
+        };
+        assert!(is_quoted(&card, "it gets +1/+0 - until end of turn"));
+        assert!(is_quoted(&card, "Whenever this creature attacks,"));
+        assert!(is_quoted(&card, "\"Ward\" {2}"));
+        assert!(!is_quoted(&card, "ward"), "too short to prove anything");
+        assert!(!is_quoted(&card, "Whenever this creature blocks"));
+        let blank = test_card("Vanilla", "{1}", "Creature", "", &[]);
+        assert!(is_quoted(&blank, "anything"), "nothing to quote");
+    }
+
+    #[test]
+    fn a_shortlists_cut_has_to_be_a_candidate() {
+        let brief = prototype_brief();
+        let listed = brief.cards[1].name.clone();
+        let screen = Screen::for_shortlist(&brief, vec![listed.clone()]);
+        let quote = |at: usize| brief.cards[at].text.chars().take(30).collect::<String>();
+        let cuts = [
+            quoting(1, &brief.cards[0].name, &quote(0)),
+            quoting(2, &listed, &quote(1)),
+        ];
+        let screened = screen.check(&answer(&cuts), &[]);
+        let kept: Vec<&str> = screened
+            .candidates
+            .iter()
+            .map(|kept| kept.cut.name.as_str())
+            .collect();
+        assert_eq!(kept, [listed.as_str()]);
+        assert_eq!(
+            screened.notes,
+            [format!(
+                "dropped: {} is not a candidate",
+                brief.cards[0].name
+            )]
+        );
+    }
+
+    #[test]
+    fn a_reason_the_code_can_prove_wrong_drops_its_cut() {
+        let brief = prototype_brief();
+        let curse = &brief.cards[0];
+        let wrong = "At six mana this is far too slow for a deck that wants to attack early.";
+        let mut screen = Screen::new(&brief);
+        let screened = screen.check(&answer(&[cut(1, &curse.name, wrong, &[])]), &[]);
+        assert_eq!(screened.candidates.len(), 0);
+        assert_eq!(screened.notes.len(), 1);
+        assert!(
+            screened.notes[0].starts_with(&format!("code check dropped: {} (cost): ", curse.name)),
+            "{:?}",
+            screened.notes
+        );
+
+        let names_another = "Arcane Sanctum does this job better than this card ever will.";
+        let cuts = [cut(1, &curse.name, names_another, &[])];
+        assert_eq!(screen.check(&answer(&cuts), &[]).candidates.len(), 1);
+        screen.learn(["Arcane Sanctum".to_owned()]);
+        assert!(screen.known().contains("Arcane Sanctum"));
+        let screened = screen.check(&answer(&cuts), &[]);
+        assert!(screened.candidates.is_empty(), "a real card the deck lacks");
+        assert!(
+            screened.notes[0].contains("(absent)"),
+            "{:?}",
+            screened.notes
+        );
+    }
+
+    #[test]
+    fn the_checks_keep_of_a_longer_answer_what_they_kept_of_a_shorter() {
+        let brief = ranked_fixture_brief("isshin");
+        let candidates = shortlist::candidates(&brief, shortlist::SIZE).unwrap();
+        let screen = Screen::for_shortlist(&brief, candidates);
+        let cuts: Vec<Value> = brief
+            .cards
+            .iter()
+            .zip(1_usize..)
+            .filter(|(card, _)| !card.type_line.contains("Land"))
+            .step_by(3)
+            .take(14)
+            .map(|(card, number)| {
+                let quote: String = card.text.chars().take(24).collect();
+                quoting(number, &card.name, &quote)
+            })
+            .collect();
+        let mut before: Vec<String> = Vec::new();
+        for upto in 0..=cuts.len() {
+            let screened = screen.check(&answer(&cuts[..upto]), &[]);
+            let kept: Vec<String> = screened
+                .candidates
+                .into_iter()
+                .map(|kept| kept.cut.name)
+                .collect();
+            assert!(
+                kept.starts_with(&before),
+                "{upto}: {kept:?} after {before:?}"
+            );
+            before = kept;
+        }
     }
 }

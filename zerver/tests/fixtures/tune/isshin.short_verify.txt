@@ -1,0 +1,169 @@
+Format: commander. 100 of 100 cards.
+
+<commander>
+Isshin, Two Heavens as One | {R}{W}{B} | Legendary Creature — Human Samurai
+If a creature attacking causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.
+</commander>
+
+<metrics>
+mana_curve (nonland cards by mana value): {"0": 0, "1": 6, "2": 19, "3": 19, "4": 9, "5": 6, "6+": 2}
+average_mana_value: 2.9
+types: {"Land": 38, "Creature": 24, "Planeswalker": 1, "Artifact": 13, "Enchantment": 10, "Instant": 11, "Sorcery": 2}
+card_roles (a card can have several): {"aggression": 36, "tokens": 21, "ramp": 18, "removal": 13, "burn": 12, "anthem": 10, "sacrifice": 9, "evasion": 9, "lifegain": 8, "protection": 7, "pump": 6, "card_advantage": 6, "counters": 6, "draw": 4, "drain": 4, "stax": 4, "untap": 3, "wipe": 2, "copy": 2, "tutor": 1, "recursion": 1}
+card_targets (have of target): lands 38 of 37 (format default, the player set no target), ramp 18 of 10 (format default, the player set no target), draw 4 of 10 (format default, the player set no target), removal 13 of 8 (format default, the player set no target), wipes 2 of 3 (format default, the player set no target)
+creature types with four or more creatures (commander included): 11 Human, 4 Soldier
+deck colors: WBR, every one of them fully part of the deck
+highest mana values in the deck: Aurelia, the Warleader 6, Rottenmouth Viper 6, Adriana, Captain of the Guard 5, Aurelia, the Law Above 5, Elspeth, Storm Slayer 5, Goldspan Dragon 5. Only a card at 6 is the deck's most expensive card
+</metrics>
+
+<closest_cards>
+#1 Curse of Opulence | {R} | Enchantment — Aura Curse | roles: aggression, ramp, tokens
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+early ramp: at this cost it speeds the deck up from the first turns
+aim fact: you put this Curse on an opponent, never on yourself. What it does when the enchanted player is attacked happens to them, and your own attacks on that player count
+multiplayer note: "each opponent" means your opponents and not you. Commander starts with three opponents, so read "Whenever enchanted player is attacked, create a Gold token. Each opponent attacking that player does the same." as counted three times, not once
+(1) Enchant player
+(2) Whenever enchanted player is attacked, create a Gold token. Each opponent attacking that player does the same. (A Gold token is an artifact with "Sacrifice this token: Add one mana of any color.")
+
+#2 Great Train Heist | {R} | Instant | roles: aggression, anthem, pump, ramp, tokens, untap
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+early ramp: at this cost it speeds the deck up from the first turns
+keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one mana of any color"
+(1) Spree (Choose one or more additional costs.)
+(2) + {2}{R} — Untap all creatures you control. If it's your combat phase, there is an additional combat phase after this phase.
+(3) + {2} — Creatures you control get +1/+0 and gain first strike until end of turn.
+(4) + {R} — Choose target opponent. Whenever a creature you control deals combat damage to that player this turn, create a tapped Treasure token.
+
+#7 Andúril, Narsil Reforged | {2} | Legendary Artifact — Equipment | roles: aggression, anthem
+(1) Ascend (If you control ten or more permanents, you get the city's blessing for the rest of the game.)
+(2) Whenever equipped creature attacks, put a +1/+1 counter on each creature you control. If you have the city's blessing, put two +1/+1 counters on each creature you control instead.
+(3) Equip {3}
+
+#8 Arabella, Abandoned Doll | {R}{W} | Legendary Artifact Creature — Toy | roles: aggression, burn, drain, lifegain
+count fact: this card counts or rewards creatures ("Whenever ~ attacks, it deals X damage to each opponent and you gain X life, where X is the number of creatures you control with power 2 or less."), and this deck has 25 creatures. Whether that is many is for you to weigh, but do not call it few or rare without this number in view
+multiplayer note: "each opponent" means your opponents and not you. Commander starts with three opponents, so read "Whenever ~ attacks, it deals X damage to each opponent and you gain X life, where X is the number of creatures you control with power 2 or less." as counted three times, not once
+Whenever Arabella attacks, it deals X damage to each opponent and you gain X life, where X is the number of creatures you control with power 2 or less.
+
+#12 Caustic Bronco | {1}{B} | Creature — Snake Horse Mount | roles: stax, card_advantage, aggression
+multiplayer note: "each opponent" means your opponents and not you. Commander starts with three opponents, so read "Whenever this creature attacks, reveal the top card of your library and put it into your hand. You lose life equal to that card's mana value if this creature isn't saddled. Otherwise, each opponent loses that much life." as counted three times, not once
+(1) Whenever this creature attacks, reveal the top card of your library and put it into your hand. You lose life equal to that card's mana value if this creature isn't saddled. Otherwise, each opponent loses that much life.
+(2) Saddle 3 (Tap any number of other creatures you control with total power 3 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)
+
+#13 Chivalric Alliance | {1}{W} | Enchantment | roles: aggression, card_advantage, draw, tokens
+draw count: the deck has 4. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+(1) Whenever you attack with two or more creatures, draw a card.
+(2) {2}, Discard a card: Create a 2/2 white and blue Knight creature token with vigilance.
+
+#16 Firebender Ascension | {1}{R} | Enchantment | roles: aggression, copy, counters, ramp, tokens
+ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+early ramp: at this cost it speeds the deck up from the first turns
+its text names a creature type the deck has: 4 Soldier
+(1) When this enchantment enters, create a 2/2 red Soldier creature token with firebending 1.
+(2) Whenever a creature you control attacking causes a triggered ability of that creature to trigger, put a quest counter on this enchantment. Then if it has four or more quest counters on it, you may copy that ability. You may choose new targets for the copy.
+
+#21 Swiftfoot Boots | {2} | Artifact — Equipment | roles: aggression, protection
+commander fact: this equips your commander Isshin, Two Heavens as One (3 mana, always there to cast from the command zone). It gives hexproof and haste, which keeps it on the battlefield and lets it attack or use a tap ability the turn it comes down
+(1) Equipped creature has hexproof and haste. (It can't be the target of spells or abilities your opponents control. It can attack and {T} no matter when it came under your control.)
+(2) Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+#51 Hero of Bladehold | {2}{W}{W} | Creature — Human Knight | roles: aggression, anthem, tokens
+shares a creature type with the deck: 11 Human
+its text names a creature type the deck has: 4 Soldier
+(1) Battle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)
+(2) Whenever this creature attacks, create two 1/1 white Soldier creature tokens that are tapped and attacking.
+
+#52 Iroas, God of Victory | {2}{R}{W} | Legendary Enchantment Creature — God | roles: aggression, anthem, evasion, protection
+keyword reminder: indestructible: damage and "destroy" effects do not destroy it; it can still be exiled, sacrificed or returned to hand
+(1) Indestructible
+(2) As long as your devotion to red and white is less than seven, Iroas isn't a creature.
+(3) Creatures you control have menace.
+(4) Prevent all damage that would be dealt to attacking creatures you control.
+
+#54 Adriana, Captain of the Guard | {3}{R}{W} | Legendary Creature — Human Knight | roles: aggression, anthem
+shares a creature type with the deck: 11 Human
+(1) Melee (Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)
+(2) Other creatures you control have melee. (If a creature has multiple instances of melee, each triggers separately.)
+
+#58 Karlach, Fury of Avernus | {4}{R} | Legendary Creature — Tiefling Barbarian | roles: aggression, anthem, untap
+(1) Whenever you attack, if it's the first combat phase of the turn, untap all attacking creatures. They gain first strike until end of turn. After this phase, there is an additional combat phase.
+(2) Choose a Background (You can have a Background as a second commander.)
+</closest_cards>
+
+<other_cards>
+Skullclamp | {1} | Artifact — Equipment | roles: card_advantage, draw
+Sol Ring | {1} | Artifact | roles: ramp
+Swords to Plowshares | {W} | Instant | roles: lifegain, removal
+Vandalblast | {R} | Sorcery | roles: removal, wipe
+Arcane Signet | {2} | Artifact | roles: ramp
+Boros Charm | {R}{W} | Instant | roles: burn, protection, pump, removal
+Boros Signet | {2} | Artifact | roles: ramp
+Damn | {B}{B} | Sorcery | roles: removal, wipe
+Deadly Dispute | {1}{B} | Instant | roles: card_advantage, ramp, sacrifice, tokens
+Goblin Bombardment | {1}{R} | Enchantment | roles: burn, removal, sacrifice
+Impact Tremors | {1}{R} | Enchantment | roles: burn
+Orzhov Signet | {2} | Artifact | roles: ramp
+Rakdos Signet | {2} | Artifact | roles: ramp
+Sword of the Animist | {2} | Legendary Artifact — Equipment | roles: ramp, pump, tutor, aggression
+Talisman of Conviction | {2} | Artifact | roles: ramp
+Talisman of Hierarchy | {2} | Artifact | roles: ramp
+Talisman of Indulgence | {2} | Artifact | roles: ramp
+Adeline, Resplendent Cathar | {1}{W}{W} | Legendary Creature — Human Knight | roles: aggression, tokens
+Anguished Unmaking | {1}{W}{B} | Instant | roles: removal
+Anim Pakal, Thousandth Moon | {1}{R}{W} | Legendary Creature — Human Soldier | roles: aggression, counters, tokens
+Ashnod's Altar | {3} | Artifact | roles: ramp, sacrifice
+Captain Lannery Storm | {2}{R} | Legendary Creature — Human Pirate | roles: aggression, ramp, sacrifice, tokens
+Chaos Warp | {2}{R} | Instant | roles: removal
+Crackling Doom | {R}{W}{B} | Instant | roles: removal, burn, stax
+Craig Boone, Novac Guard | {1}{R}{W} | Legendary Creature — Human Soldier | roles: aggression, burn, counters, drain, lifegain, removal
+Endless Foot Assault | {2}{W} | Enchantment | roles: aggression, copy, tokens
+Generous Gift | {2}{W} | Instant | roles: removal, tokens
+Hanweir Garrison | {2}{R} | Creature — Human Soldier | roles: aggression, tokens
+Ingris Stingerquill | {B}{R}{R} | Legendary Creature — Elder Sphinx | roles: aggression, burn, evasion, tokens
+Kellogg, Dangerous Mind | {1}{B}{R} | Legendary Creature — Human Mercenary | roles: aggression, ramp, sacrifice, tokens
+Krenko, Tin Street Kingpin | {2}{R} | Legendary Creature — Goblin | roles: aggression, tokens
+Star Athlete | {1}{R}{R} | Creature — Human Warrior | roles: aggression, burn, evasion, removal
+Teferi's Protection | {2}{W} | Instant | roles: protection
+Warleader's Call | {1}{R}{W} | Enchantment | roles: anthem, burn
+Windcrag Siege | {1}{R}{W} | Enchantment | roles: aggression, lifegain, tokens
+Akroma's Will | {3}{W} | Instant | roles: evasion, lifegain, protection, pump
+Big Mother Mouser | {4} | Artifact Creature — Robot | roles: aggression, counters, tokens
+Brutal Hordechief | {3}{B} | Creature — Orc Warrior | roles: aggression, drain, lifegain
+Caesar, Legion's Emperor | {1}{R}{W}{B} | Legendary Creature — Human Soldier | roles: aggression, burn, card_advantage, draw, sacrifice, tokens
+Fervent Charge | {1}{R}{W}{B} | Enchantment | roles: aggression
+Flare of Fortitude | {2}{W}{W} | Instant | roles: protection, pump, sacrifice
+Purphoros, God of the Forge | {3}{R} | Legendary Enchantment Creature — God | roles: protection, burn, pump, anthem
+Aurelia, the Law Above | {3}{R}{W} | Legendary Creature — Angel | roles: aggression, burn, card_advantage, drain, draw, evasion, lifegain, stax
+Elspeth, Storm Slayer | {3}{W}{W} | Legendary Planeswalker — Elspeth | roles: anthem, evasion, removal, tokens
+Goldspan Dragon | {3}{R}{R} | Creature — Dragon | roles: aggression, evasion, ramp, tokens
+Otharri, Suns' Glory | {3}{R}{W} | Legendary Creature — Phoenix | roles: aggression, counters, evasion, lifegain, recursion, tokens
+Aurelia, the Warleader | {2}{R}{R}{W}{W} | Legendary Creature — Angel | roles: aggression, evasion, untap
+Rottenmouth Viper | {5}{B} | Creature — Elemental Snake | roles: removal, counters, sacrifice, stax, aggression
+Battlefield Forge | no cost | Land
+Caves of Koilos | no cost | Land
+Clifftop Retreat | no cost | Land
+Command Tower | no cost | Land
+Furycalm Snarl | no cost | Land
+Godless Shrine | no cost | Land — Plains Swamp
+Hanweir Battlements | no cost | Land | roles: aggression
+Luxury Suite | no cost | Land
+Mountain x8 | no cost | Basic Land — Mountain
+Nomad Outpost | no cost | Land
+Path of Ancestry | no cost | Land
+Phyrexian Tower | no cost | Legendary Land | roles: ramp, sacrifice
+Plains x7 | no cost | Basic Land — Plains
+Rugged Prairie | no cost | Land
+Spectator Seating | no cost | Land
+Sulfurous Springs | no cost | Land
+Sundown Pass | no cost | Land
+Swamp x6 | no cost | Basic Land — Swamp
+Tainted Field | no cost | Land
+Windbrisk Heights | no cost | Land | roles: aggression
+</other_cards>
+
+<cut_to_check>
+#35 Fervor | {2}{R} | Enchantment | roles: aggression, anthem
+Creatures you control have haste. (They can attack and {T} as soon as they come under your control.)
+reason: Reason.
+</cut_to_check>
+
+Check this cut.

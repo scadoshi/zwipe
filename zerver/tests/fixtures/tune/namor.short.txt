@@ -1,0 +1,209 @@
+<deck_labels>
+name: "namor"
+tags: ["counterspells", "tribal", "tokens", "spellslinger"]
+</deck_labels>
+
+Format: commander. 101 of 100 cards, 1 over the limit.
+
+<commander>
+Namor the Sub-Mariner | {1}{U}{U} | Legendary Creature — Mutant Merfolk Villain
+Flying
+Namor's power is equal to the number of Merfolk you control.
+Whenever you cast a noncreature spell with one or more blue mana symbols in its mana cost, create that many 1/1 blue Merfolk creature tokens.
+</commander>
+
+<metrics>
+mana_curve (nonland cards by mana value): {"0": 0, "1": 11, "2": 17, "3": 15, "4": 11, "5": 5, "6+": 6}
+average_mana_value: 3.1
+types: {"Land": 35, "Creature": 20, "Artifact": 12, "Enchantment": 7, "Instant": 18, "Sorcery": 8}
+card_roles (a card can have several): {"card_advantage": 16, "counterspell": 15, "draw": 14, "removal": 13, "tokens": 12, "ramp": 11, "evasion": 10, "anthem": 10, "protection": 7, "stax": 7, "copy": 5, "pump": 4, "wipe": 4, "aggression": 4, "untap": 3, "sacrifice": 2, "recursion": 2, "counters": 1}
+card_targets (have of target): lands 35 of 35 (the player's own target), ramp 11 of 10 (format default, the player set no target), draw 14 of 10 (format default, the player set no target), removal 13 of 8 (format default, the player set no target), wipes 4 of 3 (format default, the player set no target)
+creature types with four or more creatures (commander included): 14 Merfolk, 8 Wizard
+deck colors: U, every one of them fully part of the deck
+mono-color: every colored card is blue; 29 of the 35 lands are Islands (28 basic)
+creature types the commander's own text uses: Namor the Sub-Mariner makes Merfolk tokens and counts Merfolk
+highest mana values in the deck: The Magic Mirror 9, Salinae, the Ocean Mother 8, Caged Sun 6, Inundate 6, Summon: Leviathan 6, Wanderwine Prophets 6. Only a card at 9 is the deck's most expensive card
+</metrics>
+
+<candidates>
+#54 Teferi's Ageless Insight | {2}{U}{U} | Legendary Enchantment | roles: card_advantage, draw
+draw count: the deck has 14. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+If you would draw a card except the first one you draw in each of your draw steps, draw two cards instead.
+
+#31 Decanter of Endless Water | {3} | Artifact | roles: ramp
+ramp count: the deck has 11. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+(1) You have no maximum hand size.
+(2) {T}: Add one mana of any color.
+
+#12 Baral, Chief of Compliance | {1}{U} | Legendary Creature — Human Wizard | roles: card_advantage
+shares a creature type with the deck: 8 Wizard
+count fact: this card counts or rewards instants and sorceries ("Instant and sorcery spells you cast cost {1} less to cast."), and this deck has 26 instants and sorceries. Whether that is many is for you to weigh, but do not call it few or rare without this number in view
+(1) Instant and sorcery spells you cast cost {1} less to cast.
+(2) Whenever a spell or ability you control counters a spell, you may draw a card. If you do, discard a card.
+
+#3 Commander's Plate | {1} | Artifact — Equipment | roles: protection, evasion, pump
+commander fact: this equips your commander Namor the Sub-Mariner (3 mana, always there to cast from the command zone). It gives protection, which keeps it on the battlefield
+keyword reminder: protection from X: it cannot be damaged, enchanted, equipped, blocked or targeted by anything that is X
+(1) Equipped creature gets +3/+3 and has protection from each color that's not in your commander's color identity.
+(2) Equip commander {3}
+(3) Equip {5}
+
+#59 Time Warp | {3}{U}{U} | Sorcery
+Target player takes an extra turn after this one.
+
+#35 Imprisoned in the Moon | {2}{U} | Enchantment — Aura | roles: ramp, removal
+ramp count: the deck has 11. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+(1) Enchant creature, land, or planeswalker
+(2) Enchanted permanent is a colorless land with "{T}: Add {C}" and loses all other card types and abilities.
+
+#10 Strix Serenade | {U} | Instant | roles: counterspell, evasion, removal, tokens
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+mono-color fact: this deck is mono-blue with 29 Islands (28 basic) in 35 lands and 18 blue creatures of 20; what its text says about blue or Islands applies to all of them
+Counter target artifact, creature, or planeswalker spell. Its controller creates a 2/2 blue Bird creature token with flying.
+
+#27 Thought Vessel | {2} | Artifact | roles: ramp
+ramp count: the deck has 11. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+early ramp: at this cost it speeds the deck up from the first turns
+(1) You have no maximum hand size.
+(2) {T}: Add {C}.
+
+#17 Eaten by Piranhas | {1}{U} | Enchantment — Aura | roles: pump, removal
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+(1) Flash (You may cast this spell any time you could cast an instant.)
+(2) Enchant creature
+(3) Enchanted creature loses all abilities and is a black Skeleton creature with base power and toughness 1/1. (It loses all other colors, card types, and creature types.)
+
+#5 Into the Flood Maw | {U} | Instant | roles: removal, tokens
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+choice note: gift a tapped Fish is optional. The gift and what it unlocks are an extra you pay for only when you want it; without it the card costs its printed cost and still does the rest of its text
+(1) Gift a tapped Fish (You may promise an opponent a gift as you cast this spell. If you do, they create a tapped 1/1 blue Fish creature token before its other effects.)
+(2) Return target creature an opponent controls to its owner's hand. If the gift was promised, instead return target nonland permanent an opponent controls to its owner's hand.
+
+#18 Flow State | {1}{U} | Sorcery | roles: card_advantage
+Look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order. If there is an instant card and a sorcery card in your graveyard, instead put two of them into your hand and the rest on the bottom of your library in any order.
+
+#23 Metallic Mimic | {2} | Artifact Creature — Shapeshifter | roles: anthem
+you choose the creature type: the deck's largest is 14 Merfolk
+count fact: you would name Merfolk: 14 of this deck's 21 creatures have the type Merfolk, commander included, so a one-type limit leaves few of them out
+(1) As this creature enters, choose a creature type.
+(2) This creature is the chosen type in addition to its other types.
+(3) Each other creature you control of the chosen type enters with an additional +1/+1 counter on it.
+
+#65 The Magic Mirror | {6}{U}{U}{U} | Legendary Artifact | roles: card_advantage, counters, draw
+cost note: not always its printed cost. costs {1} less for each instant and sorcery card in your graveyard
+draw count: the deck has 14. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+count fact: this card counts or rewards instants and sorceries ("This spell costs {1} less to cast for each instant and sorcery card in your graveyard."), and this deck has 26 instants and sorceries. Whether that is many is for you to weigh, but do not call it few or rare without this number in view
+(1) This spell costs {1} less to cast for each instant and sorcery card in your graveyard.
+(2) You have no maximum hand size.
+(3) At the beginning of your upkeep, put a knowledge counter on The Magic Mirror, then draw a card for each knowledge counter on The Magic Mirror.
+
+#26 Swiftfoot Boots | {2} | Artifact — Equipment | roles: aggression, protection
+commander fact: this equips your commander Namor the Sub-Mariner (3 mana, always there to cast from the command zone). It gives hexproof and haste, which keeps it on the battlefield and lets it attack or use a tap ability the turn it comes down
+(1) Equipped creature has hexproof and haste. (It can't be the target of spells or abilities your opponents control. It can attack and {T} no matter when it came under your control.)
+(2) Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+#9 Spell Pierce | {U} | Instant | roles: counterspell, stax
+Counter target noncreature spell unless its controller pays {2}.
+
+#55 Coat of Arms | {5} | Artifact | roles: anthem
+Each creature gets +1/+1 for each other creature on the battlefield that shares at least one creature type with it. (For example, if two Goblin Warriors and a Goblin Shaman are on the battlefield, each gets +2/+2.)
+
+#41 Propaganda | {2}{U} | Enchantment | roles: stax
+Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you.
+
+#56 Force of Will | {3}{U}{U} | Instant | roles: counterspell
+cost note: not always its printed cost. can be cast without paying its mana cost when its own condition is met
+mono-color fact: this deck is mono-blue with 29 Islands (28 basic) in 35 lands and 18 blue creatures of 20; what its text says about blue or Islands applies to all of them
+choice note: "You may pay 1 life and exile a blue card from your hand rather than pay this spell's mana cost." says "you may", so that part is your choice each time and never forced on you
+(1) You may pay 1 life and exile a blue card from your hand rather than pay this spell's mana cost.
+(2) Counter target spell.
+
+#49 Mister Fantastic, Reed Richards | {3}{U} | Legendary Creature — Human Scientist Hero | roles: card_advantage, draw, tokens
+draw count: the deck has 14. The player set no draw target; the format default is 10, which is not a reason to cut on its own
+count fact: this card counts or rewards cards that make tokens ("Whenever one or more tokens you control enter, you may draw a card."), and this deck has 13 cards that make tokens. Whether that is many is for you to weigh, but do not call it few or rare without this number in view
+(1) Reach
+(2) Whenever one or more tokens you control enter, you may draw a card.
+
+#33 Force of Negation | {1}{U}{U} | Instant | roles: counterspell
+cost note: not always its printed cost. can be cast without paying its mana cost when its own condition is met
+mono-color fact: this deck is mono-blue with 29 Islands (28 basic) in 35 lands and 18 blue creatures of 20; what its text says about blue or Islands applies to all of them
+choice note: "If it's not your turn, you may exile a blue card from your hand rather than pay this spell's mana cost." says "you may", so that part is your choice each time and never forced on you
+(1) If it's not your turn, you may exile a blue card from your hand rather than pay this spell's mana cost.
+(2) Counter target noncreature spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.
+
+#11 Swan Song | {U} | Instant | roles: counterspell, evasion, removal, tokens
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+mono-color fact: this deck is mono-blue with 29 Islands (28 basic) in 35 lands and 18 blue creatures of 20; what its text says about blue or Islands applies to all of them
+Counter target enchantment, instant, or sorcery spell. Its controller creates a 2/2 blue Bird creature token with flying.
+
+#15 Cyclonic Rift | {1}{U} | Instant | roles: protection, removal, wipe
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+wipe count: the deck has 4. The player set no wipe target; the format default is 3, which is not a reason to cut on its own
+choice note: overload {6}{U} is optional. Hitting everything is an extra you pay for only when you want it; without it the card costs its printed cost and still does the rest of its text
+(1) Return target nonland permanent you don't control to its owner's hand.
+(2) Overload {6}{U} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")
+
+#14 Cyber Conversion | {U}{U} | Instant | roles: pump, removal
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+Turn target creature face down. It's a 2/2 Cyberman artifact creature.
+
+#60 Caged Sun | {6} | Artifact | roles: anthem, ramp
+ramp count: the deck has 11. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
+mono-color fact: this deck is mono-blue with 29 Islands (28 basic) in 35 lands and 18 blue creatures of 20; you choose blue, so its text applies to all of them. It adds extra mana from about 29 of your 35 lands, so weigh it as a mana doubler first
+(1) As this artifact enters, choose a color.
+(2) Creatures you control of the chosen color get +1/+1.
+(3) Whenever a land's ability causes you to add one or more mana of the chosen color, add an additional one mana of that color.
+
+#64 Salinae, the Ocean Mother | {6}{U}{U} | Legendary Creature — Whale God | roles: copy, tokens
+mono-color fact: this deck is mono-blue with 29 Islands (28 basic) in 35 lands and 18 blue creatures of 20; what its text says about blue or Islands applies to all of them
+(1) This spell costs {X} less to cast, where X is your devotion to blue. (Each {U} in the mana costs of permanents you control counts toward your devotion to blue.)
+(2) Trample
+(3) Whenever you cast an artifact or creature spell, copy it, except the copy is a 1/1 Fish creature in addition to its other types. (The copy becomes a token.)
+</candidates>
+
+<rest_of_deck>
+An Offer You Can't Refuse | {U} | Instant | roles: counterspell, removal, tokens
+Brainstorm | {U} | Instant | roles: card_advantage, draw
+High Tide | {U} | Instant | roles: ramp
+Pongify | {U} | Instant | roles: removal, tokens
+Preordain | {U} | Sorcery | roles: card_advantage, draw
+Sol Ring | {1} | Artifact | roles: ramp
+Counterspell | {U}{U} | Instant | roles: counterspell
+Daughter of the Deep | {1}{U} | Creature — Merfolk Noble | roles: evasion, tokens
+Lord of Atlantis | {U}{U} | Creature — Merfolk | roles: anthem, evasion
+Mana Drain | {U}{U} | Instant | roles: counterspell, ramp
+Master of the Pearl Trident | {U}{U} | Creature — Merfolk | roles: anthem, evasion
+Merrow Commerce | {1}{U} | Kindred Enchantment — Merfolk | roles: untap
+Narset's Reversal | {U}{U} | Instant | roles: copy, counterspell
+Sapphire Medallion | {2} | Artifact
+Vodalian Hexcatcher | {1}{U} | Creature — Merfolk Wizard | roles: anthem, counterspell, pump, sacrifice, stax
+Archmage's Charm | {U}{U}{U} | Instant | roles: card_advantage, counterspell, draw
+Bender's Waterskin | {3} | Artifact | roles: ramp, untap
+Fierce Guardianship | {2}{U} | Instant | roles: counterspell
+Harbinger of the Seas | {1}{U}{U} | Creature — Merfolk Wizard | roles: removal, stax, wipe
+Kopala, Warden of Waves | {1}{U}{U} | Legendary Creature — Merfolk Wizard | roles: protection
+Lullmage Mentor | {1}{U}{U} | Creature — Merfolk Wizard | roles: counterspell, tokens
+Merfolk Sovereign | {1}{U}{U} | Creature — Merfolk Noble | roles: anthem, evasion
+Merrow Reejerey | {2}{U} | Creature — Merfolk Soldier | roles: anthem, untap
+Patchwork Banner | {3} | Artifact | roles: anthem, ramp
+Spirit Water Revival | {1}{U}{U} | Sorcery | roles: card_advantage, draw, recursion
+Tishana's Tidebinder | {2}{U} | Creature — Merfolk Wizard | roles: counterspell, stax
+Attuma, Atlantean Warlord | {2}{U}{U} | Legendary Creature — Merfolk Warrior Villain | roles: aggression, anthem, card_advantage, draw
+Bident of Thassa | {2}{U}{U} | Legendary Enchantment Artifact | roles: card_advantage, draw
+Cryptic Command | {1}{U}{U}{U} | Instant | roles: card_advantage, counterspell, draw, protection, removal
+Distant Melody | {3}{U} | Sorcery | roles: card_advantage, draw
+Irenicus's Vile Duplication | {3}{U} | Sorcery | roles: copy, evasion, tokens
+Reconnaissance Mission | {2}{U}{U} | Enchantment | roles: card_advantage, draw
+Roaming Throne | {4} | Artifact Creature — Golem | roles: protection, stax
+Sakashima of a Thousand Faces | {3}{U} | Legendary Creature — Human Rogue | roles: copy
+Talrand, Sky Summoner | {2}{U}{U} | Legendary Creature — Merfolk Wizard | roles: evasion, tokens
+Kindred Discovery | {3}{U}{U} | Enchantment | roles: aggression, card_advantage, draw
+Quantum Misalignment | {4}{U} | Sorcery | roles: copy, tokens
+Inundate | {3}{U}{U}{U} | Sorcery | roles: removal, wipe
+Summon: Leviathan | {4}{U}{U} | Enchantment Creature — Saga Leviathan | roles: draw, removal, wipe, protection, stax, card_advantage, aggression
+Wanderwine Prophets | {4}{U}{U} | Creature — Merfolk Wizard | roles: sacrifice
+Lands, 35: Halimar Depths; Island x28; Mistrise Village; Mystic Sanctuary; Nykthos, Shrine to Nyx; Reliquary Tower; Secret Tunnel; Three Tree City
+</rest_of_deck>
+
+Which of the candidates would this deck miss least?

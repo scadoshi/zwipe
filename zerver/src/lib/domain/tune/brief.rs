@@ -15,6 +15,7 @@ use zwipe_core::domain::deck::{
 
 use crate::domain::card::models::synergy::SynergyPayload;
 use crate::domain::tune::notes::{self, Facts};
+use crate::domain::tune::text;
 
 /// The mana curve's bucket labels, in the order [`DeckMetrics::cmc_histogram`] holds them.
 const CURVE_LABELS: [&str; 7] = ["0", "1", "2", "3", "4", "5", "6+"];
@@ -32,6 +33,8 @@ pub struct BriefCommander {
     pub type_line: String,
     /// Its rules text, both faces of a two-faced card.
     pub text: String,
+    /// Its card roles, as slugs.
+    pub roles: Vec<String>,
 }
 
 /// One card of the deck, with what the model is told about it.
@@ -55,6 +58,31 @@ pub struct BriefCard {
     pub quantity: u32,
     /// The whole percent of decks with this commander that play it, where that is known.
     pub played_in_percent: Option<u32>,
+    /// How the commander's other decks play it, where the commander's play data lists it.
+    pub play: Option<Play>,
+    /// Its printed power and toughness, as `4/4`, for a card that has them.
+    pub size: Option<String>,
+}
+
+/// How the decks of one commander play one card.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Play {
+    /// Decks with the commander that hold the card.
+    pub num_decks: u64,
+    /// Decks with the commander that could hold it.
+    pub potential_decks: u64,
+    /// Its play rate with this commander less its play rate in other decks that could run it.
+    pub synergy: f64,
+}
+
+/// What a prompt shows of the deck.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Read {
+    /// Every card in full, each with its play rate.
+    Full,
+    /// The shortlist in full and the rest in short, with the text facts on each card and no
+    /// play rate on any.
+    Shortlist,
 }
 
 /// Whose number a target is.
@@ -111,6 +139,9 @@ pub struct Brief {
     pub limit: Option<usize>,
     /// The Profile's numbers.
     pub metrics: BriefMetrics,
+    /// How many decks stand behind the commander's play data: the most that could have played
+    /// any one card. Zero with no play data.
+    pub commander_decks: u64,
     /// The deck's cards in the order they are numbered: nonlands by mana value then name, then
     /// lands.
     pub cards: Vec<BriefCard>,
@@ -156,6 +187,7 @@ impl Brief {
             .collect();
         let metrics = DeckMetrics::from_entries(&mainboard);
         let rates = play_rates.map_or_default(played_in_percent);
+        let plays = play_rates.map_or_default(plays);
 
         let mut cards: Vec<BriefCard> = Vec::with_capacity(mainboard.len());
         for entry in &mainboard {
@@ -176,6 +208,15 @@ impl Brief {
                 roles: entry.card.card_profile.card_roles.clone(),
                 quantity,
                 played_in_percent: rates.get(&data.name.to_lowercase()).copied(),
+                play: plays
+                    .get(&data.name.to_lowercase())
+                    .or_else(|| plays.get(&text::front(&data.name).to_lowercase()))
+                    .copied(),
+                size: data
+                    .power
+                    .as_ref()
+                    .zip(data.toughness.as_ref())
+                    .map(|(power, toughness)| format!("{power}/{toughness}")),
             });
         }
         cards.sort_by(|a, b| {
@@ -202,20 +243,7 @@ impl Brief {
                 || "none".to_owned(),
                 |format| format.to_legality_key().to_owned(),
             ),
-            commanders: deck
-                .command_zone_cards
-                .iter()
-                .map(|card| {
-                    let (cost, type_line, text) = printed(card);
-                    BriefCommander {
-                        name: card.scryfall_data.name.clone(),
-                        cost,
-                        mana_value: card.scryfall_data.cmc.unwrap_or(0.0),
-                        type_line,
-                        text,
-                    }
-                })
-                .collect(),
+            commanders: commanders(deck),
             size: copies.saturating_add(deck.command_zone_cards.len()),
             limit: format
                 .and_then(|format| format.max_cards())
@@ -235,6 +263,7 @@ impl Brief {
                     .collect(),
                 card_targets: targets(deck, &metrics),
             },
+            commander_decks: play_rates.map_or(0, commander_decks),
             cards,
         }
     }
@@ -271,10 +300,62 @@ impl Brief {
         self.size.saturating_sub(self.commanders.len())
     }
 
-    /// The brief as the model reads it, play rates included.
+    /// The brief as the model reads it whole, play rates included.
     #[must_use]
     pub fn render(&self) -> String {
         self.render_with(PlayRates::Shown)
+    }
+
+    /// The brief as a proposal about `candidates` reads it: the deck's labels and numbers, the
+    /// cards named in `candidates` in full in that order, then every other card as one line and
+    /// the lands as one list. A name the deck doesn't hold is skipped.
+    #[must_use]
+    pub fn render_shortlist(&self, candidates: &[String]) -> String {
+        let facts = Facts::with_text_facts(self);
+        let full = candidates
+            .iter()
+            .filter_map(|name| {
+                let at = self.cards.iter().position(|card| card.name == *name)?;
+                let card = self.cards.get(at)?;
+                let notes = notes::notes_for(card, self, &facts);
+                Some(format!(
+                    "{}\n",
+                    card_lines(card, at.saturating_add(1), &notes, PlayRates::Hidden)
+                ))
+            })
+            .collect::<Vec<String>>()
+            .join("\n");
+        let others = || {
+            self.cards
+                .iter()
+                .filter(|card| !candidates.contains(&card.name))
+        };
+        let is_land = |card: &&BriefCard| text::is_land(text::front(&card.type_line));
+        let spells = others()
+            .filter(|card| !is_land(card))
+            .map(summary_line)
+            .collect::<Vec<String>>()
+            .join("\n");
+        let lands = others()
+            .filter(is_land)
+            .map(|card| {
+                if card.quantity > 1 {
+                    format!("{} x{}", card.name, card.quantity)
+                } else {
+                    card.name.clone()
+                }
+            })
+            .collect::<Vec<String>>()
+            .join("; ");
+        let land_copies = others()
+            .filter(is_land)
+            .map(|card| card.quantity)
+            .fold(0_u32, u32::saturating_add);
+        format!(
+            "{head}<candidates>\n{full}</candidates>\n\n\
+             <rest_of_deck>\n{spells}\nLands, {land_copies}: {lands}\n</rest_of_deck>",
+            head = self.head(&facts),
+        )
     }
 
     /// What the deck was when the brief was made: a hash over the brief without play rates and
@@ -313,16 +394,21 @@ impl Brief {
             })
             .collect::<Vec<String>>()
             .join("\n");
+        format!("{}<cards>\n{cards}</cards>", self.head(&facts))
+    }
+
+    /// What every proposal's prompt opens with: the deck's labels, its format and size, the
+    /// command zone and the numbers, up to where the cards begin.
+    fn head(&self, facts: &Facts) -> String {
         format!(
             "<deck_labels>\nname: {name}\ntags: {tags}\n</deck_labels>\n\n\
              Format: {format}. {size}.\n\n\
-             {deck}\n\n\
-             <cards>\n{cards}</cards>",
+             {deck}\n\n",
             name = json_string(&self.name),
             tags = json_list(&self.tags),
             format = self.format,
             size = self.size_words(Over::Said),
-            deck = self.deck_block(&facts),
+            deck = self.deck_block(facts),
         )
     }
 
@@ -418,16 +504,20 @@ impl Brief {
     /// `reason`, with that card and the cards nearest to it in full and every other card as one
     /// line. A card is near when the reason names it, by its whole name or the part before a
     /// comma, or when it shares a role with the cut card; the [`MAX_NEAR_CARDS`] nearest are
-    /// shown, in the deck's order. `None` when the deck holds no card of that name.
+    /// shown, in the deck's order. The cards carry what a proposal that `read` the deck saw on
+    /// them. `None` when the deck holds no card of that name.
     #[must_use]
-    pub fn render_for_check(&self, name: &str, reason: &str) -> Option<String> {
+    pub fn render_for_check(&self, name: &str, reason: &str, read: Read) -> Option<String> {
         let asked = name.trim().to_lowercase();
         let at = self
             .cards
             .iter()
             .position(|card| card.name.to_lowercase() == asked)?;
         let cut = self.cards.get(at)?;
-        let facts = Facts::of(self);
+        let (facts, rates) = match read {
+            Read::Full => (Facts::of(self), PlayRates::Shown),
+            Read::Shortlist => (Facts::with_text_facts(self), PlayRates::Hidden),
+        };
         let reason_lower = reason.to_lowercase();
         let nearness = |card: &BriefCard| {
             let short = card.name.split(',').next().unwrap_or(&card.name);
@@ -453,7 +543,7 @@ impl Brief {
         near.sort_by_key(|(other, _)| *other);
         let lines = |at: usize, card: &BriefCard| {
             let notes = notes::notes_for(card, self, &facts);
-            card_lines(card, at.saturating_add(1), &notes, PlayRates::Shown)
+            card_lines(card, at.saturating_add(1), &notes, rates)
         };
         let closest: String = near
             .iter()
@@ -465,22 +555,7 @@ impl Brief {
             .iter()
             .enumerate()
             .filter(|(other, _)| *other != at && near.iter().all(|(full, _)| full != other))
-            .map(|(_, card)| {
-                let mut line = card.name.clone();
-                if card.quantity > 1 {
-                    let _ = write!(line, " x{}", card.quantity);
-                }
-                let cost = if card.cost.is_empty() {
-                    "no cost"
-                } else {
-                    card.cost.as_str()
-                };
-                let _ = write!(line, " | {cost} | {}", card.type_line);
-                if !card.roles.is_empty() {
-                    let _ = write!(line, " | roles: {}", card.roles.join(", "));
-                }
-                line
-            })
+            .map(|(_, card)| summary_line(card))
             .collect::<Vec<String>>()
             .join("\n");
         Some(format!(
@@ -495,6 +570,24 @@ impl Brief {
             cut = lines(at, cut),
         ))
     }
+}
+
+/// A card as one line: its name, copies, cost, type and roles.
+fn summary_line(card: &BriefCard) -> String {
+    let mut line = card.name.clone();
+    if card.quantity > 1 {
+        let _ = write!(line, " x{}", card.quantity);
+    }
+    let cost = if card.cost.is_empty() {
+        "no cost"
+    } else {
+        card.cost.as_str()
+    };
+    let _ = write!(line, " | {cost} | {}", card.type_line);
+    if !card.roles.is_empty() {
+        let _ = write!(line, " | roles: {}", card.roles.join(", "));
+    }
+    line
 }
 
 /// A card's lines in the brief: its number, name, cost, type, roles and play rate, then its
@@ -655,6 +748,24 @@ pub fn target_name(kind: TargetKind) -> &'static str {
     }
 }
 
+/// The cards in `deck`'s command zone as a brief lists them.
+fn commanders(deck: &Deck) -> Vec<BriefCommander> {
+    deck.command_zone_cards
+        .iter()
+        .map(|card| {
+            let (cost, type_line, text) = printed(card);
+            BriefCommander {
+                name: card.scryfall_data.name.clone(),
+                cost,
+                mana_value: card.scryfall_data.cmc.unwrap_or(0.0),
+                type_line,
+                text,
+                roles: card.card_profile.card_roles.clone(),
+            }
+        })
+        .collect()
+}
+
 /// Lowercased card name to the whole percent of the commander's decks that play it, from the
 /// cards the payload lists with both deck counts above zero. The last list a card is in wins.
 fn played_in_percent(payload: &SynergyPayload) -> HashMap<String, u32> {
@@ -672,6 +783,43 @@ fn played_in_percent(payload: &SynergyPayload) -> HashMap<String, u32> {
             Some((card.name.to_lowercase(), percent(decks, potential)?))
         })
         .collect()
+}
+
+/// Lowercased card name to how the commander's decks play it, from the cards the payload lists
+/// with both deck counts. The first list a card is in wins, and a card with no synergy has none.
+fn plays(payload: &SynergyPayload) -> HashMap<String, Play> {
+    let mut plays = HashMap::new();
+    for card in payload.lists.iter().flat_map(|list| &list.cards) {
+        let counts = card
+            .num_decks
+            .and_then(|decks| u64::try_from(decks).ok())
+            .zip(
+                card.potential_decks
+                    .and_then(|decks| u64::try_from(decks).ok()),
+            );
+        if let Some((num_decks, potential_decks)) = counts {
+            plays
+                .entry(card.name.to_lowercase())
+                .or_insert_with(|| Play {
+                    num_decks,
+                    potential_decks,
+                    synergy: card.synergy.unwrap_or(0.0),
+                });
+        }
+    }
+    plays
+}
+
+/// How many decks stand behind a commander's payload: the most that could have played any one
+/// of its cards.
+fn commander_decks(payload: &SynergyPayload) -> u64 {
+    payload
+        .lists
+        .iter()
+        .flat_map(|list| &list.cards)
+        .filter_map(|card| u64::try_from(card.potential_decks?).ok())
+        .max()
+        .unwrap_or(0)
 }
 
 /// `part` of `whole` as a whole percent, a half rounding to the even number.
@@ -850,7 +998,57 @@ pub(crate) mod tests {
             roles: roles.iter().map(ToString::to_string).collect(),
             quantity: 1,
             played_in_percent: None,
+            play: None,
+            size: None,
         }
+    }
+
+    /// What the prototype read for a fixture deck whose commander has play data: the slice of
+    /// that data naming the deck's cards, and each creature's size.
+    #[derive(Deserialize)]
+    pub(crate) struct ProtoShortlist {
+        payload: SynergyPayload,
+        /// The cards with a commander ability fact.
+        pub(crate) hard: Vec<String>,
+        /// The shortlist of 25.
+        pub(crate) candidates: Vec<String>,
+        /// The shortlist of 35, which a refill reads.
+        pub(crate) wider: Vec<String>,
+        sizes: HashMap<String, String>,
+    }
+
+    /// The prototype's shortlists for the fixture deck named `name`.
+    pub(crate) fn fixture_shortlist(name: &str) -> ProtoShortlist {
+        let json = match name {
+            "isshin" => include_str!("../../../../tests/fixtures/tune/isshin.shortlist.json"),
+            "themberchaud" => {
+                include_str!("../../../../tests/fixtures/tune/themberchaud.shortlist.json")
+            }
+            "namor" => include_str!("../../../../tests/fixtures/tune/namor.shortlist.json"),
+            other => panic!("no shortlist fixture for {other}"),
+        };
+        serde_json::from_str(json).unwrap()
+    }
+
+    /// [`fixture_brief`] with the play data and sizes the prototype read for it, as a deck
+    /// whose commander has enough of it holds them.
+    pub(crate) fn ranked_fixture_brief(name: &str) -> Brief {
+        let mut brief = fixture_brief(name);
+        let proto = fixture_shortlist(name);
+        let plays = plays(&proto.payload);
+        brief.commander_decks = commander_decks(&proto.payload);
+        for card in &mut brief.cards {
+            card.play = plays
+                .get(&card.name.to_lowercase())
+                .or_else(|| plays.get(&text::front(&card.name).to_lowercase()))
+                .copied();
+            card.size = proto
+                .sizes
+                .get(&card.name)
+                .filter(|size| !size.is_empty())
+                .cloned();
+        }
+        brief
     }
 
     /// The prototype's brief named `name` as a [`Brief`], card ids counted from 1.
@@ -883,6 +1081,7 @@ pub(crate) mod tests {
                     mana_value: card.mana_value,
                     type_line: card.r#type,
                     text: card.text,
+                    roles: card.roles,
                 })
                 .collect(),
             size: proto.size,
@@ -924,8 +1123,11 @@ pub(crate) mod tests {
                     roles: card.roles,
                     quantity: card.quantity,
                     played_in_percent: card.played_in_percent,
+                    play: None,
+                    size: None,
                 })
                 .collect(),
+            commander_decks: 0,
         }
     }
 

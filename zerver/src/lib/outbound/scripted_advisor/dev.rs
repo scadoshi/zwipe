@@ -73,7 +73,8 @@ const REASONS: [(&str, &[&str]); 5] = [
 /// seconds after it is asked, each card at its own pace, so the first cuts are shown while later candidates still arrive. A
 /// refill finds nothing more. A [`ScriptedState`] can make every proposal find nothing, or
 /// break the first proposal after its first cut and fail the refill that follows, which fails
-/// the run with one cut shown.
+/// the run with one cut shown. A run that checks no cut asks for no refill, so it ends on that
+/// one cut.
 #[derive(Debug, Clone, Copy)]
 pub struct DevAdvisor {
     state: ScriptedState,
@@ -202,13 +203,17 @@ pub fn listed_card(line: &str) -> Option<ListedCard<'_>> {
     })
 }
 
-/// A first-pass answer for the deck in `prompt`: its most expensive nonland cards, dearest
-/// first. How many, and which reason comes first, follow from the prompt's length, so two decks
+/// A first-pass answer for the deck in `prompt`: the most expensive nonland cards it lists in
+/// full, the whole deck or a shortlist's candidates, dearest first. How many, and which reason comes first, follow from the prompt's length, so two decks
 /// rarely look alike and one deck always looks the same.
 fn proposal(prompt: &str) -> Value {
     let cards = prompt
         .split_once("<cards>\n")
+        .or_else(|| prompt.split_once("<candidates>\n"))
         .map_or("", |(_, cards)| cards);
+    let cards = cards
+        .split_once("</candidates>")
+        .map_or(cards, |(cards, _)| cards);
     let nonlands: Vec<ListedCard<'_>> = cards
         .lines()
         .filter_map(listed_card)
@@ -245,18 +250,21 @@ fn proposal(prompt: &str) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::tune::brief::Read;
     use crate::domain::tune::brief::tests::prototype_brief;
     use crate::domain::tune::models::CheckedCut;
-    use crate::domain::tune::ports::Effort;
+    use crate::domain::tune::ports::{Effort, Thinking};
     use crate::domain::tune::stream::ArrayItems;
     use crate::domain::tune::{checks, prompt};
 
     fn request(user: String) -> AdvisorRequest {
         AdvisorRequest {
+            model: ScriptedAdvisor::MODEL.to_owned(),
             system: String::new(),
             user,
             schema: json!({}),
             effort: Effort::Low,
+            thinking: Thinking::Unset,
             max_tokens: 1,
         }
     }
@@ -288,7 +296,7 @@ mod tests {
     }
 
     fn check_of(cut: &CheckedCut) -> String {
-        prompt::verify_user(&prototype_brief(), cut).unwrap()
+        prompt::verify_user(&prototype_brief(), cut, Read::Full).unwrap()
     }
 
     #[tokio::test(start_paused = true)]

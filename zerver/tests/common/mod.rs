@@ -41,7 +41,7 @@ use zwipe::domain::email::models::{SendEmail, SendEmailError};
 use zwipe::domain::email::ports::{EmailSender, SendEmailFuture};
 use zwipe::domain::outreach::models::unsubscribe::UnsubscribeSecret;
 use zwipe::domain::tune::models::{Audience, Limits, Settings};
-use zwipe::domain::tune::ports::DeckAdvisor;
+use zwipe::domain::tune::ports::{Checking, DeckAdvisor};
 use zwipe::domain::{auth, card, deck, health, metrics, user};
 use zwipe::inbound::http::rate_limits::RateLimits;
 use zwipe::inbound::http::{AppState, build_router_with};
@@ -140,8 +140,9 @@ impl TestApp {
         Self::with_tune(pool, limits, None, Limits::new(3, 50), Audience::Granted)
     }
 
-    /// The app with Tune asking `advisor` under `tune_limits`, open to `audience`. With no
-    /// advisor Tune is off, as on a server with no API key.
+    /// The app with Tune asking `advisor` under `tune_limits`, open to `audience`, with one
+    /// model proposing and checking each cut. With no advisor Tune is off, as on a server with
+    /// no API key.
     pub(crate) fn with_tune(
         pool: PgPool,
         limits: &RateLimits,
@@ -149,6 +150,25 @@ impl TestApp {
         tune_limits: Limits,
         audience: Audience,
     ) -> Self {
+        let checking = Checking {
+            each_cut: true,
+            model: TUNE_TEST_MODEL.to_string(),
+        };
+        let models = (TUNE_TEST_MODEL, checking);
+        Self::with_tune_models(pool, limits, advisor, tune_limits, audience, models)
+    }
+
+    /// [`Self::with_tune`] with `tune_models` naming the model that proposes, and whether each
+    /// cut is checked and by which model.
+    pub(crate) fn with_tune_models(
+        pool: PgPool,
+        limits: &RateLimits,
+        advisor: Option<Arc<dyn DeckAdvisor>>,
+        tune_limits: Limits,
+        audience: Audience,
+        tune_models: (&str, Checking),
+    ) -> Self {
+        let (tune_model, tune_checking) = tune_models;
         let db = Postgres::from_pool(pool.clone());
         let emails = FakeEmailSender::default();
         let jwt_secret = JwtSecret::new(TEST_JWT_SECRET).unwrap();
@@ -177,7 +197,8 @@ impl TestApp {
             zwipe::domain::access::services::Service::new(db.clone()),
             advisor,
             Settings {
-                model: TUNE_TEST_MODEL.to_string(),
+                model: tune_model.to_string(),
+                checking: tune_checking,
                 limits: tune_limits,
                 efforts: zwipe::domain::tune::ports::Efforts::default(),
                 audience,

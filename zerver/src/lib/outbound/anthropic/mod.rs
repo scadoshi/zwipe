@@ -7,7 +7,7 @@ use serde_json::Value;
 use crate::domain::tune::models::TokenUsage;
 use crate::domain::tune::ports::{
     Advice, AdviseFuture, AdvisorError, AdvisorRequest, CallEvent, CallEvents, DeckAdvisor,
-    NoAnswer,
+    NoAnswer, Thinking,
 };
 
 /// Where the Messages API lives.
@@ -27,7 +27,28 @@ struct MessagesRequest<'request> {
     stream: bool,
     system: [SystemBlock<'request>; 1],
     messages: [UserMessage<'request>; 1],
+    #[serde(skip_serializing_if = "Option::is_none")]
+    thinking: Option<ThinkingConfig>,
     output_config: OutputConfig<'request>,
+}
+
+/// The thinking setting of a request that asks for none.
+#[derive(Debug, Serialize)]
+struct ThinkingConfig {
+    r#type: &'static str,
+}
+
+/// The models that take a request for no thinking, by what their ids start with. Any other is
+/// sent no thinking field at all: Sonnet 5.6 and Opus 5.6 always think and refuse the field.
+const TAKES_THINKING_OFF: [&str; 1] = ["claude-haiku-5-5"];
+
+/// The thinking field of a request to `model` that asks for `thinking`: set only to turn
+/// thinking off on a model that can go without.
+fn thinking_field(model: &str, thinking: Thinking) -> Option<ThinkingConfig> {
+    let takes_off = TAKES_THINKING_OFF
+        .iter()
+        .any(|known| model.starts_with(known));
+    (thinking == Thinking::Off && takes_off).then_some(ThinkingConfig { r#type: "disabled" })
 }
 
 /// The system prompt as one text block, marked for the prompt cache: it is the same on every
@@ -292,8 +313,8 @@ impl EventData {
     }
 }
 
-/// The Claude Messages API, asked for one schema-shaped answer per call at the request's effort
-/// and read as it streams. A call has no time limit of its own: the run that makes it sets one.
+/// The Claude Messages API, asked for one schema-shaped answer per call, of the request's model
+/// at the request's effort, and read as it streams. Every request names its effort. A call has no time limit of its own: the run that makes it sets one.
 ///
 /// Construct once: the inner client is a connection pool. Its `Debug` output never shows the
 /// key.
@@ -301,33 +322,30 @@ impl EventData {
 pub struct Anthropic {
     client: reqwest::Client,
     api_key: String,
-    model: String,
     base_url: String,
 }
 
 impl std::fmt::Debug for Anthropic {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Anthropic")
-            .field("model", &self.model)
             .field("base_url", &self.base_url)
             .finish_non_exhaustive()
     }
 }
 
 impl Anthropic {
-    /// The adapter asking `model` with `api_key`.
+    /// The adapter asking with `api_key`.
     #[must_use]
-    pub fn new(api_key: String, model: String) -> Self {
-        Self::at(API_URL.to_owned(), api_key, model)
+    pub fn new(api_key: String) -> Self {
+        Self::at(API_URL.to_owned(), api_key)
     }
 
-    /// The adapter asking `model` at `base_url`, which stands in for the API's address.
+    /// The adapter asking at `base_url`, which stands in for the API's address.
     #[must_use]
-    pub fn at(base_url: String, api_key: String, model: String) -> Self {
+    pub fn at(base_url: String, api_key: String) -> Self {
         Self {
             client: reqwest::Client::new(),
             api_key,
-            model,
             base_url,
         }
     }
@@ -339,7 +357,7 @@ impl Anthropic {
         events: CallEvents,
     ) -> Result<Advice, AdvisorError> {
         let body = MessagesRequest {
-            model: &self.model,
+            model: &request.model,
             max_tokens: request.max_tokens,
             stream: true,
             system: [SystemBlock {
@@ -353,6 +371,7 @@ impl Anthropic {
                 role: "user",
                 content: &request.user,
             }],
+            thinking: thinking_field(&request.model, request.thinking),
             output_config: OutputConfig {
                 effort: request.effort.as_str(),
                 format: OutputFormat {
@@ -539,10 +558,12 @@ mod tests {
 
     fn request() -> AdvisorRequest {
         AdvisorRequest {
+            model: "claude-haiku-5-5".to_owned(),
             system: "You help.".to_owned(),
             user: "Which cards?".to_owned(),
             schema: json!({"type": "object", "properties": {}, "additionalProperties": false}),
             effort: Effort::Low,
+            thinking: Thinking::Unset,
             max_tokens: 8_000,
         }
     }
@@ -554,7 +575,7 @@ mod tests {
         body: String,
     ) -> (Result<Advice, AdvisorError>, Vec<CallEvent>, Received) {
         let (url, server) = serve(status, body).await;
-        let adapter = Anthropic::at(url, "test-key".to_owned(), "claude-haiku-5-5".to_owned());
+        let adapter = Anthropic::at(url, "test-key".to_owned());
         let (events, mut reported) = tokio::sync::mpsc::unbounded_channel();
         let advice = adapter.advise(request(), events).await;
         let mut seen = Vec::new();
@@ -749,19 +770,65 @@ mod tests {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let url = format!("http://{}", listener.local_addr().unwrap());
         drop(listener);
-        let adapter = Anthropic::at(url, "test-key".to_owned(), "m".to_owned());
+        let adapter = Anthropic::at(url, "test-key".to_owned());
         let (events, _reported) = tokio::sync::mpsc::unbounded_channel();
         let advice = adapter.advise(request(), events).await;
         assert!(matches!(advice, Err(AdvisorError::Call(_))), "{advice:?}");
     }
 
     #[test]
-    fn the_debug_output_names_the_model_and_no_key() {
-        let adapter = Anthropic::new("test-key".to_owned(), "claude-haiku-5-5".to_owned());
+    fn the_debug_output_shows_no_key() {
+        let adapter = Anthropic::new("test-key".to_owned());
         let debug = format!("{adapter:?}");
         assert!(
-            debug.contains("claude-haiku-5-5") && !debug.contains("test-key"),
+            debug.contains("api.anthropic.com") && !debug.contains("test-key"),
             "{debug}"
         );
+    }
+
+    #[test]
+    fn thinking_is_turned_off_only_on_a_model_that_takes_it() {
+        let field = |model: &str, thinking: Thinking| {
+            let body = MessagesRequest {
+                model,
+                max_tokens: 1,
+                stream: true,
+                system: [SystemBlock {
+                    r#type: "text",
+                    text: "s",
+                    cache_control: CacheControl {
+                        r#type: "ephemeral",
+                    },
+                }],
+                messages: [UserMessage {
+                    role: "user",
+                    content: "u",
+                }],
+                thinking: thinking_field(model, thinking),
+                output_config: OutputConfig {
+                    effort: "low",
+                    format: OutputFormat {
+                        r#type: "json_schema",
+                        schema: &json!({}),
+                    },
+                },
+            };
+            let sent = serde_json::to_value(&body).unwrap();
+            assert_eq!(sent["output_config"]["effort"], json!("low"), "{model}");
+            sent.get("thinking").cloned()
+        };
+        assert_eq!(
+            field("claude-haiku-5-5", Thinking::Off),
+            Some(json!({"type": "disabled"}))
+        );
+        assert_eq!(field("claude-haiku-5-5", Thinking::Unset), None);
+        for always_thinks in ["claude-sonnet-5-6", "claude-opus-5-6", "some-new-model"] {
+            assert_eq!(field(always_thinks, Thinking::Off), None, "{always_thinks}");
+            assert_eq!(
+                field(always_thinks, Thinking::Unset),
+                None,
+                "{always_thinks}"
+            );
+        }
     }
 }

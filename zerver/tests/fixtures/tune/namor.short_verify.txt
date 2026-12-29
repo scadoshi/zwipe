@@ -1,0 +1,166 @@
+Format: commander. 101 of 100 cards.
+
+<commander>
+Namor the Sub-Mariner | {1}{U}{U} | Legendary Creature — Mutant Merfolk Villain
+Flying
+Namor's power is equal to the number of Merfolk you control.
+Whenever you cast a noncreature spell with one or more blue mana symbols in its mana cost, create that many 1/1 blue Merfolk creature tokens.
+</commander>
+
+<metrics>
+mana_curve (nonland cards by mana value): {"0": 0, "1": 11, "2": 17, "3": 15, "4": 11, "5": 5, "6+": 6}
+average_mana_value: 3.1
+types: {"Land": 35, "Creature": 20, "Artifact": 12, "Enchantment": 7, "Instant": 18, "Sorcery": 8}
+card_roles (a card can have several): {"card_advantage": 16, "counterspell": 15, "draw": 14, "removal": 13, "tokens": 12, "ramp": 11, "evasion": 10, "anthem": 10, "protection": 7, "stax": 7, "copy": 5, "pump": 4, "wipe": 4, "aggression": 4, "untap": 3, "sacrifice": 2, "recursion": 2, "counters": 1}
+card_targets (have of target): lands 35 of 35 (the player's own target), ramp 11 of 10 (format default, the player set no target), draw 14 of 10 (format default, the player set no target), removal 13 of 8 (format default, the player set no target), wipes 4 of 3 (format default, the player set no target)
+creature types with four or more creatures (commander included): 14 Merfolk, 8 Wizard
+deck colors: U, every one of them fully part of the deck
+mono-color: every colored card is blue; 29 of the 35 lands are Islands (28 basic)
+creature types the commander's own text uses: Namor the Sub-Mariner makes Merfolk tokens and counts Merfolk
+highest mana values in the deck: The Magic Mirror 9, Salinae, the Ocean Mother 8, Caged Sun 6, Inundate 6, Summon: Leviathan 6, Wanderwine Prophets 6. Only a card at 9 is the deck's most expensive card
+</metrics>
+
+<closest_cards>
+#10 Strix Serenade | {U} | Instant | roles: counterspell, evasion, removal, tokens
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+mono-color fact: this deck is mono-blue with 29 Islands (28 basic) in 35 lands and 18 blue creatures of 20; what its text says about blue or Islands applies to all of them
+Counter target artifact, creature, or planeswalker spell. Its controller creates a 2/2 blue Bird creature token with flying.
+
+#11 Swan Song | {U} | Instant | roles: counterspell, evasion, removal, tokens
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+mono-color fact: this deck is mono-blue with 29 Islands (28 basic) in 35 lands and 18 blue creatures of 20; what its text says about blue or Islands applies to all of them
+Counter target enchantment, instant, or sorcery spell. Its controller creates a 2/2 blue Bird creature token with flying.
+
+#14 Cyber Conversion | {U}{U} | Instant | roles: pump, removal
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+Turn target creature face down. It's a 2/2 Cyberman artifact creature.
+
+#15 Cyclonic Rift | {1}{U} | Instant | roles: protection, removal, wipe
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+wipe count: the deck has 4. The player set no wipe target; the format default is 3, which is not a reason to cut on its own
+choice note: overload {6}{U} is optional. Hitting everything is an extra you pay for only when you want it; without it the card costs its printed cost and still does the rest of its text
+(1) Return target nonland permanent you don't control to its owner's hand.
+(2) Overload {6}{U} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")
+
+#16 Daughter of the Deep | {1}{U} | Creature — Merfolk Noble | roles: evasion, tokens
+shares a creature type with the deck: 14 Merfolk
+mono-color fact: this deck is mono-blue with 29 Islands (28 basic) in 35 lands and 18 blue creatures of 20; what its text says about blue or Islands applies to all of them
+commander type fact: Namor the Sub-Mariner makes Merfolk tokens and counts Merfolk; this card's text uses Merfolk and it is one itself, so the commander's tokens count for it. The deck has 13 Merfolk creature cards besides any tokens
+(1) Whenever you draw your second card each turn, create a 1/1 blue Merfolk creature token.
+(2) {U}, {T}: Target Merfolk can't be blocked this turn.
+
+#17 Eaten by Piranhas | {1}{U} | Enchantment — Aura | roles: pump, removal
+removal count: the deck has 13. The player set no removal target; the format default is 8, which is not a reason to cut on its own
+(1) Flash (You may cast this spell any time you could cast an instant.)
+(2) Enchant creature
+(3) Enchanted creature loses all abilities and is a black Skeleton creature with base power and toughness 1/1. (It loses all other colors, card types, and creature types.)
+
+#19 Lord of Atlantis | {U}{U} | Creature — Merfolk | roles: anthem, evasion
+shares a creature type with the deck: 14 Merfolk
+commander type fact: Namor the Sub-Mariner makes Merfolk tokens and counts Merfolk; this card's text uses Merfolk and it is one itself, so the commander's tokens count for it. The deck has 13 Merfolk creature cards besides any tokens
+Other Merfolk get +1/+1 and have islandwalk. (They can't be blocked as long as defending player controls an Island.)
+
+#21 Master of the Pearl Trident | {U}{U} | Creature — Merfolk | roles: anthem, evasion
+shares a creature type with the deck: 14 Merfolk
+commander type fact: Namor the Sub-Mariner makes Merfolk tokens and counts Merfolk; this card's text uses Merfolk and it is one itself, so the commander's tokens count for it. The deck has 13 Merfolk creature cards besides any tokens
+Other Merfolk creatures you control get +1/+1 and have islandwalk. (They can't be blocked as long as defending player controls an Island.)
+
+#26 Swiftfoot Boots | {2} | Artifact — Equipment | roles: aggression, protection
+commander fact: this equips your commander Namor the Sub-Mariner (3 mana, always there to cast from the command zone). It gives hexproof and haste, which keeps it on the battlefield and lets it attack or use a tap ability the turn it comes down
+(1) Equipped creature has hexproof and haste. (It can't be the target of spells or abilities your opponents control. It can attack and {T} no matter when it came under your control.)
+(2) Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+#28 Vodalian Hexcatcher | {1}{U} | Creature — Merfolk Wizard | roles: anthem, counterspell, pump, sacrifice, stax
+shares a creature type with the deck: 14 Merfolk, 8 Wizard
+commander type fact: Namor the Sub-Mariner makes Merfolk tokens and counts Merfolk; this card's text uses Merfolk and it is one itself, so the commander's tokens count for it. The deck has 13 Merfolk creature cards besides any tokens
+(1) Flash
+(2) Other Merfolk you control get +1/+1.
+(3) Sacrifice a Merfolk: Counter target noncreature spell unless its controller pays {1}.
+
+#36 Kopala, Warden of Waves | {1}{U}{U} | Legendary Creature — Merfolk Wizard | roles: protection
+shares a creature type with the deck: 14 Merfolk, 8 Wizard
+commander type fact: Namor the Sub-Mariner makes Merfolk tokens and counts Merfolk; this card's text uses Merfolk and it is one itself, so the commander's tokens count for it. The deck has 13 Merfolk creature cards besides any tokens
+(1) Spells your opponents cast that target a Merfolk you control cost {2} more to cast.
+(2) Abilities your opponents activate that target a Merfolk you control cost {2} more to activate.
+
+#38 Merfolk Sovereign | {1}{U}{U} | Creature — Merfolk Noble | roles: anthem, evasion
+shares a creature type with the deck: 14 Merfolk
+commander type fact: Namor the Sub-Mariner makes Merfolk tokens and counts Merfolk; this card's text uses Merfolk and it is one itself, so the commander's tokens count for it. The deck has 13 Merfolk creature cards besides any tokens
+(1) Other Merfolk creatures you control get +1/+1.
+(2) {T}: Target Merfolk creature can't be blocked this turn.
+</closest_cards>
+
+<other_cards>
+An Offer You Can't Refuse | {U} | Instant | roles: counterspell, removal, tokens
+Brainstorm | {U} | Instant | roles: card_advantage, draw
+High Tide | {U} | Instant | roles: ramp
+Into the Flood Maw | {U} | Instant | roles: removal, tokens
+Pongify | {U} | Instant | roles: removal, tokens
+Preordain | {U} | Sorcery | roles: card_advantage, draw
+Sol Ring | {1} | Artifact | roles: ramp
+Spell Pierce | {U} | Instant | roles: counterspell, stax
+Baral, Chief of Compliance | {1}{U} | Legendary Creature — Human Wizard | roles: card_advantage
+Counterspell | {U}{U} | Instant | roles: counterspell
+Flow State | {1}{U} | Sorcery | roles: card_advantage
+Mana Drain | {U}{U} | Instant | roles: counterspell, ramp
+Merrow Commerce | {1}{U} | Kindred Enchantment — Merfolk | roles: untap
+Metallic Mimic | {2} | Artifact Creature — Shapeshifter | roles: anthem
+Narset's Reversal | {U}{U} | Instant | roles: copy, counterspell
+Sapphire Medallion | {2} | Artifact
+Thought Vessel | {2} | Artifact | roles: ramp
+Archmage's Charm | {U}{U}{U} | Instant | roles: card_advantage, counterspell, draw
+Bender's Waterskin | {3} | Artifact | roles: ramp, untap
+Decanter of Endless Water | {3} | Artifact | roles: ramp
+Fierce Guardianship | {2}{U} | Instant | roles: counterspell
+Force of Negation | {1}{U}{U} | Instant | roles: counterspell
+Harbinger of the Seas | {1}{U}{U} | Creature — Merfolk Wizard | roles: removal, stax, wipe
+Imprisoned in the Moon | {2}{U} | Enchantment — Aura | roles: ramp, removal
+Lullmage Mentor | {1}{U}{U} | Creature — Merfolk Wizard | roles: counterspell, tokens
+Merrow Reejerey | {2}{U} | Creature — Merfolk Soldier | roles: anthem, untap
+Patchwork Banner | {3} | Artifact | roles: anthem, ramp
+Propaganda | {2}{U} | Enchantment | roles: stax
+Spirit Water Revival | {1}{U}{U} | Sorcery | roles: card_advantage, draw, recursion
+Tishana's Tidebinder | {2}{U} | Creature — Merfolk Wizard | roles: counterspell, stax
+Attuma, Atlantean Warlord | {2}{U}{U} | Legendary Creature — Merfolk Warrior Villain | roles: aggression, anthem, card_advantage, draw
+Bident of Thassa | {2}{U}{U} | Legendary Enchantment Artifact | roles: card_advantage, draw
+Cryptic Command | {1}{U}{U}{U} | Instant | roles: card_advantage, counterspell, draw, protection, removal
+Distant Melody | {3}{U} | Sorcery | roles: card_advantage, draw
+Irenicus's Vile Duplication | {3}{U} | Sorcery | roles: copy, evasion, tokens
+Mister Fantastic, Reed Richards | {3}{U} | Legendary Creature — Human Scientist Hero | roles: card_advantage, draw, tokens
+Reconnaissance Mission | {2}{U}{U} | Enchantment | roles: card_advantage, draw
+Roaming Throne | {4} | Artifact Creature — Golem | roles: protection, stax
+Sakashima of a Thousand Faces | {3}{U} | Legendary Creature — Human Rogue | roles: copy
+Talrand, Sky Summoner | {2}{U}{U} | Legendary Creature — Merfolk Wizard | roles: evasion, tokens
+Teferi's Ageless Insight | {2}{U}{U} | Legendary Enchantment | roles: card_advantage, draw
+Coat of Arms | {5} | Artifact | roles: anthem
+Force of Will | {3}{U}{U} | Instant | roles: counterspell
+Kindred Discovery | {3}{U}{U} | Enchantment | roles: aggression, card_advantage, draw
+Quantum Misalignment | {4}{U} | Sorcery | roles: copy, tokens
+Time Warp | {3}{U}{U} | Sorcery
+Caged Sun | {6} | Artifact | roles: anthem, ramp
+Inundate | {3}{U}{U}{U} | Sorcery | roles: removal, wipe
+Summon: Leviathan | {4}{U}{U} | Enchantment Creature — Saga Leviathan | roles: draw, removal, wipe, protection, stax, card_advantage, aggression
+Wanderwine Prophets | {4}{U}{U} | Creature — Merfolk Wizard | roles: sacrifice
+Salinae, the Ocean Mother | {6}{U}{U} | Legendary Creature — Whale God | roles: copy, tokens
+The Magic Mirror | {6}{U}{U}{U} | Legendary Artifact | roles: card_advantage, counters, draw
+Halimar Depths | no cost | Land
+Island x28 | no cost | Basic Land — Island
+Mistrise Village | no cost | Land
+Mystic Sanctuary | no cost | Land — Island | roles: recursion
+Nykthos, Shrine to Nyx | no cost | Legendary Land | roles: ramp
+Reliquary Tower | no cost | Land
+Secret Tunnel | no cost | Land — Cave | roles: evasion
+Three Tree City | no cost | Legendary Land | roles: ramp
+</other_cards>
+
+<cut_to_check>
+#3 Commander's Plate | {1} | Artifact — Equipment | roles: protection, evasion, pump
+commander fact: this equips your commander Namor the Sub-Mariner (3 mana, always there to cast from the command zone). It gives protection, which keeps it on the battlefield
+keyword reminder: protection from X: it cannot be damaged, enchanted, equipped, blocked or targeted by anything that is X
+(1) Equipped creature gets +3/+3 and has protection from each color that's not in your commander's color identity.
+(2) Equip commander {3}
+(3) Equip {5}
+reason: Reason.
+</cut_to_check>
+
+Check this cut.

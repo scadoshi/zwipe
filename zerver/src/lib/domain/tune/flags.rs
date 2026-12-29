@@ -920,6 +920,7 @@ mod tests {
             mana_value: 3.0,
             type_line: "Legendary Creature — Mutant Merfolk Villain".to_owned(),
             text: "Flying\nNamor's power is equal to the number of Merfolk you control.\nWhenever you cast a noncreature spell with one or more blue mana symbols in its mana cost, create that many 1/1 blue Merfolk creature tokens.".to_owned(),
+            roles: Vec::new(),
         }];
         brief.cards.truncate(3);
         brief.cards.push(test_card(

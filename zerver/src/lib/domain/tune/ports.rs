@@ -13,9 +13,11 @@ use crate::domain::tune::models::{
     UsedSoFar,
 };
 
-/// One question for the model.
+/// One question for a model.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AdvisorRequest {
+    /// The model to ask, as the service names it.
+    pub model: String,
     /// The system prompt.
     pub system: String,
     /// The user prompt: the deck's brief and the question.
@@ -24,6 +26,8 @@ pub struct AdvisorRequest {
     pub schema: Value,
     /// How hard the model works on it.
     pub effort: Effort,
+    /// Whether the model thinks before it answers.
+    pub thinking: Thinking,
     /// Most tokens the answer may take, thinking included.
     pub max_tokens: u32,
 }
@@ -55,8 +59,30 @@ impl Effort {
     }
 }
 
-/// The efforts of a Cuts run's two kinds of call. The refill's proposal is always at
-/// [`Effort::Medium`].
+/// Whether a model thinks before it answers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Thinking {
+    /// As the model does when a request says nothing of it.
+    #[default]
+    Unset,
+    /// Not at all, on a model that can go without. A model that always thinks is asked as with
+    /// [`Thinking::Unset`].
+    Off,
+}
+
+/// Whether a model checks each cut of a Cuts run before a player sees it, and which model.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Checking {
+    /// Whether each cut gets a check of its own. Without, a cut the code's checks keep is
+    /// shown as it is.
+    pub each_cut: bool,
+    /// The model that checks, which is also the one a run falls back to for its whole work
+    /// when the proposing model refuses.
+    pub model: String,
+}
+
+/// The efforts of a Cuts run's two kinds of call. The refill of a proposal that read the whole
+/// deck is always at [`Effort::Medium`], and of one that read a shortlist at [`Effort::Low`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Efforts {
     /// The first proposal's.
@@ -143,10 +169,10 @@ pub type CallEvents = UnboundedSender<CallEvent>;
 /// Future returned by [`DeckAdvisor::advise`], boxed so the port is object safe.
 pub type AdviseFuture<'a> = Pin<Box<dyn Future<Output = Result<Advice, AdvisorError>> + Send + 'a>>;
 
-/// Outbound port for the model that advises on a deck.
+/// Outbound port for the models that advise on a deck.
 ///
 /// The Tune service holds it as `Arc<dyn DeckAdvisor>`: the Anthropic adapter in
-/// `outbound/anthropic` asks a real model, and the integration tests swap in one that answers
+/// `outbound/anthropic` asks the model each request names, and the integration tests swap in one that answers
 /// from a script. Each call is billed, so the service makes one only after a run is reserved.
 /// A Cuts run makes one to propose cuts and one to check each cut's reason, the checks running
 /// side by side, and when few cuts pass one more proposal with its own checks.

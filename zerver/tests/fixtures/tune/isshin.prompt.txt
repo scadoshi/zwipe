@@ -24,6 +24,7 @@ deck colors: WBR, every one of them fully part of the deck
 #1 Curse of Opulence | {R} | Enchantment — Aura Curse | roles: aggression, ramp, tokens
 ramp count: the deck has 18. The player set no ramp target; the format default is 10, which is not a reason to cut on its own
 early ramp: at this cost it speeds the deck up from the first turns
+aim fact: you put this Curse on an opponent, never on yourself. What it does when the enchanted player is attacked happens to them, and your own attacks on that player count
 (1) Enchant player
 (2) Whenever enchanted player is attacked, create a Gold token. Each opponent attacking that player does the same. (A Gold token is an artifact with "Sacrifice this token: Add one mana of any color.")
 

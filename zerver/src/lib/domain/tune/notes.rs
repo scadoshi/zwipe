@@ -11,7 +11,8 @@ use crate::domain::tune::abilities::{self, CommanderAbilities};
 use crate::domain::tune::brief::{Brief, BriefCard, BriefCommander, TargetSource};
 use crate::domain::tune::flags::{self, CommanderType, Mono};
 use crate::domain::tune::groups::{self, Group};
-use crate::domain::tune::{cost_note, reminders};
+use crate::domain::tune::text_facts::{self, Counts};
+use crate::domain::tune::{aim, cost_note, reminders};
 
 /// Fewest creatures of one type for the deck to count as having that type.
 const MIN_OF_A_TYPE: u32 = 4;
@@ -111,10 +112,17 @@ pub struct Facts {
     pub abilities: Vec<CommanderAbilities>,
     /// The deck's groups of near-identical cards.
     pub groups: Vec<Group>,
+    /// How many of the deck's cards make tokens.
+    pub token_makers: usize,
+    /// What the text facts need, for a prompt that carries them: the deck's count of each
+    /// thing a card can count.
+    pub counts: Option<Counts>,
+    /// The deck's highest mana values as one line, for a prompt that carries the text facts.
+    pub highest: Option<String>,
 }
 
 impl Facts {
-    /// The facts of the deck in `brief`.
+    /// The facts of the deck in `brief`, for a prompt that reads the whole deck.
     #[must_use]
     pub fn of(brief: &Brief) -> Self {
         Self {
@@ -124,11 +132,25 @@ impl Facts {
             leaned_on: flags::leaned_on(brief).cloned(),
             abilities: abilities::commander_abilities(brief),
             groups: groups::groups(brief),
+            token_makers: aim::token_makers(brief),
+            counts: None,
+            highest: None,
+        }
+    }
+
+    /// The facts of the deck in `brief` with what a shortlist's prompt adds: the text facts on
+    /// each card and the deck's highest mana values.
+    #[must_use]
+    pub fn with_text_facts(brief: &Brief) -> Self {
+        Self {
+            counts: Some(Counts::of(brief)),
+            highest: text_facts::highest_mana_values(brief),
+            ..Self::of(brief)
         }
     }
 
     /// The deck-level lines of the metrics block, each after a line break: the deck's one
-    /// color, and the creature types its commanders' text uses.
+    /// color, the creature types its commanders' text uses, and its highest mana values.
     #[must_use]
     pub fn deck_lines(&self) -> String {
         let mut lines = String::new();
@@ -149,6 +171,9 @@ impl Facts {
                 does.join("; ")
             );
         }
+        if let Some(highest) = &self.highest {
+            lines = format!("{lines}\n{highest}");
+        }
         lines
     }
 }
@@ -157,8 +182,9 @@ impl Facts {
 /// cost note, the mode note, a count against its target for each role that has one, the early
 /// ramp note, the creature types the card shares with the deck, the deck's creature types its
 /// text names, and the deck's largest type when the card asks for one. Then the fact lines:
-/// mono-color, same-name, commander type, commander, champion and commander ability. Then the
-/// keyword reminders, and last the group note of a near-identical card.
+/// mono-color, same-name, commander type, commander, champion, commander ability and aim, and
+/// where `facts` hold the deck's counts the text facts. Then the keyword reminders, and last the
+/// group note of a near-identical card.
 #[must_use]
 #[expect(
     clippy::too_many_lines,
@@ -278,6 +304,10 @@ pub fn notes_for(card: &BriefCard, brief: &Brief, facts: &Facts) -> Vec<String> 
             .into_iter()
             .map(|(_, line)| line),
     );
+    notes.extend(aim::aim_facts(card, facts.token_makers));
+    if let Some(counts) = &facts.counts {
+        notes.extend(text_facts::text_facts(card, counts, &facts.types));
+    }
     notes.extend(reminders::reminder_notes(card));
     notes.extend(facts.groups.iter().find_map(|group| group.note(&card.name)));
     notes
@@ -306,6 +336,8 @@ mod tests {
             roles: roles.iter().map(ToString::to_string).collect(),
             quantity: 1,
             played_in_percent: None,
+            play: None,
+            size: None,
         }
     }
 

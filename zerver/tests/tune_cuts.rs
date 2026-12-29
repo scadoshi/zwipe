@@ -1,8 +1,9 @@
 //! Tune's Cuts through the real router, with a scripted advisor in place of the model: a run
 //! that answers at once and is read while it works, what the code and each cut's check drop,
 //! the saved answer, the daily and monthly limits, ownership, the feature turned off, who it is
-//! open to and the runs a grant carries, runs that fail or are lost, and the events a player
-//! sends back.
+//! open to and the runs a grant carries, runs that fail or are lost, the events a player sends
+//! back, a run with no check of each cut, a proposal asked again or refused, and a deck read
+//! from a shortlist.
 //!
 //! Requires `DATABASE_URL`: `set -a; source zerver/.env; set +a`.
 
@@ -24,7 +25,9 @@ use uuid::Uuid;
 use zwipe::domain::access;
 use zwipe::domain::access::models::{GrantOutcome, NewGrant, Source};
 use zwipe::domain::tune::models::{Audience, Feature, Limits, Reservation, RunKey};
-use zwipe::domain::tune::ports::{AdvisorRequest, Effort, NoAnswer, TuneRepository};
+use zwipe::domain::tune::ports::{
+    AdvisorRequest, Checking, Effort, NoAnswer, Thinking, TuneRepository,
+};
 use zwipe::inbound::http::rate_limits::{Limit, RateLimits};
 use zwipe::outbound::scripted_advisor::{Scripted, ScriptedAdvisor, checked_card, verdict};
 use zwipe::outbound::sqlx::postgres::Postgres;
@@ -151,12 +154,29 @@ impl Tune {
         advisor: ScriptedAdvisor,
         audience: Audience,
     ) -> Self {
-        let app = TestApp::with_tune(
+        let checking = Checking {
+            each_cut: true,
+            model: TUNE_TEST_MODEL.to_owned(),
+        };
+        let models = (TUNE_TEST_MODEL, checking);
+        Self::with_models(pool, limits, advisor, audience, models).await
+    }
+
+    /// A Tune whose proposals and checks are asked of `models`.
+    async fn with_models(
+        pool: PgPool,
+        limits: Limits,
+        advisor: ScriptedAdvisor,
+        audience: Audience,
+        models: (&str, Checking),
+    ) -> Self {
+        let app = TestApp::with_tune_models(
             pool.clone(),
             &rate_limits(),
             Some(Arc::new(advisor.clone())),
             limits,
             audience,
+            models,
         );
         let fixtures = fixtures();
         let cards = fixtures
@@ -503,7 +523,7 @@ async fn a_run_proposes_checks_each_cut_and_shows_the_ones_that_pass(pool: PgPoo
         stored,
         (
             TUNE_TEST_MODEL.to_owned(),
-            "cuts-12".to_owned(),
+            "cuts-16".to_owned(),
             "cuts".to_owned()
         )
     );
@@ -1603,4 +1623,395 @@ async fn a_run_still_checking_is_named_again_once_its_first_cut_is_gone(pool: Pg
         json!({"outcome": "running", "run_id": run_id, "runs_left": 2})
     );
     assert_eq!(tune.runs().await.len(), 1);
+}
+
+/// The model that proposes where a test tells it apart from the one that checks.
+const PROPOSER: &str = "claude-sonnet-5-6";
+
+/// What one scripted call costs at [`PROPOSER`]'s price, in millionths of a US dollar.
+const PROPOSER_CALL_COST: i64 = 39_000;
+
+/// A Tune where [`PROPOSER`] proposes and no cut gets a check of its own, with the test model
+/// as the one a refused run falls back to.
+async fn unchecked(pool: PgPool, advisor: ScriptedAdvisor) -> Tune {
+    let checking = Checking {
+        each_cut: false,
+        model: TUNE_TEST_MODEL.to_owned(),
+    };
+    let models = (PROPOSER, checking);
+    Tune::with_models(pool, default_limits(), advisor, Audience::Granted, models).await
+}
+
+/// Each request's model, oldest first.
+fn models(tune: &Tune) -> Vec<String> {
+    tune.advisor
+        .requests()
+        .into_iter()
+        .map(|request| request.model)
+        .collect()
+}
+
+/// The notes stored with the newest run's answer, but for the ones on a card number put right,
+/// which every scripted cut gets.
+async fn notes(tune: &Tune) -> Vec<String> {
+    let notes: sqlx::types::Json<Vec<String>> = sqlx::query_scalar(
+        "SELECT answer -> 'notes' FROM tune_runs ORDER BY created_at DESC LIMIT 1",
+    )
+    .fetch_one(&tune.pool)
+    .await
+    .unwrap();
+    let mut notes = notes.0;
+    notes.retain(|note| !note.starts_with("fixed: "));
+    notes
+}
+
+#[sqlx::test]
+async fn with_no_check_a_cut_the_code_keeps_is_shown_as_it_arrives_and_nothing_more_is_asked(
+    pool: PgPool,
+) {
+    let tune = unchecked(pool, ScriptedAdvisor::held()).await;
+    let (token, _) = tune.tuner("tuner").await;
+    let deck_id = tune
+        .deck(&token, "Two Heavens", &[CHARGE, STONE, SENTINEL])
+        .await;
+    // Quiet Study is a real card this deck doesn't hold, so a reason can't lean on it.
+    let leans_on_a_stranger = json!({
+        "card": 2, "name": STONE, "metrics": [],
+        "reason": "Quiet Study does this job better than this card ever does in your deck.",
+    });
+    tune.advisor.push(Scripted::Answer(json!({
+        "plan": "Attack with many creatures.",
+        "cuts": [charge(), leans_on_a_stranger, cut(SENTINEL, &[])],
+    })));
+
+    let (_, started) = tune.cuts(&token, deck_id).await;
+    let run_id = started["run_id"].as_str().unwrap().to_owned();
+    // The request is taken, then the answer's head and its first cut arrive.
+    tune.advisor.let_through(3);
+    let first = tune
+        .wait_for(&token, &run_id, |run| run["cuts"] != json!([]))
+        .await;
+    let charge_cut =
+        json!({"scryfall_data_id": tune.id(CHARGE), "reason": REASON, "charts": ["mana_curve"]});
+    assert_eq!(
+        (&first["state"], &first["stage"], &first["cuts"]),
+        (&json!("running"), &json!("picking"), &json!([charge_cut])),
+        "the first cut is shown while the proposal still arrives: {first}"
+    );
+    assert_eq!(
+        (&first["candidates"], &first["to_check"], &first["checked"]),
+        (&json!(1), &json!(0), &json!(0)),
+        "{first}"
+    );
+
+    tune.advisor.let_through(4);
+    let run = tune
+        .wait_for(&token, &run_id, |run| run["state"] != "running")
+        .await;
+    assert_eq!(
+        run,
+        json!({
+            "state": "done",
+            "stage": "picking",
+            "candidates": 3,
+            "checked": 0,
+            "to_check": 0,
+            "started_at": run["started_at"],
+            "cuts": [
+                charge_cut,
+                {"scryfall_data_id": tune.id(SENTINEL), "reason": REASON, "charts": []},
+            ],
+            "runs_left": 2,
+        })
+    );
+    let notes = notes(&tune).await;
+    assert_eq!(notes.len(), 1, "{notes:?}");
+    assert!(
+        notes[0].starts_with(&format!("code check dropped: {STONE} (absent): ")),
+        "{notes:?}"
+    );
+
+    let requests = tune.advisor.requests();
+    assert_eq!(requests.len(), 1, "no check and no refill");
+    assert_eq!(requests[0].model, PROPOSER);
+    assert_eq!(
+        (requests[0].effort, requests[0].thinking),
+        (Effort::Low, Thinking::Unset)
+    );
+    assert_eq!(
+        tune.runs().await,
+        [("ok".to_owned(), 12_000, 1_500, PROPOSER_CALL_COST)],
+        "one call at the proposing model's price"
+    );
+}
+
+#[sqlx::test]
+async fn a_proposal_that_breaks_its_schema_is_asked_again_once(pool: PgPool) {
+    let tune = unchecked(pool, ScriptedAdvisor::new()).await;
+    let (token, _) = tune.tuner("tuner").await;
+    let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE, STONE]).await;
+
+    tune.advisor
+        .push(Scripted::NoAnswer(NoAnswer::SchemaMismatch));
+    tune.advisor
+        .push(Scripted::Answer(json!({"plan": "p", "cuts": [charge()]})));
+    let (_, run) = tune.finished(&token, deck_id).await;
+    assert_eq!(run["state"], "done", "{run}");
+    assert_eq!(run["cuts"].as_array().unwrap().len(), 1, "{run}");
+    assert_eq!(models(&tune), [PROPOSER, PROPOSER]);
+
+    // A second broken answer is not asked about a third time.
+    let other = tune
+        .deck(&token, "Other Heavens", &[CHARGE, SENTINEL])
+        .await;
+    for _ in 0..2 {
+        tune.advisor
+            .push(Scripted::NoAnswer(NoAnswer::SchemaMismatch));
+    }
+    let (_, run) = tune.finished(&token, other).await;
+    assert_eq!(run["state"], "failed", "{run}");
+    assert_eq!(tune.advisor.requests().len(), 4);
+    assert_eq!(
+        tune.runs().await,
+        [
+            ("ok".to_owned(), 24_000, 3_000, PROPOSER_CALL_COST * 2),
+            ("failed".to_owned(), 24_000, 3_000, PROPOSER_CALL_COST * 2),
+        ],
+        "the answer thrown away is paid for"
+    );
+}
+
+#[sqlx::test]
+async fn a_refused_proposal_falls_back_to_the_checking_model_and_its_checks(pool: PgPool) {
+    let tune = unchecked(pool, ScriptedAdvisor::new()).await;
+    let (token, _) = tune.tuner("tuner").await;
+    let deck_id = tune
+        .deck(&token, "Two Heavens", &[CHARGE, STONE, SENTINEL])
+        .await;
+    tune.advisor.push(Scripted::NoAnswer(NoAnswer::Refused));
+    tune.script(&[charge(), stone()], &[CHARGE]);
+    let (_, run) = tune.finished(&token, deck_id).await;
+    assert_eq!(run["state"], "done", "{run}");
+    assert_eq!(
+        (&run["stage"], &run["to_check"], &run["checked"]),
+        (&json!("checking"), &json!(2), &json!(2)),
+        "{run}"
+    );
+    assert_eq!(
+        run["cuts"],
+        json!([{"scryfall_data_id": tune.id(CHARGE), "reason": REASON, "charts": ["mana_curve"]}]),
+        "the cut whose check failed is not shown"
+    );
+    assert_eq!(tune.checked(), [CHARGE, STONE]);
+    assert_eq!(
+        models(&tune),
+        [
+            PROPOSER,
+            TUNE_TEST_MODEL,
+            TUNE_TEST_MODEL,
+            TUNE_TEST_MODEL,
+            TUNE_TEST_MODEL
+        ],
+        "the refusal, then a proposal, two checks and a refill"
+    );
+    assert_eq!(
+        tune.runs().await,
+        [(
+            "ok".to_owned(),
+            60_000,
+            7_500,
+            PROPOSER_CALL_COST + CALL_COST * 4
+        )],
+        "each call at its own model's price"
+    );
+    assert!(
+        notes(&tune)
+            .await
+            .iter()
+            .any(|note| note.contains("refused")),
+        "the run says it fell back"
+    );
+}
+
+#[sqlx::test]
+async fn a_refusal_with_no_other_model_to_ask_fails_the_run(pool: PgPool) {
+    let tune = Tune::new(pool, default_limits()).await;
+    let (token, _) = tune.tuner("tuner").await;
+    let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE, STONE]).await;
+    tune.advisor.push(Scripted::NoAnswer(NoAnswer::Refused));
+    let (_, run) = tune.finished(&token, deck_id).await;
+    assert_eq!(run["state"], "failed", "{run}");
+    assert_eq!(tune.advisor.requests().len(), 1);
+    assert_eq!(
+        tune.runs().await,
+        [("failed".to_owned(), 12_000, 1_500, CALL_COST)]
+    );
+}
+
+/// Gives the commander play data: every filler in nine decks of ten, [`CHARGE`], [`STONE`] and
+/// [`SENTINEL`] in about a quarter, and nothing on [`STUDY`].
+async fn seed_play_data(tune: &Tune) {
+    let played = |name: &str, decks: u32| json!({"name": name, "synergy": 0.0, "num_decks": decks, "potential_decks": 1_000});
+    let mut cards: Vec<Value> = FILLERS.iter().map(|name| played(name, 900)).collect();
+    cards.extend([
+        played(CHARGE, 250),
+        played(STONE, 300),
+        played(SENTINEL, 220),
+    ]);
+    let (_, _, oracle_id) = tune.cards.iter().find(|card| card.0 == COMMANDER).unwrap();
+    sqlx::query(
+        "INSERT INTO commander_synergy (oracle_id, commander_name, payload) VALUES ($1, $2, $3)",
+    )
+    .bind(oracle_id)
+    .bind(COMMANDER)
+    .bind(sqlx::types::Json(
+        json!({"lists": [{"tag": "topcards", "cards": cards}]}),
+    ))
+    .execute(&tune.pool)
+    .await
+    .unwrap();
+}
+
+fn quoting(name: &str, quote: &str) -> Value {
+    json!({"card": 1, "name": name, "card_text": quote, "reason": REASON, "metrics": []})
+}
+
+/// The names of the cards listed in full between `open` and its closing tag in `prompt`.
+fn listed<'prompt>(prompt: &'prompt str, tag: &str) -> Vec<&'prompt str> {
+    let (_, rest) = prompt.split_once(&format!("<{tag}>\n")).unwrap();
+    let (block, _) = rest.split_once(&format!("</{tag}>")).unwrap();
+    block
+        .lines()
+        .filter_map(|line| line.strip_prefix('#'))
+        .filter_map(|line| line.split_once(" | "))
+        .filter_map(|(numbered, _)| numbered.split_once(' '))
+        .map(|(_, name)| name)
+        .collect()
+}
+
+#[sqlx::test]
+async fn a_commander_with_play_data_is_asked_about_a_shortlist_and_each_cut_quotes_its_card(
+    pool: PgPool,
+) {
+    let tune = unchecked(pool, ScriptedAdvisor::new()).await;
+    seed_play_data(&tune).await;
+    let (token, _) = tune.tuner("tuner").await;
+    let deck_id = tune
+        .deck(&token, "Two Heavens", &[CHARGE, STONE, SENTINEL, STUDY])
+        .await;
+    tune.advisor.push(Scripted::Answer(json!({
+        "plan": "Attack with many creatures.",
+        "cuts": [
+            quoting(CHARGE, "Creatures you control get +2/+0"),
+            quoting(STONE, "Draw two cards"),
+            quoting(FILLERS[0], "This does nothing"),
+            quoting(STUDY, "draw two cards, then discard a card."),
+        ],
+    })));
+    let (_, run) = tune.finished(&token, deck_id).await;
+    assert_eq!(run["state"], "done", "{run}");
+    let shown: Vec<&Value> = run["cuts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|cut| &cut["scryfall_data_id"])
+        .collect();
+    assert_eq!(
+        shown,
+        [&json!(tune.id(CHARGE)), &json!(tune.id(STUDY))],
+        "{run}"
+    );
+    assert_eq!(
+        notes(&tune).await,
+        [
+            format!("quote dropped: {STONE}: \"Draw two cards\" is not in its text"),
+            format!("dropped: {} is not a candidate", FILLERS[0]),
+        ]
+    );
+
+    let requests = tune.advisor.requests();
+    assert_eq!(requests.len(), 1);
+    let asked = &requests[0];
+    let mut candidates = listed(&asked.user, "candidates");
+    candidates.sort_unstable();
+    assert_eq!(
+        candidates,
+        [CHARGE, SENTINEL, STUDY, STONE],
+        "the cards few of the commander's decks play, and the one nothing is known of: {}",
+        asked.user
+    );
+    assert!(asked.user.contains("<rest_of_deck>\n"), "{}", asked.user);
+    assert!(
+        !asked.user.contains("% of decks"),
+        "a shortlist shows no play rate: {}",
+        asked.user
+    );
+    assert!(
+        asked.schema["properties"]["cuts"]["items"]["required"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("card_text")),
+        "{}",
+        asked.schema
+    );
+    assert!(asked.system.contains("card_text"), "{}", asked.system);
+}
+
+#[sqlx::test]
+async fn a_shortlists_refill_reads_a_longer_list_without_the_cards_already_tried(pool: PgPool) {
+    let tune = Tune::new(pool, default_limits()).await;
+    seed_play_data(&tune).await;
+    let (token, _) = tune.tuner("tuner").await;
+    let deck_id = tune
+        .deck(&token, "Two Heavens", &[CHARGE, STONE, SENTINEL, STUDY])
+        .await;
+    tune.script(
+        &[quoting(CHARGE, "Creatures you control get +2/+0")],
+        &[CHARGE, SENTINEL],
+    );
+    tune.advisor.push_refill(Scripted::Answer(json!({
+        "plan": "Attack.",
+        "cuts": [
+            quoting(CHARGE, "Creatures you control get +2/+0"),
+            quoting(SENTINEL, "can't attack unless you control no other creatures"),
+        ],
+    })));
+    let (_, run) = tune.finished(&token, deck_id).await;
+    assert_eq!(run["state"], "done", "{run}");
+    assert_eq!(run["cuts"].as_array().unwrap().len(), 2, "{run}");
+    assert_eq!(
+        tune.checked(),
+        [CHARGE, SENTINEL],
+        "the tried card is not checked again"
+    );
+
+    let requests = tune.advisor.requests();
+    let check = requests
+        .iter()
+        .find(|request| checked_card(&request.user).is_some())
+        .unwrap();
+    assert!(
+        !check.user.contains("% of decks"),
+        "a shortlist's check shows no play rate: {}",
+        check.user
+    );
+    let refill = requests
+        .iter()
+        .find(|request| request.user.contains("already been looked at"))
+        .unwrap();
+    assert_eq!(
+        (refill.effort, refill.thinking),
+        (Effort::Low, Thinking::Off),
+        "a shortlist's refill is asked with no thinking"
+    );
+    let mut open = listed(&refill.user, "candidates");
+    open.sort_unstable();
+    assert_eq!(open, [SENTINEL, STUDY, STONE], "{}", refill.user);
+    assert!(
+        refill.user.contains(&format!(
+            "do not name any of them again: {CHARGE}. Name the next 7 candidates"
+        )),
+        "{}",
+        refill.user
+    );
 }

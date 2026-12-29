@@ -87,10 +87,7 @@ async fn run() -> anyhow::Result<()> {
     let outreach_service = outreach::services::Service::new(db.clone(), config.unsubscribe_secret);
     let advisor: Option<Arc<dyn DeckAdvisor>> =
         match (&config.tune.anthropic_api_key, config.tune.scripted) {
-            (Some(api_key), _) => Some(Arc::new(Anthropic::new(
-                api_key.clone(),
-                config.tune.model.clone(),
-            ))),
+            (Some(api_key), _) => Some(Arc::new(Anthropic::new(api_key.clone()))),
             (None, Some(state)) => {
                 tracing::warn!(?state, "TUNE_ADVISOR=scripted: Tune answers from a script");
                 Some(Arc::new(DevAdvisor::new(state)))
@@ -116,6 +113,7 @@ async fn run() -> anyhow::Result<()> {
         advisor,
         Settings {
             model: config.tune.model,
+            checking: config.tune.checking,
             limits: tune_limits,
             efforts: config.tune.efforts,
             audience: config.tune.audience,
