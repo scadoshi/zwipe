@@ -34,6 +34,9 @@
 //!
 //! Every move runs on the kit's `--ease-enter` over [`SETTLE_MS`]. Under
 //! `prefers-reduced-motion` nothing is watched.
+//!
+//! From a trigger until the last slide it can start is over, reduced motion included, the
+//! browser's scroll anchoring is off, so the page keeps its scroll position while things move.
 
 use dioxus::prelude::*;
 
@@ -278,7 +281,33 @@ const SETTLE_JS: &str = r"
     if (!queued) queued = new Set();
     for (const g of touched) queued.add(g);
   };
+  // What scrolls a scope: itself or its nearest ancestor that does, else the page.
+  const scroller = (scope) => {
+    for (let box = scope; box; box = box.parentElement) {
+      const y = getComputedStyle(box).overflowY;
+      if ((y === 'auto' || y === 'scroll') && box.scrollHeight > box.clientHeight) return box;
+    }
+    return document.scrollingElement;
+  };
+  // Turns the browser's scroll anchoring off on every scope's scroller until the last slide a
+  // watch can start is over. Firefox anchors to a row by where its slide shows it, so once a row
+  // leaves and the next one becomes the anchor, the page scrolls after that row's slide.
+  const held = new Set();
+  let release = null;
+  const hold = () => {
+    for (const scope of scopes()) {
+      const box = scroller(scope);
+      box.style.overflowAnchor = 'none';
+      held.add(box);
+    }
+    clearTimeout(release);
+    release = setTimeout(() => {
+      for (const box of held) box.style.overflowAnchor = '';
+      held.clear();
+    }, WATCH + MS);
+  };
   const watch = () => {
+    hold();
     if (reduce()) return;
     until = performance.now() + WATCH;
     if (observer) return;
@@ -379,6 +408,32 @@ mod tests {
             "the script hands its watch to settle::watch"
         );
         assert!(WATCH_JS.contains("window.__zwSettleWatch"));
+    }
+
+    #[test]
+    fn a_watch_holds_the_page_s_scroll_until_its_last_slide_ends() {
+        let script = script();
+        let watch = script
+            .split_once("const watch = () => {")
+            .map_or("", |(_, body)| body);
+        assert!(
+            watch.trim_start().starts_with("hold();"),
+            "the hold comes before the reduced motion check and the snapshot: {watch}"
+        );
+        let hold = script
+            .split_once("const hold = () => {")
+            .and_then(|(_, rest)| rest.split_once("\n  };"))
+            .map_or("", |(body, _)| body);
+        assert!(
+            hold.contains("box.style.overflowAnchor = 'none';"),
+            "{hold}"
+        );
+        assert!(
+            hold.contains("clearTimeout(release);")
+                && hold.contains("box.style.overflowAnchor = '';")
+                && hold.contains("}, WATCH + MS);"),
+            "each trigger starts the wait over, and the last slide ends before it does: {hold}"
+        );
     }
 
     /// The body of the script's `ghost`, the copy a gone thing leaves.
