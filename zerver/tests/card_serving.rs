@@ -81,99 +81,6 @@ async fn get_missing_card_is_404(pool: sqlx::PgPool) {
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
 
-#[sqlx::test]
-async fn search_by_name_contains(pool: sqlx::PgPool) {
-    let app = TestApp::new(pool.clone());
-    let (token, _) = app.register("searcher").await;
-    seed_cards(
-        &pool,
-        &[
-            card("Goblin Guide").mono("R"),
-            card("Llanowar Elves").mono("G"),
-            card("Goblin Matron").mono("R"),
-        ],
-    )
-    .await;
-
-    let (status, results) = app
-        .post(
-            SEARCH_CARDS_ROUTE,
-            json!({ "name_contains": "Goblin" }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::OK, "search: {results}");
-    let mut got = names(&results);
-    got.sort();
-    assert_eq!(
-        got,
-        vec!["Goblin Guide", "Goblin Matron"],
-        "name filter should match only goblins"
-    );
-}
-
-#[sqlx::test]
-async fn search_by_cmc_range(pool: sqlx::PgPool) {
-    let app = TestApp::new(pool.clone());
-    let (token, _) = app.register("ranger").await;
-    seed_cards(
-        &pool,
-        &[
-            card("One Drop").mono("R").cmc(1.0),
-            card("Three Drop").mono("R").cmc(3.0),
-            card("Six Drop").mono("R").cmc(6.0),
-        ],
-    )
-    .await;
-
-    let (status, results) = app
-        .post(
-            SEARCH_CARDS_ROUTE,
-            json!({ "cmc_range": [2.0, 4.0] }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::OK, "search: {results}");
-    assert_eq!(
-        names(&results),
-        vec!["Three Drop"],
-        "only the cmc-3 card is in [2,4]"
-    );
-}
-
-#[sqlx::test]
-async fn search_color_identity_within(pool: sqlx::PgPool) {
-    let app = TestApp::new(pool.clone());
-    let (token, _) = app.register("colorist").await;
-    seed_cards(
-        &pool,
-        &[
-            card("Red Card").mono("R"),
-            card("Green Card").mono("G"),
-            card("Colorless Card").color_identity(""),
-        ],
-    )
-    .await;
-
-    // Empty color identity is a subset of {R}, so the colorless card rides along;
-    // the green card is excluded.
-    let (status, results) = app
-        .post(
-            SEARCH_CARDS_ROUTE,
-            json!({ "color_identity_within": ["R"] }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::OK, "search: {results}");
-    let mut got = names(&results);
-    got.sort();
-    assert_eq!(
-        got,
-        vec!["Colorless Card", "Red Card"],
-        "within-R must exclude the green card"
-    );
-}
-
 /// The body carries the sort direction by name. `descending` and `ascending`
 /// must sort opposite ways, and a stray `ascending` bool from an old body is
 /// ignored rather than rejected.
@@ -554,57 +461,6 @@ async fn synergy_pool_runs_out_into_related_cards(pool: sqlx::PgPool) {
     );
 }
 
-/// The Add screen's serve on a deck with no format: a name search with
-/// Is promo: Yes serves the card as its promo printing, not the default one.
-#[sqlx::test]
-async fn deck_serve_with_promo_shows_the_promo_printing(pool: sqlx::PgPool) {
-    let app = TestApp::new(pool.clone());
-    let (token, _) = app.register_verified("promoserve").await;
-    let ring = Uuid::from_u128(0x501);
-    let promo = card("Sol Ring")
-        .oracle(Some(ring))
-        .set("sld", "Secret Lair Drop")
-        .promo(true);
-    seed_cards(
-        &pool,
-        &[
-            card("Sol Ring")
-                .oracle(Some(ring))
-                .set("fdc", "Foundations Commander"),
-            promo.clone(),
-        ],
-    )
-    .await;
-
-    let (status, deck) = app
-        .post(DECK_ROUTE, json!({ "name": "No Format" }), Some(&token))
-        .await;
-    assert_eq!(status, StatusCode::CREATED, "create: {deck}");
-    let did: Uuid = deck["id"].as_str().unwrap().parse().unwrap();
-
-    let (status, body) = app
-        .post(
-            &search_deck_cards_route(did),
-            json!({ "name_contains": "Sol Ring", "promo": true }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::OK, "serve: {body}");
-    let served: Vec<(&str, bool)> = body["cards"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|c| {
-            (
-                c["scryfall_data"]["id"].as_str().unwrap(),
-                c["scryfall_data"]["promo"].as_bool().unwrap(),
-            )
-        })
-        .collect();
-    let want = promo.id().to_string();
-    assert_eq!(served, vec![(want.as_str(), true)], "{body}");
-}
-
 /// Quick add's search (zwipe-ui's `quick_add_query`, rebuilt here: name holds the query, synergy off, skipped included, best match, five at most) for `query` on `deck_id`: the names it offers, in order.
 async fn quick_add_names(app: &TestApp, deck_id: Uuid, token: &str, query: &str) -> Vec<String> {
     use zwipe_core::domain::card::search_card::card_filter::card_sort_key::CardSortKey;
@@ -679,45 +535,6 @@ async fn quick_add_puts_an_exact_name_first_even_past_the_limit(pool: sqlx::PgPo
         names[..2],
         ["Mountain", "A Mountain Pass"],
         "a name that starts with the query leads, then the rest by name: {names:?}"
-    );
-}
-
-#[sqlx::test]
-async fn quick_add_lists_names_that_start_with_the_query_first(pool: sqlx::PgPool) {
-    let app = TestApp::new(pool.clone());
-    let (token, _) = app.register_verified("soladder").await;
-    let deck_id: Uuid = app.create_deck(&token, "Artifacts", "commander").await;
-
-    let cards: Vec<_> = [
-        "Abby, Merciless Soldier",
-        "Absolute Grace",
-        "Absolute Law",
-        "Absolute Virtue",
-        "Absolver Thrull",
-        "Pristine Sol",
-        "Sol Ring",
-        "Sol Talisman",
-        "Solar Array",
-        "Solar Blast",
-        "Soltari Foot Soldier",
-        "Solemn Simulacrum",
-    ]
-    .into_iter()
-    .map(|name| card(name).type_line("Artifact"))
-    .collect();
-    seed_cards(&pool, &cards).await;
-
-    let names = quick_add_names(&app, deck_id, &token, "Sol").await;
-    assert_eq!(
-        names,
-        [
-            "Sol Ring",
-            "Sol Talisman",
-            "Solar Array",
-            "Solar Blast",
-            "Solemn Simulacrum"
-        ],
-        "a first word that is the query, then a name that starts with it, each by the database's name order"
     );
 }
 

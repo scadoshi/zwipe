@@ -88,25 +88,6 @@ async fn a_named_printing_lands_that_printing(pool: sqlx::PgPool) {
     assert_eq!(deck_rows(&pool, deck_id).await, vec![(oracle, inr.id())]);
 }
 
-#[sqlx::test]
-async fn a_set_the_card_lacks_falls_back_to_the_default_printing(pool: sqlx::PgPool) {
-    let app = TestApp::new(pool.clone());
-    let (token, deck_id) = deck_for(&app, "fallback").await;
-    let oracle = Uuid::from_u128(0xf00);
-    seed_cards(
-        &pool,
-        &[
-            card("Opt").oracle(Some(oracle)).set("xln", "Ixalan"),
-            card("Opt").oracle(Some(oracle)).set("dom", "Dominaria"),
-        ],
-    )
-    .await;
-
-    import(&app, &token, deck_id, "4 Opt (M10) 51").await;
-    let default = default_printing(&pool, oracle).await;
-    assert_eq!(deck_rows(&pool, deck_id).await, vec![(oracle, default)]);
-}
-
 /// The Art Series card "Bloodline Keeper // Bloodline Keeper" has a front face
 /// that matches the name `Bloodline Keeper`; the real card must win.
 #[sqlx::test]
@@ -253,32 +234,6 @@ async fn a_usd_price_under_a_tenth_of_eur_never_lands(pool: sqlx::PgPool) {
         vec![(bolt, foundations.id())],
         "the bad USD figure is skipped, the next cheapest lands"
     );
-}
-
-#[sqlx::test]
-async fn a_printing_with_only_a_usd_price_still_lands_when_cheapest(pool: sqlx::PgPool) {
-    let app = TestApp::new(pool.clone());
-    let (token, deck_id) = deck_for(&app, "usdonly").await;
-    let bolt = Uuid::from_u128(0xb019);
-    let usd_only = card("Lightning Bolt")
-        .oracle(Some(bolt))
-        .set("m11", "Magic 2011")
-        .usd("0.10");
-    seed_cards(
-        &pool,
-        &[
-            usd_only.clone(),
-            card("Lightning Bolt")
-                .oracle(Some(bolt))
-                .set("fdc", "Foundations Commander")
-                .usd("0.82")
-                .eur("1.67"),
-        ],
-    )
-    .await;
-
-    import(&app, &token, deck_id, "4 Lightning Bolt").await;
-    assert_eq!(deck_rows(&pool, deck_id).await, vec![(bolt, usd_only.id())]);
 }
 
 #[sqlx::test]

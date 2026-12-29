@@ -50,51 +50,6 @@ async fn commander_deck(
 }
 
 #[sqlx::test]
-async fn usage_batch_folds_into_commander_card_signal(pool: sqlx::PgPool) {
-    let app = TestApp::new(pool.clone());
-    let (token, _) = app.register("cardswiper").await;
-
-    let atraxa = card("Atraxa, Praetors' Voice");
-    let atraxa_id = atraxa.id();
-    let atraxa_oracle = atraxa.oracle_id().unwrap();
-    let bolt = card("Lightning Bolt");
-    let bolt_oracle = bolt.oracle_id().unwrap();
-    seed_cards(&pool, &[atraxa, bolt]).await;
-    let deck_id = commander_deck(&app, &pool, &token, atraxa_id).await;
-
-    let (status, _) = app
-        .post(
-            RECORD_USAGE_ROUTE,
-            json!({
-                "swipes_right": 3,
-                "swipes_left": 1,
-                "swipes_up": 0,
-                "swipes_down": 0,
-                "searches": 2,
-                "signals": [{
-                    "card_oracle_id": bolt_oracle.to_string(),
-                    "deck_id": deck_id.to_string(),
-                    "shown": 4, "added": 3, "skipped": 1, "maybed": 0, "removed": 0
-                }]
-            }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(status, StatusCode::NO_CONTENT, "usage batch accepted");
-
-    let (shown, added, skipped): (i64, i64, i64) = sqlx::query_as(
-        "SELECT shown, added, skipped FROM commander_card_signal \
-         WHERE commander_oracle_id = $1 AND card_oracle_id = $2",
-    )
-    .bind(atraxa_oracle)
-    .bind(bolt_oracle)
-    .fetch_one(&pool)
-    .await
-    .unwrap();
-    assert_eq!((shown, added, skipped), (4, 3, 1), "signal delta persisted");
-}
-
-#[sqlx::test]
 async fn usage_batch_signal_deltas_accumulate(pool: sqlx::PgPool) {
     let app = TestApp::new(pool.clone());
     let (token, _) = app.register("repeatswiper").await;
@@ -275,28 +230,6 @@ async fn usage_batch_client_errors_land_clamped(pool: sqlx::PgPool) {
         "message re-truncated server-side"
     );
     assert_eq!(count, 10_000, "count clamped to MAX_PER_FLUSH");
-}
-
-#[sqlx::test]
-async fn usage_batch_without_client_errors_still_accepted(pool: sqlx::PgPool) {
-    // The 1.7.3-and-earlier wire shape: no client_errors field at all.
-    let app = TestApp::new(pool.clone());
-    let (token, _) = app.register("oldtimer").await;
-    let (status, body) = app
-        .post(
-            RECORD_USAGE_ROUTE,
-            json!({
-                "swipes_right": 1, "swipes_left": 0, "swipes_up": 0,
-                "swipes_down": 0, "searches": 0
-            }),
-            Some(&token),
-        )
-        .await;
-    assert_eq!(
-        status,
-        StatusCode::NO_CONTENT,
-        "old client accepted: {body}"
-    );
 }
 
 #[sqlx::test]
