@@ -1559,6 +1559,12 @@ body {
         overflow-y: auto;
     }
 
+    /* The card page scrolls as one column. A box of its own rounds to a
+       pixel of scroll, which takes the wheel's first turn in Firefox. */
+    .web-card-page.screen-content {
+        overflow: visible;
+    }
+
     .web-cards-swipe-main {
         grid-column: 1;
         display: flex;
