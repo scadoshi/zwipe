@@ -1488,7 +1488,7 @@ mod tests {
             }
         }
         let held = Held::default();
-        let mut dom = VirtualDom::new(Page).with_root_context(held.clone());
+        let mut dom = VirtualDom::new(Page).with_root_context(std::rc::Rc::clone(&held));
         dom.rebuild_in_place();
         let bursts = held.get().expect("the editor's bursts");
         let logged = Logged::after_tap(None, 1, 1);
