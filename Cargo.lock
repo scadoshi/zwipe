@@ -4803,7 +4803,7 @@ checksum = "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d"
 [[package]]
 name = "orangui"
 version = "0.0.0"
-source = "git+https://github.com/scadoshi/orangui?branch=main#e82ab60e8f12dd0d86c35e3a52d070429f4be6da"
+source = "git+https://github.com/scadoshi/orangui?branch=main#67964aab13c79ec6bf504c76c9d9cd61e7153201"
 dependencies = [
  "dioxus",
  "dioxus-primitives",
@@ -4823,7 +4823,7 @@ dependencies = [
 [[package]]
 name = "orangui-core"
 version = "0.0.0"
-source = "git+https://github.com/scadoshi/orangui?branch=main#e82ab60e8f12dd0d86c35e3a52d070429f4be6da"
+source = "git+https://github.com/scadoshi/orangui?branch=main#67964aab13c79ec6bf504c76c9d9cd61e7153201"
 dependencies = [
  "serde",
 ]
