@@ -34,6 +34,7 @@ pub const UPCOMING: &[Release] = &[
             "Every bar in a deck's charts is the same height, with the same space between them",
             "On the web, a deck keeps a copy you added or took off right before a reload or closing the tab",
             "On the web, leaving a deck right after changing a card's copies no longer breaks the next page, even if the change is refused",
+            "On the web, an Oracle tag's examples hold the card's place while it loads, so it no longer moves down",
         ],
     },
     // The deck's charts, Playstyle and compact buttons.
@@ -143,7 +144,7 @@ pub const UPCOMING: &[Release] = &[
         date: None,
         entries: &[
             "A picked theme fades over the whole page instead of sweeping across it",
-            "Every button has the same gray and answers a press the same way, close buttons stay still under the pointer, and light and dark sit apart in Themes",
+            "Every button has the same gray and answers a press the same way, close buttons stay still under the pointer, light and dark sit apart in Themes, and Neovim is with the black and gray ones",
             "On Vantablack, menus, drawers, dialogs and notices have a faint edge",
             "On the web, Themes opened from the menu draws over it, answers the arrow keys and closes first",
             "Help and feedback opens over the menu, which stays open behind it, as Log out does",

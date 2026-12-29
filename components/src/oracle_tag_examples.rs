@@ -21,8 +21,8 @@ use zwipe_ui::shortcuts::{self, CardReadKey};
 use zwipe_ui::stack::{CardStack, Direction, StackAction};
 use zwipe_ui::timing::{EXAMPLES_MAX_CARDS, LOAD_MORE_AT, PAGE_SIZE};
 
-use crate::card_skeleton::CardSkeleton;
 use crate::details_eye::{DockEye, use_details_eye};
+use crate::ghost_card::CardGhost;
 use crate::hint::{ContentHintDialog, guide_for_one_time};
 use crate::keys::{self, ShortcutsList, use_keyed_modal_keys_through, use_offer_shortcuts};
 use crate::media::use_wide;
@@ -302,7 +302,7 @@ pub fn OracleTagExamples(
                         }
                     } else if past_end {
                         if loading_more() {
-                            CardSkeleton {}
+                            CardGhost {}
                         } else {
                             div { class: "flex-col flex-center", style: "flex: 1; min-height: 0; width: 100%;",
                                 // Each step near the end asks for more, so a pile that has not
@@ -317,7 +317,7 @@ pub fn OracleTagExamples(
                             }
                         }
                     } else if loading() || (empty && loading_more()) {
-                        CardSkeleton {}
+                        CardGhost {}
                     } else if source.is_some() && !exhausted() {
                         // Only a landed page with no cards ends an empty pile.
                         LoadFailed { message: model::LOAD_FAILED, on_retry: move |()| load_more() }
