@@ -44,3 +44,17 @@ fn the_window_s_own_move_is_counted_once_and_taken_back() {
         "only the browser's own move, never the reader's drag: {js}"
     );
 }
+
+/// On a page shorter than its box, the first of the room only fills the box.
+#[test]
+fn the_room_is_measured_again_until_the_box_can_scroll_that_far() {
+    let scroll = body("const scrollBox = (box, top, least = top) => {");
+    let (before, after) = scroll
+        .split_once("const short = least - (box.scrollHeight - box.clientHeight);")
+        .unwrap_or_default();
+    assert!(
+        before.contains("for (let tries = 0; tries < 8; tries++) {")
+            && after.trim_start().starts_with("if (short <= 0) break;"),
+        "{scroll}"
+    );
+}

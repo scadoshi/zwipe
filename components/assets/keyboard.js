@@ -50,10 +50,13 @@
     const shownTop = () => (viewport ? viewport.pageTop - window.scrollY : 0);
 
     // Scrolls `box` to `top`, or as near as it can, with room under its end
-    // for it to get to `least`, which clears the field of the keyboard.
+    // for it to get to `least`, which clears the field of the keyboard. On a
+    // page shorter than its box the first of that room only fills the box, so
+    // it is measured again until the box can scroll that far.
     const scrollBox = (box, top, least = top) => {
-        const short = least - (box.scrollHeight - box.clientHeight);
-        if (short > 0) {
+        for (let tries = 0; tries < 8; tries++) {
+            const short = least - (box.scrollHeight - box.clientHeight);
+            if (short <= 0) break;
             roomy = box;
             box.style.paddingBottom = `${(parseFloat(getComputedStyle(box).paddingBottom) || 0) + short}px`;
         }
