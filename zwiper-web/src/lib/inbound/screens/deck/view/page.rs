@@ -27,6 +27,7 @@ use zwipe_ui::deck_cards::stacks::Reveal;
 use zwipe_ui::filter::picker::Sources;
 use zwipe_ui::screens::deck_view::{self, EDIT};
 use zwipe_ui::screens::printing_sheet::PrintingsMode;
+use zwipe_ui::screens::tune_cuts::Kind;
 use zwipe_ui::{add, buy, deck_cards};
 
 use super::body::DeckPageBody;
@@ -446,8 +447,11 @@ pub fn DeckWidePage(
                         open: tune_open,
                         runs_left: status.runs_left,
                         paused: status.paused,
-                        on_cuts: move |()| {
-                            navigator.push(Route::TuneCuts { deck_id });
+                        on_pick: move |kind| match kind {
+                            Kind::Cuts => {
+                                navigator.push(Route::TuneCuts { deck_id });
+                            }
+                            Kind::Adds | Kind::Skips | Kind::Problems => {}
                         },
                     }
                 }

@@ -8,7 +8,9 @@ mod reason;
 mod reason_charts;
 
 pub use self::cuts_stop::CutsStop;
-pub use self::popup::{TUNE_ACTION, TuneButton, TunePopup, WRENCH};
+pub use self::popup::{
+    CIRCLE_BACK, SCISSORS, TUNE_ACTION, TuneButton, TunePopup, WARNING, WRENCH, kind_icon,
+};
 pub use self::progress_rule::{ProgressRule, RUN_STEPS};
 pub use self::reason::{REASON_ACTION, ReasonBubble, ReasonGhost, ReasonModal};
 pub use self::reason_charts::ReasonCharts;

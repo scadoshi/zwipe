@@ -428,6 +428,17 @@ fn checks_started_while_picking_show_once_the_run_checks() {
 }
 
 #[test]
+fn the_popup_lists_only_the_kinds_with_a_screen() {
+    assert_eq!(Kind::BUILT, [Kind::Cuts]);
+    assert!(Kind::Cuts.is_built());
+    for kind in [Kind::Adds, Kind::Skips, Kind::Problems] {
+        assert!(!kind.is_built(), "{kind:?} has no screen yet");
+    }
+    let labels = [Kind::Cuts, Kind::Adds, Kind::Skips, Kind::Problems].map(Kind::label);
+    assert_eq!(labels, ["Cuts", "Adds", "Skips", "Problems"]);
+}
+
+#[test]
 fn a_failed_run_keeps_its_cuts_usable_then_offers_retry() {
     let built = deck_of(&["Ant", "Bat"]);
     let (mut state, ticket) = opened(&built);

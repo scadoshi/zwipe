@@ -7,6 +7,7 @@ use components::tune::{TuneButton, TunePopup};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_core::http::contracts::tune::HttpTuneStatus;
+use zwipe_ui::screens::tune_cuts::Kind;
 
 use crate::inbound::components::auth::authed::Authed;
 use crate::inbound::router::Router;
@@ -67,8 +68,11 @@ pub(crate) fn TuneDockPopup(deck_id: Uuid) -> Element {
                 open: dock.open,
                 runs_left: status.runs_left,
                 paused: status.paused,
-                on_cuts: move |()| {
-                    navigator.push(Router::TuneCuts { deck_id });
+                on_pick: move |kind| match kind {
+                    Kind::Cuts => {
+                        navigator.push(Router::TuneCuts { deck_id });
+                    }
+                    Kind::Adds | Kind::Skips | Kind::Problems => {}
                 },
             }
         }

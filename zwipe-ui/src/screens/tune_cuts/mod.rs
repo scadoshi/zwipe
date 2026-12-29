@@ -38,6 +38,42 @@ pub const TITLE: &str = "Cuts";
 /// The popup the deck page's wrench opens, and its title.
 pub const TUNE: &str = "Tune";
 
+/// A kind of Tune run, each a row of the popup.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Kind {
+    /// The cards the deck would miss least.
+    Cuts,
+    /// Cards for the deck's open slots.
+    Adds,
+    /// The skipped cards worth a second look.
+    Skips,
+    /// What holds the deck back.
+    Problems,
+}
+
+impl Kind {
+    /// The kinds built so far, in the popup's order. Listing one here gives it its row in the
+    /// popup; listing [`Kind::Adds`] also puts its button on the end of Cuts.
+    pub const BUILT: &[Self] = &[Self::Cuts];
+
+    /// The word on the kind's button.
+    #[must_use]
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Cuts => TITLE,
+            Self::Adds => "Adds",
+            Self::Skips => "Skips",
+            Self::Problems => "Problems",
+        }
+    }
+
+    /// Whether the kind has a screen to open.
+    #[must_use]
+    pub fn is_built(self) -> bool {
+        Self::BUILT.contains(&self)
+    }
+}
+
 /// The status line while the server reads the deck.
 pub const READING: &str = "Reading cards";
 
