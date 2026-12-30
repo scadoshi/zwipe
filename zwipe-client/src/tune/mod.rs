@@ -1,5 +1,7 @@
 //! Tune API client operations.
 
+use std::time::Duration;
+
 use uuid::Uuid;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::http::contracts::tune::{
@@ -10,6 +12,10 @@ use zwipe_core::http::endpoints::tune::{
 };
 
 use crate::{ClientError, ZwipeClient};
+
+/// How long one reading of a run waits for its answer: a run is read about once a second, so a
+/// stalled reading is worth dropping for the next one.
+pub const RUN_READ_TIMEOUT: Duration = Duration::from_secs(10);
 
 impl ZwipeClient {
     /// Reads whether Tune can run for the user: on or off, runs left today, paused or not.
@@ -39,18 +45,21 @@ impl ZwipeClient {
     }
 
     /// Reads run `run_id` as it stands: its state, how far it has come, and the cuts that have
-    /// passed so far. Read it about once a second while its state is running.
+    /// passed so far. Read it about once a second while its state is running. Gives up after
+    /// [`RUN_READ_TIMEOUT`].
     ///
     /// # Errors
     ///
-    /// Returns a [`ClientError`] when the request fails to complete, the server answers with an
-    /// error status (404 for a run that isn't the user's), or the reply doesn't decode.
+    /// Returns a [`ClientError`] when the request fails to complete or times out, the server
+    /// answers with an error status (404 for a run that isn't the user's), or the reply doesn't
+    /// decode.
     pub async fn tune_run(
         &self,
         run_id: Uuid,
         session: &Session,
     ) -> Result<HttpTuneRun, ClientError> {
-        self.call(GetTuneRun(run_id), Some(session)).await
+        self.call_within(GetTuneRun(run_id), Some(session), RUN_READ_TIMEOUT)
+            .await
     }
 
     /// Records what the player did with the cut of card `scryfall_data_id` in run `run_id`.

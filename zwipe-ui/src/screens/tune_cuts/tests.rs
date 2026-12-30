@@ -728,6 +728,75 @@ fn a_failed_ask_offers_retry() {
     assert_eq!(state.view(), View::Failed);
 }
 
+/// Tells `state` that the reading its `effects` asked for failed, and returns what it does next.
+fn fail_read(state: &mut State, effects: &[Effect], answered: bool) -> Vec<Effect> {
+    state.update(Action::ReadFailed {
+        ticket: run_ticket(effects),
+        gone: false,
+        answered,
+    })
+}
+
+/// Tells `state` that the server has the run at work, and returns the first reading's effects.
+fn set_running(state: &mut State, ticket: Ticket) -> Vec<Effect> {
+    state.update(Action::Asked {
+        ticket,
+        reply: Box::new(HttpTuneCuts::Running {
+            run_id: Uuid::from_u128(7),
+            runs_left: 2,
+        }),
+    })
+}
+
+#[test]
+fn a_run_that_cannot_be_read_says_so_and_a_lost_connection_does_not() {
+    for (answered, view) in [(true, View::Failed), (false, View::Waiting)] {
+        let (mut state, ticket) = opened(&deck_of(&["Ant"]));
+        let mut effects = set_running(&mut state, ticket);
+        for failure in 1..=10 {
+            assert_eq!(state.view(), View::Waiting, "before failure {failure}");
+            effects = fail_read(&mut state, &effects, answered);
+        }
+        assert_eq!(state.view(), view, "answered {answered}");
+        assert_eq!(effects.is_empty(), answered, "answered {answered}");
+    }
+}
+
+#[test]
+fn only_failures_in_a_row_end_the_wait_and_retry_counts_afresh() {
+    let built = deck_of(&["Ant"]);
+    let (mut state, ticket) = opened(&built);
+    let mut effects = set_running(&mut state, ticket);
+    for _ in 0..9 {
+        effects = fail_read(&mut state, &effects, /* answered */ true);
+    }
+    effects = state.update(Action::Read {
+        ticket: run_ticket(&effects),
+        run: Box::new(reading(
+            TuneRunState::Running,
+            TuneStage::Reading,
+            Vec::new(),
+        )),
+    });
+    for _ in 0..9 {
+        effects = fail_read(&mut state, &effects, /* answered */ true);
+    }
+    assert_eq!(
+        state.view(),
+        View::Waiting,
+        "a good reading starts the count over"
+    );
+    drop(fail_read(&mut state, &effects, /* answered */ true));
+    assert_eq!(state.view(), View::Failed);
+
+    let effects = state.update(Action::Retry);
+    let effects = load(&mut state, &effects, &built);
+    let effects = set_running(&mut state, run_ticket(&effects));
+    let effects = fail_read(&mut state, &effects, /* answered */ true);
+    assert_eq!(state.view(), View::Waiting, "Retry starts the count over");
+    assert!(!effects.is_empty(), "the run is read again");
+}
+
 #[test]
 fn each_refusal_is_its_own_line() {
     let built = deck_of(&["Ant"]);

@@ -314,6 +314,10 @@ const CANDIDATES_ASKED: u32 = 8;
 /// reports no count for that stage.
 const READING_FILL: u8 = 60;
 
+/// How many readings in a row the server answers with an error before the run reads as failed:
+/// about ten seconds of them, a reading a second.
+const FAILED_READS_LIMIT: u8 = 10;
+
 /// The status line while the second pass checks reasons: "Checking 2/6".
 #[must_use]
 pub fn checking(checked: u32, to_check: u32) -> String {
@@ -576,6 +580,8 @@ pub enum Action {
         ticket: Ticket,
         /// Whether the server answered that the run doesn't exist.
         gone: bool,
+        /// Whether the server answered at all, rather than the connection failing or timing out.
+        answered: bool,
     },
     /// Keeps the card on top, as its left exit commits or the modal's Keep is pressed.
     Keep,
@@ -786,6 +792,9 @@ pub struct State {
     progress: Option<Progress>,
     /// Why the run failed, when the server said.
     failure: Option<TuneFailure>,
+    /// How many readings the server has answered with an error since the last good one. A lost
+    /// connection neither counts nor starts the count over.
+    failed_reads: u8,
     /// The cuts' cards with their copies, each kept from the deck's rows while it held the
     /// card or from the swipe that cut it, for the end screen's list once the card is gone.
     cards: Vec<(Card, i32)>,
@@ -829,8 +838,15 @@ impl State {
                 Vec::new()
             }
             Action::Read { ticket, run } if self.take(ticket) => self.read(*run),
-            Action::ReadFailed { ticket, gone } if self.take(ticket) => {
-                if gone {
+            Action::ReadFailed {
+                ticket,
+                gone,
+                answered,
+            } if self.take(ticket) => {
+                if answered {
+                    self.failed_reads = self.failed_reads.saturating_add(1);
+                }
+                if gone || self.failed_reads >= FAILED_READS_LIMIT {
                     self.run = Run::Failed;
                     return Vec::new();
                 }
@@ -1071,6 +1087,7 @@ impl State {
     }
 
     fn read(&mut self, run: HttpTuneRun) -> Vec<Effect> {
+        self.failed_reads = 0;
         // A run only moves forward, so a reading never takes the bar back.
         let before = self.progress;
         let stage = before.map_or(run.stage, |p| later(p.stage, run.stage));
@@ -1221,6 +1238,7 @@ impl State {
         self.run_id = None;
         self.progress = None;
         self.failure = None;
+        self.failed_reads = 0;
         self.run = Run::Asking;
         self.awaited = None;
         self.pending = Pending::Cuts;

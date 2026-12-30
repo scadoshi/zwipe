@@ -459,6 +459,34 @@ mod tests {
         );
     }
 
+    #[tokio::test(start_paused = true)]
+    async fn a_run_reading_gives_up_on_a_server_that_never_answers() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        // Accepts, reads the request, and never answers.
+        let _server = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut buf = vec![0_u8; 8192];
+            let _ = socket.read(&mut buf).await;
+            tokio::time::sleep(Duration::from_secs(3600)).await;
+        });
+        let client = ZwipeClient::new(Url::parse(&format!("http://{addr}")).unwrap());
+        let session = session();
+
+        let started = tokio::time::Instant::now();
+        let result = client.tune_run(uuid::Uuid::nil(), &session).await;
+
+        assert!(
+            matches!(result, Err(ClientError::Network(_))),
+            "a stalled reading is a network error: {result:?}"
+        );
+        assert!(
+            started.elapsed() <= Duration::from_secs(11),
+            "gave up after {:?}",
+            started.elapsed()
+        );
+    }
+
     /// How a scripted server meets one request: drops the connection without answering, as a
     /// reply lost on the way back, or answers with a status and a JSON body.
     enum Answer {

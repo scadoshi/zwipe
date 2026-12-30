@@ -161,6 +161,7 @@ impl Driver {
                 Err(e) => Action::ReadFailed {
                     ticket,
                     gone: matches!(e, ClientError::NotFound(_)),
+                    answered: !matches!(e, ClientError::Network(_)),
                 },
             });
         });
