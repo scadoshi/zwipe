@@ -924,7 +924,8 @@ pub fn mainboard_total_price(entries: &[DeckEntry], currency: PriceCurrency) -> 
 /// Full deck price in the given currency: the mainboard total plus the command
 /// zone (commander, partner, background, signature spell). Command-zone cards
 /// already present as active entries are skipped so they are not double-counted.
-/// Cards without a price in that currency contribute 0.
+/// Cards without a price in that currency contribute 0. Rounded to the cent, so a
+/// deck that lands exactly on its budget equals it.
 #[must_use]
 pub fn deck_price(entries: &[DeckEntry], command_zone: &[Card], currency: PriceCurrency) -> f64 {
     let command_zone_total: f64 = command_zone
@@ -936,7 +937,8 @@ pub fn deck_price(entries: &[DeckEntry], command_zone: &[Card], currency: PriceC
         })
         .map(|c| card_price(&c.scryfall_data, currency).unwrap_or(0.0))
         .sum();
-    mainboard_total_price(entries, currency) + command_zone_total
+    let total = mainboard_total_price(entries, currency) + command_zone_total;
+    (total * 100.0).round() / 100.0
 }
 
 /// The color buckets a card counts in: one per color of its color identity,

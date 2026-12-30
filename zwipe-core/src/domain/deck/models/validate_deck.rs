@@ -808,6 +808,40 @@ mod tests {
         }
     }
 
+    mod price_target {
+        use super::*;
+        use crate::test_utils::make_entry;
+
+        /// Whether a deck of one card at each of `prices` warns it is over `target`.
+        fn is_over(prices: &[&str], target: f64) -> bool {
+            let entries: Vec<DeckEntry> = prices
+                .iter()
+                .enumerate()
+                .map(|(i, usd)| {
+                    let mut entry = make_entry(&format!("Card {i}"), 1);
+                    entry.card.scryfall_data.prices.usd = Some((*usd).to_owned());
+                    entry
+                })
+                .collect();
+            let mut profile = test_profile(None);
+            profile.price_target = Some(target);
+            validate_deck(&profile, &entries, &empty_command_zone())
+                .iter()
+                .any(|w| w.contains("budget"))
+        }
+
+        /// As floats, 0.10 and 0.20 add up to just over 0.30.
+        #[test]
+        fn a_deck_exactly_on_budget_is_not_over_it() {
+            assert!(!is_over(&["0.10", "0.20"], 0.30));
+        }
+
+        #[test]
+        fn a_deck_a_cent_over_budget_is_over_it() {
+            assert!(is_over(&["0.10", "0.21"], 0.30));
+        }
+    }
+
     mod land_target {
         use super::*;
         use crate::domain::deck::{Board, DeckCard, Quantity};
