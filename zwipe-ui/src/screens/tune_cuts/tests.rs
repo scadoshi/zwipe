@@ -2017,3 +2017,132 @@ fn a_rating_with_no_card_on_top_sends_nothing() {
     let (mut state, _) = opened(&built);
     assert_eq!(state.update(Action::Rate(thumbs_down())), Vec::new());
 }
+
+/// Which way the cut on top reads as rated.
+fn top_verdict(state: &State) -> Option<TuneVerdict> {
+    let view = state.view();
+    let View::Card(cut) = view else {
+        panic!("no card on top: {view:?}");
+    };
+    cut.verdict
+}
+
+/// A thumbs up as the feedback block sends it.
+fn thumbs_up() -> Sent {
+    Sent {
+        verdict: TuneVerdict::Up,
+        reason: None,
+        note: None,
+    }
+}
+
+#[test]
+fn a_rating_the_server_took_tells_which_way_it_went_and_one_on_its_way_does_not() {
+    for (sent, verdict) in [
+        (thumbs_up(), TuneVerdict::Up),
+        (thumbs_down(), TuneVerdict::Down),
+    ] {
+        let built = deck_of(&["Ant", "Bat", "Cat"]);
+        let mut state = with_saved(&built, &["Bat", "Cat"]);
+        let bat = id_of(&built, "Bat");
+        assert_eq!(top_verdict(&state), None, "{verdict:?}: nothing rated yet");
+
+        drop(state.update(Action::Rate(sent)));
+        assert_eq!(top_verdict(&state), None, "{verdict:?}: still on its way");
+
+        drop(state.update(Action::Rated {
+            card_id: bat,
+            accepted: true,
+        }));
+        assert_eq!(top_verdict(&state), Some(verdict));
+        assert!(top_is_rated(&state), "{verdict:?}");
+    }
+}
+
+#[test]
+fn a_cut_still_tells_its_rating_when_the_player_comes_back_to_it() {
+    let built = deck_of(&["Ant", "Bat", "Cat"]);
+    let mut state = with_saved(&built, &["Bat", "Cat"]);
+    let bat = id_of(&built, "Bat");
+    drop(state.update(Action::Rate(thumbs_down())));
+    drop(state.update(Action::Rated {
+        card_id: bat,
+        accepted: true,
+    }));
+
+    drop(state.update(Action::Keep));
+    assert_eq!(top(&state).as_deref(), Some("Cat"));
+    assert_eq!(top_verdict(&state), None, "Cat was never rated");
+
+    drop(state.update(Action::Undo));
+    assert_eq!(top(&state).as_deref(), Some("Bat"));
+    assert_eq!(top_verdict(&state), Some(TuneVerdict::Down));
+}
+
+#[test]
+fn a_saved_run_tells_which_way_each_cut_was_rated_and_a_newer_rating_takes_its_place() {
+    let built = deck_of(&["Ant", "Bat", "Cat"]);
+    let (mut state, ticket) = opened(&built);
+    let bat = id_of(&built, "Bat");
+    let rated = HttpTuneCut {
+        rated: true,
+        verdict: Some(TuneVerdict::Down),
+        ..cut(&built, "Bat")
+    };
+    drop(state.update(Action::Asked {
+        ticket,
+        reply: Box::new(HttpTuneCuts::Cuts {
+            run_id: Uuid::from_u128(7),
+            cuts: vec![rated, cut(&built, "Cat")],
+            runs_left: 2,
+            fresh: false,
+        }),
+    }));
+    assert_eq!(
+        top_verdict(&state),
+        Some(TuneVerdict::Down),
+        "rated on an earlier visit"
+    );
+
+    drop(state.update(Action::Rate(thumbs_up())));
+    assert_eq!(
+        top_verdict(&state),
+        Some(TuneVerdict::Down),
+        "the old rating stands until the server has the new one"
+    );
+    drop(state.update(Action::Rated {
+        card_id: bat,
+        accepted: true,
+    }));
+    assert_eq!(top_verdict(&state), Some(TuneVerdict::Up));
+}
+
+#[test]
+fn a_rating_the_server_refused_is_not_told_as_given() {
+    let built = deck_of(&["Ant", "Bat", "Cat"]);
+    let mut state = with_saved(&built, &["Bat", "Cat"]);
+    let bat = id_of(&built, "Bat");
+    drop(state.update(Action::Rate(thumbs_down())));
+    drop(state.update(Action::Rated {
+        card_id: bat,
+        accepted: false,
+    }));
+    assert_eq!(top_verdict(&state), None);
+    assert!(!top_is_rated(&state));
+
+    drop(state.update(Action::Rate(thumbs_up())));
+    drop(state.update(Action::Rated {
+        card_id: bat,
+        accepted: true,
+    }));
+    drop(state.update(Action::Rate(thumbs_down())));
+    drop(state.update(Action::Rated {
+        card_id: bat,
+        accepted: false,
+    }));
+    assert_eq!(
+        top_verdict(&state),
+        Some(TuneVerdict::Up),
+        "a refused change leaves the rating the server has"
+    );
+}

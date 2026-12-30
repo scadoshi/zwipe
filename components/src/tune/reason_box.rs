@@ -5,7 +5,7 @@
 
 use dioxus::prelude::*;
 use orangui::{Chip, FieldLabel, use_overlay_back_action, use_typed_text};
-use zwipe_core::http::contracts::tune::{NOTE_MAX_CHARS, TuneRatingReason};
+use zwipe_core::http::contracts::tune::{NOTE_MAX_CHARS, TuneRatingReason, TuneVerdict};
 use zwipe_ui::screens::tune_cuts;
 use zwipe_ui::screens::tune_cuts::feedback::{self, Attempt, Drafts, Feedback, Sent};
 
@@ -109,7 +109,8 @@ const CHARTS_ID: &str = "reason-box-charts";
 /// they were with a line under Send saying they weren't sent. The line is there each time the
 /// questions open, on this visit to the card or a later one, until a reason is picked, the note
 /// is changed or a rating goes out. A cut that is `rated` says
-/// "Thanks" from the start. Only one of the grown box and the questions is open at a time, and
+/// "Thanks" from the start, and the thumb it was `given` with, when that is known, is lit as a
+/// picked chip is; the other stays plain to change the rating with. Only one of the grown box and the questions is open at a time, and
 /// Escape or a press outside shuts whichever is.
 ///
 /// Grown, the box is headed by the card's `name` and a close x, the charts stand under a line
@@ -124,6 +125,7 @@ pub fn ReasonBox(
     name: String,
     reason: String,
     rated: bool,
+    #[props(default)] given: Option<TuneVerdict>,
     rating: Option<Attempt>,
     drafts: Signal<Drafts>,
     charted: bool,
@@ -138,6 +140,7 @@ pub fn ReasonBox(
                 name,
                 reason,
                 rated,
+                given,
                 rating,
                 drafts,
                 charted,
@@ -156,6 +159,7 @@ fn ReasonBoxFor(
     name: String,
     reason: String,
     rated: bool,
+    #[props(default)] given: Option<TuneVerdict>,
     rating: Option<Attempt>,
     drafts: Signal<Drafts>,
     charted: bool,
@@ -214,6 +218,16 @@ fn ReasonBoxFor(
             block.error(),
             said.filter(|_| !block.asking_why()),
         )
+    };
+    // The thumb a rating the server has was given with is lit; the questions' own thumbs down
+    // is lit while they are open, whatever was given.
+    let lit_up = !asking && given == Some(TuneVerdict::Up);
+    let lit_down = asking || given == Some(TuneVerdict::Down);
+    // Pressed is said of the thumbs up only while it is lit: it is no toggle the rest of the time.
+    let pressed_up: Vec<Attribute> = if lit_up {
+        vec![Attribute::new("aria-pressed", "true", None, false)]
+    } else {
+        Vec::new()
     };
     let note = use_typed_text(move || block.read().note().to_owned());
     let grown = more();
@@ -277,7 +291,13 @@ fn ReasonBoxFor(
                     div { class: "reason-foot",
                         button {
                             r#type: "button",
-                            class: if asking { "chip reason-thumb disabled" } else { "chip reason-thumb" },
+                            class: if asking {
+                                "chip reason-thumb disabled"
+                            } else if lit_up {
+                                "chip reason-thumb selected"
+                            } else {
+                                "chip reason-thumb"
+                            },
                             "aria-label": feedback::GOOD,
                             disabled: asking,
                             onclick: move |_| {
@@ -286,13 +306,14 @@ fn ReasonBoxFor(
                                     on_rate.call(sent);
                                 }
                             },
+                            ..pressed_up,
                             DockIcon { path: THUMBS_UP }
                         }
                         button {
                             r#type: "button",
-                            class: if asking { "chip reason-thumb selected" } else { "chip reason-thumb" },
+                            class: if lit_down { "chip reason-thumb selected" } else { "chip reason-thumb" },
                             "aria-label": feedback::BAD,
-                            "aria-pressed": if asking { "true" } else { "false" },
+                            "aria-pressed": if lit_down { "true" } else { "false" },
                             "aria-expanded": if asking { "true" } else { "false" },
                             "aria-controls": ASK_ID,
                             onclick: move |_| {

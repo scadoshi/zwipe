@@ -378,6 +378,7 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
                                     name: card_name,
                                     reason: cut.reason,
                                     rated: cut.rated,
+                                    given: cut.verdict,
                                     rating,
                                     drafts,
                                     charted: !deck_column && charts.is_some() && !cut.charts.is_empty(),

@@ -24,7 +24,7 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::http::contracts::tune::{
     HttpTuneCut, HttpTuneCuts, HttpTuneRating, HttpTuneRun, HttpTuneStatus, TuneAction,
-    TuneFailure, TuneRunState, TuneStage,
+    TuneFailure, TuneRunState, TuneStage, TuneVerdict,
 };
 
 use crate::deck::drawer::{self, DeckDrawer, Verb};
@@ -676,6 +676,8 @@ struct Rating {
     delivery: Delivery,
     /// Whether the cut had no rating on this visit before this one.
     first: bool,
+    /// Which way it rates the cut.
+    verdict: TuneVerdict,
 }
 
 /// Where the run stands.
@@ -775,6 +777,9 @@ pub struct State {
     /// know of it, so these stay rated whatever the newest reading says. A rating the server
     /// didn't take is struck off again.
     rated: Vec<Uuid>,
+    /// Which way each rating the server took on this visit went, by card, the newest for a card
+    /// in place of any before it.
+    given: Vec<(Uuid, TuneVerdict)>,
     /// The newest rating sent on this visit and how it stands.
     rating: Option<Rating>,
     /// The progress of a run that was read while it worked; `None` for a saved answer.
@@ -1207,6 +1212,7 @@ impl State {
         // A new run is a new list: the cuts decided so far stay decided in the deck.
         self.cuts.clear();
         self.rated.clear();
+        self.given.clear();
         self.rating = None;
         self.shown.clear();
         self.base = 0;
@@ -1253,6 +1259,7 @@ impl State {
             number,
             delivery: Delivery::Sending,
             first,
+            verdict: sent.verdict,
         });
         Some(Effect::Rate {
             run_id,
@@ -1280,8 +1287,13 @@ impl State {
         } else {
             Delivery::Failed
         };
+        let verdict = rating.verdict;
         if !accepted && rating.first {
             self.rated.retain(|id| *id != card_id);
+        }
+        if accepted {
+            self.given.retain(|(id, _)| *id != card_id);
+            self.given.push((card_id, verdict));
         }
     }
 
@@ -1318,8 +1330,15 @@ impl State {
         }
         if let Some(cut) = self.current_cut() {
             let rated = cut.rated || self.rated.contains(&cut.scryfall_data_id);
+            // A rating taken on this visit is newer than any the run was read with.
+            let here = self
+                .given
+                .iter()
+                .find(|(id, _)| *id == cut.scryfall_data_id);
+            let verdict = here.map(|(_, verdict)| *verdict).or(cut.verdict);
             return View::Card(Box::new(HttpTuneCut {
                 rated,
+                verdict,
                 ..cut.clone()
             }));
         }

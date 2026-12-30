@@ -1685,3 +1685,201 @@ fn a_refusal_is_said_each_time_the_boxs_questions_open_until_an_answer_changes()
         "nor is it said when they open after that: {later}"
     );
 }
+
+/// The reason's box on a rated cut whose rating the server has as `given`, on a screen that kept
+/// `kept`.
+fn reason_box_given(given: zwipe_core::http::contracts::tune::TuneVerdict, kept: Drafts) -> String {
+    use zwipe_core::http::contracts::tune::TuneVerdict;
+
+    #[component]
+    fn Page(given: TuneVerdict, kept: Drafts) -> Element {
+        let stack = use_overlay_back_stack();
+        use_context_provider(|| stack);
+        let drafts = use_signal(|| kept);
+        rsx! {
+            components::tune::ReasonBox {
+                id: "boots",
+                name: "Swiftfoot Boots",
+                reason: "Boots only guards one creature at a time.",
+                rated: true,
+                given,
+                rating: None,
+                drafts,
+                charted: true,
+                on_more: move |()| {},
+                on_rate: move |_| {},
+                div { class: "a-chart" }
+            }
+        }
+    }
+    let mut dom = VirtualDom::new_with_props(Page, PageProps { given, kept });
+    dom.rebuild_in_place();
+    for _ in 0..8 {
+        dom.process_events();
+        dom.render_immediate(&mut NoOpMutations);
+    }
+    dioxus_ssr::render(&dom)
+}
+
+/// The box's two thumbs, up then down, each from its opening tag to its end.
+fn thumbs(html: &str) -> [&str; 2] {
+    let foot = between(shown(html), r#"<div class="reason-foot">"#, "</div>");
+    let mut buttons = foot.split("<button").skip(1);
+    let up = buttons.next().unwrap();
+    let down = buttons.next().unwrap();
+    assert!(up.contains(feedback::GOOD) && down.contains(feedback::BAD));
+    [up, down]
+}
+
+#[test]
+fn the_thumb_a_cut_was_rated_with_stays_lit_beside_thanks_and_the_other_stays_plain() {
+    use zwipe_core::http::contracts::tune::TuneVerdict;
+
+    let lit = r#"class="chip reason-thumb selected""#;
+    let plain = r#"class="chip reason-thumb""#;
+    for given in [TuneVerdict::Up, TuneVerdict::Down] {
+        let html = reason_box_given(given, Drafts::default());
+        let [up, down] = thumbs(&html);
+        let (picked, other) = match given {
+            TuneVerdict::Up => (up, down),
+            TuneVerdict::Down => (down, up),
+        };
+        assert!(
+            picked.contains(lit) && picked.contains(r#"aria-pressed="true""#),
+            "{given:?}: {picked}"
+        );
+        assert!(
+            other.contains(plain) && !other.contains("disabled"),
+            "{given:?}: the other thumb changes the rating: {other}"
+        );
+        assert!(
+            !other.contains(r#"aria-pressed="true""#),
+            "{given:?}: {other}"
+        );
+        assert!(
+            html.contains(r#"<span class="reason-box-thanks" role="status">Thanks</span>"#),
+            "{given:?}: {html}"
+        );
+        assert!(
+            html.contains(r#"class="reason-ask reason-ask-shut""#),
+            "{given:?}: a thumbs down given before opens no questions: {html}"
+        );
+        assert!(!html.contains("reason-slot-open"), "{given:?}: {html}");
+    }
+}
+
+#[test]
+fn a_cut_come_back_to_is_lit_as_it_was_rated_with_its_draft_kept() {
+    use zwipe_core::http::contracts::tune::TuneVerdict;
+
+    let mut block = Feedback::new(true);
+    block.down();
+    block.pick(TuneRatingReason::ReasonUnclear);
+    block.flip();
+    let mut drafts = Drafts::default();
+    drafts.keep("boots", &block);
+    let html = reason_box_given(TuneVerdict::Up, drafts);
+    let [up, down] = thumbs(&html);
+    assert!(up.contains(r#"class="chip reason-thumb selected""#), "{up}");
+    assert!(down.contains(r#"class="chip reason-thumb""#), "{down}");
+    assert!(
+        between(ask(&html), "chip selected", "</button>").ends_with("Reason unclear"),
+        "the change of mind begun before is kept: {html}"
+    );
+}
+
+#[test]
+fn a_cut_whose_rating_is_not_known_or_was_refused_lights_no_thumb() {
+    let lit = r#"class="chip reason-thumb selected""#;
+    let rated = reason_box(true, Drafts::default(), true);
+    assert!(
+        !shown(&rated).contains(lit),
+        "rated, by a server that doesn't tell which way: {rated}"
+    );
+    let unrated = reason_box(false, Drafts::default(), true);
+    assert!(!shown(&unrated).contains(lit), "{unrated}");
+
+    let refused = reason_box_sent(sent_answers(), Some(Delivery::Failed));
+    let [up, down] = thumbs(&refused);
+    assert!(
+        up.contains(r#"class="chip reason-thumb disabled""#) && !up.contains("aria-pressed"),
+        "{up}"
+    );
+    assert!(
+        down.contains(lit),
+        "lit only as the open questions' thumb: {down}"
+    );
+    let mut page = Pressed::open(sent_then_refused());
+    let down_id = page.down;
+    let opened = page.press(down_id);
+    assert!(thumbs(&opened)[1].contains(lit), "{opened}");
+    let shut = page.press(down_id);
+    assert!(
+        !shown(&shut).contains(lit),
+        "with the questions shut a refused thumbs down is not shown as given: {shut}"
+    );
+}
+
+/// Answers the server refused, kept with their questions shut.
+fn sent_then_refused() -> Drafts {
+    let mut block = answered();
+    let _sent = block.offer_send();
+    block.settle(Delivery::Failed);
+    block.flip();
+    let mut drafts = Drafts::default();
+    drafts.keep("boots", &block);
+    drafts
+}
+
+#[test]
+fn a_thumb_lit_as_given_gives_way_to_the_questions_while_they_are_open() {
+    use zwipe_core::http::contracts::tune::TuneVerdict;
+
+    let mut block = Feedback::new(true);
+    block.down();
+    block.pick(TuneRatingReason::ReasonUnclear);
+    let _sent = block.offer_send();
+    let mut drafts = Drafts::default();
+    drafts.keep("boots", &block);
+
+    #[component]
+    fn Page(kept: Drafts) -> Element {
+        let stack = use_overlay_back_stack();
+        use_context_provider(|| stack);
+        let drafts = use_signal(|| kept);
+        rsx! {
+            components::tune::ReasonBox {
+                id: "boots",
+                name: "Swiftfoot Boots",
+                reason: "Boots only guards one creature at a time.",
+                rated: true,
+                given: TuneVerdict::Up,
+                rating: Some(feedback::Attempt {
+                    number: 2,
+                    delivery: Delivery::Sending,
+                }),
+                drafts,
+                charted: true,
+                on_more: move |()| {},
+                on_rate: move |_| {},
+                div { class: "a-chart" }
+            }
+        }
+    }
+    let mut dom = VirtualDom::new_with_props(Page, PageProps { kept: drafts });
+    dom.rebuild_in_place();
+    for _ in 0..8 {
+        dom.process_events();
+        dom.render_immediate(&mut NoOpMutations);
+    }
+    let html = dioxus_ssr::render(&dom);
+    let [up, down] = thumbs(&html);
+    assert!(
+        up.contains(r#"class="chip reason-thumb disabled""#),
+        "while a change to thumbs down is on its way the old thumbs up is off, not lit: {up}"
+    );
+    assert!(
+        down.contains(r#"class="chip reason-thumb selected""#),
+        "{down}"
+    );
+}
