@@ -31,7 +31,7 @@
 //! signature spell), down undoes. The card drags,
 //! the arrow keys swipe, and four buttons under the card do the same.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
@@ -42,9 +42,10 @@ use components::swipe_stack::{
 };
 use components::{
     BackArrow, CardGhost, DockButtonGhost, DockEye, DockFilter, FromRow, LastRow, MAYBEBOARD,
-    MeldSource, PageHeader, PanelSide, PileEnd, PrintingsFace, ScreenLoadFailed, ScreenTitle,
-    SuggestedBolt, SwipePanel, TOAST_QUICK, open_on_shown_face, spawn_write_in_order, turn_face,
-    use_details_eye, use_kept, use_kept_open, use_mounted, use_overlay_back, use_title_in_header,
+    MeldSource, Mounted, PageHeader, PanelSide, PileEnd, PrintingsFace, ScreenLoadFailed,
+    ScreenTitle, SuggestedBolt, SwipePanel, TOAST_QUICK, open_on_shown_face, spawn_write_in_order,
+    turn_face, use_details_eye, use_kept, use_kept_open, use_mounted, use_overlay_back,
+    use_title_in_header,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -183,6 +184,54 @@ impl StackAction for SelectSwipe {
             Self::Skip | Self::Dismissed(_) => Direction::Left,
             Self::Maybe(_) | Self::UnsavedUp => Direction::Up,
         }
+    }
+}
+
+/// What a pile's saves share with the page Back opens, which starts from a copy of the pile.
+#[derive(Default)]
+struct Kept {
+    /// Commanders a Save found already on the maybeboard, or couldn't check: Undo takes back only
+    /// what the pile added, so it leaves these rows.
+    held: RefCell<HashSet<Uuid>>,
+    /// The page last showing the pile.
+    page: Cell<Option<(Signal<CardStack<SelectSwipe>>, Mounted)>>,
+    /// Cards whose save was refused with no page up, for the next one.
+    late: RefCell<Vec<Card>>,
+}
+
+impl Kept {
+    /// Makes `stack`'s page the one that takes the pile's refused saves, starting with those that
+    /// came while none was up.
+    fn show(&self, stack: Signal<CardStack<SelectSwipe>>, mounted: Mounted) {
+        self.page.set(Some((stack, mounted)));
+        for card in self.late.take() {
+            self.refuse(card);
+        }
+    }
+
+    /// Brings `card`, whose save was refused, back on top of the pile, or holds it for the page
+    /// Back opens.
+    fn refuse(&self, card: Card) {
+        match self.page.get().filter(|(_, mounted)| mounted.get()) {
+            Some((mut stack, _)) => unsave(&mut stack.write(), card),
+            None => self.late.borrow_mut().push(card),
+        }
+    }
+}
+
+/// Takes the save of `card` out of the swipes and puts the card back on top for another try. Does
+/// nothing when the save was undone or the pile dealt again.
+fn unsave(stack: &mut CardStack<SelectSwipe>, card: Card) {
+    let mut dropped = false;
+    stack.retain_swiped(|swiped, action| {
+        let failed = !dropped
+            && swiped.scryfall_data.id == card.scryfall_data.id
+            && matches!(action, SelectSwipe::Maybe(_));
+        dropped |= failed;
+        !failed
+    });
+    if dropped {
+        stack.insert_current(card);
     }
 }
 
@@ -540,8 +589,9 @@ pub fn SwipeSelect(
         mut loads,
         mut maybe_line,
     } = pile;
-    let saved_before: Signal<Rc<RefCell<HashSet<Uuid>>>> =
-        use_kept(&slot("saved_before"), Rc::default);
+    let kept: Signal<Rc<Kept>> = use_kept(&slot("kept"), Rc::default);
+    let mounted = use_mounted();
+    use_hook(move || kept.peek().show(stack, mounted));
     let mut suggested = Suggested {
         on: use_kept(&slot("suggested_on"), || true),
         ranked_by: use_kept(&slot("ranked_by"), || None),
@@ -925,7 +975,7 @@ pub fn SwipeSelect(
             if open() {
                 SwipeSelectBody {
                     pile,
-                    saved_before,
+                    kept,
                     mode,
                     no_commander_line,
                     title,
@@ -966,10 +1016,9 @@ pub fn SwipeSelect(
 #[component]
 fn SwipeSelectBody(
     pile: Pile,
-    /// Commanders this pile's Save found already on the maybeboard, or couldn't check: Undo takes
-    /// back only what the pile added, so it leaves these rows. Held by `Rc`, since a save and its
-    /// undo can land after the screen, and its signals, are gone.
-    saved_before: Signal<Rc<RefCell<HashSet<Uuid>>>>,
+    /// Held by `Rc`, since a save and its undo can land after the screen, and its signals, are
+    /// gone.
+    kept: Signal<Rc<Kept>>,
     mode: SwipeMode,
     /// The line in place of the card when the pile waits on a commander.
     no_commander_line: Option<&'static str>,
@@ -1080,9 +1129,9 @@ fn SwipeSelectBody(
         }
         match action {
             SelectSwipe::Maybe(oracle_id) => {
-                let saved_before = Rc::clone(&saved_before.peek());
+                let kept = Rc::clone(&kept.peek());
                 spawn_write_in_order(MAYBEBOARD, async move {
-                    if saved_before.borrow().contains(&oracle_id) {
+                    if kept.held.borrow().contains(&oracle_id) {
                         if mounted.get() {
                             confirm.say("Still on maybeboard");
                         }
@@ -1232,7 +1281,7 @@ fn SwipeSelectBody(
             if last {
                 ran_out();
             }
-            let saved_before = Rc::clone(&saved_before.peek());
+            let kept = Rc::clone(&kept.peek());
             spawn_write_in_order(MAYBEBOARD, async move {
                 // The pile deals commanders already saved: note those, so Undo leaves them. One
                 // that can't be checked is left too, rather than taken off a list it was on.
@@ -1241,9 +1290,9 @@ fn SwipeSelectBody(
                         c.fetch_commander_maybeboard(&s).await
                     })
                     .await;
-                maybeboard::note_held(&mut saved_before.borrow_mut(), oracle_id, list.as_deref());
-                // A failure says which card it was and brings that card back on top for another
-                // try, in place of the generic toast.
+                maybeboard::note_held(&mut kept.held.borrow_mut(), oracle_id, list.as_deref());
+                // A failure says which card it was, wherever the user is by then, in place of the
+                // generic toast, and brings that card back on top for another try.
                 let saved = authed
                     .try_run_field(
                         "add_commander_maybeboard",
@@ -1252,25 +1301,20 @@ fn SwipeSelectBody(
                     )
                     .await
                     .is_ok();
-                if !saved && mounted.get() {
-                    let mut dropped = false;
-                    let mut s = stack.write();
-                    s.retain_swiped(|swiped, action| {
-                        let failed = !dropped
-                            && swiped.scryfall_data.id == card.scryfall_data.id
-                            && *action == SelectSwipe::Maybe(oracle_id);
-                        dropped |= failed;
-                        !failed
-                    });
-                    if dropped {
-                        s.insert_current(card.clone());
+                if !saved {
+                    let up = mounted.get();
+                    let failed = save_failed(&card.scryfall_data.name);
+                    // With the page gone, the toast stays up through Back to the pile.
+                    let title = if up {
+                        failed
+                    } else {
+                        components::carry_title(&failed)
+                    };
+                    toast.error(title, ToastOptions::default());
+                    kept.refuse(card);
+                    if up {
+                        confirm.say(NOT_SAVED);
                     }
-                    drop(s);
-                    toast.error(
-                        save_failed(&card.scryfall_data.name),
-                        ToastOptions::default(),
-                    );
-                    confirm.say(NOT_SAVED);
                 }
                 if saved && let Some(stores) = stores {
                     stores.maybeboard_written();
@@ -1903,5 +1947,123 @@ mod tests {
             (DETAILS_DRAWER_CLASS, &THROUGH_DRAWER_KEYS),
             "the commander swipe hears v through its drawer, as deck Add does"
         );
+    }
+
+    thread_local! {
+        /// Which page is up: 0 for none, else its number.
+        static PAGE: Cell<u8> = const { Cell::new(0) };
+        /// The pile, as each page leaves it for the next.
+        static LEFT: RefCell<Option<CardStack<SelectSwipe>>> = const { RefCell::new(None) };
+        /// The pile of the page that is up.
+        static SHOWN: Cell<Option<Signal<CardStack<SelectSwipe>>>> = const { Cell::new(None) };
+    }
+
+    /// Holds the page that is up, over what the pile's pages share.
+    #[component]
+    fn Pages() -> Element {
+        let kept: Rc<Kept> = use_hook(Rc::default);
+        use_context_provider(|| kept);
+        let page = PAGE.get();
+        rsx! {
+            if page > 0 {
+                PilePage { key: "{page}" }
+            }
+        }
+    }
+
+    #[component]
+    fn PilePage() -> Element {
+        let stack = use_signal(|| LEFT.take().unwrap_or_default());
+        let mounted = use_mounted();
+        use_hook(move || {
+            consume_context::<Rc<Kept>>().show(stack, mounted);
+            SHOWN.set(Some(stack));
+        });
+        use_drop(move || LEFT.set(Some(stack.peek().clone())));
+        rsx! {}
+    }
+
+    /// Puts page `page` up in place of the last one.
+    fn turn_to(dom: &mut VirtualDom, page: u8) {
+        PAGE.set(page);
+        dom.mark_dirty(ScopeId::APP);
+        dom.render_immediate(&mut dioxus::dioxus_core::NoOpMutations);
+    }
+
+    /// Runs `f` on the pile of the page that is up.
+    fn on_pile<T>(dom: &VirtualDom, f: impl FnOnce(&mut CardStack<SelectSwipe>) -> T) -> T {
+        let mut stack = SHOWN.get().expect("a page is up");
+        dom.in_runtime(|| f(&mut stack.write()))
+    }
+
+    /// Page 1 up, with its one card saved.
+    fn saved_on_page_one() -> VirtualDom {
+        LEFT.take();
+        PAGE.set(1);
+        let mut dom = VirtualDom::new(Pages);
+        dom.rebuild_in_place();
+        let oracle_id = card().scryfall_data.oracle_id.expect("an oracle id");
+        on_pile(&dom, |pile| {
+            pile.insert_current(card());
+            pile.record(SelectSwipe::Maybe(oracle_id));
+            pile.advance();
+        });
+        dom
+    }
+
+    /// Refuses the save of the pile's card, as its task does from the root.
+    fn refuse(dom: &VirtualDom) {
+        dom.in_scope(ScopeId::APP, || {
+            consume_context::<Rc<Kept>>().refuse(card());
+        });
+    }
+
+    #[test]
+    fn a_save_refused_after_the_page_went_is_off_the_pile_back_finds() {
+        for refused_while_away in [false, true] {
+            let mut dom = saved_on_page_one();
+            turn_to(&mut dom, 0);
+            if refused_while_away {
+                refuse(&dom);
+            }
+            turn_to(&mut dom, 2);
+            if !refused_while_away {
+                refuse(&dom);
+            }
+            on_pile(&dom, |pile| {
+                let on_top = pile.current().map(|c| c.scryfall_data.id);
+                assert_eq!(
+                    on_top,
+                    Some(card().scryfall_data.id),
+                    "refused while away: {refused_while_away}"
+                );
+                assert_eq!(pile.len(), 1, "the card is there once");
+                assert_eq!(undo_step(pile), None, "no save left to undo");
+            });
+        }
+    }
+
+    #[test]
+    fn a_save_undone_before_it_is_refused_leaves_its_card_there_once() {
+        let mut dom = saved_on_page_one();
+        turn_to(&mut dom, 0);
+        turn_to(&mut dom, 2);
+        assert!(on_pile(&dom, undo_step).is_some(), "the save is undone");
+        refuse(&dom);
+        assert_eq!(on_pile(&dom, |pile| pile.len()), 1);
+    }
+
+    /// The page's own confirmation waits on the page. The error toast and the pile don't.
+    #[test]
+    fn a_refused_save_says_so_wherever_the_user_is() {
+        let src = include_str!("swipe_select.rs");
+        let (_, refused) = src.split_once("if !saved {").expect("the refused save");
+        let (anywhere, _) = refused
+            .split_once("confirm.say(NOT_SAVED)")
+            .expect("the chip");
+        assert!(anywhere.contains("save_failed(&card.scryfall_data.name)"));
+        assert!(anywhere.contains("carry_title(&failed)"));
+        assert!(anywhere.contains("toast.error(title"));
+        assert!(anywhere.contains("kept.refuse(card)"));
     }
 }
