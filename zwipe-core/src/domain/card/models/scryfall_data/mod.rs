@@ -9,6 +9,8 @@ pub mod prices;
 pub mod rarity;
 pub mod universe;
 
+use std::borrow::Cow;
+
 use all_parts::{AllParts, Meld};
 use card_faces::CardFaces;
 use colors::Colors;
@@ -436,6 +438,45 @@ impl ScryfallData {
                 .clone()
                 .and_then(|names| Colors::from_short_names(names).ok());
         }
+    }
+
+    /// The card's Oracle text, or its faces' texts joined with `" // "` when it has none of its
+    /// own, as a transforming, split or adventure card doesn't.
+    #[must_use]
+    pub fn rules_text(&self) -> Option<Cow<'_, str>> {
+        if let Some(text) = self.oracle_text.as_deref().filter(|text| !text.is_empty()) {
+            return Some(Cow::Borrowed(text));
+        }
+        let faces: Vec<&str> = self
+            .card_faces
+            .iter()
+            .flat_map(|faces| faces.iter())
+            .filter_map(|face| face.oracle_text.as_deref())
+            .collect();
+        let joined = faces.join(" // ");
+        if joined.is_empty() {
+            self.oracle_text.as_deref().map(Cow::Borrowed)
+        } else {
+            Some(Cow::Owned(joined))
+        }
+    }
+
+    /// The card's power as printed, or its front face's when it has none of its own.
+    #[must_use]
+    pub fn front_power(&self) -> Option<&str> {
+        self.power
+            .as_deref()
+            .filter(|power| !power.is_empty())
+            .or_else(|| self.card_faces.as_ref()?.first()?.power.as_deref())
+    }
+
+    /// The card's toughness as printed, or its front face's when it has none of its own.
+    #[must_use]
+    pub fn front_toughness(&self) -> Option<&str> {
+        self.toughness
+            .as_deref()
+            .filter(|toughness| !toughness.is_empty())
+            .or_else(|| self.card_faces.as_ref()?.first()?.toughness.as_deref())
     }
 
     /// Returns `true` if this card is a basic land (e.g. Forest, Island, Mountain,

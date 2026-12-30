@@ -87,63 +87,42 @@ impl CardCriteria {
             return false;
         }
 
-        if let Some(q) = self.oracle_text_contains() {
-            match &sd.oracle_text {
-                Some(text)
-                    if card_filter::strip_punctuation(text)
-                        .to_lowercase()
-                        .contains(&q.to_lowercase()) => {}
-                _ => return false,
-            }
-        }
+        let oracle_text = || {
+            sd.rules_text()
+                .map(|text| card_filter::strip_punctuation(&text).to_lowercase())
+        };
 
-        if let Some(q) = self.oracle_text_not_contains()
-            && sd.oracle_text.as_ref().is_some_and(|text| {
-                card_filter::strip_punctuation(text)
-                    .to_lowercase()
-                    .contains(&q.to_lowercase())
-            })
+        if let Some(q) = self.oracle_text_contains()
+            && !oracle_text().is_some_and(|text| text.contains(&q.to_lowercase()))
         {
             return false;
         }
 
-        if let Some(values) = self.oracle_text_contains_any() {
-            let matches = match &sd.oracle_text {
-                Some(text) => {
-                    let stripped = card_filter::strip_punctuation(text).to_lowercase();
-                    values.iter().any(|v| stripped.contains(&v.to_lowercase()))
-                }
-                None => false,
-            };
-            if !matches {
-                return false;
-            }
+        if let Some(q) = self.oracle_text_not_contains()
+            && oracle_text().is_some_and(|text| text.contains(&q.to_lowercase()))
+        {
+            return false;
         }
 
-        if let Some(values) = self.oracle_text_contains_all() {
-            let matches = match &sd.oracle_text {
-                Some(text) => {
-                    let stripped = card_filter::strip_punctuation(text).to_lowercase();
-                    values.iter().all(|v| stripped.contains(&v.to_lowercase()))
-                }
-                None => false,
-            };
-            if !matches {
-                return false;
-            }
+        if let Some(values) = self.oracle_text_contains_any()
+            && !oracle_text()
+                .is_some_and(|text| values.iter().any(|v| text.contains(&v.to_lowercase())))
+        {
+            return false;
         }
 
-        if let Some(values) = self.oracle_text_excludes_any() {
-            let excluded = match &sd.oracle_text {
-                Some(text) => {
-                    let stripped = card_filter::strip_punctuation(text).to_lowercase();
-                    values.iter().any(|v| stripped.contains(&v.to_lowercase()))
-                }
-                None => false,
-            };
-            if excluded {
-                return false;
-            }
+        if let Some(values) = self.oracle_text_contains_all()
+            && !oracle_text()
+                .is_some_and(|text| values.iter().all(|v| text.contains(&v.to_lowercase())))
+        {
+            return false;
+        }
+
+        if let Some(values) = self.oracle_text_excludes_any()
+            && oracle_text()
+                .is_some_and(|text| values.iter().any(|v| text.contains(&v.to_lowercase())))
+        {
+            return false;
         }
 
         // == keywords ==
@@ -509,7 +488,7 @@ impl CardCriteria {
 
         // == combat ==
         if let Some(val) = self.power_equals() {
-            let parsed = sd.power.as_deref().and_then(|p| p.parse::<i32>().ok());
+            let parsed = sd.front_power().and_then(|p| p.parse::<i32>().ok());
             if parsed != Some(val) {
                 return false;
             }
@@ -518,14 +497,14 @@ impl CardCriteria {
         if let Some((min, max)) = self.power_range() {
             let lo = min.min(max);
             let hi = min.max(max);
-            match sd.power.as_deref().and_then(|p| p.parse::<i32>().ok()) {
+            match sd.front_power().and_then(|p| p.parse::<i32>().ok()) {
                 Some(p) if p >= lo && p <= hi => {}
                 _ => return false,
             }
         }
 
         if let Some(val) = self.toughness_equals() {
-            let parsed = sd.toughness.as_deref().and_then(|t| t.parse::<i32>().ok());
+            let parsed = sd.front_toughness().and_then(|t| t.parse::<i32>().ok());
             if parsed != Some(val) {
                 return false;
             }
@@ -534,7 +513,7 @@ impl CardCriteria {
         if let Some((min, max)) = self.toughness_range() {
             let lo = min.min(max);
             let hi = min.max(max);
-            match sd.toughness.as_deref().and_then(|t| t.parse::<i32>().ok()) {
+            match sd.front_toughness().and_then(|t| t.parse::<i32>().ok()) {
                 Some(t) if t >= lo && t <= hi => {}
                 _ => return false,
             }

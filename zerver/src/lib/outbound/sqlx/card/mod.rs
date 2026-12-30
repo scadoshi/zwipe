@@ -839,8 +839,27 @@ impl MyPostgres {
 const STRIP_NAME: &str = "regexp_replace(regexp_replace(f_unaccent(name), '[^a-zA-Z0-9 ]', '', 'g'), \
      ' {2,}', ' ', 'g') ILIKE ";
 const STRIP_TYPE: &str = "regexp_replace(f_unaccent(type_line), '[^a-zA-Z0-9 ]', '', 'g') ILIKE ";
-const STRIP_ORACLE: &str =
-    "regexp_replace(f_unaccent(oracle_text), '[^a-zA-Z0-9 ]', '', 'g') ILIKE ";
+// A card with no Oracle text of its own (a transforming, split or adventure
+// card) is read by its faces' texts, as `ScryfallData::rules_text` reads it.
+// The " // " leaves two spaces between faces, so no phrase runs from one into
+// the next. No card has more than five faces. They are read by index because a
+// subquery over them keeps the scan from running in parallel, which doubles
+// the search's time.
+const STRIP_ORACLE: &str = "regexp_replace(f_unaccent(COALESCE(NULLIF(oracle_text, ''), \
+     NULLIF(concat_ws(' // ', card_faces->0->>'oracle_text', card_faces->1->>'oracle_text', \
+     card_faces->2->>'oracle_text', card_faces->3->>'oracle_text', \
+     card_faces->4->>'oracle_text'), ''), oracle_text)), '[^a-zA-Z0-9 ]', '', 'g') ILIKE ";
+
+/// Whether a card's power is a whole number: its own, or its front face's when it has none.
+/// Ask it before reading [`POWER`], whose cast fails on a power like `*`.
+const POWER_IS_WHOLE: &str = "COALESCE(NULLIF(power, ''), card_faces->0->>'power') ~ '^\\d+$'";
+/// A card's power as a number: its own, or its front face's when it has none.
+const POWER: &str = "CAST(COALESCE(NULLIF(power, ''), card_faces->0->>'power') AS INT)";
+/// [`POWER_IS_WHOLE`], for toughness.
+const TOUGHNESS_IS_WHOLE: &str =
+    "COALESCE(NULLIF(toughness, ''), card_faces->0->>'toughness') ~ '^\\d+$'";
+/// [`POWER`], for toughness.
+const TOUGHNESS: &str = "CAST(COALESCE(NULLIF(toughness, ''), card_faces->0->>'toughness') AS INT)";
 
 /// Pushes the conditions `criteria` sets onto `sep`, a WHERE over `latest_cards` joined to
 /// `card_profiles` whose items `AND` joins: every filter the card search takes, the commander
@@ -1017,28 +1036,28 @@ fn push_criteria_conditions(
     }
 
     if let Some(query_string) = criteria.power_equals() {
-        sep.push("power ~ '^\\d+$' AND CAST(power AS INT) = ");
+        sep.push(format!("{POWER_IS_WHOLE} AND {POWER} = "));
         sep.push_bind_unseparated(query_string);
     }
 
     if let Some(power_range) = criteria.power_range() {
         let lower = power_range.0.min(power_range.1);
         let higher = power_range.0.max(power_range.1);
-        sep.push("power ~ '^\\d+$' AND CAST(power AS INT) between ");
+        sep.push(format!("{POWER_IS_WHOLE} AND {POWER} between "));
         sep.push_bind_unseparated(lower);
         sep.push_unseparated(" AND ");
         sep.push_bind_unseparated(higher);
     }
 
     if let Some(query_string) = criteria.toughness_equals() {
-        sep.push("toughness ~ '^\\d+$' AND CAST(toughness AS INT) = ");
+        sep.push(format!("{TOUGHNESS_IS_WHOLE} AND {TOUGHNESS} = "));
         sep.push_bind_unseparated(query_string);
     }
 
     if let Some(toughness_range) = criteria.toughness_range() {
         let lower = toughness_range.0.min(toughness_range.1);
         let higher = toughness_range.0.max(toughness_range.1);
-        sep.push("toughness ~ '^\\d+$' AND CAST(toughness AS INT) between ");
+        sep.push(format!("{TOUGHNESS_IS_WHOLE} AND {TOUGHNESS} between "));
         sep.push_bind_unseparated(lower);
         sep.push_unseparated(" AND ");
         sep.push_bind_unseparated(higher);
@@ -1081,14 +1100,14 @@ fn push_criteria_conditions(
     }
 
     if let Some(query_string) = &criteria.oracle_text_not_contains() {
-        sep.push("(oracle_text IS NULL OR NOT (");
+        sep.push("((");
         sep.push_unseparated(STRIP_ORACLE);
         sep.push_bind_unseparated(format!("%{query_string}%"));
-        sep.push_unseparated("))");
+        sep.push_unseparated(") IS NOT TRUE)");
     }
 
     if let Some(query_string_array) = &criteria.oracle_text_excludes_any() {
-        sep.push("(oracle_text IS NULL OR NOT (");
+        sep.push("((");
         for (i, query_string) in query_string_array.iter().enumerate() {
             if i > 0 {
                 sep.push_unseparated(" OR ");
@@ -1096,7 +1115,7 @@ fn push_criteria_conditions(
             sep.push_unseparated(STRIP_ORACLE);
             sep.push_bind_unseparated(format!("%{query_string}%"));
         }
-        sep.push_unseparated(")) ");
+        sep.push_unseparated(") IS NOT TRUE)");
     }
 
     // Keywords are stored capitalized (e.g. "Flying") but UI lowercases them.
