@@ -359,6 +359,13 @@ pub enum Action {
     },
     /// Creates a share link, from the Share dialog.
     Share,
+    /// A link made or removed on an earlier visit to the deck landed.
+    LinkLanded {
+        /// The deck the link is to.
+        deck_id: Uuid,
+        /// The deck's link, or `None` once it is removed.
+        token: Option<Uuid>,
+    },
     /// The share holding `ticket` went through with this link token.
     Shared {
         /// The ticket from the [`Effect::ShareDeck`] this answers.
@@ -691,6 +698,16 @@ enum HintOffer {
     Offered,
 }
 
+/// Which holds the deck's share link as it stands.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+enum LinkSource {
+    /// The full deck: this visit has neither read the profile nor changed the link.
+    #[default]
+    Deck,
+    /// The state's own token, from a profile read or a link made or removed.
+    Visit,
+}
+
 /// The Warnings panel's line once a fix has cleared the last warning.
 pub const NO_WARNINGS_LEFT: &str = "No warnings left";
 
@@ -709,6 +726,7 @@ pub struct State {
     currency: PriceCurrency,
     currency_seeded: bool,
     share_token: Option<Uuid>,
+    link_source: LinkSource,
     mutations: Vec<(Ticket, Mutation)>,
     hint: HintOffer,
     tickets: Generation,
@@ -826,6 +844,12 @@ impl State {
             Action::Cloned { ticket, deck_id } => self.land(ticket, Landed::Cloned(deck_id)),
             Action::Shared { ticket, token } => self.land(ticket, Landed::Shared(token)),
             Action::Unshared { ticket } => self.land(ticket, Landed::Unshared),
+            Action::LinkLanded { deck_id, token } => {
+                if self.deck_id == Some(deck_id) {
+                    self.set_link(token);
+                }
+                Vec::new()
+            }
             Action::SkipsCleared { ticket } => self.land(ticket, Landed::SkipsCleared),
             Action::Deleted { ticket } => self.land(ticket, Landed::Deleted),
         }
@@ -960,11 +984,11 @@ impl State {
                 ]
             }
             (Mutation::Share, Landed::Shared(token)) => {
-                self.share_token = Some(token);
+                self.set_link(Some(token));
                 self.share_url().map(copy_link).into_iter().collect()
             }
             (Mutation::Unshare, Landed::Unshared) => {
-                self.share_token = None;
+                self.set_link(None);
                 vec![Effect::Toast(Done::LinkDisabled.toast())]
             }
             (Mutation::ClearSkips, Landed::SkipsCleared) => {
@@ -975,9 +999,15 @@ impl State {
         }
     }
 
+    fn set_link(&mut self, token: Option<Uuid>) {
+        self.share_token = token;
+        self.link_source = LinkSource::Visit;
+    }
+
     fn load(&mut self, deck_id: Uuid) -> Vec<Effect> {
         if self.deck_id != Some(deck_id) {
             self.warned = false;
+            self.link_source = LinkSource::Deck;
         }
         self.deck_id = Some(deck_id);
         self.mutations.clear();
@@ -1020,7 +1050,7 @@ impl State {
                 self.currency = currency;
             }
         }
-        self.share_token = share_token;
+        self.set_link(share_token);
         let Some(card) = commander else {
             self.commander = None;
             self.commander_waiting = None;
@@ -1135,6 +1165,16 @@ impl State {
     #[must_use]
     pub fn deck(&self) -> Option<&Deck> {
         self.deck.loaded().map(|l| &l.deck)
+    }
+
+    /// The full deck as the next visit should open on it: with the share link this visit knows, which a deck read before the link was made or removed lacks.
+    #[must_use]
+    pub fn deck_to_keep(&self) -> Option<Deck> {
+        let mut deck = self.deck()?.clone();
+        if self.link_source == LinkSource::Visit {
+            deck.deck_profile.share_token = self.share_token;
+        }
+        Some(deck)
     }
 
     /// Whether the full deck has yet to arrive for the first time. A reload keeps the deck it replaces, so this stays false through one.

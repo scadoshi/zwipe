@@ -95,6 +95,26 @@ pub(crate) struct ShownDeck {
     commander: Option<Card>,
 }
 
+impl ShownDeck {
+    /// The deck's id and its share link.
+    fn link(&self) -> (Uuid, Option<Uuid>) {
+        let profile = &self.deck.deck_profile;
+        (profile.id, profile.share_token)
+    }
+}
+
+/// Gives the kept deck the link that landed for `deck_id`, whose page may have gone, or takes the
+/// link off it when `token` is `None`. Another deck kept since is left alone.
+fn keep_link(mut shown: Signal<Option<ShownDeck>>, deck_id: Uuid, token: Option<Uuid>) {
+    let stale = shown
+        .peek()
+        .as_ref()
+        .is_some_and(|shown| shown.link().0 == deck_id && shown.link().1 != token);
+    if stale && let Some(shown) = shown.write().as_mut() {
+        shown.deck.deck_profile.share_token = token;
+    }
+}
+
 /// The deck view's model with the handles that perform its effects. Copy,
 /// so every handler and task holds its own.
 #[derive(Clone, Copy)]
@@ -124,6 +144,9 @@ pub(crate) struct Driver {
     unconfirmed: Option<Signal<Unconfirmed>>,
     /// The deck is to be read again once every change is saved.
     owed: Signal<bool>,
+    /// The deck kept for the next visit, above the router, so a write that outlives the page may
+    /// still reach it.
+    shown_deck: Signal<Option<ShownDeck>>,
 }
 
 // By hand: the handles have no `PartialEq`. One model is one driver.
@@ -495,6 +518,9 @@ impl Driver {
                     c.share_deck(deck_id, &s).await
                 })
                 .await;
+            if let Some(shared) = &reply {
+                keep_link(self.shown_deck, deck_id, Some(shared.share_token));
+            }
             if self.mounted.get() && self.model.peek().awaits(ticket) {
                 self.settle(ticket, reply, |shared| Action::Shared {
                     ticket,
@@ -506,15 +532,22 @@ impl Driver {
         });
     }
 
+    /// Removes the deck's share link, seen through even if the page has gone by then.
     fn unshare(self, ticket: Ticket, deck_id: Uuid) {
-        spawn(async move {
+        let line = (deck_id, Uuid::new_v4());
+        self.root.write(Some(line), async move {
             let reply = self
                 .authed
                 .run_at(component::MORE_BUTTONS, "unshare_deck", |c, s| async move {
                     c.unshare_deck(deck_id, &s).await
                 })
                 .await;
-            self.settle(ticket, reply, |()| Action::Unshared { ticket });
+            if reply.is_some() {
+                keep_link(self.shown_deck, deck_id, None);
+            }
+            if self.mounted.get() && self.model.peek().awaits(ticket) {
+                self.settle(ticket, reply, |()| Action::Unshared { ticket });
+            }
         });
     }
 
@@ -678,6 +711,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
         opener: use_context(),
         undo_store: use_context(),
         owed: use_signal(|| false),
+        shown_deck,
     };
     // The wrench in this dock and in the Cards' dock, and the popup either opens.
     use_tune_dock(driver.authed);
@@ -722,16 +756,28 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     // The deck as shown, kept for the next visit to it.
     use_effect(move || {
         let model = driver.model.read();
-        let Some(deck) = model.deck() else {
+        let Some(deck) = model.deck_to_keep() else {
             return;
         };
         let next = ShownDeck {
-            deck: deck.clone(),
+            deck,
             commander: model.commander().cloned(),
         };
         drop(model);
         if shown_deck.peek().as_ref() != Some(&next) {
             shown_deck.set(Some(next));
+        }
+    });
+    // A link an earlier visit made or removed can land once this one is up.
+    use_effect(move || {
+        let Some((deck_id, token)) = shown_deck.read().as_ref().map(ShownDeck::link) else {
+            return;
+        };
+        let model = driver.model.peek();
+        let news = model.deck_id() == Some(deck_id) && model.share_token() != token;
+        drop(model);
+        if news {
+            driver.dispatch(Action::LinkLanded { deck_id, token });
         }
     });
     // The deck as loaded, for the Cards layer to open on.
@@ -1348,6 +1394,46 @@ mod tests {
         assert_eq!(history.current_route(), deck.to_string(), "still the deck");
         assert_eq!(back(&mut dom), 0);
         assert_eq!(history.current_route(), before, "one Back leaves the deck");
+    }
+
+    /// The link the deck kept for the next visit carries, once a link to `linked` lands after
+    /// its page has gone and the deck's page, open again with no link, has had its loads refused.
+    async fn link_kept_after(linked: Uuid) -> Option<Uuid> {
+        let history: Rc<dyn History> = Rc::new(MemoryHistory::with_initial_path(
+            Router::ViewDeck {
+                deck_id: Uuid::nil(),
+                view: None,
+            }
+            .to_string(),
+        ));
+        let mut dom = VirtualDom::new(first_deck_app);
+        dom.provide_root_context(history);
+        dom.rebuild_in_place();
+        settle(&mut dom);
+        let shown: Signal<Option<ShownDeck>> = dom.in_scope(ScopeId::APP, consume_context);
+        dom.in_scope(ScopeId::APP, || {
+            keep_link(shown, linked, Some(Uuid::from_u128(9)));
+        });
+        for _ in 0..5 {
+            settle(&mut dom);
+            tokio::time::sleep(std::time::Duration::from_millis(60)).await;
+        }
+        dom.in_scope(ScopeId::APP, || {
+            shown.peek().as_ref().and_then(|shown| shown.link().1)
+        })
+    }
+
+    /// QW678: the page open again saves its own deck over the kept one, so it has to learn the
+    /// link too.
+    #[tokio::test]
+    #[expect(
+        clippy::await_holding_lock,
+        reason = "the test's one task holds the guard for its whole length, so nothing here waits on it"
+    )]
+    async fn a_link_that_lands_after_its_page_went_stays_with_that_deck_alone() {
+        let _turn = leave_guard::tests::fresh();
+        assert_eq!(link_kept_after(Uuid::nil()).await, Some(Uuid::from_u128(9)));
+        assert_eq!(link_kept_after(Uuid::from_u128(1)).await, None);
     }
 
     fn settle(dom: &mut VirtualDom) {

@@ -758,6 +758,76 @@ fn a_share_that_failed_can_be_asked_for_again() {
     ));
 }
 
+/// The deck's page opened again on the deck `state` keeps, its loads still out.
+fn reopened(state: &State) -> State {
+    let kept = state.deck_to_keep().unwrap();
+    let (mut next, _, _) = loading(&kept.deck_profile);
+    let _ = next.update(Action::Seeded {
+        deck: Box::new(kept),
+        commander: None,
+    });
+    next
+}
+
+#[test]
+fn a_deck_reopened_after_its_link_was_made_offers_that_link() {
+    let (profile, built) = two_cards("Elves");
+    let mut state = loaded(&profile, built.clone());
+    let ticket = ticket_of(&state.update(Action::Share));
+    let token = Uuid::from_u128(9);
+    let copied = state.update(Action::Shared { ticket, token });
+    // The Cards hold the deck as it was before the link.
+    let _ = state.update(Action::DeckEdited(Box::new(built)));
+
+    let mut state = reopened(&state);
+    assert_eq!(state.share_token(), Some(token));
+    assert_eq!(
+        state.update(Action::Share),
+        copied,
+        "a second request would end the link already sent"
+    );
+}
+
+#[test]
+fn a_deck_reopened_after_its_link_was_removed_has_none() {
+    let (mut profile, mut built) = two_cards("Elves");
+    profile.share_token = Some(Uuid::from_u128(9));
+    built.deck_profile.share_token = profile.share_token;
+    let mut state = loaded(&profile, built);
+    let ticket = ticket_of(&state.update(Action::StopShare));
+    let _ = state.update(Action::Unshared { ticket });
+    assert_eq!(reopened(&state).share_token(), None);
+}
+
+#[test]
+fn a_reopened_deck_takes_the_link_its_last_visit_asked_for() {
+    let (profile, built) = two_cards("Elves");
+    let token = Some(Uuid::from_u128(9));
+    let mut state = reopened(&loaded(&profile, built));
+    let _ = state.update(Action::LinkLanded {
+        deck_id: Uuid::from_u128(1),
+        token,
+    });
+    assert_eq!(state.share_token(), None, "another deck's link");
+    let _ = state.update(Action::LinkLanded {
+        deck_id: profile.id,
+        token,
+    });
+    assert_eq!(state.share_token(), token);
+}
+
+#[test]
+fn a_deck_left_before_its_profile_is_read_keeps_the_link_it_loaded_with() {
+    let (profile, mut built) = two_cards("Elves");
+    built.deck_profile.share_token = Some(Uuid::from_u128(9));
+    let (mut state, _, ticket) = loading(&profile);
+    let _ = state.update(Action::DeckLoaded {
+        ticket,
+        deck: Box::new(built.clone()),
+    });
+    assert_eq!(state.deck_to_keep(), Some(built));
+}
+
 #[test]
 fn clearing_skips_toasts() {
     let (profile, built) = two_cards("Elves");
