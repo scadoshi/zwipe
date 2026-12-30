@@ -8,8 +8,8 @@
 use components::hint::HintButton;
 use components::{
     AlertDialog, COMMANDER_LIST_CLASS, DialogAction, ListMore, LoadFailed, MAYBEBOARD,
-    MoreGhostRows, MoreMenu, MoreMenuItem, Mounted, PlainSection, RootModel, Toasts, use_kept,
-    use_mounted, use_toast,
+    MoreGhostRows, MoreMenu, MoreMenuItem, Mounted, PlainSection, RootModel, SETTLE_WAIT, Toasts,
+    use_kept, use_mounted, use_toast, writes_settled,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -27,6 +27,7 @@ use crate::inbound::components::telemetry::vocabulary::Screen;
 use crate::inbound::components::ui_toast;
 use crate::inbound::screens::deck::card::components::card_row::ShowRowArt;
 use crate::inbound::screens::playstyle::SuggestionRow;
+use crate::outbound::timer;
 
 /// How deep the suggestions route is asked for: no list, only the deck count the reasons count
 /// against, since the list deals from the merged ranking.
@@ -77,11 +78,16 @@ impl Driver {
                 request,
                 page,
             } => {
+                let first = matches!(page, Page::First);
                 let op = match page {
                     Page::First => "deal_suggestions",
                     Page::More => "deal_more_suggestions",
                 };
                 spawn(async move {
+                    // A save or skip still out lands first, so its commander is not dealt again.
+                    if first {
+                        writes_settled(MAYBEBOARD, timer::sleep(SETTLE_WAIT)).await;
+                    }
                     let request = *request;
                     let result = authed
                         .try_run_quiet(

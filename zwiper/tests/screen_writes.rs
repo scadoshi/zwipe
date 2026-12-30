@@ -224,3 +224,33 @@ fn the_commander_saves_outlive_the_screen() {
         }
     }
 }
+
+/// A read of the list, or a deal that leaves out what it holds, that goes ahead of a save still out
+/// shows the page as it was before it.
+#[test]
+fn the_maybeboard_is_read_after_the_saves_still_out() {
+    for (read, src, from, call) in [
+        (
+            "the list",
+            include_str!("../src/lib/inbound/screens/commanders/mod.rs"),
+            "fn fetch_maybeboard(",
+            ".fetch_commander_maybeboard(",
+        ),
+        (
+            "Suggested",
+            include_str!("../src/lib/inbound/screens/commanders/suggested.rs"),
+            "Effect::Deal {",
+            ".deal_commanders(",
+        ),
+        (
+            "a new deck's Swipe",
+            include_str!("../src/lib/inbound/screens/deck/components/swipe_select.rs"),
+            "async fn saved_commanders(",
+            ".fetch_commander_maybeboard(",
+        ),
+    ] {
+        let (_, after) = src.split_once(from).expect(read);
+        let (before, _) = after.split_once(call).expect(read);
+        assert!(before.contains("writes_settled("), "{read}:\n{before}");
+    }
+}

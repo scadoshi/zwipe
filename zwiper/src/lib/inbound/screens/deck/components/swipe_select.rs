@@ -26,8 +26,8 @@ use components::icons::{self, EyeIcon};
 use components::swipe_stack::{SwipeDock, use_swipe_control};
 use components::{
     DockAction, DockButtonGhost, DockFilter, FromRow, MAYBEBOARD, Mounted, RootModel,
-    SELECT_LABELS, ScreenLoadFailed, SuggestedBolt, ToastOptions, Toasts, use_mounted,
-    use_overlay_back, use_toast,
+    SELECT_LABELS, SETTLE_WAIT, ScreenLoadFailed, SuggestedBolt, ToastOptions, Toasts, use_mounted,
+    use_overlay_back, use_toast, writes_settled,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -65,6 +65,7 @@ use crate::inbound::screens::deck::card::components::card_info::{
 };
 use crate::inbound::screens::deck::card::components::card_row::OtagExamplesOpen;
 use crate::inbound::screens::deck::card::components::printing_sheet::PrintingSheet;
+use crate::outbound::timer;
 
 /// Commanders a Save found already on the maybeboard, or couldn't check, which Undo leaves there: it
 /// takes back only what the pile added. Shared, so a Save that answers after the page goes still
@@ -322,8 +323,9 @@ impl Driver {
     }
 
     /// The oracle ids on the user's commander maybeboard; none when it can't be read, so a pile
-    /// still deals.
+    /// still deals. The saves still out land first, for as long as a slow one is worth the wait.
     async fn saved_commanders(self) -> HashSet<Uuid> {
+        writes_settled(MAYBEBOARD, timer::sleep(SETTLE_WAIT)).await;
         let client = self.client;
         let Ok(session) = self.fresh().await else {
             return HashSet::new();

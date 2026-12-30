@@ -20,8 +20,8 @@ use std::rc::Rc;
 
 use components::{
     COMMANDER_LIST_CLASS, DockFilter, HeldConfirmDialog, ListMore, LoadFailed, MAYBEBOARD,
-    MoreGhostRows, MoreMenu, MoreMenuItem, Mounted, PlainSection, RootModel, TitleAction, Toasts,
-    use_kept, use_kept_scroll, use_mounted, use_toast,
+    MoreGhostRows, MoreMenu, MoreMenuItem, Mounted, PlainSection, RootModel, SETTLE_WAIT,
+    TitleAction, Toasts, use_kept, use_kept_scroll, use_mounted, use_toast, writes_settled,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -160,20 +160,7 @@ impl Driver {
                     self.hint_open,
                 );
             }
-            Effect::FetchMaybeboard(ticket) => {
-                let shown = !self.model.peek().entries().is_empty();
-                spawn(async move {
-                    let reply = authed
-                        .try_run_load("load_maybeboard", shown, |c, s| async move {
-                            c.fetch_commander_maybeboard(&s).await
-                        })
-                        .await;
-                    self.answer(match reply {
-                        Ok(cards) => Action::Loaded { ticket, cards },
-                        Err(_) => Action::Failed { ticket },
-                    });
-                });
-            }
+            Effect::FetchMaybeboard(ticket) => self.fetch_maybeboard(ticket),
             Effect::FetchDeckProfiles => {
                 spawn(async move {
                     // Quiet: backs the create gate only; a failure leaves the
@@ -251,6 +238,36 @@ impl Driver {
             Effect::Toast(toast) => ui_toast::raise(self.toast, toast),
             Effect::RememberSort(sort) => maybeboard_sort_store::infallible_save(sort),
         }
+    }
+
+    /// Reads the saved list once the saves still out have landed, so it holds them, and answers with
+    /// [`Action::Loaded`] or [`Action::Failed`]. The screen's first read gives up on a slow save;
+    /// a list already on screen can wait for it.
+    fn fetch_maybeboard(self, ticket: Ticket) {
+        let authed = self.authed;
+        let state = self.model.peek();
+        let shown = !state.entries().is_empty();
+        let first = state.status() == Status::Loading;
+        drop(state);
+        spawn(async move {
+            writes_settled(MAYBEBOARD, async move {
+                if first {
+                    timer::sleep(SETTLE_WAIT).await;
+                } else {
+                    std::future::pending::<()>().await;
+                }
+            })
+            .await;
+            let reply = authed
+                .try_run_load("load_maybeboard", shown, |c, s| async move {
+                    c.fetch_commander_maybeboard(&s).await
+                })
+                .await;
+            self.answer(match reply {
+                Ok(cards) => Action::Loaded { ticket, cards },
+                Err(_) => Action::Failed { ticket },
+            });
+        });
     }
 
     /// Runs the list edit `call`, reported under `op`, and answers with
