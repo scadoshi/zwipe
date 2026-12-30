@@ -85,6 +85,12 @@ fn head_facts(deck: &Deck, currency: PriceCurrency) -> DeckFacts {
     DeckFacts::of_profile(&deck.deck_profile, metrics.as_ref(), currency).with_warnings(warnings)
 }
 
+/// The line a write for the deck `deck_id` goes out in: `card`'s, or one of its own for a change
+/// that waits for no other, which the deck's reads still wait for.
+fn line(deck_id: Uuid, card: Option<Uuid>) -> (Uuid, Uuid) {
+    (deck_id, card.unwrap_or_else(Uuid::new_v4))
+}
+
 /// The deck cards view's model with the handles that perform its effects.
 /// Copy, so every handler and task holds its own.
 #[derive(Clone, Copy)]
@@ -135,7 +141,7 @@ impl Driver {
                     | Action::Created { .. }
             )
         {
-            self.root.write(None, async move {
+            self.root.write(Some(line(self.deck_id, None)), async move {
                 components::settle::watched().await;
                 self.apply(action);
             });
@@ -410,7 +416,7 @@ impl Driver {
                 op,
             } => {
                 let sent = request.clone();
-                self.root.write(card.map(|c| (deck_id, c)), async move {
+                self.root.write(Some(line(deck_id, card)), async move {
                     let call = |c: ZwipeClient, s: Session| async move {
                         c.create_deck_card(deck_id, &request, &s).await
                     };
@@ -452,7 +458,7 @@ impl Driver {
                 request,
                 op,
             } => {
-                self.root.write(card.map(|c| (deck_id, c)), async move {
+                self.root.write(Some(line(deck_id, card)), async move {
                     let patched = authed
                         .try_run_saying(
                             op.name(),
@@ -478,7 +484,7 @@ impl Driver {
                 card,
                 op,
             } => {
-                self.root.write(card.map(|c| (deck_id, c)), async move {
+                self.root.write(Some(line(deck_id, card)), async move {
                     // An undone add goes back without a removal suppression, so the card can
                     // serve in Add again. A removal's lost earlier try reads as removed.
                     let deleted = if op == Op::Undo {
@@ -516,7 +522,7 @@ impl Driver {
                 request,
                 op,
             } => {
-                self.root.write(None, async move {
+                self.root.write(Some(line(deck_id, None)), async move {
                     let patched = authed
                         .try_run_saying(op.name(), |e| failure(op, e), |c, s| async move {
                             c.update_deck_profile(deck_id, &request, &s).await
@@ -556,7 +562,7 @@ impl Driver {
     /// lowers it by `copies` or deletes it, or leaves a row that moved boards or left.
     fn undo_send(self, ticket: Ticket, deck_id: Uuid, card_id: Uuid, board: Board, copies: i32) {
         let authed = self.authed;
-        self.root.write(None, async move {
+        self.root.write(Some(line(deck_id, None)), async move {
             let took_back = authed
                 .try_run_saying(
                     Op::Undo.name(),
@@ -609,7 +615,7 @@ impl Driver {
             Write::Delete => None,
             Write::Set(target) => Some(target),
         };
-        self.root.write(card.map(|c| (deck_id, c)), async move {
+        self.root.write(Some(line(deck_id, card)), async move {
             let answer = authed
                 .try_run_saying(
                     "flush_quantity",
@@ -677,6 +683,12 @@ impl Driver {
             |e: &ClientError| !e.is_deck_gone()
         };
         spawn(async move {
+            // This deck's writes out land first, so the reply holds them, unless one stalls.
+            ::components::writes_settled(
+                deck_id,
+                crate::outbound::timer::sleep(::components::SETTLE_WAIT),
+            )
+            .await;
             let loaded = authed
                 .try_run_on_page("load_deck", said, |c, s| async move {
                     c.fetch_deck(deck_id, &s).await

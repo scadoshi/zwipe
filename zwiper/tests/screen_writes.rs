@@ -102,3 +102,71 @@ fn the_deck_cards_writes_outlive_the_screen() {
     }
     assert!(tasks > 0, "the page's reads are its own tasks");
 }
+
+/// Each task `src` spawns on its screen, up to its closing brace.
+fn screen_tasks(src: &str) -> Vec<&str> {
+    src.match_indices(" spawn(async move {")
+        .map(|(at, _)| {
+            let tail = src.get(at..).unwrap_or_default();
+            let mut depth = 0_u32;
+            let end = tail.char_indices().find_map(|(i, ch)| {
+                match ch {
+                    '{' => depth = depth.saturating_add(1),
+                    '}' => depth = depth.saturating_sub(1),
+                    _ => return None,
+                }
+                (depth == 0).then_some(i)
+            });
+            tail.get(..end.unwrap_or(tail.len())).unwrap_or(tail)
+        })
+        .collect()
+}
+
+/// A read of the deck that leaves before its saves land shows it as it was before them.
+#[test]
+fn a_deck_read_waits_for_the_deck_s_saves() {
+    for (screen, src, expected) in [
+        (
+            "deck page",
+            include_str!("../src/lib/inbound/screens/deck/view.rs"),
+            2,
+        ),
+        (
+            "Cards",
+            include_str!("../src/lib/inbound/screens/deck/card/view.rs"),
+            1,
+        ),
+        (
+            "Add",
+            include_str!("../src/lib/inbound/screens/deck/card/add.rs"),
+            2,
+        ),
+        (
+            "piles",
+            include_str!("../src/lib/inbound/screens/deck/card/pile.rs"),
+            1,
+        ),
+    ] {
+        let mut reads = 0_usize;
+        for task in screen_tasks(src) {
+            let read = task
+                .find("c.fetch_deck(deck_id,")
+                .or_else(|| task.find("c.fetch_deck_profile(deck_id,"));
+            if let Some(read) = read {
+                reads = reads.saturating_add(1);
+                assert!(
+                    task.find("writes_settled(").is_some_and(|wait| wait < read),
+                    "{screen} reads the deck without waiting for its saves:\n{task}"
+                );
+            }
+        }
+        assert_eq!(reads, expected, "{screen}'s reads of the deck");
+    }
+}
+
+/// A Cards save with no line isn't one its deck's reads wait for.
+#[test]
+fn every_cards_save_counts_for_its_deck() {
+    let source = include_str!("../src/lib/inbound/screens/deck/card/view.rs");
+    assert!(!source.contains("root.write(None"), "give it a line");
+}

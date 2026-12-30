@@ -327,6 +327,8 @@ impl Driver {
             deck_missing
         };
         spawn(async move {
+            // This deck's writes out land first, so the reply holds them, unless one stalls.
+            components::writes_settled(deck_id, timer::sleep(components::SETTLE_WAIT)).await;
             let deck = authed
                 .try_run_on_page("load_deck_context", said, |c, s| async move {
                     c.fetch_deck(deck_id, &s).await

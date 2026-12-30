@@ -236,6 +236,8 @@ impl Driver {
     fn fetch_deck(self, ticket: Ticket, deck_id: Uuid) {
         let Self { authed, toast, .. } = self;
         spawn(async move {
+            // This deck's writes out land first, so the reply holds them, unless one stalls.
+            ::components::writes_settled(deck_id, timer::sleep(::components::SETTLE_WAIT)).await;
             // Quiet: the screen works without deck context; telemetry
             // still records the failure. A missing deck is the exception.
             let deck = authed
@@ -266,6 +268,8 @@ impl Driver {
             |_: &ClientError| true
         };
         spawn(async move {
+            // This deck's writes out land first, so the reply holds them, unless one stalls.
+            ::components::writes_settled(deck_id, timer::sleep(::components::SETTLE_WAIT)).await;
             let deck = authed
                 .try_run_on_page("load_deck_context", said, |c, s| async move {
                     c.fetch_deck(deck_id, &s).await

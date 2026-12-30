@@ -145,8 +145,9 @@ impl Drop for Out {
 pub const SETTLE_WAIT: std::time::Duration = std::time::Duration::from_secs(4);
 
 /// Ends once none of `deck`'s writes is out, so a read that follows them sees what they wrote,
-/// or when `give_up` ends first, so a stalled write never holds the read back.
-pub async fn writes_settled(deck: Uuid, give_up: impl Future<Output = ()>) {
+/// or when `give_up` ends first, so a stalled write never holds the read back. True when a write
+/// was out, so the read had to wait.
+pub async fn writes_settled(deck: Uuid, give_up: impl Future<Output = ()>) -> bool {
     let settled = DECKS.with(|decks| {
         let mut decks = decks.borrow_mut();
         let (out, waiting) = decks.get_mut(&deck)?;
@@ -156,7 +157,9 @@ pub async fn writes_settled(deck: Uuid, give_up: impl Future<Output = ()>) {
             settled
         })
     });
-    let Some(settled) = settled else { return };
+    let Some(settled) = settled else {
+        return false;
+    };
     let mut settled = std::pin::pin!(settled);
     let mut give_up = std::pin::pin!(give_up);
     std::future::poll_fn(|cx| {
@@ -167,6 +170,7 @@ pub async fn writes_settled(deck: Uuid, give_up: impl Future<Output = ()>) {
         }
     })
     .await;
+    true
 }
 
 /// Whether the screen that made it is still up, for a [`spawn_write`] task that
@@ -308,6 +312,37 @@ mod tests {
             SEEN.with(|s| s.borrow().clone()),
             ["other deck", "delete", "fetch"]
         );
+    }
+
+    #[test]
+    fn a_read_knows_whether_it_waited() {
+        thread_local! {
+            static WAITED: RefCell<Vec<(&'static str, bool)>> = const { RefCell::new(Vec::new()) };
+        }
+        fn app() -> Element {
+            use_hook(|| {
+                let deck = Uuid::from_u128(90);
+                spawn_deck_write(deck, Uuid::from_u128(10), tokio::task::yield_now());
+                for (name, id) in [("write out", deck), ("none out", Uuid::from_u128(91))] {
+                    spawn(async move {
+                        let waited = writes_settled(id, std::future::pending()).await;
+                        WAITED.with(|w| w.borrow_mut().push((name, waited)));
+                    });
+                }
+            });
+            rsx! {}
+        }
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .build()
+            .unwrap();
+        let _guard = rt.enter();
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        run(&rt, &mut dom);
+        let mut waited = WAITED.with(|w| w.borrow().clone());
+        waited.sort_unstable();
+        assert_eq!(waited, [("none out", false), ("write out", true)]);
     }
 
     #[test]

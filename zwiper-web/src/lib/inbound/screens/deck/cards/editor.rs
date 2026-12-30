@@ -11,7 +11,7 @@ use chrono::{DateTime, Utc};
 use components::keys::{focus_by_id, use_undo_key};
 use components::{
     DeckEditActions, DeckHoverKeys, DeckRowHost, PickedCopy, TOAST_NORMAL, TOAST_QUICK,
-    spawn_deck_write, spawn_write, use_deck_hover_keys, use_kept, use_mounted,
+    spawn_deck_write, use_deck_hover_keys, use_kept, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -335,6 +335,8 @@ pub(crate) fn use_deck_editor(
     // Fetches the deck, first on mount and again after a fix made elsewhere.
     let reload = use_callback(move |()| {
         spawn(async move {
+            // This deck's writes out land first, so the reply holds them, unless one stalls.
+            components::writes_settled(deck_id, timer::sleep(components::SETTLE_WAIT)).await;
             let fetch = |c: ZwipeClient, s: Session| async move { c.fetch_deck(deck_id, &s).await };
             // Quiet: the page says a first load that failed.
             let fetched = authed.run_quiet("load_deck", fetch).await;
@@ -968,7 +970,7 @@ pub(crate) fn use_deck_editor(
         };
         let old_id = old_card.scryfall_data.id;
         let new_id = picked.scryfall_data.id;
-        spawn_write(async move {
+        spawn_deck_write(deck_id, Uuid::new_v4(), async move {
             if let Some(slot) = slot {
                 let request = slot.update_request(Some(new_id));
                 if authed
@@ -1117,7 +1119,7 @@ pub(crate) fn use_deck_editor(
             } => {
                 // Takes back only what the send added, from the board it went to; a card that
                 // moved boards or left the deck it went to is left alone.
-                spawn_write(async move {
+                spawn_deck_write(target, Uuid::new_v4(), async move {
                     let took_back = authed
                         .try_run_saying(
                             "undo",
@@ -1304,7 +1306,7 @@ pub(crate) fn use_deck_editor(
                     selected.set(Some(Spot::follow(open, new_id, old_id)));
                 }
                 let request = deck_cards::copy_patch(new_id, old_id, old_finish);
-                spawn_write(async move {
+                spawn_deck_write(deck_id, Uuid::new_v4(), async move {
                     let saved = authed
                         .try_run_saying(
                             "undo",
@@ -1341,7 +1343,7 @@ pub(crate) fn use_deck_editor(
                 components::deck_cursor::follow_card(new_id, old_id);
                 let shown = zone.write().slot_mut(slot).replace(*old_card);
                 let request = slot.update_request(Some(old_id));
-                spawn_write(async move {
+                spawn_deck_write(deck_id, Uuid::new_v4(), async move {
                     let saved = authed
                         .try_run_saying("undo", |e| e.user_message_or(UNDO_FAILED), |c, s| async move {
                             c.update_deck_profile(deck_id, &request, &s).await

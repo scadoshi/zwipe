@@ -311,6 +311,12 @@ impl Driver {
         let shown = self.model.peek().profile().is_some();
         let said = profile_failure_said(shown);
         spawn(async move {
+            // This deck's writes out land first, so the reply holds them, unless one stalls.
+            ::components::writes_settled(
+                deck_id,
+                crate::outbound::timer::sleep(::components::SETTLE_WAIT),
+            )
+            .await;
             let reply = self
                 .authed
                 .try_run_on_page("load_deck", said, |c, s| async move {
@@ -328,6 +334,12 @@ impl Driver {
         let shown = self.model.peek().deck().is_some();
         let said = cards_failure_said(shown);
         spawn(async move {
+            // This deck's writes out land first, so the reply holds them, unless one stalls.
+            ::components::writes_settled(
+                deck_id,
+                crate::outbound::timer::sleep(::components::SETTLE_WAIT),
+            )
+            .await;
             let reply = self
                 .authed
                 .try_run_on_page("load_deck", said, |c, s| async move {

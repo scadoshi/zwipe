@@ -242,3 +242,46 @@ fn a_card_s_edits_go_out_in_order() {
         "a Quick add its card's next change can pass"
     );
 }
+
+/// A printing change, the command zone's and a Send to's undo count as saves out too, so a read of
+/// the deck waits for them.
+#[test]
+fn every_editor_save_counts_for_its_deck() {
+    let editor = include_str!("../src/lib/inbound/screens/deck/cards/editor.rs");
+    assert!(!editor.contains(" spawn_write("), "use spawn_deck_write");
+    assert!(
+        editor.contains("spawn_deck_write(target, "),
+        "a Send to's undo changes the deck it went to"
+    );
+}
+
+/// A read of the deck that leaves before its saves land shows it as it was before them.
+#[test]
+fn a_deck_read_waits_for_the_deck_s_saves() {
+    for (screen, src) in [
+        (
+            "deck editor",
+            include_str!("../src/lib/inbound/screens/deck/cards/editor.rs"),
+        ),
+        (
+            "Add",
+            include_str!("../src/lib/inbound/screens/deck/cards/add.rs"),
+        ),
+        (
+            "piles",
+            include_str!("../src/lib/inbound/screens/deck/cards/pile.rs"),
+        ),
+    ] {
+        let mut reads = 0_usize;
+        for task in blocks(src, " spawn(async move {") {
+            if let Some((before, _)) = task.split_once(".fetch_deck(deck_id,") {
+                reads = reads.saturating_add(1);
+                assert!(
+                    before.contains("writes_settled("),
+                    "{screen} reads the deck without waiting for its saves:\n{task}"
+                );
+            }
+        }
+        assert!(reads > 0, "{screen} reads the deck");
+    }
+}
