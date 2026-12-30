@@ -1411,6 +1411,7 @@ pub fn View(deck_id: Uuid) -> Element {
                             named: quick_named,
                             oninput: move |query: String| driver.dispatch(Action::Type(query)),
                             onclear: move |()| driver.dispatch(Action::ClearQuickAdd),
+                            onclose: move |()| driver.dispatch(Action::CloseQuickAdd),
                             onadd: move |card: Card| driver.dispatch(Action::AddCard(Box::new(card))),
                         }
 

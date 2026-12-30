@@ -9,6 +9,9 @@ pub mod deck_opener;
 /// Asks before a screen with unsaved changes is left.
 pub mod leave_guard;
 
+/// Back over a Quick add's matches.
+pub(crate) mod matches_back;
+
 /// The screen a signed-out tap's login returns to.
 pub mod return_to;
 

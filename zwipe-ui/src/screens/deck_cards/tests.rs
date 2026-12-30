@@ -618,6 +618,23 @@ fn a_failed_search_closes_and_clear_empties() {
 }
 
 #[test]
+fn closing_quick_add_keeps_the_text_and_a_late_reply_leaves_it_shut() {
+    let (mut state, _) = loaded();
+    let ticket = debounce(&state.update(Action::Type("sol".to_owned())));
+    let _ = state.update(Action::Debounced { ticket });
+    assert!(state.update(Action::CloseQuickAdd).is_empty());
+    let _ = state.update(Action::Searched {
+        ticket,
+        cards: vec![card("Sol Ring")],
+    });
+    assert!(state.quick_add().is_none(), "a late reply opens nothing");
+    assert_eq!(state.quick_query(), "sol", "the text stays");
+
+    let _ = state.update(Action::Type("sol r".to_owned()));
+    assert!(state.quick_add().is_some(), "the next edit opens it again");
+}
+
+#[test]
 fn a_quick_add_joins_the_deck_records_undo_and_toasts() {
     let (mut state, _) = loaded();
     let ticket = debounce(&state.update(Action::Type("arc".to_owned())));

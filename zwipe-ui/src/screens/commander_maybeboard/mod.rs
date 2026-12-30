@@ -145,6 +145,8 @@ pub enum Action {
     },
     /// The Quick add input reads `query`, from typing or its clear button. A trimmed query of [`timing::QUICK_ADD_MIN_CHARS`] or more waits out the debounce and searches; a shorter one clears the results.
     Type(String),
+    /// Back over the results: closes them and keeps the text. The next edit opens them again.
+    CloseQuickAdd,
     /// The debounce for the query edit holding `ticket` is over.
     Debounced {
         /// The ticket from the [`Effect::Debounce`] this answers.
@@ -367,6 +369,10 @@ impl State {
                 Vec::new()
             }
             Action::Type(query) => self.type_query(query),
+            Action::CloseQuickAdd => {
+                self.quick.close();
+                Vec::new()
+            }
             Action::Debounced { ticket } => self.debounced(ticket),
             Action::Searched { ticket, cards } => {
                 self.quick.searched(ticket, cards);

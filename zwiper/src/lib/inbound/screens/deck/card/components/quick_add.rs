@@ -10,9 +10,11 @@ use dioxus::prelude::*;
 use zwipe_core::domain::card::Card;
 use zwipe_ui::screens::deck_cards::{self, QuickAddResults};
 
+use crate::inbound::components::navigation::matches_back::use_matches_back;
+
 /// Live card-name search that adds the picked card straight to the mainboard.
 ///
-/// `results` is `None` while the dropdown is closed. `named` is the deck's card the query names in full, said over the matches.
+/// `results` is `None` while the dropdown is closed. `named` is the deck's card the query names in full, said over the matches. `onclose` shuts the dropdown and keeps the text, for Back.
 #[component]
 pub fn QuickAdd(
     query: String,
@@ -20,8 +22,10 @@ pub fn QuickAdd(
     named: Option<String>,
     oninput: EventHandler<String>,
     onclear: EventHandler,
+    onclose: Callback<()>,
     onadd: EventHandler<Card>,
 ) -> Element {
+    use_matches_back(results.is_some(), onclose);
     rsx! {
         div { class: "quick-add",
             // The label sits inline-left like the Group by, Boards and Show rows, plain muted

@@ -111,7 +111,7 @@ pub const UPCOMING: &[Release] = &[
         date: None,
         entries: &[
             "Back from a deck finds Decks scrolled where you left it, with the same groups folded and the same colors and tags picked, and Back finds Home, Activity, Playstyle, a deck, Sets, a set, a search and, on the web, Guides, a guide and a card where you left them too, without gliding to the card you opened",
-            "On a phone, Back on Search and on a card opened from it answers the first press",
+            "On a phone, Back on Search and on a card opened from it answers the first press, and Back shuts Quick add's matches before it leaves the page",
             "On zwipe.net, Back from a set finds Sets with your search, your years and your place as you left them, and a reload keeps the search and years",
             "Going back from Log in returns to the screen you came from instead of opening Log in again, and in the app, going back after you sign in no longer shows Log in",
             "On the web, one Back leaves a page you opened from the menu, a drawer or a card's details, or reloaded with a drawer open, instead of two",

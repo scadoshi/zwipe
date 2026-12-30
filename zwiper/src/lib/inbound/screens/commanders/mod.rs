@@ -48,6 +48,7 @@ use crate::inbound::components::card_filter::CardFilterPanel;
 use crate::inbound::components::catalog_cache::CatalogCache;
 use crate::inbound::components::hint_dialog::{self, OneTimeHintDialog};
 use crate::inbound::components::navigation::back_handler;
+use crate::inbound::components::navigation::matches_back::use_matches_back;
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::telemetry::usage_buffer::UsageBuffer;
 use crate::inbound::components::telemetry::vocabulary::{Screen, screen};
@@ -393,6 +394,8 @@ pub fn Commanders() -> Element {
     let message = view.message(&builder);
     let filtered = view.shown(&builder);
     drop(view);
+    let close_matches = use_callback(move |()| driver.dispatch(Action::CloseQuickAdd));
+    use_matches_back(quick_add.is_some(), close_matches);
 
     // The list shows ten at a time; a new sort or an applied filter shows the first ten again.
     // Back to the screen keeps the rows Show more opened.

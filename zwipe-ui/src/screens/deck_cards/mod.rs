@@ -472,6 +472,8 @@ pub enum Action {
     Type(String),
     /// The Quick add clear button: empties the input and the results.
     ClearQuickAdd,
+    /// Back over the results: closes them and keeps the text, as the web's Escape does. The next edit opens them again.
+    CloseQuickAdd,
     /// The debounce holding `ticket` is over.
     Debounced {
         /// The ticket from the [`Effect::Debounce`] this answers.
@@ -1137,6 +1139,12 @@ impl State {
             Action::ClearQuickAdd => {
                 self.quick.results.clear();
                 self.type_query(String::new())
+            }
+            Action::CloseQuickAdd => {
+                self.quick.waiting = None;
+                self.quick.searching = false;
+                self.quick.open = false;
+                Vec::new()
             }
             Action::Debounced { ticket } => self.debounced(ticket),
             Action::Searched { ticket, cards } => {
