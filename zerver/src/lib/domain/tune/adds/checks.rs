@@ -173,6 +173,51 @@ fn sentences(reason: &str) -> usize {
     count
 }
 
+/// The charts a pick names, or `None` when it names one that doesn't exist. No more than
+/// [`MAX_CHARTS`] stand, and the targets chart only for a card that raises a short count.
+fn charts(
+    pick: &RawAdd,
+    name: &str,
+    fills: &[TargetKind],
+    notes: &mut Vec<String>,
+) -> Option<Vec<TuneChart>> {
+    let named: Vec<String> = pick
+        .metrics
+        .iter()
+        .map(|metric| {
+            metric
+                .as_str()
+                .map_or_else(|| metric.to_string(), str::to_lowercase)
+        })
+        .collect();
+    let mut charts: Vec<TuneChart> = Vec::new();
+    let mut unknown: Vec<&str> = Vec::new();
+    for metric in &named {
+        match serde_json::from_value(Value::String(metric.clone())) {
+            Ok(chart) => charts.push(chart),
+            Err(_) => unknown.push(metric),
+        }
+    }
+    if !unknown.is_empty() {
+        notes.push(format!(
+            "dropped: {name} named a metric that does not exist: {}",
+            unknown.join(", ")
+        ));
+        return None;
+    }
+    if charts.len() > MAX_CHARTS {
+        notes.push(format!("trimmed: {name} named {} metrics", charts.len()));
+        charts.truncate(MAX_CHARTS);
+    }
+    if fills.is_empty() && charts.contains(&TuneChart::CardTargets) {
+        notes.push(format!(
+            "trimmed: {name} named the card_targets chart but raises no short count"
+        ));
+        charts.retain(|chart| *chart != TuneChart::CardTargets);
+    }
+    Some(charts)
+}
+
 /// The checks of one Adds run: its deck, its candidate list and every number the model was
 /// shown.
 #[derive(Debug, Clone)]
@@ -247,7 +292,7 @@ impl<'run> Screen<'run> {
                 continue;
             }
             let fills = candidates::fills(&candidate.card, self.brief);
-            let Some(charts) = self.charts(pick, name, &fills, &mut notes) else {
+            let Some(charts) = charts(pick, name, &fills, &mut notes) else {
                 continue;
             };
             let (digits, spelled): (Vec<String>, Vec<String>) =
@@ -293,29 +338,7 @@ impl<'run> Screen<'run> {
             notes.push(format!("trimmed: {} picks to {PICKS}", passed.len()));
             passed.truncate(PICKS);
         }
-        // The clause a reason rests on is read from the last pick that names the card.
-        passed.retain(|kept| {
-            let name = kept.add.name.as_str();
-            let quote = raw
-                .adds
-                .iter()
-                .rev()
-                .find(|pick| pick.key() == name.to_lowercase())
-                .and_then(|pick| pick.card_text.as_deref())
-                .unwrap_or_default();
-            let card = self.candidates.get(kept.place).map(|listed| &listed.card);
-            if !card.is_some_and(|card| checks::is_quoted(card, quote)) {
-                notes.push(format!(
-                    "quote dropped: {name}: {quote:?} is not in its text"
-                ));
-                return false;
-            }
-            if let Some(why) = five::failed_claim(&kept.add.reason, &kept.fills) {
-                notes.push(format!("claim dropped: {name} {why}"));
-                return false;
-            }
-            true
-        });
+        passed.retain(|kept| self.is_borne_out(&raw, kept, &mut notes));
         Checked {
             plan: raw.plan.unwrap_or_default().trim().to_owned(),
             passed,
@@ -324,50 +347,30 @@ impl<'run> Screen<'run> {
         }
     }
 
-    /// The charts a pick names, or `None` when it names one that doesn't exist. No more than
-    /// [`MAX_CHARTS`] stand, and the targets chart only for a card that raises a short count.
-    fn charts(
-        &self,
-        pick: &RawAdd,
-        name: &str,
-        fills: &[TargetKind],
-        notes: &mut Vec<String>,
-    ) -> Option<Vec<TuneChart>> {
-        let named: Vec<String> = pick
-            .metrics
+    /// Whether the clause a kept pick copied is on its card and its reason claims only what
+    /// the card does, noting why when not. The clause is read from the last pick of `raw` that
+    /// names the card.
+    fn is_borne_out(&self, raw: &RawAnswer, kept: &Add, notes: &mut Vec<String>) -> bool {
+        let name = kept.add.name.as_str();
+        let quote = raw
+            .adds
             .iter()
-            .map(|metric| {
-                metric
-                    .as_str()
-                    .map_or_else(|| metric.to_string(), str::to_lowercase)
-            })
-            .collect();
-        let mut charts: Vec<TuneChart> = Vec::new();
-        let mut unknown: Vec<&str> = Vec::new();
-        for metric in &named {
-            match serde_json::from_value(Value::String(metric.clone())) {
-                Ok(chart) => charts.push(chart),
-                Err(_) => unknown.push(metric),
-            }
-        }
-        if !unknown.is_empty() {
+            .rev()
+            .find(|pick| pick.key() == name.to_lowercase())
+            .and_then(|pick| pick.card_text.as_deref())
+            .unwrap_or_default();
+        let card = self.candidates.get(kept.place).map(|listed| &listed.card);
+        if !card.is_some_and(|card| checks::is_quoted(card, quote)) {
             notes.push(format!(
-                "dropped: {name} named a metric that does not exist: {}",
-                unknown.join(", ")
+                "quote dropped: {name}: {quote:?} is not in its text"
             ));
-            return None;
+            return false;
         }
-        if charts.len() > MAX_CHARTS {
-            notes.push(format!("trimmed: {name} named {} metrics", charts.len()));
-            charts.truncate(MAX_CHARTS);
+        if let Some(why) = five::failed_claim(&kept.add.reason, &kept.fills) {
+            notes.push(format!("claim dropped: {name} {why}"));
+            return false;
         }
-        if fills.is_empty() && charts.contains(&TuneChart::CardTargets) {
-            notes.push(format!(
-                "trimmed: {name} named the card_targets chart but raises no short count"
-            ));
-            charts.retain(|chart| *chart != TuneChart::CardTargets);
-        }
-        Some(charts)
+        true
     }
 
     /// The adds a run shows for a whole `answer`: the first [`SHOWN`] picks that pass, under
@@ -399,8 +402,7 @@ impl<'run> Screen<'run> {
                 type_line: self
                     .candidates
                     .get(kept.place)
-                    .map(|listed| listed.card.type_line.clone())
-                    .unwrap_or_default(),
+                    .map_or_default(|listed| listed.card.type_line.clone()),
                 fills: kept.fills.clone(),
             })
             .collect();

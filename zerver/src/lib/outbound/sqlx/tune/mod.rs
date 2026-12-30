@@ -507,14 +507,11 @@ impl TuneRepository for Postgres {
                     mana_value: row.cmc.unwrap_or(0.0),
                     type_line: row.type_line,
                     oracle_text: row.oracle_text,
-                    faces: row
-                        .card_faces
-                        .map(|faces| faces.0.to_vec())
-                        .unwrap_or_default(),
+                    faces: row.card_faces.map_or_default(|faces| faces.0.to_vec()),
                     power: row.power,
                     toughness: row.toughness,
                     loyalty: row.loyalty,
-                    roles: row.roles.map(|roles| roles.0).unwrap_or_default(),
+                    roles: row.roles.map_or_default(|roles| roles.0),
                     rank: row.rank,
                     place: usize::try_from(row.place)?,
                 };
