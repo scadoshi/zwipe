@@ -2224,6 +2224,55 @@ fn a_resync_that_failed_goes_out_again_at_the_next_swipe() {
     );
 }
 
+#[test]
+fn a_deck_read_again_keeps_the_pile_and_updates_the_count() {
+    let mut state = loaded(deck_of(&["Opt", "Shock", "Ponder", "Duress"]));
+    let undo = swipe_and_land(&mut state, Action::Remove);
+    let _ = state.update(Action::Keep);
+    let (pile, on_top) = (names(&state), top(&state));
+    let count = |state: &State| {
+        let entries = state.entries().iter();
+        entries.map(|e| *e.deck_card.quantity).sum::<i32>()
+    };
+    let before = count(&state);
+
+    let mut server = server_deck(&state);
+    server.entries[0].deck_card.quantity = Quantity::new(2).unwrap();
+    let in_deck: Vec<Uuid> = (server.entries.iter())
+        .map(|e| e.card.scryfall_data.id)
+        .collect();
+    let ticket = ticket_of(&state.update(Action::Settled));
+    assert_eq!(state.status(), Status::Loaded, "the pile stays up");
+    let effects = state.update(Action::Loaded {
+        ticket,
+        deck: Box::new(server),
+    });
+    let UndoAction::Removed { entry, .. } = &undo else {
+        panic!("a remove is logged as one: {undo:?}")
+    };
+    let [Effect::PruneUndo { in_deck: kept, .. }] = effects.as_slice() else {
+        panic!("one read, which only prunes: {effects:?}")
+    };
+    assert_eq!(*kept, in_deck);
+    assert!(
+        !kept.contains(&entry.card.scryfall_data.id),
+        "the undo log keeps it"
+    );
+    assert_eq!(count(&state), before + 1);
+    assert_eq!((names(&state), top(&state)), (pile, on_top));
+    // The keep, then the remove, are still there to undo.
+    let _ = state.update(Action::Undo);
+    assert_eq!(names(&state).len(), 3);
+    let _ = undo_with(&mut state, Some(undo));
+    assert_eq!(names(&state).len(), 4);
+}
+
+#[test]
+fn a_save_that_settles_before_the_deck_is_in_reads_nothing_more() {
+    let (mut state, _) = loading(&deck_profile("Trim"));
+    assert_eq!(state.update(Action::Settled), NOTHING);
+}
+
 /// Random orderings of removes, undos, and their requests landing or failing, for two cards,
 /// against a fake server: once every request is answered, the model holds what the server does.
 mod random_orderings {

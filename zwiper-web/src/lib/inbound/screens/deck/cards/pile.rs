@@ -66,6 +66,9 @@ pub(super) struct Pile<M: 'static> {
     pub(super) missing: Signal<bool>,
     /// The failed removals the screen raises no toast for, since what it shows next says enough.
     pub(super) unsaid: fn(&ClientError) -> bool,
+    /// Whether a deck read ahead of a save still out is read again once that save is in. Cuts
+    /// doesn't: its pile stays as dealt while its run is up.
+    pub(super) reads_again: bool,
 }
 
 impl<M> Clone for Pile<M> {
@@ -305,11 +308,21 @@ impl<M: 'static> Pile<M> {
                 crate::outbound::timer::sleep(components::SETTLE_WAIT),
             )
             .await;
+            // A read sent after a refused write runs in the root, so the page can go first.
+            if !self.mounted.get() {
+                return;
+            }
+            // Asked before the request, so a save that lands during the read still counts.
+            let early = self.reads_again && components::writes_out(deck_id);
             let deck = authed
                 .try_run_on_page("load_deck", said, |c, s| async move {
                     c.fetch_deck(deck_id, &s).await
                 })
                 .await;
+            if !self.mounted.get() {
+                return;
+            }
+            let landed = deck.is_ok();
             dispatch(match deck {
                 Ok(deck) => Action::Loaded {
                     ticket,
@@ -321,6 +334,9 @@ impl<M: 'static> Pile<M> {
                 }
                 Err(_) => Action::Failed { ticket },
             });
+            if landed && early {
+                components::once_settled(deck_id, self.mounted, || dispatch(Action::Settled)).await;
+            }
         });
     }
 

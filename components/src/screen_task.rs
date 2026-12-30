@@ -187,6 +187,15 @@ pub fn writes_out(deck: Uuid) -> bool {
     DECKS.with(|decks| decks.borrow().get(&deck).is_some_and(|(out, _)| *out > 0))
 }
 
+/// Runs `again` once `deck`'s writes out are in, for a page whose read went ahead of a slow one,
+/// unless its screen has gone by then.
+pub async fn once_settled(deck: Uuid, mounted: Mounted, again: impl FnOnce()) {
+    writes_settled(deck, std::future::pending()).await;
+    if mounted.get() {
+        again();
+    }
+}
+
 /// How many ordered writes have begun, for any deck. A read whose reply finds the count moved on
 /// may be older than a write, even one that has already ended.
 #[must_use]
@@ -426,6 +435,61 @@ mod tests {
         assert_ne!(writes_begun(), before, "the write counts as begun");
         run(&rt, &mut dom);
         assert_eq!(SEEN.with(RefCell::take), [true, false]);
+    }
+
+    #[test]
+    fn a_page_reads_again_once_a_slow_save_is_in_unless_it_has_gone() {
+        thread_local! {
+            static AGAIN: Cell<u32> = const { Cell::new(0) };
+            static UP: Cell<Option<Signal<bool>>> = const { Cell::new(None) };
+            static SAVE: RefCell<Option<oneshot::Sender<()>>> = const { RefCell::new(None) };
+        }
+        #[component]
+        fn Page() -> Element {
+            let mounted = use_mounted();
+            use_hook(|| {
+                let deck = Uuid::from_u128(82);
+                let (release, held) = oneshot::channel::<()>();
+                SAVE.with(|s| s.replace(Some(release)));
+                spawn_deck_write(deck, Uuid::from_u128(11), async move {
+                    let _ = held.await;
+                });
+                // In the root, as the read after a failed write is, so it outlives the page.
+                spawn_write(once_settled(deck, mounted, || {
+                    AGAIN.with(|a| a.set(a.get().wrapping_add(1)));
+                }));
+            });
+            rsx! {}
+        }
+        fn app() -> Element {
+            let up = use_signal(|| true);
+            use_hook(|| UP.with(|u| u.set(Some(up))));
+            rsx! {
+                if up() {
+                    Page {}
+                }
+            }
+        }
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .build()
+            .unwrap();
+        let _guard = rt.enter();
+        for (leaves, reads) in [(false, 1), (true, 0)] {
+            AGAIN.with(|a| a.set(0));
+            let mut dom = VirtualDom::new(app);
+            dom.rebuild_in_place();
+            run(&rt, &mut dom);
+            assert_eq!(AGAIN.with(Cell::get), 0, "the save is still out");
+            if leaves {
+                dom.in_runtime(|| UP.with(Cell::get).unwrap().set(false));
+                run(&rt, &mut dom);
+            }
+            let save = SAVE.with(RefCell::take).unwrap();
+            save.send(()).unwrap();
+            run(&rt, &mut dom);
+            assert_eq!(AGAIN.with(Cell::get), reads, "left: {leaves}");
+        }
     }
 
     #[test]

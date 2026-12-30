@@ -281,6 +281,9 @@ pub enum Action {
     Back,
     /// The connection is back: a resync that failed goes out again.
     Online,
+    /// The deck was read ahead of a save still out, which is in: the deck is fetched again, and
+    /// the pile keeps its place.
+    Settled,
 }
 
 /// What an action asks the client to do, in the order it should do it.
@@ -497,7 +500,7 @@ enum Fetch {
 enum Pending {
     /// The deck's fetch.
     Load,
-    /// The deck's fetch again after a failed write, to rebuild the screen from the server, sent
+    /// The deck's fetch again after a failed write or a slow save, to rebuild the screen from the server, sent
     /// when `sent` writes had been answered. With `confirm`, one more fetch follows once it
     /// lands, since a write the client was told failed may still reach the server after this
     /// fetch reads.
@@ -710,6 +713,7 @@ impl State {
             },
             Action::Failed { ticket } => self.failed(ticket),
             Action::Gone { ticket } => self.gone(ticket),
+            Action::Settled if self.fetch == Fetch::Loaded => self.resync(false),
             Action::Filter(filter) => {
                 // A place parked under another filter is stale, even while the deck is still on
                 // its way.
@@ -779,7 +783,7 @@ impl State {
                 self.owed = false;
                 self.resync(true)
             }
-            Action::Online => Vec::new(),
+            Action::Online | Action::Settled => Vec::new(),
         }
     }
 

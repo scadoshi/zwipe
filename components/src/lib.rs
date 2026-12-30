@@ -430,8 +430,9 @@ pub use role_odds::RoleOdds;
 pub use role_tags::{NoRoleTags, OtagDef, RoleTags};
 pub use root_model::RootModel;
 pub use screen_task::{
-    MAYBEBOARD, MAYBEBOARD_EDITS, Mounted, SETTLE_WAIT, spawn_deck_write, spawn_in_order,
-    spawn_write, spawn_write_in_order, use_mounted, writes_begun, writes_out, writes_settled,
+    MAYBEBOARD, MAYBEBOARD_EDITS, Mounted, SETTLE_WAIT, once_settled, spawn_deck_write,
+    spawn_in_order, spawn_write, spawn_write_in_order, use_mounted, writes_begun, writes_out,
+    writes_settled,
 };
 pub use screen_title::{
     HeaderTitle, ScreenHint, ScreenHintButton, ScreenTitle, TitleAction, TitleInHeader,

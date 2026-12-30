@@ -182,6 +182,7 @@ fn RemoveFor(deck_id: Uuid) -> Element {
             undo_store: use_context(),
             entering: use_signal(|| None),
             unsaid: |_| false,
+            reads_again: true,
         },
         // Swipe vocabulary hint: auto-opens on this user's first visit, the
         // grayed "?" in the util bar reopens it on demand.

@@ -234,6 +234,7 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
             // A cut refused because the card already left the deck moves on to the next cut,
             // which is what the player asked for.
             unsaid: ClientError::is_deck_card_gone,
+            reads_again: false,
         },
     };
     let pile_action = move |action| driver.dispatch(Action::Pile(Box::new(action)));
