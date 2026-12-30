@@ -170,7 +170,7 @@ pub const UPCOMING: &[Release] = &[
             "A card marked foil or etched in an imported list lands a printing sold in that finish, and etched cards shine in brushed silver where foils shine in a rainbow, on the swipe piles too",
             "Importing a list counts every board toward the deck's card limit, and a card already in the deck counts once",
             "Buy links keep every card in the list when a name has an & in it",
-            "In the app, Printings no longer shows another card's printings when you reopen a card, and its buttons no longer cover the prices",
+            "In the app, Printings no longer shows or saves another card's printings when you reopen a card or a load fails, and its buttons no longer cover the prices",
             "An open card's prices put a comma in the thousands, Import lists what came in count first, and a deck's average power and toughness reads 2.1/2.2",
             "A battle's defense shows in its details and on a card with no picture",
             "The links in Zwipe's verify email, password reset and change email messages work again",

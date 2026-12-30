@@ -203,9 +203,10 @@ pub struct State {
     saved_message: &'static str,
     /// Every printing the fetch returned, in the server's order.
     fetched: Vec<Card>,
-    /// The printings listed: [`shown_printings`] of `fetched` for the printing the sheet opened on.
+    /// The printings listed: [`shown_printings`] of `fetched` for the printing the sheet opened on,
+    /// or none while a fetch is out or after it failed.
     printings: Vec<Card>,
-    /// The oracle id `printings` belong to, once a fetch for it landed.
+    /// The oracle id `fetched` belongs to, once a fetch for it landed.
     cached_for: Option<Uuid>,
     /// The oracle id and printing the newest fetch went out for.
     pending: Option<(Uuid, Uuid)>,
@@ -321,11 +322,14 @@ impl State {
         self.fetch(oracle_id, printing_id)
     }
 
-    /// Sends the fetch for `oracle_id`, to open on `printing_id`.
+    /// Sends the fetch for `oracle_id`, to open on `printing_id`. Lists nothing until it lands, so
+    /// Save can't pick another card's printing; `fetched` stays for the card it belongs to.
     fn fetch(&mut self, oracle_id: Uuid, printing_id: Uuid) -> Vec<Effect> {
         self.loading = true;
         self.failed = None;
         self.pending = Some((oracle_id, printing_id));
+        self.printings.clear();
+        self.initial = 0;
         vec![Effect::FetchPrintings {
             ticket: self.generation.next_ticket(),
             oracle_id,

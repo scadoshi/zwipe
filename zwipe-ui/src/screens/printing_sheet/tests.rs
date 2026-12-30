@@ -612,3 +612,44 @@ fn another_cards_late_failure_leaves_the_reopened_card_up() {
     let _ = state.update(Action::Failed { ticket: late });
     assert_eq!(state.status(), Status::Several);
 }
+
+/// Sol Ring loaded, then Arcane Signet opened with its fetch out, and that fetch's ticket.
+fn opened_on_another() -> (State, Vec<Card>, Ticket) {
+    let rings = printings();
+    let mut state = loaded_on(Mode::Pick, &rings, 0);
+    let ticket = ticket_of(&open(&mut state, &card("Arcane Signet")));
+    (state, rings, ticket)
+}
+
+/// Asserts the sheet holds no printing, saves none and closes without a toast.
+fn assert_holds_nothing(state: &mut State) {
+    assert_eq!(state.printings(), NO_CARDS);
+    assert_eq!(state.visible(1), None);
+    assert!(!state.can_save(1));
+    assert_eq!(state.update(Action::Save { at: 1 }), NONE);
+    assert_eq!(state.update(Action::Back { at: 1 }), [Effect::Close]);
+}
+
+#[test]
+fn a_failed_load_leaves_nothing_to_save() {
+    let (mut state, _, ticket) = opened_on_another();
+    assert_eq!(state.update(Action::Failed { ticket }), NONE);
+    assert_eq!(state.status(), Status::Failed);
+    assert_holds_nothing(&mut state);
+}
+
+#[test]
+fn a_load_still_out_leaves_nothing_to_save() {
+    let (mut state, _, _) = opened_on_another();
+    assert_eq!(state.status(), Status::Loading);
+    assert_holds_nothing(&mut state);
+}
+
+#[test]
+fn the_first_card_comes_back_without_a_fetch_after_another_fails() {
+    let (mut state, rings, ticket) = opened_on_another();
+    let _ = state.update(Action::Failed { ticket });
+    assert_eq!(open(&mut state, &rings[1]), [Effect::Rewind(1)]);
+    assert_eq!(state.status(), Status::Several);
+    assert_eq!(state.printings(), rings);
+}
