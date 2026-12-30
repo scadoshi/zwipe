@@ -296,8 +296,8 @@ fn deal_keeps(key: CardSortKey, data: &ScryfallData) -> bool {
         |v: Option<&str>| v.is_some_and(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()));
     let priced = |v: Option<&str>| v.is_some_and(|s| !s.is_empty());
     match key {
-        CardSortKey::Power => whole(data.power.as_deref()),
-        CardSortKey::Toughness => whole(data.toughness.as_deref()),
+        CardSortKey::Power => whole(data.front_power()),
+        CardSortKey::Toughness => whole(data.front_toughness()),
         CardSortKey::PriceUsd => priced(data.prices.usd.as_deref()),
         CardSortKey::PriceEur => priced(data.prices.eur.as_deref()),
         CardSortKey::PriceTix => priced(data.prices.tix.as_deref()),
@@ -545,6 +545,36 @@ mod tests {
             ["None", "Star", "Two"],
             "no price, or an empty one, is out"
         );
+    }
+
+    #[test]
+    fn a_stat_sort_reads_a_two_faced_cards_front_face() {
+        let own = |name: &str, stat: &str| {
+            let mut card = crate::test_support::card(name);
+            card.scryfall_data.power = Some(stat.to_owned());
+            card.scryfall_data.toughness = Some(stat.to_owned());
+            card
+        };
+        let faced = |name: &str, front: &str, back: &str| {
+            let mut card = crate::test_support::card(name);
+            card.scryfall_data.card_faces =
+                serde_json::from_value(serde_json::json!([
+                    { "object": "card_face", "name": "Front", "mana_cost": "", "power": front, "toughness": front },
+                    { "object": "card_face", "name": "Back", "mana_cost": "", "power": back, "toughness": back },
+                ]))
+                .unwrap();
+            card
+        };
+        let cards = vec![
+            own("Three", "3"),
+            faced("Two // Nine", "2", "9"),
+            faced("Star // Four", "*", "4"),
+            own("One", "1"),
+        ];
+        for key in [CardSortKey::Power, CardSortKey::Toughness] {
+            let sorted = deal_order(cards.clone(), Some((key, SortDirection::Ascending)));
+            assert_eq!(names(&sorted), ["One", "Two // Nine", "Three"], "{key}");
+        }
     }
 
     #[test]
