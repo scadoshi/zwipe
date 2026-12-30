@@ -466,3 +466,315 @@ impl<'run> Screen<'run> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+    use crate::domain::tune::adds::candidates::tests::fixture_candidates;
+    use crate::domain::tune::brief::tests::{fixture_brief, test_card};
+
+    /// A reason that passes every check for any card: it is about the deck, quotes no number
+    /// and claims no count.
+    const REASON: &str =
+        "Your commander doubles its attack trigger, so it does more in every combat here.";
+
+    /// The prototype's isshin list with three lands after it.
+    fn candidates() -> Vec<Candidate> {
+        let mut list: Vec<Candidate> = fixture_candidates("isshin")
+            .into_iter()
+            .map(|(candidate, _)| candidate)
+            .collect();
+        for name in ["Test Land A", "Test Land B", "Test Land C"] {
+            list.push(Candidate {
+                card: test_card(
+                    name,
+                    "",
+                    "Land",
+                    "This land enters tapped unless you control a Mountain.",
+                    &[],
+                ),
+                rank: 1,
+                why: "test".to_owned(),
+            });
+        }
+        list
+    }
+
+    /// A pick of the candidate `name` with `reason`, its number right and its quote the
+    /// longest line of the card.
+    fn pick(list: &[Candidate], name: &str, reason: &str) -> Value {
+        let (place, candidate) = list
+            .iter()
+            .enumerate()
+            .find(|(_, candidate)| candidate.card.name == name)
+            .unwrap_or_else(|| panic!("{name} is not a candidate"));
+        let quote = candidate
+            .card
+            .text
+            .lines()
+            .max_by_key(|line| line.len())
+            .unwrap_or_default();
+        json!({
+            "candidate": prompt::number_of(place),
+            "name": name,
+            "card_text": quote,
+            "reason": reason,
+            "metrics": [],
+        })
+    }
+
+    /// An answer picking each of `names` with [`REASON`].
+    fn answer(list: &[Candidate], names: &[&str]) -> Value {
+        let adds: Vec<Value> = names.iter().map(|name| pick(list, name, REASON)).collect();
+        json!({ "plan": "Attack with everything.", "adds": adds })
+    }
+
+    fn names(adds: &[Add]) -> Vec<&str> {
+        adds.iter().map(|add| add.add.name.as_str()).collect()
+    }
+
+    #[test]
+    fn five_come_out_in_the_models_order_when_enough_pass() {
+        let brief = fixture_brief("isshin");
+        let list = candidates();
+        let screen = Screen::new(&brief, &list, "");
+        let picked = [
+            "Lightning Greaves",
+            "Night's Whisper",
+            "Ruinous Ultimatum",
+            "Fellwar Stone",
+            "Skyknight Vanguard",
+            "Path to Exile",
+            "Mardu Ascendancy",
+            "Reconnaissance",
+        ];
+        let checked = screen.check(&answer(&list, &picked));
+        assert_eq!(names(&checked.passed), picked, "{:?}", checked.notes);
+        assert_eq!(checked.proposed, PICKS);
+        assert_eq!(checked.notes, Vec::<String>::new());
+
+        let chosen = screen.choose(&answer(&list, &picked));
+        assert_eq!(chosen.plan, "Attack with everything.");
+        assert_eq!(names(&chosen.adds), &picked[..SHOWN]);
+        assert_eq!(chosen.by_model, SHOWN);
+        assert!(chosen.adds.iter().all(|add| !add.written_in_code));
+        assert_eq!(chosen.adds[0].add.reason, REASON);
+        assert_eq!(chosen.adds[1].fills, [TargetKind::Draw]);
+        assert_eq!(
+            chosen.notes,
+            [
+                "not shown, past the first five: Path to Exile",
+                "not shown, past the first five: Mardu Ascendancy",
+                "not shown, past the first five: Reconnaissance",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_pick_outside_the_candidates_is_dropped() {
+        let brief = fixture_brief("isshin");
+        let list = candidates();
+        let screen = Screen::new(&brief, &list, "");
+        let mut made_up = pick(&list, "Lightning Greaves", REASON);
+        made_up["name"] = json!("Sol Ring");
+        let mut wrong_number = pick(&list, "Fellwar Stone", REASON);
+        wrong_number["candidate"] = json!(201);
+        let checked = screen.check(&json!({ "adds": [made_up, wrong_number] }));
+        assert_eq!(names(&checked.passed), ["Fellwar Stone"]);
+        assert_eq!(checked.proposed, 2);
+        assert_eq!(
+            checked.notes,
+            [
+                "dropped: candidate 215 named \"Sol Ring\", which is not a candidate",
+                "fixed: said candidate 201 but named Fellwar Stone (228)",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_number_the_data_does_not_hold_is_dropped() {
+        let brief = fixture_brief("isshin");
+        let list = candidates();
+        let screen = Screen::new(&brief, &list, "Seen in 6402 lists.");
+        let invented = "Your commander makes this trigger twice, which is 9731 damage a turn.";
+        let given = "Your commander makes this trigger twice, and 6402 lists agree on it.";
+        let checked = screen.check(&json!({ "adds": [
+            pick(&list, "Lightning Greaves", invented),
+            pick(&list, "Fellwar Stone", given),
+        ] }));
+        assert_eq!(names(&checked.passed), ["Fellwar Stone"]);
+        assert_eq!(
+            checked.notes,
+            ["dropped: Lightning Greaves quotes a number we did not give: 9731"]
+        );
+        // The same number is unknown to a run whose prompt never showed it.
+        let bare = Screen::new(&brief, &list, "");
+        let checked = bare.check(&json!({ "adds": [pick(&list, "Fellwar Stone", given)] }));
+        assert_eq!(names(&checked.passed), Vec::<&str>::new());
+    }
+
+    #[test]
+    fn a_quote_not_on_the_card_is_dropped() {
+        let brief = fixture_brief("isshin");
+        let list = candidates();
+        let screen = Screen::new(&brief, &list, "");
+        let mut misquoted = pick(&list, "Lightning Greaves", REASON);
+        misquoted["card_text"] = json!("Equipped creature has hexproof and indestructible.");
+        let mut unquoted = pick(&list, "Path to Exile", REASON);
+        unquoted.as_object_mut().unwrap().remove("card_text");
+        let checked = screen.check(&json!({ "adds": [
+            misquoted,
+            unquoted,
+            pick(&list, "Fellwar Stone", REASON),
+        ] }));
+        assert_eq!(names(&checked.passed), ["Fellwar Stone"]);
+        assert_eq!(
+            checked.notes,
+            [
+                "quote dropped: Lightning Greaves: \"Equipped creature has hexproof and \
+                 indestructible.\" is not in its text",
+                "quote dropped: Path to Exile: \"\" is not in its text",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_count_claimed_without_a_fills_line_is_dropped() {
+        let brief = fixture_brief("isshin");
+        let list = candidates();
+        let screen = Screen::new(&brief, &list, "");
+        let claim = "This raises your draw count while your commander doubles its trigger.";
+        let checked = screen.check(&json!({ "adds": [
+            pick(&list, "Lightning Greaves", claim),
+            pick(&list, "Night's Whisper", claim),
+        ] }));
+        assert_eq!(names(&checked.passed), ["Night's Whisper"]);
+        assert_eq!(
+            checked.notes,
+            [
+                "claim dropped: Lightning Greaves says the draw count goes up, and the card has no \
+              fills line for draw"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_play_share_quoted_is_dropped() {
+        let brief = fixture_brief("isshin");
+        let list = candidates();
+        let screen = Screen::new(&brief, &list, "In 41% of decks.");
+        let checked = screen.check(&json!({ "adds": [
+            pick(&list, "Lightning Greaves", "It is in 41% of lists and your commander wants haste."),
+            pick(&list, "Fellwar Stone", "A staple that your commander is glad to see early on."),
+            pick(&list, "Path to Exile", REASON),
+        ] }));
+        assert_eq!(names(&checked.passed), ["Path to Exile"]);
+        assert_eq!(
+            checked.notes,
+            [
+                "claim dropped: Lightning Greaves quotes the play share or says other decks play it",
+                "claim dropped: Fellwar Stone quotes the play share or says other decks play it",
+            ]
+        );
+    }
+
+    #[test]
+    fn the_caps_hold() {
+        let brief = fixture_brief("isshin");
+        let list = candidates();
+        let screen = Screen::new(&brief, &list, "");
+        let rest = ["Lightning Greaves", "Fellwar Stone", "Path to Exile"];
+        let cases = [
+            (
+                ["Test Land A", "Test Land B", "Test Land C"],
+                "held back, a third land: Test Land C",
+            ),
+            (
+                ["Night's Whisper", "Phyrexian Arena", "Tectonic Giant"],
+                "held back, a third card for draw: Tectonic Giant",
+            ),
+            (
+                [
+                    "Skyknight Vanguard",
+                    "Voice of Victory",
+                    "Myrel, Shield of Argive",
+                ],
+                "held back, a third card sharing the commander's creature type: Myrel, Shield of \
+                 Argive",
+            ),
+        ];
+        for (three, note) in cases {
+            let picked = [&three[..], &rest[..]].concat();
+            let chosen = screen.choose(&answer(&list, &picked));
+            let shown = [&three[..2], &rest[..]].concat();
+            assert_eq!(names(&chosen.adds), shown, "{note}");
+            assert_eq!(chosen.by_model, SHOWN, "{note}");
+            assert!(
+                chosen.notes.iter().any(|made| made == note),
+                "{:?}",
+                chosen.notes
+            );
+        }
+    }
+
+    #[test]
+    fn a_held_back_pick_fills_a_place_the_caps_leave_empty() {
+        let brief = fixture_brief("isshin");
+        let list = candidates();
+        let screen = Screen::new(&brief, &list, "");
+        let picked = [
+            "Night's Whisper",
+            "Phyrexian Arena",
+            "Tectonic Giant",
+            "Lightning Greaves",
+        ];
+        let chosen = screen.choose(&answer(&list, &picked));
+        assert_eq!(
+            names(&chosen.adds),
+            [
+                "Night's Whisper",
+                "Phyrexian Arena",
+                "Lightning Greaves",
+                "Tectonic Giant",
+                "Commissar Severina Raine",
+            ]
+        );
+        assert_eq!(chosen.by_model, 4);
+        let filled = &chosen.adds[4];
+        assert!(filled.written_in_code);
+        assert_eq!(filled.place, 0);
+        assert_eq!(
+            filled.add.reason,
+            "This raises your draw count: you have 4 against a target of 10."
+        );
+        assert_eq!(filled.add.charts, [TuneChart::CardTargets]);
+        assert_eq!(
+            chosen.notes,
+            [
+                "asked for 8 picks, got 4",
+                "held back, a third card for draw: Tectonic Giant",
+            ]
+        );
+    }
+
+    #[test]
+    fn an_empty_answer_comes_back_with_the_prototypes_five() {
+        let brief = fixture_brief("isshin");
+        let list = candidates();
+        let chosen = Screen::new(&brief, &list, "").choose(&json!({}));
+        assert_eq!(
+            names(&chosen.adds),
+            [
+                "Commissar Severina Raine",
+                "Zurgo Stormrender",
+                "Breena, the Demagogue",
+                "Audacious Thief",
+                "Tectonic Giant",
+            ]
+        );
+        assert_eq!(chosen.by_model, 0);
+        assert!(chosen.adds.iter().all(|add| add.written_in_code));
+    }
+}
