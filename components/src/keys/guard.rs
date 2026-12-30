@@ -41,12 +41,17 @@ pub fn cursor_guard_js(sheet_class: &str) -> String {
     browser_guard(Modifiers::Refused, &overlays)
 }
 
-/// Open overlays that keep the screen's keys to themselves: a dialog, a sheet or drawer, and a
-/// popout, so a key never opens a second overlay beside one (Escape closes it first).
-pub const OVERLAY_SELECTORS: [&str; 3] = [
+/// Tune's reason box, grown or asking why.
+const OPEN_REASON: &str = ".reason-slot-open";
+
+/// Open overlays that keep the screen's keys to themselves: a dialog, a sheet or drawer, a popout
+/// and Tune's reason box, so a key never opens a second overlay beside one (Escape closes it
+/// first) or acts on what is behind it.
+pub const OVERLAY_SELECTORS: [&str; 4] = [
     ".alert-dialog[data-state=\"open\"]",
     OPEN_SHEET,
     OPEN_POPOUT,
+    OPEN_REASON,
 ];
 
 /// The Oracle tags dictionary's drawer. It opens over the sheet that asked for it (the filter, the
@@ -357,5 +362,19 @@ mod tests {
         for check in ["isContentEditable", "e.ctrlKey", "e.altKey", "e.metaKey"] {
             assert!(js.contains(check), "{check} in {js}");
         }
+    }
+
+    #[test]
+    fn the_open_reason_box_keeps_the_screen_s_keys() {
+        for js in [guard_js(), guard_js_with_modifiers()] {
+            assert!(
+                js.contains("!document.querySelector('.reason-slot-open')"),
+                "{js}"
+            );
+        }
+        assert!(
+            include_str!("../tune/reason_box.rs").contains("reason-slot-open"),
+            "the class the open box wears"
+        );
     }
 }
