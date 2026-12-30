@@ -78,10 +78,8 @@ impl CardSortKey {
         match self {
             Self::Name => a.name.cmp(&b.name),
             Self::Cmc => cmp_f64(a.cmc.unwrap_or(f64::MAX), b.cmc.unwrap_or(f64::MAX)),
-            Self::Power => stat_i32(a.power.as_deref()).cmp(&stat_i32(b.power.as_deref())),
-            Self::Toughness => {
-                stat_i32(a.toughness.as_deref()).cmp(&stat_i32(b.toughness.as_deref()))
-            }
+            Self::Power => stat_i32(a.front_power()).cmp(&stat_i32(b.front_power())),
+            Self::Toughness => stat_i32(a.front_toughness()).cmp(&stat_i32(b.front_toughness())),
             Self::Rarity => a.rarity.cmp(&b.rarity),
             Self::ReleasedAt => a.released_at.cmp(&b.released_at),
             Self::PriceUsd => cmp_f64(

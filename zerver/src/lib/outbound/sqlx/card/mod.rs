@@ -568,8 +568,8 @@ fn sort_column(key: CardSortKey) -> &'static str {
     match key {
         CardSortKey::Name => "name",
         CardSortKey::Cmc => "cmc",
-        CardSortKey::Power => "CAST(NULLIF(power, '') AS INT)",
-        CardSortKey::Toughness => "CAST(NULLIF(toughness, '') AS INT)",
+        CardSortKey::Power => POWER,
+        CardSortKey::Toughness => TOUGHNESS,
         CardSortKey::Rarity => RARITY_RANK,
         CardSortKey::ReleasedAt => "released_at",
         CardSortKey::PriceUsd => "(prices->>'usd')::NUMERIC",
@@ -586,8 +586,8 @@ fn sort_column(key: CardSortKey) -> &'static str {
 /// on, or `None` when every card has one (or sorts last without one).
 fn sort_null_filter(key: CardSortKey) -> Option<&'static str> {
     match key {
-        CardSortKey::Power => Some("power IS NOT NULL AND power ~ '^\\d+$'"),
-        CardSortKey::Toughness => Some("toughness IS NOT NULL AND toughness ~ '^\\d+$'"),
+        CardSortKey::Power => Some(POWER_IS_WHOLE),
+        CardSortKey::Toughness => Some(TOUGHNESS_IS_WHOLE),
         CardSortKey::PriceUsd => Some("prices->>'usd' IS NOT NULL AND prices->>'usd' != ''"),
         CardSortKey::PriceEur => Some("prices->>'eur' IS NOT NULL AND prices->>'eur' != ''"),
         CardSortKey::PriceTix => Some("prices->>'tix' IS NOT NULL AND prices->>'tix' != ''"),
