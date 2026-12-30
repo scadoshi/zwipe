@@ -1078,3 +1078,12 @@ fn a_guide_reads_at_the_body_size() {
         GUIDE_SIZE_ROWS,
     );
 }
+
+#[test]
+fn a_guide_s_swipe_lines_keep_their_dots() {
+    let sheet = include_str!("../assets/guides.css");
+    assert!(
+        !sheet.contains("list-style: none"),
+        "every list in a guide has the round dots"
+    );
+}
