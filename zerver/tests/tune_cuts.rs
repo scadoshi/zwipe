@@ -2831,3 +2831,38 @@ async fn a_request_dropped_the_instant_its_run_is_stored_still_starts_the_run(po
     assert_eq!(body["outcome"], "cuts", "{body}");
     assert_eq!(body["runs_left"], 2, "one run was used: {body}");
 }
+
+#[sqlx::test]
+async fn an_unchecked_proposal_that_breaks_with_no_cut_to_show_fails_and_gives_the_run_back(
+    pool: PgPool,
+) {
+    let tune = unchecked(pool, ScriptedAdvisor::new()).await;
+    let (token, _) = tune.tuner("tuner").await;
+    let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE, STONE]).await;
+    // Quiet Study is a real card this deck doesn't hold, so the code drops the one cut.
+    let dropped = json!({
+        "card": 2, "name": STONE, "metrics": [],
+        "reason": "Quiet Study does this job better than this card ever does in your deck.",
+    });
+    tune.advisor.push(Scripted::Broken(vec![
+        r#"{"plan": "Attack.", "cuts": ["#.to_owned(),
+        dropped.to_string(),
+        r#",{"card": 1, "na"#.to_owned(),
+    ]));
+    let (_, run) = tune.finished(&token, deck_id).await;
+    assert_eq!(run["state"], "failed", "{run}");
+    assert_eq!(run["cuts"], json!([]));
+    assert_eq!(run["runs_left"], 3, "the run is given back");
+    assert_eq!(
+        tune.runs().await[0].3,
+        cost_micro_usd(PROPOSER, ScriptedAdvisor::USAGE),
+        "it cost its one call, once"
+    );
+
+    // Asked again, the deck gets a run of its own; one whole cut to show is still a finished run.
+    tune.advisor.push(broken_after_charge());
+    let (_, run) = tune.finished(&token, deck_id).await;
+    assert_eq!(run["state"], "done", "{run}");
+    assert_eq!(run["cuts"].as_array().unwrap().len(), 1, "{run}");
+    assert_eq!(run["runs_left"], 2);
+}

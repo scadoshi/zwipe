@@ -690,8 +690,9 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
     /// A proposal whose answer breaks its schema before a complete cut is asked again, once.
     /// The run fails when the proposal gives no answer before its first complete cut, and when
     /// the refill it needed gives none. A proposal that breaks after a complete cut keeps its
-    /// cuts and their checks, and a check that gives no answer only drops its cut. A failed
-    /// run is stored with what every call cost; the cuts already stored stay.
+    /// cuts and their checks, but with no check of each cut the run fails when the code kept
+    /// none of them. A check that gives no answer only drops its cut. A failed run is stored
+    /// with what every call cost; the cuts already stored stay.
     async fn pass(&self, brief: &Brief, arm: &Arm, work: &mut Work) -> Result<Pass, TuneError> {
         let candidates = shortlist::candidates(brief, shortlist::SIZE);
         let mut screen = candidates.clone().map_or_else(
@@ -738,6 +739,7 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
                 .propose(request, brief, arm, &mut screen, &mut checks, work)
                 .await;
         }
+        let mut broke = None;
         match outcome {
             Ok(advice) => {
                 proposal.settle(&advice.answer, &mut work.answer);
@@ -756,15 +758,8 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
             }
             Err(error) => {
                 work.answer.plan = proposal.plan();
-                let next = if arm.checking.each_cut {
-                    "those go on, the refill covers the rest"
-                } else {
-                    "those stay"
-                };
-                work.answer.notes.push(format!(
-                    "proposal stream failed ({error}) after {} complete cuts; {next}",
-                    proposal.cuts.len()
-                ));
+                work.answer.notes.push(proposal.broken_note(&error, arm));
+                broke = Some(error);
             }
         }
         self.learn(&mut screen, &proposal.cuts).await;
@@ -778,6 +773,14 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
             work.progress.stage = work.progress.stage.max(Stage::Checking);
         }
         self.save(work, shown).await;
+        if let Some(error) = broke
+            && !arm.checking.each_cut
+            && work.answer.cuts.is_empty()
+        {
+            // The notes say which cuts came and why each was dropped.
+            self.save(work, Shown::More).await;
+            return self.fail(work, error).await.map(|()| Pass::Done);
+        }
         while let Some(landed) = checks.calls.join_next().await {
             self.land(landed, &mut checks, work).await;
         }
@@ -1258,6 +1261,19 @@ async fn ask(
 }
 
 impl Proposal {
+    /// The note on a proposal of `arm` that broke with `error` after a complete cut.
+    fn broken_note(&self, error: &AdvisorError, arm: &Arm) -> String {
+        let next = if arm.checking.each_cut {
+            "those go on, the refill covers the rest"
+        } else {
+            "those stay"
+        };
+        format!(
+            "proposal stream failed ({error}) after {} complete cuts; {next}",
+            self.cuts.len()
+        )
+    }
+
     /// Takes the whole `answer` of the call into `checked`: its plan, and any cut the scan of
     /// the stream missed, which joins at the end so no check already out is restarted.
     fn settle(&mut self, answer: &Value, checked: &mut CheckedAnswer) {
