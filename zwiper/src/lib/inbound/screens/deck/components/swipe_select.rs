@@ -17,7 +17,7 @@
 //! What the overlay knows and does is `zwipe_ui::screens::swipe_select`; this
 //! file draws its state and performs its effects.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
@@ -73,10 +73,40 @@ const SWIPE_DISTANCE_PX: f64 = 90.0;
 /// Pixels per millisecond a flick on the pile's end needs to undo.
 const SWIPE_SPEED_PX_PER_MS: f64 = 2.5;
 
-/// Commanders a Save found already on the maybeboard, or couldn't check, which Undo leaves there: it
-/// takes back only what the pile added. Shared, so a Save that answers after the page goes still
-/// marks its commander for the pile Back finds.
-type Held = Rc<RefCell<HashSet<Uuid>>>;
+/// What a pile's saves share with the page Back opens, which starts from a copy of the pile's model.
+#[derive(Default)]
+struct Kept {
+    /// Commanders a Save found already on the maybeboard, or couldn't check, which Undo leaves
+    /// there: it takes back only what the pile added. Shared, so a Save that answers after the page
+    /// goes still marks its commander for the pile Back finds.
+    held: RefCell<HashSet<Uuid>>,
+    /// The page last showing the pile.
+    page: Cell<Option<(Signal<State>, Mounted)>>,
+    /// Answers that came with no page up, for the next one.
+    late: RefCell<Vec<Action>>,
+}
+
+impl Kept {
+    /// Makes `model`'s page the one that takes the pile's answers, starting with those that came
+    /// while none was up.
+    fn show(&self, model: Signal<State>, mounted: Mounted) {
+        self.page.set(Some((model, mounted)));
+        for action in self.late.take() {
+            self.tell(action);
+        }
+    }
+
+    /// Gives the pile an answer to a page that has gone. That page's save has said it already, so
+    /// the model's effects are dropped.
+    fn tell(&self, action: Action) {
+        match self.page.get().filter(|(_, mounted)| mounted.get()) {
+            Some((mut model, _)) => {
+                let _said = model.write().update(action);
+            }
+            None => self.late.borrow_mut().push(action),
+        }
+    }
+}
 
 /// The overlay's model with the handles that perform its effects. Copy, so
 /// every handler and task holds its own.
@@ -97,7 +127,7 @@ struct Driver {
     said: Said,
     /// What the pile's saves found, in the root with the saves and skips it has out, which land
     /// after the page goes.
-    saved: RootModel<Held>,
+    saved: RootModel<Rc<Kept>>,
 }
 
 impl Driver {
@@ -110,11 +140,13 @@ impl Driver {
         }
     }
 
-    /// Feeds a reply back through [`Self::dispatch`] while the page is up: its model and chip go
-    /// with it, and a save's reply can land later.
+    /// Feeds a reply back through [`Self::dispatch`] while the page is up. Its model and chip go
+    /// with it, so a save's reply that lands later goes to the pile Back finds.
     fn answer(self, action: Action) {
         if self.mounted.get() {
             self.dispatch(action);
+        } else {
+            self.saved.model.peek().tell(action);
         }
     }
 
@@ -188,19 +220,18 @@ impl Driver {
             }
             Effect::RemoveMaybeboardCard { ticket, oracle_id } => {
                 let client = self.client;
-                let held = Rc::clone(&self.saved.model.peek());
+                let kept = Rc::clone(&self.saved.model.peek());
                 self.saved.write(Some((MAYBEBOARD, oracle_id)), async move {
                     // The row was there before this pile's Save, so the undo leaves it. The model's
                     // removal settles with no toast of its own.
-                    if held.borrow_mut().remove(&oracle_id) {
-                        if !self.mounted.get() {
-                            return;
+                    if kept.held.borrow_mut().remove(&oracle_id) {
+                        self.answer(Action::Failed { ticket });
+                        if self.mounted.get() {
+                            swipe_confirm::confirm(
+                                self.said,
+                                &Toast::quick(ToastKind::Info, model::STILL_SAVED),
+                            );
                         }
-                        self.dispatch(Action::Failed { ticket });
-                        swipe_confirm::confirm(
-                            self.said,
-                            &Toast::quick(ToastKind::Info, model::STILL_SAVED),
-                        );
                         return;
                     }
                     let reply = match self.fresh().await {
@@ -242,7 +273,7 @@ impl Driver {
     /// the page has gone a toast here names it.
     fn add_maybeboard_card(self, ticket: Ticket, oracle_id: Uuid) {
         let client = self.client;
-        let held = Rc::clone(&self.saved.model.peek());
+        let kept = Rc::clone(&self.saved.model.peek());
         let failed = self.model.peek().save_failed_line(oracle_id);
         self.saved.write(Some((MAYBEBOARD, oracle_id)), async move {
             let reply = match self.fresh().await {
@@ -250,7 +281,7 @@ impl Driver {
                     // The pile deals commanders already saved: note those, so Undo leaves them. One
                     // that can't be checked is left too, rather than taken off a list it was on.
                     let list = client().fetch_commander_maybeboard(&session).await.ok();
-                    maybeboard::note_held(&mut held.borrow_mut(), oracle_id, list.as_deref());
+                    maybeboard::note_held(&mut kept.held.borrow_mut(), oracle_id, list.as_deref());
                     client()
                         .add_commander_maybeboard_card(oracle_id, &session)
                         .await
@@ -262,12 +293,11 @@ impl Driver {
                 Err(e) => {
                     tracing::warn!("add to commander maybeboard failed: {e}");
                     self.report("add_commander_maybeboard", &e);
-                    if self.mounted.get() {
-                        self.dispatch(Action::Failed { ticket });
-                    } else {
+                    if !self.mounted.get() {
                         self.toast
                             .error(components::carry_title(&failed), ToastOptions::default());
                     }
+                    self.answer(Action::Failed { ticket });
                 }
             }
         });
@@ -424,7 +454,7 @@ pub(crate) fn SwipeSelect(
     // OS back gesture closes this overlay before touching the router.
     let layer = use_overlay_back(open);
     let usage_buffer: Signal<UsageBuffer> = use_context();
-    let kept = components::use_kept(&slot("kept"), Held::default);
+    let kept = components::use_kept(&slot("kept"), Rc::<Kept>::default);
     let saved = RootModel::use_new(move || Rc::clone(&kept.peek()));
     use_drop(move || saved.leave());
     let driver = Driver {
@@ -442,6 +472,7 @@ pub(crate) fn SwipeSelect(
         said: components::use_kept(&slot("said"), || None),
         saved,
     };
+    use_hook(move || saved.model.peek().show(driver.model, driver.mounted));
     let mut hint_open = driver.hint_open;
     let entering = driver.entering;
 
@@ -833,5 +864,148 @@ pub(crate) fn SwipeSelect(
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use dioxus::dioxus_core::NoOpMutations;
+    use zwipe_core::domain::deck::format::Format;
+
+    use super::*;
+
+    thread_local! {
+        /// Which page is up: 0 for none, else its number.
+        static PAGE: Cell<u8> = const { Cell::new(0) };
+        /// The pile's model, as each page leaves it for the next.
+        static LEFT: RefCell<Option<State>> = const { RefCell::new(None) };
+        /// What the pile's pages share.
+        static KEPT: Rc<Kept> = Rc::default();
+    }
+
+    /// The model of the page that is up.
+    #[derive(Clone, Copy)]
+    struct Shown(Signal<Option<Signal<State>>>);
+
+    fn app() -> Element {
+        use_context_provider(|| Shown(Signal::new(None)));
+        let page = PAGE.get();
+        rsx! {
+            if page > 0 {
+                Page { key: "{page}" }
+            }
+        }
+    }
+
+    #[component]
+    fn Page() -> Element {
+        let model = use_signal(|| LEFT.take().unwrap_or_default());
+        let mounted = use_mounted();
+        let mut shown = use_context::<Shown>().0;
+        use_hook(move || {
+            KEPT.with(|kept| kept.show(model, mounted));
+            shown.set(Some(model));
+        });
+        use_drop(move || LEFT.set(Some(model.peek().clone())));
+        rsx! {}
+    }
+
+    /// Puts page `page` up in place of the last one.
+    fn turn_to(dom: &mut VirtualDom, page: u8) {
+        PAGE.set(page);
+        dom.mark_dirty(ScopeId::APP);
+        dom.render_immediate(&mut NoOpMutations);
+    }
+
+    /// Runs `action` on the page that is up.
+    fn update(dom: &VirtualDom, action: Action) -> Vec<Effect> {
+        dom.in_scope(ScopeId::APP, || {
+            let shown = consume_context::<Shown>().0;
+            let mut model = shown.peek().expect("a page is up");
+            model.write().update(action)
+        })
+    }
+
+    /// Saves the pile's one card on page 1 and returns the save's ticket.
+    fn save_on_page_one(dom: &mut VirtualDom) -> Ticket {
+        dom.rebuild_in_place();
+        turn_to(dom, 1);
+        let searched = update(
+            dom,
+            Action::Open {
+                mode: Some(SwipeMode::Commander(Format::Commander)),
+                filter: CardQueryBuilder::new(),
+                deck_count: 0,
+                excluded: HashSet::new(),
+                from: false,
+            },
+        );
+        let ticket = searched
+            .iter()
+            .find_map(|e| {
+                if let Effect::SearchCommanders { ticket, .. } = e {
+                    Some(*ticket)
+                } else {
+                    None
+                }
+            })
+            .expect("the pile's search");
+        let json = include_str!("../../../../../../../zwipe-ui/src/test_support/card.json");
+        let card: Card = serde_json::from_str(json).expect("the card");
+        let cards = vec![card];
+        update(dom, Action::Found { ticket, cards });
+        update(dom, Action::Save)
+            .iter()
+            .find_map(|e| {
+                if let Effect::AddMaybeboardCard { ticket, .. } = e {
+                    Some(*ticket)
+                } else {
+                    None
+                }
+            })
+            .expect("the save")
+    }
+
+    /// Whether Undo on the page that is up sends a removal.
+    fn undo_removes(dom: &VirtualDom) -> bool {
+        update(dom, Action::Undo)
+            .iter()
+            .any(|e| matches!(e, Effect::RemoveMaybeboardCard { .. }))
+    }
+
+    #[test]
+    fn a_refusal_after_the_page_went_reaches_the_pile_back_finds() {
+        for refused_while_away in [false, true] {
+            let mut dom = VirtualDom::new(app);
+            let ticket = save_on_page_one(&mut dom);
+            let refuse = |dom: &VirtualDom| {
+                dom.in_scope(ScopeId::ROOT, || {
+                    KEPT.with(|kept| kept.tell(Action::Failed { ticket }));
+                });
+            };
+            turn_to(&mut dom, 0);
+            if refused_while_away {
+                refuse(&dom);
+            }
+            turn_to(&mut dom, 2);
+            if !refused_while_away {
+                refuse(&dom);
+            }
+            assert!(
+                !undo_removes(&dom),
+                "refused while away: {refused_while_away}"
+            );
+            turn_to(&mut dom, 0);
+            LEFT.take();
+        }
+    }
+
+    #[test]
+    fn a_save_still_out_is_undone_with_a_removal() {
+        let mut dom = VirtualDom::new(app);
+        save_on_page_one(&mut dom);
+        turn_to(&mut dom, 0);
+        turn_to(&mut dom, 2);
+        assert!(undo_removes(&dom));
     }
 }

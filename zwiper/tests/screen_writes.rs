@@ -225,6 +225,26 @@ fn the_commander_saves_outlive_the_screen() {
     }
 }
 
+/// A refused save, or an undo with nothing to take back, answers the pile even once its page has
+/// gone, so the pile Back finds knows what isn't saved.
+#[test]
+fn a_swipe_s_save_answers_the_pile_after_the_page_goes() {
+    let swipe = include_str!("../src/lib/inbound/screens/deck/components/swipe_select.rs");
+    let body = |from: &str| {
+        let (_, tail) = swipe.split_once(from).expect(from);
+        tail.split_once("\n    }\n").expect("its end").0
+    };
+    assert!(body("fn answer(self").contains(".tell(action)"));
+    for from in ["fn perform(self", "fn add_maybeboard_card(self"] {
+        let body = body(from);
+        assert!(body.contains("self.answer(Action::Failed { ticket })"));
+        assert!(
+            !body.contains("self.dispatch("),
+            "{from}: an answer that ends with the page"
+        );
+    }
+}
+
 /// A read of the list, or a deal that leaves out what it holds, that goes ahead of a save still out
 /// shows the page as it was before it.
 #[test]
