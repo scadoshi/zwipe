@@ -304,6 +304,12 @@ pub trait TuneRepository: Clone + Send + Sync + 'static {
         failure: Option<Failure>,
     ) -> impl Future<Output = Result<(), anyhow::Error>> + Send;
 
+    /// Marks every run still pending failed and says how many there were. A run is worked on by
+    /// the process that started it, so this is for a server that has just started: none of its
+    /// own are at work yet. What the runs stored so far stays, and none counts against its
+    /// account's day.
+    fn fail_pending_runs(&self) -> impl Future<Output = Result<u64, anyhow::Error>> + Send;
+
     /// Records that `user_id` asked for more runs, once a UTC day. `false`, and nothing
     /// recorded, when the account has already asked today.
     fn record_want_more(

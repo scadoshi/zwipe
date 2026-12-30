@@ -371,6 +371,28 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
         })
     }
 
+    /// Marks the runs a server that ended left at work as failed, and logs how many, so their
+    /// players are told at once and get the runs back. For the start of the server, before it
+    /// takes a request. A failure is logged and nothing more: those runs still read as failed
+    /// once they are older than [`RUN_LIMIT`].
+    pub async fn fail_lost_runs(&self) {
+        match self.repo.fail_pending_runs().await {
+            Ok(runs) => {
+                tracing::info!(
+                    event = "tune_lost_runs",
+                    runs,
+                    "tune: lost runs marked failed"
+                );
+            }
+            Err(error) => {
+                tracing::error!(
+                    event = "tune_lost_runs",
+                    "tune: lost runs not marked: {error:#}"
+                );
+            }
+        }
+    }
+
     /// Fresh runs `user_id` has left today under `limits`.
     async fn runs_left(&self, user_id: Uuid, limits: Limits) -> Result<u32, TuneError> {
         let used = self.repo.fetch_used(user_id).await?;

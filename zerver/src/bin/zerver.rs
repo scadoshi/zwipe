@@ -110,6 +110,7 @@ async fn run() -> anyhow::Result<()> {
             address,
         }),
     );
+    tune_service.fail_lost_runs().await;
     let server_config = HttpServerConfig {
         bind_address: &config.bind_address,
         allowed_origins: config.allowed_origins,

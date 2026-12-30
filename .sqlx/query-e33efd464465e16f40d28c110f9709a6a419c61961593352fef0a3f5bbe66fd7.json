@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tune_runs SET status = 'failed' WHERE status = 'pending'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "e33efd464465e16f40d28c110f9709a6a419c61961593352fef0a3f5bbe66fd7"
+}

@@ -1458,6 +1458,41 @@ async fn a_pending_run_past_its_limit_reads_as_failed_and_gives_its_run_back(poo
     assert_eq!(again["runs_left"], 2);
 }
 
+#[sqlx::test]
+async fn a_server_that_starts_fails_the_runs_left_at_work_and_gives_them_back(pool: PgPool) {
+    let tune = Tune::new(pool, default_limits()).await;
+    let (token, _) = tune.tuner("tuner").await;
+    let done = tune.deck(&token, "Done", &[CHARGE, STONE]).await;
+    tune.script(&[charge()], &[CHARGE]);
+    tune.finished(&token, done).await;
+
+    // The run at work belongs to a server that is gone by the time the next one starts.
+    let hangs = || Scripted::Hangs(HUNG, Vec::new());
+    tune.advisor.push(hangs());
+    let lost = tune.deck(&token, "Lost", &[CHARGE]).await;
+    let (_, started) = tune.cuts(&token, lost).await;
+    let run_id = started["run_id"].as_str().unwrap().to_owned();
+    assert_eq!(tune.run(&token, &run_id).await["state"], "running");
+    assert_eq!(tune.status(&token).await["runs_left"], 1);
+
+    let starting = Postgres::from_pool(tune.pool.clone());
+    assert_eq!(starting.fail_pending_runs().await.unwrap(), 1);
+    let run = tune.run(&token, &run_id).await;
+    assert_eq!(run["state"], "failed", "{run}");
+    assert_eq!(run["runs_left"], 2, "the run is given back: {run}");
+    let states: Vec<String> = tune.runs().await.into_iter().map(|run| run.0).collect();
+    assert_eq!(states, ["ok", "failed"], "a finished run stays finished");
+    tune.advisor.push(hangs());
+    let (_, again) = tune.cuts(&token, lost).await;
+    assert_ne!(
+        again["run_id"],
+        json!(run_id),
+        "the lost run is not named again"
+    );
+    assert_eq!(starting.fail_pending_runs().await.unwrap(), 1);
+    assert_eq!(starting.fail_pending_runs().await.unwrap(), 0);
+}
+
 /// Waits until `done` says so, for work the run does on its own task.
 async fn until(what: &str, mut done: impl AsyncFnMut() -> bool) {
     let start = std::time::Instant::now();

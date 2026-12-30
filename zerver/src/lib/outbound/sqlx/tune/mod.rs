@@ -320,6 +320,14 @@ impl TuneRepository for Postgres {
         Ok(())
     }
 
+    async fn fail_pending_runs(&self) -> Result<u64, anyhow::Error> {
+        let failed = query!("UPDATE tune_runs SET status = 'failed' WHERE status = 'pending'")
+            .execute(&self.pool)
+            .await?
+            .rows_affected();
+        Ok(failed)
+    }
+
     async fn record_want_more(&self, user_id: Uuid) -> Result<bool, anyhow::Error> {
         let mut tx = self.pool.begin().await?;
         query!(
