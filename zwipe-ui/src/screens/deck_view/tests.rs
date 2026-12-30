@@ -758,6 +758,51 @@ fn a_share_that_failed_can_be_asked_for_again() {
     ));
 }
 
+#[test]
+fn a_reload_while_a_link_is_being_made_waits_for_that_link() {
+    let (profile, built) = two_cards("Elves");
+    let mut state = loaded(&profile, built);
+    let ticket = ticket_of(&state.update(Action::Share));
+    let reload = state.update(Action::Load(profile.id));
+    assert!(state.awaits(ticket));
+    assert_eq!(state.update(Action::Share), [], "one request is out");
+
+    let token = Uuid::from_u128(9);
+    let copied = state.update(Action::Shared { ticket, token });
+    assert!(matches!(copied.as_slice(), [Effect::Copy { .. }]));
+
+    // The reload read the profile before the link was made.
+    let read = reload
+        .iter()
+        .find_map(|e| {
+            if let Effect::FetchProfile { ticket, .. } = e {
+                Some(*ticket)
+            } else {
+                None
+            }
+        })
+        .unwrap();
+    let _ = state.update(Action::ProfileLoaded {
+        ticket: read,
+        profile: Box::new(profile),
+    });
+    assert_eq!(state.share_token(), Some(token));
+    assert_eq!(state.update(Action::Share), copied);
+}
+
+#[test]
+fn another_deck_opens_with_no_link_on_its_way() {
+    let (profile, built) = two_cards("Elves");
+    let mut state = loaded(&profile, built);
+    let ticket = ticket_of(&state.update(Action::Share));
+    let _ = state.update(Action::Load(Uuid::from_u128(1)));
+    assert!(!state.awaits(ticket));
+    assert!(matches!(
+        state.update(Action::Share).as_slice(),
+        [Effect::ShareDeck { .. }]
+    ));
+}
+
 /// The deck's page opened again on the deck `state` keeps, its loads still out.
 fn reopened(state: &State) -> State {
     let kept = state.deck_to_keep().unwrap();

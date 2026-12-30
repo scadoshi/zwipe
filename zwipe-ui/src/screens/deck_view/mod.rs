@@ -706,6 +706,8 @@ enum LinkSource {
     Deck,
     /// The state's own token, from a profile read or a link made or removed.
     Visit,
+    /// A link made since the last profile fetch went out, so a reply without one is older than it.
+    Made,
 }
 
 /// The Warnings panel's line once a fix has cleared the last warning.
@@ -713,7 +715,7 @@ pub const NO_WARNINGS_LEFT: &str = "No warnings left";
 
 /// The deck view for one visit. Starts loading with no deck; send [`Action::Load`] to start the fetches.
 ///
-/// Every request takes a fresh [`Ticket`] from one [`Generation`], so a ticket names exactly one request. A fetch's reply lands only while its ticket is the one still out for that fetch; a request that changes the deck lands only while no [`Action::Load`] has come since.
+/// Every request takes a fresh [`Ticket`] from one [`Generation`], so a ticket names exactly one request. A fetch's reply lands only while its ticket is the one still out for that fetch; a request that changes the deck lands only while no [`Action::Load`] has come since, except that making the share link outlasts a reload of its own deck.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct State {
     /// The signed-in user's username, the first segment of the deck's share link.
@@ -985,6 +987,7 @@ impl State {
             }
             (Mutation::Share, Landed::Shared(token)) => {
                 self.set_link(Some(token));
+                self.link_source = LinkSource::Made;
                 self.share_url().map(copy_link).into_iter().collect()
             }
             (Mutation::Unshare, Landed::Unshared) => {
@@ -1005,12 +1008,16 @@ impl State {
     }
 
     fn load(&mut self, deck_id: Uuid) -> Vec<Effect> {
-        if self.deck_id != Some(deck_id) {
+        if self.deck_id == Some(deck_id) {
+            // A second link would end the one on its way.
+            self.mutations
+                .retain(|(_, mutation)| matches!(mutation, Mutation::Share));
+        } else {
             self.warned = false;
             self.link_source = LinkSource::Deck;
+            self.mutations.clear();
         }
         self.deck_id = Some(deck_id);
-        self.mutations.clear();
         let mut effects: Vec<Effect> = self
             .fetch_profile()
             .into_iter()
@@ -1050,7 +1057,9 @@ impl State {
                 self.currency = currency;
             }
         }
-        self.set_link(share_token);
+        if share_token.is_some() || self.link_source != LinkSource::Made {
+            self.set_link(share_token);
+        }
         let Some(card) = commander else {
             self.commander = None;
             self.commander_waiting = None;
@@ -1076,6 +1085,9 @@ impl State {
     fn fetch_profile(&mut self) -> Option<Effect> {
         let deck_id = self.deck_id?;
         let ticket = self.tickets.next_ticket();
+        if self.link_source == LinkSource::Made {
+            self.link_source = LinkSource::Visit;
+        }
         self.profile.start(ticket);
         Some(Effect::FetchProfile { ticket, deck_id })
     }
@@ -1171,7 +1183,7 @@ impl State {
     #[must_use]
     pub fn deck_to_keep(&self) -> Option<Deck> {
         let mut deck = self.deck()?.clone();
-        if self.link_source == LinkSource::Visit {
+        if self.link_source != LinkSource::Deck {
             deck.deck_profile.share_token = self.share_token;
         }
         Some(deck)
@@ -1335,7 +1347,7 @@ impl State {
     }
 
     /// Whether the change holding `ticket` still waits for its answer: a load forgets every change
-    /// asked for before it.
+    /// asked for before it, but for a share link still being made for the same deck.
     #[must_use]
     pub fn awaits(&self, ticket: Ticket) -> bool {
         self.mutations.iter().any(|(waiting, _)| *waiting == ticket)
