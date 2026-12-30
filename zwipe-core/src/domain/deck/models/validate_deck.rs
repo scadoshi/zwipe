@@ -421,7 +421,7 @@ fn check_commander_eligibility(
         return; // Can't validate without the card data
     };
 
-    if !commander_eligibility::may_be_commander(card, format) {
+    if !commander_eligibility::is_valid_commander(card, &format) {
         warnings.push(DeckWarning::with_action(
             format!(
                 "{} is not a valid commander for {}",
@@ -1259,15 +1259,13 @@ mod tests {
         use crate::test_utils::make_card;
 
         #[test]
-        fn an_uncommon_creature_leads_from_any_printing_with_no_warning() {
-            for rarity in [Rarity::Uncommon, Rarity::Rare, Rarity::Common] {
-                let mut drake = make_card("Crackling Drake");
-                drake.scryfall_data.type_line = Some("Creature \u{2014} Drake".to_owned());
-                drake.scryfall_data.rarity = rarity;
-                drake.scryfall_data.legalities.paupercommander = Some(LegalityKind::NotLegal);
-                let warnings = led_by(Format::PauperCommander, Some(&drake), &[]);
-                assert_eq!(naming(&warnings, "Crackling Drake"), Vec::<String>::new());
-            }
+        fn an_uncommon_creature_outside_the_99_leads_with_no_warning() {
+            let mut drake = make_card("Crackling Drake");
+            drake.scryfall_data.type_line = Some("Creature \u{2014} Drake".to_owned());
+            drake.scryfall_data.rarity = Rarity::Uncommon;
+            drake.scryfall_data.legalities.paupercommander = Some(LegalityKind::NotLegal);
+            let warnings = led_by(Format::PauperCommander, Some(&drake), &[]);
+            assert_eq!(naming(&warnings, "Crackling Drake"), Vec::<String>::new());
         }
 
         #[test]

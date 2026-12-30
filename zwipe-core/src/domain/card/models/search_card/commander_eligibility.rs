@@ -30,32 +30,6 @@ fn is_meld_result(card: &Card) -> bool {
         })
 }
 
-/// Whether nothing on `card` rules it out as a commander in `format`.
-///
-/// In Pauper Commander a creature leads when any of its printings is uncommon, and a card carries
-/// only the rarity of the printing it is. A creature of another rarity may still be uncommon
-/// elsewhere, so this passes it where [`is_valid_commander`] doesn't.
-#[must_use]
-pub fn may_be_commander(card: &Card, format: Format) -> bool {
-    if format == Format::PauperCommander {
-        let type_line = card.scryfall_data.type_line.as_deref().unwrap_or("");
-        return !never_leads(card) && front_face(type_line).contains("Creature");
-    }
-    is_valid_commander(card, &format)
-}
-
-/// Whether `card` can't be a commander in any format, whatever its type line says: a token, an
-/// emblem or the result of a meld.
-fn never_leads(card: &Card) -> bool {
-    // A token's type line carries the real card's words, so "Token Legendary
-    // Creature" satisfies every type check. The synergy worker keys on the
-    // real card's oracle_id, so one offered here would never resolve upstream.
-    matches!(
-        card.scryfall_data.layout.as_str(),
-        "token" | "double_faced_token" | "emblem"
-    ) || is_meld_result(card)
-}
-
 /// Checks whether a card is a valid commander for the given format.
 #[must_use]
 pub fn is_valid_commander(card: &Card, format: &Format) -> bool {
@@ -67,7 +41,21 @@ pub fn is_valid_commander(card: &Card, format: &Format) -> bool {
     let type_line = front_face(sd.type_line.as_deref().unwrap_or(""));
     let oracle_text = sd.oracle_text.as_deref().unwrap_or("");
 
-    if never_leads(card) {
+    // A token's type line carries the real card's words, so "Token Legendary
+    // Creature" satisfies every check below. Tokens and emblems are never
+    // commanders, and the synergy worker keys on the real card's oracle_id, so
+    // one offered here would never resolve upstream.
+    if matches!(
+        sd.layout.as_str(),
+        "token" | "double_faced_token" | "emblem"
+    ) {
+        return false;
+    }
+
+    // Same shape of problem as a token: a real type line on something that
+    // cannot be a commander. Checked here rather than per format, because a
+    // meld result is ineligible in every one of them.
+    if is_meld_result(card) {
         return false;
     }
 
