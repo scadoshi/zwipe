@@ -1,0 +1,58 @@
+{
+ "type": "object",
+ "properties": {
+  "plan": {
+   "type": "string",
+   "description": "One sentence: what this deck is trying to do."
+  },
+  "adds": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "candidate": {
+      "type": "integer",
+      "description": "The candidate's number from the list."
+     },
+     "name": {
+      "type": "string",
+      "description": "The candidate's name, exactly as listed."
+     },
+     "card_text": {
+      "type": "string",
+      "description": "Copied letter for letter from this candidate's rules text: the one sentence or clause your reason rests on most."
+     },
+     "reason": {
+      "type": "string"
+     },
+     "metrics": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "mana_curve",
+        "average_mana_value",
+        "types",
+        "card_roles",
+        "card_targets"
+       ]
+      }
+     }
+    },
+    "required": [
+     "candidate",
+     "name",
+     "card_text",
+     "reason",
+     "metrics"
+    ],
+    "additionalProperties": false
+   }
+  }
+ },
+ "required": [
+  "plan",
+  "adds"
+ ],
+ "additionalProperties": false
+}

@@ -30,6 +30,8 @@ pub const MIN_CARDS_FOR_CUTS: usize = 10;
 pub enum Feature {
     /// The cards the deck would miss least.
     Cuts,
+    /// The cards the deck is missing.
+    Adds,
 }
 
 impl Feature {
@@ -38,6 +40,7 @@ impl Feature {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Cuts => "cuts",
+            Self::Adds => "adds",
         }
     }
 }

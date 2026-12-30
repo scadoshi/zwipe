@@ -7,6 +7,7 @@
 //! each cut.
 
 pub mod abilities;
+pub mod adds;
 pub mod aim;
 pub mod breaker;
 pub mod brief;
