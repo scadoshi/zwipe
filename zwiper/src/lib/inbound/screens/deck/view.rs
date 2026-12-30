@@ -1232,6 +1232,10 @@ mod tests {
     /// QA245: the page opened two hints at once on a user's first deck, so with the one on screen
     /// closed, the next Back closed the one under it and the screen stood still.
     #[tokio::test]
+    #[expect(
+        clippy::await_holding_lock,
+        reason = "the test's one task holds the guard for its whole length, so nothing here waits on it"
+    )]
     async fn once_a_first_decks_hint_closes_one_back_leaves_the_deck() {
         let _turn = leave_guard::tests::fresh();
         let before = Router::PrivacyPolicy {}.to_string();
