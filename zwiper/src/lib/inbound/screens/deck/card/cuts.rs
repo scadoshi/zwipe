@@ -18,8 +18,8 @@ use components::tune::{
     ReasonGhost,
 };
 use components::{
-    CUTS_LABELS, DeckDrawerSheet, DeckOpener, DockButtonGhost, RootModel, ScreenLoadFailed,
-    use_back_online, use_mounted, use_toast,
+    CUTS_LABELS, DeckDrawerSheet, DeckOpener, DockButtonGhost, OverlayBackStack, RootModel,
+    ScreenLoadFailed, use_back_online, use_mounted, use_toast,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -281,6 +281,14 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
         SWIPE_SPEED_PX_PER_MS,
     );
     let back = move |()| navigator.go_back();
+    let mut overlays: OverlayBackStack = use_context();
+    // With the keyboard up the reason box doesn't cover the header, so its Back shuts the box
+    // first.
+    let header_back = move |()| {
+        if !overlays.close_top() {
+            navigator.go_back();
+        }
+    };
 
     let deck_drawer = use_memo(move || model.read().drawer());
     let state = model.read();
@@ -359,7 +367,7 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
     rsx! {
         div { class: "screen",
             ScreenHeader {
-                back,
+                back: header_back,
                 title: tune_cuts::TITLE,
                 title_count: count,
                 on_hint: move |()| hint_open.set(true),
@@ -489,5 +497,19 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
             DeckDrawerSheet { open: deck_open, drawer: deck_drawer }
             ContentHintDialog { open: hint_open, content: tune_cuts::cuts_hint() }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_headers_back_shuts_an_open_box_before_it_leaves() {
+        let source = include_str!("cuts.rs");
+        let (screen, _) = source.split_once("#[cfg(test)]").unwrap();
+        assert!(screen.contains("back: header_back,"));
+        assert!(
+            screen.contains("if !overlays.close_top() {\n            navigator.go_back();"),
+            "the page is left only with nothing open over it"
+        );
     }
 }
