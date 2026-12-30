@@ -2801,3 +2801,33 @@ async fn a_note_reaches_no_model(pool: PgPool) {
         assert!(!sent.contains("good_in_deck"), "the reason went to a model");
     }
 }
+
+#[sqlx::test]
+async fn a_request_dropped_the_instant_its_run_is_stored_still_starts_the_run(pool: PgPool) {
+    let tune = Tune::new(pool, default_limits()).await;
+    let (token, _) = tune.tuner("tuner").await;
+    let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE, STONE]).await;
+    tune.script(&[charge()], &[CHARGE]);
+
+    // Polled one step at a time, and never again once the run's row can be seen.
+    let mut request = Box::pin(tune.cuts(&token, deck_id));
+    let started = std::time::Instant::now();
+    while tune.runs().await.is_empty() {
+        assert!(started.elapsed() < PATIENCE, "the run was never stored");
+        tokio::select! {
+            biased;
+            (_, body) = &mut request => panic!("answered before the run was seen: {body}"),
+            () = std::future::ready(()) => {}
+        }
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    drop(request);
+
+    until("the run finishes", async || {
+        tune.runs().await.iter().all(|run| run.0 == "ok")
+    })
+    .await;
+    let (_, body) = tune.cuts(&token, deck_id).await;
+    assert_eq!(body["outcome"], "cuts", "{body}");
+    assert_eq!(body["runs_left"], 2, "one run was used: {body}");
+}

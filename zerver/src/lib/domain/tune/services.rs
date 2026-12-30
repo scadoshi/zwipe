@@ -4,6 +4,7 @@ use std::mem;
 use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 
+use anyhow::Context;
 use chrono::Utc;
 use regex::Regex;
 use serde_json::{Value, json};
@@ -198,8 +199,8 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
     /// cut and uses no run. While the model's service is refusing calls, a deck with no answer
     /// to serve is answered [`CutsOutcome::Down`]: nothing is reserved and no model is called.
     /// Otherwise a run is reserved against the day and the month and starts in a task of its
-    /// own, which [`Service::run`] reads. A run that started goes on whether or not anyone
-    /// reads it.
+    /// own, which [`Service::run`] reads. A run that was reserved starts and goes on whether or
+    /// not anyone waits for this answer or reads the run.
     ///
     /// # Errors
     ///
@@ -276,18 +277,6 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
         }
 
         let run_id = Uuid::new_v4();
-        match self.repo.reserve_run(run_id, &key, limits).await? {
-            Reservation::Reserved => {}
-            Reservation::AlreadyRunning(id) => {
-                return Ok(CutsOutcome::Running {
-                    run_id: id,
-                    runs_left: self.runs_left(user_id, limits).await?,
-                });
-            }
-            Reservation::NoRunsLeft => return Ok(CutsOutcome::NoRunsLeft),
-            Reservation::Paused => return Ok(CutsOutcome::Paused),
-        }
-
         let run = Run {
             id: run_id,
             repo: self.repo.clone(),
@@ -301,7 +290,14 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
             breaker: Arc::clone(&self.breaker),
             operator: self.operator.clone(),
         };
-        tokio::spawn(async move { run.finish(&brief).await });
+        // A task of its own, so a request dropped as the run is stored can't leave it unstarted.
+        let starting = tokio::spawn(run.start_reserved(brief, key, limits));
+        let run_id = match starting.await.context("reserving a tune run")?? {
+            Reservation::Reserved => run_id,
+            Reservation::AlreadyRunning(id) => id,
+            Reservation::NoRunsLeft => return Ok(CutsOutcome::NoRunsLeft),
+            Reservation::Paused => return Ok(CutsOutcome::Paused),
+        };
         Ok(CutsOutcome::Running {
             run_id,
             runs_left: self.runs_left(user_id, limits).await?,
@@ -604,6 +600,21 @@ static PLAN: LazyLock<Option<Regex>> =
 const RUN_BUDGET: Duration = RUN_LIMIT.saturating_sub(Duration::from_secs(15));
 
 impl<R: TuneRepository, C: CardRepository> Run<R, C> {
+    /// Reserves the run with `key` under `limits` and, once it is stored, starts its work in a
+    /// task of its own. Answers how the reservation went without waiting on the work.
+    async fn start_reserved(
+        self,
+        brief: Brief,
+        key: RunKey,
+        limits: Limits,
+    ) -> Result<Reservation, anyhow::Error> {
+        let reservation = self.repo.reserve_run(self.id, &key, limits).await?;
+        if matches!(reservation, Reservation::Reserved) {
+            tokio::spawn(async move { self.finish(&brief).await });
+        }
+        Ok(reservation)
+    }
+
     /// Does the run and logs how it ended. A run still at work after [`RUN_BUDGET`] is stopped
     /// and stored as failed with what its calls used, the ones still out by what they have
     /// reported; the cuts already stored stay.
