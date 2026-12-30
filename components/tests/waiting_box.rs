@@ -49,3 +49,21 @@ fn a_phone_drops_a_gray_line_for_the_status_and_one_more_when_short() {
         "the status and two gray lines stand taller than a two-line reason"
     );
 }
+
+/// Wide, a reason has up to three lines: the status stands for one of the waiting box's three,
+/// and with no status all three gray lines stay.
+#[test]
+fn a_wide_window_drops_one_gray_line_for_the_status_and_none_without_it() {
+    let hidden: Vec<&str> = SCREENS
+        .split("\n@media ")
+        .filter(|block| block.starts_with("(min-width: 900px) {"))
+        .flat_map(|block| block.split("\n}").next().unwrap_or(block).split('}'))
+        .filter(|rule| rule.contains(".reason-ghost-line") && rule.contains("display: none"))
+        .filter_map(|rule| rule.rsplit('{').nth(1))
+        .map(str::trim)
+        .collect();
+    assert_eq!(
+        hidden,
+        [".cuts-top .reason-status:not(:empty) ~ .reason-ghost-line:nth-of-type(3)"]
+    );
+}

@@ -5737,8 +5737,9 @@ img.card-ghost {
 
 /* The box while no cut is there: what the run is doing as a small muted
    line, then three bars where a reason's three lines stand, over two ghosts
-   for the thumbs. The line and its gap are one line of the reason tall, so
-   the waiting box is a three-line reason's box and that one line. */
+   for the thumbs. The line and its gap are one line of the reason tall, and
+   on Cuts it takes the third bar's place, so the waiting box is a three-line
+   reason's box with or without it. */
 .reason-ghost {
     background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
 }
@@ -5963,6 +5964,17 @@ img.card-ghost {
 
     .cuts-top .reason-ghost-line:nth-of-type(2),
     .cuts-top .reason-status:not(:empty) ~ .reason-ghost-line:nth-of-type(1) {
+        width: 58%;
+    }
+}
+
+/* Wide too, what the run is doing counts as one of the three lines a reason can have. */
+@media (min-width: 900px) {
+    .cuts-top .reason-status:not(:empty) ~ .reason-ghost-line:nth-of-type(3) {
+        display: none;
+    }
+
+    .cuts-top .reason-status:not(:empty) ~ .reason-ghost-line:nth-of-type(2) {
         width: 58%;
     }
 }
