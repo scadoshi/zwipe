@@ -5917,16 +5917,21 @@ img.card-ghost {
    size and shape anyway, and runs on past the stack's end into the room over the dock: neither
    the image nor the boxes around it are held to the stack's height, which would draw it flat. */
 .cuts-top + .form-container .swipe-stack-card .flippable-card-wrapper.card-image img {
-    width: min(100%, 55vh * 672 / 936);
+    width: 100%;
     height: auto;
     max-width: none;
     max-height: none;
     aspect-ratio: 672 / 936;
 }
 
-.cuts-top + .form-container .swipe-stack-card .flippable-card-wrapper.card-image :is(.flip-face, .flip-spin, .two-sided, .two-sided-face) {
+.cuts-top + .form-container .swipe-stack-card .flippable-card-wrapper.card-image :is(.flip-face, .flip-spin, .two-sided, .two-sided-face, .card-proxy-slot) {
     flex-shrink: 0;
+    width: 100%;
     max-height: none;
+}
+
+.cuts-top + .form-container .swipe-stack-card .flippable-card-wrapper.card-image > .flip-face {
+    width: min(100%, 55vh * 672 / 936);
 }
 
 /* A phone too short for all of that gives up a line of the reason, never the card's size. */
