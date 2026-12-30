@@ -7297,6 +7297,12 @@ footer.site-footer .site-footer-note {
     color: var(--text-muted);
 }
 
+/* Kanagawa's light themes mute their text too little to read as off, so the
+   sign fades halfway to the page, as a dark theme's does. */
+[class*="theme-"]:is(.theme-kanagawa-light, .theme-kanagawa-dragon-light) :is(.stepper-btn, .card-action-btn):disabled {
+    color: color-mix(in srgb, var(--text-primary) 50%, var(--bg-primary));
+}
+
 /* The Share dialog's link: an accent chip centered under the text, on one
    line while it fits and broken at any character once it does not. */
 .share-url {

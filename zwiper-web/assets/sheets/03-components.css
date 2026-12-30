@@ -1665,11 +1665,11 @@ a.nav-dropdown-item.active:visited {
     box-shadow: var(--shadow-control);
 }
 
-/* A dock toggle while it is on: the accent mixed into the fill, the icon
-   in the accent. */
+/* A dock toggle while it is on: the solid accent and its ink, as a
+   selected chip. */
 .action-dock-btn.action-dock-on {
-    background: color-mix(in srgb, var(--accent-primary) 28%, var(--bg-primary));
-    color: var(--ink-accent-primary, var(--accent-primary));
+    background: var(--accent-primary);
+    color: var(--on-accent-primary, var(--bg-primary));
 }
 
 /* A disabled button stays solid and dims its icon, so nothing shows
@@ -2656,6 +2656,9 @@ html:has(.bottom-sheet) > body {
 .bottom-sheet:has(.sheet-dock) > .sheet-content > .flex-col {
     /* 5rem is the room for the dock, off the scale. */
     padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px));
+    /* The room steps once the dock's 0.25s ease is over: laying the column out
+       again holds the next frame back, and the ease would run on undrawn. */
+    transition: padding-bottom 0s linear 0.25s;
 }
 
 /* The content column, for a host that loads no app sheet. */
@@ -3590,7 +3593,7 @@ html:has(.bottom-sheet) > body {
 
 /* GitHub's five shades, in --heat-color (the primary accent unless a host
    sets it): an empty day is a faint box,
-   the rest rise to the full color. The cells sweep in a column at a time on
+   the rest rise in even steps to the full color. The cells sweep in a column at a time on
    the delay each carries, with a brightening band on the leading edge.
    `backwards` holds the start state through the delay and lets the resting
    style take over after, so a host's hover rules still apply. */
@@ -3603,11 +3606,11 @@ html:has(.bottom-sheet) > body {
 }
 
 .heat-1 {
-    fill: color-mix(in srgb, var(--heat-color, var(--accent-primary)) 30%, var(--bg-primary));
+    fill: color-mix(in srgb, var(--heat-color, var(--accent-primary)) 40%, var(--bg-primary));
 }
 
 .heat-2 {
-    fill: color-mix(in srgb, var(--heat-color, var(--accent-primary)) 55%, var(--bg-primary));
+    fill: color-mix(in srgb, var(--heat-color, var(--accent-primary)) 60%, var(--bg-primary));
 }
 
 .heat-3 {
@@ -4220,8 +4223,7 @@ html[data-theme-flip]::view-transition-new(root) {
 /* ---- Hover and keyboard focus ----
 
    Under a mouse, everything clickable answers. Buttons, chips and steppers
-   step their fill (above, with the fills); a dock button deepens its gray,
-   a lit toggle's under its accent.
+   step their fill (above, with the fills); a dock button deepens its gray.
    An inline text link moves a little from the accent toward the text
    color.
    A row (a theme in either picker, a fold's header) fills with the
@@ -4231,12 +4233,6 @@ html[data-theme-flip]::view-transition-new(root) {
 @media (hover: hover) {
     .action-dock-btn:not(:disabled, [aria-disabled="true"], .action-dock-on):hover {
         background: color-mix(in srgb, var(--text-primary) var(--gray-hover), var(--bg-primary));
-    }
-
-    /* A lit toggle keeps its accent and deepens the gray under it, as an
-       unlit one does. */
-    .action-dock-btn.action-dock-on:not(:disabled, [aria-disabled="true"]):hover {
-        background: color-mix(in srgb, var(--accent-primary) 28%, color-mix(in srgb, var(--text-primary) var(--gray-hover), var(--bg-primary)));
     }
 
     .pref-row:not(:disabled, .selected):hover,
