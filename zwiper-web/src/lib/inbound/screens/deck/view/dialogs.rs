@@ -14,11 +14,13 @@ use zwipe_core::domain::share_link::shared_deck_url;
 use zwipe_core::http::contracts::deck::HttpCloneDeck;
 use zwipe_ui::screens::deck_view;
 use zwipe_ui::telemetry::vocabulary::component;
+use zwipe_ui::toast::copy_failed;
 use zwipe_ui::write_id::WriteId;
 use zwipe_ui::write_repeat::WriteKey;
 
 use super::cards_layer::replace_deck_views;
 use crate::inbound::chrome::authed::{Authed, use_authed};
+use crate::inbound::chrome::toast;
 use crate::inbound::router::Route;
 use crate::inbound::telemetry;
 use crate::outbound::browser;
@@ -112,6 +114,8 @@ pub fn DeckDialogsHost(
                     components::carry_title("Share link copied"),
                     ToastOptions::default().duration(TOAST_QUICK),
                 );
+            } else {
+                toast::raise(toast, &copy_failed());
             }
         });
     };

@@ -1,7 +1,7 @@
 //! Export's drawer over the deck page: the owner's deck through the shared model, a shared deck
 //! from the page's own copy, both drawn by [`ExportDrawer`].
 
-use components::ExportDrawer;
+use components::{ExportDrawer, Toasts, use_toast};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -11,12 +11,27 @@ use zwipe_core::http::contracts::deck::HttpSharedDeck;
 use zwipe_ui::deck::export::{self, Boards};
 use zwipe_ui::screens::deck_export::{Action, Board, Effect, State, Status};
 use zwipe_ui::telemetry::vocabulary::{DeckScreen, Screen};
+use zwipe_ui::toast::copy_failed;
 
 use crate::inbound::chrome::authed::{Authed, use_authed};
 use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, open_and_record_hint};
+use crate::inbound::chrome::toast;
 use crate::inbound::router::Route;
 use crate::inbound::telemetry;
 use crate::outbound::browser;
+
+/// Copies the decklist `text`. A copy the browser refuses sets `refused`, so the button shows no
+/// check, and says so.
+fn copy_list(text: &str, mut refused: Signal<bool>, toasts: Toasts) {
+    refused.set(false);
+    let copied = browser::copy_to_clipboard(text);
+    spawn(async move {
+        if !copied.await {
+            refused.set(true);
+            toast::raise(toasts, &copy_failed());
+        }
+    });
+}
 
 /// Export's model with the handles that perform its effects. Copy, so every handler and task
 /// holds its own.
@@ -25,6 +40,8 @@ struct Driver {
     model: Signal<State>,
     open: Signal<bool>,
     hint_open: Signal<bool>,
+    copy_refused: Signal<bool>,
+    toasts: Toasts,
     authed: Authed,
     session: Signal<Option<Session>>,
     client: Signal<ZwipeClient>,
@@ -69,12 +86,7 @@ impl Driver {
                     });
                 });
             }
-            Effect::Copy(text) => {
-                let copied = browser::copy_to_clipboard(&text);
-                spawn(async move {
-                    copied.await;
-                });
-            }
+            Effect::Copy(text) => copy_list(&text, self.copy_refused, self.toasts),
             Effect::DeckGone => {
                 open.set(false);
                 self.navigator.replace(Route::DeckList {});
@@ -92,6 +104,8 @@ pub fn ExportDeckDrawer(deck_id: Uuid, open: Signal<bool>) -> Element {
         model: use_signal(State::new),
         open,
         hint_open: use_signal(|| false),
+        copy_refused: use_signal(|| false),
+        toasts: use_toast(),
         authed: use_authed(),
         session: use_context(),
         client: use_context(),
@@ -115,6 +129,7 @@ pub fn ExportDeckDrawer(deck_id: Uuid, open: Signal<bool>) -> Element {
             text,
             on,
             on_toggle: move |board| driver.dispatch(Action::Toggle(board)),
+            copy_refused: (driver.copy_refused)(),
             on_copy: move |()| driver.dispatch(Action::Copy),
             on_hint: move |()| hint_open.set(true),
             on_retry: move |()| driver.dispatch(Action::Load(deck_id)),
@@ -128,6 +143,8 @@ pub fn ExportDeckDrawer(deck_id: Uuid, open: Signal<bool>) -> Element {
 pub fn SharedExportDrawer(deck: HttpSharedDeck, open: Signal<bool>) -> Element {
     let mut boards = use_signal(Boards::default);
     let mut hint_open = use_signal(|| false);
+    let copy_refused = use_signal(|| false);
+    let toasts = use_toast();
     let on = boards();
     let text = export::shared_text(&deck, on);
     let held = text.clone();
@@ -145,12 +162,8 @@ pub fn SharedExportDrawer(deck: HttpSharedDeck, open: Signal<bool>) -> Element {
                     Board::Side => on.toggle_side(),
                 }
             },
-            on_copy: move |()| {
-                let copied = browser::copy_to_clipboard(&held);
-                spawn(async move {
-                    copied.await;
-                });
-            },
+            copy_refused: copy_refused(),
+            on_copy: move |()| copy_list(&held, copy_refused, toasts),
             on_hint: move |()| hint_open.set(true),
         }
         OneTimeHintDialog { hint: OneTimeHint::Export, open: hint_open }

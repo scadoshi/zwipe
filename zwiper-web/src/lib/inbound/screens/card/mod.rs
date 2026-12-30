@@ -34,6 +34,7 @@ use zwipe_ui::hint::card_page as hint_copy;
 use zwipe_ui::screens::card_lookup::{self, Action, Ask, Destination, Effect, Open, State, Status};
 use zwipe_ui::screens::printing_sheet::PrintingsMode;
 use zwipe_ui::telemetry::vocabulary::Screen;
+use zwipe_ui::toast::copy_failed;
 
 use crate::inbound::cards::card_info::{
     CardDetailsSheet, DETAILS_DRAWER_CLASS, THROUGH_DRAWER_KEYS,
@@ -179,9 +180,8 @@ impl Driver {
             Effect::Copy { text, done } => {
                 let copied = browser::copy_to_clipboard(&text);
                 spawn(async move {
-                    if copied.await {
-                        toast::raise(toasts, &done);
-                    }
+                    let told = if copied.await { done } else { copy_failed() };
+                    toast::raise(toasts, &told);
                 });
             }
         }
