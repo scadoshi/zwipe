@@ -65,8 +65,9 @@ pub const SHOW_UNPRICED: &str = "Show";
 /// The Unpriced warning's chip while its cards show.
 pub const HIDE_UNPRICED: &str = "Hide";
 
-/// The deck's cards with no price in `currency`, one per printing in deck order: the mainboard's,
-/// then each command-zone card not also on the mainboard. These are the copies the Budget's total
+/// The deck's cards whose copy has no price in `currency`, one per printing in deck order: the
+/// mainboard's, each in its own finish, then each command-zone card not also on the mainboard, in
+/// its printing's default finish. These are the copies the Budget's total
 /// and average leave out, as [`DeckMetrics`](zwipe_core::domain::deck::DeckMetrics) counts them.
 #[must_use]
 pub fn unpriced(
@@ -74,23 +75,26 @@ pub fn unpriced(
     command_zone: &[Card],
     currency: PriceCurrency,
 ) -> Vec<Card> {
-    let main: Vec<&Card> = entries
+    let main: Vec<(&Card, Option<f64>)> = entries
         .iter()
         .filter(|e| e.deck_card.board.is_active())
-        .map(|e| &e.card)
+        .map(|e| (&e.card, deck_metrics::entry_price(e, currency)))
         .collect();
-    let zone = command_zone.iter().filter(|c| {
-        !main
-            .iter()
-            .any(|m| m.scryfall_data.id == c.scryfall_data.id)
-    });
+    let zone = command_zone
+        .iter()
+        .filter(|c| {
+            !main
+                .iter()
+                .any(|(m, _)| m.scryfall_data.id == c.scryfall_data.id)
+        })
+        .map(|c| (c, deck_metrics::card_price(&c.scryfall_data, currency)));
     let mut seen = HashSet::new();
     main.iter()
         .copied()
         .chain(zone)
-        .filter(|c| deck_metrics::card_price(&c.scryfall_data, currency).is_none())
-        .filter(|c| seen.insert(c.scryfall_data.id))
-        .cloned()
+        .filter(|(_, price)| price.is_none())
+        .filter(|(c, _)| seen.insert(c.scryfall_data.id))
+        .map(|(c, _)| c.clone())
         .collect()
 }
 
@@ -107,6 +111,7 @@ pub fn unpriced_line(count: usize, currency: PriceCurrency) -> String {
 
 #[cfg(test)]
 mod tests {
+    use zwipe_core::domain::card::card_finish::CardFinish;
     use zwipe_core::domain::deck::{Board, DeckMetrics};
 
     use super::*;
@@ -183,6 +188,48 @@ mod tests {
             names(unpriced(&deck.entries, &zone, PriceCurrency::Eur)),
             ["Sol Ring", "Mystery Card", "Unpriced Commander"],
             "the shown currency decides"
+        );
+    }
+
+    #[test]
+    fn a_copy_whose_own_finish_has_no_price_is_unpriced() {
+        let sold_in = |name: &str, usd: Option<&str>, usd_foil: Option<&str>| {
+            let mut card = priced(name, usd);
+            let sd = &mut card.scryfall_data;
+            sd.finishes = ["nonfoil", "foil", "etched"].map(str::to_owned).to_vec();
+            sd.prices.usd_foil = usd_foil.map(str::to_owned);
+            sd.prices.usd_etched = None;
+            card
+        };
+        let mut deck = test_support::deck(
+            test_support::deck_profile("Deck"),
+            vec![
+                sold_in("Plain", Some("1.50"), None),
+                sold_in("Foil", Some("1.50"), None),
+                sold_in("Etched", Some("1.50"), Some("3.00")),
+                sold_in("Priced Foil", None, Some("3.00")),
+            ],
+        );
+        let finishes = [
+            CardFinish::Nonfoil,
+            CardFinish::Foil,
+            CardFinish::Etched,
+            CardFinish::Foil,
+        ];
+        for (entry, finish) in deck.entries.iter_mut().zip(finishes) {
+            entry.deck_card.finish = finish;
+        }
+
+        let cards = unpriced(&deck.entries, &[], PriceCurrency::Usd);
+        let names: Vec<&str> = cards
+            .iter()
+            .map(|c| c.scryfall_data.name.as_str())
+            .collect();
+        assert_eq!(names, ["Foil", "Etched"]);
+        assert_eq!(
+            cards.len(),
+            DeckMetrics::from_entries(&deck.entries).unpriced(PriceCurrency::Usd),
+            "one copy each, so the list is the Budget's count"
         );
     }
 
