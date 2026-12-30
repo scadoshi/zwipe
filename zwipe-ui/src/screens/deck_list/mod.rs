@@ -79,6 +79,8 @@ pub enum Status {
 pub enum Action {
     /// Fetches the decks and refreshes the user, as the screen does when it opens. Group by, Show and the folds stay as they are.
     Load,
+    /// A deck was added while the list is up, as by a clone that landed late. Fetches the decks again behind the rows on show.
+    Added,
     /// The decks arrived for the fetch holding `ticket`.
     Loaded {
         /// The ticket from the [`Effect::FetchDecks`] this answers.
@@ -185,7 +187,7 @@ impl State {
 
     /// Applies `action` and returns what the client must do, in order.
     ///
-    /// A reply whose ticket a newer [`Action::Load`] has replaced changes nothing. The hint is offered once per visit, on the first reply with a deck: it teaches the chip rows, which an empty list hides.
+    /// A reply whose ticket a newer [`Action::Load`] or [`Action::Added`] has replaced changes nothing. The hint is offered once per visit, on the first reply with a deck: it teaches the chip rows, which an empty list hides.
     #[must_use = "the client performs the effects"]
     pub fn update(&mut self, action: Action) -> Vec<Effect> {
         match action {
@@ -194,6 +196,7 @@ impl State {
                 let ticket = self.generation.next_ticket();
                 return vec![Effect::RefreshUser, Effect::FetchDecks(ticket)];
             }
+            Action::Added => return vec![Effect::FetchDecks(self.generation.next_ticket())],
             Action::Loaded { ticket, decks } => {
                 if !self.generation.is_current(ticket) {
                     return Vec::new();
@@ -209,7 +212,8 @@ impl State {
                 }
             }
             Action::Failed { ticket } => {
-                if self.generation.is_current(ticket) {
+                // Decks already on show stay when a fetch behind them fails.
+                if self.generation.is_current(ticket) && self.decks == Decks::Loading {
                     self.decks = Decks::Failed;
                 }
             }

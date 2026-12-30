@@ -123,6 +123,27 @@ fn of_user(
         .map(|(_, decks)| decks.clone())
 }
 
+/// How many decks were added from a page that may have gone since.
+static ADDED: GlobalSignal<u32> = Signal::global(|| 0);
+
+/// Tells the deck list on show, if any, that a deck was added, so it reads the decks again.
+pub fn note_added() {
+    let mut added = ADDED.write();
+    *added = added.wrapping_add(1);
+}
+
+/// Runs `on_added` for each deck [`note_added`] tells of while the calling component is up.
+pub fn use_on_added(mut on_added: impl FnMut() + 'static) {
+    let mut seen = use_signal(|| *ADDED.peek());
+    use_effect(move || {
+        let added = *ADDED.read();
+        if added != *seen.peek() {
+            seen.set(added);
+            on_added();
+        }
+    });
+}
+
 /// Notes each of `decks` as a save or the deck's own page read it.
 pub fn learn<'deck>(decks: impl IntoIterator<Item = &'deck DeckProfile>) {
     let mut known = KNOWN.write();
@@ -167,6 +188,37 @@ pub(crate) mod tests {
             profile,
             featured: None,
             tokens: None,
+        }
+    }
+
+    #[test]
+    fn a_list_hears_only_of_decks_added_while_it_is_up() {
+        thread_local! {
+            static HEARD: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+        }
+        #[component]
+        fn List() -> Element {
+            use_on_added(|| HEARD.set(HEARD.get().saturating_add(1)));
+            rsx! {}
+        }
+        fn settle(dom: &mut VirtualDom) {
+            for _ in 0..4 {
+                dom.process_events();
+                dom.render_immediate_to_vec();
+            }
+        }
+        let mut dom = VirtualDom::new(|| {
+            // Added before the list mounts, so its own first read has it.
+            use_hook(note_added);
+            rsx! { List {} }
+        });
+        dom.rebuild_in_place();
+        settle(&mut dom);
+        assert_eq!(HEARD.get(), 0);
+        for heard in [1, 2] {
+            dom.in_scope(ScopeId::ROOT, note_added);
+            settle(&mut dom);
+            assert_eq!(HEARD.get(), heard);
         }
     }
 

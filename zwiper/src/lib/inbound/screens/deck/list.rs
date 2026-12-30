@@ -177,6 +177,8 @@ pub fn DeckList() -> Element {
     // and fetches the decks, once per mount and before the first draw, so a list
     // kept for Back never shows its old decks.
     use_hook(move || driver.dispatch(Action::Load));
+    // A clone can land after its deck's page has gone, with this list already read.
+    components::known_decks::use_on_added(move || driver.dispatch(Action::Added));
     let listed = use_memo(move || driver.model.read().status() == Status::Loaded);
     use_kept_scroll("decks scroll", &LIST_SCROLLERS, listed.into());
 

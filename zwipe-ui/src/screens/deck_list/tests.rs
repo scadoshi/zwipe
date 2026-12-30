@@ -145,6 +145,49 @@ fn a_late_reply_is_ignored() {
     assert_eq!(state.status(), Status::Loading, "a stale failure landed");
 }
 
+/// The ticket of the fetch an added deck starts.
+fn added(state: &mut State) -> Ticket {
+    let effects = state.update(Action::Added);
+    let [Effect::FetchDecks(ticket)] = effects.as_slice() else {
+        panic!("an added deck fetches the decks alone: {effects:?}");
+    };
+    *ticket
+}
+
+#[test]
+fn an_added_deck_joins_the_rows_on_show() {
+    let mut state = loaded(library());
+    let ticket = added(&mut state);
+    assert_eq!(state.status(), Status::Loaded, "the rows stay up");
+    assert_eq!(state.decks().len(), 3);
+    let mut decks = library();
+    decks.push(deck("Burn copy", Some(Format::Modern), &["R"], &[]));
+    let _ = state.update(Action::Loaded { ticket, decks });
+    assert_eq!(state.decks().len(), 4);
+}
+
+#[test]
+fn a_failed_fetch_for_an_added_deck_keeps_the_rows() {
+    let mut state = loaded(library());
+    let ticket = added(&mut state);
+    let _ = state.update(Action::Failed { ticket });
+    assert_eq!(state.status(), Status::Loaded);
+    assert_eq!(state.decks().len(), 3);
+}
+
+#[test]
+fn a_deck_added_while_the_list_loads_takes_over_its_fetch() {
+    let (mut state, older) = loading();
+    let ticket = added(&mut state);
+    let _ = state.update(Action::Loaded {
+        ticket: older,
+        decks: library(),
+    });
+    assert_eq!(state.status(), Status::Loading, "that list lacks the deck");
+    let _ = state.update(Action::Failed { ticket });
+    assert_eq!(state.status(), Status::Failed);
+}
+
 #[test]
 fn a_reload_keeps_group_by_show_and_the_folds() {
     let mut state = loaded(library());

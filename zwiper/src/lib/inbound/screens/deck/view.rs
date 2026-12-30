@@ -197,6 +197,9 @@ impl Driver {
             Err(e) if e.is_deck_name_taken() => CloneEnd::NameTaken,
             Err(_) => CloneEnd::Failed,
         };
+        if reply.is_ok() {
+            ::components::known_decks::note_added();
+        }
         self.settle(ticket, reply.ok(), |cloned| Action::Cloned {
             ticket,
             deck_id: cloned.deck_id,

@@ -203,6 +203,7 @@ pub fn DeckList() -> Element {
                                 Action::ToggleTag(key) => show.write().toggle_tag(&key),
                                 Action::ToggleTagFold => tags_open.toggle(),
                                 Action::Load
+                                | Action::Added
                                 | Action::Loaded { .. }
                                 | Action::Failed { .. }
                                 | Action::ToggleGroup(_)

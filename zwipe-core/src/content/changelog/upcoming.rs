@@ -19,7 +19,7 @@ pub const UPCOMING: &[Release] = &[
             "The swipe pile no longer ranks a card by how often other players keep it",
             "60-card decks aim for 24 lands by default, up from 17",
             "Settings shows what Game colors and Foil effect change, on mana symbols, rarity tags and two Sol Rings",
-            "On Android, copying a deck's share link or its exported list puts it on the clipboard, a copy that fails says so, and in the app a new link is still copied after you leave the deck",
+            "On Android, copying a deck's share link or its exported list puts it on the clipboard, a copy that fails says so, and in the app after you leave the deck a new link is still copied and its clone shows in Decks",
             "Pauper Commander decks find every uncommon creature Commander allows, and Duel Commander decks leave out banned commanders, in the search, Swipe and the suggestions",
             "A deck's Warnings let a card have as many copies as its own text allows, name a commander the format bans or doesn't allow, and hold a restricted card to one copy in every format",
         ],
