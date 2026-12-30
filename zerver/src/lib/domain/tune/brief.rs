@@ -820,7 +820,8 @@ fn played_in_percent(payload: &SynergyPayload) -> HashMap<String, u32> {
 
 /// Lowercased card name to how the commander's decks play it, from the cards the payload lists
 /// with both deck counts. The first list a card is in wins, and a card with no synergy has none.
-fn plays(payload: &SynergyPayload) -> HashMap<String, Play> {
+#[must_use]
+pub fn plays(payload: &SynergyPayload) -> HashMap<String, Play> {
     let mut plays = HashMap::new();
     for card in payload.lists.iter().flat_map(|list| &list.cards) {
         let counts = card

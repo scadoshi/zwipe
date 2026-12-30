@@ -1,5 +1,6 @@
 //! The Tune service: a deck's cuts within the run limits, and what players did with them.
 
+use std::collections::HashMap;
 use std::mem;
 use std::sync::{Arc, LazyLock};
 use std::time::Duration;
@@ -25,13 +26,13 @@ use crate::domain::deck::models::deck_card::import_deck_cards::Accents;
 use crate::domain::deck::ports::DeckService;
 use crate::domain::email::models::SendEmail;
 use crate::domain::tune::breaker::Breaker;
-use crate::domain::tune::brief::{Brief, Read};
+use crate::domain::tune::brief::{self, Brief, Play, Read};
 use crate::domain::tune::checks::{self, Candidate, Screen};
 use crate::domain::tune::meter::Meter;
 use crate::domain::tune::models::{
-    Audience, CALL_LIMIT, CheckedAnswer, CutsOutcome, Failure, Feature, KeyedRun, Limits,
-    MIN_CARDS_FOR_CUTS, Progress, RUN_LIMIT, Rating, Reservation, RunKey, RunReport, RunState,
-    RunToday, Settings, Stage, TokenUsage, TuneError, TuneStatus,
+    Audience, CALL_LIMIT, CheckedAnswer, CheckedCut, CutsOutcome, Failure, Feature, KeyedRun,
+    Limits, MIN_CARDS_FOR_CUTS, Progress, RUN_LIMIT, Rating, Reservation, RunKey, RunReport,
+    RunState, RunToday, Settings, Stage, TokenUsage, TuneError, TuneStatus,
 };
 use crate::domain::tune::ports::{
     Advice, AdvisorError, AdvisorRequest, CallEvent, Checking, DeckAdvisor, Effort, Efforts,
@@ -39,7 +40,7 @@ use crate::domain::tune::ports::{
 };
 use crate::domain::tune::prompt::{MAX_CANDIDATES, MAX_CUTS};
 use crate::domain::tune::stream::ArrayItems;
-use crate::domain::tune::{factcheck, pricing, prompt, shortlist};
+use crate::domain::tune::{adds, factcheck, pricing, prompt, shortlist};
 
 /// Tune over its run store, the deck service that loads and guards decks, the card repository
 /// that knows how often a commander's decks play each card, and the access service that knows
@@ -207,31 +208,23 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
     /// [`TuneError::Deck`] when the deck is missing, isn't the caller's or fails to load, and
     /// [`TuneError::Database`] on a database failure.
     pub async fn cuts(&self, user_id: Uuid, deck_id: Uuid) -> Result<CutsOutcome, TuneError> {
-        let Some(advisor) = self.advisor.as_ref() else {
-            return Ok(CutsOutcome::Off);
-        };
-        let Some(limits) = self.limits_of(user_id).await? else {
-            return Ok(CutsOutcome::Off);
-        };
-        let deck = self
-            .decks
-            .fetch_deck(&GetDeckProfile::new(user_id, deck_id))
+        let asked = self
+            .asked(user_id, deck_id, Feature::Cuts, prompt::PROMPT_VERSION)
             .await?;
-        let play_rates = match deck.deck_profile.commander_id {
-            Some(commander_id) => self.play_rates(commander_id).await,
-            None => None,
+        let Some(asked) = asked else {
+            return Ok(CutsOutcome::Off);
         };
-        let brief = Brief::from_deck(&deck, play_rates.as_ref());
-        let key = RunKey {
-            user_id,
-            deck_id,
-            feature: Feature::Cuts,
-            fingerprint: brief.fingerprint(),
-            prompt_version: prompt::PROMPT_VERSION,
-            model: self.model.clone(),
-        };
+        let Asked {
+            limits,
+            deck,
+            play_rates,
+            brief,
+            key,
+            ..
+        } = &asked;
+        let limits = *limits;
 
-        match self.repo.fetch_keyed_run(&key).await? {
+        match self.repo.fetch_keyed_run(key).await? {
             Some(KeyedRun::Finished { id, answer }) => {
                 return Ok(CutsOutcome::Cuts {
                     run_id: id,
@@ -249,7 +242,7 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
             None => {}
         }
         if let Some(run) = self
-            .run_before_its_cuts(&deck, play_rates.as_ref(), &brief, &key)
+            .run_before_its_cuts(deck, play_rates.as_ref(), brief, key)
             .await?
         {
             let runs_left = self.runs_left(user_id, limits).await?;
@@ -272,16 +265,115 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
             });
         }
 
+        self.start(asked, Job::Cuts).await
+    }
+
+    /// Starts a run of adds for deck `deck_id`, or names the one the deck already has.
+    ///
+    /// The answer is [`CutsOutcome::Running`] with the run to read, for a run this request
+    /// started, one already at work, and a finished one saved for the deck as it stands, which
+    /// uses no run; or one of the refusals a request for cuts gets: no runs left, paused, down
+    /// and off. It is never [`CutsOutcome::Cuts`] or [`CutsOutcome::TooSmall`]. The adds are
+    /// read from the run.
+    ///
+    /// A deck with a commander is offered cards inside its commanders' colors, and one without
+    /// cards inside the colors of the cards it holds.
+    ///
+    /// # Errors
+    ///
+    /// [`TuneError::Deck`] when the deck is missing or isn't `user_id`'s, and
+    /// [`TuneError::Database`] when a query fails.
+    pub async fn adds(&self, user_id: Uuid, deck_id: Uuid) -> Result<CutsOutcome, TuneError> {
+        let asked = self
+            .asked(
+                user_id,
+                deck_id,
+                Feature::Adds,
+                adds::prompt::PROMPT_VERSION,
+            )
+            .await?;
+        let Some(asked) = asked else {
+            return Ok(CutsOutcome::Off);
+        };
+        if let Some(KeyedRun::Finished { id, .. } | KeyedRun::Running { id }) =
+            self.repo.fetch_keyed_run(&asked.key).await?
+        {
+            return Ok(CutsOutcome::Running {
+                run_id: id,
+                runs_left: self.runs_left(user_id, asked.limits).await?,
+            });
+        }
+        let list = List {
+            identity: adds::colors::identity(&asked.deck),
+            plays: asked.play_rates.as_ref().map_or_default(brief::plays),
+        };
+        self.start(asked, Job::Adds(list)).await
+    }
+
+    /// What a request for a run of `feature` works with: `None` when Tune is off or isn't open
+    /// to `user_id`, else the account's limits, deck `deck_id` as it stands and the key a run
+    /// on it under `prompt_version` is stored by.
+    async fn asked(
+        &self,
+        user_id: Uuid,
+        deck_id: Uuid,
+        feature: Feature,
+        prompt_version: &'static str,
+    ) -> Result<Option<Asked>, TuneError> {
+        let Some(advisor) = self.advisor.as_ref() else {
+            return Ok(None);
+        };
+        let Some(limits) = self.limits_of(user_id).await? else {
+            return Ok(None);
+        };
+        let deck = self
+            .decks
+            .fetch_deck(&GetDeckProfile::new(user_id, deck_id))
+            .await?;
+        let play_rates = match deck.deck_profile.commander_id {
+            Some(commander_id) => self.play_rates(commander_id).await,
+            None => None,
+        };
+        let brief = Brief::from_deck(&deck, play_rates.as_ref());
+        let key = RunKey {
+            user_id,
+            deck_id,
+            feature,
+            fingerprint: brief.fingerprint(),
+            prompt_version,
+            model: self.model.clone(),
+        };
+        Ok(Some(Asked {
+            advisor: Arc::clone(advisor),
+            limits,
+            deck,
+            play_rates,
+            brief,
+            key,
+        }))
+    }
+
+    /// Reserves a run of `job` for the deck `asked` read and starts its work, unless the
+    /// model's service is refusing calls. Answers with the run to read, or why none started.
+    async fn start(&self, asked: Asked, job: Job) -> Result<CutsOutcome, TuneError> {
         if self.breaker.is_down() {
             return Ok(CutsOutcome::Down);
         }
-
+        let Asked {
+            advisor,
+            limits,
+            brief,
+            key,
+            ..
+        } = asked;
+        let user_id = key.user_id;
         let run_id = Uuid::new_v4();
         let run = Run {
             id: run_id,
+            job,
             repo: self.repo.clone(),
             cards: self.cards.clone(),
-            advisor: Arc::clone(advisor),
+            advisor,
             arm: Arm {
                 model: self.model.clone(),
                 checking: self.checking.clone(),
@@ -464,12 +556,61 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
 /// One reserved run and what finishing it needs, owned so it outlives the request.
 struct Run<R, C> {
     id: Uuid,
+    job: Job,
     repo: R,
     cards: C,
     advisor: Arc<dyn DeckAdvisor>,
     arm: Arm,
     breaker: Arc<Breaker>,
     operator: Option<Operator>,
+}
+
+/// What a request for a run works with once Tune is on for its account and its deck is read.
+struct Asked {
+    advisor: Arc<dyn DeckAdvisor>,
+    limits: Limits,
+    deck: Deck,
+    /// The commander's synergy payload, when it has one.
+    play_rates: Option<SynergyPayload>,
+    brief: Brief,
+    key: RunKey,
+}
+
+/// What a run is for, with what only that work needs.
+#[derive(Debug)]
+enum Job {
+    /// The cards the deck would miss least.
+    Cuts,
+    /// The cards the deck is missing, picked from `List`.
+    Adds(List),
+}
+
+impl Job {
+    /// The feature the run is stored and logged under.
+    fn feature(&self) -> Feature {
+        match self {
+            Self::Cuts => Feature::Cuts,
+            Self::Adds(_) => Feature::Adds,
+        }
+    }
+
+    /// The version of the prompt the run asks with.
+    fn prompt_version(&self) -> &'static str {
+        match self {
+            Self::Cuts => prompt::PROMPT_VERSION,
+            Self::Adds(_) => adds::prompt::PROMPT_VERSION,
+        }
+    }
+}
+
+/// What a run of adds builds its candidate list from, besides the deck.
+#[derive(Debug)]
+struct List {
+    /// The colors a candidate must stay inside, one letter each.
+    identity: Vec<String>,
+    /// Lowercased card name to how the commander's decks play it. Empty with no commander or
+    /// no play data.
+    plays: HashMap<String, Play>,
 }
 
 /// The models and settings one pass over a deck works with.
@@ -575,11 +716,11 @@ struct Checks {
 /// A proposal as far as its stream has come.
 #[derive(Debug, Default)]
 struct Proposal {
-    /// Finds each cut the moment it is complete.
+    /// Finds each cut or pick the moment it is complete.
     items: ArrayItems,
     /// The answer's text so far.
     text: String,
-    /// The complete cuts so far that name a card and give a reason.
+    /// The complete cuts, or picks of adds, so far that name a card and give a reason.
     cuts: Vec<Value>,
 }
 
@@ -637,17 +778,49 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
         }
     }
 
-    /// The run itself: one pass over the deck with the run's own arm, and when its proposing
-    /// model refuses, one more with the arm it falls back to. The run is stored as finished
-    /// with the first [`MAX_CUTS`] cuts that were shown, and as failed when a refusal has
-    /// nowhere to fall back to.
+    /// The run itself, by what it is for. The run is stored as finished with what it has to
+    /// show: for cuts the first [`MAX_CUTS`] that were shown, for adds the ones chosen.
     ///
     /// An error is one the run couldn't store or already has stored.
     async fn work(&self, brief: &Brief, work: &mut Work) -> Result<(), TuneError> {
+        let (model, checks) = match &self.job {
+            Job::Cuts => {
+                let arm = self.cut(brief, work).await?;
+                (arm.model, arm.checking.each_cut)
+            }
+            Job::Adds(list) => {
+                self.add(brief, list, work).await?;
+                (self.arm.model.clone(), false)
+            }
+        };
+        work.close_all();
+        tracing::info!(
+            event = "tune_run",
+            run_id = %self.id,
+            feature = self.job.feature().as_str(),
+            prompt_version = self.job.prompt_version(),
+            model = %model,
+            checks,
+            tokens_in = work.usage.tokens_in,
+            tokens_out = work.usage.tokens_out,
+            cost_micro_usd = work.cost_micro_usd,
+            kept = work.answer.cuts.len().saturating_add(work.answer.adds.len()),
+            notes = work.answer.notes.len(),
+        );
+        self.repo
+            .complete_run(self.id, work.usage, work.cost_micro_usd, &work.answer)
+            .await?;
+        Ok(())
+    }
+
+    /// A run of cuts: one pass over the deck with the run's own arm, and when its proposing
+    /// model refuses, one more with the arm it falls back to. Gives back the arm that answered.
+    /// The run is stored as failed when a refusal has nowhere to fall back to.
+    async fn cut(&self, brief: &Brief, work: &mut Work) -> Result<Arm, TuneError> {
         let mut arm = self.arm.clone();
         if let Pass::Refused(refusal) = self.pass(brief, &arm, work).await? {
             let Some(fallback) = arm.fallback() else {
-                return self.fail(work, refusal).await;
+                return self.fail(work, refusal).await.map(|()| arm);
             };
             work.answer.notes.push(format!(
                 "{} refused; the run goes on with {} and a check of each cut",
@@ -655,27 +828,162 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
             ));
             arm = fallback;
             if let Pass::Refused(refusal) = self.pass(brief, &arm, work).await? {
-                return self.fail(work, refusal).await;
+                return self.fail(work, refusal).await.map(|()| arm);
             }
         }
-        work.close_all();
-        tracing::info!(
-            event = "tune_run",
-            run_id = %self.id,
-            feature = Feature::Cuts.as_str(),
-            prompt_version = prompt::PROMPT_VERSION,
-            model = %arm.model,
-            checks = arm.checking.each_cut,
-            tokens_in = work.usage.tokens_in,
-            tokens_out = work.usage.tokens_out,
-            cost_micro_usd = work.cost_micro_usd,
-            kept = work.answer.cuts.len(),
-            notes = work.answer.notes.len(),
+        Ok(arm)
+    }
+
+    /// A run of adds: builds the list the model picks from out of the card pool for the
+    /// colors and play data in `list`, asks the run's model once with no fallback, and stores
+    /// each pick that holds up, and so shows it, the moment it is complete in the stream. What
+    /// the run ends with is chosen from the whole answer, so a pick shown early can give its
+    /// place to another under the caps.
+    ///
+    /// No pick gets a call of its own. A deck with no card to pick from is asked nothing and
+    /// ends with no adds. The run fails when the pool can't be read, and when the call gives
+    /// no answer before a pick that holds up: places are only filled by code beside an answer
+    /// of the model's. A call that breaks after such a pick keeps the picks that were complete.
+    /// A failed run is stored with what the call cost.
+    async fn add(&self, brief: &Brief, list: &List, work: &mut Work) -> Result<(), TuneError> {
+        let mut names: Vec<String> = list.plays.keys().cloned().collect();
+        names.sort_unstable();
+        let pool = match self.repo.fetch_add_pool(&list.identity, &names).await {
+            Ok(pool) => pool,
+            Err(error) => {
+                work.close_all();
+                self.repo
+                    .fail_run(self.id, work.usage, work.cost_micro_usd, None)
+                    .await?;
+                return Err(TuneError::Database(error));
+            }
+        };
+        let listed = adds::candidates::mix(
+            brief,
+            &pool,
+            &list.plays,
+            &list.identity,
+            adds::prompt::LIST_SIZE,
         );
-        self.repo
-            .complete_run(self.id, work.usage, work.cost_micro_usd, &work.answer)
-            .await?;
+        work.answer.notes = listed.log;
+        if listed.candidates.is_empty() {
+            work.answer
+                .notes
+                .push("no card to pick from, nothing was asked".to_owned());
+            return Ok(());
+        }
+        let user = adds::prompt::user(brief, &listed.candidates);
+        let screen = adds::checks::Screen::new(brief, &listed.candidates, &user);
+        // Stored before the call, so a run that fails with nothing to show still says its list.
+        self.save(work, Shown::More).await;
+        let request = AdvisorRequest {
+            model: self.arm.model.clone(),
+            system: adds::prompt::system(),
+            user: user.clone(),
+            schema: adds::prompt::schema(),
+            effort: self.arm.efforts.propose,
+            thinking: Thinking::Unset,
+            max_tokens: adds::prompt::MAX_TOKENS,
+        };
+        let (proposal, outcome) = self.pick(request, &screen, work).await;
+        let answer = match outcome {
+            Ok(advice) => advice.answer,
+            Err(error) if work.answer.adds.is_empty() => {
+                return self.fail(work, error).await;
+            }
+            Err(error) => {
+                work.answer.notes.push(format!(
+                    "proposal stream failed ({error}) after {} complete picks; those stay",
+                    proposal.cuts.len()
+                ));
+                json!({"plan": proposal.plan(), "adds": proposal.cuts})
+            }
+        };
+        let chosen = screen.choose(&answer);
+        work.answer.plan = chosen.plan;
+        work.answer.adds = chosen.adds.into_iter().map(|add| add.add).collect();
+        work.answer.notes.extend(chosen.notes);
         Ok(())
+    }
+
+    /// Asks the run's model for adds with `request` and follows the answer as it streams: each
+    /// complete pick goes through `screen` and, when it holds up, straight to the player.
+    /// Gives back the proposal as far as it came and how the call ended, which is billed by
+    /// then: a call that ran out of time by what it had reported.
+    async fn pick(
+        &self,
+        request: AdvisorRequest,
+        screen: &adds::checks::Screen<'_>,
+        work: &mut Work,
+    ) -> (Proposal, Result<Advice, AdvisorError>) {
+        let mut proposal = Proposal::default();
+        let (events, mut arriving) = mpsc::unbounded_channel();
+        let meter = work.open(&request.model);
+        let outcome = {
+            let call = self
+                .advisor
+                .advise_metered(request, events, Arc::clone(&meter));
+            let call = time::timeout(CALL_LIMIT, call);
+            tokio::pin!(call);
+            loop {
+                tokio::select! {
+                    biased;
+                    Some(event) = arriving.recv() => {
+                        self.follow_picks(event, screen, &mut proposal, work).await;
+                    }
+                    outcome = &mut call => break outcome,
+                }
+            }
+        }
+        .unwrap_or(Err(timed_out()));
+        work.close(&meter, &outcome);
+        while let Ok(event) = arriving.try_recv() {
+            self.follow_picks(event, screen, &mut proposal, work).await;
+        }
+        (proposal, outcome)
+    }
+
+    /// Takes one event of a proposal of adds into the run: text that completes a pick puts
+    /// every complete pick through `screen` again, and the first [`adds::prompt::SHOWN`] that
+    /// hold up are stored for the player.
+    async fn follow_picks(
+        &self,
+        event: CallEvent,
+        screen: &adds::checks::Screen<'_>,
+        proposal: &mut Proposal,
+        work: &mut Work,
+    ) {
+        let mut shown = Shown::Same;
+        match event {
+            CallEvent::Sent => work.progress.stage = work.progress.stage.max(Stage::Picking),
+            CallEvent::Text(text) => {
+                proposal.text.push_str(&text);
+                let found = proposal.cuts.len();
+                let complete = proposal.items.feed(&text);
+                proposal.cuts.extend(
+                    complete
+                        .iter()
+                        .filter_map(|item| serde_json::from_str::<Value>(item).ok())
+                        .filter(is_a_cut),
+                );
+                if proposal.cuts.len() == found {
+                    return;
+                }
+                let checked = screen.check(&json!({"adds": proposal.cuts}));
+                work.progress.candidates = work.progress.candidates.max(count(checked.proposed));
+                let passed: Vec<CheckedCut> = checked
+                    .passed
+                    .into_iter()
+                    .take(adds::prompt::SHOWN)
+                    .map(|add| add.add)
+                    .collect();
+                if passed != work.answer.adds {
+                    work.answer.adds = passed;
+                    shown = Shown::More;
+                }
+            }
+        }
+        self.save(work, shown).await;
     }
 
     /// One pass over the deck with `arm`: asks its model for cuts, about a shortlist where the
