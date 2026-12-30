@@ -23,7 +23,6 @@ use zwipe_core::domain::deck::{Deck, TargetKind};
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::deck::HttpCloneDeck;
 use zwipe_core::http::contracts::deck_card::HttpPatchDeckCard;
-use zwipe_ui::buy;
 use zwipe_ui::deck::command_zone::Slot;
 use zwipe_ui::deck::targets;
 use zwipe_ui::deck::view::{DeckView, StatsProfile};
@@ -34,6 +33,7 @@ use zwipe_ui::screens::deck_view::{
     self, Action, Destination, Dialog, Drawer, Effect, MoreItem, Section, State,
 };
 use zwipe_ui::write_repeat::{Unconfirmed, Verdict, WriteKey};
+use zwipe_ui::{buy, toast};
 
 use super::card::components::undo_log::UndoStore;
 use super::components::budget_pick::BudgetPicks;
@@ -243,9 +243,12 @@ impl Driver {
             Effect::Copy { text, done } => {
                 let copied = clipboard::copy(&text);
                 spawn(async move {
-                    if copied.await {
-                        ui_toast::raise(self.toast, done);
-                    }
+                    let told = if copied.await {
+                        done
+                    } else {
+                        toast::copy_failed()
+                    };
+                    ui_toast::raise(self.toast, told);
                 });
             }
             Effect::OpenDialog(dialog) => self.dialogs.open(dialog),

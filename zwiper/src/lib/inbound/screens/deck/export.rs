@@ -2,7 +2,7 @@
 //! and draws [`ExportDrawer`]. What it knows and does is
 //! `zwipe_ui::screens::deck_export`.
 
-use components::ExportDrawer;
+use components::{ExportDrawer, Toasts, use_toast};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -10,11 +10,14 @@ use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_ui::screens::deck_export::{Action, Board, Effect, State};
+use zwipe_ui::toast;
 
 use crate::inbound::components::auth::authed::{Authed, use_authed};
 use crate::inbound::components::hint_dialog::{self, OneTimeHintDialog};
 use crate::inbound::components::telemetry::vocabulary::{DeckScreen, Screen};
+use crate::inbound::components::ui_toast;
 use crate::inbound::router::Router;
+use crate::outbound::clipboard;
 
 /// Export's model with the handles that perform its effects. Copy, so every handler and task
 /// holds its own.
@@ -23,6 +26,8 @@ struct Driver {
     model: Signal<State>,
     open: Signal<bool>,
     hint_open: Signal<bool>,
+    copy_refused: Signal<bool>,
+    toast: Toasts,
     authed: Authed,
     session: Signal<Option<Session>>,
     client: Signal<ZwipeClient>,
@@ -42,7 +47,10 @@ impl Driver {
     /// Performs one effect, feeding any reply back through [`Self::dispatch`].
     fn perform(self, effect: Effect) {
         let Self {
-            mut open, authed, ..
+            mut open,
+            mut copy_refused,
+            authed,
+            ..
         } = self;
         match effect {
             Effect::OfferHint(hint) => {
@@ -73,11 +81,14 @@ impl Driver {
                 });
             }
             Effect::Copy(text) => {
-                let js = format!(
-                    "navigator.clipboard.writeText({})",
-                    serde_json::to_string(&text).unwrap_or_default()
-                );
-                document::eval(&js);
+                copy_refused.set(false);
+                let copied = clipboard::copy(&text);
+                spawn(async move {
+                    if !copied.await {
+                        copy_refused.set(true);
+                        ui_toast::raise(self.toast, toast::copy_failed());
+                    }
+                });
             }
             Effect::DeckGone => {
                 open.set(false);
@@ -95,6 +106,8 @@ pub fn ExportDeckDrawer(deck_id: Uuid, open: Signal<bool>) -> Element {
         model: use_signal(State::new),
         open,
         hint_open: use_signal(|| false),
+        copy_refused: use_signal(|| false),
+        toast: use_toast(),
         authed: use_authed(Screen::Deck(DeckScreen::Export)),
         session: use_context(),
         client: use_context(),
@@ -118,6 +131,7 @@ pub fn ExportDeckDrawer(deck_id: Uuid, open: Signal<bool>) -> Element {
             text,
             on,
             on_toggle: move |board| driver.dispatch(Action::Toggle(board)),
+            copy_refused: (driver.copy_refused)(),
             on_copy: move |()| driver.dispatch(Action::Copy),
             on_hint: move |()| hint_open.set(true),
             on_retry: move |()| driver.dispatch(Action::Load(deck_id)),

@@ -128,6 +128,15 @@ impl Toast {
     }
 }
 
+/// What a copy the clipboard refused says.
+pub const COPY_FAILED: &str = "Couldn't copy that";
+
+/// The toast for a copy the clipboard refused, in place of the one that says it landed.
+#[must_use]
+pub fn copy_failed() -> Toast {
+    Toast::normal(ToastKind::Error, COPY_FAILED).carried()
+}
+
 /// The screen a route's `path` is, for the toast stack to tell when the user leaves it: the path
 /// alone, without its query or fragment. A deck's Cards layer (`?view=cards`) is the deck's own
 /// screen, so a toast about the deck stays while it opens.

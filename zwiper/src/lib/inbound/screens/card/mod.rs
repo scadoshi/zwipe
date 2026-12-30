@@ -28,6 +28,7 @@ use zwipe_core::domain::card::scryfall_data::image_uris::ImageSize;
 use zwipe_ui::hint::card_page as hint_copy;
 use zwipe_ui::screens::card_lookup::{self, Action, Destination, Effect, Open, State, Status};
 use zwipe_ui::screens::printing_sheet::PrintingsMode;
+use zwipe_ui::toast;
 
 use crate::inbound::components::navigation::return_to;
 use crate::inbound::components::screen_header::ScreenHeader;
@@ -147,9 +148,12 @@ impl Driver {
             Effect::Copy { text, done } => {
                 let copied = clipboard::copy(&text);
                 spawn(async move {
-                    if copied.await {
-                        ui_toast::raise(toasts, done);
-                    }
+                    let told = if copied.await {
+                        done
+                    } else {
+                        toast::copy_failed()
+                    };
+                    ui_toast::raise(toasts, told);
                 });
             }
         }

@@ -20,8 +20,8 @@ const EXPORT_TEXT_ID: &str = "export-text";
 
 /// Export's drawer, shown while `open`: the boards `on` as chips (several may be on, so they keep
 /// normal spacing) over `text`, the decklist, which `status` says is still loading or failed.
-/// A chip tap calls `on_toggle`; Copy calls `on_copy` and shows a check for [`COPIED_MS`]. The `?`
-/// calls `on_hint`. A deck that failed to load shows [`LOAD_FAILED`] with a Retry, which calls
+/// A chip tap calls `on_toggle`; Copy calls `on_copy` and shows a check for [`COPIED_MS`], or none
+/// once `copy_refused` says the last copy failed. The `?` calls `on_hint`. A deck that failed to load shows [`LOAD_FAILED`] with a Retry, which calls
 /// `on_retry`.
 #[component]
 pub fn ExportDrawer(
@@ -31,12 +31,13 @@ pub fn ExportDrawer(
     on: [(Board, bool); 3],
     on_toggle: EventHandler<Board>,
     on_copy: EventHandler<()>,
+    #[props(default)] copy_refused: bool,
     on_hint: EventHandler<()>,
     #[props(default)] on_retry: Option<EventHandler<()>>,
 ) -> Element {
     let layer = use_overlay_back(open);
     let mut copied = use_signal(|| 0u32);
-    let showing_copied = copied() > 0;
+    let showing_copied = copied() > 0 && !copy_refused;
     let dock = rsx! {
         DockAction {
             label: if showing_copied { COPIED } else { COPY },
