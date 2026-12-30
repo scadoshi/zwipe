@@ -9,7 +9,7 @@ use components::hint::ContentHintDialog;
 use components::list_end::{ListEnd, NextPageOnEnd};
 use components::results_place::{self, KeptPlace, use_grid_place, use_submits};
 use components::{
-    CardResultsGrid, CardResultsGridGhost, ScreenLoadFailed, SendTo, Toasts, use_toast,
+    CardResultsGrid, CardResultsGridGhost, LoadFailed, ScreenLoadFailed, SendTo, Toasts, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -172,6 +172,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
     let summary = state.summary();
     let title = state.title();
     let has_more = state.has_more();
+    let page_failed = state.page_failed();
     let dealt_from = state.dealt_from();
     let view = BrowseView {
         pile: state.pile(),
@@ -205,7 +206,12 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
                         dealt_from,
                     }
                     // Scrolling to it loads the next page.
-                    if has_more {
+                    if page_failed {
+                        LoadFailed {
+                            message: card_results::MORE_FAILED,
+                            on_retry: move |()| dispatch(Action::Retry),
+                        }
+                    } else if has_more {
                         ListEnd {}
                     }
                 }

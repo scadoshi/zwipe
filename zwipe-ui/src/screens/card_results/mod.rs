@@ -46,7 +46,8 @@ pub const SCREEN_TITLE: &str = "Search";
 pub const NO_QUERY_TITLE: &str = "Card search";
 /// The line with no text, asking for one.
 pub const NO_QUERY: &str = "Search for a card by name";
-/// The line when a next page failed, beside Retry, past the last card swipe mode shows.
+/// The line when a next page failed, beside Retry, at the grid's end and past the last card swipe
+/// mode shows.
 pub const MORE_FAILED: &str = "Couldn't load more results";
 
 /// What the page shows.
@@ -490,6 +491,12 @@ impl State {
     #[must_use]
     pub fn loading_more(&self) -> bool {
         self.more.is_some()
+    }
+
+    /// Whether the next page failed, so the grid ends on [`MORE_FAILED`] with Retry.
+    #[must_use]
+    pub fn page_failed(&self) -> bool {
+        self.page_failed
     }
 }
 

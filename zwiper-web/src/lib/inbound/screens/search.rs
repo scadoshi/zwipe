@@ -15,7 +15,9 @@
 use components::hint::ContentHintDialog;
 use components::list_end::{ListEnd, NextPageOnEnd};
 use components::results_place::{self, KeptPlace, use_grid_place, use_submits};
-use components::{CardResultsGrid, CardResultsGridGhost, ScreenLoadFailed, focus_card_search};
+use components::{
+    CardResultsGrid, CardResultsGridGhost, LoadFailed, ScreenLoadFailed, focus_card_search,
+};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use dioxus_primitives::toast::{Toasts, use_toast};
@@ -250,6 +252,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
     let summary = state.summary();
     let title = state.title();
     let has_more = state.has_more();
+    let page_failed = state.page_failed();
     let dealt_from = state.dealt_from();
     let seen = state.seen().map(|c| c.scryfall_data.id);
     let view = BrowseView {
@@ -300,7 +303,12 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
                         dealt_from,
                     }
                     // Reaching it, by scroll or End, loads the next page.
-                    if has_more {
+                    if page_failed {
+                        LoadFailed {
+                            message: card_results::MORE_FAILED,
+                            on_retry: move |()| dispatch(Action::Retry),
+                        }
+                    } else if has_more {
                         ListEnd {}
                     }
                 }

@@ -425,3 +425,31 @@ fn swipe_mode_offers_retry_when_its_first_lookup_fails() {
         assert_eq!(state.pile(), Pile::Loading, "{line}");
     }
 }
+
+#[test]
+fn a_failed_next_page_says_so_until_retry_brings_its_cards() {
+    let mut state = first_page();
+    assert!(!state.page_failed(), "nothing failed yet");
+    let effects = state.update(Action::LoadMore);
+    let [Effect::Lookup { ticket, .. }] = effects.as_slice() else {
+        panic!("one lookup: {effects:?}");
+    };
+    let _ = state.update(Action::Failed {
+        ticket: *ticket,
+        failure: Failure::Other,
+    });
+    assert!(state.page_failed());
+
+    let effects = state.update(Action::Retry);
+    let [Effect::Lookup { ticket, lookup }] = effects.as_slice() else {
+        panic!("Retry asks again: {effects:?}");
+    };
+    assert_eq!(lookup.offset(), Some(20), "the page that failed");
+    assert!(!state.page_failed(), "the retry is out");
+    let _ = state.update(Action::Loaded {
+        ticket: *ticket,
+        cards: many("Second", 20),
+    });
+    assert!(!state.page_failed());
+    assert_eq!(state.cards().len(), 40);
+}
