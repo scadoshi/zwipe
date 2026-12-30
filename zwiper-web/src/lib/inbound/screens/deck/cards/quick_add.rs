@@ -10,8 +10,8 @@
 //! answer again. `q` focuses the box; `/` opens the filter at its name.
 
 use components::{
-    CompactField, MatchButton, MatchNote, MatchPane, ResultChipsGhost, TOAST_QUICK, spawn_write,
-    use_mounted,
+    CompactField, MatchButton, MatchNote, MatchPane, ResultChipsGhost, TOAST_QUICK,
+    spawn_deck_write, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -131,7 +131,8 @@ pub(crate) fn QuickAdd(
         show.set(false);
         // A phone's keyboard drops with the focus, so the Added toast below it shows.
         document::eval(&BLUR_JS.replace("__ID__", QUICK_ADD_ID));
-        spawn_write(async move {
+        let lane = picked.scryfall_data.oracle_id.unwrap_or(picked_id);
+        spawn_deck_write(deck_id, lane, async move {
             let card = match picked.scryfall_data.oracle_id {
                 Some(oracle_id) => {
                     let http = client.peek().clone();

@@ -194,3 +194,51 @@ fn the_check_finds_a_signal_taken_after_its_screen() {
         spawn_write(async move { save().await; if self.mounted.get() { self.dispatch(Action::Landed); } });";
     assert_eq!(unchecked_holds(src), ["self.dispatch"]);
 }
+
+/// Each block `open` starts in `src`, up to its closing brace.
+fn blocks<'a>(src: &'a str, open: &str) -> Vec<&'a str> {
+    src.match_indices(open)
+        .map(|(at, _)| {
+            let tail = src.get(at..).unwrap_or_default();
+            let mut depth = 0_u32;
+            let end = tail.char_indices().find_map(|(i, ch)| {
+                match ch {
+                    '{' => depth = depth.saturating_add(1),
+                    '}' => depth = depth.saturating_sub(1),
+                    _ => return None,
+                }
+                (depth == 0).then_some(i)
+            });
+            tail.get(..end.unwrap_or(tail.len())).unwrap_or(tail)
+        })
+        .collect()
+}
+
+/// A card's count, star, flag, move, add back and undone add wait for its earlier ones, and count
+/// as the deck's saves out.
+#[test]
+fn a_card_s_edits_go_out_in_order() {
+    const EDITOR: &str = include_str!("../src/lib/inbound/screens/deck/cards/editor.rs");
+    const QUICK_ADD: &str = include_str!("../src/lib/inbound/screens/deck/cards/quick_add.rs");
+    for task in blocks(EDITOR, "spawn_write(async move {") {
+        for write in [
+            ".update_deck_card(deck_id, card_id,",
+            ".delete_deck_card(",
+            ".delete_undone_deck_card(",
+            ".create_deck_card(",
+        ] {
+            assert!(
+                !task.contains(write),
+                "{write} can pass the card's earlier one; use spawn_deck_write:\n{task}"
+            );
+        }
+    }
+    assert!(
+        !EDITOR.contains("spawn_write_in_order("),
+        "a save the deck doesn't count"
+    );
+    assert!(
+        !QUICK_ADD.contains("spawn_write("),
+        "a Quick add its card's next change can pass"
+    );
+}

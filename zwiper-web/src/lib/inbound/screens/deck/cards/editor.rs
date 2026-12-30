@@ -11,7 +11,7 @@ use chrono::{DateTime, Utc};
 use components::keys::{focus_by_id, use_undo_key};
 use components::{
     DeckEditActions, DeckHoverKeys, DeckRowHost, PickedCopy, TOAST_NORMAL, TOAST_QUICK,
-    spawn_write, spawn_write_in_order, use_deck_hover_keys, use_kept, use_mounted,
+    spawn_deck_write, spawn_write, use_deck_hover_keys, use_kept, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -32,6 +32,7 @@ use zwipe_ui::deck::form::Slot;
 use zwipe_ui::deck_cards::{self, Boards, Burst, Bursts, Logged, Write, Zone};
 use zwipe_ui::deck_signals::{Crossing, budget_crossing, land_count, land_crossing};
 use zwipe_ui::filter::draft;
+use zwipe_ui::generation::{Generation, Ticket};
 use zwipe_ui::screens;
 use zwipe_ui::stores::filters::FilterScope;
 use zwipe_ui::stores::undo::{UNDO_FAILED, UndoAction, create_board_field};
@@ -85,6 +86,16 @@ fn card_name(entries: &[DeckEntry], removed: Option<&DeckEntry>, card_id: Uuid) 
         .map_or_default(|e| e.card.scryfall_data.name.clone())
 }
 
+/// The line `card_id`'s writes go out in: its oracle id, the same on every printing, from
+/// `entries` or else the row `removed` from them.
+fn lane_of(entries: &[DeckEntry], removed: Option<&DeckEntry>, card_id: Uuid) -> Uuid {
+    entries
+        .iter()
+        .chain(removed)
+        .find(|e| e.deck_card.scryfall_data_id == card_id)
+        .map_or(card_id, |e| e.deck_card.oracle_id)
+}
+
 /// Settles `burst`'s entry on the undo log once its write is back, as [`Bursts::settle`] does. An
 /// editor that has gone holds no bursts, so the burst's own entry is the answer there.
 fn settle_burst(mut bursts: Signal<Bursts>, card_id: Uuid, burst: Burst) -> Option<Logged> {
@@ -93,6 +104,21 @@ fn settle_burst(mut bursts: Signal<Bursts>, card_id: Uuid, burst: Burst) -> Opti
         Err(_) => burst.logged,
     }
 }
+
+/// A change to a card besides its count, in the order a closing page sends them: a move off the
+/// main board drops the star.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+enum Mark {
+    /// Its board.
+    Place,
+    /// Its star.
+    Star,
+    /// Its flag.
+    Flag,
+}
+
+/// Each card's latest change of a kind that has no answer yet, by the ticket it was sent under.
+type Marks = HashMap<(Uuid, Mark), (Ticket, HttpPatchDeckCard)>;
 
 /// What a key does on the deck cards screen besides the hover keys.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -428,6 +454,26 @@ pub(crate) fn use_deck_editor(
             out.remove(&card_id);
         }
     };
+    // The moves, stars and flags with no answer yet, the ones waiting behind an earlier write of
+    // the card's included, for the same page to send.
+    let marks: Signal<Marks> = use_signal(HashMap::new);
+    let mark_tickets = use_signal(Generation::default);
+    let mark = move |card_id: Uuid, kind: Mark, patch: HttpPatchDeckCard| {
+        let (mut marks, mut mark_tickets) = (marks, mark_tickets);
+        let ticket = mark_tickets.write().next_ticket();
+        marks.write().insert((card_id, kind), (ticket, patch));
+        ticket
+    };
+    let marked = move |card_id: Uuid, kind: Mark, ticket: Ticket| {
+        let mut marks = marks;
+        if let Ok(mut marks) = marks.try_write()
+            && marks
+                .get(&(card_id, kind))
+                .is_some_and(|(at, _)| *at == ticket)
+        {
+            marks.remove(&(card_id, kind));
+        }
+    };
     // A quantity undo's toast and entry, by card, until its debounced write lands: the toast
     // shows then, and a failed write puts the entry back on the log so the undo can be tried
     // again.
@@ -447,7 +493,8 @@ pub(crate) fn use_deck_editor(
         let retry = retries.write().remove(&card_id);
         // A last copy has already left the entries for `removed`.
         let name = card_name(&entries.peek(), removed.as_ref(), card_id);
-        spawn_write_in_order(card_id, async move {
+        let lane = lane_of(&entries.peek(), removed.as_ref(), card_id);
+        spawn_deck_write(deck_id, lane, async move {
             let mut undo = undo;
             let mut put_back = {
                 let retry = retry.clone();
@@ -575,6 +622,19 @@ pub(crate) fn use_deck_editor(
                     tracing::warn!("change_quantity not sent on leaving: {e:?}");
                 }
             }
+            let mut marks = marks;
+            let mut left: Vec<_> = std::mem::take(&mut *marks.write()).into_iter().collect();
+            left.sort_by_key(|((_, kind), _)| *kind);
+            for ((card_id, _), (_, patch)) in left {
+                let request = client
+                    .peek()
+                    .update_deck_card_request(deck_id, card_id, patch, &current);
+                if let Ok(request) = request
+                    && let Err(e) = crate::outbound::leaving::fetch(&request)
+                {
+                    tracing::warn!("a card's change not sent on leaving: {e:?}");
+                }
+            }
         }))
     });
     let change_quantity = use_callback(move |(card_id, delta, record): (Uuid, i32, bool)| {
@@ -674,8 +734,10 @@ pub(crate) fn use_deck_editor(
                 }
             };
             set_mvp(at);
-            spawn_write(async move {
-                let request = HttpPatchDeckCard::with_mvp(at.is_some());
+            let lane = entry.deck_card.oracle_id;
+            let request = HttpPatchDeckCard::with_mvp(at.is_some());
+            let ticket = mark(card_id, Mark::Star, request.clone());
+            spawn_deck_write(deck_id, lane, async move {
                 let name = match by {
                     StarBy::Toggle => "toggle_mvp",
                     StarBy::Undo(..) | StarBy::Quiet => "undo",
@@ -686,6 +748,7 @@ pub(crate) fn use_deck_editor(
                         c.update_deck_card(deck_id, card_id, &request, &s).await
                     })
                     .await;
+                marked(card_id, Mark::Star, ticket);
                 if let Ok(saved) = reply {
                     if mounted.get() {
                         set_mvp(saved.mvp_at);
@@ -763,13 +826,16 @@ pub(crate) fn use_deck_editor(
         };
         components::settle::watch();
         set_board(target, if unstars { None } else { was_starred });
-        spawn_write(async move {
-            let request = HttpPatchDeckCard::new(None, Some(target.display_name().to_owned()));
+        let lane = entry.deck_card.oracle_id;
+        let request = HttpPatchDeckCard::new(None, Some(target.display_name().to_owned()));
+        let ticket = mark(card_id, Mark::Place, request.clone());
+        spawn_deck_write(deck_id, lane, async move {
             let reply = authed
                 .try_run_quiet("move_board", |c, s| async move {
                     c.update_deck_card(deck_id, card_id, &request, &s).await
                 })
                 .await;
+            marked(card_id, Mark::Place, ticket);
             // The reply carries the star as the server left it.
             if let Ok(saved) = reply {
                 if let Some(entry) = recorded {
@@ -832,8 +898,10 @@ pub(crate) fn use_deck_editor(
             }
         };
         set(on);
-        spawn_write(async move {
-            let request = HttpPatchDeckCard::with_flagged(on);
+        let lane = entry.deck_card.oracle_id;
+        let request = HttpPatchDeckCard::with_flagged(on);
+        let ticket = mark(card_id, Mark::Flag, request.clone());
+        spawn_deck_write(deck_id, lane, async move {
             let name = match by {
                 FlagBy::Toggle => "toggle_flag",
                 FlagBy::Undo(..) => "undo",
@@ -844,6 +912,7 @@ pub(crate) fn use_deck_editor(
                     c.update_deck_card(deck_id, card_id, &request, &s).await
                 })
                 .await;
+            marked(card_id, Mark::Flag, ticket);
             if let Ok(saved) = reply {
                 if mounted.get() {
                     set(saved.flagged);
@@ -1016,7 +1085,8 @@ pub(crate) fn use_deck_editor(
                 entries
                     .write()
                     .retain(|e| e.deck_card.scryfall_data_id != card_id);
-                spawn_write(async move {
+                let lane = row.as_ref().map_or(card_id, |r| r.deck_card.oracle_id);
+                spawn_deck_write(deck_id, lane, async move {
                     let deleted =
                         authed
                             .try_run_saying(
@@ -1097,8 +1167,9 @@ pub(crate) fn use_deck_editor(
                 let flagged = entry.deck_card.flagged;
                 // A page that goes now must not remove it again.
                 out.write().remove(&card_id);
+                let lane = entry.deck_card.oracle_id;
                 entries.write().push(entry);
-                spawn_write_in_order(card_id, async move {
+                spawn_deck_write(deck_id, lane, async move {
                     if kept.try_write().is_ok_and(|mut kept| kept.remove(&card_id)) {
                         return;
                     }
@@ -1533,6 +1604,38 @@ mod tests {
         assert_ne!(name, "");
         assert_eq!(card_name(&[], Some(&row), id), name);
         assert_eq!(card_name(std::slice::from_ref(&row), None, id), name);
+    }
+
+    /// A count, a star and an add back name the same card by different rows or printings, so they
+    /// share a line only by its oracle id.
+    #[test]
+    fn a_card_s_line_is_the_same_on_every_printing() {
+        let card: zwipe_core::domain::card::Card = serde_json::from_str(include_str!(
+            "../../../../../../../zwipe-ui/src/test_support/card.json"
+        ))
+        .unwrap();
+        let oracle = Uuid::from_u128(9);
+        let printing = |id: u128| DeckEntry {
+            deck_card: zwipe_core::domain::deck::DeckCard {
+                deck_id: Uuid::from_u128(1),
+                scryfall_data_id: Uuid::from_u128(id),
+                oracle_id: oracle,
+                quantity: Quantity::new(1).unwrap(),
+                board: Board::default(),
+                mvp_at: None,
+                flagged: false,
+                finish: CardFinish::Nonfoil,
+            },
+            card: card.clone(),
+        };
+        let (old, new) = (printing(2), printing(3));
+        assert_eq!(
+            lane_of(std::slice::from_ref(&old), None, Uuid::from_u128(2)),
+            oracle
+        );
+        assert_eq!(lane_of(&[old], Some(&new), Uuid::from_u128(3)), oracle);
+        let unknown = Uuid::from_u128(4);
+        assert_eq!(lane_of(&[], None, unknown), unknown);
     }
 
     /// A write answers after its editor has gone, as when Decks is pressed right after One more.
