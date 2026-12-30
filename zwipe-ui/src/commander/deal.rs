@@ -59,7 +59,7 @@ pub fn door_filter(door: Door, filter: &CardQueryBuilder) -> CardQueryBuilder {
     dealt
 }
 
-/// Whether `door` may deal `card`: deck creation leaves out one banned in its format
+/// Whether `door` may deal `card`: deck creation leaves out one that can't lead there
 /// ([`form::may_lead`]). Suggested has no deck format and takes any.
 #[must_use]
 pub fn may_deal(door: Door, card: &Card) -> bool {

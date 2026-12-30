@@ -202,31 +202,39 @@ fn is_time_lord_doctor(card: &Card) -> bool {
 /// legal in it, joined to any legality the builder already asks for, since a commander the format
 /// doesn't allow can't lead the deck.
 ///
-/// Pauper Commander asks for its rules alone. Its legality is about the 99, which take commons, so
-/// most of the uncommon creatures that lead its decks are not legal there. The search can't ask for
-/// "not banned", so [`may_lead`] takes the banned ones out of what it finds.
+/// Pauper Commander asks for Commander's legality in place of its own. Its own is about the 99,
+/// which take commons, so most of the uncommon creatures that lead its decks are not legal there;
+/// Commander's keeps out the joke cards no format allows. The search can't ask for "not banned", so
+/// [`may_lead`] takes the banned ones out of what it finds.
 pub fn narrow_to_commanders(builder: &mut CardQueryBuilder, format: Format) {
     builder.set_is_commander_in_format(format);
-    if format == Format::PauperCommander {
-        return;
-    }
+    let legality = if format == Format::PauperCommander {
+        Format::Commander
+    } else {
+        format
+    };
     let mut legal_in: Vec<String> = builder
         .legalities_contains_all()
         .map_or_else(Vec::new, <[String]>::to_vec);
-    let key = format.to_legality_key().to_owned();
+    let key = legality.to_legality_key().to_owned();
     if !legal_in.contains(&key) {
         legal_in.push(key);
     }
     builder.set_legalities_contains_all(legal_in);
 }
 
-/// Whether a commander search for `format` may show `card`: it isn't banned there.
+/// Whether a commander search for `format` may show `card`: it isn't banned there. Duel Commander
+/// marks a card banned only as a commander as restricted, which the search counts as legal.
 #[must_use]
 pub fn may_lead(card: &Card, format: Format) -> bool {
-    card.scryfall_data.legalities.get(&format) != Some(&LegalityKind::Banned)
+    match card.scryfall_data.legalities.get(&format) {
+        Some(LegalityKind::Banned) => false,
+        Some(LegalityKind::Restricted) => format != Format::Duel,
+        Some(LegalityKind::Legal | LegalityKind::NotLegal) | None => true,
+    }
 }
 
-/// `cards` without the ones [banned](may_lead) in `format`.
+/// `cards` without the ones that [can't lead](may_lead) in `format`.
 #[must_use]
 pub fn legal_commanders(format: Format, mut cards: Vec<Card>) -> Vec<Card> {
     cards.retain(|card| may_lead(card, format));
@@ -704,7 +712,20 @@ mod tests {
     }
 
     #[test]
-    fn a_pauper_commander_pick_asks_for_its_rule_and_not_its_99s_legality() {
+    fn a_card_restricted_in_duel_commander_leads_no_deck_there() {
+        let mut edgar = card("Edgar Markov");
+        edgar.scryfall_data.legalities.duel = Some(LegalityKind::Restricted);
+        edgar.scryfall_data.legalities.vintage = Some(LegalityKind::Restricted);
+        assert!(!may_lead(&edgar, Format::Duel));
+        assert!(may_lead(&edgar, Format::Commander));
+        assert!(
+            may_lead(&edgar, Format::Vintage),
+            "one copy is allowed there"
+        );
+    }
+
+    #[test]
+    fn a_pauper_commander_pick_asks_for_its_rule_and_commanders_legality() {
         let swipe = swipe_query(
             &CardQueryBuilder::new(),
             Slot::Commander,
@@ -726,14 +747,18 @@ mod tests {
                 query.criteria().is_commander_in_format(),
                 Some(&Format::PauperCommander)
             );
-            assert_eq!(query.criteria().legalities_contains_all(), None);
+            assert_eq!(
+                query.criteria().legalities_contains_all(),
+                Some(["commander".to_owned()].as_slice()),
+                "its own legality is about the 99"
+            );
         }
         let mut filter = CardQueryBuilder::new();
         filter.set_legalities_contains_all(vec!["modern".to_owned()]);
         narrow_to_commanders(&mut filter, Format::PauperCommander);
         assert_eq!(
             filter.legalities_contains_all(),
-            Some(["modern".to_owned()].as_slice()),
+            Some(["modern".to_owned(), "commander".to_owned()].as_slice()),
             "what the user asked for stays"
         );
     }
