@@ -140,3 +140,189 @@ async fn rarity_artist_and_price_read_the_printing_in_the_picked_set(pool: sqlx:
         ]
     );
 }
+
+/// One search's (name, collector number) rows, a page of one card at a time.
+async fn shown_page_by_page(repo: &Postgres, criteria: &Value) -> Vec<(String, String)> {
+    let mut rows = Vec::new();
+    for offset in 0..10 {
+        let mut page = criteria.clone();
+        if let Some(fields) = page.as_object_mut() {
+            fields.insert("limit".to_owned(), json!(1));
+            fields.insert("offset".to_owned(), json!(offset));
+        }
+        let found = shown(repo, &page).await;
+        if found.is_empty() {
+            break;
+        }
+        rows.extend(found);
+    }
+    rows
+}
+
+#[sqlx::test]
+async fn a_sort_reads_the_printing_in_the_picked_set(pool: sqlx::PgPool) {
+    let alpha = Some(Uuid::from_u128(0x0c1));
+    let beta = Some(Uuid::from_u128(0x0c2));
+    let gamma = Some(Uuid::from_u128(0x0c3));
+    let delta = Some(Uuid::from_u128(0x0c4));
+    let masters = |name: &str| card(name).set("cmm", "Masters");
+    let other = |name: &str| card(name).set("oth", "Other");
+    seed_cards(
+        &pool,
+        &[
+            other("Alpha")
+                .oracle(alpha)
+                .collector_number("1")
+                .rarity("mythic")
+                .usd("50.00"),
+            masters("Alpha")
+                .oracle(alpha)
+                .collector_number("10")
+                .rarity("common")
+                .usd("1.00"),
+            // Dearer, but a promo, so the results show number 10.
+            masters("Alpha")
+                .oracle(alpha)
+                .collector_number("11")
+                .rarity("special")
+                .usd("99.00")
+                .promo(true),
+            other("Beta")
+                .oracle(beta)
+                .collector_number("2")
+                .rarity("common"),
+            masters("Beta")
+                .oracle(beta)
+                .collector_number("20")
+                .rarity("mythic")
+                .usd("30.00"),
+            other("Gamma")
+                .oracle(gamma)
+                .collector_number("3")
+                .rarity("rare")
+                .usd("20.00"),
+            masters("Gamma")
+                .oracle(gamma)
+                .collector_number("30")
+                .rarity("rare"),
+            // The view picks number 40 for its stamp. It is in the set, so it stays the one shown.
+            masters("Delta")
+                .oracle(delta)
+                .collector_number("40")
+                .rarity("uncommon")
+                .usd("5.00"),
+            masters("Delta")
+                .oracle(delta)
+                .collector_number("41")
+                .rarity("special")
+                .usd("70.00")
+                .stamp("triangle"),
+        ],
+    )
+    .await;
+    for (number, year) in [
+        ("1", 2023),
+        ("10", 2010),
+        ("11", 2024),
+        ("2", 2021),
+        ("20", 2012),
+        ("3", 2022),
+        ("30", 2011),
+        ("40", 2009),
+        ("41", 2013),
+    ] {
+        sqlx::query(
+            "UPDATE scryfall_data SET released_at = make_date($2, 1, 1), \
+             prices = prices || jsonb_build_object('eur', prices->'usd', 'tix', prices->'usd') \
+             WHERE collector_number = $1",
+        )
+        .bind(number)
+        .bind(year)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+    sqlx::query("REFRESH MATERIALIZED VIEW latest_cards")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let repo = Postgres::from_pool(pool);
+
+    let in_set: &[(&str, &[(&str, &str)])] = &[
+        (
+            "PriceUsd",
+            &[("Beta", "20"), ("Delta", "40"), ("Alpha", "10")],
+        ),
+        (
+            "PriceEur",
+            &[("Beta", "20"), ("Delta", "40"), ("Alpha", "10")],
+        ),
+        (
+            "PriceTix",
+            &[("Beta", "20"), ("Delta", "40"), ("Alpha", "10")],
+        ),
+        (
+            "Rarity",
+            &[
+                ("Beta", "20"),
+                ("Gamma", "30"),
+                ("Delta", "40"),
+                ("Alpha", "10"),
+            ],
+        ),
+        (
+            "ReleasedAt",
+            &[
+                ("Beta", "20"),
+                ("Gamma", "30"),
+                ("Alpha", "10"),
+                ("Delta", "40"),
+            ],
+        ),
+    ];
+    // With no Set picked the view's own printing gives the order, and is the one shown.
+    let in_any: &[(&str, &[(&str, &str)])] = &[
+        (
+            "PriceUsd",
+            &[("Alpha", "1"), ("Gamma", "3"), ("Delta", "40")],
+        ),
+        (
+            "Rarity",
+            &[
+                ("Alpha", "1"),
+                ("Gamma", "3"),
+                ("Delta", "40"),
+                ("Beta", "2"),
+            ],
+        ),
+        (
+            "ReleasedAt",
+            &[
+                ("Alpha", "1"),
+                ("Gamma", "3"),
+                ("Beta", "2"),
+                ("Delta", "40"),
+            ],
+        ),
+    ];
+    for (sets, orders) in [(json!(["Masters"]), in_set), (Value::Null, in_any)] {
+        for (order_by, expected) in orders {
+            let mut expected: Vec<(String, String)> = expected
+                .iter()
+                .map(|(name, number)| ((*name).to_owned(), (*number).to_owned()))
+                .collect();
+            for direction in ["descending", "ascending"] {
+                let criteria = json!({
+                    "set_equals_any": sets, "order_by": order_by, "direction": direction,
+                });
+                assert_eq!(shown(&repo, &criteria).await, expected, "{criteria}");
+                assert_eq!(
+                    shown_page_by_page(&repo, &criteria).await,
+                    expected,
+                    "a card a page, {criteria}"
+                );
+                expected.reverse();
+            }
+        }
+    }
+}

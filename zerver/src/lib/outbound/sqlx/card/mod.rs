@@ -602,6 +602,49 @@ fn sort_null_filter(key: CardSortKey) -> Option<&'static str> {
     }
 }
 
+/// The value a printing `sd` is sorted on for `key`, or `None` for a key that reads the same on
+/// every printing of a card, or that orders by its printings its own way.
+fn printing_sort_value(key: CardSortKey) -> Option<&'static str> {
+    match key {
+        CardSortKey::Rarity => Some(RARITY_RANK),
+        CardSortKey::ReleasedAt => Some("sd.released_at"),
+        CardSortKey::PriceUsd => Some("NULLIF(sd.prices->>'usd', '')::NUMERIC"),
+        CardSortKey::PriceEur => Some("NULLIF(sd.prices->>'eur', '')::NUMERIC"),
+        CardSortKey::PriceTix => Some("NULLIF(sd.prices->>'tix', '')::NUMERIC"),
+        CardSortKey::Name
+        | CardSortKey::Cmc
+        | CardSortKey::Power
+        | CardSortKey::Toughness
+        | CardSortKey::EdhrecRank
+        | CardSortKey::Random
+        | CardSortKey::BestMatch
+        | CardSortKey::CollectorNumber => None,
+    }
+}
+
+/// Pushes the join that gives each card `shown.sort_value`: `value`, one of
+/// [`printing_sort_value`]'s, read from the printing in `sets` the results show. That is the
+/// view's own when it answers `criteria`, as [`WantedPrinting::fits`] keeps it, or else the first
+/// by [`PRINTING_PREFERENCE`].
+fn push_shown_sort_join(
+    qb: &mut QueryBuilder<Postgres>,
+    sets: &[String],
+    criteria: &CardCriteria,
+    value: &str,
+) {
+    qb.push(format!(
+        " LEFT JOIN LATERAL (SELECT {value} AS sort_value FROM scryfall_data sd \
+         JOIN card_profiles cp ON sd.id = cp.scryfall_data_id WHERE "
+    ));
+    let mut sep = qb.separated(" AND ");
+    sep.push("sd.oracle_id = latest_cards.oracle_id");
+    push_set_printing_conditions(&mut sep, sets, criteria);
+    qb.push(format!(
+        " ORDER BY (sd.id = latest_cards.id) DESC, {PRINTING_PREFERENCE}, {PRINTING_TIEBREAK} \
+         LIMIT 1) shown ON TRUE"
+    ));
+}
+
 /// A collector number's leading digits as a number, over `latest_cards`' own printing: the
 /// Collector number sort when no set filter names the printing to order by.
 const COLLECTOR_NUMBER_LEAD: &str = "substring(collector_number FROM '^[0-9]+')::numeric";
@@ -645,6 +688,13 @@ const TIEBREAK: &str = ", latest_cards.id";
 /// text, then the id.
 const PRINTING_TIEBREAK: &str = "substring(sd.collector_number FROM '^[0-9]+')::numeric NULLS LAST, \
                                  sd.collector_number, sd.id";
+
+/// Which of a card's printings `sd` a search shows when its filters leave several, before
+/// [`PRINTING_TIEBREAK`]: paper, non-promo, regular size, no content warning, English, a normal
+/// layout, then the newest, the view's own preferences.
+const PRINTING_PREFERENCE: &str = "sd.digital, sd.promo, sd.oversized, \
+     COALESCE(sd.content_warning, false), (sd.lang IS DISTINCT FROM 'en'), \
+     (sd.layout = 'reversible_card'), sd.released_at DESC";
 
 /// The most cards one name slug answers: well above the largest real collision, which is all
 /// tokens, so it cuts nothing real and keeps a public, cached answer small.
@@ -777,10 +827,8 @@ impl WantedPrinting<'_> {
 
 impl MyPostgres {
     /// `cards` with each card whose printing isn't the `wanted` one swapped
-    /// for one that is, in order. Among several, the view's own preferences
-    /// pick: paper, non-promo, regular size, no content warning, English, a
-    /// normal layout, then the newest. A card with no such printing keeps its
-    /// own.
+    /// for one that is, in order. Among several, [`PRINTING_PREFERENCE`]
+    /// picks. A card with no such printing keeps its own.
     async fn swap_to_wanted_printings(
         &self,
         cards: Vec<ScryfallData>,
@@ -797,10 +845,7 @@ impl MyPostgres {
         let preference = if wanted.by_number {
             String::new()
         } else {
-            "sd.digital, sd.promo, sd.oversized, COALESCE(sd.content_warning, false), \
-             (sd.lang IS DISTINCT FROM 'en'), (sd.layout = 'reversible_card'), \
-             sd.released_at DESC, "
-                .to_string()
+            format!("{PRINTING_PREFERENCE}, ")
         };
         let mut qb = QueryBuilder::new(
             "SELECT DISTINCT ON (sd.oracle_id) sd.* FROM scryfall_data sd \
@@ -2117,6 +2162,10 @@ impl CardRepository for MyPostgres {
         } else {
             None
         };
+        // With a Set picked, a sort on what differs between printings reads the one shown.
+        let shown_sort = criteria
+            .set_equals_any()
+            .zip(request.sort().and_then(printing_sort_value));
         let mut qb: QueryBuilder<Postgres> = if wildcard_serving
             && synergy_ordering
             && let (Some(scores), Some(seed)) = (synergy_scores, band_seed.clone())
@@ -2191,11 +2240,18 @@ impl CardRepository for MyPostgres {
              WHERE "
             ))
         } else {
-            QueryBuilder::new(
+            let mut qb = QueryBuilder::new(
                 "SELECT latest_cards.* FROM latest_cards
-             JOIN card_profiles ON latest_cards.id = card_profiles.scryfall_data_id
+             JOIN card_profiles ON latest_cards.id = card_profiles.scryfall_data_id",
+            );
+            if let Some((sets, value)) = shown_sort {
+                push_shown_sort_join(&mut qb, sets, criteria, value);
+            }
+            qb.push(
+                "
              WHERE ",
-            )
+            );
+            qb
         };
         let mut sep: Separated<'_, Postgres, &'static str> = qb.separated(" AND ");
         // Seed an always-true clause so the baked `WHERE` is valid even when no
@@ -2262,7 +2318,11 @@ impl CardRepository for MyPostgres {
 
         // Filter out NULLs for sorted field
         if let Some(filter) = request.sort().and_then(sort_null_filter) {
-            sep.push(filter);
+            sep.push(if shown_sort.is_some() {
+                "shown.sort_value IS NOT NULL"
+            } else {
+                filter
+            });
         }
 
         // ORDER BY
@@ -2330,7 +2390,11 @@ impl CardRepository for MyPostgres {
             if order_by == CardSortKey::CollectorNumber {
                 push_collector_order(&mut qb, criteria, direction);
             } else {
-                qb.push(sort_column(order_by));
+                qb.push(if shown_sort.is_some() {
+                    "shown.sort_value"
+                } else {
+                    sort_column(order_by)
+                });
                 // Best match is best first, whatever the direction.
                 if order_by == CardSortKey::BestMatch {
                     qb.push(" ASC");
