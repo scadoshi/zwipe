@@ -387,7 +387,7 @@ pub enum Effect {
     },
     /// Asks the user to confirm a replace: the client opens a dialog with [`replace_title`] and [`replace_body`] for [`State::cleared`], this picked board or the ones the list names, and answers with [`Action::ConfirmReplace`] if the user goes ahead.
     ConfirmReplace(Board),
-    /// Clears this deck's undo history and reloads the deck, after an import that brought cards in or may have.
+    /// Clears this deck's undo history and reloads the deck, after an import that changed the deck or may have.
     ClearUndo(Uuid),
     /// Puts these words in the decklist field and empties the link field.
     Refill(String),
@@ -431,8 +431,8 @@ pub struct State {
     held: Option<String>,
     /// The boards the last replace that asked would clear.
     cleared: Vec<Board>,
-    /// The input the last import sent, which [`Action::Again`] takes its failed lines from.
-    sent: Option<String>,
+    /// The source and input the last import sent, which [`Action::Again`] takes its failed lines from. The pick may have moved on since.
+    sent: Option<(Source, String)>,
     /// What the link field shows under it.
     field_error: Option<String>,
     /// Whether the drawer is open.
@@ -525,7 +525,7 @@ impl State {
         }
         self.phase = Phase::Importing;
         self.field_error = None;
-        self.sent = Some(input.clone());
+        self.sent = Some((self.source, input.clone()));
         let ticket = self.tickets.next_ticket();
         let (board, mode) = (self.board.wire(), self.mode);
         Some(match self.source {
@@ -546,15 +546,15 @@ impl State {
         })
     }
 
-    /// Shows `result` in the form's place and clears the undo history when cards came in.
+    /// Shows `result` in the form's place and clears the undo history when it changed the deck: cards came in, or it set the format or the command zone.
     fn imported(&mut self, ticket: Ticket, result: ImportDeckCardsResult) -> Vec<Effect> {
         if !self.lands(ticket) {
             return Vec::new();
         }
-        let clear = self
-            .deck_id
-            .filter(|_| !result.imported.is_empty())
-            .map(Effect::ClearUndo);
+        let changed = !result.imported.is_empty()
+            || result.format_set.is_some()
+            || !result.commanders_set.is_empty();
+        let clear = self.deck_id.filter(|_| changed).map(Effect::ClearUndo);
         self.phase = Phase::Done(result);
         self.unseen = !self.shown;
         clear.into_iter().collect()
@@ -575,9 +575,9 @@ impl State {
         let Phase::Done(result) = &self.phase else {
             return None;
         };
-        let lines = match (self.source, self.sent.as_deref()) {
-            (Source::Text, Some(sent)) => failed_lines(sent, &result.unresolved),
-            (Source::Text, None) | (Source::Archidekt, _) => result
+        let lines = match &self.sent {
+            Some((Source::Text, sent)) => failed_lines(sent, &result.unresolved),
+            Some((Source::Archidekt, _)) | None => result
                 .unresolved
                 .iter()
                 .map(|c| format!("1 {}", c.name))

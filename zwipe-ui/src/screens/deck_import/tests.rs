@@ -335,6 +335,28 @@ fn only_unresolved_lines_keep_undo() {
 }
 
 #[test]
+fn an_import_that_only_sets_the_format_or_commander_clears_undo() {
+    let format = ImportDeckCardsResult {
+        format_set: Some(zwipe_core::domain::deck::Format::Commander),
+        ..ImportDeckCardsResult::default()
+    };
+    let commander = ImportDeckCardsResult {
+        commanders_set: vec!["Tymna the Weaver".to_owned()],
+        ..ImportDeckCardsResult::default()
+    };
+    for (what, set) in [("format", format), ("commander", commander)] {
+        let (mut state, deck_id) = opened();
+        let _ = state.update(Action::PickSource(Source::Archidekt));
+        let ticket = send(&mut state, "https://archidekt.com/decks/1");
+        let effects = state.update(Action::Imported {
+            ticket,
+            result: set,
+        });
+        assert_eq!(effects, [Effect::ClearUndo(deck_id)], "only the {what} set");
+    }
+}
+
+#[test]
 fn the_count_line_counts_cards_singular_and_plural() {
     let line = |imported: &[&str], failed: &[&str]| count_line(&result(imported, failed));
     assert_eq!(line(&[], &[]), "No cards found");
@@ -433,6 +455,36 @@ fn again_after_a_link_writes_each_failed_card_on_the_decklist() {
     );
     assert_eq!(effects, [Effect::Refill("1 Nope\n1 Nada".to_owned())]);
     assert_eq!(state.source(), Source::Text);
+}
+
+#[test]
+fn again_reads_the_source_that_was_sent() {
+    let again = |sent_as: Source, sent: &str, picked: Source| {
+        let (mut state, _) = opened();
+        let _ = state.update(Action::PickSource(sent_as));
+        let ticket = send(&mut state, sent);
+        let _ = state.update(Action::PickSource(picked));
+        let _ = state.update(Action::Imported {
+            ticket,
+            result: result(&[], &["Nope"]),
+        });
+        state.update(Action::Again)
+    };
+
+    assert_eq!(
+        again(Source::Text, "2 Nope", Source::Archidekt),
+        [Effect::Refill("2 Nope".to_owned())],
+        "a decklist's own line, though From says Archidekt by then"
+    );
+    assert_eq!(
+        again(
+            Source::Archidekt,
+            "https://archidekt.com/decks/1",
+            Source::Text
+        ),
+        [Effect::Refill("1 Nope".to_owned())],
+        "a link's failed card by name, though From says Text by then"
+    );
 }
 
 #[test]
