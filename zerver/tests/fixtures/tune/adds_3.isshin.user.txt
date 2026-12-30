@@ -1,0 +1,727 @@
+<deck_labels>
+name: "isshin"
+tags: ["aggro", "attack_triggers", "tokens"]
+</deck_labels>
+
+Format: commander. 100 of 100 cards.
+
+<commander>
+Isshin, Two Heavens as One | {R}{W}{B} | Legendary Creature — Human Samurai
+If a creature attacking causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.
+</commander>
+
+<metrics>
+mana_curve (nonland cards by mana value): {"0": 0, "1": 6, "2": 19, "3": 19, "4": 9, "5": 6, "6+": 2}
+average_mana_value: 2.9
+types: {"Land": 38, "Creature": 24, "Planeswalker": 1, "Artifact": 13, "Enchantment": 10, "Instant": 11, "Sorcery": 2}
+card_roles (a card can have several): {"aggression": 36, "tokens": 21, "ramp": 18, "removal": 13, "burn": 12, "anthem": 10, "sacrifice": 9, "evasion": 9, "lifegain": 8, "protection": 7, "pump": 6, "card_advantage": 6, "counters": 6, "draw": 4, "drain": 4, "stax": 4, "untap": 3, "wipe": 2, "copy": 2, "tutor": 1, "recursion": 1}
+card_targets (have of target): lands 38 of 37 (format default, the player set no target), ramp 18 of 10 (format default, the player set no target), draw 4 of 10 (format default, the player set no target), removal 13 of 8 (format default, the player set no target), wipes 2 of 3 (format default, the player set no target)
+creature types with four or more creatures (commander included): 11 Human, 4 Soldier
+deck colors: WBR, every one of them fully part of the deck
+highest mana values in the deck: Aurelia, the Warleader 6, Rottenmouth Viper 6, Adriana, Captain of the Guard 5, Aurelia, the Law Above 5, Elspeth, Storm Slayer 5, Goldspan Dragon 5. Only a card at 6 is the deck's most expensive card
+</metrics>
+
+<cards_already_in_the_deck>
+Curse of Opulence | {R} | Enchantment — Aura Curse | roles: aggression, ramp, tokens
+(1) Enchant player
+(2) Whenever enchanted player is attacked, create a Gold token. Each opponent attacking that player does the same. (A Gold token is an artifact with "Sacrifice this token: Add one mana of any color.")
+
+Great Train Heist | {R} | Instant | roles: aggression, anthem, pump, ramp, tokens, untap
+(1) Spree (Choose one or more additional costs.)
+(2) + {2}{R} — Untap all creatures you control. If it's your combat phase, there is an additional combat phase after this phase.
+(3) + {2} — Creatures you control get +1/+0 and gain first strike until end of turn.
+(4) + {R} — Choose target opponent. Whenever a creature you control deals combat damage to that player this turn, create a tapped Treasure token.
+
+Skullclamp | {1} | Artifact — Equipment | roles: card_advantage, draw
+(1) Equipped creature gets +1/-1.
+(2) Whenever equipped creature dies, draw two cards.
+(3) Equip {1}
+
+Sol Ring | {1} | Artifact | roles: ramp
+{T}: Add {C}{C}.
+
+Swords to Plowshares | {W} | Instant | roles: lifegain, removal
+Exile target creature. Its controller gains life equal to its power.
+
+Vandalblast | {R} | Sorcery | roles: removal, wipe
+(1) Destroy target artifact you don't control.
+(2) Overload {4}{R} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")
+
+Andúril, Narsil Reforged | {2} | Legendary Artifact — Equipment | roles: aggression, anthem
+(1) Ascend (If you control ten or more permanents, you get the city's blessing for the rest of the game.)
+(2) Whenever equipped creature attacks, put a +1/+1 counter on each creature you control. If you have the city's blessing, put two +1/+1 counters on each creature you control instead.
+(3) Equip {3}
+
+Arabella, Abandoned Doll | {R}{W} | Legendary Artifact Creature — Toy | roles: aggression, burn, drain, lifegain
+Whenever Arabella attacks, it deals X damage to each opponent and you gain X life, where X is the number of creatures you control with power 2 or less.
+
+Arcane Signet | {2} | Artifact | roles: ramp
+{T}: Add one mana of any color in your commander's color identity.
+
+Boros Charm | {R}{W} | Instant | roles: burn, protection, pump, removal
+(1) Choose one —
+(2) • Boros Charm deals 4 damage to target player or planeswalker.
+(3) • Permanents you control gain indestructible until end of turn.
+(4) • Target creature gains double strike until end of turn.
+
+Boros Signet | {2} | Artifact | roles: ramp
+{1}, {T}: Add {R}{W}.
+
+Caustic Bronco | {1}{B} | Creature — Snake Horse Mount | roles: stax, card_advantage, aggression
+(1) Whenever this creature attacks, reveal the top card of your library and put it into your hand. You lose life equal to that card's mana value if this creature isn't saddled. Otherwise, each opponent loses that much life.
+(2) Saddle 3 (Tap any number of other creatures you control with total power 3 or more: This Mount becomes saddled until end of turn. Saddle only as a sorcery.)
+
+Chivalric Alliance | {1}{W} | Enchantment | roles: aggression, card_advantage, draw, tokens
+(1) Whenever you attack with two or more creatures, draw a card.
+(2) {2}, Discard a card: Create a 2/2 white and blue Knight creature token with vigilance.
+
+Damn | {B}{B} | Sorcery | roles: removal, wipe
+(1) Destroy target creature. A creature destroyed this way can't be regenerated.
+(2) Overload {2}{W}{W} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")
+
+Deadly Dispute | {1}{B} | Instant | roles: card_advantage, ramp, sacrifice, tokens
+(1) As an additional cost to cast this spell, sacrifice an artifact or creature.
+(2) Draw two cards and create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Firebender Ascension | {1}{R} | Enchantment | roles: aggression, copy, counters, ramp, tokens
+(1) When this enchantment enters, create a 2/2 red Soldier creature token with firebending 1.
+(2) Whenever a creature you control attacking causes a triggered ability of that creature to trigger, put a quest counter on this enchantment. Then if it has four or more quest counters on it, you may copy that ability. You may choose new targets for the copy.
+
+Goblin Bombardment | {1}{R} | Enchantment | roles: burn, removal, sacrifice
+Sacrifice a creature: This enchantment deals 1 damage to any target.
+
+Impact Tremors | {1}{R} | Enchantment | roles: burn
+Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.
+
+Orzhov Signet | {2} | Artifact | roles: ramp
+{1}, {T}: Add {W}{B}.
+
+Rakdos Signet | {2} | Artifact | roles: ramp
+{1}, {T}: Add {B}{R}.
+
+Swiftfoot Boots | {2} | Artifact — Equipment | roles: aggression, protection
+(1) Equipped creature has hexproof and haste. (It can't be the target of spells or abilities your opponents control. It can attack and {T} no matter when it came under your control.)
+(2) Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Sword of the Animist | {2} | Legendary Artifact — Equipment | roles: ramp, pump, tutor, aggression
+(1) Equipped creature gets +1/+1.
+(2) Whenever equipped creature attacks, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+(3) Equip {2}
+
+Talisman of Conviction | {2} | Artifact | roles: ramp
+(1) {T}: Add {C}.
+(2) {T}: Add {R} or {W}. This artifact deals 1 damage to you.
+
+Talisman of Hierarchy | {2} | Artifact | roles: ramp
+(1) {T}: Add {C}.
+(2) {T}: Add {W} or {B}. This artifact deals 1 damage to you.
+
+Talisman of Indulgence | {2} | Artifact | roles: ramp
+(1) {T}: Add {C}.
+(2) {T}: Add {B} or {R}. This artifact deals 1 damage to you.
+
+Adeline, Resplendent Cathar | {1}{W}{W} | Legendary Creature — Human Knight | roles: aggression, tokens
+(1) Vigilance
+(2) Adeline's power is equal to the number of creatures you control.
+(3) Whenever you attack, for each opponent, create a 1/1 white Human creature token that's tapped and attacking that player or a planeswalker they control.
+
+Anguished Unmaking | {1}{W}{B} | Instant | roles: removal
+Exile target nonland permanent. You lose 3 life.
+
+Anim Pakal, Thousandth Moon | {1}{R}{W} | Legendary Creature — Human Soldier | roles: aggression, counters, tokens
+Whenever you attack with one or more non-Gnome creatures, put a +1/+1 counter on Anim Pakal, then create X 1/1 colorless Gnome artifact creature tokens that are tapped and attacking, where X is the number of +1/+1 counters on Anim Pakal.
+
+Ashnod's Altar | {3} | Artifact | roles: ramp, sacrifice
+Sacrifice a creature: Add {C}{C}.
+
+Captain Lannery Storm | {2}{R} | Legendary Creature — Human Pirate | roles: aggression, ramp, sacrifice, tokens
+(1) Haste
+(2) Whenever Captain Lannery Storm attacks, create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+(3) Whenever you sacrifice a Treasure, Captain Lannery Storm gets +1/+0 until end of turn.
+
+Chaos Warp | {2}{R} | Instant | roles: removal
+The owner of target permanent shuffles it into their library, then reveals the top card of their library. If it's a permanent card, they put it onto the battlefield.
+
+Crackling Doom | {R}{W}{B} | Instant | roles: removal, burn, stax
+Crackling Doom deals 2 damage to each opponent. Each opponent sacrifices a creature with the greatest power among creatures that player controls.
+
+Craig Boone, Novac Guard | {1}{R}{W} | Legendary Creature — Human Soldier | roles: aggression, burn, counters, drain, lifegain, removal
+(1) Reach, lifelink
+(2) One for My Baby — Whenever you attack with two or more creatures, put two quest counters on Craig Boone. When you do, Craig Boone deals damage equal to the number of quest counters on it to up to one target creature unless that creature's controller has Craig Boone deal that much damage to them.
+
+Endless Foot Assault | {2}{W} | Enchantment | roles: aggression, copy, tokens
+(1) Squad {1}{W} (As an additional cost to cast this spell, you may pay {1}{W} any number of times. When this enchantment enters, create that many tokens that are copies of it.)
+(2) Whenever you attack, for each opponent, create a 1/1 black Ninja creature token that's tapped and attacking that player.
+
+Fervor | {2}{R} | Enchantment | roles: aggression, anthem
+Creatures you control have haste. (They can attack and {T} as soon as they come under your control.)
+
+Generous Gift | {2}{W} | Instant | roles: removal, tokens
+Destroy target permanent. Its controller creates a 3/3 green Elephant creature token.
+
+Hanweir Garrison | {2}{R} | Creature — Human Soldier | roles: aggression, tokens
+(1) Whenever this creature attacks, create two 1/1 red Human creature tokens that are tapped and attacking.
+(2) (Melds with Hanweir Battlements.)
+
+Ingris Stingerquill | {B}{R}{R} | Legendary Creature — Elder Sphinx | roles: aggression, burn, evasion, tokens
+(1) Flying
+(2) Whenever a creature you control attacks, that creature deals 1 damage to each opponent.
+(3) {4}: Create a 2/2 colorless Wizard Soldier creature token named Cadet. Then creatures you control gain haste until end of turn.
+
+Kellogg, Dangerous Mind | {1}{B}{R} | Legendary Creature — Human Mercenary | roles: aggression, ramp, sacrifice, tokens
+(1) First strike, haste
+(2) Whenever Kellogg attacks, create a Treasure token.
+(3) Sacrifice five Treasures: Gain control of target creature for as long as you control Kellogg. Activate only as a sorcery.
+
+Krenko, Tin Street Kingpin | {2}{R} | Legendary Creature — Goblin | roles: aggression, tokens
+Whenever Krenko attacks, put a +1/+1 counter on it, then create a number of 1/1 red Goblin creature tokens equal to Krenko's power.
+
+Star Athlete | {1}{R}{R} | Creature — Human Warrior | roles: aggression, burn, evasion, removal
+(1) Menace
+(2) Whenever this creature attacks, choose up to one target nonland permanent. Its controller may sacrifice it. If they don't, this creature deals 5 damage to that player.
+(3) Blitz {3}{R} (If you cast this spell for its blitz cost, it gains haste and "When this creature dies, draw a card." Sacrifice it at the beginning of the next end step.)
+
+Teferi's Protection | {2}{W} | Instant | roles: protection
+(1) Until your next turn, your life total can't change and you gain protection from everything. All permanents you control phase out. (While they're phased out, they're treated as though they don't exist. They phase in before you untap during your untap step.)
+(2) Exile Teferi's Protection.
+
+Warleader's Call | {1}{R}{W} | Enchantment | roles: anthem, burn
+(1) Creatures you control get +1/+1.
+(2) Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.
+
+Windcrag Siege | {1}{R}{W} | Enchantment | roles: aggression, lifegain, tokens
+(1) As this enchantment enters, choose Mardu or Jeskai.
+(2) • Mardu — If a creature attacking causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.
+(3) • Jeskai — At the beginning of your upkeep, create a 1/1 red Goblin creature token. It gains lifelink and haste until end of turn.
+
+Akroma's Will | {3}{W} | Instant | roles: evasion, lifegain, protection, pump
+(1) Choose one. If you control a commander as you cast this spell, you may choose both instead.
+(2) • Creatures you control gain flying, vigilance, and double strike until end of turn.
+(3) • Creatures you control gain lifelink, indestructible, and protection from each color until end of turn.
+
+Big Mother Mouser | {4} | Artifact Creature — Robot | roles: aggression, counters, tokens
+(1) This creature enters with two +1/+1 counters on it.
+(2) Whenever this creature attacks, double the number of +1/+1 counters on it.
+(3) When this creature dies, create a number of 1/1 colorless Robot artifact creature tokens equal to the number of +1/+1 counters on this creature.
+
+Brutal Hordechief | {3}{B} | Creature — Orc Warrior | roles: aggression, drain, lifegain
+(1) Whenever a creature you control attacks, defending player loses 1 life and you gain 1 life.
+(2) {3}{R/W}{R/W}: Creatures your opponents control block this turn if able, and you choose how those creatures block.
+
+Caesar, Legion's Emperor | {1}{R}{W}{B} | Legendary Creature — Human Soldier | roles: aggression, burn, card_advantage, draw, sacrifice, tokens
+(1) Whenever you attack, you may sacrifice another creature. When you do, choose two —
+(2) • Create two 1/1 red and white Soldier creature tokens with haste that are tapped and attacking.
+(3) • You draw a card and you lose 1 life.
+(4) • Caesar deals damage equal to the number of creature tokens you control to target opponent.
+
+Fervent Charge | {1}{R}{W}{B} | Enchantment | roles: aggression
+Whenever a creature you control attacks, it gets +2/+2 until end of turn.
+
+Flare of Fortitude | {2}{W}{W} | Instant | roles: protection, pump, sacrifice
+(1) You may sacrifice a nontoken white creature rather than pay this spell's mana cost.
+(2) Until end of turn, your life total can't change, and permanents you control gain hexproof and indestructible.
+
+Hero of Bladehold | {2}{W}{W} | Creature — Human Knight | roles: aggression, anthem, tokens
+(1) Battle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)
+(2) Whenever this creature attacks, create two 1/1 white Soldier creature tokens that are tapped and attacking.
+
+Iroas, God of Victory | {2}{R}{W} | Legendary Enchantment Creature — God | roles: aggression, anthem, evasion, protection
+(1) Indestructible
+(2) As long as your devotion to red and white is less than seven, Iroas isn't a creature.
+(3) Creatures you control have menace.
+(4) Prevent all damage that would be dealt to attacking creatures you control.
+
+Purphoros, God of the Forge | {3}{R} | Legendary Enchantment Creature — God | roles: protection, burn, pump, anthem
+(1) Indestructible
+(2) As long as your devotion to red is less than five, Purphoros isn't a creature.
+(3) Whenever another creature you control enters, Purphoros deals 2 damage to each opponent.
+(4) {2}{R}: Creatures you control get +1/+0 until end of turn.
+
+Adriana, Captain of the Guard | {3}{R}{W} | Legendary Creature — Human Knight | roles: aggression, anthem
+(1) Melee (Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)
+(2) Other creatures you control have melee. (If a creature has multiple instances of melee, each triggers separately.)
+
+Aurelia, the Law Above | {3}{R}{W} | Legendary Creature — Angel | roles: aggression, burn, card_advantage, drain, draw, evasion, lifegain, stax
+(1) Flying, vigilance, haste
+(2) Whenever a player attacks with three or more creatures, you draw a card.
+(3) Whenever a player attacks with five or more creatures, Aurelia deals 3 damage to each of your opponents and you gain 3 life.
+
+Elspeth, Storm Slayer | {3}{W}{W} | Legendary Planeswalker — Elspeth | roles: anthem, evasion, removal, tokens
+(1) If one or more tokens would be created under your control, twice that many of those tokens are created instead.
+(2) +1: Create a 1/1 white Soldier creature token.
+(3) 0: Put a +1/+1 counter on each creature you control. Those creatures gain flying until your next turn.
+(4) −3: Destroy target creature an opponent controls with mana value 3 or greater.
+
+Goldspan Dragon | {3}{R}{R} | Creature — Dragon | roles: aggression, evasion, ramp, tokens
+(1) Flying, haste
+(2) Whenever this creature attacks or becomes the target of a spell, create a Treasure token.
+(3) Treasures you control have "{T}, Sacrifice this artifact: Add two mana of any one color."
+
+Karlach, Fury of Avernus | {4}{R} | Legendary Creature — Tiefling Barbarian | roles: aggression, anthem, untap
+(1) Whenever you attack, if it's the first combat phase of the turn, untap all attacking creatures. They gain first strike until end of turn. After this phase, there is an additional combat phase.
+(2) Choose a Background (You can have a Background as a second commander.)
+
+Otharri, Suns' Glory | {3}{R}{W} | Legendary Creature — Phoenix | roles: aggression, counters, evasion, lifegain, recursion, tokens
+(1) Flying, lifelink, haste
+(2) Whenever Otharri attacks, you get an experience counter. Then create a 2/2 red Rebel creature token that's tapped and attacking for each experience counter you have.
+(3) {2}{R}{W}, Tap an untapped Rebel you control: Return this card from your graveyard to the battlefield tapped.
+
+Aurelia, the Warleader | {2}{R}{R}{W}{W} | Legendary Creature — Angel | roles: aggression, evasion, untap
+(1) Flying, vigilance, haste
+(2) Whenever Aurelia attacks for the first time each turn, untap all creatures you control. After this phase, there is an additional combat phase.
+
+Rottenmouth Viper | {5}{B} | Creature — Elemental Snake | roles: removal, counters, sacrifice, stax, aggression
+(1) As an additional cost to cast this spell, you may sacrifice any number of nonland permanents. This spell costs {1} less to cast for each permanent sacrificed this way.
+(2) Whenever this creature enters or attacks, put a blight counter on it. Then for each blight counter on it, each opponent loses 4 life unless that player sacrifices a nonland permanent of their choice or discards a card.
+
+Battlefield Forge | no cost | Land
+(1) {T}: Add {C}.
+(2) {T}: Add {R} or {W}. This land deals 1 damage to you.
+
+Caves of Koilos | no cost | Land
+(1) {T}: Add {C}.
+(2) {T}: Add {W} or {B}. This land deals 1 damage to you.
+
+Clifftop Retreat | no cost | Land
+(1) This land enters tapped unless you control a Mountain or a Plains.
+(2) {T}: Add {R} or {W}.
+
+Command Tower | no cost | Land
+{T}: Add one mana of any color in your commander's color identity.
+
+Furycalm Snarl | no cost | Land
+(1) As this land enters, you may reveal a Mountain or Plains card from your hand. If you don't, this land enters tapped.
+(2) {T}: Add {R} or {W}.
+
+Godless Shrine | no cost | Land — Plains Swamp
+(1) ({T}: Add {W} or {B}.)
+(2) As this land enters, you may pay 2 life. If you don't, it enters tapped.
+
+Hanweir Battlements | no cost | Land | roles: aggression
+(1) {T}: Add {C}.
+(2) {R}, {T}: Target creature gains haste until end of turn.
+(3) {3}{R}{R}, {T}: If you both own and control this land and a creature named Hanweir Garrison, exile them, then meld them into Hanweir, the Writhing Township.
+
+Luxury Suite | no cost | Land
+(1) This land enters tapped unless you have two or more opponents.
+(2) {T}: Add {B} or {R}.
+
+Mountain x8 | no cost | Basic Land — Mountain
+({T}: Add {R}.)
+
+Nomad Outpost | no cost | Land
+(1) This land enters tapped.
+(2) {T}: Add {R}, {W}, or {B}.
+
+Path of Ancestry | no cost | Land
+(1) This land enters tapped.
+(2) {T}: Add one mana of any color in your commander's color identity. When that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1. (Look at the top card of your library. You may put that card on the bottom.)
+
+Phyrexian Tower | no cost | Legendary Land | roles: ramp, sacrifice
+(1) {T}: Add {C}.
+(2) {T}, Sacrifice a creature: Add {B}{B}.
+
+Plains x7 | no cost | Basic Land — Plains
+({T}: Add {W}.)
+
+Rugged Prairie | no cost | Land
+(1) {T}: Add {C}.
+(2) {R/W}, {T}: Add {R}{R}, {R}{W}, or {W}{W}.
+
+Spectator Seating | no cost | Land
+(1) This land enters tapped unless you have two or more opponents.
+(2) {T}: Add {R} or {W}.
+
+Sulfurous Springs | no cost | Land
+(1) {T}: Add {C}.
+(2) {T}: Add {B} or {R}. This land deals 1 damage to you.
+
+Sundown Pass | no cost | Land
+(1) This land enters tapped unless you control two or more other lands.
+(2) {T}: Add {R} or {W}.
+
+Swamp x6 | no cost | Basic Land — Swamp
+({T}: Add {B}.)
+
+Tainted Field | no cost | Land
+(1) {T}: Add {C}.
+(2) {T}: Add {W} or {B}. Activate only if you control a Swamp.
+
+Windbrisk Heights | no cost | Land | roles: aggression
+(1) Hideaway 4 (When this land enters, look at the top four cards of your library, exile one face down, then put the rest on the bottom in a random order.)
+(2) This land enters tapped.
+(3) {T}: Add {W}.
+(4) {W}, {T}: You may play the exiled card without paying its mana cost if you attacked with three or more creatures this turn.
+
+</cards_already_in_the_deck>
+
+<deck_facts>
+Deck size: 100 cards, exactly at its limit of 100. Every card added means one to cut.
+short: draw: the deck has 4 against a target of 10, 6 short.
+short: wipes: the deck has 2 against a target of 3, 1 short.
+</deck_facts>
+
+<candidates>
+candidate 201: Commissar Severina Raine | {1}{W}{B} | Legendary Creature — Human Soldier | 2/2 | roles: draw, lifegain, sacrifice, stax, card_advantage, aggression
+fills: draw. The deck has 4 against a target of 10, 6 short
+play fact: played in 37% of decks with this commander, far more often than other decks that could run it
+would share a creature type with the deck, which has: 11 Human, 4 Soldier
+multiplayer note: "each opponent" means your opponents and not you. Commander starts with three opponents, so read "Leading from the Front — Whenever ~ attacks, each opponent loses X life, where X is the number of other attacking creatures." as counted three times, not once
+(1) Leading from the Front — Whenever Commissar Severina Raine attacks, each opponent loses X life, where X is the number of other attacking creatures.
+(2) Summary Execution — {2}, Sacrifice another creature: You gain 2 life and draw a card.
+
+candidate 202: Zurgo Stormrender | {R}{W}{B} | Legendary Creature — Orc Warrior | 3/3 | roles: draw, tokens, stax, card_advantage, aggression
+fills: draw. The deck has 4 against a target of 10, 6 short
+play fact: played in 37% of decks with this commander, far more often than other decks that could run it
+count fact: this card counts or rewards cards that make tokens ("Whenever a creature token you control leaves the battlefield, draw a card if it was attacking. Otherwise, each opponent loses 1 life."), and this deck has 21 cards that make tokens
+multiplayer note: "each opponent" means your opponents and not you. Commander starts with three opponents, so read "Whenever a creature token you control leaves the battlefield, draw a card if it was attacking. Otherwise, each opponent loses 1 life." as counted three times, not once
+(1) Mobilize 1 (Whenever this creature attacks, create a tapped and attacking 1/1 red Warrior creature token. Sacrifice it at the beginning of the next end step.)
+(2) Whenever a creature token you control leaves the battlefield, draw a card if it was attacking. Otherwise, each opponent loses 1 life.
+
+candidate 203: Breena, the Demagogue | {1}{W}{B} | Legendary Creature — Bird Warlock | 1/3 | roles: aggression, card_advantage, counters, draw, evasion
+fills: draw. The deck has 4 against a target of 10, 6 short
+play fact: played in 30% of decks with this commander, far more often than other decks that could run it
+(1) Flying
+(2) Whenever a player attacks one of your opponents, if that opponent has more life than another of your opponents, that attacking player draws a card and you put two +1/+1 counters on a creature you control.
+
+candidate 204: Audacious Thief | {2}{B} | Creature — Human Rogue | 2/2 | roles: aggression, card_advantage, draw
+fills: draw. The deck has 4 against a target of 10, 6 short
+play fact: played in 28% of decks with this commander, far more often than other decks that could run it
+would share a creature type with the deck, which has: 11 Human
+Whenever this creature attacks, you draw a card and you lose 1 life.
+
+candidate 205: Tectonic Giant | {2}{R}{R} | Creature — Elemental Giant | 3/4 | roles: aggression, burn, card_advantage, draw
+fills: draw. The deck has 4 against a target of 10, 6 short
+play fact: played in 23% of decks with this commander, far more often than other decks that could run it
+mode note: you choose which modes happen each time; a drawback in one mode is avoided by not choosing it
+multiplayer note: "each opponent" means your opponents and not you. Commander starts with three opponents, so read "• This creature deals 3 damage to each opponent." as counted three times, not once
+(1) Whenever this creature attacks or becomes the target of a spell an opponent controls, choose one —
+(2) • This creature deals 3 damage to each opponent.
+(3) • Exile the top two cards of your library. Choose one of them. Until the end of your next turn, you may play that card.
+
+candidate 206: Esper Sentinel | {W} | Artifact Creature — Human Soldier | 1/1 | roles: card_advantage, draw, stax
+fills: draw. The deck has 4 against a target of 10, 6 short
+play fact: played in 19% of decks with this commander
+would share a creature type with the deck, which has: 11 Human, 4 Soldier
+Whenever an opponent casts their first noncreature spell each turn, draw a card unless that player pays {X}, where X is this creature's power.
+
+candidate 207: Laelia, the Blade Reforged | {2}{R} | Legendary Creature — Spirit Warrior | 2/2 | roles: aggression, card_advantage, counters, draw
+fills: draw. The deck has 4 against a target of 10, 6 short
+play fact: played in 17% of decks with this commander
+(1) Haste
+(2) Whenever Laelia attacks, exile the top card of your library. You may play that card this turn.
+(3) Whenever one or more cards are put into exile from your library and/or your graveyard, put a +1/+1 counter on Laelia.
+
+candidate 208: Karazikar, the Eye Tyrant | {3}{B}{R} | Legendary Creature — Beholder | 5/5 | roles: aggression, card_advantage, draw
+fills: draw. The deck has 4 against a target of 10, 6 short
+play fact: played in 16% of decks with this commander
+(1) Whenever you attack a player, tap target creature that player controls and goad it. (Until your next turn, that creature attacks each combat if able and attacks a player other than you if able.)
+(2) Whenever an opponent attacks another one of your opponents, you and the attacking player each draw a card and lose 1 life.
+
+candidate 209: Night's Whisper | {1}{B} | Sorcery | roles: card_advantage, draw
+fills: draw. The deck has 4 against a target of 10, 6 short
+play fact: played in 16% of decks with this commander
+You draw two cards and lose 2 life.
+
+candidate 210: Battle Angels of Tyr | {2}{W}{W} | Creature — Angel Knight | 4/4 | roles: aggression, card_advantage, copy, draw, evasion, lifegain, ramp, tokens
+fills: draw. The deck has 4 against a target of 10, 6 short
+play fact: played in 16% of decks with this commander
+multiplayer note: "each other player" means your opponents and not you. Commander starts with three opponents, so read "Whenever this creature deals combat damage to a player, draw a card if that player has more cards in hand than each other player. Then you create a Treasure token if that player controls more lands than each other player. Then..." as counted three times, not once
+keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one mana of any color"
+keyword reminder: myriad: whenever it attacks, make a tapped attacking token copy for each other opponent; exile the tokens at end of combat
+(1) Flying, myriad
+(2) Whenever this creature deals combat damage to a player, draw a card if that player has more cards in hand than each other player. Then you create a Treasure token if that player controls more lands than each other player. Then you gain 3 life if that player has more life than each other player.
+
+candidate 211: Ruinous Ultimatum | {R}{R}{W}{W}{W}{B}{B} | Sorcery | roles: removal, wipe
+fills: wipes. The deck has 2 against a target of 3, 1 short
+play fact: played in 46% of decks with this commander
+Destroy all nonland permanents your opponents control.
+
+candidate 212: Blasphemous Act | {8}{R} | Sorcery | roles: burn, removal, wipe
+fills: wipes. The deck has 2 against a target of 3, 1 short
+play fact: played in 30% of decks with this commander
+cost note: not always its printed cost. costs {1} less for each creature on the battlefield
+(1) This spell costs {1} less to cast for each creature on the battlefield.
+(2) Blasphemous Act deals 13 damage to each creature.
+
+candidate 213: Farewell | {4}{W}{W} | Sorcery | roles: graveyard_hate, removal, wipe
+fills: wipes. The deck has 2 against a target of 3, 1 short
+play fact: played in 20% of decks with this commander
+mode note: you choose which modes happen each time; a drawback in one mode is avoided by not choosing it
+(1) Choose one or more —
+(2) • Exile all artifacts.
+(3) • Exile all creatures.
+(4) • Exile all enchantments.
+(5) • Exile all graveyards.
+
+candidate 214: Path to Exile | {W} | Instant | roles: ramp, removal, tutor
+play fact: played in 58% of decks with this commander
+early ramp: at this cost it speeds the deck up from the first turns
+Exile target creature. Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+
+candidate 215: Lightning Greaves | {2} | Artifact — Equipment | roles: aggression, protection
+play fact: played in 50% of decks with this commander
+commander fact: this equips your commander Isshin, Two Heavens as One (3 mana, always there to cast from the command zone). It gives shroud and haste, which keeps it on the battlefield and lets it attack or use a tap ability the turn it comes down
+(1) Equipped creature has haste and shroud. (It can't be the target of spells or abilities.)
+(2) Equip {0}
+
+candidate 216: Etali, Primal Storm | {4}{R}{R} | Legendary Creature — Elder Dinosaur | 6/6 | roles: aggression, card_advantage, mill
+play fact: played in 50% of decks with this commander, far more often than other decks that could run it
+Whenever Etali attacks, exile the top card of each player's library, then you may cast any number of spells from among those cards without paying their mana costs.
+
+candidate 217: Alesha, Who Laughs at Fate | {1}{B}{R} | Legendary Creature — Human Warrior | 2/2 | roles: aggression, counters, recursion
+play fact: played in 44% of decks with this commander, far more often than other decks that could run it
+would share a creature type with the deck, which has: 11 Human
+(1) First strike
+(2) Whenever Alesha attacks, put a +1/+1 counter on it.
+(3) Raid — At the beginning of your end step, if you attacked this turn, return target creature card with mana value less than or equal to Alesha's power from your graveyard to the battlefield.
+
+candidate 218: Skyknight Vanguard | {R}{W} | Creature — Human Knight | 1/2 | roles: aggression, evasion, tokens
+play fact: played in 42% of decks with this commander, far more often than other decks that could run it
+would share a creature type with the deck, which has: 11 Human
+its text names a creature type the deck has: 4 Soldier
+(1) Flying
+(2) Whenever this creature attacks, create a 1/1 white Soldier creature token that's tapped and attacking.
+
+candidate 219: Mardu Ascendancy | {R}{W}{B} | Enchantment | roles: aggression, anthem, pump, sacrifice, tokens
+play fact: played in 42% of decks with this commander, far more often than other decks that could run it
+(1) Whenever a nontoken creature you control attacks, create a 1/1 red Goblin creature token that's tapped and attacking.
+(2) Sacrifice this enchantment: Creatures you control get +0/+3 until end of turn.
+
+candidate 220: Reconnaissance | {W} | Enchantment | roles: aggression, untap
+play fact: played in 40% of decks with this commander, far more often than other decks that could run it
+{0}: Remove target attacking creature you control from combat and untap it. (If you activate during end of combat, the creature will untap after it deals combat damage.)
+
+candidate 221: Voice of Victory | {1}{W} | Creature — Human Bard | 1/3 | roles: aggression, stax, tokens
+play fact: played in 36% of decks with this commander, far more often than other decks that could run it
+would share a creature type with the deck, which has: 11 Human
+(1) Mobilize 2 (Whenever this creature attacks, create two tapped and attacking 1/1 red Warrior creature tokens. Sacrifice them at the beginning of the next end step.)
+(2) Your opponents can't cast spells during your turn.
+
+candidate 222: Sun Titan | {4}{W}{W} | Creature — Giant | 6/6 | roles: aggression, ramp, recursion
+play fact: played in 36% of decks with this commander, far more often than other decks that could run it
+choice note: "Whenever this creature enters or attacks, you may return target permanent card with mana value 3 or less from your graveyard to the battlefield." says "you may", so that part is your choice each time and never forced on you
+(1) Vigilance
+(2) Whenever this creature enters or attacks, you may return target permanent card with mana value 3 or less from your graveyard to the battlefield.
+
+candidate 223: Myrel, Shield of Argive | {3}{W} | Legendary Creature — Human Soldier | 3/4 | roles: aggression, stax, tokens
+play fact: played in 31% of decks with this commander, far more often than other decks that could run it
+would share a creature type with the deck, which has: 11 Human, 4 Soldier
+(1) During your turn, your opponents can't cast spells or activate abilities of artifacts, creatures, or enchantments.
+(2) Whenever Myrel attacks, create X 1/1 colorless Soldier artifact creature tokens, where X is the number of Soldiers you control.
+
+candidate 224: Dolmen Gate | {2} | Artifact | roles: aggression, protection
+play fact: played in 31% of decks with this commander, far more often than other decks that could run it
+Prevent all combat damage that would be dealt to attacking creatures you control.
+
+candidate 225: Rising of the Day | {2}{R} | Enchantment | roles: aggression, anthem
+play fact: played in 31% of decks with this commander, far more often than other decks that could run it
+count fact: this card counts or rewards legendary creatures ("Legendary creatures you control get +1/+0."), and this deck has 17 legendary creatures, your commander among them
+(1) Creatures you control have haste.
+(2) Legendary creatures you control get +1/+0.
+
+candidate 226: Flawless Maneuver | {2}{W} | Instant | roles: protection, pump
+play fact: played in 30% of decks with this commander
+cost note: not always its printed cost. can be cast without paying its mana cost when its own condition is met
+keyword reminder: indestructible: damage and "destroy" effects do not destroy it; it can still be exiled, sacrificed or returned to hand
+(1) If you control a commander, you may cast this spell without paying its mana cost.
+(2) Creatures you control gain indestructible until end of turn.
+
+candidate 227: Ainok Strike Leader | {1}{W} | Creature — Dog Warrior | 2/2 | roles: aggression, protection, tokens
+play fact: played in 30% of decks with this commander
+count fact: this card counts or rewards cards that make tokens ("Sacrifice this creature: Creature tokens you control gain indestructible until end of turn."), and this deck has 21 cards that make tokens
+multiplayer note: "for each opponent" means your opponents and not you. Commander starts with three opponents, so read "Whenever you attack with this creature and/or your commander, for each opponent, create a 1/1 red Goblin creature token that's tapped and attacking that player." as counted three times, not once
+keyword reminder: indestructible: damage and "destroy" effects do not destroy it; it can still be exiled, sacrificed or returned to hand
+(1) Whenever you attack with this creature and/or your commander, for each opponent, create a 1/1 red Goblin creature token that's tapped and attacking that player.
+(2) Sacrifice this creature: Creature tokens you control gain indestructible until end of turn.
+
+candidate 228: Fellwar Stone | {2} | Artifact | roles: ramp
+play fact: played in 28% of decks with this commander
+early ramp: at this cost it speeds the deck up from the first turns
+{T}: Add one mana of any color that a land an opponent controls could produce.
+
+candidate 229: Mishra, Claimed by Gix | {2}{B}{R} | Legendary Creature — Phyrexian Human Artificer | 3/5 | roles: lifegain, drain, stax, aggression
+play fact: played in 28% of decks with this commander, far more often than other decks that could run it
+would share a creature type with the deck, which has: 11 Human
+multiplayer note: "each opponent" means your opponents and not you. Commander starts with three opponents, so read "Whenever you attack, each opponent loses X life and you gain X life, where X is the number of attacking creatures. If ~, Claimed by Gix and a creature named Phyrexian Dragon Engine are attacking, and you both own and control..." as counted three times, not once
+Whenever you attack, each opponent loses X life and you gain X life, where X is the number of attacking creatures. If Mishra, Claimed by Gix and a creature named Phyrexian Dragon Engine are attacking, and you both own and control them, exile them, then meld them into Mishra, Lost to Phyrexia. It enters tapped and attacking.
+
+candidate 230: Mardu Siegebreaker | {1}{R}{W}{B} | Creature — Human Warrior | 4/4 | roles: aggression, copy, tokens
+play fact: played in 27% of decks with this commander
+would share a creature type with the deck, which has: 11 Human
+multiplayer note: "for each opponent" means your opponents and not you. Commander starts with three opponents, so read "Whenever this creature attacks, for each opponent, create a tapped token that's a copy of the exiled card attacking that opponent. At the beginning of your next end step, sacrifice those tokens." as counted three times, not once
+(1) Deathtouch, haste
+(2) When this creature enters, exile up to one other target creature you control until this creature leaves the battlefield.
+(3) Whenever this creature attacks, for each opponent, create a tapped token that's a copy of the exiled card attacking that opponent. At the beginning of your next end step, sacrifice those tokens.
+
+candidate 231: Hammers of Moradin | {2}{W} | Creature — Dwarf Cleric | 3/3 | roles: aggression, copy, tokens
+play fact: played in 24% of decks with this commander, far more often than other decks that could run it
+multiplayer note: "for each opponent" means your opponents and not you. Commander starts with three opponents, so read "Whenever this creature attacks, for each opponent, tap up to one target creature that player controls." as counted three times, not once
+(1) Myriad (Whenever this creature attacks, for each opponent other than defending player, you may create a token copy that's tapped and attacking that player or a planeswalker they control. Exile the tokens at end of combat.)
+(2) Whenever this creature attacks, for each opponent, tap up to one target creature that player controls.
+
+candidate 232: Despark | {W}{B} | Instant | roles: removal
+play fact: played in 24% of decks with this commander
+Exile target permanent with mana value 4 or greater.
+
+candidate 233: Diamond Pick-Axe | {R} | Artifact — Equipment | roles: ramp, protection, tokens, pump, aggression
+play fact: played in 23% of decks with this commander
+early ramp: at this cost it speeds the deck up from the first turns
+commander fact: this equips your commander Isshin, Two Heavens as One (3 mana, always there to cast from the command zone). It gives indestructible, which keeps it on the battlefield
+(1) Indestructible (Effects that say "destroy" don't destroy this Equipment.)
+(2) Equipped creature gets +1/+1 and has "Whenever this creature attacks, create a Treasure token." (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+(3) Equip {2}
+
+candidate 234: Zurgo, Thunder's Decree | {R}{W}{B} | Legendary Creature — Orc Warrior | 2/4 | roles: aggression, tokens
+play fact: played in 23% of decks with this commander
+count fact: this card counts or rewards cards that make tokens ("During your end step, Warrior tokens you control have 'This token can't be sacrificed.'"), and this deck has 21 cards that make tokens
+(1) Mobilize 2 (Whenever this creature attacks, create two tapped and attacking 1/1 red Warrior creature tokens. Sacrifice them at the beginning of the next end step.)
+(2) During your end step, Warrior tokens you control have "This token can't be sacrificed."
+
+candidate 235: Bone-Cairn Butcher | {1}{R}{W}{B} | Creature — Demon | 4/4 | roles: aggression, anthem, tokens
+play fact: played in 23% of decks with this commander
+count fact: this card counts or rewards cards that make tokens ("Attacking tokens you control have deathtouch."), and this deck has 21 cards that make tokens
+(1) Mobilize 2 (Whenever this creature attacks, create two tapped and attacking 1/1 red Warrior creature tokens. Sacrifice them at the beginning of the next end step.)
+(2) Attacking tokens you control have deathtouch.
+
+candidate 236: Within Range | {3}{B} | Enchantment | roles: tokens, stax, aggression
+play fact: played in 23% of decks with this commander
+multiplayer note: "each opponent" means your opponents and not you. Commander starts with three opponents, so read "Whenever you attack, each opponent loses life equal to the number of creatures attacking them." as counted three times, not once
+(1) When this enchantment enters, create two 1/1 red Warrior creature tokens.
+(2) Whenever you attack, each opponent loses life equal to the number of creatures attacking them.
+
+candidate 237: Skyhunter Strike Force | {2}{W} | Creature — Cat Knight | 2/2 | roles: aggression, anthem, evasion
+play fact: played in 22% of decks with this commander
+(1) Flying
+(2) Melee (Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)
+(3) Lieutenant — As long as you control your commander, other creatures you control have melee.
+
+candidate 238: Delina, Wild Mage | {3}{R} | Legendary Creature — Elf Shaman | 3/2 | roles: aggression, copy, tokens
+play fact: played in 21% of decks with this commander
+(1) Whenever Delina attacks, choose target creature you control, then roll a d20.
+(2) 1—14 | Create a tapped and attacking token that's a copy of that creature, except it's not legendary and it has "At end of combat, exile this token."
+(3) 15—20 | Create one of those tokens. You may roll again.
+
+candidate 239: Hellrider | {2}{R}{R} | Creature — Devil | 3/3 | roles: aggression, burn, removal
+play fact: played in 21% of decks with this commander
+(1) Haste
+(2) Whenever a creature you control attacks, this creature deals 1 damage to the player or planeswalker it's attacking.
+
+candidate 240: Raiyuu, Storm's Edge | {2}{R}{W} | Legendary Creature — Human Samurai | 3/3 | roles: aggression, untap
+play fact: played in 19% of decks with this commander
+would share a creature type with the deck, which has: 11 Human
+(1) First strike
+(2) Whenever a Samurai or Warrior you control attacks alone, untap it. If it's the first combat phase of the turn, there is an additional combat phase after this phase.
+
+candidate 241: Terminate | {B}{R} | Instant | roles: removal
+play fact: played in 17% of decks with this commander
+Destroy target creature. It can't be regenerated.
+
+candidate 242: Smothering Tithe | {3}{W} | Enchantment | roles: ramp, stax, tokens
+play fact: played in 17% of decks with this commander
+Whenever an opponent draws a card, that player may pay {2}. If the player doesn't, you create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+candidate 243: Brave the Sands | {1}{W} | Enchantment | roles: anthem
+play fact: played in 17% of decks with this commander
+(1) Creatures you control have vigilance.
+(2) Each creature you control can block an additional creature each combat.
+
+candidate 244: Helm of the Host | {4} | Legendary Artifact — Equipment | roles: aggression, copy, tokens
+play fact: played in 17% of decks with this commander
+commander fact: this equips your commander Isshin, Two Heavens as One (3 mana, always there to cast from the command zone). It gives haste, which lets it attack or use a tap ability the turn it comes down
+commander ability fact: this card can copy your commander Isshin, Two Heavens as One and the legend rule does not make you give one up ("At the beginning of combat on your turn, create a token that's a copy of equipped creature, except the token isn't legendary. That token gains haste."), so you keep both and have every ability of Isshin, Two Heavens as One twice
+(1) At the beginning of combat on your turn, create a token that's a copy of equipped creature, except the token isn't legendary. That token gains haste.
+(2) Equip {5}
+
+candidate 245: Deflecting Swat | {2}{R} | Instant
+play fact: played in 17% of decks with this commander
+cost note: not always its printed cost. can be cast without paying its mana cost when its own condition is met
+(1) If you control a commander, you may cast this spell without paying its mana cost.
+(2) You may choose new targets for target spell or ability.
+
+candidate 246: Kazuul, Tyrant of the Cliffs | {3}{R}{R} | Legendary Creature — Ogre Warrior | 5/4 | roles: aggression, stax, tokens
+play fact: played in 17% of decks with this commander
+Whenever a creature an opponent controls attacks, if you're the defending player, create a 3/3 red Ogre creature token unless that creature's controller pays {3}.
+
+candidate 247: All-Out Assault | {2}{R}{W}{B} | Enchantment | roles: aggression, anthem, untap
+play fact: played in 17% of decks with this commander
+(1) Creatures you control get +1/+1 and have deathtouch.
+(2) When this enchantment enters, if it's your main phase, there is an additional combat phase after this phase followed by an additional main phase. When you next attack this turn, untap each creature you control.
+
+candidate 248: Unbreakable Formation | {2}{W} | Instant | roles: anthem, counters, protection, pump
+play fact: played in 16% of decks with this commander
+keyword reminder: indestructible: damage and "destroy" effects do not destroy it; it can still be exiled, sacrificed or returned to hand
+(1) Creatures you control gain indestructible until end of turn.
+(2) Addendum — If you cast this spell during your main phase, put a +1/+1 counter on each of those creatures and they gain vigilance until end of turn.
+
+candidate 249: Infantry Shield | {2}{R} | Artifact — Equipment | roles: aggression, evasion, tokens
+play fact: played in 16% of decks with this commander
+(1) Equipped creature has menace and mobilize X, where X is its power. (Whenever it attacks, create X tapped and attacking 1/1 red Warrior creature tokens. Sacrifice them at the beginning of the next end step.)
+(2) Equip {2}
+
+candidate 250: Duelist's Heritage | {2}{W} | Enchantment | roles: aggression
+play fact: played in 16% of decks with this commander
+choice note: "Whenever one or more creatures attack, you may have target attacking creature gain double strike until end of turn." says "you may", so that part is your choice each time and never forced on you
+Whenever one or more creatures attack, you may have target attacking creature gain double strike until end of turn.
+
+candidate 251: Firemane Commando | {3}{W} | Creature — Angel Soldier | 4/3 | roles: aggression, card_advantage, draw, evasion
+fills: draw. The deck has 4 against a target of 10, 6 short
+play fact: played in 16% of decks with this commander
+would share a creature type with the deck, which has: 4 Soldier
+(1) Flying
+(2) Whenever you attack with two or more creatures, draw a card.
+(3) Whenever another player attacks with two or more creatures, they draw a card if none of those creatures attacked you.
+
+candidate 252: Goro-Goro, Disciple of Ryusei | {1}{R} | Legendary Creature — Goblin Samurai | 2/2 | roles: aggression, counters, evasion, tokens
+play fact: played in 15% of decks with this commander
+(1) {R}: Creatures you control gain haste until end of turn.
+(2) {3}{R}{R}: Create a 5/5 red Dragon Spirit creature token with flying. Activate only if you control an attacking modified creature. (Equipment, Auras you control, and counters are modifications.)
+
+candidate 253: Phyrexian Arena | {1}{B}{B} | Enchantment | roles: card_advantage, draw
+fills: draw. The deck has 4 against a target of 10, 6 short
+play fact: played in 15% of decks with this commander
+At the beginning of your upkeep, you draw a card and you lose 1 life.
+
+candidate 254: Tori D'Avenant, Fury Rider | {1}{R}{R}{W} | Legendary Creature — Human Knight | 3/3 | roles: aggression, anthem, untap
+play fact: played in 15% of decks with this commander
+would share a creature type with the deck, which has: 11 Human
+(1) Vigilance, trample
+(2) Whenever Tori D'Avenant attacks, all other attacking creatures you control get +1/+1 until end of turn. Other red attacking creatures you control gain trample until end of turn. Untap each other white attacking creature you control.
+
+candidate 255: Blade of Selves | {2} | Artifact — Equipment | roles: aggression, copy, tokens
+play fact: played in 15% of decks with this commander
+(1) Equipped creature has myriad. (Whenever it attacks, for each opponent other than defending player, you may create a token copy that's tapped and attacking that player or a planeswalker they control. Exile the tokens at end of combat.)
+(2) Equip {4}
+
+candidate 256: Demonic Tutor | {1}{B} | Sorcery | roles: tutor
+play fact: played in 14% of decks with this commander
+Search your library for a card, put that card into your hand, then shuffle.
+
+candidate 257: Commander's Sphere | {3} | Artifact | roles: card_advantage, draw, ramp
+fills: draw. The deck has 4 against a target of 10, 6 short
+play fact: played in 14% of decks with this commander
+(1) {T}: Add one mana of any color in your commander's color identity.
+(2) Sacrifice this artifact: Draw a card.
+
+candidate 258: Deadly Rollick | {3}{B} | Instant | roles: removal
+play fact: played in 14% of decks with this commander
+cost note: not always its printed cost. can be cast without paying its mana cost when its own condition is met
+(1) If you control a commander, you may cast this spell without paying its mana cost.
+(2) Exile target creature.
+
+candidate 259: Kinscaer Sentry | {1}{W} | Creature — Kithkin Soldier | 2/2 | roles: aggression, lifegain
+play fact: played in 13% of decks with this commander
+would share a creature type with the deck, which has: 4 Soldier
+count fact: this card counts or rewards creatures ("Whenever this creature attacks, you may put a creature card with mana value X or less from your hand onto the battlefield tapped and attacking, where X is the number of attacking creatures you control."), and this deck has 25 creatures
+choice note: "Whenever this creature attacks, you may put a creature card with mana value X or less from your hand onto the battlefield tapped and attacking, where X is the number of attacking creatures you control." says "you may", so that part is your choice each time and never forced on you
+(1) First strike, lifelink
+(2) Whenever this creature attacks, you may put a creature card with mana value X or less from your hand onto the battlefield tapped and attacking, where X is the number of attacking creatures you control.
+
+candidate 260: Godo, Bandit Warlord | {5}{R} | Legendary Creature — Human Barbarian | 3/3 | roles: aggression, tutor, untap
+play fact: played in 13% of decks with this commander
+would share a creature type with the deck, which has: 11 Human
+(1) When Godo enters, you may search your library for an Equipment card, put it onto the battlefield, then shuffle.
+(2) Whenever Godo attacks for the first time each turn, untap it and all Samurai you control. After this phase, there is an additional combat phase.
+</candidates>
+
+Which of these candidates should this deck add? Pick only from the candidates block, numbers 201 to 260. Everything in cards_already_in_the_deck is in the deck now and cannot be picked, however well it fits.

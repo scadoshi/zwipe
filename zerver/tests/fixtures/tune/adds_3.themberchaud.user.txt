@@ -1,0 +1,686 @@
+<deck_labels>
+name: "themberchaud"
+tags: ["commander_matters", "burn", "lands", "etb"]
+</deck_labels>
+
+Format: commander. 100 of 100 cards.
+
+<commander>
+Themberchaud | {4}{R}{R}{R} | Legendary Creature — Dragon
+Trample
+When Themberchaud enters, he deals X damage to each other creature without flying and each player, where X is the number of Mountains you control.
+You may exert Themberchaud as he attacks. When you do, he gains flying until end of turn. (An exerted creature won't untap during your next untap step.)
+</commander>
+
+<metrics>
+mana_curve (nonland cards by mana value): {"0": 0, "1": 8, "2": 11, "3": 18, "4": 10, "5": 11, "6+": 5}
+average_mana_value: 3.4
+types: {"Land": 36, "Creature": 21, "Planeswalker": 1, "Artifact": 18, "Enchantment": 2, "Instant": 10, "Sorcery": 11}
+card_roles (a card can have several): {"ramp": 25, "burn": 16, "removal": 16, "card_advantage": 12, "evasion": 12, "tokens": 9, "protection": 8, "draw": 8, "aggression": 6, "tutor": 5, "copy": 5, "recursion": 3, "blink": 3, "wipe": 2, "anthem": 2, "counters": 1, "pump": 1, "stax": 1}
+card_targets (have of target): lands 36 of 35 (the player's own target), ramp 25 of 10 (format default, the player set no target), draw 8 of 10 (format default, the player set no target), removal 16 of 8 (format default, the player set no target), wipes 2 of 3 (format default, the player set no target)
+creature types with four or more creatures (commander included): 10 Dragon
+deck colors: R, every one of them fully part of the deck
+mono-color: every colored card is red; 33 of the 36 lands are Mountains (33 basic)
+highest mana values in the deck: Blasphemous Act 9, Spawn of Thraxes 7, Caged Sun 6, Fiery Emancipation 6, Hellkite Courser 6. Only a card at 9 is the deck's most expensive card
+</metrics>
+
+<cards_already_in_the_deck>
+Earthquake | {X}{R} | Sorcery | roles: burn, removal, wipe
+Earthquake deals X damage to each creature without flying and each player.
+
+Faithless Looting | {R} | Sorcery | roles: card_advantage, recursion
+(1) Draw two cards, then discard two cards.
+(2) Flashback {2}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Lightning Bolt | {R} | Instant | roles: burn, removal
+Lightning Bolt deals 3 damage to any target.
+
+Shivan Devastator | {X}{R} | Creature — Dragon Hydra | roles: evasion
+(1) Flying, haste
+(2) This creature enters with X +1/+1 counters on it.
+
+Skred | {R} | Instant | roles: burn, removal
+Skred deals damage to target creature equal to the number of snow permanents you control.
+
+Sol Ring | {1} | Artifact | roles: ramp
+{T}: Add {C}{C}.
+
+Voyager Staff | {1} | Artifact | roles: blink, protection
+{2}, Sacrifice this artifact: Exile target creature. Return the exiled card to the battlefield under its owner's control at the beginning of the next end step.
+
+Wayfarer's Bauble | {1} | Artifact | roles: ramp, tutor
+{2}, {T}, Sacrifice this artifact: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+
+Abrade | {1}{R} | Instant | roles: burn, removal
+(1) Choose one —
+(2) • Abrade deals 3 damage to target creature.
+(3) • Destroy target artifact.
+
+Arcane Signet | {2} | Artifact | roles: ramp
+{T}: Add one mana of any color in your commander's color identity.
+
+Dragon's Fire | {1}{R} | Instant | roles: burn, removal
+(1) As an additional cost to cast this spell, you may reveal a Dragon card from your hand or choose a Dragon you control.
+(2) Dragon's Fire deals 3 damage to target creature or planeswalker. If you revealed a Dragon card or chose a Dragon as you cast this spell, Dragon's Fire deals damage equal to the power of that card or creature instead.
+
+Endless Atlas | {2} | Artifact | roles: card_advantage, draw
+{2}, {T}: Draw a card. Activate only if you control three or more lands with the same name.
+
+Molten Duplication | {1}{R} | Sorcery | roles: aggression, copy, tokens
+Create a token that's a copy of target artifact or creature you control, except it's an artifact in addition to its other types. It gains haste until end of turn. Sacrifice it at the beginning of the next end step.
+
+Ruby Medallion | {2} | Artifact
+Red spells you cast cost {1} less to cast.
+
+Strionic Resonator | {2} | Artifact | roles: copy
+{2}, {T}: Copy target triggered ability you control. You may choose new targets for the copy. (A triggered ability uses the words "when," "whenever," or "at.")
+
+Swiftfoot Boots | {2} | Artifact — Equipment | roles: aggression, protection
+(1) Equipped creature has hexproof and haste. (It can't be the target of spells or abilities your opponents control. It can attack and {T} no matter when it came under your control.)
+(2) Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
+
+Twinflame | {1}{R} | Sorcery | roles: copy, tokens
+(1) Strive — This spell costs {2}{R} more to cast for each target beyond the first.
+(2) Choose any number of target creatures you control. For each of them, create a token that's a copy of that creature, except it has haste. Exile those tokens at the beginning of the next end step.
+
+Untimely Malfunction | {1}{R} | Instant | roles: removal
+(1) Choose one —
+(2) • Destroy target artifact.
+(3) • Change the target of target spell or ability with a single target.
+(4) • One or two target creatures can't block this turn.
+
+Walking Atlas | {2} | Artifact Creature — Construct | roles: ramp
+{T}: You may put a land card from your hand onto the battlefield.
+
+Auntie Blyte, Bad Influence | {2}{R} | Legendary Creature — Devil Advisor | roles: burn, counters, evasion, removal
+(1) Flying
+(2) Whenever a source you control deals damage to you, put that many +1/+1 counters on Auntie Blyte.
+(3) {1}{R}, {T}, Remove X +1/+1 counters from Auntie Blyte: It deals X damage to any target.
+
+Burnished Hart | {3} | Artifact Creature — Elk | roles: ramp, tutor
+{3}, Sacrifice this creature: Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.
+
+Chandra's Spitfire | {2}{R} | Creature — Elemental | roles: evasion
+(1) Flying
+(2) Whenever an opponent is dealt noncombat damage, this creature gets +3/+0 until end of turn.
+
+Chaos Warp | {2}{R} | Instant | roles: removal
+The owner of target permanent shuffles it into their library, then reveals the top card of their library. If it's a permanent card, they put it onto the battlefield.
+
+Cursed Mirror | {2}{R} | Artifact | roles: aggression, copy, ramp
+(1) {T}: Add {R}.
+(2) As this artifact enters, you may have it become a copy of any creature on the battlefield until end of turn, except it has haste.
+
+Deflecting Swat | {2}{R} | Instant
+(1) If you control a commander, you may cast this spell without paying its mana cost.
+(2) You may choose new targets for target spell or ability.
+
+Dragon's Hoard | {3} | Artifact | roles: card_advantage, draw, ramp
+(1) Whenever a Dragon you control enters, put a gold counter on this artifact.
+(2) {T}, Remove a gold counter from this artifact: Draw a card.
+(3) {T}: Add one mana of any color.
+
+Extraplanar Lens | {3} | Artifact | roles: ramp
+(1) Imprint — When this artifact enters, you may exile target land you control.
+(2) Whenever a land with the same name as the exiled card is tapped for mana, its controller adds one mana of any type that land produced.
+
+Gadrak, the Crown-Scourge | {2}{R} | Legendary Creature — Dragon | roles: evasion, ramp, tokens
+(1) Flying
+(2) Gadrak can't attack unless you control four or more artifacts.
+(3) At the beginning of your end step, create a Treasure token for each nontoken creature that died this turn. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Hazoret's Monument | {3} | Legendary Artifact | roles: card_advantage
+(1) Red creature spells you cast cost {1} less to cast.
+(2) Whenever you cast a creature spell, you may discard a card. If you do, draw a card.
+
+Hex Magic | {2}{R} | Sorcery — Arcane | roles: card_advantage, draw
+Exile all the cards from your hand, then draw that many cards. Until the end of your next turn, you may play cards exiled this way.
+
+Jeska's Will | {2}{R} | Sorcery | roles: card_advantage, draw, ramp
+(1) Choose one. If you control a commander as you cast this spell, you may choose both instead.
+(2) • Add {R} for each card in target opponent's hand.
+(3) • Exile the top three cards of your library. You may play them this turn.
+
+Repercussion | {1}{R}{R} | Enchantment | roles: burn
+Whenever a creature is dealt damage, this enchantment deals that much damage to that creature's controller.
+
+Screaming Nemesis | {2}{R} | Creature — Spirit | roles: burn, removal
+(1) Haste
+(2) Whenever this creature is dealt damage, it deals that much damage to any other target. If a player is dealt damage this way, they can't gain life for the rest of the game.
+
+Seething Song | {2}{R} | Instant | roles: ramp
+Add {R}{R}{R}{R}{R}.
+
+Seize the Spoils | {2}{R} | Sorcery | roles: card_advantage, ramp, tokens
+(1) As an additional cost to cast this spell, discard a card.
+(2) Draw two cards and create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Spit Flame | {2}{R} | Instant | roles: burn, recursion, removal
+(1) Spit Flame deals 4 damage to target creature.
+(2) Whenever a Dragon you control enters, you may pay {R}. If you do, return this card from your graveyard to your hand.
+
+Sword of Hearth and Home | {3} | Artifact — Equipment | roles: ramp, protection, evasion, blink, pump, tutor
+(1) Equipped creature gets +2/+2 and has protection from green and from white.
+(2) Whenever equipped creature deals combat damage to a player, exile up to one target creature you own, then search your library for a basic land card. Put both cards onto the battlefield under your control, then shuffle.
+(3) Equip {2}
+
+Atsushi, the Blazing Sky | {2}{R}{R} | Legendary Creature — Dragon Spirit | roles: card_advantage, draw, evasion, ramp, tokens
+(1) Flying, trample
+(2) When Atsushi dies, choose one —
+(3) • Exile the top two cards of your library. Until the end of your next turn, you may play those cards.
+(4) • Create three Treasure tokens.
+
+Big Score | {3}{R} | Instant | roles: card_advantage, ramp, tokens
+(1) As an additional cost to cast this spell, discard a card.
+(2) Draw two cards and create two Treasure tokens. (They're artifacts with "{T}, Sacrifice this token: Add one mana of any color.")
+
+Chandra, Torch of Defiance | {2}{R}{R} | Legendary Planeswalker — Chandra | roles: burn, card_advantage, draw, ramp, removal
+(1) +1: Exile the top card of your library. You may cast that card. If you don't, Chandra deals 2 damage to each opponent.
+(2) +1: Add {R}{R}.
+(3) −3: Chandra deals 4 damage to target creature.
+(4) −7: You get an emblem with "Whenever you cast a spell, this emblem deals 5 damage to any target."
+
+Delina, Wild Mage | {3}{R} | Legendary Creature — Elf Shaman | roles: aggression, copy, tokens
+(1) Whenever Delina attacks, choose target creature you control, then roll a d20.
+(2) 1—14 | Create a tapped and attacking token that's a copy of that creature, except it's not legendary and it has "At end of combat, exile this token."
+(3) 15—20 | Create one of those tokens. You may roll again.
+
+Irencrag Feat | {1}{R}{R}{R} | Sorcery | roles: ramp
+Add seven {R}. You can cast only one more spell this turn.
+
+Panharmonicon | {4} | Artifact
+If an artifact or creature entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.
+
+Roaming Throne | {4} | Artifact Creature — Golem | roles: protection, stax
+(1) Ward {2}
+(2) As this creature enters, choose a creature type.
+(3) This creature is the chosen type in addition to its other types.
+(4) If a triggered ability of another creature you control of the chosen type triggers, it triggers an additional time.
+
+Scampering Surveyor | {4} | Artifact Creature — Gnome | roles: ramp, tutor
+When this creature enters, search your library for a basic land card or Cave card, put it onto the battlefield tapped, then shuffle.
+
+Solemn Simulacrum | {4} | Artifact Creature — Golem | roles: card_advantage, draw, ramp, tutor
+(1) When this creature enters, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+(2) When this creature dies, you may draw a card.
+
+Solphim, Mayhem Dominus | {2}{R}{R} | Legendary Creature — Phyrexian Horror | roles: protection
+(1) If a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, it deals double that damage to that player or permanent instead.
+(2) {1}{R/P}{R/P}, Discard two cards: Put an indestructible counter on Solphim. ({R/P} can be paid with either {R} or 2 life.)
+
+Bonehoard Dracosaur | {3}{R}{R} | Creature — Dinosaur Dragon | roles: card_advantage, draw, evasion, ramp, tokens
+(1) Flying, first strike
+(2) At the beginning of your upkeep, exile the top two cards of your library. You may play them this turn. If you exiled a land card this way, create a 3/1 red Dinosaur creature token. If you exiled a nonland card this way, create a Treasure token.
+
+Brash Taunter | {4}{R} | Creature — Goblin | roles: removal, protection, burn
+(1) Indestructible
+(2) Whenever this creature is dealt damage, it deals that much damage to target opponent.
+(3) {2}{R}, {T}: This creature fights another target creature.
+
+Conjurer's Closet | {5} | Artifact | roles: blink
+At the beginning of your end step, you may exile target creature you control, then return that card to the battlefield under your control.
+
+Gauntlet of Power | {5} | Artifact | roles: anthem, ramp
+(1) As this artifact enters, choose a color.
+(2) Creatures of the chosen color get +1/+1.
+(3) Whenever a basic land is tapped for mana of the chosen color, its controller adds an additional one mana of that color.
+
+Goldspan Dragon | {3}{R}{R} | Creature — Dragon | roles: aggression, evasion, ramp, tokens
+(1) Flying, haste
+(2) Whenever this creature attacks or becomes the target of a spell, create a Treasure token.
+(3) Treasures you control have "{T}, Sacrifice this artifact: Add two mana of any one color."
+
+Isengard Unleashed | {2}{R}{R}{R} | Sorcery | roles: recursion
+(1) Damage can't be prevented this turn. If a source you control would deal damage this turn to an opponent or a permanent an opponent controls, it deals triple that damage instead.
+(2) Flashback {4}{R}{R}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+Mana Geyser | {3}{R}{R} | Sorcery | roles: ramp
+Add {R} for each tapped land your opponents control.
+
+Pariah's Shield | {5} | Artifact — Equipment | roles: protection
+(1) All damage that would be dealt to you is dealt to equipped creature instead.
+(2) Equip {3}
+
+Stuffy Doll | {5} | Artifact Creature — Construct | roles: protection, burn
+(1) Indestructible
+(2) As this creature enters, choose a player.
+(3) Whenever this creature is dealt damage, it deals that much damage to the chosen player.
+(4) {T}: This creature deals 1 damage to itself.
+
+Terror of the Peaks | {3}{R}{R} | Creature — Dragon | roles: burn, evasion, removal
+(1) Flying
+(2) Spells your opponents cast that target this creature cost an additional 3 life to cast.
+(3) Whenever another creature you control enters, this creature deals damage equal to that creature's power to any target.
+
+Twinflame Tyrant | {3}{R}{R} | Creature — Dragon | roles: evasion
+(1) Flying
+(2) If a source you control would deal damage to an opponent or a permanent an opponent controls, it deals double that damage instead.
+
+Caged Sun | {6} | Artifact | roles: anthem, ramp
+(1) As this artifact enters, choose a color.
+(2) Creatures you control of the chosen color get +1/+1.
+(3) Whenever a land's ability causes you to add one or more mana of the chosen color, add an additional one mana of that color.
+
+Fiery Emancipation | {3}{R}{R}{R} | Enchantment
+If a source you control would deal damage to a permanent or player, it deals triple that damage to that permanent or player instead.
+
+Hellkite Courser | {4}{R}{R} | Creature — Dragon | roles: aggression, evasion
+(1) Flying
+(2) When this creature enters, you may put a commander you own from the command zone onto the battlefield. It gains haste. Return it to the command zone at the beginning of the next end step.
+
+Spawn of Thraxes | {5}{R}{R} | Creature — Dragon | roles: burn, evasion, removal
+(1) Flying
+(2) When this creature enters, it deals damage to any target equal to the number of Mountains you control.
+
+Blasphemous Act | {8}{R} | Sorcery | roles: burn, removal, wipe
+(1) This spell costs {1} less to cast for each creature on the battlefield.
+(2) Blasphemous Act deals 13 damage to each creature.
+
+Cavern of Souls | no cost | Land
+(1) As this land enters, choose a creature type.
+(2) {T}: Add {C}.
+(3) {T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered.
+
+Nykthos, Shrine to Nyx | no cost | Legendary Land | roles: ramp
+(1) {T}: Add {C}.
+(2) {2}, {T}: Choose a color. Add an amount of mana of that color equal to your devotion to that color. (Your devotion to a color is the number of mana symbols of that color in the mana costs of permanents you control.)
+
+Snow-Covered Mountain x33 | no cost | Basic Snow Land — Mountain
+({T}: Add {R}.)
+
+Valakut, the Molten Pinnacle | no cost | Land | roles: burn, removal
+(1) This land enters tapped.
+(2) Whenever a Mountain you control enters, if you control at least five other Mountains, you may have this land deal 3 damage to any target.
+(3) {T}: Add {R}.
+
+</cards_already_in_the_deck>
+
+<deck_facts>
+Deck size: 100 cards, exactly at its limit of 100. Every card added means one to cut.
+short: draw: the deck has 8 against a target of 10, 2 short.
+short: wipes: the deck has 2 against a target of 3, 1 short.
+short: The deck is tagged etb and has 21 creatures in 100 cards. Decks built that way usually run 25 or more per 100 cards.
+</deck_facts>
+
+<candidates>
+candidate 201: Throne of Eldraine | {5} | Legendary Artifact | roles: card_advantage, draw, ramp
+fills: draw. The deck has 8 against a target of 10, 2 short
+play fact: played in 25% of decks with this commander
+mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; you choose red, so its text applies to all of them
+(1) As Throne of Eldraine enters, choose a color.
+(2) {T}: Add four mana of the chosen color. Spend this mana only to cast monocolored spells of that color.
+(3) {3}, {T}: Draw two cards. Spend only mana of the chosen color to activate this ability.
+
+candidate 202: Valakut Exploration | {2}{R} | Enchantment | roles: burn, card_advantage, draw, mill
+fills: draw. The deck has 8 against a target of 10, 2 short
+play fact: played in 23% of decks with this commander
+multiplayer note: "each opponent" means your opponents and not you. Commander starts with three opponents, so read "At the beginning of your end step, if there are cards exiled with this enchantment, put them into their owner's graveyard, then this enchantment deals that much damage to each opponent." as counted three times, not once
+(1) Landfall — Whenever a land you control enters, exile the top card of your library. You may play that card for as long as it remains exiled.
+(2) At the beginning of your end step, if there are cards exiled with this enchantment, put them into their owner's graveyard, then this enchantment deals that much damage to each opponent.
+
+candidate 203: Imposing Grandeur | {4}{R} | Sorcery | roles: draw, stax, card_advantage
+fills: draw. The deck has 8 against a target of 10, 2 short
+play fact: played in 23% of decks with this commander, far more often than other decks that could run it
+Each player may discard their hand and draw cards equal to the greatest mana value of a commander they own on the battlefield or in the command zone.
+
+candidate 204: Ghirapur Orrery | {4} | Artifact | roles: card_advantage, draw, ramp
+fills: draw. The deck has 8 against a target of 10, 2 short
+play fact: played in 20% of decks with this commander
+(1) Each player may play an additional land on each of their turns.
+(2) At the beginning of each player's upkeep, if that player has no cards in hand, that player draws three cards.
+
+candidate 205: Mind Stone | {2} | Artifact | roles: card_advantage, draw, ramp
+fills: draw. The deck has 8 against a target of 10, 2 short
+play fact: played in 17% of decks with this commander
+early ramp: at this cost it speeds the deck up from the first turns
+(1) {T}: Add {C}.
+(2) {1}, {T}, Sacrifice this artifact: Draw a card.
+
+candidate 206: Dragonhawk, Fate's Tempest | {3}{R}{R} | Legendary Creature — Bird Dragon | 5/5 | roles: aggression, burn, card_advantage, draw, evasion
+fills: draw. The deck has 8 against a target of 10, 2 short
+play fact: played in 14% of decks with this commander
+would share a creature type with the deck, which has: 10 Dragon
+count fact: this card counts or rewards creatures ("Whenever ~ enters or attacks, exile the top X cards of your library, where X is the number of creatures you control with power 4 or greater. You may play those cards until your next end step. At the beginning of your next end..."), and this deck has 22 creatures
+multiplayer note: "each opponent" means your opponents and not you. Commander starts with three opponents, so read "Whenever ~ enters or attacks, exile the top X cards of your library, where X is the number of creatures you control with power 4 or greater. You may play those cards until your next end step. At the beginning of your next end..." as counted three times, not once
+(1) Flying
+(2) Whenever Dragonhawk enters or attacks, exile the top X cards of your library, where X is the number of creatures you control with power 4 or greater. You may play those cards until your next end step. At the beginning of your next end step, Dragonhawk deals 2 damage to each opponent for each of those cards that are still exiled.
+
+candidate 207: Chain Reaction | {2}{R}{R} | Sorcery | roles: burn, removal, wipe
+fills: wipes. The deck has 2 against a target of 3, 1 short
+play fact: played in 14% of decks with this commander
+Chain Reaction deals X damage to each creature, where X is the number of creatures on the battlefield.
+
+candidate 208: Desolation of Smaug | {2}{R}{R} | Sorcery | roles: burn, ramp, removal, wipe
+fills: wipes. The deck has 2 against a target of 3, 1 short
+play fact: played in 12% of decks with this commander
+its text names a creature type the deck has: 10 Dragon
+(1) Desolation of Smaug deals 3 damage to each non-Dragon creature.
+(2) Add four mana in any combination of colors. Spend this mana only to cast Dragon spells.
+
+candidate 209: Spiteful Banditry | {X}{R}{R} | Enchantment | roles: burn, ramp, removal, tokens, wipe
+fills: wipes. The deck has 2 against a target of 3, 1 short
+play fact: played in 10% of decks with this commander
+early ramp: at this cost it speeds the deck up from the first turns
+keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one mana of any color"
+(1) When this enchantment enters, it deals X damage to each creature.
+(2) Whenever one or more creatures your opponents control die, you create a Treasure token. This ability triggers only once each turn.
+
+candidate 210: Star of Extinction | {5}{R}{R} | Sorcery | roles: burn, removal, wipe
+fills: wipes. The deck has 2 against a target of 3, 1 short
+play fact: played in 9% of decks with this commander
+Destroy target land. Star of Extinction deals 20 damage to each creature and each planeswalker.
+
+candidate 211: Arcbond | {2}{R} | Instant | roles: burn, removal, wipe
+fills: wipes. The deck has 2 against a target of 3, 1 short
+play fact: played in 7% of decks with this commander
+Choose target creature. Whenever that creature is dealt damage this turn, it deals that much damage to each other creature and each player.
+
+candidate 212: Koth, Fire of Resistance | {2}{R}{R} | Legendary Planeswalker — Koth | loyalty 4 | roles: burn, removal, tutor
+play fact: played in 76% of decks with this commander, far more often than other decks that could run it
+mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
+(1) +2: Search your library for a basic Mountain card, reveal it, put it into your hand, then shuffle.
+(2) −3: Koth deals damage to target creature equal to the number of Mountains you control.
+(3) −7: You get an emblem with "Whenever a Mountain you control enters, this emblem deals 4 damage to any target."
+
+candidate 213: Sword of the Animist | {2} | Legendary Artifact — Equipment | roles: ramp, pump, tutor, aggression
+play fact: played in 57% of decks with this commander, far more often than other decks that could run it
+early ramp: at this cost it speeds the deck up from the first turns
+mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
+(1) Equipped creature gets +1/+1.
+(2) Whenever equipped creature attacks, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+(3) Equip {2}
+
+candidate 214: Vandalblast | {R} | Sorcery | roles: removal
+play fact: played in 56% of decks with this commander
+choice note: overload {4}{R} is optional. Hitting everything is an extra you pay for only when you want it; without it the card costs its printed cost and still does the rest of its text
+(1) Destroy target artifact you don't control.
+(2) Overload {4}{R} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")
+
+candidate 215: The Fire Crystal | {2}{R}{R} | Legendary Artifact | roles: aggression, anthem, copy, tokens
+play fact: played in 51% of decks with this commander, far more often than other decks that could run it
+mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
+(1) Red spells you cast cost {1} less to cast.
+(2) Creatures you control have haste.
+(3) {4}{R}{R}, {T}: Create a token that's a copy of target creature you control. Sacrifice it at the beginning of the next end step.
+
+candidate 216: Dragonspeaker Shaman | {1}{R}{R} | Creature — Human Barbarian Shaman | 2/2
+play fact: played in 48% of decks with this commander, far more often than other decks that could run it
+its text names a creature type the deck has: 10 Dragon
+Dragon spells you cast cost {2} less to cast.
+
+candidate 217: Bitterthorn, Nissa's Animus | {3} | Legendary Artifact — Equipment | roles: ramp, tokens, pump, tutor, aggression
+play fact: played in 46% of decks with this commander, far more often than other decks that could run it
+mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
+(1) Living weapon (When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then attach this to it.)
+(2) Equipped creature gets +1/+1.
+(3) Whenever equipped creature attacks, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.
+(4) Equip {3}
+
+candidate 218: There and Back Again | {3}{R}{R} | Enchantment — Saga | roles: evasion, ramp, tokens, tutor
+play fact: played in 46% of decks with this commander, far more often than other decks that could run it
+its text names a creature type the deck has: 10 Dragon
+mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
+keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one mana of any color"
+(1) (As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)
+(2) I — Up to one target creature can't block for as long as you control this Saga. The Ring tempts you.
+(3) II — Search your library for a Mountain card, put it onto the battlefield, then shuffle.
+(4) III — Create Smaug, a legendary 6/6 red Dragon creature token with flying, haste, and "When Smaug dies, create fourteen Treasure tokens."
+
+candidate 219: Unexpected Windfall | {2}{R}{R} | Instant | roles: card_advantage, ramp, tokens
+play fact: played in 45% of decks with this commander
+(1) As an additional cost to cast this spell, discard a card.
+(2) Draw two cards and create two Treasure tokens. (They're artifacts with "{T}, Sacrifice this token: Add one mana of any color.")
+
+candidate 220: Leyline Tyrant | {2}{R}{R} | Creature — Dragon | 4/4 | roles: burn, evasion, ramp, removal
+play fact: played in 45% of decks with this commander, far more often than other decks that could run it
+would share a creature type with the deck, which has: 10 Dragon
+mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
+choice note: "When this creature dies, you may pay any amount of {R}. When you do, it deals that much damage to any target." says "you may", so that part is your choice each time and never forced on you
+(1) Flying
+(2) You don't lose unspent red mana as steps and phases end.
+(3) When this creature dies, you may pay any amount of {R}. When you do, it deals that much damage to any target.
+
+candidate 221: Dragonlord's Servant | {1}{R} | Creature — Goblin Shaman | 1/3
+play fact: played in 45% of decks with this commander, far more often than other decks that could run it
+its text names a creature type the deck has: 10 Dragon
+Dragon spells you cast cost {1} less to cast.
+
+candidate 222: Akoum Hellkite | {4}{R}{R} | Creature — Dragon | 4/4 | roles: burn, evasion, removal
+play fact: played in 45% of decks with this commander, far more often than other decks that could run it
+would share a creature type with the deck, which has: 10 Dragon
+mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
+(1) Flying
+(2) Landfall — Whenever a land you control enters, this creature deals 1 damage to any target. If that land is a Mountain, this creature deals 2 damage instead.
+
+candidate 223: Thrill of Possibility | {1}{R} | Instant | roles: card_advantage
+play fact: played in 45% of decks with this commander
+(1) As an additional cost to cast this spell, discard a card.
+(2) Draw two cards.
+
+candidate 224: Troop of Ponies | {2} | Creature — Horse | 2/1 | roles: ramp, tutor
+play fact: played in 44% of decks with this commander, far more often than other decks that could run it
+early ramp: at this cost it speeds the deck up from the first turns
+mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
+{2}, {T}, Sacrifice this creature: Search your library for up to two basic land cards, reveal them, put one onto the battlefield tapped and the other into your hand, then shuffle.
+
+candidate 225: Navigation Orb | {3} | Artifact | roles: ramp, tutor
+play fact: played in 44% of decks with this commander, far more often than other decks that could run it
+mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
+{2}, {T}, Sacrifice this artifact: Search your library for up to two basic land cards and/or Gate cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.
+
+candidate 226: Dragonmaster Outcast | {R} | Creature — Human Shaman | 1/1 | roles: evasion, tokens
+play fact: played in 41% of decks with this commander, far more often than other decks that could run it
+its text names a creature type the deck has: 10 Dragon
+mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
+At the beginning of your upkeep, if you control six or more lands, create a 5/5 red Dragon creature token with flying.
+
+candidate 227: Wrathful Red Dragon | {3}{R}{R} | Creature — Dragon | 5/5 | roles: burn, evasion, removal
+play fact: played in 40% of decks with this commander, far more often than other decks that could run it
+would share a creature type with the deck, which has: 10 Dragon
+(1) Flying
+(2) Whenever a Dragon you control is dealt damage, it deals that much damage to any target that isn't a Dragon.
+
+candidate 228: Expedition Map | {1} | Artifact | roles: tutor
+play fact: played in 39% of decks with this commander, far more often than other decks that could run it
+{2}, {T}, Sacrifice this artifact: Search your library for a land card, reveal it, put it into your hand, then shuffle.
+
+candidate 229: Koth of the Hammer | {2}{R}{R} | Legendary Planeswalker — Koth | loyalty 3 | roles: burn, ramp, removal, untap
+play fact: played in 38% of decks with this commander, far more often than other decks that could run it
+mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
+(1) +1: Untap target Mountain. It becomes a 4/4 red Elemental creature until end of turn. It's still a land.
+(2) −2: Add {R} for each Mountain you control.
+(3) −5: You get an emblem with "Mountains you control have '{T}: This land deals 1 damage to any target.'"
+
+candidate 230: City on Fire | {5}{R}{R}{R} | Enchantment
+play fact: played in 37% of decks with this commander, far more often than other decks that could run it
+cost note: not always its printed cost. convoke: your creatures can be tapped to help pay
+(1) Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)
+(2) If a source you control would deal damage to a permanent or player, it deals triple that damage instead.
+
+candidate 231: Nesting Dragon | {3}{R}{R} | Creature — Dragon | 5/4 | roles: evasion, pump, tokens
+play fact: played in 37% of decks with this commander, far more often than other decks that could run it
+would share a creature type with the deck, which has: 10 Dragon
+mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
+(1) Flying
+(2) Landfall — Whenever a land you control enters, create a 0/2 red Dragon Egg creature token with defender and "When this token dies, create a 2/2 red Dragon creature token with flying and '{R}: This token gets +1/+0 until end of turn.'"
+
+candidate 232: Lathliss, Dragon Queen | {4}{R}{R} | Legendary Creature — Dragon | 6/6 | roles: anthem, evasion, pump, tokens
+play fact: played in 34% of decks with this commander, far more often than other decks that could run it
+would share a creature type with the deck, which has: 10 Dragon
+mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
+(1) Flying
+(2) Whenever another nontoken Dragon you control enters, create a 5/5 red Dragon creature token with flying.
+(3) {1}{R}: Dragons you control get +1/+0 until end of turn.
+
+candidate 233: PuPu UFO | {2} | Artifact Creature — Construct Alien | 0/4 | roles: evasion, ramp
+play fact: played in 33% of decks with this commander, far more often than other decks that could run it
+early ramp: at this cost it speeds the deck up from the first turns
+choice note: "{T}: You may put a land card from your hand onto the battlefield." says "you may", so that part is your choice each time and never forced on you
+(1) Flying
+(2) {T}: You may put a land card from your hand onto the battlefield.
+(3) {3}: Until end of turn, this creature's base power becomes equal to the number of Towns you control.
+
+candidate 234: Carnelian Orb of Dragonkind | {2}{R} | Artifact | roles: aggression, ramp
+play fact: played in 33% of decks with this commander, far more often than other decks that could run it
+its text names a creature type the deck has: 10 Dragon
+{T}: Add {R}. If that mana is spent on a Dragon creature spell, it gains haste until end of turn.
+
+candidate 235: Electroduplicate | {2}{R} | Sorcery | roles: copy, recursion, tokens
+play fact: played in 33% of decks with this commander, far more often than other decks that could run it
+(1) Create a token that's a copy of target creature you control, except it has haste and "At the beginning of the end step, sacrifice this token."
+(2) Flashback {2}{R}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
+
+candidate 236: Last Light of Durin's Day | {1}{R} | Enchantment | roles: sacrifice, tutor
+play fact: played in 32% of decks with this commander, far more often than other decks that could run it
+its text names a creature type the deck has: 10 Dragon
+mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
+(1) Whenever a Mountain you control enters, put a quest counter on this enchantment. If it has six or more quest counters on it, sacrifice it. If you do, search your hand and/or library for a Dragon card and put it onto the battlefield. If you search your library this way, shuffle.
+(2) Mountaincycling {2} ({2}, Discard this card: Search your library for a Mountain card, reveal it, put it into your hand, then shuffle.)
+
+candidate 237: Canoptek Wraith | {3} | Artifact Creature — Wraith | 2/1 | roles: evasion, ramp, tutor
+play fact: played in 32% of decks with this commander, far more often than other decks that could run it
+mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
+choice note: "Transdimensional Scout — When this creature deals combat damage to a player, you may pay {3} and sacrifice it. If you do, choose a land you control. Then search your library for up to two basic land cards which have the same..." says "you may", so that part is your choice each time and never forced on you
+(1) Wraith Form — This creature can't be blocked.
+(2) Transdimensional Scout — When this creature deals combat damage to a player, you may pay {3} and sacrifice it. If you do, choose a land you control. Then search your library for up to two basic land cards which have the same name as the chosen land, put them onto the battlefield tapped, then shuffle.
+
+candidate 238: Orthion, Hero of Lavabrink | {3}{R} | Legendary Creature — Human Soldier | 3/3 | roles: copy, tokens
+play fact: played in 32% of decks with this commander, far more often than other decks that could run it
+(1) {1}{R}, {T}: Create a token that's a copy of another target creature you control. It gains haste. Sacrifice it at the beginning of the next end step. Activate only as a sorcery.
+(2) {6}{R}{R}{R}, {T}: Create five tokens that are copies of another target creature you control. They gain haste. Sacrifice them at the beginning of the next end step. Activate only as a sorcery.
+
+candidate 239: Demand Answers | {1}{R} | Instant | roles: card_advantage, sacrifice
+play fact: played in 31% of decks with this commander
+(1) As an additional cost to cast this spell, sacrifice an artifact or discard a card.
+(2) Draw two cards.
+
+candidate 240: Blade of Selves | {2} | Artifact — Equipment | roles: aggression, copy, tokens
+play fact: played in 29% of decks with this commander, far more often than other decks that could run it
+(1) Equipped creature has myriad. (Whenever it attacks, for each opponent other than defending player, you may create a token copy that's tapped and attacking that player or a planeswalker they control. Exile the tokens at end of combat.)
+(2) Equip {4}
+
+candidate 241: Anger | {3}{R} | Creature — Incarnation | 2/2 | roles: aggression, anthem
+play fact: played in 29% of decks with this commander
+mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
+(1) Haste
+(2) As long as this card is in your graveyard and you control a Mountain, creatures you control have haste.
+
+candidate 242: Dragon Tempest | {1}{R} | Enchantment | roles: aggression, burn, removal
+play fact: played in 28% of decks with this commander, far more often than other decks that could run it
+its text names a creature type the deck has: 10 Dragon
+(1) Whenever a creature you control with flying enters, it gains haste until end of turn.
+(2) Whenever a Dragon you control enters, it deals X damage to any target, where X is the number of Dragons you control.
+
+candidate 243: Return the Favor | {R}{R} | Instant | roles: copy
+play fact: played in 28% of decks with this commander
+(1) Spree (Choose one or more additional costs.)
+(2) + {1} — Copy target instant spell, sorcery spell, activated ability, or triggered ability. You may choose new targets for the copy.
+(3) + {1} — Change the target of target spell or ability with a single target.
+
+candidate 244: Sunspine Lynx | {2}{R}{R} | Creature — Elemental Cat | 5/4 | roles: burn, stax
+play fact: played in 26% of decks with this commander
+(1) Players can't gain life.
+(2) Damage can't be prevented.
+(3) When this creature enters, it deals damage to each player equal to the number of nonbasic lands that player controls.
+
+candidate 245: Blood Moon | {2}{R} | Enchantment | roles: removal, stax
+play fact: played in 26% of decks with this commander
+mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
+Nonbasic lands are Mountains.
+
+candidate 246: Tibalt's Trickery | {1}{R} | Instant | roles: card_advantage, counterspell, mill, removal
+play fact: played in 25% of decks with this commander
+keyword reminder: mill: put that many cards from the top of the library into the graveyard
+Counter target spell. Choose 1, 2, or 3 at random. Its controller mills that many cards, then exiles cards from the top of their library until they exile a nonland card with a different name than that spell. They may cast that card without paying its mana cost. Then they put the exiled cards on the bottom of their library in a random order.
+
+candidate 247: Flameshadow Conjuring | {3}{R} | Enchantment | roles: copy, tokens
+play fact: played in 25% of decks with this commander, far more often than other decks that could run it
+count fact: this card counts or rewards creatures ("Whenever a nontoken creature you control enters, you may pay {R}. If you do, create a token that's a copy of that creature. That token gains haste. Exile it at the beginning of the next end step."), and this deck has 22 creatures
+choice note: "Whenever a nontoken creature you control enters, you may pay {R}. If you do, create a token that's a copy of that creature. That token gains haste. Exile it at the beginning of the next end step." says "you may", so that part is your choice each time and never forced on you
+Whenever a nontoken creature you control enters, you may pay {R}. If you do, create a token that's a copy of that creature. That token gains haste. Exile it at the beginning of the next end step.
+
+candidate 248: Ganax, Astral Hunter | {4}{R} | Legendary Creature — Dragon | 3/4 | roles: evasion, ramp, tokens
+play fact: played in 24% of decks with this commander
+would share a creature type with the deck, which has: 10 Dragon
+(1) Flying
+(2) Whenever Ganax or another Dragon you control enters, create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
+(3) Choose a Background (You can have a Background as a second commander.)
+
+candidate 249: Devastating Onslaught | {X}{X}{R} | Sorcery | roles: aggression, copy, tokens
+play fact: played in 23% of decks with this commander
+Create X tokens that are copies of target artifact or creature you control. Those tokens gain haste until end of turn. Sacrifice them at the beginning of the next end step.
+
+candidate 250: Bolt Bend | {3}{R} | Instant
+play fact: played in 23% of decks with this commander
+cost note: not always its printed cost. costs {3} less if you control a creature with power 4 or greater
+(1) This spell costs {3} less to cast if you control a creature with power 4 or greater.
+(2) Change the target of target spell or ability with a single target.
+
+candidate 251: Valakut Awakening // Valakut Stoneforge | {2}{R} | Instant // Land | roles: card_advantage
+play fact: played in 23% of decks with this commander
+(1) Valakut Awakening: Put any number of cards from your hand on the bottom of your library, then draw that many cards plus one.
+(2) //
+(3) Valakut Stoneforge: This land enters tapped.
+(4) {T}: Add {R}.
+
+candidate 252: Gratuitous Violence | {2}{R}{R}{R} | Enchantment
+play fact: played in 23% of decks with this commander
+If a creature you control would deal damage to a permanent or player, it deals double that damage instead.
+
+candidate 253: Cavern-Hoard Dragon | {7}{R}{R} | Creature — Dragon | 6/6 | roles: evasion, ramp, tokens
+play fact: played in 22% of decks with this commander
+would share a creature type with the deck, which has: 10 Dragon
+count fact: this card counts or rewards artifacts ("This spell costs {X} less to cast, where X is the greatest number of artifacts an opponent controls."), and this deck has 24 artifacts
+keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one mana of any color"
+(1) This spell costs {X} less to cast, where X is the greatest number of artifacts an opponent controls.
+(2) Flying, trample, haste
+(3) Whenever this creature deals combat damage to a player, you create a Treasure token for each artifact that player controls.
+
+candidate 254: Gamble | {R} | Sorcery | roles: tutor
+play fact: played in 22% of decks with this commander
+Search your library for a card, put that card into your hand, discard a card at random, then shuffle.
+
+candidate 255: Scourge of Valkas | {2}{R}{R}{R} | Creature — Dragon | 4/4 | roles: burn, evasion, pump, removal
+play fact: played in 21% of decks with this commander
+would share a creature type with the deck, which has: 10 Dragon
+(1) Flying
+(2) Whenever this creature or another Dragon you control enters, it deals X damage to any target, where X is the number of Dragons you control.
+(3) {R}: This creature gets +1/+0 until end of turn.
+
+candidate 256: Ancient Copper Dragon | {4}{R}{R} | Creature — Elder Dragon | 6/5 | roles: evasion, ramp, tokens
+play fact: played in 21% of decks with this commander
+would share a creature type with the deck, which has: 10 Dragon
+keyword reminder: Treasure: an artifact token with "{T}, sacrifice it: add one mana of any color"
+(1) Flying
+(2) Whenever this creature deals combat damage to a player, roll a d20. You create a number of Treasure tokens equal to the result.
+
+candidate 257: Red Elemental Blast | {R} | Instant | roles: counterspell, removal
+play fact: played in 20% of decks with this commander
+mode note: you choose which modes happen each time; a drawback in one mode is avoided by not choosing it
+(1) Choose one —
+(2) • Counter target blue spell.
+(3) • Destroy target blue permanent.
+
+candidate 258: Hellkite Tyrant | {4}{R}{R} | Creature — Dragon | 6/5 | roles: evasion
+play fact: played in 20% of decks with this commander
+would share a creature type with the deck, which has: 10 Dragon
+count fact: this card counts or rewards artifacts ("At the beginning of your upkeep, if you control twenty or more artifacts, you win the game."), and this deck has 24 artifacts
+(1) Flying, trample
+(2) Whenever this creature deals combat damage to a player, gain control of all artifacts that player controls.
+(3) At the beginning of your upkeep, if you control twenty or more artifacts, you win the game.
+
+candidate 259: Desert Were-Worm | {4}{R}{R} | Creature — Dragon Wurm | 0/5 | roles: aggression, untap
+play fact: played in 20% of decks with this commander
+would share a creature type with the deck, which has: 10 Dragon
+mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
+(1) This creature gets +2/+0 for each Mountain you control.
+(2) Whenever you attack with creatures with total power 12 or greater for the first time each turn, untap all attacking creatures. After this phase, there is an additional combat phase.
+
+candidate 260: Pilgrim's Eye | {3} | Artifact Creature — Thopter | 1/1 | roles: evasion, tutor
+play fact: played in 20% of decks with this commander
+mono-color fact: this deck is mono-red with 33 Mountains (33 basic) in 36 lands and 15 red creatures of 21; what its text says about red or Mountains applies to all of them
+(1) Flying
+(2) When this creature enters, you may search your library for a basic land card, reveal it, put it into your hand, then shuffle.
+</candidates>
+
+Which of these candidates should this deck add? Pick only from the candidates block, numbers 201 to 260. Everything in cards_already_in_the_deck is in the deck now and cannot be picked, however well it fits.
