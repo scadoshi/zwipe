@@ -5,14 +5,15 @@
 //! card's entrance, image easing and the sheets.
 
 use std::collections::HashMap;
+use std::future::Future;
 
 use components::hint::{ContentHintDialog, guide_for_one_time};
 use components::icons::{self, BoltIcon, EyeIcon};
 use components::swipe_stack::{SwipeDock, use_swipe_control};
 use components::{
     ADD_LABELS, DeckDrawerSheet, DeckOpener, DockAction, DockButtonGhost, DockFilter, FromRow,
-    Mounted, ScreenLoadFailed, ToastOptions, Toasts, spawn_in_order, use_back_online, use_mounted,
-    use_toast,
+    Mounted, RootModel, ScreenLoadFailed, TOAST_NORMAL, ToastOptions, Toasts, use_back_online,
+    use_mounted, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -70,7 +71,11 @@ const BACK_PULL_PX: f64 = 60.0;
 /// every handler and task holds its own.
 #[derive(Clone, Copy)]
 struct Driver {
-    model: Signal<State>,
+    /// The model and its writes out, in the root, so a write that answers after the screen goes
+    /// still lands; Back shares it while one is out.
+    root: RootModel<State>,
+    /// Parked stacks, which an answer after the screen goes brings up to date.
+    stack_cache: AddStackCache,
     /// Whether this screen is still up, for a write's answer that lands after it goes.
     mounted: Mounted,
     deck_id: Uuid,
@@ -99,11 +104,40 @@ struct Driver {
 impl Driver {
     /// Applies `action` to the model and performs what it returns.
     fn dispatch(self, action: Action) {
-        let mut model = self.model;
+        let mut model = self.root.model;
         let effects = model.write().update(action);
         for effect in effects {
-            self.perform(effect);
+            if self.mounted.get() || effect.outlives_screen() {
+                self.perform(effect);
+            }
         }
+        if self.root.is_left()
+            && let Some(parked) = model.peek().parked()
+        {
+            let mut stacks = self.stack_cache;
+            stacks.repark(self.deck_id, from_shared(parked));
+        }
+    }
+
+    /// Runs `write` and hands its answer to the model, even once the screen has gone; keyed by
+    /// deck and card, so a card's writes reach the server in order and the deck's reads wait.
+    fn write(self, key: (Uuid, Uuid), write: impl Future<Output = Action> + 'static) {
+        self.root
+            .write(Some(key), async move { self.dispatch(write.await) });
+    }
+
+    /// What a failed write toasts: `named` once the screen has gone, since no card is there to
+    /// show it, else `here`.
+    fn failure(self, named: Option<String>, here: impl FnOnce() -> String) -> String {
+        named.filter(|_| !self.mounted.get()).unwrap_or_else(here)
+    }
+
+    /// `say` of the name of the card the write holding `ticket` changes.
+    fn name_out(self, ticket: Ticket, say: impl FnOnce(&str) -> String) -> Option<String> {
+        let model = self.root.model.peek();
+        model
+            .card_out(ticket)
+            .map(|card| say(&card.scryfall_data.name))
     }
 
     /// Takes back the swipe an undo just reversed on `pile`, which left by `from`, while its
@@ -113,6 +147,7 @@ impl Driver {
         usage.take_back_swipe(from);
         if pile == Source::Search {
             let card = self
+                .root
                 .model
                 .peek()
                 .current()
@@ -200,7 +235,7 @@ impl Driver {
                 card_id,
             } => self.undo_promote(ticket, deck_id, card_id),
             Effect::RecordUndo { deck_id, action } => {
-                undo_store.push(deck_id, action);
+                undo_store.record(deck_id, action);
             }
             Effect::Enter { pile, from } => {
                 self.take_back(pile, from);
@@ -262,7 +297,7 @@ impl Driver {
     fn refresh_maybeboard(self, ticket: Ticket, deck_id: Uuid) {
         let Self { authed, .. } = self;
         // With no deck in yet, the pile already says it couldn't load.
-        let said = if self.model.peek().is_deck_loaded() {
+        let said = if self.root.model.peek().is_deck_loaded() {
             |_: &ClientError| false
         } else {
             |_: &ClientError| true
@@ -335,8 +370,9 @@ impl Driver {
 
     /// Posts a skip quietly.
     fn skip_card(self, ticket: Ticket, deck_id: Uuid, oracle_id: Uuid) {
-        let Self { authed, .. } = self;
-        spawn_in_order(oracle_id, async move {
+        let Self { authed, toast, .. } = self;
+        let failed = self.name_out(ticket, add_cards::skip_failed);
+        self.write((deck_id, oracle_id), async move {
             // Quiet: fires on every left swipe; a per-swipe toast on a
             // bad connection would bury the screen. A refused skip puts
             // the card back with a Not skipped chip.
@@ -345,22 +381,34 @@ impl Driver {
                     c.skip_deck_card(deck_id, oracle_id, &s).await
                 })
                 .await;
-            self.dispatch(if skipped.is_some() {
-                Action::Landed { ticket }
-            } else {
-                Action::Failed { ticket }
-            });
+            if skipped.is_some() {
+                return Action::Landed { ticket };
+            }
+            // With the screen gone there's no chip to say it.
+            if let Some(failed) = failed.filter(|_| !self.mounted.get()) {
+                toast.error(
+                    components::carry_title(&failed),
+                    ToastOptions::default().duration(TOAST_NORMAL),
+                );
+            }
+            Action::Failed { ticket }
         });
     }
 
     /// Deletes a skip.
     fn unskip_card(self, deck_id: Uuid, oracle_id: Uuid) {
-        let Self { authed, .. } = self;
-        spawn_in_order(oracle_id, async move {
+        let Self { authed, root, .. } = self;
+        // The undo has put the skipped card back on top.
+        let failed = root
+            .model
+            .peek()
+            .current()
+            .map(|card| add_cards::undo_failed(&card.scryfall_data.name));
+        root.write(Some((deck_id, oracle_id)), async move {
             let _ = authed
                 .try_run_saying(
                     "undo_skip",
-                    |e| e.user_message_or(undo::UNDO_FAILED),
+                    |e| self.failure(failed, || e.user_message_or(undo::UNDO_FAILED)),
                     |c, s| async move { c.unskip_deck_card(deck_id, oracle_id, &s).await },
                 )
                 .await;
@@ -369,12 +417,17 @@ impl Driver {
 
     /// Deletes a card whose add was undone while it was in flight.
     fn delete_undone_add(self, deck_id: Uuid, card_id: Uuid) {
-        let Self { authed, .. } = self;
-        spawn(async move {
+        let Self { authed, root, .. } = self;
+        let failed = root
+            .model
+            .peek()
+            .card_dealt(card_id)
+            .map(|card| add_cards::undo_failed(&card.scryfall_data.name));
+        root.write(Some((deck_id, card_id)), async move {
             let _ = authed
                 .try_run_saying(
                     "undo_add",
-                    |e| e.user_message_or(undo::UNDO_FAILED),
+                    |e| self.failure(failed, || e.user_message_or(undo::UNDO_FAILED)),
                     |c, s| async move { c.delete_undone_deck_card(deck_id, card_id, &s).await },
                 )
                 .await;
@@ -390,11 +443,14 @@ impl Driver {
         } else {
             "add_card"
         };
-        let key = WriteKey::add(deck_id, card.scryfall_data.id);
+        let card_id = card.scryfall_data.id;
+        let key = WriteKey::add(deck_id, card_id);
         let sent = request.clone();
-        spawn(async move {
+        let failed = Some(add_cards::add_failed(&card.scryfall_data.name, board));
+        self.write((deck_id, card_id), async move {
+            let say = |e: &ClientError| self.failure(failed, || e.to_user_message());
             let added = authed
-                .run_add(operation, key, deck_id, &sent, |c, s| async move {
+                .run_add(operation, key, deck_id, &sent, say, |c, s| async move {
                     c.create_deck_card(deck_id, &request, &s).await
                 })
                 .await;
@@ -404,13 +460,13 @@ impl Driver {
                 Written::LandedEarlier => write_repeat::landed_deck_card(deck_id, &sent),
                 Written::Failed => None,
             };
-            self.dispatch(match deck_card {
+            match deck_card {
                 Some(deck_card) => Action::Added {
                     ticket,
                     deck_card: Box::new(deck_card),
                 },
                 None => Action::Failed { ticket },
-            });
+            }
         });
     }
 
@@ -418,19 +474,19 @@ impl Driver {
     fn promote_card(self, ticket: Ticket, deck_id: Uuid, card_id: Uuid) {
         let Self { authed, .. } = self;
         let request = add_cards::board_request(Board::Deck);
-        spawn_in_order(card_id, async move {
+        let failed = self.name_out(ticket, |name| add_cards::add_failed(name, Board::Deck));
+        self.write((deck_id, card_id), async move {
             let moved = authed
-                .run("promote_maybeboard", |c, s| async move {
-                    c.update_deck_card(deck_id, card_id, &request, &s).await
-                })
+                .try_run_saying(
+                    "promote_maybeboard",
+                    |e| self.failure(failed, || e.to_user_message()),
+                    |c, s| async move { c.update_deck_card(deck_id, card_id, &request, &s).await },
+                )
                 .await;
-            if !self.mounted.get() {
-                return;
+            match moved {
+                Ok(_) => Action::Landed { ticket },
+                Err(_) => Action::Failed { ticket },
             }
-            self.dispatch(match moved {
-                Some(_) => Action::Landed { ticket },
-                None => Action::Failed { ticket },
-            });
         });
     }
 
@@ -444,76 +500,51 @@ impl Driver {
 
     /// Undoes an add to `board`: deletes the card.
     fn undo_add(self, ticket: Ticket, deck_id: Uuid, card_id: Uuid, board: Board) {
-        let Self { toast, client, .. } = self;
         let operation = if board.is_maybeboard() {
             "undo_maybe"
         } else {
             "undo_add"
         };
-        // Facade holdout: staged compensation (a refresh failure rewinds the
-        // undo; a failed delete leaves the add standing).
-        spawn(async move {
-            let Some(session) = self.fresh_session(operation).await else {
-                self.dispatch(Action::NotSent { ticket });
-                return;
-            };
-            match client()
-                .delete_undone_deck_card(deck_id, card_id, &session)
-                .await
-            {
-                Ok(()) => self.dispatch(Action::Landed { ticket }),
-                Err(e) => {
-                    if board.is_maybeboard() {
-                        tracing::warn!("undo maybeboard (delete deck card) failed: {e}");
-                    } else {
-                        tracing::warn!("undo add (delete deck card) failed: {e}");
-                    }
-                    tracing::warn!("undo failed: {e}");
-                    toast.error(
-                        components::carry_title(undo::UNDO_FAILED),
-                        ToastOptions::default(),
-                    );
-                    self.dispatch(Action::Failed { ticket });
-                }
-            }
-        });
+        self.undo_write(
+            ticket,
+            (deck_id, card_id),
+            operation,
+            async move |client: ZwipeClient, session: Session| {
+                client
+                    .delete_undone_deck_card(deck_id, card_id, &session)
+                    .await
+            },
+        );
     }
 
     /// Undoes a move to the deck: sends the card back to the maybeboard.
     fn undo_promote(self, ticket: Ticket, deck_id: Uuid, card_id: Uuid) {
-        let Self { toast, client, .. } = self;
-        let request = add_cards::board_request(Board::Maybeboard);
-        // Facade holdout: staged compensation (a refresh failure cancels the
-        // entrance; a failed move leaves the promote standing).
-        spawn_in_order(card_id, async move {
-            let Some(session) = self.fresh_session("undo_maybeboard").await else {
-                if self.mounted.get() {
-                    self.dispatch(Action::NotSent { ticket });
-                }
-                return;
-            };
-            let moved = client()
-                .update_deck_card(deck_id, card_id, &request, &session)
-                .await;
-            if let Err(e) = &moved {
-                tracing::warn!("undo promote failed: {e}");
-                toast.error(
-                    components::carry_title(undo::UNDO_FAILED),
-                    ToastOptions::default(),
-                );
-            }
-            if self.mounted.get() {
-                self.dispatch(match moved {
-                    Ok(_) => Action::Landed { ticket },
-                    Err(_) => Action::Failed { ticket },
-                });
-            }
-        });
+        self.undo_write(
+            ticket,
+            (deck_id, card_id),
+            "undo_maybeboard",
+            async move |client: ZwipeClient, session: Session| {
+                let back = add_cards::board_request(Board::Maybeboard);
+                client
+                    .update_deck_card(deck_id, card_id, &back, &session)
+                    .await
+                    .map(|_| ())
+            },
+        );
     }
 
-    /// A fresh session for an undo's call. On failure it reports the error
-    /// under `operation` and raises its toast.
-    async fn fresh_session(self, operation: &'static str) -> Option<Session> {
+    /// An undo's call: refreshes the session, then runs `call`. A refresh that fails answers
+    /// [`Action::NotSent`], which takes the undo back; a call that fails leaves the swipe standing.
+    /// Either toasts.
+    fn undo_write<Fut>(
+        self,
+        ticket: Ticket,
+        key: (Uuid, Uuid),
+        operation: &'static str,
+        call: impl FnOnce(ZwipeClient, Session) -> Fut + 'static,
+    ) where
+        Fut: Future<Output = Result<(), ClientError>>,
+    {
         let Self {
             toast,
             session,
@@ -521,22 +552,33 @@ impl Driver {
             usage_buffer,
             ..
         } = self;
-        match session.ensure_fresh(client).await {
-            Ok(session) => Some(session),
-            Err(e) => {
-                usage_buffer.peek().report_error(
-                    screen::DECK_CARD_ADD,
-                    component::NONE,
-                    operation,
-                    &e,
-                );
-                toast.error(
-                    components::carry_title(&e.to_user_message()),
-                    ToastOptions::default(),
-                );
-                None
+        let failed = self.name_out(ticket, add_cards::undo_failed);
+        self.write(key, async move {
+            let fresh = match session.ensure_fresh(client).await {
+                Ok(fresh) => fresh,
+                Err(e) => {
+                    usage_buffer.peek().report_error(
+                        screen::DECK_CARD_ADD,
+                        component::NONE,
+                        operation,
+                        &e,
+                    );
+                    let said = self.failure(failed, || e.to_user_message());
+                    toast.error(components::carry_title(&said), ToastOptions::default());
+                    return Action::NotSent { ticket };
+                }
+            };
+            let http = client.peek().clone();
+            match call(http, fresh).await {
+                Ok(()) => Action::Landed { ticket },
+                Err(e) => {
+                    tracing::warn!("{operation} failed: {e}");
+                    let said = self.failure(failed, || undo::UNDO_FAILED.to_owned());
+                    toast.error(components::carry_title(&said), ToastOptions::default());
+                    Action::Failed { ticket }
+                }
             }
-        }
+        });
     }
 }
 
@@ -671,7 +713,11 @@ fn AddFor(deck_id: Uuid) -> Element {
     let usage_buffer: Signal<UsageBuffer> = use_context();
     let mut driver = Driver {
         mounted: use_mounted(),
-        model: use_signal(move || State::remembering(filter_store.restore_seeded(deck_id))),
+        root: RootModel::use_rejoined(
+            || stack_cache.left(deck_id),
+            || State::remembering(filter_store.restore_seeded(deck_id)),
+        ),
+        stack_cache,
         deck_id,
         navigator: use_navigator(),
         toast: use_toast(),
@@ -691,6 +737,8 @@ fn AddFor(deck_id: Uuid) -> Element {
 
     // Load runs in the first render so the hint opens with the screen.
     use_hook(move || {
+        let mut model = driver.root.model;
+        model.write().come_back();
         let parked = stack_cache.take(deck_id).map(into_shared).map(Box::new);
         driver.dispatch(Action::Load {
             deck_id,
@@ -701,7 +749,9 @@ fn AddFor(deck_id: Uuid) -> Element {
     // A load that failed offline goes again once the connection is back.
     use_back_online(Callback::new(move |()| driver.dispatch(Action::Retry)));
     // Each deck card's image shines as its copy is.
-    components::use_pile_finishes(move || components::copy_finishes(driver.model.read().entries()));
+    components::use_pile_finishes(move || {
+        components::copy_finishes(driver.root.model.read().entries())
+    });
 
     // Every bump after the first render is an applied filter or a rerun the
     // model asked for: hand the filter to the model. Until it has, the screen
@@ -716,7 +766,7 @@ fn AddFor(deck_id: Uuid) -> Element {
 
     // A new pile stays behind the ghost until its top card's image shows, or
     // until the fallback, so a stalled image never hides the pile.
-    let revealing = driver.model.read().revealing();
+    let revealing = driver.root.model.read().revealing();
     use_effect(use_reactive!(|revealing| {
         if let Some(ticket) = revealing {
             spawn(async move {
@@ -729,7 +779,7 @@ fn AddFor(deck_id: Uuid) -> Element {
     // Park this screen's filter under the live source, and the search stack
     // so returning resumes mid-stack, on leave.
     use_drop(move || {
-        let model = driver.model.peek();
+        let model = driver.root.model.peek();
         filter_store.park(
             scope(model.source()),
             deck_id,
@@ -741,10 +791,13 @@ fn AddFor(deck_id: Uuid) -> Element {
         if let Some(parked) = model.parked() {
             stack_cache.park(deck_id, from_shared(parked));
         }
+        drop(model);
+        stack_cache.leave(deck_id, driver.root);
+        driver.root.leave();
     });
 
     // The maybeboard pile takes no up swipe: its cards are on the maybeboard already.
-    let allowed = if driver.model.read().takes_up() {
+    let allowed = if driver.root.model.read().takes_up() {
         vec![
             Direction::Left,
             Direction::Right,
@@ -759,7 +812,7 @@ fn AddFor(deck_id: Uuid) -> Element {
     let on_swipe = move |direction: Direction, card: &Card| {
         usage_buffer.peek().record_swipe(direction);
         let committed = side(direction);
-        if committed.is_some() && driver.model.peek().source() == Source::Search {
+        if committed.is_some() && driver.root.model.peek().source() == Source::Search {
             usage_buffer
                 .peek()
                 .record_signal(deck_id, card.scryfall_data.oracle_id, direction);
@@ -767,7 +820,7 @@ fn AddFor(deck_id: Uuid) -> Element {
         driver.dispatch(committed.map_or(Action::Undo, Action::Swipe));
     };
 
-    let deck_drawer = use_memo(move || driver.model.read().drawer());
+    let deck_drawer = use_memo(move || driver.root.model.read().drawer());
     let (
         source,
         pile,
@@ -787,7 +840,7 @@ fn AddFor(deck_id: Uuid) -> Element {
         deck_button,
         synergy_button,
     ) = {
-        let model = driver.model.read();
+        let model = driver.root.model.read();
         (
             model.source(),
             model.pile(),
@@ -852,7 +905,7 @@ fn AddFor(deck_id: Uuid) -> Element {
     let no_card = current.is_none();
     let control = use_swipe_control();
     let (can_undo, takes_up) = {
-        let model = driver.model.read();
+        let model = driver.root.model.read();
         (model.can_undo(), model.takes_up())
     };
     // Until the deck and the first pile land, with no swipe yet to take back, the From row and

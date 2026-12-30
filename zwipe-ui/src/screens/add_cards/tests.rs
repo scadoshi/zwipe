@@ -7,6 +7,7 @@ use super::*;
 use crate::filter::draft::{self, ResetRule};
 use crate::filter::seeded::excludes_lands;
 use crate::test_support::{card, deck, deck_profile};
+use crate::write_repeat;
 
 /// No effects.
 const NOTHING: [Effect; 0] = [];
@@ -2693,4 +2694,172 @@ fn a_pile_parked_at_its_end_asks_for_more() {
     let mut spent = State::new();
     assert!(!asks(&spent.update(load(parked))));
     assert_eq!(spent.pile(), Pile::End);
+}
+
+/// Add left and opened again, with the writes it left still out: the ticket numbers go on, and
+/// the pile is the one parked.
+fn reopen(state: &mut State) -> Vec<Effect> {
+    let deck_id = state.deck_id().unwrap();
+    let parked = state.parked().map(Box::new);
+    let filter = parked.as_ref().map(|p| p.filter.clone());
+    state.come_back();
+    state.update(Action::Load {
+        deck_id,
+        filter,
+        parked,
+    })
+}
+
+/// The ticket of the write among `effects`.
+#[expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "a test: every other effect carries no write"
+)]
+fn write_of(effects: &[Effect]) -> Ticket {
+    effects
+        .iter()
+        .find_map(|effect| match effect {
+            Effect::AddCard { ticket, .. }
+            | Effect::SkipCard { ticket, .. }
+            | Effect::PromoteCard { ticket, .. }
+            | Effect::UndoAdd { ticket, .. }
+            | Effect::UndoPromote { ticket, .. } => Some(*ticket),
+            _ => None,
+        })
+        .expect("a write")
+}
+
+fn two_dealt() -> State {
+    serving(&[land("First"), land("Second")])
+}
+
+#[test]
+fn an_add_refused_after_leaving_puts_its_card_back_on_the_pile_back_finds() {
+    let mut state = two_dealt();
+    let ticket = write_of(&state.update(Action::Swipe(Direction::Right)));
+    let _effects = reopen(&mut state);
+    assert_eq!(top(&state).as_deref(), Some("Second"));
+    assert!(state.card_out(ticket).is_some(), "it is still out");
+    let _effects = state.update(Action::Failed { ticket });
+    assert_eq!(top(&state).as_deref(), Some("First"));
+    assert!(!state.can_undo(), "nothing was added");
+}
+
+#[test]
+fn an_add_refused_while_away_is_on_top_in_the_parked_pile() {
+    let mut state = two_dealt();
+    let ticket = write_of(&state.update(Action::Swipe(Direction::Right)));
+    let _effects = state.update(Action::Failed { ticket });
+    let _effects = reopen(&mut state);
+    assert_eq!(top(&state).as_deref(), Some("First"));
+}
+
+#[test]
+fn an_add_undone_after_coming_back_is_deleted_once_it_lands() {
+    let mut state = two_dealt();
+    let effects = state.update(Action::Swipe(Direction::Right));
+    let ticket = write_of(&effects);
+    let card = state.card_out(ticket).unwrap().clone();
+    let _effects = reopen(&mut state);
+    let undone = state.update(Action::Undo);
+    assert!(!undone.iter().any(|e| matches!(e, Effect::TakeUndo { .. })));
+    let row =
+        write_repeat::landed_deck_card(state.deck_id().unwrap(), &add_request(&card, Board::Deck))
+            .unwrap();
+    let landed = state.update(Action::Added {
+        ticket,
+        deck_card: Box::new(row),
+    });
+    assert!(
+        matches!(landed.as_slice(), [e @ Effect::DeleteUndoneAdd { .. }] if e.outlives_screen())
+    );
+}
+
+#[test]
+fn an_add_still_out_stays_on_the_pile_when_the_deck_loads_without_it() {
+    let mut state = two_dealt();
+    let ticket = write_of(&state.update(Action::Swipe(Direction::Right)));
+    let effects = reopen(&mut state);
+    let _effects = state.update(Action::DeckLoaded {
+        ticket: ticket_of(&effects),
+        deck: Box::new(pile_deck()),
+    });
+    assert!(state.can_undo(), "the add is still the last swipe");
+    let _effects = state.update(Action::Failed { ticket });
+    assert_eq!(top(&state).as_deref(), Some("First"));
+}
+
+#[test]
+fn a_skip_refused_after_leaving_puts_its_card_back_on_the_pile_back_finds() {
+    let mut state = two_dealt();
+    let ticket = write_of(&state.update(Action::Swipe(Direction::Left)));
+    let _effects = reopen(&mut state);
+    let _effects = state.update(Action::Failed { ticket });
+    assert_eq!(top(&state).as_deref(), Some("First"));
+}
+
+#[test]
+fn an_undo_that_never_went_out_steps_forward_on_the_pile_back_finds() {
+    let mut state = two_dealt();
+    let ticket = write_of(&state.update(Action::Swipe(Direction::Right)));
+    let card = state.card_out(ticket).unwrap().clone();
+    let deck_id = state.deck_id().unwrap();
+    let row = write_repeat::landed_deck_card(deck_id, &add_request(&card, Board::Deck)).unwrap();
+    let _effects = state.update(Action::Added {
+        ticket,
+        deck_card: Box::new(row),
+    });
+    let taking = state.update(Action::Undo);
+    let Some(Effect::TakeUndo { ticket: claim, .. }) =
+        taking.iter().find(|e| matches!(e, Effect::TakeUndo { .. }))
+    else {
+        panic!("the add's undo asks for its entry: {taking:?}");
+    };
+    let entry = UndoAction::Added {
+        card_id: card.scryfall_data.id,
+        card_name: card.scryfall_data.name,
+    };
+    let ticket = write_of(&state.update(Action::Taken {
+        ticket: *claim,
+        taken: Some(entry),
+    }));
+    let _effects = reopen(&mut state);
+    let back = state.update(Action::NotSent { ticket });
+    assert!(back.iter().any(|e| matches!(e, Effect::RecordUndo { .. })));
+    assert_eq!(top(&state).as_deref(), Some("Second"));
+    assert!(state.can_undo(), "the add stands");
+}
+
+/// A move off Maybe, left while it is out, and the ticket it holds.
+fn moved_and_left() -> (State, Ticket) {
+    let mut state = maybeboard_of_one();
+    let ticket = write_of(&state.update(Action::Swipe(Direction::Right)));
+    let _effects = reopen(&mut state);
+    (state, ticket)
+}
+
+#[test]
+fn a_move_from_maybe_that_lands_after_leaving_can_be_undone() {
+    let (mut state, ticket) = moved_and_left();
+    let landed = state.update(Action::Landed { ticket });
+    assert!(landed.iter().any(|e| {
+        matches!(
+            e,
+            Effect::RecordUndo {
+                action: UndoAction::MovedBoard { .. },
+                ..
+            }
+        ) && e.outlives_screen()
+    }));
+}
+
+#[test]
+fn a_move_from_maybe_refused_after_leaving_records_no_undo() {
+    let (mut state, ticket) = moved_and_left();
+    let failed = state.update(Action::Failed { ticket });
+    assert!(
+        !failed
+            .iter()
+            .any(|e| matches!(e, Effect::RecordUndo { .. }))
+    );
 }

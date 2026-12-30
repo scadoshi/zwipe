@@ -376,3 +376,43 @@ fn the_maybeboard_s_edits_go_in_one_line() {
         }
     }
 }
+
+/// Leaving Add ends the tasks it spawned, so no swipe's write or its undo may sit in one.
+#[test]
+fn the_adds_writes_outlive_the_screen() {
+    let source = include_str!("../src/lib/inbound/screens/deck/card/add.rs");
+    assert!(!source.contains("spawn_in_order("), "it ends with the page");
+    assert!(
+        !source.contains("root.write(None"),
+        "its deck wouldn't wait"
+    );
+    let tasks = screen_tasks(source);
+    assert!(!tasks.is_empty(), "the page's reads are its own tasks");
+    for task in tasks {
+        for write in [
+            "create_deck_card(",
+            "update_deck_card(",
+            "delete_undone_deck_card(",
+            "skip_deck_card(",
+        ] {
+            assert!(!task.contains(write), "{write} ends with the page:\n{task}");
+        }
+    }
+    for (from, sends) in [
+        ("fn skip_card(", "self.write((deck_id, oracle_id),"),
+        ("fn unskip_card(", "root.write(Some((deck_id, oracle_id)),"),
+        ("fn add_card(", "self.write((deck_id, card_id),"),
+        (
+            "fn delete_undone_add(",
+            "root.write(Some((deck_id, card_id)),",
+        ),
+        ("fn promote_card(", "self.write((deck_id, card_id),"),
+        ("fn undo_add(", "self.undo_write("),
+        ("fn undo_promote(", "self.undo_write("),
+        ("fn undo_write<", "self.write(key,"),
+    ] {
+        let (_, body) = source.split_once(from).expect(from);
+        let (body, _) = body.split_once("\n    }\n").expect("its end");
+        assert!(body.contains(sends), "{from} ends with the page:\n{body}");
+    }
+}

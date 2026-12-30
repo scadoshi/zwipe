@@ -433,20 +433,26 @@ impl Authed {
     /// whose answer was lost: it reads the deck back, and the sent printing on the sent board
     /// there is the add landing, answered as [`Written::Done`] with the server's row and no error
     /// toast. Not there, or the read failing, keeps the network error, and the add stays
-    /// remembered as lost, so a repeat's 409 still reads as landed.
+    /// remembered as lost, so a repeat's 409 still reads as landed. A failure toasts what `say`
+    /// makes of it.
     pub async fn run_add<Fut>(
         &self,
         op: &'static str,
         key: WriteKey,
         deck_id: Uuid,
         sent: &HttpCreateDeckCard,
+        say: impl FnOnce(&ClientError) -> String,
         f: impl FnOnce(ZwipeClient, Session) -> Fut,
     ) -> Written<DeckCard>
     where
         Fut: Future<Output = Result<DeckCard, ClientError>>,
     {
-        self.run_add_at(component::NONE, op, key, deck_id, sent, f)
+        self.add(component::NONE, op, key, deck_id, sent, f)
             .await
+            .unwrap_or_else(|e| {
+                self.toast_text(&say(&e));
+                Written::Failed
+            })
     }
 
     /// [`Self::run_add`] with a component breadcrumb, as [`Self::run_at`] is to [`Self::run`].
@@ -462,10 +468,32 @@ impl Authed {
     where
         Fut: Future<Output = Result<DeckCard, ClientError>>,
     {
+        self.add(component, op, key, deck_id, sent, f)
+            .await
+            .unwrap_or_else(|e| {
+                self.toast_error(&e);
+                Written::Failed
+            })
+    }
+
+    /// The add behind [`Self::run_add`] and [`Self::run_add_at`], its failure logged and left for
+    /// them to toast.
+    async fn add<Fut>(
+        &self,
+        component: &'static str,
+        op: &'static str,
+        key: WriteKey,
+        deck_id: Uuid,
+        sent: &HttpCreateDeckCard,
+        f: impl FnOnce(ZwipeClient, Session) -> Fut,
+    ) -> Result<Written<DeckCard>, ClientError>
+    where
+        Fut: Future<Output = Result<DeckCard, ClientError>>,
+    {
         let result = self.execute(component, op, Toasting::Quiet, f).await;
         match (self.settle(key, &result), result) {
-            (Verdict::LandedEarlier, _) => Written::LandedEarlier,
-            (Verdict::Done | Verdict::Failed, Ok(row)) => Written::Done(row),
+            (Verdict::LandedEarlier, _) => Ok(Written::LandedEarlier),
+            (Verdict::Done | Verdict::Failed, Ok(row)) => Ok(Written::Done(row)),
             (Verdict::Done | Verdict::Failed, Err(e)) => {
                 if matches!(e, ClientError::Network(_)) {
                     let read = self
@@ -481,11 +509,10 @@ impl Authed {
                         .and_then(|deck| write_repeat::landed_in(&deck, sent))
                     {
                         let _ = self.settle(key, &Ok::<(), ClientError>(()));
-                        return Written::Done(row);
+                        return Ok(Written::Done(row));
                     }
                 }
-                self.toast_error(&e);
-                Written::Failed
+                Err(e)
             }
         }
     }

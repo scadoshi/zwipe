@@ -96,6 +96,13 @@ pub fn skip_failed(card_name: &str) -> String {
     format!("Couldn't skip {card_name}")
 }
 
+/// The error toast once an undo of a swipe on `card_name` fails with its screen gone: "Couldn't
+/// undo Sol Ring".
+#[must_use]
+pub fn undo_failed(card_name: &str) -> String {
+    format!("Couldn't undo {card_name}")
+}
+
 /// The toast for a right swipe on Maybeboard.
 pub use crate::screens::deck_cards::MOVED_TO_MAINBOARD;
 
@@ -512,6 +519,43 @@ pub enum Effect {
     Quiet(Toast),
 }
 
+impl Effect {
+    /// Whether the effect still runs once the screen has gone: what a landing write needs to
+    /// settle with the undo log and the server. Everything the screen draws or fetches stops
+    /// with it.
+    #[must_use]
+    pub fn outlives_screen(&self) -> bool {
+        match self {
+            Self::RecordUndo { .. }
+            | Self::TakeUndo { .. }
+            | Self::DeleteUndoneAdd { .. }
+            | Self::UndoAdd { .. }
+            | Self::UndoPromote { .. } => true,
+            Self::OfferHint(_)
+            | Self::FetchDeck { .. }
+            | Self::RefreshMaybeboard { .. }
+            | Self::Search { .. }
+            | Self::LoadMore { .. }
+            | Self::SkipCard { .. }
+            | Self::UnskipCard { .. }
+            | Self::AddCard { .. }
+            | Self::PromoteCard { .. }
+            | Self::Enter { .. }
+            | Self::StopEnter(_)
+            | Self::SetFilter(_)
+            | Self::Rerun
+            | Self::ParkFilter { .. }
+            | Self::EaseImages
+            | Self::PileEnd { .. }
+            | Self::Navigate(_)
+            | Self::Replace(_)
+            | Self::Toast(_)
+            | Self::Confirm(_)
+            | Self::Quiet(_) => false,
+        }
+    }
+}
+
 /// Which of an action's effects raise a toast, for [`keep_one`].
 fn toast_line(effect: &Effect) -> Option<Line<'_>> {
     match effect {
@@ -638,6 +682,25 @@ enum Pending {
     },
 }
 
+impl Pending {
+    /// Whether the request changes the deck or its skips, so its answer counts after the screen goes.
+    fn is_write(&self) -> bool {
+        match self {
+            Self::Add { .. }
+            | Self::Skip { .. }
+            | Self::Promote { .. }
+            | Self::UndoAdd { .. }
+            | Self::UndoPromote { .. } => true,
+            Self::Deck
+            | Self::Maybeboard
+            | Self::Search { .. }
+            | Self::Page { .. }
+            | Self::ClaimAdd { .. }
+            | Self::ClaimPromote { .. } => false,
+        }
+    }
+}
+
 /// Where the Search stack's fetching stands.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
 struct Run {
@@ -716,6 +779,8 @@ pub struct State {
     related_announced: bool,
     in_flight: InFlightAdds,
     waiting: Vec<(Ticket, Pending)>,
+    /// The writes an earlier visit left out, for the next [`Action::Load`] to wait on.
+    left_out: Option<(Vec<(Ticket, Pending)>, InFlightAdds)>,
     generation: Generation,
     hint: HintOffer,
 }
@@ -734,6 +799,42 @@ impl State {
             seeded,
             ..Self::default()
         }
+    }
+
+    /// Readies the model a visit left behind for the next one: the next [`Action::Load`] of the
+    /// same deck keeps waiting on the adds, skips, moves and undos still out.
+    pub fn come_back(&mut self) {
+        let mut waiting = std::mem::take(&mut self.waiting);
+        waiting.retain(|(_, pending)| pending.is_write());
+        self.left_out = Some((waiting, std::mem::take(&mut self.in_flight)));
+        self.hint = HintOffer::default();
+    }
+
+    /// The card of the write holding `ticket`, while it is out.
+    #[must_use]
+    pub fn card_out(&self, ticket: Ticket) -> Option<&Card> {
+        let (_, pending) = self.waiting.iter().find(|(t, _)| *t == ticket)?;
+        match pending {
+            Pending::Add { card, .. }
+            | Pending::Skip { card }
+            | Pending::Promote { card, .. }
+            | Pending::ClaimAdd { card, .. }
+            | Pending::UndoAdd { card, .. }
+            | Pending::ClaimPromote { card }
+            | Pending::UndoPromote { card, .. } => Some(card),
+            Pending::Deck | Pending::Maybeboard | Pending::Search { .. } | Pending::Page { .. } => {
+                None
+            }
+        }
+    }
+
+    /// The card of printing `card_id` in the Search pile.
+    #[must_use]
+    pub fn card_dealt(&self, card_id: Uuid) -> Option<&Card> {
+        self.stack
+            .cards()
+            .iter()
+            .find(|card| card.scryfall_data.id == card_id)
     }
 
     /// Applies `action` and returns what the client must do, in order. A pile that runs out says
@@ -824,6 +925,11 @@ impl State {
         let hint = self.hint;
         let same_deck = self.deck_id.is_none_or(|id| id == deck_id);
         let seeded = self.seeded.take().filter(|_| same_deck && filter.is_some());
+        let (waiting, in_flight) = self
+            .left_out
+            .take()
+            .filter(|_| same_deck)
+            .unwrap_or_default();
         *self = Self {
             deck_id: Some(deck_id),
             remembered: filter.is_some(),
@@ -831,6 +937,8 @@ impl State {
             filter: filter.unwrap_or_default(),
             hint: HintOffer::Offered,
             generation: self.generation,
+            waiting,
+            in_flight,
             ..Self::default()
         };
         let mut effects = Vec::new();
@@ -900,9 +1008,17 @@ impl State {
                     Source::Maybeboard => Seeding::OnReturn,
                 };
                 // A resumed stack drops the adds taken back elsewhere, such as the deck cards view's Undo.
+                // One still out isn't in the deck yet; its answer settles it.
+                let waiting = &self.waiting;
                 self.stack.retain_swiped(|card, action| match action {
                     AddAction::Skip => true,
-                    AddAction::Add | AddAction::Maybe => add_deck.holds(card),
+                    AddAction::Add | AddAction::Maybe => {
+                        add_deck.holds(card)
+                            || waiting.iter().any(|(_, pending)| {
+                                matches!(pending, Pending::Add { card: out, .. }
+                                    if out.scryfall_data.id == card.scryfall_data.id)
+                            })
+                    }
                 });
                 if deck_moved {
                     self.forget_skips();
@@ -1226,6 +1342,15 @@ impl State {
             return Vec::new();
         };
         let (pile, taken) = match self.take(ticket) {
+            // A pile dealt since has another card on top, with nothing to step past.
+            Some(Pending::UndoAdd { card, taken, .. })
+                if self
+                    .stack
+                    .current()
+                    .is_none_or(|top| top.scryfall_data.id != card.scryfall_data.id) =>
+            {
+                (Source::Search, taken)
+            }
             Some(Pending::UndoAdd { board, taken, .. }) => {
                 let action = if board.is_maybeboard() {
                     AddAction::Maybe

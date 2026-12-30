@@ -67,6 +67,32 @@ impl<S: 'static> RootModel<S> {
         })
     }
 
+    /// The model `left` hands over when a gone screen's writes still hold it, else a new one from
+    /// `init`: the screen Back opens then shares its model with the writes the last one left out.
+    pub fn use_rejoined(left: impl FnOnce() -> Option<Self>, init: impl FnOnce() -> S) -> Self {
+        use_hook(|| {
+            left().filter(|root| root.rejoin()).unwrap_or_else(|| Self {
+                model: Signal::new_in_scope(init(), ScopeId::ROOT),
+                writes: Signal::new_in_scope(Writes::default(), ScopeId::ROOT),
+            })
+        })
+    }
+
+    /// Takes the model up again for a new screen; whether its last screen had gone with a write
+    /// still out.
+    fn rejoin(self) -> bool {
+        let mut writes = self.writes;
+        writes
+            .try_write()
+            .is_ok_and(|mut writes| std::mem::take(&mut writes.gone))
+    }
+
+    /// Whether no screen shows the model.
+    #[must_use]
+    pub fn is_left(self) -> bool {
+        self.writes.try_peek().map_or(true, |writes| writes.gone)
+    }
+
     /// Runs `task` in the root, keyed by deck and card when it must reach the server after the
     /// card's earlier writes, counting it out until it ends.
     pub fn write(self, key: Option<(Uuid, Uuid)>, task: impl Future<Output = ()> + 'static) {
@@ -210,5 +236,42 @@ mod tests {
             [vec!["first"], vec!["first", "second"]]
         );
         assert!(root.model.try_peek().is_err(), "the last one drops it");
+    }
+
+    #[test]
+    fn a_screen_opened_again_takes_the_model_its_writes_still_hold() {
+        use std::cell::Cell;
+
+        thread_local! {
+            static SEEN: Cell<[bool; 6]> = const { Cell::new([false; 6]) };
+        }
+        fn new() -> RootModel<u32> {
+            RootModel {
+                model: Signal::new_in_scope(0, ScopeId::ROOT),
+                writes: Signal::new_in_scope(Writes::default(), ScopeId::ROOT),
+            }
+        }
+        fn app() -> Element {
+            use_hook(|| {
+                let mut held = new();
+                let while_up = held.rejoin();
+                held.writes.write().start();
+                held.leave();
+                let left = held.is_left();
+                let rejoined = held.rejoin();
+                let left_again = held.is_left();
+                let dropped = held.writes.write().end();
+                let idle = new();
+                idle.leave();
+                SEEN.set([while_up, left, rejoined, left_again, dropped, idle.rejoin()]);
+            });
+            rsx! {}
+        }
+        VirtualDom::new(app).rebuild_in_place();
+        assert_eq!(
+            SEEN.get(),
+            [false, true, true, false, false, false],
+            "only a model whose screen has gone with a write out is taken up again"
+        );
     }
 }
