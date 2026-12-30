@@ -227,11 +227,12 @@ fn check_legality(format: Format, entries: &[DeckEntry], warnings: &mut Vec<Deck
     }
 }
 
-/// Warns about a banned card in the command zone, and about a commander Duel Commander restricts,
-/// its mark for a card that goes in the 99 but can't lead.
+/// Warns about a card in the command zone that is banned or not legal, and about a commander Duel
+/// Commander restricts, its mark for a card that goes in the 99 but can't lead.
 ///
-/// A card that is only not legal gets no warning here: a Pauper Commander deck is led by an
-/// uncommon creature, which is not legal in its 99.
+/// Pauper Commander's not legal cards get no warning: its decks are led by an uncommon creature,
+/// which is not legal in the 99. Neither does a commander that can't lead at all, which
+/// [`check_commander_eligibility`] names.
 fn check_command_zone_legality(
     format: Format,
     command_zone: &DeckCommandZone<'_>,
@@ -247,18 +248,26 @@ fn check_command_zone_legality(
         (command_zone.signature_spell, ZoneSlot::Other),
     ];
     for (card, slot) in slots {
-        let Some(data) = card.map(|card| &card.scryfall_data) else {
+        let Some(card) = card else {
             continue;
         };
+        let data = &card.scryfall_data;
         let leads = slot != ZoneSlot::Other;
-        let banned = match data.legalities.get(&format) {
+        let standing = match data.legalities.get(&format) {
             Some(LegalityKind::Banned) => "banned",
             Some(LegalityKind::Restricted) if format == Format::Duel && leads => {
                 "banned as a commander"
             }
+            Some(LegalityKind::NotLegal)
+                if format != Format::PauperCommander
+                    && (slot != ZoneSlot::Commander
+                        || commander_eligibility::is_valid_commander(card, &format)) =>
+            {
+                "not legal"
+            }
             _ => continue,
         };
-        let message = format!("{} is {banned} in {}", data.name, format.display_name());
+        let message = format!("{} is {standing} in {}", data.name, format.display_name());
         // Clear empties the commander's slot; no fix empties another one, so those only say so.
         warnings.push(if slot == ZoneSlot::Commander {
             DeckWarning::with_action(message, data.id, WarningAction::ClearCommander)
@@ -1414,6 +1423,53 @@ mod tests {
                 Vec::<String>::new(),
                 "it still goes in the 99"
             );
+        }
+
+        #[test]
+        fn a_commander_its_format_does_not_allow_is_named_with_clear() {
+            let mut atraxa = legend("Atraxa, Grand Unifier");
+            atraxa.scryfall_data.legalities.standardbrawl = Some(LegalityKind::NotLegal);
+            let warnings = led_by(Format::StandardBrawl, Some(&atraxa), &[]);
+            assert_eq!(
+                naming(&warnings, "Atraxa"),
+                ["Atraxa, Grand Unifier is not legal in Standard Brawl"]
+            );
+            assert!(
+                warnings
+                    .iter()
+                    .any(|w| w.action() == Some(&WarningAction::ClearCommander))
+            );
+        }
+
+        #[test]
+        fn a_card_that_cannot_lead_is_named_once() {
+            let mut opt = make_card("Opt");
+            opt.scryfall_data.type_line = Some("Instant".to_owned());
+            opt.scryfall_data.legalities.standardbrawl = Some(LegalityKind::NotLegal);
+            assert_eq!(
+                naming(&led_by(Format::StandardBrawl, Some(&opt), &[]), "Opt"),
+                ["Opt is not a valid commander for Standard Brawl"]
+            );
+        }
+
+        #[test]
+        fn a_card_not_legal_in_any_other_slot_is_named() {
+            let mut card = make_card("Outside Card");
+            card.scryfall_data.legalities.oathbreaker = Some(LegalityKind::NotLegal);
+            for slot in 0..3 {
+                let zone = DeckCommandZone {
+                    commander: None,
+                    partner_commander: (slot == 0).then_some(&card),
+                    background: (slot == 1).then_some(&card),
+                    signature_spell: (slot == 2).then_some(&card),
+                };
+                let warnings = validate_deck(&test_profile(Some(Format::Oathbreaker)), &[], &zone);
+                assert_eq!(
+                    naming(&warnings, "Outside Card"),
+                    ["Outside Card is not legal in Oathbreaker"],
+                    "slot {slot}"
+                );
+            }
         }
 
         #[test]
