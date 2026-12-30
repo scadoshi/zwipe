@@ -1512,3 +1512,176 @@ fn a_hint_opened_from_the_reason_box_is_the_pages_own_with_no_place_of_the_boxs_
         "on a wide screen the kit alone places it, inside the window: {anchored}"
     );
 }
+
+#[path = "support/click.rs"]
+mod click;
+
+/// The reason's box on a page a test can press: the cut's answers in `kept` were refused, as the
+/// newest rating of the visit tells.
+struct Pressed {
+    dom: VirtualDom,
+    /// The thumbs down.
+    down: dioxus::dioxus_core::ElementId,
+    /// The reasons to pick, in the order they were drawn.
+    reasons: Vec<dioxus::dioxus_core::ElementId>,
+}
+
+impl Pressed {
+    fn open(kept: Drafts) -> Self {
+        use dioxus::dioxus_core::{AttributeValue, Mutation, Mutations};
+
+        #[component]
+        fn Page(kept: Drafts) -> Element {
+            let stack = use_overlay_back_stack();
+            use_context_provider(|| stack);
+            let drafts = use_signal(|| kept);
+            rsx! {
+                components::tune::ReasonBox {
+                    id: "boots",
+                    name: "Swiftfoot Boots",
+                    reason: "Boots only guards one creature at a time.",
+                    rated: false,
+                    rating: Some(feedback::Attempt {
+                        number: 1,
+                        delivery: Delivery::Failed,
+                    }),
+                    drafts,
+                    charted: true,
+                    on_more: move |()| {},
+                    on_rate: move |_| {},
+                    div { class: "a-chart" }
+                }
+            }
+        }
+        let mut dom = VirtualDom::new_with_props(Page, PageProps { kept });
+        let mut edits = Mutations::default();
+        dom.rebuild(&mut edits);
+        let mut clicked = Vec::new();
+        let mut toggles = Vec::new();
+        let mut down = None;
+        for edit in edits.edits {
+            if let Mutation::NewEventListener { name, id } = &edit
+                && name == "click"
+            {
+                clicked.push(*id);
+            } else if let Mutation::SetAttribute {
+                name: "aria-pressed",
+                id,
+                ..
+            } = &edit
+            {
+                toggles.push(*id);
+            } else if let Mutation::SetAttribute {
+                name: "aria-label",
+                value: AttributeValue::Text(label),
+                id,
+                ..
+            } = &edit
+                && label == feedback::BAD
+                && down.is_none()
+            {
+                down = Some(*id);
+            }
+        }
+        let down = down.unwrap();
+        assert!(clicked.contains(&down), "the thumbs down takes a press");
+        let reasons: Vec<_> = toggles.into_iter().filter(|id| *id != down).collect();
+        assert_eq!(reasons.len(), 3, "one toggle for each reason");
+        let mut page = Self { dom, down, reasons };
+        page.settle();
+        page
+    }
+
+    fn settle(&mut self) {
+        for _ in 0..8 {
+            self.dom.process_events();
+            self.dom.render_immediate(&mut NoOpMutations);
+        }
+    }
+
+    fn press(&mut self, target: dioxus::dioxus_core::ElementId) -> String {
+        click::click(&mut self.dom, target);
+        self.settle();
+        dioxus_ssr::render(&self.dom)
+    }
+}
+
+#[test]
+fn a_refusal_is_said_each_time_the_boxs_questions_open_until_an_answer_changes() {
+    let open = r#"<div class="reason-fold reason-send-fold">"#;
+    let shut = r#"<div class="reason-fold reason-send-fold reason-fold-shut" aria-hidden="true">"#;
+    let mut block = answered();
+    let _sent = block.offer_send();
+    block.settle(Delivery::Failed);
+    block.flip();
+    let mut drafts = Drafts::default();
+    drafts.keep("boots", &block);
+
+    let mut page = Pressed::open(drafts);
+    let back = dioxus_ssr::render(&page.dom);
+    assert!(
+        back.contains(r#"class="reason-ask reason-ask-shut""#),
+        "the cut comes back with its questions shut: {back}"
+    );
+    assert!(under_send(&back).starts_with(shut), "{back}");
+
+    let down = page.down;
+    let opened = page.press(down);
+    assert!(
+        between(ask(&opened), "", ">").contains(r#"class="reason-ask""#),
+        "{opened}"
+    );
+    assert!(
+        under_send(&opened).starts_with(open),
+        "opened again, the refusal is said right under Send: {opened}"
+    );
+    assert_eq!(opened.matches("send that").count(), 1, "{opened}");
+    assert!(
+        between(ask(&opened), "chip selected", "</button>").ends_with("Good in this deck"),
+        "{opened}"
+    );
+    assert!(
+        ask(&opened).contains("Boots is how Namor survives a wipe"),
+        "{opened}"
+    );
+    assert!(ask(&opened).contains(">34/280<"), "{opened}");
+    let send = between(ask(&opened), r#"class="btn reason-send""#, "</button>");
+    assert!(!send.contains("disabled"), "{send}");
+
+    let closed = page.press(down);
+    assert!(
+        closed.contains(r#"class="reason-ask reason-ask-shut""#),
+        "{closed}"
+    );
+    let again = page.press(down);
+    assert!(
+        under_send(&again).starts_with(open),
+        "shutting the questions and opening them keeps the line: {again}"
+    );
+
+    let other = page.reasons[0];
+    let changed = page.press(other);
+    assert_eq!(ask(&changed).matches("chip selected").count(), 1);
+    assert!(
+        !between(ask(&changed), "chip selected", "</button>").ends_with("Good in this deck"),
+        "another reason is picked: {changed}"
+    );
+    assert!(
+        under_send(&changed).starts_with(shut),
+        "a changed answer was never refused: {changed}"
+    );
+    let shut_again = page.press(down);
+    assert!(
+        shut_again.contains(r#"class="reason-ask reason-ask-shut""#),
+        "{shut_again}"
+    );
+    let later = page.press(down);
+    assert!(
+        between(ask(&later), "", ">").contains(r#"class="reason-ask""#),
+        "{later}"
+    );
+    assert!(
+        under_send(&later).starts_with(shut),
+        "nor is it said when they open after that: {later}"
+    );
+}

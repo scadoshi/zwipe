@@ -186,8 +186,9 @@ impl Feedback {
         }
     }
 
-    /// What the questions say under Send: that the server didn't take them, from the failure
-    /// until the next press of a thumb, a reason or Send.
+    /// What the questions say under Send while they are open: that the server didn't take them,
+    /// from the failure until a reason is picked, Send or a thumbs up is pressed,
+    /// [`Feedback::down`] is, or [`Feedback::edit`] changes the note. [`Feedback::flip`] keeps it.
     #[must_use]
     pub fn error(&self) -> Option<&'static str> {
         (self.refused && self.stage == Stage::Questions).then_some(NOT_SENT)
@@ -207,11 +208,31 @@ impl Feedback {
             return;
         }
         self.refused = false;
+        self.flip();
+    }
+
+    /// Opens the questions, or shuts them when they are open, with all they hold left as it
+    /// stands: the reason, the note and a refusal, which [`Feedback::error`] says again each time
+    /// they open. Nothing while a rating is on its way.
+    pub fn flip(&mut self) {
+        if self.waiting.is_some() {
+            return;
+        }
         self.stage = match self.stage {
             Stage::Asking => Stage::Questions,
             Stage::Questions => Stage::Asking,
             Stage::Thanked(verdict) => Stage::Thanked(verdict),
         };
+    }
+
+    /// Takes the note as typed, as [`Feedback::write`] does. A note that changed is a changed
+    /// answer, so a refusal of the old one is no longer said.
+    pub fn edit(&mut self, note: &str) {
+        let before = self.note.clone();
+        self.write(note);
+        if self.note != before {
+            self.refused = false;
+        }
     }
 
     /// Picks `reason`, in place of any picked before.
@@ -652,6 +673,92 @@ mod tests {
         let again = drafts.reopen("a", false, Some(Delivery::Failed));
         assert_eq!(again.error(), Some(NOT_SENT));
         assert_eq!(again, block);
+    }
+
+    /// Answers the server refused, with the line saying so under Send.
+    fn refused() -> Feedback {
+        let mut block = answered(TuneRatingReason::GoodInDeck);
+        let _sent = block.offer_send();
+        block.settle(Delivery::Failed);
+        assert_eq!(block.error(), Some(NOT_SENT));
+        block
+    }
+
+    #[test]
+    fn a_refusal_is_said_again_each_time_the_questions_are_flipped_open() {
+        let mut block = refused();
+        block.flip();
+        assert!(!block.asking_why());
+        assert_eq!(block.error(), None, "shut, the questions say nothing");
+        block.flip();
+        assert!(block.asking_why());
+        assert_eq!(
+            block.error(),
+            Some(NOT_SENT),
+            "open again, they say it again"
+        );
+        assert_eq!(block.reason(), Some(TuneRatingReason::GoodInDeck));
+        assert_eq!(block.note(), "Boots is how Namor survives a wipe");
+        assert!(block.can_send());
+    }
+
+    #[test]
+    fn a_refusal_outlives_leaving_the_cut_with_its_questions_shut() {
+        let mut block = refused();
+        block.flip();
+        let mut drafts = Drafts::default();
+        drafts.keep("a", &block);
+        for rating in [Some(Delivery::Failed), None] {
+            let mut again = drafts.reopen("a", false, rating);
+            assert!(!again.asking_why(), "{rating:?}");
+            again.flip();
+            assert_eq!(again.error(), Some(NOT_SENT), "{rating:?}");
+            assert_eq!(again.note(), "Boots is how Namor survives a wipe");
+        }
+    }
+
+    #[test]
+    fn a_refusal_is_said_until_an_answer_changes_or_a_send_goes_out() {
+        type Change = fn(&mut Feedback);
+        let changes: [(&str, Change); 4] = [
+            ("another reason", |block| {
+                block.pick(TuneRatingReason::ReasonUnclear);
+            }),
+            ("an edited note", |block| {
+                block.edit("Boots is how Namor survives a wipe, twice");
+            }),
+            ("Send", |block| {
+                let _sent = block.offer_send();
+            }),
+            ("a thumbs up, with the questions shut", |block| {
+                block.flip();
+                let _sent = block.offer_up();
+                block.settle(Delivery::Failed);
+                block.flip();
+            }),
+        ];
+        for (name, change) in changes {
+            let mut block = refused();
+            block.edit("Boots is how Namor survives a wipe");
+            assert_eq!(
+                block.error(),
+                Some(NOT_SENT),
+                "{name}: a note typed back as it was is no change"
+            );
+            change(&mut block);
+            assert_eq!(block.error(), None, "{name}");
+            block.flip();
+            block.flip();
+            assert_eq!(block.error(), None, "{name}: nor once they open again");
+        }
+    }
+
+    #[test]
+    fn a_flip_does_nothing_while_a_rating_is_on_its_way() {
+        let mut block = answered(TuneRatingReason::GoodInDeck);
+        let _sent = block.offer_send();
+        block.flip();
+        assert!(block.asking_why(), "the questions stay open while it sends");
     }
 
     #[test]

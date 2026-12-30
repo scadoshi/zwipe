@@ -106,7 +106,9 @@ const CHARTS_ID: &str = "reason-box-charts";
 /// in a panel under the box, over the card, and a second press shuts it; Send calls `on_rate`.
 /// `rating` is how the newest rating sent for this cut stands: once it is accepted the row says
 /// thanks beside the thumbs, which rate the cut again, and questions that failed stay open as
-/// they were with a line under Send saying they weren't sent. A cut that is `rated` says
+/// they were with a line under Send saying they weren't sent. The line is there each time the
+/// questions open, on this visit to the card or a later one, until a reason is picked, the note
+/// is changed or a rating goes out. A cut that is `rated` says
 /// "Thanks" from the start. Only one of the grown box and the questions is open at a time, and
 /// Escape or a press outside shuts whichever is.
 ///
@@ -170,7 +172,7 @@ fn ReasonBoxFor(
         let delivery = rating.map(|attempt| attempt.delivery);
         let mut block = drafts.peek().reopen(&id, rated, delivery);
         if block.asking_why() {
-            block.down();
+            block.flip();
         }
         block
     });
@@ -199,7 +201,7 @@ fn ReasonBoxFor(
     let shut = Callback::new(move |()| {
         more.set(false);
         if block.peek().asking_why() {
-            block.write().down();
+            block.write().flip();
         }
     });
     let layer = use_overlay_back_action(any_open.into(), shut);
@@ -295,7 +297,7 @@ fn ReasonBoxFor(
                             "aria-controls": ASK_ID,
                             onclick: move |_| {
                                 more.set(false);
-                                block.write().down();
+                                block.write().flip();
                             },
                             DockIcon { path: THUMBS_DOWN }
                         }
@@ -307,7 +309,7 @@ fn ReasonBoxFor(
                             "aria-controls": controls,
                             onclick: move |_| {
                                 if block.peek().asking_why() {
-                                    block.write().down();
+                                    block.write().flip();
                                 }
                                 let opening = !more();
                                 more.set(opening);
@@ -352,7 +354,7 @@ fn ReasonBoxFor(
                             maxlength: "{NOTE_MAX_CHARS}",
                             "value": "{note.opening}",
                             "data-typed": "{note.mark}",
-                            oninput: move |e| note.typed(&e.value(), |kept| block.write().write(&kept)),
+                            oninput: move |e| note.typed(&e.value(), |kept| block.write().edit(&kept)),
                             // The page's own Escape only leaves a field, so the note shuts the
                             // questions itself.
                             onkeydown: move |event| {
