@@ -171,21 +171,25 @@ impl TuneRepository for Postgres {
         )
         .fetch_optional(&self.pool)
         .await?;
-        Ok(row.map(|row| RunView {
-            state: match row.status.as_str() {
-                "ok" => RunState::Done,
-                "pending" if !row.over_age => RunState::Running,
-                _ => RunState::Failed,
-            },
-            progress: Progress {
-                stage: Stage::from_stored(&row.stage),
-                candidates: counted(row.candidates),
-                checked: counted(row.checked),
-                to_check: counted(row.to_check),
-            },
-            started_at: row.created_at,
-            failure: row.answer.as_ref().and_then(|answer| answer.0.failure),
-            cuts: row.answer.map_or_default(|answer| answer.0.cuts),
+        Ok(row.map(|row| {
+            let answer = row.answer.map_or_default(|answer| answer.0);
+            RunView {
+                state: match row.status.as_str() {
+                    "ok" => RunState::Done,
+                    "pending" if !row.over_age => RunState::Running,
+                    _ => RunState::Failed,
+                },
+                progress: Progress {
+                    stage: Stage::from_stored(&row.stage),
+                    candidates: counted(row.candidates),
+                    checked: counted(row.checked),
+                    to_check: counted(row.to_check),
+                },
+                started_at: row.created_at,
+                failure: answer.failure,
+                cuts: answer.cuts,
+                adds: answer.adds,
+            }
         }))
     }
 

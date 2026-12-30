@@ -168,6 +168,7 @@ impl From<Screened> for CheckedAnswer {
                 .into_iter()
                 .map(|candidate| candidate.cut)
                 .collect(),
+            adds: Vec::new(),
             notes: screened.notes,
             read: None,
             failure: None,

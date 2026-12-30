@@ -234,6 +234,10 @@ pub struct CheckedAnswer {
     /// The cuts that held up, weakest card first.
     #[serde(default)]
     pub cuts: Vec<CheckedCut>,
+    /// The adds that held up, in the order they are shown. Left out of the stored answer when
+    /// there are none, so an answer with only cuts stores the same bytes with or without it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub adds: Vec<CheckedCut>,
     /// What the checks dropped or flagged, and why.
     #[serde(default)]
     pub notes: Vec<String>,
@@ -357,6 +361,8 @@ pub struct RunView {
     pub started_at: DateTime<Utc>,
     /// The cuts that have passed so far, in the order they passed.
     pub cuts: Vec<CheckedCut>,
+    /// The adds it has to show, in the order they are shown. Empty for a run of cuts.
+    pub adds: Vec<CheckedCut>,
     /// Why it failed, when it failed for a reason a reader is told.
     pub failure: Option<Failure>,
 }
@@ -596,6 +602,56 @@ mod tests {
             Note::try_new("\u{202e}\u{200b} \u{feff}").unwrap(),
             None,
             "a note of marks alone is no note"
+        );
+    }
+
+    fn card(name: &str) -> CheckedCut {
+        CheckedCut {
+            scryfall_data_id: Uuid::from_u128(7),
+            name: name.to_owned(),
+            reason: "It does little here.".to_owned(),
+            charts: vec![TuneChart::ManaCurve],
+        }
+    }
+
+    #[test]
+    fn an_answer_with_no_adds_stores_the_bytes_it_stored_before_adds_existed() {
+        let answer = CheckedAnswer {
+            plan: "Go wide.".to_owned(),
+            cuts: vec![card("Boots")],
+            adds: Vec::new(),
+            notes: vec!["dropped one".to_owned()],
+            read: Some("shortlist".to_owned()),
+            failure: None,
+        };
+        let stored = serde_json::to_string(&answer).unwrap();
+        assert_eq!(
+            stored,
+            concat!(
+                r#"{"plan":"Go wide.","cuts":[{"scryfall_data_id":"#,
+                r#""00000000-0000-0000-0000-000000000007","name":"Boots","#,
+                r#""reason":"It does little here.","charts":["mana_curve"]}],"#,
+                r#""notes":["dropped one"],"read":"shortlist"}"#
+            )
+        );
+        assert_eq!(
+            serde_json::from_str::<CheckedAnswer>(&stored).unwrap(),
+            answer,
+            "an answer stored without the field reads back with no adds"
+        );
+    }
+
+    #[test]
+    fn an_answer_with_adds_stores_them_and_reads_them_back() {
+        let answer = CheckedAnswer {
+            adds: vec![card("Sol Ring")],
+            ..CheckedAnswer::default()
+        };
+        let stored = serde_json::to_value(&answer).unwrap();
+        assert_eq!(stored["adds"][0]["name"], "Sol Ring", "{stored}");
+        assert_eq!(
+            serde_json::from_value::<CheckedAnswer>(stored).unwrap(),
+            answer
         );
     }
 
