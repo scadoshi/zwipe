@@ -2,6 +2,8 @@
 //!
 //! The client keeps a [`State`] while the screen is up and sends [`Action::Load`] once with [`Open::Create`] (and the commander the maybeboard seeded, if any) or [`Open::Edit`] with the deck's id. The values, the request and the knock-on clears come from [`crate::deck::form`], the picker drafts, caps and toasts from [`crate::deck::pickers`]. Text inputs, the picker grids and search boxes, the swipe overlays and which one is up stay in the client.
 
+#[cfg(test)]
+mod price_tests;
 mod targets;
 #[cfg(test)]
 mod tests;
@@ -382,6 +384,8 @@ pub enum Action {
     ToggleTarget(CardTarget),
     /// The price box reads `text`; anything but digits and dots is dropped.
     TypePrice(String),
+    /// The price box lost focus, which marks it while its text is not a number.
+    LeavePrice,
     /// The price target's ×.
     ClearPrice,
     /// Picks the price target's currency.
@@ -502,6 +506,8 @@ pub enum Effect {
     Navigate(Destination),
     /// Goes to this screen in place of the current one, so Back skips a screen with nothing left to show.
     Replace(Destination),
+    /// Brings the price box and the line under it into view, after a Save that line held.
+    ShowPriceError,
     /// Raises this toast.
     Toast(Toast),
 }
@@ -648,6 +654,9 @@ pub struct State {
     searches: Searches,
     name_touched: bool,
     name_error: Option<String>,
+    /// Whether the price box was left, or Save pressed, while its text was not a number. Off once
+    /// the text is a number or empty.
+    price_marked: bool,
     picker: Option<OpenPicker>,
     /// Whether the open picker's Back is asking before it throws a change away.
     asking_discard: bool,
@@ -684,6 +693,7 @@ impl State {
             searches: Searches::default(),
             name_touched: false,
             name_error: None,
+            price_marked: false,
             picker: None,
             asking_discard: false,
             applied_seed: Vec::new(),
@@ -796,6 +806,7 @@ impl State {
             | Action::ClearTarget(_)
             | Action::ToggleTarget(_)
             | Action::TypePrice(_)
+            | Action::LeavePrice
             | Action::ClearPrice
             | Action::PickCurrency(_)
             | Action::ToggleOtherTag(_)
@@ -828,6 +839,13 @@ impl State {
     #[must_use]
     pub fn name_error(&self) -> Option<&str> {
         self.name_error.as_deref()
+    }
+
+    /// The line under the price box, or `None` while there is nothing to say: its text is a number
+    /// or empty, or is still being typed.
+    #[must_use]
+    pub fn price_error(&self) -> Option<&'static str> {
+        form::price_error(&self.values.price_text).filter(|_| self.price_marked)
     }
 
     /// Whether `slot`'s field shows, from the format and the commander.
@@ -950,7 +968,8 @@ impl State {
         !self.values.name.trim().is_empty()
     }
 
-    /// Whether the name's error line is showing, which holds Save.
+    /// Whether the name's error line is showing, which turns Save off. A bad price leaves it on:
+    /// pressing it brings the price's line into view ([`Effect::ShowPriceError`]).
     #[must_use]
     pub fn submit_held(&self) -> bool {
         self.name_error.is_some()
@@ -1162,8 +1181,13 @@ impl State {
             Action::ToggleTarget(target) => self.values.targets_off.toggle(target.kind()),
             Action::TypePrice(text) => {
                 self.values.price_text = text.chars().filter(|&c| form::price_char(c)).collect();
+                self.price_marked &= form::price_error(&self.values.price_text).is_some();
             }
-            Action::ClearPrice => self.values.price_text.clear(),
+            Action::LeavePrice => self.mark_price(),
+            Action::ClearPrice => {
+                self.values.price_text.clear();
+                self.price_marked = false;
+            }
             Action::PickCurrency(currency) => self.values.currency = currency,
             Action::ToggleOtherTag(tag) => {
                 let tags = &mut self.values.other_tags;
@@ -1261,6 +1285,7 @@ impl State {
             | Action::ClearTarget(_)
             | Action::ToggleTarget(_)
             | Action::TypePrice(_)
+            | Action::LeavePrice
             | Action::ClearPrice
             | Action::PickCurrency(_)
             | Action::ToggleOtherTag(_)
@@ -1345,6 +1370,7 @@ impl State {
             | Action::ClearTarget(_)
             | Action::ToggleTarget(_)
             | Action::TypePrice(_)
+            | Action::LeavePrice
             | Action::ClearPrice
             | Action::PickCurrency(_)
             | Action::ToggleOtherTag(_)
@@ -1545,6 +1571,11 @@ impl State {
         }
     }
 
+    /// Marks the price box if its text is not a number.
+    fn mark_price(&mut self) {
+        self.price_marked = form::price_error(&self.values.price_text).is_some();
+    }
+
     fn check_name(&mut self) {
         if !self.values.name.is_empty() {
             self.name_touched = true;
@@ -1694,13 +1725,26 @@ impl State {
         vec![Effect::Replace(Destination::Deck(deck_id))]
     }
 
+    /// Sends the form, unless its name or price is bad: those are marked and nothing goes out.
     fn save(&mut self) -> Vec<Effect> {
-        if self.saving || self.status != Status::Ready || !self.is_filled() {
+        if self.saving || self.status != Status::Ready {
             return Vec::new();
+        }
+        self.mark_price();
+        let held = if self.price_marked {
+            vec![Effect::ShowPriceError]
+        } else {
+            Vec::new()
+        };
+        if !self.is_filled() {
+            return held;
         }
         if let Some(error) = name_error(&self.values.name) {
             self.name_error = Some(error);
-            return Vec::new();
+            return held;
+        }
+        if self.price_marked {
+            return held;
         }
         self.saving = true;
         match self.mode {

@@ -504,6 +504,13 @@ button {
     margin: 0;
 }
 
+/* The red line under a price that is no number, its gap inside the box that eases its height. */
+.deck-form .form-field > .entry-ease .message-error {
+    padding-top: var(--space-2);
+    text-align: left;
+    letter-spacing: normal;
+}
+
 /* On a wide screen a field's label row sits beside it and the field starts
    8px after it, stretching to the form's right edge, like every labeled row;
    a phone keeps labels on top. The label row is as tall as the field's first

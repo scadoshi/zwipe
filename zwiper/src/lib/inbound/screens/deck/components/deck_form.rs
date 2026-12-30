@@ -209,6 +209,7 @@ impl Driver {
                 }
                 None => self.navigator.go_back(),
             },
+            Effect::ShowPriceError => components::show_price_error(),
             Effect::Toast(toast) => ui_toast::raise(self.toast, toast),
         }
     }

@@ -68,7 +68,7 @@ Routes: web `/decks/new`; app `Router::CreateDeck` at `/deck/create`. Purpose: a
 | deck-new.card-targets.fewer | `−` on a target in the drawer: Lands, Ramp, Draw, Removal, Wipes | Steps that target down from the format's default or the set value, to 0 at the lowest | both | - |
 | deck-new.card-targets.more | `+` on a target in the drawer | Steps it up | both | - |
 | deck-new.card-targets.clear | × on a target's label row, there once the user set one | Goes back to the format's default, shown as "N (default)", or "Not set" where the format has none | both | - |
-| deck-new.price | Price target field | A decimal budget | both | - |
+| deck-new.price | Price target field | A decimal budget; empty or 0 is none. Left holding text that isn't a number, it turns red over "Enter a price like 2.50", and Save sends nothing and brings that line into view | both | - |
 | deck-new.price.clear | × in the Price target field | Clears it | both | - |
 | deck-new.price.currency | USD, EUR, TIX option buttons | Picks the budget's currency, which the deck page's prices start on | both | - |
 | deck-new.save | ✓ in the dock (Save, "Saving…" while out) | Creates the deck and opens it | both | writes |

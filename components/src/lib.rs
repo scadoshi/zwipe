@@ -294,7 +294,7 @@ pub use deck_entry::{DeckEntry, DeckGroups, DeckUngrouped};
 pub use deck_fold_ghost::{DeckBandsGhost, DeckFoldGhost};
 pub use deck_form::{
     DeckFields, DeckFormPickers, DeckFormSkeleton, DeckTargetsDrawer, DiscardAsking, TargetsEditor,
-    TargetsSave, use_targets_editor,
+    TargetsSave, show_price_error, use_targets_editor,
 };
 pub use deck_group::DeckGroupSection;
 pub use deck_head_ghost::{DeckHeadGhost, FeaturedRowGhost, GhostPhrase, GhostWords};

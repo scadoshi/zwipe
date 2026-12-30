@@ -8,6 +8,7 @@ use super::fields::{
     parse_number,
 };
 use super::picker::PickerField;
+use crate::deck::form;
 
 /// One accordion section.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -462,7 +463,7 @@ impl NumberField {
     pub fn hint(self) -> &'static str {
         match self {
             Self::ManaValue | Self::ManaMin | Self::ManaMax => "Enter a number like 3",
-            Self::PriceMin | Self::PriceMax => "Enter a price like 2.50",
+            Self::PriceMin | Self::PriceMax => form::BAD_PRICE,
         }
     }
 

@@ -35,7 +35,7 @@ use zwipe_ui::filter::sections::Section;
 use zwipe_ui::stores::catalog::{Catalog, Kind};
 use zwipe_ui::toast::{Toast, ToastKind};
 
-pub(crate) use self::rows::BOOK;
+pub(crate) use self::rows::{BOOK, NumberErrorLine};
 use self::rows::{PendingNumber, SectionRows, bump};
 
 /// The sheet's header.

@@ -188,6 +188,7 @@ impl Driver {
                     self.navigator.replace(route);
                 }
             }
+            Effect::ShowPriceError => components::show_price_error(),
             Effect::Toast(t) => toast::raise(toasts, &t),
         }
     }
@@ -304,6 +305,7 @@ impl Driver {
             | Effect::FindPartner { .. }
             | Effect::Navigate(_)
             | Effect::Replace(_)
+            | Effect::ShowPriceError
             | Effect::Toast(_) => {}
         }
     }

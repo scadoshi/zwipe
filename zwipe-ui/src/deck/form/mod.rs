@@ -17,6 +17,7 @@ pub use self::left_zones::LeftZones;
 pub use self::targets::{CardTarget, TargetCounts, TargetPicks};
 pub use self::values::{Cascade, FormValues, clears_mates, shows};
 pub use crate::deck::command_zone::Slot;
+use crate::filter::fields::parse_number;
 use crate::timing;
 
 /// Which way a stepper button moves.
@@ -38,6 +39,16 @@ pub fn price_char(c: char) -> bool {
 #[must_use]
 pub fn parse_price(text: &str) -> Option<f64> {
     text.parse::<f64>().ok().filter(|v| *v > 0.0)
+}
+
+/// The line under a price box, the filter's or the deck form's, while its text is not a number.
+pub const BAD_PRICE: &str = "Enter a price like 2.50";
+
+/// What is wrong with `text` typed in the price box: [`BAD_PRICE`] when it is not a number, `None`
+/// when it is one or the box is empty. Zero is a number, though it sets no target.
+#[must_use]
+pub fn price_error(text: &str) -> Option<&'static str> {
+    parse_number(text).is_err().then_some(BAD_PRICE)
 }
 
 /// A stored price target as the box shows it: `50.0` as `50`.

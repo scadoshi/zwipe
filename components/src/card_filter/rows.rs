@@ -544,7 +544,7 @@ fn number_class(bad: bool) -> &'static str {
 /// The red line under a number box or a pair of them, growing in as `error` comes and shrinking
 /// out as it goes, so the section around it eases to its new height.
 #[component]
-fn NumberErrorLine(error: Option<&'static str>) -> Element {
+pub(crate) fn NumberErrorLine(error: Option<&'static str>) -> Element {
     let lines = use_entries(error.map(|e| (e.to_owned(), e)).into_iter().collect());
     rsx! {
         for line in lines {

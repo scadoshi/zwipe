@@ -25,8 +25,21 @@ pub use self::deck_targets::{DeckTargetsDrawer, TargetsEditor, TargetsSave, use_
 pub use self::pickers::{DeckFormPickers, DiscardAsking};
 pub use self::skeleton::DeckFormSkeleton;
 use self::slot_field::SlotField;
+use crate::card_filter::NumberErrorLine;
 use crate::hint::HintButton;
 use crate::{ClearWrap, ClearX, Pressable, TagChoice, TagSelector, TextInput};
+
+/// Scrolls the price box's red line into view once it has grown in (250 ms), clear of the header
+/// and the save button over the screen's end. While the on-screen keyboard is up its script
+/// (`keyboard.js`) does the placing, which it does for a field that takes focus, so the box takes
+/// it, or says so again where it already has it.
+const SHOW_PRICE_ERROR_JS: &str = "setTimeout(() => { const box = document.getElementById('price_target'); const line = box && box.closest('.form-field').querySelector('.message-error'); if (!line) return; if (document.documentElement.classList.contains('keyboard-up')) { if (document.activeElement === box) box.dispatchEvent(new FocusEvent('focusin', { bubbles: true })); else box.focus({ preventScroll: true }); return; } line.style.scrollMarginBlock = '96px'; line.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 300);";
+
+/// Brings the deck form's price box and the line under it into view, as
+/// [`Effect::ShowPriceError`](model::Effect::ShowPriceError) asks.
+pub fn show_price_error() {
+    document::eval(SHOW_PRICE_ERROR_JS);
+}
 
 /// One option button: a squircle in the neutral fill, the accent fill while `on`. `label` is what a
 /// screen reader calls it where its own words don't say enough.
@@ -121,6 +134,7 @@ pub fn DeckFields(
     let state = model.read();
     let values = state.values().clone();
     let name_error = state.name_error().map(sentence_case);
+    let price_error = state.price_error();
     let card_targets = state.card_targets();
     drop(state);
     let format = values.format;
@@ -229,7 +243,7 @@ pub fn DeckFields(
                         ClearWrap {
                             filled: !values.price_text.is_empty(),
                             on_clear: move |()| on_action.call(Action::ClearPrice),
-                            input { class: "input",
+                            input { class: if price_error.is_some() { "input input-error" } else { "input" },
                             id: "price_target",
                             "aria-label": model::PRICE_TARGET,
                             r#type: "text",
@@ -240,6 +254,7 @@ pub fn DeckFields(
                             autocorrect: "off",
                             spellcheck: "false",
                             oninput: move |event| price.typed(&event.value(), |text| on_action.call(Action::TypePrice(text))),
+                            onblur: move |_| on_action.call(Action::LeavePrice),
                         }
                         }
                         for currency in PriceCurrency::all().iter().copied() {
@@ -251,6 +266,7 @@ pub fn DeckFields(
                             }
                         }
                     }
+                    NumberErrorLine { error: price_error }
                 }
             }
         }
