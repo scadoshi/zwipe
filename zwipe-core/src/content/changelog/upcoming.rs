@@ -18,6 +18,7 @@ pub const UPCOMING: &[Release] = &[
             "Kinds of cards you keep adding to a commander deck come up more for the rest of the day, and kinds you keep skipping come up less",
             "The swipe pile no longer ranks a card by how often other players keep it",
             "60-card decks aim for 24 lands by default, up from 17",
+            "Settings shows what Game colors and Foil effect change, on mana symbols, rarity tags and two Sol Rings",
         ],
     },
     // Card type icons and typing.
