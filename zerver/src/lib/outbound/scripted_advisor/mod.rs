@@ -3,11 +3,13 @@
 pub mod dev;
 
 use std::collections::{HashMap, VecDeque};
+use std::future;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use serde_json::Value;
 use tokio::sync::Semaphore;
 
+use crate::domain::tune::meter::Meter;
 use crate::domain::tune::models::TokenUsage;
 use crate::domain::tune::ports::{
     Advice, AdviseFuture, AdvisorError, AdvisorRequest, CallEvent, CallEvents, DeckAdvisor,
@@ -24,6 +26,9 @@ pub enum Scripted {
     /// An answer whose stream breaks after this much of its text, given in the pieces it
     /// arrives in.
     Broken(Vec<String>),
+    /// A call that reports this much used, streams these pieces of its answer, and then never
+    /// ends.
+    Hangs(TokenUsage, Vec<String>),
     /// A call the service turns away for the account's own standing, as with no credit left:
     /// nothing is billed.
     Refused,
@@ -201,7 +206,14 @@ impl ScriptedAdvisor {
 }
 
 impl DeckAdvisor for ScriptedAdvisor {
-    fn advise(&self, request: AdvisorRequest, events: CallEvents) -> AdviseFuture<'_> {
+    /// A call that ends reports more to `meter` than it says it used at its end, so a test's
+    /// costs show which of the two was billed.
+    fn advise_metered(
+        &self,
+        request: AdvisorRequest,
+        events: CallEvents,
+        meter: Arc<Meter>,
+    ) -> AdviseFuture<'_> {
         Box::pin(async move {
             let is_check = checked_card(&request.user).is_some();
             let unheld = is_check || request.user.contains(REFILL);
@@ -219,6 +231,7 @@ impl DeckAdvisor for ScriptedAdvisor {
             };
             match next {
                 Some(Scripted::Answer(answer)) => {
+                    meter.report(Self::USAGE.plus(Self::USAGE));
                     if !unheld {
                         self.stream(&pieces(&answer), &events).await;
                     }
@@ -239,6 +252,11 @@ impl DeckAdvisor for ScriptedAdvisor {
                     Err(no_answer(NoAnswer::StreamBroke(
                         "the script broke it".to_owned(),
                     )))
+                }
+                Some(Scripted::Hangs(used, arrived)) => {
+                    meter.report(used);
+                    self.stream(&arrived, &events).await;
+                    future::pending().await
                 }
                 Some(Scripted::Refused) => {
                     Self::step(held).await;

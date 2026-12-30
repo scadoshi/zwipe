@@ -1,5 +1,6 @@
 //! The Tune service: a deck's cuts within the run limits, and what players did with them.
 
+use std::mem;
 use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 
@@ -25,6 +26,7 @@ use crate::domain::email::models::SendEmail;
 use crate::domain::tune::breaker::Breaker;
 use crate::domain::tune::brief::{Brief, Read};
 use crate::domain::tune::checks::{self, Candidate, Screen};
+use crate::domain::tune::meter::Meter;
 use crate::domain::tune::models::{
     Audience, CALL_LIMIT, CheckedAnswer, CutsOutcome, Failure, Feature, KeyedRun, Limits,
     MIN_CARDS_FOR_CUTS, Progress, RUN_LIMIT, Rating, Reservation, RunKey, RunReport, RunState,
@@ -484,7 +486,9 @@ impl Arm {
 struct Work {
     /// How far the run has come. Its stage and counts only go up.
     progress: Progress,
-    /// What every call so far used, the failed ones included.
+    /// The calls that are out, each of which costs something whether or not it ever answers.
+    open: Vec<OpenCall>,
+    /// What every ended call used, the failed ones included.
     usage: TokenUsage,
     /// What those calls cost in millionths of a US dollar, each at its own model's price.
     cost_micro_usd: i64,
@@ -492,7 +496,40 @@ struct Work {
     answer: CheckedAnswer,
 }
 
+/// A call that is out: whom it asks and what it has used so far.
+#[derive(Debug)]
+struct OpenCall {
+    model: String,
+    meter: Arc<Meter>,
+}
+
 impl Work {
+    /// Notes a call to `model` going out, and gives back the meter it reports to.
+    fn open(&mut self, model: &str) -> Arc<Meter> {
+        let meter = Arc::new(Meter::default());
+        self.open.push(OpenCall {
+            model: model.to_owned(),
+            meter: Arc::clone(&meter),
+        });
+        meter
+    }
+
+    /// Bills the open call of `meter`, which ended with `outcome`.
+    fn close(&mut self, meter: &Arc<Meter>, outcome: &Result<Advice, AdvisorError>) {
+        let ended = |call: &OpenCall| Arc::ptr_eq(&call.meter, meter);
+        if let Some(at) = self.open.iter().position(ended) {
+            let call = self.open.swap_remove(at);
+            self.bill(&call.model, meter.billed(outcome));
+        }
+    }
+
+    /// Bills every call still out for what it has reported: the run ends without them.
+    fn close_all(&mut self) {
+        for call in mem::take(&mut self.open) {
+            self.bill(&call.model, call.meter.used());
+        }
+    }
+
     /// Counts `usage` of a call to `model` into the run's tokens and cost.
     fn bill(&mut self, model: &str, usage: TokenUsage) {
         self.usage = self.usage.plus(usage);
@@ -502,12 +539,15 @@ impl Work {
     }
 }
 
+/// A check that ended: its cut, the meter of its call and its outcome.
+type LandedCheck = (Candidate, Arc<Meter>, Result<Advice, AdvisorError>);
+
 /// The checks of a run: one call for each cut, running side by side. A run that checks no cut
 /// passes each one as it starts.
 #[derive(Debug, Default)]
 struct Checks {
     /// The calls still out, each handing back its cut with its outcome.
-    calls: JoinSet<(Candidate, Result<Advice, AdvisorError>)>,
+    calls: JoinSet<LandedCheck>,
     /// The cuts whose check has started, in the order they started.
     started: Vec<Candidate>,
     /// The cuts whose check passed, in the order they passed.
@@ -529,7 +569,7 @@ struct Proposal {
 enum Pass {
     /// It has its answer, in the run's work.
     Done,
-    /// The proposing model refused before any cut was complete. The refusal isn't billed yet.
+    /// The proposing model refused before any cut was complete.
     Refused(AdvisorError),
 }
 
@@ -543,14 +583,15 @@ const RUN_BUDGET: Duration = RUN_LIMIT.saturating_sub(Duration::from_secs(15));
 
 impl<R: TuneRepository, C: CardRepository> Run<R, C> {
     /// Does the run and logs how it ended. A run still at work after [`RUN_BUDGET`] is stopped
-    /// and stored as failed with what its finished calls used; the cuts already stored stay.
+    /// and stored as failed with what its calls used, the ones still out by what they have
+    /// reported; the cuts already stored stay.
     async fn finish(self, brief: &Brief) {
         let mut work = Work::default();
         let within = time::timeout(RUN_BUDGET, self.work(brief, &mut work)).await;
         let ended = if let Ok(ended) = within {
             ended
         } else {
-            self.fail(&mut work, timed_out(), &self.arm.model).await
+            self.fail(&mut work, timed_out()).await
         };
         match ended {
             Ok(()) => {}
@@ -573,18 +614,18 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
         let mut arm = self.arm.clone();
         if let Pass::Refused(refusal) = self.pass(brief, &arm, work).await? {
             let Some(fallback) = arm.fallback() else {
-                return self.fail(work, refusal, &arm.model).await;
+                return self.fail(work, refusal).await;
             };
-            work.bill(&arm.model, usage_of(&refusal));
             work.answer.notes.push(format!(
                 "{} refused; the run goes on with {} and a check of each cut",
                 arm.model, fallback.model
             ));
             arm = fallback;
             if let Pass::Refused(refusal) = self.pass(brief, &arm, work).await? {
-                return self.fail(work, refusal, &arm.model).await;
+                return self.fail(work, refusal).await;
             }
         }
+        work.close_all();
         tracing::info!(
             event = "tune_run",
             run_id = %self.id,
@@ -653,11 +694,10 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
             .await;
         if let Err(AdvisorError::NoAnswer {
             reason: NoAnswer::SchemaMismatch,
-            usage,
+            ..
         }) = &outcome
             && proposal.cuts.is_empty()
         {
-            work.bill(&arm.model, *usage);
             work.answer
                 .notes
                 .push("the proposal broke its schema and was asked again".to_owned());
@@ -667,7 +707,6 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
         }
         match outcome {
             Ok(advice) => {
-                work.bill(&arm.model, advice.usage);
                 proposal.settle(&advice.answer, &mut work.answer);
             }
             Err(error) if proposal.cuts.is_empty() => {
@@ -680,13 +719,9 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
                 ) {
                     return Ok(Pass::Refused(error));
                 }
-                return self
-                    .fail(work, error, &arm.model)
-                    .await
-                    .map(|()| Pass::Done);
+                return self.fail(work, error).await.map(|()| Pass::Done);
             }
             Err(error) => {
-                work.bill(&arm.model, usage_of(&error));
                 work.answer.plan = proposal.plan();
                 let next = if arm.checking.each_cut {
                     "those go on, the refill covers the rest"
@@ -711,7 +746,7 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
         }
         self.save(work, shown).await;
         while let Some(landed) = checks.calls.join_next().await {
-            self.land(landed, arm, &mut checks, work).await;
+            self.land(landed, &mut checks, work).await;
         }
 
         if arm.checking.each_cut && checks.passed.len() < prompt::MIN_KEPT {
@@ -723,7 +758,7 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
 
     /// Asks `arm`'s model for cuts with `request` and follows the answer as it streams: each
     /// complete cut goes through `screen` and on to its check or straight to the player. Gives
-    /// back the proposal as far as it came and how the call ended.
+    /// back the proposal as far as it came and how the call ended, which is billed by then.
     async fn propose(
         &self,
         request: AdvisorRequest,
@@ -735,8 +770,12 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
     ) -> (Proposal, Result<Advice, AdvisorError>) {
         let mut proposal = Proposal::default();
         let (events, mut arriving) = mpsc::unbounded_channel();
+        let meter = work.open(&arm.model);
         let outcome = {
-            let call = time::timeout(CALL_LIMIT, self.advisor.advise(request, events));
+            let call = self
+                .advisor
+                .advise_metered(request, events, Arc::clone(&meter));
+            let call = time::timeout(CALL_LIMIT, call);
             tokio::pin!(call);
             loop {
                 tokio::select! {
@@ -745,17 +784,19 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
                         self.follow(event, brief, arm, screen, &mut proposal, checks, work).await;
                     }
                     Some(landed) = checks.calls.join_next() => {
-                        self.land(landed, arm, checks, work).await;
+                        self.land(landed, checks, work).await;
                     }
                     outcome = &mut call => break outcome,
                 }
             }
-        };
+        }
+        .unwrap_or(Err(timed_out()));
+        work.close(&meter, &outcome);
         while let Ok(event) = arriving.try_recv() {
             self.follow(event, brief, arm, screen, &mut proposal, checks, work)
                 .await;
         }
-        (proposal, outcome.unwrap_or(Err(timed_out())))
+        (proposal, outcome)
     }
 
     /// Asks once more for cuts when too few passed: the proposal again, told every card
@@ -815,14 +856,16 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
             },
             max_tokens: prompt::PROPOSE_MAX_TOKENS,
         };
-        let advice = match ask(self.advisor.as_ref(), refill).await {
+        let meter = work.open(&arm.model);
+        let outcome = ask(self.advisor.as_ref(), refill, &meter).await;
+        work.close(&meter, &outcome);
+        let advice = match outcome {
             Ok(advice) => advice,
             Err(error) => {
                 work.answer.notes.push("refill: no answer".to_owned());
-                return self.fail(work, error, &arm.model).await;
+                return self.fail(work, error).await;
             }
         };
-        work.bill(&arm.model, advice.usage);
         let named = advice
             .answer
             .get("cuts")
@@ -841,7 +884,7 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
         let passed_before = checks.passed.len();
         let started_before = checks.started.len();
         for candidate in &fresh.candidates {
-            self.check(brief, arm, read, candidate, checks);
+            self.check(brief, arm, read, candidate, checks, work);
         }
         work.progress.candidates = work
             .progress
@@ -853,7 +896,7 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
         }
         self.save(work, Shown::Same).await;
         while let Some(landed) = checks.calls.join_next().await {
-            self.land(landed, arm, checks, work).await;
+            self.land(landed, checks, work).await;
         }
         work.answer.notes.push(format!(
             "refill: model named {}, {} new after checks, {} kept",
@@ -963,7 +1006,7 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
         let mut shown = Shown::Same;
         for candidate in candidates.iter().skip(checks.started.len()) {
             if arm.checking.each_cut {
-                self.check(brief, arm, read, candidate, checks);
+                self.check(brief, arm, read, candidate, checks, work);
                 continue;
             }
             checks.started.push(candidate.clone());
@@ -989,6 +1032,7 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
         read: Read,
         candidate: &Candidate,
         checks: &mut Checks,
+        work: &mut Work,
     ) {
         checks.started.push(candidate.clone());
         let Some(user) = prompt::verify_user(brief, &candidate.cut, read) else {
@@ -1005,47 +1049,47 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
         };
         let advisor = Arc::clone(&self.advisor);
         let candidate = candidate.clone();
-        checks
-            .calls
-            .spawn(async move { (candidate, ask(advisor.as_ref(), request).await) });
+        let meter = work.open(&arm.checking.model);
+        checks.calls.spawn(async move {
+            let outcome = ask(advisor.as_ref(), request, &meter).await;
+            (candidate, meter, outcome)
+        });
     }
 
     /// Takes one finished check into the run: a cut that passed is stored at once, while there
     /// is room for it, and any other is noted. A check that gave no answer drops its cut.
     async fn land(
         &self,
-        landed: Result<(Candidate, Result<Advice, AdvisorError>), JoinError>,
-        arm: &Arm,
+        landed: Result<LandedCheck, JoinError>,
         checks: &mut Checks,
         work: &mut Work,
     ) {
         work.progress.checked = work.progress.checked.saturating_add(1);
         let mut shown = Shown::Same;
+        if let Ok((_, meter, outcome)) = &landed {
+            work.close(meter, outcome);
+        }
         match landed {
-            Ok((candidate, Ok(advice))) => {
-                work.bill(&arm.checking.model, advice.usage);
-                match checks::verdict(&advice.answer) {
-                    Some(true) => {
-                        if work.answer.cuts.len() < MAX_CUTS {
-                            work.answer.cuts.push(candidate.cut.clone());
-                            shown = Shown::More;
-                        }
-                        checks.passed.push(candidate);
+            Ok((candidate, _, Ok(advice))) => match checks::verdict(&advice.answer) {
+                Some(true) => {
+                    if work.answer.cuts.len() < MAX_CUTS {
+                        work.answer.cuts.push(candidate.cut.clone());
+                        shown = Shown::More;
                     }
-                    Some(false) => {
-                        work.answer
-                            .notes
-                            .push(format!("verify dropped: {}", candidate.cut.name));
-                    }
-                    None => work.answer.notes.push(no_verdict(&candidate)),
+                    checks.passed.push(candidate);
                 }
-            }
-            Ok((candidate, Err(error))) => {
+                Some(false) => {
+                    work.answer
+                        .notes
+                        .push(format!("verify dropped: {}", candidate.cut.name));
+                }
+                None => work.answer.notes.push(no_verdict(&candidate)),
+            },
+            Ok((candidate, _, Err(error))) => {
                 tracing::warn!(run_id = %self.id, card = %candidate.cut.name, "tune: a check gave no answer: {error}");
                 if error.is_provider_refusal() {
                     self.trip(&error).await;
                 }
-                work.bill(&arm.checking.model, usage_of(&error));
                 work.answer.notes.push(no_verdict(&candidate));
             }
             Err(error) => {
@@ -1070,16 +1114,11 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
     }
 
     /// Stores the run as failed with `error`, which it returns. The run's cost is what every
-    /// call before cost plus what the failing call to `model` itself used. A call the service
+    /// call cost, the ones still out by what they have reported. A call the service
     /// refused for the account's own standing used nothing, is stored as that kind of failure,
     /// and takes Tune down for a while.
-    async fn fail(
-        &self,
-        work: &mut Work,
-        error: AdvisorError,
-        model: &str,
-    ) -> Result<(), TuneError> {
-        work.bill(model, usage_of(&error));
+    async fn fail(&self, work: &mut Work, error: AdvisorError) -> Result<(), TuneError> {
+        work.close_all();
         let failure = if error.is_provider_refusal() {
             self.trip(&error).await;
             Some(Failure::ProviderDown)
@@ -1144,12 +1183,18 @@ fn escape_html(text: &str) -> String {
 
 /// Asks `advisor` one question nothing follows the stream of, within [`CALL_LIMIT`]. An answer
 /// that breaks its schema is thrown away and the question asked again, once; what the first
-/// call used is counted into whatever the second gives back.
-async fn ask(advisor: &dyn DeckAdvisor, request: AdvisorRequest) -> Result<Advice, AdvisorError> {
+/// call used is counted into whatever the second gives back. Both report to `meter`.
+async fn ask(
+    advisor: &dyn DeckAdvisor,
+    request: AdvisorRequest,
+    meter: &Arc<Meter>,
+) -> Result<Advice, AdvisorError> {
     let once = |request: AdvisorRequest| async move {
         let (unfollowed, _events) = mpsc::unbounded_channel();
-        let call = time::timeout(CALL_LIMIT, advisor.advise(request, unfollowed));
-        call.await.unwrap_or(Err(timed_out()))
+        let call = advisor.advise_metered(request, unfollowed, Arc::clone(meter));
+        time::timeout(CALL_LIMIT, call)
+            .await
+            .unwrap_or(Err(timed_out()))
     };
     let first = once(request.clone()).await;
     let Err(AdvisorError::NoAnswer {
@@ -1159,6 +1204,7 @@ async fn ask(advisor: &dyn DeckAdvisor, request: AdvisorRequest) -> Result<Advic
     else {
         return first;
     };
+    meter.settle(thrown_away);
     match once(request).await {
         Ok(mut advice) => {
             advice.usage = advice.usage.plus(thrown_away);
@@ -1244,19 +1290,11 @@ fn no_verdict(candidate: &Candidate) -> String {
     format!("verify: no answer for {}, dropped", candidate.cut.name)
 }
 
-/// A call that ran past [`CALL_LIMIT`].
+/// A call that ran past [`CALL_LIMIT`]. What it used is on its meter.
 fn timed_out() -> AdvisorError {
     AdvisorError::NoAnswer {
         reason: NoAnswer::TimedOut,
         usage: TokenUsage::default(),
-    }
-}
-
-/// The tokens a failed call used all the same.
-fn usage_of(error: &AdvisorError) -> TokenUsage {
-    match error {
-        AdvisorError::NoAnswer { usage, .. } => *usage,
-        AdvisorError::Call(_) => TokenUsage::default(),
     }
 }
 

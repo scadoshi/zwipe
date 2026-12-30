@@ -15,6 +15,7 @@ pub mod cost_note;
 pub mod factcheck;
 pub mod flags;
 pub mod groups;
+pub mod meter;
 pub mod models;
 pub mod notes;
 pub mod ports;

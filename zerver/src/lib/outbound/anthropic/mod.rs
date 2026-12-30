@@ -1,9 +1,12 @@
 //! Anthropic adapter: implements [`DeckAdvisor`] over the Claude Messages API, read as a stream
 //! of server-sent events.
 
+use std::sync::Arc;
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::domain::tune::meter::Meter;
 use crate::domain::tune::models::TokenUsage;
 use crate::domain::tune::ports::{
     Advice, AdviseFuture, AdvisorError, AdvisorRequest, CallEvent, CallEvents, DeckAdvisor,
@@ -18,6 +21,10 @@ const API_VERSION: &str = "2023-06-01";
 
 /// Most of an error reply's body kept for the log.
 const ERROR_BODY_CHARS: usize = 500;
+
+/// How many bytes of a streamed answer are counted as one token while the API hasn't said how
+/// many it wrote. A token of English or JSON is three to four bytes, so this counts high.
+const BYTES_PER_TOKEN: usize = 2;
 
 /// A Messages request for one schema-shaped answer.
 #[derive(Debug, Serialize)]
@@ -127,12 +134,28 @@ struct ContentBlock {
     r#type: String,
 }
 
-/// One piece of a content block. Only a `text_delta` carries `text`.
+/// One piece of a content block. A `text_delta` carries `text`, a `thinking_delta` `thinking`,
+/// and a `signature_delta` the `signature` that holds a thinking block's thinking, encrypted.
 #[derive(Debug, Deserialize)]
 struct BlockDelta {
     r#type: String,
     #[serde(default)]
     text: Option<String>,
+    #[serde(default)]
+    thinking: Option<String>,
+    #[serde(default)]
+    signature: Option<String>,
+}
+
+impl BlockDelta {
+    /// How many bytes the model wrote in this piece.
+    fn len(&self) -> usize {
+        [&self.text, &self.thinking, &self.signature]
+            .into_iter()
+            .flatten()
+            .map(String::len)
+            .sum()
+    }
 }
 
 /// Why the message stopped.
@@ -192,6 +215,8 @@ struct Reply {
     stop_reason: Option<String>,
     /// The text of the newest text block.
     text: String,
+    /// The bytes that arrived since the API last counted the tokens written.
+    uncounted: usize,
     /// Whether the event that ends a message has arrived.
     complete: bool,
 }
@@ -218,6 +243,7 @@ impl Reply {
                 }
             }
             StreamEvent::ContentBlockDelta { delta } => {
+                self.uncounted = self.uncounted.saturating_add(delta.len());
                 if let (true, Some(text)) = (delta.r#type == "text_delta", delta.text) {
                     self.text.push_str(&text);
                     // A closed channel only means nobody follows the call any more.
@@ -228,6 +254,9 @@ impl Reply {
                 if delta.stop_reason.is_some() {
                     self.stop_reason = delta.stop_reason;
                 }
+                if usage.output_tokens.is_some() {
+                    self.uncounted = 0;
+                }
                 self.usage = self.usage.updated(usage);
             }
             StreamEvent::MessageStop => self.complete = true,
@@ -237,6 +266,17 @@ impl Reply {
             StreamEvent::Other => {}
         }
         Ok(())
+    }
+
+    /// What the call has used as far as can be told: the API's own counts, and on top of the
+    /// tokens written one for every [`BYTES_PER_TOKEN`] bytes that arrived since it counted
+    /// them. Thinking that never arrives, as when the API leaves it out, isn't in it.
+    fn used_so_far(&self) -> TokenUsage {
+        let written = self.uncounted.div_ceil(BYTES_PER_TOKEN);
+        token_usage(self.usage).plus(TokenUsage {
+            tokens_in: 0,
+            tokens_out: u32::try_from(written).unwrap_or(u32::MAX),
+        })
     }
 
     /// A stream that broke for `why`, with the tokens counted so far.
@@ -350,11 +390,13 @@ impl Anthropic {
         }
     }
 
-    /// Sends one request and reads its answer as it streams, reporting to `events`.
+    /// Sends one request and reads its answer as it streams, reporting to `events`, and what it
+    /// has used to `meter` after every event.
     async fn ask(
         &self,
         request: AdvisorRequest,
         events: CallEvents,
+        meter: &Meter,
     ) -> Result<Advice, AdvisorError> {
         let body = MessagesRequest {
             model: &request.model,
@@ -408,7 +450,9 @@ impl Anthropic {
             match response.chunk().await {
                 Ok(Some(bytes)) => {
                     for data in stream.feed(&bytes) {
-                        reply.take(&data, &events)?;
+                        let taken = reply.take(&data, &events);
+                        meter.report(reply.used_so_far());
+                        taken?;
                     }
                 }
                 Ok(None) => break,
@@ -420,8 +464,13 @@ impl Anthropic {
 }
 
 impl DeckAdvisor for Anthropic {
-    fn advise(&self, request: AdvisorRequest, events: CallEvents) -> AdviseFuture<'_> {
-        Box::pin(self.ask(request, events))
+    fn advise_metered(
+        &self,
+        request: AdvisorRequest,
+        events: CallEvents,
+        meter: Arc<Meter>,
+    ) -> AdviseFuture<'_> {
+        Box::pin(async move { self.ask(request, events, &meter).await })
     }
 }
 
@@ -724,6 +773,55 @@ mod tests {
                 "what arrived was reported"
             );
         }
+    }
+
+    /// What one call answered with `body` told its meter.
+    async fn metered(body: String) -> TokenUsage {
+        let (url, server) = serve(200, body).await;
+        let adapter = Anthropic::at(url, "test-key".to_owned());
+        let (events, _reported) = tokio::sync::mpsc::unbounded_channel();
+        let meter = Arc::new(Meter::default());
+        let _answer = adapter
+            .advise_metered(request(), events, Arc::clone(&meter))
+            .await;
+        server.await.unwrap();
+        meter.used()
+    }
+
+    #[tokio::test]
+    async fn a_broken_streams_meter_counts_what_arrived_until_the_api_counts_it() {
+        let usage = |tokens_out| TokenUsage {
+            tokens_in: 12_000,
+            tokens_out,
+        };
+        assert_eq!(metered(started()).await, usage(1), "the API's first count");
+        let text = text_block(0, &["12345", "67890"]);
+        assert_eq!(
+            metered(format!("{}{text}", started())).await,
+            usage(1 + 5),
+            "ten bytes on top of it"
+        );
+        let thinking = [
+            json!({"type": "thinking_delta", "thinking": "1234"}),
+            json!({"type": "signature_delta", "signature": "123456"}),
+        ]
+        .map(|delta| event(&json!({"type": "content_block_delta", "index": 0, "delta": delta})))
+        .concat();
+        assert_eq!(
+            metered(format!("{}{thinking}{text}", started())).await,
+            usage(1 + 10),
+            "thinking is written too"
+        );
+        let counted = event(&json!({
+            "type": "message_delta",
+            "delta": {"stop_reason": "end_turn"},
+            "usage": {"output_tokens": 700},
+        }));
+        assert_eq!(
+            metered(format!("{}{text}{counted}", started())).await,
+            usage(700),
+            "the API's own count takes the place of ours"
+        );
     }
 
     #[tokio::test]

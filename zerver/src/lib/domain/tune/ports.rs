@@ -10,6 +10,7 @@ use uuid::Uuid;
 use zwipe_core::http::contracts::tune::TuneAction;
 
 use crate::domain::email::ports::EmailSender;
+use crate::domain::tune::meter::Meter;
 use crate::domain::tune::models::{
     CheckedAnswer, Failure, KeyedRun, Limits, Progress, RatedCut, Rating, Reservation, RunKey,
     RunToday, RunView, TokenUsage, UsedSoFar,
@@ -213,8 +214,20 @@ pub type AdviseFuture<'a> = Pin<Box<dyn Future<Output = Result<Advice, AdvisorEr
 /// side by side, and when few cuts pass one more proposal with its own checks.
 pub trait DeckAdvisor: std::fmt::Debug + Send + Sync + 'static {
     /// Asks the model one question and returns its parsed answer. The answer is read as a
-    /// stream: `events` gets [`CallEvent::Sent`] once, then the answer's text as it arrives.
-    fn advise(&self, request: AdvisorRequest, events: CallEvents) -> AdviseFuture<'_>;
+    /// stream: `events` gets [`CallEvent::Sent`] once, then the answer's text as it arrives, and
+    /// `meter` is told what the call has used as soon as anything is known of it, since the
+    /// caller may drop the call before it answers.
+    fn advise_metered(
+        &self,
+        request: AdvisorRequest,
+        events: CallEvents,
+        meter: Arc<Meter>,
+    ) -> AdviseFuture<'_>;
+
+    /// [`DeckAdvisor::advise_metered`] for a caller that never drops the call.
+    fn advise(&self, request: AdvisorRequest, events: CallEvents) -> AdviseFuture<'_> {
+        self.advise_metered(request, events, Arc::new(Meter::default()))
+    }
 }
 
 /// Where Tune's runs and what players did with them are kept.

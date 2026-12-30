@@ -26,10 +26,12 @@ use sqlx::PgPool;
 use uuid::Uuid;
 use zwipe::domain::access;
 use zwipe::domain::access::models::{GrantOutcome, NewGrant, Source};
+use zwipe::domain::tune::models;
 use zwipe::domain::tune::models::{Audience, Feature, Limits, Reservation, RunKey};
 use zwipe::domain::tune::ports::{
     AdvisorRequest, Checking, Effort, NoAnswer, Thinking, TuneRepository,
 };
+use zwipe::domain::tune::pricing::cost_micro_usd;
 use zwipe::inbound::http::rate_limits::{Limit, RateLimits};
 use zwipe::outbound::scripted_advisor::{Scripted, ScriptedAdvisor, checked_card, verdict};
 use zwipe::outbound::sqlx::postgres::Postgres;
@@ -1454,6 +1456,97 @@ async fn a_pending_run_past_its_limit_reads_as_failed_and_gives_its_run_back(poo
         "a lost run is not named again"
     );
     assert_eq!(again["runs_left"], 2);
+}
+
+/// Waits until `done` says so, for work the run does on its own task.
+async fn until(what: &str, mut done: impl AsyncFnMut() -> bool) {
+    let start = std::time::Instant::now();
+    while !done().await {
+        assert!(
+            start.elapsed() < Duration::from_secs(10),
+            "never happened: {what}"
+        );
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+}
+
+/// Moves the clock `by` on, for the calls waiting on it.
+async fn pass_time(by: Duration) {
+    tokio::time::pause();
+    tokio::time::advance(by).await;
+    tokio::time::resume();
+}
+
+/// What a call that hangs has reported: a proposal's reading, and some of its writing.
+const HUNG: models::TokenUsage = models::TokenUsage {
+    tokens_in: 12_000,
+    tokens_out: 800,
+};
+
+#[sqlx::test]
+async fn a_call_dropped_at_its_time_limit_costs_what_it_had_reported(pool: PgPool) {
+    let tune = Tune::new(pool, default_limits()).await;
+    let (token, _) = tune.tuner("tuner").await;
+    let deck_id = tune.deck(&token, "Two Heavens", &[CHARGE, STONE]).await;
+
+    // The proposal hangs before a cut, so the run fails with nothing else asked.
+    tune.advisor.push(Scripted::Hangs(HUNG, Vec::new()));
+    let (_, started) = tune.cuts(&token, deck_id).await;
+    let run_id = started["run_id"].as_str().unwrap().to_owned();
+    until("the proposal is out", async || {
+        tune.run(&token, &run_id).await["stage"] == "picking"
+    })
+    .await;
+    pass_time(models::CALL_LIMIT).await;
+    until("the run ends", async || {
+        tune.run(&token, &run_id).await["state"] == "failed"
+    })
+    .await;
+    assert_eq!(
+        tune.runs().await,
+        [(
+            "failed".to_owned(),
+            12_000,
+            800,
+            cost_micro_usd(TUNE_TEST_MODEL, HUNG)
+        )]
+    );
+    assert_eq!(tune.status(&token).await["runs_left"], 3);
+}
+
+#[sqlx::test]
+async fn a_run_stopped_at_its_own_limit_costs_what_its_open_calls_had_reported(pool: PgPool) {
+    let tune = Tune::new(pool, default_limits()).await;
+    let (token, _) = tune.tuner("tuner").await;
+    let deck_id = tune
+        .deck(&token, "Two Heavens", &[CHARGE, STONE, SENTINEL])
+        .await;
+    tune.advisor.push(Scripted::Answer(
+        json!({"plan": "p", "cuts": [charge(), stone()]}),
+    ));
+    for name in [CHARGE, STONE] {
+        tune.advisor.check(name, Scripted::Hangs(HUNG, Vec::new()));
+    }
+    let (_, started) = tune.cuts(&token, deck_id).await;
+    let run_id = started["run_id"].as_str().unwrap().to_owned();
+    // The run is checking once its proposal has ended.
+    until("both checks are out", async || {
+        tune.run(&token, &run_id).await["stage"] == "checking" && tune.checked().len() == 2
+    })
+    .await;
+    let hung = cost_micro_usd(TUNE_TEST_MODEL, HUNG);
+    pass_time(models::RUN_LIMIT).await;
+    until("the run ends", async || tune.runs().await[0].0 == "failed").await;
+    assert_eq!(
+        tune.runs().await,
+        [(
+            "failed".to_owned(),
+            36_000,
+            1_500 + 1_600,
+            [CALL_COST, hung, hung].iter().sum()
+        )],
+        "the finished proposal at its own count, each check at what it reported"
+    );
 }
 
 #[sqlx::test]

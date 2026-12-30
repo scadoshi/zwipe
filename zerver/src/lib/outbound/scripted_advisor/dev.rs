@@ -2,12 +2,14 @@
 //! few of that deck's own cards, at about the pace a model would, so a local server shows
 //! believable cuts and progress with no key and no spend.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use serde_json::{Value, json};
 use tokio::time;
 
 use crate::config::ScriptedState;
+use crate::domain::tune::meter::Meter;
 use crate::domain::tune::ports::{
     Advice, AdviseFuture, AdvisorError, AdvisorRequest, CallEvent, CallEvents, DeckAdvisor,
     NoAnswer,
@@ -173,7 +175,13 @@ fn check_time(card: &str) -> Duration {
 }
 
 impl DeckAdvisor for DevAdvisor {
-    fn advise(&self, request: AdvisorRequest, events: CallEvents) -> AdviseFuture<'_> {
+    /// Nothing is reported to the meter: no call here costs anything.
+    fn advise_metered(
+        &self,
+        request: AdvisorRequest,
+        events: CallEvents,
+        _meter: Arc<Meter>,
+    ) -> AdviseFuture<'_> {
         Box::pin(self.ask(request, events))
     }
 }
