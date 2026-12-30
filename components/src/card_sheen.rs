@@ -50,10 +50,11 @@ pub fn copy_finishes<'a>(
 /// `held` reads off its model. A card swiped out of the deck keeps the finish it had there, so it
 /// shines until it has flown off. Call it unconditionally, as a hook.
 pub fn use_pile_finishes(mut held: impl FnMut() -> HashMap<Uuid, CardFinish> + 'static) {
-    let mut seen = HashMap::new();
+    // Kept by a hook: the memo takes this call's closure again on each render.
+    let mut seen = use_hook(|| CopyValue::new(HashMap::new()));
     let finishes = use_memo(move || {
-        seen.extend(held());
-        seen.clone()
+        seen.write().extend(held());
+        seen.cloned()
     });
     use_context_provider(|| CopyFinishes(finishes));
 }
@@ -185,32 +186,46 @@ mod tests {
         let card: zwipe_core::domain::card::Card = serde_json::from_str(CARD_JSON).unwrap();
         let id = card.scryfall_data.id;
         let mut in_deck = use_signal(|| true);
+        let mut drawn_again = use_signal(|| false);
         use_pile_finishes(move || {
             let held = in_deck().then_some((id, CardFinish::Foil));
             held.into_iter().collect()
         });
-        use_effect(move || in_deck.set(false));
+        // The screen draws again before the swipe, as one that has loaded has.
+        use_effect(move || {
+            if drawn_again() {
+                in_deck.set(false);
+            } else {
+                drawn_again.set(true);
+            }
+        });
         rsx! {
-            Shown { card: card.scryfall_data.clone(), in_deck }
+            Shown { card: card.scryfall_data, in_deck: in_deck(), drawn_again: drawn_again() }
         }
     }
 
     #[component]
-    fn Shown(card: ScryfallData, in_deck: Signal<bool>) -> Element {
+    fn Shown(card: ScryfallData, in_deck: bool, drawn_again: bool) -> Element {
         let finish = use_shown_finish(&card, None);
-        rsx! { "{finish:?} in deck {in_deck}" }
+        rsx! { "{finish:?} in deck {in_deck}, drawn again {drawn_again}" }
     }
 
     #[test]
     fn a_pile_s_foil_copy_shines_and_still_does_once_swiped_out_of_the_deck() {
         let mut dom = VirtualDom::new(FoilPile);
         dom.rebuild_in_place();
-        assert_eq!(dioxus_ssr::render(&dom), "Foil in deck true");
+        assert_eq!(
+            dioxus_ssr::render(&dom),
+            "Foil in deck true, drawn again false"
+        );
         for _ in 0..4 {
             dom.process_events();
             dom.render_immediate(&mut dioxus::dioxus_core::NoOpMutations);
         }
-        assert_eq!(dioxus_ssr::render(&dom), "Foil in deck false");
+        assert_eq!(
+            dioxus_ssr::render(&dom),
+            "Foil in deck false, drawn again true"
+        );
     }
 
     #[test]
