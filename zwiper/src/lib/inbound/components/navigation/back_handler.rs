@@ -88,9 +88,13 @@ pub fn back_or(navigator: Navigator, parent: Router) {
 /// Cards, so a replace of the top entry alone would leave the source deck under the copy. When
 /// the entry before the deck's is already `to` (a deck opened from Decks, then deleted), the move
 /// lands on that entry instead of replacing onto a second copy of it, so one Back from there still
-/// goes to what was before.
+/// goes to what was before. With another screen on view, one over the deck such as Edit deck
+/// included, the reader has moved on and nothing moves.
 pub fn replace_deck_entries(navigator: Navigator, deck_id: Uuid, to: Router) {
     if let Some(history) = try_consume_context::<Rc<dyn History>>() {
+        if !is_deck_page(&history.current_route(), deck_id) {
+            return;
+        }
         let deck = deck_id.to_string();
         let target = to.to_string();
         while navigator.can_go_back() {
@@ -113,6 +117,14 @@ pub fn replace_deck_entries(navigator: Navigator, deck_id: Uuid, to: Router) {
         }
     }
     navigator.replace(to);
+}
+
+/// Whether `path` is the page of the deck `deck_id`, its Profile or the Cards over it.
+fn is_deck_page(path: &str, deck_id: Uuid) -> bool {
+    matches!(
+        Router::from_str(path),
+        Ok(Router::ViewDeck { deck_id: on_view, .. }) if on_view == deck_id
+    )
 }
 
 /// Shows the screen a sign-in lands on, with no signed-out form left behind it for Back to reach.
@@ -277,5 +289,66 @@ mod tests {
         }
         assert_eq!(history.current_route(), "/");
         assert!(!history.can_go_back(), "Home is the first screen");
+    }
+
+    /// A clone that lands on the page each history ends on.
+    #[test]
+    fn a_clone_replaces_its_deck_only_while_the_deck_is_on_view() {
+        const SOURCE: Uuid = Uuid::from_u128(1);
+        const CLONE: Uuid = Uuid::from_u128(2);
+        #[derive(Debug, Clone, PartialEq, Routable)]
+        #[rustfmt::skip]
+        enum Route {
+            #[route("/deck")]
+            Decks {},
+            #[route("/deck/get/:deck_id")]
+            Deck { deck_id: Uuid },
+            #[route("/deck/update/:deck_id")]
+            Edit { deck_id: Uuid },
+        }
+        fn use_clone_landing() {
+            let navigator = use_navigator();
+            use_effect(move || {
+                let clone = Router::ViewDeck {
+                    deck_id: CLONE,
+                    view: None,
+                };
+                replace_deck_entries(navigator, SOURCE, clone);
+            });
+        }
+        #[component]
+        fn Decks() -> Element {
+            use_clone_landing();
+            rsx! { "Decks" }
+        }
+        #[component]
+        fn Deck(deck_id: Uuid) -> Element {
+            use_clone_landing();
+            rsx! { "{deck_id}" }
+        }
+        #[component]
+        fn Edit(deck_id: Uuid) -> Element {
+            use_clone_landing();
+            rsx! { "{deck_id}" }
+        }
+        let source = format!("/deck/get/{SOURCE}");
+        let clone = format!("/deck/get/{CLONE}");
+        let edit = format!("/deck/update/{SOURCE}");
+        for (paths, expected) in [
+            (&["/deck", &source][..], &clone),
+            (&["/deck", &source, "/deck"], &"/deck".to_owned()),
+            (&["/deck", &source, &edit], &edit),
+        ] {
+            let history: Rc<dyn History> = Rc::new(history_of(paths));
+            let mut dom = VirtualDom::new(|| rsx! { Router::<Route> {} });
+            dom.provide_root_context(Rc::clone(&history));
+            dom.rebuild_in_place();
+            for _ in 0..8 {
+                dom.process_events();
+                dom.render_immediate_to_vec();
+            }
+            let here = history.current_route();
+            assert_eq!(here.split('?').next(), Some(expected.as_str()), "{paths:?}");
+        }
     }
 }
