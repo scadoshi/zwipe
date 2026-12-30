@@ -142,8 +142,12 @@ impl Drop for Out {
 }
 
 /// What [`writes_settled`] counts the commander maybeboard's saves and skips under, which belong
-/// to no deck.
+/// to no deck. Also the key every edit of the list is ordered under, so a Clear lands after the
+/// adds and removals made before it.
 pub const MAYBEBOARD: Uuid = Uuid::nil();
+
+/// The deck and card key [`crate::RootModel::write`] takes for an edit of the commander maybeboard.
+pub const MAYBEBOARD_EDITS: (Uuid, Uuid) = (MAYBEBOARD, MAYBEBOARD);
 
 /// How long a read waits on [`writes_settled`] before it goes ahead.
 pub const SETTLE_WAIT: std::time::Duration = std::time::Duration::from_secs(4);

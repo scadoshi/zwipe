@@ -41,10 +41,10 @@ use components::swipe_stack::{
     Swipe, SwipeControl, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::{
-    BackArrow, CardGhost, DockButtonGhost, DockEye, DockFilter, FromRow, LastRow, MeldSource,
-    PageHeader, PanelSide, PileEnd, PrintingsFace, ScreenLoadFailed, ScreenTitle, SuggestedBolt,
-    SwipePanel, TOAST_QUICK, open_on_shown_face, spawn_write_in_order, turn_face, use_details_eye,
-    use_kept, use_kept_open, use_mounted, use_overlay_back, use_title_in_header,
+    BackArrow, CardGhost, DockButtonGhost, DockEye, DockFilter, FromRow, LastRow, MAYBEBOARD,
+    MeldSource, PageHeader, PanelSide, PileEnd, PrintingsFace, ScreenLoadFailed, ScreenTitle,
+    SuggestedBolt, SwipePanel, TOAST_QUICK, open_on_shown_face, spawn_write_in_order, turn_face,
+    use_details_eye, use_kept, use_kept_open, use_mounted, use_overlay_back, use_title_in_header,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -1081,7 +1081,7 @@ fn SwipeSelectBody(
         match action {
             SelectSwipe::Maybe(oracle_id) => {
                 let saved_before = Rc::clone(&saved_before.peek());
-                spawn_write_in_order(oracle_id, async move {
+                spawn_write_in_order(MAYBEBOARD, async move {
                     if saved_before.borrow().contains(&oracle_id) {
                         if mounted.get() {
                             confirm.say("Still on maybeboard");
@@ -1233,7 +1233,7 @@ fn SwipeSelectBody(
                 ran_out();
             }
             let saved_before = Rc::clone(&saved_before.peek());
-            spawn_write_in_order(oracle_id, async move {
+            spawn_write_in_order(MAYBEBOARD, async move {
                 // The pile deals commanders already saved: note those, so Undo leaves them. One
                 // that can't be checked is left too, rather than taken off a list it was on.
                 let list = authed

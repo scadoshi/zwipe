@@ -357,3 +357,47 @@ fn the_profile_form_and_export_wait_for_the_deck_s_saves() {
         assert!(task.contains("writes_settled("), "{screen}:\n{task}");
     }
 }
+
+/// Clear lands after every add, removal and undo made before it: every edit of the commander
+/// maybeboard waits its turn in one line.
+#[test]
+fn the_maybeboard_s_edits_go_in_one_line() {
+    const EDITS: [&str; 3] = [
+        ".add_commander_maybeboard_card(",
+        ".remove_commander_maybeboard_card(",
+        ".clear_commander_maybeboard(",
+    ];
+    for (screen, src, sends) in [
+        (
+            "list",
+            include_str!("../src/lib/inbound/screens/commanders/maybeboard.rs"),
+            3,
+        ),
+        (
+            "Suggested",
+            include_str!("../src/lib/inbound/screens/playstyle/suggestions.rs"),
+            1,
+        ),
+        (
+            "swipe",
+            include_str!("../src/lib/inbound/cards/swipe_select.rs"),
+            2,
+        ),
+    ] {
+        let src: String = src.split_whitespace().collect();
+        let mut found = 0;
+        for (at, _) in EDITS.iter().flat_map(|edit| src.match_indices(edit)) {
+            let before = &src[..at];
+            let line = before
+                .rsplit("spawn_write")
+                .next()
+                .expect("the write it is in");
+            assert!(
+                line.starts_with("_in_order(MAYBEBOARD,"),
+                "{screen}: an edit out of the line"
+            );
+            found += 1;
+        }
+        assert_eq!(found, sends, "{screen}");
+    }
+}

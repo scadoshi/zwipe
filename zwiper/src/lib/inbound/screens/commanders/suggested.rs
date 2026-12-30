@@ -8,8 +8,8 @@
 use components::hint::HintButton;
 use components::{
     AlertDialog, COMMANDER_LIST_CLASS, DialogAction, ListMore, LoadFailed, MAYBEBOARD,
-    MoreGhostRows, MoreMenu, MoreMenuItem, Mounted, PlainSection, RootModel, SETTLE_WAIT, Toasts,
-    use_kept, use_mounted, use_toast, writes_settled,
+    MAYBEBOARD_EDITS, MoreGhostRows, MoreMenu, MoreMenuItem, Mounted, PlainSection, RootModel,
+    SETTLE_WAIT, Toasts, use_kept, use_mounted, use_toast, writes_settled,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -112,7 +112,7 @@ impl Driver {
             }
             Effect::AddMaybeboard(oracle_id) => {
                 let failed = self.model.peek().add_failed(oracle_id);
-                self.root.write(Some((MAYBEBOARD, oracle_id)), async move {
+                self.root.write(Some(MAYBEBOARD_EDITS), async move {
                     if authed
                         .try_run_saying(
                             "add_commander_maybeboard",

@@ -25,9 +25,9 @@ use components::hint::ContentHintDialog;
 use components::icons::{self, EyeIcon};
 use components::swipe_stack::{SwipeDock, use_swipe_control};
 use components::{
-    DockAction, DockButtonGhost, DockFilter, FromRow, MAYBEBOARD, Mounted, RootModel,
-    SELECT_LABELS, SETTLE_WAIT, ScreenLoadFailed, SuggestedBolt, ToastOptions, Toasts, use_mounted,
-    use_overlay_back, use_toast, writes_settled,
+    DockAction, DockButtonGhost, DockFilter, FromRow, MAYBEBOARD, MAYBEBOARD_EDITS, Mounted,
+    RootModel, SELECT_LABELS, SETTLE_WAIT, ScreenLoadFailed, SuggestedBolt, ToastOptions, Toasts,
+    use_mounted, use_overlay_back, use_toast, writes_settled,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -221,7 +221,7 @@ impl Driver {
             Effect::RemoveMaybeboardCard { ticket, oracle_id } => {
                 let client = self.client;
                 let kept = Rc::clone(&self.saved.model.peek());
-                self.saved.write(Some((MAYBEBOARD, oracle_id)), async move {
+                self.saved.write(Some(MAYBEBOARD_EDITS), async move {
                     // The row was there before this pile's Save, so the undo leaves it. The model's
                     // removal settles with no toast of its own.
                     if kept.held.borrow_mut().remove(&oracle_id) {
@@ -275,7 +275,7 @@ impl Driver {
         let client = self.client;
         let kept = Rc::clone(&self.saved.model.peek());
         let failed = self.model.peek().save_failed_line(oracle_id);
-        self.saved.write(Some((MAYBEBOARD, oracle_id)), async move {
+        self.saved.write(Some(MAYBEBOARD_EDITS), async move {
             let reply = match self.fresh().await {
                 Ok(session) => {
                     // The pile deals commanders already saved: note those, so Undo leaves them. One

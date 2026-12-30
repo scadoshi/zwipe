@@ -8,8 +8,9 @@
 
 use components::hint::HintButton;
 use components::{
-    AlertDialog, COMMANDER_LIST_CLASS, DialogAction, ListMore, MoreGhostRows, MoreMenu,
-    MoreMenuItem, Mounted, PlainSection, TOAST_LONG, spawn_write, use_kept, use_mounted,
+    AlertDialog, COMMANDER_LIST_CLASS, DialogAction, ListMore, MAYBEBOARD, MoreGhostRows, MoreMenu,
+    MoreMenuItem, Mounted, PlainSection, TOAST_LONG, spawn_write, spawn_write_in_order, use_kept,
+    use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, Toasts, use_toast};
@@ -283,7 +284,7 @@ impl Driver {
             }
             Effect::AddMaybeboard(oracle_id) => {
                 let failed = self.model.peek().add_failed(oracle_id);
-                spawn_write(async move {
+                spawn_write_in_order(MAYBEBOARD, async move {
                     if authed
                         .try_run_saying(
                             "add_commander_maybeboard",

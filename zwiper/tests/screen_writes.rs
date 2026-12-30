@@ -332,3 +332,47 @@ fn a_send_counts_for_the_deck_it_goes_to() {
         .expect("the send is the other deck's save");
     assert!(task.contains("c.create_deck_card(target.id,"), "{task}");
 }
+
+/// Clear lands after every add, removal and undo made before it: every edit of the commander
+/// maybeboard waits its turn in one line.
+#[test]
+fn the_maybeboard_s_edits_go_in_one_line() {
+    const LINE: &str = "Some(MAYBEBOARD_EDITS),";
+    let flat = |src: &str| src.split_whitespace().collect::<String>();
+    let board = flat(include_str!("../src/lib/inbound/screens/commanders/mod.rs"));
+    let (_, edit) = board.split_once("fnedit<Fut>(").expect("the list's edits");
+    let (_, write) = edit.split_once("self.root.write(").expect("their write");
+    assert!(write.starts_with(LINE), "the list: an edit out of the line");
+    for call in ["add_", "remove_", "clear_"] {
+        let (before, _) = board
+            .split_once(&format!("c.{call}commander_maybeboard"))
+            .expect(call);
+        let (_, sent) = before.rsplit_once("=>self.").expect(call);
+        assert!(sent.starts_with("edit("), "the list: {call} skips the line");
+    }
+    for (screen, src, write, sends) in [
+        (
+            "Suggested",
+            include_str!("../src/lib/inbound/screens/commanders/suggested.rs"),
+            "self.root.write(",
+            1,
+        ),
+        (
+            "swipe",
+            include_str!("../src/lib/inbound/screens/deck/components/swipe_select.rs"),
+            "self.saved.write(",
+            2,
+        ),
+    ] {
+        let src = flat(src);
+        let edits: Vec<&str> = src
+            .split(write)
+            .skip(1)
+            .filter(|task| task.contains("_commander_maybeboard_card("))
+            .collect();
+        assert_eq!(edits.len(), sends, "{screen}");
+        for edit in edits {
+            assert!(edit.starts_with(LINE), "{screen}: an edit out of the line");
+        }
+    }
+}

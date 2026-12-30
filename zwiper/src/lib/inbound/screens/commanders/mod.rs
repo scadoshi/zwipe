@@ -20,8 +20,9 @@ use std::rc::Rc;
 
 use components::{
     COMMANDER_LIST_CLASS, DockFilter, HeldConfirmDialog, ListMore, LoadFailed, MAYBEBOARD,
-    MoreGhostRows, MoreMenu, MoreMenuItem, Mounted, PlainSection, RootModel, SETTLE_WAIT,
-    TitleAction, Toasts, use_kept, use_kept_scroll, use_mounted, use_toast, writes_settled,
+    MAYBEBOARD_EDITS, MoreGhostRows, MoreMenu, MoreMenuItem, Mounted, PlainSection, RootModel,
+    SETTLE_WAIT, TitleAction, Toasts, use_kept, use_kept_scroll, use_mounted, use_toast,
+    writes_settled,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -206,21 +207,18 @@ impl Driver {
             }
             Effect::AddCommander { ticket, oracle_id } => self.edit(
                 "add_commander_maybeboard",
-                oracle_id,
                 ticket,
                 Action::Added { ticket },
                 move |c, s| async move { c.add_commander_maybeboard_card(oracle_id, &s).await },
             ),
             Effect::RemoveCommander { ticket, oracle_id } => self.edit(
                 "remove_commander_maybeboard",
-                oracle_id,
                 ticket,
                 Action::Removed { ticket },
                 move |c, s| async move { c.remove_commander_maybeboard_card(oracle_id, &s).await },
             ),
             Effect::ClearMaybeboard(ticket) => self.edit(
                 "clear_commander_maybeboard",
-                Uuid::nil(),
                 ticket,
                 Action::Cleared { ticket },
                 |c, s| async move { c.clear_commander_maybeboard(&s).await },
@@ -272,12 +270,11 @@ impl Driver {
 
     /// Runs the list edit `call`, reported under `op`, and answers with
     /// `done`, or with [`Action::Failed`] carrying `ticket` once the runner
-    /// has raised its error toast, naming the commander. It runs in the root, after the earlier
-    /// edits of the same `line` (a commander, or nil for the whole list).
+    /// has raised its error toast, naming the commander. It runs in the root, after the list's
+    /// earlier edits, so a Clear never lands ahead of an add still out.
     fn edit<Fut>(
         self,
         op: &'static str,
-        line: Uuid,
         ticket: Ticket,
         done: Action,
         call: impl FnOnce(ZwipeClient, Session) -> Fut + 'static,
@@ -286,7 +283,7 @@ impl Driver {
     {
         let authed = self.authed;
         let failed = self.model.peek().edit_failed(ticket);
-        self.root.write(Some((MAYBEBOARD, line)), async move {
+        self.root.write(Some(MAYBEBOARD_EDITS), async move {
             let reply = authed
                 .try_run_saying(
                     op,

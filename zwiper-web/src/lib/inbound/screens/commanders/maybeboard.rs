@@ -12,8 +12,9 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use components::{
-    COMMANDER_LIST_CLASS, HeldConfirmDialog, ListMore, LoadFailed, MoreGhostRows, MoreMenu,
-    MoreMenuItem, PlainSection, TOAST_LONG, TOAST_QUICK, spawn_write, use_kept, use_mounted,
+    COMMANDER_LIST_CLASS, HeldConfirmDialog, ListMore, LoadFailed, MAYBEBOARD, MoreGhostRows,
+    MoreMenu, MoreMenuItem, PlainSection, TOAST_LONG, TOAST_QUICK, spawn_write_in_order, use_kept,
+    use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -228,7 +229,7 @@ pub(super) fn use_board(entries: Signal<Vec<Card>>) -> Board {
     });
 
     let clear_maybeboard = use_callback(move |()| {
-        spawn_write(async move {
+        spawn_write_in_order(MAYBEBOARD, async move {
             if authed
                 .try_run_saying(
                     "clear_commander_maybeboard",
@@ -367,7 +368,7 @@ pub(super) fn MaybeboardPanel(
         document::eval(&format!(
             "document.getElementById('{QUICK_ADD_ID}')?.blur();"
         ));
-        spawn_write(async move {
+        spawn_write_in_order(MAYBEBOARD, async move {
             let failed = maybeboard_model::add_failed(&card.scryfall_data.name);
             if authed
                 .try_run_saying(
@@ -400,7 +401,7 @@ pub(super) fn MaybeboardPanel(
             .iter()
             .find(|c| c.scryfall_data.oracle_id == Some(oracle_id))
             .map_or_default(|c| c.scryfall_data.name.clone());
-        spawn_write(async move {
+        spawn_write_in_order(MAYBEBOARD, async move {
             let failed = maybeboard_model::remove_failed(&name);
             if authed
                 .try_run_saying(
