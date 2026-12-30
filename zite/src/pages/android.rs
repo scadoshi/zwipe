@@ -32,10 +32,8 @@ pub fn Android() -> Element {
         main { id: "content", class: "page content-enter",
             Feed { FeedSection {
                 h1 { "Opening Google Play…" }
-                p {
-                    "If you're not redirected automatically, "
-                    LinkButton { href: "{PLAY_STORE_URL}", "get Zwipe on Google Play" }
-                }
+                p { "If nothing opens, use the button." }
+                LinkButton { href: "{PLAY_STORE_URL}", "Open Google Play" }
             } }
         }
         Footer {}

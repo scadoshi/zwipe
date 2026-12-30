@@ -32,10 +32,8 @@ pub fn Ios() -> Element {
         main { id: "content", class: "page content-enter",
             Feed { FeedSection {
                 h1 { "Opening the App Store…" }
-                p {
-                    "If you're not redirected automatically, "
-                    LinkButton { href: "{APP_STORE_URL}", "open Zwipe on the App Store" }
-                }
+                p { "If nothing opens, use the button." }
+                LinkButton { href: "{APP_STORE_URL}", "Open the App Store" }
             } }
         }
         Footer {}
