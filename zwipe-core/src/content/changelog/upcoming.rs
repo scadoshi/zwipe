@@ -218,7 +218,7 @@ pub const UPCOMING: &[Release] = &[
         entries: &[
             "Commanders has one Swipe, beside its title, which deals the ones suggested for you, with a bolt to switch to the most popular",
             "With Reduce Motion on, swiping cards works the way it does everywhere else",
-            "On the web, undoing several swipes in quick succession brings back every card",
+            "On the web, undoing several swipes in quick succession brings back every card, and leaving right after you skip a card, or undo a saved commander, no longer freezes the page",
             "In the app, swiping a card away while Undo is still bringing it back no longer slides the next card in too",
             "Skipping or adding a card with a key or the dock while you're dragging it no longer swipes the next card too",
             "On Remove, Undo after switching boards puts cards back, kept ones too, on top of the board they came from, the last one undone first, and leaves the one you're on alone, and a card you undo is still on top after a look at another board",

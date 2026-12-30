@@ -31,7 +31,9 @@
 //! signature spell), down undoes. The card drags,
 //! the arrow keys swipe, and four buttons under the card do the same.
 
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 use components::icons::{DockIcon, REFRESH};
 use components::keys::{use_page_keys_through, use_undo_key};
@@ -495,6 +497,8 @@ pub fn SwipeSelect(
         mut loads,
         mut maybe_line,
     } = pile;
+    let saved_before: Signal<Rc<RefCell<HashSet<Uuid>>>> =
+        use_kept(&slot("saved_before"), Rc::default);
     let mut suggested = Suggested {
         on: use_kept(&slot("suggested_on"), || true),
         ranked_by: use_kept(&slot("ranked_by"), || None),
@@ -870,6 +874,7 @@ pub fn SwipeSelect(
             if open() {
                 SwipeSelectBody {
                     pile,
+                    saved_before,
                     mode,
                     title,
                     hint_open,
@@ -909,6 +914,10 @@ pub fn SwipeSelect(
 #[component]
 fn SwipeSelectBody(
     pile: Pile,
+    /// Commanders this pile's Save found already on the maybeboard, or couldn't check: Undo takes
+    /// back only what the pile added, so it leaves these rows. Held by `Rc`, since a save and its
+    /// undo can land after the screen, and its signals, are gone.
+    saved_before: Signal<Rc<RefCell<HashSet<Uuid>>>>,
     mode: SwipeMode,
     title: &'static str,
     hint_open: Signal<bool>,
@@ -944,9 +953,6 @@ fn SwipeSelectBody(
         maybe_line,
         ..
     } = pile;
-    // Commanders this pile's Save found already on the maybeboard: Undo takes back only what the
-    // pile added, so it leaves these rows.
-    let mut kept: Signal<HashSet<Uuid>> = use_signal(HashSet::new);
     let mut hint_again = hint_open;
     let show_details = use_signal(|| false);
     let eye = use_details_eye(show_details);
@@ -1020,8 +1026,9 @@ fn SwipeSelectBody(
         }
         match action {
             SelectSwipe::Maybe(oracle_id) => {
+                let saved_before = Rc::clone(&saved_before.peek());
                 spawn_write_in_order(oracle_id, async move {
-                    if kept.peek().contains(&oracle_id) {
+                    if saved_before.borrow().contains(&oracle_id) {
                         if mounted.get() {
                             confirm.say("Still on maybeboard");
                         }
@@ -1171,20 +1178,22 @@ fn SwipeSelectBody(
             if last {
                 ran_out();
             }
+            let saved_before = Rc::clone(&saved_before.peek());
             spawn_write_in_order(oracle_id, async move {
-                // The pile deals commanders already saved: note those, so Undo leaves them.
+                // The pile deals commanders already saved: note those, so Undo leaves them. One
+                // that can't be checked is left too, rather than taken off a list it was on.
                 let was_saved = authed
                     .run_quiet("swipe_select_maybeboard", |c, s| async move {
                         c.fetch_commander_maybeboard(&s).await
                     })
                     .await
-                    .is_some_and(|saved| {
+                    .is_none_or(|saved| {
                         saved
                             .iter()
                             .any(|c| c.scryfall_data.oracle_id == Some(oracle_id))
                     });
                 if was_saved {
-                    kept.write().insert(oracle_id);
+                    saved_before.borrow_mut().insert(oracle_id);
                 }
                 // A failure says which card it was and brings that card back on top for another
                 // try, in place of the generic toast.

@@ -78,7 +78,7 @@ struct Driver {
     on_close: EventHandler<()>,
     /// The swipe confirmation chip's words.
     said: Said,
-    /// Commanders a Save found already on the maybeboard, which Undo leaves there: it takes back only what the pile added.
+    /// Commanders a Save found already on the maybeboard, or couldn't check, which Undo leaves there: it takes back only what the pile added.
     kept: Signal<HashSet<Uuid>>,
 }
 
@@ -216,15 +216,17 @@ impl Driver {
         spawn_in_order(oracle_id, async move {
             let reply = match self.fresh().await {
                 Ok(session) => {
-                    // The pile deals commanders already saved: note those, so Undo leaves them.
-                    let was_saved = client()
-                        .fetch_commander_maybeboard(&session)
-                        .await
-                        .is_ok_and(|saved| {
-                            saved
-                                .iter()
-                                .any(|c| c.scryfall_data.oracle_id == Some(oracle_id))
-                        });
+                    // The pile deals commanders already saved: note those, so Undo leaves them. One
+                    // that can't be checked is left too, rather than taken off a list it was on.
+                    let was_saved =
+                        client()
+                            .fetch_commander_maybeboard(&session)
+                            .await
+                            .map_or(true, |saved| {
+                                saved
+                                    .iter()
+                                    .any(|c| c.scryfall_data.oracle_id == Some(oracle_id))
+                            });
                     if was_saved {
                         kept.write().insert(oracle_id);
                     }
