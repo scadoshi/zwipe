@@ -1065,13 +1065,17 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
 mod tests {
     use std::rc::Rc;
 
+    use components::OverlayBackStack;
     use dioxus::history::{History, MemoryHistory};
     use reqwest::Url;
+    use zwipe_core::domain::card::card_finish::CardFinish;
+    use zwipe_core::domain::deck::{Board, DeckCard, DeckEntry, Quantity};
     use zwipe_core::domain::user::models::settings::GameColors;
     use zwipe_ui::hint::HintTopic;
 
     use super::*;
     use crate::inbound::components::catalog_cache::use_catalog_cache;
+    use crate::inbound::components::hint_dialog::OpenHint;
     use crate::inbound::components::navigation::leave_guard;
     use crate::inbound::components::navigation::menu::MenuOpen;
     use crate::inbound::components::navigation::menu_theme::ThemeSheetOpen;
@@ -1080,7 +1084,7 @@ mod tests {
     use crate::inbound::screens::deck::card::components::undo_log::use_undo_store;
     use crate::inbound::screens::deck::components::budget_pick::use_budget_picks;
     use crate::inbound::screens::deck::create::CreateDeckCommanderSeed;
-    use crate::test_fixtures::session;
+    use crate::test_fixtures::{deck_profile, session};
 
     #[test]
     fn a_refused_refresh_toasts_over_the_deck_it_leaves_shown() {
@@ -1192,6 +1196,77 @@ mod tests {
         settle(&mut dom);
         let html = dioxus_ssr::render(&dom);
         assert_eq!(html.matches("nav-toggle-open").count(), 1, "{html}");
+    }
+
+    /// [`deck_app`] with a deck of one card last shown, so its page opens on it with no server,
+    /// for a user who has seen no hint.
+    fn first_deck_app() -> Element {
+        let app = deck_app();
+        use_context_provider(|| OpenHint(Signal::new(None)));
+        use_context_provider(|| {
+            let card: Card = serde_json::from_str(include_str!(
+                "../../../../../../zwipe-ui/src/test_support/card.json"
+            ))
+            .unwrap();
+            let deck_card = DeckCard {
+                deck_id: Uuid::nil(),
+                scryfall_data_id: card.scryfall_data.id,
+                oracle_id: Uuid::nil(),
+                quantity: Quantity::new(1).unwrap(),
+                board: Board::Deck,
+                mvp_at: None,
+                flagged: false,
+                finish: CardFinish::default(),
+            };
+            let mut profile = deck_profile();
+            profile.id = Uuid::nil();
+            let entries = vec![DeckEntry { card, deck_card }];
+            Signal::new(Some(ShownDeck {
+                deck: Deck::new(profile, entries, Vec::new()),
+                commander: None,
+            }))
+        });
+        app
+    }
+
+    /// QA245: the page opened two hints at once on a user's first deck, so with the one on screen
+    /// closed, the next Back closed the one under it and the screen stood still.
+    #[tokio::test]
+    async fn once_a_first_decks_hint_closes_one_back_leaves_the_deck() {
+        let _turn = leave_guard::tests::fresh();
+        let before = Router::PrivacyPolicy {}.to_string();
+        let history: Rc<dyn History> = Rc::new(MemoryHistory::with_initial_path(before.clone()));
+        let deck = Router::ViewDeck {
+            deck_id: Uuid::nil(),
+            view: None,
+        };
+        history.push(deck.to_string());
+        let mut dom = VirtualDom::new(first_deck_app);
+        dom.provide_root_context(Rc::clone(&history));
+        dom.rebuild_in_place();
+        settle(&mut dom);
+        // The Cards offer their hint once their load is answered, here by a refusal.
+        for _ in 0..5 {
+            tokio::time::sleep(std::time::Duration::from_millis(60)).await;
+            settle(&mut dom);
+        }
+        let mut stack: OverlayBackStack = dom.in_scope(ScopeId::APP, consume_context);
+        let mut back = |dom: &mut VirtualDom| {
+            assert!(dom.in_scope(ScopeId::APP, || stack.close_top()));
+            settle(dom);
+            dom.in_scope(ScopeId::APP, || stack.depth())
+        };
+        assert_eq!(back(&mut dom), 1, "with its hint closed, only the Cards");
+        assert_eq!(history.current_route(), deck.to_string(), "still the deck");
+        assert_eq!(back(&mut dom), 0);
+        assert_eq!(history.current_route(), before, "one Back leaves the deck");
+    }
+
+    fn settle(dom: &mut VirtualDom) {
+        for _ in 0..8 {
+            dom.process_events();
+            dom.render_immediate_to_vec();
+        }
     }
 
     #[test]
