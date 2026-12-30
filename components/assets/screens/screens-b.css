@@ -379,8 +379,10 @@
     --chips-dim: 0.45;
 }
 
+/* The row's text color by name: in `color`, currentColor is the parent's, and an older Android
+   web view mixes it to nothing. */
 .settings-row-muted > .settings-row-label {
-    color: color-mix(in srgb, currentColor 45%, transparent);
+    color: color-mix(in srgb, var(--text-primary) 45%, transparent);
 }
 
 .settings-row-muted > .settings-row-label > .info-button {

@@ -848,6 +848,31 @@ fn screens_a_css_guards() {
     );
 }
 
+/// Android's web view 113 mixes `currentColor` inside `color` to a clear color, so the text is
+/// gone (QW497). Backgrounds, borders and shadows mix it as they should.
+#[test]
+fn no_text_color_is_mixed_from_current_color() {
+    for (sheet, css) in [
+        ("components", components::COMPONENTS_CSS),
+        ("magic", components::MAGIC_CSS),
+        ("app", components::APP_CSS),
+        ("screens", components::SCREENS_CSS),
+        ("filter", components::FILTER_CSS),
+        ("deck page", components::DECK_PAGE_CSS),
+    ] {
+        for declaration in css.split([';', '{', '}']) {
+            let (_, declaration) = declaration.rsplit_once("*/").unwrap_or(("", declaration));
+            let Some(value) = declaration.trim().strip_prefix("color:") else {
+                continue;
+            };
+            assert!(
+                !(value.contains("color-mix") && value.contains("currentColor")),
+                "{sheet}: `color:{value}` draws no text on an older Android web view"
+            );
+        }
+    }
+}
+
 #[test]
 fn screens_b_css_guards() {
     sheet_rows::check(
