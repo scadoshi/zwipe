@@ -432,6 +432,11 @@ h1.guide-title {
     margin: 0;
 }
 
+/* Paragraphs in a row stand as far apart as About's. */
+.guide-content .guide-p + .guide-p {
+    margin-top: var(--space-3);
+}
+
 .guide-content .guide-p,
 .guide-content .guide-steps,
 .guide-content .guide-bullets,

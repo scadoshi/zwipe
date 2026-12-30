@@ -1012,3 +1012,20 @@ fn a_card_s_name_is_in_the_text_color() {
         PLAIN_NAME_ROWS,
     );
 }
+
+/// A guide's text: its paragraphs stand apart.
+const GUIDE_GAP_ROWS: &[Row] = &[(
+    "",
+    ".guide-content .guide-p + .guide-p",
+    Want::Has("margin-top: var(--space-3);"),
+    "two paragraphs in a row have 12px between them, as About's do",
+)];
+
+#[test]
+fn a_guide_s_paragraphs_stand_apart() {
+    sheet_rows::check(
+        "guides.css",
+        include_str!("../assets/guides.css"),
+        GUIDE_GAP_ROWS,
+    );
+}
