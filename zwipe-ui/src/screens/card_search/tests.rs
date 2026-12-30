@@ -494,3 +494,38 @@ fn shown_text_fills_the_box_and_drops_an_answer_in_flight() {
     });
     assert!(state.results().is_empty(), "the old answer never shows");
 }
+
+/// A box holding "bol" whose lookup was refused, and the wait's ticket.
+fn rate_limited() -> (State, Ticket) {
+    let mut state = State::new();
+    let (ticket, _) = typed(&mut state, "bol");
+    let effects = state.update(Action::Failed {
+        ticket,
+        failure: Failure::RateLimited { retry_after: None },
+    });
+    let [Effect::Cooldown { ticket: cool, .. }] = effects.as_slice() else {
+        panic!("{effects:?}");
+    };
+    let cool = *cool;
+    (state, cool)
+}
+
+#[test]
+fn typing_again_during_a_cooldown_shows_the_line_again() {
+    let (mut state, _) = rate_limited();
+    assert_eq!(state.update(Action::Clear), []);
+    assert_eq!(state.status(), Status::Idle, "an empty box shows no line");
+    assert_eq!(state.update(Action::Type("bolt".to_owned())), []);
+    assert_eq!(state.status(), Status::RateLimited);
+}
+
+#[test]
+fn escape_during_a_cooldown_keeps_the_matches_shut_when_it_ends() {
+    let (mut state, cool) = rate_limited();
+    // Escape on an open line shows the box's own text.
+    assert_eq!(state.update(Action::Show("bol".to_owned())), []);
+    assert_eq!(state.update(Action::CooledDown(cool)), []);
+    assert_eq!(state.status(), Status::Idle);
+    assert_eq!(state.query(), "bol");
+    let _ = typed(&mut state, "bolt");
+}

@@ -279,7 +279,8 @@ impl State {
                     return Vec::new();
                 }
                 self.cooling = None;
-                if self.query.trim().is_empty() {
+                // Emptying the box or closing the line leaves nothing waiting to be looked up.
+                if self.status != Status::RateLimited {
                     return Vec::new();
                 }
                 let ticket = self.tickets.next_ticket();
@@ -356,6 +357,7 @@ impl State {
         }
         let ticket = self.tickets.next_ticket();
         if self.cooling.is_some() {
+            self.status = Status::RateLimited;
             return Vec::new();
         }
         if name_lookup(&self.query).is_none() {
