@@ -2776,6 +2776,18 @@ fn an_add_undone_after_coming_back_is_deleted_once_it_lands() {
 }
 
 #[test]
+fn an_add_undone_while_out_is_listed_for_a_closing_page_until_it_lands() {
+    let mut state = two_dealt();
+    let ticket = write_of(&state.update(Action::Swipe(Direction::Right)));
+    let card_id = state.card_out(ticket).unwrap().scryfall_data.id;
+    assert!(state.undone_adds_out().is_empty(), "the add stands");
+    let _effects = state.update(Action::Undo);
+    assert_eq!(state.undone_adds_out(), [card_id]);
+    let _effects = state.update(Action::Failed { ticket });
+    assert!(state.undone_adds_out().is_empty(), "nothing is out");
+}
+
+#[test]
 fn an_add_still_out_stays_on_the_pile_when_the_deck_loads_without_it() {
     let mut state = two_dealt();
     let ticket = write_of(&state.update(Action::Swipe(Direction::Right)));

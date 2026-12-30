@@ -24,4 +24,20 @@ impl ZwipeClient {
         self.call(CreateDeckCard(deck_id, request.clone()), Some(session))
             .await
     }
+
+    /// The request [`Self::create_deck_card`] sends, for a page that is closing to hand to the
+    /// browser itself.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`ClientError`] when the request can't be built.
+    pub fn create_deck_card_request(
+        &self,
+        deck_id: Uuid,
+        request: HttpCreateDeckCard,
+        session: &Session,
+    ) -> Result<reqwest::Request, ClientError> {
+        let endpoint = CreateDeckCard(deck_id, request);
+        Ok(self.request(&endpoint, Some(session))?.build()?)
+    }
 }

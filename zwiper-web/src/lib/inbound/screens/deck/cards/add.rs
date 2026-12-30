@@ -13,7 +13,7 @@
 //! to the same deck resumes where swiping stopped, and a write still out when the screen goes
 //! lands in the model and records its undo entry.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::future::Future;
 
 use components::icons::{BoltIcon, DockIcon, REFRESH};
@@ -108,6 +108,8 @@ struct Driver {
     deck_error: Signal<Option<ClientError>>,
     /// Whether the Deck drawer is on screen, open or as the page's column.
     drawer_shows: Memo<bool>,
+    /// The cards whose undone add has landed and whose delete is out.
+    undone_out: Signal<HashSet<Uuid>>,
 }
 
 impl Driver {
@@ -433,6 +435,10 @@ impl Driver {
     /// Deletes a card whose add was undone while it was out.
     fn delete_undone_add(self, deck_id: Uuid, card_id: Uuid) {
         let authed = self.authed;
+        let mut undone_out = self.undone_out;
+        if let Ok(mut out) = undone_out.try_write() {
+            out.insert(card_id);
+        }
         spawn_deck_write(deck_id, card_id, async move {
             let _deleted = authed
                 .try_run_saying(
@@ -441,13 +447,41 @@ impl Driver {
                     |c, s| async move { c.delete_undone_deck_card(deck_id, card_id, &s).await },
                 )
                 .await;
+            if let Ok(mut out) = undone_out.try_write() {
+                out.remove(&card_id);
+            }
         });
+    }
+
+    /// Hands the browser a delete for each undone add the server may still hold, as the page goes.
+    #[cfg(target_arch = "wasm32")]
+    fn send_undone(self) {
+        let Some(session) = telemetry::usable(self.session.peek().clone(), chrono::Utc::now())
+        else {
+            return;
+        };
+        let mut cards = self.undone_out.peek().clone();
+        cards.extend(self.root.model.peek().undone_adds_out());
+        for card_id in cards {
+            let request =
+                self.client
+                    .peek()
+                    .delete_undone_deck_card_request(self.deck_id, card_id, &session);
+            if let Ok(request) = request
+                && let Err(e) = crate::outbound::leaving::fetch(&request)
+            {
+                tracing::warn!("an undone add not taken back on leaving: {e:?}");
+            }
+        }
     }
 
     /// Creates one copy of `card` on `board`.
     fn add_card(self, ticket: Ticket, deck_id: Uuid, card: &Card, board: Board) {
         let authed = self.authed;
         let request = add_cards::add_request(card, board);
+        // Added again, the card stays: a page that goes now must not delete it.
+        let mut undone_out = self.undone_out;
+        undone_out.write().remove(&card.scryfall_data.id);
         let op = if board.is_maybeboard() {
             "add_maybeboard"
         } else {
@@ -655,6 +689,7 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
         missing: use_signal(|| false),
         deck_error: use_signal(|| None),
         drawer_shows: use_memo(use_reactive!(|deck_column| deck_column || deck_open())),
+        undone_out: use_signal(HashSet::new),
     };
     use_hook(move || {
         let mut stacks = stores.stacks;
@@ -679,6 +714,14 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
         }
     });
     use_drop(move || driver.leave());
+    // A reload or a closed tab drops no component and never hears an add's answer, so the page
+    // sends the undone adds' deletes as it goes. Sent twice, the second finds no card.
+    #[cfg(target_arch = "wasm32")]
+    use_hook(move || {
+        std::rc::Rc::new(crate::outbound::leaving::on_leave(move || {
+            driver.send_undone();
+        }))
+    });
     // A load that failed offline goes again once the connection is back.
     use_back_online(Callback::new(move |()| driver.dispatch(Action::Retry)));
     // Each deck card's image shines as its copy is.

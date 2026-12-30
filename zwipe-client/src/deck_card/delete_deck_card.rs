@@ -59,4 +59,20 @@ impl ZwipeClient {
         )
         .await
     }
+
+    /// The request [`Self::delete_undone_deck_card`] sends, for a page that is closing to hand to the
+    /// browser itself.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`ClientError`] when the request can't be built.
+    pub fn delete_undone_deck_card_request(
+        &self,
+        deck_id: Uuid,
+        scryfall_data_id: Uuid,
+        session: &Session,
+    ) -> Result<reqwest::Request, ClientError> {
+        let endpoint = DeleteUndoneDeckCard(deck_id, scryfall_data_id);
+        Ok(self.request(&endpoint, Some(session))?.build()?)
+    }
 }

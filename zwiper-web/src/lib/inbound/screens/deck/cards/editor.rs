@@ -77,6 +77,31 @@ fn burst_request(
     built.ok()
 }
 
+/// The write an undo of `card_id` still out makes, for a page that is closing: `added` puts the
+/// card back, and `None` deletes an undone add. `burst` is the card's newer change, sent beside
+/// it in no set order: a removal leaves nothing to put back, and a count goes in with the card.
+#[cfg(any(target_arch = "wasm32", test))]
+fn undo_request(
+    client: &ZwipeClient,
+    session: &Session,
+    deck_id: Uuid,
+    card_id: Uuid,
+    added: Option<HttpCreateDeckCard>,
+    burst: Option<Burst>,
+) -> Option<reqwest::Request> {
+    let built = if let Some(mut added) = added {
+        match burst.map(|burst| burst.write()) {
+            Some(Write::Delete) => return None,
+            Some(Write::Set(quantity)) => added.quantity = quantity,
+            Some(Write::Nothing) | None => {}
+        }
+        client.create_deck_card_request(deck_id, added, session)
+    } else {
+        client.delete_undone_deck_card_request(deck_id, card_id, session)
+    };
+    built.ok()
+}
+
 /// The name of `card_id`'s card, among `entries` or else the row `removed` from them.
 fn card_name(entries: &[DeckEntry], removed: Option<&DeckEntry>, card_id: Uuid) -> String {
     entries
@@ -119,6 +144,10 @@ enum Mark {
 
 /// Each card's latest change of a kind that has no answer yet, by the ticket it was sent under.
 type Marks = HashMap<(Uuid, Mark), (Ticket, HttpPatchDeckCard)>;
+
+/// Each card's latest undone add or removal that has no answer yet, by the ticket it was sent under:
+/// the add that puts a removed card back, or `None` for an undone add's delete.
+type UndosOut = HashMap<Uuid, (Ticket, Option<HttpCreateDeckCard>)>;
 
 /// What a key does on the deck cards screen besides the hover keys.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -505,6 +534,22 @@ pub(crate) fn use_deck_editor(
             marks.remove(&(card_id, kind));
         }
     };
+    // The undone adds and removals out, by card, for a page that closes behind another save.
+    let undos_out: Signal<UndosOut> = use_signal(HashMap::new);
+    let undo_sent = move |card_id: Uuid, added: Option<HttpCreateDeckCard>| {
+        let (mut undos_out, mut mark_tickets) = (undos_out, mark_tickets);
+        let ticket = mark_tickets.write().next_ticket();
+        undos_out.write().insert(card_id, (ticket, added));
+        ticket
+    };
+    let undo_answered = move |card_id: Uuid, ticket: Ticket| {
+        let mut undos_out = undos_out;
+        if let Ok(mut undos) = undos_out.try_write()
+            && undos.get(&card_id).is_some_and(|(at, _)| *at == ticket)
+        {
+            undos.remove(&card_id);
+        }
+    };
     // A quantity undo's toast and entry, by card, until its debounced write lands: the toast
     // shows then, and a failed write puts the entry back on the log so the undo can be tried
     // again.
@@ -635,7 +680,7 @@ pub(crate) fn use_deck_editor(
     });
     // A reload or a closed tab drops no component, so the page hands these and the ones out to
     // the browser as it goes. Sent twice they change nothing more: a quantity is absolute, and a
-    // card already gone is refused.
+    // card already gone, or already back, is refused.
     #[cfg(target_arch = "wasm32")]
     use_hook(move || {
         std::rc::Rc::new(crate::outbound::leaving::on_leave(move || {
@@ -645,6 +690,17 @@ pub(crate) fn use_deck_editor(
             // A card's newer taps already count its write that is out.
             let mut leaving = std::mem::take(&mut *out.write());
             leaving.extend(bursts.write().drain());
+            let mut undos_out = undos_out;
+            for (card_id, (_, added)) in std::mem::take(&mut *undos_out.write()) {
+                let burst = leaving.get(&card_id).copied();
+                let request =
+                    undo_request(&client.peek(), &current, deck_id, card_id, added, burst);
+                if let Some(request) = request
+                    && let Err(e) = crate::outbound::leaving::fetch(&request)
+                {
+                    tracing::warn!("undo not sent on leaving: {e:?}");
+                }
+            }
             for (card_id, burst) in leaving {
                 let request = burst_request(&client.peek(), &current, deck_id, card_id, burst);
                 if let Some(request) = request
@@ -1117,6 +1173,7 @@ pub(crate) fn use_deck_editor(
                     .write()
                     .retain(|e| e.deck_card.scryfall_data_id != card_id);
                 let lane = row.as_ref().map_or(card_id, |r| r.deck_card.oracle_id);
+                let ticket = undo_sent(card_id, None);
                 spawn_deck_write(deck_id, lane, async move {
                     let deleted =
                         authed
@@ -1128,6 +1185,7 @@ pub(crate) fn use_deck_editor(
                                 },
                             )
                             .await;
+                    undo_answered(card_id, ticket);
                     if deleted.is_ok() {
                         toast.info(message, quick);
                     } else {
@@ -1200,8 +1258,10 @@ pub(crate) fn use_deck_editor(
                 out.write().remove(&card_id);
                 let lane = entry.deck_card.oracle_id;
                 entries.write().push(entry);
+                let ticket = undo_sent(card_id, Some(request.clone()));
                 spawn_deck_write(deck_id, lane, async move {
                     if kept.try_write().is_ok_and(|mut kept| kept.remove(&card_id)) {
+                        undo_answered(card_id, ticket);
                         return;
                     }
                     let reply = authed
@@ -1211,6 +1271,7 @@ pub(crate) fn use_deck_editor(
                             |c, s| async move { c.create_deck_card(deck_id, &request, &s).await },
                         )
                         .await;
+                    undo_answered(card_id, ticket);
                     if let Ok(mut saved) = reply {
                         // The create carries no flag: a flagged row stays flagged and is
                         // patched to match.
@@ -1609,6 +1670,45 @@ mod tests {
         let body = String::from_utf8_lossy(body.expect("a body"));
         assert!(body.contains("\"quantity\":2"), "{body}");
         assert!(request(3, 0).is_none(), "taps that cancel out send nothing");
+    }
+
+    /// An undo waits behind the card's earlier save, so one still out goes with a closing page.
+    #[test]
+    fn an_undo_still_out_has_a_request_for_a_closing_page() {
+        let client = ZwipeClient::new("http://localhost:1/".parse().expect("a url"));
+        let session = crate::test_fixtures::session();
+        let (deck, id) = (Uuid::from_u128(1), Uuid::from_u128(2));
+        let card: zwipe_core::domain::card::Card = serde_json::from_str(include_str!(
+            "../../../../../../../zwipe-ui/src/test_support/card.json"
+        ))
+        .unwrap();
+        let burst = |current, delta| {
+            let mut bursts = Bursts::default();
+            bursts.tap(id, current, delta);
+            bursts.drain().pop().map(|(_, burst)| burst)
+        };
+        let undone = undo_request(&client, &session, deck, id, None, None).expect("a delete");
+        assert_eq!(undone.method(), "DELETE");
+        assert!(undone.url().path().ends_with(&id.to_string()));
+        assert_eq!(
+            undone.url().query(),
+            Some(zwipe_core::http::contracts::deck_card::UNDO_QUERY)
+        );
+
+        let back = |burst| {
+            let added = HttpCreateDeckCard::new(&card.scryfall_data, 2, None);
+            undo_request(&client, &session, deck, id, Some(added), burst)
+        };
+        let body = |request: reqwest::Request| {
+            assert_eq!(request.method(), "POST");
+            let bytes = request.body().and_then(reqwest::Body::as_bytes);
+            String::from_utf8_lossy(bytes.expect("a body")).into_owned()
+        };
+        let plain = body(back(None).expect("an add"));
+        assert!(plain.contains("\"quantity\":2"), "{plain}");
+        let raised = body(back(burst(2, 1)).expect("an add"));
+        assert!(raised.contains("\"quantity\":3"), "{raised}");
+        assert!(back(burst(1, -1)).is_none(), "removed again, it stays gone");
     }
 
     /// A last copy's row leaves the entries before its write is refused (QW466).

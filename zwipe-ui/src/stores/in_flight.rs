@@ -46,6 +46,14 @@ impl InFlightAdds {
         true
     }
 
+    /// The cards whose every add in flight was undone, so none of them should stay in the deck.
+    pub fn undone(&self) -> impl Iterator<Item = Uuid> {
+        self.cards
+            .iter()
+            .filter(|(_, pending)| pending.undone >= pending.posts)
+            .map(|(card_id, _)| *card_id)
+    }
+
     /// Settles the oldest in-flight add of `card_id` once its POST answers.
     pub fn finish(&mut self, card_id: Uuid) -> AddOutcome {
         let Some(pending) = self.cards.get_mut(&card_id) else {
@@ -77,6 +85,23 @@ mod tests {
         assert!(adds.undo(card));
         assert_eq!(adds.finish(card), AddOutcome::Undo);
         assert!(!adds.undo(card), "nothing left in flight");
+    }
+
+    #[test]
+    fn an_undone_card_added_again_is_not_undone() {
+        let card = Uuid::new_v4();
+        let mut adds = InFlightAdds::default();
+        adds.begin(card);
+        assert_eq!(adds.undone().count(), 0, "the add stands");
+        assert!(adds.undo(card));
+        assert_eq!(adds.undone().collect::<Vec<_>>(), [card]);
+        adds.begin(card);
+        assert_eq!(adds.undone().count(), 0, "the newer add stands");
+        assert!(adds.undo(card));
+        assert_eq!(adds.finish(card), AddOutcome::Undo);
+        assert_eq!(adds.undone().collect::<Vec<_>>(), [card]);
+        assert_eq!(adds.finish(card), AddOutcome::Undo);
+        assert_eq!(adds.undone().count(), 0, "nothing left in flight");
     }
 
     #[test]

@@ -828,6 +828,15 @@ impl State {
         }
     }
 
+    /// The cards whose add was undone while it is out, which a page that is closing takes back
+    /// itself, since the add's answer won't find it. A card added again since isn't one.
+    #[must_use]
+    pub fn undone_adds_out(&self) -> Vec<Uuid> {
+        let mut cards: Vec<Uuid> = self.in_flight.undone().collect();
+        cards.sort_unstable();
+        cards
+    }
+
     /// The card of printing `card_id` in the Search pile.
     #[must_use]
     pub fn card_dealt(&self, card_id: Uuid) -> Option<&Card> {
