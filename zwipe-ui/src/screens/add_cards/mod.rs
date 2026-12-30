@@ -853,6 +853,10 @@ impl State {
             self.stack.restore(cards, index, history);
             self.epoch = Some(self.generation.next_ticket());
             effects.push(Effect::StopEnter(Source::Search));
+            // The next page a pile parked at its end was waiting for ended with the screen.
+            if self.stack.current().is_none() && !self.run.exhausted {
+                effects.extend(self.load_more());
+            }
             return effects;
         }
         effects.extend(self.fresh_search());

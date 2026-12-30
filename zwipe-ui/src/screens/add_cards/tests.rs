@@ -2623,3 +2623,24 @@ fn a_land_exclude_picked_under_the_target_is_the_user_s() {
     let _ = state.update(Action::Filter(no_lands));
     assert_eq!(x_and_reset_off(&state), (true, false));
 }
+
+#[test]
+fn a_pile_parked_at_its_end_asks_for_more() {
+    let mut state = serving(&[card("A")]);
+    let _skipped = state.update(Action::Swipe(Direction::Left));
+    let load = |parked: ParkedStack| Action::Load {
+        deck_id: state.deck_id().unwrap(),
+        filter: Some(state.filter().clone()),
+        parked: Some(Box::new(parked)),
+    };
+    let asks = |effects: &[Effect]| effects.iter().any(|e| matches!(e, Effect::LoadMore { .. }));
+    let mut parked = state.parked().unwrap();
+    parked.exhausted = false;
+    let mut back = State::new();
+    assert!(asks(&back.update(load(parked.clone()))));
+    assert_eq!(back.pile(), Pile::Loading);
+    parked.exhausted = true;
+    let mut spent = State::new();
+    assert!(!asks(&spent.update(load(parked))));
+    assert_eq!(spent.pile(), Pile::End);
+}
