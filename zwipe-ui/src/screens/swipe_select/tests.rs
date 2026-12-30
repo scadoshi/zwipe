@@ -1569,3 +1569,26 @@ fn a_next_page_left_while_it_loaded_is_asked_for_again_on_return() {
     assert_ne!(ticket, lost);
     assert_eq!(again, query);
 }
+
+#[test]
+fn a_spent_pile_keeps_its_line_on_the_card() {
+    let mut state = loaded(&cards(&["Krenko"]));
+    assert_eq!(state.end_spans(), Vec::new(), "a card shows");
+    let ticket = ticket_of(&state.update(Action::Skip));
+    assert_eq!(state.end_spans(), Vec::new(), "a page is out");
+    drop(state.update(Action::Found {
+        ticket,
+        cards: Vec::new(),
+    }));
+    assert_eq!(state.end_spans(), Source::Search.end_note());
+    assert_eq!(state.message(), None, "one line at a time");
+    drop(state.update(Action::Undo));
+    assert_eq!(names(state.window()), ["Krenko"], "Undo brings it back");
+    assert_eq!(state.end_spans(), Vec::new(), "a card shows again");
+}
+
+#[test]
+fn a_pile_that_dealt_no_card_has_no_end_line() {
+    assert_eq!(State::new().end_spans(), Vec::new(), "no mode");
+    assert_eq!(loaded(&[]).end_spans(), Vec::new(), "its message says why");
+}

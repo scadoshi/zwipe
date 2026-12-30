@@ -33,7 +33,7 @@ pub const UPCOMING: &[Release] = &[
             "In the app, the filter, card search, sign-in and other text boxes keep every letter however fast you type",
             "On a phone, the price target and other boxes near the end of a page stay in view above the keyboard, and a deck form's card matches stay inside the screen and clear of the box you're typing in",
             "A deck's cards slide once to make or close a gap, however you add a card or take one off",
-            "Back to Activity or Playstyle finds the card you had open still open, a set's cards or a swipe pile still loading when you left carry on loading, and card search offers Retry when more results don't load and, in the app, swipes on from the card you left",
+            "Back to Activity or Playstyle finds the card you had open still open, a set's cards or a swipe pile still loading when you left carry on loading, and card search offers Retry when more results don't load and, in the app, swipes on from the card you left, and a pile you pick a commander from says when no cards are left",
             "Quick add says when the deck already has the card you typed, and Enter no longer adds another with a similar name",
             "Every bar in a deck's charts is the same height, with the same space between them, and the Sideboard and Maybeboard headings count every copy, as the other headings do",
             "In the app and on the web, Edit deck saves what its form shows, a deck keeps the changes you make right before leaving its page or right after opening it and shows a slow save once it lands, and in the app so does the commander Maybeboard",

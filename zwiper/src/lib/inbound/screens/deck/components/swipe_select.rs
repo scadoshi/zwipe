@@ -52,8 +52,9 @@ use zwipe_ui::toast::{Toast, ToastKind};
 
 use crate::inbound::components::auth::ensure_session::EnsureFresh;
 use crate::inbound::components::card_filter::CardFilterPanel;
-use crate::inbound::components::interactions::swipe::SwipeStack;
+use crate::inbound::components::interactions::swipe::config::SwipeConfig;
 use crate::inbound::components::interactions::swipe::direction::Direction;
+use crate::inbound::components::interactions::swipe::{SwipeDownArea, SwipeStack};
 use crate::inbound::components::screen_header::ScreenHeader;
 use crate::inbound::components::swipe_confirm::{self, Said, SwipeConfirmChip};
 use crate::inbound::components::swipe_screen::SwipeScreenBody;
@@ -66,6 +67,11 @@ use crate::inbound::screens::deck::card::components::card_info::{
 use crate::inbound::screens::deck::card::components::card_row::OtagExamplesOpen;
 use crate::inbound::screens::deck::card::components::printing_sheet::PrintingSheet;
 use crate::outbound::timer;
+
+/// Pixels a down swipe on the pile's end travels to undo, as on a card.
+const SWIPE_DISTANCE_PX: f64 = 90.0;
+/// Pixels per millisecond a flick on the pile's end needs to undo.
+const SWIPE_SPEED_PX_PER_MS: f64 = 2.5;
 
 /// Commanders a Save found already on the maybeboard, or couldn't check, which Undo leaves there: it
 /// takes back only what the pile added. Shared, so a Save that answers after the page goes still
@@ -571,6 +577,7 @@ pub(crate) fn SwipeSelect(
     let status = state.status();
     let load_failure = state.load_failure();
     let empty_line = (status == Status::Empty).then(|| state.message()).flatten();
+    let end_spans = state.end_spans();
     let noun = state.noun();
     let suggested = state.is_suggested();
     let suggested_on = state.suggested_on();
@@ -731,6 +738,18 @@ pub(crate) fn SwipeSelect(
                     } else if let Some(line) = empty_line {
                         // Why there is no card, inside the card's own box, as deck Add says it.
                         CardSkeleton { note: line }
+                    } else if !end_spans.is_empty() {
+                        // The end of the pile: a down swipe on the ghost card undoes the last
+                        // swipe, as on a card.
+                        SwipeDownArea {
+                            config: SwipeConfig::new(
+                                vec![Direction::Down],
+                                SWIPE_DISTANCE_PX,
+                                SWIPE_SPEED_PX_PER_MS,
+                            ),
+                            on_down: move |()| driver.dispatch(Action::Undo),
+                            CardSkeleton { spans: end_spans }
+                        }
                     } else {
                         CardSkeleton {}
                     }

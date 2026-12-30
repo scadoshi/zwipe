@@ -42,9 +42,9 @@ use components::swipe_stack::{
 };
 use components::{
     BackArrow, CardGhost, DockButtonGhost, DockEye, DockFilter, FromRow, LastRow, MeldSource,
-    PageHeader, PanelSide, PrintingsFace, ScreenLoadFailed, ScreenTitle, SuggestedBolt, SwipePanel,
-    TOAST_QUICK, open_on_shown_face, spawn_write_in_order, turn_face, use_details_eye, use_kept,
-    use_kept_open, use_mounted, use_overlay_back, use_title_in_header,
+    PageHeader, PanelSide, PileEnd, PrintingsFace, ScreenLoadFailed, ScreenTitle, SuggestedBolt,
+    SwipePanel, TOAST_QUICK, open_on_shown_face, spawn_write_in_order, turn_face, use_details_eye,
+    use_kept, use_kept_open, use_mounted, use_overlay_back, use_title_in_header,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -425,6 +425,16 @@ impl Pile {
         } else {
             Missing::Deal
         }
+    }
+
+    /// Whether every card dealt has been swiped, with no page out or failed.
+    fn ended(&self) -> bool {
+        let stack = self.stack.read();
+        !(self.loading)()
+            && !(self.loading_more)()
+            && !(self.failed)()
+            && !stack.is_empty()
+            && stack.current().is_none()
     }
 }
 
@@ -1403,6 +1413,10 @@ fn SwipeSelectBody(
                 } else if let Some(line) = empty_line {
                     // Why there is no card, inside the card's own box, as deck Add says it.
                     CardGhost { note: line }
+                } else if pile.ended() {
+                    PileEnd { on_back: move |()| undo.call(()),
+                        CardGhost { spans: source.map_or(Source::Search, |s| s()).end_note() }
+                    }
                 } else {
                     CardGhost {}
                 }
@@ -1553,6 +1567,29 @@ mod tests {
             pile.loading_more.set(false);
             pile.exhausted.set(true);
             assert_eq!(pile.missing(), Missing::Nothing, "no more to load");
+        });
+    }
+
+    #[test]
+    fn a_pile_has_ended_only_once_its_cards_are_all_swiped() {
+        let mut dom = VirtualDom::new(EmptyPile);
+        dom.rebuild_in_place();
+        let mut pile = PILE.with(std::cell::Cell::get).expect("mounted");
+        dom.in_runtime(|| {
+            assert!(!pile.ended(), "no card was dealt");
+            pile.stack.write().replace(vec![card()]);
+            assert!(!pile.ended(), "a card shows");
+            pile.stack.write().record(SelectSwipe::Skip);
+            assert!(pile.stack.write().advance());
+            assert!(pile.ended(), "the last card is swiped");
+            pile.loading_more.set(true);
+            assert!(!pile.ended(), "a page is on its way");
+            pile.loading_more.set(false);
+            pile.failed.set(true);
+            assert!(!pile.ended(), "Retry shows");
+            pile.failed.set(false);
+            assert!(undo_step(&mut pile.stack.write()).is_some());
+            assert!(!pile.ended(), "Undo brings the card back");
         });
     }
 

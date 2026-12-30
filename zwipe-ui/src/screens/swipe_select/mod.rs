@@ -25,6 +25,7 @@ use crate::commander::deal::{self, Door, EndStep, PileNow, SuggestionsEnd};
 use crate::commander::maybeboard;
 use crate::deck::form;
 use crate::generation::{Generation, Ticket};
+use crate::hint::Span;
 use crate::screens::add_cards::Source;
 use crate::screens::commander_maybeboard::SCREEN_TITLE;
 use crate::stack::{CardStack, Direction, NO_CARDS_LEFT, StackAction};
@@ -1128,6 +1129,17 @@ impl State {
         let dealt_nothing =
             self.mode.is_some() && self.stack.is_empty() && self.status() == Status::Empty;
         dealt_nothing.then(|| empty_pile_line(self.noun(), filter_lit(&self.filter)))
+    }
+
+    /// What the card says once every card in the pile is swiped, in deck Add's own words
+    /// ([`Source::end_note`]); empty before that, and where the pile dealt no card.
+    #[must_use]
+    pub fn end_spans(&self) -> Vec<Span> {
+        if self.status() == Status::Empty && !self.stack.is_empty() {
+            self.source.end_note()
+        } else {
+            Vec::new()
+        }
     }
 
     /// The mode the overlay last opened with.
