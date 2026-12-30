@@ -41,7 +41,7 @@ use crate::outbound::timer;
 const PROFILE_QUERY: &str = "view=profile";
 
 /// How long [`replace_deck_views`] gives the browser to finish one step back.
-const BACK_SETTLE: Duration = Duration::from_millis(80);
+pub(super) const BACK_SETTLE: Duration = Duration::from_millis(80);
 
 /// Most steps back [`replace_deck_views`] takes: an open dialog's entry, then the Profile's.
 const BACK_STEPS: u32 = 3;
@@ -91,7 +91,7 @@ pub(crate) async fn open_clone(navigator: Navigator, source: Uuid, clone: Uuid) 
 }
 
 /// Whether `path` is the page of the deck `deck_id`, on its Cards or its Profile.
-fn is_deck_page(path: &str, deck_id: Uuid) -> bool {
+pub(super) fn is_deck_page(path: &str, deck_id: Uuid) -> bool {
     matches!(
         Route::from_str(path),
         Ok(Route::ViewDeck { deck_id: on_view, .. }) if on_view == deck_id

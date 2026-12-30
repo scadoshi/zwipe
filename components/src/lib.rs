@@ -166,6 +166,7 @@ mod opening_art;
 mod oracle_tag_dictionary;
 mod oracle_tag_examples;
 mod oracle_text;
+mod overlay_wait;
 mod password_fields;
 mod pick_row;
 mod picker_search;
@@ -403,6 +404,7 @@ pub use orangui::{
 pub use orangui::{OpenUrlError, open_url, use_in_app_links};
 #[cfg(feature = "toast")]
 pub use orangui::{TOAST_CSS, ToastOptions, ToastStack, Toasts, use_toast};
+pub use overlay_wait::{OverlayWait, use_overlay_wait};
 pub use password_fields::{PasswordFields, ResetLinkButton};
 pub use pick_row::PickRow;
 pub use picker_search::use_picker_search;

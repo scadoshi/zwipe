@@ -3,7 +3,8 @@
 //! open them; an action in a dialog closes it, as the app does.
 
 use components::{
-    ActionButton, AlertDialog, DialogAction, HeldConfirmDialog, ShareUrl, TOAST_NORMAL, TOAST_QUICK,
+    ActionButton, AlertDialog, DialogAction, HeldConfirmDialog, OverlayWait, ShareUrl,
+    TOAST_NORMAL, TOAST_QUICK, spawn_deck_write, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -18,12 +19,12 @@ use zwipe_ui::toast::copy_failed;
 use zwipe_ui::write_id::WriteId;
 use zwipe_ui::write_repeat::WriteKey;
 
-use super::cards_layer::{open_clone, replace_deck_views};
+use super::cards_layer::{BACK_SETTLE, is_deck_page, open_clone, replace_deck_views};
 use crate::inbound::chrome::authed::{Authed, use_authed};
 use crate::inbound::chrome::toast;
 use crate::inbound::router::Route;
 use crate::inbound::telemetry;
-use crate::outbound::browser;
+use crate::outbound::{browser, timer};
 
 /// Which of the deck's dialogs is up. `Copy`, so the buttons that open
 /// them and the dialogs share it.
@@ -73,11 +74,13 @@ pub fn use_deck_dialogs() -> DeckDialogs {
 /// The dialogs for `deck_id`. `share_token` is the deck's live link, which
 /// Share and Stop sharing update in place, and `deck_name` names it in that
 /// link after the signed-in user's username. `delete_body` is the Delete
-/// dialog's line, naming the deck.
+/// dialog's line, naming the deck. `overlay_wait` holds the move off a
+/// deleted deck while a dialog opened since is up.
 #[component]
 pub fn DeckDialogsHost(
     deck_id: Uuid,
     dialogs: DeckDialogs,
+    overlay_wait: OverlayWait,
     mut share_token: Signal<Option<Uuid>>,
     deck_name: String,
     clone_name: String,
@@ -86,6 +89,8 @@ pub fn DeckDialogsHost(
     let navigator = use_navigator();
     let authed = use_authed();
     let toast = use_toast();
+    // Stop sharing and Delete land even after the page goes; what they change here waits on this.
+    let mounted = use_mounted();
     let DeckDialogs {
         clone: clone_open,
         share: share_open,
@@ -166,7 +171,9 @@ pub fn DeckDialogsHost(
     });
     // A stop whose reply is lost may still have landed, so the deck's own link decides.
     let stop_share = use_callback(move |()| {
-        spawn(async move {
+        let stopping = *share_token.peek();
+        // A line of its own, so no change to the deck waits for it.
+        spawn_deck_write(deck_id, Uuid::new_v4(), async move {
             let stopped = authed
                 .try_run_quiet("unshare_deck", |c, s| async move {
                     c.unshare_deck(deck_id, &s).await
@@ -175,7 +182,9 @@ pub fn DeckDialogsHost(
             let recheck = || async move { fetch_share_state(authed, deck_id).await.stopped() };
             match after_lost_reply(stopped, outcome_unknown, recheck).await {
                 Ok(()) => {
-                    share_token.set(None);
+                    if mounted.get() && *share_token.peek() == stopping {
+                        share_token.set(None);
+                    }
                     toast.info(
                         "Link disabled".to_string(),
                         ToastOptions::default().duration(TOAST_QUICK),
@@ -211,8 +220,18 @@ pub fn DeckDialogsHost(
     });
     // Decks takes the gone deck's place in history, its Profile and Cards entries both, so Back never
     // reopens it.
-    let delete = use_callback(move |()| {
+    let leave_deleted = use_callback(move |()| {
         spawn(async move {
+            // A dialog that just closed takes its own history entry back first.
+            timer::sleep(BACK_SETTLE).await;
+            if is_deck_page(&history().current_route(), deck_id) {
+                replace_deck_views(navigator, deck_id, Route::DeckList {}).await;
+            }
+        });
+    });
+    let delete = use_callback(move |()| {
+        overlay_wait.begin();
+        spawn_deck_write(deck_id, Uuid::new_v4(), async move {
             // A lost earlier try that deleted it reads as deleted.
             if authed
                 .run_write(
@@ -224,7 +243,10 @@ pub fn DeckDialogsHost(
                 .or_landed(|| ())
                 .is_some()
             {
-                replace_deck_views(navigator, deck_id, Route::DeckList {}).await;
+                components::known_decks::note_deleted();
+                if mounted.get() {
+                    overlay_wait.then(leave_deleted);
+                }
             }
         });
     });

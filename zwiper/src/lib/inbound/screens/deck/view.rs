@@ -9,9 +9,10 @@ use ::components::screen_return::{ScreenReturns, use_screen_returns};
 use components::icons::EditIcon;
 use components::{
     DeckFacts, DeckFold, DeckHead, DeckMoreActions, DeckStats, DeckTargetsDrawer, DeckViewSwitch,
-    HeldConfirmDialog, MoreMenu, Mounted, RootModel, ScreenHint, ScreenLoadFailed, ScreenTitle,
-    StoreDialog, TOAST_NORMAL, Targets, TargetsSave, ToastOptions, Toasts, use_back_online,
-    use_layer_presence, use_mounted, use_overlay_back_action, use_targets_editor, use_toast,
+    HeldConfirmDialog, MoreMenu, Mounted, OverlayWait, RootModel, ScreenHint, ScreenLoadFailed,
+    ScreenTitle, StoreDialog, TOAST_NORMAL, Targets, TargetsSave, ToastOptions, Toasts,
+    use_back_online, use_layer_presence, use_mounted, use_overlay_back_action, use_overlay_wait,
+    use_targets_editor, use_toast,
 };
 use dioxus::core::{Runtime, current_scope_id};
 use dioxus::prelude::*;
@@ -127,6 +128,8 @@ pub(crate) struct Driver {
     mounted: Mounted,
     /// The page's scope, which what it starts belongs to.
     page: ScopeId,
+    /// Holds the move off a deleted deck while a dialog opened since is up.
+    overlay_wait: OverlayWait,
     navigator: Navigator,
     toast: Toasts,
     authed: Authed,
@@ -612,8 +615,12 @@ impl Driver {
         });
     }
 
+    /// Deletes the deck, seen through even if the page has gone by then. A page still up moves to
+    /// Decks once no dialog opened since is up.
     fn delete(self, ticket: Ticket, deck_id: Uuid) {
-        spawn(async move {
+        self.overlay_wait.begin();
+        let line = (deck_id, Uuid::new_v4());
+        self.root.write(Some(line), async move {
             // A lost earlier try that deleted it reads as deleted.
             let reply = self
                 .authed
@@ -624,7 +631,17 @@ impl Driver {
                 )
                 .await
                 .or_landed(|| ());
-            self.settle(ticket, reply, |()| Action::Deleted { ticket });
+            if reply.is_some() {
+                ::components::known_decks::note_deleted();
+            }
+            if reply.is_some() && self.mounted.get() {
+                let leave = Runtime::current().in_scope(self.page, || {
+                    Callback::new(move |()| self.dispatch(Action::Deleted { ticket }))
+                });
+                self.overlay_wait.then(leave);
+            } else {
+                self.settle_write(ticket, reply, |()| Action::Deleted { ticket });
+            }
         });
     }
 }
@@ -730,11 +747,15 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
         state
     });
     use_drop(move || root.leave());
+    // The Cards layer stays up until its closing animation ends.
+    let cards_layer = use_layer_presence(DeckView::of_route(view) == DeckView::Cards);
+    let overlay_wait = use_overlay_wait(usize::from(cards_layer.shown()));
     let driver = Driver {
         root,
         model: root.model,
         mounted: use_mounted(),
         page: use_hook(current_scope_id),
+        overlay_wait,
         navigator: use_navigator(),
         toast: use_toast(),
         authed: use_authed(Screen::Deck(DeckScreen::View)),
@@ -759,8 +780,6 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
     // First-deck tour: opens once per account, on a visit the Cards have no
     // hint of their own for; the header "?" reopens it on demand.
     let mut first_deck_hint_open = driver.hint_open;
-    // The Cards layer stays up until its closing animation ends.
-    let cards_layer = use_layer_presence(DeckView::of_route(view) == DeckView::Cards);
     use_effect(move || {
         let mut offered = driver.hint_offered;
         if !offered() {
@@ -1587,6 +1606,69 @@ mod tests {
         assert!(!html.contains("Card removed"), "{html}");
         assert!(html.contains(refused), "the refusal is said: {html}");
         assert_eq!(route, away);
+    }
+
+    /// QW570: Delete ended with the page, unsent and with nothing said.
+    #[tokio::test]
+    #[expect(
+        clippy::await_holding_lock,
+        reason = "the test's one task holds the guard for its whole length, so nothing here waits on it"
+    )]
+    async fn a_delete_lands_after_the_page_goes_and_moves_nobody() {
+        let _turn = leave_guard::tests::fresh();
+        let away = Router::PrivacyPolicy {}.to_string();
+        let refused = "data-type=\"error\"";
+        let (asked, html, route) = left_during("200 OK", |_| Action::Delete).await;
+        assert_eq!(asked, ["DELETE"]);
+        assert!(!html.contains(refused), "{html}");
+        assert_eq!(route, away);
+        let (asked, html, route) =
+            left_during("500 Internal Server Error", |_| Action::Delete).await;
+        assert_eq!(asked, ["DELETE"]);
+        assert!(html.contains(refused), "the refusal is said: {html}");
+        assert_eq!(route, away);
+    }
+
+    /// QW570: a delete that lands under a dialog opened since moves to Decks once that closes.
+    #[tokio::test]
+    #[expect(
+        clippy::await_holding_lock,
+        reason = "the test's one task holds the guard for its whole length, so nothing here waits on it"
+    )]
+    async fn a_delete_leaves_the_deck_once_a_dialog_opened_since_closes() {
+        let _turn = leave_guard::tests::fresh();
+        let deck = Router::ViewDeck {
+            deck_id: Uuid::nil(),
+            view: None,
+        }
+        .to_string();
+        let history: Rc<dyn History> = Rc::new(MemoryHistory::with_initial_path(deck.clone()));
+        let mut dom = VirtualDom::new(first_deck_app);
+        dom.provide_root_context(Rc::clone(&history));
+        dom.rebuild_in_place();
+        settle(&mut dom);
+        let (url, asked) = slow_server("200 OK");
+        let mut client: Signal<ZwipeClient> = dom.in_scope(ScopeId::APP, consume_context);
+        dom.in_scope(ScopeId::APP, || client.set(ZwipeClient::new(url)));
+        let page = PAGE.get().expect("the deck's page");
+        dom.in_scope(page.page, || {
+            let mut hint = page.hint_open;
+            hint.set(false);
+        });
+        settle(&mut dom);
+        dom.in_scope(page.page, || page.dispatch(Action::Delete));
+        settle(&mut dom);
+        dom.in_scope(page.page, || page.dialogs.open(Dialog::Share));
+        for _ in 0..10 {
+            settle(&mut dom);
+            tokio::time::sleep(std::time::Duration::from_millis(60)).await;
+        }
+        assert_eq!(*asked.lock().unwrap(), ["DELETE"]);
+        assert_eq!(history.current_route(), deck, "the dialog holds the move");
+        let mut stack: OverlayBackStack = dom.in_scope(ScopeId::APP, consume_context);
+        dom.in_scope(ScopeId::APP, || stack.close_top());
+        settle(&mut dom);
+        assert_eq!(history.current_route(), Router::DeckList {}.to_string());
     }
 
     fn settle(dom: &mut VirtualDom) {

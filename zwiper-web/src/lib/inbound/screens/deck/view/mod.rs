@@ -19,7 +19,7 @@ use std::iter;
 use components::icons::EditIcon;
 use components::{
     KnownDeck, ScreenLoadFailed, TOAST_NORMAL, TOAST_QUICK, spawn_deck_write, use_back_online,
-    use_mounted,
+    use_mounted, use_overlay_wait,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -103,6 +103,8 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
         hint_open.set(true);
     });
     let dialogs = use_deck_dialogs();
+    // The Cards over the Profile take a place on the overlay stack too.
+    let overlay_wait = use_overlay_wait(usize::from(DeckView::of_route(view) == DeckView::Cards));
     let examples = use_otag_reveals("deck-view");
     let overlays = use_card_overlays();
     let mut currency = use_signal(|| PriceCurrency::Usd);
@@ -400,7 +402,15 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
                 }
             }
         }
-        DeckDialogsHost { deck_id, dialogs, share_token, deck_name, clone_name, delete_body }
+        DeckDialogsHost {
+            deck_id,
+            dialogs,
+            overlay_wait,
+            share_token,
+            deck_name,
+            clone_name,
+            delete_body,
+        }
         FirstDeckHintDialog { open: hint_open, wide: side_fits() }
         CardOverlaysHost { overlays }
         OtagExamplesHost { examples }

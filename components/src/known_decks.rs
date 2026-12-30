@@ -123,7 +123,7 @@ fn of_user(
         .map(|(_, decks)| decks.clone())
 }
 
-/// How many decks were added from a page that may have gone since.
+/// How many decks were added or deleted from a page that may have gone since.
 static ADDED: GlobalSignal<u32> = Signal::global(|| 0);
 
 /// Tells the deck list on show, if any, that a deck was added, so it reads the decks again.
@@ -132,7 +132,13 @@ pub fn note_added() {
     *added = added.wrapping_add(1);
 }
 
-/// Runs `on_added` for each deck [`note_added`] tells of while the calling component is up.
+/// Tells the deck list on show, if any, that a deck was deleted, as [`note_added`] does for one
+/// added.
+pub fn note_deleted() {
+    note_added();
+}
+
+/// Runs `on_added` for each deck [`note_added`] or [`note_deleted`] tells of while the calling component is up.
 pub fn use_on_added(mut on_added: impl FnMut() + 'static) {
     let mut seen = use_signal(|| *ADDED.peek());
     use_effect(move || {
