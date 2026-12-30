@@ -136,8 +136,14 @@ pub const DONE: &str = "Done";
 /// The end screen's heading when every cut was kept.
 pub const NOTHING_CUT: &str = "Nothing cut";
 
-/// The button at the end of a clipped reason, and the modal it opens.
+/// The word at the end of a clipped reason in the bubble.
 pub const MORE: &str = "More";
+
+/// The button that grows the reason's box to show a reason cut short, and its charts.
+pub const SEE_MORE: &str = "See more";
+
+/// The button that shuts what [`SEE_MORE`] opened.
+pub const SEE_LESS: &str = "See less";
 
 /// The modal's left button: keeps the card, as a left swipe does.
 pub const KEEP: &str = "Keep";

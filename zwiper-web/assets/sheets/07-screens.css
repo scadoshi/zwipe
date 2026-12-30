@@ -5052,48 +5052,6 @@ img.card-ghost {
     filter: brightness(var(--control-press-brightness));
 }
 
-.reason-ghost {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    cursor: default;
-    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
-    padding-top: calc(var(--space-3) + 0.3rem);
-    padding-bottom: calc(var(--space-3) + 0.3rem);
-}
-
-/* What the run is doing, where the reason's first line lands. */
-.reason-status {
-    margin: 0;
-    color: var(--ink-text-muted, var(--text-muted));
-}
-
-.reason-status:empty {
-    display: none;
-}
-
-.reason-ghost:has(> .reason-status:not(:empty)) {
-    justify-content: flex-start;
-    padding-top: var(--space-3);
-}
-
-.reason-ghost-line {
-    height: 0.6rem;
-    width: 92%;
-}
-
-.reason-ghost-line:nth-child(2) {
-    width: 100%;
-}
-
-.reason-ghost-line:nth-child(3) {
-    width: 96%;
-}
-
-.reason-ghost-line:nth-child(4) {
-    width: 58%;
-}
-
 /* The full reason: a popout that grows out of the bubble over the dimmed,
    blurred page. Its head and its buttons stay; the middle scrolls. */
 .reason-backdrop {
@@ -5410,6 +5368,351 @@ img.card-ghost {
     }
 }
 
+/* ---- Cuts: the reason's box (components::tune::ReasonBox) ----
+   A filled box at the card's width that holds the whole reason, with the
+   thumbs in a row under it. The slot keeps the box's place in the column at
+   its resting height through a hidden copy, and the box itself floats on that
+   place, so growing it moves nothing under it. */
+.reason-slot {
+    position: relative;
+    width: 100%;
+}
+
+/* With the charts or the questions open it stands over the page, and a press
+   anywhere off it lands on the layer behind it. */
+.reason-slot-open {
+    z-index: var(--overlay-z, 240);
+}
+
+.reason-away {
+    position: fixed;
+    inset: 0;
+}
+
+.reason-float {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    pointer-events: none;
+}
+
+/* The float reaches down past the box for the questions, so only the box and
+   the questions take a press: the card under the rest of it still does. */
+.reason-float > * {
+    pointer-events: auto;
+}
+
+.reason-float > .reason-ask-shut {
+    pointer-events: none;
+}
+
+.reason-box {
+    --reason-line: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    box-sizing: border-box;
+    width: 100%;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--panel-radius);
+    background-color: var(--bg-raised);
+    color: var(--text-primary);
+    font-family: var(--font-ui);
+    font-size: 0.8rem;
+    line-height: var(--reason-line);
+    text-align: left;
+}
+
+.reason-box-sizer {
+    visibility: hidden;
+}
+
+/* Grown over the card it floats, so it takes a floating thing's shadow. */
+.reason-float > .reason-box {
+    transition: box-shadow 180ms ease;
+}
+
+.reason-float > .reason-box-grown {
+    box-shadow: var(--shadow-md);
+    transition: box-shadow 280ms ease;
+}
+
+/* The box is as tall as its reason, with the row one gap under the last
+   line. A reason past three lines is cut there with an ellipsis. */
+.reason-box-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    max-height: calc(3 * var(--reason-line));
+    margin: 0;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+
+/* Grown, the whole reason shows: the text runs on and its box eases to the
+   height the page measured for it. */
+.reason-float > .reason-box > .reason-box-text {
+    transition: max-height 180ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.reason-float > .reason-box-grown > .reason-box-text {
+    -webkit-line-clamp: unset;
+    line-clamp: unset;
+    max-height: var(--reason-text-h, 40rem);
+    transition: max-height 280ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.reason-text-in {
+    animation: reason-box-in 240ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+@keyframes reason-box-in {
+    from {
+        opacity: 0;
+    }
+}
+
+/* The row under the reason: the thumbs at its start, then the thanks, and
+   See more at its end where the box can grow. One row at every width. */
+.reason-foot {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--button-h);
+}
+
+/* Two short lines of thanks still fit the row's height on a phone. */
+.reason-box-thanks {
+    min-width: 0;
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
+    line-height: 1.2;
+}
+
+.reason-box-thanks:empty {
+    display: none;
+}
+
+/* See more shows only where there is more to see: charts to bring in, or a
+   reason the page found cut short. */
+.reason-slot:not(.reason-charted):not([data-clamped]) .reason-more-btn {
+    display: none;
+}
+
+/* See more at the row's end, centered on the thumbs, as whichever kit button
+   the box draws it as. Either way its press area is 44px tall. */
+.reason-foot > .reason-more-btn {
+    position: relative;
+    flex: none;
+    margin: 0 0 0 auto;
+}
+
+.reason-foot > .reason-more-btn::after {
+    content: "";
+    position: absolute;
+    inset: -9px 0;
+}
+
+.reason-foot > .btn.reason-more-btn {
+    --control-h: var(--button-h);
+    width: auto;
+    font-size: 0.875rem;
+}
+
+.reason-foot > .btn.reason-more-btn::after {
+    inset: -4px 0;
+}
+
+/* The charts are one grid row that runs between their height and none, the
+   one height the box eases: 280ms as they come in, 180ms as they leave.
+   Shut, the row also gives back the gap it stood in. */
+.reason-grow {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition:
+        grid-template-rows 280ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        margin-top 280ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        opacity 220ms ease 60ms,
+        visibility 0s;
+}
+
+.reason-grow-shut {
+    grid-template-rows: 0fr;
+    margin-top: calc(-1 * var(--space-3));
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+        grid-template-rows 180ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        margin-top 180ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        opacity 100ms ease,
+        visibility 0s 180ms;
+}
+
+/* What the row holds is cut at its edge as it runs, a step out on each side
+   so the help keys keep their shadows. Charts taller than the window's room
+   scroll inside it. */
+.reason-grow-in {
+    min-height: 0;
+    max-height: min(60dvh, 30rem);
+    margin: 0 calc(-1 * var(--space-2));
+    padding: 0 var(--space-2);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+}
+
+.reason-grow-in > .reason-charts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    padding: var(--space-3) 0 var(--space-2);
+}
+
+/* The questions a thumbs down asks: a panel right under the box, over the
+   card. It fades and settles into place from the box's edge. */
+.reason-ask {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    box-sizing: border-box;
+    padding: var(--panel-pad);
+    border-radius: var(--panel-radius);
+    background-color: var(--bg-raised);
+    box-shadow: var(--shadow-md);
+    transform-origin: top center;
+    transition:
+        opacity 220ms ease,
+        transform 280ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        visibility 0s;
+}
+
+.reason-ask-shut {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--space-2))) scale(0.98);
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+        opacity 140ms ease,
+        transform 180ms cubic-bezier(0.2, 0.8, 0.3, 1),
+        visibility 0s 180ms;
+}
+
+/* What the panel asks, over its reasons: small muted words, not a heading. */
+.reason-ask-title {
+    margin: 0 0 calc(var(--space-2) - var(--space-4));
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
+}
+
+/* Note's label with its count against the limit right after it. */
+.reason-note-head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+}
+
+.reason-note-head > .label {
+    margin: 0;
+    font-size: 0.875rem;
+}
+
+.reason-note-limit {
+    color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
+}
+
+.reason-ask > .btn.reason-send {
+    --control-h: var(--button-h);
+    margin: 0;
+}
+
+/* Send waits for a reason: grayed, it keeps its shadow and answers neither
+   hover nor press. */
+.reason-ask > .btn.reason-send:disabled {
+    opacity: 0.45;
+    background-color: var(--fill);
+    box-shadow: var(--shadow-control);
+    filter: none;
+    cursor: default;
+}
+
+.reason-ask > .reason-send-fold {
+    margin-top: calc(var(--space-2) - var(--space-4));
+}
+
+.reason-ask > .reason-send-fold.reason-fold-shut {
+    margin-top: calc(-1 * var(--space-4));
+}
+
+/* The box while no cut is there: two bars for the reason, or what the run
+   is doing where the first line lands, over two ghosts for the thumbs. */
+.reason-ghost {
+    background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+
+.reason-ghost-lines {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-sizing: border-box;
+    min-height: calc(2 * var(--reason-line));
+    padding: 0.3rem 0;
+}
+
+.reason-ghost-lines:has(> .reason-status:not(:empty)) {
+    justify-content: flex-start;
+    min-height: 0;
+    padding: 0;
+}
+
+.reason-status {
+    margin: 0;
+    color: var(--ink-text-muted, var(--text-muted));
+}
+
+.reason-status:empty {
+    display: none;
+}
+
+.reason-ghost-line {
+    height: 0.6rem;
+    width: 92%;
+}
+
+.reason-ghost-line:nth-of-type(2) {
+    width: 58%;
+}
+
+.reason-thumb-ghost {
+    width: var(--button-h);
+    height: var(--button-h);
+    border-radius: var(--chip-radius);
+    background-color: color-mix(in srgb, var(--text-primary) 10%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .reason-float > .reason-box,
+    .reason-float > .reason-box > .reason-box-text,
+    .reason-float > .reason-box-grown > .reason-box-text,
+    .reason-grow,
+    .reason-grow-shut,
+    .reason-ask,
+    .reason-ask-shut {
+        transition: none;
+    }
+
+    .reason-text-in {
+        animation-duration: 1ms;
+    }
+}
+
 /* ---- The header's rule as a run's progress (components::tune::ProgressRule) ----
    It sits beside the header's bar in a positioned box. While a run is going
    the header draws no rule of its own: the three steps
@@ -5524,6 +5827,21 @@ img.card-ghost {
     margin-top: 0;
 }
 
+/* Wide, the stack starts under the reason's box, so it is told where a
+   three-line reason puts it, and the card under one ends above the window's
+   bottom as on the other swipe screens. */
+@media (min-width: 900px) {
+    :is(.card-swipe, .screen:has(> .card-swipe)):has(.cuts-top) {
+        --swipe-card-top: 9.5rem;
+    }
+}
+
+@media (min-width: 1280px) {
+    :is(.card-swipe, .screen:has(> .card-swipe)):has(.cuts-top) {
+        --swipe-card-top: 10.75rem;
+    }
+}
+
 /* A stop or the end has no reason over it, and no gap for one. */
 .cuts-top:not(:has(> *)) {
     margin-bottom: 0;
@@ -5550,7 +5868,7 @@ img.card-ghost {
         --reason-lines: 4;
         --reason-line: 1.25rem;
         min-height: calc(var(--swipe-stack-h, min(68vh, 42rem)) - 3.25rem);
-        margin-top: calc(var(--reason-lines) * var(--reason-line) + 2 * var(--space-3) + var(--space-2));
+        margin-top: calc(var(--reason-lines) * var(--reason-line) + var(--button-h) + 3 * var(--space-3) + var(--space-2));
     }
 }
 

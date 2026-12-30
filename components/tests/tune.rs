@@ -714,10 +714,10 @@ const CUTS_SCREENS: [&str; 2] = [
 #[test]
 fn nothing_stands_over_the_reason_in_the_card_column() {
     for screen in CUTS_SCREENS {
-        let column = between(screen, r#"div { class: "cuts-top","#, "ReasonBubble");
+        let column = between(screen, r#"div { class: "cuts-top","#, "ReasonBox");
         assert_eq!(
             column.trim(),
-            "if let Some(cut) = cut.clone() {",
+            "if let Some(cut) = cut {",
             "the reason is the first thing in the column"
         );
         assert!(!screen.contains("cuts-status"), "no row for the status");
@@ -743,25 +743,380 @@ fn the_waiting_box_says_what_the_run_is_doing_in_the_reasons_place() {
         dom.rebuild_in_place();
         dioxus_ssr::render(&dom)
     };
+    let foot = r#"<div class="reason-foot" aria-hidden="true"><span class="reason-thumb-ghost"></span><span class="reason-thumb-ghost"></span></div></div>"#;
     let working = draw(Some("Checking 2/6"));
     assert_eq!(
         working,
-        r#"<div class="reason-bubble reason-ghost"><p class="reason-status" aria-live="polite">Checking 2/6</p></div>"#
+        format!(
+            r#"<div class="reason-box reason-ghost"><div class="reason-box-text reason-ghost-lines"><p class="reason-status" aria-live="polite">Checking 2/6</p></div>{foot}"#
+        )
     );
     let idle = draw(None);
     assert!(
         idle.starts_with(
-            r#"<div class="reason-bubble reason-ghost"><p class="reason-status" aria-live="polite"></p><span"#
+            r#"<div class="reason-box reason-ghost"><div class="reason-box-text reason-ghost-lines"><p class="reason-status" aria-live="polite"></p><span"#
         ),
         "{idle}"
     );
-    assert_eq!(idle.matches("reason-ghost-line").count(), 4, "{idle}");
+    assert_eq!(idle.matches("reason-ghost-line\"").count(), 2, "{idle}");
+    assert!(idle.ends_with(foot), "{idle}");
 
+    // The waiting box is the reason's own box: the same type, and the same gap over its row.
     let own = rule(TUNE_SHEET, ".reason-ghost");
-    for size in ["height", "line-height", "font-size"] {
+    for size in ["height", "line-height", "font-size", "gap", "padding"] {
         assert!(
             !own.contains(&format!("\n    {size}:")),
             "the waiting box keeps the reason's box and type: {own}"
         );
+    }
+}
+
+#[test]
+fn the_box_hugs_its_reason_up_to_three_lines_with_the_row_one_gap_under_it() {
+    let text = rule(TUNE_SHEET, ".reason-box-text");
+    for held in ["min-height", "\n    height", "padding"] {
+        assert!(!text.contains(held), "no lines held open: {text}");
+    }
+    assert!(
+        text.contains("line-clamp: 3;")
+            && text.contains("max-height: calc(3 * var(--reason-line));"),
+        "a longer reason ends in an ellipsis at the third line: {text}"
+    );
+    let grown = rule(
+        TUNE_SHEET,
+        ".reason-float > .reason-box-grown > .reason-box-text",
+    );
+    assert!(
+        grown.contains("line-clamp: unset;")
+            && grown.contains("max-height: var(--reason-text-h, 40rem);")
+            && grown.contains("280ms cubic-bezier(0.2, 0.8, 0.3, 1)"),
+        "grown, the whole reason eases in: {grown}"
+    );
+    let own = rule(TUNE_SHEET, ".reason-box");
+    assert!(own.contains("gap: var(--space-3);"), "{own}");
+    let row = rule(TUNE_SHEET, ".reason-foot");
+    for apart in ["margin", "padding"] {
+        assert!(!row.contains(apart), "{row}");
+    }
+    assert!(row.contains("flex-wrap: nowrap;"), "one row: {row}");
+    let said = rule(
+        TUNE_SHEET,
+        ".reason-ghost-lines:has(> .reason-status:not(:empty))",
+    );
+    assert!(
+        said.contains("min-height: 0;") && said.contains("padding: 0;"),
+        "the waiting words hug the row too: {said}"
+    );
+}
+
+/// The reason's box for a cut that is `rated` or not, on a screen that kept `kept`, with its charts
+/// inside when `charted`.
+fn reason_box(rated: bool, kept: Drafts, charted: bool) -> String {
+    #[component]
+    fn Page(rated: bool, kept: Drafts, charted: bool) -> Element {
+        let stack = use_overlay_back_stack();
+        use_context_provider(|| stack);
+        let drafts = use_signal(|| kept);
+        rsx! {
+            components::tune::ReasonBox {
+                id: "boots",
+                reason: "Boots only guards one creature at a time.",
+                rated,
+                rating: None,
+                drafts,
+                charted,
+                on_more: move |()| {},
+                on_rate: move |_| {},
+                div { class: "a-chart" }
+            }
+        }
+    }
+    let mut dom = VirtualDom::new_with_props(
+        Page,
+        PageProps {
+            rated,
+            kept,
+            charted,
+        },
+    );
+    dom.rebuild_in_place();
+    for _ in 0..4 {
+        dom.process_events();
+        dom.render_immediate(&mut NoOpMutations);
+    }
+    dioxus_ssr::render(&dom)
+}
+
+/// The box that is seen and pressed, without the hidden copy that holds its place.
+fn shown(html: &str) -> &str {
+    html.split_once(r#"<div class="reason-float">"#).unwrap().1
+}
+
+#[test]
+fn the_reason_box_is_no_button_and_holds_the_reason_over_a_row_of_thumbs() {
+    let html = reason_box(false, Drafts::default(), false);
+    assert!(
+        html.starts_with(
+            r#"<div class="reason-slot"><div class="reason-box reason-box-sizer" aria-hidden="true"><p class="reason-box-text">Boots only guards one creature at a time.</p><div class="reason-foot"></div></div><div class="reason-float"><div class="reason-box"><p id="reason-box-text" class="reason-box-text reason-text-in">Boots only guards one creature at a time.</p><div class="reason-foot"><button"#
+        ),
+        "{html}"
+    );
+    let foot = between(shown(&html), r#"<div class="reason-foot">"#, "</div>");
+    let order = [THUMBS_UP, THUMBS_DOWN, "reason-box-thanks", ">See more<"];
+    let places: Vec<usize> = order.iter().map(|part| foot.find(part).unwrap()).collect();
+    assert!(places.is_sorted(), "{places:?}: {foot}");
+    for label in [feedback::GOOD, feedback::BAD] {
+        assert!(foot.contains(&format!(r#"aria-label="{label}""#)), "{foot}");
+    }
+    assert_eq!(foot.matches(r#"class="chip reason-thumb""#).count(), 2);
+    assert!(!foot.contains("disabled"), "both thumbs are live: {foot}");
+    assert!(
+        foot.contains(r#"<span class="reason-box-thanks" role="status"></span>"#),
+        "no thanks before a rating: {foot}"
+    );
+    assert!(!foot.contains(feedback::QUESTION), "{foot}");
+    for gone in [
+        "reason-modal",
+        "sheet-close",
+        "alert-dialog",
+        "panel-title",
+        "aria-haspopup",
+        ">Keep<",
+        ">Cut<",
+        "reason-away",
+    ] {
+        assert!(!html.contains(gone), "{gone}: {html}");
+    }
+    assert!(
+        !html.contains("a-chart"),
+        "no charts where the deck shows them: {html}"
+    );
+    assert!(!html.contains("reason-charted"), "{html}");
+    assert!(
+        TUNE_SHEET.contains(
+            ".reason-slot:not(.reason-charted):not([data-clamped]) .reason-more-btn {\n    display: none;\n}"
+        ),
+        "with no charts to bring in and a reason that fits, See more is not shown"
+    );
+    let own = rule(TUNE_SHEET, ".reason-box");
+    for pressable in ["cursor", "box-shadow", "filter"] {
+        assert!(!own.contains(pressable), "the box is not pressed: {own}");
+    }
+    assert!(
+        !TUNE_SHEET.contains(".reason-box:hover") && !TUNE_SHEET.contains(".reason-box:active"),
+        "no hover and no press"
+    );
+}
+
+#[test]
+fn see_more_sits_at_the_rows_end_with_the_charts_folded_inside_where_the_deck_does_not_show_them() {
+    let html = reason_box(false, Drafts::default(), true);
+    let seen = shown(&html);
+    let order = [
+        "Boots only guards one creature",
+        r#"class="reason-grow reason-grow-shut""#,
+        "a-chart",
+        THUMBS_UP,
+        THUMBS_DOWN,
+        ">See more</button>",
+        r#"id="reason-ask""#,
+    ];
+    let places: Vec<usize> = order.iter().map(|part| seen.find(part).unwrap()).collect();
+    assert!(places.is_sorted(), "{places:?}: {seen}");
+    let charts = between(seen, r#"id="reason-box-charts""#, ">");
+    assert!(
+        charts.contains("inert"),
+        "shut, they take no press: {charts}"
+    );
+    let more = between(seen, r#" reason-more-btn""#, "</button>");
+    assert!(
+        more.contains(r#"aria-expanded="false""#)
+            && more.contains(r#"aria-controls="reason-box-text reason-box-charts""#),
+        "{more}"
+    );
+    assert!(!html.contains("See less"), "{html}");
+    assert!(
+        html.starts_with(r#"<div class="reason-slot reason-charted">"#),
+        "{html}"
+    );
+}
+
+#[test]
+fn the_questions_wait_shut_under_the_box_with_the_notes_count_beside_its_label() {
+    let html = reason_box(false, Drafts::default(), true);
+    let ask = between(&html, r#"<div id="reason-ask""#, "\u{0}");
+    let opening = between(ask, "", ">");
+    assert!(
+        opening.contains(r#"class="reason-ask reason-ask-shut""#) && opening.contains("inert"),
+        "{opening}"
+    );
+    assert_eq!(
+        between(ask, ">", "<div class=\"reason-why\""),
+        r#"<p class="reason-ask-title">What was wrong?</p>"#,
+        "a small line over the reasons says what they ask: {ask}"
+    );
+    assert!(!ask.contains("<h"), "not a heading: {ask}");
+    for why in [
+        "Wrong about the card",
+        "Good in this deck",
+        "Reason unclear",
+    ] {
+        assert!(ask.contains(why), "{why}: {ask}");
+    }
+    assert_eq!(ask.matches(r#"class="chip""#).count(), 3, "{ask}");
+    assert!(!ask.contains("chip selected"), "no reason picked: {ask}");
+    assert!(
+        ask.contains(
+            r#"<div class="reason-note-head"><label class="label" for="reason-box-note">Note</label><span class="reason-note-limit">0/280</span></div><textarea"#
+        ),
+        "the count stands beside the label from the start: {ask}"
+    );
+    let note = between(ask, "<textarea", ">");
+    assert!(note.contains(r#"maxlength="280""#), "{note}");
+    assert!(!note.contains("placeholder"), "{note}");
+    let send = between(ask, r#"class="btn reason-send""#, "</button>");
+    assert!(
+        send.contains("disabled") && send.ends_with(">Send"),
+        "{send}"
+    );
+    assert!(
+        ask.contains(r#"class="reason-fold reason-send-fold reason-fold-shut""#),
+        "nothing refused yet: {ask}"
+    );
+}
+
+#[test]
+fn the_card_under_the_shut_questions_still_takes_a_press() {
+    let float = rule(TUNE_SHEET, ".reason-float");
+    assert!(float.contains("pointer-events: none;"), "{float}");
+    let parts = rule(TUNE_SHEET, ".reason-float > *");
+    assert!(parts.contains("pointer-events: auto;"), "{parts}");
+    let shut = rule(TUNE_SHEET, ".reason-float > .reason-ask-shut");
+    assert!(shut.contains("pointer-events: none;"), "{shut}");
+}
+
+#[test]
+fn see_more_is_a_kit_button_with_a_press_area_44_tall_at_either_size() {
+    let own = rule(TUNE_SHEET, ".reason-foot > .reason-more-btn");
+    for sized in ["height", "font-size", "padding", "--control-h"] {
+        assert!(!own.contains(sized), "the kit's size, not its own: {own}");
+    }
+    let chip = rule(TUNE_SHEET, ".reason-foot > .reason-more-btn::after");
+    assert!(
+        chip.contains("inset: -9px 0;"),
+        "26px and 9 each way: {chip}"
+    );
+    let button = rule(TUNE_SHEET, ".reason-foot > .btn.reason-more-btn::after");
+    assert!(
+        button.contains("inset: -4px 0;"),
+        "36px and 4 each way: {button}"
+    );
+    let html = reason_box(false, Drafts::default(), true);
+    let class = between(&html, "</span><button type=\"button\" class=\"", "\"");
+    assert!(
+        ["chip reason-more-btn", "btn reason-more-btn"].contains(&class),
+        "one of the kit's two raised buttons: {class}"
+    );
+}
+
+#[test]
+fn a_cut_comes_back_with_its_questions_shut_and_its_answers_kept() {
+    let mut drafts = Drafts::default();
+    drafts.keep("boots", &answered());
+    let html = reason_box(false, drafts, true);
+    assert!(
+        html.contains(r#"class="reason-ask reason-ask-shut""#),
+        "{html}"
+    );
+    assert!(
+        html.starts_with(r#"<div class="reason-slot reason-charted">"#),
+        "nothing is open: {html}"
+    );
+    let ask = between(&html, r#"<div id="reason-ask""#, "\u{0}");
+    assert!(
+        between(ask, "chip selected", "</button>").ends_with("Good in this deck"),
+        "{ask}"
+    );
+    assert!(ask.contains("Boots is how Namor survives a wipe"), "{ask}");
+    assert!(ask.contains(">34/280<"), "{ask}");
+}
+
+#[test]
+fn a_rated_cut_says_thanks_beside_its_thumbs() {
+    let html = reason_box(true, Drafts::default(), false);
+    let foot = between(shown(&html), r#"<div class="reason-foot">"#, "</div>");
+    assert!(
+        foot.contains(
+            r#"</button><span class="reason-box-thanks" role="status">Thanks</span><button type="button" class=""#
+        ),
+        "{foot}"
+    );
+    assert_eq!(foot.matches(r#"class="chip reason-thumb""#).count(), 2);
+}
+
+#[test]
+fn everything_pressable_in_the_reason_box_is_one_of_the_kits_raised_buttons() {
+    let html = reason_box(false, Drafts::default(), true);
+    let raised = ["chip", "btn"];
+    let mut buttons = 0;
+    for button in html.split("<button").skip(1) {
+        let class = between(button, r#"class=""#, r#"""#);
+        assert!(
+            class.split(' ').any(|name| raised.contains(&name)),
+            "a button that is none of {raised:?}: {class}"
+        );
+        buttons += 1;
+    }
+    assert_eq!(buttons, 7, "two thumbs, See more, three reasons and Send");
+}
+
+#[test]
+fn the_box_and_the_questions_ease_on_the_shared_curve_and_hold_still_under_reduced_motion() {
+    let curve = "cubic-bezier(0.2, 0.8, 0.3, 1)";
+    for (opening, shutting) in [
+        (".reason-grow", ".reason-grow-shut"),
+        (".reason-ask", ".reason-ask-shut"),
+        (
+            ".reason-float > .reason-box-grown > .reason-box-text",
+            ".reason-float > .reason-box > .reason-box-text",
+        ),
+    ] {
+        let open = rule(TUNE_SHEET, opening);
+        assert!(open.contains(&format!("280ms {curve}")), "{open}");
+        let shut = rule(TUNE_SHEET, shutting);
+        assert!(shut.contains(&format!("180ms {curve}")), "{shut}");
+    }
+    let ask = rule(TUNE_SHEET, ".reason-ask");
+    for moved in ["height", "top", "margin"] {
+        assert!(
+            !between(ask, "transition:", ";").contains(moved),
+            "the questions ease by opacity and transform alone: {ask}"
+        );
+    }
+    let still = between(
+        TUNE_SHEET,
+        "@media (prefers-reduced-motion: reduce) {\n    .reason-float > .reason-box,",
+        "}",
+    );
+    for part in [
+        ".reason-float > .reason-box > .reason-box-text,",
+        ".reason-float > .reason-box-grown > .reason-box-text,",
+        ".reason-grow,",
+        ".reason-grow-shut,",
+        ".reason-ask,",
+        ".reason-ask-shut {",
+        "transition: none;",
+    ] {
+        assert!(still.contains(part), "{part}: {still}");
+    }
+}
+
+#[test]
+fn neither_cuts_screen_draws_the_reason_modal() {
+    for screen in CUTS_SCREENS {
+        for gone in ["ReasonModal", "ReasonBubble", "reason_open"] {
+            assert!(!screen.contains(gone), "{gone}");
+        }
+        assert!(screen.contains("on_more: move |()| driver.dispatch(Action::More)"));
     }
 }

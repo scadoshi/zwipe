@@ -4,7 +4,8 @@
 //! and performs its effects. Its cards are a Remove pile dealt only the run's cuts, so a cut is
 //! Remove's own remove and every pile effect runs through the `Pile` Remove uses. Right cuts,
 //! left keeps and down undoes, by drag, the arrow keys or the three buttons under the card. The
-//! reason sits in a bubble over the card and opens whole in a modal.
+//! reason sits in a box over the card with the thumbs that rate it. The box grows to show a
+//! reason cut short and, beside no deck column, the charts the reason points at.
 
 use std::collections::HashMap;
 use std::time::Duration;
@@ -15,8 +16,8 @@ use components::swipe_stack::{
     Swipe, SwipeDock, SwipeStack, use_swipe_control, use_swipe_keys_or_undo,
 };
 use components::tune::{
-    CutsDown, CutsEnd, CutsNoCuts, CutsStop, CutsStopped, RUN_STEPS, ReasonBubble, ReasonCharts,
-    ReasonGhost, ReasonModal,
+    CutsDown, CutsEnd, CutsNoCuts, CutsStop, CutsStopped, RUN_STEPS, ReasonBox, ReasonCharts,
+    ReasonGhost,
 };
 use components::{
     CUTS_LABELS, CardGhost, DeckDrawerSheet, DeckOpener, DockEye, RootModel, ScreenLoadFailed,
@@ -269,7 +270,6 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
     let faces: Signal<HashMap<Uuid, usize>> = use_signal(HashMap::new);
     let mut printing_open = use_signal(|| false);
     let mut hint_open = use_signal(|| false);
-    let mut reason_open = use_signal(|| false);
     let drafts = use_signal(Drafts::default);
     let mut entering = driver.pile.entering;
     let control = use_swipe_control();
@@ -323,8 +323,7 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
     let currency = (state.pile_state().profile())
         .and_then(|profile| profile.price_target_currency)
         .unwrap_or_default();
-    // The charts a reason points at read the deck as the swipes have left it, and stay drawn
-    // while the modal runs back into the bubble.
+    // The charts a reason points at read the deck as the swipes have left it.
     let charts = state.current().is_some().then(|| {
         let pile = state.pile_state();
         let metrics =
@@ -370,14 +369,19 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
                     // The reason, or the box that holds its place and says what the run is doing.
                     top: rsx! {
                         div { class: "cuts-top",
-                            if let Some(cut) = cut.clone() {
-                                ReasonBubble {
+                            if let Some(cut) = cut {
+                                ReasonBox {
                                     id: "{cut.scryfall_data_id}",
                                     reason: cut.reason,
-                                    onclick: move |()| {
-                                        reason_open.set(true);
-                                        driver.dispatch(Action::More);
-                                    },
+                                    rated: cut.rated,
+                                    rating,
+                                    drafts,
+                                    charted: !deck_column && charts.is_some() && !cut.charts.is_empty(),
+                                    on_more: move |()| driver.dispatch(Action::More),
+                                    on_rate: move |sent| driver.dispatch(Action::Rate(sent)),
+                                    if let Some((metrics, bars)) = charts {
+                                        ReasonCharts { charts: cut.charts, metrics, targets: bars }
+                                    }
                                 }
                             } else if view == View::Waiting {
                                 ReasonGhost { status: status_line }
@@ -471,26 +475,9 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
                 on_face_change: share_face(Some(faces), card.scryfall_data.id),
             }
             PrintingSheet {
-                card: card.clone(),
+                card,
                 open: printing_open,
                 mode: PrintingsMode::View,
-            }
-            if let Some(cut) = cut {
-                ReasonModal {
-                    open: reason_open,
-                    id: "{card.scryfall_data.id}",
-                    title: card.scryfall_data.name,
-                    reason: cut.reason,
-                    rated: cut.rated,
-                    rating,
-                    drafts,
-                    on_keep: move |()| control.press(Swipe::Left),
-                    on_cut: move |()| control.press(Swipe::Right),
-                    on_rate: move |sent| driver.dispatch(Action::Rate(sent)),
-                    if let Some((metrics, bars)) = charts {
-                        ReasonCharts { charts: cut.charts, metrics, targets: bars }
-                    }
-                }
             }
         }
         if !deck_column {

@@ -100,14 +100,15 @@ Routes: web `/decks/:deck_id/remove`; app `/deck/card/remove/:deck_id` (`Router:
 
 ## Cuts `cuts`
 
-Routes: web `/decks/:deck_id/cuts`; app `/deck/tune/cuts/:deck_id`. Signed in only. Opened from the deck page's wrench (shown only where the server says Tune is on) through the Tune popup, whose `?` says AI is used and the deck's cards are sent to Anthropic, and whose foot says how many runs the day has left. Purpose: swipe through the few cards a Tune run says the deck would miss least, each with its reason. States: waiting (the reason's box says "Reading cards", "Picking cuts" or "Checking 2/6" over a ghost card, the swipe buttons off, the header's rule drawn as three progress steps), a card (its reason in a bubble over it), failed ("Cuts didn't finish" and Retry), no runs left, paused, off and nothing to cut (one line and Back each), end ("3 cut" and Done, undo still on), error (a deck that failed to load offers Retry; a deck the server doesn't have shows the deck missing page on web and goes to the deck list in the app). Leaving with a run under way or cuts undecided comes back to the same run.
+Routes: web `/decks/:deck_id/cuts`; app `/deck/tune/cuts/:deck_id`. Signed in only. Opened from the deck page's wrench (shown only where the server says Tune is on) through the Tune popup, whose `?` says AI is used and the deck's cards are sent to Anthropic, and whose foot says how many runs the day has left. Purpose: swipe through the few cards a Tune run says the deck would miss least, each with its reason. States: waiting (the reason's box says "Reading cards", "Picking cuts" or "Checking 2/6" over a ghost card, the swipe buttons off, the header's rule drawn as three progress steps), a card (its reason in a box over it, cut at three lines, with a thumbs up and a thumbs down under the words), failed ("Cuts didn't finish" and Retry), no runs left, paused, off and nothing to cut (one line and Back each), end ("3 cut" and Done, undo still on), error (a deck that failed to load offers Retry; a deck the server doesn't have shows the deck missing page on web and goes to the deck list in the app). Leaving with a run under way or cuts undecided comes back to the same run.
 
 | id | control | does | where | flag |
 |---|---|---|---|---|
 | cuts.swipe.right | Swipe right, right arrow or Cut | Cuts the card from the deck, as Remove's right swipe does | both | - |
 | cuts.swipe.left | Swipe left, left arrow or Keep | Keeps the card and shows the next cut | both | - |
 | cuts.swipe.down | Swipe down, down arrow or Undo | Undoes the newest decision | both | - |
-| cuts.reason | The reason bubble | Opens the full reason, with the Profile charts it points at and Keep and Cut | both | - |
+| cuts.reason.more | See more and See less in the reason's box | Grows the box in place over the card to show a reason cut at three lines and, where the deck column isn't on screen, the Profile charts the reason points at, and shuts it. Shown only when there is one of those to see | both | - |
+| cuts.reason.rate | The thumbs in the reason's box | Thumbs up rates the cut good. Thumbs down opens "What was wrong?" with three reasons, a note of up to 280 characters and Send in a panel under the box; Escape or a press outside shuts it and keeps the answers | both | - |
 | cuts.details | The eye | Opens the card's details | both | - |
 | cuts.deck | The deck count | Opens the Deck drawer on narrow screens | both | - |
 | cuts.retry | Retry | Asks for a new run after one failed | both | - |

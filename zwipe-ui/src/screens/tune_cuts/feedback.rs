@@ -28,6 +28,9 @@ pub const GOOD: &str = "Good suggestion";
 /// The thumbs down, named for a screen reader.
 pub const BAD: &str = "Bad suggestion";
 
+/// The line over the reasons a thumbs down asks for.
+pub const WHAT_WAS_WRONG: &str = "What was wrong?";
+
 /// The note field's label.
 pub const NOTE: &str = "Note";
 
@@ -248,6 +251,12 @@ impl Feedback {
         if self.rated { THANKS } else { QUESTION }
     }
 
+    /// Whether the cut had a rating when the block was made.
+    #[must_use]
+    pub fn is_rated(&self) -> bool {
+        self.rated
+    }
+
     /// What the block says in place of the line and thumbs, once a rating has gone out.
     #[must_use]
     pub fn thanks(&self) -> Option<&'static str> {
@@ -356,6 +365,12 @@ mod tests {
         assert_eq!(block.up(), None, "thanked, a second press sends nothing");
         block.down();
         assert!(!block.asking_why(), "nor does a thumbs down open anything");
+    }
+
+    #[test]
+    fn a_block_knows_whether_its_cut_was_rated_before() {
+        assert!(!Feedback::new(false).is_rated());
+        assert!(Feedback::new(true).is_rated());
     }
 
     #[test]
