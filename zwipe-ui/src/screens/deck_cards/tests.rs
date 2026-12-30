@@ -3301,3 +3301,55 @@ fn the_writes_name_the_card_whatever_its_printing() {
         assert_eq!(named(&effects), [Some(oracle)], "{what}: {effects:?}");
     }
 }
+
+/// The ticket of the one burst `effects` flush.
+fn flushed(effects: &[Effect]) -> Ticket {
+    let [Effect::Flush { ticket, .. }] = effects else {
+        panic!("one burst is flushed: {effects:?}");
+    };
+    *ticket
+}
+
+#[test]
+fn a_count_refused_after_leaving_takes_its_undo_entry_back() {
+    let (mut state, cards) = loaded();
+    let ring = id(&cards[0]);
+    let mut log = Vec::new();
+    let _ = tap(&mut state, &mut log, ring, 1);
+    assert_eq!(log.len(), 1);
+
+    let ticket = flushed(&state.update(Action::Leave));
+    let effects: Vec<Effect> = state
+        .update(Action::Failed { ticket })
+        .into_iter()
+        .filter(Effect::outlives_screen)
+        .collect();
+    keep_log(&mut log, &effects);
+
+    assert!(
+        matches!(
+            effects.as_slice(),
+            [Effect::ForgetQuantityChange { card_id, net: 1, baseline: 1 }] if *card_id == ring
+        ),
+        "{effects:?}"
+    );
+    assert!(log.is_empty(), "{log:?}");
+}
+
+#[test]
+fn an_undone_count_refused_after_leaving_puts_its_entry_back() {
+    let (mut state, cards) = loaded();
+    let ring = id(&cards[0]);
+    let mut log = Vec::new();
+    let ticket = debounce(&tap(&mut state, &mut log, ring, 1));
+    land(&mut state, &mut log, ticket);
+    let entry = log.clone();
+    let _ = undo(&mut state, &mut log);
+    assert!(log.is_empty(), "{log:?}");
+
+    let ticket = flushed(&state.update(Action::Leave));
+    let effects = state.update(Action::Failed { ticket });
+    keep_log(&mut log, &effects);
+
+    assert_eq!(log, entry);
+}

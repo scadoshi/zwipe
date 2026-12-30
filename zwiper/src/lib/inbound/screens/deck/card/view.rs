@@ -253,12 +253,13 @@ impl Driver {
                 });
             }
             Effect::Flush {
+                ticket,
                 deck_id,
                 card_id,
                 card,
                 write,
                 op,
-            } => self.flush(deck_id, card_id, card, write, op),
+            } => self.flush(ticket, deck_id, card_id, card, write, op),
             Effect::RecordRemoval { deck_id, oracle_id } => {
                 usage_buffer.peek().record_removal(deck_id, oracle_id);
             }
@@ -591,9 +592,17 @@ impl Driver {
         });
     }
 
-    /// Posts a burst the screen leaves behind. The page is going, so a failure only reports and
-    /// toasts.
-    fn flush(self, deck_id: Uuid, card_id: Uuid, card: Option<Uuid>, write: Write, op: Op) {
+    /// Posts a burst the screen leaves behind, and hands its answer back so a failure takes its
+    /// undo entry off.
+    fn flush(
+        self,
+        ticket: Ticket,
+        deck_id: Uuid,
+        card_id: Uuid,
+        card: Option<Uuid>,
+        write: Write,
+        op: Op,
+    ) {
         let authed = self.authed;
         let target = match write {
             Write::Nothing => return,
@@ -601,7 +610,7 @@ impl Driver {
             Write::Set(target) => Some(target),
         };
         self.root.write(card.map(|c| (deck_id, c)), async move {
-            let _ = authed
+            let answer = authed
                 .try_run_saying(
                     "flush_quantity",
                     |e| failure(op, e),
@@ -611,13 +620,19 @@ impl Driver {
                             let request = HttpPatchDeckCard::new(Some(target), None);
                             c.update_deck_card(deck_id, card_id, &request, &s)
                                 .await
-                                .map(|_| ())
+                                .map(|deck_card| Action::Patched {
+                                    ticket,
+                                    deck_card: Box::new(deck_card),
+                                })
                         } else {
-                            c.delete_deck_card(deck_id, card_id, &s).await
+                            c.delete_deck_card(deck_id, card_id, &s)
+                                .await
+                                .map(|()| Action::Deleted { ticket })
                         }
                     },
                 )
                 .await;
+            self.dispatch(answer.unwrap_or(Action::Failed { ticket }));
         });
     }
 

@@ -685,8 +685,10 @@ pub enum Effect {
         /// Which write this is.
         op: Op,
     },
-    /// Writes a burst the screen leaves behind, detached from the screen, with no reply: a [`Write::Delete`] deletes the card, a [`Write::Set`] patches its quantity. Reported as `flush_quantity`.
+    /// Writes a burst the screen leaves behind, detached from the screen: a [`Write::Delete`] deletes the card, a [`Write::Set`] patches its quantity; answers with [`Action::Deleted`], [`Action::Patched`] or [`Action::Failed`]. Reported as `flush_quantity`.
     Flush {
+        /// The ticket to hand back.
+        ticket: Ticket,
         /// The deck.
         deck_id: Uuid,
         /// The card's printing id.
@@ -917,7 +919,8 @@ fn first_write(effects: &[Effect]) -> Option<Ticket> {
         | Effect::DeleteCard { ticket, .. }
         | Effect::UndoSend { ticket, .. }
         | Effect::CreateCard { ticket, .. }
-        | Effect::PatchProfile { ticket, .. } = e
+        | Effect::PatchProfile { ticket, .. }
+        | Effect::Flush { ticket, .. } = e
         {
             Some(*ticket)
         } else {
@@ -1474,11 +1477,7 @@ impl State {
             // An undo waiting on this debounce now waits on its write, or is done if there is none.
             let mut effects = effects;
             match first_write(&effects) {
-                Some(write) => {
-                    if let Some(entry) = self.undoing.iter_mut().find(|u| u.ticket == ticket) {
-                        entry.ticket = write;
-                    }
-                }
+                Some(write) => self.undo_awaits(ticket, write),
                 None => effects.extend(self.undo_landed(ticket)),
             }
             return effects;
@@ -1894,48 +1893,71 @@ impl State {
 
     /// The write a burst makes once its debounce is over.
     fn write_burst(&mut self, burst: Burst) -> Vec<Effect> {
+        let Some(deck_id) = self.deck_id else {
+            return Vec::new();
+        };
+        let Some((ticket, write)) = self.request_burst(burst) else {
+            return Vec::new();
+        };
+        let Burst {
+            card_id, card, op, ..
+        } = burst;
+        match write {
+            Write::Nothing => Vec::new(),
+            Write::Delete => vec![Effect::DeleteCard {
+                ticket,
+                deck_id,
+                card_id,
+                card,
+                op,
+            }],
+            Write::Set(target) => vec![Effect::PatchCard {
+                ticket,
+                deck_id,
+                card_id,
+                card,
+                request: Box::new(HttpPatchDeckCard::new(Some(target), None)),
+                op,
+            }],
+        }
+    }
+
+    /// Takes a ticket for `burst`'s write, holding what a refusal puts back. `None` when its taps
+    /// cancelled out.
+    fn request_burst(&mut self, burst: Burst) -> Option<(Ticket, Write)> {
         let removed = self
             .removed_rows
             .iter()
             .position(|e| e.card.scryfall_data.id == burst.card_id)
             .map(|at| self.removed_rows.remove(at));
-        let Some(deck_id) = self.deck_id else {
-            return Vec::new();
-        };
         if burst.delta == 0 {
-            return Vec::new();
+            return None;
         }
-        let Some(target) = burst.target() else {
-            return Vec::new();
-        };
-        let card_id = burst.card_id;
-        if target < 1 {
-            let ticket = self.request(Pending::Delete {
+        let target = burst.target()?;
+        let Burst {
+            card_id, baseline, ..
+        } = burst;
+        Some(if target < 1 {
+            let pending = Pending::Delete {
                 card_id,
                 removed: removed.map(Box::new),
-                baseline: burst.baseline,
-            });
-            vec![Effect::DeleteCard {
-                ticket,
-                deck_id,
-                card_id,
-                card: burst.card,
-                op: burst.op,
-            }]
+                baseline,
+            };
+            (self.request(pending), Write::Delete)
         } else {
-            let ticket = self.request(Pending::Quantity {
+            let pending = Pending::Quantity {
                 card_id,
-                baseline: burst.baseline,
+                baseline,
                 logged: burst.logged,
-            });
-            vec![Effect::PatchCard {
-                ticket,
-                deck_id,
-                card_id,
-                card: burst.card,
-                request: Box::new(HttpPatchDeckCard::new(Some(target), None)),
-                op: burst.op,
-            }]
+            };
+            (self.request(pending), Write::Set(target))
+        })
+    }
+
+    /// Has the undo waiting on the debounce `from` wait on its write `to`.
+    fn undo_awaits(&mut self, from: Ticket, to: Ticket) {
+        if let Some(undo) = self.undoing.iter_mut().find(|u| u.ticket == from) {
+            undo.ticket = to;
         }
     }
 
@@ -1943,17 +1965,14 @@ impl State {
         let Some(deck_id) = self.deck_id else {
             return Vec::new();
         };
-        self.bursts
-            .drain(..)
-            .filter(|b| b.delta != 0)
+        let bursts = mem::take(&mut self.bursts);
+        bursts
+            .into_iter()
             .filter_map(|b| {
-                let target = b.target()?;
-                let write = if target < 1 {
-                    Write::Delete
-                } else {
-                    Write::Set(target)
-                };
+                let (ticket, write) = self.request_burst(b)?;
+                self.undo_awaits(b.ticket, ticket);
                 Some(Effect::Flush {
+                    ticket,
                     deck_id,
                     card_id: b.card_id,
                     card: b.card,
