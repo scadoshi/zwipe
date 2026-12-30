@@ -6,6 +6,7 @@
 use anyhow::Context;
 
 use crate::outbound::sqlx::auth::reuse::RefreshReuse;
+use crate::outbound::sqlx::tune::pool::AddPool;
 
 /// PostgreSQL error code for unique constraint violations (SQLSTATE 23505).
 const UNIQUE_CONSTRAINT_VIOLATION_CODE: &str = "23505";
@@ -169,6 +170,8 @@ pub struct Postgres {
     pub search_timeout: std::time::Duration,
     /// Whether zervice's writes are kept or rolled back (a dry run).
     pub writes: Writes,
+    /// The cards Adds picks from, held between calls. Clones share one copy.
+    pub add_pool: AddPool,
 }
 
 impl Postgres {
@@ -180,6 +183,7 @@ impl Postgres {
             refresh_reuse: RefreshReuse::default(),
             search_timeout: SEARCH_STATEMENT_TIMEOUT,
             writes: Writes::Keep,
+            add_pool: AddPool::default(),
         }
     }
 

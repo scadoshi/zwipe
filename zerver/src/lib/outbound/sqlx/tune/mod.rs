@@ -1,18 +1,20 @@
 //! Tune repository: runs, their limits and what players did with each cut.
 
+pub mod pool;
+
 use sqlx::query;
 use sqlx::types::Json;
 use uuid::Uuid;
-use zwipe_core::domain::card::scryfall_data::card_faces::CardFaces;
 use zwipe_core::http::contracts::tune::{TuneAction, TuneRatingReason, TuneVerdict};
 
-use crate::domain::tune::adds::candidates::{FILLER_DEPTH, PoolCard, Printing, RANKED_DEPTH};
+use crate::domain::tune::adds::candidates::{FILLER_DEPTH, PoolCard, RANKED_DEPTH};
 use crate::domain::tune::models::{
     CheckedAnswer, Failure, KeyedRun, Limits, Note, Progress, RUN_LIMIT, RatedCut, Rating,
     Reservation, RunKey, RunState, RunToday, RunView, Stage, TokenUsage, UsedSoFar,
 };
 use crate::domain::tune::ports::TuneRepository;
 use crate::outbound::sqlx::postgres::Postgres;
+use crate::outbound::sqlx::tune::pool::Depths;
 
 /// The first key of the advisory lock that takes an account's reservations one at a time. The
 /// second key is a hash of the account's id.
@@ -444,80 +446,15 @@ impl TuneRepository for Postgres {
         identity: &[String],
         names: &[String],
     ) -> Result<Vec<PoolCard>, anyhow::Error> {
-        // `place` counts every card a Commander deck may play, so it is taken before the
-        // colors narrow the rows. Every output column is named with its nullability: none of
-        // them reaches the reply through an outer join.
-        let rows = query!(
-            r#"
-            WITH legal AS (
-                SELECT DISTINCT ON (s.oracle_id)
-                       s.id, s.name, s.oracle_id, s.mana_cost, s.cmc, s.type_line, s.oracle_text,
-                       s.card_faces, s.color_identity, s.edhrec_rank, s.power, s.toughness,
-                       s.loyalty
-                FROM scryfall_data s
-                WHERE s.legalities->>'commander' = 'legal'
-                  AND s.edhrec_rank IS NOT NULL
-                  AND s.layout NOT IN ('token', 'double_faced_token', 'art_series', 'emblem',
-                                       'planar', 'scheme', 'vanguard', 'reversible_card')
-                  AND s.set_type NOT IN ('token', 'memorabilia', 'funny', 'minigame', 'alchemy')
-                  AND 'paper' = ANY (s.games)
-                  AND coalesce(s.type_line, '') NOT LIKE 'Basic %'
-                  AND coalesce(s.type_line, '') !~ '(Token|Conspiracy|Sticker|Attraction|Dungeon)'
-                ORDER BY s.oracle_id, (s.lang = 'en') DESC, s.released_at DESC, s.id
-            ),
-            placed AS (
-                SELECT legal.*, row_number() OVER (ORDER BY edhrec_rank, oracle_id) AS place
-                FROM legal
-            ),
-            inside AS (
-                SELECT placed.*, row_number() OVER (ORDER BY place) AS inside_place
-                FROM placed
-                WHERE color_identity <@ $1::text[]
-            )
-            SELECT id AS "id!", name AS "name!", mana_cost, cmc, type_line, oracle_text,
-                   card_faces AS "card_faces?: Json<CardFaces>", power, toughness, loyalty,
-                   edhrec_rank AS "rank!", place AS "place!",
-                   (SELECT p.card_roles
-                    FROM card_profiles p
-                    JOIN scryfall_data s2 ON s2.id = p.scryfall_data_id
-                    WHERE s2.oracle_id = inside.oracle_id
-                      AND jsonb_typeof(p.card_roles) = 'array'
-                    ORDER BY s2.id
-                    LIMIT 1) AS "roles?: Json<Vec<String>>"
-            FROM inside
-            WHERE place <= $3
-               OR inside_place <= $4
-               OR lower(name) = ANY ($2::text[])
-               OR lower(split_part(name, ' // ', 1)) = ANY ($2::text[])
-            ORDER BY place
-            "#,
-            identity,
-            names,
-            i64::try_from(FILLER_DEPTH)?,
-            i64::try_from(RANKED_DEPTH)?,
-        )
-        .fetch_all(&self.pool)
-        .await?;
-        rows.into_iter()
-            .map(|row| {
-                let printing = Printing {
-                    id: row.id,
-                    name: row.name,
-                    mana_cost: row.mana_cost,
-                    mana_value: row.cmc.unwrap_or(0.0),
-                    type_line: row.type_line,
-                    oracle_text: row.oracle_text,
-                    faces: row.card_faces.map_or_default(|faces| faces.0.to_vec()),
-                    power: row.power,
-                    toughness: row.toughness,
-                    loyalty: row.loyalty,
-                    roles: row.roles.map_or_default(|roles| roles.0),
-                    rank: row.rank,
-                    place: usize::try_from(row.place)?,
-                };
-                Ok(PoolCard::from(printing))
-            })
-            .collect()
+        let placed = self
+            .add_pool
+            .get_or_load(pool::LIFETIME, || pool::fetch_placed(&self.pool))
+            .await?;
+        let depths = Depths {
+            filler: FILLER_DEPTH,
+            ranked: RANKED_DEPTH,
+        };
+        Ok(pool::within(&placed, identity, names, depths))
     }
 }
 
