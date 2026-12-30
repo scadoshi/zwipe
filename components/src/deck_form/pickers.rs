@@ -386,9 +386,9 @@ fn PickerDrawer(
     }
 }
 
-/// Whether a picker is asking before it throws its picks away. A browser host provides it above
-/// the router, set to false, and keeps its history on the picker the question is about. Without
-/// it, as in the app, nothing is told.
+/// Whether a picker is asking before it throws its picks away, or a cut's questions stay open
+/// while their rating waits. A browser host provides it above the router, set to false, and keeps
+/// its history on the overlay that stays. Without it, as in the app, nothing is told.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DiscardAsking(pub Signal<bool>);
 

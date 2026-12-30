@@ -426,4 +426,20 @@ mod tests {
         );
         assert_eq!(StepMove::Close(1).script(), None);
     }
+
+    #[test]
+    fn an_overlay_that_will_not_close_keeps_its_entry_through_every_back() {
+        let mut steps = OverlaySteps::default();
+        steps.follow(1);
+        assert!(!steps.set_question(true), "Send waits, no back to undo");
+        for press in 0..3 {
+            assert_eq!(steps.pop(), PopMeaning::CloseQuestion, "back, {press}");
+            assert_eq!(steps.follow(1), None, "the box is still open, {press}");
+            assert_eq!(steps.pop(), PopMeaning::Own, "the forward's pop, {press}");
+        }
+        assert!(!steps.set_question(false), "the answer came");
+        assert_eq!(steps.pop(), PopMeaning::CloseTop, "back shuts the box");
+        assert_eq!(steps.follow(0), None);
+        assert_eq!(steps.pop(), PopMeaning::Route, "the next one leaves");
+    }
 }

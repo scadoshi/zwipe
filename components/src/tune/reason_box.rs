@@ -10,8 +10,8 @@ use zwipe_ui::screens::tune_cuts;
 use zwipe_ui::screens::tune_cuts::feedback::{self, Attempt, Drafts, Feedback, Sent};
 
 use super::reason::{THUMBS_DOWN, THUMBS_UP};
-use crate::Remount;
 use crate::icons::DockIcon;
+use crate::{DiscardAsking, Remount};
 
 /// The note field's id, which its label points at.
 const NOTE_ID: &str = "reason-box-note";
@@ -204,11 +204,39 @@ fn ReasonBoxFor(
             block.set(settled);
         }
     }));
-    let any_open = use_memo(move || more() || block.read().asking_why());
+    let is_open = use_memo(move || more() || block.read().asking_why());
+    // What the Back list follows. Back takes the box off the list before it asks it to shut, so
+    // questions that stay open while a rating waits set this again, which puts the box back.
+    let mut any_open = use_signal(|| false);
+    use_effect(move || any_open.set(is_open()));
     let shut = Callback::new(move |()| {
         more.set(false);
         if block.peek().asking_why() {
             block.write().flip();
+        }
+        if block.peek().asking_why() {
+            any_open.set(true);
+        }
+    });
+    // A browser's Back over questions that stay open goes forward again, as over a question.
+    let told = try_use_context::<DiscardAsking>();
+    let held = use_memo(move || {
+        let block = block.read();
+        block.asking_why() && block.is_waiting()
+    });
+    use_effect(move || {
+        let held = held();
+        if let Some(DiscardAsking(mut told)) = told
+            && *told.peek() != held
+        {
+            told.set(held);
+        }
+    });
+    use_drop(move || {
+        if let Some(DiscardAsking(mut told)) = told
+            && *told.peek()
+        {
+            told.set(false);
         }
     });
     let layer = use_overlay_back_action(any_open.into(), shut);
@@ -239,7 +267,7 @@ fn ReasonBoxFor(
     } else {
         TEXT_ID.to_owned()
     };
-    let slot = match (any_open(), charted) {
+    let slot = match (is_open(), charted) {
         (false, false) => "reason-slot",
         (false, true) => "reason-slot reason-charted",
         (true, false) => "reason-slot reason-slot-open",

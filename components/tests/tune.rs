@@ -1910,3 +1910,100 @@ fn the_apps_cuts_card_is_never_held_to_the_box_the_reason_leaves_it() {
         "the card's width is its face's, so the shine and shadow are the image's size: {face}"
     );
 }
+
+#[test]
+fn no_back_takes_the_questions_away_while_send_waits_and_a_refused_note_stays() {
+    #[derive(Clone, Copy)]
+    struct Held {
+        rating: Signal<Option<feedback::Attempt>>,
+        drafts: Signal<Drafts>,
+        asking: Signal<bool>,
+    }
+    fn attempt(delivery: Delivery) -> feedback::Attempt {
+        feedback::Attempt {
+            number: 1,
+            delivery,
+        }
+    }
+    fn page() -> Element {
+        let stack = use_overlay_back_stack();
+        use_context_provider(|| stack);
+        let asking = use_signal(|| false);
+        use_context_provider(|| components::DiscardAsking(asking));
+        let rating = use_signal(|| Some(attempt(Delivery::Sending)));
+        let drafts = use_signal(|| {
+            let mut block = answered();
+            let _sent = block.offer_send();
+            let mut drafts = Drafts::default();
+            drafts.keep("boots", &block);
+            drafts
+        });
+        use_context_provider(|| Held {
+            rating,
+            drafts,
+            asking,
+        });
+        rsx! {
+            components::tune::ReasonBox {
+                id: "boots",
+                name: "Swiftfoot Boots",
+                reason: "Boots only guards one creature.",
+                rated: false,
+                rating: rating(),
+                drafts,
+                charted: false,
+                on_more: move |()| {},
+                on_rate: move |_| {},
+            }
+        }
+    }
+    fn settle(dom: &mut VirtualDom) {
+        for _ in 0..8 {
+            dom.process_events();
+            dom.render_immediate(&mut NoOpMutations);
+        }
+    }
+    let mut dom = VirtualDom::new(page);
+    dom.rebuild_in_place();
+    settle(&mut dom);
+    let (mut stack, mut held) = dom.in_scope(ScopeId::APP, || {
+        (
+            consume_context::<components::OverlayBackStack>(),
+            consume_context::<Held>(),
+        )
+    });
+    for press in ["first", "second", "third"] {
+        assert!(
+            dom.in_scope(ScopeId::APP, || stack.close_top()),
+            "the {press} Back is the box's"
+        );
+        settle(&mut dom);
+        assert!(
+            dom.in_scope(ScopeId::APP, || *held.asking.peek()),
+            "a browser's Back goes forward again, {press}"
+        );
+    }
+
+    dom.in_scope(ScopeId::APP, || {
+        held.rating.set(Some(attempt(Delivery::Failed)));
+    });
+    settle(&mut dom);
+    dom.in_scope(ScopeId::APP, || {
+        let kept = held
+            .drafts
+            .peek()
+            .reopen("boots", false, Some(Delivery::Failed));
+        assert!(kept.asking_why(), "the questions stay open");
+        assert_eq!(kept.note(), "Boots is how Namor survives a wipe");
+        assert!(!*held.asking.peek(), "Back works as before");
+    });
+    assert!(
+        dom.in_scope(ScopeId::APP, || stack.close_top()),
+        "the next Back shuts the box"
+    );
+    settle(&mut dom);
+    assert!(
+        !dom.in_scope(ScopeId::APP, || stack.close_top()),
+        "and the one after is the page's"
+    );
+}
