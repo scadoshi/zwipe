@@ -140,7 +140,7 @@ pub fn CardSheen(finish: Finish, #[props(default)] motion: SheenMotion) -> Eleme
             "data-finish": shine.name(),
             "data-motion": motion.name(),
             "data-lit": if layer.lit { "on" } else { "off" },
-            "data-fades-in": (finish != first).then_some("true"),
+            "data-fades-in": (first == Finish::Matte).then_some("true"),
             "aria-hidden": "true",
         }
     }
@@ -254,6 +254,69 @@ mod tests {
             "fades, not gone"
         );
         assert_eq!(off.next(Finish::Foil), lit, "back on, lit again");
+    }
+
+    /// A sheen drawn first as `from`, then as `to`.
+    fn drawn_after(from: Finish, to: Finish) -> String {
+        #[component]
+        fn Picked(from: Finish, to: Finish) -> Element {
+            let mut finish = use_signal(|| from);
+            use_effect(move || finish.set(to));
+            rsx! {
+                CardSheen { finish: finish() }
+            }
+        }
+        let mut dom = VirtualDom::new_with_props(Picked, PickedProps { from, to });
+        dom.rebuild_in_place();
+        for _ in 0..4 {
+            dom.process_events();
+            dom.render_immediate(&mut dioxus::dioxus_core::NoOpMutations);
+        }
+        dioxus_ssr::render(&dom)
+    }
+
+    #[test]
+    fn only_a_shine_picked_from_matte_fades_in() {
+        let from_matte = drawn_after(Finish::Matte, Finish::Foil);
+        assert!(from_matte.contains("data-fades-in"), "{from_matte}");
+        let from_foil = drawn_after(Finish::Foil, Finish::Etched);
+        assert!(from_foil.contains(r#"data-finish="etched""#), "{from_foil}");
+        assert!(!from_foil.contains("data-fades-in"), "{from_foil}");
+    }
+
+    /// A browser without `@starting-style` fades the first shine in with a keyframe, which
+    /// reduced motion turns off.
+    #[test]
+    fn the_first_shine_fades_in_without_starting_style() {
+        const HOSTS: [&str; 3] = [
+            ".cover-flow-card > .card-sheen[data-fades-in]",
+            ".carousel-card-image .card-sheen[data-fades-in]",
+            ".foil-example-face > .card-sheen[data-fades-in]",
+        ];
+        let css = include_str!("../assets/magic.css");
+        let (_, fallback) = css
+            .split_once("@supports not (transition-behavior: allow-discrete) {")
+            .expect("the fallback");
+        let (fallback, after) = fallback.split_once("\n}\n").expect("its end");
+        assert!(
+            fallback.contains("animation: card-sheen-in 250ms var(--ease-enter);"),
+            "{fallback}"
+        );
+        assert!(css.contains("@keyframes card-sheen-in {"));
+        let still = after
+            .split("@media (prefers-reduced-motion: reduce) {")
+            .skip(1)
+            .filter_map(|block| block.split_once("\n}\n"))
+            .map(|(block, _)| block)
+            .find(|block| block.contains(HOSTS[0]))
+            .expect("reduced motion's rule, after the fallback it turns off");
+        let (_, rule) = still.split_once(HOSTS[0]).expect("the rule");
+        let (rule, _) = rule.split_once('}').expect("its end");
+        assert!(rule.contains("animation: none;"), "{rule}");
+        for host in HOSTS {
+            assert!(fallback.contains(host), "{host} snaps on");
+            assert!(still.contains(host), "{host} moves under reduced motion");
+        }
     }
 
     #[test]

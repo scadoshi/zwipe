@@ -3065,6 +3065,22 @@ button.set-chip:focus-visible {
     }
 }
 
+/* A browser without @starting-style (Android WebView 113) fades it in with a
+   keyframe. */
+@supports not (transition-behavior: allow-discrete) {
+    .cover-flow-card > .card-sheen[data-fades-in],
+    .carousel-card-image .card-sheen[data-fades-in],
+    .foil-example-face > .card-sheen[data-fades-in] {
+        animation: card-sheen-in 250ms var(--ease-enter);
+    }
+}
+
+@keyframes card-sheen-in {
+    from {
+        opacity: 0;
+    }
+}
+
 /* Foil effect off in Config: every card draws as a nonfoil. */
 .foil-effect-off .card-sheen {
     display: none;
@@ -3125,6 +3141,12 @@ button.set-chip:focus-visible {
     .carousel-card-image .card-sheen,
     .foil-example-face > .card-sheen {
         transition: none;
+    }
+
+    .cover-flow-card > .card-sheen[data-fades-in],
+    .carousel-card-image .card-sheen[data-fades-in],
+    .foil-example-face > .card-sheen[data-fades-in] {
+        animation: none;
     }
 }
 
