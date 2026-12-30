@@ -13,6 +13,7 @@ use components::{
     StoreDialog, TOAST_NORMAL, Targets, TargetsSave, ToastOptions, Toasts, use_back_online,
     use_layer_presence, use_mounted, use_overlay_back_action, use_targets_editor, use_toast,
 };
+use dioxus::core::{Runtime, current_scope_id};
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -119,10 +120,13 @@ fn keep_link(mut shown: Signal<Option<ShownDeck>>, deck_id: Uuid, token: Option<
 /// so every handler and task holds its own.
 #[derive(Clone, Copy)]
 pub(crate) struct Driver {
+    /// The model and its writes out, kept in the root so a change still lands once the page goes.
+    root: RootModel<State>,
+    /// `root`'s model.
     model: Signal<State>,
-    /// Runs the writes that outlive the page.
-    root: RootModel<()>,
     mounted: Mounted,
+    /// The page's scope, which what it starts belongs to.
+    page: ScopeId,
     navigator: Navigator,
     toast: Toasts,
     authed: Authed,
@@ -326,6 +330,38 @@ impl Driver {
         self.dispatch(reply.map_or(Action::Failed { ticket }, landed));
     }
 
+    /// [`Self::settle`] for a write in the root. A page still up takes the reply in its own scope,
+    /// so a fetch it starts ends with it. One that has gone only says what landed and keeps it for
+    /// the deck's Undo.
+    fn settle_write<T>(self, ticket: Ticket, reply: Option<T>, landed: impl FnOnce(T) -> Action) {
+        if self.mounted.get() {
+            Runtime::current().in_scope(self.page, || self.settle(ticket, reply, landed));
+            return;
+        }
+        let mut model = self.model;
+        let effects = model
+            .write()
+            .update(reply.map_or(Action::Failed { ticket }, landed));
+        for effect in effects {
+            if matches!(effect, Effect::Toast(_) | Effect::RecordUndo { .. }) {
+                self.perform(effect);
+            }
+        }
+    }
+
+    /// The line a change to the card printed as `printing` goes out in: its oracle id's, as the
+    /// Cards' writes for it do.
+    fn card_line(self, deck_id: Uuid, printing: Uuid) -> (Uuid, Uuid) {
+        let model = self.model.peek();
+        let oracle = model.deck().and_then(|deck| {
+            deck.entries
+                .iter()
+                .find(|entry| entry.deck_card.scryfall_data_id == printing)
+                .map(|entry| entry.deck_card.oracle_id)
+        });
+        (deck_id, oracle.unwrap_or(printing))
+    }
+
     /// [`Self::settle`] for a fetch of the deck itself: a not-found reply is
     /// [`Action::Gone`].
     fn settle_deck<T>(
@@ -436,27 +472,28 @@ impl Driver {
         // PATCH sets the absolute target, not a delta from a possibly stale
         // quantity.
         let request = HttpPatchDeckCard::new(Some(quantity), None);
-        spawn(async move {
+        let line = self.card_line(deck_id, card);
+        self.root.write(Some(line), async move {
             let reply = self
                 .authed
                 .run("update_card_quantity", |c, s| async move {
                     c.update_deck_card(deck_id, card, &request, &s).await
                 })
                 .await;
-            self.settle(ticket, reply, |_| Action::QuantitySet { ticket });
+            self.settle_write(ticket, reply, |_| Action::QuantitySet { ticket });
         });
     }
 
     fn clear_commander(self, ticket: Ticket, deck_id: Uuid) {
         let request = Slot::Commander.update_request(None);
-        spawn(async move {
+        self.root.write(Some((deck_id, deck_id)), async move {
             let reply = self
                 .authed
                 .run("remove_commander", |c, s| async move {
                     c.update_deck_profile(deck_id, &request, &s).await
                 })
                 .await;
-            self.settle(ticket, reply, |_| Action::CommanderCleared { ticket });
+            self.settle_write(ticket, reply, |_| Action::CommanderCleared { ticket });
         });
     }
 
@@ -471,7 +508,8 @@ impl Driver {
             unconfirmed,
             ..
         } = self;
-        spawn(async move {
+        let line = self.card_line(deck_id, card);
+        self.root.write(Some(line), async move {
             let result: Result<(), ClientError> = async {
                 let session = session()
                     .ok_or_else(|| ClientError::Unauthorized("Session expired".to_string()))?;
@@ -502,7 +540,7 @@ impl Driver {
                     None
                 }
             };
-            self.settle(ticket, reply, |()| Action::CardRemoved { ticket });
+            self.settle_write(ticket, reply, |()| Action::CardRemoved { ticket });
         });
     }
 
@@ -675,27 +713,28 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
         .as_ref()
         .map_or_default(|s| s.user.username.to_string());
     let mut shown_deck: Signal<Option<ShownDeck>> = use_context();
-    let root = RootModel::use_new(|| ());
+    // The deck as last shown shows at once when it is this one; Load refetches it.
+    let root = RootModel::use_new(|| {
+        let mut state = State::for_owner(owner);
+        let seed = shown_deck
+            .peek()
+            .as_ref()
+            .filter(|shown| shown.deck.deck_profile.id == deck_id)
+            .cloned();
+        if let Some(ShownDeck { deck, commander }) = seed {
+            let _ = state.update(Action::Seeded {
+                deck: Box::new(deck),
+                commander: commander.map(Box::new),
+            });
+        }
+        state
+    });
     use_drop(move || root.leave());
     let driver = Driver {
-        // The deck as last shown shows at once when it is this one; Load refetches it.
-        model: use_signal(|| {
-            let mut state = State::for_owner(owner);
-            let seed = shown_deck
-                .peek()
-                .as_ref()
-                .filter(|shown| shown.deck.deck_profile.id == deck_id)
-                .cloned();
-            if let Some(ShownDeck { deck, commander }) = seed {
-                let _ = state.update(Action::Seeded {
-                    deck: Box::new(deck),
-                    commander: commander.map(Box::new),
-                });
-            }
-            state
-        }),
         root,
+        model: root.model,
         mounted: use_mounted(),
+        page: use_hook(current_scope_id),
         navigator: use_navigator(),
         toast: use_toast(),
         authed: use_authed(Screen::Deck(DeckScreen::View)),
@@ -713,6 +752,8 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
         owed: use_signal(|| false),
         shown_deck,
     };
+    #[cfg(test)]
+    tests::PAGE.set(Some(driver));
     // The wrench in this dock and in the Cards' dock, and the popup either opens.
     use_tune_dock(driver.authed);
     // First-deck tour: opens once per account, on a visit the Cards have no
@@ -1193,7 +1234,11 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
     use std::rc::Rc;
+    use std::sync::{Arc, Mutex};
 
     use components::OverlayBackStack;
     use dioxus::history::{History, MemoryHistory};
@@ -1252,6 +1297,11 @@ mod tests {
             !cards_toast_gone(false, &refused),
             "the page says a refused load"
         );
+    }
+
+    thread_local! {
+        /// The driver of the page last drawn.
+        pub(super) static PAGE: Cell<Option<Driver>> = const { Cell::new(None) };
     }
 
     /// Whether the main menu is open for the app's headers, reached from the test.
@@ -1434,6 +1484,109 @@ mod tests {
         let _turn = leave_guard::tests::fresh();
         assert_eq!(link_kept_after(Uuid::nil()).await, Some(Uuid::from_u128(9)));
         assert_eq!(link_kept_after(Uuid::from_u128(1)).await, None);
+    }
+
+    /// A server that answers every change with `status` a little late and every read with a 500,
+    /// and the changes it was asked for, by method.
+    fn slow_server(status: &'static str) -> (Url, Arc<Mutex<Vec<String>>>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = Url::parse(&format!("http://{}", listener.local_addr().unwrap())).unwrap();
+        let asked = Arc::new(Mutex::new(Vec::new()));
+        let log = Arc::clone(&asked);
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let (Ok(mut stream), log) = (stream, Arc::clone(&log)) else {
+                    return;
+                };
+                std::thread::spawn(move || {
+                    let mut head = [0_u8; 4096];
+                    let read = stream.read(&mut head).unwrap_or(0);
+                    let head = String::from_utf8_lossy(&head[..read]).into_owned();
+                    let method = head.split(' ').next().unwrap_or_default().to_owned();
+                    let status = if method == "DELETE" {
+                        std::thread::sleep(std::time::Duration::from_millis(150));
+                        log.lock().unwrap().push(method);
+                        status
+                    } else {
+                        "500 Internal Server Error"
+                    };
+                    let _ = write!(
+                        stream,
+                        "HTTP/1.1 {status}\r\ncontent-length: 0\r\nconnection: close\r\n\r\n"
+                    );
+                });
+            }
+        });
+        (url, asked)
+    }
+
+    /// What was left once `action`, pressed on the deck's page, was answered with `status` after
+    /// the page had gone: the changes asked for, the screen's HTML and its route.
+    async fn left_during(
+        status: &'static str,
+        action: impl FnOnce(Uuid) -> Action,
+    ) -> (Vec<String>, String, String) {
+        let deck = Router::ViewDeck {
+            deck_id: Uuid::nil(),
+            view: None,
+        };
+        let history: Rc<dyn History> = Rc::new(MemoryHistory::with_initial_path(deck.to_string()));
+        let mut dom = VirtualDom::new(first_deck_app);
+        dom.provide_root_context(Rc::clone(&history));
+        dom.rebuild_in_place();
+        settle(&mut dom);
+        let (url, asked) = slow_server(status);
+        let mut client: Signal<ZwipeClient> = dom.in_scope(ScopeId::APP, consume_context);
+        dom.in_scope(ScopeId::APP, || client.set(ZwipeClient::new(url)));
+        let page = PAGE.get().expect("the deck's page");
+        let card = page
+            .model
+            .peek()
+            .deck()
+            .and_then(|deck| deck.entries.first())
+            .map(|entry| entry.deck_card.scryfall_data_id)
+            .expect("its card");
+        dom.in_scope(page.page, || page.dispatch(action(card)));
+        dom.in_scope(ScopeId::APP, || {
+            page.navigator.replace(Router::PrivacyPolicy {});
+        });
+        settle(&mut dom);
+        assert!(!page.mounted.get(), "the page has gone");
+        assert!(
+            components::writes_out(Uuid::nil()),
+            "the deck's reads wait for it"
+        );
+        for _ in 0..10 {
+            settle(&mut dom);
+            tokio::time::sleep(std::time::Duration::from_millis(60)).await;
+        }
+        settle(&mut dom);
+        assert!(!components::writes_out(Uuid::nil()), "it ended");
+        let asked = asked.lock().unwrap().clone();
+        (asked, dioxus_ssr::render(&dom), history.current_route())
+    }
+
+    /// QW647: a Warnings fix ended with the page, unsent and with nothing said.
+    #[tokio::test]
+    #[expect(
+        clippy::await_holding_lock,
+        reason = "the test's one task holds the guard for its whole length, so nothing here waits on it"
+    )]
+    async fn a_warnings_fix_lands_after_the_page_goes_and_a_refused_one_is_said() {
+        let _turn = leave_guard::tests::fresh();
+        let away = Router::PrivacyPolicy {}.to_string();
+        let remove = |card| Action::RemoveCard { card };
+        let refused = "data-type=\"error\"";
+        let (asked, html, route) = left_during("200 OK", remove).await;
+        assert_eq!(asked, ["DELETE"]);
+        assert!(html.contains("Card removed"), "{html}");
+        assert!(!html.contains(refused), "{html}");
+        assert_eq!(route, away);
+        let (asked, html, route) = left_during("500 Internal Server Error", remove).await;
+        assert_eq!(asked, ["DELETE"]);
+        assert!(!html.contains("Card removed"), "{html}");
+        assert!(html.contains(refused), "the refusal is said: {html}");
+        assert_eq!(route, away);
     }
 
     fn settle(dom: &mut VirtualDom) {
