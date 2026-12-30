@@ -403,9 +403,13 @@ impl Driver {
                 .await;
             if skipped.is_none() {
                 toasts.error(failed, ToastOptions::default().duration(TOAST_NORMAL));
-                self.dispatch(Action::Failed { ticket });
-            } else {
-                self.dispatch(Action::Landed { ticket });
+            }
+            // The root model doesn't count a skip out, so it may have gone with the screen.
+            if self.mounted.get() {
+                self.dispatch(match skipped {
+                    Some(()) => Action::Landed { ticket },
+                    None => Action::Failed { ticket },
+                });
             }
         });
     }
