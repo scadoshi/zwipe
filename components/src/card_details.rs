@@ -62,12 +62,13 @@ fn stats_line(
 
 /// Pull the oracle text and stats off a card so it can be shown in-app when the
 /// printing's image is text-light (Secret Lair, full-art, foreign-language).
-/// Prefers a multi-faced card's per-face text when the top level has none.
+/// Prefers a multi-faced card's per-face text when the top level has none, and always for a
+/// reversible card, whose top level holds its first face's.
 /// Returns `None` when there's nothing worth showing.
 fn build_rules(card: &Card) -> Option<Vec<FaceRules>> {
     let sd = &card.scryfall_data;
 
-    if sd.oracle_text.is_none()
+    if (sd.oracle_text.is_none() || sd.layout == "reversible_card")
         && let Some(faces) = sd.card_faces.as_ref()
     {
         let per_face: Vec<FaceRules> = faces
@@ -948,6 +949,19 @@ mod tests {
         let faces = build_rules(&serde_json::from_value(battle).unwrap()).unwrap();
         let stats: Vec<_> = faces.iter().map(|f| f.stats.as_deref()).collect();
         assert_eq!(stats, [Some("Defense 3"), Some("3/2")]);
+    }
+
+    #[test]
+    fn a_reversible_card_keeps_both_faces_under_its_own_rules() {
+        let mut card = delver();
+        card.scryfall_data.layout = "reversible_card".to_string();
+        card.scryfall_data.oracle_text = Some("The first face's text".to_string());
+        let names: Vec<_> = build_rules(&card)
+            .unwrap()
+            .into_iter()
+            .map(|f| f.name)
+            .collect();
+        assert_eq!(names, ["Delver of Secrets", "Insectile Aberration"]);
     }
 
     fn render(app: fn() -> Element) -> String {
