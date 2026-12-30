@@ -311,8 +311,8 @@ const MAGIC_ROWS: &[Row] = &[
     (
         "",
         r#".card-action-btn.card-action-icon[data-action="star"][aria-pressed="true"]"#,
-        Want::Has("color: var(--ink-color-star, var(--color-star));"),
-        "text contrast: the pressed star reads in the star's ink",
+        Want::Has("color: var(--on-accent-primary, var(--bg-primary));"),
+        "text contrast: the pressed star reads in the accent's own ink",
     ),
     (
         "",

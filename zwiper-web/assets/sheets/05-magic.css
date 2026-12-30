@@ -2298,13 +2298,13 @@ button.set-chip:focus-visible {
 }
 
 /* The Star toggle: an outline star in the text's color, filled in the
-   theme's star color while the card is starred. */
+   accent's own ink while the card is starred, like every button that is on. */
 .card-action-icon[data-action="star"] > .action-dock-icon {
     stroke-linejoin: round;
 }
 
 .card-action-btn.card-action-icon[data-action="star"][aria-pressed="true"] {
-    color: var(--ink-color-star, var(--color-star));
+    color: var(--on-accent-primary, var(--bg-primary));
 }
 
 /* A pressed Star or Flag fills its icon: an outline off, a filled shape on. */
