@@ -3040,8 +3040,8 @@ button.set-chip:focus-visible {
 }
 
 /* ---- Foil sheen (components::CardSheen) ----
-   Over a card image whose shown finish is foil or etched: a faint rainbow
-   wash with a brighter band for foil, a softer colorless one for etched. It
+   Over a card image whose shown finish is foil or etched: a rainbow
+   wash with a brighter band for foil, bands of brushed silver for etched. It
    lies last in the image's positioned box with no blend mode, so a still
    sheen is one more paint and no layer of its own. A drifting one (a big card
    on its own) slides its gradient with `transform`, a compositor move. It
@@ -3072,24 +3072,43 @@ button.set-chip:focus-visible {
     width: 200%;
 }
 
+/* Foil is a rainbow under a bright streak. The hues run past the card's edges both ways, so a
+   drifting sheen never runs out of color. */
 .card-sheen[data-finish="foil"]::before {
     background-image:
-        linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.24) 45%, transparent 60%),
+        linear-gradient(115deg, transparent 34%, rgb(255 255 255 / 0.28) 46%, transparent 58%),
         linear-gradient(
             115deg,
-            hsl(0 95% 72% / 0.14),
-            hsl(50 95% 70% / 0.14) 20%,
-            hsl(140 85% 68% / 0.14) 40%,
-            hsl(195 95% 70% / 0.16) 60%,
-            hsl(265 90% 76% / 0.14) 80%,
-            hsl(325 95% 74% / 0.14)
+            hsl(195 95% 64% / 0.24) 5%,
+            hsl(265 90% 72% / 0.24) 15%,
+            hsl(0 95% 68% / 0.22) 25%,
+            hsl(45 95% 64% / 0.22) 35%,
+            hsl(130 85% 62% / 0.2) 45%,
+            hsl(195 95% 64% / 0.24) 55%,
+            hsl(265 90% 72% / 0.24) 65%,
+            hsl(325 95% 70% / 0.22) 75%,
+            hsl(45 95% 64% / 0.22) 85%,
+            hsl(130 85% 62% / 0.2) 95%
         );
 }
 
+/* Etched is brushed silver: soft light and dark bands, no color and no speckle. */
 .card-sheen[data-finish="etched"]::before {
-    background-image:
-        linear-gradient(115deg, transparent 32%, rgb(255 255 255 / 0.14) 46%, transparent 60%),
-        linear-gradient(115deg, rgb(232 226 212 / 0.06), rgb(255 255 255 / 0.1) 50%, rgb(232 226 212 / 0.06));
+    background-image: linear-gradient(
+        115deg,
+        rgb(232 240 250 / 0.3) 4%,
+        rgb(20 26 36 / 0.12) 14%,
+        rgb(236 243 252 / 0.36) 24%,
+        rgb(200 212 228 / 0.08) 31%,
+        rgb(236 243 252 / 0.36) 37%,
+        rgb(20 26 36 / 0.12) 45%,
+        rgb(245 250 255 / 0.42) 53%,
+        rgb(20 26 36 / 0.12) 61%,
+        rgb(228 236 248 / 0.3) 69%,
+        rgb(200 212 228 / 0.08) 76%,
+        rgb(236 243 252 / 0.36) 84%,
+        rgb(20 26 36 / 0.12) 94%
+    );
 }
 
 .card-sheen[data-motion="drift"]::before {
