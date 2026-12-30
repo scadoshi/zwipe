@@ -2482,9 +2482,17 @@ img.card-ghost {
 /* A phone's Printings drawer covers the pile, so the pile is not drawn once the drawer is in
    (240ms, the kit's slide): its ten cards and the printings together pass what Android's web view
    may draw, which left the drawer half drawn. The pile is back in the first frame of a close or a
-   pull. Card details leaves some of the page in view, so it hides nothing. */
+   pull. */
 @media (max-width: 59.99rem) {
     body:has(.bottom-sheet:is(.app-printing-sheet, .web-printing-sheet).show:not(.sheet-dragging-right, .sheet-dragging-left)) .swipe-stack {
+        visibility: hidden;
+        transition: visibility 0s linear 240ms;
+    }
+
+    /* Under Card details the pile's top card still shows, blurred, and the cards waiting under
+       it, wholly behind it, are not drawn: with them, Printings leaving over the drawer passed
+       that limit again, and pieces of the drawer went missing for a frame or two. */
+    body:has(.bottom-sheet.card-details-drawer.show) .swipe-stack-card:not(.top, .swipe-stack-exiting, .swipe-stack-ghost-card) {
         visibility: hidden;
         transition: visibility 0s linear 240ms;
     }

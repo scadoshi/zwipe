@@ -707,6 +707,35 @@ fn a_pile_is_not_drawn_under_a_phone_s_printings() {
     );
 }
 
+/// The selector that leaves the cards under a swipe pile's top one undrawn behind a phone's Card
+/// details.
+const CARDS_UNDER_DETAILS: &str = "body:has(.bottom-sheet.card-details-drawer.show) .swipe-stack-card:not(.top, .swipe-stack-exiting, .swipe-stack-ghost-card)";
+
+const DETAILS_ROWS: &[Row] = &[
+    (
+        "@media (max-width: 59.99rem) {",
+        CARDS_UNDER_DETAILS,
+        Want::Has("visibility: hidden;"),
+        "QW501: a whole pile drawn under Card details dropped pieces of the drawer on Android as \
+         Printings left it",
+    ),
+    (
+        "@media (max-width: 59.99rem) {",
+        CARDS_UNDER_DETAILS,
+        Want::Has("transition: visibility 0s linear 240ms;"),
+        "the cards go once the drawer is in",
+    ),
+];
+
+#[test]
+fn only_the_top_card_is_drawn_under_a_phone_s_card_details() {
+    sheet_rows::check(
+        "screens-a.css",
+        include_str!("../assets/screens/screens-a.css"),
+        DETAILS_ROWS,
+    );
+}
+
 const SCREENS_A_ROWS: &[Row] = &[
     (
         "",
