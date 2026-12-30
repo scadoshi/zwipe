@@ -37,6 +37,27 @@ pub struct DeckDialogs {
     pub delete: Signal<bool>,
 }
 
+/// What a press of Create link does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CreatePress {
+    /// The deck has a link: copy it.
+    Copy(Uuid),
+    /// An earlier press's link is on its way, and lands on the clipboard by itself.
+    Coming,
+    /// Ask the server for a link.
+    Ask,
+}
+
+/// What a press of Create link does with the deck's link in `held` and an earlier press's request
+/// still out when `creating`.
+fn press_create(held: Option<Uuid>, creating: bool) -> CreatePress {
+    match (held, creating) {
+        (Some(token), _) => CreatePress::Copy(token),
+        (None, true) => CreatePress::Coming,
+        (None, false) => CreatePress::Ask,
+    }
+}
+
 /// Every dialog closed.
 pub fn use_deck_dialogs() -> DeckDialogs {
     DeckDialogs {
@@ -94,10 +115,22 @@ pub fn DeckDialogsHost(
             }
         });
     };
-    // The dialog stays open until the link lands, so it can't be reopened over a link still on
-    // its way; a failure keeps it open. A request lost on its way back may still have made the
-    // link, so the deck's own link decides.
+    // The dialog stays open until the link lands, and a failure keeps it open. Back can still
+    // close it on the way and Share reopen it, and a second request would end the first one's
+    // link, so a press asks for a link only when none is held or coming. A request lost on its
+    // way back may still have made the link, so the deck's own link decides.
+    let mut creating = use_signal(|| false);
     let create_link = ActionButton::new("Create link").busy("Creating link…", move || async move {
+        let press = press_create(*share_token.peek(), *creating.peek());
+        match press {
+            CreatePress::Copy(token) => {
+                copy_link(token);
+                return true;
+            }
+            // The first press copies the link when it lands.
+            CreatePress::Coming => return true,
+            CreatePress::Ask => creating.set(true),
+        }
         let created = authed
             .try_run_quiet("share_deck", |c, s| async move {
                 c.share_deck(deck_id, &s).await
@@ -105,7 +138,9 @@ pub fn DeckDialogsHost(
             .await
             .map(|shared| shared.share_token);
         let recheck = || async move { fetch_share_state(authed, deck_id).await.link() };
-        match after_lost_reply(created, outcome_unknown, recheck).await {
+        let settled = after_lost_reply(created, outcome_unknown, recheck).await;
+        creating.set(false);
+        match settled {
             Ok(token) => {
                 share_token.set(Some(token));
                 copy_link(token);
@@ -391,6 +426,18 @@ mod tests {
     /// A failure whose outcome is unknown, as a request lost on its way back.
     fn lost(error: &&str) -> bool {
         *error == "lost"
+    }
+
+    #[test]
+    fn create_link_never_asks_for_a_second_link() {
+        assert_eq!(press_create(None, false), CreatePress::Ask);
+        assert_eq!(
+            press_create(None, true),
+            CreatePress::Coming,
+            "a second request would end the link the first is about to copy"
+        );
+        assert_eq!(press_create(Some(NEW), false), CreatePress::Copy(NEW));
+        assert_eq!(press_create(Some(NEW), true), CreatePress::Copy(NEW));
     }
 
     #[tokio::test]
