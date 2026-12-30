@@ -99,6 +99,20 @@ impl UndoStore {
         }
     }
 
+    /// Takes the newest entry `matches` picks off `deck_id`'s history from outside its cards
+    /// screen: the live log while that screen is open, else the parked stack.
+    pub(crate) fn forget(&mut self, deck_id: Uuid, matches: impl Fn(&UndoAction) -> bool) {
+        let live = *self.live.peek();
+        match live {
+            Some((open, UndoLog(mut log))) if open == deck_id => {
+                take_newest_in(&mut log.write(), matches);
+            }
+            Some(_) | None => {
+                self.take_newest(deck_id, matches);
+            }
+        }
+    }
+
     /// Records a mutation made while the deck cards screen (and its live
     /// log) is unmounted: the add/remove screens' recording path. Writes
     /// straight into the parked stack; the next restore picks it up.

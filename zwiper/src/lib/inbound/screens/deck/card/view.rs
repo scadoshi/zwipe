@@ -5,11 +5,10 @@ use components::icons::{self};
 use components::{
     Button, ButtonVariant, CardsViewSwitch, Chip, DeckEditActions, DeckFacts, DeckHead,
     DeckMoreActions, DeckRowHost, DeckSection, DeckStackDrawer, DeckStacks, DockAction, DockFilter,
-    GroupBuyDialog, GroupFold, MoreMenu, PickedCopy, ScreenHint, ScreenLoadFailed, ScreenTitle,
-    TailPlace, Toasts, group_tail, use_back_online, use_group_buy, use_settle, use_stack_details,
-    use_stack_details_sync, use_toast,
+    GroupBuyDialog, GroupFold, MoreMenu, Mounted, PickedCopy, RootModel, ScreenHint,
+    ScreenLoadFailed, ScreenTitle, TailPlace, Toasts, group_tail, use_back_online, use_group_buy,
+    use_mounted, use_settle, use_stack_details, use_stack_details_sync, use_toast,
 };
-use dioxus::core::spawn_forever;
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
 use uuid::Uuid;
@@ -90,7 +89,12 @@ fn head_facts(deck: &Deck, currency: PriceCurrency) -> DeckFacts {
 /// Copy, so every handler and task holds its own.
 #[derive(Clone, Copy)]
 struct Driver {
+    /// The model and its writes out, kept in the root so a change still lands once the page goes.
+    root: RootModel<State>,
+    /// `root`'s model.
     model: Signal<State>,
+    mounted: Mounted,
+    deck_id: Uuid,
     navigator: Navigator,
     toast: Toasts,
     authed: Authed,
@@ -98,6 +102,8 @@ struct Driver {
     client: Signal<ZwipeClient>,
     usage_buffer: Signal<UsageBuffer>,
     undo_log: UndoLog,
+    /// Every deck's undo stack, which takes this page's entries once the page has gone.
+    undo_store: UndoStore,
     filter: Signal<CardQueryBuilder>,
     counter: Signal<u32>,
     expanded_card: Signal<Option<Uuid>>,
@@ -118,16 +124,18 @@ impl Driver {
         // A star or an undo can add or take a featured card and move the cards under it, and a card
         // added or taken off moves the cards after it, so the page settles around it. The watch has to note
         // the cards before they move, and the webview runs scripts apart from the screen's updates,
-        // so the change waits for it.
-        if matches!(
-            action,
-            Action::ToggleMvp { .. }
-                | Action::ChangeQuantity { .. }
-                | Action::MoveTo { .. }
-                | Action::Undo(_)
-                | Action::Created { .. }
-        ) {
-            spawn(async move {
+        // so the change waits for it, in the root, since the page can go meanwhile.
+        if self.mounted.get()
+            && matches!(
+                action,
+                Action::ToggleMvp { .. }
+                    | Action::ChangeQuantity { .. }
+                    | Action::MoveTo { .. }
+                    | Action::Undo(_)
+                    | Action::Created { .. }
+            )
+        {
+            self.root.write(None, async move {
                 components::settle::watched().await;
                 self.apply(action);
             });
@@ -136,28 +144,64 @@ impl Driver {
         self.apply(action);
     }
 
-    /// Runs `action` through the model and performs its effects.
+    /// Feeds a read's or a timer's reply back through [`Self::dispatch`] while the page is up.
+    /// Nothing counts these out, so the model may have gone with the page.
+    fn answer(self, action: Action) {
+        if self.mounted.get() {
+            self.dispatch(action);
+        }
+    }
+
+    /// Runs `action` through the model and performs its effects, once the page has gone only
+    /// those that outlive it.
     fn apply(self, action: Action) {
         let mut model = self.model;
-        let effects = model.write().update(action);
+        let mut effects = model.write().update(action);
+        let mounted = self.mounted.get();
+        if !mounted {
+            // A tap that lands after the page goes has no timer to wait on.
+            effects.extend(model.write().update(Action::Leave));
+        }
         for effect in effects {
-            self.perform(effect);
+            if mounted || effect.outlives_screen() {
+                self.perform(effect);
+            }
+        }
+    }
+
+    /// Records `action` on the deck's undo log, or on its stack in the store once the page has
+    /// gone.
+    fn record_undo(self, action: UndoAction) {
+        if self.mounted.get() {
+            self.undo_log.push(action);
+        } else {
+            let mut store = self.undo_store;
+            store.record(self.deck_id, action);
+        }
+    }
+
+    /// Takes the newest entry `matches` picks off the deck's undo log, or off its stack in the
+    /// store once the page has gone.
+    fn forget_undo(self, matches: impl Fn(&UndoAction) -> bool) {
+        if self.mounted.get() {
+            let mut log = self.undo_log.0;
+            take_newest_in(&mut log.write(), matches);
+        } else {
+            let mut store = self.undo_store;
+            store.forget(self.deck_id, matches);
         }
     }
 
     /// Takes the newest [`UndoAction::Removed`] entry for `card_id` off the undo log, after its delete failed.
     fn forget_removal(self, card_id: Uuid) {
-        let mut log = self.undo_log.0;
-        take_newest_in(
-            &mut log.write(),
+        self.forget_undo(
             |a| matches!(a, UndoAction::Removed { entry, .. } if entry.card.scryfall_data.id == card_id),
         );
     }
 
     /// Takes the newest matching [`UndoAction::QuantityChanged`] entry off the undo log, after its write failed.
     fn forget_quantity_change(self, card_id: Uuid, net: i32, baseline: i32) {
-        let mut log = self.undo_log.0;
-        take_newest_in(&mut log.write(), |a| {
+        self.forget_undo(|a| {
             matches!(
                 a,
                 UndoAction::QuantityChanged { card_id: id, net: n, baseline: b, .. }
@@ -171,11 +215,9 @@ impl Driver {
         let Self {
             navigator,
             toast,
-            authed,
             session,
             client,
             usage_buffer,
-            undo_log,
             mut filter,
             mut counter,
             mut expanded_card,
@@ -207,7 +249,7 @@ impl Driver {
             Effect::Debounce { ticket, wait } => {
                 spawn(async move {
                     timer::sleep(wait).await;
-                    self.dispatch(Action::Debounced { ticket });
+                    self.answer(Action::Debounced { ticket });
                 });
             }
             Effect::Flush {
@@ -215,14 +257,14 @@ impl Driver {
                 card_id,
                 write,
                 op,
-            } => flush(authed, deck_id, card_id, write, op),
+            } => self.flush(deck_id, card_id, write, op),
             Effect::RecordRemoval { deck_id, oracle_id } => {
                 usage_buffer.peek().record_removal(deck_id, oracle_id);
             }
             Effect::TakeBackRemoval { deck_id, oracle_id } => {
                 usage_buffer.peek().take_back_removal(deck_id, oracle_id);
             }
-            Effect::RecordUndo(action) => undo_log.push(*action),
+            Effect::RecordUndo(action) => self.record_undo(*action),
             Effect::PrintingSwapped { old_id, new_id } => {
                 let mut reveal = self.reveal;
                 reveal.write().rekey(old_id, new_id);
@@ -278,7 +320,7 @@ impl Driver {
                         })
                         .await
                         .unwrap_or_default();
-                    self.dispatch(Action::TokensLoaded { ticket, tokens });
+                    self.answer(Action::TokensLoaded { ticket, tokens });
                 });
             }
             Effect::SearchCards {
@@ -299,7 +341,7 @@ impl Driver {
                             },
                         )
                         .await;
-                    self.dispatch(match page {
+                    self.answer(match page {
                         Some(page) => Action::Searched {
                             ticket,
                             cards: page.cards,
@@ -310,7 +352,8 @@ impl Driver {
             }
             Effect::FetchPrintings { ticket, oracle_id } => {
                 let client = self.client;
-                spawn(async move {
+                // Part of the add, so it goes on when the page goes.
+                self.root.write(None, async move {
                     // Quiet: a failure adds the picked printing as before.
                     let http = client.peek().clone();
                     self.dispatch(match http.fetch_printings(oracle_id).await {
@@ -363,7 +406,7 @@ impl Driver {
                 op,
             } => {
                 let sent = request.clone();
-                spawn(async move {
+                self.root.write(None, async move {
                     let call = |c: ZwipeClient, s: Session| async move {
                         c.create_deck_card(deck_id, &request, &s).await
                     };
@@ -404,7 +447,7 @@ impl Driver {
                 request,
                 op,
             } => {
-                spawn(async move {
+                self.root.write(None, async move {
                     let patched = authed
                         .try_run_saying(
                             op.name(),
@@ -429,7 +472,7 @@ impl Driver {
                 card_id,
                 op,
             } => {
-                spawn(async move {
+                self.root.write(None, async move {
                     // An undone add goes back without a removal suppression, so the card can
                     // serve in Add again. A removal's lost earlier try reads as removed.
                     let deleted = if op == Op::Undo {
@@ -467,7 +510,7 @@ impl Driver {
                 request,
                 op,
             } => {
-                spawn(async move {
+                self.root.write(None, async move {
                     let patched = authed
                         .try_run_saying(op.name(), |e| failure(op, e), |c, s| async move {
                             c.update_deck_profile(deck_id, &request, &s).await
@@ -507,7 +550,7 @@ impl Driver {
     /// lowers it by `copies` or deletes it, or leaves a row that moved boards or left.
     fn undo_send(self, ticket: Ticket, deck_id: Uuid, card_id: Uuid, board: Board, copies: i32) {
         let authed = self.authed;
-        spawn(async move {
+        self.root.write(None, async move {
             let took_back = authed
                 .try_run_saying(
                     Op::Undo.name(),
@@ -540,6 +583,36 @@ impl Driver {
                 Ok(false) => Action::UndoLeftAlone { ticket },
                 Err(_) => Action::Failed { ticket },
             });
+        });
+    }
+
+    /// Posts a burst the screen leaves behind. The page is going, so a failure only reports and
+    /// toasts.
+    fn flush(self, deck_id: Uuid, card_id: Uuid, write: Write, op: Op) {
+        let authed = self.authed;
+        let target = match write {
+            Write::Nothing => return,
+            Write::Delete => None,
+            Write::Set(target) => Some(target),
+        };
+        self.root.write(None, async move {
+            let _ = authed
+                .try_run_saying(
+                    "flush_quantity",
+                    |e| failure(op, e),
+                    |c, s| async move {
+                        if let Some(target) = target {
+                            // PATCH: the burst's absolute target, replay-safe.
+                            let request = HttpPatchDeckCard::new(Some(target), None);
+                            c.update_deck_card(deck_id, card_id, &request, &s)
+                                .await
+                                .map(|_| ())
+                        } else {
+                            c.delete_deck_card(deck_id, card_id, &s).await
+                        }
+                    },
+                )
+                .await;
         });
     }
 
@@ -589,6 +662,9 @@ impl Driver {
                     c.fetch_deck(deck_id, &s).await
                 })
                 .await;
+            if !self.mounted.get() {
+                return;
+            }
             // The route can come to hold the deck while this fetch is out, as last shown or from
             // the Profile's own fetch, and that deck stands in for one that failed.
             if !matches!(loaded, Ok(_) | Err(ClientError::NotFound(_)))
@@ -652,35 +728,6 @@ fn failure(op: Op, e: &ClientError) -> String {
     } else {
         e.to_user_message()
     }
-}
-
-/// Posts a burst the screen leaves behind. Detached, since the screen's scope
-/// is going away, so a failure only reports and toasts.
-fn flush(authed: Authed, deck_id: Uuid, card_id: Uuid, write: Write, op: Op) {
-    let target = match write {
-        Write::Nothing => return,
-        Write::Delete => None,
-        Write::Set(target) => Some(target),
-    };
-    spawn_forever(async move {
-        let _ = authed
-            .try_run_saying(
-                "flush_quantity",
-                |e| failure(op, e),
-                |c, s| async move {
-                    if let Some(target) = target {
-                        // PATCH: the burst's absolute target, replay-safe.
-                        let request = HttpPatchDeckCard::new(Some(target), None);
-                        c.update_deck_card(deck_id, card_id, &request, &s)
-                            .await
-                            .map(|_| ())
-                    } else {
-                        c.delete_deck_card(deck_id, card_id, &s).await
-                    }
-                },
-            )
-            .await;
-    });
 }
 
 /// An anchor inside the box the screen scrolls in.
@@ -789,8 +836,12 @@ pub fn View(deck_id: Uuid) -> Element {
         |(state, effects)| (state, Some(effects)),
     );
     let synced = use_signal(|| start.deck());
+    let root = RootModel::use_new(move || start);
     let driver = Driver {
-        model: use_signal(move || start),
+        root,
+        model: root.model,
+        mounted: use_mounted(),
+        deck_id,
         navigator,
         toast,
         authed,
@@ -798,6 +849,7 @@ pub fn View(deck_id: Uuid) -> Element {
         client,
         usage_buffer,
         undo_log,
+        undo_store,
         filter: filter_builder,
         counter: filter_reset_counter,
         expanded_card,
@@ -947,13 +999,15 @@ pub fn View(deck_id: Uuid) -> Element {
     components::use_kept_scroll("deck scroll", &DECK_SCROLLERS, ready.into());
 
     // A tap inside the debounce window must still reach the server when the
-    // user leaves the screen: every waiting burst posts on unmount.
+    // user leaves the screen: every waiting burst posts on unmount. The model goes once the
+    // last write out has answered.
     use_drop(move || {
         let mut model = driver.model;
         let effects = model.write().update(Action::Leave);
         for effect in effects {
             driver.perform(effect);
         }
+        driver.root.leave();
     });
 
     // Each counter bump hands the filter as it stands to the model, which

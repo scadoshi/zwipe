@@ -1,7 +1,6 @@
-//! The app's writes run as tasks of the screen that makes them (`spawn`, or `spawn_in_order` for
-//! one card's writes in order), never in the root through `spawn_write` or
-//! `spawn_write_in_order`: on the phone, the saves and dismissals the swipe screens sent through
-//! that root lane were lost with no error.
+//! The app's writes run through `RootModel`, or as tasks of the screen that makes them (`spawn`, or
+//! `spawn_in_order` for one card's writes in order), never through a bare `spawn_write` or
+//! `spawn_write_in_order`.
 
 use std::fs;
 use std::path::Path;
@@ -60,4 +59,46 @@ fn the_cards_never_reload_from_their_own_write() {
         guard.contains("if synced.peek().as_ref() == Some(&deck) {\n            return;"),
         "the screen would load its own older deck again:\n{guard}"
     );
+}
+
+/// Leaving the deck page ends the tasks it spawned, so no change to a card may sit in one: not the
+/// write, not the printings a Quick add waits on, not the wait before a change that moves cards.
+#[test]
+fn the_deck_cards_writes_outlive_the_screen() {
+    const WRITES: [&str; 8] = [
+        "create_deck_card(",
+        "update_deck_card(",
+        "delete_deck_card(",
+        "delete_undone_deck_card(",
+        "update_deck_profile(",
+        "fetch_printings(",
+        "watched()",
+        "self.apply(",
+    ];
+    let source = include_str!("../src/lib/inbound/screens/deck/card/view.rs");
+    let mut tasks = 0_usize;
+    for (at, opening) in source.match_indices(" spawn(async move {") {
+        tasks = tasks.saturating_add(1);
+        let rest = source.get(at..).unwrap_or_default();
+        let mut depth = 0_i32;
+        let body: String = rest
+            .chars()
+            .skip(opening.len().saturating_sub(1))
+            .take_while(|c| {
+                depth = depth.saturating_add(match c {
+                    '{' => 1,
+                    '}' => -1,
+                    _ => 0,
+                });
+                depth > 0
+            })
+            .collect();
+        for write in WRITES {
+            assert!(
+                !body.contains(write),
+                "{write} ends with the page (send it through root.write):\n{body}"
+            );
+        }
+    }
+    assert!(tasks > 0, "the page's reads are its own tasks");
 }

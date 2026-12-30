@@ -743,6 +743,42 @@ pub enum Effect {
     Toast(Toast),
 }
 
+impl Effect {
+    /// Whether the client must still perform this once the page has gone: a change on its way to
+    /// the server and the undo entries it settles. What the page draws, reads or says stops with
+    /// it.
+    #[must_use]
+    pub fn outlives_screen(&self) -> bool {
+        match self {
+            Self::CreateCard { .. }
+            | Self::PatchCard { .. }
+            | Self::DeleteCard { .. }
+            | Self::UndoSend { .. }
+            | Self::PatchProfile { .. }
+            | Self::Flush { .. }
+            | Self::RecordRemoval { .. }
+            | Self::TakeBackRemoval { .. }
+            | Self::ForgetRemoval { .. }
+            | Self::ForgetQuantityChange { .. }
+            | Self::FetchPrintings { .. }
+            | Self::RecordUndo(_) => true,
+            Self::OfferHint(_)
+            | Self::FetchDeck { .. }
+            | Self::FetchTokens { .. }
+            | Self::Debounce { .. }
+            | Self::SearchCards { .. }
+            | Self::PrintingSwapped { .. }
+            | Self::ClearFilter
+            | Self::Refilter
+            | Self::Collapse
+            | Self::OpenPrintings
+            | Self::Navigate(_)
+            | Self::Replace(_)
+            | Self::Toast(_) => false,
+        }
+    }
+}
+
 /// Which of an action's effects raise a toast, for [`keep_one`].
 fn toast_line(effect: &Effect) -> Option<Line<'_>> {
     if let Effect::Toast(toast) = effect {

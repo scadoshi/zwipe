@@ -128,4 +128,87 @@ mod tests {
         assert!(!writes.end(), "the screen is still up");
         assert!(writes.leave(), "leaving with nothing out drops it at once");
     }
+
+    #[test]
+    fn a_write_waiting_behind_another_still_lands_after_the_screen_goes() {
+        use std::cell::RefCell;
+        use std::time::Duration;
+
+        use dioxus::dioxus_core::NoOpMutations;
+        use futures_channel::oneshot;
+
+        thread_local! {
+            static UP: RefCell<Option<Signal<bool>>> = const { RefCell::new(None) };
+            static ROOT: RefCell<Option<RootModel<Vec<&'static str>>>> = const { RefCell::new(None) };
+            static GATE: RefCell<Option<oneshot::Receiver<()>>> = const { RefCell::new(None) };
+            static LANDED: RefCell<Vec<Vec<&'static str>>> = const { RefCell::new(Vec::new()) };
+        }
+        fn land(root: RootModel<Vec<&'static str>>, name: &'static str) {
+            let mut model = root.model;
+            model.write().push(name);
+            LANDED.with(|l| l.borrow_mut().push(model.peek().clone()));
+        }
+        #[component]
+        fn Screen() -> Element {
+            let root = RootModel::use_new(Vec::new);
+            use_hook(|| {
+                ROOT.with(|r| *r.borrow_mut() = Some(root));
+                let gate = GATE.with(|g| g.borrow_mut().take());
+                let key = Some((Uuid::from_u128(1), Uuid::from_u128(1129)));
+                root.write(key, async move {
+                    if let Some(gate) = gate {
+                        let _ = gate.await;
+                    }
+                    land(root, "first");
+                });
+                root.write(key, async move { land(root, "second") });
+            });
+            use_drop(move || root.leave());
+            rsx! {}
+        }
+        fn app() -> Element {
+            let up = use_signal(|| true);
+            use_hook(|| UP.with(|u| *u.borrow_mut() = Some(up)));
+            rsx! {
+                if up() {
+                    Screen {}
+                }
+            }
+        }
+        fn run(rt: &tokio::runtime::Runtime, dom: &mut VirtualDom) {
+            rt.block_on(async {
+                for _ in 0..10 {
+                    tokio::select! {
+                        () = dom.wait_for_work() => {}
+                        () = tokio::time::sleep(Duration::from_millis(5)) => {}
+                    }
+                }
+            });
+            dom.render_immediate(&mut NoOpMutations);
+        }
+
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .build()
+            .unwrap();
+        let _guard = rt.enter();
+        let (open, gate) = oneshot::channel();
+        GATE.with(|g| *g.borrow_mut() = Some(gate));
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        run(&rt, &mut dom);
+        let mut up = UP.with(|u| *u.borrow()).unwrap();
+        dom.in_scope(ScopeId::ROOT, || up.set(false));
+        run(&rt, &mut dom);
+        let root = ROOT.with(|r| *r.borrow()).unwrap();
+        assert!(LANDED.with(|l| l.borrow().is_empty()), "both still wait");
+        assert!(root.model.try_peek().is_ok(), "the writes keep the model");
+        open.send(()).unwrap();
+        run(&rt, &mut dom);
+        assert_eq!(
+            LANDED.with(|l| l.borrow().clone()),
+            [vec!["first"], vec!["first", "second"]]
+        );
+        assert!(root.model.try_peek().is_err(), "the last one drops it");
+    }
 }

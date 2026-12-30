@@ -3213,3 +3213,31 @@ fn a_tap_below_one_raises_no_toast_and_keeps_its_undo() {
     assert!(toasts(&effects).is_empty(), "{effects:?}");
     assert_eq!(undo_records(&effects).len(), 1, "Undo brings it back");
 }
+
+#[test]
+fn a_change_that_lands_after_the_page_goes_only_settles_its_undo() {
+    let ring = card("Sol Ring");
+    let (mut state, _) = loaded_with(vec![ring.clone()], deck_profile("D"));
+    let row = state.entries()[0].deck_card.clone();
+    let effects = state.update(Action::MoveTo {
+        card_id: id(&ring),
+        board: Board::Maybeboard,
+    });
+    let Some(Effect::PatchCard { ticket, .. }) = effects.iter().find(|e| e.outlives_screen())
+    else {
+        panic!("the move itself is still sent: {effects:?}");
+    };
+    let ticket = *ticket;
+    let kept: Vec<Effect> = state
+        .update(Action::Patched {
+            ticket,
+            deck_card: Box::new(row),
+        })
+        .into_iter()
+        .filter(Effect::outlives_screen)
+        .collect();
+    assert!(
+        matches!(kept.as_slice(), [Effect::RecordUndo(_)]),
+        "no toast, no redraw: {kept:?}"
+    );
+}
