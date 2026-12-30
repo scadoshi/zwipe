@@ -691,9 +691,13 @@ pub struct State {
     /// The counts of Edit's deck. Empty for a new one.
     target_bars: Vec<TargetBar>,
     saving: bool,
-    /// A partner that arrived while a save was out. It lands if the save fails, since filling it
-    /// sooner would show a card the save didn't send.
+    /// A partner that arrived while a save was out. It lands once the save is answered, since
+    /// filling it sooner would show a card the save didn't send. After a save that went through it
+    /// goes out in a save of its own.
     held_partner: Option<FoundPartner>,
+    /// The deck Create made while its partner still had to be saved. From then on Save changes
+    /// that deck instead of making another.
+    made: Option<Uuid>,
     /// The deck id Create sends, kept while the same form is saved again after a failure.
     create_id: WriteId<HttpCreateDeckProfile>,
     waiting: Vec<(Ticket, Request)>,
@@ -728,6 +732,7 @@ impl State {
             target_bars: Vec::new(),
             saving: false,
             held_partner: None,
+            made: None,
             create_id: WriteId::new(),
             waiting: Vec::new(),
             tickets: Generation::default(),
@@ -808,10 +813,12 @@ impl State {
                 if self.saving {
                     return Vec::new();
                 }
-                vec![Effect::Navigate(match self.mode {
-                    Mode::Create => Destination::Previous,
-                    Mode::Edit(deck_id) => Destination::Deck(deck_id),
-                })]
+                match self.mode {
+                    Mode::Create => self
+                        .open_made()
+                        .unwrap_or_else(|| vec![Effect::Navigate(Destination::Previous)]),
+                    Mode::Edit(deck_id) => vec![Effect::Navigate(Destination::Deck(deck_id))],
+                }
             }
             command_zone @ (Action::Type { .. }
             | Action::TapInput(_)
@@ -1841,7 +1848,8 @@ impl State {
         }
     }
 
-    /// The edit holding `ticket` went through: the form counts as saved, and its deck opens.
+    /// The edit holding `ticket` went through: the form counts as saved, and its deck opens unless
+    /// a partner found meanwhile still has to be saved.
     fn updated(&mut self, ticket: Ticket) -> Vec<Effect> {
         if self.take(ticket) != Some(Request::Save) {
             return Vec::new();
@@ -1849,20 +1857,48 @@ impl State {
         self.saving = false;
         self.saved = self.values.clone();
         self.unread.clear();
+        if let Some(effects) = self.save_held_partner() {
+            return effects;
+        }
         match self.mode {
             Mode::Edit(deck_id) => vec![Effect::Navigate(Destination::Deck(deck_id))],
-            Mode::Create => Vec::new(),
+            Mode::Create => self.open_made().unwrap_or_default(),
         }
     }
 
+    /// Fills the partner found during the save that just went through and saves it. `None` when
+    /// there is none to fill.
+    fn save_held_partner(&mut self) -> Option<Vec<Effect>> {
+        let mut effects = self.land_held_partner();
+        if effects.is_empty() {
+            return None;
+        }
+        effects.extend(self.save());
+        Some(effects)
+    }
+
+    /// Puts the deck Create already made in the form's place. `None` before there is one.
+    fn open_made(&self) -> Option<Vec<Effect>> {
+        let deck_id = self.made?;
+        Some(vec![Effect::Replace(Destination::Deck(deck_id))])
+    }
+
     /// The create holding `ticket` went through as the deck `deck_id`: the new deck takes the
-    /// form's place, and the next Save is a new deck.
+    /// form's place, once a partner found meanwhile is saved to it.
     fn created(&mut self, ticket: Ticket, deck_id: Uuid) -> Vec<Effect> {
         if self.take(ticket) != Some(Request::Save) {
             return Vec::new();
         }
         self.saved = self.values.clone();
         self.create_id.landed();
+        if self.held_partner.is_some() {
+            self.saving = false;
+            self.made = Some(deck_id);
+            if let Some(effects) = self.save_held_partner() {
+                return effects;
+            }
+            self.saving = true;
+        }
         vec![Effect::Replace(Destination::Deck(deck_id))]
     }
 
@@ -1888,16 +1924,23 @@ impl State {
             return held;
         }
         self.saving = true;
-        match self.mode {
-            Mode::Create => {
+        let saved_deck = match self.mode {
+            Mode::Create => self.made,
+            Mode::Edit(deck_id) => Some(deck_id),
+        };
+        match saved_deck {
+            None => {
                 let mut request = Box::new(self.values.create_request());
                 request.id = Some(self.create_id.id_for((*request).clone(), Uuid::new_v4));
                 let ticket = self.request(Request::Save);
                 vec![Effect::CreateDeck { ticket, request }]
             }
-            Mode::Edit(deck_id) => {
+            Some(deck_id) => {
                 let Some(request) = self.edit_request() else {
                     self.saving = false;
+                    if let Some(effects) = self.open_made() {
+                        return effects;
+                    }
                     return vec![Effect::Toast(Toast::normal(ToastKind::Error, NO_CHANGES))];
                 };
                 let ticket = self.request(Request::Save);

@@ -1870,3 +1870,146 @@ fn a_partner_found_while_saving_lands_once_the_save_is_refused() {
         );
     }
 }
+
+/// The one update `effects` sends: its ticket, its deck and the partner it sets.
+fn partner_update(effects: &[Effect]) -> (Ticket, Uuid, Patch<Uuid>) {
+    let mut updates: Vec<_> = effects
+        .iter()
+        .filter_map(|e| {
+            if let Effect::UpdateDeck {
+                ticket,
+                deck_id,
+                request,
+            } = e
+            {
+                Some((*ticket, *deck_id, request.partner_commander_id.clone()))
+            } else {
+                None
+            }
+        })
+        .collect();
+    assert_eq!(updates.len(), 1, "{effects:?}");
+    updates.remove(0)
+}
+
+/// The deck `effects` put in the form's place, when that is all they do.
+fn replaced_by(effects: &[Effect]) -> Option<Uuid> {
+    match effects {
+        [Effect::Replace(Destination::Deck(deck_id))] => Some(*deck_id),
+        _ => None,
+    }
+}
+
+/// Whether `effects` leave the form or make a deck.
+fn leaves_or_creates(effects: &[Effect]) -> bool {
+    effects.iter().any(|e| {
+        matches!(
+            e,
+            Effect::Navigate(_) | Effect::Replace(_) | Effect::CreateDeck { .. }
+        )
+    })
+}
+
+/// A Create form whose deck was made while its partner search was out, with that deck's id and
+/// the ticket of the save that adds the partner.
+fn created_before_the_partner_lands() -> (State, Uuid, Ticket) {
+    let (mut state, ticket, reply) = saving_before_the_partner_lands();
+    let Action::PartnerSearched { cards, .. } = &reply else {
+        panic!("{reply:?}");
+    };
+    let toothy = cards[0].scryfall_data.id;
+    let _ = state.update(reply);
+    let made = Uuid::new_v4();
+    let effects = state.update(Action::Created {
+        ticket,
+        deck_id: made,
+    });
+    assert!(!leaves_or_creates(&effects), "{effects:?}");
+    assert_eq!(toasts(&effects).len(), 1, "the partner is said to be in");
+    let (ticket, deck_id, partner) = partner_update(&effects);
+    assert_eq!((deck_id, partner), (made, Patch::Set(Some(toothy))));
+    assert!(state.is_saving());
+    (state, made, ticket)
+}
+
+#[test]
+fn a_partner_found_while_edit_saves_is_saved_too() {
+    let profile = deck_profile("Rascals");
+    let edited = profile.id;
+    let mut state = edit_loaded(profile, &[]);
+    let _ = state.update(Action::TapFormat(Format::Commander));
+    let pir = partner_with("Pir, Imaginative Rascal", "Toothy, Imaginary Friend");
+    let picked = pir.scryfall_data.id;
+    let toothy = card("Toothy, Imaginary Friend");
+    let id = toothy.scryfall_data.id;
+    pick(&mut state, Slot::Commander, pir);
+    let (ticket, ..) = partner_update(&state.update(Action::Save));
+    let _ = state.update(Action::PartnerSearched {
+        picked,
+        mate: "Toothy, Imaginary Friend".to_owned(),
+        cards: vec![toothy],
+    });
+
+    let effects = state.update(Action::Updated { ticket });
+    assert!(!leaves_or_creates(&effects), "{effects:?}");
+    let (ticket, deck_id, partner) = partner_update(&effects);
+    assert_eq!((deck_id, partner), (edited, Patch::Set(Some(id))));
+
+    let mut refused = state.clone();
+    assert!(!leaves_or_creates(
+        &refused.update(Action::Failed { ticket })
+    ));
+    assert!(refused.has_unsaved_changes(), "the partner still shows");
+    assert_eq!(refused.save_label(), Some(SAVE));
+
+    let effects = state.update(Action::Updated { ticket });
+    assert_eq!(navigation(&effects), [Destination::Deck(edited)]);
+}
+
+#[test]
+fn a_partner_found_while_create_saves_is_added_to_the_new_deck() {
+    let (mut state, made, ticket) = created_before_the_partner_lands();
+    let effects = state.update(Action::Updated { ticket });
+    assert_eq!(replaced_by(&effects), Some(made));
+    assert!(!state.has_unsaved_changes());
+}
+
+#[test]
+fn a_new_decks_refused_partner_is_saved_again_to_the_same_deck() {
+    let (mut state, made, ticket) = created_before_the_partner_lands();
+    let effects = state.update(Action::Failed { ticket });
+    assert!(!leaves_or_creates(&effects), "{effects:?}");
+    assert!(state.has_unsaved_changes(), "the partner still shows");
+    assert_eq!(state.save_label(), Some(SAVE));
+
+    let left = state.clone().update(Action::Back);
+    assert_eq!(replaced_by(&left), Some(made));
+
+    let mut without = state.clone();
+    let _ = without.update(Action::ClearSlot(Slot::Partner));
+    let unchanged = without.update(Action::Save);
+    assert_eq!(replaced_by(&unchanged), Some(made), "nothing to save");
+
+    let effects = state.update(Action::Save);
+    assert!(!leaves_or_creates(&effects), "{effects:?}");
+    let (ticket, deck_id, _) = partner_update(&effects);
+    assert_eq!(deck_id, made);
+    let saved = state.update(Action::Updated { ticket });
+    assert_eq!(replaced_by(&saved), Some(made));
+}
+
+#[test]
+fn a_search_that_found_no_partner_leaves_the_new_deck_opening() {
+    let (mut state, ticket, reply) = saving_before_the_partner_lands();
+    let Action::PartnerSearched { picked, mate, .. } = reply else {
+        panic!("{reply:?}");
+    };
+    let _ = state.update(Action::PartnerSearched {
+        picked,
+        mate,
+        cards: Vec::new(),
+    });
+    let deck_id = Uuid::new_v4();
+    let effects = state.update(Action::Created { ticket, deck_id });
+    assert_eq!(replaced_by(&effects), Some(deck_id));
+}
