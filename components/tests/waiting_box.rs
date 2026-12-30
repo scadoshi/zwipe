@@ -20,3 +20,32 @@ fn a_short_phone_shortens_a_reason_and_never_the_waiting_box() {
         );
     }
 }
+
+/// The waiting box and the reason stand in the same place over the card: a line more in one than
+/// in the other moves the card when the reason comes.
+#[test]
+fn a_phone_drops_a_gray_line_for_the_status_and_one_more_when_short() {
+    let blocks: Vec<&str> = SCREENS.split("\n@media ").collect();
+    let hides = |media: &str, line: &str| {
+        blocks
+            .iter()
+            .filter(|block| block.starts_with(media))
+            .flat_map(|block| block.split("\n}").next().unwrap_or(block).split('}'))
+            .any(|rule| rule.contains(line) && rule.contains("display: none"))
+    };
+    let phone = "(max-width: 899.98px) {";
+    let short = "(max-width: 899.98px) and (max-height: 740px) {";
+    let with_status = ".cuts-top .reason-status:not(:empty) ~ .reason-ghost-line";
+    assert!(
+        hides(phone, &format!("{with_status}:nth-of-type(3)")),
+        "the status and three gray lines stand taller than a three-line reason"
+    );
+    assert!(
+        hides(short, ".cuts-top .reason-ghost-line:nth-of-type(3)"),
+        "three gray lines stand taller than a two-line reason"
+    );
+    assert!(
+        hides(short, &format!("{with_status}:nth-of-type(2)")),
+        "the status and two gray lines stand taller than a two-line reason"
+    );
+}

@@ -2866,6 +2866,30 @@
     }
 }
 
+/* On a phone the waiting box is as tall as the reason that takes its place, so the card stays
+   where it is when the reason comes: what the run is doing counts as one of its lines. */
+@media (max-width: 899.98px) {
+    .cuts-top .reason-status:not(:empty) ~ .reason-ghost-line:nth-of-type(3) {
+        display: none;
+    }
+
+    .cuts-top .reason-status:not(:empty) ~ .reason-ghost-line:nth-of-type(2) {
+        width: 58%;
+    }
+}
+
+@media (max-width: 899.98px) and (max-height: 740px) {
+    .cuts-top .reason-ghost-line:nth-of-type(3),
+    .cuts-top .reason-status:not(:empty) ~ .reason-ghost-line:nth-of-type(2) {
+        display: none;
+    }
+
+    .cuts-top .reason-ghost-line:nth-of-type(2),
+    .cuts-top .reason-status:not(:empty) ~ .reason-ghost-line:nth-of-type(1) {
+        width: 58%;
+    }
+}
+
 /* Wide, the stack starts under the reason's box, so it is told where a
    three-line reason puts it, and the card under one ends above the window's
    bottom as on the other swipe screens. */
