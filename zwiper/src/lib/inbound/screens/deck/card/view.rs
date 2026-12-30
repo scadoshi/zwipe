@@ -941,8 +941,19 @@ pub fn View(deck_id: Uuid) -> Element {
         let model = driver.model.peek();
         let settled = model.is_loaded() || model.load_failed();
         let same = taken.deck() == model.deck();
+        let changing = model.changes_out();
         drop(model);
         if !settled || same {
+            return;
+        }
+        if changing && let Some(menu) = menu {
+            // It may be older than a change made here: this screen's own deck goes back, to be
+            // read again once the change is saved.
+            let own = driver.model.peek().deck();
+            let (mut synced, mut held, mut owed) = (synced, held, menu.owed);
+            synced.set(own.clone());
+            held.set(own);
+            owed.set(true);
             return;
         }
         let place = driver.model.peek().place();
@@ -979,6 +990,11 @@ pub fn View(deck_id: Uuid) -> Element {
             return;
         };
         if (menu.imported)() > 0 {
+            // The deck page reads the deck after an import too, and that read waits for a change
+            // still out here.
+            if driver.model.peek().changes_out() {
+                return;
+            }
             let filter = Box::new(filter_builder.peek().clone());
             driver.dispatch(Action::Load { deck_id, filter });
         }

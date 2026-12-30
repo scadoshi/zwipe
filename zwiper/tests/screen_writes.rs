@@ -61,6 +61,20 @@ fn the_cards_never_reload_from_their_own_write() {
     );
 }
 
+/// A deck read elsewhere can be older than a change still out here, which loading it would drop.
+#[test]
+fn the_cards_take_no_deck_while_a_change_is_out() {
+    let source = include_str!("../src/lib/inbound/screens/deck/card/view.rs");
+    let (_, after) = source
+        .split_once("let (taken, _) = seeded_state(")
+        .expect("the screen takes a deck changed elsewhere");
+    let (guard, _) = after.split_once("Action::Load {").expect("and loads it");
+    assert!(
+        guard.contains("changes_out()") && guard.contains("owed.set(true)"),
+        "the screen would load a deck over its own change:\n{guard}"
+    );
+}
+
 /// Leaving the deck page ends the tasks it spawned, so no change to a card may sit in one: not the
 /// write, not the printings a Quick add waits on, not the wait before a change that moves cards.
 #[test]
