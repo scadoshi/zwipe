@@ -413,6 +413,10 @@ pub(crate) fn SwipeSelect(
     /// which the hint then says.
     #[props(default)]
     starts_deck: bool,
+    /// The line in place of the card while `mode` is `None`, for a slot whose pile waits on
+    /// another pick.
+    #[props(default)]
+    no_mode_line: Option<&'static str>,
 ) -> Element {
     // The overlay, its pile and its filter outlive a page opened over it (a set chip), so Back finds them as they were.
     let slot = |name: &str| format!("swipe-select {host_screen} {:?} {name}", mode.peek());
@@ -565,8 +569,10 @@ pub(crate) fn SwipeSelect(
         "screen swipe-select-screen"
     };
 
+    // Read from the prop, as the model takes the mode only after an open's first draw.
+    let no_mode_line = no_mode_line.filter(|_| mode.read().is_none());
     let state = driver.model.read();
-    let (window, current_card) = if open() {
+    let (window, current_card) = if open() && no_mode_line.is_none() {
         (state.window().to_vec(), state.current().cloned())
     } else {
         (Vec::new(), None)
@@ -576,7 +582,9 @@ pub(crate) fn SwipeSelect(
     let printing_card = current_card.clone();
     let status = state.status();
     let load_failure = state.load_failure();
-    let empty_line = (status == Status::Empty).then(|| state.message()).flatten();
+    let empty_line = no_mode_line
+        .map(str::to_owned)
+        .or_else(|| (status == Status::Empty).then(|| state.message()).flatten());
     let end_spans = state.end_spans();
     let noun = state.noun();
     let suggested = state.is_suggested();

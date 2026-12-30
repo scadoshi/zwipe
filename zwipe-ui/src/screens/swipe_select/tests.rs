@@ -283,6 +283,45 @@ fn opening_with_no_mode_deals_nothing() {
     assert_eq!(state.status(), Status::Empty);
 }
 
+/// [`open`] with no mode, as a signature spell pile whose oathbreaker was cleared.
+fn open_with_no_mode() -> Action {
+    Action::Open {
+        mode: None,
+        filter: CardQueryBuilder::new(),
+        deck_count: 0,
+        excluded: HashSet::new(),
+        from: false,
+    }
+}
+
+#[test]
+fn opening_with_no_mode_clears_the_last_pile_without_a_toast() {
+    let mut state = loaded(&cards(&["Krenko", "Narset"]));
+    let _ = state.update(Action::Skip);
+    assert_eq!(state.update(open_with_no_mode()), Vec::new());
+    assert_eq!(state.status(), Status::Empty);
+    assert_eq!(state.window(), NO_CARDS);
+    assert!(!state.can_undo());
+    let effects = state.update(open(Mode::Commander(Format::Commander)));
+    let _ = ticket_of(&effects);
+    assert_eq!(state.status(), Status::Loading, "the same mode deals again");
+}
+
+#[test]
+fn a_page_that_lands_after_the_mode_went_is_ignored() {
+    let mut state = State::new();
+    let ticket = ticket_of(&state.update(open(Mode::Partner(None))));
+    assert_eq!(state.update(open_with_no_mode()), Vec::new());
+    assert_eq!(
+        state.update(Action::Found {
+            ticket,
+            cards: cards(&["Stale"])
+        }),
+        Vec::new()
+    );
+    assert_eq!(state.window(), NO_CARDS);
+}
+
 #[test]
 fn a_late_reply_is_ignored() {
     let mut state = State::new();

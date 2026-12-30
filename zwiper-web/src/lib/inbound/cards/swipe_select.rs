@@ -67,7 +67,8 @@ use zwipe_ui::hint::SwipeSelectMode;
 use zwipe_ui::screens::add_cards::Source;
 use zwipe_ui::screens::printing_sheet::PrintingsMode;
 use zwipe_ui::screens::swipe_select::{
-    LOAD_FAILED, NOT_SAVED, SUGGESTED_HEADER, empty_pile_line, filter_lit, save_failed,
+    LOAD_FAILED, NO_OATHBREAKER, NOT_SAVED, SUGGESTED_HEADER, empty_pile_line, filter_lit,
+    save_failed,
 };
 use zwipe_ui::stack::{CardStack, Direction, NO_CARDS_LEFT, StackAction};
 use zwipe_ui::stores::undo::UNDO_FAILED;
@@ -213,6 +214,12 @@ fn page_query(
         return None;
     }
     form::swipe_query(filter, slot, format, commander, offset).ok()
+}
+
+/// The line in place of the card when `mode` deals nothing until a `commander` is picked: a signature
+/// spell's colors come from its oathbreaker.
+fn no_commander_line(mode: SwipeMode, commander: Option<&Card>) -> Option<&'static str> {
+    (mode == SwipeMode::SignatureSpell && commander.is_none()).then_some(NO_OATHBREAKER)
 }
 
 /// `cards` without the ones `mode`'s slot can't take: banned in the format on the commander pile, or
@@ -730,6 +737,7 @@ pub fn SwipeSelect(
         });
     });
 
+    let no_commander_line = no_commander_line(mode, commander.as_ref());
     let commander_for_deal = commander;
     // Deal on the first open and on Refresh. A pile is kept across a close, so
     // reopening picks up where the user left off; Refresh deals a fresh one.
@@ -919,6 +927,7 @@ pub fn SwipeSelect(
                     pile,
                     saved_before,
                     mode,
+                    no_commander_line,
                     title,
                     hint_open,
                     on_select,
@@ -962,6 +971,8 @@ fn SwipeSelectBody(
     /// undo can land after the screen, and its signals, are gone.
     saved_before: Signal<Rc<RefCell<HashSet<Uuid>>>>,
     mode: SwipeMode,
+    /// The line in place of the card when the pile waits on a commander.
+    no_commander_line: Option<&'static str>,
     title: &'static str,
     hint_open: Signal<bool>,
     on_select: EventHandler<Card>,
@@ -1410,6 +1421,8 @@ fn SwipeSelectBody(
                 } else if let Some(line) = maybe_line().filter(|_| on_maybe) {
                     // Maybe's empty card, worded as the commander maybeboard's list words it.
                     CardGhost { note: line }
+                } else if let Some(line) = no_commander_line {
+                    CardGhost { note: line }
                 } else if let Some(line) = empty_line {
                     // Why there is no card, inside the card's own box, as deck Add says it.
                     CardGhost { note: line }
@@ -1822,6 +1835,15 @@ mod tests {
             SwipeMode::Commanders(Door::DeckCreation(Format::Oathbreaker)).noun(),
             "oathbreaker"
         );
+    }
+
+    #[test]
+    fn only_a_spell_pile_with_no_oathbreaker_asks_for_one() {
+        let oathbreaker = commander("Legendary Planeswalker");
+        let spell = SwipeMode::SignatureSpell;
+        assert_eq!(no_commander_line(spell, None), Some(NO_OATHBREAKER));
+        assert_eq!(no_commander_line(spell, Some(&oathbreaker)), None);
+        assert_eq!(no_commander_line(SwipeMode::Partner, None), None);
     }
 
     #[test]

@@ -349,6 +349,10 @@ fn toast_line(effect: &Effect) -> Option<Line<'_>> {
     }
 }
 
+/// The line in place of the card on the signature spell pile before an oathbreaker is picked, since
+/// its colors bound the spells.
+pub const NO_OATHBREAKER: &str = "Pick an oathbreaker first";
+
 /// The line in place of the card when a search dealt no card, as in "No partners to show", or "No partners match your filters" while the user's filter is `filtered`. `noun` is the mode's, [`Mode::noun`].
 #[must_use]
 pub fn empty_pile_line(noun: &str, filtered: bool) -> String {
@@ -462,7 +466,7 @@ impl State {
         Self::default()
     }
 
-    /// Applies `action` and returns what the client must do, in order. When the pile turns empty it says so with a toast, unless [`State::message`] already has a line for it or the action leaves the overlay.
+    /// Applies `action` and returns what the client must do, in order. When the pile turns empty it says so with a toast, unless [`State::message`] already has a line for it, the overlay has no mode or the action leaves the overlay.
     ///
     /// A reply whose request is no longer waiting changes nothing.
     #[must_use = "the client performs the effects"]
@@ -478,6 +482,7 @@ impl State {
             && before != Status::Empty
             && self.status() == Status::Empty
             && self.message().is_none()
+            && self.mode.is_some()
         {
             effects.push(Effect::Toast(Toast::quick(ToastKind::Info, NO_CARDS_LEFT)));
         }
@@ -582,7 +587,7 @@ impl State {
         }
     }
 
-    /// Opens the overlay, keeping a pile dealt for the same mode.
+    /// Opens the overlay, keeping a pile dealt for the same mode. With no mode there is no pile.
     fn open(
         &mut self,
         mode: Option<Mode>,
@@ -597,6 +602,8 @@ impl State {
         self.mode = mode;
         self.excluded = excluded;
         let Some(mode) = &self.mode else {
+            self.clear_pile();
+            self.dealt = None;
             return effects;
         };
         let keep = self.dealt.as_ref() == Some(mode) && !self.stack.is_empty();
@@ -668,11 +675,8 @@ impl State {
         Vec::new()
     }
 
-    /// Deals the pile afresh for the current mode: the ranking's first page, or a search's. Searches still out stop counting.
-    fn deal(&mut self) -> Vec<Effect> {
-        let Some(mode) = self.mode.clone() else {
-            return Vec::new();
-        };
+    /// Empties the pile and stops waiting for its pages. Saves still out keep their place.
+    fn clear_pile(&mut self) {
         self.waiting
             .retain(|(_, p)| matches!(p, Pending::Save(_) | Pending::Unsave));
         self.stack.reset();
@@ -681,6 +685,14 @@ impl State {
         self.failed = false;
         self.maybe_note = None;
         self.suggestions_end.redealt();
+    }
+
+    /// Deals the pile afresh for the current mode: the ranking's first page, or a search's. Searches still out stop counting.
+    fn deal(&mut self) -> Vec<Effect> {
+        let Some(mode) = self.mode.clone() else {
+            return Vec::new();
+        };
+        self.clear_pile();
         self.dealt = Some(mode.clone());
         if self.on_maybe() {
             self.exhausted = true;

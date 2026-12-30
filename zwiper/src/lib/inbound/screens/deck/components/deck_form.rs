@@ -21,6 +21,7 @@ use zwipe_ui::screens::deck_cards;
 use zwipe_ui::screens::deck_form::{
     self as model, Action, Destination, Effect, Open, State, Status,
 };
+use zwipe_ui::screens::swipe_select::NO_OATHBREAKER;
 
 use super::swipe_select::{SwipeMode, SwipeSelect};
 use crate::inbound::components::auth::authed::{Authed, use_authed};
@@ -484,6 +485,7 @@ pub(crate) fn DeckForm(open: Open) -> Element {
                 host_screen,
                 open: show_signature_spell_swipe,
                 mode: spell_mode,
+                no_mode_line: NO_OATHBREAKER,
                 exclude_oracle_ids: Some(zone_ids.into()),
                 on_select: move |card: Card| {
                     driver.dispatch(Action::PickSwiped { slot: Slot::SignatureSpell, card: Box::new(card) });
