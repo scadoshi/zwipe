@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT scryfall_data_id FROM tune_ratings WHERE run_id = $1",
+  "query": "SELECT scryfall_data_id, verdict FROM tune_ratings WHERE run_id = $1",
   "describe": {
     "columns": [
       {
@@ -13,6 +13,17 @@
             "name": "scryfall_data_id"
           }
         }
+      },
+      {
+        "ordinal": 1,
+        "name": "verdict",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tune_ratings",
+            "name": "verdict"
+          }
+        }
       }
     ],
     "parameters": {
@@ -21,8 +32,9 @@
       ]
     },
     "nullable": [
+      false,
       false
     ]
   },
-  "hash": "e8d52c775156f40c7c0379c627cfe1a36c6f254b4b1235260f15c0b0850b4dfa"
+  "hash": "3e6dd84e3dc43050cc1bb564bc921bc3302bc90ab63f3592eba4e240b693b7e6"
 }

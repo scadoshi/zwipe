@@ -11,8 +11,8 @@ use zwipe_core::http::contracts::tune::TuneAction;
 
 use crate::domain::email::ports::EmailSender;
 use crate::domain::tune::models::{
-    CheckedAnswer, Failure, KeyedRun, Limits, Progress, Rating, Reservation, RunKey, RunToday,
-    RunView, TokenUsage, UsedSoFar,
+    CheckedAnswer, Failure, KeyedRun, Limits, Progress, RatedCut, Rating, Reservation, RunKey,
+    RunToday, RunView, TokenUsage, UsedSoFar,
 };
 
 /// One question for a model.
@@ -325,9 +325,9 @@ pub trait TuneRepository: Clone + Send + Sync + 'static {
         rating: &Rating,
     ) -> impl Future<Output = Result<bool, anyhow::Error>> + Send;
 
-    /// The cards of run `run_id`'s cuts that have a rating.
+    /// The cards of run `run_id`'s cuts that have a rating, each with its verdict.
     fn fetch_rated(
         &self,
         run_id: Uuid,
-    ) -> impl Future<Output = Result<Vec<Uuid>, anyhow::Error>> + Send;
+    ) -> impl Future<Output = Result<Vec<RatedCut>, anyhow::Error>> + Send;
 }

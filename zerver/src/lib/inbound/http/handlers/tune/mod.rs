@@ -10,7 +10,8 @@ use zwipe_core::http::contracts::tune::{
 };
 
 use crate::domain::tune::models::{
-    CheckedCut, CutsOutcome, Failure, Rating, RunReport, RunState, Stage, TuneError, TuneStatus,
+    CheckedCut, CutsOutcome, Failure, RatedCut, Rating, RunReport, RunState, Stage, TuneError,
+    TuneStatus,
 };
 use crate::inbound::http::middleware::AuthenticatedUser;
 use crate::inbound::http::{ApiError, AppState, To500};
@@ -42,14 +43,20 @@ impl From<TuneStatus> for HttpTuneStatus {
     }
 }
 
-/// `cuts` as a client reads them, each marked when its card is among `rated`.
-fn cuts_with_ratings(cuts: Vec<CheckedCut>, rated: &[Uuid]) -> Vec<HttpTuneCut> {
-    let shown = cuts.into_iter().map(|cut| HttpTuneCut {
-        rated: rated.contains(&cut.scryfall_data_id),
-        verdict: None,
-        scryfall_data_id: cut.scryfall_data_id,
-        reason: cut.reason,
-        charts: cut.charts,
+/// `cuts` as a client reads them, each marked when its card is among `rated`, with the verdict
+/// it was rated with.
+fn cuts_with_ratings(cuts: Vec<CheckedCut>, rated: &[RatedCut]) -> Vec<HttpTuneCut> {
+    let shown = cuts.into_iter().map(|cut| {
+        let rating = rated
+            .iter()
+            .find(|rating| rating.scryfall_data_id == cut.scryfall_data_id);
+        HttpTuneCut {
+            rated: rating.is_some(),
+            verdict: rating.and_then(|rating| rating.verdict),
+            scryfall_data_id: cut.scryfall_data_id,
+            reason: cut.reason,
+            charts: cut.charts,
+        }
     });
     shown.collect()
 }

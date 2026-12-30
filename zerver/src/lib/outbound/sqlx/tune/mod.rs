@@ -3,11 +3,11 @@
 use sqlx::query;
 use sqlx::types::Json;
 use uuid::Uuid;
-use zwipe_core::http::contracts::tune::{TuneAction, TuneRatingReason};
+use zwipe_core::http::contracts::tune::{TuneAction, TuneRatingReason, TuneVerdict};
 
 use crate::domain::tune::models::{
-    CheckedAnswer, Failure, KeyedRun, Limits, Note, Progress, RUN_LIMIT, Rating, Reservation,
-    RunKey, RunState, RunToday, RunView, Stage, TokenUsage, UsedSoFar,
+    CheckedAnswer, Failure, KeyedRun, Limits, Note, Progress, RUN_LIMIT, RatedCut, Rating,
+    Reservation, RunKey, RunState, RunToday, RunView, Stage, TokenUsage, UsedSoFar,
 };
 use crate::domain::tune::ports::TuneRepository;
 use crate::outbound::sqlx::postgres::Postgres;
@@ -32,6 +32,20 @@ fn stored(count: u32) -> i32 {
 /// A stored progress count as the domain holds it.
 fn counted(count: i32) -> u32 {
     u32::try_from(count).unwrap_or(0)
+}
+
+/// The verdict stored as `name`. A name that is neither verdict reads as none, with a warning.
+fn stored_verdict(name: &str) -> Option<TuneVerdict> {
+    let verdict = [TuneVerdict::Up, TuneVerdict::Down]
+        .into_iter()
+        .find(|verdict| verdict.as_str() == name);
+    if verdict.is_none() {
+        tracing::warn!(
+            verdict = name,
+            "a stored tune rating has an unknown verdict"
+        );
+    }
+    verdict
 }
 
 /// How long a run may stay pending, in seconds, as the queries take it.
@@ -401,13 +415,31 @@ impl TuneRepository for Postgres {
         Ok(recorded > 0)
     }
 
-    async fn fetch_rated(&self, run_id: Uuid) -> Result<Vec<Uuid>, anyhow::Error> {
+    async fn fetch_rated(&self, run_id: Uuid) -> Result<Vec<RatedCut>, anyhow::Error> {
         let rows = query!(
-            "SELECT scryfall_data_id FROM tune_ratings WHERE run_id = $1",
+            "SELECT scryfall_data_id, verdict FROM tune_ratings WHERE run_id = $1",
             run_id,
         )
         .fetch_all(&self.pool)
         .await?;
-        Ok(rows.into_iter().map(|row| row.scryfall_data_id).collect())
+        let rated = rows.into_iter().map(|row| RatedCut {
+            scryfall_data_id: row.scryfall_data_id,
+            verdict: stored_verdict(&row.verdict),
+        });
+        Ok(rated.collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_stored_verdict_reads_back_and_an_unknown_one_reads_as_none() {
+        assert_eq!(stored_verdict("up"), Some(TuneVerdict::Up));
+        assert_eq!(stored_verdict("down"), Some(TuneVerdict::Down));
+        for unknown in ["", "UP", "sideways"] {
+            assert_eq!(stored_verdict(unknown), None, "{unknown:?}");
+        }
     }
 }

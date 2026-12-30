@@ -2436,6 +2436,77 @@ async fn a_rating_is_stored_for_the_cut_and_a_new_one_replaces_it(pool: PgPool) 
 }
 
 #[sqlx::test]
+async fn a_rated_cut_comes_back_with_the_verdict_it_was_rated_with(pool: PgPool) {
+    let tune = Tune::new(pool, default_limits()).await;
+    let (token, _) = tune.tuner("tuner").await;
+    let (deck_id, run_id, _) = saved_cuts_of_charge_and_stone(&tune, &token).await;
+    let route = tune_run_ratings_route(run_id.parse().unwrap());
+    let (charge_id, stone_id) = (tune.id(CHARGE), tune.id(STONE));
+
+    let verdicts = |cuts: &Value| -> Vec<(String, Option<String>)> {
+        let cuts = cuts.as_array().unwrap().iter();
+        cuts.map(|cut| {
+            (
+                cut["scryfall_data_id"].as_str().unwrap().to_owned(),
+                cut.get("verdict").map(|v| v.as_str().unwrap().to_owned()),
+            )
+        })
+        .collect()
+    };
+    let told = |charge: Option<&str>, stone: Option<&str>| {
+        [
+            (charge_id.to_string(), charge.map(str::to_owned)),
+            (stone_id.to_string(), stone.map(str::to_owned)),
+        ]
+    };
+
+    let run = tune.run(&token, &run_id).await;
+    assert_eq!(verdicts(&run["cuts"]), told(None, None), "nothing rated");
+
+    let up = json!({"scryfall_data_id": charge_id, "verdict": "up"});
+    let (status, body) = tune.app.post(&route, up, Some(&token)).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+    let run = tune.run(&token, &run_id).await;
+    assert_eq!(
+        verdicts(&run["cuts"]),
+        told(Some("up"), None),
+        "up comes back as up, and an unrated cut names no verdict"
+    );
+
+    let down = json!({
+        "scryfall_data_id": stone_id,
+        "verdict": "down",
+        "reason": "good_in_deck",
+    });
+    let (status, body) = tune.app.post(&route, down, Some(&token)).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+    let run = tune.run(&token, &run_id).await;
+    assert_eq!(
+        verdicts(&run["cuts"]),
+        told(Some("up"), Some("down")),
+        "down comes back as down"
+    );
+    assert_eq!(run["cuts"][0]["rated"], true, "{run}");
+    assert_eq!(run["cuts"][1]["rated"], true, "{run}");
+    let (_, saved) = tune.cuts(&token, deck_id).await;
+    assert_eq!(
+        verdicts(&saved["cuts"]),
+        told(Some("up"), Some("down")),
+        "the saved answer tells the same"
+    );
+
+    let changed = json!({"scryfall_data_id": charge_id, "verdict": "down"});
+    let (status, body) = tune.app.post(&route, changed, Some(&token)).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+    let run = tune.run(&token, &run_id).await;
+    assert_eq!(
+        verdicts(&run["cuts"]),
+        told(Some("down"), Some("down")),
+        "a changed rating comes back as the newer verdict"
+    );
+}
+
+#[sqlx::test]
 async fn a_rating_is_refused_from_anyone_but_the_runs_owner_and_for_a_card_it_did_not_cut(
     pool: PgPool,
 ) {

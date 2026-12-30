@@ -358,13 +358,22 @@ pub struct RunView {
     pub failure: Option<Failure>,
 }
 
+/// A cut's card that its run's account has rated, and which way.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RatedCut {
+    /// The cut's card.
+    pub scryfall_data_id: Uuid,
+    /// Good or bad. `None` when the stored rating names neither.
+    pub verdict: Option<TuneVerdict>,
+}
+
 /// A run with what its account has left, which a reader is shown together.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RunReport {
     /// The run.
     pub run: RunView,
-    /// The cards of the run's cuts the account has rated.
-    pub rated: Vec<Uuid>,
+    /// The cards of the run's cuts the account has rated, each with its verdict.
+    pub rated: Vec<RatedCut>,
     /// Fresh runs the account has left today.
     pub runs_left: u32,
 }
@@ -399,8 +408,8 @@ pub enum CutsOutcome {
         run_id: Uuid,
         /// The cuts, weakest card first. Empty when nothing is worth cutting.
         cuts: Vec<CheckedCut>,
-        /// The cards of those cuts the account has rated.
-        rated: Vec<Uuid>,
+        /// The cards of those cuts the account has rated, each with its verdict.
+        rated: Vec<RatedCut>,
         /// Fresh runs the account has left today.
         runs_left: u32,
     },
