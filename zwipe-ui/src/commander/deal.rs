@@ -59,6 +59,16 @@ pub fn door_filter(door: Door, filter: &CardQueryBuilder) -> CardQueryBuilder {
     dealt
 }
 
+/// Whether `door` may deal `card`: deck creation leaves out one banned in its format
+/// ([`form::may_lead`]). Suggested has no deck format and takes any.
+#[must_use]
+pub fn may_deal(door: Door, card: &Card) -> bool {
+    match door {
+        Door::Suggested => true,
+        Door::DeckCreation(format) => form::may_lead(card, format),
+    }
+}
+
 /// The next page for `door` under the card `filter`, `limit` commanders long, leaving out the
 /// oracle ids in `dealt`; `None` once `dealt` holds [`MAX_DEAL_EXCLUDE`], past which the server
 /// would deal them again.
@@ -225,7 +235,12 @@ pub fn oracle_ids(suggestions: &[HttpCommanderSuggestion]) -> Vec<Uuid> {
 /// as the deal asks the server for, and that `filter` matches. A filter that doesn't build
 /// narrows by the format alone.
 #[must_use]
-pub fn maybeboard_matching(saved: Vec<Card>, filter: &CardQueryBuilder, door: Door) -> Vec<Card> {
+pub fn maybeboard_matching(
+    mut saved: Vec<Card>,
+    filter: &CardQueryBuilder,
+    door: Door,
+) -> Vec<Card> {
+    saved.retain(|card| may_deal(door, card));
     let format = match door {
         Door::Suggested => Format::Commander,
         Door::DeckCreation(format) => format,
@@ -595,5 +610,28 @@ mod tests {
         assert_eq!(ranked_line(RankedBy::Popularity), Some(POPULAR_LINE));
         assert_eq!(ranked_line(RankedBy::Playstyle), None);
         assert_eq!(ranked_line(RankedBy::Unknown), None);
+    }
+
+    #[test]
+    fn a_pauper_commander_deck_s_saved_pile_holds_uncommon_creatures_but_no_banned_one() {
+        use zwipe_core::domain::card::scryfall_data::legalities::LegalityKind;
+
+        let uncommon = |name: &str, legality| {
+            let mut card = crate::test_support::card(name);
+            card.scryfall_data.type_line = Some("Creature \u{2014} Drake".to_owned());
+            card.scryfall_data.rarity = Rarity::Uncommon;
+            card.scryfall_data.legalities.paupercommander = Some(legality);
+            card
+        };
+        let drake = uncommon("Crackling Drake", LegalityKind::NotLegal);
+        let banned = uncommon("Pradesh Gypsies", LegalityKind::Banned);
+        assert_eq!(
+            maybeboard_matching(
+                vec![drake.clone(), banned],
+                &CardQueryBuilder::new(),
+                Door::DeckCreation(Format::PauperCommander)
+            ),
+            [drake]
+        );
     }
 }

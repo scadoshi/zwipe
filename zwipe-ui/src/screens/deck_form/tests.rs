@@ -1,4 +1,5 @@
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::scryfall_data::legalities::LegalityKind;
 use zwipe_core::domain::deck::{
     DeckOtherTag, DeckTagView, Format, MAX_DECK_TAGS, PowerLevel, TargetRole,
 };
@@ -1656,4 +1657,24 @@ fn edits_deck_keeps_its_counts_for_the_targets_that_are_off() {
     let bars = crate::deck::targets::target_bars(&deck_profile("D"), None);
     let _ = state.update(Action::CountCards(bars.clone()));
     assert_eq!(state.target_bars(), bars);
+}
+
+#[test]
+fn pauper_commander_results_list_no_banned_card_with_filter_on() {
+    let mut drake = card("Crackling Drake");
+    drake.scryfall_data.legalities.paupercommander = Some(LegalityKind::NotLegal);
+    let mut banned = card("Pradesh Gypsies");
+    banned.scryfall_data.legalities.paupercommander = Some(LegalityKind::Banned);
+    let mut state = create();
+    let _ = state.update(Action::TapFormat(Format::PauperCommander));
+    let ticket = type_search(&mut state, Slot::Commander, "dra");
+    let _ = state.update(Action::Debounced { ticket });
+    let _ = state.update(Action::Searched {
+        ticket,
+        cards: vec![banned, drake.clone()],
+    });
+    assert_eq!(
+        state.results(Slot::Commander),
+        Some(Results::Found(vec![drake]))
+    );
 }

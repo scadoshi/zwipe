@@ -4,6 +4,7 @@
 //! based on the deck's format. Does not prevent invalid states.
 
 use crate::domain::card::Card;
+use crate::domain::card::scryfall_data::CopyLimit;
 use crate::domain::card::scryfall_data::legalities::LegalityKind;
 use crate::domain::card::search_card::commander_eligibility;
 use crate::domain::deck::deck::DeckEntry;
@@ -73,6 +74,7 @@ pub fn validate_deck(
     check_land_target(deck_profile, &active_entries, &mut warnings);
     check_commander_required(format, deck_profile, &mut warnings);
     check_legality(format, &active_entries, &mut warnings);
+    check_command_zone_legality(format, command_zone, &mut warnings);
     check_copy_limits(format, &active_entries, &mut warnings);
     check_color_identity(format, &active_entries, command_zone, &mut warnings);
     check_commander_eligibility(format, deck_profile, command_zone, &mut warnings);
@@ -225,8 +227,60 @@ fn check_legality(format: Format, entries: &[DeckEntry], warnings: &mut Vec<Deck
     }
 }
 
+/// Warns about a banned card in the command zone, and about a commander Duel Commander restricts,
+/// its mark for a card that goes in the 99 but can't lead.
+///
+/// A card that is only not legal gets no warning here: a Pauper Commander deck is led by an
+/// uncommon creature, which is not legal in its 99.
+fn check_command_zone_legality(
+    format: Format,
+    command_zone: &DeckCommandZone<'_>,
+    warnings: &mut Vec<DeckWarning>,
+) {
+    if !format.has_commander() {
+        return;
+    }
+    let slots = [
+        (command_zone.commander, ZoneSlot::Commander),
+        (command_zone.partner_commander, ZoneSlot::Partner),
+        (command_zone.background, ZoneSlot::Other),
+        (command_zone.signature_spell, ZoneSlot::Other),
+    ];
+    for (card, slot) in slots {
+        let Some(data) = card.map(|card| &card.scryfall_data) else {
+            continue;
+        };
+        let leads = slot != ZoneSlot::Other;
+        let banned = match data.legalities.get(&format) {
+            Some(LegalityKind::Banned) => "banned",
+            Some(LegalityKind::Restricted) if format == Format::Duel && leads => {
+                "banned as a commander"
+            }
+            _ => continue,
+        };
+        let message = format!("{} is {banned} in {}", data.name, format.display_name());
+        // Clear empties the commander's slot; no fix empties another one, so those only say so.
+        warnings.push(if slot == ZoneSlot::Commander {
+            DeckWarning::with_action(message, data.id, WarningAction::ClearCommander)
+        } else {
+            DeckWarning::new(message)
+        });
+    }
+}
+
+/// A command-zone slot, as [`check_command_zone_legality`] tells them apart.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ZoneSlot {
+    /// The commander, which a warning can clear.
+    Commander,
+    /// The second commander.
+    Partner,
+    /// A background or signature spell, which leads nothing.
+    Other,
+}
+
 fn check_copy_limits(format: Format, entries: &[DeckEntry], warnings: &mut Vec<DeckWarning>) {
-    let base_max = format.copy_max();
+    let base_max = i32::from(format.copy_max());
 
     for entry in entries {
         if entry.card.scryfall_data.is_basic_land() {
@@ -235,16 +289,18 @@ fn check_copy_limits(format: Format, entries: &[DeckEntry], warnings: &mut Vec<D
 
         let qty = *entry.deck_card.quantity;
 
-        // Vintage restricted cards are limited to 1 copy
-        let max = if format == Format::Vintage {
-            match entry.card.scryfall_data.legalities.get(&format) {
-                Some(LegalityKind::Restricted) => 1,
-                _ => base_max,
-            }
+        // A restricted card is held to one copy, whatever the format's limit
+        let restricted =
+            entry.card.scryfall_data.legalities.get(&format) == Some(&LegalityKind::Restricted);
+        let max = if restricted {
+            1
         } else {
-            base_max
+            match entry.card.scryfall_data.own_copy_limit() {
+                Some(CopyLimit::Any) => continue,
+                Some(CopyLimit::UpTo(own)) => own,
+                None => base_max,
+            }
         };
-        let max = i32::from(max);
 
         if qty > max {
             warnings.push(DeckWarning::with_action(
@@ -365,7 +421,7 @@ fn check_commander_eligibility(
         return; // Can't validate without the card data
     };
 
-    if !commander_eligibility::is_valid_commander(card, &format) {
+    if !commander_eligibility::may_be_commander(card, format) {
         warnings.push(DeckWarning::with_action(
             format!(
                 "{} is not a valid commander for {}",
@@ -1174,6 +1230,210 @@ mod tests {
             let json = serde_json::to_value(&warning).unwrap();
             assert_eq!(json["action"], serde_json::json!("Remove"), "{json}");
             assert!(json["message"].is_string(), "{json}");
+        }
+    }
+
+    /// The warnings of a `format` deck led by `commander`, holding `entries`.
+    fn led_by(format: Format, commander: Option<&Card>, entries: &[DeckEntry]) -> Vec<DeckWarning> {
+        let mut profile = test_profile(Some(format));
+        profile.commander_id = commander.map(|c| c.scryfall_data.id);
+        let zone = DeckCommandZone {
+            commander,
+            ..empty_command_zone()
+        };
+        validate_deck(&profile, entries, &zone)
+    }
+
+    /// The lines of `warnings` that name `card`.
+    fn naming(warnings: &[DeckWarning], card: &str) -> Vec<String> {
+        warnings
+            .iter()
+            .map(ToString::to_string)
+            .filter(|line| line.contains(card))
+            .collect()
+    }
+
+    mod pauper_commander {
+        use super::*;
+        use crate::domain::card::scryfall_data::rarity::Rarity;
+        use crate::test_utils::make_card;
+
+        #[test]
+        fn an_uncommon_creature_leads_from_any_printing_with_no_warning() {
+            for rarity in [Rarity::Uncommon, Rarity::Rare, Rarity::Common] {
+                let mut drake = make_card("Crackling Drake");
+                drake.scryfall_data.type_line = Some("Creature \u{2014} Drake".to_owned());
+                drake.scryfall_data.rarity = rarity;
+                drake.scryfall_data.legalities.paupercommander = Some(LegalityKind::NotLegal);
+                let warnings = led_by(Format::PauperCommander, Some(&drake), &[]);
+                assert_eq!(naming(&warnings, "Crackling Drake"), Vec::<String>::new());
+            }
+        }
+
+        #[test]
+        fn a_card_that_is_no_creature_still_warns() {
+            let mut opt = make_card("Opt");
+            opt.scryfall_data.type_line = Some("Instant".to_owned());
+            opt.scryfall_data.rarity = Rarity::Uncommon;
+            assert_eq!(
+                naming(&led_by(Format::PauperCommander, Some(&opt), &[]), "Opt"),
+                ["Opt is not a valid commander for Pauper Commander"]
+            );
+        }
+    }
+
+    mod own_number {
+        use super::*;
+        use crate::test_utils::make_entry;
+
+        /// The copies warning for `qty` of a card named `name` whose rules text ends in `line`.
+        fn copies(format: Format, name: &str, line: &str, qty: i32) -> Vec<String> {
+            let mut entry = make_entry(name, qty);
+            entry.card.scryfall_data.oracle_text = Some(format!("Some ability.\n{line}"));
+            naming(&led_by(format, None, &[entry]), "copies")
+        }
+
+        #[test]
+        fn a_card_allowed_in_any_number_never_warns() {
+            for name in [
+                "Cid, Timeless Artificer",
+                "Dragon's Approach",
+                "Hare Apparent",
+                "Persistent Petitioners",
+                "Rat Colony",
+                "Relentless Rats",
+                "Shadowborn Apostle",
+                "Slime Against Humanity",
+                "Sphinx's Approach",
+                "Tempest Hawk",
+                "Templar Knight",
+            ] {
+                let line = format!("A deck can have any number of cards named {name}.");
+                for format in [Format::Commander, Format::Modern] {
+                    assert_eq!(copies(format, name, &line, 30), Vec::<String>::new());
+                }
+            }
+        }
+
+        #[test]
+        fn a_card_with_its_own_number_is_held_to_it() {
+            for (name, word, most) in [("Nazg\u{fb}l", "nine", 9), ("Seven Dwarves", "seven", 7)] {
+                let line = format!("A deck can have up to {word} cards named {name}.");
+                for format in [Format::Commander, Format::Modern] {
+                    assert_eq!(copies(format, name, &line, most), Vec::<String>::new());
+                    assert_eq!(
+                        copies(format, name, &line, most + 1),
+                        [format!(
+                            "{name} has {} copies, {} allows {most}",
+                            most + 1,
+                            format.display_name()
+                        )]
+                    );
+                }
+            }
+        }
+
+        #[test]
+        fn a_card_that_only_mentions_decks_or_names_keeps_the_formats_limit() {
+            for (name, line) in [
+                (
+                    "Legion Conquistador",
+                    "When this creature enters, you may search your library for any number of cards named Legion Conquistador.",
+                ),
+                (
+                    "Tolabow, Loch Rascal",
+                    "If Tolabow, Loch Rascal is your commander, your deck can have any basic land cards.",
+                ),
+                (
+                    "Somebody Else",
+                    "A deck can have any number of cards named Relentless Rats.",
+                ),
+            ] {
+                assert_eq!(copies(Format::Commander, name, line, 2).len(), 1, "{name}");
+                assert_eq!(copies(Format::Modern, name, line, 5).len(), 1, "{name}");
+            }
+        }
+    }
+
+    mod command_zone_legality {
+        use super::*;
+        use crate::test_utils::{make_card, make_entry};
+
+        fn legend(name: &str) -> Card {
+            let mut card = make_card(name);
+            card.scryfall_data.type_line = Some("Legendary Creature \u{2014} Golem".to_owned());
+            card
+        }
+
+        #[test]
+        fn a_banned_commander_is_named_with_clear() {
+            let mut golos = legend("Golos, Tireless Pilgrim");
+            golos.scryfall_data.legalities.commander = Some(LegalityKind::Banned);
+            let warnings = led_by(Format::Commander, Some(&golos), &[]);
+            assert_eq!(
+                naming(&warnings, "Golos"),
+                ["Golos, Tireless Pilgrim is banned in Commander"]
+            );
+            assert!(
+                warnings
+                    .iter()
+                    .any(|w| w.action() == Some(&WarningAction::ClearCommander))
+            );
+        }
+
+        #[test]
+        fn a_banned_card_in_any_other_slot_is_named() {
+            let mut banned = make_card("Banned Card");
+            banned.scryfall_data.legalities.oathbreaker = Some(LegalityKind::Banned);
+            for slot in 0..3 {
+                let zone = DeckCommandZone {
+                    commander: None,
+                    partner_commander: (slot == 0).then_some(&banned),
+                    background: (slot == 1).then_some(&banned),
+                    signature_spell: (slot == 2).then_some(&banned),
+                };
+                let warnings = validate_deck(&test_profile(Some(Format::Oathbreaker)), &[], &zone);
+                assert_eq!(
+                    naming(&warnings, "Banned Card"),
+                    ["Banned Card is banned in Oathbreaker"],
+                    "slot {slot}"
+                );
+            }
+        }
+
+        #[test]
+        fn a_card_restricted_in_duel_commander_cannot_lead_it() {
+            let mut card = legend("Prime Speaker Vannifar");
+            card.scryfall_data.legalities.duel = Some(LegalityKind::Restricted);
+            assert_eq!(
+                naming(&led_by(Format::Duel, Some(&card), &[]), "Vannifar"),
+                ["Prime Speaker Vannifar is banned as a commander in Duel Commander"]
+            );
+            let mut one = make_entry("Prime Speaker Vannifar", 1);
+            one.card.scryfall_data.legalities.duel = Some(LegalityKind::Restricted);
+            assert_eq!(
+                naming(&led_by(Format::Duel, None, &[one]), "Vannifar"),
+                Vec::<String>::new(),
+                "it still goes in the 99"
+            );
+        }
+
+        #[test]
+        fn a_restricted_card_is_held_to_one_copy_in_any_format() {
+            let mut lotus = make_entry("Black Lotus", 4);
+            lotus.card.scryfall_data.legalities.oldschool = Some(LegalityKind::Restricted);
+            let mut tutor = make_entry("Demonic Tutor", 4);
+            tutor.card.scryfall_data.legalities.timeless = Some(LegalityKind::Restricted);
+            for (format, entry) in [(Format::OldSchool, lotus), (Format::Timeless, tutor)] {
+                let name = entry.card.scryfall_data.name.clone();
+                assert_eq!(
+                    naming(&led_by(format, None, &[entry]), &name),
+                    [format!(
+                        "{name} has 4 copies, {} allows 1",
+                        format.display_name()
+                    )]
+                );
+            }
         }
     }
 }

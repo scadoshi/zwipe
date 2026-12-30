@@ -213,9 +213,11 @@ fn page_query(
     form::swipe_query(filter, slot, format, commander, offset).ok()
 }
 
-/// `cards` without the ones the commander cannot pair with, on the partner pile with a commander chosen.
-fn partners_only(mode: SwipeMode, commander: Option<&Card>, cards: Vec<Card>) -> Vec<Card> {
+/// `cards` without the ones `mode`'s slot can't take: banned in the format on the commander pile, or
+/// on the partner pile the ones the chosen commander cannot pair with.
+fn slot_legal(mode: SwipeMode, commander: Option<&Card>, cards: Vec<Card>) -> Vec<Card> {
     match (mode, commander) {
+        (SwipeMode::Commander(format), _) => form::legal_commanders(format, cards),
         (SwipeMode::Partner, Some(commander)) => form::legal_partners(commander, cards),
         _ => cards,
     }
@@ -367,6 +369,15 @@ fn land_deal(pile: &Pile, reply: Result<Option<Vec<HttpCommanderSuggestion>>, ()
         stack.write().append(cards);
     }
     suggestions.write().extend(page);
+}
+
+/// Takes the cards `door` may not deal off the pile ahead. It runs after [`land_deal`], which reads
+/// the page's full length to tell whether it was the last.
+fn drop_banned(pile: &Pile, door: Door) {
+    let mut stack = pile.stack;
+    stack
+        .write()
+        .retain_ahead(|card| deal::may_deal(door, card));
 }
 
 /// The pile and where the user is in it, kept while the overlay is closed.
@@ -563,6 +574,7 @@ pub fn SwipeSelect(
                 let reply = deal_page(authed, door, &applied, dealt, suggested.ranked_by).await;
                 if loads.peek().is_current(ticket) {
                     land_deal(&pile, reply, /* first */ false);
+                    drop_banned(&pile, door);
                     if *exhausted.peek()
                         && stack.peek().current().is_none()
                         && !stack.peek().is_empty()
@@ -627,7 +639,7 @@ pub fn SwipeSelect(
                     .into_iter()
                     .filter(|c| !seen.contains(&c.scryfall_data.id) && !excluded(c, &skip))
                     .collect();
-                let page = partners_only(mode, commander.as_ref(), page);
+                let page = slot_legal(mode, commander.as_ref(), page);
                 let Some(next) = at.checked_add(PAGE_SIZE) else {
                     exhausted.set(true);
                     stack.write().append(page);
@@ -747,6 +759,7 @@ pub fn SwipeSelect(
                 }
                 loading.set(false);
                 land_deal(&pile, reply, /* first */ true);
+                drop_banned(&pile, door);
             });
             return;
         }
@@ -778,7 +791,7 @@ pub fn SwipeSelect(
             let raw_empty = found.is_empty();
             let skip = excluded_now();
             let page: Vec<Card> = found.into_iter().filter(|c| !excluded(c, &skip)).collect();
-            let page = partners_only(mode, commander_for_page.as_ref(), page);
+            let page = slot_legal(mode, commander_for_page.as_ref(), page);
             exhausted.set(raw_empty);
             offset.set(PAGE_SIZE);
             let need_more = !raw_empty && page.is_empty();

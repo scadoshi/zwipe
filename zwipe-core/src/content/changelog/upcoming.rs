@@ -20,6 +20,9 @@ pub const UPCOMING: &[Release] = &[
             "60-card decks aim for 24 lands by default, up from 17",
             "Settings shows what Game colors and Foil effect change, on mana symbols, rarity tags and two Sol Rings",
             "On Android, copying a deck's share link or its exported list puts it on the clipboard, and in the app a copy that fails says so",
+            "Pauper Commander decks find every uncommon creature that isn't banned as a commander, in the search, Swipe and the suggestions",
+            "A deck's Warnings let a card like Relentless Rats or Nazgûl have as many copies as its own text allows, name a banned commander, and hold a restricted card to one copy in every format",
+            "Cards with a spell they prepare, like Abigale, Poet Laureate, show in search, sets, filters and swipe piles, and can lead a deck",
         ],
     },
     // Card type icons and typing.

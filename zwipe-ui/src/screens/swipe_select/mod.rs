@@ -1016,7 +1016,7 @@ impl State {
         builder.build().ok()
     }
 
-    /// `cards` without the host's excluded oracle ids and, on [`Mode::Partner`] with a commander, without the cards it cannot pair with.
+    /// `cards` without the host's excluded oracle ids and, on [`Mode::Commander`], without the ones banned in its format, or on [`Mode::Partner`] with a commander, without the cards it cannot pair with.
     fn without_excluded(&self, cards: Vec<Card>) -> Vec<Card> {
         let kept: Vec<Card> = cards
             .into_iter()
@@ -1027,6 +1027,7 @@ impl State {
             })
             .collect();
         match &self.mode {
+            Some(Mode::Commander(format)) => form::legal_commanders(*format, kept),
             Some(Mode::Partner(Some(commander))) => form::legal_partners(commander, kept),
             _ => kept,
         }

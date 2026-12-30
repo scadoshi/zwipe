@@ -5,6 +5,7 @@ mod targets;
 mod values;
 
 use zwipe_core::domain::card::Card;
+use zwipe_core::domain::card::scryfall_data::legalities::LegalityKind;
 use zwipe_core::domain::card::search_card::card_filter::CardQuery;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::card_filter::error::InvalidCardCriteria;
@@ -200,8 +201,15 @@ fn is_time_lord_doctor(card: &Card) -> bool {
 /// Narrows `builder` to the cards that can lead a deck in `format`: its commander rules, and
 /// legal in it, joined to any legality the builder already asks for, since a commander the format
 /// doesn't allow can't lead the deck.
+///
+/// Pauper Commander asks for its rules alone. Its legality is about the 99, which take commons, so
+/// most of the uncommon creatures that lead its decks are not legal there. The search can't ask for
+/// "not banned", so [`may_lead`] takes the banned ones out of what it finds.
 pub fn narrow_to_commanders(builder: &mut CardQueryBuilder, format: Format) {
     builder.set_is_commander_in_format(format);
+    if format == Format::PauperCommander {
+        return;
+    }
     let mut legal_in: Vec<String> = builder
         .legalities_contains_all()
         .map_or_else(Vec::new, <[String]>::to_vec);
@@ -210,6 +218,19 @@ pub fn narrow_to_commanders(builder: &mut CardQueryBuilder, format: Format) {
         legal_in.push(key);
     }
     builder.set_legalities_contains_all(legal_in);
+}
+
+/// Whether a commander search for `format` may show `card`: it isn't banned there.
+#[must_use]
+pub fn may_lead(card: &Card, format: Format) -> bool {
+    card.scryfall_data.legalities.get(&format) != Some(&LegalityKind::Banned)
+}
+
+/// `cards` without the ones [banned](may_lead) in `format`.
+#[must_use]
+pub fn legal_commanders(format: Format, mut cards: Vec<Card>) -> Vec<Card> {
+    cards.retain(|card| may_lead(card, format));
+    cards
 }
 
 /// The typeahead search for `slot`: the name typed, narrowed by the slot's rule while its Filter is on.
@@ -680,5 +701,40 @@ mod tests {
             Some("Pir, Imaginative Rascal // Back")
         );
         assert!(named_partner(&hits, "Toothy").is_none());
+    }
+
+    #[test]
+    fn a_pauper_commander_pick_asks_for_its_rule_and_not_its_99s_legality() {
+        let swipe = swipe_query(
+            &CardQueryBuilder::new(),
+            Slot::Commander,
+            Some(Format::PauperCommander),
+            None,
+            0,
+        )
+        .unwrap();
+        let typed = search_query(
+            Slot::Commander,
+            "drake",
+            true,
+            Some(Format::PauperCommander),
+            None,
+        )
+        .unwrap();
+        for query in [swipe, typed] {
+            assert_eq!(
+                query.criteria().is_commander_in_format(),
+                Some(&Format::PauperCommander)
+            );
+            assert_eq!(query.criteria().legalities_contains_all(), None);
+        }
+        let mut filter = CardQueryBuilder::new();
+        filter.set_legalities_contains_all(vec!["modern".to_owned()]);
+        narrow_to_commanders(&mut filter, Format::PauperCommander);
+        assert_eq!(
+            filter.legalities_contains_all(),
+            Some(["modern".to_owned()].as_slice()),
+            "what the user asked for stays"
+        );
     }
 }

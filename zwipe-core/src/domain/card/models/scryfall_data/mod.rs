@@ -307,6 +307,39 @@ pub struct ScryfallData {
     pub preview_source: Option<String>,
 }
 
+/// How many copies of itself a card's own rules text lets a deck hold.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CopyLimit {
+    /// Any number: Relentless Rats.
+    Any,
+    /// Up to this many: nine for Nazgûl, seven for Seven Dwarves.
+    UpTo(i32),
+}
+
+/// The numbers a card's rules text spells out, from one.
+const NUMBER_WORDS: [&str; 20] = [
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten",
+    "eleven",
+    "twelve",
+    "thirteen",
+    "fourteen",
+    "fifteen",
+    "sixteen",
+    "seventeen",
+    "eighteen",
+    "nineteen",
+    "twenty",
+];
+
 /// Whether a type line is a basic land's: `Basic Land — Forest`, a snow
 /// basic's `Basic Snow Land — Plains`, or Wastes' bare `Basic Land`. Only the
 /// supertypes and types before the subtype dash are read, so an intervening
@@ -373,6 +406,27 @@ impl ScryfallData {
         self.type_line
             .as_deref()
             .is_some_and(is_basic_land_type_line)
+    }
+
+    /// How many copies of itself this card's own rules text lets a deck hold, in place of the
+    /// format's limit: "A deck can have any number of cards named Relentless Rats." `None` for a
+    /// card whose text says nothing of it, or says it in a number this doesn't know.
+    #[must_use]
+    pub fn own_copy_limit(&self) -> Option<CopyLimit> {
+        self.oracle_text.as_deref()?.lines().find_map(|line| {
+            let (count, named) = line
+                .strip_prefix("A deck can have ")?
+                .split_once(" cards named ")?;
+            if named.trim_end_matches('.') != self.name {
+                return None;
+            }
+            if count == "any number of" {
+                return Some(CopyLimit::Any);
+            }
+            let word = count.strip_prefix("up to ")?;
+            let at = NUMBER_WORDS.iter().position(|number| *number == word)?;
+            i32::try_from(at).ok()?.checked_add(1).map(CopyLimit::UpTo)
+        })
     }
 
     /// Returns `true` if this card is any kind of land (basic, nonbasic, fetch, etc.).

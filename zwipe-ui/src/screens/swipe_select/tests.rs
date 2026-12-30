@@ -1,4 +1,5 @@
 use zwipe_core::domain::card::scryfall_data::colors::Color;
+use zwipe_core::domain::card::scryfall_data::legalities::LegalityKind;
 use zwipe_core::domain::card::search_card::card_filter::card_sort_key::CardSortKey;
 use zwipe_core::http::contracts::suggestions::{HttpSharedTag, HttpSuggestionReasons, RankedBy};
 
@@ -1523,4 +1524,19 @@ fn a_first_page_with_no_suggestion_says_so_at_once() {
     let (ticket, _) = deal_of(&state.update(open_suggested()));
     let landed = state.update(dealt(ticket, mixed_page("One", 0)));
     assert_eq!((spent(&landed), deals(&landed)), (1, 0));
+}
+
+#[test]
+fn a_pauper_commander_pile_deals_no_banned_card() {
+    let mut drake = card("Crackling Drake");
+    drake.scryfall_data.legalities.paupercommander = Some(LegalityKind::NotLegal);
+    let mut banned = card("Pradesh Gypsies");
+    banned.scryfall_data.legalities.paupercommander = Some(LegalityKind::Banned);
+    let mut state = State::new();
+    let ticket = ticket_of(&state.update(open(Mode::Commander(Format::PauperCommander))));
+    let _found = state.update(Action::Found {
+        ticket,
+        cards: vec![banned, drake],
+    });
+    assert_eq!(names(state.window()), ["Crackling Drake"]);
 }

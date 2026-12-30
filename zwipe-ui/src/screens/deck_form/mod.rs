@@ -1410,15 +1410,15 @@ impl State {
         find.into_iter().collect()
     }
 
-    /// Lands the typeahead results for the search holding `ticket`. With its Filter on, Partner lists only the cards the commander can pair with.
+    /// Lands the typeahead results for the search holding `ticket`. With its Filter on, Commander lists no card banned in the format, and Partner only the cards the commander can pair with.
     fn searched(&mut self, ticket: Ticket, cards: Vec<Card>) {
         let Some(slot) = self.searches.holding(ticket) else {
             return;
         };
-        let cards = match (&self.values.commander, slot) {
-            (Some(commander), Slot::Partner) if self.searches.get(slot).filter_on => {
-                form::legal_partners(commander, cards)
-            }
+        let cards = match (slot, &self.values.commander, self.values.format) {
+            _ if !self.searches.get(slot).filter_on => cards,
+            (Slot::Commander, _, Some(format)) => form::legal_commanders(format, cards),
+            (Slot::Partner, Some(commander), _) => form::legal_partners(commander, cards),
             _ => cards,
         };
         let search = self.searches.get_mut(slot);
