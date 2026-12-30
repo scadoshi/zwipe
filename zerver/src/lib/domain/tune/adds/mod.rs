@@ -4,6 +4,7 @@
 //! counted role tag against the card's own words, and [`five`] checks what a reason claims and
 //! chooses the picks a player sees.
 
+pub mod candidates;
 pub mod five;
 pub mod prompt;
 pub mod roles;
