@@ -11,7 +11,7 @@ use chrono::{DateTime, Utc};
 use components::keys::{focus_by_id, use_undo_key};
 use components::{
     DeckEditActions, DeckHoverKeys, DeckRowHost, PickedCopy, TOAST_NORMAL, TOAST_QUICK,
-    spawn_deck_write, use_deck_hover_keys, use_kept, use_mounted,
+    spawn_deck_write, use_back_online, use_deck_hover_keys, use_kept, use_mounted,
 };
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
@@ -361,6 +361,10 @@ pub(crate) fn use_deck_editor(
         }
     });
 
+    // A read failed with the deck on screen, which stays as it was before the change that asked
+    // for the read.
+    let mut behind = use_signal(|| false);
+
     // Fetches the deck, first on mount and again after a fix made elsewhere.
     let reload = use_callback(move |()| {
         spawn(async move {
@@ -389,7 +393,9 @@ pub(crate) fn use_deck_editor(
                 // Quiet: the page says a first load that failed.
                 let fetched = authed.run_quiet("load_deck", fetch).await;
                 let Some(fetched) = fetched else {
-                    if !*loaded.peek() {
+                    if *loaded.peek() {
+                        behind.set(true);
+                    } else {
                         load_failed.set(true);
                     }
                     return;
@@ -407,6 +413,7 @@ pub(crate) fn use_deck_editor(
                 entries.set(list);
                 deck.set(Some(fetched));
                 loaded.set(true);
+                behind.set(false);
                 if !early {
                     return;
                 }
@@ -415,6 +422,11 @@ pub(crate) fn use_deck_editor(
             }
         });
     });
+    use_back_online(use_callback(move |()| {
+        if *behind.peek() {
+            reload.call(());
+        }
+    }));
     use_hook(move || {
         reload.call(());
         spawn(async move {
