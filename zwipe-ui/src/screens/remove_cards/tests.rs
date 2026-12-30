@@ -2778,3 +2778,144 @@ fn a_land_target_that_is_off_means_no_land_toast() {
         assert_eq!(warned, !off);
     }
 }
+
+/// Undoes the newest swipe, answering a claim with no log entry when one is asked for, and
+/// returns the ticket of the write that reverses it.
+fn undo_unlogged(state: &mut State) -> Ticket {
+    let effects = state.update(Action::Undo);
+    let ticket = ticket_of(&effects);
+    if matches!(effects.as_slice(), [Effect::TakeUndo { .. }]) {
+        return ticket_of(&state.update(Action::Taken {
+            ticket,
+            taken: None,
+        }));
+    }
+    ticket
+}
+
+/// The undo log entries `effects` record.
+fn recorded(effects: &[Effect]) -> Vec<&UndoAction> {
+    effects
+        .iter()
+        .filter_map(|e| {
+            if let Effect::RecordUndo { action, .. } = e {
+                Some(action)
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
+#[test]
+fn a_move_undone_before_it_lands_leaves_no_entry() {
+    let mut state = loaded(deck_of(&["Opt", "Shock"]));
+    let moved = ticket_of(&state.update(Action::Move));
+    let undone = undo_unlogged(&mut state);
+    assert_eq!(state.update(Action::Landed { ticket: moved }), NOTHING);
+    let _ = state.update(Action::Landed { ticket: undone });
+    assert_eq!(state.entries()[0].deck_card.board, Board::Deck);
+    assert!(!state.can_undo(), "nothing left to undo");
+}
+
+/// The card's first move left the main board too, so its entry fits a claim for the third.
+#[test]
+fn undoing_a_move_still_out_leaves_an_older_moves_entry_on_the_log() {
+    let mut state = loaded(deck_of(&["Opt"]));
+    let _ = swipe_and_land(&mut state, Action::Move);
+    let _ = state.update(Action::PickBoard(BoardFilter::Maybeboard));
+    let _ = swipe_and_land(&mut state, Action::Move);
+    let _ = state.update(Action::PickBoard(BoardFilter::Deck));
+    let _ = state.update(Action::Move);
+    let effects = state.update(Action::Undo);
+    assert!(
+        matches!(
+            effects.as_slice(),
+            [
+                Effect::Enter(_),
+                Effect::RestoreBoard {
+                    board: Board::Deck,
+                    ..
+                }
+            ]
+        ),
+        "the move back goes out with no claim: {effects:?}"
+    );
+}
+
+#[test]
+fn a_refused_undo_of_a_move_can_be_tried_again() {
+    let mut state = loaded(deck_of(&["Opt", "Shock"]));
+    let logged = swipe_and_land(&mut state, Action::Move);
+    let ticket = ticket_of(&undo_with(&mut state, Some(logged.clone())));
+    let failed = state.update(Action::Failed { ticket });
+    assert_eq!(recorded(&failed), [&logged], "its entry is back on the log");
+    assert_eq!(names(&state), ["Shock"], "the card is off the pile again");
+
+    let again = state.update(Action::Undo);
+    assert!(
+        matches!(
+            again.as_slice(),
+            [Effect::TakeUndo {
+                claim: UndoClaim::MovedBoard { .. },
+                ..
+            }]
+        ),
+        "the same move is undone: {again:?}"
+    );
+    let effects = state.update(Action::Taken {
+        ticket: ticket_of(&again),
+        taken: Some(logged),
+    });
+    let _ = state.update(Action::Landed {
+        ticket: ticket_of(&effects),
+    });
+    assert_eq!(state.entries()[0].deck_card.board, Board::Deck);
+    assert_eq!(top(&state).as_deref(), Some("Opt"));
+    assert!(!state.can_undo());
+}
+
+/// An undo pressed before its move lands, then refused: the move stands, so it is logged once,
+/// whichever answer comes first, and Undo takes it back.
+#[test]
+fn a_refused_undo_of_a_move_still_out_logs_the_move_once() {
+    for move_first in [true, false] {
+        let mut state = loaded(deck_of(&["Opt", "Shock"]));
+        let moved = ticket_of(&state.update(Action::Move));
+        let undone = undo_unlogged(&mut state);
+        let (landed, failed) = (
+            Action::Landed { ticket: moved },
+            Action::Failed { ticket: undone },
+        );
+        let answers = if move_first {
+            [landed, failed]
+        } else {
+            [failed, landed]
+        };
+        let effects: Vec<Effect> = answers.into_iter().flat_map(|a| state.update(a)).collect();
+        assert!(
+            matches!(
+                recorded(&effects).as_slice(),
+                [UndoAction::MovedBoard {
+                    from: Board::Deck,
+                    ..
+                }]
+            ),
+            "move first {move_first}: {effects:?}"
+        );
+        assert_eq!(state.entries()[0].deck_card.board, Board::Maybeboard);
+        assert!(state.can_undo(), "move first {move_first}");
+    }
+}
+
+#[test]
+fn a_move_and_its_undo_both_refused_leave_nothing_to_undo() {
+    let mut state = loaded(deck_of(&["Opt", "Shock"]));
+    let moved = ticket_of(&state.update(Action::Move));
+    let undone = undo_unlogged(&mut state);
+    let mut effects = state.update(Action::Failed { ticket: moved });
+    effects.extend(state.update(Action::Failed { ticket: undone }));
+    assert_eq!(recorded(&effects), Vec::<&UndoAction>::new());
+    assert!(!state.can_undo(), "the card never left");
+    assert_eq!(state.entries()[0].deck_card.board, Board::Deck);
+}
