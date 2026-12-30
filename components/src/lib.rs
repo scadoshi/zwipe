@@ -429,7 +429,7 @@ pub use role_tags::{NoRoleTags, OtagDef, RoleTags};
 pub use root_model::RootModel;
 pub use screen_task::{
     MAYBEBOARD, Mounted, SETTLE_WAIT, spawn_deck_write, spawn_in_order, spawn_write,
-    spawn_write_in_order, use_mounted, writes_settled,
+    spawn_write_in_order, use_mounted, writes_begun, writes_out, writes_settled,
 };
 pub use screen_title::{
     HeaderTitle, ScreenHint, ScreenHintButton, ScreenTitle, TitleAction, TitleInHeader,

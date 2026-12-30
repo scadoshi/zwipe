@@ -177,6 +177,19 @@ pub async fn writes_settled(deck: Uuid, give_up: impl Future<Output = ()>) -> bo
     true
 }
 
+/// Whether any of `deck`'s writes is out, for a read that went ahead of a slow one.
+#[must_use]
+pub fn writes_out(deck: Uuid) -> bool {
+    DECKS.with(|decks| decks.borrow().get(&deck).is_some_and(|(out, _)| *out > 0))
+}
+
+/// How many ordered writes have begun, for any deck. A read whose reply finds the count moved on
+/// may be older than a write, even one that has already ended.
+#[must_use]
+pub fn writes_begun() -> u64 {
+    NEXT.with(std::cell::Cell::get)
+}
+
 /// Whether the screen that made it is still up, for a [`spawn_write`] task that
 /// touches the screen's own signals once its answer lands. It holds a signal of the
 /// screen's own, which ends with the screen, so it reads false from then on.
@@ -374,6 +387,41 @@ mod tests {
         dom.rebuild_in_place();
         run(&rt, &mut dom);
         assert!(READ.with(Cell::get), "the read went ahead");
+    }
+
+    #[test]
+    fn a_read_that_gave_up_knows_a_save_is_out() {
+        thread_local! {
+            static SEEN: RefCell<Vec<bool>> = const { RefCell::new(Vec::new()) };
+        }
+        fn app() -> Element {
+            use_hook(|| {
+                let deck = Uuid::from_u128(81);
+                let (release, held) = oneshot::channel::<()>();
+                spawn_deck_write(deck, Uuid::from_u128(10), async move {
+                    let _ = held.await;
+                });
+                spawn(async move {
+                    writes_settled(deck, std::future::ready(())).await;
+                    SEEN.with(|s| s.borrow_mut().push(writes_out(deck)));
+                    let _ = release.send(());
+                    writes_settled(deck, std::future::pending()).await;
+                    SEEN.with(|s| s.borrow_mut().push(writes_out(deck)));
+                });
+            });
+            rsx! {}
+        }
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .build()
+            .unwrap();
+        let _guard = rt.enter();
+        let mut dom = VirtualDom::new(app);
+        let before = writes_begun();
+        dom.rebuild_in_place();
+        assert_ne!(writes_begun(), before, "the write counts as begun");
+        run(&rt, &mut dom);
+        assert_eq!(SEEN.with(RefCell::take), [true, false]);
     }
 
     #[test]

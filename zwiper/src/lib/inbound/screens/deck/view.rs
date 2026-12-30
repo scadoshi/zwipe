@@ -349,6 +349,8 @@ impl Driver {
                 crate::outbound::timer::sleep(::components::SETTLE_WAIT),
             )
             .await;
+            // Asked before the request, so a save that lands during the read still counts.
+            let early = ::components::writes_out(deck_id);
             let reply = self
                 .authed
                 .try_run_on_page("load_deck", said, |c, s| async move {
@@ -360,10 +362,16 @@ impl Driver {
             {
                 self.authed.toast_error(e);
             }
+            let landed = reply.is_ok();
             self.settle_deck(ticket, reply, |deck| Action::DeckLoaded {
                 ticket,
                 deck: Box::new(deck),
             });
+            // Read ahead of a save still out, so it is read again once that is in.
+            if landed && early {
+                let mut owed = self.owed;
+                owed.set(true);
+            }
         });
     }
 

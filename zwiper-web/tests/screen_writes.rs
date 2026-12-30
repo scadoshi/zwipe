@@ -285,3 +285,25 @@ fn a_deck_read_waits_for_the_deck_s_saves() {
         assert!(reads > 0, "{screen} reads the deck");
     }
 }
+
+/// A deck read that went ahead of a slow save goes out again once the save is in, and drops a
+/// reply that a change made here overtook.
+#[test]
+fn a_deck_read_ahead_of_a_save_is_read_again() {
+    let src = include_str!("../src/lib/inbound/screens/deck/cards/editor.rs");
+    let task = blocks(src, " spawn(async move {")
+        .into_iter()
+        .find(|task| task.contains(".fetch_deck(deck_id,"))
+        .expect("the editor reads its deck");
+    let (before, after) = task.split_once(".fetch_deck(deck_id,").unwrap();
+    assert!(before.contains("loop {"), "{task}");
+    assert!(
+        before.contains("let early = components::writes_out(deck_id)"),
+        "{task}"
+    );
+    let (checked, taken) = after
+        .split_once("entries.set(")
+        .expect("the reply is taken");
+    assert!(checked.contains("writes_begun() != begun"), "{task}");
+    assert!(taken.contains("again = true"), "{task}");
+}

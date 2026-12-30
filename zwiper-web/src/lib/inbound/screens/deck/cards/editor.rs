@@ -335,26 +335,55 @@ pub(crate) fn use_deck_editor(
     // Fetches the deck, first on mount and again after a fix made elsewhere.
     let reload = use_callback(move |()| {
         spawn(async move {
-            // This deck's writes out land first, so the reply holds them, unless one stalls.
-            components::writes_settled(deck_id, timer::sleep(components::SETTLE_WAIT)).await;
-            let fetch = |c: ZwipeClient, s: Session| async move { c.fetch_deck(deck_id, &s).await };
-            // Quiet: the page says a first load that failed.
-            let fetched = authed.run_quiet("load_deck", fetch).await;
-            let Some(fetched) = fetched else {
-                if !*loaded.peek() {
-                    load_failed.set(true);
+            let mut again = false;
+            loop {
+                if again {
+                    // The changes made here since go in first, or this read would put the old
+                    // ones back.
+                    while components::writes_out(deck_id) || bursts.peek().has_open() {
+                        components::writes_settled(deck_id, std::future::pending()).await;
+                        if bursts.peek().has_open() {
+                            timer::sleep(QUANTITY_FLUSH).await;
+                        }
+                    }
+                } else {
+                    // This deck's writes out land first, so the reply holds them, unless one
+                    // stalls.
+                    components::writes_settled(deck_id, timer::sleep(components::SETTLE_WAIT))
+                        .await;
                 }
-                return;
-            };
-            let held = Zone::of_deck(&fetched);
-            let mut list = fetched.entries.clone();
-            held.strip(&mut list);
-            zone.set(held);
-            zone_cards.set(fetched.command_zone_cards.clone());
-            profile.set(Some(fetched.deck_profile.clone()));
-            entries.set(list);
-            deck.set(Some(fetched));
-            loaded.set(true);
+                // Asked before the request, so a save that lands during the read still counts.
+                let early = components::writes_out(deck_id);
+                let begun = components::writes_begun();
+                let fetch =
+                    |c: ZwipeClient, s: Session| async move { c.fetch_deck(deck_id, &s).await };
+                // Quiet: the page says a first load that failed.
+                let fetched = authed.run_quiet("load_deck", fetch).await;
+                let Some(fetched) = fetched else {
+                    if !*loaded.peek() {
+                        load_failed.set(true);
+                    }
+                    return;
+                };
+                // A change made during the read may be missing from it.
+                if again && (components::writes_begun() != begun || bursts.peek().has_open()) {
+                    continue;
+                }
+                let held = Zone::of_deck(&fetched);
+                let mut list = fetched.entries.clone();
+                held.strip(&mut list);
+                zone.set(held);
+                zone_cards.set(fetched.command_zone_cards.clone());
+                profile.set(Some(fetched.deck_profile.clone()));
+                entries.set(list);
+                deck.set(Some(fetched));
+                loaded.set(true);
+                if !early {
+                    return;
+                }
+                // Read ahead of a save still out, so it is read again once that is in.
+                again = true;
+            }
         });
     });
     use_hook(move || {

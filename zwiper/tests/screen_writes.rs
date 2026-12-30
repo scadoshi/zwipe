@@ -267,3 +267,16 @@ fn the_share_link_outlives_the_page() {
     );
     assert!(share.contains("self.mounted.get()"), "{share}");
 }
+
+/// A deck read that went ahead of a slow save goes out again once the save is in.
+#[test]
+fn a_deck_read_ahead_of_a_save_is_read_again() {
+    let src = include_str!("../src/lib/inbound/screens/deck/view.rs");
+    let task = screen_tasks(src)
+        .into_iter()
+        .find(|task| task.contains("c.fetch_deck(deck_id,"))
+        .expect("the deck page reads its deck");
+    let (before, after) = task.split_once("c.fetch_deck(deck_id,").unwrap();
+    assert!(before.contains("writes_out(deck_id)"), "{task}");
+    assert!(after.contains("owed.set(true)"), "{task}");
+}

@@ -610,6 +610,12 @@ impl Bursts {
         self.open.get(&card_id).copied()
     }
 
+    /// Whether any card's burst still waits to be sent.
+    #[must_use]
+    pub fn has_open(&self) -> bool {
+        !self.open.is_empty()
+    }
+
     /// Takes the burst for its write when `generation` is still its latest tap. Hand its
     /// entry to [`Self::settle`] once the write is back.
     pub fn due(&mut self, card_id: Uuid, generation: u64) -> Option<Burst> {
