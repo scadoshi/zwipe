@@ -255,9 +255,10 @@ impl Driver {
             Effect::Flush {
                 deck_id,
                 card_id,
+                card,
                 write,
                 op,
-            } => self.flush(deck_id, card_id, write, op),
+            } => self.flush(deck_id, card_id, card, write, op),
             Effect::RecordRemoval { deck_id, oracle_id } => {
                 usage_buffer.peek().record_removal(deck_id, oracle_id);
             }
@@ -353,7 +354,8 @@ impl Driver {
             Effect::FetchPrintings { ticket, oracle_id } => {
                 let client = self.client;
                 // Part of the add, so it goes on when the page goes.
-                self.root.write(None, async move {
+                let key = Some((self.deck_id, oracle_id));
+                self.root.write(key, async move {
                     // Quiet: a failure adds the picked printing as before.
                     let http = client.peek().clone();
                     self.dispatch(match http.fetch_printings(oracle_id).await {
@@ -402,11 +404,12 @@ impl Driver {
             Effect::CreateCard {
                 ticket,
                 deck_id,
+                card,
                 request,
                 op,
             } => {
                 let sent = request.clone();
-                self.root.write(None, async move {
+                self.root.write(card.map(|c| (deck_id, c)), async move {
                     let call = |c: ZwipeClient, s: Session| async move {
                         c.create_deck_card(deck_id, &request, &s).await
                     };
@@ -444,10 +447,11 @@ impl Driver {
                 ticket,
                 deck_id,
                 card_id,
+                card,
                 request,
                 op,
             } => {
-                self.root.write(None, async move {
+                self.root.write(card.map(|c| (deck_id, c)), async move {
                     let patched = authed
                         .try_run_saying(
                             op.name(),
@@ -470,9 +474,10 @@ impl Driver {
                 ticket,
                 deck_id,
                 card_id,
+                card,
                 op,
             } => {
-                self.root.write(None, async move {
+                self.root.write(card.map(|c| (deck_id, c)), async move {
                     // An undone add goes back without a removal suppression, so the card can
                     // serve in Add again. A removal's lost earlier try reads as removed.
                     let deleted = if op == Op::Undo {
@@ -588,14 +593,14 @@ impl Driver {
 
     /// Posts a burst the screen leaves behind. The page is going, so a failure only reports and
     /// toasts.
-    fn flush(self, deck_id: Uuid, card_id: Uuid, write: Write, op: Op) {
+    fn flush(self, deck_id: Uuid, card_id: Uuid, card: Option<Uuid>, write: Write, op: Op) {
         let authed = self.authed;
         let target = match write {
             Write::Nothing => return,
             Write::Delete => None,
             Write::Set(target) => Some(target),
         };
-        self.root.write(None, async move {
+        self.root.write(card.map(|c| (deck_id, c)), async move {
             let _ = authed
                 .try_run_saying(
                     "flush_quantity",

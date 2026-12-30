@@ -3241,3 +3241,63 @@ fn a_change_that_lands_after_the_page_goes_only_settles_its_undo() {
         "no toast, no redraw: {kept:?}"
     );
 }
+
+/// The oracle id each write among `effects` names.
+fn named(effects: &[Effect]) -> Vec<Option<Uuid>> {
+    effects
+        .iter()
+        .filter_map(|e| {
+            if let Effect::CreateCard { card, .. }
+            | Effect::PatchCard { card, .. }
+            | Effect::DeleteCard { card, .. }
+            | Effect::Flush { card, .. } = e
+            {
+                Some(*card)
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
+#[test]
+fn the_writes_name_the_card_whatever_its_printing() {
+    let (mut state, cards) = loaded();
+    let ring = id(&cards[0]);
+    let oracle = state.entries()[0].deck_card.oracle_id;
+    let mut log = Vec::new();
+
+    let _ = state.update(Action::OpenPrintings {
+        card: Box::new(cards[0].clone()),
+        slot: None,
+    });
+    let printed = state.update(Action::PickPrinting(Box::new(card("Sol Ring"))));
+    assert_eq!(named(&printed), [None], "a printing change: {printed:?}");
+
+    let ticket = debounce(&tap(&mut state, &mut log, ring, 1));
+    let count = state.update(Action::Debounced { ticket });
+    let star = state.update(Action::ToggleMvp {
+        card_id: ring,
+        now: Utc::now(),
+    });
+    let moved = state.update(Action::MoveTo {
+        card_id: ring,
+        board: Board::Maybeboard,
+    });
+    let ticket = debounce(&tap(&mut state, &mut log, ring, -2));
+    let deleted = state.update(Action::Debounced { ticket });
+    let added_back = undo(&mut state, &mut log);
+    let _ = tap(&mut state, &mut log, ring, -2);
+    let left = state.update(Action::Leave);
+
+    for (what, effects) in [
+        ("a count", count),
+        ("a star", star),
+        ("a move", moved),
+        ("a removal", deleted),
+        ("a removal undone", added_back),
+        ("a removal as the page is left", left),
+    ] {
+        assert_eq!(named(&effects), [Some(oracle)], "{what}: {effects:?}");
+    }
+}

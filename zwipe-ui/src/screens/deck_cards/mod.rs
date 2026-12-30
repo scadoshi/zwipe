@@ -624,6 +624,8 @@ pub enum Effect {
         ticket: Ticket,
         /// The deck.
         deck_id: Uuid,
+        /// The card's oracle id, which its writes go out in order by; `None` if it has none.
+        card: Option<Uuid>,
         /// The request.
         request: Box<HttpCreateDeckCard>,
         /// Which write this is.
@@ -637,6 +639,8 @@ pub enum Effect {
         deck_id: Uuid,
         /// The card's printing id.
         card_id: Uuid,
+        /// The card's oracle id, which its writes go out in order by; `None` for a printing change.
+        card: Option<Uuid>,
         /// The request.
         request: Box<HttpPatchDeckCard>,
         /// Which write this is.
@@ -665,6 +669,8 @@ pub enum Effect {
         deck_id: Uuid,
         /// The card's printing id.
         card_id: Uuid,
+        /// The card's oracle id, which its writes go out in order by; `None` if the row is gone.
+        card: Option<Uuid>,
         /// Which write this is.
         op: Op,
     },
@@ -685,6 +691,8 @@ pub enum Effect {
         deck_id: Uuid,
         /// The card's printing id.
         card_id: Uuid,
+        /// The card's oracle id, which its writes go out in order by; `None` if the row is gone.
+        card: Option<Uuid>,
         /// What to write.
         write: Write,
         /// Which write this is.
@@ -792,6 +800,8 @@ fn toast_line(effect: &Effect) -> Option<Line<'_>> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Burst {
     card_id: Uuid,
+    /// The card's oracle id, kept for the write in case the burst takes the row off.
+    card: Option<Uuid>,
     /// The copies before the burst: the delete threshold and the rollback target.
     baseline: i32,
     /// The taps' net change.
@@ -1548,6 +1558,7 @@ impl State {
             return Vec::new();
         };
         let request = HttpCreateDeckCard::new(&card.scryfall_data, 1, None);
+        let oracle_id = card.scryfall_data.oracle_id;
         let ticket = self.request(Pending::QuickAdd {
             card: Box::new(card),
             picked,
@@ -1555,6 +1566,7 @@ impl State {
         vec![Effect::CreateCard {
             ticket,
             deck_id,
+            card: oracle_id,
             request: Box::new(request),
             op: Op::QuickAddCard,
         }]
@@ -1583,6 +1595,7 @@ impl State {
                     return Vec::new();
                 };
                 let deck_id = deck_card.deck_id;
+                let oracle_id = deck_card.oracle_id;
                 let reflag = crate::deck_cards::needs_reflag(flagged, &deck_card);
                 entry.deck_card = deck_card;
                 if !reflag {
@@ -1601,6 +1614,7 @@ impl State {
                         ticket,
                         deck_id,
                         card_id,
+                        card: Some(oracle_id),
                         request: Box::new(HttpPatchDeckCard::with_flagged(true)),
                         op: Op::Undo,
                     },
@@ -1739,6 +1753,7 @@ impl State {
             return Vec::new();
         };
         let current = self.quantity(card_id);
+        let card = self.oracle_id(card_id);
         let burst_at = self.bursts.iter().position(|b| b.card_id == card_id);
         let net = burst_at
             .and_then(|at| self.bursts.get(at))
@@ -1825,6 +1840,7 @@ impl State {
         } else {
             self.bursts.push(Burst {
                 card_id,
+                card,
                 baseline: current,
                 delta: folded,
                 ticket,
@@ -1903,6 +1919,7 @@ impl State {
                 ticket,
                 deck_id,
                 card_id,
+                card: burst.card,
                 op: burst.op,
             }]
         } else {
@@ -1915,6 +1932,7 @@ impl State {
                 ticket,
                 deck_id,
                 card_id,
+                card: burst.card,
                 request: Box::new(HttpPatchDeckCard::new(Some(target), None)),
                 op: burst.op,
             }]
@@ -1938,6 +1956,7 @@ impl State {
                 Some(Effect::Flush {
                     deck_id,
                     card_id: b.card_id,
+                    card: b.card,
                     write,
                     op: b.op,
                 })
@@ -1997,6 +2016,7 @@ impl State {
             ticket,
             deck_id,
             card_id,
+            card: self.oracle_id(card_id),
             request: Box::new(request),
             op: Op::MoveBoard,
         });
@@ -2037,6 +2057,7 @@ impl State {
                 ticket,
                 deck_id,
                 card_id,
+                card: self.oracle_id(card_id),
                 request: Box::new(HttpPatchDeckCard::with_mvp(mvp_at.is_some())),
                 op,
             },
@@ -2106,6 +2127,7 @@ impl State {
                 ticket,
                 deck_id,
                 card_id,
+                card: self.oracle_id(card_id),
                 request: Box::new(HttpPatchDeckCard::with_flagged(flagged)),
                 op,
             },
@@ -2151,6 +2173,7 @@ impl State {
                 ticket,
                 deck_id,
                 card_id,
+                card: None,
                 request: Box::new(deck_cards::copy_patch(card_id, new_id, finish)),
                 op: Op::ChangePrinting,
             }]
@@ -2183,6 +2206,7 @@ impl State {
                 ticket,
                 deck_id,
                 card_id: new_id,
+                card: None,
                 request: Box::new(deck_cards::copy_patch(new_id, old_id, old_finish)),
                 op: Op::Undo,
             },
@@ -2248,6 +2272,7 @@ impl State {
         let message = deck_cards::undo_message(&action);
         match action {
             UndoAction::Added { card_id, .. } => {
+                let card = self.oracle_id(card_id);
                 self.entries.retain(|e| e.card.scryfall_data.id != card_id);
                 let ticket = self.request(Pending::Quiet);
                 vec![
@@ -2256,6 +2281,7 @@ impl State {
                         ticket,
                         deck_id,
                         card_id,
+                        card,
                         op: Op::Undo,
                     },
                 ]
@@ -2383,6 +2409,7 @@ impl State {
             entry.deck_card.shown_finish(&entry.card.scryfall_data),
         ));
         let flagged = entry.deck_card.flagged;
+        let oracle_id = entry.deck_card.oracle_id;
         let mut restored = entry;
         if let Ok(quantity) = Quantity::new(baseline) {
             restored.deck_card.quantity = quantity;
@@ -2392,9 +2419,15 @@ impl State {
         Effect::CreateCard {
             ticket,
             deck_id,
+            card: Some(oracle_id),
             request: Box::new(request),
             op: Op::Undo,
         }
+    }
+
+    /// The oracle id of the row on printing `card_id`, the same on every printing of the card.
+    fn oracle_id(&self, card_id: Uuid) -> Option<Uuid> {
+        self.entry(card_id).map(|e| e.deck_card.oracle_id)
     }
 
     /// Takes a ticket for `pending` and puts it on the waiting list.
