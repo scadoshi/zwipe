@@ -916,6 +916,7 @@ pub fn View(deck_id: Uuid) -> Element {
         }
     });
 
+    let menu = try_use_context::<DeckMenu>();
     // The deck route's held deck can change under this screen: the Profile's fetch lands after the
     // screen was seeded from the deck as last shown, or an import or a swipe screen changed the
     // deck. The screen takes it, as a load that held it would.
@@ -948,6 +949,15 @@ pub fn View(deck_id: Uuid) -> Element {
         driver.dispatch(Action::Load { deck_id, filter });
         driver.dispatch(Action::Return(Box::new(place)));
     });
+    // A deck read that a change here overtook goes out again once every change is saved.
+    use_effect(move || {
+        let Some(menu) = menu else {
+            return;
+        };
+        if (menu.owed)() && !driver.model.read().changes_out() {
+            menu.refresh.call(());
+        }
+    });
 
     use_effect(move || {
         let filter = Box::new(filter_builder.peek().clone());
@@ -964,7 +974,6 @@ pub fn View(deck_id: Uuid) -> Element {
         }
     });
     // An import that landed changed the deck under this screen, so it loads again.
-    let menu = try_use_context::<DeckMenu>();
     use_effect(move || {
         let Some(menu) = menu else {
             return;

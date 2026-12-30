@@ -1191,3 +1191,73 @@ fn a_refresh_that_fails_keeps_the_deck_shown_and_retry_fetches_it() {
     );
     assert_eq!(state.deck(), Some(&built), "shown while both are out");
 }
+
+/// Sends [`Action::Refresh`]; the ticket of the one read it makes.
+fn refreshed(state: &mut State) -> Ticket {
+    let effects = state.update(Action::Refresh);
+    let [Effect::FetchDeck { ticket, .. }] = effects.as_slice() else {
+        panic!("one read of the deck: {effects:?}");
+    };
+    *ticket
+}
+
+/// `built` with three copies of its first card, as the Cards hand an edit back.
+fn three_of_the_first(built: &Deck) -> Deck {
+    let mut edited = built.clone();
+    edited.entries[0].deck_card.quantity = zwipe_core::domain::deck::Quantity::new(3).unwrap();
+    edited
+}
+
+#[test]
+fn a_deck_read_before_an_edit_never_replaces_it() {
+    let (profile, built) = two_cards("Elves");
+    let mut state = loaded(&profile, built.clone());
+    let ticket = refreshed(&mut state);
+    let edited = three_of_the_first(&built);
+    let _ = state.update(Action::DeckEdited(Box::new(edited.clone())));
+    let effects = state.update(Action::DeckLoaded {
+        ticket,
+        deck: Box::new(built.clone()),
+    });
+    assert_eq!(state.deck(), Some(&edited), "the edit stays");
+    assert_eq!(effects, [Effect::DeckOvertaken]);
+
+    // The read that follows has the edit, or shows it was refused.
+    let ticket = refreshed(&mut state);
+    let effects = state.update(Action::DeckLoaded {
+        ticket,
+        deck: Box::new(built.clone()),
+    });
+    assert_eq!(state.deck(), Some(&built), "the new read lands");
+    assert_eq!(effects, []);
+}
+
+#[test]
+fn a_refresh_reads_the_deck_again_and_keeps_a_request_out() {
+    let (profile, built) = two_cards("Elves");
+    let card = built.entries[0].deck_card.scryfall_data_id;
+    let mut state = loaded(&profile, built.clone());
+    let fix = ticket_of(&state.update(Action::SetQuantity { card, quantity: 1 }));
+    let _ = refreshed(&mut state);
+    assert_eq!(state.deck(), Some(&built), "shown while the read is out");
+    let effects = state.update(Action::QuantitySet { ticket: fix });
+    assert!(
+        effects.iter().any(|e| matches!(e, Effect::Toast(_))),
+        "the fix still lands: {effects:?}"
+    );
+}
+
+#[test]
+fn the_cards_own_first_load_is_no_edit() {
+    let (profile, built) = two_cards("Elves");
+    let (mut state, _, ticket) = loading(&profile);
+    let _ = state.update(Action::DeckEdited(Box::new(built.clone())));
+    assert_eq!(state.deck(), Some(&built), "shown as the Cards loaded it");
+    let fresh = three_of_the_first(&built);
+    let effects = state.update(Action::DeckLoaded {
+        ticket,
+        deck: Box::new(fresh.clone()),
+    });
+    assert_eq!(effects, []);
+    assert_eq!(state.deck(), Some(&fresh), "its own read lands over it");
+}

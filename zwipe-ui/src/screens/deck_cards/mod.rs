@@ -1079,6 +1079,17 @@ impl State {
             command_zone_cards: self.zone.to_cards(),
         })
     }
+
+    /// Whether a change made here isn't saved yet: taps waiting to be sent, or a request that
+    /// changes the deck. A deck read meanwhile can be older than it.
+    #[must_use]
+    pub fn changes_out(&self) -> bool {
+        !self.bursts.is_empty()
+            || self
+                .waiting
+                .iter()
+                .any(|(_, p)| !matches!(p, Pending::Deck | Pending::Tokens | Pending::Search))
+    }
 }
 
 impl Default for State {

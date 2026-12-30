@@ -119,6 +119,8 @@ pub(crate) struct Driver {
     undo_store: UndoStore,
     /// The session's writes whose answer was lost, so the warnings' Remove reads a repeat as done.
     unconfirmed: Option<Signal<Unconfirmed>>,
+    /// The deck is to be read again once every change is saved.
+    owed: Signal<bool>,
 }
 
 // By hand: the handles have no `PartialEq`. One model is one driver.
@@ -204,6 +206,10 @@ impl Driver {
         match effect {
             Effect::FetchProfile { ticket, deck_id } => self.fetch_profile(ticket, deck_id),
             Effect::FetchDeck { ticket, deck_id } => self.fetch_deck(ticket, deck_id),
+            Effect::DeckOvertaken => {
+                let mut owed = self.owed;
+                owed.set(true);
+            }
             Effect::FetchCommander { ticket, card } => self.fetch_commander(ticket, card),
             // The deck, once in, says which hint the visit opens.
             Effect::OfferHint(_) => {
@@ -556,6 +562,10 @@ pub struct DeckMenu {
     pub retry: Callback<()>,
     /// How many imports have landed since the deck opened.
     pub imported: Signal<u32>,
+    /// Whether the deck is to be read again once every change is saved.
+    pub owed: Signal<bool>,
+    /// Reads the deck again, which settles `owed`.
+    pub refresh: Callback<()>,
 }
 
 /// The deck's Cards screen as a full-screen layer over its Profile, where a deck opens: on every
@@ -641,6 +651,7 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
         export_open: use_signal(|| false),
         opener: use_context(),
         undo_store: use_context(),
+        owed: use_signal(|| false),
     };
     // The wrench in this dock and in the Cards' dock, and the popup either opens.
     use_tune_dock(driver.authed);
@@ -713,6 +724,41 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
         buy_ready,
         retry: Callback::new(move |()| driver.dispatch(Action::Retry)),
         imported,
+        owed: driver.owed,
+        refresh: Callback::new(move |()| {
+            let mut owed = driver.owed;
+            owed.set(false);
+            driver.dispatch(Action::Refresh);
+        }),
+    });
+    // With the Cards gone, a deck they left changes on is read again once those are saved.
+    let was_up = use_signal(|| false);
+    use_effect(move || {
+        let (mut was_up, mut owed) = (was_up, driver.owed);
+        let (up, due) = (cards_layer.shown(), owed());
+        if up {
+            was_up.set(true);
+            return;
+        }
+        if !was_up.replace(false) && !due {
+            return;
+        }
+        let Some(deck) = driver.model.peek().deck_id() else {
+            return;
+        };
+        spawn(async move {
+            let waited = ::components::writes_settled(deck, std::future::pending()).await;
+            if !waited && !*owed.peek() {
+                return;
+            }
+            // Open again by then, the Cards ask for it themselves.
+            if *was_up.peek() {
+                owed.set(true);
+                return;
+            }
+            owed.set(false);
+            driver.dispatch(Action::Refresh);
+        });
     });
     use_effect(move || {
         let mut held = held;

@@ -3353,3 +3353,53 @@ fn an_undone_count_refused_after_leaving_puts_its_entry_back() {
 
     assert_eq!(log, entry);
 }
+
+#[test]
+fn a_change_is_out_from_its_tap_until_its_write_lands() {
+    let (mut state, cards) = loaded();
+    assert!(!state.changes_out(), "nothing is changed yet");
+    let effects = state.update(Action::ChangeQuantity {
+        card_id: id(&cards[0]),
+        delta: 1,
+    });
+    assert!(state.changes_out(), "the tap waits to be sent");
+    let effects = state.update(Action::Debounced {
+        ticket: debounce(&effects),
+    });
+    let [Effect::PatchCard { ticket, .. }] = effects.as_slice() else {
+        panic!("the burst writes: {effects:?}");
+    };
+    assert!(state.changes_out(), "its write is out");
+    let _ = state.update(Action::Failed { ticket: *ticket });
+    assert!(!state.changes_out(), "a refused write is answered too");
+}
+
+#[test]
+fn a_quick_add_is_a_change_out_from_its_pick_until_it_lands() {
+    let (mut state, _) = loaded();
+    let signet = card("Arcane Signet");
+    let typed = debounce(&state.update(Action::Type("arc".to_owned())));
+    let _ = state.update(Action::Debounced { ticket: typed });
+    assert!(!state.changes_out(), "a search changes nothing");
+    let effects = state.update(Action::AddCard(Box::new(signet.clone())));
+    let [Effect::FetchPrintings { ticket, .. }] = effects.as_slice() else {
+        panic!("{effects:?}");
+    };
+    assert!(state.changes_out(), "the pick waits on its printings");
+    let effects = state.update(Action::PrintingsLoaded {
+        ticket: *ticket,
+        printings: Vec::new(),
+    });
+    let [Effect::CreateCard { ticket, .. }] = effects.as_slice() else {
+        panic!("{effects:?}");
+    };
+    assert!(state.changes_out(), "its save is out");
+    let deck_card = deck(deck_profile("D"), vec![signet]).entries[0]
+        .deck_card
+        .clone();
+    let _ = state.update(Action::Created {
+        ticket: *ticket,
+        deck_card: Box::new(deck_card),
+    });
+    assert!(!state.changes_out(), "it landed");
+}

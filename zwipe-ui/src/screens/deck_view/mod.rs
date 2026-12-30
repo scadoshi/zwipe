@@ -5,6 +5,8 @@
 #[cfg(test)]
 mod tests;
 
+use std::mem;
+
 use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::price_currency::PriceCurrency;
@@ -255,6 +257,8 @@ pub enum Action {
     Load(Uuid),
     /// Tries a failed load again, from Retry or the connection coming back: the skeletons show while the fetches are out. Does nothing unless the profile or the deck failed.
     Retry,
+    /// Reads the deck again, keeping the page's own requests.
+    Refresh,
     /// The profile arrived for the fetch holding `ticket`.
     ProfileLoaded {
         /// The ticket from the [`Effect::FetchProfile`] this answers.
@@ -270,7 +274,8 @@ pub enum Action {
         deck: Box<Deck>,
     },
     /// The deck as another screen edited it (its Cards over the Profile): it replaces the deck
-    /// shown, with no fetch, when it is the same deck and the deck has loaded.
+    /// shown, with no fetch, when it is the same deck. A fetch of a loaded deck still out then
+    /// is older than the edit, and its reply is dropped with [`Effect::DeckOvertaken`].
     DeckEdited(Box<Deck>),
     /// The deck and commander card this view last showed, kept by the client while another
     /// screen was up: sent as the view opens, before or after [`Action::Load`], it shows them at
@@ -405,6 +410,9 @@ pub enum Effect {
         /// The deck to fetch.
         deck_id: Uuid,
     },
+    /// The deck that arrived is older than an edit made here and was dropped: send
+    /// [`Action::Refresh`] once every change is saved.
+    DeckOvertaken,
     /// Fetches the commander's card; answers with [`Action::CommanderLoaded`].
     FetchCommander {
         /// The ticket to hand back.
@@ -708,6 +716,8 @@ pub struct State {
     clone_id: WriteId<(Option<Uuid>, String)>,
     /// Whether this deck has shown warnings this visit; Warnings stays up after a fix clears the last one, so the page doesn't move under the next tap.
     warned: bool,
+    /// The deck was edited here while its fetch was out, so the reply is older than the edit.
+    overtaken: bool,
 }
 
 impl State {
@@ -740,11 +750,9 @@ impl State {
         match action {
             Action::Load(deck_id) => self.load(deck_id),
             Action::Retry => self.retry(),
+            Action::Refresh => self.fetch_deck().into_iter().collect(),
             Action::ProfileLoaded { ticket, profile } => self.profile_loaded(ticket, *profile),
-            Action::DeckLoaded { ticket, deck } => {
-                self.deck_loaded(ticket, *deck);
-                Vec::new()
-            }
+            Action::DeckLoaded { ticket, deck } => self.deck_loaded(ticket, *deck),
             Action::DeckEdited(deck) => {
                 self.deck_edited(*deck);
                 Vec::new()
@@ -812,10 +820,12 @@ impl State {
     }
 
     fn deck_edited(&mut self, deck: Deck) {
-        if self.deck_id != Some(deck.deck_profile.id)
-            || !matches!(self.deck.value, Fetched::Loaded(_))
-        {
+        if self.deck_id != Some(deck.deck_profile.id) {
             return;
+        }
+        // The Cards' own first load also comes this way, and is no edit.
+        if matches!(self.deck.value, Fetched::Loaded(_)) && self.deck.waiting.is_some() {
+            self.overtaken = true;
         }
         let metrics =
             (!deck.entries.is_empty() || !deck.command_zone_cards.is_empty()).then(|| {
@@ -856,7 +866,12 @@ impl State {
         self.deck.value = Fetched::Loaded(Loaded { deck, metrics });
     }
 
-    fn deck_loaded(&mut self, ticket: Ticket, deck: Deck) {
+    fn deck_loaded(&mut self, ticket: Ticket, deck: Deck) -> Vec<Effect> {
+        if self.deck.waiting == Some(ticket) && mem::take(&mut self.overtaken) {
+            self.deck.waiting = None;
+            self.deck.failed = false;
+            return vec![Effect::DeckOvertaken];
+        }
         let metrics =
             (!deck.entries.is_empty() || !deck.command_zone_cards.is_empty()).then(|| {
                 DeckMetrics::from_entries_and_command_zone(&deck.entries, &deck.command_zone_cards)
@@ -868,6 +883,7 @@ impl State {
         {
             self.warned |= warned;
         }
+        Vec::new()
     }
 
     /// Lands the reply to the request holding `ticket`, when it is still waiting and is the kind `landed` answers.
@@ -1025,6 +1041,7 @@ impl State {
     fn fetch_deck(&mut self) -> Option<Effect> {
         let deck_id = self.deck_id?;
         let ticket = self.tickets.next_ticket();
+        self.overtaken = false;
         self.deck.start(ticket);
         Some(Effect::FetchDeck { ticket, deck_id })
     }
