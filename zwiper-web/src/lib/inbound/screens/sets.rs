@@ -266,6 +266,13 @@ pub fn SetCards(code: String, swipe: Option<String>) -> Element {
     // with this session.
     let scroll = use_kept("set-cards scroll", || 0.0_f64);
     use_grid_place(scroll, swiping);
+    // Once, before the code's own effect opens another set: a request out from there on is this page's.
+    let mounted_on = code.clone();
+    use_effect(move || {
+        if driver.model.peek().code().eq_ignore_ascii_case(&mounted_on) {
+            dispatch(set_cards::Action::Returned);
+        }
+    });
     use_effect(use_reactive!(|code| {
         if driver.model.peek().code().eq_ignore_ascii_case(&code) {
             results_place::restore_place(*scroll.peek());

@@ -551,3 +551,41 @@ fn swipe_mode_says_the_rest_failed_past_the_cards_it_has() {
     let _ = state.update(Action::Failed { ticket });
     assert_eq!(state.pile_failed(), MORE_FAILED);
 }
+
+#[test]
+fn a_page_left_while_it_loaded_asks_again_on_return() {
+    let mut state = State::new();
+    let (lost, _) = opened(&mut state);
+    let effects = state.update(Action::Returned);
+    let [Effect::SearchCards { ticket, .. }] = &effects[..] else {
+        panic!("asks again: {effects:?}")
+    };
+    let ticket = *ticket;
+    assert_ne!(ticket, lost);
+    let _ = state.update(Action::Loaded {
+        ticket,
+        cards: cards(2),
+    });
+    assert_eq!(state.status(), Status::Loaded);
+    assert!(state.update(Action::Returned).is_empty(), "nothing was out");
+}
+
+#[test]
+fn a_later_page_left_while_it_loaded_asks_for_the_same_cards_on_return() {
+    let mut state = State::new();
+    let (first, _) = opened(&mut state);
+    let _ = state.update(Action::Loaded {
+        ticket: first,
+        cards: cards(usize::try_from(PAGE_SIZE).unwrap()),
+    });
+    let effects = state.update(Action::LoadMore);
+    let [Effect::SearchCards { query: lost, .. }] = &effects[..] else {
+        panic!("asks for the next page: {effects:?}")
+    };
+    let effects = state.update(Action::Returned);
+    let [Effect::SearchCards { query, .. }] = &effects[..] else {
+        panic!("asks again: {effects:?}")
+    };
+    assert_eq!(query, lost);
+    assert_eq!(state.status(), Status::Loaded, "the cards it had stay");
+}

@@ -481,6 +481,9 @@ pub(crate) fn SwipeSelect(
         }
     });
 
+    // A pile kept while its next page loaded asks for that page again.
+    use_effect(move || driver.dispatch(Action::Returned));
+
     // The filter sheet's Apply bumped the counter: search again.
     use_effect(move || {
         let counter = filter_reset_counter();

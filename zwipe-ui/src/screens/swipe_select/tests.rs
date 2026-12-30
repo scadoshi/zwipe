@@ -1540,3 +1540,13 @@ fn a_pauper_commander_pile_deals_no_banned_card() {
     });
     assert_eq!(names(state.window()), ["Crackling Drake"]);
 }
+
+#[test]
+fn a_next_page_left_while_it_loaded_is_asked_for_again_on_return() {
+    let mut state = loaded(&full_page());
+    assert!(state.update(Action::Returned).is_empty(), "nothing was out");
+    let (lost, query) = search_of(&state.load_more());
+    let (ticket, again) = search_of(&state.update(Action::Returned));
+    assert_ne!(ticket, lost);
+    assert_eq!(again, query);
+}

@@ -200,6 +200,8 @@ pub enum Action {
         /// at every open. Without it the overlay always searches.
         from: bool,
     },
+    /// The page under the overlay is back with the pile it kept. The next page the pile was waiting for ended when the page was left, so it is asked for again.
+    Returned,
     /// A From chip was tapped: the overlay switches to its [`Source`], parking this one's filter
     /// and taking back the picked one's, and deals again. The client shows [`State::filter`] in
     /// its filter sheet after. The source already shown does nothing.
@@ -507,6 +509,7 @@ impl State {
                 }
                 self.open(mode, filter, excluded)
             }
+            Action::Returned => self.returned(),
             Action::PickSource(to) => self.pick_source(to),
             Action::MaybeboardLoaded { ticket, saved } => {
                 if self.take(ticket) == Some(Pending::Search) {
@@ -846,6 +849,17 @@ impl State {
             return Vec::new();
         }
         self.pull(1)
+    }
+
+    /// Asks again for the next page that was out when the overlay's page was left.
+    fn returned(&mut self) -> Vec<Effect> {
+        let out = self.waiting.len();
+        self.waiting
+            .retain(|(_, p)| !matches!(p, Pending::More { .. }));
+        if self.waiting.len() == out {
+            return Vec::new();
+        }
+        self.load_more()
     }
 
     /// Sends the `pulls`th page request of a load more.

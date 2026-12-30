@@ -71,6 +71,8 @@ pub enum Status {
 pub enum Action {
     /// The route's set code, on mount and whenever the route changes it. The same code again keeps what the page holds.
     Open(String),
+    /// The page is back on the set it kept. The request it was waiting for ended when it was left, so that page of cards is asked for again.
+    Returned,
     /// The client found the code in its catalog (`Some`), or the loaded catalog has no such set (`None`).
     Set(Option<Box<CatalogSet>>),
     /// The client's catalog failed with nothing cached.
@@ -174,6 +176,13 @@ impl State {
                     ..Self::default()
                 };
                 vec![Effect::EnsureCatalog]
+            }
+            Action::Returned => {
+                if self.paging.take().is_none() {
+                    return Vec::new();
+                }
+                let ticket = self.tickets.next_ticket();
+                self.ask(ticket).into_iter().collect()
             }
             Action::Set(found) => self.found(found),
             Action::CatalogFailed => {
