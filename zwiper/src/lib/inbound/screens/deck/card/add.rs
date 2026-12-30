@@ -696,6 +696,8 @@ fn AddFor(deck_id: Uuid) -> Element {
     });
     // A load that failed offline goes again once the connection is back.
     use_back_online(Callback::new(move |()| driver.dispatch(Action::Retry)));
+    // Each deck card's image shines as its copy is.
+    components::use_pile_finishes(move || components::copy_finishes(driver.model.read().entries()));
 
     // Every bump after the first render is an applied filter or a rerun the
     // model asked for: hand the filter to the model. Until it has, the screen

@@ -674,6 +674,10 @@ fn AddDeckCardFor(deck_id: Uuid) -> Element {
     use_drop(move || driver.leave());
     // A load that failed offline goes again once the connection is back.
     use_back_online(Callback::new(move |()| driver.dispatch(Action::Retry)));
+    // Each deck card's image shines as its copy is.
+    components::use_pile_finishes(move || {
+        components::copy_finishes(driver.root.model.read().entries())
+    });
 
     let show_details = use_signal(|| false);
     let eye = use_details_eye(show_details);

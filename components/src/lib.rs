@@ -260,7 +260,8 @@ pub use card_search::{
     focus_card_search, use_card_search, use_page_query,
 };
 pub use card_sheen::{
-    CardSheen, CopyFinishes, SheenMotion, copy_finishes, use_copy_finish, use_shown_finish,
+    CardSheen, CopyFinishes, SheenMotion, copy_finishes, use_copy_finish, use_pile_finishes,
+    use_shown_finish,
 };
 pub use card_skeleton::CardSkeleton;
 pub use card_stack::{CardStack, StackCard};

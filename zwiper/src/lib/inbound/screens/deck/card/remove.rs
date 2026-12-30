@@ -191,6 +191,8 @@ fn RemoveFor(deck_id: Uuid) -> Element {
         said: components::use_kept("remove said", || None),
     };
     use_back_online(Callback::new(move |()| driver.dispatch(Action::Online)));
+    // Each deck card's image shines as its copy is.
+    components::use_pile_finishes(move || components::copy_finishes(root.model.read().entries()));
     let mut swipe_hint_open = driver.hint_open;
     let usage_buffer = driver.pile.usage_buffer;
     let mut entering = driver.pile.entering;

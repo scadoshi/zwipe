@@ -141,6 +141,8 @@ fn RemoveDeckCardFor(deck_id: Uuid) -> Element {
         hint_open: use_signal(|| false),
     };
     use_back_online(Callback::new(move |()| driver.dispatch(Action::Online)));
+    // Each deck card's image shines as its copy is.
+    components::use_pile_finishes(move || components::copy_finishes(root.model.read().entries()));
     let model = driver.root.model;
     let confirm = driver.confirm;
     // Loads the deck and comes back to the place this deck's Remove was left under the same

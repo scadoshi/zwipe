@@ -240,6 +240,10 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
         pile_action(remove_cards::Action::Online);
     }));
     let model = root.model;
+    // Each deck card's image shines as its copy is.
+    components::use_pile_finishes(move || {
+        components::copy_finishes(model.read().pile_state().entries())
+    });
     // Opens on what this deck's Cuts left behind, if anything; leaving parks it again.
     use_hook(move || {
         let left = LEFT.write().remove(&deck_id);

@@ -32,9 +32,11 @@ pub struct CopyFinishes(pub Memo<HashMap<Uuid, CardFinish>>);
 
 /// Each entry's copy finish by its printing's Scryfall id, as [`CopyFinishes`] holds them.
 #[must_use]
-pub fn copy_finishes(entries: &[DeckEntry]) -> HashMap<Uuid, CardFinish> {
+pub fn copy_finishes<'a>(
+    entries: impl IntoIterator<Item = &'a DeckEntry>,
+) -> HashMap<Uuid, CardFinish> {
     entries
-        .iter()
+        .into_iter()
         .map(|e| {
             (
                 e.deck_card.scryfall_data_id,
@@ -42,6 +44,18 @@ pub fn copy_finishes(entries: &[DeckEntry]) -> HashMap<Uuid, CardFinish> {
             )
         })
         .collect()
+}
+
+/// Provides [`CopyFinishes`] for a screen that swipes a deck's cards, from the [`copy_finishes`]
+/// `held` reads off its model. A card swiped out of the deck keeps the finish it had there, so it
+/// shines until it has flown off. Call it unconditionally, as a hook.
+pub fn use_pile_finishes(mut held: impl FnMut() -> HashMap<Uuid, CardFinish> + 'static) {
+    let mut seen = HashMap::new();
+    let finishes = use_memo(move || {
+        seen.extend(held());
+        seen.clone()
+    });
+    use_context_provider(|| CopyFinishes(finishes));
 }
 
 /// The finish an image of `card` shows: `finish` where the host gives one, else the copy's from
@@ -162,6 +176,42 @@ impl SheenLayer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const CARD_JSON: &str = include_str!("../../zwipe-ui/src/test_support/card.json");
+
+    /// The fixture card's finish as a foil copy, on the screen's own deck until it is swiped out.
+    #[component]
+    fn FoilPile() -> Element {
+        let card: zwipe_core::domain::card::Card = serde_json::from_str(CARD_JSON).unwrap();
+        let id = card.scryfall_data.id;
+        let mut in_deck = use_signal(|| true);
+        use_pile_finishes(move || {
+            let held = in_deck().then_some((id, CardFinish::Foil));
+            held.into_iter().collect()
+        });
+        use_effect(move || in_deck.set(false));
+        rsx! {
+            Shown { card: card.scryfall_data.clone(), in_deck }
+        }
+    }
+
+    #[component]
+    fn Shown(card: ScryfallData, in_deck: Signal<bool>) -> Element {
+        let finish = use_shown_finish(&card, None);
+        rsx! { "{finish:?} in deck {in_deck}" }
+    }
+
+    #[test]
+    fn a_pile_s_foil_copy_shines_and_still_does_once_swiped_out_of_the_deck() {
+        let mut dom = VirtualDom::new(FoilPile);
+        dom.rebuild_in_place();
+        assert_eq!(dioxus_ssr::render(&dom), "Foil in deck true");
+        for _ in 0..4 {
+            dom.process_events();
+            dom.render_immediate(&mut dioxus::dioxus_core::NoOpMutations);
+        }
+        assert_eq!(dioxus_ssr::render(&dom), "Foil in deck false");
+    }
 
     #[test]
     fn a_card_that_never_shines_draws_no_layer() {

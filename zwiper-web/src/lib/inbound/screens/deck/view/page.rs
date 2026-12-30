@@ -106,7 +106,7 @@ pub fn DeckWidePage(
     let ed = use_deck_editor(deck_id, cards_failed, welcome_open);
     // Each deck card's image shines as its copy is.
     let entries = ed.entries;
-    let finishes = use_memo(move || components::copy_finishes(&entries.read()));
+    let finishes = use_memo(move || components::copy_finishes(entries.read().iter()));
     use_context_provider(|| components::CopyFinishes(finishes));
     let Editor {
         deck,

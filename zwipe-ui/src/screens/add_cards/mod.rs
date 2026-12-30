@@ -1967,6 +1967,14 @@ impl State {
         }
     }
 
+    /// The main board's entries, then the maybeboard's, as the screen's swipes have left them;
+    /// none before the deck is in.
+    pub fn entries(&self) -> impl Iterator<Item = &DeckEntry> {
+        self.deck
+            .iter()
+            .flat_map(|deck| deck.main.iter().chain(&deck.maybeboard))
+    }
+
     /// What the Deck drawer shows; `None` before the deck is in.
     #[must_use]
     pub fn drawer(&self) -> Option<DeckDrawer> {

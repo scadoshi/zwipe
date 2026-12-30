@@ -258,6 +258,19 @@ fn a_search_serves_cards_the_deck_does_not_hold() {
 }
 
 #[test]
+fn the_entries_hold_the_main_board_then_the_maybeboard() {
+    let mut built = commander_deck(&["Maybe", "Elf"]);
+    built.entries[0].deck_card.board = Board::Maybeboard;
+    let (state, _) = with_deck(&built);
+    let names: Vec<&str> = state
+        .entries()
+        .map(|e| e.card.scryfall_data.name.as_str())
+        .collect();
+    assert_eq!(names, ["Elf", "Maybe"]);
+    assert_eq!(State::default().entries().count(), 0, "no deck yet");
+}
+
+#[test]
 fn an_empty_search_says_why_on_the_ghost_alone() {
     let (mut state, _) = with_deck(&commander_deck(&[]));
     let effects = state.update(Action::Filter(state.filter().clone()));

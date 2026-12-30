@@ -232,6 +232,10 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
         driver.dispatch(Action::Pile(Box::new(remove_cards::Action::Online)));
     }));
     let model = root.model;
+    // Each deck card's image shines as its copy is.
+    components::use_pile_finishes(move || {
+        components::copy_finishes(model.read().pile_state().entries())
+    });
     let usage_buffer = driver.pile.usage_buffer;
     let entering = driver.pile.entering;
     // Opens on what this deck's Cuts left behind, if anything; leaving parks it again.
