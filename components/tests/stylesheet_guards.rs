@@ -680,6 +680,33 @@ const BASE_ROWS: &[Row] = &[
     ),
 ];
 
+/// The selector that leaves a swipe pile undrawn under a phone's Printings drawer at rest.
+const PILE_UNDER_PRINTINGS: &str = "body:has(.bottom-sheet:is(.app-printing-sheet, .web-printing-sheet).show:not(.sheet-dragging-right, .sheet-dragging-left)) .swipe-stack";
+
+const PILE_ROWS: &[Row] = &[
+    (
+        "@media (max-width: 59.99rem) {",
+        PILE_UNDER_PRINTINGS,
+        Want::Has("visibility: hidden;"),
+        "QW496: a pile drawn under a phone's Printings left that drawer half drawn on Android",
+    ),
+    (
+        "@media (max-width: 59.99rem) {",
+        PILE_UNDER_PRINTINGS,
+        Want::Has("transition: visibility 0s linear 240ms;"),
+        "the pile stays while the drawer slides in, and is back in the first frame of a close",
+    ),
+];
+
+#[test]
+fn a_pile_is_not_drawn_under_a_phone_s_printings() {
+    sheet_rows::check(
+        "screens-a.css",
+        include_str!("../assets/screens/screens-a.css"),
+        PILE_ROWS,
+    );
+}
+
 const SCREENS_A_ROWS: &[Row] = &[
     (
         "",

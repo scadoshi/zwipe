@@ -131,6 +131,17 @@ img.card-ghost {
     visibility: hidden;
 }
 
+/* A phone's Printings drawer covers the pile, so the pile is not drawn once the drawer is in
+   (240ms, the kit's slide): its ten cards and the printings together pass what Android's web view
+   may draw, which left the drawer half drawn. The pile is back in the first frame of a close or a
+   pull. Card details leaves some of the page in view, so it hides nothing. */
+@media (max-width: 59.99rem) {
+    body:has(.bottom-sheet:is(.app-printing-sheet, .web-printing-sheet).show:not(.sheet-dragging-right, .sheet-dragging-left)) .swipe-stack {
+        visibility: hidden;
+        transition: visibility 0s linear 240ms;
+    }
+}
+
 /* Each card in the stack, absolutely positioned so peeking layers overlap.
    The transform transition drives the subtle "new top slides up into place"
    animation when the slice shifts, and also carries the exit transform. */

@@ -119,7 +119,7 @@ pub const UPCOMING: &[Release] = &[
             "On Android, pressing Back while the app is still opening no longer crashes it",
             "On Android, pressing Back on the opening screen leaves the app instead of crashing it, and it opens again where you were",
             "On Android, a new wallpaper or system color, bold text, another language, or a keyboard plugged in or out no longer closes the app",
-            "On Android, the menu opens whole over a swipe screen, and no card there is left half drawn",
+            "On Android, the menu and a card's printings open whole over a swipe screen, and no card there is left half drawn",
         ],
     },
     // Drawers, dialogs and hints.
