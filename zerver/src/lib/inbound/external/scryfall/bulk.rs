@@ -162,8 +162,8 @@ pub async fn pull<T: DeserializeOwned, S: BulkSource>(
     Ok(Pull { file, items })
 }
 
-/// Pulls the card file, lifting each reversible card's `oracle_id` from its faces, where
-/// Scryfall puts it, before the checks and the upsert see the card.
+/// Pulls the card file, lifting each reversible card's `oracle_id` and rules from its faces,
+/// where Scryfall puts them, before the checks and the upsert see the card.
 ///
 /// # Errors
 ///
@@ -175,6 +175,7 @@ pub async fn pull_cards<S: BulkSource>(
     let mut pulled: Pull<ScryfallData> = pull(source, file).await?;
     for card in &mut pulled.items {
         card.backfill_oracle_id_from_faces();
+        card.backfill_rules_from_faces();
     }
     Ok(pulled)
 }

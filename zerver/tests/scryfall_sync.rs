@@ -290,6 +290,83 @@ async fn a_good_card_file_loads_and_records_its_date(pool: sqlx::PgPool) {
     assert_eq!(catalog(&pool).await, (10, 10, Some(day(20))));
 }
 
+/// [`card_line`] `n` as a reversible card: its rules on both faces, none at the top.
+fn reversible_line(n: u128) -> String {
+    let mut card: Value = serde_json::from_str(&card_line(n, n, Some("1.00"))).unwrap();
+    let face = serde_json::json!({
+        "object": "card_face",
+        "name": card["name"],
+        "oracle_id": card["oracle_id"],
+        "type_line": "Artifact",
+        "mana_cost": "{1}",
+        "cmc": 1.0,
+        "oracle_text": "{T}: Add {C}{C}.",
+        "colors": [],
+    });
+    for field in [
+        "oracle_id",
+        "type_line",
+        "mana_cost",
+        "cmc",
+        "oracle_text",
+        "colors",
+        "power",
+        "toughness",
+        "loyalty",
+        "defense",
+    ] {
+        card[field] = Value::Null;
+    }
+    card["layout"] = Value::String("reversible_card".to_string());
+    card["card_faces"] = Value::Array(vec![face.clone(), face]);
+    card.to_string()
+}
+
+#[sqlx::test]
+async fn a_stored_reversible_card_without_rules_takes_them_on_the_next_sync(pool: sqlx::PgPool) {
+    let text = format!("{}\n{}", card_line(0, 0, Some("1.00")), reversible_line(1));
+    let file = |made| Fixture::new(BulkEndpoint::DefaultCards, &text, day(made));
+    cards(&pool).scryfall_sync(&file(19)).await.unwrap();
+    // The row as it was stored before the sync read its faces.
+    sqlx::query(
+        "UPDATE scryfall_data SET type_line = NULL, mana_cost = NULL, cmc = NULL, \
+         oracle_text = NULL, colors = NULL WHERE layout = 'reversible_card'",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    cards(&pool).scryfall_sync(&file(20)).await.unwrap();
+    let stored: (Option<String>, Option<String>, Option<f64>, Option<String>) = sqlx::query_as(
+        "SELECT type_line, mana_cost, cmc, oracle_text FROM scryfall_data \
+         WHERE layout = 'reversible_card'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        stored,
+        (
+            Some("Artifact".to_string()),
+            Some("{1}".to_string()),
+            Some(1.0),
+            Some("{T}: Add {C}{C}.".to_string())
+        )
+    );
+
+    cards(&pool).scryfall_sync(&file(21)).await.unwrap();
+    let written: Vec<i32> =
+        sqlx::query_scalar("SELECT upserted_count FROM zervice_metrics ORDER BY started_at")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+    assert_eq!(
+        written,
+        [2, 1, 0],
+        "one write heals it, then nights skip it"
+    );
+}
+
 #[sqlx::test]
 async fn an_empty_card_file_is_refused(pool: sqlx::PgPool) {
     seed_catalog(&pool, 10).await;

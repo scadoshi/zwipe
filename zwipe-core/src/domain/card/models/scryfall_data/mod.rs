@@ -354,6 +354,13 @@ pub fn is_basic_land_type_line(type_line: &str) -> bool {
     types.contains("basic") && types.contains("land")
 }
 
+/// Sets `top` to a copy of `face` when it has no value of its own.
+fn fill(top: &mut Option<String>, face: Option<&String>) {
+    if top.is_none() {
+        *top = face.cloned();
+    }
+}
+
 impl ScryfallData {
     /// What this card melds into, when it is one half of a meld pair: the
     /// melded card and the other half. `None` for the melded card itself,
@@ -398,6 +405,37 @@ impl ScryfallData {
             .as_ref()
             .and_then(|faces| faces.first())
             .and_then(|face| face.oracle_id);
+    }
+
+    /// Fills a reversible card's missing rules from its first face: type line, mana cost, mana
+    /// value, text, colors, power, toughness, loyalty and defense.
+    ///
+    /// Scryfall puts them on each face of a `reversible_card` layout and none at the top level,
+    /// where deck groups, filters and the commander check read them.
+    ///
+    /// Leaves a field that already has a value, and every other layout: a transforming card's
+    /// faces each have rules of their own.
+    pub fn backfill_rules_from_faces(&mut self) {
+        if self.layout != "reversible_card" {
+            return;
+        }
+        let Some(face) = self.card_faces.as_ref().and_then(|faces| faces.first()) else {
+            return;
+        };
+        fill(&mut self.type_line, face.type_line.as_ref());
+        fill(&mut self.mana_cost, Some(&face.mana_cost));
+        fill(&mut self.oracle_text, face.oracle_text.as_ref());
+        fill(&mut self.power, face.power.as_ref());
+        fill(&mut self.toughness, face.toughness.as_ref());
+        fill(&mut self.loyalty, face.loyalty.as_ref());
+        fill(&mut self.defense, face.defense.as_ref());
+        self.cmc = self.cmc.or_else(|| face.cmc.map(f64::from));
+        if self.colors.is_none() {
+            self.colors = face
+                .colors
+                .clone()
+                .and_then(|names| Colors::from_short_names(names).ok());
+        }
     }
 
     /// Returns `true` if this card is a basic land (e.g. Forest, Island, Mountain,
@@ -578,6 +616,7 @@ fn plain_text(value: Value) -> String {
 
 #[cfg(test)]
 mod tests {
+    use super::{Colors, ScryfallData};
     use crate::test_utils::make_card;
 
     #[test]
@@ -755,6 +794,89 @@ mod tests {
 
         card.backfill_oracle_id_from_faces();
         assert_eq!(card.oracle_id, Some(oracle_id));
+    }
+
+    /// Ghalta's reversible printing as Scryfall sends it: the rules on each face, none at the top.
+    fn reversible_ghalta() -> ScryfallData {
+        let face = serde_json::json!({
+            "name": "Ghalta, Primal Hunger",
+            "object": "card_face",
+            "type_line": "Legendary Creature — Elder Dinosaur",
+            "mana_cost": "{10}{G}{G}",
+            "cmc": 12.0,
+            "oracle_text": "Trample",
+            "colors": ["G"],
+            "power": "12",
+            "toughness": "12",
+            "loyalty": "3",
+            "defense": "4",
+        });
+        let mut card = make_card("Ghalta, Primal Hunger // Ghalta, Primal Hunger").scryfall_data;
+        card.layout = "reversible_card".to_string();
+        card.card_faces =
+            Some(serde_json::from_value(serde_json::json!([face, face])).expect("faces parse"));
+        card.type_line = None;
+        card.mana_cost = None;
+        card.cmc = None;
+        card.oracle_text = None;
+        card.colors = None;
+        card.power = None;
+        card.toughness = None;
+        card.loyalty = None;
+        card.defense = None;
+        card
+    }
+
+    #[test]
+    fn a_reversible_card_takes_its_rules_from_a_face() {
+        use crate::domain::card::scryfall_data::colors::Color;
+        use crate::domain::card::search_card::commander_eligibility::is_valid_commander;
+        use crate::domain::deck::Format;
+        let stored = reversible_ghalta();
+        let mut card = stored.clone();
+        card.backfill_rules_from_faces();
+        assert_eq!(
+            card.type_line.as_deref(),
+            Some("Legendary Creature — Elder Dinosaur")
+        );
+        assert_eq!(card.mana_cost.as_deref(), Some("{10}{G}{G}"));
+        assert_eq!(card.cmc, Some(12.0));
+        assert_eq!(card.oracle_text.as_deref(), Some("Trample"));
+        assert_eq!(card.colors, Some(Colors::from([Color::Green])));
+        assert_eq!(card.power.as_deref(), Some("12"));
+        assert_eq!(card.toughness.as_deref(), Some("12"));
+        assert_eq!(card.loyalty.as_deref(), Some("3"));
+        assert_eq!(card.defense.as_deref(), Some("4"));
+        let mut ghalta = make_card("Ghalta");
+        ghalta.scryfall_data = card.clone();
+        assert!(is_valid_commander(&ghalta, &Format::Commander));
+        assert_ne!(stored, card, "the sync writes the row it already stored");
+    }
+
+    #[test]
+    fn a_reversible_card_keeps_the_rules_it_has() {
+        let mut card = reversible_ghalta();
+        card.type_line = Some("Artifact".to_string());
+        card.cmc = Some(1.0);
+        card.backfill_rules_from_faces();
+        assert_eq!(card.type_line.as_deref(), Some("Artifact"));
+        assert_eq!(card.cmc, Some(1.0));
+        assert_eq!(card.power.as_deref(), Some("12"), "only the missing fill");
+    }
+
+    #[test]
+    fn another_layout_keeps_its_rules_on_its_faces() {
+        let mut card = reversible_ghalta();
+        card.layout = "transform".to_string();
+        let before = card.clone();
+        card.backfill_rules_from_faces();
+        assert_eq!(card, before);
+
+        let mut faceless = reversible_ghalta();
+        faceless.card_faces = None;
+        let before = faceless.clone();
+        faceless.backfill_rules_from_faces();
+        assert_eq!(faceless, before, "no faces, nothing to take");
     }
 
     /// The nightly sync decides what to write with `!existing.contains(x)`, a
