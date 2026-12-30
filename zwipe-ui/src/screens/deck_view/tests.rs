@@ -862,6 +862,38 @@ fn a_reopened_deck_takes_the_link_its_last_visit_asked_for() {
 }
 
 #[test]
+fn a_link_that_lands_during_a_deck_s_read_outlasts_it() {
+    let (profile, _) = two_cards("Elves");
+    let (mut state, read, _) = loading(&profile);
+    let token = Some(Uuid::from_u128(9));
+    let _ = state.update(Action::LinkLanded {
+        deck_id: profile.id,
+        token,
+    });
+    let _ = state.update(Action::ProfileLoaded {
+        ticket: read,
+        profile: Box::new(profile),
+    });
+    assert_eq!(state.share_token(), token);
+}
+
+#[test]
+fn a_link_removed_during_a_deck_s_read_stays_removed() {
+    let (mut profile, _) = two_cards("Elves");
+    profile.share_token = Some(Uuid::from_u128(9));
+    let (mut state, read, _) = loading(&profile);
+    let _ = state.update(Action::LinkLanded {
+        deck_id: profile.id,
+        token: None,
+    });
+    let _ = state.update(Action::ProfileLoaded {
+        ticket: read,
+        profile: Box::new(profile),
+    });
+    assert_eq!(state.share_token(), None);
+}
+
+#[test]
 fn a_deck_left_before_its_profile_is_read_keeps_the_link_it_loaded_with() {
     let (profile, mut built) = two_cards("Elves");
     built.deck_profile.share_token = Some(Uuid::from_u128(9));

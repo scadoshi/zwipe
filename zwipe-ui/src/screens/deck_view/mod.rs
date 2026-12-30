@@ -706,8 +706,8 @@ enum LinkSource {
     Deck,
     /// The state's own token, from a profile read or a link made or removed.
     Visit,
-    /// A link made since the last profile fetch went out, so a reply without one is older than it.
-    Made,
+    /// A link made or removed since the last profile fetch went out, so the reply is older than it.
+    Changed,
 }
 
 /// The Warnings panel's line once a fix has cleared the last warning.
@@ -987,7 +987,6 @@ impl State {
             }
             (Mutation::Share, Landed::Shared(token)) => {
                 self.set_link(Some(token));
-                self.link_source = LinkSource::Made;
                 self.share_url().map(copy_link).into_iter().collect()
             }
             (Mutation::Unshare, Landed::Unshared) => {
@@ -1004,7 +1003,7 @@ impl State {
 
     fn set_link(&mut self, token: Option<Uuid>) {
         self.share_token = token;
-        self.link_source = LinkSource::Visit;
+        self.link_source = LinkSource::Changed;
     }
 
     fn load(&mut self, deck_id: Uuid) -> Vec<Effect> {
@@ -1057,8 +1056,9 @@ impl State {
                 self.currency = currency;
             }
         }
-        if share_token.is_some() || self.link_source != LinkSource::Made {
-            self.set_link(share_token);
+        if self.link_source != LinkSource::Changed {
+            self.share_token = share_token;
+            self.link_source = LinkSource::Visit;
         }
         let Some(card) = commander else {
             self.commander = None;
@@ -1085,7 +1085,7 @@ impl State {
     fn fetch_profile(&mut self) -> Option<Effect> {
         let deck_id = self.deck_id?;
         let ticket = self.tickets.next_ticket();
-        if self.link_source == LinkSource::Made {
+        if self.link_source == LinkSource::Changed {
             self.link_source = LinkSource::Visit;
         }
         self.profile.start(ticket);

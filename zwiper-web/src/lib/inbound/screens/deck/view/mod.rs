@@ -112,7 +112,7 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
     let mut currency = use_signal(|| PriceCurrency::Usd);
     // The currency Budget opened on, once the deck is in; a pick away from it is kept for the session.
     let mut opened: Signal<Option<PriceCurrency>> = use_signal(|| None);
-    let mut share_token: Signal<Option<Uuid>> = use_signal(|| None);
+    let share_token: Signal<Option<Uuid>> = use_signal(|| None);
     let mut seeded_for: Signal<Option<Uuid>> = use_signal(|| None);
     let mut commander: Signal<Option<Card>> = use_signal(|| None);
     // Counts the warning fixes that have landed, so the wide page reloads
@@ -123,13 +123,22 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
     let mut last_profile: Signal<Option<DeckProfile>> = use_signal(|| None);
     let mut profile: Resource<Result<DeckProfile, ClientError>> =
         use_resource(use_reactive!(|deck_id| async move {
+            let mut share_token = share_token;
             components::writes_settled(deck_id, timer::sleep(components::SETTLE_WAIT)).await;
             let said = said_on_page(last_profile.peek().is_some());
-            authed
+            let before = *share_token.peek();
+            let read = authed
                 .try_run_on_page("load_deck", said, |c, s| async move {
                     c.fetch_deck_profile(deck_id, &s).await
                 })
-                .await
+                .await;
+            // A link made or removed during the read is newer than the reply.
+            if let Ok(loaded) = &read
+                && *share_token.peek() == before
+            {
+                share_token.set(loaded.share_token);
+            }
+            read
         }));
     let CardStores { undo, .. } = use_context();
     // The deck's rows as the page's editor holds them, its edits since the fetch included,
@@ -152,8 +161,7 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
     use_back_online(retry);
 
     // Once per deck: the currency chips start on this session's pick, else the
-    // target's currency, the share link is the saved one, and the commander
-    // card is fetched for its name.
+    // target's currency, and the commander card is fetched for its name.
     use_effect(move || {
         let Some(Ok(loaded)) = &*profile.read() else {
             return;
@@ -161,11 +169,9 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
         last_profile.set(Some(loaded.clone()));
         components::known_decks::learn([loaded]);
         if *seeded_for.peek() == Some(loaded.id) {
-            share_token.set(loaded.share_token);
             return;
         }
         seeded_for.set(Some(loaded.id));
-        share_token.set(loaded.share_token);
         let own = loaded
             .price_target_currency
             .unwrap_or_else(|| *currency.peek());
