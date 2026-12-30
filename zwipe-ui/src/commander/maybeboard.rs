@@ -193,6 +193,27 @@ pub fn step_highlight(current: Option<usize>, count: usize, step: Step) -> Optio
     })
 }
 
+/// Keeps in `held` whether `oracle_id` was on the maybeboard before a pile's Save, from the `saved`
+/// commanders read just ahead of it: Undo leaves a commander that was. One that couldn't be
+/// checked (`None`) counts as held, rather than being taken off a list it was on. Each Save's own
+/// answer replaces the last one's.
+pub fn note_held<S: BuildHasher>(
+    held: &mut HashSet<Uuid, S>,
+    oracle_id: Uuid,
+    saved: Option<&[Card]>,
+) {
+    let was_saved = saved.is_none_or(|saved| {
+        saved
+            .iter()
+            .any(|c| c.scryfall_data.oracle_id == Some(oracle_id))
+    });
+    if was_saved {
+        held.insert(oracle_id);
+    } else {
+        held.remove(&oracle_id);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use Color::{Black, Blue, Green, Red, White};
@@ -362,5 +383,19 @@ mod tests {
             assert_eq!(step_highlight(None, 1, step), Some(0), "{step:?}");
             assert_eq!(step_highlight(Some(0), 1, step), Some(0), "{step:?}");
         }
+    }
+
+    #[test]
+    fn a_later_check_that_finds_it_unsaved_clears_the_mark() {
+        let id = Uuid::from_u128(7);
+        let mut on_list = commander("Krenko", 4.0, &[Red]);
+        on_list.scryfall_data.oracle_id = Some(id);
+        let mut held = HashSet::new();
+        note_held(&mut held, id, None);
+        assert!(held.contains(&id), "an unchecked commander is held");
+        note_held(&mut held, id, Some(&[]));
+        assert!(!held.contains(&id), "the retry's own check wins");
+        note_held(&mut held, id, Some(&[on_list]));
+        assert!(held.contains(&id), "a saved commander is held");
     }
 }

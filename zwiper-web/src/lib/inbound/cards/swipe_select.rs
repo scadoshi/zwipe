@@ -1182,19 +1182,12 @@ fn SwipeSelectBody(
             spawn_write_in_order(oracle_id, async move {
                 // The pile deals commanders already saved: note those, so Undo leaves them. One
                 // that can't be checked is left too, rather than taken off a list it was on.
-                let was_saved = authed
+                let list = authed
                     .run_quiet("swipe_select_maybeboard", |c, s| async move {
                         c.fetch_commander_maybeboard(&s).await
                     })
-                    .await
-                    .is_none_or(|saved| {
-                        saved
-                            .iter()
-                            .any(|c| c.scryfall_data.oracle_id == Some(oracle_id))
-                    });
-                if was_saved {
-                    saved_before.borrow_mut().insert(oracle_id);
-                }
+                    .await;
+                maybeboard::note_held(&mut saved_before.borrow_mut(), oracle_id, list.as_deref());
                 // A failure says which card it was and brings that card back on top for another
                 // try, in place of the generic toast.
                 let saved = authed

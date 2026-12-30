@@ -89,7 +89,7 @@ fn tasks(src: &str) -> Vec<(&str, &str)> {
             let statement = head.rsplit([';', '{', '}']).next()?;
             let call = statement
                 .split(|c: char| c != '_' && !c.is_alphanumeric())
-                .find(|word| word.starts_with("spawn"))?;
+                .rfind(|word| word.starts_with("spawn"))?;
             Some((call, block(tail)))
         })
         .collect()
@@ -167,6 +167,13 @@ fn the_check_finds_a_write_in_a_screen_task() {
     let tasks = screen_tasks(src);
     assert_eq!(tasks.len(), 1, "{tasks:?}");
     assert!(tasks.iter().any(|t| t.contains(".delete_deck_card(")));
+}
+
+#[test]
+fn the_check_reads_the_call_nearest_its_block() {
+    let src = "// Not spawn_write: ends with the page.\n spawn(async move { c.skip_deck_card(id).await; }); \
+        let spawned = spawn(async move { c.delete_deck_card(id).await; });";
+    assert_eq!(screen_tasks(src).len(), 2);
 }
 
 #[test]

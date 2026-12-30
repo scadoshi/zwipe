@@ -35,6 +35,7 @@ use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilde
 use zwipe_core::domain::card::search_card::card_filter::query::CardQuery;
 use zwipe_core::http::contracts::card::UniversesBeyond;
 use zwipe_core::http::contracts::suggestions::HttpCommanderDeal;
+use zwipe_ui::commander::maybeboard;
 use zwipe_ui::filter::draft::{self, SheetConfig};
 use zwipe_ui::generation::Ticket;
 use zwipe_ui::hint::{SwipeSelectMode, one_time};
@@ -218,18 +219,8 @@ impl Driver {
                 Ok(session) => {
                     // The pile deals commanders already saved: note those, so Undo leaves them. One
                     // that can't be checked is left too, rather than taken off a list it was on.
-                    let was_saved =
-                        client()
-                            .fetch_commander_maybeboard(&session)
-                            .await
-                            .map_or(true, |saved| {
-                                saved
-                                    .iter()
-                                    .any(|c| c.scryfall_data.oracle_id == Some(oracle_id))
-                            });
-                    if was_saved {
-                        kept.write().insert(oracle_id);
-                    }
+                    let list = client().fetch_commander_maybeboard(&session).await.ok();
+                    maybeboard::note_held(&mut kept.write(), oracle_id, list.as_deref());
                     client()
                         .add_commander_maybeboard_card(oracle_id, &session)
                         .await
