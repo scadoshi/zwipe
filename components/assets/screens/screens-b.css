@@ -1993,6 +1993,21 @@
     padding-bottom: calc(var(--space-3) + 0.3rem);
 }
 
+/* What the run is doing, where the reason's first line lands. */
+.reason-status {
+    margin: 0;
+    color: var(--ink-text-muted, var(--text-muted));
+}
+
+.reason-status:empty {
+    display: none;
+}
+
+.reason-ghost:has(> .reason-status:not(:empty)) {
+    justify-content: flex-start;
+    padding-top: var(--space-3);
+}
+
 .reason-ghost-line {
     height: 0.6rem;
     width: 92%;
@@ -2414,9 +2429,9 @@
     font-weight: 400;
 }
 
-/* ---- Cuts: the rows over the card ----
-   The status line's row keeps its height for the whole visit, so nothing
-   under it moves when the words go. Its left edge is the card's. */
+/* ---- Cuts: the reason over the card ----
+   The reason's box is the first thing in the card's column, so its top is
+   the column's. Its left edge is the card's. */
 .cuts-top {
     display: flex;
     flex-direction: column;
@@ -2440,12 +2455,9 @@
     margin-top: 0;
 }
 
-.cuts-status {
-    height: 1rem;
-    margin: 0;
-    color: var(--ink-text-muted, var(--text-muted));
-    font-size: 0.75rem;
-    line-height: 1rem;
+/* A stop or the end has no reason over it, and no gap for one. */
+.cuts-top:not(:has(> *)) {
+    margin-bottom: 0;
 }
 
 /* A stop or the end, in the card's place: one line and one way forward. */

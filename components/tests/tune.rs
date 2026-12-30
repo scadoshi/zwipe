@@ -704,3 +704,64 @@ fn a_hint_opened_from_the_reason_modal_is_kept_between_its_edges_on_a_wide_scree
         "{phone}"
     );
 }
+
+/// The Cuts screen as each client draws it.
+const CUTS_SCREENS: [&str; 2] = [
+    include_str!("../../zwiper-web/src/lib/inbound/screens/deck/cards/cuts.rs"),
+    include_str!("../../zwiper/src/lib/inbound/screens/deck/card/cuts.rs"),
+];
+
+#[test]
+fn nothing_stands_over_the_reason_in_the_card_column() {
+    for screen in CUTS_SCREENS {
+        let column = between(screen, r#"div { class: "cuts-top","#, "ReasonBubble");
+        assert_eq!(
+            column.trim(),
+            "if let Some(cut) = cut.clone() {",
+            "the reason is the first thing in the column"
+        );
+        assert!(!screen.contains("cuts-status"), "no row for the status");
+    }
+    assert!(!TUNE_SHEET.contains(".cuts-status"), "no rule for one");
+    let column = rule(TUNE_SHEET, ".cuts-top");
+    for room in ["padding-top", "margin-top", "min-height"] {
+        assert!(!column.contains(room), "no room held over it: {column}");
+    }
+}
+
+#[test]
+fn the_waiting_box_says_what_the_run_is_doing_in_the_reasons_place() {
+    #[component]
+    fn Page(status: Option<String>) -> Element {
+        rsx! {
+            components::tune::ReasonGhost { status }
+        }
+    }
+    let draw = |status: Option<&str>| {
+        let status = status.map(str::to_owned);
+        let mut dom = VirtualDom::new_with_props(Page, PageProps { status });
+        dom.rebuild_in_place();
+        dioxus_ssr::render(&dom)
+    };
+    let working = draw(Some("Checking 2/6"));
+    assert_eq!(
+        working,
+        r#"<div class="reason-bubble reason-ghost"><p class="reason-status" aria-live="polite">Checking 2/6</p></div>"#
+    );
+    let idle = draw(None);
+    assert!(
+        idle.starts_with(
+            r#"<div class="reason-bubble reason-ghost"><p class="reason-status" aria-live="polite"></p><span"#
+        ),
+        "{idle}"
+    );
+    assert_eq!(idle.matches("reason-ghost-line").count(), 4, "{idle}");
+
+    let own = rule(TUNE_SHEET, ".reason-ghost");
+    for size in ["height", "line-height", "font-size"] {
+        assert!(
+            !own.contains(&format!("\n    {size}:")),
+            "the waiting box keeps the reason's box and type: {own}"
+        );
+    }
+}

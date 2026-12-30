@@ -1440,7 +1440,7 @@ impl State {
         Some((at, self.shown.len()))
     }
 
-    /// The status line under the header: what the run is doing, until its first cut lands.
+    /// What the run is doing, in words, until its first cut lands.
     #[must_use]
     pub fn status_line(&self) -> Option<String> {
         if !matches!(self.run, Run::Asking | Run::Running) || !self.cuts.is_empty() {
@@ -1456,7 +1456,7 @@ impl State {
         })
     }
 
-    /// Whether a run is being waited on, which holds the status line's row and shows the bar.
+    /// Whether a run is being waited on, which shows the bar.
     #[must_use]
     pub fn running(&self) -> bool {
         matches!(self.run, Run::Asking | Run::Running)

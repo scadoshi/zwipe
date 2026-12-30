@@ -365,14 +365,9 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
                 }
             } else {
                 SwipeScreenBody {
-                    // The run's status line in a row that keeps its height, then the reason.
+                    // The reason, or the box that holds its place and says what the run is doing.
                     top: rsx! {
                         div { class: "cuts-top",
-                            p { class: "cuts-status", "aria-live": "polite",
-                                if let Some(line) = status_line {
-                                    "{line}"
-                                }
-                            }
                             if let Some(cut) = cut.clone() {
                                 ReasonBubble {
                                     id: "{cut.scryfall_data_id}",
@@ -383,7 +378,7 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
                                     },
                                 }
                             } else if view == View::Waiting {
-                                ReasonGhost {}
+                                ReasonGhost { status: status_line }
                             }
                         }
                     },

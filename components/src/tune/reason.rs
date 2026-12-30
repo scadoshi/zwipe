@@ -115,13 +115,22 @@ pub fn ReasonBubble(id: String, reason: String, onclick: EventHandler<()>) -> El
     }
 }
 
-/// The bubble while no cut is there: its box at the same height with four bars for its lines.
+/// The bubble while no cut is there, at the same height. While a run works it says what the run
+/// is doing in `status`, where the reason's first line lands, and a screen reader hears each
+/// change. With no `status` it holds four bars for its lines.
 #[component]
-pub fn ReasonGhost() -> Element {
+pub fn ReasonGhost(#[props(default)] status: Option<String>) -> Element {
     rsx! {
-        div { class: "reason-bubble reason-ghost", "aria-hidden": "true",
-            for line in 0..4 {
-                span { key: "{line}", class: "skeleton-bar reason-ghost-line" }
+        div { class: "reason-bubble reason-ghost",
+            p { class: "reason-status", "aria-live": "polite",
+                if let Some(line) = &status {
+                    "{line}"
+                }
+            }
+            if status.is_none() {
+                for line in 0..4 {
+                    span { key: "{line}", class: "skeleton-bar reason-ghost-line", "aria-hidden": "true" }
+                }
             }
         }
     }
