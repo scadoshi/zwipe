@@ -272,12 +272,18 @@ fn commander_deal_query(
 /// commanders, the popularity scale, and every commander the filter and `commander`'s rules let
 /// through, less tokens, `signal.exclude` and the user's live dismissals. A sorted deal also leaves
 /// out the cards the card search drops for that sort, and carries each candidate's sort key and
-/// name. The `candidates` CTE is left open for [`push_deal_ranking`] to close.
+/// name. With a Set picked, a sort on what differs between printings reads the one the deal shows,
+/// as the search does. The `candidates` CTE is left open for [`push_deal_ranking`] to close.
 fn deal_candidates(
     deal: &CommanderDeal,
     signal: &DealSignal,
     commander: &CardCriteria,
 ) -> QueryBuilder<Postgres> {
+    let sort_key = deal.sort().map(|(key, _)| key);
+    let shown = deal.filter.as_ref().and_then(|filter| {
+        let criteria = filter.criteria();
+        shown_sort(criteria, sort_key).map(|(sets, value)| (sets, criteria, value))
+    });
     let mut qb: QueryBuilder<Postgres> = QueryBuilder::new(
         "WITH decks AS (
              SELECT d.ord,
@@ -327,10 +333,14 @@ fn deal_candidates(
                     END AS popularity",
     );
     // A sorted deal carries each candidate's sort key and name, which order its page.
-    if let Some((key, _)) = deal.sort() {
+    if let Some(key) = sort_key {
         qb.push(format!(
             ", {} AS sort_key, latest_cards.name AS sort_name",
-            sort_column(key)
+            if shown.is_some() {
+                "shown.sort_value"
+            } else {
+                sort_column(key)
+            }
         ));
     }
     qb.push(
@@ -343,6 +353,9 @@ fn deal_candidates(
              ",
     );
     qb.push(POPULARITY_JOIN);
+    if let Some((sets, criteria, value)) = shown {
+        push_shown_sort_join(&mut qb, sets, criteria, value);
+    }
     qb.push(
         "
              CROSS JOIN popularity_scale ps
@@ -355,27 +368,37 @@ fn deal_candidates(
             push_criteria_conditions(&mut sep, filter.criteria());
         }
         push_criteria_conditions(&mut sep, commander);
-        if let Some(filter) = deal.sort().and_then(|(key, _)| sort_null_filter(key)) {
-            sep.push(filter);
+        if let Some(filter) = sort_key.and_then(sort_null_filter) {
+            sep.push(if shown.is_some() {
+                "shown.sort_value IS NOT NULL"
+            } else {
+                filter
+            });
         }
-        sep.push(COMMANDER_CANDIDATE_LAYOUT);
-        sep.push("latest_cards.oracle_id IS NOT NULL");
-        sep.push("NOT (latest_cards.oracle_id = ANY(");
-        sep.push_bind_unseparated(signal.exclude.clone());
-        sep.push_unseparated("::uuid[]))");
-        sep.push("NOT EXISTS (SELECT 1 FROM user_commander_dismissals dis WHERE dis.user_id = ");
-        sep.push_bind_unseparated(signal.user_id);
-        sep.push_unseparated(
-            " AND dis.oracle_id = latest_cards.oracle_id \
-             AND dis.dismissed_at > now() - make_interval(days => ",
-        );
-        sep.push_bind_unseparated(DISMISSAL_TTL_DAYS);
-        sep.push_unseparated("))");
-        if let Some(exceptions) = &signal.universes_beyond_exceptions {
-            push_universes_beyond_condition(&mut sep, "latest_cards.", exceptions.clone());
-        }
+        push_deal_exclusions(&mut sep, signal);
     }
     qb
+}
+
+/// Pushes what keeps a card out of the deal whatever its filter: a layout or a missing oracle id no
+/// commander has, `signal.exclude`, the user's live dismissals and the Universes Beyond setting.
+fn push_deal_exclusions(sep: &mut Separated<'_, Postgres, &'static str>, signal: &DealSignal) {
+    sep.push(COMMANDER_CANDIDATE_LAYOUT);
+    sep.push("latest_cards.oracle_id IS NOT NULL");
+    sep.push("NOT (latest_cards.oracle_id = ANY(");
+    sep.push_bind_unseparated(signal.exclude.clone());
+    sep.push_unseparated("::uuid[]))");
+    sep.push("NOT EXISTS (SELECT 1 FROM user_commander_dismissals dis WHERE dis.user_id = ");
+    sep.push_bind_unseparated(signal.user_id);
+    sep.push_unseparated(
+        " AND dis.oracle_id = latest_cards.oracle_id \
+         AND dis.dismissed_at > now() - make_interval(days => ",
+    );
+    sep.push_bind_unseparated(DISMISSAL_TTL_DAYS);
+    sep.push_unseparated("))");
+    if let Some(exceptions) = &signal.universes_beyond_exceptions {
+        push_universes_beyond_condition(sep, "latest_cards.", exceptions.clone());
+    }
 }
 
 /// Universes Beyond setting: serve a card only when its pick is in-universe (the view's pick
@@ -622,6 +645,18 @@ fn printing_sort_value(key: CardSortKey) -> Option<&'static str> {
     }
 }
 
+/// The picked sets and the value a sort by `key` reads from the printing in them that the results
+/// show, for [`push_shown_sort_join`]. `None` with no Set picked, or for a key that isn't one of
+/// [`printing_sort_value`]'s.
+fn shown_sort(
+    criteria: &CardCriteria,
+    key: Option<CardSortKey>,
+) -> Option<(&[String], &'static str)> {
+    criteria
+        .set_equals_any()
+        .zip(key.and_then(printing_sort_value))
+}
+
 /// Pushes the join that gives each card `shown.sort_value`: `value`, one of
 /// [`printing_sort_value`]'s, read from the printing in `sets` the results show. That is the
 /// view's own when it answers `criteria`, as [`WantedPrinting::fits`] keeps it, or else the first
@@ -829,6 +864,21 @@ impl WantedPrinting<'_> {
 }
 
 impl MyPostgres {
+    /// The `latest_cards` row of each of `oracle_ids`, in no set order. Unknown ids are absent.
+    async fn latest_printings(
+        &self,
+        oracle_ids: &[uuid::Uuid],
+    ) -> anyhow::Result<Vec<ScryfallData>> {
+        // latest_cards holds one row per oracle, so ANY($1) yields at most
+        // one printing per requested id.
+        let db_rows: Vec<DatabaseScryfallData> =
+            query_as("SELECT * FROM latest_cards WHERE oracle_id = ANY($1)")
+                .bind(oracle_ids)
+                .fetch_all(&self.pool)
+                .await?;
+        db_rows.into_iter().map(ScryfallData::try_from).collect()
+    }
+
     /// `cards` with each card whose printing isn't the `wanted` one swapped
     /// for one that is, in order. Among several, [`PRINTING_PREFERENCE`]
     /// picks. A card with no such printing keeps its own.
@@ -2165,9 +2215,7 @@ impl CardRepository for MyPostgres {
             None
         };
         // With a Set picked, a sort on what differs between printings reads the one shown.
-        let shown_sort = criteria
-            .set_equals_any()
-            .zip(request.sort().and_then(printing_sort_value));
+        let shown_sort = shown_sort(criteria, request.sort());
         let mut qb: QueryBuilder<Postgres> = if wildcard_serving
             && synergy_ordering
             && let (Some(scores), Some(seed)) = (synergy_scores, band_seed.clone())
@@ -2695,18 +2743,9 @@ impl CardRepository for MyPostgres {
         if oracle_ids.is_empty() {
             return Ok(vec![]);
         }
-        // latest_cards holds one row per oracle, so ANY($1) yields at most
-        // one printing per requested id.
-        let db_rows: Vec<DatabaseScryfallData> =
-            query_as("SELECT * FROM latest_cards WHERE oracle_id = ANY($1)")
-                .bind(oracle_ids)
-                .fetch_all(&self.pool)
-                .await
-                .map_err(|e| GetScryfallDataError::Database(e.into()))?;
-        let scryfall_data: Vec<ScryfallData> = db_rows
-            .into_iter()
-            .map(ScryfallData::try_from)
-            .collect::<Result<_, _>>()
+        let scryfall_data = self
+            .latest_printings(oracle_ids)
+            .await
             .map_err(GetScryfallDataError::Database)?;
         if scryfall_data.is_empty() {
             return Ok(vec![]);
@@ -2715,6 +2754,30 @@ impl CardRepository for MyPostgres {
         let card_profiles = self.fetch_card_profiles(&scryfall_data_ids).await?;
         let cards = card_profiles.sleeve(scryfall_data);
         Ok(cards)
+    }
+
+    async fn fetch_matching_printings(
+        &self,
+        oracle_ids: &[uuid::Uuid],
+        criteria: &CardCriteria,
+    ) -> Result<Vec<Card>, SearchCardsError> {
+        let mut scryfall_data = self
+            .latest_printings(oracle_ids)
+            .await
+            .map_err(SearchScryfallDataError::Database)?;
+        let wanted = WantedPrinting {
+            criteria,
+            by_number: false,
+        };
+        if wanted.is_any() {
+            scryfall_data = self.swap_to_wanted_printings(scryfall_data, wanted).await?;
+        }
+        if scryfall_data.is_empty() {
+            return Ok(vec![]);
+        }
+        let scryfall_data_ids: ScryfallDataIds = scryfall_data.as_slice().into();
+        let card_profiles = self.fetch_card_profiles(&scryfall_data_ids).await?;
+        Ok(card_profiles.sleeve(scryfall_data))
     }
 
     /// Composes `search_scryfall_data` results with card profiles into `Card` values.

@@ -8,7 +8,7 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
-use zwipe_core::domain::card::search_card::card_filter::CardQuery;
+use zwipe_core::domain::card::search_card::card_filter::{CardCriteria, CardQuery};
 use zwipe_core::domain::card::search_card::commander_eligibility;
 use zwipe_core::domain::deck::deck_profile::DeckProfile;
 use zwipe_core::domain::deck::requests::clear_deck_suppressions::ClearDeckSuppressions;
@@ -289,21 +289,31 @@ where
         Ok((profiles, tag_roles))
     }
 
-    /// `scored` as suggestions, in its order: each commander's current printing, its shared tags
-    /// with their roles from `tag_roles`, and the colors the user's decks use, most-used first. A
-    /// commander the printing fetch misses is dropped.
+    /// `scored` as suggestions, in its order: each commander's printing, its shared tags with their
+    /// roles from `tag_roles`, and the colors the user's decks use, most-used first. The printing
+    /// is the one a card search with `criteria` shows, or the current one without. A commander the
+    /// printing fetch misses is dropped.
     async fn hydrate_suggestions(
         &self,
         scored: Vec<ScoredCommander>,
         color_decks: &HashMap<String, u32>,
         tag_roles: &HashMap<String, String>,
+        criteria: Option<&CardCriteria>,
     ) -> Result<Vec<CommanderSuggestion>, CommanderSuggestionsError> {
         let scored_oracle_ids: Vec<Uuid> = scored.iter().map(|s| s.oracle_id).collect();
-        let mut cards_by_oracle: HashMap<Uuid, Card> = self
-            .card_repo
-            .fetch_latest_cards_by_oracle_ids(&scored_oracle_ids)
-            .await
-            .map_err(|e| CommanderSuggestionsError::Database(e.into()))?
+        let cards = match criteria {
+            Some(criteria) => self
+                .card_repo
+                .fetch_matching_printings(&scored_oracle_ids, criteria)
+                .await
+                .map_err(|e| CommanderSuggestionsError::Database(e.into()))?,
+            None => self
+                .card_repo
+                .fetch_latest_cards_by_oracle_ids(&scored_oracle_ids)
+                .await
+                .map_err(|e| CommanderSuggestionsError::Database(e.into()))?,
+        };
+        let mut cards_by_oracle: HashMap<Uuid, Card> = cards
             .into_iter()
             .filter_map(|card| card.scryfall_data.oracle_id.map(|oid| (oid, card)))
             .collect();
@@ -899,7 +909,7 @@ where
             commander_suggestions::cap_color_identities(scored, MAX_PER_COLOR_IDENTITY);
         scored.truncate(usize::try_from(limit).unwrap_or(usize::MAX));
         let suggestions = self
-            .hydrate_suggestions(scored, &color_decks, &tag_roles)
+            .hydrate_suggestions(scored, &color_decks, &tag_roles, None)
             .await?;
 
         Ok(CommanderSuggestions {
@@ -957,7 +967,12 @@ where
         };
         let scored = self.card_repo.score_commander_deal(&deal, &signal).await?;
         let suggestions = self
-            .hydrate_suggestions(scored, &color_decks(&decks), &tag_roles)
+            .hydrate_suggestions(
+                scored,
+                &color_decks(&decks),
+                &tag_roles,
+                deal.filter.as_ref().map(CardQuery::criteria),
+            )
             .await?;
         Ok(CommanderDealPage {
             suggestions,

@@ -553,3 +553,136 @@ async fn a_partner_already_led_stays_out(pool: sqlx::PgPool) {
     let page = deal(&app, &token, json!({})).await;
     assert_eq!(names(&page), ["Open"], "{page}");
 }
+
+#[sqlx::test]
+async fn a_deal_with_a_set_shows_the_printing_in_it(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool.clone());
+    let token = user(&app, "collector").await;
+    let queen = || commander("Queen", "W", 1).oracle(Some(Uuid::from_u128(0x602)));
+    seed_cards(
+        &pool,
+        &[
+            // Among equal printings the default is the lowest collector number.
+            queen().set("oth", "Other").collector_number("1"),
+            queen().set("cmm", "Masters").collector_number("30"),
+            queen()
+                .set("prm", "Promos")
+                .collector_number("40")
+                .promo(true),
+        ],
+    )
+    .await;
+    let cases = [
+        (json!({}), "1"),
+        (json!({ "filter": { "set_equals_any": ["Masters"] } }), "30"),
+        (json!({ "filter": { "promo": true } }), "40"),
+    ];
+    for (body, number) in cases {
+        let page = deal(&app, &token, body.clone()).await;
+        assert_eq!(names(&page), ["Queen"], "{body}");
+        assert_eq!(
+            page["suggestions"][0]["card"]["scryfall_data"]["collector_number"], number,
+            "{body}"
+        );
+    }
+}
+
+#[sqlx::test]
+async fn a_sorted_deal_with_a_set_goes_by_the_printing_in_it(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool.clone());
+    let token = user(&app, "setsorter").await;
+    let king = || commander("King", "W", 1).oracle(Some(Uuid::from_u128(0x1)));
+    let queen = || commander("Queen", "U", 2).oracle(Some(Uuid::from_u128(0x2)));
+    let squire = || commander("Squire", "G", 3).oracle(Some(Uuid::from_u128(0x3)));
+    seed_cards(
+        &pool,
+        &[
+            king()
+                .set("oth", "Other")
+                .collector_number("1")
+                .rarity("common")
+                .usd("1.00"),
+            king()
+                .set("cmm", "Masters")
+                .collector_number("30")
+                .rarity("mythic")
+                .usd("9.00"),
+            queen()
+                .set("oth", "Other")
+                .collector_number("2")
+                .rarity("rare")
+                .usd("5.00"),
+            queen()
+                .set("cmm", "Masters")
+                .collector_number("31")
+                .rarity("uncommon")
+                .usd("2.00"),
+            // No price in the picked set, only elsewhere.
+            squire()
+                .set("oth", "Other")
+                .collector_number("3")
+                .rarity("mythic")
+                .usd("7.00"),
+            squire()
+                .set("cmm", "Masters")
+                .collector_number("32")
+                .rarity("common"),
+        ],
+    )
+    .await;
+    // The default printing is a card's newest, so never the one in the picked set.
+    for (number, year) in [
+        ("1", 2021),
+        ("30", 2020),
+        ("2", 2022),
+        ("31", 2019),
+        ("3", 2023),
+        ("32", 2018),
+    ] {
+        sqlx::query(
+            "UPDATE scryfall_data SET released_at = make_date($2, 1, 1) \
+             WHERE collector_number = $1",
+        )
+        .bind(number)
+        .bind(year)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+    sqlx::query("REFRESH MATERIALIZED VIEW latest_cards")
+        .execute(&pool)
+        .await
+        .unwrap();
+    // Highest first, by the picked set's printing and then by the default one.
+    let cases: [(CardSortKey, &[&str], &[&str]); 3] = [
+        (
+            CardSortKey::PriceUsd,
+            &["King", "Queen"],
+            &["Squire", "Queen", "King"],
+        ),
+        (
+            CardSortKey::Rarity,
+            &["King", "Queen", "Squire"],
+            &["Squire", "Queen", "King"],
+        ),
+        (
+            CardSortKey::ReleasedAt,
+            &["King", "Queen", "Squire"],
+            &["Squire", "Queen", "King"],
+        ),
+    ];
+    for (key, in_set, in_any) in cases {
+        for (sets, expected) in [(json!(["Masters"]), in_set), (Value::Null, in_any)] {
+            for direction in [SortDirection::Descending, SortDirection::Ascending] {
+                let mut filter = sort_filter(key, direction);
+                filter["set_equals_any"] = sets.clone();
+                let mut expected = expected.to_vec();
+                if direction == SortDirection::Ascending {
+                    expected.reverse();
+                }
+                let page = deal(&app, &token, json!({ "filter": filter })).await;
+                assert_eq!(names(&page), expected, "{filter}");
+            }
+        }
+    }
+}

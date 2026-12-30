@@ -14,7 +14,7 @@ use zwipe_core::domain::card::card_profile::CardProfile;
 use zwipe_core::domain::card::oracle_tag::OracleTag;
 use zwipe_core::domain::card::scryfall_data::ScryfallData;
 use zwipe_core::domain::card::scryfall_data::prices::Prices;
-use zwipe_core::domain::card::search_card::card_filter::CardQuery;
+use zwipe_core::domain::card::search_card::card_filter::{CardCriteria, CardQuery};
 use zwipe_core::domain::card::set_catalog::CatalogSet;
 use zwipe_core::domain::card::slug::CardSlug;
 use zwipe_core::http::contracts::card::{HttpCardLookup, UniversesBeyond};
@@ -281,6 +281,16 @@ pub trait CardRepository: Clone + Send + Sync + 'static {
         &self,
         oracle_ids: &[uuid::Uuid],
     ) -> impl Future<Output = Result<Vec<Card>, GetCardError>> + Send;
+
+    /// Retrieves complete cards by oracle ids as
+    /// [`fetch_latest_cards_by_oracle_ids`](Self::fetch_latest_cards_by_oracle_ids) does, each in
+    /// the printing a card search with `criteria` shows: with a Set picked, or under Is promo:
+    /// Yes, one that matches.
+    fn fetch_matching_printings(
+        &self,
+        oracle_ids: &[uuid::Uuid],
+        criteria: &CardCriteria,
+    ) -> impl Future<Output = Result<Vec<Card>, SearchCardsError>> + Send;
 
     /// Searches for complete cards matching filter criteria.
     fn search_cards(
