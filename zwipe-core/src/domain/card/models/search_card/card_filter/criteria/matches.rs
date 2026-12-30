@@ -4,6 +4,7 @@
 //! applied against a local collection agree with a server-side search.
 
 use crate::domain::card::Card;
+use crate::domain::card::scryfall_data::ScryfallData;
 use crate::domain::card::scryfall_data::legalities::LegalityKind;
 use crate::domain::card::search_card::card_filter::criteria::CardCriteria;
 use crate::domain::card::search_card::card_filter::price_currency::PriceCurrency;
@@ -53,6 +54,63 @@ pub const HIDDEN_LAYOUTS: &[&str] = &[
 ];
 
 impl CardCriteria {
+    /// Whether `printing` passes the filters that differ between a card's printings and that the
+    /// server asks of one printing in the picked sets: rarity, artist and price.
+    #[must_use]
+    pub fn matches_printing(&self, printing: &ScryfallData) -> bool {
+        // == price ==
+        if self.price_min().is_some() || self.price_max().is_some() {
+            let price = match self.price_currency().unwrap_or_default() {
+                PriceCurrency::Usd => printing.prices.usd.as_deref(),
+                PriceCurrency::Eur => printing.prices.eur.as_deref(),
+                PriceCurrency::Tix => printing.prices.tix.as_deref(),
+            }
+            .and_then(|p| p.parse::<f64>().ok());
+            match price {
+                // A missing/unparseable price can't be confirmed in budget.
+                None => return false,
+                Some(p) => {
+                    if self.price_min().is_some_and(|min| p < min) {
+                        return false;
+                    }
+                    if self.price_max().is_some_and(|max| p > max) {
+                        return false;
+                    }
+                }
+            }
+        }
+
+        if let Some(rarities) = self.rarity_equals_any()
+            && !rarities.contains(&printing.rarity)
+        {
+            return false;
+        }
+
+        if let Some(rarities) = self.rarity_excludes_any()
+            && rarities.contains(&printing.rarity)
+        {
+            return false;
+        }
+
+        if let Some(artists) = self.artist_equals_any()
+            && !artists
+                .iter()
+                .any(|a| Some(a.as_str()) == printing.artist.as_deref())
+        {
+            return false;
+        }
+
+        if let Some(artists) = self.artist_excludes_any()
+            && artists
+                .iter()
+                .any(|a| Some(a.as_str()) == printing.artist.as_deref())
+        {
+            return false;
+        }
+
+        true
+    }
+
     /// True if `card` satisfies every criterion set on `self`.
     ///
     /// Unset criteria (`None`) never exclude a card, so an empty criteria set
@@ -449,28 +507,6 @@ impl CardCriteria {
             }
         }
 
-        // == price ==
-        if self.price_min().is_some() || self.price_max().is_some() {
-            let price = match self.price_currency().unwrap_or_default() {
-                PriceCurrency::Usd => sd.prices.usd.as_deref(),
-                PriceCurrency::Eur => sd.prices.eur.as_deref(),
-                PriceCurrency::Tix => sd.prices.tix.as_deref(),
-            }
-            .and_then(|p| p.parse::<f64>().ok());
-            match price {
-                // A missing/unparseable price can't be confirmed in budget.
-                None => return false,
-                Some(p) => {
-                    if self.price_min().is_some_and(|min| p < min) {
-                        return false;
-                    }
-                    if self.price_max().is_some_and(|max| p > max) {
-                        return false;
-                    }
-                }
-            }
-        }
-
         if let Some(filter_colors) = self.color_identity_equals() {
             let card_ci = &sd.color_identity;
             let set_eq = filter_colors.len() == card_ci.len()
@@ -520,15 +556,7 @@ impl CardCriteria {
         }
 
         // == metadata ==
-        if let Some(rarities) = self.rarity_equals_any()
-            && !rarities.contains(&sd.rarity)
-        {
-            return false;
-        }
-
-        if let Some(rarities) = self.rarity_excludes_any()
-            && rarities.contains(&sd.rarity)
-        {
+        if !self.matches_printing(sd) {
             return false;
         }
 
@@ -545,22 +573,6 @@ impl CardCriteria {
 
         if let Some(sets) = self.set_excludes_any()
             && sets.iter().any(|s| s == &sd.set_name)
-        {
-            return false;
-        }
-
-        if let Some(artists) = self.artist_equals_any()
-            && !artists
-                .iter()
-                .any(|a| Some(a.as_str()) == sd.artist.as_deref())
-        {
-            return false;
-        }
-
-        if let Some(artists) = self.artist_excludes_any()
-            && artists
-                .iter()
-                .any(|a| Some(a.as_str()) == sd.artist.as_deref())
         {
             return false;
         }

@@ -607,31 +607,33 @@ fn sort_null_filter(key: CardSortKey) -> Option<&'static str> {
 const COLLECTOR_NUMBER_LEAD: &str = "substring(collector_number FROM '^[0-9]+')::numeric";
 
 /// Pushes the Collector number order in `direction`: the leading digits as a number, unnumbered
-/// last, then the whole number as text. With `sets` it orders by the card's printing in those
-/// sets, the printing the results show; without, by `latest_cards`' own printing.
+/// last, then the whole number as text. With a Set picked it orders by the card's printing that
+/// answers `criteria`, the printing the results show; without, by `latest_cards`' own printing.
 fn push_collector_order(
     qb: &mut QueryBuilder<sqlx::Postgres>,
-    sets: Option<&[String]>,
+    criteria: &CardCriteria,
     direction: &str,
 ) {
-    let Some(sets) = sets else {
+    let Some(sets) = criteria.set_equals_any() else {
         qb.push(format!(
             "{COLLECTOR_NUMBER_LEAD}{direction} NULLS LAST, collector_number{direction}"
         ));
         return;
     };
-    qb.push(
-        "(SELECT min(substring(p.collector_number FROM '^[0-9]+')::numeric) FROM scryfall_data p \
-         WHERE p.oracle_id = latest_cards.oracle_id AND p.set_name = ANY(",
+    let mut push_lowest = |number: &str, close: String| {
+        qb.push(format!(
+            "(SELECT min({number}) FROM scryfall_data sd WHERE "
+        ));
+        let mut sep = qb.separated(" AND ");
+        sep.push("sd.oracle_id = latest_cards.oracle_id");
+        push_set_printing_conditions(&mut sep, sets, criteria);
+        qb.push(close);
+    };
+    push_lowest(
+        "substring(sd.collector_number FROM '^[0-9]+')::numeric",
+        format!("){direction} NULLS LAST, "),
     );
-    qb.push_bind(sets.to_vec());
-    qb.push(format!(")){direction} NULLS LAST, "));
-    qb.push(
-        "(SELECT min(p.collector_number) FROM scryfall_data p \
-         WHERE p.oracle_id = latest_cards.oracle_id AND p.set_name = ANY(",
-    );
-    qb.push_bind(sets.to_vec());
-    qb.push(format!(")){direction}"));
+    push_lowest("sd.collector_number", format!("){direction}"));
 }
 
 /// The last key of every order the card search builds: the printing id, so cards tied on every
@@ -742,30 +744,34 @@ const IMPORTABLE_PRINTING: &str = "layout NOT IN ('art_series', 'token', 'double
 
 /// The printing a search shows when its filters match a card by any of its
 /// printings rather than the view's pick.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy)]
 struct WantedPrinting<'q> {
-    /// The Set filter: the printing is in one of these sets.
-    set_names: Option<&'q [String]>,
-    /// Is promo: Yes. The printing is a promo.
-    promo: bool,
+    /// The search's filters. With a Set picked the printing is in one of the sets and answers
+    /// Rarity, Artist and price too; under Is promo: Yes it is a promo.
+    criteria: &'q CardCriteria,
     /// A Collector number sort under the Set filter: every card shows its lowest-numbered
-    /// printing in those sets, the number its place in the order comes from.
+    /// printing of those wanted, the number its place in the order comes from.
     by_number: bool,
 }
 
 impl WantedPrinting<'_> {
     /// Whether the search asks for a printing other than the view's pick.
     fn is_any(&self) -> bool {
-        self.set_names.is_some() || self.promo
+        self.criteria.set_equals_any().is_some() || self.wants_promo()
+    }
+
+    /// Whether Is promo is Yes.
+    fn wants_promo(&self) -> bool {
+        self.criteria.promo() == Some(true)
     }
 
     /// Whether `printing` already is the one wanted.
     fn fits(&self, printing: &ScryfallData) -> bool {
         !self.by_number
-            && self
-                .set_names
-                .is_none_or(|sets| sets.contains(&printing.set_name))
-            && (!self.promo || printing.promo)
+            && self.criteria.set_equals_any().is_none_or(|sets| {
+                sets.contains(&printing.set_name) && self.criteria.matches_printing(printing)
+            })
+            && (!self.wants_promo() || printing.promo)
     }
 }
 
@@ -796,21 +802,23 @@ impl MyPostgres {
              sd.released_at DESC, "
                 .to_string()
         };
-        let sql = format!(
+        let mut qb = QueryBuilder::new(
             "SELECT DISTINCT ON (sd.oracle_id) sd.* FROM scryfall_data sd \
-             JOIN card_profiles cp ON sd.id = cp.scryfall_data_id \
-             WHERE sd.oracle_id = ANY($1) \
-               AND ($2::text[] IS NULL OR sd.set_name = ANY($2)) \
-               AND (NOT $3 OR sd.promo) \
-             ORDER BY sd.oracle_id, {preference}{PRINTING_TIEBREAK}"
+             JOIN card_profiles cp ON sd.id = cp.scryfall_data_id WHERE ",
         );
-        // Built from string constants only; every value is bound.
-        let db_rows: Vec<DatabaseScryfallData> = query_as(sqlx::AssertSqlSafe(sql))
-            .bind(&unfit)
-            .bind(wanted.set_names)
-            .bind(wanted.promo)
-            .fetch_all(&self.pool)
-            .await?;
+        let mut sep = qb.separated(" AND ");
+        sep.push("sd.oracle_id = ANY(");
+        sep.push_bind_unseparated(unfit);
+        sep.push_unseparated(")");
+        if let Some(sets) = wanted.criteria.set_equals_any() {
+            push_set_printing_conditions(&mut sep, sets, wanted.criteria);
+        } else if wanted.wants_promo() {
+            sep.push("sd.promo");
+        }
+        qb.push(format!(
+            " ORDER BY sd.oracle_id, {preference}{PRINTING_TIEBREAK}"
+        ));
+        let db_rows: Vec<DatabaseScryfallData> = qb.build_query_as().fetch_all(&self.pool).await?;
         let mut swaps: HashMap<uuid::Uuid, ScryfallData> = HashMap::new();
         for row in db_rows {
             let printing =
@@ -860,6 +868,103 @@ const TOUGHNESS_IS_WHOLE: &str =
     "COALESCE(NULLIF(toughness, ''), card_faces->0->>'toughness') ~ '^\\d+$'";
 /// [`POWER`], for toughness.
 const TOUGHNESS: &str = "CAST(COALESCE(NULLIF(toughness, ''), card_faces->0->>'toughness') AS INT)";
+
+/// Pushes the Artist and Rarity filters over the printing `alias` names, a table alias with its
+/// dot, or nothing for `latest_cards`' own printing.
+fn push_artist_and_rarity(
+    sep: &mut Separated<'_, Postgres, &'static str>,
+    alias: &str,
+    criteria: &CardCriteria,
+) {
+    if let Some(artists) = criteria.artist_equals_any() {
+        sep.push(format!("{alias}artist = ANY("));
+        sep.push_bind_unseparated(artists);
+        sep.push_unseparated(")");
+    }
+
+    if let Some(rarities) = criteria.rarity_equals_any() {
+        sep.push(format!("{alias}rarity = ANY("));
+        sep.push_bind_unseparated(rarities.to_short_names());
+        sep.push_unseparated(")");
+    }
+}
+
+/// Pushes the filters that leave out artists and rarities, over the printing `alias` names as in
+/// [`push_artist_and_rarity`].
+fn push_artist_and_rarity_excluded(
+    sep: &mut Separated<'_, Postgres, &'static str>,
+    alias: &str,
+    criteria: &CardCriteria,
+) {
+    if let Some(artists) = criteria.artist_excludes_any() {
+        sep.push(format!(
+            "({alias}artist IS NULL OR NOT ({alias}artist = ANY("
+        ));
+        sep.push_bind_unseparated(artists);
+        sep.push_unseparated(")))");
+    }
+
+    if let Some(rarities) = criteria.rarity_excludes_any() {
+        sep.push(format!("NOT ({alias}rarity = ANY("));
+        sep.push_bind_unseparated(rarities.to_short_names());
+        sep.push_unseparated("))");
+    }
+}
+
+/// Pushes the price filter, over the printing `alias` names as in [`push_artist_and_rarity`].
+fn push_price(
+    sep: &mut Separated<'_, Postgres, &'static str>,
+    alias: &str,
+    criteria: &CardCriteria,
+) {
+    // Price range against the selected currency's JSONB price. NULLIF turns
+    // empty/missing prices into NULL (excluded, no cast error), matching the
+    // client predicate. json_key() is a fixed enum literal, not user input.
+    if criteria.price_min().is_some() || criteria.price_max().is_some() {
+        let col = format!(
+            "NULLIF({alias}prices->>'{}', '')::FLOAT8",
+            criteria.price_currency().unwrap_or_default().json_key()
+        );
+        if let Some(min) = criteria.price_min() {
+            sep.push(format!("{col} >= "));
+            sep.push_bind_unseparated(min);
+        }
+        if let Some(max) = criteria.price_max() {
+            sep.push(format!("{col} <= "));
+            sep.push_bind_unseparated(max);
+        }
+    }
+}
+
+/// Whether `criteria` asks a printing in the picked sets for more than being in them.
+fn asks_more_of_a_set_printing(criteria: &CardCriteria) -> bool {
+    criteria.promo() == Some(true)
+        || criteria.artist_equals_any().is_some()
+        || criteria.artist_excludes_any().is_some()
+        || criteria.rarity_equals_any().is_some()
+        || criteria.rarity_excludes_any().is_some()
+        || criteria.price_min().is_some()
+        || criteria.price_max().is_some()
+}
+
+/// Pushes what a printing `sd` has to answer when `sets` are picked: it is in one of them and
+/// passes the Artist, Rarity, price and Is promo: Yes filters. The search, the printing it shows
+/// and the Collector number order all read it, so they agree on the printing.
+fn push_set_printing_conditions(
+    sep: &mut Separated<'_, Postgres, &'static str>,
+    sets: &[String],
+    criteria: &CardCriteria,
+) {
+    sep.push("sd.set_name = ANY(");
+    sep.push_bind_unseparated(sets.to_vec());
+    sep.push_unseparated(")");
+    if criteria.promo() == Some(true) {
+        sep.push("sd.promo");
+    }
+    push_artist_and_rarity(sep, "sd.", criteria);
+    push_artist_and_rarity_excluded(sep, "sd.", criteria);
+    push_price(sep, "sd.", criteria);
+}
 
 /// Pushes the conditions `criteria` sets onto `sep`, a WHERE over `latest_cards` joined to
 /// `card_profiles` whose items `AND` joins: every filter the card search takes, the commander
@@ -962,24 +1067,27 @@ fn push_criteria_conditions(
         sep.push_unseparated(")) ");
     }
 
-    if let Some(sets) = criteria.set_equals_any() {
+    let picked_sets = criteria.set_equals_any();
+    if let Some(sets) = picked_sets {
         // Printing-aware: matches a card with a printing in any of these
         // sets, not just the view's picked printing (printing_set_names
         // aggregates every printing). && is array overlap.
         sep.push("printing_set_names && ");
         sep.push_bind_unseparated(sets);
+        // One printing in those sets has to answer the rest, the one the results show.
+        if asks_more_of_a_set_printing(criteria) {
+            sep.push(
+                "EXISTS (SELECT 1 FROM scryfall_data sd \
+                 JOIN card_profiles pp ON sd.id = pp.scryfall_data_id \
+                 WHERE sd.oracle_id = latest_cards.oracle_id",
+            );
+            push_set_printing_conditions(sep, sets, criteria);
+            sep.push_unseparated(")");
+        }
     }
 
-    if let Some(artists) = criteria.artist_equals_any() {
-        sep.push("artist = ANY(");
-        sep.push_bind_unseparated(artists);
-        sep.push_unseparated(")");
-    }
-
-    if let Some(rarities) = criteria.rarity_equals_any() {
-        sep.push("rarity = ANY(");
-        sep.push_bind_unseparated(rarities.to_short_names());
-        sep.push_unseparated(")");
+    if picked_sets.is_none() {
+        push_artist_and_rarity(sep, "", criteria);
     }
 
     if let Some(sets) = criteria.set_excludes_any() {
@@ -991,16 +1099,8 @@ fn push_criteria_conditions(
         sep.push_unseparated(")");
     }
 
-    if let Some(artists) = criteria.artist_excludes_any() {
-        sep.push("(artist IS NULL OR NOT (artist = ANY(");
-        sep.push_bind_unseparated(artists);
-        sep.push_unseparated(")))");
-    }
-
-    if let Some(rarities) = criteria.rarity_excludes_any() {
-        sep.push("NOT (rarity = ANY(");
-        sep.push_bind_unseparated(rarities.to_short_names());
-        sep.push_unseparated("))");
+    if picked_sets.is_none() {
+        push_artist_and_rarity_excluded(sep, "", criteria);
     }
 
     if let Some(query_string) = criteria.cmc_equals() {
@@ -1017,22 +1117,8 @@ fn push_criteria_conditions(
         sep.push_bind_unseparated(higher);
     }
 
-    // Price range against the selected currency's JSONB price. NULLIF turns
-    // empty/missing prices into NULL (excluded, no cast error), matching the
-    // client predicate. json_key() is a fixed enum literal, not user input.
-    if criteria.price_min().is_some() || criteria.price_max().is_some() {
-        let col = format!(
-            "NULLIF(prices->>'{}', '')::FLOAT8",
-            criteria.price_currency().unwrap_or_default().json_key()
-        );
-        if let Some(min) = criteria.price_min() {
-            sep.push(format!("{col} >= "));
-            sep.push_bind_unseparated(min);
-        }
-        if let Some(max) = criteria.price_max() {
-            sep.push(format!("{col} <= "));
-            sep.push_bind_unseparated(max);
-        }
+    if picked_sets.is_none() {
+        push_price(sep, "", criteria);
     }
 
     if let Some(query_string) = criteria.power_equals() {
@@ -1238,20 +1324,16 @@ fn push_criteria_conditions(
     }
 
     match criteria.promo() {
-        // Printing-aware: a card with any promo printing (in a filtered
-        // set, when the Set filter is on, so the one shown is both).
+        // Printing-aware: a card with any promo printing. With a Set picked, the set's
+        // printing already has to be one.
         Some(true) => {
-            sep.push(
-                "EXISTS (SELECT 1 FROM scryfall_data p \
-                 JOIN card_profiles pp ON p.id = pp.scryfall_data_id \
-                 WHERE p.oracle_id = latest_cards.oracle_id AND p.promo",
-            );
-            if let Some(sets) = criteria.set_equals_any() {
-                sep.push_unseparated(" AND p.set_name = ANY(");
-                sep.push_bind_unseparated(sets);
-                sep.push_unseparated(")");
+            if picked_sets.is_none() {
+                sep.push(
+                    "EXISTS (SELECT 1 FROM scryfall_data p \
+                     JOIN card_profiles pp ON p.id = pp.scryfall_data_id \
+                     WHERE p.oracle_id = latest_cards.oracle_id AND p.promo)",
+                );
             }
-            sep.push_unseparated(")");
         }
         // The view picks a non-promo printing whenever the card has one.
         Some(false) => {
@@ -2246,7 +2328,7 @@ impl CardRepository for MyPostgres {
                 SortDirection::Descending => " DESC",
             };
             if order_by == CardSortKey::CollectorNumber {
-                push_collector_order(&mut qb, criteria.set_equals_any(), direction);
+                push_collector_order(&mut qb, criteria, direction);
             } else {
                 qb.push(sort_column(order_by));
                 // Best match is best first, whatever the direction.
@@ -2427,8 +2509,7 @@ impl CardRepository for MyPostgres {
         // The Set filter and Is promo: Yes match a card by any of its
         // printings; show the printing they matched rather than the view's pick.
         let wanted = WantedPrinting {
-            set_names: criteria.set_equals_any(),
-            promo: criteria.promo() == Some(true),
+            criteria,
             by_number: request.sort() == Some(CardSortKey::CollectorNumber)
                 && criteria.set_equals_any().is_some(),
         };
