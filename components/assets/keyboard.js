@@ -48,6 +48,8 @@
     // The box of lines held to a height while the keyboard is up, and the
     // height it had before.
     let fitted = null;
+    // The screen lifted clear of the keyboard, until it goes down.
+    let lifted = null;
     // When a field last took focus, until the reader touches the page: a
     // window that moves in between was moved by the browser, not by them.
     let focusedAt = 0;
@@ -114,14 +116,39 @@
     };
 
     // The bottom of a field and of the red line right under it, so a box marked
-    // bad comes into view with what is wrong with it.
+    // bad comes into view with what is wrong with it. A field that names the
+    // button it goes with in `data-keep-with` brings that along too.
     const endOf = (field, { bottom }) => {
+        const partner = document.getElementById(field.dataset.keepWith || "");
+        if (partner) return Math.max(bottom, partner.getBoundingClientRect().bottom);
         if (!field.matches("input.input-error")) return bottom;
         const lines = (field.closest(".bottom-sheet") || document).querySelectorAll(".message-error");
         const near = [...lines]
             .map((line) => line.getBoundingClientRect())
             .find((line) => line.height && line.top >= bottom && line.top < bottom + 24);
         return near ? near.bottom : bottom;
+    };
+
+    // Lifts a screen that never scrolls (a card swipe's) by as much as clears the
+    // field of the keyboard, short of putting it under the header, and says
+    // whether the field is on one. The screen's layout holds still.
+    const lift = (field) => {
+        const screen = field.closest(".screen-content");
+        if (!screen || getComputedStyle(screen).overflowY !== "hidden") return false;
+        const moved = parseFloat(getComputedStyle(screen).translate.split(" ")[1]) || 0;
+        const rect = field.getBoundingClientRect();
+        const under = endOf(field, rect) - moved - shownTop() - height() + 8;
+        const room = rect.top - moved - shownTop() - HEADER_PX - 8;
+        ease(screen, Math.max(0, Math.min(under, room)));
+        lifted = screen;
+        return true;
+    };
+
+    // Moves a screen to `by` above its place, at once under reduced motion.
+    const ease = (screen, by) => {
+        const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        screen.style.transition = still ? "none" : "translate 240ms cubic-bezier(.2, .8, .3, 1)";
+        screen.style.translate = `0 ${-by}px`;
     };
 
     // A field scrolls inside its own box only (a drawer's body, a screen's
@@ -141,7 +168,7 @@
         const top = shownTop();
         const box = scrollerIn(field, sheet || document.documentElement, sheet && up);
         if (!box) {
-            if (sheet) return;
+            if (sheet || (up && lift(field))) return;
             const rect = field.getBoundingClientRect();
             if (rect.top < top + HEADER_PX || rect.bottom > top + height() - 8) {
                 field.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -223,6 +250,15 @@
         if (fitted && fitted.area !== field) {
             Object.assign(fitted.area.style, { minHeight: "", maxHeight: "", transition: "" });
             fitted = null;
+        }
+        if (lifted && !up) {
+            const screen = lifted;
+            lifted = null;
+            ease(screen, 0);
+            // A screen with a `translate`, even of nothing, holds its fixed parts to itself.
+            setTimeout(() => {
+                if (screen !== lifted) Object.assign(screen.style, { transition: "", translate: "" });
+            }, 260);
         }
         if (up) reveal();
         if (!field && roomy) {

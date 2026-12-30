@@ -19,6 +19,9 @@ const NOTE_ID: &str = "reason-box-note";
 /// The questions panel's id, which the thumbs down points at.
 const ASK_ID: &str = "reason-ask";
 
+/// The id of Send, which the app's keyboard script keeps in view with the note.
+const SEND_ID: &str = "reason-send";
+
 /// The kit button See more is drawn as: `chip` is the 26px one, `btn` the 36px one. The sheet
 /// styles both, so this word alone picks the size.
 const MORE_SIZE: &str = "btn";
@@ -372,6 +375,7 @@ fn ReasonBoxFor(
                         textarea {
                             id: NOTE_ID,
                             class: "input reason-note",
+                            "data-keep-with": SEND_ID,
                             maxlength: "{NOTE_MAX_CHARS}",
                             "value": "{note.opening}",
                             "data-typed": "{note.mark}",
@@ -386,6 +390,7 @@ fn ReasonBoxFor(
                         }
                     }
                     button {
+                        id: SEND_ID,
                         r#type: "button",
                         class: "btn reason-send",
                         disabled: !block.read().can_send(),
