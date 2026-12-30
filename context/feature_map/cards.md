@@ -107,7 +107,7 @@ Routes: web `/decks/:deck_id/cuts`; app `/deck/tune/cuts/:deck_id`. Signed in on
 | cuts.swipe.right | Swipe right, right arrow or Cut | Cuts the card from the deck, as Remove's right swipe does | both | - |
 | cuts.swipe.left | Swipe left, left arrow or Keep | Keeps the card and shows the next cut | both | - |
 | cuts.swipe.down | Swipe down, down arrow or Undo | Undoes the newest decision | both | - |
-| cuts.reason.more | See more and See less in the reason's box | Grows the box in place over the card to show a reason cut at three lines and, where the deck column isn't on screen, the Profile charts the reason points at, and shuts it. Shown only when there is one of those to see | both | - |
+| cuts.reason.more | See more and See less in the reason's box | Grows the box in place over the card to show a reason cut at three lines and, where the deck column isn't on screen, the Profile charts the reason points at, and shuts it. Grown, the box is headed by the card's name and a close x and the page behind is dimmed; the x, a press outside or Escape shuts it. Shown only when there is one of those to see | both | - |
 | cuts.reason.rate | The thumbs in the reason's box | Thumbs up rates the cut good. Thumbs down opens "What was wrong?" with three reasons, a note of up to 280 characters and Send in a panel under the box; Escape or a press outside shuts it and keeps the answers | both | - |
 | cuts.details | The eye | Opens the card's details | both | - |
 | cuts.deck | The deck count | Opens the Deck drawer on narrow screens | both | - |

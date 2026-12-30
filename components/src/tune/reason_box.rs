@@ -110,12 +110,16 @@ const CHARTS_ID: &str = "reason-box-charts";
 /// "Thanks" from the start. Only one of the grown box and the questions is open at a time, and
 /// Escape or a press outside shuts whichever is.
 ///
+/// Grown, the box is headed by the card's `name` and a close x, the charts stand under a line
+/// that names them, and the page behind is dimmed and blurred.
+///
 /// `drafts` is the screen's, made once with `use_signal`: it holds what was picked and written
 /// for each cut, so shutting the questions or leaving the card loses nothing until the answers
 /// are sent.
 #[component]
 pub fn ReasonBox(
     id: String,
+    name: String,
     reason: String,
     rated: bool,
     rating: Option<Attempt>,
@@ -129,6 +133,7 @@ pub fn ReasonBox(
         Remount { id: "{id}",
             ReasonBoxFor {
                 id,
+                name,
                 reason,
                 rated,
                 rating,
@@ -146,6 +151,7 @@ pub fn ReasonBox(
 #[component]
 fn ReasonBoxFor(
     id: String,
+    name: String,
     reason: String,
     rated: bool,
     rating: Option<Attempt>,
@@ -230,11 +236,30 @@ fn ReasonBoxFor(
                 p { class: "reason-box-text", "{reason}" }
                 div { class: "reason-foot" }
             }
-            if any_open() {
+            // The page dims and blurs behind the grown box, and a press on it shuts the box.
+            div {
+                class: if grown { "sheet-backdrop reason-dim show" } else { "sheet-backdrop reason-dim" },
+                onclick: move |_| shut.call(()),
+            }
+            if asking {
                 div { class: "reason-away", onclick: move |_| shut.call(()) }
             }
             div { class: "reason-float",
                 div { class: if grown { "reason-box reason-box-grown" } else { "reason-box" },
+                    div {
+                        class: if grown { "reason-grow reason-head-fold" } else { "reason-grow reason-head-fold reason-grow-shut" },
+                        "inert": (!grown).then_some("true"),
+                        div { class: "reason-box-head",
+                            h2 { class: "panel-title", "{name}" }
+                            button {
+                                r#type: "button",
+                                class: "sheet-close",
+                                "aria-label": "Close",
+                                onclick: move |_| shut.call(()),
+                                "\u{00d7}"
+                            }
+                        }
+                    }
                     p { id: TEXT_ID, class: "reason-box-text reason-text-in", "{reason}" }
                     if charted {
                         div {
@@ -242,6 +267,7 @@ fn ReasonBoxFor(
                             class: if grown { "reason-grow" } else { "reason-grow reason-grow-shut" },
                             "inert": (!grown).then_some("true"),
                             div { class: "reason-grow-in",
+                                p { class: "reason-charts-title", {tune_cuts::RELEVANT_CHARTS} }
                                 div { class: "reason-charts", {children} }
                             }
                         }

@@ -820,6 +820,7 @@ fn reason_box(rated: bool, kept: Drafts, charted: bool) -> String {
         rsx! {
             components::tune::ReasonBox {
                 id: "boots",
+                name: "Swiftfoot Boots",
                 reason: "Boots only guards one creature at a time.",
                 rated,
                 rating: None,
@@ -857,7 +858,18 @@ fn the_reason_box_is_no_button_and_holds_the_reason_over_a_row_of_thumbs() {
     let html = reason_box(false, Drafts::default(), false);
     assert!(
         html.starts_with(
-            r#"<div class="reason-slot"><div class="reason-box reason-box-sizer" aria-hidden="true"><p class="reason-box-text">Boots only guards one creature at a time.</p><div class="reason-foot"></div></div><div class="reason-float"><div class="reason-box"><p id="reason-box-text" class="reason-box-text reason-text-in">Boots only guards one creature at a time.</p><div class="reason-foot"><button"#
+            r#"<div class="reason-slot"><div class="reason-box reason-box-sizer" aria-hidden="true"><p class="reason-box-text">Boots only guards one creature at a time.</p><div class="reason-foot"></div></div>"#
+        ),
+        "{html}"
+    );
+    assert!(
+        shown(&html)
+            .starts_with(r#"<div class="reason-box"><div class="reason-grow reason-head-fold"#),
+        "a plain box, no button: {html}"
+    );
+    assert!(
+        html.contains(
+            r#"</div></div><p id="reason-box-text" class="reason-box-text reason-text-in">Boots only guards one creature at a time.</p><div class="reason-foot"><button"#
         ),
         "{html}"
     );
@@ -877,9 +889,7 @@ fn the_reason_box_is_no_button_and_holds_the_reason_over_a_row_of_thumbs() {
     assert!(!foot.contains(feedback::QUESTION), "{foot}");
     for gone in [
         "reason-modal",
-        "sheet-close",
         "alert-dialog",
-        "panel-title",
         "aria-haspopup",
         ">Keep<",
         ">Cut<",
@@ -1020,6 +1030,90 @@ fn see_more_is_a_kit_button_with_a_press_area_44_tall_at_either_size() {
 }
 
 #[test]
+fn the_grown_boxs_head_waits_folded_with_the_cards_name_and_a_close_x() {
+    let html = reason_box(false, Drafts::default(), true);
+    let seen = shown(&html);
+    let head = between(
+        seen,
+        r#"<div class="reason-box">"#,
+        r#"<p id="reason-box-text""#,
+    );
+    assert!(
+        head.starts_with(
+            r#"<div class="reason-grow reason-head-fold reason-grow-shut" inert="true">"#
+        ),
+        "shut and out of reach until the box grows: {head}"
+    );
+    assert!(
+        head.contains(r#"<h2 class="panel-title">Swiftfoot Boots</h2><button type="button" class="sheet-close" aria-label="Close">"#),
+        "the name, then the kit's close x: {head}"
+    );
+    let shut = rule(TUNE_SHEET, ".reason-head-fold.reason-grow-shut");
+    assert!(
+        shut.contains("margin-bottom: calc(-1 * var(--space-3));")
+            && shut.contains("margin-top: 0;"),
+        "shut, it gives back the gap under it: {shut}"
+    );
+}
+
+#[test]
+fn the_page_dims_behind_the_box_only_while_it_is_grown() {
+    let html = reason_box(false, Drafts::default(), true);
+    assert!(
+        html.contains(r#"<div class="sheet-backdrop reason-dim"></div>"#),
+        "the kit's backdrop, not shown at rest: {html}"
+    );
+    assert!(!html.contains("reason-dim show"), "{html}");
+    assert!(!html.contains("reason-away"), "{html}");
+    let dim = rule(TUNE_SHEET, ".reason-slot .reason-dim");
+    assert!(dim.contains("z-index: 0;"), "{dim}");
+    let float = rule(TUNE_SHEET, ".reason-slot .reason-float");
+    assert!(
+        float.contains("z-index: 1;"),
+        "the box stands over the dim: {float}"
+    );
+    let source = include_str!("../src/tune/reason_box.rs");
+    assert!(
+        source.contains(r#"class: if grown { "sheet-backdrop reason-dim show" } else { "sheet-backdrop reason-dim" },
+                onclick: move |_| shut.call(()),"#),
+        "shown only while grown, and a press on it shuts the box"
+    );
+    assert!(
+        source.contains("use_overlay_back_action(any_open.into(), shut)"),
+        "Escape and Back shut it through the page's overlay stack"
+    );
+}
+
+#[test]
+fn the_charts_stand_under_a_small_line_that_names_them() {
+    let html = reason_box(false, Drafts::default(), true);
+    assert!(
+        html.contains(r#"<div class="reason-grow-in"><p class="reason-charts-title">Relevant charts</p><div class="reason-charts"><div class="a-chart">"#),
+        "{html}"
+    );
+    let bare = reason_box(false, Drafts::default(), false);
+    assert!(
+        !bare.contains("Relevant charts"),
+        "no charts, no line: {bare}"
+    );
+    let line = rule(TUNE_SHEET, ".reason-charts-title");
+    assert!(
+        line.contains("font-size: 0.75rem;") && line.contains("text-muted"),
+        "{line}"
+    );
+    let sides = rule(TUNE_SHEET, ".reason-charts :is(.chart-block, .chart-rows)");
+    assert!(
+        sides.contains("padding-left: 0;") && sides.contains("padding-right: 0;"),
+        "the charts share the reason's edges: {sides}"
+    );
+    let charts = rule(TUNE_SHEET, ".reason-grow-in > .reason-charts");
+    assert!(
+        charts.contains("margin-top: var(--space-3);") && !charts.contains("padding"),
+        "one regular gap under the line and none of their own under the charts: {charts}"
+    );
+}
+
+#[test]
 fn a_cut_comes_back_with_its_questions_shut_and_its_answers_kept() {
     let mut drafts = Drafts::default();
     drafts.keep("boots", &answered());
@@ -1057,7 +1151,7 @@ fn a_rated_cut_says_thanks_beside_its_thumbs() {
 #[test]
 fn everything_pressable_in_the_reason_box_is_one_of_the_kits_raised_buttons() {
     let html = reason_box(false, Drafts::default(), true);
-    let raised = ["chip", "btn"];
+    let raised = ["chip", "btn", "sheet-close"];
     let mut buttons = 0;
     for button in html.split("<button").skip(1) {
         let class = between(button, r#"class=""#, r#"""#);
@@ -1067,7 +1161,10 @@ fn everything_pressable_in_the_reason_box_is_one_of_the_kits_raised_buttons() {
         );
         buttons += 1;
     }
-    assert_eq!(buttons, 7, "two thumbs, See more, three reasons and Send");
+    assert_eq!(
+        buttons, 8,
+        "the close x, two thumbs, See more, three reasons and Send"
+    );
 }
 
 #[test]

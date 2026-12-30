@@ -142,6 +142,9 @@ pub const MORE: &str = "More";
 /// The button that grows the reason's box to show a reason cut short, and its charts.
 pub const SEE_MORE: &str = "See more";
 
+/// The line over the charts in the grown box.
+pub const RELEVANT_CHARTS: &str = "Relevant charts";
+
 /// The button that shuts what [`SEE_MORE`] opened.
 pub const SEE_LESS: &str = "See less";
 

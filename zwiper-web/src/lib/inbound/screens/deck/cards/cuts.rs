@@ -352,6 +352,9 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
         | View::End { .. } => None,
     };
     let card_shown = current.is_some() && cut.is_some();
+    let card_name = current
+        .as_ref()
+        .map_or_else(String::new, |card| card.scryfall_data.name.clone());
 
     rsx! {
         ScreenFrame {
@@ -372,6 +375,7 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
                             if let Some(cut) = cut {
                                 ReasonBox {
                                     id: "{cut.scryfall_data_id}",
+                                    name: card_name,
                                     reason: cut.reason,
                                     rated: cut.rated,
                                     rating,
