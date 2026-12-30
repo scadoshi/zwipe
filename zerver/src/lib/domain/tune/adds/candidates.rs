@@ -9,9 +9,12 @@ use std::collections::{HashMap, HashSet};
 use std::hash::BuildHasher;
 
 use regex::Regex;
+use uuid::Uuid;
+use zwipe_core::domain::card::scryfall_data::card_faces::CardFace;
 use zwipe_core::domain::deck::TargetKind;
 
-use crate::domain::tune::brief::{Brief, BriefCard, Play, target_name};
+use crate::domain::tune::adds::roles;
+use crate::domain::tune::brief::{self, Brief, BriefCard, Play, target_name};
 use crate::domain::tune::notes::creature_types;
 use crate::domain::tune::shortlist::{MIN_CARD_DECKS, THIN_DECKS};
 use crate::domain::tune::text::{self, Pattern, compile};
@@ -105,6 +108,118 @@ pub struct PoolCard {
     pub rank: i32,
     /// Its place by rank among every card a Commander deck may play, from 1.
     pub place: usize,
+}
+
+/// One printing of a card as the card catalog stores it, with where it stands by rank.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Printing {
+    /// The printing's id.
+    pub id: Uuid,
+    /// The card's name, both faces of a two-faced card.
+    pub name: String,
+    /// Its mana cost, where the card itself and not its faces carries one.
+    pub mana_cost: Option<String>,
+    /// Its mana value.
+    pub mana_value: f64,
+    /// Its type line.
+    pub type_line: Option<String>,
+    /// Its rules text, where the card itself and not its faces carries it.
+    pub oracle_text: Option<String>,
+    /// Its faces, for a card with more than one.
+    pub faces: Vec<CardFace>,
+    /// Its printed power.
+    pub power: Option<String>,
+    /// Its printed toughness.
+    pub toughness: Option<String>,
+    /// Its printed loyalty.
+    pub loyalty: Option<String>,
+    /// The role tags the app gives it.
+    pub roles: Vec<String>,
+    /// Its EDHREC rank.
+    pub rank: i32,
+    /// Its place by rank among every card a Commander deck may play, from 1.
+    pub place: usize,
+}
+
+/// The printed size of a card or of one face: a planeswalker's loyalty, or the power and
+/// toughness of a creature or a Vehicle. Empty for anything else.
+fn size_of(
+    type_line: &str,
+    power: Option<&str>,
+    toughness: Option<&str>,
+    loyalty: Option<&str>,
+) -> String {
+    let kind = type_line.split('—').next().unwrap_or_default();
+    match (loyalty, power.zip(toughness)) {
+        (Some(loyalty), _) if kind.contains("Planeswalker") => format!("loyalty {loyalty}"),
+        (_, Some((power, toughness)))
+            if kind.contains("Creature") || type_line.contains("Vehicle") =>
+        {
+            format!("{power}/{toughness}")
+        }
+        _ => String::new(),
+    }
+}
+
+impl Printing {
+    /// The size a candidate's line shows: the card's own, or each face's after its name for a
+    /// card that carries its sizes on its faces. `None` for a card with none.
+    fn size(&self) -> Option<String> {
+        let whole = self.power.is_none() && self.loyalty.is_none() && !self.faces.is_empty();
+        let size = if whole {
+            let sized = self.faces.iter().filter_map(|face| {
+                let size = size_of(
+                    face.type_line.as_deref().unwrap_or_default(),
+                    face.power.as_deref(),
+                    face.toughness.as_deref(),
+                    face.loyalty.as_deref(),
+                );
+                (!size.is_empty()).then(|| format!("{}: {size}", face.name))
+            });
+            sized.collect::<Vec<String>>().join(" // ")
+        } else {
+            size_of(
+                self.type_line.as_deref().unwrap_or_default(),
+                self.power.as_deref(),
+                self.toughness.as_deref(),
+                self.loyalty.as_deref(),
+            )
+        };
+        (!size.is_empty()).then_some(size)
+    }
+}
+
+impl From<Printing> for PoolCard {
+    /// The pool card of a printing: its text as a brief prints it, the role tags its words
+    /// bear out on the card and every tag the app gives it beside them.
+    fn from(printing: Printing) -> Self {
+        let (cost, type_line, text) = brief::printed_from(
+            printing.mana_cost.as_deref(),
+            printing.type_line.as_deref(),
+            printing.oracle_text.as_deref(),
+            &printing.faces,
+        );
+        let size = printing.size();
+        let (checked, _) = roles::checked_roles(&printing.roles, &text);
+        Self {
+            card: BriefCard {
+                scryfall_data_id: printing.id,
+                name: printing.name,
+                cost,
+                mana_value: printing.mana_value,
+                type_line,
+                text,
+                roles: checked,
+                quantity: 1,
+                played_in_percent: None,
+                play: None,
+                size,
+            },
+            app_roles: printing.roles,
+            rank: printing.rank,
+            place: printing.place,
+        }
+    }
 }
 
 /// One card on the list a model picks from.
@@ -399,7 +514,7 @@ fn candidate(pool: &PoolCard, play: Option<Play>) -> Candidate {
 }
 
 /// The share of the decks that could play a card that do.
-fn rate(play: Play) -> f64 {
+pub(crate) fn rate(play: Play) -> f64 {
     #[expect(
         clippy::as_conversions,
         clippy::cast_precision_loss,
@@ -755,10 +870,91 @@ pub fn fills(card: &BriefCard, brief: &Brief) -> Vec<TargetKind> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
+    use serde::Deserialize;
+
     use super::*;
     use crate::domain::tune::brief::tests::{fixture_brief, test_card};
     use crate::domain::tune::text::found;
+
+    /// A candidate as the prototype lists it.
+    #[derive(Deserialize)]
+    struct ProtoCandidate {
+        n: usize,
+        name: String,
+        cost: String,
+        mana_value: f64,
+        r#type: String,
+        text: String,
+        roles: Vec<String>,
+        size: String,
+        rank: i32,
+        why: String,
+        synergy: Option<f64>,
+        num_decks: Option<u64>,
+        potential_decks: Option<u64>,
+        fills: Vec<String>,
+    }
+
+    /// The prototype's list for one deck.
+    #[derive(Deserialize)]
+    struct ProtoList {
+        candidates: Vec<ProtoCandidate>,
+    }
+
+    /// The candidates the prototype lists for the fixture deck `name`, in its order, each with
+    /// the counts the prototype says it fills.
+    pub(crate) fn fixture_candidates(name: &str) -> Vec<(Candidate, Vec<String>)> {
+        let json = match name {
+            "isshin" => {
+                include_str!("../../../../../tests/fixtures/tune/adds_3.isshin.candidates.json")
+            }
+            "themberchaud" => include_str!(
+                "../../../../../tests/fixtures/tune/adds_3.themberchaud.candidates.json"
+            ),
+            other => panic!("no candidates fixture for {other}"),
+        };
+        let list: ProtoList = serde_json::from_str(json).unwrap();
+        list.candidates
+            .into_iter()
+            .zip(201_usize..)
+            .map(|(row, number)| {
+                assert_eq!(row.n, number, "{}", row.name);
+                let play = row.num_decks.zip(row.potential_decks).zip(row.synergy).map(
+                    |((num_decks, potential_decks), synergy)| Play {
+                        num_decks,
+                        potential_decks,
+                        synergy,
+                    },
+                );
+                let mut card = test_card(&row.name, &row.cost, &row.r#type, &row.text, &[]);
+                card.mana_value = row.mana_value;
+                card.roles = row.roles;
+                card.play = play;
+                card.size = (!row.size.is_empty()).then_some(row.size);
+                let candidate = Candidate {
+                    card,
+                    rank: row.rank,
+                    why: row.why,
+                };
+                (candidate, row.fills)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_candidate_fills_the_counts_the_prototype_says_it_fills() {
+        for deck in ["isshin", "themberchaud"] {
+            let brief = fixture_brief(deck);
+            for (candidate, theirs) in fixture_candidates(deck) {
+                let ours: Vec<&str> = fills(&candidate.card, &brief)
+                    .into_iter()
+                    .map(target_name)
+                    .collect();
+                assert_eq!(ours, theirs, "{deck}: {}", candidate.card.name);
+            }
+        }
+    }
 
     #[test]
     fn every_pattern_compiles() {

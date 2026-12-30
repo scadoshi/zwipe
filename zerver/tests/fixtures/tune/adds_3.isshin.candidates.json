@@ -1,0 +1,1523 @@
+{
+ "commander_decks": 32595,
+ "candidates": [
+  {
+   "n": 201,
+   "name": "Commissar Severina Raine",
+   "cost": "{1}{W}{B}",
+   "mana_value": 3,
+   "type": "Legendary Creature — Human Soldier",
+   "text": "Leading from the Front — Whenever Commissar Severina Raine attacks, each opponent loses X life, where X is the number of other attacking creatures.\nSummary Execution — {2}, Sacrifice another creature: You gain 2 life and draw a card.",
+   "roles": [
+    "draw",
+    "lifegain",
+    "sacrifice",
+    "stax",
+    "card_advantage",
+    "aggression"
+   ],
+   "roles_app": [
+    "draw",
+    "lifegain",
+    "sacrifice",
+    "stax",
+    "card_advantage",
+    "aggression"
+   ],
+   "size": "2/2",
+   "rank": 3553,
+   "why": "short: target_draw_under, play data",
+   "synergy": 0.30977707077282834,
+   "fills": [
+    "draw"
+   ],
+   "num_decks": 12022,
+   "potential_decks": 32595
+  },
+  {
+   "n": 202,
+   "name": "Zurgo Stormrender",
+   "cost": "{R}{W}{B}",
+   "mana_value": 3,
+   "type": "Legendary Creature — Orc Warrior",
+   "text": "Mobilize 1 (Whenever this creature attacks, create a tapped and attacking 1/1 red Warrior creature token. Sacrifice it at the beginning of the next end step.)\nWhenever a creature token you control leaves the battlefield, draw a card if it was attacking. Otherwise, each opponent loses 1 life.",
+   "roles": [
+    "draw",
+    "tokens",
+    "stax",
+    "card_advantage",
+    "aggression"
+   ],
+   "roles_app": [
+    "draw",
+    "tokens",
+    "stax",
+    "card_advantage",
+    "aggression"
+   ],
+   "size": "3/3",
+   "rank": 2982,
+   "why": "short: target_draw_under, play data",
+   "synergy": 0.2774371911635612,
+   "fills": [
+    "draw"
+   ],
+   "num_decks": 11117,
+   "potential_decks": 30364
+  },
+  {
+   "n": 203,
+   "name": "Breena, the Demagogue",
+   "cost": "{1}{W}{B}",
+   "mana_value": 3,
+   "type": "Legendary Creature — Bird Warlock",
+   "text": "Flying\nWhenever a player attacks one of your opponents, if that opponent has more life than another of your opponents, that attacking player draws a card and you put two +1/+1 counters on a creature you control.",
+   "roles": [
+    "aggression",
+    "card_advantage",
+    "counters",
+    "draw",
+    "evasion"
+   ],
+   "roles_app": [
+    "aggression",
+    "card_advantage",
+    "counters",
+    "draw",
+    "evasion"
+   ],
+   "size": "1/3",
+   "rank": 1881,
+   "why": "short: target_draw_under, play data",
+   "synergy": 0.22197295685593144,
+   "fills": [
+    "draw"
+   ],
+   "num_decks": 9938,
+   "potential_decks": 32595
+  },
+  {
+   "n": 204,
+   "name": "Audacious Thief",
+   "cost": "{2}{B}",
+   "mana_value": 3,
+   "type": "Creature — Human Rogue",
+   "text": "Whenever this creature attacks, you draw a card and you lose 1 life.",
+   "roles": [
+    "aggression",
+    "card_advantage",
+    "draw"
+   ],
+   "roles_app": [
+    "aggression",
+    "card_advantage",
+    "draw"
+   ],
+   "size": "2/2",
+   "rank": 9400,
+   "why": "short: target_draw_under, play data",
+   "synergy": 0.25544948783958665,
+   "fills": [
+    "draw"
+   ],
+   "num_decks": 9043,
+   "potential_decks": 32595
+  },
+  {
+   "n": 205,
+   "name": "Tectonic Giant",
+   "cost": "{2}{R}{R}",
+   "mana_value": 4,
+   "type": "Creature — Elemental Giant",
+   "text": "Whenever this creature attacks or becomes the target of a spell an opponent controls, choose one —\n• This creature deals 3 damage to each opponent.\n• Exile the top two cards of your library. Choose one of them. Until the end of your next turn, you may play that card.",
+   "roles": [
+    "aggression",
+    "burn",
+    "card_advantage",
+    "draw"
+   ],
+   "roles_app": [
+    "aggression",
+    "burn",
+    "card_advantage",
+    "draw"
+   ],
+   "size": "3/4",
+   "rank": 3000,
+   "why": "short: target_draw_under, play data",
+   "synergy": 0.2146489763746427,
+   "fills": [
+    "draw"
+   ],
+   "num_decks": 7639,
+   "potential_decks": 32595
+  },
+  {
+   "n": 206,
+   "name": "Esper Sentinel",
+   "cost": "{W}",
+   "mana_value": 1,
+   "type": "Artifact Creature — Human Soldier",
+   "text": "Whenever an opponent casts their first noncreature spell each turn, draw a card unless that player pays {X}, where X is this creature's power.",
+   "roles": [
+    "card_advantage",
+    "draw",
+    "stax"
+   ],
+   "roles_app": [
+    "card_advantage",
+    "draw",
+    "stax"
+   ],
+   "size": "1/1",
+   "rank": 78,
+   "why": "short: target_draw_under, play data",
+   "synergy": 0.010295492768835485,
+   "fills": [
+    "draw"
+   ],
+   "num_decks": 6277,
+   "potential_decks": 32595
+  },
+  {
+   "n": 207,
+   "name": "Laelia, the Blade Reforged",
+   "cost": "{2}{R}",
+   "mana_value": 3,
+   "type": "Legendary Creature — Spirit Warrior",
+   "text": "Haste\nWhenever Laelia attacks, exile the top card of your library. You may play that card this turn.\nWhenever one or more cards are put into exile from your library and/or your graveyard, put a +1/+1 counter on Laelia.",
+   "roles": [
+    "aggression",
+    "card_advantage",
+    "counters",
+    "draw"
+   ],
+   "roles_app": [
+    "aggression",
+    "card_advantage",
+    "counters",
+    "draw"
+   ],
+   "size": "2/2",
+   "rank": 1327,
+   "why": "short: target_draw_under, play data",
+   "synergy": 0.1273674737789318,
+   "fills": [
+    "draw"
+   ],
+   "num_decks": 5510,
+   "potential_decks": 32595
+  },
+  {
+   "n": 208,
+   "name": "Karazikar, the Eye Tyrant",
+   "cost": "{3}{B}{R}",
+   "mana_value": 5,
+   "type": "Legendary Creature — Beholder",
+   "text": "Whenever you attack a player, tap target creature that player controls and goad it. (Until your next turn, that creature attacks each combat if able and attacks a player other than you if able.)\nWhenever an opponent attacks another one of your opponents, you and the attacking player each draw a card and lose 1 life.",
+   "roles": [
+    "aggression",
+    "card_advantage",
+    "draw"
+   ],
+   "roles_app": [
+    "aggression",
+    "card_advantage",
+    "draw"
+   ],
+   "size": "5/5",
+   "rank": 3802,
+   "why": "short: target_draw_under, play data",
+   "synergy": 0.12798728164656725,
+   "fills": [
+    "draw"
+   ],
+   "num_decks": 5287,
+   "potential_decks": 32595
+  },
+  {
+   "n": 209,
+   "name": "Night's Whisper",
+   "cost": "{1}{B}",
+   "mana_value": 2,
+   "type": "Sorcery",
+   "text": "You draw two cards and lose 2 life.",
+   "roles": [
+    "card_advantage",
+    "draw"
+   ],
+   "roles_app": [
+    "card_advantage",
+    "draw"
+   ],
+   "size": "",
+   "rank": 182,
+   "why": "short: target_draw_under, play data",
+   "synergy": 0.019414945189183408,
+   "fills": [
+    "draw"
+   ],
+   "num_decks": 5241,
+   "potential_decks": 32595
+  },
+  {
+   "n": 210,
+   "name": "Battle Angels of Tyr",
+   "cost": "{2}{W}{W}",
+   "mana_value": 4,
+   "type": "Creature — Angel Knight",
+   "text": "Flying, myriad\nWhenever this creature deals combat damage to a player, draw a card if that player has more cards in hand than each other player. Then you create a Treasure token if that player controls more lands than each other player. Then you gain 3 life if that player has more life than each other player.",
+   "roles": [
+    "aggression",
+    "card_advantage",
+    "copy",
+    "draw",
+    "evasion",
+    "lifegain",
+    "ramp",
+    "tokens"
+   ],
+   "roles_app": [
+    "aggression",
+    "card_advantage",
+    "copy",
+    "draw",
+    "evasion",
+    "lifegain",
+    "ramp",
+    "tokens"
+   ],
+   "size": "4/4",
+   "rank": 1783,
+   "why": "short: target_draw_under, play data",
+   "synergy": 0.11685886990209476,
+   "fills": [
+    "draw"
+   ],
+   "num_decks": 5133,
+   "potential_decks": 32595
+  },
+  {
+   "n": 211,
+   "name": "Ruinous Ultimatum",
+   "cost": "{R}{R}{W}{W}{W}{B}{B}",
+   "mana_value": 7,
+   "type": "Sorcery",
+   "text": "Destroy all nonland permanents your opponents control.",
+   "roles": [
+    "removal",
+    "wipe"
+   ],
+   "roles_app": [
+    "removal",
+    "wipe"
+   ],
+   "size": "",
+   "rank": 654,
+   "why": "short: target_wipes_under, play data",
+   "synergy": 0.06906386373400786,
+   "fills": [
+    "wipes"
+   ],
+   "num_decks": 15055,
+   "potential_decks": 32595
+  },
+  {
+   "n": 212,
+   "name": "Blasphemous Act",
+   "cost": "{8}{R}",
+   "mana_value": 9,
+   "type": "Sorcery",
+   "text": "This spell costs {1} less to cast for each creature on the battlefield.\nBlasphemous Act deals 13 damage to each creature.",
+   "roles": [
+    "burn",
+    "removal",
+    "wipe"
+   ],
+   "roles_app": [
+    "burn",
+    "removal",
+    "wipe"
+   ],
+   "size": "",
+   "rank": 22,
+   "why": "short: target_wipes_under, play data",
+   "synergy": 0.05540320340230104,
+   "fills": [
+    "wipes"
+   ],
+   "num_decks": 9627,
+   "potential_decks": 32595
+  },
+  {
+   "n": 213,
+   "name": "Farewell",
+   "cost": "{4}{W}{W}",
+   "mana_value": 6,
+   "type": "Sorcery",
+   "text": "Choose one or more —\n• Exile all artifacts.\n• Exile all creatures.\n• Exile all enchantments.\n• Exile all graveyards.",
+   "roles": [
+    "graveyard_hate",
+    "removal",
+    "wipe"
+   ],
+   "roles_app": [
+    "graveyard_hate",
+    "removal",
+    "wipe"
+   ],
+   "size": "",
+   "rank": 173,
+   "why": "short: target_wipes_under, play data",
+   "synergy": 0.11540006237858988,
+   "fills": [
+    "wipes"
+   ],
+   "num_decks": 6672,
+   "potential_decks": 32595
+  },
+  {
+   "n": 214,
+   "name": "Path to Exile",
+   "cost": "{W}",
+   "mana_value": 1,
+   "type": "Instant",
+   "text": "Exile target creature. Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle.",
+   "roles": [
+    "ramp",
+    "removal",
+    "tutor"
+   ],
+   "roles_app": [
+    "ramp",
+    "removal",
+    "tutor"
+   ],
+   "size": "",
+   "rank": 15,
+   "why": "play data (rate)",
+   "synergy": 0.09874689735842528,
+   "fills": [],
+   "num_decks": 18749,
+   "potential_decks": 32595
+  },
+  {
+   "n": 215,
+   "name": "Lightning Greaves",
+   "cost": "{2}",
+   "mana_value": 2,
+   "type": "Artifact — Equipment",
+   "text": "Equipped creature has haste and shroud. (It can't be the target of spells or abilities.)\nEquip {0}",
+   "roles": [
+    "aggression",
+    "protection"
+   ],
+   "roles_app": [
+    "aggression",
+    "protection"
+   ],
+   "size": "",
+   "rank": 13,
+   "why": "play data (rate)",
+   "synergy": 0.16203216509178264,
+   "fills": [],
+   "num_decks": 16421,
+   "potential_decks": 32595
+  },
+  {
+   "n": 216,
+   "name": "Etali, Primal Storm",
+   "cost": "{4}{R}{R}",
+   "mana_value": 6,
+   "type": "Legendary Creature — Elder Dinosaur",
+   "text": "Whenever Etali attacks, exile the top card of each player's library, then you may cast any number of spells from among those cards without paying their mana costs.",
+   "roles": [
+    "aggression",
+    "card_advantage",
+    "mill"
+   ],
+   "roles_app": [
+    "aggression",
+    "card_advantage",
+    "mill"
+   ],
+   "size": "6/6",
+   "rank": 273,
+   "why": "play data (rate)",
+   "synergy": 0.4196290352607596,
+   "fills": [],
+   "num_decks": 16156,
+   "potential_decks": 32595
+  },
+  {
+   "n": 217,
+   "name": "Alesha, Who Laughs at Fate",
+   "cost": "{1}{B}{R}",
+   "mana_value": 3,
+   "type": "Legendary Creature — Human Warrior",
+   "text": "First strike\nWhenever Alesha attacks, put a +1/+1 counter on it.\nRaid — At the beginning of your end step, if you attacked this turn, return target creature card with mana value less than or equal to Alesha's power from your graveyard to the battlefield.",
+   "roles": [
+    "aggression",
+    "counters",
+    "recursion"
+   ],
+   "roles_app": [
+    "aggression",
+    "counters",
+    "recursion"
+   ],
+   "size": "2/2",
+   "rank": 1750,
+   "why": "play data (rate)",
+   "synergy": 0.3094588572263818,
+   "fills": [],
+   "num_decks": 14282,
+   "potential_decks": 32595
+  },
+  {
+   "n": 218,
+   "name": "Skyknight Vanguard",
+   "cost": "{R}{W}",
+   "mana_value": 2,
+   "type": "Creature — Human Knight",
+   "text": "Flying\nWhenever this creature attacks, create a 1/1 white Soldier creature token that's tapped and attacking.",
+   "roles": [
+    "aggression",
+    "evasion",
+    "tokens"
+   ],
+   "roles_app": [
+    "aggression",
+    "evasion",
+    "tokens"
+   ],
+   "size": "1/2",
+   "rank": 3890,
+   "why": "play data (rate)",
+   "synergy": 0.37041359025192494,
+   "fills": [],
+   "num_decks": 13674,
+   "potential_decks": 32595
+  },
+  {
+   "n": 219,
+   "name": "Mardu Ascendancy",
+   "cost": "{R}{W}{B}",
+   "mana_value": 3,
+   "type": "Enchantment",
+   "text": "Whenever a nontoken creature you control attacks, create a 1/1 red Goblin creature token that's tapped and attacking.\nSacrifice this enchantment: Creatures you control get +0/+3 until end of turn.",
+   "roles": [
+    "aggression",
+    "anthem",
+    "pump",
+    "sacrifice",
+    "tokens"
+   ],
+   "roles_app": [
+    "aggression",
+    "anthem",
+    "pump",
+    "sacrifice",
+    "tokens"
+   ],
+   "size": "",
+   "rank": 7019,
+   "why": "play data (rate)",
+   "synergy": 0.3661386600040713,
+   "fills": [],
+   "num_decks": 13585,
+   "potential_decks": 32595
+  },
+  {
+   "n": 220,
+   "name": "Reconnaissance",
+   "cost": "{W}",
+   "mana_value": 1,
+   "type": "Enchantment",
+   "text": "{0}: Remove target attacking creature you control from combat and untap it. (If you activate during end of combat, the creature will untap after it deals combat damage.)",
+   "roles": [
+    "aggression",
+    "untap"
+   ],
+   "roles_app": [
+    "aggression",
+    "untap"
+   ],
+   "size": "",
+   "rank": 896,
+   "why": "play data (rate)",
+   "synergy": 0.2699113775428588,
+   "fills": [],
+   "num_decks": 12995,
+   "potential_decks": 32595
+  },
+  {
+   "n": 221,
+   "name": "Voice of Victory",
+   "cost": "{1}{W}",
+   "mana_value": 2,
+   "type": "Creature — Human Bard",
+   "text": "Mobilize 2 (Whenever this creature attacks, create two tapped and attacking 1/1 red Warrior creature tokens. Sacrifice them at the beginning of the next end step.)\nYour opponents can't cast spells during your turn.",
+   "roles": [
+    "aggression",
+    "stax",
+    "tokens"
+   ],
+   "roles_app": [
+    "aggression",
+    "stax",
+    "tokens"
+   ],
+   "size": "1/3",
+   "rank": 522,
+   "why": "play data (rate)",
+   "synergy": 0.2046010841799201,
+   "fills": [],
+   "num_decks": 11006,
+   "potential_decks": 30364
+  },
+  {
+   "n": 222,
+   "name": "Sun Titan",
+   "cost": "{4}{W}{W}",
+   "mana_value": 6,
+   "type": "Creature — Giant",
+   "text": "Vigilance\nWhenever this creature enters or attacks, you may return target permanent card with mana value 3 or less from your graveyard to the battlefield.",
+   "roles": [
+    "aggression",
+    "ramp",
+    "recursion"
+   ],
+   "roles_app": [
+    "aggression",
+    "ramp",
+    "recursion"
+   ],
+   "size": "6/6",
+   "rank": 309,
+   "why": "play data (rate)",
+   "synergy": 0.2484188799720408,
+   "fills": [],
+   "num_decks": 11647,
+   "potential_decks": 32595
+  },
+  {
+   "n": 223,
+   "name": "Myrel, Shield of Argive",
+   "cost": "{3}{W}",
+   "mana_value": 4,
+   "type": "Legendary Creature — Human Soldier",
+   "text": "During your turn, your opponents can't cast spells or activate abilities of artifacts, creatures, or enchantments.\nWhenever Myrel attacks, create X 1/1 colorless Soldier artifact creature tokens, where X is the number of Soldiers you control.",
+   "roles": [
+    "aggression",
+    "stax",
+    "tokens"
+   ],
+   "roles_app": [
+    "aggression",
+    "stax",
+    "tokens"
+   ],
+   "size": "3/4",
+   "rank": 1525,
+   "why": "play data (rate)",
+   "synergy": 0.24843908915921156,
+   "fills": [],
+   "num_decks": 9993,
+   "potential_decks": 32595
+  },
+  {
+   "n": 224,
+   "name": "Dolmen Gate",
+   "cost": "{2}",
+   "mana_value": 2,
+   "type": "Artifact",
+   "text": "Prevent all combat damage that would be dealt to attacking creatures you control.",
+   "roles": [
+    "aggression",
+    "protection"
+   ],
+   "roles_app": [
+    "aggression",
+    "protection"
+   ],
+   "size": "",
+   "rank": 1343,
+   "why": "play data (rate)",
+   "synergy": 0.25130545162527557,
+   "fills": [],
+   "num_decks": 9984,
+   "potential_decks": 32595
+  },
+  {
+   "n": 225,
+   "name": "Rising of the Day",
+   "cost": "{2}{R}",
+   "mana_value": 3,
+   "type": "Enchantment",
+   "text": "Creatures you control have haste.\nLegendary creatures you control get +1/+0.",
+   "roles": [
+    "aggression",
+    "anthem"
+   ],
+   "roles_app": [
+    "aggression",
+    "anthem"
+   ],
+   "size": "",
+   "rank": 721,
+   "why": "play data (rate)",
+   "synergy": 0.2245041600146966,
+   "fills": [],
+   "num_decks": 9965,
+   "potential_decks": 32595
+  },
+  {
+   "n": 226,
+   "name": "Flawless Maneuver",
+   "cost": "{2}{W}",
+   "mana_value": 3,
+   "type": "Instant",
+   "text": "If you control a commander, you may cast this spell without paying its mana cost.\nCreatures you control gain indestructible until end of turn.",
+   "roles": [
+    "protection",
+    "pump"
+   ],
+   "roles_app": [
+    "protection",
+    "pump"
+   ],
+   "size": "",
+   "rank": 181,
+   "why": "play data (rate)",
+   "synergy": 0.14842598603407264,
+   "fills": [],
+   "num_decks": 9937,
+   "potential_decks": 32595
+  },
+  {
+   "n": 227,
+   "name": "Ainok Strike Leader",
+   "cost": "{1}{W}",
+   "mana_value": 2,
+   "type": "Creature — Dog Warrior",
+   "text": "Whenever you attack with this creature and/or your commander, for each opponent, create a 1/1 red Goblin creature token that's tapped and attacking that player.\nSacrifice this creature: Creature tokens you control gain indestructible until end of turn.",
+   "roles": [
+    "aggression",
+    "protection",
+    "tokens"
+   ],
+   "roles_app": [
+    "aggression",
+    "protection",
+    "tokens"
+   ],
+   "size": "2/2",
+   "rank": 2152,
+   "why": "play data (rate)",
+   "synergy": 0.1952152359913245,
+   "fills": [],
+   "num_decks": 9202,
+   "potential_decks": 30288
+  },
+  {
+   "n": 228,
+   "name": "Fellwar Stone",
+   "cost": "{2}",
+   "mana_value": 2,
+   "type": "Artifact",
+   "text": "{T}: Add one mana of any color that a land an opponent controls could produce.",
+   "roles": [
+    "ramp"
+   ],
+   "roles_app": [
+    "ramp"
+   ],
+   "size": "",
+   "rank": 17,
+   "why": "play data (rate)",
+   "synergy": -0.003212852751452666,
+   "fills": [],
+   "num_decks": 9147,
+   "potential_decks": 32595
+  },
+  {
+   "n": 229,
+   "name": "Mishra, Claimed by Gix",
+   "cost": "{2}{B}{R}",
+   "mana_value": 4,
+   "type": "Legendary Creature — Phyrexian Human Artificer",
+   "text": "Whenever you attack, each opponent loses X life and you gain X life, where X is the number of attacking creatures. If Mishra, Claimed by Gix and a creature named Phyrexian Dragon Engine are attacking, and you both own and control them, exile them, then meld them into Mishra, Lost to Phyrexia. It enters tapped and attacking.",
+   "roles": [
+    "lifegain",
+    "drain",
+    "stax",
+    "aggression"
+   ],
+   "roles_app": [
+    "lifegain",
+    "drain",
+    "stax",
+    "aggression"
+   ],
+   "size": "3/5",
+   "rank": 6824,
+   "why": "play data (rate)",
+   "synergy": 0.24878606099348077,
+   "fills": [],
+   "num_decks": 9052,
+   "potential_decks": 32595
+  },
+  {
+   "n": 230,
+   "name": "Mardu Siegebreaker",
+   "cost": "{1}{R}{W}{B}",
+   "mana_value": 4,
+   "type": "Creature — Human Warrior",
+   "text": "Deathtouch, haste\nWhen this creature enters, exile up to one other target creature you control until this creature leaves the battlefield.\nWhenever this creature attacks, for each opponent, create a tapped token that's a copy of the exiled card attacking that opponent. At the beginning of your next end step, sacrifice those tokens.",
+   "roles": [
+    "aggression",
+    "copy",
+    "tokens"
+   ],
+   "roles_app": [
+    "aggression",
+    "copy",
+    "tokens"
+   ],
+   "size": "4/4",
+   "rank": 3769,
+   "why": "play data (rate)",
+   "synergy": 0.15074476838052656,
+   "fills": [],
+   "num_decks": 8027,
+   "potential_decks": 29952
+  },
+  {
+   "n": 231,
+   "name": "Hammers of Moradin",
+   "cost": "{2}{W}",
+   "mana_value": 3,
+   "type": "Creature — Dwarf Cleric",
+   "text": "Myriad (Whenever this creature attacks, for each opponent other than defending player, you may create a token copy that's tapped and attacking that player or a planeswalker they control. Exile the tokens at end of combat.)\nWhenever this creature attacks, for each opponent, tap up to one target creature that player controls.",
+   "roles": [
+    "aggression",
+    "copy",
+    "tokens"
+   ],
+   "roles_app": [
+    "aggression",
+    "copy",
+    "tokens"
+   ],
+   "size": "3/3",
+   "rank": 5014,
+   "why": "play data (rate)",
+   "synergy": 0.20975845320547737,
+   "fills": [],
+   "num_decks": 7766,
+   "potential_decks": 32595
+  },
+  {
+   "n": 232,
+   "name": "Despark",
+   "cost": "{W}{B}",
+   "mana_value": 2,
+   "type": "Instant",
+   "text": "Exile target permanent with mana value 4 or greater.",
+   "roles": [
+    "removal"
+   ],
+   "roles_app": [
+    "removal"
+   ],
+   "size": "",
+   "rank": 415,
+   "why": "play data (rate)",
+   "synergy": 0.1076806796672665,
+   "fills": [],
+   "num_decks": 7714,
+   "potential_decks": 32595
+  },
+  {
+   "n": 233,
+   "name": "Diamond Pick-Axe",
+   "cost": "{R}",
+   "mana_value": 1,
+   "type": "Artifact — Equipment",
+   "text": "Indestructible (Effects that say \"destroy\" don't destroy this Equipment.)\nEquipped creature gets +1/+1 and has \"Whenever this creature attacks, create a Treasure token.\" (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")\nEquip {2}",
+   "roles": [
+    "ramp",
+    "protection",
+    "tokens",
+    "pump",
+    "aggression"
+   ],
+   "roles_app": [
+    "ramp",
+    "protection",
+    "tokens",
+    "pump",
+    "aggression"
+   ],
+   "size": "",
+   "rank": 1484,
+   "why": "play data (rate)",
+   "synergy": 0.19842712328057743,
+   "fills": [],
+   "num_decks": 7629,
+   "potential_decks": 32595
+  },
+  {
+   "n": 234,
+   "name": "Zurgo, Thunder's Decree",
+   "cost": "{R}{W}{B}",
+   "mana_value": 3,
+   "type": "Legendary Creature — Orc Warrior",
+   "text": "Mobilize 2 (Whenever this creature attacks, create two tapped and attacking 1/1 red Warrior creature tokens. Sacrifice them at the beginning of the next end step.)\nDuring your end step, Warrior tokens you control have \"This token can't be sacrificed.\"",
+   "roles": [
+    "aggression",
+    "tokens"
+   ],
+   "roles_app": [
+    "aggression",
+    "tokens"
+   ],
+   "size": "2/4",
+   "rank": 5032,
+   "why": "play data (rate)",
+   "synergy": 0.1686874409555183,
+   "fills": [],
+   "num_decks": 6992,
+   "potential_decks": 30288
+  },
+  {
+   "n": 235,
+   "name": "Bone-Cairn Butcher",
+   "cost": "{1}{R}{W}{B}",
+   "mana_value": 4,
+   "type": "Creature — Demon",
+   "text": "Mobilize 2 (Whenever this creature attacks, create two tapped and attacking 1/1 red Warrior creature tokens. Sacrifice them at the beginning of the next end step.)\nAttacking tokens you control have deathtouch.",
+   "roles": [
+    "aggression",
+    "anthem",
+    "tokens"
+   ],
+   "roles_app": [
+    "aggression",
+    "anthem",
+    "tokens"
+   ],
+   "size": "4/4",
+   "rank": 4487,
+   "why": "play data (rate)",
+   "synergy": 0.13153898861395374,
+   "fills": [],
+   "num_decks": 6923,
+   "potential_decks": 30244
+  },
+  {
+   "n": 236,
+   "name": "Within Range",
+   "cost": "{3}{B}",
+   "mana_value": 4,
+   "type": "Enchantment",
+   "text": "When this enchantment enters, create two 1/1 red Warrior creature tokens.\nWhenever you attack, each opponent loses life equal to the number of creatures attacking them.",
+   "roles": [
+    "tokens",
+    "stax",
+    "aggression"
+   ],
+   "roles_app": [
+    "tokens",
+    "stax",
+    "aggression"
+   ],
+   "size": "",
+   "rank": 4576,
+   "why": "play data (rate)",
+   "synergy": 0.1457115002139339,
+   "fills": [],
+   "num_decks": 6837,
+   "potential_decks": 30288
+  },
+  {
+   "n": 237,
+   "name": "Skyhunter Strike Force",
+   "cost": "{2}{W}",
+   "mana_value": 3,
+   "type": "Creature — Cat Knight",
+   "text": "Flying\nMelee (Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)\nLieutenant — As long as you control your commander, other creatures you control have melee.",
+   "roles": [
+    "aggression",
+    "anthem",
+    "evasion"
+   ],
+   "roles_app": [
+    "aggression",
+    "anthem",
+    "evasion"
+   ],
+   "size": "2/2",
+   "rank": 3237,
+   "why": "play data (rate)",
+   "synergy": 0.196360096794198,
+   "fills": [],
+   "num_decks": 7045,
+   "potential_decks": 32595
+  },
+  {
+   "n": 238,
+   "name": "Delina, Wild Mage",
+   "cost": "{3}{R}",
+   "mana_value": 4,
+   "type": "Legendary Creature — Elf Shaman",
+   "text": "Whenever Delina attacks, choose target creature you control, then roll a d20.\n1—14 | Create a tapped and attacking token that's a copy of that creature, except it's not legendary and it has \"At end of combat, exile this token.\"\n15—20 | Create one of those tokens. You may roll again.",
+   "roles": [
+    "aggression",
+    "copy",
+    "tokens"
+   ],
+   "roles_app": [
+    "aggression",
+    "copy",
+    "tokens"
+   ],
+   "size": "3/2",
+   "rank": 1731,
+   "why": "play data (rate)",
+   "synergy": 0.1381898058938532,
+   "fills": [],
+   "num_decks": 6767,
+   "potential_decks": 32595
+  },
+  {
+   "n": 239,
+   "name": "Hellrider",
+   "cost": "{2}{R}{R}",
+   "mana_value": 4,
+   "type": "Creature — Devil",
+   "text": "Haste\nWhenever a creature you control attacks, this creature deals 1 damage to the player or planeswalker it's attacking.",
+   "roles": [
+    "aggression",
+    "burn",
+    "removal"
+   ],
+   "roles_app": [
+    "aggression",
+    "burn",
+    "removal"
+   ],
+   "size": "3/3",
+   "rank": 5840,
+   "why": "play data (rate)",
+   "synergy": 0.18921549798778764,
+   "fills": [],
+   "num_decks": 6745,
+   "potential_decks": 32595
+  },
+  {
+   "n": 240,
+   "name": "Raiyuu, Storm's Edge",
+   "cost": "{2}{R}{W}",
+   "mana_value": 4,
+   "type": "Legendary Creature — Human Samurai",
+   "text": "First strike\nWhenever a Samurai or Warrior you control attacks alone, untap it. If it's the first combat phase of the turn, there is an additional combat phase after this phase.",
+   "roles": [
+    "aggression",
+    "untap"
+   ],
+   "roles_app": [
+    "aggression",
+    "untap"
+   ],
+   "size": "3/3",
+   "rank": 7020,
+   "why": "play data (rate)",
+   "synergy": 0.16742158019092376,
+   "fills": [],
+   "num_decks": 6159,
+   "potential_decks": 32595
+  },
+  {
+   "n": 241,
+   "name": "Terminate",
+   "cost": "{B}{R}",
+   "mana_value": 2,
+   "type": "Instant",
+   "text": "Destroy target creature. It can't be regenerated.",
+   "roles": [
+    "removal"
+   ],
+   "roles_app": [
+    "removal"
+   ],
+   "size": "",
+   "rank": 224,
+   "why": "play data (rate)",
+   "synergy": 0.05431891055093076,
+   "fills": [],
+   "num_decks": 5691,
+   "potential_decks": 32595
+  },
+  {
+   "n": 242,
+   "name": "Smothering Tithe",
+   "cost": "{3}{W}",
+   "mana_value": 4,
+   "type": "Enchantment",
+   "text": "Whenever an opponent draws a card, that player may pay {2}. If the player doesn't, you create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+   "roles": [
+    "ramp",
+    "stax",
+    "tokens"
+   ],
+   "roles_app": [
+    "ramp",
+    "stax",
+    "tokens"
+   ],
+   "size": "",
+   "rank": 65,
+   "why": "play data (rate)",
+   "synergy": -0.05816652062560526,
+   "fills": [],
+   "num_decks": 5652,
+   "potential_decks": 32595
+  },
+  {
+   "n": 243,
+   "name": "Brave the Sands",
+   "cost": "{1}{W}",
+   "mana_value": 2,
+   "type": "Enchantment",
+   "text": "Creatures you control have vigilance.\nEach creature you control can block an additional creature each combat.",
+   "roles": [
+    "anthem"
+   ],
+   "roles_app": [
+    "anthem"
+   ],
+   "size": "",
+   "rank": 1803,
+   "why": "play data (rate)",
+   "synergy": 0.15266254331111145,
+   "fills": [],
+   "num_decks": 5649,
+   "potential_decks": 32595
+  },
+  {
+   "n": 244,
+   "name": "Helm of the Host",
+   "cost": "{4}",
+   "mana_value": 4,
+   "type": "Legendary Artifact — Equipment",
+   "text": "At the beginning of combat on your turn, create a token that's a copy of equipped creature, except the token isn't legendary. That token gains haste.\nEquip {5}",
+   "roles": [
+    "aggression",
+    "copy",
+    "tokens"
+   ],
+   "roles_app": [
+    "aggression",
+    "copy",
+    "tokens"
+   ],
+   "size": "",
+   "rank": 393,
+   "why": "play data (rate)",
+   "synergy": 0.11728715338743796,
+   "fills": [],
+   "num_decks": 5626,
+   "potential_decks": 32595
+  },
+  {
+   "n": 245,
+   "name": "Deflecting Swat",
+   "cost": "{2}{R}",
+   "mana_value": 3,
+   "type": "Instant",
+   "text": "If you control a commander, you may cast this spell without paying its mana cost.\nYou may choose new targets for target spell or ability.",
+   "roles": [],
+   "roles_app": [],
+   "size": "",
+   "rank": 74,
+   "why": "play data (rate)",
+   "synergy": 0.003667118436058464,
+   "fills": [],
+   "num_decks": 5569,
+   "potential_decks": 32595
+  },
+  {
+   "n": 246,
+   "name": "Kazuul, Tyrant of the Cliffs",
+   "cost": "{3}{R}{R}",
+   "mana_value": 5,
+   "type": "Legendary Creature — Ogre Warrior",
+   "text": "Whenever a creature an opponent controls attacks, if you're the defending player, create a 3/3 red Ogre creature token unless that creature's controller pays {3}.",
+   "roles": [
+    "aggression",
+    "stax",
+    "tokens"
+   ],
+   "roles_app": [
+    "aggression",
+    "stax",
+    "tokens"
+   ],
+   "size": "5/4",
+   "rank": 1876,
+   "why": "play data (rate)",
+   "synergy": 0.13878269269199092,
+   "fills": [],
+   "num_decks": 5553,
+   "potential_decks": 32595
+  },
+  {
+   "n": 247,
+   "name": "All-Out Assault",
+   "cost": "{2}{R}{W}{B}",
+   "mana_value": 5,
+   "type": "Enchantment",
+   "text": "Creatures you control get +1/+1 and have deathtouch.\nWhen this enchantment enters, if it's your main phase, there is an additional combat phase after this phase followed by an additional main phase. When you next attack this turn, untap each creature you control.",
+   "roles": [
+    "aggression",
+    "anthem",
+    "untap"
+   ],
+   "roles_app": [
+    "aggression",
+    "anthem",
+    "untap"
+   ],
+   "size": "",
+   "rank": 3611,
+   "why": "play data (rate)",
+   "synergy": 0.05641054225109017,
+   "fills": [],
+   "num_decks": 5161,
+   "potential_decks": 30364
+  },
+  {
+   "n": 248,
+   "name": "Unbreakable Formation",
+   "cost": "{2}{W}",
+   "mana_value": 3,
+   "type": "Instant",
+   "text": "Creatures you control gain indestructible until end of turn.\nAddendum — If you cast this spell during your main phase, put a +1/+1 counter on each of those creatures and they gain vigilance until end of turn.",
+   "roles": [
+    "anthem",
+    "counters",
+    "protection",
+    "pump"
+   ],
+   "roles_app": [
+    "anthem",
+    "counters",
+    "protection",
+    "pump"
+   ],
+   "size": "",
+   "rank": 561,
+   "why": "play data (rate)",
+   "synergy": 0.12085883166548415,
+   "fills": [],
+   "num_decks": 5357,
+   "potential_decks": 32595
+  },
+  {
+   "n": 249,
+   "name": "Infantry Shield",
+   "cost": "{2}{R}",
+   "mana_value": 3,
+   "type": "Artifact — Equipment",
+   "text": "Equipped creature has menace and mobilize X, where X is its power. (Whenever it attacks, create X tapped and attacking 1/1 red Warrior creature tokens. Sacrifice them at the beginning of the next end step.)\nEquip {2}",
+   "roles": [
+    "aggression",
+    "evasion",
+    "tokens"
+   ],
+   "roles_app": [
+    "aggression",
+    "evasion",
+    "tokens"
+   ],
+   "size": "",
+   "rank": 3264,
+   "why": "play data (rate)",
+   "synergy": 0.0811071138713736,
+   "fills": [],
+   "num_decks": 4969,
+   "potential_decks": 30288
+  },
+  {
+   "n": 250,
+   "name": "Duelist's Heritage",
+   "cost": "{2}{W}",
+   "mana_value": 3,
+   "type": "Enchantment",
+   "text": "Whenever one or more creatures attack, you may have target attacking creature gain double strike until end of turn.",
+   "roles": [
+    "aggression"
+   ],
+   "roles_app": [
+    "aggression"
+   ],
+   "size": "",
+   "rank": 1286,
+   "why": "play data (rate)",
+   "synergy": 0.11318839027200207,
+   "fills": [],
+   "num_decks": 5135,
+   "potential_decks": 32595
+  },
+  {
+   "n": 251,
+   "name": "Firemane Commando",
+   "cost": "{3}{W}",
+   "mana_value": 4,
+   "type": "Creature — Angel Soldier",
+   "text": "Flying\nWhenever you attack with two or more creatures, draw a card.\nWhenever another player attacks with two or more creatures, they draw a card if none of those creatures attacked you.",
+   "roles": [
+    "aggression",
+    "card_advantage",
+    "draw",
+    "evasion"
+   ],
+   "roles_app": [
+    "aggression",
+    "card_advantage",
+    "draw",
+    "evasion"
+   ],
+   "size": "4/3",
+   "rank": 1849,
+   "why": "play data (rate)",
+   "synergy": 0.12502432424855028,
+   "fills": [
+    "draw"
+   ],
+   "num_decks": 5111,
+   "potential_decks": 32595
+  },
+  {
+   "n": 252,
+   "name": "Goro-Goro, Disciple of Ryusei",
+   "cost": "{1}{R}",
+   "mana_value": 2,
+   "type": "Legendary Creature — Goblin Samurai",
+   "text": "{R}: Creatures you control gain haste until end of turn.\n{3}{R}{R}: Create a 5/5 red Dragon Spirit creature token with flying. Activate only if you control an attacking modified creature. (Equipment, Auras you control, and counters are modifications.)",
+   "roles": [
+    "aggression",
+    "counters",
+    "evasion",
+    "tokens"
+   ],
+   "roles_app": [
+    "aggression",
+    "counters",
+    "evasion",
+    "tokens"
+   ],
+   "size": "2/2",
+   "rank": 3192,
+   "why": "play data (rate)",
+   "synergy": 0.13287190273310368,
+   "fills": [],
+   "num_decks": 5004,
+   "potential_decks": 32595
+  },
+  {
+   "n": 253,
+   "name": "Phyrexian Arena",
+   "cost": "{1}{B}{B}",
+   "mana_value": 3,
+   "type": "Enchantment",
+   "text": "At the beginning of your upkeep, you draw a card and you lose 1 life.",
+   "roles": [
+    "card_advantage",
+    "draw"
+   ],
+   "roles_app": [
+    "card_advantage",
+    "draw"
+   ],
+   "size": "",
+   "rank": 103,
+   "why": "play data (rate)",
+   "synergy": -0.02715290012164759,
+   "fills": [
+    "draw"
+   ],
+   "num_decks": 4920,
+   "potential_decks": 32595
+  },
+  {
+   "n": 254,
+   "name": "Tori D'Avenant, Fury Rider",
+   "cost": "{1}{R}{R}{W}",
+   "mana_value": 4,
+   "type": "Legendary Creature — Human Knight",
+   "text": "Vigilance, trample\nWhenever Tori D'Avenant attacks, all other attacking creatures you control get +1/+1 until end of turn. Other red attacking creatures you control gain trample until end of turn. Untap each other white attacking creature you control.",
+   "roles": [
+    "aggression",
+    "anthem",
+    "untap"
+   ],
+   "roles_app": [
+    "aggression",
+    "anthem",
+    "untap"
+   ],
+   "size": "3/3",
+   "rank": 6204,
+   "why": "play data (rate)",
+   "synergy": 0.12600454701136868,
+   "fills": [],
+   "num_decks": 4757,
+   "potential_decks": 32595
+  },
+  {
+   "n": 255,
+   "name": "Blade of Selves",
+   "cost": "{2}",
+   "mana_value": 2,
+   "type": "Artifact — Equipment",
+   "text": "Equipped creature has myriad. (Whenever it attacks, for each opponent other than defending player, you may create a token copy that's tapped and attacking that player or a planeswalker they control. Exile the tokens at end of combat.)\nEquip {4}",
+   "roles": [
+    "aggression",
+    "copy",
+    "tokens"
+   ],
+   "roles_app": [
+    "aggression",
+    "copy",
+    "tokens"
+   ],
+   "size": "",
+   "rank": 904,
+   "why": "play data (rate)",
+   "synergy": 0.0908847995104736,
+   "fills": [],
+   "num_decks": 4756,
+   "potential_decks": 32595
+  },
+  {
+   "n": 256,
+   "name": "Demonic Tutor",
+   "cost": "{1}{B}",
+   "mana_value": 2,
+   "type": "Sorcery",
+   "text": "Search your library for a card, put that card into your hand, then shuffle.",
+   "roles": [
+    "tutor"
+   ],
+   "roles_app": [
+    "tutor"
+   ],
+   "size": "",
+   "rank": 62,
+   "why": "play data (rate)",
+   "synergy": -0.041827098851727085,
+   "fills": [],
+   "num_decks": 4630,
+   "potential_decks": 32595
+  },
+  {
+   "n": 257,
+   "name": "Commander's Sphere",
+   "cost": "{3}",
+   "mana_value": 3,
+   "type": "Artifact",
+   "text": "{T}: Add one mana of any color in your commander's color identity.\nSacrifice this artifact: Draw a card.",
+   "roles": [
+    "card_advantage",
+    "draw",
+    "ramp"
+   ],
+   "roles_app": [
+    "card_advantage",
+    "draw",
+    "ramp"
+   ],
+   "size": "",
+   "rank": 52,
+   "why": "play data (rate)",
+   "synergy": 0.018425993227289425,
+   "fills": [
+    "draw"
+   ],
+   "num_decks": 4597,
+   "potential_decks": 32595
+  },
+  {
+   "n": 258,
+   "name": "Deadly Rollick",
+   "cost": "{3}{B}",
+   "mana_value": 4,
+   "type": "Instant",
+   "text": "If you control a commander, you may cast this spell without paying its mana cost.\nExile target creature.",
+   "roles": [
+    "removal"
+   ],
+   "roles_app": [
+    "removal"
+   ],
+   "size": "",
+   "rank": 107,
+   "why": "play data (rate)",
+   "synergy": 0.017739914928601372,
+   "fills": [],
+   "num_decks": 4494,
+   "potential_decks": 32595
+  },
+  {
+   "n": 259,
+   "name": "Kinscaer Sentry",
+   "cost": "{1}{W}",
+   "mana_value": 2,
+   "type": "Creature — Kithkin Soldier",
+   "text": "First strike, lifelink\nWhenever this creature attacks, you may put a creature card with mana value X or less from your hand onto the battlefield tapped and attacking, where X is the number of attacking creatures you control.",
+   "roles": [
+    "aggression",
+    "lifegain"
+   ],
+   "roles_app": [
+    "aggression",
+    "lifegain"
+   ],
+   "size": "2/2",
+   "rank": 7479,
+   "why": "play data (rate)",
+   "synergy": 0.1104429094727912,
+   "fills": [],
+   "num_decks": 2577,
+   "potential_decks": 19097
+  },
+  {
+   "n": 260,
+   "name": "Godo, Bandit Warlord",
+   "cost": "{5}{R}",
+   "mana_value": 6,
+   "type": "Legendary Creature — Human Barbarian",
+   "text": "When Godo enters, you may search your library for an Equipment card, put it onto the battlefield, then shuffle.\nWhenever Godo attacks for the first time each turn, untap it and all Samurai you control. After this phase, there is an additional combat phase.",
+   "roles": [
+    "aggression",
+    "tutor",
+    "untap"
+   ],
+   "roles_app": [
+    "aggression",
+    "tutor",
+    "untap"
+   ],
+   "size": "3/3",
+   "rank": 3278,
+   "why": "play data (rate)",
+   "synergy": 0.11849380210624612,
+   "fills": [],
+   "num_decks": 4356,
+   "potential_decks": 32595
+  }
+ ]
+}

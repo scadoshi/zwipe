@@ -8,6 +8,7 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::card_finish::CardFinish;
 use zwipe_core::domain::card::card_role::CardRole;
+use zwipe_core::domain::card::scryfall_data::card_faces::CardFace;
 use zwipe_core::domain::deck::deck_metrics::DeckMetrics;
 use zwipe_core::domain::deck::{
     Board, Deck, DeckCard, DeckEntry, Quantity, TargetKind, TargetRole,
@@ -410,7 +411,7 @@ impl Brief {
 
     /// What every proposal's prompt opens with: the deck's labels, its format and size, the
     /// command zone and the numbers, up to where the cards begin.
-    fn head(&self, facts: &Facts) -> String {
+    pub(crate) fn head(&self, facts: &Facts) -> String {
         format!(
             "<deck_labels>\nname: {name}\ntags: {tags}\n</deck_labels>\n\n\
              Format: {format}. {size}.\n\n\
@@ -584,7 +585,7 @@ impl Brief {
 }
 
 /// A card as one line: its name, copies, cost, type and roles.
-fn summary_line(card: &BriefCard) -> String {
+pub(crate) fn summary_line(card: &BriefCard) -> String {
     let mut line = card.name.clone();
     if card.quantity > 1 {
         let _ = write!(line, " x{}", card.quantity);
@@ -629,12 +630,16 @@ fn card_lines(card: &BriefCard, number: usize, notes: &[String], rates: PlayRate
         above.push_str(note);
         above.push('\n');
     }
-    let abilities: Vec<&str> = card
-        .text
+    format!("{}\n{above}{}", bits.join(" | "), numbered_text(&card.text))
+}
+
+/// Rules text as a prompt shows it: the abilities numbered when there is more than one.
+pub(crate) fn numbered_text(text: &str) -> String {
+    let abilities: Vec<&str> = text
         .split('\n')
         .filter(|line| !line.trim().is_empty())
         .collect();
-    let text = if abilities.len() > 1 {
+    if abilities.len() > 1 {
         abilities
             .iter()
             .zip(1_usize..)
@@ -642,9 +647,8 @@ fn card_lines(card: &BriefCard, number: usize, notes: &[String], rates: PlayRate
             .collect::<Vec<String>>()
             .join("\n")
     } else {
-        card.text.clone()
-    };
-    format!("{}\n{above}{text}", bits.join(" | "))
+        text.to_owned()
+    }
 }
 
 /// Whether the card sorts with the lands: its type line says Land before any dash, on either
@@ -668,15 +672,33 @@ fn in_command_zone(card: &Card, command_zone: &[Card]) -> bool {
 /// A card's mana cost, type line and rules text, with both faces of a two-faced card.
 fn printed(card: &Card) -> (String, String, String) {
     let data = &card.scryfall_data;
-    let faces = data.card_faces.as_deref().unwrap_or_default();
-    let type_line = data.type_line.clone().unwrap_or_else(|| {
-        faces
-            .iter()
-            .map(|face| face.type_line.as_deref().unwrap_or_default())
-            .collect::<Vec<&str>>()
-            .join(" // ")
-    });
-    match &data.oracle_text {
+    printed_from(
+        data.mana_cost.as_deref(),
+        data.type_line.as_deref(),
+        data.oracle_text.as_deref(),
+        data.card_faces.as_deref().unwrap_or_default(),
+    )
+}
+
+/// The mana cost, type line and rules text of a printing with these columns, with both faces
+/// of a two-faced card.
+pub(crate) fn printed_from(
+    mana_cost: Option<&str>,
+    type_line: Option<&str>,
+    oracle_text: Option<&str>,
+    faces: &[CardFace],
+) -> (String, String, String) {
+    let type_line = type_line.map_or_else(
+        || {
+            faces
+                .iter()
+                .map(|face| face.type_line.as_deref().unwrap_or_default())
+                .collect::<Vec<&str>>()
+                .join(" // ")
+        },
+        str::to_owned,
+    );
+    match oracle_text {
         None if !faces.is_empty() => {
             let cost = faces
                 .iter()
@@ -701,9 +723,9 @@ fn printed(card: &Card) -> (String, String, String) {
             )
         }
         text => (
-            data.mana_cost.clone().unwrap_or_default(),
+            mana_cost.unwrap_or_default().to_owned(),
             type_line,
-            text.clone().unwrap_or_default(),
+            text.unwrap_or_default().to_owned(),
         ),
     }
 }

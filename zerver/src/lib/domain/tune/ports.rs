@@ -10,6 +10,7 @@ use uuid::Uuid;
 use zwipe_core::http::contracts::tune::TuneAction;
 
 use crate::domain::email::ports::EmailSender;
+use crate::domain::tune::adds::candidates::PoolCard;
 use crate::domain::tune::meter::Meter;
 use crate::domain::tune::models::{
     CheckedAnswer, Failure, KeyedRun, Limits, Progress, RatedCut, Rating, Reservation, RunKey,
@@ -349,4 +350,16 @@ pub trait TuneRepository: Clone + Send + Sync + 'static {
         &self,
         run_id: Uuid,
     ) -> impl Future<Output = Result<Vec<RatedCut>, anyhow::Error>> + Send;
+
+    /// The cards Adds builds a candidate list from, for a deck whose colors are `identity`:
+    /// one printing of each card a Commander deck may play that has an EDHREC rank and is
+    /// inside those colors, best rank first. Of those it holds the
+    /// [`FILLER_DEPTH`](crate::domain::tune::adds::candidates::FILLER_DEPTH) best-ranked of any color, the
+    /// [`RANKED_DEPTH`](crate::domain::tune::adds::candidates::RANKED_DEPTH) best-ranked inside `identity`, and every one
+    /// whose lowercased name or front face is among `names`.
+    fn fetch_add_pool(
+        &self,
+        identity: &[String],
+        names: &[String],
+    ) -> impl Future<Output = Result<Vec<PoolCard>, anyhow::Error>> + Send;
 }

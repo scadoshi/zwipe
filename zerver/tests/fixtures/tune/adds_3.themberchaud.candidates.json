@@ -1,0 +1,1463 @@
+{
+ "commander_decks": 2080,
+ "candidates": [
+  {
+   "n": 201,
+   "name": "Throne of Eldraine",
+   "cost": "{5}",
+   "mana_value": 5,
+   "type": "Legendary Artifact",
+   "text": "As Throne of Eldraine enters, choose a color.\n{T}: Add four mana of the chosen color. Spend this mana only to cast monocolored spells of that color.\n{3}, {T}: Draw two cards. Spend only mana of the chosen color to activate this ability.",
+   "roles": [
+    "card_advantage",
+    "draw",
+    "ramp"
+   ],
+   "roles_app": [
+    "card_advantage",
+    "draw",
+    "ramp"
+   ],
+   "size": "",
+   "rank": 885,
+   "why": "short: target_draw_under, play data",
+   "synergy": 0.13898919302916335,
+   "fills": [
+    "draw"
+   ],
+   "num_decks": 519,
+   "potential_decks": 2080
+  },
+  {
+   "n": 202,
+   "name": "Valakut Exploration",
+   "cost": "{2}{R}",
+   "mana_value": 3,
+   "type": "Enchantment",
+   "text": "Landfall — Whenever a land you control enters, exile the top card of your library. You may play that card for as long as it remains exiled.\nAt the beginning of your end step, if there are cards exiled with this enchantment, put them into their owner's graveyard, then this enchantment deals that much damage to each opponent.",
+   "roles": [
+    "burn",
+    "card_advantage",
+    "draw",
+    "mill"
+   ],
+   "roles_app": [
+    "burn",
+    "card_advantage",
+    "draw",
+    "mill"
+   ],
+   "size": "",
+   "rank": 1597,
+   "why": "short: target_draw_under, play data",
+   "synergy": 0.19020255236623623,
+   "fills": [
+    "draw"
+   ],
+   "num_decks": 487,
+   "potential_decks": 2080
+  },
+  {
+   "n": 203,
+   "name": "Imposing Grandeur",
+   "cost": "{4}{R}",
+   "mana_value": 5,
+   "type": "Sorcery",
+   "text": "Each player may discard their hand and draw cards equal to the greatest mana value of a commander they own on the battlefield or in the command zone.",
+   "roles": [
+    "draw",
+    "stax",
+    "card_advantage"
+   ],
+   "roles_app": [
+    "draw",
+    "stax",
+    "card_advantage"
+   ],
+   "size": "",
+   "rank": 6671,
+   "why": "short: target_draw_under, play data",
+   "synergy": 0.2177052386051223,
+   "fills": [
+    "draw"
+   ],
+   "num_decks": 485,
+   "potential_decks": 2080
+  },
+  {
+   "n": 204,
+   "name": "Ghirapur Orrery",
+   "cost": "{4}",
+   "mana_value": 4,
+   "type": "Artifact",
+   "text": "Each player may play an additional land on each of their turns.\nAt the beginning of each player's upkeep, if that player has no cards in hand, that player draws three cards.",
+   "roles": [
+    "card_advantage",
+    "draw",
+    "ramp"
+   ],
+   "roles_app": [
+    "card_advantage",
+    "draw",
+    "ramp"
+   ],
+   "size": "",
+   "rank": 2607,
+   "why": "short: target_draw_under, play data",
+   "synergy": 0.19051926848312745,
+   "fills": [
+    "draw"
+   ],
+   "num_decks": 424,
+   "potential_decks": 2080
+  },
+  {
+   "n": 205,
+   "name": "Mind Stone",
+   "cost": "{2}",
+   "mana_value": 2,
+   "type": "Artifact",
+   "text": "{T}: Add {C}.\n{1}, {T}, Sacrifice this artifact: Draw a card.",
+   "roles": [
+    "card_advantage",
+    "draw",
+    "ramp"
+   ],
+   "roles_app": [
+    "card_advantage",
+    "draw",
+    "ramp"
+   ],
+   "size": "",
+   "rank": 32,
+   "why": "short: target_draw_under, play data",
+   "synergy": -0.12721665764399465,
+   "fills": [
+    "draw"
+   ],
+   "num_decks": 357,
+   "potential_decks": 2080
+  },
+  {
+   "n": 206,
+   "name": "Dragonhawk, Fate's Tempest",
+   "cost": "{3}{R}{R}",
+   "mana_value": 5,
+   "type": "Legendary Creature — Bird Dragon",
+   "text": "Flying\nWhenever Dragonhawk enters or attacks, exile the top X cards of your library, where X is the number of creatures you control with power 4 or greater. You may play those cards until your next end step. At the beginning of your next end step, Dragonhawk deals 2 damage to each opponent for each of those cards that are still exiled.",
+   "roles": [
+    "aggression",
+    "burn",
+    "card_advantage",
+    "draw",
+    "evasion"
+   ],
+   "roles_app": [
+    "aggression",
+    "burn",
+    "card_advantage",
+    "draw",
+    "evasion"
+   ],
+   "size": "5/5",
+   "rank": 2247,
+   "why": "short: target_draw_under, play data",
+   "synergy": 0.09891018054628414,
+   "fills": [
+    "draw"
+   ],
+   "num_decks": 284,
+   "potential_decks": 2080
+  },
+  {
+   "n": 207,
+   "name": "Chain Reaction",
+   "cost": "{2}{R}{R}",
+   "mana_value": 4,
+   "type": "Sorcery",
+   "text": "Chain Reaction deals X damage to each creature, where X is the number of creatures on the battlefield.",
+   "roles": [
+    "burn",
+    "removal",
+    "wipe"
+   ],
+   "roles_app": [
+    "burn",
+    "removal",
+    "wipe"
+   ],
+   "size": "",
+   "rank": 708,
+   "why": "short: target_wipes_under, play data",
+   "synergy": 0.015817693126462418,
+   "fills": [
+    "wipes"
+   ],
+   "num_decks": 293,
+   "potential_decks": 2080
+  },
+  {
+   "n": 208,
+   "name": "Desolation of Smaug",
+   "cost": "{2}{R}{R}",
+   "mana_value": 4,
+   "type": "Sorcery",
+   "text": "Desolation of Smaug deals 3 damage to each non-Dragon creature.\nAdd four mana in any combination of colors. Spend this mana only to cast Dragon spells.",
+   "roles": [
+    "burn",
+    "ramp",
+    "removal",
+    "wipe"
+   ],
+   "roles_app": [
+    "burn",
+    "ramp",
+    "removal",
+    "wipe"
+   ],
+   "size": "",
+   "rank": 11949,
+   "why": "short: target_wipes_under, play data",
+   "synergy": 0.08169662870976419,
+   "fills": [
+    "wipes"
+   ],
+   "num_decks": 77,
+   "potential_decks": 665
+  },
+  {
+   "n": 209,
+   "name": "Spiteful Banditry",
+   "cost": "{X}{R}{R}",
+   "mana_value": 2,
+   "type": "Enchantment",
+   "text": "When this enchantment enters, it deals X damage to each creature.\nWhenever one or more creatures your opponents control die, you create a Treasure token. This ability triggers only once each turn.",
+   "roles": [
+    "burn",
+    "ramp",
+    "removal",
+    "tokens",
+    "wipe"
+   ],
+   "roles_app": [
+    "burn",
+    "ramp",
+    "removal",
+    "tokens",
+    "wipe"
+   ],
+   "size": "",
+   "rank": 2275,
+   "why": "short: target_wipes_under, play data",
+   "synergy": 0.05142513548495398,
+   "fills": [
+    "wipes"
+   ],
+   "num_decks": 205,
+   "potential_decks": 2080
+  },
+  {
+   "n": 210,
+   "name": "Star of Extinction",
+   "cost": "{5}{R}{R}",
+   "mana_value": 7,
+   "type": "Sorcery",
+   "text": "Destroy target land. Star of Extinction deals 20 damage to each creature and each planeswalker.",
+   "roles": [
+    "burn",
+    "removal",
+    "wipe"
+   ],
+   "roles_app": [
+    "burn",
+    "removal",
+    "wipe"
+   ],
+   "size": "",
+   "rank": 3878,
+   "why": "short: target_wipes_under, play data",
+   "synergy": 0.0753854353230506,
+   "fills": [
+    "wipes"
+   ],
+   "num_decks": 195,
+   "potential_decks": 2080
+  },
+  {
+   "n": 211,
+   "name": "Arcbond",
+   "cost": "{2}{R}",
+   "mana_value": 3,
+   "type": "Instant",
+   "text": "Choose target creature. Whenever that creature is dealt damage this turn, it deals that much damage to each other creature and each player.",
+   "roles": [
+    "burn",
+    "removal",
+    "wipe"
+   ],
+   "roles_app": [
+    "burn",
+    "removal",
+    "wipe"
+   ],
+   "size": "",
+   "rank": 5458,
+   "why": "short: target_wipes_under, play data",
+   "synergy": 0.0567176219420666,
+   "fills": [
+    "wipes"
+   ],
+   "num_decks": 151,
+   "potential_decks": 2080
+  },
+  {
+   "n": 212,
+   "name": "Koth, Fire of Resistance",
+   "cost": "{2}{R}{R}",
+   "mana_value": 4,
+   "type": "Legendary Planeswalker — Koth",
+   "text": "+2: Search your library for a basic Mountain card, reveal it, put it into your hand, then shuffle.\n−3: Koth deals damage to target creature equal to the number of Mountains you control.\n−7: You get an emblem with \"Whenever a Mountain you control enters, this emblem deals 4 damage to any target.\"",
+   "roles": [
+    "burn",
+    "removal",
+    "tutor"
+   ],
+   "roles_app": [
+    "burn",
+    "removal",
+    "tutor"
+   ],
+   "size": "loyalty 4",
+   "rank": 4196,
+   "why": "play data (rate)",
+   "synergy": 0.6782174615528554,
+   "fills": [],
+   "num_decks": 1581,
+   "potential_decks": 2080
+  },
+  {
+   "n": 213,
+   "name": "Sword of the Animist",
+   "cost": "{2}",
+   "mana_value": 2,
+   "type": "Legendary Artifact — Equipment",
+   "text": "Equipped creature gets +1/+1.\nWhenever equipped creature attacks, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\nEquip {2}",
+   "roles": [
+    "ramp",
+    "pump",
+    "tutor",
+    "aggression"
+   ],
+   "roles_app": [
+    "ramp",
+    "pump",
+    "tutor",
+    "aggression"
+   ],
+   "size": "",
+   "rank": 235,
+   "why": "play data (rate)",
+   "synergy": 0.4839333484220075,
+   "fills": [],
+   "num_decks": 1195,
+   "potential_decks": 2080
+  },
+  {
+   "n": 214,
+   "name": "Vandalblast",
+   "cost": "{R}",
+   "mana_value": 1,
+   "type": "Sorcery",
+   "text": "Destroy target artifact you don't control.\nOverload {4}{R} (You may cast this spell for its overload cost. If you do, change \"target\" in its text to \"each.\")",
+   "roles": [
+    "removal"
+   ],
+   "roles_app": [
+    "removal",
+    "wipe"
+   ],
+   "size": "",
+   "rank": 101,
+   "why": "play data (rate)",
+   "synergy": 0.14439887063002493,
+   "fills": [],
+   "num_decks": 1159,
+   "potential_decks": 2080
+  },
+  {
+   "n": 215,
+   "name": "The Fire Crystal",
+   "cost": "{2}{R}{R}",
+   "mana_value": 4,
+   "type": "Legendary Artifact",
+   "text": "Red spells you cast cost {1} less to cast.\nCreatures you control have haste.\n{4}{R}{R}, {T}: Create a token that's a copy of target creature you control. Sacrifice it at the beginning of the next end step.",
+   "roles": [
+    "aggression",
+    "anthem",
+    "copy",
+    "tokens"
+   ],
+   "roles_app": [
+    "aggression",
+    "anthem",
+    "copy",
+    "tokens"
+   ],
+   "size": "",
+   "rank": 880,
+   "why": "play data (rate)",
+   "synergy": 0.2829163679957285,
+   "fills": [],
+   "num_decks": 879,
+   "potential_decks": 1707
+  },
+  {
+   "n": 216,
+   "name": "Dragonspeaker Shaman",
+   "cost": "{1}{R}{R}",
+   "mana_value": 3,
+   "type": "Creature — Human Barbarian Shaman",
+   "text": "Dragon spells you cast cost {2} less to cast.",
+   "roles": [],
+   "roles_app": [],
+   "size": "2/2",
+   "rank": 1317,
+   "why": "play data (rate)",
+   "synergy": 0.4465909908744521,
+   "fills": [],
+   "num_decks": 1008,
+   "potential_decks": 2080
+  },
+  {
+   "n": 217,
+   "name": "Bitterthorn, Nissa's Animus",
+   "cost": "{3}",
+   "mana_value": 3,
+   "type": "Legendary Artifact — Equipment",
+   "text": "Living weapon (When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then attach this to it.)\nEquipped creature gets +1/+1.\nWhenever equipped creature attacks, you may search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\nEquip {3}",
+   "roles": [
+    "ramp",
+    "tokens",
+    "pump",
+    "tutor",
+    "aggression"
+   ],
+   "roles_app": [
+    "ramp",
+    "tokens",
+    "pump",
+    "tutor",
+    "aggression"
+   ],
+   "size": "",
+   "rank": 1963,
+   "why": "play data (rate)",
+   "synergy": 0.44264938511861046,
+   "fills": [],
+   "num_decks": 959,
+   "potential_decks": 2080
+  },
+  {
+   "n": 218,
+   "name": "There and Back Again",
+   "cost": "{3}{R}{R}",
+   "mana_value": 5,
+   "type": "Enchantment — Saga",
+   "text": "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Up to one target creature can't block for as long as you control this Saga. The Ring tempts you.\nII — Search your library for a Mountain card, put it onto the battlefield, then shuffle.\nIII — Create Smaug, a legendary 6/6 red Dragon creature token with flying, haste, and \"When Smaug dies, create fourteen Treasure tokens.\"",
+   "roles": [
+    "evasion",
+    "ramp",
+    "tokens",
+    "tutor"
+   ],
+   "roles_app": [
+    "evasion",
+    "ramp",
+    "tokens",
+    "tutor"
+   ],
+   "size": "",
+   "rank": 2048,
+   "why": "play data (rate)",
+   "synergy": 0.41231104496562,
+   "fills": [],
+   "num_decks": 948,
+   "potential_decks": 2080
+  },
+  {
+   "n": 219,
+   "name": "Unexpected Windfall",
+   "cost": "{2}{R}{R}",
+   "mana_value": 4,
+   "type": "Instant",
+   "text": "As an additional cost to cast this spell, discard a card.\nDraw two cards and create two Treasure tokens. (They're artifacts with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+   "roles": [
+    "card_advantage",
+    "ramp",
+    "tokens"
+   ],
+   "roles_app": [
+    "card_advantage",
+    "ramp",
+    "tokens"
+   ],
+   "size": "",
+   "rank": 275,
+   "why": "play data (rate)",
+   "synergy": 0.18784016930034603,
+   "fills": [],
+   "num_decks": 933,
+   "potential_decks": 2080
+  },
+  {
+   "n": 220,
+   "name": "Leyline Tyrant",
+   "cost": "{2}{R}{R}",
+   "mana_value": 4,
+   "type": "Creature — Dragon",
+   "text": "Flying\nYou don't lose unspent red mana as steps and phases end.\nWhen this creature dies, you may pay any amount of {R}. When you do, it deals that much damage to any target.",
+   "roles": [
+    "burn",
+    "evasion",
+    "ramp",
+    "removal"
+   ],
+   "roles_app": [
+    "burn",
+    "evasion",
+    "ramp",
+    "removal"
+   ],
+   "size": "4/4",
+   "rank": 2363,
+   "why": "play data (rate)",
+   "synergy": 0.37491553979848913,
+   "fills": [],
+   "num_decks": 931,
+   "potential_decks": 2080
+  },
+  {
+   "n": 221,
+   "name": "Dragonlord's Servant",
+   "cost": "{1}{R}",
+   "mana_value": 2,
+   "type": "Creature — Goblin Shaman",
+   "text": "Dragon spells you cast cost {1} less to cast.",
+   "roles": [],
+   "roles_app": [],
+   "size": "1/3",
+   "rank": 1349,
+   "why": "play data (rate)",
+   "synergy": 0.4091813044409679,
+   "fills": [],
+   "num_decks": 929,
+   "potential_decks": 2080
+  },
+  {
+   "n": 222,
+   "name": "Akoum Hellkite",
+   "cost": "{4}{R}{R}",
+   "mana_value": 6,
+   "type": "Creature — Dragon",
+   "text": "Flying\nLandfall — Whenever a land you control enters, this creature deals 1 damage to any target. If that land is a Mountain, this creature deals 2 damage instead.",
+   "roles": [
+    "burn",
+    "evasion",
+    "removal"
+   ],
+   "roles_app": [
+    "burn",
+    "evasion",
+    "removal"
+   ],
+   "size": "4/4",
+   "rank": 8946,
+   "why": "play data (rate)",
+   "synergy": 0.4301825705436802,
+   "fills": [],
+   "num_decks": 929,
+   "potential_decks": 2080
+  },
+  {
+   "n": 223,
+   "name": "Thrill of Possibility",
+   "cost": "{1}{R}",
+   "mana_value": 2,
+   "type": "Instant",
+   "text": "As an additional cost to cast this spell, discard a card.\nDraw two cards.",
+   "roles": [
+    "card_advantage"
+   ],
+   "roles_app": [
+    "card_advantage"
+   ],
+   "size": "",
+   "rank": 211,
+   "why": "play data (rate)",
+   "synergy": 0.12093838740985818,
+   "fills": [],
+   "num_decks": 927,
+   "potential_decks": 2080
+  },
+  {
+   "n": 224,
+   "name": "Troop of Ponies",
+   "cost": "{2}",
+   "mana_value": 2,
+   "type": "Creature — Horse",
+   "text": "{2}, {T}, Sacrifice this creature: Search your library for up to two basic land cards, reveal them, put one onto the battlefield tapped and the other into your hand, then shuffle.",
+   "roles": [
+    "ramp",
+    "tutor"
+   ],
+   "roles_app": [
+    "ramp",
+    "tutor"
+   ],
+   "size": "2/1",
+   "rank": 7837,
+   "why": "play data (rate)",
+   "synergy": 0.41421239575367186,
+   "fills": [],
+   "num_decks": 278,
+   "potential_decks": 627
+  },
+  {
+   "n": 225,
+   "name": "Navigation Orb",
+   "cost": "{3}",
+   "mana_value": 3,
+   "type": "Artifact",
+   "text": "{2}, {T}, Sacrifice this artifact: Search your library for up to two basic land cards and/or Gate cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.",
+   "roles": [
+    "ramp",
+    "tutor"
+   ],
+   "roles_app": [
+    "ramp",
+    "tutor"
+   ],
+   "size": "",
+   "rank": 4281,
+   "why": "play data (rate)",
+   "synergy": 0.42819658922434994,
+   "fills": [],
+   "num_decks": 906,
+   "potential_decks": 2080
+  },
+  {
+   "n": 226,
+   "name": "Dragonmaster Outcast",
+   "cost": "{R}",
+   "mana_value": 1,
+   "type": "Creature — Human Shaman",
+   "text": "At the beginning of your upkeep, if you control six or more lands, create a 5/5 red Dragon creature token with flying.",
+   "roles": [
+    "evasion",
+    "tokens"
+   ],
+   "roles_app": [
+    "evasion",
+    "tokens"
+   ],
+   "size": "1/1",
+   "rank": 1547,
+   "why": "play data (rate)",
+   "synergy": 0.36527465974774775,
+   "fills": [],
+   "num_decks": 853,
+   "potential_decks": 2080
+  },
+  {
+   "n": 227,
+   "name": "Wrathful Red Dragon",
+   "cost": "{3}{R}{R}",
+   "mana_value": 5,
+   "type": "Creature — Dragon",
+   "text": "Flying\nWhenever a Dragon you control is dealt damage, it deals that much damage to any target that isn't a Dragon.",
+   "roles": [
+    "burn",
+    "evasion",
+    "removal"
+   ],
+   "roles_app": [
+    "burn",
+    "evasion",
+    "removal"
+   ],
+   "size": "5/5",
+   "rank": 2264,
+   "why": "play data (rate)",
+   "synergy": 0.37440820026294114,
+   "fills": [],
+   "num_decks": 832,
+   "potential_decks": 2080
+  },
+  {
+   "n": 228,
+   "name": "Expedition Map",
+   "cost": "{1}",
+   "mana_value": 1,
+   "type": "Artifact",
+   "text": "{2}, {T}, Sacrifice this artifact: Search your library for a land card, reveal it, put it into your hand, then shuffle.",
+   "roles": [
+    "tutor"
+   ],
+   "roles_app": [
+    "tutor"
+   ],
+   "size": "",
+   "rank": 458,
+   "why": "play data (rate)",
+   "synergy": 0.3551301028958478,
+   "fills": [],
+   "num_decks": 801,
+   "potential_decks": 2080
+  },
+  {
+   "n": 229,
+   "name": "Koth of the Hammer",
+   "cost": "{2}{R}{R}",
+   "mana_value": 4,
+   "type": "Legendary Planeswalker — Koth",
+   "text": "+1: Untap target Mountain. It becomes a 4/4 red Elemental creature until end of turn. It's still a land.\n−2: Add {R} for each Mountain you control.\n−5: You get an emblem with \"Mountains you control have '{T}: This land deals 1 damage to any target.'\"",
+   "roles": [
+    "burn",
+    "ramp",
+    "removal",
+    "untap"
+   ],
+   "roles_app": [
+    "burn",
+    "ramp",
+    "removal",
+    "untap"
+   ],
+   "size": "loyalty 3",
+   "rank": 9893,
+   "why": "play data (rate)",
+   "synergy": 0.3515698689893068,
+   "fills": [],
+   "num_decks": 789,
+   "potential_decks": 2080
+  },
+  {
+   "n": 230,
+   "name": "City on Fire",
+   "cost": "{5}{R}{R}{R}",
+   "mana_value": 8,
+   "type": "Enchantment",
+   "text": "Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)\nIf a source you control would deal damage to a permanent or player, it deals triple that damage instead.",
+   "roles": [],
+   "roles_app": [],
+   "size": "",
+   "rank": 875,
+   "why": "play data (rate)",
+   "synergy": 0.24083279153683337,
+   "fills": [],
+   "num_decks": 778,
+   "potential_decks": 2080
+  },
+  {
+   "n": 231,
+   "name": "Nesting Dragon",
+   "cost": "{3}{R}{R}",
+   "mana_value": 5,
+   "type": "Creature — Dragon",
+   "text": "Flying\nLandfall — Whenever a land you control enters, create a 0/2 red Dragon Egg creature token with defender and \"When this token dies, create a 2/2 red Dragon creature token with flying and '{R}: This token gets +1/+0 until end of turn.'\"",
+   "roles": [
+    "evasion",
+    "pump",
+    "tokens"
+   ],
+   "roles_app": [
+    "evasion",
+    "pump",
+    "tokens"
+   ],
+   "size": "5/4",
+   "rank": 3584,
+   "why": "play data (rate)",
+   "synergy": 0.35508536496116355,
+   "fills": [],
+   "num_decks": 773,
+   "potential_decks": 2080
+  },
+  {
+   "n": 232,
+   "name": "Lathliss, Dragon Queen",
+   "cost": "{4}{R}{R}",
+   "mana_value": 6,
+   "type": "Legendary Creature — Dragon",
+   "text": "Flying\nWhenever another nontoken Dragon you control enters, create a 5/5 red Dragon creature token with flying.\n{1}{R}: Dragons you control get +1/+0 until end of turn.",
+   "roles": [
+    "anthem",
+    "evasion",
+    "pump",
+    "tokens"
+   ],
+   "roles_app": [
+    "anthem",
+    "evasion",
+    "pump",
+    "tokens"
+   ],
+   "size": "6/6",
+   "rank": 1078,
+   "why": "play data (rate)",
+   "synergy": 0.3081119635864149,
+   "fills": [],
+   "num_decks": 709,
+   "potential_decks": 2080
+  },
+  {
+   "n": 233,
+   "name": "PuPu UFO",
+   "cost": "{2}",
+   "mana_value": 2,
+   "type": "Artifact Creature — Construct Alien",
+   "text": "Flying\n{T}: You may put a land card from your hand onto the battlefield.\n{3}: Until end of turn, this creature's base power becomes equal to the number of Towns you control.",
+   "roles": [
+    "evasion",
+    "ramp"
+   ],
+   "roles_app": [
+    "evasion",
+    "ramp"
+   ],
+   "size": "0/4",
+   "rank": 2588,
+   "why": "play data (rate)",
+   "synergy": 0.3205358459595108,
+   "fills": [],
+   "num_decks": 573,
+   "potential_decks": 1712
+  },
+  {
+   "n": 234,
+   "name": "Carnelian Orb of Dragonkind",
+   "cost": "{2}{R}",
+   "mana_value": 3,
+   "type": "Artifact",
+   "text": "{T}: Add {R}. If that mana is spent on a Dragon creature spell, it gains haste until end of turn.",
+   "roles": [
+    "aggression",
+    "ramp"
+   ],
+   "roles_app": [
+    "aggression",
+    "ramp"
+   ],
+   "size": "",
+   "rank": 2218,
+   "why": "play data (rate)",
+   "synergy": 0.300509969460623,
+   "fills": [],
+   "num_decks": 692,
+   "potential_decks": 2080
+  },
+  {
+   "n": 235,
+   "name": "Electroduplicate",
+   "cost": "{2}{R}",
+   "mana_value": 3,
+   "type": "Sorcery",
+   "text": "Create a token that's a copy of target creature you control, except it has haste and \"At the beginning of the end step, sacrifice this token.\"\nFlashback {2}{R}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+   "roles": [
+    "copy",
+    "recursion",
+    "tokens"
+   ],
+   "roles_app": [
+    "copy",
+    "recursion",
+    "tokens"
+   ],
+   "size": "",
+   "rank": 2236,
+   "why": "play data (rate)",
+   "synergy": 0.28686146914648075,
+   "fills": [],
+   "num_decks": 688,
+   "potential_decks": 2080
+  },
+  {
+   "n": 236,
+   "name": "Last Light of Durin's Day",
+   "cost": "{1}{R}",
+   "mana_value": 2,
+   "type": "Enchantment",
+   "text": "Whenever a Mountain you control enters, put a quest counter on this enchantment. If it has six or more quest counters on it, sacrifice it. If you do, search your hand and/or library for a Dragon card and put it onto the battlefield. If you search your library this way, shuffle.\nMountaincycling {2} ({2}, Discard this card: Search your library for a Mountain card, reveal it, put it into your hand, then shuffle.)",
+   "roles": [
+    "sacrifice",
+    "tutor"
+   ],
+   "roles_app": [
+    "sacrifice",
+    "tutor"
+   ],
+   "size": "",
+   "rank": 15590,
+   "why": "play data (rate)",
+   "synergy": 0.29241802655689486,
+   "fills": [],
+   "num_decks": 210,
+   "potential_decks": 656
+  },
+  {
+   "n": 237,
+   "name": "Canoptek Wraith",
+   "cost": "{3}",
+   "mana_value": 3,
+   "type": "Artifact Creature — Wraith",
+   "text": "Wraith Form — This creature can't be blocked.\nTransdimensional Scout — When this creature deals combat damage to a player, you may pay {3} and sacrifice it. If you do, choose a land you control. Then search your library for up to two basic land cards which have the same name as the chosen land, put them onto the battlefield tapped, then shuffle.",
+   "roles": [
+    "evasion",
+    "ramp",
+    "tutor"
+   ],
+   "roles_app": [
+    "evasion",
+    "ramp",
+    "tutor"
+   ],
+   "size": "2/1",
+   "rank": 6804,
+   "why": "play data (rate)",
+   "synergy": 0.31480508668401286,
+   "fills": [],
+   "num_decks": 665,
+   "potential_decks": 2080
+  },
+  {
+   "n": 238,
+   "name": "Orthion, Hero of Lavabrink",
+   "cost": "{3}{R}",
+   "mana_value": 4,
+   "type": "Legendary Creature — Human Soldier",
+   "text": "{1}{R}, {T}: Create a token that's a copy of another target creature you control. It gains haste. Sacrifice it at the beginning of the next end step. Activate only as a sorcery.\n{6}{R}{R}{R}, {T}: Create five tokens that are copies of another target creature you control. They gain haste. Sacrifice them at the beginning of the next end step. Activate only as a sorcery.",
+   "roles": [
+    "copy",
+    "tokens"
+   ],
+   "roles_app": [
+    "copy",
+    "tokens"
+   ],
+   "size": "3/3",
+   "rank": 2380,
+   "why": "play data (rate)",
+   "synergy": 0.29153442890879067,
+   "fills": [],
+   "num_decks": 658,
+   "potential_decks": 2080
+  },
+  {
+   "n": 239,
+   "name": "Demand Answers",
+   "cost": "{1}{R}",
+   "mana_value": 2,
+   "type": "Instant",
+   "text": "As an additional cost to cast this spell, sacrifice an artifact or discard a card.\nDraw two cards.",
+   "roles": [
+    "card_advantage",
+    "sacrifice"
+   ],
+   "roles_app": [
+    "card_advantage",
+    "sacrifice"
+   ],
+   "size": "",
+   "rank": 414,
+   "why": "play data (rate)",
+   "synergy": 0.08794944730214319,
+   "fills": [],
+   "num_decks": 652,
+   "potential_decks": 2080
+  },
+  {
+   "n": 240,
+   "name": "Blade of Selves",
+   "cost": "{2}",
+   "mana_value": 2,
+   "type": "Artifact — Equipment",
+   "text": "Equipped creature has myriad. (Whenever it attacks, for each opponent other than defending player, you may create a token copy that's tapped and attacking that player or a planeswalker they control. Exile the tokens at end of combat.)\nEquip {4}",
+   "roles": [
+    "aggression",
+    "copy",
+    "tokens"
+   ],
+   "roles_app": [
+    "aggression",
+    "copy",
+    "tokens"
+   ],
+   "size": "",
+   "rank": 904,
+   "why": "play data (rate)",
+   "synergy": 0.27057822086491656,
+   "fills": [],
+   "num_decks": 612,
+   "potential_decks": 2080
+  },
+  {
+   "n": 241,
+   "name": "Anger",
+   "cost": "{3}{R}",
+   "mana_value": 4,
+   "type": "Creature — Incarnation",
+   "text": "Haste\nAs long as this card is in your graveyard and you control a Mountain, creatures you control have haste.",
+   "roles": [
+    "aggression",
+    "anthem"
+   ],
+   "roles_app": [
+    "aggression",
+    "anthem"
+   ],
+   "size": "2/2",
+   "rank": 348,
+   "why": "play data (rate)",
+   "synergy": 0.16259242007691577,
+   "fills": [],
+   "num_decks": 594,
+   "potential_decks": 2080
+  },
+  {
+   "n": 242,
+   "name": "Dragon Tempest",
+   "cost": "{1}{R}",
+   "mana_value": 2,
+   "type": "Enchantment",
+   "text": "Whenever a creature you control with flying enters, it gains haste until end of turn.\nWhenever a Dragon you control enters, it deals X damage to any target, where X is the number of Dragons you control.",
+   "roles": [
+    "aggression",
+    "burn",
+    "removal"
+   ],
+   "roles_app": [
+    "aggression",
+    "burn",
+    "removal"
+   ],
+   "size": "",
+   "rank": 849,
+   "why": "play data (rate)",
+   "synergy": 0.24128149460873535,
+   "fills": [],
+   "num_decks": 585,
+   "potential_decks": 2080
+  },
+  {
+   "n": 243,
+   "name": "Return the Favor",
+   "cost": "{R}{R}",
+   "mana_value": 2,
+   "type": "Instant",
+   "text": "Spree (Choose one or more additional costs.)\n+ {1} — Copy target instant spell, sorcery spell, activated ability, or triggered ability. You may choose new targets for the copy.\n+ {1} — Change the target of target spell or ability with a single target.",
+   "roles": [
+    "copy"
+   ],
+   "roles_app": [
+    "copy"
+   ],
+   "size": "",
+   "rank": 588,
+   "why": "play data (rate)",
+   "synergy": 0.04707442157537725,
+   "fills": [],
+   "num_decks": 579,
+   "potential_decks": 2080
+  },
+  {
+   "n": 244,
+   "name": "Sunspine Lynx",
+   "cost": "{2}{R}{R}",
+   "mana_value": 4,
+   "type": "Creature — Elemental Cat",
+   "text": "Players can't gain life.\nDamage can't be prevented.\nWhen this creature enters, it deals damage to each player equal to the number of nonbasic lands that player controls.",
+   "roles": [
+    "burn",
+    "stax"
+   ],
+   "roles_app": [
+    "burn",
+    "stax"
+   ],
+   "size": "5/4",
+   "rank": 2850,
+   "why": "play data (rate)",
+   "synergy": 0.17168687974192667,
+   "fills": [],
+   "num_decks": 543,
+   "potential_decks": 2080
+  },
+  {
+   "n": 245,
+   "name": "Blood Moon",
+   "cost": "{2}{R}",
+   "mana_value": 3,
+   "type": "Enchantment",
+   "text": "Nonbasic lands are Mountains.",
+   "roles": [
+    "removal",
+    "stax"
+   ],
+   "roles_app": [
+    "removal",
+    "stax",
+    "wipe"
+   ],
+   "size": "",
+   "rank": 1509,
+   "why": "play data (rate)",
+   "synergy": 0.07777855848607543,
+   "fills": [],
+   "num_decks": 538,
+   "potential_decks": 2080
+  },
+  {
+   "n": 246,
+   "name": "Tibalt's Trickery",
+   "cost": "{1}{R}",
+   "mana_value": 2,
+   "type": "Instant",
+   "text": "Counter target spell. Choose 1, 2, or 3 at random. Its controller mills that many cards, then exiles cards from the top of their library until they exile a nonland card with a different name than that spell. They may cast that card without paying its mana cost. Then they put the exiled cards on the bottom of their library in a random order.",
+   "roles": [
+    "card_advantage",
+    "counterspell",
+    "mill",
+    "removal"
+   ],
+   "roles_app": [
+    "card_advantage",
+    "counterspell",
+    "mill",
+    "removal"
+   ],
+   "size": "",
+   "rank": 594,
+   "why": "play data (rate)",
+   "synergy": 0.04193025541514542,
+   "fills": [],
+   "num_decks": 523,
+   "potential_decks": 2080
+  },
+  {
+   "n": 247,
+   "name": "Flameshadow Conjuring",
+   "cost": "{3}{R}",
+   "mana_value": 4,
+   "type": "Enchantment",
+   "text": "Whenever a nontoken creature you control enters, you may pay {R}. If you do, create a token that's a copy of that creature. That token gains haste. Exile it at the beginning of the next end step.",
+   "roles": [
+    "copy",
+    "tokens"
+   ],
+   "roles_app": [
+    "copy",
+    "tokens"
+   ],
+   "size": "",
+   "rank": 3054,
+   "why": "play data (rate)",
+   "synergy": 0.21854467190031493,
+   "fills": [],
+   "num_decks": 519,
+   "potential_decks": 2080
+  },
+  {
+   "n": 248,
+   "name": "Ganax, Astral Hunter",
+   "cost": "{4}{R}",
+   "mana_value": 5,
+   "type": "Legendary Creature — Dragon",
+   "text": "Flying\nWhenever Ganax or another Dragon you control enters, create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")\nChoose a Background (You can have a Background as a second commander.)",
+   "roles": [
+    "evasion",
+    "ramp",
+    "tokens"
+   ],
+   "roles_app": [
+    "evasion",
+    "ramp",
+    "tokens"
+   ],
+   "size": "3/4",
+   "rank": 1550,
+   "why": "play data (rate)",
+   "synergy": 0.19318760027830703,
+   "fills": [],
+   "num_decks": 491,
+   "potential_decks": 2080
+  },
+  {
+   "n": 249,
+   "name": "Devastating Onslaught",
+   "cost": "{X}{X}{R}",
+   "mana_value": 1,
+   "type": "Sorcery",
+   "text": "Create X tokens that are copies of target artifact or creature you control. Those tokens gain haste until end of turn. Sacrifice them at the beginning of the next end step.",
+   "roles": [
+    "aggression",
+    "copy",
+    "tokens"
+   ],
+   "roles_app": [
+    "aggression",
+    "copy",
+    "tokens"
+   ],
+   "size": "",
+   "rank": 3791,
+   "why": "play data (rate)",
+   "synergy": 0.19283062640051796,
+   "fills": [],
+   "num_decks": 362,
+   "potential_decks": 1573
+  },
+  {
+   "n": 250,
+   "name": "Bolt Bend",
+   "cost": "{3}{R}",
+   "mana_value": 4,
+   "type": "Instant",
+   "text": "This spell costs {3} less to cast if you control a creature with power 4 or greater.\nChange the target of target spell or ability with a single target.",
+   "roles": [],
+   "roles_app": [],
+   "size": "",
+   "rank": 533,
+   "why": "play data (rate)",
+   "synergy": 0.02909840233278443,
+   "fills": [],
+   "num_decks": 476,
+   "potential_decks": 2080
+  },
+  {
+   "n": 251,
+   "name": "Valakut Awakening // Valakut Stoneforge",
+   "cost": "{2}{R}",
+   "mana_value": 3,
+   "type": "Instant // Land",
+   "text": "Valakut Awakening: Put any number of cards from your hand on the bottom of your library, then draw that many cards plus one.\n//\nValakut Stoneforge: This land enters tapped.\n{T}: Add {R}.",
+   "roles": [
+    "card_advantage"
+   ],
+   "roles_app": [
+    "card_advantage"
+   ],
+   "size": "",
+   "rank": 515,
+   "why": "play data (rate)",
+   "synergy": 0.039226387502203475,
+   "fills": [],
+   "num_decks": 472,
+   "potential_decks": 2080
+  },
+  {
+   "n": 252,
+   "name": "Gratuitous Violence",
+   "cost": "{2}{R}{R}{R}",
+   "mana_value": 5,
+   "type": "Enchantment",
+   "text": "If a creature you control would deal damage to a permanent or player, it deals double that damage instead.",
+   "roles": [],
+   "roles_app": [],
+   "size": "",
+   "rank": 1512,
+   "why": "play data (rate)",
+   "synergy": 0.1469382601546653,
+   "fills": [],
+   "num_decks": 470,
+   "potential_decks": 2080
+  },
+  {
+   "n": 253,
+   "name": "Cavern-Hoard Dragon",
+   "cost": "{7}{R}{R}",
+   "mana_value": 9,
+   "type": "Creature — Dragon",
+   "text": "This spell costs {X} less to cast, where X is the greatest number of artifacts an opponent controls.\nFlying, trample, haste\nWhenever this creature deals combat damage to a player, you create a Treasure token for each artifact that player controls.",
+   "roles": [
+    "evasion",
+    "ramp",
+    "tokens"
+   ],
+   "roles_app": [
+    "evasion",
+    "ramp",
+    "tokens"
+   ],
+   "size": "6/6",
+   "rank": 1369,
+   "why": "play data (rate)",
+   "synergy": 0.14753236969264527,
+   "fills": [],
+   "num_decks": 461,
+   "potential_decks": 2080
+  },
+  {
+   "n": 254,
+   "name": "Gamble",
+   "cost": "{R}",
+   "mana_value": 1,
+   "type": "Sorcery",
+   "text": "Search your library for a card, put that card into your hand, discard a card at random, then shuffle.",
+   "roles": [
+    "tutor"
+   ],
+   "roles_app": [
+    "tutor"
+   ],
+   "size": "",
+   "rank": 241,
+   "why": "play data (rate)",
+   "synergy": 0.0070155652308342975,
+   "fills": [],
+   "num_decks": 452,
+   "potential_decks": 2080
+  },
+  {
+   "n": 255,
+   "name": "Scourge of Valkas",
+   "cost": "{2}{R}{R}{R}",
+   "mana_value": 5,
+   "type": "Creature — Dragon",
+   "text": "Flying\nWhenever this creature or another Dragon you control enters, it deals X damage to any target, where X is the number of Dragons you control.\n{R}: This creature gets +1/+0 until end of turn.",
+   "roles": [
+    "burn",
+    "evasion",
+    "pump",
+    "removal"
+   ],
+   "roles_app": [
+    "burn",
+    "evasion",
+    "pump",
+    "removal"
+   ],
+   "size": "4/4",
+   "rank": 1527,
+   "why": "play data (rate)",
+   "synergy": 0.17777007870100442,
+   "fills": [],
+   "num_decks": 444,
+   "potential_decks": 2080
+  },
+  {
+   "n": 256,
+   "name": "Ancient Copper Dragon",
+   "cost": "{4}{R}{R}",
+   "mana_value": 6,
+   "type": "Creature — Elder Dragon",
+   "text": "Flying\nWhenever this creature deals combat damage to a player, roll a d20. You create a number of Treasure tokens equal to the result.",
+   "roles": [
+    "evasion",
+    "ramp",
+    "tokens"
+   ],
+   "roles_app": [
+    "evasion",
+    "ramp",
+    "tokens"
+   ],
+   "size": "6/5",
+   "rank": 629,
+   "why": "play data (rate)",
+   "synergy": 0.1130781302020175,
+   "fills": [],
+   "num_decks": 442,
+   "potential_decks": 2080
+  },
+  {
+   "n": 257,
+   "name": "Red Elemental Blast",
+   "cost": "{R}",
+   "mana_value": 1,
+   "type": "Instant",
+   "text": "Choose one —\n• Counter target blue spell.\n• Destroy target blue permanent.",
+   "roles": [
+    "counterspell",
+    "removal"
+   ],
+   "roles_app": [
+    "counterspell",
+    "removal"
+   ],
+   "size": "",
+   "rank": 441,
+   "why": "play data (rate)",
+   "synergy": 0.02385989885572204,
+   "fills": [],
+   "num_decks": 425,
+   "potential_decks": 2080
+  },
+  {
+   "n": 258,
+   "name": "Hellkite Tyrant",
+   "cost": "{4}{R}{R}",
+   "mana_value": 6,
+   "type": "Creature — Dragon",
+   "text": "Flying, trample\nWhenever this creature deals combat damage to a player, gain control of all artifacts that player controls.\nAt the beginning of your upkeep, if you control twenty or more artifacts, you win the game.",
+   "roles": [
+    "evasion"
+   ],
+   "roles_app": [
+    "evasion"
+   ],
+   "size": "6/5",
+   "rank": 751,
+   "why": "play data (rate)",
+   "synergy": 0.08426627637379061,
+   "fills": [],
+   "num_decks": 424,
+   "potential_decks": 2080
+  },
+  {
+   "n": 259,
+   "name": "Desert Were-Worm",
+   "cost": "{4}{R}{R}",
+   "mana_value": 6,
+   "type": "Creature — Dragon Wurm",
+   "text": "This creature gets +2/+0 for each Mountain you control.\nWhenever you attack with creatures with total power 12 or greater for the first time each turn, untap all attacking creatures. After this phase, there is an additional combat phase.",
+   "roles": [
+    "aggression",
+    "untap"
+   ],
+   "roles_app": [
+    "aggression",
+    "untap"
+   ],
+   "size": "0/5",
+   "rank": 11328,
+   "why": "play data (rate)",
+   "synergy": 0.13019620385944244,
+   "fills": [],
+   "num_decks": 131,
+   "potential_decks": 652
+  },
+  {
+   "n": 260,
+   "name": "Pilgrim's Eye",
+   "cost": "{3}",
+   "mana_value": 3,
+   "type": "Artifact Creature — Thopter",
+   "text": "Flying\nWhen this creature enters, you may search your library for a basic land card, reveal it, put it into your hand, then shuffle.",
+   "roles": [
+    "evasion",
+    "tutor"
+   ],
+   "roles_app": [
+    "evasion",
+    "tutor"
+   ],
+   "size": "1/1",
+   "rank": 4917,
+   "why": "play data (rate)",
+   "synergy": 0.1929554238097971,
+   "fills": [],
+   "num_decks": 415,
+   "potential_decks": 2080
+  }
+ ]
+}
