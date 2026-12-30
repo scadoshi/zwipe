@@ -248,6 +248,13 @@ pub fn restore_place(scroll: f64) {
     document::eval(&restore_js(scroll));
 }
 
+/// [`restore_place`] at `to`, with `scroll` holding it too, so Back from swipe mode to a grid not
+/// drawn yet finds it.
+pub fn return_to(mut scroll: Signal<f64>, to: f64) {
+    scroll.set(to);
+    restore_place(to);
+}
+
 /// [`RESTORE_JS`] for `scroll`.
 fn restore_js(scroll: f64) -> String {
     let y = if scroll.is_finite() {
@@ -283,6 +290,18 @@ mod tests {
             cards: vec![card, other],
         });
         state.kept().unwrap()
+    }
+
+    #[test]
+    fn a_return_holds_the_place_for_a_grid_not_drawn_yet() {
+        fn app() -> Element {
+            let scroll = use_signal(|| 0.0_f64);
+            use_hook(|| return_to(scroll, 640.0));
+            rsx! { "at {scroll}" }
+        }
+        let mut dom = VirtualDom::new(app);
+        dom.rebuild_in_place();
+        assert_eq!(dioxus_ssr::render(&dom), "at 640");
     }
 
     #[test]

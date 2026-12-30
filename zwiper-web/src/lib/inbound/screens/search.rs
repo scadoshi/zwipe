@@ -191,7 +191,7 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
             .is_some_and(|s| !s.is_expired());
         if let Some(place) = results_place::kept_for(&q, signed_in) {
             dispatch(Action::Resume(place.kept));
-            results_place::restore_place(place.scroll);
+            results_place::return_to(scroll, place.scroll);
         } else {
             results_place::fresh_start();
             dispatch(Action::Load(q));
