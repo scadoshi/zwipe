@@ -1220,3 +1220,295 @@ fn neither_cuts_screen_draws_the_reason_modal() {
         assert!(screen.contains("on_more: move |()| driver.dispatch(Action::More)"));
     }
 }
+
+/// The questions for the cut the box is on, answered and sent, with the server's word still to
+/// come.
+fn sent_answers() -> Drafts {
+    let mut block = answered();
+    let _sent = block.offer_send();
+    let mut drafts = Drafts::default();
+    drafts.keep("boots", &block);
+    drafts
+}
+
+/// The reason's box on a cut whose answers in `kept` are on their way, once the try at sending
+/// them `lands`. With nothing landed the try is still sending.
+fn reason_box_sent(kept: Drafts, lands: Option<Delivery>) -> String {
+    #[component]
+    fn Page(kept: Drafts, lands: Option<Delivery>) -> Element {
+        let stack = use_overlay_back_stack();
+        use_context_provider(|| stack);
+        let drafts = use_signal(|| kept);
+        let mut rating = use_signal(|| feedback::Attempt {
+            number: 1,
+            delivery: Delivery::Sending,
+        });
+        use_effect(move || {
+            if let Some(delivery) = lands {
+                rating.set(feedback::Attempt {
+                    number: 1,
+                    delivery,
+                });
+            }
+        });
+        rsx! {
+            components::tune::ReasonBox {
+                id: "boots",
+                name: "Swiftfoot Boots",
+                reason: "Boots only guards one creature at a time.",
+                rated: false,
+                rating: Some(rating()),
+                drafts,
+                charted: true,
+                on_more: move |()| {},
+                on_rate: move |_| {},
+                div { class: "a-chart" }
+            }
+        }
+    }
+    let mut dom = VirtualDom::new_with_props(Page, PageProps { kept, lands });
+    dom.rebuild_in_place();
+    for _ in 0..8 {
+        dom.process_events();
+        dom.render_immediate(&mut NoOpMutations);
+    }
+    dioxus_ssr::render(&dom)
+}
+
+/// The box's questions, from their panel's opening tag to the end.
+fn ask(html: &str) -> &str {
+    between(html, r#"<div id="reason-ask""#, "\u{0}")
+}
+
+/// What follows Send in the box's questions.
+fn under_send(html: &str) -> &str {
+    let send = between(ask(html), r#"class="btn reason-send""#, "\u{0}");
+    send.split_once("</button>").unwrap().1
+}
+
+#[test]
+fn the_line_under_send_in_the_box_is_folded_away_until_the_questions_are_refused() {
+    let shut = r#"<div class="reason-fold reason-send-fold reason-fold-shut" aria-hidden="true">"#;
+
+    let new = reason_box(false, Drafts::default(), true);
+    assert!(under_send(&new).starts_with(shut), "{new}");
+
+    let mut drafts = Drafts::default();
+    drafts.keep("boots", &answered());
+    let unsent = reason_box(false, drafts, true);
+    assert!(
+        under_send(&unsent).starts_with(shut),
+        "answers that were never sent say nothing: {unsent}"
+    );
+
+    let sending = reason_box_sent(sent_answers(), None);
+    assert!(
+        under_send(&sending).starts_with(shut),
+        "nor do answers on their way: {sending}"
+    );
+    let opening = between(ask(&sending), "", ">");
+    assert!(
+        opening.contains(r#"class="reason-ask""#) && !opening.contains("inert"),
+        "the questions stay open while they are sent: {opening}"
+    );
+    let send = between(ask(&sending), r#"class="btn reason-send""#, "</button>");
+    assert!(
+        send.contains("disabled"),
+        "Send takes no second press until the server answers: {send}"
+    );
+}
+
+#[test]
+fn refused_questions_say_so_in_error_text_right_under_send_in_the_box_with_the_answers_as_they_were()
+ {
+    let html = reason_box_sent(sent_answers(), Some(Delivery::Failed));
+
+    let line = under_send(&html);
+    assert!(
+        line.starts_with(r#"<div class="reason-fold reason-send-fold">"#),
+        "open, and the next thing after Send: {line}"
+    );
+    assert!(
+        line.contains(r#"<p class="reason-send-error" role="alert">Couldn&#39;t send that</p>"#)
+            || line.contains(r#"<p class="reason-send-error" role="alert">Couldn't send that</p>"#),
+        "{line}"
+    );
+    assert_eq!(html.matches("send that").count(), 1, "said once: {html}");
+
+    let ask = ask(&html);
+    let opening = between(ask, "", ">");
+    assert!(
+        opening.contains(r#"class="reason-ask""#) && !opening.contains("inert"),
+        "the questions stay open: {opening}"
+    );
+    assert!(
+        html.starts_with(r#"<div class="reason-slot reason-charted reason-slot-open""#),
+        "{html}"
+    );
+    assert_eq!(ask.matches("chip selected").count(), 1, "{ask}");
+    assert!(
+        between(ask, "chip selected", "</button>").ends_with("Good in this deck"),
+        "{ask}"
+    );
+    assert!(ask.contains("Boots is how Namor survives a wipe"), "{ask}");
+    assert!(ask.contains(">34/280<"), "{ask}");
+    let send = between(ask, r#"class="btn reason-send""#, "</button>");
+    assert!(
+        !send.contains("disabled"),
+        "Send can be pressed again: {send}"
+    );
+
+    let foot = between(shown(&html), r#"<div class="reason-foot">"#, "</div>");
+    assert!(
+        foot.contains(r#"class="chip reason-thumb selected""#)
+            && foot.contains(r#"aria-pressed="true""#),
+        "the thumbs down stays lit: {foot}"
+    );
+    assert!(
+        foot.contains(r#"<span class="reason-box-thanks" role="status"></span>"#),
+        "no thanks for a rating that wasn't taken: {foot}"
+    );
+    assert!(!html.contains("toast"), "{html}");
+
+    let sheet = rule(TUNE_SHEET, ".reason-send-error");
+    assert!(
+        sheet.contains("color: var(--ink-color-error, var(--color-error));"),
+        "{sheet}"
+    );
+    assert!(sheet.contains("text-align: left;"), "{sheet}");
+}
+
+#[test]
+fn answers_the_server_took_shut_the_questions_on_thanks_with_none_of_them_left() {
+    let html = reason_box_sent(sent_answers(), Some(Delivery::Accepted));
+    let foot = between(shown(&html), r#"<div class="reason-foot">"#, "</div>");
+    assert!(
+        foot.contains(&format!(
+            r#"<span class="reason-box-thanks" role="status">{}</span>"#,
+            feedback::THANKS_IT_HELPS
+        )),
+        "{foot}"
+    );
+    assert_eq!(
+        foot.matches(r#"class="chip reason-thumb""#).count(),
+        2,
+        "both thumbs are back to rate the cut again: {foot}"
+    );
+    assert!(
+        html.contains(r#"class="reason-ask reason-ask-shut""#),
+        "{html}"
+    );
+    assert!(!html.contains("reason-slot-open"), "{html}");
+    assert!(!html.contains("chip selected"), "{html}");
+    // The note's field is emptied by a script, which this render doesn't run, so its count
+    // stands for it.
+    assert!(html.contains(">0/280<"), "{html}");
+    assert!(
+        under_send(&html).starts_with(
+            r#"<div class="reason-fold reason-send-fold reason-fold-shut" aria-hidden="true">"#
+        ),
+        "nothing was refused: {html}"
+    );
+}
+
+#[test]
+fn a_cut_whose_answers_were_sent_comes_back_to_the_box_as_rated_with_none_of_them() {
+    let mut block = answered();
+    let _sent = block.offer_send();
+    block.settle(Delivery::Accepted);
+    let mut drafts = Drafts::default();
+    drafts.keep("boots", &block);
+    let html = reason_box(true, drafts, true);
+    let foot = between(shown(&html), r#"<div class="reason-foot">"#, "</div>");
+    assert!(
+        foot.contains(r#"<span class="reason-box-thanks" role="status">Thanks</span>"#),
+        "{foot}"
+    );
+    assert_eq!(
+        foot.matches(r#"class="chip reason-thumb""#).count(),
+        2,
+        "{foot}"
+    );
+    assert!(
+        html.contains(r#"class="reason-ask reason-ask-shut""#),
+        "{html}"
+    );
+    assert!(!html.contains("chip selected"), "{html}");
+    assert!(!html.contains("Boots is how Namor"), "{html}");
+    assert!(html.contains(">0/280<"), "{html}");
+}
+
+#[test]
+fn everything_pressable_in_the_box_with_its_questions_open_is_one_of_the_kits_raised_buttons() {
+    let html = reason_box_sent(sent_answers(), Some(Delivery::Failed));
+    let raised = ["chip", "btn", "sheet-close"];
+    let mut buttons = 0;
+    for button in html.split("<button").skip(1) {
+        let class = between(button, r#"class=""#, r#"""#);
+        assert!(
+            class.split(' ').any(|name| raised.contains(&name)),
+            "a button that is none of {raised:?}: {class}"
+        );
+        buttons += 1;
+    }
+    assert_eq!(
+        buttons, 8,
+        "the close x, two thumbs, See more, three reasons and Send"
+    );
+    let foot = between(shown(&html), r#"<div class="reason-foot">"#, "</div>");
+    let up = between(foot, "<button", "</button>");
+    assert!(
+        up.contains(r#"class="chip reason-thumb disabled""#) && up.contains(feedback::GOOD),
+        "the thumbs up is off while the questions are open: {up}"
+    );
+}
+
+#[test]
+fn a_hint_opened_from_the_reason_box_is_the_pages_own_with_no_place_of_the_boxs_making() {
+    #[component]
+    fn Page() -> Element {
+        let stack = use_overlay_back_stack();
+        use_context_provider(|| stack);
+        use_context_provider(|| Signal::new(None::<zwipe_ui::hint::HintTopic>));
+        let drafts = use_signal(Drafts::default);
+        rsx! {
+            components::tune::ReasonBox {
+                id: "boots",
+                name: "Swiftfoot Boots",
+                reason: "Boots only guards one creature at a time.",
+                rated: false,
+                rating: None,
+                drafts,
+                charted: true,
+                on_more: move |()| {},
+                on_rate: move |_| {},
+                components::hint::HintButton { topic: zwipe_ui::hint::HintTopic::ManaCurve }
+            }
+        }
+    }
+    let html = render(Page);
+    let charts = between(&html, r#"<div class="reason-charts">"#, "</div>");
+    assert!(
+        charts.contains(r#"class="info-button""#),
+        "a chart's ? is the kit's, inside the box: {charts}"
+    );
+    assert!(
+        !html.contains("hint-popover"),
+        "the hint itself is drawn by the page, not in the box: {html}"
+    );
+
+    for selector in TUNE_SHEET
+        .lines()
+        .filter(|line| line.contains(".hint-popover"))
+    {
+        assert!(
+            selector.contains(".reason-modal"),
+            "no rule moves a hint for the box: {selector}"
+        );
+    }
+    let anchored = rule(components::APP_CSS, ".hint-popover.hint-anchored");
+    assert!(
+        anchored.contains("left: var(--hint-x);"),
+        "on a wide screen the kit alone places it, inside the window: {anchored}"
+    );
+}
