@@ -385,8 +385,10 @@ impl TuneRepository for Postgres {
              SELECT r.id, $3::uuid, $4
              FROM tune_runs r
              WHERE r.id = $1 AND r.user_id = $2
-               AND r.answer @> jsonb_build_object(
-                       'cuts', jsonb_build_array(jsonb_build_object('scryfall_data_id', $3::uuid::text)))",
+               AND (r.answer @> jsonb_build_object(
+                        'cuts', jsonb_build_array(jsonb_build_object('scryfall_data_id', $3::uuid::text)))
+                    OR r.answer @> jsonb_build_object(
+                        'adds', jsonb_build_array(jsonb_build_object('scryfall_data_id', $3::uuid::text))))",
             run_id,
             user_id,
             scryfall_data_id,
@@ -409,8 +411,10 @@ impl TuneRepository for Postgres {
              SELECT r.id, $3::uuid, $4, $5, $6
              FROM tune_runs r
              WHERE r.id = $1 AND r.user_id = $2
-               AND r.answer @> jsonb_build_object(
-                       'cuts', jsonb_build_array(jsonb_build_object('scryfall_data_id', $3::uuid::text)))
+               AND (r.answer @> jsonb_build_object(
+                        'cuts', jsonb_build_array(jsonb_build_object('scryfall_data_id', $3::uuid::text)))
+                    OR r.answer @> jsonb_build_object(
+                        'adds', jsonb_build_array(jsonb_build_object('scryfall_data_id', $3::uuid::text))))
              ON CONFLICT (run_id, scryfall_data_id) DO UPDATE
              SET verdict = EXCLUDED.verdict, reason = EXCLUDED.reason, note = EXCLUDED.note,
                  rated_at = now()",

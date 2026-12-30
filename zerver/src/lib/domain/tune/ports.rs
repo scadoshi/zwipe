@@ -324,9 +324,10 @@ pub trait TuneRepository: Clone + Send + Sync + 'static {
         user_id: Uuid,
     ) -> impl Future<Output = Result<bool, anyhow::Error>> + Send;
 
-    /// Records what the player did with the cut of card `scryfall_data_id` in run `run_id`.
-    /// `false`, and nothing recorded, when the run isn't `user_id`'s or hasn't shown a cut of
-    /// that card. The run may still be running, or have failed after showing the cut.
+    /// Records what the player did with the cut or add of card `scryfall_data_id` in run
+    /// `run_id`. `false`, and nothing recorded, when the run isn't `user_id`'s or has shown
+    /// neither a cut nor an add of that card. The run may still be running, or have failed
+    /// after showing the card.
     fn record_event(
         &self,
         user_id: Uuid,
@@ -335,9 +336,9 @@ pub trait TuneRepository: Clone + Send + Sync + 'static {
         action: TuneAction,
     ) -> impl Future<Output = Result<bool, anyhow::Error>> + Send;
 
-    /// Stores what the player thought of the cut `rating` names in run `run_id`, in place of
-    /// any rating of that cut already there. `false`, and nothing stored, when the run isn't
-    /// `user_id`'s or hasn't shown a cut of that card.
+    /// Stores what the player thought of the cut or add `rating` names in run `run_id`, in
+    /// place of any rating of that card already there. `false`, and nothing stored, when the
+    /// run isn't `user_id`'s or has shown neither a cut nor an add of that card.
     fn record_rating(
         &self,
         user_id: Uuid,
