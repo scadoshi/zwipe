@@ -122,7 +122,7 @@ fn quotable(words: &str) -> String {
 
 /// Whether `quote` is a clause of `card`'s rules text of [`MIN_QUOTE_CHARS`] characters or
 /// more. A card with no text has nothing to quote, so any quote stands.
-fn is_quoted(card: &BriefCard, quote: &str) -> bool {
+pub(crate) fn is_quoted(card: &BriefCard, quote: &str) -> bool {
     let text = quotable(&card.text);
     let quote = quotable(quote);
     text.is_empty() || (quote.chars().count() >= MIN_QUOTE_CHARS && text.contains(&quote))
@@ -486,7 +486,7 @@ pub fn verdict(answer: &Value) -> Option<bool> {
 
 /// Every number in `prompt`, which the model was shown, as digits and, up to twelve, as a
 /// word.
-fn shown_numbers(prompt: &str) -> BTreeSet<String> {
+pub(crate) fn shown_numbers(prompt: &str) -> BTreeSet<String> {
     let mut shown: BTreeSet<String> = NUMBER.as_ref().map_or_default(|number| {
         number
             .find_iter(prompt)
@@ -503,7 +503,7 @@ fn shown_numbers(prompt: &str) -> BTreeSet<String> {
 
 /// The numbers in `reason` the model wasn't shown: digits, and the words from two to twelve
 /// ("one" reads as a pronoun too).
-fn numbers_not_shown(reason: &str, shown: &BTreeSet<String>) -> Vec<String> {
+pub(crate) fn numbers_not_shown(reason: &str, shown: &BTreeSet<String>) -> Vec<String> {
     let mut odd: Vec<String> = NUMBER.as_ref().map_or_default(|number| {
         number
             .find_iter(reason)

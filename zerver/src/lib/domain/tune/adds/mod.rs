@@ -7,6 +7,7 @@
 //! sees.
 
 pub mod candidates;
+pub mod checks;
 pub mod facts;
 pub mod five;
 pub mod prompt;
