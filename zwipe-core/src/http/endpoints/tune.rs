@@ -36,6 +36,20 @@ impl Endpoint for CreateTuneCuts {
     }
 }
 
+/// Asks for the cards the deck is missing, and is answered at once like [`CreateTuneCuts`]: the
+/// reply has the same shape, and its `cuts` are the cards to add, each with its reason. A new
+/// run uses one of the day's runs, which Cuts and Adds share.
+#[derive(Debug)]
+pub struct CreateTuneAdds(pub Uuid);
+impl Endpoint for CreateTuneAdds {
+    const METHOD: Method = Method::Post;
+    type Request = ();
+    type Response = HttpTuneCuts;
+    fn path(&self) -> Cow<'static, str> {
+        Cow::Owned(paths::tune_adds_route(self.0))
+    }
+}
+
 /// A run as it stands: its state, how far it has come and the cuts that have passed so far.
 #[derive(Debug)]
 pub struct GetTuneRun(pub Uuid);

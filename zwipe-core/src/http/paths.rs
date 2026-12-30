@@ -276,6 +276,12 @@ pub fn tune_cuts_route(deck_id: Uuid) -> String {
     format!("{DECK_ROUTE}/{deck_id}/tune/cuts")
 }
 
+/// The cards deck `deck_id` is missing.
+#[must_use]
+pub fn tune_adds_route(deck_id: Uuid) -> String {
+    format!("{DECK_ROUTE}/{deck_id}/tune/adds")
+}
+
 /// Tune run `run_id` as it stands.
 #[must_use]
 pub fn tune_run_route(run_id: Uuid) -> String {
@@ -511,5 +517,11 @@ mod tests {
             assert!(!seen.contains(&pair), "{method:?} {path} is listed twice");
             seen.push(pair);
         }
+    }
+
+    #[test]
+    fn the_adds_path_hangs_under_its_deck() {
+        let deck = Uuid::nil();
+        assert_eq!(tune_adds_route(deck), format!("/api/deck/{deck}/tune/adds"));
     }
 }

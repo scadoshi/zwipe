@@ -203,7 +203,8 @@ pub struct HttpTuneRun {
     pub failure: Option<TuneFailure>,
 }
 
-/// What a player did with one cut.
+/// What a player did with one suggestion: a cut of a Cuts run, or a card an Adds run says the
+/// deck is missing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TuneAction {
@@ -211,10 +212,14 @@ pub enum TuneAction {
     Cut,
     /// Kept the card.
     Keep,
-    /// Took back a cut or a keep.
+    /// Took back what they did with the suggestion.
     Undo,
     /// Opened the full reason.
     More,
+    /// Put the suggested card into the deck.
+    Add,
+    /// Passed on the suggested card.
+    Skip,
 }
 
 impl TuneAction {
@@ -226,6 +231,8 @@ impl TuneAction {
             Self::Keep => "keep",
             Self::Undo => "undo",
             Self::More => "more",
+            Self::Add => "add",
+            Self::Skip => "skip",
         }
     }
 }
@@ -573,6 +580,23 @@ mod tests {
             };
             assert_eq!(serde_json::to_value(&cut).unwrap(), wire);
             assert_eq!(serde_json::from_value::<HttpTuneCut>(wire).unwrap(), cut);
+        }
+    }
+
+    #[test]
+    fn what_a_player_did_with_an_add_goes_out_by_its_wire_name() {
+        for (action, name) in [(TuneAction::Add, "add"), (TuneAction::Skip, "skip")] {
+            assert_eq!(action.as_str(), name);
+            let event = HttpTuneEvent {
+                scryfall_data_id: Uuid::nil(),
+                action,
+            };
+            let sent = serde_json::to_value(event).unwrap();
+            assert_eq!(sent.get("action"), Some(&json!(name)), "{action:?}");
+            assert_eq!(
+                serde_json::from_value::<HttpTuneEvent>(sent).unwrap(),
+                event
+            );
         }
     }
 }
