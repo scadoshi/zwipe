@@ -2658,8 +2658,10 @@
     margin-top: calc(-1 * var(--space-4));
 }
 
-/* The box while no cut is there: two bars for the reason, or what the run
-   is doing where the first line lands, over two ghosts for the thumbs. */
+/* The box while no cut is there: what the run is doing as a small muted
+   line, then three bars where a reason's three lines stand, over two ghosts
+   for the thumbs. The line and its gap are one line of the reason tall, so
+   the waiting box is a three-line reason's box and that one line. */
 .reason-ghost {
     background-color: color-mix(in srgb, var(--text-primary) 6%, transparent);
 }
@@ -2667,33 +2669,30 @@
 .reason-ghost-lines {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    box-sizing: border-box;
-    min-height: calc(2 * var(--reason-line));
-    padding: 0.3rem 0;
-}
-
-.reason-ghost-lines:has(> .reason-status:not(:empty)) {
-    justify-content: flex-start;
-    min-height: 0;
-    padding: 0;
+    max-height: none;
+    overflow: visible;
 }
 
 .reason-status {
+    height: var(--reason-line);
     margin: 0;
     color: var(--ink-text-muted, var(--text-muted));
+    font-size: 0.75rem;
+    line-height: 1rem;
 }
 
 .reason-status:empty {
     display: none;
 }
 
+/* A bar stands in the middle of a line of the reason. */
 .reason-ghost-line {
+    flex: none;
     height: 0.6rem;
-    width: 92%;
+    margin: calc((var(--reason-line) - 0.6rem) / 2) 0;
 }
 
-.reason-ghost-line:nth-of-type(2) {
+.reason-ghost-line:nth-of-type(3) {
     width: 58%;
 }
 

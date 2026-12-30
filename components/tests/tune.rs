@@ -744,22 +744,33 @@ fn the_waiting_box_says_what_the_run_is_doing_in_the_reasons_place() {
         dioxus_ssr::render(&dom)
     };
     let foot = r#"<div class="reason-foot" aria-hidden="true"><span class="reason-thumb-ghost"></span><span class="reason-thumb-ghost"></span></div></div>"#;
+    let bar = r#"<span class="skeleton-bar reason-ghost-line" aria-hidden="true"></span>"#;
+    let bars = bar.repeat(3);
     let working = draw(Some("Checking 2/6"));
     assert_eq!(
         working,
         format!(
-            r#"<div class="reason-box reason-ghost"><div class="reason-box-text reason-ghost-lines"><p class="reason-status" aria-live="polite">Checking 2/6</p></div>{foot}"#
-        )
+            r#"<div class="reason-box reason-ghost"><div class="reason-box-text reason-ghost-lines"><p class="reason-status" aria-live="polite">Checking 2/6</p>{bars}</div>{foot}"#
+        ),
+        "the words, then a bar for each of a reason's three lines"
     );
     let idle = draw(None);
-    assert!(
-        idle.starts_with(
-            r#"<div class="reason-box reason-ghost"><div class="reason-box-text reason-ghost-lines"><p class="reason-status" aria-live="polite"></p><span"#
-        ),
-        "{idle}"
+    assert_eq!(
+        idle,
+        format!(
+            r#"<div class="reason-box reason-ghost"><div class="reason-box-text reason-ghost-lines"><p class="reason-status" aria-live="polite"></p>{bars}</div>{foot}"#
+        )
     );
-    assert_eq!(idle.matches("reason-ghost-line\"").count(), 2, "{idle}");
-    assert!(idle.ends_with(foot), "{idle}");
+    let words = rule(TUNE_SHEET, ".reason-status");
+    assert!(
+        words.contains("height: var(--reason-line);") && words.contains("font-size: 0.75rem;"),
+        "a small line one line of the reason tall: {words}"
+    );
+    let line = rule(TUNE_SHEET, ".reason-ghost-line");
+    assert!(
+        line.contains("margin: calc((var(--reason-line) - 0.6rem) / 2) 0;"),
+        "each bar takes one line of the reason: {line}"
+    );
 
     // The waiting box is the reason's own box: the same type, and the same gap over its row.
     let own = rule(TUNE_SHEET, ".reason-ghost");
@@ -799,14 +810,6 @@ fn the_box_hugs_its_reason_up_to_three_lines_with_the_row_one_gap_under_it() {
         assert!(!row.contains(apart), "{row}");
     }
     assert!(row.contains("flex-wrap: nowrap;"), "one row: {row}");
-    let said = rule(
-        TUNE_SHEET,
-        ".reason-ghost-lines:has(> .reason-status:not(:empty))",
-    );
-    assert!(
-        said.contains("min-height: 0;") && said.contains("padding: 0;"),
-        "the waiting words hug the row too: {said}"
-    );
 }
 
 /// The reason's box for a cut that is `rated` or not, on a screen that kept `kept`, with its charts

@@ -391,9 +391,9 @@ fn ReasonBoxFor(
     }
 }
 
-/// The box while no cut is there. While a run works it says what the run is doing in `status`,
-/// where the reason's first line lands, and a screen reader hears each change. With no `status`
-/// it holds two bars for its lines. Two ghosts stand in the thumbs' places.
+/// The box while no cut is there: three bars where a reason's three lines stand, over two
+/// ghosts in the thumbs' places. While a run works it says what the run is doing in `status`,
+/// a small line over the bars, and a screen reader hears each change.
 #[component]
 pub fn ReasonGhost(#[props(default)] status: Option<String>) -> Element {
     use_effect(|| {
@@ -407,10 +407,8 @@ pub fn ReasonGhost(#[props(default)] status: Option<String>) -> Element {
                         "{line}"
                     }
                 }
-                if status.is_none() {
-                    for line in 0..2 {
-                        span { key: "{line}", class: "skeleton-bar reason-ghost-line", "aria-hidden": "true" }
-                    }
+                for line in 0..3 {
+                    span { key: "{line}", class: "skeleton-bar reason-ghost-line", "aria-hidden": "true" }
                 }
             }
             div { class: "reason-foot", "aria-hidden": "true",
