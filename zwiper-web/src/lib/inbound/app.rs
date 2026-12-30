@@ -16,6 +16,7 @@ use zwipe_ui::hint::HintTopic;
 
 use crate::inbound::chrome::fresh_build::{NewBuildNotice, use_new_build_watch};
 use crate::inbound::chrome::leave_guard::{self, GuardedHistory, RouteOverlays};
+use crate::inbound::chrome::one_time_hint;
 use crate::inbound::chrome::overlay_steps::StepMove;
 use crate::inbound::chrome::shortcuts_sheet::{ShortcutsSheet, use_shortcuts_root};
 use crate::inbound::chrome::trail::TrailHistory;
@@ -160,6 +161,7 @@ pub fn App() -> Element {
     // returned to a screen, which kept screens restore on.
     use_hook(GuardedHistory::provide);
     use_hook(TrailHistory::provide);
+    use_hook(one_time_hint::follow_presses);
     use_hook(components::KeptHistory::provide);
     // A card drawn without its image shrinks its text to fit its box.
     components::use_card_proxy_fit();

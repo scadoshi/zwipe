@@ -49,7 +49,7 @@ tokio = { version = "1.54.1", default-features = false, features = ["sync"] }
 # timer for the upkeep loop, the console for logs, and the fetch of the
 # deploy's version file with its promise awaited and the clock it is timed by.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-web-sys = { version = "0.3", features = ["Document", "Event", "EventTarget", "Headers", "History", "Location", "MediaQueryList", "Request", "RequestCache", "RequestInit", "Response", "Storage", "VisibilityState", "Window"] }
+web-sys = { version = "0.3", features = ["Document", "Event", "EventTarget", "Headers", "History", "KeyboardEvent", "Location", "MediaQueryList", "Request", "RequestCache", "RequestInit", "Response", "Storage", "VisibilityState", "Window"] }
 js-sys = "0.3"
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"

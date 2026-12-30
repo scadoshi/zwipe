@@ -21,6 +21,22 @@ struct Trail {
     entries: Vec<String>,
     /// The index of the route on screen.
     at: usize,
+    /// What the user has pressed since the page on screen came up.
+    presses: Presses,
+}
+
+/// Whether the user has sent away the hint the page on screen may still be about to open.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct Presses {
+    /// A press has begun on this page. One begun on the page before never counts, even let go here.
+    begun: bool,
+    /// Escape or a whole press landed on this page.
+    dismissed: bool,
+}
+
+/// The page a route shows: its path, whatever its query asks of it.
+fn page(route: &str) -> &str {
+    route.split_once('?').map_or(route, |(path, _)| path)
 }
 
 impl Trail {
@@ -29,6 +45,14 @@ impl Trail {
         Self {
             entries: vec![route],
             at: 0,
+            presses: Presses::default(),
+        }
+    }
+
+    /// `route` is about to be the one on screen: another page starts with nothing pressed.
+    fn arrive(&mut self, route: &str) {
+        if self.current().map(page) != Some(page(route)) {
+            self.presses = Presses::default();
         }
     }
 
@@ -54,6 +78,7 @@ impl Trail {
         if self.current() == Some(route.as_str()) {
             return;
         }
+        self.arrive(&route);
         let next = self.at.saturating_add(1);
         self.entries.truncate(next);
         self.entries.push(route);
@@ -62,6 +87,7 @@ impl Trail {
 
     /// `route` in place of the one on screen.
     fn replace(&mut self, route: String) {
+        self.arrive(&route);
         if let Some(entry) = self.entries.get_mut(self.at) {
             *entry = route;
         }
@@ -75,6 +101,7 @@ impl Trail {
         if self.current() == Some(route) {
             return;
         }
+        self.arrive(route);
         if let Some(before) = self.at.checked_sub(1)
             && self.entries.get(before).map(String::as_str) == Some(route)
         {
@@ -86,7 +113,10 @@ impl Trail {
             self.at = after;
             return;
         }
-        *self = Self::new(route.to_owned());
+        *self = Self {
+            presses: self.presses,
+            ..Self::new(route.to_owned())
+        };
     }
 }
 
@@ -110,6 +140,33 @@ pub(crate) fn previous_route() -> Option<String> {
         t.borrow()
             .as_ref()
             .and_then(|trail| trail.previous().map(str::to_owned))
+    })
+}
+
+/// A press began on the page on screen.
+#[cfg(any(target_arch = "wasm32", test))]
+pub(crate) fn press_began() {
+    with_trail(|trail| trail.presses.begun = true);
+}
+
+/// The press ended as a click. One that began on this page sends away a hint still to open.
+#[cfg(any(target_arch = "wasm32", test))]
+pub(crate) fn press_landed() {
+    with_trail(|trail| trail.presses.dismissed |= trail.presses.begun);
+}
+
+/// Escape was pressed on the page on screen, which sends away a hint still to open.
+#[cfg(any(target_arch = "wasm32", test))]
+pub(crate) fn escape_pressed() {
+    with_trail(|trail| trail.presses.dismissed = true);
+}
+
+/// Whether Escape or a press has landed since the page on screen came up.
+pub(crate) fn page_dismissed() -> bool {
+    TRAIL.with(|t| {
+        t.borrow()
+            .as_ref()
+            .is_some_and(|trail| trail.presses.dismissed)
     })
 }
 
@@ -326,5 +383,40 @@ mod tests {
         let mut trail = at("/decks");
         trail.push("/decks".to_owned());
         assert!(!trail.can_go_back());
+    }
+
+    /// Whether a hint still to open was sent away on the page on screen, after `then`.
+    fn dismissed_after(trail: &mut Trail, then: impl FnOnce(&mut Trail)) -> bool {
+        trail.presses = Presses {
+            begun: true,
+            dismissed: true,
+        };
+        then(trail);
+        trail.presses.dismissed
+    }
+
+    #[test]
+    fn another_page_forgets_the_presses_on_the_one_before() {
+        let mut trail = at("/");
+        trail.push("/decks".to_owned());
+        let back = |t: &mut Trail| t.popped("/");
+        assert!(!dismissed_after(&mut trail, back), "back");
+        let push = |t: &mut Trail| t.push("/sets".to_owned());
+        assert!(!dismissed_after(&mut trail, push), "a push");
+        let replace = |t: &mut Trail| t.replace("/account".to_owned());
+        assert!(!dismissed_after(&mut trail, replace), "a replace");
+        let jump = |t: &mut Trail| t.popped("/config");
+        assert!(!dismissed_after(&mut trail, jump), "a jump");
+    }
+
+    #[test]
+    fn a_page_keeps_its_presses_while_only_its_query_changes() {
+        let mut trail = at("/decks/1");
+        let push = |t: &mut Trail| t.push("/decks/1?view=profile".to_owned());
+        assert!(dismissed_after(&mut trail, push));
+        let replace = |t: &mut Trail| t.replace("/decks/1?q=elf".to_owned());
+        assert!(dismissed_after(&mut trail, replace));
+        let jump = |t: &mut Trail| t.popped("/decks/1?q=owl");
+        assert!(dismissed_after(&mut trail, jump));
     }
 }
