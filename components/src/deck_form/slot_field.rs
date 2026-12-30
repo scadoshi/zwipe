@@ -100,7 +100,8 @@ pub(super) fn SlotField(
                     ClearWrap {
                         filled: has_query || has_card,
                         on_clear: move |()| {
-                            on_action.call(if has_query { Action::ClearSearch(slot) } else { Action::ClearSlot(slot) });
+                            let action = model.peek().clearing(slot);
+                            on_action.call(action);
                         },
                         input { class: "input match-field",
                             id,

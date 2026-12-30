@@ -906,6 +906,18 @@ impl State {
         !self.searches.get(slot).query.is_empty()
     }
 
+    /// What the × in `slot`'s box does. A picked card's name is what the box shows, so the card
+    /// goes even when the search that found it is still held; with none picked, the typed text
+    /// goes.
+    #[must_use]
+    pub fn clearing(&self, slot: Slot) -> Action {
+        if self.values.slot(slot).is_some() {
+            Action::ClearSlot(slot)
+        } else {
+            Action::ClearSearch(slot)
+        }
+    }
+
     /// Whether `slot`'s Filter is on.
     #[must_use]
     pub fn filter_on(&self, slot: Slot) -> bool {

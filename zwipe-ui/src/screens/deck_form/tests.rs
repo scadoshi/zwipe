@@ -713,6 +713,41 @@ fn the_input_clear_keeps_the_card_and_the_label_clear_drops_it() {
 }
 
 #[test]
+fn the_x_lets_a_typed_and_picked_card_go_so_save_never_sends_it() {
+    let mut state = create();
+    let _ = state.update(Action::TapFormat(Format::Commander));
+    for (slot, name) in [(Slot::Commander, "Narset"), (Slot::Partner, "Tymna")] {
+        let ticket = type_search(&mut state, slot, name);
+        let _ = state.update(Action::Searched {
+            ticket,
+            cards: vec![card(name)],
+        });
+        let _ = state.update(Action::PickResult {
+            slot,
+            card: Box::new(card(name)),
+        });
+        assert_eq!(state.display(slot), name);
+
+        let clear = state.clearing(slot);
+        let _ = state.update(clear);
+
+        assert_eq!(names(&state, slot), None, "{slot:?} still holds the card");
+        assert_eq!(state.display(slot), "");
+        assert!(!state.has_query(slot));
+    }
+}
+
+#[test]
+fn the_x_with_no_card_picked_clears_the_typed_text() {
+    let mut state = create();
+    let _ = type_search(&mut state, Slot::Background, "ag");
+    let clear = state.clearing(Slot::Background);
+    let _ = state.update(clear);
+    assert!(!state.has_query(Slot::Background));
+    assert_eq!(state.display(Slot::Background), "");
+}
+
+#[test]
 fn a_result_pick_closes_the_results_and_a_swipe_pick_leaves_them() {
     let mut state = create();
     let ticket = type_search(&mut state, Slot::Background, "a");
