@@ -99,14 +99,25 @@ pub fn DeckList() -> Element {
         });
     });
 
+    // The decks as last read, which a failed read again leaves on show.
+    let mut last_read = use_signal(|| None::<Vec<DeckProfile>>);
     let mut decks: Resource<Result<Vec<DeckProfile>, ClientError>> =
         use_resource(move || async move {
-            authed
-                .try_run_load("load_decks", /* shown */ false, |c, s| async move {
+            let shown = last_read.peek().is_some();
+            let read = authed
+                .try_run_load("load_decks", shown, |c, s| async move {
                     components::known_decks::note(s.user.id, c.fetch_deck_profiles(&s).await)
                 })
-                .await
+                .await;
+            match read {
+                Ok(read) => {
+                    last_read.set(Some(read.clone()));
+                    Ok(read)
+                }
+                Err(e) => last_read.peek().clone().ok_or(e),
+            }
         });
+    components::known_decks::use_on_added(move || decks.restart());
 
     let listed = use_memo(move || matches!(&*decks.read(), Some(Ok(_))));
     use_kept_scroll("decks scroll", &LIST_SCROLLERS, listed.into());

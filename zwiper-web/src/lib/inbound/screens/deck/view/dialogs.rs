@@ -18,7 +18,7 @@ use zwipe_ui::toast::copy_failed;
 use zwipe_ui::write_id::WriteId;
 use zwipe_ui::write_repeat::WriteKey;
 
-use super::cards_layer::replace_deck_views;
+use super::cards_layer::{open_clone, replace_deck_views};
 use crate::inbound::chrome::authed::{Authed, use_authed};
 use crate::inbound::chrome::toast;
 use crate::inbound::router::Route;
@@ -386,26 +386,24 @@ fn CloneDeckDialog(source_deck_id: Uuid, default_name: String, open: Signal<bool
                 {
                     Ok(cloned) => cloned,
                     Err(e) => {
-                        if e.is_deck_name_taken() {
-                            taken.set(Some(new_name));
+                        // The page, and these signals with it, may have gone by now.
+                        if e.is_deck_name_taken()
+                            && let Ok(mut taken) = taken.try_write()
+                        {
+                            *taken = Some(new_name);
                         }
                         return false;
                     }
                 };
-                clone_id.write().landed();
+                if let Ok(mut clone_id) = clone_id.try_write() {
+                    clone_id.landed();
+                }
+                components::known_decks::note_added();
                 toast.info(
                     components::carry_title(&format!("Cloned as \"{new_name}\"")),
                     ToastOptions::default().duration(TOAST_QUICK),
                 );
-                replace_deck_views(
-                    navigator,
-                    source_deck_id,
-                    Route::ViewDeck {
-                        view: None,
-                        deck_id: cloned.deck_id,
-                    },
-                )
-                .await;
+                open_clone(navigator, source_deck_id, cloned.deck_id).await;
                 true
             }
         });

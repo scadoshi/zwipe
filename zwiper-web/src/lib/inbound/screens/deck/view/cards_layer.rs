@@ -11,6 +11,7 @@
 //! route of the deck but its Profile's (`?view=profile`, [`use_view_route`]).
 
 use std::collections::{HashMap, HashSet};
+use std::str::FromStr;
 use std::time::Duration;
 
 use components::{
@@ -74,6 +75,27 @@ pub(crate) async fn replace_deck_views(navigator: Navigator, deck_id: Uuid, to: 
     } else {
         navigator.push(to);
     }
+}
+
+/// Opens `clone`, a copy of the deck `source` that has just landed, in place of the source's views
+/// ([`replace_deck_views`]). With another screen on view, one over the deck such as Edit deck
+/// included, the reader has moved on and nothing moves.
+pub(crate) async fn open_clone(navigator: Navigator, source: Uuid, clone: Uuid) {
+    if is_deck_page(&history().current_route(), source) {
+        let to = Route::ViewDeck {
+            view: None,
+            deck_id: clone,
+        };
+        replace_deck_views(navigator, source, to).await;
+    }
+}
+
+/// Whether `path` is the page of the deck `deck_id`, on its Cards or its Profile.
+fn is_deck_page(path: &str, deck_id: Uuid) -> bool {
+    matches!(
+        Route::from_str(path),
+        Ok(Route::ViewDeck { deck_id: on_view, .. }) if on_view == deck_id
+    )
 }
 
 /// Moves a deck between its Cards and its Profile through its route, `route` giving the deck's
@@ -289,6 +311,71 @@ pub(crate) fn DeckCardsLayer(
 
 #[cfg(test)]
 mod tests {
+    use std::rc::Rc;
+
+    use dioxus::history::{History, MemoryHistory};
+
+    use super::*;
+
+    /// QW686: a clone that lands on the page each history ends on.
+    #[test]
+    fn a_clone_opens_only_while_its_deck_is_on_view() {
+        const SOURCE: Uuid = Uuid::from_u128(1);
+        const CLONE: Uuid = Uuid::from_u128(2);
+        #[derive(Debug, Clone, PartialEq, Routable)]
+        #[rustfmt::skip]
+        enum Pages {
+            #[route("/decks")]
+            Decks {},
+            #[route("/decks/:deck_id")]
+            Deck { deck_id: Uuid },
+            #[route("/decks/:deck_id/edit")]
+            Edit { deck_id: Uuid },
+        }
+        fn use_clone_landing() {
+            let navigator = use_navigator();
+            use_hook(|| spawn(open_clone(navigator, SOURCE, CLONE)));
+        }
+        #[component]
+        fn Decks() -> Element {
+            use_clone_landing();
+            rsx! { "Decks" }
+        }
+        #[component]
+        fn Deck(deck_id: Uuid) -> Element {
+            use_clone_landing();
+            rsx! { "{deck_id}" }
+        }
+        #[component]
+        fn Edit(deck_id: Uuid) -> Element {
+            use_clone_landing();
+            rsx! { "{deck_id}" }
+        }
+        let source = format!("/decks/{SOURCE}");
+        let clone = format!("/decks/{CLONE}");
+        let edit = format!("/decks/{SOURCE}/edit");
+        for (paths, expected) in [
+            (&[source.as_str()][..], &clone),
+            (&[&source, "/decks"], &"/decks".to_owned()),
+            (&[&source, &edit], &edit),
+        ] {
+            let history: Rc<dyn History> = Rc::new(MemoryHistory::with_initial_path("/decks"));
+            for path in paths {
+                history.push((*path).to_owned());
+            }
+            let mut dom = VirtualDom::new(|| rsx! { Router::<Pages> {} });
+            dom.provide_root_context(Rc::clone(&history));
+            dom.rebuild_in_place();
+            for _ in 0..8 {
+                dom.process_events();
+                dom.render_immediate_to_vec();
+            }
+            let here = history.current_route();
+            assert_eq!(here.split('?').next(), Some(expected.as_str()), "{paths:?}");
+        }
+        assert!(is_deck_page(&format!("{source}?{PROFILE_QUERY}"), SOURCE));
+    }
+
     /// The settle slides a row within its group, and cross-fades one outside any that moves far.
     #[test]
     fn a_list_group_names_itself_for_the_settle() {
