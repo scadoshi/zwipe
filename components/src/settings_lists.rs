@@ -1,12 +1,11 @@
 //! Settings' two lists, the same on the web and in the app: Appearance and Cards, each a bold
-//! heading over its rows, a row's label and `?` on the left and its control on the right. A
-//! setting with a few values shows them all as separate chips, the saved one filled; a chip saves
-//! its value. Game colors and Foil effect draw what they change under their chips
-//! ([`crate::settings_previews`]). Appearance's Font row is the kit's two faces, each named in its own face, kept on
-//! the device rather than the account. Cards' Exceptions row shows every Universes Beyond
-//! franchise as a chip, the picked ones filled; a chip picks or unpicks its franchise. While the
-//! settings load every row is a ghost in its place.
-
+//! heading over its rows, a row's label and `?` on the left and its control on the right. A setting
+//! with a few values shows them all as separate chips, the saved one filled; a chip saves its
+//! value. Game colors and Foil effect draw what they change under their chips
+//! ([`crate::settings_previews`]). Appearance's Font row is the kit's two faces, each named in its
+//! own face, kept on the device rather than the account. Cards' Exceptions row shows every
+//! Universes Beyond franchise as a chip, the picked ones filled; a chip picks or unpicks its
+//! franchise. While the settings load every row is a ghost in its place.
 use dioxus::prelude::*;
 use orangui::{Font, FontChoice};
 use zwipe_core::domain::card::scryfall_data::universe;

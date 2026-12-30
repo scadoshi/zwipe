@@ -2906,7 +2906,8 @@ button.set-chip:focus-visible {
 
 /* Foil is a rainbow under a bright streak. The hues run past the card's edges both ways, so a
    drifting sheen never runs out of color. */
-.card-sheen[data-finish="foil"]::before {
+.card-sheen[data-finish="foil"]::before,
+.card-lift-card[data-finish="foil"] .card-lift-shine {
     background-image:
         linear-gradient(115deg, transparent 34%, rgb(255 255 255 / 0.28) 46%, transparent 58%),
         linear-gradient(
@@ -2925,7 +2926,8 @@ button.set-chip:focus-visible {
 }
 
 /* Etched is brushed silver: soft light and dark bands, no color and no speckle. */
-.card-sheen[data-finish="etched"]::before {
+.card-sheen[data-finish="etched"]::before,
+.card-lift-card[data-finish="etched"] .card-lift-shine {
     background-image: linear-gradient(
         115deg,
         rgb(232 240 250 / 0.3) 4%,

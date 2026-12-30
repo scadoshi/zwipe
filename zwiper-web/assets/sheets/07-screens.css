@@ -3414,8 +3414,8 @@ img.card-ghost {
 
 /* A pip's shape while the settings load, the pip's own size. */
 .game-colors-pip-ghost {
-    width: calc(0.95rem * 1.3);
-    height: calc(0.95rem * 1.3);
+    width: calc(0.95rem * 1.5);
+    height: calc(0.95rem * 1.5);
     border-radius: calc(100% * 14 / 36 * var(--corner-scale, 1));
 }
 
@@ -5717,27 +5717,14 @@ img.card-ghost {
     height: 100%;
 }
 
+/* Its foil and etched colors are the sheen's (magic.css), twice the card's width. The travel stops
+   at the gradient's own ends, so a hard turn never shows its seam. */
 .card-lift-shine {
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background-size: 300% 100%;
-    background-position: calc(50% + var(--lift-sx, 0) * 1%) 50%;
-}
-
-.card-lift-card[data-finish="foil"] .card-lift-shine {
-    background-image: linear-gradient(
-        110deg,
-        transparent 36%,
-        hsl(190 90% 80% / 0.16) 44%,
-        rgb(255 255 255 / 0.3) 50%,
-        hsl(320 90% 80% / 0.16) 56%,
-        transparent 64%
-    );
-}
-
-.card-lift-card[data-finish="etched"] .card-lift-shine {
-    background-image: linear-gradient(110deg, transparent 42%, rgb(255 255 255 / 0.16) 50%, transparent 58%);
+    background-size: 200% 100%;
+    background-position: clamp(0%, 50% + var(--lift-sx, 0) * 1%, 100%) 50%;
 }
 
 .card-lift-backdrop.closing {
