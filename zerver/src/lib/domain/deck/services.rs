@@ -869,10 +869,10 @@ where
         let deck_profiles = deck_profiles_json(&decks, &profiles);
         let color_decks = color_decks(&decks);
 
-        let mut exclude_oracle_ids: Vec<Uuid> = decks
-            .iter()
-            .filter_map(|deck| deck.commander_oracle_id)
-            .collect();
+        let mut exclude_oracle_ids = self
+            .deck_repo
+            .fetch_command_zone_oracle_ids(user_id)
+            .await?;
         exclude_oracle_ids.extend(
             self.deck_repo
                 .fetch_commander_maybeboard_oracle_ids(user_id)
@@ -922,10 +922,10 @@ where
             .await
             .map_err(|e| CommanderSuggestionsError::Database(e.into()))?;
 
-        let mut exclude: Vec<Uuid> = decks
-            .iter()
-            .filter_map(|deck| deck.commander_oracle_id)
-            .collect();
+        let mut exclude = self
+            .deck_repo
+            .fetch_command_zone_oracle_ids(user_id)
+            .await?;
         if !deal.keep_maybeboard {
             exclude.extend(maybeboard.iter().copied());
         }

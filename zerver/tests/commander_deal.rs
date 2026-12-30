@@ -533,3 +533,23 @@ async fn a_sorted_deal_pages_by_what_it_dealt_and_spreads_no_identity(pool: sqlx
         "the next page carries on the sort"
     );
 }
+
+#[sqlx::test]
+async fn a_partner_already_led_stays_out(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool.clone());
+    let token = user(&app, "partnered").await;
+    let (first, second) = (commander("First", "W", 1), commander("Second", "U", 2));
+    let (first_id, second_id) = (first.id(), second.id());
+    seed_cards(&pool, &[first, second, commander("Open", "G", 3)]).await;
+    let deck_id: Uuid = app.create_deck(&token, "Pair", "commander").await;
+    sqlx::query("UPDATE decks SET commander_id = $1, partner_commander_id = $2 WHERE id = $3")
+        .bind(first_id)
+        .bind(second_id)
+        .bind(deck_id)
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let page = deal(&app, &token, json!({})).await;
+    assert_eq!(names(&page), ["Open"], "{page}");
+}

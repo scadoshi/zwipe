@@ -130,9 +130,10 @@ impl ProfiledDeck {
     }
 }
 
-/// A deck's colors in WUBRG order: its commander's color identity when it has
-/// a commander, otherwise the union of its mainboard cards' color identities.
-/// `card_colors` may repeat a color; colors outside WUBRG sort last.
+/// A deck's colors in WUBRG order: `commander_colors`, its command zone's color
+/// identities joined, when it has a commander, otherwise the union of its
+/// mainboard cards' color identities. Either list may repeat a color; colors
+/// outside WUBRG sort last.
 #[must_use]
 pub fn deck_colors(commander_colors: Option<Vec<String>>, card_colors: Vec<String>) -> Vec<String> {
     sorted_identity(&commander_colors.unwrap_or(card_colors))

@@ -52,7 +52,7 @@ pub const UPCOMING: &[Release] = &[
             "A deck's Oracle tags are buttons with their counts",
             "A deck's average mana value and average power and toughness sit beside their chart's heading",
             "A deck's bar charts line up with their headings",
-            "Playstyle's Colors is one bar with each color's symbol and count, over Card roles and Oracle tags side by side on a wide window",
+            "Playstyle's Colors is one bar with each color's symbol and count, over Card roles and Oracle tags side by side on a wide window, a deck counts its partner's or background's colors too, and a partner you already play isn't suggested",
             "Activity shows what your swipes came to as one bar, with each count in it",
             "Tags opened under a card role are tinted, so they stand apart from the chips around them",
             "An Oracle tag's Examples button, the cart beside a deck group's price and, on the web, Create deck beside the Decks title are smaller, and as easy to press",

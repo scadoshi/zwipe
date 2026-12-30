@@ -246,6 +246,13 @@ pub trait DeckRepository: Clone + Send + Sync + 'static {
         user_id: uuid::Uuid,
     ) -> impl Future<Output = Result<Vec<ProfiledDeck>, CommanderSuggestionsError>> + Send;
 
+    /// The oracle id of every commander, partner and background across the
+    /// decks the user owns, each once, in no set order.
+    fn fetch_command_zone_oracle_ids(
+        &self,
+        user_id: uuid::Uuid,
+    ) -> impl Future<Output = Result<Vec<uuid::Uuid>, CommanderSuggestionsError>> + Send;
+
     /// Every mainboard card of every deck the user owns, in any format, with
     /// the printing the deck runs, its name and its type line. Rows come
     /// grouped by deck, most recently updated deck first, the same deck order

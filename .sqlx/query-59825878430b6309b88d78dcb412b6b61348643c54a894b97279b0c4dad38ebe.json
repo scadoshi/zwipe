@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT z.oracle_id AS \"oracle_id!\"\n               FROM decks d\n               JOIN scryfall_data z\n                 ON z.id IN (d.commander_id, d.partner_commander_id, d.background_id)\n               WHERE d.user_id = $1 AND z.oracle_id IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "oracle_id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "scryfall_data",
+            "name": "oracle_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "59825878430b6309b88d78dcb412b6b61348643c54a894b97279b0c4dad38ebe"
+}

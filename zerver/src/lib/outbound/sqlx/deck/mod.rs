@@ -1046,13 +1046,17 @@ impl DeckRepository for Postgres {
     ) -> Result<Vec<ProfiledDeck>, CommanderSuggestionsError> {
         // card_colors is every color across the mainboard's identities, the
         // same union the deck views compute; a deck with a commander takes
-        // the commander's identity instead. card_color_counts is the distinct
-        // oracle ids across the mainboard and the command zone (commander,
-        // partner, background) whose identity holds W, U, B, R and G, then
-        // those with an empty identity.
+        // commander_colors instead, every color across its command zone's
+        // identities (commander, partner, background). card_color_counts is
+        // the distinct oracle ids across the mainboard and the command zone
+        // whose identity holds W, U, B, R and G, then those with an empty
+        // identity.
         let rows = query!(
             r#"SELECT s.oracle_id AS "commander_oracle_id?",
-                      s.color_identity AS "commander_colors?: Vec<String>",
+                      (SELECT array_agg(DISTINCT ci)
+                         FROM scryfall_data z, unnest(z.color_identity) AS ci
+                        WHERE z.id IN (d.commander_id, d.partner_commander_id, d.background_id))
+                          AS "commander_colors?: Vec<String>",
                       (SELECT array_agg(DISTINCT ci)
                          FROM scryfall_data sci, unnest(sci.color_identity) AS ci
                         WHERE sci.id IN (SELECT dc2.scryfall_data_id FROM deck_cards dc2
@@ -1081,7 +1085,7 @@ impl DeckRepository for Postgres {
                LEFT JOIN scryfall_data s ON s.id = d.commander_id AND s.oracle_id IS NOT NULL
                LEFT JOIN deck_cards dc ON dc.deck_id = d.id
                WHERE d.user_id = $1
-               GROUP BY d.id, s.oracle_id, s.color_identity
+               GROUP BY d.id, s.oracle_id
                HAVING s.oracle_id IS NOT NULL OR bool_or(dc.board = 'deck')
                ORDER BY d.updated_at DESC, d.id"#,
             user_id,
@@ -1106,6 +1110,23 @@ impl DeckRepository for Postgres {
                 }
             })
             .collect())
+    }
+
+    async fn fetch_command_zone_oracle_ids(
+        &self,
+        user_id: uuid::Uuid,
+    ) -> Result<Vec<uuid::Uuid>, CommanderSuggestionsError> {
+        query_scalar!(
+            r#"SELECT DISTINCT z.oracle_id AS "oracle_id!"
+               FROM decks d
+               JOIN scryfall_data z
+                 ON z.id IN (d.commander_id, d.partner_commander_id, d.background_id)
+               WHERE d.user_id = $1 AND z.oracle_id IS NOT NULL"#,
+            user_id,
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(|e| CommanderSuggestionsError::Database(e.into()))
     }
 
     async fn fetch_mainboard_cards(

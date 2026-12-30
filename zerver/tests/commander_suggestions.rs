@@ -1091,3 +1091,85 @@ async fn the_profile_maps_cards_per_color_and_decks_per_pair(pool: sqlx::PgPool)
         "the three-color deck lights its three pairs, the mono deck none"
     );
 }
+
+/// Puts `partner` and `background` beside the deck's commander.
+async fn fill_command_zone(
+    pool: &sqlx::PgPool,
+    deck_id: Uuid,
+    partner: Option<Uuid>,
+    background: Option<Uuid>,
+) {
+    sqlx::query("UPDATE decks SET partner_commander_id = $1, background_id = $2 WHERE id = $3")
+        .bind(partner)
+        .bind(background)
+        .bind(deck_id)
+        .execute(pool)
+        .await
+        .unwrap();
+}
+
+#[sqlx::test]
+async fn a_deck_counts_in_every_color_of_its_command_zone(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (token, _) = app.register_verified("partners").await;
+    let first = card("First Partner").mono("WB").commander_legal();
+    let second = card("Second Partner").mono("UB").commander_legal();
+    let chooser = card("Background Chooser").mono("R").commander_legal();
+    let background = card("Green Background").mono("G").commander_legal();
+    let (first_id, second_id) = (first.id(), second.id());
+    let (chooser_id, background_id) = (chooser.id(), background.id());
+    seed_cards(&pool, &[first, second, chooser, background]).await;
+    let partners = build_commander_deck(&app, &token, "Partners", first_id, &[]).await;
+    fill_command_zone(&pool, partners, Some(second_id), None).await;
+    let chosen = build_commander_deck(&app, &token, "Background", chooser_id, &[]).await;
+    fill_command_zone(&pool, chosen, None, Some(background_id)).await;
+
+    let body = suggestions(&app, &token, 10).await;
+    let built: Vec<String> = body["profile"]["color_map"]["pairs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|pair| {
+            let colors: Vec<&str> = pair["colors"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|color| color.as_str().unwrap())
+                .collect();
+            let decks = pair["decks"].as_u64().unwrap();
+            (decks > 0).then(|| format!("{} {decks}", colors.concat()))
+        })
+        .collect();
+    assert_eq!(built, ["WU 1", "WB 1", "UB 1", "RG 1"], "{body}");
+}
+
+#[sqlx::test]
+async fn a_partner_already_led_is_not_suggested(pool: sqlx::PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (token, _) = app.register_verified("partnered").await;
+    let first = card("First Partner").mono("W").commander_legal();
+    let second = card("Second Partner").mono("U").commander_legal();
+    let maker = card("Token Maker").mono("W");
+    let other = card("Untracked Burn").mono("R");
+    let (first_id, second_id, second_oid) = (first.id(), second.id(), second.oracle_id().unwrap());
+    let maker_main = (maker.id(), maker.oracle_id().unwrap());
+    seed_oracle_tags(
+        &pool,
+        &[
+            (maker_main.1, "repeatable-token-generator"),
+            // Keeps the token tag above its corpus rate, so it carries weight.
+            (other.oracle_id().unwrap(), "burn"),
+        ],
+    )
+    .await;
+    seed_role_roots(&pool, &["repeatable-token-generator"]).await;
+    seed_cards(&pool, &[first, second, maker, other]).await;
+    let makes_tokens = || json!({ "repeatable-token-generator": 1.0 });
+    seed_profile(&pool, second_oid, makes_tokens()).await;
+    seed_candidate(&pool, "Open", "W", makes_tokens()).await;
+    let deck = build_commander_deck(&app, &token, "Pair", first_id, &[maker_main]).await;
+    fill_command_zone(&pool, deck, Some(second_id), None).await;
+
+    let body = suggestions(&app, &token, 10).await;
+    assert_eq!(names(&body), ["Open"], "{body}");
+}
