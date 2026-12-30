@@ -1553,7 +1553,7 @@ impl State {
         let matching: Vec<Card> = if self.filter.is_empty() {
             cards
         } else {
-            match self.filter.build_criteria() {
+            match self.filter.build_owned_criteria() {
                 Ok(criteria) => Cards::from(cards).matching(&criteria).into(),
                 Err(_) => cards,
             }

@@ -1228,7 +1228,7 @@ impl State {
         let matching: Vec<Card> = if self.filter.is_empty() {
             on_board
         } else {
-            match self.filter.build_criteria() {
+            match self.filter.build_owned_criteria() {
                 Ok(criteria) => Cards::from(on_board).matching(&criteria).into(),
                 Err(_) => on_board,
             }

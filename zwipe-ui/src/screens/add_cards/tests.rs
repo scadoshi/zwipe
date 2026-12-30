@@ -2074,6 +2074,24 @@ fn a_filter_applied_on_the_maybeboard_searches_nothing_and_asks_for_nothing() {
 }
 
 #[test]
+fn a_maybeboard_filter_keeps_a_card_in_another_language() {
+    let mut built = commander_deck(&["Maybe A", "Maybe B"]);
+    for entry in &mut built.entries {
+        entry.deck_card.board = Board::Maybeboard;
+    }
+    built.entries[1].card.scryfall_data.lang = "ja".to_owned();
+    let (mut state, _) = with_deck(&built);
+    let _picked = state.update(Action::PickSource {
+        source: Source::Maybeboard,
+        remembered: None,
+    });
+    let mut filter = CardQueryBuilder::default();
+    filter.set_name_contains("Maybe B");
+    let _ = state.update(Action::Filter(filter));
+    assert_eq!(top(&state).as_deref(), Some("Maybe B"));
+}
+
+#[test]
 fn undoing_a_search_maybe_counts_it_off_the_deck_only_once_promoted() {
     for promoted in [false, true] {
         let mut built = commander_deck(&["Main"]);

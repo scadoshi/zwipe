@@ -316,6 +316,17 @@ fn the_filter_narrows_and_sorts_the_stack() {
 }
 
 #[test]
+fn the_filter_keeps_a_card_in_another_language() {
+    let mut built = deck_of(&["Shock", "Opt"]);
+    built.entries[1].card.scryfall_data.lang = "ja".to_owned();
+    let mut state = loaded(built);
+    let mut filter = CardQueryBuilder::default();
+    filter.set_name_contains("Opt");
+    let _ = state.update(Action::Filter(filter));
+    assert_eq!(names(&state), ["Opt"]);
+}
+
+#[test]
 fn the_filter_given_on_load_builds_the_first_stack() {
     let built = deck_of(&["Shock", "Opt"]);
     let mut filter = CardQueryBuilder::default();

@@ -199,7 +199,7 @@ pub const UPCOMING: &[Release] = &[
         version: Version::new(1, 38, 2),
         date: None,
         entries: &[
-            "Every dock's Filter button has an x beside it while a filter is on, which clears it at once",
+            "Every dock's Filter button has an x beside it while a filter is on, which clears it at once, and filtering a deck finds its cards in every language",
             "After you change a deck's format, commander or land target, Add deals by the new one, keeps the rest of your filter and no longer lets Undo bring back cards you skipped before the change, and when you come back to Add, exact colors you picked still find cards and a legality or colors you cleared stay cleared",
             "On Add, you can pick Land as an included type once the deck has the lands it wants",
             "On a deck with no commander, Add waits for you to pick a filter, even once the deck has all its lands",

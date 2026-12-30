@@ -618,6 +618,18 @@ impl CardQueryBuilder {
         ))
     }
 
+    /// Builds [`CardCriteria`] for cards already in a deck, which match in any language: the
+    /// language a filter starts at picks the printing a search offers, and these are picked.
+    ///
+    /// # Errors
+    ///
+    /// Same as [`build`](Self::build).
+    pub fn build_owned_criteria(&self) -> Result<CardCriteria, InvalidCardCriteria> {
+        let mut owned = self.clone();
+        owned.language = None;
+        owned.build_criteria()
+    }
+
     /// Builds bare [`CardCriteria`] for the in-memory path
     /// ([`Cards`](crate::domain::card::search_card::cards::Cards) operations).
     /// Same validation as [`build`](Self::build); no pagination or ordering.
@@ -1070,5 +1082,14 @@ mod tests {
         builder.set_synergy(true);
         assert!(builder.is_empty());
         assert!(builder.build().is_ok());
+    }
+
+    #[test]
+    fn owned_criteria_ignore_the_language_and_the_search_keeps_it() {
+        let mut builder = CardQueryBuilder::new();
+        builder.set_name_contains("Shock");
+        assert_eq!(builder.build_owned_criteria().unwrap().language(), None);
+        assert_eq!(builder.build_criteria().unwrap().language(), Some("en"));
+        assert_eq!(builder.build().unwrap().criteria().language(), Some("en"));
     }
 }

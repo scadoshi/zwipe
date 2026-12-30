@@ -293,7 +293,7 @@ pub fn pass(
     let criteria = if filter.is_empty() {
         None
     } else {
-        filter.build_criteria().ok()
+        filter.build_owned_criteria().ok()
     };
     let keep = |card: &Card| criteria.as_ref().is_none_or(|c| c.matches(card));
     let sort = filter.sort().unwrap_or(CardSortKey::Name);
@@ -870,6 +870,25 @@ mod tests {
             .iter()
             .map(|c| c.scryfall_data.name.as_str())
             .collect()
+    }
+
+    #[test]
+    fn a_filter_keeps_a_deck_s_card_in_another_language() {
+        let mut list = entries();
+        list[2].card.scryfall_data.lang = "ja".to_owned();
+        list[3].card.scryfall_data.type_line = Some("Creature — Elf".to_owned());
+        list[3].card.scryfall_data.lang = "ja".to_owned();
+        let mut filter = CardQueryBuilder::default();
+        filter.set_type_line_contains("Creature");
+        let display = pass(&list, &Zone::default(), &filter, GroupByOption::CardType);
+        let grouped: Vec<&str> = display
+            .groups
+            .iter()
+            .flat_map(|group| names(&group.cards))
+            .collect();
+        assert_eq!(grouped, ["Ant", "Zebra"]);
+        let maybe: Vec<Card> = display.maybe.iter().map(|e| e.card.clone()).collect();
+        assert_eq!(names(&maybe), ["Maybe"]);
     }
 
     #[test]
