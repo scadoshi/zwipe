@@ -780,8 +780,8 @@ pub struct State {
     /// Which way each rating the server took on this visit went, by card, the newest for a card
     /// in place of any before it.
     given: Vec<(Uuid, TuneVerdict)>,
-    /// The newest rating sent on this visit and how it stands.
-    rating: Option<Rating>,
+    /// The newest rating sent for each cut on this visit and how it stands.
+    ratings: Vec<Rating>,
     /// The progress of a run that was read while it worked; `None` for a saved answer.
     progress: Option<Progress>,
     /// Why the run failed, when the server said.
@@ -1213,7 +1213,7 @@ impl State {
         self.cuts.clear();
         self.rated.clear();
         self.given.clear();
-        self.rating = None;
+        self.ratings.clear();
         self.shown.clear();
         self.base = 0;
         self.returning = None;
@@ -1251,10 +1251,10 @@ impl State {
         if first {
             self.rated.push(card_id);
         }
-        let number = self
-            .rating
-            .map_or(1, |rating| rating.number.saturating_add(1));
-        self.rating = Some(Rating {
+        let newest = self.ratings.iter().map(|rating| rating.number).max();
+        let number = newest.map_or(1, |newest| newest.saturating_add(1));
+        self.ratings.retain(|rating| rating.card_id != card_id);
+        self.ratings.push(Rating {
             card_id,
             number,
             delivery: Delivery::Sending,
@@ -1272,11 +1272,11 @@ impl State {
         })
     }
 
-    /// Takes the server's answer to the newest rating, when it is the one for `card_id`. A
-    /// rating the server didn't take leaves the cut as it was before it: a cut with no earlier
-    /// rating on this visit reads as unrated again.
+    /// Takes the server's answer to the newest rating of the cut of `card_id`. A rating the
+    /// server didn't take leaves the cut as it was before it: a cut with no earlier rating on
+    /// this visit reads as unrated again.
     fn rated(&mut self, card_id: Uuid, accepted: bool) {
-        let Some(rating) = self.rating.as_mut().filter(|r| r.card_id == card_id) else {
+        let Some(rating) = self.ratings.iter_mut().find(|r| r.card_id == card_id) else {
             return;
         };
         if rating.delivery != Delivery::Sending {
@@ -1301,8 +1301,9 @@ impl State {
     #[must_use]
     pub fn rating(&self) -> Option<Attempt> {
         let on_top = self.current_cut()?.scryfall_data_id;
-        self.rating
-            .filter(|rating| rating.card_id == on_top)
+        self.ratings
+            .iter()
+            .find(|rating| rating.card_id == on_top)
             .map(|rating| Attempt {
                 number: rating.number,
                 delivery: rating.delivery,

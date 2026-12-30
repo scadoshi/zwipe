@@ -2080,6 +2080,49 @@ fn a_cut_still_tells_its_rating_when_the_player_comes_back_to_it() {
 }
 
 #[test]
+fn a_reply_lands_on_its_own_cut_after_a_newer_rating() {
+    for accepted in [true, false] {
+        let built = deck_of(&["Ant", "Bat", "Cat"]);
+        let mut state = with_saved(&built, &["Bat", "Cat"]);
+        drop(state.update(Action::Rate(thumbs_up())));
+        drop(state.update(Action::Keep));
+        drop(state.update(Action::Rate(thumbs_up())));
+        let newest = state
+            .rating()
+            .map(|rating| (rating.number, rating.delivery));
+        assert_eq!(newest, Some((2, Delivery::Sending)));
+
+        drop(state.update(Action::Rated {
+            card_id: id_of(&built, "Bat"),
+            accepted,
+        }));
+        assert_eq!(
+            state
+                .rating()
+                .map(|rating| (rating.number, rating.delivery)),
+            newest,
+            "accepted {accepted}: Cat's rating is still on its way"
+        );
+
+        drop(state.update(Action::Undo));
+        assert_eq!(top(&state).as_deref(), Some("Bat"));
+        let delivery = if accepted {
+            Delivery::Accepted
+        } else {
+            Delivery::Failed
+        };
+        assert_eq!(
+            state
+                .rating()
+                .map(|rating| (rating.number, rating.delivery)),
+            Some((1, delivery))
+        );
+        assert_eq!(top_is_rated(&state), accepted);
+        assert_eq!(top_verdict(&state), accepted.then_some(TuneVerdict::Up));
+    }
+}
+
+#[test]
 fn a_saved_run_tells_which_way_each_cut_was_rated_and_a_newer_rating_takes_its_place() {
     let built = deck_of(&["Ant", "Bat", "Cat"]);
     let (mut state, ticket) = opened(&built);
