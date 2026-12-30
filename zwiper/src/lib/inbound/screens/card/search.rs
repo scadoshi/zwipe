@@ -124,8 +124,8 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
     let swiping = swipe.is_some();
     let dispatch = move |action: Action| driver.dispatch(action);
 
-    // Back from a card finds the results it kept, every page loaded, scrolled where they were;
-    // anything else looks the text up.
+    // Back from a card finds the results it kept, every page loaded, scrolled where they were
+    // and swipe mode on the card it was on; anything else looks the text up.
     let scroll = use_signal(|| 0.0_f64);
     use_grid_place(scroll, swiping);
     use_effect(use_reactive!(|q| {
@@ -135,7 +135,11 @@ pub fn Search(q: String, swipe: Option<String>) -> Element {
             .as_ref()
             .is_some_and(|s| !s.is_expired());
         if let Some(place) = results_place::kept_for(&q, signed_in) {
+            let on_screen = place.kept.on_screen();
             dispatch(Action::Resume(place.kept));
+            if swiping && let Some(id) = on_screen {
+                dispatch(Action::ResumeSwipe(id));
+            }
             results_place::restore_place(place.scroll);
         } else {
             results_place::fresh_start();

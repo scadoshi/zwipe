@@ -139,12 +139,13 @@ pub enum Effect {
 }
 
 /// The results a page showed for one text, kept so Back from a card opens on them as they were:
-/// every page loaded, and whether the lookup had more.
+/// every page loaded, whether the lookup had more, and the card swipe mode was on.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Kept {
     query: String,
     cards: Vec<Card>,
     exhausted: bool,
+    on_screen: Option<Uuid>,
 }
 
 impl Kept {
@@ -152,6 +153,13 @@ impl Kept {
     #[must_use]
     pub fn query(&self) -> &str {
         &self.query
+    }
+
+    /// The card swipe mode was on, or the last card once it was past the end; the first card if
+    /// swipe mode never opened. [`Action::ResumeSwipe`] after [`Action::Resume`] goes back to it.
+    #[must_use]
+    pub fn on_screen(&self) -> Option<Uuid> {
+        self.on_screen
     }
 }
 
@@ -427,6 +435,11 @@ impl State {
             query: self.query.clone(),
             cards: self.pile.cards().to_vec(),
             exhausted: self.exhausted,
+            on_screen: self
+                .pile
+                .current()
+                .or_else(|| self.pile.cards().last())
+                .map(|card| card.scryfall_data.id),
         })
     }
 

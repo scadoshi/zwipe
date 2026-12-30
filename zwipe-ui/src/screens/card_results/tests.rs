@@ -453,3 +453,55 @@ fn a_failed_next_page_says_so_until_retry_brings_its_cards() {
     assert!(!state.page_failed());
     assert_eq!(state.cards().len(), 40);
 }
+
+/// `state` left and come back to in swipe mode, as the app does it.
+fn left_and_back(state: &State) -> State {
+    let kept = state.kept().expect("results to keep");
+    let on_screen = kept.on_screen().expect("a card on screen");
+    let mut back = State::new();
+    assert_eq!(back.update(Action::Resume(kept)), []);
+    assert_eq!(back.update(Action::ResumeSwipe(on_screen)), []);
+    back
+}
+
+#[test]
+fn kept_results_resume_swipe_mode_on_the_card_it_was_on() {
+    let on = |state: &State| state.current().map(|c| c.scryfall_data.name.clone());
+    let mut state = first_page();
+    let twelfth = state.cards()[11].scryfall_data.id;
+    let _ = state.update(Action::Pick(twelfth));
+    let mut back = left_and_back(&state);
+    assert_eq!(on(&back).as_deref(), Some("First 12"));
+    assert!(back.can_back_one(), "the cards before it are a step back");
+
+    let _ = back.update(Action::Next);
+    assert_eq!(on(&left_and_back(&back)).as_deref(), Some("First 13"));
+}
+
+#[test]
+fn kept_results_resume_after_a_first_card_came_back_and_moved_on() {
+    let on = |state: &State| state.current().map(|c| c.scryfall_data.name.clone());
+    let mut state = first_page();
+    let first = state.cards()[0].scryfall_data.id;
+    let _ = state.update(Action::Pick(first));
+    let mut back = left_and_back(&state);
+    assert_eq!(on(&back).as_deref(), Some("First 1"));
+    let _ = back.update(Action::Next);
+    assert_eq!(on(&left_and_back(&back)).as_deref(), Some("First 2"));
+}
+
+#[test]
+fn kept_results_past_the_end_resume_swipe_mode_on_the_last_card() {
+    let mut state = State::new();
+    let (ticket, _) = loading(&mut state, "a");
+    let _ = state.update(Action::Loaded {
+        ticket,
+        cards: many("Only", 2),
+    });
+    let last = state.cards()[1].scryfall_data.id;
+    let _ = state.update(Action::Pick(last));
+    let _ = state.update(Action::Next);
+    assert_eq!(state.pile(), Pile::End);
+    let back = left_and_back(&state);
+    assert_eq!(back.current().map(|c| c.scryfall_data.id), Some(last));
+}
