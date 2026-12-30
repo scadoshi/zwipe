@@ -219,7 +219,7 @@ pub enum Pile {
     Loading,
     /// The cursor sits past the last card; a down pull on the skeleton undoes.
     End,
-    /// A still skeleton: nothing served.
+    /// Nothing served, or the next page failed past the last card: [`State::load_failure`] with a Retry when a load failed, else a still skeleton.
     Empty,
 }
 
@@ -343,7 +343,7 @@ pub enum Action {
         /// The ticket from [`State::revealing`].
         ticket: Ticket,
     },
-    /// Tries a failed load again, from Retry or the connection coming back: the deck's first fetch and the search from the top, whichever failed. Does nothing when neither did.
+    /// Tries a failed load again, from Retry or the connection coming back: the deck's first fetch, the search from the top and the next page, whichever failed. Does nothing when none did.
     Retry,
     /// Goes back to where the user came from.
     Back,
@@ -674,6 +674,8 @@ enum Seeding {
 struct Failed {
     /// The search from the top failed, so nothing is coming.
     search: bool,
+    /// The next page failed, so the pile may hold more past its last card.
+    page: bool,
     /// The deck's first fetch failed, so the deck context never came.
     deck: bool,
 }
@@ -937,6 +939,7 @@ impl State {
         self.revealing = None;
         self.run.searching = false;
         self.failed.search = false;
+        self.failed.page = false;
         self.stack.clear_ahead();
         self.last_search = None;
         self.run.exhausted = false;
@@ -1267,8 +1270,11 @@ impl State {
                 }
                 Vec::new()
             }
-            Some(Pending::Page { .. }) => {
+            Some(Pending::Page { epoch, .. }) => {
                 self.run.loading_more = false;
+                if self.epoch == Some(epoch) {
+                    self.failed.page = !self.run.exhausted;
+                }
                 Vec::new()
             }
             Some(Pending::Add { card, board, .. }) => {
@@ -1604,6 +1610,7 @@ impl State {
             return Vec::new();
         };
         self.run.loading_more = true;
+        self.failed.page = false;
         let ticket = self.wait(Pending::Page {
             epoch,
             synergy: normalized.synergy(),
@@ -1776,7 +1783,7 @@ impl State {
         }
     }
 
-    /// Fetches the deck again if its first fetch failed, and searches again if the search from the top failed. The deck's reply reruns the search itself when the stack is empty.
+    /// Fetches the deck again if its first fetch failed, searches again if the search from the top failed, and asks for the next page again if it failed. The deck's reply reruns the search itself when the stack is empty.
     fn retry(&mut self) -> Vec<Effect> {
         let Some(deck_id) = self.deck_id else {
             return Vec::new();
@@ -1790,6 +1797,9 @@ impl State {
         if self.failed.search {
             effects.extend(self.fresh_search());
         }
+        if self.failed.page {
+            effects.extend(self.load_more());
+        }
         effects
     }
 
@@ -1799,9 +1809,12 @@ impl State {
         self.load_failure().is_some()
     }
 
-    /// The line the live pile shows with a Retry when it has no card and none is coming: [`LOAD_FAILED`] when Search's search from the top failed, or [`deck_cards::LOAD_FAILED`] when only the deck did, which holds Maybe's cards and the filter Search starts from.
+    /// The line the live pile shows with a Retry when it has no card and none is coming: [`LOAD_FAILED`] when Search's search from the top failed or its next page did past the last card, or [`deck_cards::LOAD_FAILED`] when only the deck did, which holds Maybe's cards and the filter Search starts from.
     #[must_use]
     pub fn load_failure(&self) -> Option<&'static str> {
+        if self.ends_on_failure() {
+            return Some(LOAD_FAILED);
+        }
         let nothing_coming = match self.source {
             Source::Search => !self.stack.has_served() && !self.run.searching,
             Source::Maybeboard => self.maybeboard.is_empty(),
@@ -1813,6 +1826,15 @@ impl State {
             return Some(LOAD_FAILED);
         }
         self.deck_failed().then_some(deck_cards::LOAD_FAILED)
+    }
+
+    /// Whether Search is past its last card because the next page failed.
+    fn ends_on_failure(&self) -> bool {
+        self.source == Source::Search
+            && self.failed.page
+            && !self.run.searching
+            && self.stack.has_served()
+            && self.stack.current().is_none()
     }
 
     /// Whether the deck failed to load. The Deck drawer shows [`deck_cards::LOAD_FAILED`] with a Retry, and Search deals on without it.
@@ -1866,6 +1888,7 @@ impl State {
         self.run.exhausted = false;
         self.run.searching = true;
         self.failed.search = false;
+        self.failed.page = false;
         vec![
             Effect::StopEnter(Source::Search),
             Effect::EaseImages,
@@ -2046,7 +2069,7 @@ impl State {
     /// show, while a search runs and for an empty maybeboard.
     #[must_use]
     pub fn ghost_note(&self) -> Option<&'static str> {
-        if self.pile() != Pile::Empty {
+        if self.pile() != Pile::Empty || self.ends_on_failure() {
             return None;
         }
         if self.source == Source::Search && self.ask == Ask::Filter {
@@ -2098,6 +2121,8 @@ impl State {
             Source::Search if self.stack.has_served() => {
                 if self.run.loading_more {
                     Pile::Loading
+                } else if self.ends_on_failure() {
+                    Pile::Empty
                 } else {
                     Pile::End
                 }

@@ -724,6 +724,56 @@ fn a_late_page_is_ignored_but_ends_loading() {
 }
 
 #[test]
+fn a_pile_whose_next_page_failed_offers_retry_at_its_end() {
+    let mut state = serving(&[card("A")]);
+    let effects = state.update(Action::Swipe(Direction::Left));
+    let _failed = state.update(Action::Failed {
+        ticket: ticket_of(&effects[1..]),
+    });
+    assert_eq!(state.load_failure(), Some(LOAD_FAILED));
+    assert_eq!(state.pile(), Pile::Empty, "not the end of the pile");
+    assert_eq!(state.ghost_note(), None);
+    assert_eq!(state.end_spans(), []);
+
+    let effects = state.update(Action::Retry);
+    assert!(
+        matches!(effects.as_slice(), [Effect::LoadMore { .. }]),
+        "the page alone, not the search: {effects:?}"
+    );
+    assert_eq!(state.pile(), Pile::Loading);
+    assert_eq!(state.load_failure(), None);
+    let _landed = state.update(Action::Searched {
+        ticket: ticket_of(&effects),
+        page: page(vec![card("B")]),
+    });
+    assert_eq!(top(&state).as_deref(), Some("B"));
+
+    let effects = state.update(Action::Swipe(Direction::Left));
+    let _spent = state.update(Action::Searched {
+        ticket: ticket_of(&effects[1..]),
+        page: page(Vec::new()),
+    });
+    assert_eq!(state.pile(), Pile::End, "really out");
+    assert_eq!(state.load_failure(), None);
+    assert_eq!(state.update(Action::Retry), NOTHING);
+}
+
+#[test]
+fn an_undo_from_a_failed_page_deals_the_card_and_its_swipe_asks_again() {
+    let mut state = serving(&[card("A")]);
+    let effects = state.update(Action::Swipe(Direction::Left));
+    let _failed = state.update(Action::Failed {
+        ticket: ticket_of(&effects[1..]),
+    });
+    let _back = state.update(Action::Undo);
+    assert_eq!(state.pile(), Pile::Cards);
+    assert_eq!(state.load_failure(), None, "a card is up");
+    let effects = state.update(Action::Swipe(Direction::Left));
+    assert!(effects.iter().any(|e| matches!(e, Effect::LoadMore { .. })));
+    assert_eq!(state.pile(), Pile::Loading);
+}
+
+#[test]
 fn a_failed_page_lets_the_next_one_go() {
     let cards: Vec<Card> = (0..7).map(|i| card(&format!("C{i}"))).collect();
     let mut state = serving(&cards);
