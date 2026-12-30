@@ -13,6 +13,7 @@ use zwipe_core::domain::user::settings::FoilEffect;
 use zwipe_ui::card::finish::Finish;
 use zwipe_ui::screens::config;
 
+use crate::card_tilt::use_card_tilt;
 use crate::{CardSheen, SheenMotion};
 
 /// The rarities Game colors shows, the four a pack holds.
@@ -69,9 +70,10 @@ const EXAMPLE_IMAGE: &str = "https://cards.scryfall.io/normal/front/c/0/c0fb91ec
 
 /// Foil effect's preview: the example card as a foil and as an etched foil, side by side, each
 /// under its shine while `effect` is on and plain while it is off. With `ghost`, the settings
-/// loading, both are gray shapes.
+/// loading, both are gray shapes. A mouse over a card leans it ([`crate::card_tilt`]).
 #[component]
 pub(crate) fn FoilPreview(effect: FoilEffect, ghost: bool) -> Element {
+    use_card_tilt();
     rsx! {
         div { class: "settings-preview foil-preview",
             for finish in [CardFinish::Foil, CardFinish::Etched] {
@@ -149,9 +151,8 @@ mod tests {
 
     #[test]
     fn the_example_cards_shine_only_while_the_foil_effect_is_on() {
-        let html = |effect| {
-            dioxus_ssr::render_element(rsx! { FoilPreview { effect, ghost: false } })
-        };
+        let html =
+            |effect| dioxus_ssr::render_element(rsx! { FoilPreview { effect, ghost: false } });
         let on = html(FoilEffect::On);
         for part in [
             r#"data-finish="foil""#,
