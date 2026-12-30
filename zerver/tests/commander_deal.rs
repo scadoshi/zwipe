@@ -657,7 +657,7 @@ async fn a_sorted_deal_with_a_set_goes_by_the_printing_in_it(pool: sqlx::PgPool)
     let cases: [(CardSortKey, &[&str], &[&str]); 3] = [
         (
             CardSortKey::PriceUsd,
-            &["King", "Queen"],
+            &["King", "Queen", "Squire"],
             &["Squire", "Queen", "King"],
         ),
         (
@@ -679,6 +679,10 @@ async fn a_sorted_deal_with_a_set_goes_by_the_printing_in_it(pool: sqlx::PgPool)
                 let mut expected = expected.to_vec();
                 if direction == SortDirection::Ascending {
                     expected.reverse();
+                    // Squire has no price in the set, so it comes last in both directions.
+                    if key == CardSortKey::PriceUsd && !sets.is_null() {
+                        expected.rotate_left(1);
+                    }
                 }
                 let page = deal(&app, &token, json!({ "filter": filter })).await;
                 assert_eq!(names(&page), expected, "{filter}");

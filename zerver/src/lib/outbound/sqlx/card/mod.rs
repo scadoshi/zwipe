@@ -272,18 +272,16 @@ fn commander_deal_query(
 /// commanders, the popularity scale, and every commander the filter and `commander`'s rules let
 /// through, less tokens, `signal.exclude` and the user's live dismissals. A sorted deal also leaves
 /// out the cards the card search drops for that sort, and carries each candidate's sort key and
-/// name. With a Set picked, a sort on what differs between printings reads the one the deal shows,
-/// as the search does. The `candidates` CTE is left open for [`push_deal_ranking`] to close.
+/// name. A sort on what differs between printings reads the one the deal shows, as the search does,
+/// and with a Set picked leaves no card out for having no price. The `candidates` CTE is left open
+/// for [`push_deal_ranking`] to close.
 fn deal_candidates(
     deal: &CommanderDeal,
     signal: &DealSignal,
     commander: &CardCriteria,
 ) -> QueryBuilder<Postgres> {
     let sort_key = deal.sort().map(|(key, _)| key);
-    let shown = deal.filter.as_ref().and_then(|filter| {
-        let criteria = filter.criteria();
-        shown_sort(criteria, sort_key).map(|(sets, value)| (sets, criteria, value))
-    });
+    let shown = deal_shown_sort(deal);
     let mut qb: QueryBuilder<Postgres> = QueryBuilder::new(
         "WITH decks AS (
              SELECT d.ord,
@@ -353,8 +351,8 @@ fn deal_candidates(
              ",
     );
     qb.push(POPULARITY_JOIN);
-    if let Some((sets, criteria, value)) = shown {
-        push_shown_sort_join(&mut qb, sets, criteria, value);
+    if let Some(shown) = shown {
+        shown.push_join(&mut qb);
     }
     qb.push(
         "
@@ -368,12 +366,8 @@ fn deal_candidates(
             push_criteria_conditions(&mut sep, filter.criteria());
         }
         push_criteria_conditions(&mut sep, commander);
-        if let Some(filter) = sort_key.and_then(sort_null_filter) {
-            sep.push(if shown.is_some() {
-                "shown.sort_value IS NOT NULL"
-            } else {
-                filter
-            });
+        if let Some(condition) = sort_condition(sort_key, shown) {
+            sep.push(condition);
         }
         push_deal_exclusions(&mut sep, signal);
     }
@@ -565,7 +559,9 @@ fn push_deal_order(qb: &mut QueryBuilder<Postgres>, deal: &CommanderDeal) {
                     SortDirection::Descending => " DESC",
                 });
             }
-            if matches!(key, CardSortKey::EdhrecRank | CardSortKey::BestMatch) {
+            if matches!(key, CardSortKey::EdhrecRank | CardSortKey::BestMatch)
+                || deal_shown_sort(deal).is_some_and(|shown| shown.is_in_picked_set())
+            {
                 qb.push(" NULLS LAST");
             }
             qb.push(", sort_name ASC, oracle_id");
@@ -586,6 +582,22 @@ fn push_deal_order(qb: &mut QueryBuilder<Postgres>, deal: &CommanderDeal) {
 const RARITY_RANK: &str = "CASE rarity WHEN 'C' THEN 0 WHEN 'U' THEN 1 WHEN 'R' THEN 2 \
      WHEN 'M' THEN 3 WHEN 'B' THEN 4 WHEN 'S' THEN 5 END";
 
+/// A printing's price in the currency `$key` names, in the finish it is sold in: nonfoil, or foil
+/// when it has no nonfoil price, or etched when it has neither. NULL with none of the three.
+macro_rules! sold_price {
+    ($key:literal) => {
+        concat!(
+            "COALESCE(NULLIF(prices->>'",
+            $key,
+            "', ''), NULLIF(prices->>'",
+            $key,
+            "_foil', ''), NULLIF(prices->>'",
+            $key,
+            "_etched', ''))::NUMERIC"
+        )
+    };
+}
+
 /// The SQL a card search orders by for `key`, over `latest_cards`' columns.
 fn sort_column(key: CardSortKey) -> &'static str {
     match key {
@@ -595,8 +607,8 @@ fn sort_column(key: CardSortKey) -> &'static str {
         CardSortKey::Toughness => TOUGHNESS,
         CardSortKey::Rarity => RARITY_RANK,
         CardSortKey::ReleasedAt => "released_at",
-        CardSortKey::PriceUsd => "(prices->>'usd')::NUMERIC",
-        CardSortKey::PriceEur => "(prices->>'eur')::NUMERIC",
+        CardSortKey::PriceUsd => sold_price!("usd"),
+        CardSortKey::PriceEur => sold_price!("eur"),
         CardSortKey::PriceTix => "(prices->>'tix')::NUMERIC",
         CardSortKey::EdhrecRank => "edhrec_rank",
         CardSortKey::BestMatch => BEST_MATCH_POPULARITY,
@@ -611,8 +623,8 @@ fn sort_null_filter(key: CardSortKey) -> Option<&'static str> {
     match key {
         CardSortKey::Power => Some(POWER_IS_WHOLE),
         CardSortKey::Toughness => Some(TOUGHNESS_IS_WHOLE),
-        CardSortKey::PriceUsd => Some("prices->>'usd' IS NOT NULL AND prices->>'usd' != ''"),
-        CardSortKey::PriceEur => Some("prices->>'eur' IS NOT NULL AND prices->>'eur' != ''"),
+        CardSortKey::PriceUsd => Some(concat!(sold_price!("usd"), " IS NOT NULL")),
+        CardSortKey::PriceEur => Some(concat!(sold_price!("eur"), " IS NOT NULL")),
         CardSortKey::PriceTix => Some("prices->>'tix' IS NOT NULL AND prices->>'tix' != ''"),
         CardSortKey::Name
         | CardSortKey::Cmc
@@ -631,8 +643,8 @@ fn printing_sort_value(key: CardSortKey) -> Option<&'static str> {
     match key {
         CardSortKey::Rarity => Some(RARITY_RANK),
         CardSortKey::ReleasedAt => Some("sd.released_at"),
-        CardSortKey::PriceUsd => Some("NULLIF(sd.prices->>'usd', '')::NUMERIC"),
-        CardSortKey::PriceEur => Some("NULLIF(sd.prices->>'eur', '')::NUMERIC"),
+        CardSortKey::PriceUsd => Some(sold_price!("usd")),
+        CardSortKey::PriceEur => Some(sold_price!("eur")),
         CardSortKey::PriceTix => Some("NULLIF(sd.prices->>'tix', '')::NUMERIC"),
         CardSortKey::Name
         | CardSortKey::Cmc
@@ -645,39 +657,70 @@ fn printing_sort_value(key: CardSortKey) -> Option<&'static str> {
     }
 }
 
-/// The picked sets and the value a sort by `key` reads from the printing in them that the results
-/// show, for [`push_shown_sort_join`]. `None` with no Set picked, or for a key that isn't one of
-/// [`printing_sort_value`]'s.
-fn shown_sort(
-    criteria: &CardCriteria,
-    key: Option<CardSortKey>,
-) -> Option<(&[String], &'static str)> {
-    criteria
-        .set_equals_any()
-        .zip(key.and_then(printing_sort_value))
+/// A sort that reads the printing the results show rather than `latest_cards`' own.
+#[derive(Debug, Clone, Copy)]
+struct ShownSort<'q> {
+    /// The printing the results show.
+    wanted: WantedPrinting<'q>,
+    /// What the sort reads from it, one of [`printing_sort_value`]'s.
+    value: &'static str,
 }
 
-/// Pushes the join that gives each card `shown.sort_value`: `value`, one of
-/// [`printing_sort_value`]'s, read from the printing in `sets` the results show. That is the
-/// view's own when it answers `criteria`, as [`WantedPrinting::fits`] keeps it, or else the first
-/// by [`PRINTING_PREFERENCE`].
-fn push_shown_sort_join(
-    qb: &mut QueryBuilder<Postgres>,
-    sets: &[String],
-    criteria: &CardCriteria,
-    value: &str,
-) {
-    qb.push(format!(
-        " LEFT JOIN LATERAL (SELECT {value} AS sort_value FROM scryfall_data sd \
-         JOIN card_profiles cp ON sd.id = cp.scryfall_data_id WHERE "
-    ));
-    let mut sep = qb.separated(" AND ");
-    sep.push("sd.oracle_id = latest_cards.oracle_id");
-    push_set_printing_conditions(&mut sep, sets, criteria);
-    qb.push(format!(
-        " ORDER BY (sd.id = latest_cards.id) DESC, {PRINTING_PREFERENCE}, {PRINTING_TIEBREAK} \
-         LIMIT 1) shown ON TRUE"
-    ));
+impl<'q> ShownSort<'q> {
+    /// The sort by `key` under `criteria`. `None` with no Set picked, or for a key that isn't one
+    /// of [`printing_sort_value`]'s.
+    fn new(criteria: &'q CardCriteria, key: Option<CardSortKey>) -> Option<Self> {
+        let wanted = WantedPrinting {
+            criteria,
+            by_number: false,
+        };
+        let value = key.and_then(printing_sort_value)?;
+        criteria
+            .set_equals_any()
+            .is_some()
+            .then_some(Self { wanted, value })
+    }
+
+    /// Whether a Set is picked. Its cards all stay under a sort, those with no value last in
+    /// either direction, and cards that tie go by name.
+    fn is_in_picked_set(&self) -> bool {
+        self.wanted.criteria.set_equals_any().is_some()
+    }
+
+    /// Pushes the join that gives each card `shown.sort_value`. The printing it is read from is
+    /// the view's own when that is one of those wanted, as [`WantedPrinting::fits`] keeps it, or
+    /// else the first by [`PRINTING_PREFERENCE`].
+    fn push_join(&self, qb: &mut QueryBuilder<Postgres>) {
+        qb.push(format!(
+            " LEFT JOIN LATERAL (SELECT {} AS sort_value FROM scryfall_data sd \
+             JOIN card_profiles cp ON sd.id = cp.scryfall_data_id WHERE ",
+            self.value
+        ));
+        let mut sep = qb.separated(" AND ");
+        sep.push("sd.oracle_id = latest_cards.oracle_id");
+        self.wanted.push_conditions(&mut sep);
+        qb.push(format!(
+            " ORDER BY (sd.id = latest_cards.id) DESC, {PRINTING_PREFERENCE}, {PRINTING_TIEBREAK} \
+             LIMIT 1) shown ON TRUE"
+        ));
+    }
+}
+
+/// The condition a sort by `key` adds to leave out cards with no value to sort on, read from the
+/// printing `shown` sorts by when there is one. `None` when every card stays.
+fn sort_condition(key: Option<CardSortKey>, shown: Option<ShownSort<'_>>) -> Option<&'static str> {
+    let own = key.and_then(sort_null_filter)?;
+    match shown {
+        Some(shown) if shown.is_in_picked_set() => None,
+        Some(_) => Some("shown.sort_value IS NOT NULL"),
+        None => Some(own),
+    }
+}
+
+/// The printing sort a commander deal goes by, or `None` when it reads the default printing.
+fn deal_shown_sort(deal: &CommanderDeal) -> Option<ShownSort<'_>> {
+    let (key, _) = deal.sort()?;
+    ShownSort::new(deal.filter.as_ref()?.criteria(), Some(key))
 }
 
 /// A collector number's leading digits as a number, over `latest_cards`' own printing: the
@@ -850,6 +893,15 @@ impl WantedPrinting<'_> {
         self.criteria.promo() == Some(true)
     }
 
+    /// Pushes what a printing `sd` has to answer to be one of those wanted.
+    fn push_conditions(&self, sep: &mut Separated<'_, Postgres, &'static str>) {
+        if let Some(sets) = self.criteria.set_equals_any() {
+            push_set_printing_conditions(sep, sets, self.criteria);
+        } else if self.wants_promo() {
+            sep.push("sd.promo");
+        }
+    }
+
     /// Whether `printing` already is the one wanted.
     fn fits(&self, printing: &ScryfallData) -> bool {
         !self.by_number
@@ -908,11 +960,7 @@ impl MyPostgres {
         sep.push("sd.oracle_id = ANY(");
         sep.push_bind_unseparated(unfit);
         sep.push_unseparated(")");
-        if let Some(sets) = wanted.criteria.set_equals_any() {
-            push_set_printing_conditions(&mut sep, sets, wanted.criteria);
-        } else if wanted.wants_promo() {
-            sep.push("sd.promo");
-        }
+        wanted.push_conditions(&mut sep);
         qb.push(format!(
             " ORDER BY sd.oracle_id, {preference}{PRINTING_TIEBREAK}"
         ));
@@ -2214,8 +2262,8 @@ impl CardRepository for MyPostgres {
         } else {
             None
         };
-        // With a Set picked, a sort on what differs between printings reads the one shown.
-        let shown_sort = shown_sort(criteria, request.sort());
+        // A sort on what differs between printings reads the one shown.
+        let shown_sort = ShownSort::new(criteria, request.sort());
         let mut qb: QueryBuilder<Postgres> = if wildcard_serving
             && synergy_ordering
             && let (Some(scores), Some(seed)) = (synergy_scores, band_seed.clone())
@@ -2294,8 +2342,8 @@ impl CardRepository for MyPostgres {
                 "SELECT latest_cards.* FROM latest_cards
              JOIN card_profiles ON latest_cards.id = card_profiles.scryfall_data_id",
             );
-            if let Some((sets, value)) = shown_sort {
-                push_shown_sort_join(&mut qb, sets, criteria, value);
+            if let Some(shown) = shown_sort {
+                shown.push_join(&mut qb);
             }
             qb.push(
                 "
@@ -2367,12 +2415,8 @@ impl CardRepository for MyPostgres {
         }
 
         // Filter out NULLs for sorted field
-        if let Some(filter) = request.sort().and_then(sort_null_filter) {
-            sep.push(if shown_sort.is_some() {
-                "shown.sort_value IS NOT NULL"
-            } else {
-                filter
-            });
+        if let Some(condition) = sort_condition(request.sort(), shown_sort) {
+            sep.push(condition);
         }
 
         // ORDER BY
@@ -2455,7 +2499,9 @@ impl CardRepository for MyPostgres {
             // edhrec_rank is nullable (obscure/new cards lack a rank): keep them
             // but sort last in either direction, with a name tiebreak so paging
             // through the unranked tail stays stable.
-            if matches!(order_by, CardSortKey::EdhrecRank | CardSortKey::BestMatch) {
+            let in_picked_set = shown_sort.is_some_and(|shown| shown.is_in_picked_set());
+            if matches!(order_by, CardSortKey::EdhrecRank | CardSortKey::BestMatch) || in_picked_set
+            {
                 qb.push(" NULLS LAST");
             }
             if !matches!(
@@ -2466,7 +2512,8 @@ impl CardRepository for MyPostgres {
                 qb.push(", ");
                 push_tiers(&mut qb, false);
             }
-            if matches!(order_by, CardSortKey::EdhrecRank | CardSortKey::BestMatch) {
+            if matches!(order_by, CardSortKey::EdhrecRank | CardSortKey::BestMatch) || in_picked_set
+            {
                 qb.push(", name ASC");
             }
             qb.push(TIEBREAK);

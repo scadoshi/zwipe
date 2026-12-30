@@ -251,15 +251,30 @@ async fn a_sort_reads_the_printing_in_the_picked_set(pool: sqlx::PgPool) {
     let in_set: &[(&str, &[(&str, &str)])] = &[
         (
             "PriceUsd",
-            &[("Beta", "20"), ("Delta", "40"), ("Alpha", "10")],
+            &[
+                ("Beta", "20"),
+                ("Delta", "40"),
+                ("Alpha", "10"),
+                ("Gamma", "30"),
+            ],
         ),
         (
             "PriceEur",
-            &[("Beta", "20"), ("Delta", "40"), ("Alpha", "10")],
+            &[
+                ("Beta", "20"),
+                ("Delta", "40"),
+                ("Alpha", "10"),
+                ("Gamma", "30"),
+            ],
         ),
         (
             "PriceTix",
-            &[("Beta", "20"), ("Delta", "40"), ("Alpha", "10")],
+            &[
+                ("Beta", "20"),
+                ("Delta", "40"),
+                ("Alpha", "10"),
+                ("Gamma", "30"),
+            ],
         ),
         (
             "Rarity",
@@ -322,6 +337,10 @@ async fn a_sort_reads_the_printing_in_the_picked_set(pool: sqlx::PgPool) {
                     "a card a page, {criteria}"
                 );
                 expected.reverse();
+                // Gamma has no price in the set, so it comes last in both directions.
+                if !sets.is_null() && order_by.starts_with("Price") {
+                    expected.rotate_left(1);
+                }
             }
         }
     }
@@ -381,5 +400,76 @@ async fn promo_no_reads_the_printing_in_the_picked_set(pool: sqlx::PgPool) {
             .map(|(name, number)| ((*name).to_owned(), (*number).to_owned()))
             .collect();
         assert_eq!(got, expected, "{criteria}");
+    }
+}
+
+#[sqlx::test]
+async fn a_price_sort_reads_a_foil_only_printings_foil_price(pool: sqlx::PgPool) {
+    let masters = |name: &str| card(name).set("cmm", "Masters");
+    seed_cards(
+        &pool,
+        &[
+            masters("Nonfoil")
+                .collector_number("1")
+                .usd("5.00")
+                .usd_finished(Some("80.00"), Some("90.00")),
+            masters("Foil")
+                .collector_number("2")
+                .usd_finished(Some("9.00"), Some("1.00")),
+            masters("Etched")
+                .collector_number("3")
+                .usd_finished(None, Some("7.00")),
+        ],
+    )
+    .await;
+    sqlx::query(
+        "UPDATE scryfall_data SET prices = prices || jsonb_build_object('eur', prices->'usd', \
+         'eur_foil', prices->'usd_foil', 'eur_etched', prices->'usd_etched')",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query("REFRESH MATERIALIZED VIEW latest_cards")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let repo = Postgres::from_pool(pool);
+    for sets in [json!(["Masters"]), Value::Null] {
+        for order_by in ["PriceUsd", "PriceEur"] {
+            let criteria = json!({
+                "set_equals_any": sets, "order_by": order_by, "direction": "descending",
+            });
+            let names: Vec<String> = shown(&repo, &criteria)
+                .await
+                .into_iter()
+                .map(|(name, _)| name)
+                .collect();
+            assert_eq!(names, ["Foil", "Etched", "Nonfoil"], "{criteria}");
+        }
+    }
+}
+
+#[sqlx::test]
+async fn cards_that_tie_in_the_picked_set_go_by_name(pool: sqlx::PgPool) {
+    let names = ["Cog", "Axe", "Eel", "Bow", "Dog"];
+    let cards: Vec<_> = names
+        .iter()
+        .map(|name| card(name).set("cmm", "Masters").rarity("rare"))
+        .collect();
+    seed_cards(&pool, &cards).await;
+    let repo = Postgres::from_pool(pool);
+    // No card has a price, and all share a rarity and a date.
+    for order_by in ["PriceUsd", "Rarity", "ReleasedAt"] {
+        for direction in ["descending", "ascending"] {
+            let criteria = json!({
+                "set_equals_any": ["Masters"], "order_by": order_by, "direction": direction,
+            });
+            let got: Vec<String> = shown(&repo, &criteria)
+                .await
+                .into_iter()
+                .map(|(name, _)| name)
+                .collect();
+            assert_eq!(got, ["Axe", "Bow", "Cog", "Dog", "Eel"], "{criteria}");
+        }
     }
 }
