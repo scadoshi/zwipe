@@ -1820,3 +1820,53 @@ fn a_name_change_leaves_unread_cards_alone() {
         );
     }
 }
+
+/// A Create form saving a "Partner with" commander while its partner search is still out, with the
+/// save's ticket and the search's reply.
+fn saving_before_the_partner_lands() -> (State, Ticket, Action) {
+    let mut state = create();
+    let _ = state.update(Action::SetName("Rascals".to_owned()));
+    let _ = state.update(Action::TapFormat(Format::Commander));
+    let pir = partner_with("Pir, Imaginative Rascal", "Toothy, Imaginary Friend");
+    let reply = Action::PartnerSearched {
+        picked: pir.scryfall_data.id,
+        mate: "Toothy, Imaginary Friend".to_owned(),
+        cards: vec![card("Toothy, Imaginary Friend")],
+    };
+    let _ = state.update(Action::PickResult {
+        slot: Slot::Commander,
+        card: Box::new(pir),
+    });
+    let effects = state.update(Action::Save);
+    let [Effect::CreateDeck { ticket, .. }] = effects.as_slice() else {
+        panic!("Save sends the deck: {effects:?}");
+    };
+    let ticket = *ticket;
+    (state, ticket, reply)
+}
+
+#[test]
+fn a_partner_found_while_saving_is_not_said_to_be_selected() {
+    let (mut state, _, reply) = saving_before_the_partner_lands();
+    assert!(state.update(reply).is_empty());
+    assert_eq!(names(&state, Slot::Partner), None);
+}
+
+#[test]
+fn a_partner_found_while_saving_lands_once_the_save_is_refused() {
+    type Refuse = fn(Ticket) -> Action;
+    let refusals: [Refuse; 2] = [
+        |ticket| Action::Failed { ticket },
+        |ticket| Action::NameTaken { ticket },
+    ];
+    for refuse in refusals {
+        let (mut state, ticket, reply) = saving_before_the_partner_lands();
+        let _ = state.update(reply);
+        let effects = state.update(refuse(ticket));
+        assert_eq!(toasts(&effects).len(), 1);
+        assert_eq!(
+            names(&state, Slot::Partner).as_deref(),
+            Some("Toothy, Imaginary Friend")
+        );
+    }
+}

@@ -136,6 +136,7 @@ pub fn DeckFields(
     let name_error = state.name_error().map(sentence_case);
     let price_error = state.price_error();
     let card_targets = state.card_targets();
+    let saving = state.is_saving();
     drop(state);
     let format = values.format;
     let deck_tags = values
@@ -160,6 +161,8 @@ pub fn DeckFields(
         form {
             class: "deck-form",
             novalidate: true,
+            // The save out holds the form as it was, so a change made here would be lost.
+            "inert": saving.then_some("true"),
             onsubmit: move |event| {
                 event.prevent_default();
                 on_action.call(Action::Save);

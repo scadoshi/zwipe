@@ -652,6 +652,15 @@ struct UnreadCard {
     picked_over: bool,
 }
 
+/// The reply to a search for the partner a commander names.
+#[derive(Debug, Clone, PartialEq)]
+struct FoundPartner {
+    /// The commander's printing the search was for.
+    picked: Uuid,
+    mate: String,
+    cards: Vec<Card>,
+}
+
 /// The deck form for one visit. Starts as an empty Create form; send [`Action::Load`] to open it.
 ///
 /// Every request takes a fresh [`Ticket`] from one [`Generation`], so a ticket names exactly one request, and a reply lands only while its request is still waiting. A command-zone field's new text drops its older search.
@@ -682,6 +691,9 @@ pub struct State {
     /// The counts of Edit's deck. Empty for a new one.
     target_bars: Vec<TargetBar>,
     saving: bool,
+    /// A partner that arrived while a save was out. It lands if the save fails, since filling it
+    /// sooner would show a card the save didn't send.
+    held_partner: Option<FoundPartner>,
     /// The deck id Create sends, kept while the same form is saved again after a failure.
     create_id: WriteId<HttpCreateDeckProfile>,
     waiting: Vec<(Ticket, Request)>,
@@ -715,6 +727,7 @@ impl State {
             catalog: Vec::new(),
             target_bars: Vec::new(),
             saving: false,
+            held_partner: None,
             create_id: WriteId::new(),
             waiting: Vec::new(),
             tickets: Generation::default(),
@@ -741,11 +754,11 @@ impl State {
             Action::CardLoaded { ticket, card } => self.card_loaded(ticket, *card),
             Action::Failed { ticket } => {
                 self.failed(ticket);
-                Vec::new()
+                self.land_held_partner()
             }
             Action::NameTaken { ticket } => {
                 self.name_taken(ticket);
-                Vec::new()
+                self.land_held_partner()
             }
             Action::Gone { ticket } => self.gone(ticket),
             Action::Catalog(catalog) => {
@@ -766,7 +779,11 @@ impl State {
                 picked,
                 mate,
                 cards,
-            } => self.partner_searched(picked, &mate, &cards),
+            } => self.partner_searched(FoundPartner {
+                picked,
+                mate,
+                cards,
+            }),
             Action::OpenPicker(picker) => {
                 self.open_picker(picker);
                 Vec::new()
@@ -786,18 +803,7 @@ impl State {
             Action::DiscardPicker => self.revert_picker(),
             Action::Save => self.save(),
             Action::Created { ticket, deck_id } => self.created(ticket, deck_id),
-            Action::Updated { ticket } => {
-                if self.take(ticket) != Some(Request::Save) {
-                    return Vec::new();
-                }
-                self.saving = false;
-                self.saved = self.values.clone();
-                self.unread.clear();
-                match self.mode {
-                    Mode::Edit(deck_id) => vec![Effect::Navigate(Destination::Deck(deck_id))],
-                    Mode::Create => Vec::new(),
-                }
-            }
+            Action::Updated { ticket } => self.updated(ticket),
             Action::Back => {
                 if self.saving {
                     return Vec::new();
@@ -1530,11 +1536,16 @@ impl State {
         search.results = cards;
     }
 
-    fn partner_searched(&mut self, picked: Uuid, mate: &str, cards: &[Card]) -> Vec<Effect> {
+    /// Fills the partner a search found, or holds it while a save is out.
+    fn partner_searched(&mut self, reply: FoundPartner) -> Vec<Effect> {
+        if self.saving {
+            self.held_partner = Some(reply);
+            return Vec::new();
+        }
         let found = match pickers::partner_autofill(
-            cards,
-            mate,
-            picked,
+            &reply.cards,
+            &reply.mate,
+            reply.picked,
             self.values.commander.as_ref(),
             self.values.partner.as_ref(),
         ) {
@@ -1546,6 +1557,16 @@ impl State {
         self.values.partner = Some(found);
         self.picked_over(Slot::Partner);
         vec![Effect::Toast(pickers::partner_found_toast(&name))]
+    }
+
+    /// Fills the partner held back during a save, once no save is out.
+    fn land_held_partner(&mut self) -> Vec<Effect> {
+        if self.saving {
+            return Vec::new();
+        }
+        self.held_partner
+            .take()
+            .map_or_else(Vec::new, |reply| self.partner_searched(reply))
     }
 
     /// Empties `slot`'s card; the commander goes with its knock-on clears.
@@ -1817,6 +1838,20 @@ impl State {
             ))]
         } else {
             Vec::new()
+        }
+    }
+
+    /// The edit holding `ticket` went through: the form counts as saved, and its deck opens.
+    fn updated(&mut self, ticket: Ticket) -> Vec<Effect> {
+        if self.take(ticket) != Some(Request::Save) {
+            return Vec::new();
+        }
+        self.saving = false;
+        self.saved = self.values.clone();
+        self.unread.clear();
+        match self.mode {
+            Mode::Edit(deck_id) => vec![Effect::Navigate(Destination::Deck(deck_id))],
+            Mode::Create => Vec::new(),
         }
     }
 

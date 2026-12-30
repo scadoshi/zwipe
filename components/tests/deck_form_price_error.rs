@@ -309,3 +309,34 @@ fn the_line_keeps_its_gap_inside_what_grows() {
         ".deck-form .form-field > .entry-ease .message-error {\n    padding-top: var(--space-2);"
     ));
 }
+
+#[test]
+fn the_fields_hold_still_while_a_save_is_out() {
+    /// The form's opening tag, with Save pressed or not.
+    fn form_tag(save: bool) -> String {
+        #[component]
+        fn Fields(save: bool) -> Element {
+            use_context_provider(|| Signal::new(None::<HintTopic>));
+            let model = use_signal(|| {
+                let mut state = State::new();
+                let _ = state.update(Action::Load(Open::Create { seed: None }));
+                let _ = state.update(Action::SetName("Atraxa".to_owned()));
+                if save {
+                    let _ = state.update(Action::Save);
+                }
+                state
+            });
+            let name = use_signal(|| "Atraxa".to_owned());
+            rsx! { DeckFields { model, name, on_action: |_| {}, on_swipe: |_| {} } }
+        }
+        let mut dom = VirtualDom::new_with_props(Fields, FieldsProps { save });
+        dom.rebuild_in_place();
+        let html = dioxus_ssr::render(&dom);
+        let (_, form) = html.split_once("<form").unwrap();
+        form.split_once('>').unwrap().0.to_owned()
+    }
+    let saving = form_tag(true);
+    assert!(saving.contains("inert"), "{saving}");
+    let open = form_tag(false);
+    assert!(!open.contains("inert"), "{open}");
+}
