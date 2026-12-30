@@ -3407,7 +3407,7 @@ img.card-ghost {
 
 .foil-example > figcaption {
     margin-top: 6px;
-    color: var(--text-muted);
+    color: var(--ink-text-muted, var(--text-muted));
     font-size: 0.75rem;
     text-align: center;
 }
