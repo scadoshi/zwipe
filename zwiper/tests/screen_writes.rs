@@ -280,3 +280,35 @@ fn a_deck_read_ahead_of_a_save_is_read_again() {
     assert!(before.contains("writes_out(deck_id)"), "{task}");
     assert!(after.contains("owed.set(true)"), "{task}");
 }
+
+/// The edit form and Export show the deck as its saves leave it.
+#[test]
+fn the_form_and_export_wait_for_the_deck_s_saves() {
+    for (screen, src) in [
+        (
+            "edit form",
+            include_str!("../src/lib/inbound/screens/deck/components/deck_form.rs"),
+        ),
+        (
+            "Export",
+            include_str!("../src/lib/inbound/screens/deck/export.rs"),
+        ),
+    ] {
+        let tasks = screen_tasks(src);
+        let read = tasks
+            .iter()
+            .find_map(|task| task.split_once("c.fetch_deck(deck_id,"));
+        let (before, _) = read.expect(screen);
+        assert!(before.contains("writes_settled("), "{screen}:\n{before}");
+    }
+}
+
+/// A Send to is a save out of the deck it goes to, and runs on when its screen goes.
+#[test]
+fn a_send_counts_for_the_deck_it_goes_to() {
+    let send = include_str!("../src/lib/inbound/components/send_to.rs");
+    let (_, task) = send
+        .split_once("spawn_deck_write(target.id,")
+        .expect("the send is the other deck's save");
+    assert!(task.contains("c.create_deck_card(target.id,"), "{task}");
+}

@@ -307,3 +307,53 @@ fn a_deck_read_ahead_of_a_save_is_read_again() {
     assert!(checked.contains("writes_begun() != begun"), "{task}");
     assert!(taken.contains("again = true"), "{task}");
 }
+
+/// An add, an undone add, a Send to and a Warnings fix count as saves out of the deck they
+/// change, so a read of it waits for them.
+#[test]
+fn every_add_send_and_fix_counts_for_its_deck() {
+    let add = include_str!("../src/lib/inbound/screens/deck/cards/add.rs");
+    let send = include_str!("../src/lib/inbound/cards/send_to.rs");
+    let fixes = include_str!("../src/lib/inbound/screens/deck/view/mod.rs");
+    assert!(!add.contains("self.write(None"), "an add the deck misses");
+    for (screen, src) in [("Add", add), ("Send to", send), ("Warnings", fixes)] {
+        assert!(
+            !src.contains(" spawn_write("),
+            "{screen}: use spawn_deck_write"
+        );
+    }
+    assert!(
+        send.contains("spawn_deck_write(target.id,"),
+        "a send changes the deck it goes to"
+    );
+}
+
+/// The deck page's profile, the edit form and Export show the deck as its saves leave it.
+#[test]
+fn the_profile_form_and_export_wait_for_the_deck_s_saves() {
+    for (screen, src, read) in [
+        (
+            "profile",
+            include_str!("../src/lib/inbound/screens/deck/view/mod.rs"),
+            "c.fetch_deck_profile(deck_id,",
+        ),
+        (
+            "edit form",
+            include_str!("../src/lib/inbound/screens/deck/form.rs"),
+            "c.fetch_deck(deck_id,",
+        ),
+        (
+            "Export",
+            include_str!("../src/lib/inbound/screens/deck/export.rs"),
+            "c.fetch_deck(deck_id,",
+        ),
+    ] {
+        let parts: Vec<&str> = src.split(read).collect();
+        let [before, _] = parts.as_slice() else {
+            panic!("{screen} reads the deck once");
+        };
+        let (before, _) = before.rsplit_once(".try_run_on_page(").expect(screen);
+        let (_, task) = before.rsplit_once("async move {\n").expect(screen);
+        assert!(task.contains("writes_settled("), "{screen}:\n{task}");
+    }
+}

@@ -17,7 +17,7 @@ use crate::inbound::components::hint_dialog::{self, OneTimeHintDialog};
 use crate::inbound::components::telemetry::vocabulary::{DeckScreen, Screen};
 use crate::inbound::components::ui_toast;
 use crate::inbound::router::Router;
-use crate::outbound::clipboard;
+use crate::outbound::{clipboard, timer};
 
 /// Export's model with the handles that perform its effects. Copy, so every handler and task
 /// holds its own.
@@ -63,6 +63,8 @@ impl Driver {
             }
             Effect::FetchDeck { ticket, deck_id } => {
                 spawn(async move {
+                    components::writes_settled(deck_id, timer::sleep(components::SETTLE_WAIT))
+                        .await;
                     let reply = authed
                         .try_run_on_page(
                             "load_deck",

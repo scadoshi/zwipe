@@ -18,7 +18,7 @@ use crate::inbound::chrome::one_time_hint::{OneTimeHint, OneTimeHintDialog, open
 use crate::inbound::chrome::toast;
 use crate::inbound::router::Route;
 use crate::inbound::telemetry;
-use crate::outbound::browser;
+use crate::outbound::{browser, timer};
 
 /// Copies the decklist `text`. A copy the browser refuses sets `refused`, so the button shows no
 /// check, and says so.
@@ -69,6 +69,8 @@ impl Driver {
             }
             Effect::FetchDeck { ticket, deck_id } => {
                 spawn(async move {
+                    components::writes_settled(deck_id, timer::sleep(components::SETTLE_WAIT))
+                        .await;
                     let reply = authed
                         .try_run_on_page(
                             "load_deck",

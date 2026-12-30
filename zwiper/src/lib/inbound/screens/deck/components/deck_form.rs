@@ -83,6 +83,7 @@ impl Driver {
     fn fetch_deck(self, ticket: Ticket, deck_id: Uuid) {
         let authed = self.authed;
         spawn(async move {
+            components::writes_settled(deck_id, timer::sleep(components::SETTLE_WAIT)).await;
             // A deck that can't load says so in place of the form; a gone one toasts, since the
             // deck list takes the form's place.
             let reply = authed

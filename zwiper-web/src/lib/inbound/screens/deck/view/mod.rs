@@ -18,7 +18,7 @@ use std::iter;
 
 use components::icons::EditIcon;
 use components::{
-    KnownDeck, ScreenLoadFailed, TOAST_NORMAL, TOAST_QUICK, spawn_write, use_back_online,
+    KnownDeck, ScreenLoadFailed, TOAST_NORMAL, TOAST_QUICK, spawn_deck_write, use_back_online,
     use_mounted,
 };
 use dioxus::prelude::*;
@@ -52,6 +52,7 @@ use crate::inbound::router::Route;
 use crate::inbound::screens::not_found::{DeckMissing, deck_missing};
 use crate::inbound::shell::{DeckOpener, ScreenFrame, nav};
 use crate::inbound::{remembered, telemetry};
+use crate::outbound::timer;
 
 /// The screen's title, in the tab and over the content.
 const TITLE: &str = "Deck";
@@ -118,6 +119,7 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
     let mut last_profile: Signal<Option<DeckProfile>> = use_signal(|| None);
     let mut profile: Resource<Result<DeckProfile, ClientError>> =
         use_resource(use_reactive!(|deck_id| async move {
+            components::writes_settled(deck_id, timer::sleep(components::SETTLE_WAIT)).await;
             let said = said_on_page(last_profile.peek().is_some());
             authed
                 .try_run_on_page("load_deck", said, |c, s| async move {
@@ -200,7 +202,7 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
                 .iter()
                 .find(|e| e.deck_card.scryfall_data_id == card)
                 .map(|e| (e.card.scryfall_data.name.clone(), *e.deck_card.quantity));
-            spawn_write(async move {
+            spawn_deck_write(deck_id, card, async move {
                 if authed
                     .run("update_card_quantity", |c, s| async move {
                         c.update_deck_card(deck_id, card, &request, &s).await
@@ -234,7 +236,7 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
         }),
         clear_commander: use_callback(move |()| {
             let request = Slot::Commander.update_request(None);
-            spawn_write(async move {
+            spawn_deck_write(deck_id, deck_id, async move {
                 let cleared = authed
                     .run("remove_commander", |c, s| async move {
                         c.update_deck_profile(deck_id, &request, &s).await
@@ -262,7 +264,7 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
         remove: use_callback(move |card: Uuid| {
             // The row as it stands, for the deck's undo log, which Cards' Undo walks.
             let undone = UndoAction::removal(&rows.peek(), card);
-            spawn_write(async move {
+            spawn_deck_write(deck_id, card, async move {
                 let current = session.peek().clone();
                 let result = match current {
                     Some(current) => {

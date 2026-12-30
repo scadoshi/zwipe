@@ -3,7 +3,7 @@
 //! on, and adds the card to the deck clicked, on the board picked, as a write that runs to its end
 //! even if the page goes first. A send from a deck's page goes on that deck's undo.
 
-use components::{SendTo, SendToPopup, TOAST_NORMAL, TOAST_QUICK, spawn_write};
+use components::{SendTo, SendToPopup, TOAST_NORMAL, TOAST_QUICK, spawn_deck_write};
 use dioxus::prelude::*;
 use dioxus_primitives::toast::{ToastOptions, use_toast};
 use uuid::Uuid;
@@ -106,7 +106,7 @@ pub fn SendToHost(send_to: SendTo) -> Element {
                 let mut open = open;
                 open.set(false);
                 let request = send_to.request(&sent, board);
-                spawn_write(async move {
+                spawn_deck_write(target.id, Uuid::new_v4(), async move {
                     let added = authed
                         .try_run_quiet("send_to", |c, s| async move {
                             c.create_deck_card(target.id, &request, &s).await

@@ -42,6 +42,7 @@ use crate::inbound::screens::oracle_tag_dictionary::OracleTagDictionary;
 use crate::inbound::screens::playstyle::use_deck_profiles;
 use crate::inbound::shell::{ScreenFrame, nav};
 use crate::inbound::telemetry;
+use crate::outbound::timer;
 
 /// What the leave guard asks with while the form in `mode` holds unsaved changes.
 fn leave_copy(mode: Mode) -> LeaveCopy {
@@ -199,6 +200,7 @@ impl Driver {
         let mut missing = self.missing;
         self.answer(
             async move {
+                components::writes_settled(deck_id, timer::sleep(components::SETTLE_WAIT)).await;
                 authed
                     .try_run_on_page(
                         "load_deck",

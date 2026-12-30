@@ -24,7 +24,7 @@ use components::swipe_stack::{
 use components::{
     CardGhost, DeckDrawerSheet, DeckOpener, DockButtonGhost, DockEye, DockFilter, FromRow, Mounted,
     PileEnd, PrintingsFace, RootModel, ScreenLoadFailed, TOAST_NORMAL, next_card_face,
-    open_on_shown_face, reset_image_ease, spawn_write, spawn_write_in_order, use_back_online,
+    open_on_shown_face, reset_image_ease, spawn_deck_write, spawn_write_in_order, use_back_online,
     use_details_eye, use_mounted,
 };
 use dioxus::prelude::*;
@@ -433,7 +433,7 @@ impl Driver {
     /// Deletes a card whose add was undone while it was out.
     fn delete_undone_add(self, deck_id: Uuid, card_id: Uuid) {
         let authed = self.authed;
-        spawn_write(async move {
+        spawn_deck_write(deck_id, card_id, async move {
             let _deleted = authed
                 .try_run_saying(
                     "undo_add",
@@ -453,10 +453,11 @@ impl Driver {
         } else {
             "add_card"
         };
-        let key = WriteKey::add(deck_id, card.scryfall_data.id);
+        let card_id = card.scryfall_data.id;
+        let key = WriteKey::add(deck_id, card_id);
         let sent = request.clone();
         let failed = add_cards::add_failed(&card.scryfall_data.name, board);
-        self.write(None, async move {
+        self.write(Some((deck_id, card_id)), async move {
             let added = authed
                 .run_add(op, key, deck_id, &sent, &failed, |c, s| async move {
                     c.create_deck_card(deck_id, &request, &s).await

@@ -1,10 +1,12 @@
 //! Send to in the app: the popup above the signed-in screens. It loads the user's decks once signed
 //! in and again as it opens, most recently changed first, leaves out the deck the screen under it
-//! is on, and adds the card to the deck tapped, on the board picked, as a task of the popup's host,
-//! so the write runs to its end even if the screen goes first. A send from a deck's screen goes on
+//! is on, and adds the card to the deck tapped, on the board picked, as one of that deck's saves,
+//! so it runs to its end even if the screen goes first and a read of that deck waits for it. A send from a deck's screen goes on
 //! that deck's undo.
 
-use components::{SendTo, SendToPopup, TOAST_NORMAL, TOAST_QUICK, ToastOptions, use_toast};
+use components::{
+    SendTo, SendToPopup, TOAST_NORMAL, TOAST_QUICK, ToastOptions, spawn_deck_write, use_toast,
+};
 use dioxus::prelude::*;
 use uuid::Uuid;
 use zwipe_client::{ClientError, ZwipeClient};
@@ -109,9 +111,8 @@ pub(crate) fn SendToHost(send_to: SendTo) -> Element {
                 let mut open = open;
                 open.set(false);
                 let request = send_to.request(&sent, board);
-                // A task of this host, which sits above the screens, so the write runs to its
-                // end when the screen it opened over goes.
-                spawn(async move {
+                // Counted as the other deck's save, so opening that deck waits for it.
+                spawn_deck_write(target.id, Uuid::new_v4(), async move {
                     let added = authed
                         .try_run_quiet_at(component::SEND_TO_SHEET, "send_to", |c, s| async move {
                             c.create_deck_card(target.id, &request, &s).await
