@@ -165,7 +165,7 @@ pub const UPCOMING: &[Release] = &[
         entries: &[
             "Typing a format's whole name and pressing Enter picks that format, and importing a list finds the older cards it was missing, picks the real card when a playtest card has the same name and keeps cards with parentheses in their names, and an exported list has no double blank lines",
             "Importing a list reads card names typed with curly quotes or extra spaces, and Replace asks about every board the list will clear",
-            "A card marked foil or etched in an imported list lands a printing sold in that finish, and etched cards shine in brushed silver where foils shine in a rainbow",
+            "A card marked foil or etched in an imported list lands a printing sold in that finish, and etched cards shine in brushed silver where foils shine in a rainbow, on the swipe piles too",
             "Importing a list counts every board toward the deck's card limit, and a card already in the deck counts once",
             "Buy links keep every card in the list when a name has an & in it",
             "In the app, Printings no longer shows another card's printings when you reopen a card, and its buttons no longer cover the prices",
