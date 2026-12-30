@@ -2836,6 +2836,26 @@
     margin-top: 0;
 }
 
+/* In the app the reason leaves the stack a box shorter than the card, and the image, held to
+   that box, was drawn flat. The card keeps the size it has on the other swipe screens, and its
+   shape, and runs on past the stack's end into the room over the dock. */
+.cuts-top + .form-container .swipe-stack-card .flippable-card-wrapper.card-image img {
+    width: min(100%, 55vh * 672 / 936);
+    height: auto;
+    max-width: none;
+    max-height: none;
+    aspect-ratio: 672 / 936;
+}
+
+/* A phone too short for all of that gives up a line of the reason, never the card's size. */
+@media (max-width: 899.98px) and (max-height: 740px) {
+    .cuts-top .reason-box:not(.reason-box-grown) > .reason-box-text {
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        max-height: calc(2 * var(--reason-line));
+    }
+}
+
 /* Wide, the stack starts under the reason's box, so it is told where a
    three-line reason puts it, and the card under one ends above the window's
    bottom as on the other swipe screens. */
