@@ -751,9 +751,14 @@ a.stat-chip {
     }
 }
 
-.nav-toggle:active,
-.nav-toggle.nav-toggle-open {
+.nav-toggle:active {
     background: color-mix(in srgb, var(--text-primary) var(--gray-press), transparent);
+}
+
+/* While its menu is open the button is on: the solid accent, its bars in
+   the accent's ink. */
+.nav-toggle.nav-toggle-open {
+    background: var(--accent-primary);
 }
 
 .nav-toggle-bar {
@@ -765,6 +770,10 @@ a.stat-chip {
     transition:
         transform 0.2s,
         opacity 0.2s;
+}
+
+.nav-toggle-open .nav-toggle-bar {
+    background: var(--on-accent-primary, var(--bg-primary));
 }
 
 .nav-toggle-open .nav-toggle-bar:nth-child(1) {
