@@ -194,6 +194,7 @@ mod set_cards;
 mod set_chip;
 mod set_list;
 mod settings_lists;
+mod settings_previews;
 pub mod settle;
 mod share_url;
 mod site_footer;

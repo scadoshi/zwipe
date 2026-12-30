@@ -33,6 +33,9 @@ pub const CARDS: &str = "Cards";
 /// The Game colors row's label.
 pub const GAME_COLORS: &str = "Game colors";
 
+/// What a screen reader reads for the pips and tags under the Game colors buttons.
+pub const GAME_COLORS_PREVIEW: &str = "Mana symbols and rarities in these colors";
+
 /// The Universes Beyond row's label.
 pub const UNIVERSES_BEYOND: &str = "Universes Beyond";
 

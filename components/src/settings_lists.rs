@@ -1,7 +1,8 @@
 //! Settings' two lists, the same on the web and in the app: Appearance and Cards, each a bold
 //! heading over its rows, a row's label and `?` on the left and its control on the right. A
 //! setting with a few values shows them all as separate chips, the saved one filled; a chip saves
-//! its value. Appearance's Font row is the kit's two faces, each named in its own face, kept on
+//! its value. Game colors draws what its choice changes under its chips
+//! ([`crate::settings_previews`]). Appearance's Font row is the kit's two faces, each named in its own face, kept on
 //! the device rather than the account. Cards' Exceptions row shows every Universes Beyond
 //! franchise as a chip, the picked ones filled; a chip picks or unpicks its franchise. While the
 //! settings load every row is a ghost in its place.
@@ -15,6 +16,7 @@ use zwipe_ui::screens::config;
 use zwipe_ui::settings::SettingChange;
 
 use crate::hint::HintButton;
+use crate::settings_previews::GameColorsPreview;
 use crate::{ChipGhost, InfoButton, LoadFailed};
 
 /// One Universes Beyond franchise on the Exceptions row.
@@ -53,7 +55,14 @@ pub enum Loaded {
     Yes,
 }
 
-/// One setting's row: its label and `?`, and its values as choices.
+/// What a row draws under its choices to show what they change.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Preview {
+    /// The mana pips and rarity tags, in the colors the page wears.
+    GameColors,
+}
+
+/// One setting's row: its label and `?`, its values as choices, and what shows under them.
 struct Row {
     label: &'static str,
     topic: HintTopic,
@@ -61,6 +70,7 @@ struct Row {
     options: Vec<(&'static str, SettingChange)>,
     /// Off until the account's settings arrive.
     waits: bool,
+    preview: Option<Preview>,
 }
 
 /// The choices for one setting: each value with its label.
@@ -87,6 +97,7 @@ fn rows(shown: &Shown) -> [Vec<Row>; 2] {
                     SettingChange::GameColors,
                 ),
                 waits: false,
+                preview: Some(Preview::GameColors),
             },
             Row {
                 label: config::FOIL_EFFECT,
@@ -98,6 +109,7 @@ fn rows(shown: &Shown) -> [Vec<Row>; 2] {
                     SettingChange::FoilEffect,
                 ),
                 waits: true,
+                preview: None,
             },
         ],
         vec![Row {
@@ -106,6 +118,7 @@ fn rows(shown: &Shown) -> [Vec<Row>; 2] {
             picked: SettingChange::HideUniversesBeyond(shown.hide_universes_beyond),
             options: options(&[false, true], hide, SettingChange::HideUniversesBeyond),
             waits: true,
+            preview: None,
         }],
     ]
 }
@@ -143,6 +156,10 @@ pub fn SettingsLists(
             for row in rows {
                 SettingRow { key: "{row.label}", label: row.label, topic: row.topic, ghost,
                     Choices { picked: row.picked, options: row.options, off: off && row.waits, ghost, on_pick }
+                    match row.preview {
+                        Some(Preview::GameColors) => rsx! { GameColorsPreview { ghost } },
+                        None => rsx! {},
+                    }
                 }
             }
         }
