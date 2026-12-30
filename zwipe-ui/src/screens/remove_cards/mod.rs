@@ -521,6 +521,8 @@ enum Pending {
         to: Board,
         /// Its star time, when the move took it off the main board.
         starred: Option<DateTime<Utc>>,
+        /// Undo was pressed before it landed, so it leaves no entry on the undo log.
+        undone: bool,
     },
     /// An undo waiting for the client to take its log entry.
     Claim(RemoveAction),
@@ -531,10 +533,11 @@ enum Pending {
     },
     /// An undone remove's flag going back on.
     Reflag { card_id: Uuid },
-    /// An undone move. `taken` goes back on the log if it fails.
+    /// An undone move. `swipe` goes back in the history if it fails, and `taken` on the log.
     UndoMove {
         card_id: Uuid,
         from: Board,
+        swipe: RemoveAction,
         taken: Option<UndoAction>,
         /// The star to put back once the card is back on the main board.
         restar: Option<DateTime<Utc>>,
@@ -1017,10 +1020,16 @@ impl State {
                 self.stack.record(held.into_action());
                 self.record_removal(deck_id, action)
             }
-            Some(Pending::UndoMove { taken, .. }) => taken
-                .map(|action| Effect::RecordUndo { deck_id, action })
-                .into_iter()
-                .collect(),
+            // The card stays where the move put it, so the swipe is back in the history to try
+            // again, with its entry on the log.
+            Some(Pending::UndoMove { swipe, taken, .. }) => {
+                let action = taken.or_else(|| self.unlogged_move(&swipe));
+                self.stack.record(swipe);
+                action
+                    .map(|action| Effect::RecordUndo { deck_id, action })
+                    .into_iter()
+                    .collect()
+            }
             // The create carried no flag, so the row is unflagged, here or held by a remove of it.
             Some(Pending::Reflag { card_id }) => {
                 self.unflag(card_id);
@@ -1343,6 +1352,7 @@ impl State {
             from: held,
             to,
             starred,
+            undone: false,
         });
         let message = if to.is_maybeboard() {
             MOVED_TO_MAYBEBOARD
@@ -1414,6 +1424,12 @@ impl State {
                 });
             }
             return enter.into_iter().collect();
+        }
+        if let Some(undone) = self.waiting_move(&action, /* undone */ false) {
+            // The move is still out and has no entry on the log yet. An older move of the card
+            // may have one, so nothing is claimed.
+            *undone = true;
+            return self.undo_move(deck_id, action, None);
         }
         let claim = match &action {
             RemoveAction::Keep => {
@@ -1493,48 +1509,113 @@ impl State {
                     .chain([held.restore(ticket, deck_id)])
                     .collect()
             }
-            RemoveAction::MoveBoard {
-                card,
-                from,
-                starred,
-                ..
-            } => {
-                let card_id = card.scryfall_data.id;
-                let back = self
-                    .entry(card_id)
-                    .is_some_and(|e| e.deck_card.board == from);
-                if taken.is_none() && back {
-                    return already_changed();
-                }
-                let enter = self.send_back(&card, from, direction);
-                // Back on the main board its star follows once the move lands, unless the deck already has its three MVPs.
-                let wants_star = starred.filter(|_| from == Board::Deck);
-                let capped = wants_star.is_some()
-                    && crate::deck_cards::mvp_count(&self.entries) >= crate::deck_cards::MAX_MVPS;
-                let ticket = self.wait(Pending::UndoMove {
-                    card_id,
-                    from,
-                    taken,
-                    restar: wants_star.filter(|_| !capped),
-                });
-                let capped_toast = capped.then(|| {
-                    Effect::Toast(Toast::quick(
-                        ToastKind::Info,
-                        crate::screens::deck_cards::MVP_CAP_REACHED,
-                    ))
-                });
-                enter
-                    .into_iter()
-                    .chain([Effect::RestoreBoard {
-                        ticket,
-                        deck_id,
-                        card_id,
-                        board: from,
-                    }])
-                    .chain(capped_toast)
-                    .collect()
-            }
+            swipe @ RemoveAction::MoveBoard { .. } => self.undo_move(deck_id, swipe, taken),
         }
+    }
+
+    /// Sends the card of `swipe`, a move, back to the board it left. `taken` is the move's entry off the undo log, `None` when it had none; the move already reversed then means the deck cards view's Undo got there first.
+    fn undo_move(
+        &mut self,
+        deck_id: Uuid,
+        swipe: RemoveAction,
+        taken: Option<UndoAction>,
+    ) -> Vec<Effect> {
+        let direction = swipe.exited();
+        let RemoveAction::MoveBoard {
+            card,
+            from,
+            starred,
+            ..
+        } = &swipe
+        else {
+            return Vec::new();
+        };
+        let (card_id, from) = (card.scryfall_data.id, *from);
+        let back = self
+            .entry(card_id)
+            .is_some_and(|e| e.deck_card.board == from);
+        if taken.is_none() && back {
+            return already_changed();
+        }
+        let enter = self.send_back(card, from, direction);
+        // Back on the main board its star follows once the move lands, unless the deck already has its three MVPs.
+        let wants_star = starred.filter(|_| from == Board::Deck);
+        let capped = wants_star.is_some()
+            && crate::deck_cards::mvp_count(&self.entries) >= crate::deck_cards::MAX_MVPS;
+        let ticket = self.wait(Pending::UndoMove {
+            card_id,
+            from,
+            swipe,
+            taken,
+            restar: wants_star.filter(|_| !capped),
+        });
+        let capped_toast = capped.then(|| {
+            Effect::Toast(Toast::quick(
+                ToastKind::Info,
+                crate::screens::deck_cards::MVP_CAP_REACHED,
+            ))
+        });
+        enter
+            .into_iter()
+            .chain([Effect::RestoreBoard {
+                ticket,
+                deck_id,
+                card_id,
+                board: from,
+            }])
+            .chain(capped_toast)
+            .collect()
+    }
+
+    /// The undone mark of the newest move still out that `swipe` made, when the mark reads `undone`. `None` for a swipe that isn't a move, or whose card the deck didn't hold.
+    fn waiting_move(&mut self, swipe: &RemoveAction, undone: bool) -> Option<&mut bool> {
+        let RemoveAction::MoveBoard { card, from, to, .. } = swipe else {
+            return None;
+        };
+        self.waiting.iter_mut().rev().find_map(|(_, p)| {
+            if let Pending::Move {
+                card_id,
+                from: Some(left),
+                to: went,
+                undone: mark,
+                ..
+            } = p
+                && *card_id == card.scryfall_data.id
+                && left == from
+                && went == to
+                && *mark == undone
+            {
+                Some(mark)
+            } else {
+                None
+            }
+        })
+    }
+
+    /// The undo log entry for the move `swipe` made, once its undo failed with none taken off the log. A move still out goes back to logging itself as it lands, and one that didn't hold has none.
+    fn unlogged_move(&mut self, swipe: &RemoveAction) -> Option<UndoAction> {
+        if let Some(undone) = self.waiting_move(swipe, /* undone */ true) {
+            *undone = false;
+            return None;
+        }
+        let RemoveAction::MoveBoard {
+            card,
+            from,
+            to,
+            starred,
+        } = swipe
+        else {
+            return None;
+        };
+        let card_id = card.scryfall_data.id;
+        self.entry(card_id)
+            .filter(|e| e.deck_card.board == *to)
+            .map(|_| UndoAction::MovedBoard {
+                card_id,
+                card_name: card.scryfall_data.name.clone(),
+                from: *from,
+                starred: *starred,
+            })
     }
 
     /// Settles a request that went through with no body.
@@ -1563,6 +1644,7 @@ impl State {
                 card_name,
                 from: Some(from),
                 starred,
+                undone: false,
                 ..
             }) => vec![Effect::RecordUndo {
                 deck_id,
