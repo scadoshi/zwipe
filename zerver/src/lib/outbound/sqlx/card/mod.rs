@@ -667,18 +667,15 @@ struct ShownSort<'q> {
 }
 
 impl<'q> ShownSort<'q> {
-    /// The sort by `key` under `criteria`. `None` with no Set picked, or for a key that isn't one
-    /// of [`printing_sort_value`]'s.
+    /// The sort by `key` under `criteria`. `None` where the results show the view's own printing,
+    /// or for a key that isn't one of [`printing_sort_value`]'s.
     fn new(criteria: &'q CardCriteria, key: Option<CardSortKey>) -> Option<Self> {
         let wanted = WantedPrinting {
             criteria,
             by_number: false,
         };
         let value = key.and_then(printing_sort_value)?;
-        criteria
-            .set_equals_any()
-            .is_some()
-            .then_some(Self { wanted, value })
+        wanted.is_any().then_some(Self { wanted, value })
     }
 
     /// Whether a Set is picked. Its cards all stay under a sort, those with no value last in

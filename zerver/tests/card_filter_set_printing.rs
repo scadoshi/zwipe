@@ -473,3 +473,92 @@ async fn cards_that_tie_in_the_picked_set_go_by_name(pool: sqlx::PgPool) {
         }
     }
 }
+
+#[sqlx::test]
+async fn a_promo_sort_reads_the_promo_printing(pool: sqlx::PgPool) {
+    let one = Some(Uuid::from_u128(0x0e1));
+    let two = Some(Uuid::from_u128(0x0e2));
+    let three = Some(Uuid::from_u128(0x0e3));
+    seed_cards(
+        &pool,
+        &[
+            // By the default printings the order is One, Two, Three; by the promos, Two, One.
+            card("One")
+                .oracle(one)
+                .collector_number("1")
+                .rarity("mythic")
+                .usd("50.00"),
+            card("One")
+                .oracle(one)
+                .collector_number("10")
+                .rarity("common")
+                .usd_finished(Some("1.00"), None)
+                .promo(true),
+            card("Two")
+                .oracle(two)
+                .collector_number("2")
+                .rarity("rare")
+                .usd("20.00"),
+            card("Two")
+                .oracle(two)
+                .collector_number("20")
+                .rarity("mythic")
+                .usd("30.00")
+                .promo(true),
+            // No price on its promo.
+            card("Three")
+                .oracle(three)
+                .collector_number("3")
+                .rarity("common")
+                .usd("10.00"),
+            card("Three")
+                .oracle(three)
+                .collector_number("30")
+                .rarity("rare")
+                .promo(true),
+        ],
+    )
+    .await;
+    for (number, year) in [
+        ("1", 2023),
+        ("10", 2010),
+        ("2", 2022),
+        ("20", 2012),
+        ("3", 2021),
+        ("30", 2011),
+    ] {
+        sqlx::query(
+            "UPDATE scryfall_data SET released_at = make_date($2, 1, 1) \
+             WHERE collector_number = $1",
+        )
+        .bind(number)
+        .bind(year)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+    sqlx::query("REFRESH MATERIALIZED VIEW latest_cards")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let repo = Postgres::from_pool(pool);
+    let cases: [(&str, &[(&str, &str)]); 3] = [
+        ("PriceUsd", &[("Two", "20"), ("One", "10")]),
+        ("Rarity", &[("Two", "20"), ("Three", "30"), ("One", "10")]),
+        (
+            "ReleasedAt",
+            &[("Two", "20"), ("Three", "30"), ("One", "10")],
+        ),
+    ];
+    for (order_by, expected) in cases {
+        let mut expected: Vec<(String, String)> = expected
+            .iter()
+            .map(|(name, number)| ((*name).to_owned(), (*number).to_owned()))
+            .collect();
+        for direction in ["descending", "ascending"] {
+            let criteria = json!({ "promo": true, "order_by": order_by, "direction": direction });
+            assert_eq!(shown(&repo, &criteria).await, expected, "{criteria}");
+            expected.reverse();
+        }
+    }
+}
