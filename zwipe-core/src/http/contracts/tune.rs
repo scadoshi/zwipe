@@ -86,6 +86,10 @@ pub struct HttpTuneCut {
     /// Whether the account has rated this cut. Left out when it hasn't.
     #[serde(default, skip_serializing_if = "is_false")]
     pub rated: bool,
+    /// Which way the account rated this cut. Left out when it hasn't, and a server that doesn't
+    /// tell leaves it out of a rated cut too.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verdict: Option<TuneVerdict>,
 }
 
 /// The answer to a request for a deck's cuts. It comes at once: a run's work is read from
@@ -317,6 +321,7 @@ mod tests {
                 reason: "Your attacks give this nothing.".to_owned(),
                 charts: vec![TuneChart::ManaCurve],
                 rated: false,
+                verdict: None,
             }],
             runs_left: 2,
             fresh: false,
@@ -502,6 +507,7 @@ mod tests {
             reason: "Your attacks give this nothing.".to_owned(),
             charts: Vec::new(),
             rated: false,
+            verdict: None,
         };
         let wire = json!({
             "scryfall_data_id": Uuid::nil(),
@@ -539,6 +545,34 @@ mod tests {
                 serde_json::from_value::<HttpTuneRating>(wire).unwrap(),
                 down
             );
+        }
+    }
+
+    #[test]
+    fn a_cut_tells_which_way_it_was_rated_only_when_the_server_says() {
+        let silent: HttpTuneCut = serde_json::from_value(json!({
+            "scryfall_data_id": Uuid::nil(),
+            "reason": "r",
+            "rated": true,
+        }))
+        .unwrap();
+        assert!(silent.rated);
+        assert_eq!(silent.verdict, None, "a server that doesn't tell");
+
+        for (verdict, name) in [(TuneVerdict::Up, "up"), (TuneVerdict::Down, "down")] {
+            let wire = json!({
+                "scryfall_data_id": Uuid::nil(),
+                "reason": "r",
+                "charts": [],
+                "rated": true,
+                "verdict": name,
+            });
+            let cut = HttpTuneCut {
+                verdict: Some(verdict),
+                ..silent.clone()
+            };
+            assert_eq!(serde_json::to_value(&cut).unwrap(), wire);
+            assert_eq!(serde_json::from_value::<HttpTuneCut>(wire).unwrap(), cut);
         }
     }
 }

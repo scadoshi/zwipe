@@ -46,6 +46,7 @@ impl From<TuneStatus> for HttpTuneStatus {
 fn cuts_with_ratings(cuts: Vec<CheckedCut>, rated: &[Uuid]) -> Vec<HttpTuneCut> {
     let shown = cuts.into_iter().map(|cut| HttpTuneCut {
         rated: rated.contains(&cut.scryfall_data_id),
+        verdict: None,
         scryfall_data_id: cut.scryfall_data_id,
         reason: cut.reason,
         charts: cut.charts,

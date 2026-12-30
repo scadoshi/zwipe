@@ -31,6 +31,7 @@ fn cut(built: &Deck, name: &str) -> HttpTuneCut {
         reason: format!("{name} does little here, so it rarely earns its slot."),
         charts: vec![TuneChart::ManaCurve],
         rated: false,
+        verdict: None,
     }
 }
 
@@ -785,6 +786,7 @@ fn a_cut_whose_card_left_the_deck_is_not_shown() {
         reason: "A card the deck no longer holds, named by an older answer.".to_owned(),
         charts: Vec::new(),
         rated: false,
+        verdict: None,
     };
     drop(state.update(Action::Asked {
         ticket,
