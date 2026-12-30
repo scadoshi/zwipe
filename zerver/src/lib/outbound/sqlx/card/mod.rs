@@ -797,7 +797,7 @@ const IMPORTABLE_PRINTING: &str = "layout NOT IN ('art_series', 'token', 'double
 #[derive(Debug, Clone, Copy)]
 struct WantedPrinting<'q> {
     /// The search's filters. With a Set picked the printing is in one of the sets and answers
-    /// Rarity, Artist and price too; under Is promo: Yes it is a promo.
+    /// Rarity, Artist, price and Is promo too; with none, under Is promo: Yes, it is a promo.
     criteria: &'q CardCriteria,
     /// A Collector number sort under the Set filter: every card shows its lowest-numbered
     /// printing of those wanted, the number its place in the order comes from.
@@ -821,7 +821,10 @@ impl WantedPrinting<'_> {
             && self.criteria.set_equals_any().is_none_or(|sets| {
                 sets.contains(&printing.set_name) && self.criteria.matches_printing(printing)
             })
-            && (!self.wants_promo() || printing.promo)
+            && self
+                .criteria
+                .promo()
+                .is_none_or(|promo| printing.promo == promo)
     }
 }
 
@@ -983,7 +986,7 @@ fn push_price(
 
 /// Whether `criteria` asks a printing in the picked sets for more than being in them.
 fn asks_more_of_a_set_printing(criteria: &CardCriteria) -> bool {
-    criteria.promo() == Some(true)
+    criteria.promo().is_some()
         || criteria.artist_equals_any().is_some()
         || criteria.artist_excludes_any().is_some()
         || criteria.rarity_equals_any().is_some()
@@ -993,7 +996,7 @@ fn asks_more_of_a_set_printing(criteria: &CardCriteria) -> bool {
 }
 
 /// Pushes what a printing `sd` has to answer when `sets` are picked: it is in one of them and
-/// passes the Artist, Rarity, price and Is promo: Yes filters. The search, the printing it shows
+/// passes the Artist, Rarity, price and Is promo filters. The search, the printing it shows
 /// and the Collector number order all read it, so they agree on the printing.
 fn push_set_printing_conditions(
     sep: &mut Separated<'_, Postgres, &'static str>,
@@ -1003,8 +1006,8 @@ fn push_set_printing_conditions(
     sep.push("sd.set_name = ANY(");
     sep.push_bind_unseparated(sets.to_vec());
     sep.push_unseparated(")");
-    if criteria.promo() == Some(true) {
-        sep.push("sd.promo");
+    if let Some(promo) = criteria.promo() {
+        sep.push(if promo { "sd.promo" } else { "NOT sd.promo" });
     }
     push_artist_and_rarity(sep, "sd.", criteria);
     push_artist_and_rarity_excluded(sep, "sd.", criteria);
@@ -1369,16 +1372,15 @@ fn push_criteria_conditions(
     }
 
     match criteria.promo() {
-        // Printing-aware: a card with any promo printing. With a Set picked, the set's
-        // printing already has to be one.
+        // With a Set picked, the set's printing already has to answer.
+        Some(_) if picked_sets.is_some() => {}
+        // Printing-aware: a card with any promo printing.
         Some(true) => {
-            if picked_sets.is_none() {
-                sep.push(
-                    "EXISTS (SELECT 1 FROM scryfall_data p \
-                     JOIN card_profiles pp ON p.id = pp.scryfall_data_id \
-                     WHERE p.oracle_id = latest_cards.oracle_id AND p.promo)",
-                );
-            }
+            sep.push(
+                "EXISTS (SELECT 1 FROM scryfall_data p \
+                 JOIN card_profiles pp ON p.id = pp.scryfall_data_id \
+                 WHERE p.oracle_id = latest_cards.oracle_id AND p.promo)",
+            );
         }
         // The view picks a non-promo printing whenever the card has one.
         Some(false) => {

@@ -326,3 +326,60 @@ async fn a_sort_reads_the_printing_in_the_picked_set(pool: sqlx::PgPool) {
         }
     }
 }
+
+#[sqlx::test]
+async fn promo_no_reads_the_printing_in_the_picked_set(pool: sqlx::PgPool) {
+    let one = Some(Uuid::from_u128(0x0d1));
+    let two = Some(Uuid::from_u128(0x0d2));
+    let three = Some(Uuid::from_u128(0x0d3));
+    let masters = |name: &str| card(name).set("cmm", "Masters");
+    let other = |name: &str| card(name).set("oth", "Other");
+    seed_cards(
+        &pool,
+        &[
+            // Only a promo in the picked set.
+            other("One").oracle(one).collector_number("1"),
+            masters("One")
+                .oracle(one)
+                .collector_number("10")
+                .promo(true),
+            // Both kinds in the picked set.
+            masters("Two")
+                .oracle(two)
+                .collector_number("20")
+                .promo(true),
+            masters("Two").oracle(two).collector_number("21"),
+            // The view picks the paper promo in Other over the digital one in the set.
+            other("Three")
+                .oracle(three)
+                .collector_number("3")
+                .promo(true),
+            masters("Three")
+                .oracle(three)
+                .collector_number("30")
+                .digital(true),
+        ],
+    )
+    .await;
+    let repo = Postgres::from_pool(pool);
+    let cases: [(Value, &[(&str, &str)]); 3] = [
+        (
+            json!({ "set_equals_any": ["Masters"], "promo": false }),
+            &[("Three", "30"), ("Two", "21")],
+        ),
+        (
+            json!({ "set_equals_any": ["Masters"], "promo": true }),
+            &[("One", "10"), ("Two", "20")],
+        ),
+        (json!({ "promo": false }), &[("One", "1"), ("Two", "21")]),
+    ];
+    for (criteria, expected) in cases {
+        let mut got = shown(&repo, &criteria).await;
+        got.sort_unstable();
+        let expected: Vec<(String, String)> = expected
+            .iter()
+            .map(|(name, number)| ((*name).to_owned(), (*number).to_owned()))
+            .collect();
+        assert_eq!(got, expected, "{criteria}");
+    }
+}
