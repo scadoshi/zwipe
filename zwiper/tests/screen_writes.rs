@@ -254,3 +254,16 @@ fn the_maybeboard_is_read_after_the_saves_still_out() {
         assert!(before.contains("writes_settled("), "{read}:\n{before}");
     }
 }
+
+/// The link exists once the server made it, so its copy can't end with the page that asked for it.
+#[test]
+fn the_share_link_outlives_the_page() {
+    let source = include_str!("../src/lib/inbound/screens/deck/view.rs");
+    let (_, share) = source.split_once("fn share(self").expect("Create link");
+    let (share, _) = share.split_once("\n    }\n").expect("its end");
+    assert!(
+        share.contains("self.root.write("),
+        "it ends with the page:\n{share}"
+    );
+    assert!(share.contains("self.mounted.get()"), "{share}");
+}

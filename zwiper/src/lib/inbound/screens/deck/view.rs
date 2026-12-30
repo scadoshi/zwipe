@@ -9,9 +9,9 @@ use ::components::screen_return::{ScreenReturns, use_screen_returns};
 use components::icons::EditIcon;
 use components::{
     DeckFacts, DeckFold, DeckHead, DeckMoreActions, DeckStats, DeckTargetsDrawer, DeckViewSwitch,
-    HeldConfirmDialog, MoreMenu, ScreenHint, ScreenLoadFailed, ScreenTitle, StoreDialog,
-    TOAST_NORMAL, Targets, TargetsSave, ToastOptions, Toasts, use_back_online, use_layer_presence,
-    use_overlay_back_action, use_targets_editor, use_toast,
+    HeldConfirmDialog, MoreMenu, Mounted, RootModel, ScreenHint, ScreenLoadFailed, ScreenTitle,
+    StoreDialog, TOAST_NORMAL, Targets, TargetsSave, ToastOptions, Toasts, use_back_online,
+    use_layer_presence, use_mounted, use_overlay_back_action, use_targets_editor, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -100,6 +100,9 @@ pub(crate) struct ShownDeck {
 #[derive(Clone, Copy)]
 pub(crate) struct Driver {
     model: Signal<State>,
+    /// Runs the writes that outlive the page.
+    root: RootModel<()>,
+    mounted: Mounted,
     navigator: Navigator,
     toast: Toasts,
     authed: Authed,
@@ -469,18 +472,26 @@ impl Driver {
         });
     }
 
+    /// Creates the deck's share link, copied when it lands even if the page has gone by then.
     fn share(self, ticket: Ticket, deck_id: Uuid) {
-        spawn(async move {
+        let copy = self.model.peek().copy_of_link();
+        // A line of its own, so no change to the deck waits for it.
+        let line = (deck_id, Uuid::new_v4());
+        self.root.write(Some(line), async move {
             let reply = self
                 .authed
                 .run_at(component::MORE_BUTTONS, "share_deck", |c, s| async move {
                     c.share_deck(deck_id, &s).await
                 })
                 .await;
-            self.settle(ticket, reply, |shared| Action::Shared {
-                ticket,
-                token: shared.share_token,
-            });
+            if self.mounted.get() && self.model.peek().awaits(ticket) {
+                self.settle(ticket, reply, |shared| Action::Shared {
+                    ticket,
+                    token: shared.share_token,
+                });
+            } else if let Some(shared) = reply {
+                self.perform(copy(shared.share_token));
+            }
         });
     }
 
@@ -620,6 +631,8 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
         .as_ref()
         .map_or_default(|s| s.user.username.to_string());
     let mut shown_deck: Signal<Option<ShownDeck>> = use_context();
+    let root = RootModel::use_new(|| ());
+    use_drop(move || root.leave());
     let driver = Driver {
         // The deck as last shown shows at once when it is this one; Load refetches it.
         model: use_signal(|| {
@@ -637,6 +650,8 @@ pub fn ViewDeck(deck_id: Uuid, view: Option<DeckView>) -> Element {
             }
             state
         }),
+        root,
+        mounted: use_mounted(),
         navigator: use_navigator(),
         toast: use_toast(),
         authed: use_authed(Screen::Deck(DeckScreen::View)),

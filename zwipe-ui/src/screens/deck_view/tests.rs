@@ -727,6 +727,38 @@ fn sharing_copies_the_new_link_and_stopping_disables_it() {
 }
 
 #[test]
+fn a_second_share_before_the_first_lands_asks_once() {
+    let (profile, built) = two_cards("Elves");
+    let mut state = loaded(&profile, built);
+    let first = state.update(Action::Share);
+    assert_eq!(state.update(Action::Share), [], "one request is out");
+
+    let token = Uuid::new_v4();
+    let copied = state.update(Action::Shared {
+        ticket: ticket_of(&first),
+        token,
+    });
+    assert!(matches!(copied.as_slice(), [Effect::Copy { .. }]));
+    assert_eq!(
+        state.update(Action::Share),
+        copied,
+        "a button that still offers a link copies the one there is"
+    );
+}
+
+#[test]
+fn a_share_that_failed_can_be_asked_for_again() {
+    let (profile, built) = two_cards("Elves");
+    let mut state = loaded(&profile, built);
+    let ticket = ticket_of(&state.update(Action::Share));
+    assert_eq!(state.update(Action::Failed { ticket }), []);
+    assert!(matches!(
+        state.update(Action::Share).as_slice(),
+        [Effect::ShareDeck { .. }]
+    ));
+}
+
+#[test]
 fn clearing_skips_toasts() {
     let (profile, built) = two_cards("Elves");
     let mut state = loaded(&profile, built);

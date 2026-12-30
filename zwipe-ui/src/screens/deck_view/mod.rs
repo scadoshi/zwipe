@@ -804,6 +804,18 @@ impl State {
                     id,
                 })
             }
+            // Creating a second link would end the first.
+            Action::Share if self.share_token.is_some() => {
+                self.share_url().map(copy_link).into_iter().collect()
+            }
+            Action::Share
+                if self
+                    .mutations
+                    .iter()
+                    .any(|(_, mutation)| matches!(mutation, Mutation::Share)) =>
+            {
+                Vec::new()
+            }
             Action::Share => self.mutate(Mutation::Share),
             Action::StopShare => self.mutate(Mutation::Unshare),
             Action::ClearSkips => self.mutate(Mutation::ClearSkips),
@@ -1280,6 +1292,20 @@ impl State {
         let name = self.profile().map_or_default(|p| p.name.to_string());
         self.share_token
             .map(|token| view::share_link(&self.owner, &name, token))
+    }
+
+    /// Whether the change holding `ticket` still waits for its answer: a load forgets every change
+    /// asked for before it.
+    #[must_use]
+    pub fn awaits(&self, ticket: Ticket) -> bool {
+        self.mutations.iter().any(|(waiting, _)| *waiting == ticket)
+    }
+
+    /// The copy of a new share link to this deck, for a link that lands after the page has gone.
+    pub fn copy_of_link(&self) -> impl FnOnce(Uuid) -> Effect + use<> {
+        let owner = self.owner.clone();
+        let name = self.profile().map_or_default(|p| p.name.to_string());
+        move |token| copy_link(view::share_link(&owner, &name, token))
     }
 
     /// The Share dialog's line: [`SHARE_SHARED`] while the deck has a link, else [`SHARE_UNSHARED`].
