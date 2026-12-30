@@ -1177,18 +1177,6 @@ h2.panel-title {
     color: var(--text-primary);
 }
 
-/* The feedback receipt: reviews that asked for a feature the app has since
-   built carry the version it landed in. Success-tinted chip, same 12%/35%
-   color-mix recipe as the rest of the chip family. */
-.shipped-tag {
-    padding: 0.1rem var(--space-2);
-    font-size: 0.7rem;
-    color: var(--ink-color-success, var(--color-success));
-    background-color: color-mix(in srgb, var(--color-success) 12%, transparent);
-    border-radius: var(--chip-radius);
-    white-space: nowrap;
-}
-
 /* ---- Touch targets ----
 
    On a touch screen every control answers a tap 44px across, however

@@ -84,7 +84,7 @@ fn Testimonials() -> Element {
                             // plain read-only chip.
                             if let Some(tag) = shipped {
                                 span {
-                                    class: if tag.starts_with("Shipped") { "shipped-tag" } else { "stat-chip stat-chip-muted quote-chip" },
+                                    class: if tag.starts_with("Shipped") { "stat-chip stat-chip-success quote-chip" } else { "stat-chip stat-chip-muted quote-chip" },
                                     "{tag}"
                                 }
                             }
