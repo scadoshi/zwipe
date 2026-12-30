@@ -1642,6 +1642,14 @@ body .nav-wrapper {
     padding-top: 0;
 }
 
+/* The gap is the section's own padding, whatever its last line is, also when
+   its text sits in a div, as the privacy policy's does. */
+.feed .feed-section > :last-child,
+.feed .feed-section > div:last-child > :last-child,
+.feed .feed-section > div:last-child > ul:last-child > li:last-child {
+    margin-bottom: 0;
+}
+
 /* How it's built: one topic per card, two to a row on a wide window, the
    pair as tall as each other, in the guide index's boxes. */
 .about-cards {
