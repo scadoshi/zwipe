@@ -53,16 +53,17 @@ const POPUP: Popout = Popout {
     focus: ".tune-list > button",
 };
 
-/// The wrench in a dock, which opens the [`TunePopup`] sharing `open`.
+/// The wrench in a dock, which opens the [`TunePopup`] sharing `open`, and is lit while it is.
 #[component]
 pub fn TuneButton(open: Signal<bool>) -> Element {
     rsx! {
         button {
             r#type: "button",
-            class: "action-dock-btn",
+            class: if open() { "action-dock-btn action-dock-on" } else { "action-dock-btn" },
             "data-action": TUNE_ACTION,
             "aria-label": tune_cuts::TUNE,
             "aria-haspopup": "dialog",
+            "aria-expanded": "{open()}",
             onclick: move |_| open.set(true),
             DockIcon { path: WRENCH }
         }
@@ -169,5 +170,33 @@ pub fn TunePopup(
             open: hint_open,
             content: tune_cuts::tune_hint(status.runs_a_day(), reset.as_ref()),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn render(open: bool) -> String {
+        #[component]
+        fn Host(open: bool) -> Element {
+            let open = use_signal(|| open);
+            rsx! {
+                TuneButton { open }
+            }
+        }
+        let mut dom = VirtualDom::new_with_props(Host, HostProps { open });
+        dom.rebuild_in_place();
+        dioxus_ssr::render(&dom)
+    }
+
+    #[test]
+    fn the_wrench_is_lit_only_while_its_popup_is_open() {
+        let shut = render(false);
+        assert!(!shut.contains("action-dock-on"), "{shut}");
+        assert!(shut.contains(r#"aria-expanded="false""#), "{shut}");
+        let open = render(true);
+        assert!(open.contains("action-dock-on"), "{open}");
+        assert!(open.contains(r#"aria-expanded="true""#), "{open}");
     }
 }
