@@ -5936,7 +5936,7 @@ img.card-ghost {
 
 /* A phone too short for all of that gives up a line of the reason, never the card's size. */
 @media (max-width: 899.98px) and (max-height: 740px) {
-    .cuts-top .reason-box:not(.reason-box-grown) > .reason-box-text {
+    .cuts-top .reason-box:not(.reason-box-grown, .reason-ghost) > .reason-box-text {
         -webkit-line-clamp: 2;
         line-clamp: 2;
         max-height: calc(2 * var(--reason-line));
