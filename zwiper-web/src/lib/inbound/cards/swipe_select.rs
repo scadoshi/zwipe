@@ -402,6 +402,32 @@ struct Pile {
     maybe_line: Signal<Option<&'static str>>,
 }
 
+/// What a kept pile still needs when its overlay opens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Missing {
+    /// Nothing: it has a card on top, a request out, a failure to show, or no more to load.
+    Nothing,
+    /// The next page, whose request ended with the page it was left on.
+    NextPage,
+    /// Its first cards, whose request ended the same way.
+    Deal,
+}
+
+impl Pile {
+    /// What this pile, already dealt once, still needs. Reads without subscribing.
+    fn missing(&self) -> Missing {
+        let waiting = *self.loading.peek() || *self.loading_more.peek();
+        let settled = *self.failed.peek() || *self.exhausted.peek();
+        if waiting || settled || self.stack.peek().current().is_some() {
+            Missing::Nothing
+        } else if *self.searched.peek() {
+            Missing::NextPage
+        } else {
+            Missing::Deal
+        }
+    }
+}
+
 /// The door the From chip's Maybe pile is matched under, where the overlay has the chip: deck
 /// creation's commander slot, and the Commander maybeboard's swipe (`starts_deck`), whose Maybe
 /// pile is its saved commanders for Commander. Suggested only swipes its deal, so it has none.
@@ -718,7 +744,14 @@ pub fn SwipeSelect(
             }
         }
         if !restart && *dealt_at.peek() == Some(refresh) {
-            return;
+            match pile.missing() {
+                Missing::Nothing => return,
+                Missing::NextPage => {
+                    load_more.call(());
+                    return;
+                }
+                Missing::Deal => {}
+            }
         }
         dealt_at.set(Some(refresh));
         let ticket = loads.write().next_ticket();
@@ -1498,6 +1531,29 @@ mod tests {
             !dom.in_runtime(|| *pile.failed.peek()),
             "nothing left to ask for ends the pile without a Retry"
         );
+    }
+
+    #[test]
+    fn a_pile_left_while_it_loaded_asks_again_when_it_is_back() {
+        let mut dom = VirtualDom::new(EmptyPile);
+        dom.rebuild_in_place();
+        let mut pile = PILE.with(std::cell::Cell::get).expect("mounted");
+        dom.in_runtime(|| {
+            assert_eq!(pile.missing(), Missing::Deal, "its first cards never came");
+            pile.loading.set(true);
+            assert_eq!(pile.missing(), Missing::Nothing, "they are on their way");
+            pile.loading.set(false);
+            pile.failed.set(true);
+            assert_eq!(pile.missing(), Missing::Nothing, "Retry shows");
+            pile.failed.set(false);
+            pile.searched.set(true);
+            assert_eq!(pile.missing(), Missing::NextPage, "swiped to its end");
+            pile.loading_more.set(true);
+            assert_eq!(pile.missing(), Missing::Nothing, "the page is on its way");
+            pile.loading_more.set(false);
+            pile.exhausted.set(true);
+            assert_eq!(pile.missing(), Missing::Nothing, "no more to load");
+        });
     }
 
     #[test]
