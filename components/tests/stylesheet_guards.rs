@@ -1029,3 +1029,52 @@ fn a_guide_s_paragraphs_stand_apart() {
         GUIDE_GAP_ROWS,
     );
 }
+
+/// A guide's text, its related links and the index's summaries read at the body size.
+const GUIDE_SIZE_ROWS: &[Row] = &[
+    (
+        "",
+        ".guide-content .guide-p",
+        Want::Has("font-size: 0.875rem;"),
+        "a guide's paragraphs are 14px",
+    ),
+    (
+        "",
+        ".guide-content .guide-steps",
+        Want::Has("font-size: 0.875rem;"),
+        "a guide's steps are 14px",
+    ),
+    (
+        "",
+        ".guide-content .guide-bullets",
+        Want::Has("font-size: 0.875rem;"),
+        "a guide's bullets are 14px",
+    ),
+    (
+        "",
+        ".guide-content .guide-swipe",
+        Want::Has("font-size: 0.875rem;"),
+        "a guide's swipe lines are 14px",
+    ),
+    (
+        "",
+        ".guide-related-link",
+        Want::Has("font-size: 0.875rem;"),
+        "a guide's related links are 14px",
+    ),
+    (
+        "",
+        ".guide-card .card-summary",
+        Want::Has("font-size: 0.875rem;"),
+        "the index's summaries are 14px",
+    ),
+];
+
+#[test]
+fn a_guide_reads_at_the_body_size() {
+    sheet_rows::check(
+        "guides.css",
+        include_str!("../assets/guides.css"),
+        GUIDE_SIZE_ROWS,
+    );
+}

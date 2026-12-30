@@ -363,7 +363,7 @@
 
 .guide-card .card-summary {
     color: var(--text-subtle);
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     line-height: 1.55;
 }
 
@@ -383,7 +383,7 @@
 .guide-related-link {
     color: var(--ink-accent-primary, var(--accent-primary));
     text-decoration: none;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     transition: color 0.15s ease;
 }
 
@@ -441,7 +441,7 @@ h1.guide-title {
 .guide-content .guide-steps,
 .guide-content .guide-bullets,
 .guide-content .guide-swipe {
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     line-height: 1.8;
 }
 
