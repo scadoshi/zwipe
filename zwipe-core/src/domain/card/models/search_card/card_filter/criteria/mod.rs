@@ -12,7 +12,7 @@ pub mod matches;
 
 pub mod text_cap;
 
-pub use matches::PLAYABLE_LAYOUTS;
+pub use matches::{HIDDEN_LAYOUTS, PLAYABLE_LAYOUTS};
 use serde::{Deserialize, Serialize};
 use serde_with::skip_serializing_none;
 pub use text_cap::MAX_TEXT_CRITERION_CHARS;

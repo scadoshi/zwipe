@@ -20,7 +20,7 @@
 -- run): sections 4b to 4e read them. The card sync also keeps its zervice_metrics row
 -- (rows received, upserted, skipped, failed, and each failed card), which a dry run does
 -- not write. Before zervice_steps existed, steps 2 to 5 recorded nothing, so sections 5
--- to 9 still read the tables they leave behind. Section 10 lists the gaps.
+-- to 9 still read the tables they leave behind. Section 11 lists the gaps.
 --
 -- Read-only: no writes, no locks.
 
@@ -333,7 +333,31 @@ FROM (SELECT deck_id, count(*) OVER (PARTITION BY deck_id) AS per_deck
 
 -- ───────────────────────────────────────────────────────────────────
 \echo
-\echo ── 10. GAPS — what zervice does that leaves no record ──
+\echo ── 10. UNSORTED LAYOUTS (0 rows is right) ──
+-- A card whose layout is in neither PLAYABLE_LAYOUTS nor HIDDEN_LAYOUTS (zwipe-core,
+-- card_filter/criteria/matches.rs) is hidden from every search. Any row here is a new Scryfall
+-- layout: sort it into one of the two, and into this list, which a test holds to them.
+WITH sorted_layouts AS (
+    VALUES ('normal'), ('split'), ('flip'), ('transform'), ('modal_dfc'), ('meld'),
+           ('reversible_card'), ('leveler'), ('saga'), ('adventure'), ('mutate'),
+           ('prototype'), ('battle'), ('class'), ('case'), ('prepare'), ('art_series'),
+           ('augment'), ('double_faced_token'), ('emblem'), ('front_card'), ('host'),
+           ('planar'), ('scheme'), ('token'), ('vanguard')
+)
+SELECT layout,
+       count(*) AS cards,
+       count(*) FILTER (WHERE legalities->>'commander' = 'legal'
+                           OR legalities->>'vintage' = 'legal') AS legal_cards,
+       min(name) AS one_of_them
+FROM latest_cards
+WHERE layout NOT IN (SELECT * FROM sorted_layouts)
+GROUP BY layout
+ORDER BY cards DESC;
+
+
+-- ───────────────────────────────────────────────────────────────────
+\echo
+\echo ── 11. GAPS — what zervice does that leaves no record ──
 \echo   Every step now records a zervice_steps row (sections 4b to 4e), so the counts steps 2
 \echo   to 5 used to keep only in the log files are in the database from the first night after
 \echo   the deploy; nights before that have no step rows.

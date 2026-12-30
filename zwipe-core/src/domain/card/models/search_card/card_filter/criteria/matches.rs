@@ -13,7 +13,8 @@ use crate::domain::deck::Format;
 /// Layouts representing cards playable in Magic formats.
 ///
 /// Unknown layouts **default to hidden** (safe behavior); new Scryfall layouts
-/// won't appear in results until explicitly whitelisted here.
+/// won't appear in results until explicitly whitelisted here. A layout belongs
+/// in this list or in [`HIDDEN_LAYOUTS`].
 pub const PLAYABLE_LAYOUTS: &[&str] = &[
     "normal",
     "split",
@@ -30,6 +31,25 @@ pub const PLAYABLE_LAYOUTS: &[&str] = &[
     "battle",
     "class",
     "case",
+    "prepare",
+];
+
+/// Layouts that are not cards a deck can hold, kept out of results on purpose.
+///
+/// With [`PLAYABLE_LAYOUTS`] this is every layout Scryfall serves. `zcripts/metrics/zervice.sql`
+/// holds the same two lists and names any layout in the card table that is in neither, so a new one
+/// shows up there until it is sorted here.
+pub const HIDDEN_LAYOUTS: &[&str] = &[
+    "art_series",
+    "augment",
+    "double_faced_token",
+    "emblem",
+    "front_card",
+    "host",
+    "planar",
+    "scheme",
+    "token",
+    "vanguard",
 ];
 
 impl CardCriteria {
@@ -613,5 +633,49 @@ impl CardCriteria {
         }
 
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::card::search_card::card_filter::builder::CardQueryBuilder;
+    use crate::test_utils::make_card;
+
+    #[test]
+    fn a_creature_with_a_prepared_spell_shows_like_any_card() {
+        let mut card = make_card("Abigale, Poet Laureate // Heroic Stanza");
+        card.scryfall_data.layout = "prepare".to_owned();
+        card.scryfall_data.type_line = Some("Legendary Creature // Sorcery".to_owned());
+        let mut builder = CardQueryBuilder::with_name_contains("Abigale");
+        builder.set_is_commander_in_format(Format::Commander);
+        let query = builder.build().unwrap();
+        assert!(query.criteria().matches(&card));
+    }
+
+    #[test]
+    fn no_layout_is_both_playable_and_hidden() {
+        for layout in HIDDEN_LAYOUTS {
+            assert!(!PLAYABLE_LAYOUTS.contains(layout), "{layout}");
+        }
+    }
+
+    #[test]
+    fn the_nightly_report_knows_the_layouts_sorted_here() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../zcripts/metrics/zervice.sql"
+        );
+        let report = std::fs::read_to_string(path).unwrap();
+        let list = report
+            .split_once("sorted_layouts AS (")
+            .and_then(|(_, rest)| rest.split_once(")\n"))
+            .map(|(list, _)| list)
+            .expect("the report's layouts section");
+        let mut listed: Vec<&str> = list.split('\'').skip(1).step_by(2).collect();
+        let mut sorted: Vec<&str> = [PLAYABLE_LAYOUTS, HIDDEN_LAYOUTS].concat();
+        listed.sort_unstable();
+        sorted.sort_unstable();
+        assert_eq!(listed, sorted);
     }
 }
