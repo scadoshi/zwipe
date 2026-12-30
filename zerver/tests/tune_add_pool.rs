@@ -5,16 +5,112 @@
 
 #![expect(
     clippy::unwrap_used,
-    reason = "a test: helpers outside #[test] fns unwrap, and a panic is the failure report"
+    clippy::arithmetic_side_effects,
+    clippy::print_stdout,
+    reason = "a test: helpers outside #[test] fns unwrap and add up sizes, a panic is the \
+              failure report, and the timed test prints what it measured"
 )]
 
 mod common;
 
+use std::time::Instant;
+
 use common::{card, seed_cards};
-use sqlx::PgPool;
+use sqlx::types::Json;
+use sqlx::{PgPool, Row};
 use uuid::Uuid;
+use zwipe::domain::tune::adds::candidates::{FILLER_DEPTH, PoolCard, Printing, RANKED_DEPTH};
 use zwipe::domain::tune::ports::TuneRepository;
 use zwipe::outbound::sqlx::postgres::Postgres;
+use zwipe::outbound::sqlx::tune::pool::{self, Placed};
+use zwipe_core::domain::card::scryfall_data::card_faces::CardFaces;
+
+/// The pool as one query reads it, placing, narrowing to the colors and cutting at the depths
+/// in SQL: what the pool held in memory must equal row for row.
+const SINGLE_QUERY: &str = r"
+    WITH legal AS (
+        SELECT DISTINCT ON (s.oracle_id)
+               s.id, s.name, s.oracle_id, s.mana_cost, s.cmc, s.type_line, s.oracle_text,
+               s.card_faces, s.color_identity, s.edhrec_rank, s.power, s.toughness,
+               s.loyalty
+        FROM scryfall_data s
+        WHERE s.legalities->>'commander' = 'legal'
+          AND s.edhrec_rank IS NOT NULL
+          AND s.layout NOT IN ('token', 'double_faced_token', 'art_series', 'emblem',
+                               'planar', 'scheme', 'vanguard', 'reversible_card')
+          AND s.set_type NOT IN ('token', 'memorabilia', 'funny', 'minigame', 'alchemy')
+          AND 'paper' = ANY (s.games)
+          AND coalesce(s.type_line, '') NOT LIKE 'Basic %'
+          AND coalesce(s.type_line, '') !~ '(Token|Conspiracy|Sticker|Attraction|Dungeon)'
+        ORDER BY s.oracle_id, (s.lang = 'en') DESC, s.released_at DESC, s.id
+    ),
+    placed AS (
+        SELECT legal.*, row_number() OVER (ORDER BY edhrec_rank, oracle_id) AS place
+        FROM legal
+    ),
+    inside AS (
+        SELECT placed.*, row_number() OVER (ORDER BY place) AS inside_place
+        FROM placed
+        WHERE color_identity <@ $1::text[]
+    )
+    SELECT id, name, mana_cost, cmc, type_line, oracle_text, card_faces, power, toughness,
+           loyalty, edhrec_rank, place,
+           (SELECT p.card_roles
+            FROM card_profiles p
+            JOIN scryfall_data s2 ON s2.id = p.scryfall_data_id
+            WHERE s2.oracle_id = inside.oracle_id
+              AND jsonb_typeof(p.card_roles) = 'array'
+            ORDER BY s2.id
+            LIMIT 1) AS roles
+    FROM inside
+    WHERE place <= $3
+       OR inside_place <= $4
+       OR lower(name) = ANY ($2::text[])
+       OR lower(split_part(name, ' // ', 1)) = ANY ($2::text[])
+    ORDER BY place
+";
+
+/// The pool for `identity` and `names` as [`SINGLE_QUERY`] reads it from `pool`.
+async fn single_query_pool(pool: &PgPool, identity: &[String], names: &[String]) -> Vec<PoolCard> {
+    let rows = sqlx::query(SINGLE_QUERY)
+        .bind(identity)
+        .bind(names)
+        .bind(i64::try_from(FILLER_DEPTH).unwrap())
+        .bind(i64::try_from(RANKED_DEPTH).unwrap())
+        .fetch_all(pool)
+        .await
+        .unwrap();
+    let cards = rows.into_iter().map(|row| {
+        let faces: Option<Json<CardFaces>> = row.get("card_faces");
+        let roles: Option<Json<Vec<String>>> = row.get("roles");
+        let mana_value: Option<f64> = row.get("cmc");
+        let place: i64 = row.get("place");
+        PoolCard::from(Printing {
+            id: row.get("id"),
+            name: row.get("name"),
+            mana_cost: row.get("mana_cost"),
+            mana_value: mana_value.unwrap_or(0.0),
+            type_line: row.get("type_line"),
+            oracle_text: row.get("oracle_text"),
+            faces: faces.map_or_default(|faces| faces.0.to_vec()),
+            power: row.get("power"),
+            toughness: row.get("toughness"),
+            loyalty: row.get("loyalty"),
+            roles: roles.map_or_default(|roles| roles.0),
+            rank: row.get("edhrec_rank"),
+            place: usize::try_from(place).unwrap(),
+        })
+    });
+    cards.collect()
+}
+
+/// A color identity from its letters.
+fn colors(letters: &str) -> Vec<String> {
+    letters.chars().map(String::from).collect()
+}
+
+/// The three commanders' colors every comparison runs: three colors, one, and all five.
+const COLOR_SETS: [&str; 3] = ["RWB", "R", "WUBRG"];
 
 /// Marks every seeded printing as a paper card but the ones named in `digital`.
 async fn print_on_paper(pool: &PgPool, digital: &[&str]) {
@@ -148,4 +244,215 @@ async fn the_pool_holds_one_ranked_paper_printing_of_each_legal_card_inside_the_
     let colorless = repo.fetch_add_pool(&[], &[]).await.unwrap();
     let names: Vec<&str> = colorless.iter().map(|row| row.card.name.as_str()).collect();
     assert_eq!(names, ["Sol Ring"]);
+}
+
+#[sqlx::test]
+async fn the_pool_from_memory_equals_the_single_query_for_three_color_sets(pool: PgPool) {
+    let colored = [
+        ("Sol Ring", ""),
+        ("Counterspell", "U"),
+        ("Lightning Bolt", "R"),
+        ("Lightning Helix", "RW"),
+        ("Swords to Plowshares", "W"),
+        ("Mortify", "WB"),
+        ("Kaya's Guile", "WB"),
+        ("Mardu Charm", "RWB"),
+        ("Fire // Ice", "UR"),
+        ("Rakdos Charm", "BR"),
+        ("Wear // Tear", "RW"),
+        ("Cultivate", "G"),
+        ("Atraxa, Praetors' Voice", "WUBG"),
+        ("Jodah, the Unifier", "WUBRG"),
+        ("Dark Ritual", "B"),
+    ];
+    let universe: Vec<_> = (1..)
+        .zip(colored)
+        .map(|(rank, (name, identity))| {
+            card(name)
+                .color_identity(identity)
+                .type_line("Instant")
+                .oracle_text("Draw a card.")
+                .categories(&["draw"])
+                .edhrec_rank(rank)
+                .commander_legal()
+        })
+        .collect();
+    seed_cards(&pool, &universe).await;
+    print_on_paper(&pool, &[]).await;
+    let names = [
+        "mardu charm".to_owned(),
+        "wear".to_owned(),
+        "fire // ice".to_owned(),
+        "cultivate".to_owned(),
+        "not a card".to_owned(),
+    ];
+
+    let repo = Postgres::from_pool(pool.clone());
+    for letters in COLOR_SETS {
+        let identity = colors(letters);
+        let from_memory = repo.fetch_add_pool(&identity, &names).await.unwrap();
+        let from_query = single_query_pool(&pool, &identity, &names).await;
+        assert!(
+            !from_query.is_empty(),
+            "{letters}: the single query found nothing"
+        );
+        assert_eq!(from_memory, from_query, "{letters}");
+    }
+    let mardu = repo.fetch_add_pool(&colors("RWB"), &[]).await.unwrap();
+    let listed: Vec<(&str, usize)> = mardu
+        .iter()
+        .map(|row| (row.card.name.as_str(), row.place))
+        .collect();
+    assert_eq!(
+        listed,
+        [
+            ("Sol Ring", 1),
+            ("Lightning Bolt", 3),
+            ("Lightning Helix", 4),
+            ("Swords to Plowshares", 5),
+            ("Mortify", 6),
+            ("Kaya's Guile", 7),
+            ("Mardu Charm", 8),
+            ("Rakdos Charm", 10),
+            ("Wear // Tear", 11),
+            ("Dark Ritual", 15),
+        ]
+    );
+}
+
+#[sqlx::test]
+async fn the_pool_is_read_once_and_later_calls_do_not_see_the_database(pool: PgPool) {
+    let universe = vec![
+        card("Sol Ring")
+            .type_line("Artifact")
+            .edhrec_rank(1)
+            .commander_legal(),
+        card("Lightning Bolt")
+            .mono("R")
+            .type_line("Instant")
+            .edhrec_rank(2)
+            .commander_legal(),
+    ];
+    seed_cards(&pool, &universe).await;
+    print_on_paper(&pool, &[]).await;
+    let repo = Postgres::from_pool(pool.clone());
+    let first = repo.fetch_add_pool(&colors("R"), &[]).await.unwrap();
+    assert_eq!(first.len(), 2);
+
+    sqlx::query("UPDATE scryfall_data SET edhrec_rank = NULL")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let held = repo
+        .clone()
+        .fetch_add_pool(&colors("R"), &[])
+        .await
+        .unwrap();
+    assert_eq!(held, first, "a clone of the adapter shares the held list");
+    let colorless = repo.fetch_add_pool(&[], &[]).await.unwrap();
+    assert_eq!(
+        colorless.len(),
+        1,
+        "another commander is served from the list"
+    );
+    let fresh = Postgres::from_pool(pool.clone());
+    let reread = fresh.fetch_add_pool(&colors("R"), &[]).await.unwrap();
+    assert!(reread.is_empty(), "a new adapter reads the database");
+}
+
+/// The bytes `placed` holds, roughly: each card's own size and the text of its strings,
+/// without the allocator's overhead.
+fn rough_bytes(placed: &[Placed]) -> usize {
+    let texts = |all: &[String]| -> usize {
+        all.iter()
+            .map(|text| size_of::<String>() + text.len())
+            .sum()
+    };
+    let held = placed.iter().map(|card| {
+        let brief = &card.card.card;
+        size_of::<Placed>()
+            + card.name.len()
+            + card.front.len()
+            + texts(&card.identity)
+            + texts(&card.card.app_roles)
+            + texts(&brief.roles)
+            + brief.name.len()
+            + brief.cost.len()
+            + brief.type_line.len()
+            + brief.text.len()
+            + brief.size.as_ref().map_or(0, String::len)
+    });
+    held.sum()
+}
+
+/// This process's resident memory in kilobytes, as Linux reports it.
+fn resident_kb() -> usize {
+    let status = std::fs::read_to_string("/proc/self/status").unwrap();
+    let line = status.lines().find(|line| line.starts_with("VmRSS:"));
+    let number = line.unwrap().split_whitespace().nth(1).unwrap();
+    number.parse().unwrap()
+}
+
+/// Compares and times the pool on a whole card catalog. Reads the catalog's address from
+/// `TUNE_POOL_CATALOG_URL` and writes nothing to it.
+#[tokio::test]
+#[ignore = "needs a full card catalog: set TUNE_POOL_CATALOG_URL"]
+async fn on_a_full_catalog_the_pool_from_memory_equals_the_single_query_and_is_timed() {
+    let url = std::env::var("TUNE_POOL_CATALOG_URL").unwrap();
+    let pool = PgPool::connect(&url).await.unwrap();
+    let repo = Postgres::from_pool(pool.clone());
+
+    let before_kb = resident_kb();
+    let started = Instant::now();
+    let cold = repo.fetch_add_pool(&colors("RWB"), &[]).await.unwrap();
+    let cold_took = started.elapsed();
+    let after_kb = resident_kb();
+    println!("cold call, R W B: {cold_took:?}, {} rows", cold.len());
+    println!("resident memory: {before_kb} kB before, {after_kb} kB after the first call");
+
+    let placed = pool::fetch_placed(&pool).await.unwrap();
+    println!(
+        "placed list: {} cards, about {} bytes",
+        placed.len(),
+        rough_bytes(&placed)
+    );
+    // Names past both depths, so each color set takes some rows by name alone.
+    let deep = placed.iter().filter(|card| card.card.place > 8000);
+    let mut names: Vec<String> = deep
+        .clone()
+        .step_by(400)
+        .map(|card| card.name.clone())
+        .collect();
+    let two_faced = deep.filter(|card| card.name != card.front).take(5);
+    names.extend(two_faced.map(|card| card.front.clone()));
+    drop(placed);
+
+    for letters in COLOR_SETS {
+        let identity = colors(letters);
+        let mut warm = Vec::new();
+        let mut from_memory = Vec::new();
+        for _ in 0..20 {
+            let started = Instant::now();
+            from_memory = repo.fetch_add_pool(&identity, &names).await.unwrap();
+            warm.push(started.elapsed());
+        }
+        warm.sort();
+        let started = Instant::now();
+        let from_query = single_query_pool(&pool, &identity, &names).await;
+        let query_took = started.elapsed();
+        let by_depth = repo.fetch_add_pool(&identity, &[]).await.unwrap().len();
+        println!(
+            "{letters}: {} rows ({} by name alone), warm min {:?} median {:?} max {:?}, single query {query_took:?}",
+            from_memory.len(),
+            from_memory.len() - by_depth,
+            warm[0],
+            warm[10],
+            warm[19],
+        );
+        assert!(
+            from_memory.len() > by_depth,
+            "{letters}: no row came by name alone"
+        );
+        assert_eq!(from_memory, from_query, "{letters}");
+    }
 }
