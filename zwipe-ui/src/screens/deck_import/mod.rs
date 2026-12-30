@@ -1,13 +1,13 @@
 //! Import: a pasted decklist or an Archidekt link into one board of a deck, adding to it or replacing it, with what came in and what did not.
 //!
-//! A drawer over the deck page. The client keeps a [`State`] for the page and sends [`Action::Open`] with the deck's id each time the drawer opens. The model holds the From, Mode and Board picks, the import in flight, its result and an error the link field shows. The text being typed stays in the client, in its text area or input, and comes in on [`Action::Submit`]; [`Effect::Refill`] hands the client what the field holds next.
+//! A drawer over the deck page. The client keeps a [`State`] for the page and sends [`Action::Open`] with the deck's id each time the drawer opens, and [`Action::Shut`] when it shuts. The model holds the From, Mode and Board picks, the import in flight, its result and an error the link field shows. The text being typed stays in the client, in its text area or input, and comes in on [`Action::Submit`]; [`Effect::Refill`] hands the client what the field holds next.
 //!
 //! After a run the results take the form's place, with no toast: [`count_line`], then what was set, what came in and what failed. [`Action::Again`] goes back to the form holding only the failed lines.
 
 #[cfg(test)]
 mod tests;
 
-use std::slice;
+use std::{mem, slice};
 
 use uuid::Uuid;
 use zwipe_core::domain::deck::requests::import_deck_cards::{self, ImportDeckCards};
@@ -336,6 +336,13 @@ pub enum Action {
         /// The words the link field shows under it, for a link Archidekt can't import.
         on_field: Option<String>,
     },
+    /// The answer to the import holding `ticket` was lost, so its cards may be in the deck. The client has already reported it and raised its error toast.
+    Lost {
+        /// The ticket from the effect this answers.
+        ticket: Ticket,
+    },
+    /// The drawer shut. An import still out keeps going, and its result waits for the next [`Action::Open`].
+    Shut,
     /// The user changed the active input: the field's error goes.
     Edited,
     /// Goes back from the results to the form, holding only the lines that failed, on Text and Add so a second run never replaces what came in.
@@ -380,7 +387,7 @@ pub enum Effect {
     },
     /// Asks the user to confirm a replace: the client opens a dialog with [`replace_title`] and [`replace_body`] for [`State::cleared`], this picked board or the ones the list names, and answers with [`Action::ConfirmReplace`] if the user goes ahead.
     ConfirmReplace(Board),
-    /// Clears this deck's undo history, after an import that brought cards in.
+    /// Clears this deck's undo history and reloads the deck, after an import that brought cards in or may have.
     ClearUndo(Uuid),
     /// Puts these words in the decklist field and empties the link field.
     Refill(String),
@@ -428,6 +435,10 @@ pub struct State {
     sent: Option<String>,
     /// What the link field shows under it.
     field_error: Option<String>,
+    /// Whether the drawer is open.
+    shown: bool,
+    /// Whether the last result landed while the drawer was shut and hasn't shown yet.
+    unseen: bool,
 }
 
 impl State {
@@ -439,7 +450,7 @@ impl State {
 
     /// Applies `action` and returns what the client must do, in order.
     ///
-    /// A reply whose ticket a newer import has replaced changes nothing. The hint is offered once, on the first [`Action::Open`]. Opening again after a run starts over on the form with the fields empty and the picks kept.
+    /// A reply whose ticket a newer import has replaced changes nothing. The hint is offered once, on the first [`Action::Open`]. Opening again after a run starts over on the form with the fields empty and the picks kept, unless its result landed while the drawer was shut: that one shows first.
     #[must_use = "the client performs the effects"]
     pub fn update(&mut self, action: Action) -> Vec<Effect> {
         match action {
@@ -447,8 +458,10 @@ impl State {
                 self.deck_id = Some(deck_id);
                 // Replace wipes a board, so it is never the pick a drawer opens on.
                 self.mode = ImportMode::Add;
+                self.shown = true;
+                let unseen = mem::take(&mut self.unseen);
                 let mut effects = Vec::new();
-                if self.result().is_some() {
+                if self.result().is_some() && !unseen {
                     self.phase = Phase::Idle;
                     effects.push(Effect::Refill(String::new()));
                 }
@@ -496,6 +509,8 @@ impl State {
                 }
                 return vec![Effect::DeckGone];
             }
+            Action::Lost { ticket } => return self.lost(ticket).into_iter().collect(),
+            Action::Shut => self.shown = false,
             Action::Edited => self.field_error = None,
             Action::Again => return self.again().into_iter().collect(),
         }
@@ -541,7 +556,17 @@ impl State {
             .filter(|_| !result.imported.is_empty())
             .map(Effect::ClearUndo);
         self.phase = Phase::Done(result);
+        self.unseen = !self.shown;
         clear.into_iter().collect()
+    }
+
+    /// Frees the form and clears the undo history, since the cards may be in the deck.
+    fn lost(&mut self, ticket: Ticket) -> Option<Effect> {
+        if !self.lands(ticket) {
+            return None;
+        }
+        self.phase = Phase::Idle;
+        self.deck_id.map(Effect::ClearUndo)
     }
 
     /// Back from the results to the form, on Text and Add, the field holding the lines that

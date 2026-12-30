@@ -121,6 +121,7 @@ impl Driver {
         self.dispatch(match reply {
             Ok(result) => Action::Imported { ticket, result },
             Err(e) if e.is_deck_gone() => Action::Gone { ticket },
+            Err(ClientError::Network(_)) => Action::Lost { ticket },
             Err(e) => Action::Failed {
                 ticket,
                 on_field: e.is_archidekt_link().then(|| e.to_user_message()),
@@ -129,9 +130,9 @@ impl Driver {
     }
 }
 
-/// Import's drawer for `deck_id`, shown while `open`. Each open starts the model over; a run that
-/// brought cards in calls `on_imported`, so the page reloads the deck. Its failures report under
-/// Import.
+/// Import's drawer for `deck_id`, shown while `open`. Each open starts the model over, unless a
+/// result landed while it was shut. A run that brought cards in, or whose answer was lost, calls
+/// `on_imported`, so the page reloads the deck. Its failures report under Import.
 #[component]
 pub fn ImportDeckDrawer(deck_id: Uuid, open: Signal<bool>, on_imported: Callback<()>) -> Element {
     telemetry::use_telemetry_screen(Screen::Deck(DeckScreen::Import));
@@ -152,6 +153,8 @@ pub fn ImportDeckDrawer(deck_id: Uuid, open: Signal<bool>, on_imported: Callback
     use_effect(move || {
         if open() {
             driver.dispatch(Action::Open(deck_id));
+        } else {
+            driver.dispatch(Action::Shut);
         }
     });
     let mut hint_open = driver.hint_open;

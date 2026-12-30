@@ -583,3 +583,67 @@ fn a_reply_after_it_landed_is_ignored() {
         "a repeat reply cleared the result"
     );
 }
+
+#[test]
+fn a_result_that_landed_while_shut_shows_on_opening() {
+    let (mut state, deck_id) = opened();
+    let ticket = send(&mut state, "1 Nope");
+    let _ = state.update(Action::Shut);
+    let _ = state.update(Action::Imported {
+        ticket,
+        result: result(&[], &["Nope"]),
+    });
+    assert_eq!(state.update(Action::Open(deck_id)), NONE);
+    assert_eq!(
+        names(&state),
+        Some((Vec::new(), vec!["Nope".to_owned()])),
+        "the failed name shows"
+    );
+
+    let _ = state.update(Action::Shut);
+    assert_eq!(
+        state.update(Action::Open(deck_id)),
+        [Effect::Refill(String::new())]
+    );
+    assert!(state.result().is_none(), "seen once, it starts over");
+}
+
+#[test]
+fn a_result_that_lands_after_the_drawer_opens_again_is_seen() {
+    let (mut state, deck_id) = opened();
+    let ticket = send(&mut state, "1 Nope");
+    let _ = state.update(Action::Shut);
+    let _ = state.update(Action::Open(deck_id));
+    let _ = state.update(Action::Imported {
+        ticket,
+        result: result(&[], &["Nope"]),
+    });
+    assert!(state.result().is_some());
+
+    let _ = state.update(Action::Shut);
+    let _ = state.update(Action::Open(deck_id));
+    assert!(state.result().is_none(), "seen once, it starts over");
+}
+
+#[test]
+fn a_lost_answer_clears_undo_and_frees_the_form() {
+    let (mut state, deck_id) = opened();
+    let ticket = send(&mut state, "1 Sol Ring");
+    assert_eq!(
+        state.update(Action::Lost { ticket }),
+        [Effect::ClearUndo(deck_id)]
+    );
+    assert!(!state.importing());
+    assert!(state.can_submit("1 Sol Ring"), "the form takes another try");
+    assert_eq!(state.update(Action::Lost { ticket }), NONE, "a repeat");
+}
+
+#[test]
+fn a_lost_answer_to_an_older_import_changes_nothing() {
+    let (mut state, _) = opened();
+    let older = send(&mut state, "1 Sol Ring");
+    let _ = state.update(Action::Lost { ticket: older });
+    let _ = send(&mut state, "1 Opt");
+    assert_eq!(state.update(Action::Lost { ticket: older }), NONE);
+    assert!(state.importing(), "the newer import is still out");
+}
