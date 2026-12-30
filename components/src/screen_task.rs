@@ -141,6 +141,10 @@ impl Drop for Out {
     }
 }
 
+/// What [`writes_settled`] counts the commander maybeboard's saves and skips under, which belong
+/// to no deck.
+pub const MAYBEBOARD: Uuid = Uuid::nil();
+
 /// How long a read waits on [`writes_settled`] before it goes ahead.
 pub const SETTLE_WAIT: std::time::Duration = std::time::Duration::from_secs(4);
 

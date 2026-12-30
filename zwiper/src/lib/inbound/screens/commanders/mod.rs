@@ -19,9 +19,9 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use components::{
-    COMMANDER_LIST_CLASS, DockFilter, HeldConfirmDialog, ListMore, LoadFailed, MoreGhostRows,
-    MoreMenu, MoreMenuItem, PlainSection, TitleAction, Toasts, use_kept, use_kept_scroll,
-    use_toast,
+    COMMANDER_LIST_CLASS, DockFilter, HeldConfirmDialog, ListMore, LoadFailed, MAYBEBOARD,
+    MoreGhostRows, MoreMenu, MoreMenuItem, Mounted, PlainSection, RootModel, TitleAction, Toasts,
+    use_kept, use_kept_scroll, use_mounted, use_toast,
 };
 use dioxus::prelude::*;
 use dioxus::router::Navigator;
@@ -40,7 +40,6 @@ use zwipe_ui::screens::commander_maybeboard::{
     self as model, Action, Destination, Effect, State, Status,
 };
 use zwipe_ui::screens::printing_sheet::PrintingsMode;
-use zwipe_ui::screens::suggested_commanders;
 
 use self::suggested::SuggestedSection;
 use crate::inbound::components::auth::authed::{Authed, use_authed};
@@ -113,7 +112,10 @@ fn MaybeboardRow(
 /// so every handler and task holds its own.
 #[derive(Clone, Copy)]
 struct Driver {
+    /// The model in the root with the saves it has out, which land after the page goes.
+    root: RootModel<State>,
     model: Signal<State>,
+    mounted: Mounted,
     navigator: Navigator,
     toast: Toasts,
     authed: Authed,
@@ -129,8 +131,20 @@ impl Driver {
     fn dispatch(self, action: Action) {
         let mut model = self.model;
         let effects = model.write().update(action);
+        // With the page gone only a save's answer gets here, and there is nothing left to draw.
+        if !self.mounted.get() {
+            return;
+        }
         for effect in effects {
             self.perform(effect);
+        }
+    }
+
+    /// Feeds a read's or a timer's reply back through [`Self::dispatch`] while the page is up. A
+    /// save that lands starts its reads from the root, so one can outlive the page and its model.
+    fn answer(self, action: Action) {
+        if self.mounted.get() {
+            self.dispatch(action);
         }
     }
 
@@ -154,7 +168,7 @@ impl Driver {
                             c.fetch_commander_maybeboard(&s).await
                         })
                         .await;
-                    self.dispatch(match reply {
+                    self.answer(match reply {
                         Ok(cards) => Action::Loaded { ticket, cards },
                         Err(_) => Action::Failed { ticket },
                     });
@@ -173,7 +187,7 @@ impl Driver {
                         })
                         .await;
                     if let Some(profiles) = found {
-                        self.dispatch(Action::DeckProfilesLoaded {
+                        self.answer(Action::DeckProfilesLoaded {
                             count: profiles.len(),
                         });
                     }
@@ -182,7 +196,7 @@ impl Driver {
             Effect::Debounce { ticket, wait } => {
                 spawn(async move {
                     timer::sleep(wait).await;
-                    self.dispatch(Action::Debounced { ticket });
+                    self.answer(Action::Debounced { ticket });
                 });
             }
             Effect::SearchCommanders { ticket, query } => {
@@ -197,7 +211,7 @@ impl Driver {
                             c.search_commanders(&query, UniversesBeyond::Show, &s).await
                         })
                         .await;
-                    self.dispatch(match found {
+                    self.answer(match found {
                         Some(cards) => Action::Searched { ticket, cards },
                         None => Action::Failed { ticket },
                     });
@@ -205,18 +219,21 @@ impl Driver {
             }
             Effect::AddCommander { ticket, oracle_id } => self.edit(
                 "add_commander_maybeboard",
+                oracle_id,
                 ticket,
                 Action::Added { ticket },
                 move |c, s| async move { c.add_commander_maybeboard_card(oracle_id, &s).await },
             ),
             Effect::RemoveCommander { ticket, oracle_id } => self.edit(
                 "remove_commander_maybeboard",
+                oracle_id,
                 ticket,
                 Action::Removed { ticket },
                 move |c, s| async move { c.remove_commander_maybeboard_card(oracle_id, &s).await },
             ),
             Effect::ClearMaybeboard(ticket) => self.edit(
                 "clear_commander_maybeboard",
+                Uuid::nil(),
                 ticket,
                 Action::Cleared { ticket },
                 |c, s| async move { c.clear_commander_maybeboard(&s).await },
@@ -238,10 +255,12 @@ impl Driver {
 
     /// Runs the list edit `call`, reported under `op`, and answers with
     /// `done`, or with [`Action::Failed`] carrying `ticket` once the runner
-    /// has raised its error toast, naming the commander.
+    /// has raised its error toast, naming the commander. It runs in the root, after the earlier
+    /// edits of the same `line` (a commander, or nil for the whole list).
     fn edit<Fut>(
         self,
         op: &'static str,
+        line: Uuid,
         ticket: Ticket,
         done: Action,
         call: impl FnOnce(ZwipeClient, Session) -> Fut + 'static,
@@ -250,7 +269,7 @@ impl Driver {
     {
         let authed = self.authed;
         let failed = self.model.peek().edit_failed(ticket);
-        spawn(async move {
+        self.root.write(Some((MAYBEBOARD, line)), async move {
             let reply = authed
                 .try_run_saying(
                     op,
@@ -286,8 +305,12 @@ const COMMANDERS_SCROLLERS: [&str; 1] = [".commanders-lists"];
 /// per-entry Create deck and Remove, then the Suggested list.
 #[component]
 pub fn Commanders() -> Element {
+    let root = RootModel::use_new(|| State::with_sort(maybeboard_sort_store::restored()));
+    use_drop(move || root.leave());
     let driver = Driver {
-        model: use_signal(|| State::with_sort(maybeboard_sort_store::restored())),
+        root,
+        model: root.model,
+        mounted: use_mounted(),
         navigator: use_navigator(),
         toast: use_toast(),
         authed: use_authed(Screen::CommanderMaybeboard),
@@ -345,8 +368,6 @@ pub fn Commanders() -> Element {
     // no format filter (the list is commanders only). Apply bumps the counter.
     let mut filter_builder = use_kept("commanders filter", CardQueryBuilder::new);
     let mut filter_reset_counter = use_signal(|| 0u32);
-    // The Suggested list's model, which a picked printing swaps into too.
-    let suggested = use_signal(suggested_commanders::State::new);
     let settled = use_signal(|| false);
     let listed = use_memo(move || driver.model.read().status() != Status::Loading && settled());
     use_kept_scroll("commanders scroll", &COMMANDERS_SCROLLERS, listed.into());
@@ -520,7 +541,6 @@ pub fn Commanders() -> Element {
                     }
                     // Suggested sits under the Maybeboard, under the same filter.
                     SuggestedSection {
-                        model: suggested,
                         settled,
                         filter: filter_builder,
                         filter_applied: filter_reset_counter,

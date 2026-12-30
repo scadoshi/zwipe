@@ -791,6 +791,25 @@ fn a_failed_save_names_the_card_and_puts_it_back_on_top() {
 }
 
 #[test]
+fn a_save_s_failed_line_names_the_card_the_pile_moved_past() {
+    let mut state = loaded(&full_page());
+    let effects = state.update(Action::Save);
+    let [Effect::AddMaybeboardCard { oracle_id, .. }] = effects.as_slice() else {
+        panic!("{effects:?}");
+    };
+    let _ = state.update(Action::Skip);
+    assert_eq!(
+        state.save_failed_line(*oracle_id),
+        save_failed("Commander 0")
+    );
+    assert_eq!(
+        state.save_failed_line(Uuid::nil()),
+        SAVE_FAILED,
+        "a card the pile no longer holds"
+    );
+}
+
+#[test]
 fn a_save_still_toasts_after_a_fresh_deal() {
     let mut state = loaded(&full_page());
     let effects = state.update(Action::Save);

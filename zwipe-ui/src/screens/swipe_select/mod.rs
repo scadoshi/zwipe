@@ -963,6 +963,20 @@ impl State {
         ]
     }
 
+    /// The error toast's words if the save of `oracle_id` fails once the overlay has gone, naming
+    /// its card while the pile holds it.
+    #[must_use]
+    pub fn save_failed_line(&self, oracle_id: Uuid) -> String {
+        self.stack
+            .cards()
+            .iter()
+            .find(|c| c.scryfall_data.oracle_id == Some(oracle_id))
+            .map_or_else(
+                || SAVE_FAILED.to_owned(),
+                |c| save_failed(&c.scryfall_data.name),
+            )
+    }
+
     /// Brings the last swiped card back from the side it left by, and reverses its save or
     /// dismissal.
     fn undo(&mut self) -> Vec<Effect> {

@@ -184,3 +184,43 @@ fn every_cards_save_counts_for_its_deck() {
     let source = include_str!("../src/lib/inbound/screens/deck/card/view.rs");
     assert!(!source.contains("root.write(None"), "give it a line");
 }
+
+/// Leaving a page ends the tasks it spawned, so no save to the commander maybeboard may sit in one.
+#[test]
+fn the_commander_saves_outlive_the_screen() {
+    let board = include_str!("../src/lib/inbound/screens/commanders/mod.rs");
+    let suggested = include_str!("../src/lib/inbound/screens/commanders/suggested.rs");
+    let swipe = include_str!("../src/lib/inbound/screens/deck/components/swipe_select.rs");
+    let (_, edit) = board.split_once("fn edit<Fut>(").expect("the list's edits");
+    let (edit, _) = edit.split_once("\n    }\n").expect("their end");
+    assert!(edit.contains("self.root.write("), "{edit}");
+    let calls = |src: &str| src.split_whitespace().collect::<String>();
+    assert_eq!(
+        calls(suggested).matches("self.root.write(").count(),
+        3,
+        "a row's save, its skip and Clear skips"
+    );
+    assert_eq!(
+        calls(swipe).matches("self.saved.write(").count(),
+        4,
+        "a swipe's save, its skip and the undo of each"
+    );
+    for (screen, src) in [("list", board), ("Suggested", suggested), ("swipe", swipe)] {
+        assert!(
+            !src.contains("spawn_in_order("),
+            "{screen}: a save ends with the page"
+        );
+        for task in screen_tasks(src) {
+            for write in [
+                "_commander_maybeboard_card(",
+                "dismiss_commander(",
+                ".clear_commander_",
+            ] {
+                assert!(
+                    !task.contains(write),
+                    "{screen}: {write} ends with the page:\n{task}"
+                );
+            }
+        }
+    }
+}

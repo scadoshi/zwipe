@@ -17,14 +17,17 @@
 //! What the overlay knows and does is `zwipe_ui::screens::swipe_select`; this
 //! file draws its state and performs its effects.
 
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 use components::hint::ContentHintDialog;
 use components::icons::{self, EyeIcon};
 use components::swipe_stack::{SwipeDock, use_swipe_control};
 use components::{
-    DockAction, DockButtonGhost, DockFilter, FromRow, SELECT_LABELS, ScreenLoadFailed,
-    SuggestedBolt, ToastOptions, Toasts, spawn_in_order, use_overlay_back, use_toast,
+    DockAction, DockButtonGhost, DockFilter, FromRow, MAYBEBOARD, Mounted, RootModel,
+    SELECT_LABELS, ScreenLoadFailed, SuggestedBolt, ToastOptions, Toasts, use_mounted,
+    use_overlay_back, use_toast,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -63,11 +66,17 @@ use crate::inbound::screens::deck::card::components::card_info::{
 use crate::inbound::screens::deck::card::components::card_row::OtagExamplesOpen;
 use crate::inbound::screens::deck::card::components::printing_sheet::PrintingSheet;
 
+/// Commanders a Save found already on the maybeboard, or couldn't check, which Undo leaves there: it
+/// takes back only what the pile added. Shared, so a Save that answers after the page goes still
+/// marks its commander for the pile Back finds.
+type Held = Rc<RefCell<HashSet<Uuid>>>;
+
 /// The overlay's model with the handles that perform its effects. Copy, so
 /// every handler and task holds its own.
 #[derive(Clone, Copy)]
 struct Driver {
     model: Signal<State>,
+    mounted: Mounted,
     session: Signal<Option<Session>>,
     client: Signal<ZwipeClient>,
     usage_buffer: Signal<UsageBuffer>,
@@ -79,8 +88,9 @@ struct Driver {
     on_close: EventHandler<()>,
     /// The swipe confirmation chip's words.
     said: Said,
-    /// Commanders a Save found already on the maybeboard, or couldn't check, which Undo leaves there: it takes back only what the pile added.
-    kept: Signal<HashSet<Uuid>>,
+    /// What the pile's saves found, in the root with the saves and skips it has out, which land
+    /// after the page goes.
+    saved: RootModel<Held>,
 }
 
 impl Driver {
@@ -90,6 +100,14 @@ impl Driver {
         let effects = model.write().update(action);
         for effect in effects {
             self.perform(effect);
+        }
+    }
+
+    /// Feeds a reply back through [`Self::dispatch`] while the page is up: its model and chip go
+    /// with it, and a save's reply can land later.
+    fn answer(self, action: Action) {
+        if self.mounted.get() {
+            self.dispatch(action);
         }
     }
 
@@ -108,7 +126,7 @@ impl Driver {
         }
     }
 
-    /// Performs one effect, feeding any reply back through [`Self::dispatch`].
+    /// Performs one effect, feeding any reply back through [`Self::answer`].
     fn perform(self, effect: Effect) {
         match effect {
             Effect::OfferHint(hint) => {
@@ -134,7 +152,7 @@ impl Driver {
                 // Quiet like a deck skip: the pile already moved on, and a
                 // failed post only means it comes back sooner.
                 let client = self.client;
-                spawn_in_order(oracle_id, async move {
+                self.saved.write(Some((MAYBEBOARD, oracle_id)), async move {
                     let reply = match self.fresh().await {
                         Ok(session) => client().dismiss_commander(oracle_id, &session).await,
                         Err(e) => Err(e),
@@ -147,7 +165,7 @@ impl Driver {
             Effect::UndismissCommander(oracle_id) => {
                 // Quiet like the dismissal itself: the card is already back.
                 let client = self.client;
-                spawn_in_order(oracle_id, async move {
+                self.saved.write(Some((MAYBEBOARD, oracle_id)), async move {
                     let reply = match self.fresh().await {
                         Ok(session) => client().undismiss_commander(oracle_id, &session).await,
                         Err(e) => Err(e),
@@ -163,11 +181,14 @@ impl Driver {
             }
             Effect::RemoveMaybeboardCard { ticket, oracle_id } => {
                 let client = self.client;
-                let mut kept = self.kept;
-                spawn_in_order(oracle_id, async move {
+                let held = Rc::clone(&self.saved.model.peek());
+                self.saved.write(Some((MAYBEBOARD, oracle_id)), async move {
                     // The row was there before this pile's Save, so the undo leaves it. The model's
                     // removal settles with no toast of its own.
-                    if kept.write().remove(&oracle_id) {
+                    if held.borrow_mut().remove(&oracle_id) {
+                        if !self.mounted.get() {
+                            return;
+                        }
                         self.dispatch(Action::Failed { ticket });
                         swipe_confirm::confirm(
                             self.said,
@@ -210,17 +231,19 @@ impl Driver {
     }
 
     /// Saves `oracle_id` to the commander maybeboard. A failure names the card and brings it back
-    /// on top, which the model's answer to the failure says, in place of the generic toast.
+    /// on top, which the model's answer to the failure says, in place of the generic toast. Once
+    /// the page has gone a toast here names it.
     fn add_maybeboard_card(self, ticket: Ticket, oracle_id: Uuid) {
         let client = self.client;
-        let mut kept = self.kept;
-        spawn_in_order(oracle_id, async move {
+        let held = Rc::clone(&self.saved.model.peek());
+        let failed = self.model.peek().save_failed_line(oracle_id);
+        self.saved.write(Some((MAYBEBOARD, oracle_id)), async move {
             let reply = match self.fresh().await {
                 Ok(session) => {
                     // The pile deals commanders already saved: note those, so Undo leaves them. One
                     // that can't be checked is left too, rather than taken off a list it was on.
                     let list = client().fetch_commander_maybeboard(&session).await.ok();
-                    maybeboard::note_held(&mut kept.write(), oracle_id, list.as_deref());
+                    maybeboard::note_held(&mut held.borrow_mut(), oracle_id, list.as_deref());
                     client()
                         .add_commander_maybeboard_card(oracle_id, &session)
                         .await
@@ -228,11 +251,16 @@ impl Driver {
                 Err(e) => Err(e),
             };
             match reply {
-                Ok(()) => self.dispatch(Action::Landed { ticket }),
+                Ok(()) => self.answer(Action::Landed { ticket }),
                 Err(e) => {
                     tracing::warn!("add to commander maybeboard failed: {e}");
                     self.report("add_commander_maybeboard", &e);
-                    self.dispatch(Action::Failed { ticket });
+                    if self.mounted.get() {
+                        self.dispatch(Action::Failed { ticket });
+                    } else {
+                        self.toast
+                            .error(components::carry_title(&failed), ToastOptions::default());
+                    }
                 }
             }
         });
@@ -242,7 +270,7 @@ impl Driver {
     /// [`Action::Failed`] after logging `failure`.
     fn search(self, ticket: Ticket, query: CardQuery, failure: &'static str) {
         let Some(session) = self.session.peek().clone() else {
-            self.dispatch(Action::Failed { ticket });
+            self.answer(Action::Failed { ticket });
             return;
         };
         let client = self.client;
@@ -250,7 +278,7 @@ impl Driver {
             let reply = client()
                 .search_commanders(&query, UniversesBeyond::FollowSetting, &session)
                 .await;
-            self.dispatch(match reply {
+            self.answer(match reply {
                 Ok(cards) => Action::Found { ticket, cards },
                 Err(e) => {
                     tracing::warn!("{failure}: {e}");
@@ -270,7 +298,7 @@ impl Driver {
                 Err(e) => Err(e),
             };
             let reply = reply.map_err(|e| tracing::warn!("swipe select deal failed: {e}"));
-            self.dispatch(Action::Dealt { ticket, reply });
+            self.answer(Action::Dealt { ticket, reply });
         });
     }
 
@@ -283,7 +311,7 @@ impl Driver {
                 Ok(session) => client().fetch_commander_maybeboard(&session).await,
                 Err(e) => Err(e),
             };
-            self.dispatch(match reply {
+            self.answer(match reply {
                 Ok(saved) => Action::MaybeboardLoaded { ticket, saved },
                 Err(e) => {
                     tracing::warn!("swipe select maybeboard load failed: {e}");
@@ -327,7 +355,7 @@ impl Driver {
         op: &'static str,
     ) {
         match reply {
-            Ok(()) => self.dispatch(Action::Landed { ticket }),
+            Ok(()) => self.answer(Action::Landed { ticket }),
             Err(e) => {
                 tracing::warn!("{warning}: {e}");
                 self.report(op, &e);
@@ -335,7 +363,7 @@ impl Driver {
                     components::carry_title(&e.user_message_or(UNDO_FAILED)),
                     ToastOptions::default(),
                 );
-                self.dispatch(Action::Failed { ticket });
+                self.answer(Action::Failed { ticket });
             }
         }
     }
@@ -384,8 +412,12 @@ pub(crate) fn SwipeSelect(
     // OS back gesture closes this overlay before touching the router.
     let layer = use_overlay_back(open);
     let usage_buffer: Signal<UsageBuffer> = use_context();
+    let kept = components::use_kept(&slot("kept"), Held::default);
+    let saved = RootModel::use_new(move || Rc::clone(&kept.peek()));
+    use_drop(move || saved.leave());
     let driver = Driver {
         model: components::use_kept(&slot("model"), State::new),
+        mounted: use_mounted(),
         session: use_context(),
         client: use_context(),
         usage_buffer,
@@ -396,7 +428,7 @@ pub(crate) fn SwipeSelect(
         on_select,
         on_close,
         said: components::use_kept(&slot("said"), || None),
-        kept: components::use_kept(&slot("kept"), HashSet::new),
+        saved,
     };
     let mut hint_open = driver.hint_open;
     let entering = driver.entering;

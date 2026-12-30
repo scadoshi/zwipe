@@ -7,8 +7,9 @@
 
 use components::hint::HintButton;
 use components::{
-    AlertDialog, COMMANDER_LIST_CLASS, DialogAction, ListMore, LoadFailed, MoreGhostRows, MoreMenu,
-    MoreMenuItem, PlainSection, Toasts, use_kept, use_toast,
+    AlertDialog, COMMANDER_LIST_CLASS, DialogAction, ListMore, LoadFailed, MAYBEBOARD,
+    MoreGhostRows, MoreMenu, MoreMenuItem, Mounted, PlainSection, RootModel, Toasts, use_kept,
+    use_mounted, use_toast,
 };
 use dioxus::prelude::*;
 use uuid::Uuid;
@@ -35,7 +36,10 @@ const HELD_LIMIT: u32 = 0;
 /// holds its own.
 #[derive(Clone, Copy)]
 struct Driver {
+    /// The model in the root with the saves it has out, which land after the page goes.
+    root: RootModel<State>,
     model: Signal<State>,
+    mounted: Mounted,
     authed: Authed,
     toast: Toasts,
     /// Called once a row's save landed, so the Maybeboard above loads it.
@@ -47,8 +51,20 @@ impl Driver {
     fn dispatch(self, action: Action) {
         let mut model = self.model;
         let effects = model.write().update(action);
+        // With the page gone only a save's answer gets here, and there is nothing left to draw.
+        if !self.mounted.get() {
+            return;
+        }
         for effect in effects {
             self.perform(effect);
+        }
+    }
+
+    /// Feeds a read's or a timer's reply back through [`Self::dispatch`] while the page is up. A
+    /// save that lands starts its reads from the root, so one can outlive the page and its model.
+    fn answer(self, action: Action) {
+        if self.mounted.get() {
+            self.dispatch(action);
         }
     }
 
@@ -77,10 +93,11 @@ impl Driver {
                         Ok(found) => (Ok(found), None),
                         Err(e) => (Err(()), Some(e)),
                     };
-                    self.dispatch(Action::Page { ticket, reply });
+                    self.answer(Action::Page { ticket, reply });
                     // A first page that fails with no rows says so inline, with Retry; any other
                     // failed deal has only the toast to say it.
                     if let Some(e) = error
+                        && self.mounted.get()
                         && !self.model.peek().load_failed()
                     {
                         authed.toast_error(&e);
@@ -89,7 +106,7 @@ impl Driver {
             }
             Effect::AddMaybeboard(oracle_id) => {
                 let failed = self.model.peek().add_failed(oracle_id);
-                spawn(async move {
+                self.root.write(Some((MAYBEBOARD, oracle_id)), async move {
                     if authed
                         .try_run_saying(
                             "add_commander_maybeboard",
@@ -101,14 +118,16 @@ impl Driver {
                         .await
                         .is_ok()
                     {
-                        self.on_saved.call(());
+                        if self.mounted.get() {
+                            self.on_saved.call(());
+                        }
                         self.dispatch(Action::Saved(oracle_id));
                     }
                 });
             }
             Effect::Dismiss(oracle_id) => {
                 let failed = self.model.peek().skip_failed(oracle_id);
-                spawn(async move {
+                self.root.write(Some((MAYBEBOARD, oracle_id)), async move {
                     if authed
                         .try_run_saying(
                             "dismiss_commander",
@@ -123,26 +142,27 @@ impl Driver {
                 });
             }
             Effect::ClearDismissals => {
-                spawn(async move {
-                    if authed
-                        .try_run_saying(
-                            "clear_commander_dismissals",
-                            |e| e.user_message_or(model::CLEAR_SKIPS_FAILED),
-                            |c, s| async move { c.clear_commander_dismissals(&s).await },
-                        )
-                        .await
-                        .is_ok()
-                    {
-                        self.dispatch(Action::Cleared);
-                    }
-                });
+                self.root
+                    .write(Some((MAYBEBOARD, Uuid::nil())), async move {
+                        if authed
+                            .try_run_saying(
+                                "clear_commander_dismissals",
+                                |e| e.user_message_or(model::CLEAR_SKIPS_FAILED),
+                                |c, s| async move { c.clear_commander_dismissals(&s).await },
+                            )
+                            .await
+                            .is_ok()
+                        {
+                            self.dispatch(Action::Cleared);
+                        }
+                    });
             }
             Effect::Toast(toast) => ui_toast::raise(self.toast, toast),
         }
     }
 }
 
-/// The Suggested list over `model`, dealt under the screen's `filter`, again each time the filter
+/// The Suggested list, dealt under the screen's `filter`, again each time the filter
 /// sheet's Apply bumps `filter_applied`. Its rows open into `expanded_card` and their image and
 /// Printings into the screen's overlays; Create deck goes through `on_create`, and a row's save
 /// calls `on_saved`. `swipe_open` is the screen's swipe over this deal, which the
@@ -152,7 +172,6 @@ impl Driver {
 /// too on a return to it.
 #[component]
 pub(crate) fn SuggestedSection(
-    model: Signal<State>,
     mut settled: Signal<bool>,
     filter: Signal<CardQueryBuilder>,
     filter_applied: Signal<u32>,
@@ -164,8 +183,13 @@ pub(crate) fn SuggestedSection(
     on_create: Callback<Card>,
     on_saved: Callback<()>,
 ) -> Element {
+    let root = RootModel::use_new(State::new);
+    use_drop(move || root.leave());
+    let model = root.model;
     let driver = Driver {
+        root,
         model,
+        mounted: use_mounted(),
         authed: use_authed(Screen::CommanderMaybeboard),
         toast: use_toast(),
         on_saved,
