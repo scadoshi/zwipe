@@ -21,6 +21,7 @@ use zwipe_core::domain::deck::{
 };
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::deck::{HttpCreateDeckProfile, HttpUpdateDeckProfile};
+use zwipe_core::http::helpers::Patch;
 
 pub use self::targets::TargetsUpdate;
 pub use crate::deck::form::CardTarget;
@@ -637,8 +638,18 @@ enum OpenPicker {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Request {
     Deck,
-    Card(Slot),
+    /// The card in a command-zone slot, by its id.
+    Card(Slot, Uuid),
     Save,
+}
+
+/// A command-zone card Edit's deck holds that failed to load, so its field opened empty.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct UnreadCard {
+    slot: Slot,
+    id: Uuid,
+    /// Whether another card has been in the slot since, in the deck's saved format.
+    picked_over: bool,
 }
 
 /// The deck form for one visit. Starts as an empty Create form; send [`Action::Load`] to open it.
@@ -651,6 +662,8 @@ pub struct State {
     values: FormValues,
     /// Edit's values as saved, each command-zone card filling in as it arrives; Create's as the form opened. A save that went through moves it to the values saved.
     saved: FormValues,
+    /// The deck's cards missing from both `values` and `saved`, which comparing the two can't clear.
+    unread: Vec<UnreadCard>,
     searches: Searches,
     name_touched: bool,
     name_error: Option<String>,
@@ -690,6 +703,7 @@ impl State {
             status: Status::Ready,
             values: FormValues::default(),
             saved: FormValues::default(),
+            unread: Vec::new(),
             searches: Searches::default(),
             name_touched: false,
             name_error: None,
@@ -778,6 +792,7 @@ impl State {
                 }
                 self.saving = false;
                 self.saved = self.values.clone();
+                self.unread.clear();
                 match self.mode {
                     Mode::Edit(deck_id) => vec![Effect::Navigate(Destination::Deck(deck_id))],
                     Mode::Create => Vec::new(),
@@ -986,7 +1001,7 @@ impl State {
     pub fn has_changes(&self) -> bool {
         match self.mode {
             Mode::Create => true,
-            Mode::Edit(_) => self.values.update_request(&self.saved).is_some(),
+            Mode::Edit(_) => self.edit_request().is_some(),
         }
     }
 
@@ -998,7 +1013,7 @@ impl State {
         }
         let changed = match self.mode {
             Mode::Create => self.values != self.saved,
-            Mode::Edit(_) => self.values.update_request(&self.saved).is_some(),
+            Mode::Edit(_) => self.edit_request().is_some(),
         };
         changed || !self.picker_unchanged()
     }
@@ -1074,6 +1089,7 @@ impl State {
             signature_spell: self.saved.signature_spell.take(),
             ..loaded
         };
+        self.unread.clear();
         self.applied_seed = deck::seed_oracle_tags(&profile.tags);
         self.check_name();
         self.filters_on();
@@ -1087,7 +1103,7 @@ impl State {
             .into_iter()
             .filter_map(|(slot, id)| id.map(|card_id| (slot, card_id)))
             .map(|(slot, card_id)| Effect::FetchCard {
-                ticket: self.request(Request::Card(slot)),
+                ticket: self.request(Request::Card(slot, card_id)),
                 slot,
                 card_id,
             })
@@ -1102,14 +1118,14 @@ impl State {
         let card_out = self
             .waiting
             .iter()
-            .any(|(_, request)| matches!(request, Request::Card(_)));
+            .any(|(_, request)| matches!(request, Request::Card(..)));
         if !card_out {
             self.status = Status::Ready;
         }
     }
 
     fn card_loaded(&mut self, ticket: Ticket, card: Card) -> Vec<Effect> {
-        let Some(Request::Card(slot)) = self.take(ticket) else {
+        let Some(Request::Card(slot, _)) = self.take(ticket) else {
             return Vec::new();
         };
         *self.saved.slot_mut(slot) = Some(card.clone());
@@ -1144,7 +1160,14 @@ impl State {
         match self.take(ticket) {
             Some(Request::Deck) => self.status = Status::Failed,
             Some(Request::Save) => self.saving = false,
-            Some(Request::Card(_)) => self.ready_once_cards_are_in(),
+            Some(Request::Card(slot, id)) => {
+                self.unread.push(UnreadCard {
+                    slot,
+                    id,
+                    picked_over: false,
+                });
+                self.ready_once_cards_are_in();
+            }
             None => {}
         }
     }
@@ -1402,12 +1425,91 @@ impl State {
             .clone_from(&card.scryfall_data.name);
         if slot != Slot::Commander {
             *self.values.slot_mut(slot) = Some(card);
+            self.picked_over(slot);
             return Vec::new();
         }
         let find = find_partner(&card);
+        self.unread_commander_goes(Some(card.scryfall_data.id));
+        self.picked_over(slot);
         let cascade = self.values.set_commander(Some(card));
         self.apply(&cascade);
         find.into_iter().collect()
+    }
+
+    /// The card in `slot` that failed to load, if one did.
+    fn unread(&self, slot: Slot) -> Option<UnreadCard> {
+        self.unread.iter().find(|card| card.slot == slot).copied()
+    }
+
+    /// Marks `slot`'s unread card as replaced by a pick. A pick made in another format doesn't
+    /// count: going back to the saved format puts that format's own command zone back.
+    fn picked_over(&mut self, slot: Slot) {
+        if self.values.format != self.saved.format {
+            return;
+        }
+        for card in &mut self.unread {
+            card.picked_over |= card.slot == slot;
+        }
+    }
+
+    /// Clears the partner and background of a commander that failed to load, unless `next` is that
+    /// commander. [`FormValues::set_commander`] can't: to it, the empty slot had no commander.
+    fn unread_commander_goes(&mut self, next: Option<Uuid>) {
+        let goes = self.values.commander.is_none()
+            && self
+                .unread(Slot::Commander)
+                .is_some_and(|commander| next != Some(commander.id));
+        if !goes {
+            return;
+        }
+        self.values.partner = None;
+        self.values.background = None;
+        self.apply(&Cascade {
+            cleared: Vec::new(),
+            reset: vec![Slot::Partner, Slot::Background],
+            filters_on: false,
+        });
+    }
+
+    /// Whether the form's commander is another than the deck's, or none where the deck's was
+    /// taken off.
+    fn commander_changed(&self) -> bool {
+        let id = |card: &Card| card.scryfall_data.id;
+        let now = self.values.commander.as_ref().map(id);
+        match self.unread(Slot::Commander) {
+            Some(unread) => now.map_or(unread.picked_over, |now| now != unread.id),
+            None => now != self.saved.commander.as_ref().map(id),
+        }
+    }
+
+    /// Whether a save takes `card` off the deck: its field is empty because of a change made here,
+    /// not only because the card failed to load.
+    fn unread_goes(&self, card: UnreadCard) -> bool {
+        let is_mate = matches!(card.slot, Slot::Partner | Slot::Background);
+        self.values.slot(card.slot).is_none()
+            && (card.picked_over
+                || self.values.format != self.saved.format
+                || (is_mate && self.commander_changed()))
+    }
+
+    /// Edit's request: what differs from the deck as saved, with the unread cards that go. `None`
+    /// when nothing does.
+    fn edit_request(&self) -> Option<HttpUpdateDeckProfile> {
+        let mut request = self.values.update_request(&self.saved);
+        for card in &self.unread {
+            if !self.unread_goes(*card) {
+                continue;
+            }
+            let request = request.get_or_insert_with(|| HttpUpdateDeckProfile::builder().build());
+            let field = match card.slot {
+                Slot::Commander => &mut request.commander_id,
+                Slot::Partner => &mut request.partner_commander_id,
+                Slot::Background => &mut request.background_id,
+                Slot::SignatureSpell => &mut request.signature_spell_id,
+            };
+            *field = Patch::Set(None);
+        }
+        request
     }
 
     /// Lands the typeahead results for the search holding `ticket`. With its Filter on, Commander lists no card banned in the format, and Partner only the cards the commander can pair with.
@@ -1442,6 +1544,7 @@ impl State {
         let name = found.scryfall_data.name.clone();
         self.searches.partner.display.clone_from(&name);
         self.values.partner = Some(found);
+        self.picked_over(Slot::Partner);
         vec![Effect::Toast(pickers::partner_found_toast(&name))]
     }
 
@@ -1505,6 +1608,7 @@ impl State {
             None => self.values.clear_format(),
         };
         self.apply(&cascade);
+        self.unread_commander_goes(None);
         if let Some(zone) = self.left_zones.back(format) {
             self.restore_zone(zone);
         }
@@ -1757,7 +1861,7 @@ impl State {
                 vec![Effect::CreateDeck { ticket, request }]
             }
             Mode::Edit(deck_id) => {
-                let Some(request) = self.values.update_request(&self.saved) else {
+                let Some(request) = self.edit_request() else {
                     self.saving = false;
                     return vec![Effect::Toast(Toast::normal(ToastKind::Error, NO_CHANGES))];
                 };

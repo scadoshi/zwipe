@@ -1678,3 +1678,145 @@ fn pauper_commander_results_list_no_banned_card_with_filter_on() {
         Some(Results::Found(vec![drake]))
     );
 }
+
+/// An Edit form in Commander whose `failing` command-zone card did not load, beside the `loading`
+/// ones that did, with the failed card's id.
+fn edit_missing(failing: Slot, loading: &[(Slot, Card)]) -> (State, Uuid) {
+    let missing = Uuid::new_v4();
+    let id_of = |slot: Slot| {
+        if slot == failing {
+            return Some(missing);
+        }
+        loading
+            .iter()
+            .find(|(s, _)| *s == slot)
+            .map(|(_, c)| c.scryfall_data.id)
+    };
+    let mut profile = deck_profile("Deck");
+    profile.format = Some(Format::Commander);
+    profile.commander_id = id_of(Slot::Commander);
+    profile.partner_commander_id = id_of(Slot::Partner);
+    let (mut state, ticket) = edit_loading(profile.id);
+    let fetches = state.update(Action::Loaded {
+        ticket,
+        profile: Box::new(profile),
+    });
+    for effect in fetches {
+        let Effect::FetchCard { ticket, slot, .. } = effect else {
+            panic!("only card fetches follow a load: {effect:?}");
+        };
+        let reply = match loading.iter().find(|(s, _)| *s == slot) {
+            Some((_, card)) => Action::CardLoaded {
+                ticket,
+                card: Box::new(card.clone()),
+            },
+            None => Action::Failed { ticket },
+        };
+        let _ = state.update(reply);
+    }
+    assert_eq!(state.status(), Status::Ready);
+    assert_eq!(names(&state, failing), None);
+    (state, missing)
+}
+
+fn pick(state: &mut State, slot: Slot, card: Card) {
+    let _ = state.update(Action::PickResult {
+        slot,
+        card: Box::new(card),
+    });
+}
+
+/// Saves Edit's form and returns the request it sends.
+fn sent(state: &mut State) -> HttpUpdateDeckProfile {
+    let effects = state.update(Action::Save);
+    let [Effect::UpdateDeck { request, .. }] = effects.as_slice() else {
+        panic!("Save sends the deck: {effects:?}");
+    };
+    (**request).clone()
+}
+
+#[test]
+fn a_format_change_clears_a_commander_that_failed_to_load() {
+    let (mut state, _) = edit_missing(Slot::Commander, &[(Slot::Partner, card("Mate"))]);
+    let _ = state.update(Action::TapFormat(Format::Modern));
+    let request = sent(&mut state);
+    assert_eq!(request.commander_id, Patch::Set(None));
+    assert_eq!(request.partner_commander_id, Patch::Set(None));
+}
+
+#[test]
+fn going_back_to_the_first_format_leaves_an_unread_commander_alone() {
+    let (mut state, _) = edit_missing(Slot::Commander, &[(Slot::Partner, card("Mate"))]);
+    let _ = state.update(Action::TapFormat(Format::Modern));
+    let _ = state.update(Action::TapFormat(Format::Commander));
+    assert_eq!(names(&state, Slot::Partner).as_deref(), Some("Mate"));
+    assert!(!state.has_changes());
+}
+
+#[test]
+fn a_new_commander_clears_a_partner_that_failed_to_load() {
+    let (mut state, _) = edit_missing(Slot::Partner, &[(Slot::Commander, card("Old"))]);
+    let new = card("New");
+    let new_id = new.scryfall_data.id;
+    pick(&mut state, Slot::Commander, new);
+    let request = sent(&mut state);
+    assert_eq!(request.commander_id, Patch::Set(Some(new_id)));
+    assert_eq!(request.partner_commander_id, Patch::Set(None));
+}
+
+#[test]
+fn a_new_commander_clears_the_loaded_partner_of_one_that_failed() {
+    let (mut state, _) = edit_missing(Slot::Commander, &[(Slot::Partner, card("Mate"))]);
+    pick(&mut state, Slot::Commander, card("New"));
+    assert_eq!(names(&state, Slot::Partner), None);
+    assert_eq!(state.display(Slot::Partner), "");
+    assert_eq!(sent(&mut state).partner_commander_id, Patch::Set(None));
+}
+
+#[test]
+fn picking_the_same_commander_again_keeps_its_partner() {
+    let (mut state, missing) = edit_missing(Slot::Commander, &[(Slot::Partner, card("Mate"))]);
+    let mut same = card("Same");
+    same.scryfall_data.id = missing;
+    pick(&mut state, Slot::Commander, same);
+    assert_eq!(names(&state, Slot::Partner).as_deref(), Some("Mate"));
+    assert_eq!(sent(&mut state).partner_commander_id, Patch::Unchanged);
+}
+
+#[test]
+fn picking_the_new_commander_twice_keeps_the_partner_picked_for_it() {
+    let (mut state, _) = edit_missing(Slot::Commander, &[]);
+    let new = card("New");
+    pick(&mut state, Slot::Commander, new.clone());
+    pick(&mut state, Slot::Partner, card("Mate"));
+    pick(&mut state, Slot::Commander, new);
+    assert_eq!(names(&state, Slot::Partner).as_deref(), Some("Mate"));
+}
+
+#[test]
+fn a_commander_picked_over_an_unread_one_and_cleared_leaves_none() {
+    let (mut state, _) = edit_missing(Slot::Commander, &[]);
+    pick(&mut state, Slot::Commander, card("New"));
+    let _ = state.update(Action::ClearSlot(Slot::Commander));
+    assert!(state.has_unsaved_changes());
+    assert_eq!(sent(&mut state).commander_id, Patch::Set(None));
+}
+
+#[test]
+fn a_name_change_leaves_unread_cards_alone() {
+    for (failing, loading) in [
+        (Slot::Commander, Slot::Partner),
+        (Slot::Partner, Slot::Commander),
+    ] {
+        let (mut state, _) = edit_missing(failing, &[(loading, card("Loaded"))]);
+        assert!(!state.has_changes());
+        let _ = state.update(Action::SetName("Renamed".to_owned()));
+        let request = sent(&mut state);
+        assert_eq!(request.commander_id, Patch::Unchanged, "{failing:?}");
+        assert_eq!(
+            request.partner_commander_id,
+            Patch::Unchanged,
+            "{failing:?}"
+        );
+    }
+}

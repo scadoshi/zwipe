@@ -36,7 +36,7 @@ pub const UPCOMING: &[Release] = &[
             "Back to Activity or Playstyle finds the card you had open still open, and a set's cards or a swipe pile still loading when you left carry on loading",
             "Quick add says when the deck already has the card you typed, and Enter no longer adds another with a similar name",
             "Every bar in a deck's charts is the same height, with the same space between them, and the Sideboard and Maybeboard headings count every copy, as the other headings do",
-            "In the app and on the web, a deck keeps the changes you make right before leaving its page or right after opening it, and in the app so does the commander Maybeboard",
+            "In the app and on the web, Edit deck saves what its form shows, a deck keeps the changes you make right before leaving its page or right after opening it, and in the app so does the commander Maybeboard",
             "On the web, leaving a deck right after changing a card's copies no longer breaks the next page, even if the change is refused",
             "On the web, an Oracle tag's examples hold the card's place while it loads, so it no longer moves down",
         ],
