@@ -172,7 +172,8 @@ impl Driver {
                             ticket,
                             card: Box::new(card),
                         },
-                        Err(_) => Action::PrintingUnknown { ticket },
+                        Err(ClientError::NotFound(_)) => Action::PrintingUnknown { ticket },
+                        Err(_) => Action::PrintingFailed { ticket },
                     };
                     self.dispatch(reply);
                 });

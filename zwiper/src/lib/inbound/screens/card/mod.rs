@@ -4,7 +4,7 @@
 //! as on the swipe screens, with Printings and its stats folded at the end.
 //! Several cards that share a name show in the results grid, each opening its printing. Share
 //! copies the card's link. A printing picked in Printings takes the card's place, for Send to
-//! and Share too.
+//! and Share too, and Back to the page finds it still picked.
 
 pub mod search;
 
@@ -67,11 +67,21 @@ fn route_of(to: Destination) -> Router {
     }
 }
 
+/// The picked printing a model destination names.
+fn printing_of(to: &Destination) -> Option<Uuid> {
+    match to {
+        Destination::Named { printing, .. } | Destination::Printing { printing, .. } => *printing,
+        Destination::Register => None,
+    }
+}
+
 /// The page's model with the handles that perform its effects. Copy, so every handler and
 /// task holds its own.
 #[derive(Clone, Copy)]
 struct Driver {
     model: Signal<State>,
+    /// The printing picked over the card, kept for Back.
+    picked: Signal<Option<Uuid>>,
     client: Signal<ZwipeClient>,
     navigator: Navigator,
     toasts: Toasts,
@@ -129,8 +139,11 @@ impl Driver {
                 navigator.push(route_of(to));
             }
             Effect::RememberReturn(to) => return_to::remember(route_of(to)),
-            // The app's card routes carry no printing: the pick lives in the model.
-            Effect::ShowPrinting(_) => {}
+            // The app's card routes carry no printing, so the pick is kept beside them.
+            Effect::ShowPrinting(to) => {
+                let mut picked = self.picked;
+                picked.set(printing_of(&to));
+            }
             Effect::OpenSendTo { card, picked } => send_to.open_with(*card, picked),
             Effect::FetchPrinting { ticket, id } => {
                 spawn(async move {
@@ -140,7 +153,8 @@ impl Driver {
                             ticket,
                             card: Box::new(card),
                         },
-                        Err(_) => Action::PrintingUnknown { ticket },
+                        Err(ClientError::NotFound(_)) => Action::PrintingUnknown { ticket },
+                        Err(_) => Action::PrintingFailed { ticket },
                     };
                     self.dispatch(reply);
                 });
@@ -166,6 +180,7 @@ fn CardScreen(open: Open) -> Element {
     let navigator = use_navigator();
     let driver = Driver {
         model: use_signal(State::new),
+        picked: components::use_kept("card printing", || None),
         client: use_context(),
         navigator,
         toasts: use_toast(),
@@ -197,7 +212,7 @@ fn CardScreen(open: Open) -> Element {
             open,
             send: false,
             signed_in: signed_in(),
-            printing: None,
+            printing: *driver.picked.peek(),
         });
     }));
 

@@ -764,6 +764,50 @@ fn an_unknown_route_printing_falls_back_to_the_card() {
 }
 
 #[test]
+fn a_route_printing_that_fails_to_load_keeps_the_pick() {
+    let sol = card("Sol Ring");
+    let alpha = reprint(&sol, "Limited Edition Alpha");
+    let (mut state, effects) = sol_ring_shown(&sol, Some(alpha.scryfall_data.id));
+    let [Effect::FetchPrinting { ticket: failed, .. }] = effects.as_slice() else {
+        panic!("expected the printing's fetch: {effects:?}");
+    };
+    assert_eq!(
+        state.update(Action::PrintingFailed { ticket: *failed }),
+        vec![],
+        "the route keeps the printing"
+    );
+    assert_eq!(state.status(), Status::Failed);
+    assert_eq!(state.card(), None, "no other printing shows");
+
+    let effects = state.update(Action::Retry);
+    let [Effect::FetchNamed { ticket, .. }] = effects.as_slice() else {
+        panic!("expected the card's fetch: {effects:?}");
+    };
+    let effects = state.update(Action::Named {
+        ticket: *ticket,
+        cards: vec![sol],
+    });
+    let [Effect::FetchPrinting { ticket, id }] = effects.as_slice() else {
+        panic!("expected the printing's fetch: {effects:?}");
+    };
+    assert_eq!(*id, alpha.scryfall_data.id);
+    assert_eq!(
+        state.update(Action::PrintingFailed { ticket: *failed }),
+        vec![]
+    );
+    assert_eq!(state.status(), Status::Loading, "a late failure is dropped");
+    assert_eq!(
+        state.update(Action::PrintingPicked {
+            ticket: *ticket,
+            card: Box::new(alpha.clone()),
+        }),
+        vec![]
+    );
+    assert_eq!(state.status(), Status::One);
+    assert_eq!(state.card(), Some(&alpha));
+}
+
+#[test]
 fn a_route_printing_of_another_card_falls_back_to_the_card() {
     let sol = card("Sol Ring");
     let crypt = card("Mana Crypt");

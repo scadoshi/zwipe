@@ -230,8 +230,13 @@ pub enum Action {
         /// The printing.
         card: Box<Card>,
     },
-    /// The route's printing is gone, or its fetch failed.
+    /// The server knows no printing by the route's id.
     PrintingUnknown {
+        /// The ticket from the [`Effect::FetchPrinting`] this answers.
+        ticket: Ticket,
+    },
+    /// The route's printing couldn't be loaded.
+    PrintingFailed {
         /// The ticket from the [`Effect::FetchPrinting`] this answers.
         ticket: Ticket,
     },
@@ -269,7 +274,8 @@ pub enum Effect {
         picked: bool,
     },
     /// Fetches the route's printing (`fetch_card`), answered with [`Action::PrintingPicked`],
-    /// or [`Action::PrintingUnknown`] for a 404 or a failure.
+    /// [`Action::PrintingUnknown`] for a 404, or [`Action::PrintingFailed`] for any other
+    /// failure.
     FetchPrinting {
         /// Handed back on the reply.
         ticket: Ticket,
@@ -277,7 +283,7 @@ pub enum Effect {
         id: Uuid,
     },
     /// Writes the printing shown into the route in place. A client whose routes carry no
-    /// printing does nothing.
+    /// printing keeps it for Back instead.
     ShowPrinting(Destination),
     /// Copies `text`, then raises `done`. A client that hands the link to a share sheet instead
     /// raises nothing.
@@ -435,6 +441,13 @@ impl State {
             Action::PickPrinting(card) => self.pick_printing(card),
             Action::PrintingPicked { ticket, card } => self.printing_answered(ticket, Some(card)),
             Action::PrintingUnknown { ticket } => self.printing_answered(ticket, None),
+            // The pick stays wanted, so the route keeps it and Retry asks for it again.
+            Action::PrintingFailed { ticket } => {
+                if self.pick_fetch.is_current(ticket) {
+                    self.shown = Shown::Failed;
+                }
+                Vec::new()
+            }
         }
     }
 
