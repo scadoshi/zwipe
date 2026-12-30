@@ -103,8 +103,10 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
         hint_open.set(true);
     });
     let dialogs = use_deck_dialogs();
-    // The Cards over the Profile take a place on the overlay stack too.
-    let overlay_wait = use_overlay_wait(usize::from(DeckView::of_route(view) == DeckView::Cards));
+    // The Cards over the Profile take a place on the overlay stack too; on a wide window the page
+    // shows both and has no such layer.
+    let cards_over = !side_fits() && DeckView::of_route(view) == DeckView::Cards;
+    let overlay_wait = use_overlay_wait(usize::from(cards_over));
     let examples = use_otag_reveals("deck-view");
     let overlays = use_card_overlays();
     let mut currency = use_signal(|| PriceCurrency::Usd);

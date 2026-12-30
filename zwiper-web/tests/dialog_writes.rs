@@ -62,3 +62,15 @@ fn a_finished_delete_moves_only_off_its_own_deck() {
         .expect("the move to Decks");
     assert!(before.contains("is_deck_page("), "{handler}");
 }
+
+#[test]
+fn a_wide_deck_page_counts_no_layer_under_its_dialogs() {
+    let page = include_str!("../src/lib/inbound/screens/deck/view/mod.rs");
+    let (before, _) = page
+        .split_once("use_overlay_wait(usize::from(cards_over))")
+        .expect("the page's own layers");
+    let (_, over) = before
+        .rsplit_once("let cards_over =")
+        .expect("what lies over the Profile");
+    assert!(over.contains("!side_fits()"), "{over}");
+}
