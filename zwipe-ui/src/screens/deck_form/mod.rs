@@ -654,9 +654,9 @@ pub struct State {
     searches: Searches,
     name_touched: bool,
     name_error: Option<String>,
-    /// Whether the price box was left, or Save pressed, while its text was not a number. Off once
-    /// the text is a number or empty.
-    price_marked: bool,
+    /// What is wrong with the price box, once it was left or Save pressed over text that is not a
+    /// number. `None` again once the text is a number or empty.
+    price_error: Option<&'static str>,
     picker: Option<OpenPicker>,
     /// Whether the open picker's Back is asking before it throws a change away.
     asking_discard: bool,
@@ -693,7 +693,7 @@ impl State {
             searches: Searches::default(),
             name_touched: false,
             name_error: None,
-            price_marked: false,
+            price_error: None,
             picker: None,
             asking_discard: false,
             applied_seed: Vec::new(),
@@ -845,7 +845,7 @@ impl State {
     /// or empty, or is still being typed.
     #[must_use]
     pub fn price_error(&self) -> Option<&'static str> {
-        form::price_error(&self.values.price_text).filter(|_| self.price_marked)
+        self.price_error
     }
 
     /// Whether `slot`'s field shows, from the format and the commander.
@@ -1181,12 +1181,14 @@ impl State {
             Action::ToggleTarget(target) => self.values.targets_off.toggle(target.kind()),
             Action::TypePrice(text) => {
                 self.values.price_text = text.chars().filter(|&c| form::price_char(c)).collect();
-                self.price_marked &= form::price_error(&self.values.price_text).is_some();
+                self.price_error = self
+                    .price_error
+                    .and_then(|_| form::price_error(&self.values.price_text));
             }
             Action::LeavePrice => self.mark_price(),
             Action::ClearPrice => {
                 self.values.price_text.clear();
-                self.price_marked = false;
+                self.price_error = None;
             }
             Action::PickCurrency(currency) => self.values.currency = currency,
             Action::ToggleOtherTag(tag) => {
@@ -1573,7 +1575,7 @@ impl State {
 
     /// Marks the price box if its text is not a number.
     fn mark_price(&mut self) {
-        self.price_marked = form::price_error(&self.values.price_text).is_some();
+        self.price_error = form::price_error(&self.values.price_text);
     }
 
     fn check_name(&mut self) {
@@ -1731,7 +1733,7 @@ impl State {
             return Vec::new();
         }
         self.mark_price();
-        let held = if self.price_marked {
+        let held = if self.price_error.is_some() {
             vec![Effect::ShowPriceError]
         } else {
             Vec::new()
@@ -1743,7 +1745,7 @@ impl State {
             self.name_error = Some(error);
             return held;
         }
-        if self.price_marked {
+        if self.price_error.is_some() {
             return held;
         }
         self.saving = true;
