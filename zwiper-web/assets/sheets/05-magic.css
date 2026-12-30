@@ -1145,6 +1145,7 @@
     .cover-flow-card,
     .cover-flow-card :is(img, .two-sided, .two-sided-face),
     .cover-flow-ghost,
+    .foil-example-face,
     .home-hand-face,
     .home-hand-face :is(img, .flippable-card-wrapper, .flip-face, .two-sided, .two-sided-face, .flip-spin),
     .card-stack-card,
@@ -3214,17 +3215,19 @@ button.set-chip:focus-visible {
     opacity: 0;
 }
 
-/* The Printings sheet's cards fade their sheen in and out as Foil or Etched
-   turns on and off, on the kit's entrance curve; one that first shines after
+/* The Printings sheet's cards, and Foil effect's examples in Settings, fade
+   their sheen in and out as it turns on and off, on the kit's entrance curve; one that first shines after
    its image was drawn fades in from nothing. */
 .cover-flow-card > .card-sheen,
-.carousel-card-image .card-sheen {
+.carousel-card-image .card-sheen,
+.foil-example-face > .card-sheen {
     transition: opacity 250ms var(--ease-enter);
 }
 
 @starting-style {
     .cover-flow-card > .card-sheen[data-fades-in],
-    .carousel-card-image .card-sheen[data-fades-in] {
+    .carousel-card-image .card-sheen[data-fades-in],
+    .foil-example-face > .card-sheen[data-fades-in] {
         opacity: 0;
     }
 }
@@ -3234,13 +3237,60 @@ button.set-chip:focus-visible {
     display: none;
 }
 
+/* Foil effect's example cards in Settings. This scan's white corners reach
+   further in than a card's cut, so the card wears a rounder corner of its
+   own, the same 8px across and down. The image and its shine ease in over
+   the gray shape once it has loaded. */
+.foil-example-face {
+    --card-corner: 7.5% / 5.38%;
+    position: relative;
+    display: block;
+    aspect-ratio: 488 / 680;
+    border-radius: var(--card-corner);
+    overflow: hidden;
+}
+
+.foil-example-ghost {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+}
+
+.foil-example-face.loaded > .foil-example-ghost {
+    animation: none;
+}
+
+.foil-example-face > img {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity var(--image-ready-ms) var(--image-ready-ease);
+}
+
+.foil-example-face.loaded > img {
+    opacity: 1;
+}
+
+.foil-example-face:not(.loaded) > .card-sheen {
+    opacity: 0;
+}
+
+/* These two show what the setting does, so their shine fades with the value
+   the row shows instead of going at once with every other. */
+.foil-effect-off .foil-example-face > .card-sheen {
+    display: block;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .card-sheen[data-motion="drift"]::before {
         animation: none;
     }
 
     .cover-flow-card > .card-sheen,
-    .carousel-card-image .card-sheen {
+    .carousel-card-image .card-sheen,
+    .foil-example-face > .card-sheen {
         transition: none;
     }
 }

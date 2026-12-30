@@ -63,6 +63,9 @@ pub const FONT: &str = "Font";
 /// The Foil effect row's label: whether a lifted foil card draws as foil.
 pub const FOIL_EFFECT: &str = "Foil effect";
 
+/// The card in the examples under the Foil effect buttons, as a screen reader reads its image.
+pub const FOIL_EXAMPLE: &str = "Sol Ring";
+
 /// The Foil effect button's text for `value`.
 #[must_use]
 pub fn foil_effect_label(value: FoilEffect) -> &'static str {

@@ -3394,6 +3394,24 @@ img.card-ghost {
         border-color 300ms ease;
 }
 
+/* Foil effect's two example cards; the card itself is in magic.css. */
+.foil-preview {
+    display: flex;
+    gap: 16px;
+}
+
+.foil-example {
+    width: 110px;
+    margin: 0;
+}
+
+.foil-example > figcaption {
+    margin-top: 6px;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    text-align: center;
+}
+
 /* A pip's shape while the settings load, the pip's own size. */
 .game-colors-pip-ghost {
     width: calc(0.95rem * 1.3);

@@ -1,7 +1,7 @@
 //! Settings' two lists, the same on the web and in the app: Appearance and Cards, each a bold
 //! heading over its rows, a row's label and `?` on the left and its control on the right. A
 //! setting with a few values shows them all as separate chips, the saved one filled; a chip saves
-//! its value. Game colors draws what its choice changes under its chips
+//! its value. Game colors and Foil effect draw what they change under their chips
 //! ([`crate::settings_previews`]). Appearance's Font row is the kit's two faces, each named in its own face, kept on
 //! the device rather than the account. Cards' Exceptions row shows every Universes Beyond
 //! franchise as a chip, the picked ones filled; a chip picks or unpicks its franchise. While the
@@ -16,7 +16,7 @@ use zwipe_ui::screens::config;
 use zwipe_ui::settings::SettingChange;
 
 use crate::hint::HintButton;
-use crate::settings_previews::GameColorsPreview;
+use crate::settings_previews::{FoilPreview, GameColorsPreview};
 use crate::{ChipGhost, InfoButton, LoadFailed};
 
 /// One Universes Beyond franchise on the Exceptions row.
@@ -60,6 +60,8 @@ pub enum Loaded {
 enum Preview {
     /// The mana pips and rarity tags, in the colors the page wears.
     GameColors,
+    /// The example cards, shining or plain as this value has them.
+    Foil(FoilEffect),
 }
 
 /// One setting's row: its label and `?`, its values as choices, and what shows under them.
@@ -109,7 +111,7 @@ fn rows(shown: &Shown) -> [Vec<Row>; 2] {
                     SettingChange::FoilEffect,
                 ),
                 waits: true,
-                preview: None,
+                preview: Some(Preview::Foil(shown.foil)),
             },
         ],
         vec![Row {
@@ -158,6 +160,7 @@ pub fn SettingsLists(
                     Choices { picked: row.picked, options: row.options, off: off && row.waits, ghost, on_pick }
                     match row.preview {
                         Some(Preview::GameColors) => rsx! { GameColorsPreview { ghost } },
+                        Some(Preview::Foil(effect)) => rsx! { FoilPreview { effect, ghost } },
                         None => rsx! {},
                     }
                 }
