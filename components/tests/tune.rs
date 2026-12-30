@@ -1883,3 +1883,23 @@ fn a_thumb_lit_as_given_gives_way_to_the_questions_while_they_are_open() {
         "{down}"
     );
 }
+
+#[test]
+fn the_apps_cuts_card_is_never_held_to_the_box_the_reason_leaves_it() {
+    let card = ".cuts-top + .form-container .swipe-stack-card .flippable-card-wrapper.card-image";
+    let image = rule(TUNE_SHEET, &format!("{card} img"));
+    assert!(
+        image.contains("width: min(100%, 55vh * 672 / 936);")
+            && image.contains("aspect-ratio: 672 / 936;")
+            && image.contains("max-height: none;"),
+        "the image keeps the card's size and shape: {image}"
+    );
+    let boxes = rule(
+        TUNE_SHEET,
+        &format!("{card} :is(.flip-face, .flip-spin, .two-sided, .two-sided-face)"),
+    );
+    assert!(
+        boxes.contains("max-height: none;") && boxes.contains("flex-shrink: 0;"),
+        "a box held to the stack flattens the image in it: {boxes}"
+    );
+}
