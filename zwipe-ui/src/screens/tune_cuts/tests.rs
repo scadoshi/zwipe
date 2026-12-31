@@ -45,6 +45,7 @@ fn reading(ended: TuneRunState, stage: TuneStage, cuts: Vec<HttpTuneCut>) -> Htt
         to_check: 6,
         started_at: Utc::now(),
         cuts,
+        adds: Vec::new(),
         runs_left: 2,
         failure: None,
     }
