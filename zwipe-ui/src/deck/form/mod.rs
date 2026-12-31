@@ -110,7 +110,7 @@ pub fn format_details(format: Format) -> Vec<String> {
     lines
 }
 
-/// The oracle tags after the deck tags change: the old seed's tags go, manual picks stay, and the new seed's tags are added while there is room. Returns the tags and whether any were added.
+/// The oracle tags after the deck tags change: the old seed's tags go, manual picks stay, and the new seed's tags are added while there is room. A tag of both seeds that is no longer picked was taken off, and stays off. Returns the tags and whether any were added.
 #[must_use]
 pub fn reseed_oracle_tags(
     oracle_tags: &[String],
@@ -124,6 +124,10 @@ pub fn reseed_oracle_tags(
         .collect();
     let mut added = false;
     for slug in new_seed {
+        // One the last seed brought in and the user took off stays off.
+        if old_seed.contains(slug) && !oracle_tags.contains(slug) {
+            continue;
+        }
         if !tags.contains(slug) && tags.len() < MAX_DECK_ORACLE_TAGS {
             tags.push(slug.clone());
             added = true;
@@ -650,6 +654,18 @@ mod tests {
         let (got, added) = reseed_oracle_tags(&full, &[], &tags(&["more"]));
         assert_eq!(got.len(), MAX_DECK_ORACLE_TAGS);
         assert!(!added, "no room for the seed");
+    }
+
+    #[test]
+    fn reseeding_leaves_out_a_seeded_tag_the_user_took_off() {
+        let tags = |v: &[&str]| v.iter().map(|&s| s.to_owned()).collect::<Vec<_>>();
+        let (got, added) = reseed_oracle_tags(
+            &tags(&["ramp"]),
+            &tags(&["ramp", "draw"]),
+            &tags(&["ramp", "draw", "wipe"]),
+        );
+        assert_eq!(got, ["ramp", "wipe"]);
+        assert!(added);
     }
 
     /// Meren of Clan Nel Toth as the catalog holds it: a legendary creature legal in Commander and
