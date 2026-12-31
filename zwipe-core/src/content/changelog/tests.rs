@@ -141,6 +141,19 @@ fn no_upcoming_version_is_long() {
     assert!(long.is_empty(), "over ten entries: {long:#?}");
 }
 
+/// An upcoming entry fits on one line of the changelog page, whose column holds about 105
+/// characters. Leave the lesser half of a change out rather than joining it on.
+#[test]
+fn every_upcoming_entry_fits_on_one_line() {
+    const LONGEST: usize = 90;
+    let long: Vec<_> = UPCOMING
+        .iter()
+        .flat_map(|release| release.entries)
+        .filter(|entry| entry.chars().count() > LONGEST)
+        .collect();
+    assert!(long.is_empty(), "over {LONGEST} characters: {long:#?}");
+}
+
 /// No version appears twice across upcoming and shipped releases.
 #[test]
 fn all_versions_are_distinct() {
