@@ -39,6 +39,9 @@ pub mod maybeboard_sort_store;
 pub mod open_url;
 /// Settings changes sent with no reply yet, resent on the next launch.
 pub mod pending_settings_store;
+/// A file replaced whole, for the Android stores.
+#[cfg(any(target_os = "android", test))]
+mod replace_file;
 /// User session and authentication state management.
 pub mod session;
 /// Turns off iOS's shake-to-undo prompt.

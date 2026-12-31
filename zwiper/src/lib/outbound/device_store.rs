@@ -8,7 +8,8 @@
 pub(crate) struct Key {
     /// The keyring entry's user name on Apple and desktop, under the session's service.
     pub(crate) keyring: &'static str,
-    /// The file's name in Android private storage.
+    /// The file's name in Android private storage. No two stores share a name up to its
+    /// extension: a save writes its second file there.
     pub(crate) file: &'static str,
 }
 
@@ -52,14 +53,14 @@ mod platform {
     use std::path::PathBuf;
 
     use super::Key;
-    use crate::outbound::android_fs;
+    use crate::outbound::{android_fs, replace_file};
 
     fn path(key: Key) -> anyhow::Result<PathBuf> {
         Ok(android_fs::files_dir()?.join(key.file))
     }
 
     pub(super) fn save(key: Key, bytes: &[u8]) -> anyhow::Result<()> {
-        std::fs::write(path(key)?, bytes)?;
+        replace_file::replace(&path(key)?, bytes)?;
         Ok(())
     }
 
