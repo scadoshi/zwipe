@@ -8,6 +8,16 @@ use crate::version::Version;
 /// version holds the big features; each patch over it groups the smaller
 /// changes that belong together.
 pub const UPCOMING: &[Release] = &[
+    // The font change, and work that lands after you move on.
+    Release {
+        version: Version::new(1, 39, 2),
+        date: None,
+        entries: &[
+            "A new font eases in when you pick it in Settings",
+            "An import keeps going if you leave the page",
+            "On the web, a change made while a deck loads again stays on screen",
+        ],
+    },
     // Undo, share links and account changes that land late.
     Release {
         version: Version::new(1, 39, 1),
