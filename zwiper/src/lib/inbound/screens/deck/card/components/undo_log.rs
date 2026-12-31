@@ -141,10 +141,16 @@ impl UndoStore {
         }
     }
 
-    /// Drops the deck's whole stack: import overwrites the deck, so every
-    /// entry recorded before it is semantically void (Import's
-    /// hint says so).
+    /// Drops the deck's whole history: the open cards screen's live log, which it parks as it
+    /// closes, and the parked stack. An import overwrites the deck, so every entry recorded
+    /// before it is void.
     pub(crate) fn clear(&mut self, deck_id: Uuid) {
+        let live = *self.live.peek();
+        if let Some((open, UndoLog(mut log))) = live
+            && open == deck_id
+        {
+            log.write().clear();
+        }
         self.entries.write().remove(&deck_id);
     }
 }
@@ -208,6 +214,53 @@ mod tests {
             [(1, 0, 1), (1, 2, 1)],
             "the open screen's log takes its deck's send and nothing parks under it; once it \
              closes, a send parks"
+        );
+    }
+
+    #[test]
+    fn a_clear_empties_the_open_screen_s_live_log_so_nothing_parks_as_it_closes() {
+        thread_local! {
+            /// What the store held at each step: the live log's length, then the parked
+            /// stacks' lengths for the open deck and the other one.
+            static SEEN: std::cell::RefCell<Vec<(usize, usize, usize)>> =
+                const { std::cell::RefCell::new(Vec::new()) };
+        }
+        fn app() -> Element {
+            let mut store = use_undo_store();
+            let log = UndoLog(use_signal(Vec::new));
+            use_hook(move || {
+                let (open, other) = (Uuid::from_u128(1), Uuid::from_u128(2));
+                let seen = move || {
+                    let step = (
+                        log.0.peek().len(),
+                        store.restore(open).len(),
+                        store.restore(other).len(),
+                    );
+                    SEEN.with_borrow_mut(|s| s.push(step));
+                };
+                store.push(
+                    open,
+                    added(Uuid::new_v4(), "parked before the screen opened"),
+                );
+                store.push(other, added(Uuid::new_v4(), "parked for another deck"));
+                store.attach(open, log);
+                store.record(open, added(Uuid::new_v4(), "made on the open screen"));
+                store.clear(other);
+                seen();
+                store.clear(open);
+                seen();
+                store.park(open, log.0.peek().clone());
+                seen();
+            });
+            rsx! {}
+        }
+        VirtualDom::new(app).rebuild_in_place();
+        let seen = SEEN.with_borrow(Clone::clone);
+        assert_eq!(
+            seen,
+            [(1, 1, 0), (0, 0, 0), (0, 0, 0)],
+            "clearing another deck leaves the open screen's log; clearing its own empties it, \
+             and closing the screen parks nothing"
         );
     }
 
