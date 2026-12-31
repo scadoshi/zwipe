@@ -240,14 +240,14 @@ fn the_popup_has_a_beta_chip_after_its_help_key_and_a_die_with_the_runs_on_it() 
     let html = popup(status(2));
     let head = html.split("tune-head").nth(1).unwrap_or_default();
     let head = head.split("tune-list").next().unwrap_or_default();
-    let title = head.find(">Tune</h2>").unwrap();
+    let title = head.find(">Workshop</h2>").unwrap();
     let help = head.find("<button").unwrap();
     let chip = head
         .find(r#"<span class="stat-chip stat-chip-warning">Beta</span>"#)
         .unwrap();
     assert!(
         title < help && help < chip,
-        "Tune, the help key, then Beta: {head}"
+        "Workshop, the help key, then Beta: {head}"
     );
 
     let foot = html.split("tune-foot").nth(1).unwrap_or_default();
@@ -283,14 +283,14 @@ fn each_off_state_grays_the_rows_and_says_why_beside_the_die() {
         (
             "paused",
             paused,
-            "Tune is paused for now",
+            "Workshop is paused for now",
             Some("Back next month"),
             Some(2),
         ),
         (
             "down",
             down,
-            "Tune is down right now",
+            "Workshop is down right now",
             Some("Your runs are kept"),
             Some(2),
         ),
