@@ -252,9 +252,9 @@ enum HintOffer {
 /// Every request takes a fresh [`Ticket`] from one [`Generation`], so a ticket names exactly one request. A load's reply lands only while it is the newest load. A refetch with the ranking on screen is silent.
 #[derive(Debug, Clone, PartialEq)]
 pub struct State {
-    /// Until the first load's reply lands.
+    /// Until the first load's reply lands, and again while a failed one is retried.
     loading: bool,
-    /// A load failed while nothing was held; only a landed load clears it.
+    /// The last load failed while nothing was held. Trying again or a load that lands clears it.
     failed: bool,
     /// The held ranking, best fit first.
     entries: Vec<HttpCommanderSuggestion>,
@@ -372,6 +372,10 @@ impl State {
     }
 
     fn load(&mut self) -> Vec<Effect> {
+        if self.failed {
+            self.failed = false;
+            self.loading = true;
+        }
         let mut effects = Vec::new();
         if self.hint == HintOffer::Waiting {
             self.hint = HintOffer::Offered;

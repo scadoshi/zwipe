@@ -226,6 +226,18 @@ fn a_failed_first_load_says_so() {
 }
 
 #[test]
+fn a_retry_after_a_failed_load_shows_it_loading() {
+    let (mut state, ticket) = loading();
+    let _ = state.update(Action::Failed { ticket });
+    let effects = state.update(Action::Load);
+    assert_eq!(state.status(), Status::Loading);
+    assert_eq!(state.message(), None);
+    let ticket = fetch_ticket(&effects[0]);
+    let _ = state.update(Action::Failed { ticket });
+    assert_eq!(state.status(), Status::Failed);
+}
+
+#[test]
 fn a_failed_refetch_keeps_the_held_ranking() {
     let mut state = loaded(ranking(), full_profile());
     let effects = state.update(Action::SwipeClosed);
