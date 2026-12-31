@@ -116,6 +116,12 @@ const NOT_A_TYPE_CLAIM: [&str; 17] = [
     " tutor",
 ];
 
+/// Words that turn a claim about an effect into its absence.
+const ABSENCE: [&str; 6] = ["lack", "lacks", "lacking", "no", "without", "missing"];
+
+/// What may follow an effect for the words to be about the deck.
+const DECK_WORDS: [&str; 4] = ["deck", "theme", "strategy", "build"];
+
 /// How far back a claim looks for words that make it about another card.
 const OTHER_CARD_REACH: usize = 40;
 
@@ -526,6 +532,18 @@ fn is_no_type_claim(next: &str) -> bool {
             .any(|join| opens_with(next, join) && opens_with_a_type(after(next, join.len())))
 }
 
+/// Whether `said`, an effect's claim with `next` after it, is about the card's having it: not
+/// "its lack of haste", nor "a lifegain deck".
+fn claims_effect(said: &str, next: &str) -> bool {
+    let absent = said
+        .split(|c: char| !c.is_alphanumeric())
+        .any(|word| ABSENCE.iter().any(|not| word.eq_ignore_ascii_case(not)));
+    let about_the_deck = next
+        .strip_prefix([' ', '-'])
+        .is_some_and(|next| DECK_WORDS.iter().any(|word| opens_with(next, word)));
+    !absent && !about_the_deck
+}
+
 /// The claims of `reason` for cutting `card` that the deck's `facts` contradict, one for each
 /// rule at most, in the rules' order. `notes` are the card's note lines, and `known` the card
 /// names among the reason's [`named_phrases`] that are real cards.
@@ -931,7 +949,9 @@ pub fn check_reason(
 
     // An effect or keyword the card's text does not have.
     for (word, says, proof) in &patterns.effects {
-        if let Some(found) = says.find(reason)
+        if let Some(found) = says
+            .find_iter(reason)
+            .find(|found| claims_effect(found.as_str(), after(reason, found.end())))
             && !proof.is_match(&card.text)
             && !proof.is_match(&all_notes)
         {
@@ -1016,6 +1036,7 @@ pub fn check_reason(
             known.contains(*named)
                 && !facts.holds(named)
                 && !own_name.contains(&named.to_lowercase())
+                && !card.text.to_lowercase().contains(&named.to_lowercase())
         });
         if let Some(absent) = absent {
             out.push(Failed {
@@ -1640,6 +1661,40 @@ mod tests {
         ] {
             assert_eq!(rules(&spell, reason), ["type"], "{reason}");
         }
+    }
+
+    #[test]
+    fn a_lack_or_the_decks_theme_is_no_claim_that_the_card_has_the_word() {
+        let spell = card("{2}{G}{G}", 4.0, "Sorcery", "Draw a card.", &[]);
+        for reason in [
+            "Its lack of haste means it rarely attacks.",
+            "This is a lifegain deck, and this does nothing for it.",
+        ] {
+            assert_eq!(rules(&spell, reason), NONE, "{reason}");
+        }
+        for reason in [
+            "Its haste is wasted here.",
+            "Its lack of haste hurts, and its lifelink is too small.",
+            "Its lack of haste hurts, and its haste is wasted.",
+        ] {
+            assert_eq!(rules(&spell, reason), ["word"], "{reason}");
+        }
+    }
+
+    #[test]
+    fn a_card_named_in_the_cards_own_text_is_not_absent() {
+        let half = card(
+            "{2}{W}{W}",
+            4.0,
+            "Creature",
+            "(Melds with Bruna, the Fading Light.)",
+            &[],
+        );
+        let pair = "It melds with Bruna, the Fading Light, which is not in your deck.";
+        let known = ["Bruna, the Fading Light"];
+        assert_eq!(rules_knowing(&half, pair, &known), NONE);
+        let other = card("{2}{W}{W}", 4.0, "Creature", "", &[]);
+        assert_eq!(rules_knowing(&other, pair, &known), ["absent"]);
     }
 
     #[test]
