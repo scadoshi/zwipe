@@ -8,13 +8,14 @@ use uuid::Uuid;
 use zwipe_core::http::contracts::tune::{TuneAction, TuneRatingReason, TuneVerdict};
 
 use crate::domain::tune::adds::candidates::{
-    FILLER_DEPTH, PoolCard, RANKED_DEPTH, REMOVED_REST_DAYS, SHOWN_REST_DAYS,
+    FILLER_DEPTH, PoolCard, RANKED_DEPTH, SHOWN_REST_DAYS,
 };
 use crate::domain::tune::models::{
     CheckedAnswer, Failure, Feature, KeyedRun, Limits, Note, Progress, RUN_LIMIT, RatedCut, Rating,
     Reservation, RunKey, RunState, RunToday, RunView, Stage, TokenUsage, UsedSoFar,
 };
 use crate::domain::tune::ports::TuneRepository;
+use crate::outbound::sqlx::card::REMOVAL_TTL_DAYS;
 use crate::outbound::sqlx::postgres::Postgres;
 use crate::outbound::sqlx::tune::pool::Depths;
 
@@ -498,7 +499,7 @@ impl TuneRepository for Postgres {
                WHERE dcs.deck_id = $1 AND dcs.source = 'removal'
                  AND dcs.suppressed_at > now() - make_interval(days => $2)"#,
             deck_id,
-            REMOVED_REST_DAYS,
+            REMOVAL_TTL_DAYS,
         )
         .fetch_all(&self.pool)
         .await?;

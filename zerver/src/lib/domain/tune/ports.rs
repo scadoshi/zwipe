@@ -374,9 +374,9 @@ pub trait TuneRepository: Clone + Send + Sync + 'static {
         deck_id: Uuid,
     ) -> impl Future<Output = Result<Vec<String>, anyhow::Error>> + Send;
 
-    /// The lowercased names of the cards the player removed from deck `deck_id` in the last
-    /// [`REMOVED_REST_DAYS`](crate::domain::tune::adds::candidates::REMOVED_REST_DAYS) days.
-    /// A card only skipped in the deck's search is not among them.
+    /// The lowercased names of the cards the player removed from deck `deck_id` and that the
+    /// deck's card search still holds out for it: the two share one number of days. A card
+    /// only skipped in the search is not among them.
     fn fetch_removed_cards(
         &self,
         deck_id: Uuid,

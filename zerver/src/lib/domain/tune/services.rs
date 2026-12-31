@@ -280,8 +280,8 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
     /// cards inside the colors of the cards it holds.
     /// A card the deck's runs of adds showed in the last
     /// [`SHOWN_REST_DAYS`](adds::candidates::SHOWN_REST_DAYS) days is not offered again. Nor is a
-    /// card the player removed from the deck in the last
-    /// [`REMOVED_REST_DAYS`](adds::candidates::REMOVED_REST_DAYS) days.
+    /// card the player removed from the deck, for as long as the deck's card search holds a
+    /// removed card out.
     ///
     /// # Errors
     ///

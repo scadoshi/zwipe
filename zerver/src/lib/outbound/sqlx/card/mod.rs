@@ -194,7 +194,7 @@ const SKIP_TTL_DAYS: i32 = 7;
 
 /// Days a deliberate removal keeps a card out of the pile: longer than a
 /// skip, since taking a card out of the deck is the stronger "doesn't fit".
-const REMOVAL_TTL_DAYS: i32 = 30;
+pub(crate) const REMOVAL_TTL_DAYS: i32 = 30;
 
 // Related-card tiers: cards outside the synergy payload are ranked above
 // UNSCORED_ANCHOR by how well their otags cover the deck's tag profile
