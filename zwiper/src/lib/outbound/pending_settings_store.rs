@@ -4,10 +4,11 @@
 //!
 //! Same backends as [`theme_store`]: the keyring on Apple and desktop, a
 //! file in Android private storage. Stored as the user's id beside the
-//! sparse update the record sends.
+//! sparse update the record sends and the time it was stored.
 //!
 //! [`theme_store`]: crate::outbound::theme_store
 
+use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::{Value, json};
 use uuid::Uuid;
 use zwipe_core::domain::user::settings::GameColors;
@@ -18,7 +19,11 @@ use crate::outbound::device_store;
 
 /// The stored form.
 fn to_stored(pending: &PendingSettings) -> anyhow::Result<Vec<u8>> {
-    let stored = json!({ "user_id": pending.user_id(), "update": pending.update() });
+    let stored = json!({
+        "user_id": pending.user_id(),
+        "update": pending.update(),
+        "made_at": Utc::now(),
+    });
     Ok(serde_json::to_vec(&stored)?)
 }
 
@@ -40,10 +45,31 @@ fn from_stored(bytes: &[u8]) -> anyhow::Result<Option<PendingSettings>> {
     Ok(PendingSettings::from_update(user_id, update))
 }
 
-/// The pending changes, or `None` when there are none or they cannot be read.
+/// How long a change waits to go up. The account may hold a newer choice after that.
+const KEPT: TimeDelta = TimeDelta::days(1);
+
+/// Whether the stored form was made longer than [`KEPT`] before `now`. One stored by an earlier
+/// build says no time and isn't old.
+fn is_old(bytes: &[u8], now: DateTime<Utc>) -> bool {
+    let made_at = serde_json::from_slice::<Value>(bytes)
+        .ok()
+        .and_then(|stored| {
+            stored
+                .get("made_at")?
+                .as_str()?
+                .parse::<DateTime<Utc>>()
+                .ok()
+        });
+    made_at.is_some_and(|made_at| now.signed_duration_since(made_at) > KEPT)
+}
+
+/// The pending changes, or `None` when there are none, they are over a day old or they
+/// cannot be read.
 pub fn load() -> Option<PendingSettings> {
-    let read =
-        device_store::load(KEY).and_then(|bytes| bytes.map_or(Ok(None), |b| from_stored(&b)));
+    let read = device_store::load(KEY).and_then(|bytes| match bytes {
+        Some(bytes) if !is_old(&bytes, Utc::now()) => from_stored(&bytes),
+        Some(_) | None => Ok(None),
+    });
     match read {
         Ok(pending) => pending,
         Err(e) => {
@@ -105,5 +131,32 @@ mod tests {
             let back = from_stored(&bytes).unwrap().expect("a change to send");
             assert_eq!(back.update().game_colors, Some(current), "stored {stored}");
         }
+    }
+
+    #[test]
+    fn a_change_kept_over_a_day_is_old() {
+        let pending = PendingSettings::record(
+            None,
+            Uuid::new_v4(),
+            SettingChange::DarkMode {
+                theme: "nord".to_owned(),
+                dark_mode: true,
+            },
+        );
+        let bytes = to_stored(&pending).unwrap();
+        let now = Utc::now();
+        assert!(!is_old(&bytes, now + TimeDelta::hours(23)));
+        assert!(is_old(&bytes, now + TimeDelta::hours(25)));
+    }
+
+    #[test]
+    fn a_change_stored_without_a_time_is_not_old() {
+        let bytes = serde_json::to_vec(&json!({
+            "user_id": Uuid::new_v4(),
+            "update": { "theme": "nord", "dark_mode": true },
+        }))
+        .unwrap();
+        assert!(!is_old(&bytes, Utc::now()));
+        assert!(from_stored(&bytes).unwrap().is_some());
     }
 }
