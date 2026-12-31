@@ -23,17 +23,25 @@ use uuid::Uuid;
 use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::http::contracts::tune::{
-    HttpTuneCut, HttpTuneCuts, HttpTuneRating, HttpTuneRun, HttpTuneStatus, TuneAction,
-    TuneFailure, TuneRunState, TuneStage, TuneVerdict,
+    HttpTuneCut, HttpTuneCuts, HttpTuneRating, HttpTuneRun, HttpTuneStatus, TuneAction, TuneFailure,
 };
+#[cfg(test)]
+use zwipe_core::http::contracts::tune::{TuneRunState, TuneStage};
 
 use crate::deck::drawer::{self, DeckDrawer, Verb};
 use crate::deck_signals::DeckFill;
-use crate::generation::{Generation, Ticket};
+use crate::generation::Ticket;
 use crate::hint::{Block, HintContent, Role, Span};
 use crate::screens::remove_cards;
 use crate::screens::remove_cards::parked::ParkedRemove;
-use crate::screens::tune_cuts::feedback::{Attempt, Delivery, Sent};
+#[cfg(test)]
+use crate::screens::tune_cuts::feedback::Delivery;
+use crate::screens::tune_cuts::feedback::{Attempt, Sent};
+use crate::screens::tune_run::{self, Phase, Run};
+pub use crate::screens::tune_run::{
+    BACK_NEXT_MONTH, DOWN, NO_RUNS_LEFT, OFF, PAUSED, READING, RUNS_KEPT, Reset, Step, Stopped,
+    checking, runs_left,
+};
 use crate::stack::{NO_CARDS_LEFT, RemoveAction};
 
 /// The screen's title.
@@ -78,9 +86,6 @@ impl Kind {
     }
 }
 
-/// The status line while the server reads the deck.
-pub const READING: &str = "Reading cards";
-
 /// The status line while the first pass picks candidates.
 pub const PICKING: &str = "Picking cuts";
 
@@ -89,22 +94,6 @@ pub const DID_NOT_FINISH: &str = "Cuts didn't finish";
 
 /// The button that asks for a run again.
 pub const RETRY: &str = "Retry";
-
-/// The line when the day's runs are used up.
-pub const NO_RUNS_LEFT: &str = "No runs left today";
-
-/// The line when the month's spend has paused Tune for everyone.
-pub const PAUSED: &str = "Tune is paused for now";
-
-/// The line when the AI provider is turning Tune's calls away, and the heading a run that it
-/// turned away ends on.
-pub const DOWN: &str = "Tune is down right now";
-
-/// Under [`PAUSED`]: when Tune runs again.
-pub const BACK_NEXT_MONTH: &str = "Back next month";
-
-/// Under [`DOWN`] where no run was asked for: the day's runs are untouched.
-pub const RUNS_KEPT: &str = "Your runs are kept";
 
 /// Under [`DOWN`] on a run the provider turned away.
 pub const RUN_NOT_USED: &str = "This didn't use a run. Your deck is unchanged.";
@@ -120,9 +109,6 @@ pub const NOTED: &str = "Noted. Thanks";
 
 /// The chip beside the popup's title while Tune is in beta.
 pub const BETA: &str = "Beta";
-
-/// The line when the server has Tune switched off.
-pub const OFF: &str = "Tune is off";
 
 /// The line when a run finished and found no card to cut.
 pub const NO_CUTS: &str = "Nothing to cut here";
@@ -185,34 +171,6 @@ pub fn tune_hint(runs_a_day: u32, reset: Option<&Reset>) -> HintContent {
     HintContent {
         title: TUNE.to_owned(),
         blocks,
-    }
-}
-
-/// When the day's runs come back, on the device's own clock: the next UTC midnight as the
-/// device tells the time, in 12 or 24 hours as it is set.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct Reset {
-    /// Whether that moment is still today where the device is.
-    pub same_day: bool,
-    /// The time of day as the device writes it: "4:00 PM", "16:00".
-    pub time: String,
-}
-
-impl Reset {
-    /// "at 4:00 PM", or "tomorrow at 9:00 AM".
-    #[must_use]
-    pub fn when(&self) -> String {
-        if self.same_day {
-            format!("at {}", self.time)
-        } else {
-            format!("tomorrow at {}", self.time)
-        }
-    }
-
-    /// The line under [`NO_RUNS_LEFT`]: "More at 4:00 PM", or "More tomorrow at 9:00 AM".
-    #[must_use]
-    pub fn more(&self) -> String {
-        format!("More {}", self.when())
     }
 }
 
@@ -307,23 +265,6 @@ fn line(text: &str) -> Block {
     Block::Line(vec![Span::Text(text.to_owned())])
 }
 
-/// How many candidates the first pass is asked for, which fills the bar's second step.
-const CANDIDATES_ASKED: u32 = 8;
-
-/// How full the bar's first step draws while the deck is being read, in percent: the server
-/// reports no count for that stage.
-const READING_FILL: u8 = 60;
-
-/// How many readings in a row the server answers with an error before the run reads as failed:
-/// about ten seconds of them, a reading a second.
-const FAILED_READS_LIMIT: u8 = 10;
-
-/// The status line while the second pass checks reasons: "Checking 2/6".
-#[must_use]
-pub fn checking(checked: u32, to_check: u32) -> String {
-    format!("Checking {}/{to_check}", checked.min(to_check))
-}
-
 /// The end screen's heading: "3 cut", or [`NOTHING_CUT`].
 #[must_use]
 pub fn cut_count(cut: usize) -> String {
@@ -366,101 +307,6 @@ impl CutRow {
         match self {
             Self::Card { card, .. } => card.scryfall_data.id,
             Self::Loading(id) => *id,
-        }
-    }
-}
-
-/// The popup's runs line: "2 left today".
-#[must_use]
-pub fn runs_left(runs: u32) -> String {
-    format!("{runs} left today")
-}
-
-/// One of the progress bar's three steps: read, pick, check.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct Step {
-    /// How much of the step is filled, 0 to 100.
-    pub percent: u8,
-    /// Whether the step is finished, which turns it from the info color to the success color.
-    pub done: bool,
-}
-
-impl Step {
-    const EMPTY: Self = Self {
-        percent: 0,
-        done: false,
-    };
-    const DONE: Self = Self {
-        percent: 100,
-        done: true,
-    };
-
-    /// A running step `part` of `whole` full.
-    fn part(part: u32, whole: u32) -> Self {
-        let percent = part
-            .min(whole)
-            .saturating_mul(100)
-            .checked_div(whole)
-            .unwrap_or(0);
-        Self {
-            percent: u8::try_from(percent).unwrap_or(100),
-            done: false,
-        }
-    }
-}
-
-/// Why no run was made, each a line with one way back.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Stopped {
-    /// The day's runs are used up.
-    NoRunsLeft,
-    /// The month's spend paused Tune.
-    Paused,
-    /// The AI provider is turning Tune's calls away. The day's runs are untouched.
-    Down,
-    /// The server has Tune off.
-    Off,
-}
-
-impl Stopped {
-    /// Why no run can start for an account that stands as `status` says, or `None` when one
-    /// can. A provider that is down comes before a pause, and a pause before the account's own
-    /// runs, as the server answers a request for a run.
-    #[must_use]
-    pub fn of(status: &HttpTuneStatus) -> Option<Self> {
-        if !status.enabled {
-            Some(Self::Off)
-        } else if status.down {
-            Some(Self::Down)
-        } else if status.paused {
-            Some(Self::Paused)
-        } else if status.runs_left == 0 {
-            Some(Self::NoRunsLeft)
-        } else {
-            None
-        }
-    }
-
-    /// The line the screen says.
-    #[must_use]
-    pub fn line(self) -> &'static str {
-        match self {
-            Self::NoRunsLeft => NO_RUNS_LEFT,
-            Self::Paused => PAUSED,
-            Self::Down => DOWN,
-            Self::Off => OFF,
-        }
-    }
-
-    /// The line under it: when the runs come back, once `reset` is known, or what the stop
-    /// means for the player's runs. [`Stopped::Off`] has nothing more to say.
-    #[must_use]
-    pub fn note(self, reset: Option<&Reset>) -> Option<String> {
-        match self {
-            Self::NoRunsLeft => reset.map(Reset::more),
-            Self::Paused => Some(BACK_NEXT_MONTH.to_owned()),
-            Self::Down => Some(RUNS_KEPT.to_owned()),
-            Self::Off => None,
         }
     }
 }
@@ -671,35 +517,31 @@ impl Effect {
     }
 }
 
-/// A rating sent on this visit.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Rating {
-    /// The cut's card.
-    card_id: Uuid,
-    /// Which rating of the visit this is, from one.
-    number: u32,
-    /// How it stands.
-    delivery: Delivery,
-    /// Whether the cut had no rating on this visit before this one.
-    first: bool,
-    /// Which way it rates the cut.
-    verdict: TuneVerdict,
-}
-
-/// Where the run stands.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-enum Run {
-    /// The server hasn't answered yet.
-    #[default]
-    Asking,
-    /// A run is at work and being read.
-    Running,
-    /// The cuts are final.
-    Done,
-    /// The run failed; the cuts that arrived stay.
-    Failed,
-    /// No run was made.
-    Stopped(Stopped),
+impl From<tune_run::Effect> for Effect {
+    fn from(effect: tune_run::Effect) -> Self {
+        match effect {
+            tune_run::Effect::Ask { ticket, deck_id } => Self::AskCuts { ticket, deck_id },
+            tune_run::Effect::Read {
+                ticket,
+                run_id,
+                wait,
+            } => Self::ReadRun {
+                ticket,
+                run_id,
+                wait,
+            },
+            tune_run::Effect::Record {
+                run_id,
+                card_id,
+                action,
+            } => Self::Record {
+                run_id,
+                card_id,
+                action,
+            },
+            tune_run::Effect::Rate { run_id, rating } => Self::Rate { run_id, rating },
+        }
+    }
 }
 
 /// What the visit still has to ask of Tune once the deck is in.
@@ -723,37 +565,6 @@ struct Returning {
     pile: Option<Box<ParkedRemove>>,
 }
 
-/// The newest reading's progress numbers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Progress {
-    stage: TuneStage,
-    candidates: u32,
-    /// The checks landed and started, as the bar's third step and the status line show them:
-    /// the fullest fraction read while checking. A run that asks for more cuts starts more
-    /// checks, which would take the fraction back; it holds until the count passes it.
-    checks: Checks,
-}
-
-/// How many of a run's checks have landed, of how many started.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-struct Checks {
-    checked: u32,
-    to_check: u32,
-}
-
-impl Checks {
-    /// Whether this fraction is at least as full as `other`. No checks started is empty.
-    fn at_least(self, other: Self) -> bool {
-        if other.to_check == 0 || self.to_check == 0 {
-            return other.to_check == 0;
-        }
-        let scaled = |part: u32, whole: u32| u64::from(part).saturating_mul(u64::from(whole));
-        let ours = scaled(self.checked.min(self.to_check), other.to_check);
-        let theirs = scaled(other.checked.min(other.to_check), self.to_check);
-        ours >= theirs
-    }
-}
-
 /// Cuts for one visit. Starts waiting with no card; send [`Action::Open`] with the deck.
 ///
 /// A reply whose ticket is older than the newest request changes nothing.
@@ -762,11 +573,8 @@ pub struct State {
     deck_id: Option<Uuid>,
     pile: remove_cards::State,
     run: Run,
-    run_id: Option<Uuid>,
     /// The request held back until the deck is in.
     pending: Pending,
-    /// The run's cuts as last read.
-    cuts: Vec<HttpTuneCut>,
     /// The cuts dealt to the pile, in order: each one's card was on the main board when it arrived.
     shown: Vec<Uuid>,
     /// How many cuts were decided on earlier visits whose swipes didn't come back with the pile.
@@ -779,30 +587,11 @@ pub struct State {
     /// The cuts made before a leave whose card the deck still held when it was read on the way
     /// back, the delete not having landed yet. Each stays cut: out of the pile and counted.
     standing: Vec<Uuid>,
-    /// The cuts rated on this visit, by card. A reading taken before a rating landed doesn't
-    /// know of it, so these stay rated whatever the newest reading says. A rating the server
-    /// didn't take is struck off again.
-    rated: Vec<Uuid>,
-    /// Which way each rating the server took on this visit went, by card, the newest for a card
-    /// in place of any before it.
-    given: Vec<(Uuid, TuneVerdict)>,
-    /// The newest rating sent for each cut on this visit and how it stands.
-    ratings: Vec<Rating>,
-    /// The progress of a run that was read while it worked; `None` for a saved answer.
-    progress: Option<Progress>,
-    /// Why the run failed, when the server said.
-    failure: Option<TuneFailure>,
-    /// How many readings the server has answered with an error since the last good one. A lost
-    /// connection neither counts nor starts the count over.
-    failed_reads: u8,
     /// The cuts' cards with their copies, each kept from the deck's rows while it held the
     /// card or from the swipe that cut it, for the end screen's list once the card is gone.
     cards: Vec<(Card, i32)>,
     /// The cards asked for by [`Effect::FetchCard`].
     fetching: Vec<Uuid>,
-    generation: Generation,
-    /// The ticket of the request whose reply is awaited.
-    awaited: Option<Ticket>,
 }
 
 impl State {
@@ -832,27 +621,17 @@ impl State {
                 self.ended = Some(ended);
                 effects
             }
-            Action::Asked { ticket, reply } if self.take(ticket) => self.asked(*reply),
-            Action::AskFailed { ticket } if self.take(ticket) => {
-                self.run = Run::Failed;
+            Action::Asked { ticket, reply } if self.run.take(ticket) => self.asked(*reply),
+            Action::AskFailed { ticket } if self.run.take(ticket) => {
+                self.run.ask_failed();
                 Vec::new()
             }
-            Action::Read { ticket, run } if self.take(ticket) => self.read(*run),
+            Action::Read { ticket, run } if self.run.take(ticket) => from_run(self.run.read(*run)),
             Action::ReadFailed {
                 ticket,
                 gone,
                 answered,
-            } if self.take(ticket) => {
-                if answered {
-                    self.failed_reads = self.failed_reads.saturating_add(1);
-                }
-                if gone || self.failed_reads >= FAILED_READS_LIMIT {
-                    self.run = Run::Failed;
-                    return Vec::new();
-                }
-                // A reading lost on the way is read again; the run itself is still at work.
-                self.read_run(/* wait */ true)
-            }
+            } if self.run.take(ticket) => from_run(self.run.read_failed(gone, answered)),
             Action::Asked { .. }
             | Action::AskFailed { .. }
             | Action::Read { .. }
@@ -866,7 +645,7 @@ impl State {
             }
             Action::Rate(sent) => self.rate(sent).into_iter().collect(),
             Action::Rated { card_id, accepted } => {
-                self.rated(card_id, accepted);
+                self.run.rated(card_id, accepted);
                 Vec::new()
             }
             Action::Retry => self.retry(),
@@ -890,12 +669,11 @@ impl State {
     fn open(&mut self, deck_id: Uuid, parked: Option<Parked>) -> Vec<Effect> {
         *self = Self {
             deck_id: Some(deck_id),
-            generation: self.generation,
+            run: self.run.reopened(),
             ..Self::default()
         };
         if let Some(parked) = parked {
-            self.run = Run::Running;
-            self.run_id = Some(parked.run_id);
+            self.run.resume(parked.run_id);
             self.returning = Some(Returning {
                 decided: parked.decided.min(parked.shown.len()),
                 pile: parked.pile,
@@ -1010,40 +788,10 @@ impl State {
         }
         match mem::take(&mut self.pending) {
             Pending::Nothing => Vec::new(),
-            Pending::Cuts => (self.deck_id.map(|deck_id| self.ask(deck_id)))
+            Pending::Cuts => (self.deck_id.map(|deck_id| self.run.ask(deck_id).into()))
                 .into_iter()
                 .collect(),
-            Pending::Reading => self.read_run(/* wait */ false),
-        }
-    }
-
-    fn ask(&mut self, deck_id: Uuid) -> Effect {
-        self.run = Run::Asking;
-        let ticket = self.generation.next_ticket();
-        self.awaited = Some(ticket);
-        Effect::AskCuts { ticket, deck_id }
-    }
-
-    fn read_run(&mut self, wait: bool) -> Vec<Effect> {
-        let Some(run_id) = self.run_id else {
-            return Vec::new();
-        };
-        let ticket = self.generation.next_ticket();
-        self.awaited = Some(ticket);
-        vec![Effect::ReadRun {
-            ticket,
-            run_id,
-            wait,
-        }]
-    }
-
-    /// Whether `ticket` is the awaited reply, which is then no longer awaited.
-    fn take(&mut self, ticket: Ticket) -> bool {
-        if self.awaited == Some(ticket) {
-            self.awaited = None;
-            true
-        } else {
-            false
+            Pending::Reading => from_run(self.run.read_run(/* wait */ false)),
         }
     }
 
@@ -1052,9 +800,7 @@ impl State {
         let ended = self.ended.take();
         match reply {
             HttpTuneCuts::Cuts { run_id, cuts, .. } => {
-                self.run_id = Some(run_id);
-                self.run = Run::Done;
-                self.take_cuts(cuts);
+                self.run.finished(run_id, cuts);
                 if let Some(ended) = ended.filter(|ended| ended.run_id == run_id) {
                     self.returning = Some(Returning {
                         decided: ended.decided.min(ended.shown.len()),
@@ -1064,16 +810,7 @@ impl State {
                 }
                 Vec::new()
             }
-            HttpTuneCuts::Running { run_id, .. } => {
-                self.run_id = Some(run_id);
-                self.run = Run::Running;
-                self.progress = Some(Progress {
-                    stage: TuneStage::Reading,
-                    candidates: 0,
-                    checks: Checks::default(),
-                });
-                self.read_run(/* wait */ false)
-            }
+            HttpTuneCuts::Running { run_id, .. } => from_run(self.run.began(run_id)),
             HttpTuneCuts::NoRunsLeft => self.stop(Stopped::NoRunsLeft),
             HttpTuneCuts::Paused => self.stop(Stopped::Paused),
             HttpTuneCuts::Down => self.stop(Stopped::Down),
@@ -1082,52 +819,8 @@ impl State {
     }
 
     fn stop(&mut self, why: Stopped) -> Vec<Effect> {
-        self.run = Run::Stopped(why);
+        self.run.stop(why);
         Vec::new()
-    }
-
-    fn read(&mut self, run: HttpTuneRun) -> Vec<Effect> {
-        self.failed_reads = 0;
-        // A run only moves forward, so a reading never takes the bar back.
-        let before = self.progress;
-        let stage = before.map_or(run.stage, |p| later(p.stage, run.stage));
-        let shown = before.map_or_default(|p| p.checks);
-        let read = Checks {
-            checked: run.checked,
-            to_check: run.to_check,
-        };
-        // Checks start while the run still picks; their fraction is only shown once it checks.
-        let checking = stage == TuneStage::Checking && run.stage == TuneStage::Checking;
-        self.progress = Some(Progress {
-            stage,
-            candidates: before.map_or(run.candidates, |p| p.candidates.max(run.candidates)),
-            checks: if checking && read.at_least(shown) {
-                read
-            } else {
-                shown
-            },
-        });
-        self.take_cuts(run.cuts);
-        match run.state {
-            TuneRunState::Running => self.read_run(/* wait */ true),
-            TuneRunState::Done => {
-                self.run = Run::Done;
-                Vec::new()
-            }
-            TuneRunState::Failed => {
-                self.run = Run::Failed;
-                self.failure = run.failure;
-                Vec::new()
-            }
-        }
-    }
-
-    /// Takes the run's cuts as now read. The list only grows on the server; one shorter than the
-    /// list held is ignored.
-    fn take_cuts(&mut self, cuts: Vec<HttpTuneCut>) {
-        if cuts.len() >= self.cuts.len() {
-            self.cuts = cuts;
-        }
     }
 
     /// Brings the pile in line with the cuts: each one whose card the main board holds joins the
@@ -1143,7 +836,7 @@ impl State {
         let before = self.shown.len();
         self.drop_gone();
         self.keep_cut_cards();
-        for cut in &self.cuts {
+        for cut in self.run.cuts() {
             let id = cut.scryfall_data_id;
             if !self.shown.contains(&id) && self.in_deck(id) {
                 self.shown.push(id);
@@ -1223,24 +916,15 @@ impl State {
         if self.pile.status() == remove_cards::Status::Failed {
             return self.pile(remove_cards::Action::Retry);
         }
-        let (Run::Failed, Some(deck_id)) = (self.run, self.deck_id) else {
+        let (Phase::Failed, Some(deck_id)) = (self.run.phase(), self.deck_id) else {
             return Vec::new();
         };
         // A new run is a new list: the cuts decided so far stay decided in the deck.
-        self.cuts.clear();
-        self.rated.clear();
-        self.given.clear();
-        self.ratings.clear();
+        self.run.start_over();
         self.shown.clear();
         self.base = 0;
         self.returning = None;
         self.standing.clear();
-        self.run_id = None;
-        self.progress = None;
-        self.failure = None;
-        self.failed_reads = 0;
-        self.run = Run::Asking;
-        self.awaited = None;
         self.pending = Pending::Cuts;
         self.pile(remove_cards::Action::Load {
             deck_id,
@@ -1254,78 +938,20 @@ impl State {
     }
 
     fn record(&self, card_id: Option<Uuid>, action: TuneAction) -> Option<Effect> {
-        Some(Effect::Record {
-            run_id: self.run_id?,
-            card_id: card_id?,
-            action,
-        })
+        self.run.record(card_id, action).map(Effect::from)
     }
 
     /// Marks the cut on top rated and asks for the rating to be sent.
     fn rate(&mut self, sent: Sent) -> Option<Effect> {
-        let run_id = self.run_id?;
         let card_id = self.current_cut()?.scryfall_data_id;
-        let first = !self.rated.contains(&card_id);
-        if first {
-            self.rated.push(card_id);
-        }
-        let newest = self.ratings.iter().map(|rating| rating.number).max();
-        let number = newest.map_or(1, |newest| newest.saturating_add(1));
-        self.ratings.retain(|rating| rating.card_id != card_id);
-        self.ratings.push(Rating {
-            card_id,
-            number,
-            delivery: Delivery::Sending,
-            first,
-            verdict: sent.verdict,
-        });
-        Some(Effect::Rate {
-            run_id,
-            rating: HttpTuneRating {
-                scryfall_data_id: card_id,
-                verdict: sent.verdict,
-                reason: sent.reason,
-                note: sent.note,
-            },
-        })
-    }
-
-    /// Takes the server's answer to the newest rating of the cut of `card_id`. A rating the
-    /// server didn't take leaves the cut as it was before it: a cut with no earlier rating on
-    /// this visit reads as unrated again.
-    fn rated(&mut self, card_id: Uuid, accepted: bool) {
-        let Some(rating) = self.ratings.iter_mut().find(|r| r.card_id == card_id) else {
-            return;
-        };
-        if rating.delivery != Delivery::Sending {
-            return;
-        }
-        rating.delivery = if accepted {
-            Delivery::Accepted
-        } else {
-            Delivery::Failed
-        };
-        let verdict = rating.verdict;
-        if !accepted && rating.first {
-            self.rated.retain(|id| *id != card_id);
-        }
-        if accepted {
-            self.given.retain(|(id, _)| *id != card_id);
-            self.given.push((card_id, verdict));
-        }
+        self.run.rate(card_id, sent).map(Effect::from)
     }
 
     /// How the newest rating of the cut on top stands, when one was sent on this visit.
     #[must_use]
     pub fn rating(&self) -> Option<Attempt> {
         let on_top = self.current_cut()?.scryfall_data_id;
-        self.ratings
-            .iter()
-            .find(|rating| rating.card_id == on_top)
-            .map(|rating| Attempt {
-                number: rating.number,
-                delivery: rating.delivery,
-            })
+        self.run.rating(on_top)
     }
 
     /// The cut waiting to be decided, once its card is on top of the pile.
@@ -1335,7 +961,8 @@ impl State {
         if on_top != id {
             return None;
         }
-        self.cuts.iter().find(|cut| cut.scryfall_data_id == id)
+        let mut cuts = self.run.cuts().iter();
+        cuts.find(|cut| cut.scryfall_data_id == id)
     }
 
     /// What the screen draws under its header.
@@ -1344,17 +971,14 @@ impl State {
         if self.pile.status() == remove_cards::Status::Failed {
             return View::DeckFailed;
         }
-        if let Run::Stopped(why) = self.run {
+        if let Phase::Stopped(why) = self.run.phase() {
             return View::Stopped(why);
         }
         if let Some(cut) = self.current_cut() {
-            let rated = cut.rated || self.rated.contains(&cut.scryfall_data_id);
+            let rated = cut.rated || self.run.rated_here(cut.scryfall_data_id);
             // A rating taken on this visit is newer than any the run was read with.
-            let here = self
-                .given
-                .iter()
-                .find(|(id, _)| *id == cut.scryfall_data_id);
-            let verdict = here.map(|(_, verdict)| *verdict).or(cut.verdict);
+            let here = self.run.given(cut.scryfall_data_id);
+            let verdict = here.or(cut.verdict);
             return View::Card(Box::new(HttpTuneCut {
                 rated,
                 verdict,
@@ -1362,16 +986,16 @@ impl State {
             }));
         }
         let deck_in = self.pile.status() != remove_cards::Status::Loading;
-        match self.run {
-            Run::Failed => match self.failure {
+        match self.run.phase() {
+            Phase::Failed => match self.run.failure() {
                 Some(TuneFailure::ProviderDown) => View::Down,
                 None => View::Failed,
             },
-            Run::Done if deck_in && self.cuts.is_empty() => View::NoCuts,
-            Run::Done if deck_in => View::End {
+            Phase::Done if deck_in && self.run.cuts().is_empty() => View::NoCuts,
+            Phase::Done if deck_in => View::End {
                 cut: self.cut_so_far(),
             },
-            Run::Asking | Run::Running | Run::Done | Run::Stopped(_) => View::Waiting,
+            Phase::Asking | Phase::Running | Phase::Done | Phase::Stopped(_) => View::Waiting,
         }
     }
 
@@ -1386,7 +1010,7 @@ impl State {
     /// back is in the deck and not here.
     fn cut_ids(&self) -> Vec<Uuid> {
         let decided = self.shown.iter().take(self.decided()).copied();
-        let cuts = self.cuts.iter().map(|cut| cut.scryfall_data_id);
+        let cuts = self.run.cuts().iter().map(|cut| cut.scryfall_data_id);
         let never_dealt = cuts.filter(|id| !self.shown.contains(id));
         never_dealt
             .chain(decided)
@@ -1439,7 +1063,7 @@ impl State {
 
     /// Keeps the card of each cut the deck's rows hold, while they hold it.
     fn keep_cut_cards(&mut self) {
-        let cuts = &self.cuts;
+        let cuts = self.run.cuts();
         let entries = self.pile.entries().iter();
         let found: Vec<(Card, i32)> = entries
             .filter(|e| {
@@ -1480,7 +1104,7 @@ impl State {
     /// until the run is done, since more may come.
     #[must_use]
     pub fn count(&self) -> Option<(usize, usize)> {
-        if self.run != Run::Done || self.shown.is_empty() {
+        if self.run.phase() != Phase::Done || self.shown.is_empty() {
             return None;
         }
         let at = self.decided().saturating_add(1).min(self.shown.len());
@@ -1490,53 +1114,20 @@ impl State {
     /// What the run is doing, in words, until its first cut lands.
     #[must_use]
     pub fn status_line(&self) -> Option<String> {
-        if !matches!(self.run, Run::Asking | Run::Running) || !self.cuts.is_empty() {
-            return None;
-        }
-        Some(match self.progress {
-            None => READING.to_owned(),
-            Some(p) => match p.stage {
-                TuneStage::Reading => READING.to_owned(),
-                TuneStage::Picking => PICKING.to_owned(),
-                TuneStage::Checking => checking(p.checks.checked, p.checks.to_check),
-            },
-        })
+        self.run.status_line(PICKING)
     }
 
     /// Whether a run is being waited on, which shows the bar.
     #[must_use]
     pub fn running(&self) -> bool {
-        matches!(self.run, Run::Asking | Run::Running)
+        self.run.running()
     }
 
     /// The progress bar's three steps (read, pick, check): `None` when no run was read while it
     /// worked, as with a saved answer. Once every step is done the bar fades.
     #[must_use]
     pub fn steps(&self) -> Option<[Step; 3]> {
-        let progress = self.progress?;
-        if self.run == Run::Done {
-            return Some([Step::DONE; 3]);
-        }
-        Some(match progress.stage {
-            TuneStage::Reading => [
-                Step {
-                    percent: READING_FILL,
-                    done: false,
-                },
-                Step::EMPTY,
-                Step::EMPTY,
-            ],
-            TuneStage::Picking => [
-                Step::DONE,
-                Step::part(progress.candidates, CANDIDATES_ASKED),
-                Step::EMPTY,
-            ],
-            TuneStage::Checking => [
-                Step::DONE,
-                Step::DONE,
-                Step::part(progress.checks.checked, progress.checks.to_check),
-            ],
-        })
+        self.run.steps()
     }
 
     /// The pile's cards from the one on top, for the swipe stack. Draw them only under
@@ -1578,18 +1169,18 @@ impl State {
     /// The run being shown.
     #[must_use]
     pub fn run_id(&self) -> Option<Uuid> {
-        self.run_id
+        self.run.run_id()
     }
 
     /// The place to come back to: `None` once there is nothing left to pick up, when the run
     /// was never made, failed, or has every cut decided.
     #[must_use]
     pub fn parked(&self) -> Option<Parked> {
-        let run_id = self.run_id?;
-        let open = match self.run {
-            Run::Running => true,
-            Run::Done => self.decided() < self.shown.len(),
-            Run::Asking | Run::Failed | Run::Stopped(_) => false,
+        let run_id = self.run.run_id()?;
+        let open = match self.run.phase() {
+            Phase::Running => true,
+            Phase::Done => self.decided() < self.shown.len(),
+            Phase::Asking | Phase::Failed | Phase::Stopped(_) => false,
         };
         // Left again before the deck came in, the place is the one the visit came back to.
         let pile = match &self.returning {
@@ -1614,7 +1205,7 @@ impl State {
         if let Some(ended) = &self.ended {
             return Some(ended.clone());
         }
-        let run_id = self.run_id.filter(|_| self.run == Run::Done)?;
+        let run_id = (self.run.run_id()).filter(|_| self.run.phase() == Phase::Done)?;
         if self.decided() < self.shown.len() {
             return None;
         }
@@ -1640,14 +1231,9 @@ impl State {
     }
 }
 
-/// The later of two stages.
-fn later(a: TuneStage, b: TuneStage) -> TuneStage {
-    let rank = |stage| match stage {
-        TuneStage::Reading => 0,
-        TuneStage::Picking => 1,
-        TuneStage::Checking => 2,
-    };
-    if rank(b) > rank(a) { b } else { a }
+/// The run's effects as the screen's own.
+fn from_run(effects: Vec<tune_run::Effect>) -> Vec<Effect> {
+    effects.into_iter().map(Effect::from).collect()
 }
 
 /// Whether `effect` is something Remove's own screen shows and Cuts doesn't: its one-time hint,

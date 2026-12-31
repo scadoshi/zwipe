@@ -31,3 +31,4 @@ pub mod set_list;
 pub mod suggested_commanders;
 pub mod swipe_select;
 pub mod tune_cuts;
+pub mod tune_run;
