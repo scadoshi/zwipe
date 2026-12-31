@@ -37,6 +37,7 @@ pub(super) fn PendingActions(email: String) -> Element {
     let mut cancel_open = use_signal(|| false);
     let mut is_cancelling = use_signal(|| false);
     let waited_for = email.clone();
+    let cancelled_for = email.clone();
 
     let resend = move |event: MouseEvent| {
         event.stop_propagation();
@@ -116,14 +117,31 @@ pub(super) fn PendingActions(email: String) -> Element {
     // it unmounts this row and the task with it.
     let cancel = use_callback(move |()| {
         is_cancelling.set(true);
+        let cancelled_for = cancelled_for.clone();
         spawn(async move {
-            let cancelled = authed
-                .run("cancel_email_change", |c, s| async move {
-                    c.cancel_email_change(&s).await
-                })
-                .await
-                .is_some();
-            if !cancelled {
+            let reply = authed
+                .try_run_field(
+                    "cancel_email_change",
+                    |e| matches!(e, ClientError::NotFound(_)),
+                    |c, s| async move { c.cancel_email_change(&s).await },
+                )
+                .await;
+            if matches!(reply, Err(ClientError::NotFound(_))) {
+                // The change was over before the cancel got there, so the fresh user says how it ended.
+                let fresh = authed
+                    .run("check_pending_email", |c, s| async move {
+                        c.fetch_user(&s).await
+                    })
+                    .await;
+                is_cancelling.set(false);
+                if let Some(user) = fresh {
+                    let found = account_screen::pending_check_toast(&cancelled_for, &user);
+                    raise(toast, &found);
+                    change_session(session, |session| session.user = user.clone());
+                }
+                return;
+            }
+            if reply.is_err() {
                 is_cancelling.set(false);
                 return;
             }

@@ -377,7 +377,7 @@ pub enum Effect {
     ResendVerification(Ticket),
     /// Mails a fresh link for the pending email change and answers as [`Effect::ResendVerification`] does.
     ResendEmailChange(Ticket),
-    /// Drops the pending email change, clears it from the session's user, and answers with [`Action::ChangeCancelled`] or [`Action::Failed`].
+    /// Drops the pending email change, clears it from the session's user, and answers with [`Action::ChangeCancelled`] or [`Action::Failed`], or, when the server holds no such change, with [`Action::UserLoaded`] and the user fetched after.
     CancelEmailChange(Ticket),
     /// Waits one [`TICK`], then answers with [`Action::Tick`] carrying this ticket. A wait nobody needs any more is answered and ignored, so the client never cancels one.
     Wait(Ticket),
@@ -706,10 +706,22 @@ impl State {
         let wanted = |r: &Request| {
             matches!(
                 r,
-                Request::Refresh | Request::Check | Request::PendingCheck(_)
+                Request::Refresh
+                    | Request::Check
+                    | Request::PendingCheck(_)
+                    | Request::CancelChange
             )
         };
         match self.take(ticket, wanted) {
+            // The change was over before the cancel got there, so the fresh user says how it ended.
+            Some(Request::CancelChange) => {
+                let toast = self
+                    .pending_address()
+                    .map(|address| pending_check_toast(&address, &user));
+                self.user = Some(user);
+                self.change_cooldown = None;
+                toast.map(Effect::Toast).into_iter().collect()
+            }
             Some(Request::PendingCheck(address)) => {
                 let toast = pending_check_toast(&address, &user);
                 self.user = Some(user);

@@ -333,26 +333,48 @@ impl Driver {
         });
     }
 
-    /// Drops the pending email change, clearing it from the session's user once the server has.
+    /// Drops the pending email change, clearing it from the session's user once the server has. One the
+    /// server no longer holds was used or ran out, so the user is fetched to say which.
     fn cancel_change(self, ticket: Ticket) {
         let authed = self.runners.main;
         spawn(async move {
-            let cancelled = authed
-                .run_at(
+            let reply = authed
+                .try_run_field_at(
                     component::EMAIL_VERIFICATION,
                     "cancel_email_change",
+                    |e| matches!(e, ClientError::NotFound(_)),
                     |c, s| async move { c.cancel_email_change(&s).await },
                 )
-                .await
-                .is_some();
-            self.dispatch(if cancelled {
-                self.store_user(|current| {
-                    current.user.pending_email = None;
-                    current.user.pending_email_expires_at = None;
-                });
-                Action::ChangeCancelled { ticket }
-            } else {
-                Action::Failed { ticket }
+                .await;
+            let fresh = match reply {
+                Ok(()) => {
+                    self.store_user(|current| {
+                        current.user.pending_email = None;
+                        current.user.pending_email_expires_at = None;
+                    });
+                    self.dispatch(Action::ChangeCancelled { ticket });
+                    return;
+                }
+                Err(ClientError::NotFound(_)) => {
+                    authed
+                        .run_at(
+                            component::EMAIL_VERIFICATION,
+                            "check_pending_email",
+                            |c, s| async move { c.fetch_user(&s).await },
+                        )
+                        .await
+                }
+                Err(_) => None,
+            };
+            self.dispatch(match fresh {
+                Some(fresh_user) => {
+                    self.store_user(|current| current.user = fresh_user.clone());
+                    Action::UserLoaded {
+                        ticket,
+                        user: Box::new(fresh_user),
+                    }
+                }
+                None => Action::Failed { ticket },
             });
         });
     }

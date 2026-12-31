@@ -1090,6 +1090,54 @@ fn a_confirmed_cancel_drops_the_pending_row() {
 }
 
 #[test]
+fn a_cancel_that_came_too_late_says_where_the_email_stands() {
+    let mut moved = user(true);
+    moved.email = Email::new("new@zwipe.net").unwrap();
+    let changed = Toast::normal(ToastKind::Success, "Email changed to new@zwipe.net").carried();
+    let expired = Toast::normal(ToastKind::Info, CHANGE_LINK_EXPIRED);
+    for (fresh, toast) in [(moved, changed), (user(true), expired)] {
+        let mut state = pending_opened();
+        let resent = ticket_of(&state.update(Action::ResendChange));
+        let _ = state.update(Action::Resent { ticket: resent });
+        let ticket = ticket_of(&state.update(Action::ConfirmCancelChange));
+        assert_eq!(
+            state.update(Action::UserLoaded {
+                ticket,
+                user: Box::new(fresh.clone()),
+            }),
+            vec![Effect::Toast(toast)]
+        );
+        assert!(!state.is_cancelling_change());
+        assert_eq!(state.pending(Utc::now()), None);
+        assert_eq!(state.user(), Some(&fresh));
+        assert!(
+            state.can_resend_change(),
+            "the change's cooldown goes with it"
+        );
+    }
+}
+
+#[test]
+fn a_late_cancel_after_a_check_cleared_the_row_says_nothing_more() {
+    let mut state = pending_opened();
+    let check = ticket_of(&state.update(Action::CheckPending));
+    let cancel = ticket_of(&state.update(Action::ConfirmCancelChange));
+    let _ = state.update(Action::UserLoaded {
+        ticket: check,
+        user: Box::new(user(true)),
+    });
+    assert_eq!(
+        state.update(Action::UserLoaded {
+            ticket: cancel,
+            user: Box::new(user(true)),
+        }),
+        none(),
+        "the check already said the link expired"
+    );
+    assert!(!state.is_cancelling_change());
+}
+
+#[test]
 fn a_failed_cancel_keeps_the_pending_row() {
     let mut state = pending_opened();
     let ticket = ticket_of(&state.update(Action::ConfirmCancelChange));
