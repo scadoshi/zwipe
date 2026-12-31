@@ -438,8 +438,9 @@ fn TuneCutsFor(deck_id: Uuid) -> Element {
                                     rows: cut_rows,
                                     slots: open_slots,
                                     currency,
-                                    // Adds has no screen yet, so its button waits for one.
-                                    on_adds: Kind::Adds.is_built().then(|| EventHandler::new(|()| {})),
+                                    on_adds: Kind::Adds.is_built().then(|| EventHandler::new(move |()| {
+                                        navigator.replace(Route::TuneAdds { deck_id });
+                                    })),
                                     on_done: back_to_deck,
                                 }
                             },

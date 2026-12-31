@@ -403,6 +403,7 @@ fn esc_goes_back(route: &Route) -> bool {
         Route::AddDeckCard { .. }
             | Route::RemoveDeckCard { .. }
             | Route::TuneCuts { .. }
+            | Route::TuneAdds { .. }
             | Route::EditDeck { .. }
             | Route::Search { swipe: Some(_), .. }
             | Route::SetCards { swipe: Some(_), .. }
@@ -567,6 +568,7 @@ mod tests {
             Route::AddDeckCard { deck_id: d },
             Route::RemoveDeckCard { deck_id: d },
             Route::TuneCuts { deck_id: d },
+            Route::TuneAdds { deck_id: d },
             Route::EditDeck { deck_id: d },
             Route::Search {
                 q: "bolt".to_owned(),

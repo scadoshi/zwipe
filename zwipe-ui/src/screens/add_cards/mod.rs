@@ -17,7 +17,7 @@ use zwipe_core::domain::card::Card;
 use zwipe_core::domain::card::search_card::card_filter::builder::CardQueryBuilder;
 use zwipe_core::domain::card::search_card::card_filter::query::CardQuery;
 use zwipe_core::domain::card::search_card::cards::Cards;
-use zwipe_core::domain::deck::{Board, Deck, DeckCard, DeckEntry, Format};
+use zwipe_core::domain::deck::{Board, Deck, DeckCard, DeckEntry, DeckProfile, Format};
 use zwipe_core::domain::user::hints::OneTimeHint;
 use zwipe_core::http::contracts::deck::HttpDeckCardSearch;
 use zwipe_core::http::contracts::deck_card::{HttpCreateDeckCard, HttpPatchDeckCard};
@@ -2334,6 +2334,18 @@ impl State {
         self.deck
             .iter()
             .flat_map(|deck| deck.main.iter().chain(&deck.maybeboard))
+    }
+
+    /// The deck's profile, once the deck is in.
+    #[must_use]
+    pub fn profile(&self) -> Option<&DeckProfile> {
+        self.deck.as_ref().map(|deck| &deck.profile)
+    }
+
+    /// The cards in the deck's command zone; none before the deck is in.
+    #[must_use]
+    pub fn command_zone(&self) -> &[Card] {
+        self.deck.as_ref().map_or(&[], |deck| &deck.command_zone)
     }
 
     /// What the Deck drawer shows; `None` before the deck is in.

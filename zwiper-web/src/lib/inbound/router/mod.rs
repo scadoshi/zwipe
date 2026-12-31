@@ -24,6 +24,7 @@ use crate::inbound::screens::card::{CardNamed, CardPrinting};
 use crate::inbound::screens::commanders::Commanders;
 use crate::inbound::screens::config::Config;
 use crate::inbound::screens::deck::cards::add::AddDeckCard;
+use crate::inbound::screens::deck::cards::adds::TuneAdds;
 use crate::inbound::screens::deck::cards::cuts::TuneCuts;
 use crate::inbound::screens::deck::cards::remove::RemoveDeckCard;
 use crate::inbound::screens::deck::form::{CreateDeck, EditDeck};
@@ -153,6 +154,9 @@ pub enum Route {
         /// Swipe through the cuts Tune suggests.
         #[route("/decks/:deck_id/cuts")]
         TuneCuts { deck_id: Uuid },
+        /// Swipe through the adds Tune suggests.
+        #[route("/decks/:deck_id/adds")]
+        TuneAdds { deck_id: Uuid },
     #[end_layout]
 
     // == anything else: zite's dead end ==
@@ -259,6 +263,7 @@ mod tests {
                 format!("/decks/{d}/remove"),
             ),
             (Route::TuneCuts { deck_id }, format!("/decks/{d}/cuts")),
+            (Route::TuneAdds { deck_id }, format!("/decks/{d}/adds")),
             (
                 Route::SharedDeck {
                     owner: "scotty".to_owned(),

@@ -57,7 +57,8 @@ pub fn return_route(path: &str) -> Option<Route> {
         | Route::ViewDeck { .. }
         | Route::AddDeckCard { .. }
         | Route::RemoveDeckCard { .. }
-        | Route::TuneCuts { .. } => Some(route),
+        | Route::TuneCuts { .. }
+        | Route::TuneAdds { .. } => Some(route),
     }
 }
 

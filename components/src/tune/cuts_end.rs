@@ -17,7 +17,7 @@ use crate::{CardRowGhost, DeckRow};
 /// in the order given, a ghost row for one still loading. A press on a row opens its details
 /// in place, as on the deck page; the rows carry no edits. Under the list `slots` says how
 /// many slots the deck has open, when it has any. Done calls `on_done`. With `on_adds`, an
-/// Adds button sits before Done and calls it.
+/// Adds button sits before Done and calls it, and with `on_cuts` a Cuts button does.
 #[component]
 pub fn CutsEnd(
     heading: String,
@@ -25,6 +25,7 @@ pub fn CutsEnd(
     slots: Option<String>,
     currency: PriceCurrency,
     on_adds: Option<EventHandler<()>>,
+    #[props(default)] on_cuts: Option<EventHandler<()>>,
     on_done: EventHandler<()>,
 ) -> Element {
     let selected: Signal<Option<Uuid>> = use_signal(|| None);
@@ -73,6 +74,15 @@ pub fn CutsEnd(
                         onclick: move |_| on_adds.call(()),
                         DockIcon { path: kind_icon(Kind::Adds) }
                         {Kind::Adds.label()}
+                    }
+                }
+                if let Some(on_cuts) = on_cuts {
+                    button {
+                        r#type: "button",
+                        class: "btn",
+                        onclick: move |_| on_cuts.call(()),
+                        DockIcon { path: kind_icon(Kind::Cuts) }
+                        {Kind::Cuts.label()}
                     }
                 }
                 button {

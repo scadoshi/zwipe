@@ -134,7 +134,8 @@ fn is_open(route: &Route) -> bool {
         | Route::ViewDeck { .. }
         | Route::AddDeckCard { .. }
         | Route::RemoveDeckCard { .. }
-        | Route::TuneCuts { .. } => false,
+        | Route::TuneCuts { .. }
+        | Route::TuneAdds { .. } => false,
     }
 }
 
@@ -338,6 +339,7 @@ mod tests {
             Route::AddDeckCard { deck_id: id },
             Route::RemoveDeckCard { deck_id: id },
             Route::TuneCuts { deck_id: id },
+            Route::TuneAdds { deck_id: id },
         ];
         for route in open {
             assert!(is_open(&route), "{route:?}");

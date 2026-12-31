@@ -3,6 +3,7 @@
 //! [`CardStores`](crate::inbound::card_stores::CardStores).
 
 pub mod add;
+pub mod adds;
 pub mod cuts;
 pub(crate) mod editor;
 mod pile;

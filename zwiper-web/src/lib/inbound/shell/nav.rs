@@ -66,7 +66,8 @@ impl Back {
             // Add and remove open from the deck's cards, and go back to them.
             Route::AddDeckCard { deck_id }
             | Route::RemoveDeckCard { deck_id }
-            | Route::TuneCuts { deck_id } => Some(Back::To(Route::ViewDeck {
+            | Route::TuneCuts { deck_id }
+            | Route::TuneAdds { deck_id } => Some(Back::To(Route::ViewDeck {
                 deck_id: *deck_id,
                 view: Some(DeckView::Cards),
             })),
@@ -124,7 +125,8 @@ pub const fn section_of(route: &Route) -> Option<Section> {
         | Route::ViewDeck { .. }
         | Route::AddDeckCard { .. }
         | Route::RemoveDeckCard { .. }
-        | Route::TuneCuts { .. } => Some(Section::Decks),
+        | Route::TuneCuts { .. }
+        | Route::TuneAdds { .. } => Some(Section::Decks),
         Route::Activity {} => Some(Section::Activity),
         Route::Sets {} | Route::SetCards { .. } => Some(Section::Sets),
         Route::Playstyle {} => Some(Section::Playstyle),

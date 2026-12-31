@@ -200,7 +200,8 @@ fn deck_of(route: &Route) -> Option<Uuid> {
     | Route::EditDeck { deck_id }
     | Route::AddDeckCard { deck_id }
     | Route::RemoveDeckCard { deck_id }
-    | Route::TuneCuts { deck_id } = route
+    | Route::TuneCuts { deck_id }
+    | Route::TuneAdds { deck_id } = route
     {
         Some(*deck_id)
     } else {

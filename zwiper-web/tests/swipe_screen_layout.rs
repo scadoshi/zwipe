@@ -4,7 +4,7 @@
 //! screen can size or place its card on its own.
 
 /// Every web source that draws a swipe stack.
-const SWIPE_SCREENS: [(&str, &str); 5] = [
+const SWIPE_SCREENS: [(&str, &str); 6] = [
     (
         "Add",
         include_str!("../src/lib/inbound/screens/deck/cards/add.rs"),
@@ -16,6 +16,10 @@ const SWIPE_SCREENS: [(&str, &str); 5] = [
     (
         "Cuts",
         include_str!("../src/lib/inbound/screens/deck/cards/cuts.rs"),
+    ),
+    (
+        "Adds",
+        include_str!("../src/lib/inbound/screens/deck/cards/adds.rs"),
     ),
     (
         "set and search swipe",
