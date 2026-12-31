@@ -31,7 +31,7 @@ use zwipe::domain::{access, deck};
 use zwipe::inbound::http::rate_limits::{Limit, RateLimits};
 use zwipe::outbound::scripted_advisor::{Scripted, ScriptedAdvisor};
 use zwipe::outbound::sqlx::postgres::Postgres;
-use zwipe_core::http::contracts::tune::{TuneAction, TuneVerdict};
+use zwipe_core::http::contracts::tune::{TuneAction, TuneRatingReason, TuneVerdict};
 use zwipe_core::http::paths::{
     tune_adds_route, tune_cuts_route, tune_run_events_route, tune_run_ratings_route, tune_run_route,
 };
@@ -194,6 +194,78 @@ async fn a_card_shown_as_an_add_takes_events_and_a_rating_and_reads_back_as_an_a
             .unwrap(),
         "another account's run"
     );
+}
+
+#[sqlx::test]
+async fn an_add_marked_bad_in_this_deck_is_stored_and_one_marked_good_in_it_is_refused(
+    pool: PgPool,
+) {
+    let app = TestApp::new(pool.clone());
+    let (token, user_id) = app.register_verified("tuner").await;
+    let user_id: Uuid = user_id.parse().unwrap();
+    let deck_id = app.create_deck(&token, "Two Heavens", "commander").await;
+    let repo = Postgres::from_pool(pool.clone());
+    let key = RunKey {
+        user_id,
+        deck_id,
+        feature: Feature::Adds,
+        fingerprint: "f".to_owned(),
+        prompt_version: "v",
+        model: "m".to_owned(),
+    };
+    let run_id = Uuid::new_v4();
+    repo.reserve_run(run_id, &key, default_limits())
+        .await
+        .unwrap();
+    let shown = Uuid::new_v4();
+    let answer = CheckedAnswer {
+        adds: vec![CheckedCut {
+            scryfall_data_id: shown,
+            name: "Sol Ring".to_owned(),
+            reason: "It speeds up every hand.".to_owned(),
+            charts: Vec::new(),
+        }],
+        ..CheckedAnswer::default()
+    };
+    repo.complete_run(run_id, TokenUsage::default(), 0, &answer)
+        .await
+        .unwrap();
+    let down = |reason| Rating {
+        scryfall_data_id: shown,
+        verdict: TuneVerdict::Down,
+        reason: Some(reason),
+        note: None,
+    };
+    let stored = || async {
+        let rows: Vec<(Uuid, String, Option<String>)> =
+            sqlx::query_as("SELECT scryfall_data_id, verdict, reason FROM tune_ratings")
+                .fetch_all(&pool)
+                .await
+                .unwrap();
+        rows
+    };
+
+    assert!(
+        repo.record_rating(user_id, run_id, &down(TuneRatingReason::BadInDeck))
+            .await
+            .unwrap(),
+        "an add takes bad_in_deck"
+    );
+    let bad = [(shown, "down".to_owned(), Some("bad_in_deck".to_owned()))];
+    assert_eq!(stored().await, bad);
+
+    assert!(
+        !repo
+            .record_rating(user_id, run_id, &down(TuneRatingReason::GoodInDeck))
+            .await
+            .unwrap(),
+        "good_in_deck is a cut's answer"
+    );
+    assert_eq!(stored().await, bad, "the refused rating replaced nothing");
+
+    let rated = repo.fetch_rated(run_id).await.unwrap();
+    assert_eq!(rated.len(), 1, "{rated:?}");
+    assert_eq!(rated[0].verdict, Some(TuneVerdict::Down));
 }
 
 /// Tune with no router in front of it.

@@ -281,15 +281,22 @@ impl TuneVerdict {
 pub enum TuneRatingReason {
     /// The reason says something untrue of the card.
     WrongAboutCard,
-    /// The card earns its place in this deck.
+    /// The card earns its place in this deck. Said of a cut.
     GoodInDeck,
+    /// The card has no place in this deck. Said of an add.
+    BadInDeck,
     /// The reason is hard to follow.
     ReasonUnclear,
 }
 
 impl TuneRatingReason {
-    /// Every reason, in the order a player is offered them.
-    pub const ALL: [Self; 3] = [Self::WrongAboutCard, Self::GoodInDeck, Self::ReasonUnclear];
+    /// Every reason the server takes. A cut and an add are each offered their own three.
+    pub const ALL: [Self; 4] = [
+        Self::WrongAboutCard,
+        Self::GoodInDeck,
+        Self::BadInDeck,
+        Self::ReasonUnclear,
+    ];
 
     /// The wire name.
     #[must_use]
@@ -297,6 +304,7 @@ impl TuneRatingReason {
         match self {
             Self::WrongAboutCard => "wrong_about_card",
             Self::GoodInDeck => "good_in_deck",
+            Self::BadInDeck => "bad_in_deck",
             Self::ReasonUnclear => "reason_unclear",
         }
     }

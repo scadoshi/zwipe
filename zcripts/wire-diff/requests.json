@@ -1284,6 +1284,18 @@
    }
   },
   {
+   "name": "tune rating on a run that doesn't exist",
+   "method": "POST",
+   "route": "/api/tune/runs/{run_id}/ratings",
+   "path": "/api/tune/runs/00000000-0000-0000-0000-000000000000/ratings",
+   "as": "tester",
+   "body": {
+    "scryfall_data_id": "00000000-0000-0000-0000-000000000000",
+    "verdict": "down",
+    "reason": "wrong_about_card"
+   }
+  },
+  {
    "name": "log out",
    "method": "POST",
    "route": "/api/auth/logout",

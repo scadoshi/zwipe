@@ -2499,6 +2499,45 @@ async fn ratings(tune: &Tune) -> Vec<(Uuid, String, Option<String>, Option<Strin
 }
 
 #[sqlx::test]
+async fn a_cut_marked_bad_in_this_deck_is_refused_and_no_reply_hands_a_reason_back(pool: PgPool) {
+    let tune = Tune::new(pool, default_limits()).await;
+    let (token, _) = tune.tuner("tuner").await;
+    let (_, run_id, _) = saved_cuts_of_charge_and_stone(&tune, &token).await;
+    let route = tune_run_ratings_route(run_id.parse().unwrap());
+    let charge_id = tune.id(CHARGE);
+    let down = |reason: &str| {
+        json!({
+            "scryfall_data_id": charge_id,
+            "verdict": "down",
+            "reason": reason,
+        })
+    };
+
+    let (status, body) = tune
+        .app
+        .post(&route, down("bad_in_deck"), Some(&token))
+        .await;
+    assert_eq!(
+        status,
+        StatusCode::NOT_FOUND,
+        "bad_in_deck is an add's answer: {body}"
+    );
+    assert_eq!(ratings(&tune).await, [], "nothing is stored");
+
+    let (status, body) = tune
+        .app
+        .post(&route, down("good_in_deck"), Some(&token))
+        .await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+    let run = tune.run(&token, &run_id).await;
+    assert_eq!(run["cuts"][0]["verdict"], "down", "{run}");
+    assert!(
+        !run.to_string().contains("good_in_deck"),
+        "the run never hands a rating's reason back: {run}"
+    );
+}
+
+#[sqlx::test]
 async fn a_rating_is_stored_for_the_cut_and_a_new_one_replaces_it(pool: PgPool) {
     let tune = Tune::new(pool, default_limits()).await;
     let (token, _) = tune.tuner("tuner").await;

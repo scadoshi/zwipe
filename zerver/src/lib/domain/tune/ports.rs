@@ -338,7 +338,9 @@ pub trait TuneRepository: Clone + Send + Sync + 'static {
 
     /// Stores what the player thought of the cut or add `rating` names in run `run_id`, in
     /// place of any rating of that card already there. `false`, and nothing stored, when the
-    /// run isn't `user_id`'s or has shown neither a cut nor an add of that card.
+    /// run isn't `user_id`'s, has shown neither a cut nor an add of that card, or the reason
+    /// is the other list's: an add's "bad in this deck" on a cut, a cut's "good in this deck"
+    /// on an add.
     fn record_rating(
         &self,
         user_id: Uuid,

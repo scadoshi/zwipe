@@ -231,9 +231,9 @@ pub async fn create_tune_event(
 ///
 /// # Errors
 ///
-/// Returns 404 when the run isn't the caller's, hasn't shown a cut of that card, or Tune isn't
-/// open to the caller, 422 for a malformed body or a note longer than the limit, and 500 on a
-/// database failure.
+/// Returns 404 when the run isn't the caller's, hasn't shown a cut of that card, the reason is
+/// one only the other list is offered, or Tune isn't open to the caller, 422 for a malformed
+/// body or a note longer than the limit, and 500 on a database failure.
 pub async fn create_tune_rating(
     user: AuthenticatedUser,
     State(state): State<AppState>,

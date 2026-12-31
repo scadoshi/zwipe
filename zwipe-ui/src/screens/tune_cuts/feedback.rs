@@ -13,6 +13,8 @@
 
 use zwipe_core::http::contracts::tune::{NOTE_MAX_CHARS, TuneRatingReason, TuneVerdict};
 
+use crate::screens::tune_run::List;
+
 /// The line beside the thumbs.
 pub const QUESTION: &str = "Was this a good suggestion?";
 
@@ -46,8 +48,24 @@ pub fn reason_label(reason: TuneRatingReason) -> &'static str {
     match reason {
         TuneRatingReason::WrongAboutCard => "Wrong about the card",
         TuneRatingReason::GoodInDeck => "Good in this deck",
+        TuneRatingReason::BadInDeck => "Bad in this deck",
         TuneRatingReason::ReasonUnclear => "Reason unclear",
     }
+}
+
+/// The reasons a thumbs down on a card of `list` offers, in the order they are shown. A cut
+/// may be good in the deck and an add bad in it, and neither is offered the other's.
+#[must_use]
+pub fn reasons(list: List) -> [TuneRatingReason; 3] {
+    let about_deck = match list {
+        List::Cuts => TuneRatingReason::GoodInDeck,
+        List::Adds => TuneRatingReason::BadInDeck,
+    };
+    [
+        TuneRatingReason::WrongAboutCard,
+        about_deck,
+        TuneRatingReason::ReasonUnclear,
+    ]
 }
 
 /// A rating ready to send.
