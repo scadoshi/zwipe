@@ -116,6 +116,13 @@ const NOT_A_TYPE_CLAIM: [&str; 17] = [
     " tutor",
 ];
 
+/// Words that open a sentence capitalized and aren't part of the card name after them.
+const OPENERS: [&str; 26] = [
+    "Unlike", "With", "Without", "Like", "While", "Even", "And", "But", "Your", "Both", "Since",
+    "Compared", "Beside", "Besides", "If", "When", "Because", "As", "Once", "Though", "Although",
+    "Running", "Or", "So", "Between", "Next",
+];
+
 /// Words that turn a claim about an effect into its absence.
 const ABSENCE: [&str; 6] = ["lack", "lacks", "lacking", "no", "without", "missing"];
 
@@ -235,6 +242,10 @@ struct Patterns {
     color_count: Regex,
     cheaper: Regex,
     refers_back: Regex,
+    only_have: Regex,
+    shortage: Regex,
+    your_commander: Regex,
+    meets: Regex,
 }
 
 /// The patterns, compiled on first use. `None` only if a pattern's own text is wrong, which a
@@ -350,6 +361,15 @@ impl Patterns {
                 r"(?im)(?:^|, |// )(?:affinity for|convoke|delve|improvise|undaunted)\b|\bthis spell costs (?:up to )?(?:\{[^}]+\})+ less\b|\bcast this (?:spell|card) without paying\b",
             )?,
             refers_back: text::compile(r"(?i)\b(?:it|its|this)\b")?,
+            only_have: text::compile(r"(?i)\b(?:only|just)(?: (?:have|has|run|runs))? $")?,
+            shortage: text::compile(
+                r"(?i)(?:\b(if|when|whenever|unless|until|once|whether) (?:(?:your|the|this) )?)?\b(?:deck is|you are|you're) (?:already |still |also )?(?:short on|short of|light on|low on|thin on) (?:other )?(ramp|card draw|draw|card advantage|removal|board wipes|wipes|sweepers)\b",
+            )?,
+            // Lowercase only: "your Commander deck" is the format.
+            your_commander: text::compile(r"\b[Yy]our commander\b")?,
+            meets: text::compile(
+                r"(?i)\b(?:trades? with|blocks?|blocked by|against|kills?|dies to|(?:attacks?|swings?|runs?) into) (?:(?:an?|any|every|each|two|some) )?$",
+            )?,
         })
     }
 }
@@ -796,7 +816,10 @@ pub fn check_reason(
         let Some((_, target, roles)) = ROLE_WORDS.iter().find(|(word, _, _)| *word == role) else {
             continue;
         };
-        let Some(claimed) = number(count.as_str()).filter(|claimed| *claimed >= 3) else {
+        let lead = before(reason, all.start(), 15);
+        let Some(claimed) = number(count.as_str()).filter(|claimed| {
+            *claimed >= 3 || (*claimed >= 1 && patterns.only_have.is_match(lead))
+        }) else {
             continue;
         };
         let mut truth: Vec<i64> = target
@@ -812,11 +835,7 @@ pub fn check_reason(
             .collect();
         truth.sort_unstable();
         truth.dedup();
-        if truth.is_empty()
-            || patterns
-                .loose_count
-                .is_match(before(reason, all.start(), 15))
-        {
+        if truth.is_empty() || patterns.loose_count.is_match(lead) {
             continue;
         }
         let does = roles
@@ -940,6 +959,29 @@ pub fn check_reason(
         }
     }
 
+    // Short of a role the deck has more than its usual number of.
+    for found in patterns.shortage.captures_iter(reason) {
+        let (Some(all), None, Some(role)) = (found.get(0), found.get(1), found.get(2)) else {
+            continue;
+        };
+        let role = role.as_str().to_lowercase();
+        let target = ROLE_WORDS
+            .iter()
+            .find(|(word, _, _)| *word == role)
+            .and_then(|(_, target, _)| *target);
+        if let Some(target) = target
+            && let Some((have, usual)) = facts.target(target)
+            && usual != 0
+            && i64::try_from(have).unwrap_or(i64::MAX) > i64::from(usual)
+        {
+            out.push(Failed {
+                rule: "surplus",
+                what: format!("says {:?}", all.as_str()),
+                fact: format!("the deck has {have} {target} against a usual {usual}"),
+            });
+        }
+    }
+
     // Power and toughness.
     if let Some(size) = card.size.as_deref().filter(|size| size.contains('/'))
         && !size.contains('*')
@@ -952,6 +994,8 @@ pub fn check_reason(
             if lead.starts_with(|c: char| joins(c) || matches!(c, '+' | '-' | '/'))
                 || next.starts_with(|c: char| joins(c) || c == '/')
                 || before(reason, found.start(), 3).contains(['+', '-'])
+                || opens_with(next, " token")
+                || patterns.meets.is_match(before(reason, found.start(), 25))
             {
                 continue;
             }
@@ -968,6 +1012,17 @@ pub fn check_reason(
                 });
             }
         }
+    }
+
+    // A commander the deck doesn't have.
+    if facts.commanders.is_empty()
+        && let Some(found) = patterns.your_commander.find(reason)
+    {
+        out.push(Failed {
+            rule: "commander",
+            what: said(found.as_str()),
+            fact: "the deck has no commander".to_owned(),
+        });
     }
 
     // The commander's cost.
@@ -1164,14 +1219,27 @@ pub fn check_reason(
 }
 
 /// The names a capitalized `phrase` of a reason may hold: the whole phrase, and what stands
-/// before its first and after its last " and ".
+/// before its first and after its last " and ", each also without words that only open the
+/// sentence ("Unlike", "Next to"). One word left over is too common to be read as a name.
 fn phrase_names(phrase: &str) -> Vec<&str> {
     fn trim(name: &str) -> &str {
         name.trim_matches([' ', ','])
     }
     let first = phrase.split(" and ").next().unwrap_or(phrase);
     let last = phrase.rsplit(" and ").next().unwrap_or(phrase);
-    vec![trim(phrase), trim(first), trim(last)]
+    let mut names = vec![trim(phrase), trim(first), trim(last)];
+    let bare: Vec<&str> = names
+        .iter()
+        .filter_map(|name| name.split_once(' '))
+        .filter(|(opener, _)| OPENERS.contains(opener))
+        .map(|(_, rest)| match rest.split_once(' ') {
+            Some((joiner, name)) if joiner.starts_with(char::is_lowercase) => name,
+            _ => rest,
+        })
+        .filter(|name| name.contains(' '))
+        .collect();
+    names.extend(bare);
+    names
 }
 
 /// Every run of capitalized words in `reason` that could be a card's name, for looking up which
@@ -1889,6 +1957,70 @@ mod tests {
                 ["cost"],
                 "{text}"
             );
+        }
+    }
+
+    #[test]
+    fn a_wrong_count_shortage_commander_or_absent_card_fails_however_it_is_put() {
+        let spell = card("{2}{G}{G}", 4.0, "Sorcery", "Draw a card.", &[]);
+        let mut facts = deck();
+        facts.targets = vec![("draw", 14, 10), ("wipes", 6, 3)];
+        facts.roles = [("draw".to_owned(), 14), ("wipe".to_owned(), 6)]
+            .into_iter()
+            .collect();
+        let known = ["Demonic Tutor".to_owned(), "Flash".to_owned()]
+            .into_iter()
+            .collect();
+        let first = |facts: &DeckFacts, reason: &str| {
+            check_reason(facts, &spell, reason, &[], &known)
+                .first()
+                .map(|failed| failed.rule)
+        };
+        for (reason, rule) in [
+            (
+                "You only have two board wipes, and this is not one.",
+                Some("count"),
+            ),
+            ("You only have six board wipes.", None),
+            (
+                "Your deck is short on card draw, and this gives none.",
+                Some("surplus"),
+            ),
+            ("When you are short on card draw, this gives none.", None),
+            (
+                "Unlike Demonic Tutor, it only finds a land.",
+                Some("absent"),
+            ),
+            (
+                "Next to Demonic Tutor, it only finds a land.",
+                Some("absent"),
+            ),
+            ("With Flash, it would be fine.", None),
+            ("Next to Flash, it is slow.", None),
+            ("Your commander does not need this.", None),
+        ] {
+            assert_eq!(first(&facts, reason), rule, "{reason}");
+        }
+        facts.commanders.clear();
+        assert_eq!(
+            first(&facts, "Your commander does not need this."),
+            Some("commander")
+        );
+        assert_eq!(first(&facts, "Your Commander deck does not need it."), None);
+    }
+
+    #[test]
+    fn a_size_said_of_another_creature_is_not_the_cards() {
+        let mut bear = card("{1}{G}", 2.0, "Creature — Bear", "Vigilance", &[]);
+        bear.size = Some("2/1".to_owned());
+        for reason in [
+            "It trades with any 1/1 token and little else.",
+            "It dies to every 1/1 and attacks into a 3/3 badly.",
+        ] {
+            assert_eq!(rules(&bear, reason), NONE, "{reason}");
+        }
+        for reason in ["A 4/4 body does little here.", "It turns into a 4/4."] {
+            assert_eq!(rules(&bear, reason), ["size"], "{reason}");
         }
     }
 
