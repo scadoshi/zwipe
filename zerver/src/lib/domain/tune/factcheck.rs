@@ -233,6 +233,8 @@ struct Patterns {
     card_name: Regex,
     leak: Regex,
     color_count: Regex,
+    cheaper: Regex,
+    refers_back: Regex,
 }
 
 /// The patterns, compiled on first use. `None` only if a pattern's own text is wrong, which a
@@ -240,6 +242,10 @@ struct Patterns {
 static PATTERNS: LazyLock<Option<Patterns>> = LazyLock::new(Patterns::compile);
 
 impl Patterns {
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one pattern after another, each a few lines"
+    )]
     fn compile() -> Option<Self> {
         let number = format!(r"(?:\d+|{})", WORDS.get(1..)?.join("|"));
         let mut roles: Vec<String> = ROLE_WORDS
@@ -340,6 +346,10 @@ impl Patterns {
             color_count: text::compile(
                 r"(?i)\b(?:an?|your|this) (two|three|four|five)-colou?r(?:ed)? deck\b|\byour deck is (two|three|four|five) colou?rs\b|\byour (two|three|four|five) colou?rs\b",
             )?,
+            cheaper: text::compile(
+                r"(?im)(?:^|, |// )(?:affinity for|convoke|delve|improvise|undaunted)\b|\bthis spell costs (?:up to )?(?:\{[^}]+\})+ less\b|\bcast this (?:spell|card) without paying\b",
+            )?,
+            refers_back: text::compile(r"(?i)\b(?:it|its|this)\b")?,
         })
     }
 }
@@ -477,7 +487,9 @@ fn costs_on(patterns: &Patterns, card: &BriefCard, notes: &[String]) -> (HashSet
         has_x |= x;
     }
     let mut inner: HashSet<i64> = HashSet::new();
-    for source in std::iter::once(&card.text).chain(notes) {
+    // The mana a card makes isn't a cost of it.
+    let own_text = patterns.adds.replace_all(&card.text, "");
+    for source in std::iter::once(own_text.as_ref()).chain(notes.iter().map(String::as_str)) {
         for run in patterns.symbols.find_iter(source) {
             let (value, _) = mana_value_of(run.as_str());
             if value != 0 {
@@ -534,6 +546,46 @@ fn closes_with(text: &str, suffix: &str) -> bool {
         .checked_sub(suffix.len())
         .and_then(|from| text.get(from..))
         .is_some_and(|tail| tail.eq_ignore_ascii_case(suffix))
+}
+
+/// Whether the sentence `reason` is in at byte `at` last named the commander or another card of
+/// the deck, with no "it", "this" or `name` since: what follows is about that card.
+fn about_held(patterns: &Patterns, facts: &DeckFacts, reason: &str, at: usize, name: &str) -> bool {
+    let head = reason.get(..at).unwrap_or_default();
+    let from = [". ", "! ", "? ", "; "]
+        .iter()
+        .filter_map(|end| head.rfind(end))
+        .max()
+        .map_or(0, |found| found.saturating_add(2));
+    let head = head.get(from..).unwrap_or_default();
+    // ASCII only, so a byte offset in it is the same place in `head`.
+    let lower = head.to_ascii_lowercase();
+    let own = name.to_lowercase();
+    let own_names: Vec<&str> = std::iter::once(own.as_str())
+        .chain(own.split(" // "))
+        .chain(own.split(" // ").filter_map(|face| face.split(',').next()))
+        .collect();
+    let edge = |next: Option<char>| next.is_none_or(|c| !c.is_alphanumeric());
+    let last = facts
+        .names
+        .iter()
+        .map(String::as_str)
+        .filter(|held| !own_names.contains(held))
+        .chain(std::iter::once("your commander"))
+        .flat_map(|held| lower.match_indices(held))
+        .filter_map(|(start, held)| {
+            let end = start.saturating_add(held.len());
+            let named =
+                held == "your commander" || after(head, start).starts_with(char::is_uppercase);
+            let whole_word = edge(head.get(..start)?.chars().next_back())
+                && edge(after(head, end).chars().next());
+            (named && whole_word).then_some(end)
+        })
+        .max();
+    last.is_some_and(|end| {
+        let since = after(&lower, end);
+        !patterns.refers_back.is_match(since) && !own_names.iter().any(|own| since.contains(own))
+    })
 }
 
 /// Whether `next`, the words after a card type, make it about something other than this card's
@@ -613,6 +665,8 @@ pub fn check_reason(
             || closes_with(lead, "card ")
             || opens_with(next, " the commander")
             || opens_with(next, " your commander")
+            || opens_with(next, ", the commander")
+            || opens_with(next, ", your commander")
         {
             continue;
         }
@@ -657,6 +711,13 @@ pub fn check_reason(
             continue;
         };
         if about_another(at) || costs.contains(&claimed) || (has_x && claimed >= least_cost) {
+            continue;
+        }
+        // A card that makes itself cheaper can cost anything up to its mana value.
+        if patterns.cheaper.is_match(&card.text) && claimed <= mana_value {
+            continue;
+        }
+        if !patterns.refers_back.is_match(words) && about_held(patterns, facts, reason, at, name) {
             continue;
         }
         out.push(Failed {
@@ -1769,6 +1830,66 @@ mod tests {
             rules(&any, "In a three-color deck this fixing is not needed."),
             NONE
         );
+    }
+
+    #[test]
+    fn a_cost_is_read_against_the_card_it_is_said_of() {
+        let signet = card("{2}", 2.0, "Artifact", "{1}, {T}: Add {U}{B}.", &["ramp"]);
+        assert_eq!(rules(&signet, "At four mana it is slow."), ["cost"]);
+        let golem = card(
+            "{7}",
+            7.0,
+            "Artifact Creature",
+            "Affinity for artifacts",
+            &[],
+        );
+        assert_eq!(
+            rules(&golem, "It costs two to cast with your artifacts."),
+            NONE
+        );
+        assert_eq!(rules(&golem, "It costs nine to cast."), ["cost"]);
+        let two = card("{1}{G}", 2.0, "Sorcery", "Draw a card.", &[]);
+        for reason in [
+            "Your commander comes down at four mana, so this is late.",
+            "At four mana, your commander is the better play.",
+            "Big Thing comes down at seven mana and does more.",
+        ] {
+            assert_eq!(rules(&two, reason), NONE, "{reason}");
+        }
+        for reason in [
+            "Next to Big Thing, this six-mana spell is slow.",
+            "Big Thing does more, and Test Card comes down at six mana.",
+            "Big Thing does more. At six mana this is slow.",
+        ] {
+            assert_eq!(rules(&two, reason), ["cost"], "{reason}");
+        }
+    }
+
+    #[test]
+    fn only_a_card_that_is_cheaper_itself_can_cost_less_than_its_mana_value() {
+        let reason = "It costs two to cast.";
+        for text in [
+            "This spell costs {X} less to cast, where X is the number of Elves you control.",
+            "Flying, convoke",
+            "If you control a commander, you may cast this spell without paying its mana cost.",
+        ] {
+            assert_eq!(
+                rules(&card("{5}", 5.0, "Creature", text, &[]), reason),
+                NONE,
+                "{text}"
+            );
+        }
+        for text in [
+            "Elf spells you cast cost {1} less to cast.",
+            "Artifact spells you cast have convoke.",
+            "You may cast the exiled card without paying its mana cost.",
+        ] {
+            assert_eq!(
+                rules(&card("{5}", 5.0, "Creature", text, &[]), reason),
+                ["cost"],
+                "{text}"
+            );
+        }
     }
 
     #[test]
