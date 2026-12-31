@@ -114,6 +114,24 @@ Routes: web `/decks/:deck_id/cuts`; app `/deck/tune/cuts/:deck_id`. Signed in on
 | cuts.retry | Retry | Asks for a new run after one failed | both | - |
 | cuts.done | Done or Back | Goes back to the deck: its cards on web, the screen the wrench was on in the app | both | - |
 
+## Adds `adds`
+
+Routes: web `/decks/:deck_id/adds`; app `/deck/tune/adds/:deck_id`. Signed in only. On web, opened from the deck page's wrench through the Tune popup, and from the Adds button on the end of Cuts. In the app, only from the Adds button on the end of Cuts. Purpose: swipe through the cards a Tune run suggests for the deck, each with its reason. States: waiting (the reason's box says "Reading cards", "Picking adds" or "Checking 2/6" over a ghost card, the swipe buttons off), a card (its reason in a box over it, with a thumbs up and a thumbs down under the words; a deck at its format's size adds the line "Your deck is at 100 of 100. Each card you add needs a cut."), failed ("Adds didn't finish" and Retry), Tune down ("Tune is down right now", "This didn't use a run. Your deck is unchanged." and Done), no runs left, paused and off (one line and Back each), nothing to add ("Nothing to add here" and Done), end ("3 cards added" or "Nothing added" and Done, undo still on), error (a deck that failed to load offers Retry; a deck the server doesn't have shows the deck missing page on web and goes to the deck list in the app). A suggested card whose fetch fails is left out. Leaving with a run under way or adds undecided comes back to the same run.
+
+| id | control | does | where | flag |
+|---|---|---|---|---|
+| adds.hint | `?` hint button | Opens the page's hint: the swipes, and that the reasons are written by AI from the deck's cards, which are sent to Anthropic | both | - |
+| adds.swipe.right | Swipe right, right arrow or Add | Adds the card to the deck, as Add's right swipe does | both | - |
+| adds.swipe.left | Swipe left, left arrow or Skip | Skips the card and shows the next add. Nothing is written to the deck | both | - |
+| adds.swipe.down | Swipe down, down arrow or Undo | Undoes the newest decision of this visit | both | - |
+| adds.reason.more | See more and See less in the reason's box | Grows the box in place over the card to show all of the reason and, where the deck column isn't on screen, the Profile charts the reason points at, and shuts it, as on Cuts | both | - |
+| adds.reason.rate | The thumbs in the reason's box | Thumbs up rates the add good. Thumbs down opens "What was wrong?" with Wrong about the card, Bad in this deck and Reason unclear, a note and Send, as on Cuts | both | - |
+| adds.details | The eye | Opens the card's details | both | - |
+| adds.deck | The deck count | Opens the Deck drawer on narrow screens | both | - |
+| adds.retry | Retry | Asks for a new run after one failed, or loads the deck again after it failed to load | both | - |
+| adds.cuts | Cuts on the end summary | Opens Cuts for the deck in place of Adds. Shown only when the deck is at its format's size | both | - |
+| adds.done | Done or Back | Goes back to the deck: its cards on web, the screen before in the app | both | - |
+
 ## Search `search`
 
 Routes: web `/search?q=<text>&swipe=<card id>`; app `/search?q=<text>&swipe=1` (`Router::Search`). Signed in or out. Reached from the nav's card search (see `shell.md`) with Enter when several cards match; a text only one card matches opens that card's page in place. Purpose: every card the card search matches, as a grid, with a swipe mode to go through them one at a time. States: loading (a ghost grid with a ghost summary line), empty ("Search for a card by name" with no text; "No cards match"), error ("Couldn't search" or "Too many searches, try again in a moment", each with Retry; in swipe mode a failed next page says "Couldn't load more results" with Retry). Swipe mode past the last card shows "No cards left. Swipe down to go back." Back from a card finds the results, every page loaded, scrolled where they were.
