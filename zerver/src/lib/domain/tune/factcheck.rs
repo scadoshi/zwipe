@@ -120,7 +120,20 @@ const NOT_A_TYPE_CLAIM: [&str; 17] = [
 const ABSENCE: [&str; 6] = ["lack", "lacks", "lacking", "no", "without", "missing"];
 
 /// What may follow an effect for the words to be about the deck.
-const DECK_WORDS: [&str; 5] = ["deck", "decks", "theme", "strategy", "build"];
+const DECK_WORDS: [&str; 12] = [
+    "deck",
+    "decks",
+    "theme",
+    "themes",
+    "strategy",
+    "strategies",
+    "build",
+    "builds",
+    "themed deck",
+    "focused deck",
+    "based deck",
+    "heavy deck",
+];
 
 /// How a claim opens when the word is the card's own, whatever follows it.
 const POSSESSIVE: [&str; 3] = ["its ", "this card's ", "the card's "];
@@ -1705,6 +1718,20 @@ mod tests {
         ] {
             assert_eq!(rules(&spell, reason), NONE, "{reason}");
         }
+    }
+
+    #[test]
+    fn a_deck_named_by_its_theme_or_build_is_no_claim_about_the_card() {
+        let spell = card("{2}{G}{G}", 4.0, "Sorcery", "Draw a card.", &[]);
+        for reason in [
+            "This is a lifegain-themed deck, and this does nothing for it.",
+            "This is a lifegain-focused deck, and this does nothing for it.",
+            "This is a payoff for lifegain builds, and yours isn't one.",
+            "This is a card for lifegain strategies.",
+        ] {
+            assert_eq!(rules(&spell, reason), NONE, "{reason}");
+        }
+        assert_eq!(rules(&spell, "This is a lifelink themed card."), ["word"]);
     }
 
     #[test]
