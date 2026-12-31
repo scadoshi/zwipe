@@ -1266,6 +1266,20 @@
    "as": "tester"
   },
   {
+   "name": "tune adds, with Tune off",
+   "method": "POST",
+   "route": "/api/deck/{deck_id}/tune/adds",
+   "path": "/api/deck/{{deck}}/tune/adds",
+   "as": "tester"
+  },
+  {
+   "name": "tune want more, with Tune off",
+   "method": "POST",
+   "route": "/api/tune/want-more",
+   "path": "/api/tune/want-more",
+   "as": "tester"
+  },
+  {
    "name": "tune run that doesn't exist",
    "method": "GET",
    "route": "/api/tune/runs/{run_id}",
