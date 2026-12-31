@@ -6,9 +6,10 @@ use std::rc::Rc;
 
 use dioxus::prelude::*;
 use orangui::{Chip, FieldLabel, use_overlay_back_action, use_typed_text};
-use zwipe_core::http::contracts::tune::{NOTE_MAX_CHARS, TuneRatingReason};
+use zwipe_core::http::contracts::tune::NOTE_MAX_CHARS;
 use zwipe_ui::screens::tune_cuts;
 use zwipe_ui::screens::tune_cuts::feedback::{self, Attempt, Drafts, Sent};
+use zwipe_ui::screens::tune_run::List;
 
 use crate::Remount;
 use crate::icons::DockIcon;
@@ -336,7 +337,7 @@ fn ReasonMiddle(
             div { class: fold(!asking), "inert": (!asking).then_some("true"),
                 div { class: "reason-fold-in reason-form",
                     div { class: "reason-why", role: "group", "aria-label": feedback::BAD,
-                        for why in TuneRatingReason::ALL {
+                        for why in feedback::reasons(List::Cuts) {
                             Chip {
                                 key: "{why:?}",
                                 selected: picked == Some(why),

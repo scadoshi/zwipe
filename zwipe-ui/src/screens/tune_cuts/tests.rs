@@ -2259,3 +2259,28 @@ fn a_rating_the_server_refused_is_not_told_as_given() {
         "a refused change leaves the rating the server has"
     );
 }
+
+#[test]
+fn a_thumbs_down_on_a_cut_offers_good_in_this_deck_and_on_an_add_bad_in_this_deck() {
+    use crate::screens::tune_run::List;
+
+    let labels = |list| feedback::reasons(list).map(feedback::reason_label);
+    assert_eq!(
+        labels(List::Cuts),
+        [
+            "Wrong about the card",
+            "Good in this deck",
+            "Reason unclear"
+        ],
+        "Cuts"
+    );
+    assert_eq!(
+        labels(List::Adds),
+        ["Wrong about the card", "Bad in this deck", "Reason unclear"],
+        "Adds"
+    );
+    assert!(
+        !feedback::reasons(List::Adds).contains(&TuneRatingReason::GoodInDeck),
+        "an add is never offered praise as what was wrong"
+    );
+}

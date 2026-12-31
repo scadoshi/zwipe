@@ -5,9 +5,10 @@
 
 use dioxus::prelude::*;
 use orangui::{Chip, FieldLabel, use_overlay_back_action, use_typed_text};
-use zwipe_core::http::contracts::tune::{NOTE_MAX_CHARS, TuneRatingReason, TuneVerdict};
+use zwipe_core::http::contracts::tune::{NOTE_MAX_CHARS, TuneVerdict};
 use zwipe_ui::screens::tune_cuts;
 use zwipe_ui::screens::tune_cuts::feedback::{self, Attempt, Drafts, Feedback, Sent};
+use zwipe_ui::screens::tune_run::List;
 
 use super::reason::{THUMBS_DOWN, THUMBS_UP};
 use crate::icons::DockIcon;
@@ -119,6 +120,9 @@ const CHARTS_ID: &str = "reason-box-charts";
 /// Grown, the box is headed by the card's `name` and a close x, the charts stand under a line
 /// that names them, and the page behind is dimmed and blurred.
 ///
+/// `list` says whether the card is a cut or an add, which picks the reasons a thumbs down
+/// offers; left out, it is a cut.
+///
 /// `drafts` is the screen's, made once with `use_signal`: it holds what was picked and written
 /// for each cut, so shutting the questions or leaving the card loses nothing until the answers
 /// are sent.
@@ -129,6 +133,7 @@ pub fn ReasonBox(
     reason: String,
     rated: bool,
     #[props(default)] given: Option<TuneVerdict>,
+    #[props(default)] list: List,
     rating: Option<Attempt>,
     drafts: Signal<Drafts>,
     charted: bool,
@@ -144,6 +149,7 @@ pub fn ReasonBox(
                 reason,
                 rated,
                 given,
+                list,
                 rating,
                 drafts,
                 charted,
@@ -163,6 +169,7 @@ fn ReasonBoxFor(
     reason: String,
     rated: bool,
     #[props(default)] given: Option<TuneVerdict>,
+    #[props(default)] list: List,
     rating: Option<Attempt>,
     drafts: Signal<Drafts>,
     charted: bool,
@@ -385,7 +392,7 @@ fn ReasonBoxFor(
                     "inert": (!asking).then_some("true"),
                     p { class: "reason-ask-title", {feedback::WHAT_WAS_WRONG} }
                     div { class: "reason-why",
-                        for why in TuneRatingReason::ALL {
+                        for why in feedback::reasons(list) {
                             Chip {
                                 key: "{why:?}",
                                 selected: picked == Some(why),

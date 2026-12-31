@@ -40,6 +40,7 @@ use zwipe_ui::generation::Ticket;
 use zwipe_ui::screens::printing_sheet::PrintingsMode;
 use zwipe_ui::screens::tune_adds::{self, Action, Effect, State, View};
 use zwipe_ui::screens::tune_cuts::feedback::Drafts;
+use zwipe_ui::screens::tune_run::List;
 use zwipe_ui::screens::{add_cards, deck_cards};
 use zwipe_ui::stack;
 use zwipe_ui::stores::undo;
@@ -638,6 +639,7 @@ fn TuneAddsFor(deck_id: Uuid) -> Element {
                                     reason: add.reason,
                                     rated: add.rated,
                                     given: add.verdict,
+                                    list: List::Adds,
                                     rating,
                                     drafts,
                                     charted: !deck_column && charts.is_some() && !add.charts.is_empty(),
