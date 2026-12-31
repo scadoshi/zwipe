@@ -655,11 +655,13 @@ enum Pending {
     /// The next page of the stack the search holding `epoch` started.
     Page { epoch: Ticket, synergy: bool },
     /// An add to `board`. `held` holds the toasts of an add that fills the deck, raised once it
-    /// lands, so a refused add shows only its failure.
+    /// lands, so a refused add shows only its failure. `ahead_of_delete` marks one that goes out
+    /// before the delete of an earlier add of the card, undone while it was out.
     Add {
         card: Box<Card>,
         board: Board,
         held: Vec<Toast>,
+        ahead_of_delete: bool,
     },
     /// A skip of a Search card.
     Skip { card: Box<Card> },
@@ -1231,11 +1233,26 @@ impl State {
         let Some(deck_id) = self.deck_id else {
             return Vec::new();
         };
-        let Some(Pending::Add { card, board, held }) = self.take(ticket) else {
+        let Some(Pending::Add {
+            card, board, held, ..
+        }) = self.take(ticket)
+        else {
             return Vec::new();
         };
         let card_id = card.scryfall_data.id;
         if self.in_flight.finish(card_id) == AddOutcome::Undo {
+            // The card's writes go in order, so an add made again since goes before this delete.
+            for (_, pending) in &mut self.waiting {
+                if let Pending::Add {
+                    card: out,
+                    ahead_of_delete,
+                    ..
+                } = pending
+                    && out.scryfall_data.id == card_id
+                {
+                    *ahead_of_delete = true;
+                }
+            }
             return vec![Effect::DeleteUndoneAdd { deck_id, card_id }];
         }
         let card_name = card.scryfall_data.name.clone();
@@ -1437,8 +1454,22 @@ impl State {
     }
 
     /// Settles an add the server refused because the deck holds the card: it leaves the pile,
-    /// it is counted once, and there is nothing of this visit's to undo.
+    /// it is counted once, and there is nothing of this visit's to undo. A card whose delete is on
+    /// its way won't be there for long, so its add settles as any refused one does.
     fn already_in(&mut self, ticket: Ticket) -> Vec<Effect> {
+        let leaving = self.waiting.iter().any(|(at, pending)| {
+            *at == ticket
+                && matches!(
+                    pending,
+                    Pending::Add {
+                        ahead_of_delete: true,
+                        ..
+                    }
+                )
+        });
+        if leaving {
+            return self.failed(ticket);
+        }
         let Some(Pending::Add { card, board, .. }) = self.take(ticket) else {
             return Vec::new();
         };
@@ -1710,6 +1741,7 @@ impl State {
             card: Box::new(card.clone()),
             board,
             held,
+            ahead_of_delete: false,
         });
         let mut effects = vec![Effect::AddCard {
             ticket,

@@ -3019,3 +3019,41 @@ fn a_card_another_tab_added_counts_though_its_add_was_undone() {
     let _held = state.update(Action::AlreadyIn { ticket: add });
     assert_eq!(state.fill(), with_it, "the other tab's copy is in the deck");
 }
+
+/// A state that added its top card, undid it and added it again, all before the first add
+/// answered, then heard that the first landed. Returns the newer add's ticket.
+fn added_again_before_the_answer() -> (State, Ticket) {
+    let added = card("A");
+    let mut state = serving(&[added.clone(), card("B")]);
+    let first = ticket_of(&state.update(Action::Swipe(Direction::Right)));
+    let _undone = state.update(Action::Undo);
+    let again = ticket_of(&state.update(Action::Swipe(Direction::Right)));
+    let landed = state.update(Action::Added {
+        ticket: first,
+        deck_card: Box::new(serving_deck_card(&added)),
+    });
+    assert!(
+        matches!(landed.as_slice(), [Effect::DeleteUndoneAdd { .. }]),
+        "{landed:?}"
+    );
+    (state, again)
+}
+
+#[test]
+fn an_add_again_that_beats_its_own_delete_comes_back_on_top() {
+    let without = serving(&[card("A"), card("B")]).fill();
+    let (mut state, again) = added_again_before_the_answer();
+    let _refused = state.update(Action::AlreadyIn { ticket: again });
+    assert_eq!(top(&state).as_deref(), Some("A"), "the delete takes it off");
+    assert_eq!(state.fill(), without);
+}
+
+#[test]
+fn an_add_undone_twice_before_the_answer_is_not_counted() {
+    let without = serving(&[card("A"), card("B")]).fill();
+    let (mut state, again) = added_again_before_the_answer();
+    let _undone = state.update(Action::Undo);
+    let _refused = state.update(Action::AlreadyIn { ticket: again });
+    assert_eq!(top(&state).as_deref(), Some("A"));
+    assert_eq!(state.fill(), without);
+}
