@@ -113,9 +113,8 @@ impl UndoStore {
         }
     }
 
-    /// Records a mutation made while the deck cards screen (and its live
-    /// log) is unmounted: the add/remove screens' recording path. Writes
-    /// straight into the parked stack; the next restore picks it up.
+    /// Records a mutation straight into the parked stack, whether or not the deck cards
+    /// screen is open; the next restore picks it up. [`Self::record`] picks the right one.
     pub(crate) fn push(&mut self, deck_id: Uuid, action: UndoAction) {
         push_capped(self.entries.write().entry(deck_id).or_default(), action);
     }

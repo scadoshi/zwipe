@@ -254,7 +254,7 @@ impl Driver {
             }
             Effect::RecordUndo { deck_id, action } => {
                 let mut store = self.undo_store;
-                store.push(deck_id, *action);
+                store.record(deck_id, *action);
             }
             Effect::SetQuantity {
                 ticket,
@@ -1503,6 +1503,42 @@ mod tests {
         let _turn = leave_guard::tests::fresh();
         assert_eq!(link_kept_after(Uuid::nil()).await, Some(Uuid::from_u128(9)));
         assert_eq!(link_kept_after(Uuid::from_u128(1)).await, None);
+    }
+
+    #[tokio::test]
+    async fn a_warnings_fix_that_lands_with_the_cards_open_is_on_their_undo() {
+        use crate::inbound::screens::deck::card::components::undo_log::{UndoAction, UndoLog};
+
+        let _turn = leave_guard::tests::fresh();
+        let deck_id = Uuid::nil();
+        let deck = Router::ViewDeck {
+            deck_id,
+            view: None,
+        };
+        let history: Rc<dyn History> = Rc::new(MemoryHistory::with_initial_path(deck.to_string()));
+        let mut dom = VirtualDom::new(first_deck_app);
+        dom.provide_root_context(history);
+        dom.rebuild_in_place();
+        settle(&mut dom);
+        let page = PAGE.get().expect("the deck's page");
+        let (live, parked) = dom.in_scope(ScopeId::APP, || {
+            let log = UndoLog(Signal::new(Vec::new()));
+            let mut store = page.undo_store;
+            store.attach(deck_id, log);
+            page.perform(Effect::RecordUndo {
+                deck_id,
+                action: Box::new(UndoAction::Added {
+                    card_id: Uuid::from_u128(1),
+                    card_name: "Island".to_owned(),
+                }),
+            });
+            (log.0.peek().len(), store.restore(deck_id).len())
+        });
+        assert_eq!(
+            (live, parked),
+            (1, 0),
+            "on the open cards' log, not under it"
+        );
     }
 
     /// A server that answers every change with `status` a little late and every read with a 500,

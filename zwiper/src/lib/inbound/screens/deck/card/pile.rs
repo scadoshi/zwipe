@@ -163,7 +163,7 @@ impl<M: 'static> Pile<M> {
                 self.restore_mark(dispatch, &mark);
             }
             Effect::RecordUndo { deck_id, action } => {
-                undo_store.push(deck_id, action);
+                undo_store.record(deck_id, action);
             }
             Effect::PruneUndo { deck_id, in_deck } => {
                 undo_store.drop_removals_of(deck_id, &in_deck);
@@ -435,5 +435,90 @@ fn claims(claim: UndoClaim, action: &UndoAction) -> bool {
             },
         ) => *moved == card_id && *left == from,
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    use dioxus::history::{History, MemoryHistory};
+    use reqwest::Url;
+
+    use super::*;
+    use crate::inbound::components::auth::authed::use_authed;
+    use crate::inbound::components::telemetry::vocabulary::{DeckScreen, Screen};
+    use crate::inbound::screens::deck::card::components::undo_log::{UndoLog, use_undo_store};
+
+    thread_local! {
+        /// The open cards' log length, then the parked stack's, once a swipe is recorded.
+        static SEEN: Cell<Option<(usize, usize)>> = const { Cell::new(None) };
+    }
+
+    #[derive(Clone, Debug, PartialEq, Routable)]
+    enum Route {
+        #[route("/")]
+        Swiped {},
+    }
+
+    /// A pile whose swipe lands while the deck's cards screen is open.
+    #[component]
+    fn Swiped() -> Element {
+        let undo_store = use_undo_store();
+        let log = UndoLog(use_signal(Vec::new));
+        let pile = Pile {
+            root: RootModel::use_new(State::new),
+            state_of: |state| state,
+            mounted: components::use_mounted(),
+            navigator: use_navigator(),
+            toast: components::use_toast(),
+            authed: use_authed(Screen::Deck(DeckScreen::CardRemove)),
+            session: use_context(),
+            client: use_context(),
+            usage_buffer: use_context(),
+            undo_store,
+            entering: use_signal(|| None),
+            unsaid: |_| false,
+            reads_again: true,
+        };
+        use_hook(move || {
+            let deck_id = Uuid::from_u128(1);
+            let mut store = undo_store;
+            store.attach(deck_id, log);
+            let action = UndoAction::Added {
+                card_id: Uuid::from_u128(2),
+                card_name: "Island".to_owned(),
+            };
+            pile.perform(Effect::RecordUndo { deck_id, action }, |_| {});
+            SEEN.set(Some((log.0.peek().len(), store.restore(deck_id).len())));
+        });
+        rsx! {}
+    }
+
+    fn app() -> Element {
+        use_context_provider(|| Signal::new(None::<Session>));
+        use_context_provider(|| {
+            Signal::new(ZwipeClient::new(Url::parse("http://127.0.0.1:9").unwrap()))
+        });
+        use_context_provider(|| Signal::new(UsageBuffer::new()));
+        rsx! {
+            components::ToastStack { default_duration: components::TOAST_NORMAL,
+                Router::<Route> {}
+            }
+        }
+    }
+
+    #[test]
+    fn a_swipe_that_lands_with_the_cards_open_is_on_their_undo() {
+        let history: Rc<dyn History> = Rc::new(MemoryHistory::with_initial_path("/"));
+        let mut dom = VirtualDom::new(app);
+        dom.provide_root_context(history);
+        dom.rebuild_in_place();
+        assert_eq!(
+            SEEN.get(),
+            Some((1, 0)),
+            "on the open cards' log, not under it"
+        );
     }
 }

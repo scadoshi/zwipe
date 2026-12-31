@@ -176,9 +176,8 @@ fn RemoveFor(deck_id: Uuid) -> Element {
             client: use_context(),
             usage_buffer: use_context(),
             // The global per-deck undo stack (walked by the deck cards screen's
-            // Undo button). This screen records its deck mutations into the
-            // parked stack and takes them back when its own gesture undo
-            // reverses one.
+            // Undo button). This screen records its deck mutations there and
+            // takes them back when its own gesture undo reverses one.
             undo_store: use_context(),
             entering: use_signal(|| None),
             unsaid: |_| false,
