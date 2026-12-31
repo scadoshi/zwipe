@@ -13,7 +13,7 @@ use crate::domain::tune::adds::prompt::{self, PICKS, SHOWN};
 use crate::domain::tune::brief::{Brief, target_name};
 use crate::domain::tune::models::CheckedCut;
 use crate::domain::tune::prompt::{MAX_CHARTS, MIN_REASON_CHARS};
-use crate::domain::tune::text::{self, Pattern, compile, found};
+use crate::domain::tune::text::{Pattern, compile, found};
 use crate::domain::tune::{checks, notes};
 
 /// Fewest letters a word of a reason needs to count when the reason is tested for reading
@@ -467,7 +467,7 @@ impl<'run> Screen<'run> {
             }
             let card = &candidate.card;
             if adds.iter().any(|shown| shown.add.name == card.name)
-                || text::is_land(&card.type_line)
+                || candidates::front_is_land(&card.type_line)
             {
                 continue;
             }

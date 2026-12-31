@@ -495,9 +495,15 @@ impl Taking {
     }
 }
 
+/// Whether a card's front face is a land. A two-faced card with a spell on the front and a
+/// land on the back (`Instant // Land`) is a spell a deck can add.
+pub(crate) fn front_is_land(type_line: &str) -> bool {
+    text::is_land(text::front(type_line))
+}
+
 /// Whether a candidate is a land.
 fn is_land(candidate: &Candidate) -> bool {
-    text::is_land(&candidate.card.type_line)
+    front_is_land(&candidate.card.type_line)
 }
 
 /// Whether a candidate that isn't a land has `role`.
@@ -709,7 +715,7 @@ pub fn by_rank(
         .iter()
         .filter_map(|tag| Some((format!("tag: {tag}"), tag_test(tag)?)))
         .collect();
-    let land = |card: &PoolCard| text::is_land(&card.card.type_line);
+    let land = |card: &PoolCard| front_is_land(&card.card.type_line);
     let role = |card: &PoolCard, role: &str| card.app_roles.iter().any(|own| own == role);
 
     let mut chosen: Vec<Candidate> = Vec::new();
@@ -858,7 +864,7 @@ pub fn by_rank(
 /// The under-target counts a candidate would raise, by the tags its own words bear out.
 #[must_use]
 pub fn fills(card: &BriefCard, brief: &Brief) -> Vec<TargetKind> {
-    let land = text::is_land(&card.type_line);
+    let land = front_is_land(&card.type_line);
     brief
         .metrics
         .card_targets
@@ -879,6 +885,20 @@ pub(crate) mod tests {
     use super::*;
     use crate::domain::tune::brief::tests::{fixture_brief, test_card};
     use crate::domain::tune::text::found;
+
+    #[test]
+    fn a_card_is_a_land_when_its_front_face_is() {
+        for (type_line, want) in [
+            ("Instant // Land", false),
+            ("Land // Land", true),
+            ("Creature — Elf Druid // Land", false),
+            ("Land — Forest // Sorcery", true),
+            ("Basic Land — Forest", true),
+            ("Instant", false),
+        ] {
+            assert_eq!(front_is_land(type_line), want, "type line {type_line:?}");
+        }
+    }
 
     /// A candidate as the prototype lists it.
     #[derive(Deserialize)]

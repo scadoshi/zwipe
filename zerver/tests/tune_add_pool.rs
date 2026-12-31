@@ -767,7 +767,7 @@ async fn compare_with_the_prototype(data: PlayData) {
 /// comes from a whole card catalog and the play data is what the prototype read. Reads the
 /// catalog's address from `TUNE_POOL_CATALOG_URL` and writes nothing to it.
 #[tokio::test]
-#[ignore = "needs a full card catalog: set TUNE_POOL_CATALOG_URL"]
+#[ignore = "passes only on the prototype's own card catalog, whose ranks and legalities the dev catalog doesn't share: set TUNE_POOL_CATALOG_URL"]
 async fn on_a_full_catalog_the_list_is_the_prototypes_given_its_play_data() {
     compare_with_the_prototype(PlayData::Prototype).await;
 }
@@ -775,7 +775,7 @@ async fn on_a_full_catalog_the_list_is_the_prototypes_given_its_play_data() {
 /// The same comparison with the catalog's own play data for each commander, which is every
 /// input a run reads. It holds only on a catalog whose play data is the prototype's.
 #[tokio::test]
-#[ignore = "needs a full card catalog with the prototype's play data: set TUNE_POOL_CATALOG_URL"]
+#[ignore = "passes only on the prototype's own card catalog with the play data the prototype read loaded into commander_synergy, which neither the dev catalog nor the harness one holds: set TUNE_POOL_CATALOG_URL"]
 async fn on_a_full_catalog_the_list_is_the_prototypes_with_the_catalogs_play_data() {
     compare_with_the_prototype(PlayData::Catalog).await;
 }

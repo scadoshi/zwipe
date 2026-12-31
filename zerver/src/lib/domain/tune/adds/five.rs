@@ -5,6 +5,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 use zwipe_core::domain::deck::TargetKind;
 
+use crate::domain::tune::adds::candidates;
 use crate::domain::tune::adds::prompt::SHOWN;
 use crate::domain::tune::brief::target_name;
 use crate::domain::tune::text::{self, Pattern, compile, found};
@@ -117,7 +118,7 @@ pub fn under_caps(passed: &[Passed], commander_types: &[&str]) -> Five {
                 .push(format!("not shown, past the first five: {name}"));
             continue;
         }
-        let land = text::is_land(&pick.type_line);
+        let land = candidates::front_is_land(&pick.type_line);
         let shares = text::is_creature(&pick.type_line)
             && text::subtypes(&pick.type_line)
                 .iter()
