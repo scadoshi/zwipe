@@ -14,8 +14,11 @@
 //! A visit left hands out its run with [`State::left`], and [`Action::Open`] with that run reads
 //! it again in place of asking, since asking for a deck that changed starts a new run. The
 //! cards the deck holds by then are left out, and the swipes made before the leave are not
-//! offered for Undo. The end counts and lists those cards ahead of the visit's own adds, so it
-//! tells of every card of the run the deck holds.
+//! offered for Undo.
+//!
+//! A visit that asks can be answered with a run it has seen before, so however the run was
+//! reached, the end counts and lists the cards of it the deck held when their turn came ahead
+//! of the visit's own adds. It tells of every card of the run the deck holds.
 
 #[cfg(test)]
 mod tests;
@@ -142,8 +145,8 @@ pub enum View {
     NoAdds,
     /// Every add is decided: [`added_count`] of this many and [`DONE`]. Undo still works.
     End {
-        /// How many of the run's cards the deck holds: the ones a run come back to found
-        /// there, and the ones added on this visit.
+        /// How many of the run's cards the deck holds: the ones it held when their turn came,
+        /// and the ones added on this visit.
         added: usize,
         /// [`full_deck`] when the deck is at its format's size, which is when the screen
         /// offers Cuts.
@@ -347,11 +350,9 @@ pub struct State {
     /// The adds that are never dealt: the fetch failed, the deck held the card when its turn
     /// came, or the server refused the add because the deck holds it.
     left_out: Vec<Uuid>,
-    /// The cards of a run come back to that the deck held when their turn came, in the run's
-    /// order.
+    /// The run's cards the deck held when their turn to be dealt came, in the run's order. A
+    /// card this visit dealt is never one of them, so an add the server refused is not here.
     held: Vec<Uuid>,
-    /// Whether the run being dealt is one the visit opened with.
-    resumed: bool,
     /// The fetched cards.
     cards: Vec<Card>,
     /// The cards asked for by [`Effect::FetchCard`].
@@ -372,7 +373,6 @@ impl Default for State {
             dealt: Vec::new(),
             left_out: Vec::new(),
             held: Vec::new(),
-            resumed: false,
             cards: Vec::new(),
             fetching: Vec::new(),
             decisions: Vec::new(),
@@ -458,7 +458,6 @@ impl State {
         };
         if let Some(run_id) = run_id {
             self.run.resume(run_id);
-            self.resumed = true;
             self.pending = Pending::Reading;
         } else {
             self.pending = Pending::Adds;
@@ -535,7 +534,7 @@ impl State {
 
     /// Deals the adds whose cards are in, in the run's order, after the ones already dealt. A
     /// card still on its way holds back the ones after it. One the deck holds, or one swiped on
-    /// a run since retried, is left out.
+    /// a run since retried, is left out, and the one the deck holds is kept for the end.
     fn deal(&mut self) -> Vec<Effect> {
         let Some(deck_id) = self.deck_id else {
             return Vec::new();
@@ -559,7 +558,7 @@ impl State {
                 self.left_out.push(id);
             } else if self.holds(card) {
                 self.left_out.push(id);
-                if self.resumed && !self.held.contains(&id) {
+                if !self.held.contains(&id) {
                     self.held.push(id);
                 }
             } else {
@@ -630,7 +629,6 @@ impl State {
         self.dealt.clear();
         self.left_out.clear();
         self.fetching.clear();
-        self.resumed = false;
         self.base = self.pile.swipes();
         self.pending = Pending::Adds;
         self.pile(add_cards::Action::Deal {
@@ -709,8 +707,8 @@ impl State {
         }
     }
 
-    /// The run's cards the deck holds, as the end tells of them: the ones a run come back to
-    /// found in the deck, in the run's order, then the visit's standing adds, oldest first.
+    /// The run's cards the deck holds, as the end tells of them: the ones the deck held when
+    /// their turn came, in the run's order, then the visit's standing adds, oldest first.
     fn added_ids(&self) -> impl Iterator<Item = Uuid> + '_ {
         let decisions = self.decisions.iter();
         let added = decisions.filter(|(_, said)| *said == TuneAction::Add);
@@ -718,14 +716,14 @@ impl State {
         held.chain(added.map(|(id, _)| *id))
     }
 
-    /// How many of the run's cards the deck holds: the ones a run come back to found there,
-    /// and the ones the visit's standing swipes added.
+    /// How many of the run's cards the deck holds: the ones it held when their turn came, and
+    /// the ones the visit's standing swipes added.
     fn added(&self) -> usize {
         self.added_ids().count()
     }
 
-    /// The end screen's list, as many rows as [`View::End`] counts: the cards a run come back
-    /// to found in the deck, in the run's order, then the cards added on this visit, in the
+    /// The end screen's list, as many rows as [`View::End`] counts: the cards the deck held
+    /// when their turn came, in the run's order, then the cards added on this visit, in the
     /// order they were added. An add undone is not in it, and neither is one the server
     /// refused. Each row is one copy.
     #[must_use]

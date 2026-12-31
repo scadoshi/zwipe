@@ -950,8 +950,70 @@ fn an_add_undone_on_a_run_come_back_to_leaves_the_cards_added_before_the_leave()
     assert_eq!(listed(&state), [("Bat".to_owned(), 1)]);
 }
 
+/// A visit opened with no run, its ask answered with [`RUN`], finished with adds of
+/// `suggested`, every card in.
+fn asked_and_answered_with(built: &Deck, suggested: &[Card]) -> State {
+    let (mut state, ticket) = opened(built);
+    let reply = Box::new(HttpTuneCuts::Running {
+        run_id: RUN,
+        runs_left: 2,
+    });
+    let effects = state.update(Action::Asked { ticket, reply });
+    let ticket = run_ticket(&effects);
+    let run = Box::new(reading(TuneRunState::Done, suggested));
+    drop(state.update(Action::Read { ticket, run }));
+    for card in suggested {
+        drop(state.update(Action::Fetched(Box::new(card.clone()))));
+    }
+    state
+}
+
 #[test]
-fn a_first_visit_counts_only_its_own_adds() {
+fn the_end_of_a_run_asked_for_counts_the_cards_of_it_the_deck_holds() {
+    let suggested = cards(&["Bat", "Cat", "Dog", "Eel", "Fox"]);
+    // The server answers the ask with a run whose Bat and Dog the deck gained.
+    let held = vec![card("Ant"), suggested[0].clone(), suggested[2].clone()];
+    let built = deck(deck_profile("Grow"), held);
+    let mut state = asked_and_answered_with(&built, &suggested);
+    assert_eq!(stacked(&state), ["Cat", "Eel", "Fox"]);
+
+    drop(state.update(Action::Add));
+    drop(state.update(Action::Skip));
+    drop(state.update(Action::Skip));
+    let view = state.view();
+    assert!(matches!(view, View::End { added: 3, .. }), "{view:?}");
+    assert_eq!(
+        listed(&state),
+        [
+            ("Bat".to_owned(), 1),
+            ("Dog".to_owned(), 1),
+            ("Cat".to_owned(), 1)
+        ]
+    );
+}
+
+#[test]
+fn an_add_undone_on_a_run_asked_for_leaves_the_cards_of_it_the_deck_holds() {
+    let suggested = cards(&["Bat", "Cat", "Dog", "Eel", "Fox"]);
+    let held = vec![card("Ant"), suggested[0].clone(), suggested[2].clone()];
+    let built = deck(deck_profile("Grow"), held);
+    let mut state = asked_and_answered_with(&built, &suggested);
+
+    drop(state.update(Action::Add));
+    drop(state.update(Action::Undo));
+    drop(state.update(Action::Skip));
+    drop(state.update(Action::Skip));
+    drop(state.update(Action::Skip));
+    let view = state.view();
+    assert!(matches!(view, View::End { added: 2, .. }), "{view:?}");
+    assert_eq!(
+        listed(&state),
+        [("Bat".to_owned(), 1), ("Dog".to_owned(), 1)]
+    );
+}
+
+#[test]
+fn a_visit_to_a_run_that_names_no_card_of_the_deck_counts_only_its_own_adds() {
     let built = deck_of(&["Ant"]);
     let suggested = cards(&["Bat", "Cat", "Dog"]);
     let mut state = with_adds(&built, &suggested);
