@@ -815,6 +815,71 @@ async fn a_card_removed_today_is_left_out_and_one_removed_31_days_ago_can_come_b
 }
 
 #[sqlx::test]
+async fn a_card_on_the_maybeboard_is_left_out_and_is_offered_once_it_is_off_it(pool: PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (token, user_id) = app.register_verified("tuner").await;
+    let user_id: Uuid = user_id.parse().unwrap();
+    let deck_id = app.create_deck(&token, "No Colors", "commander").await;
+    let advisor = ScriptedAdvisor::new();
+    let tune = tune(&pool, &advisor).await;
+
+    sqlx::query(
+        "INSERT INTO deck_cards (deck_id, scryfall_data_id, oracle_id, quantity, board)
+         SELECT $1, id, oracle_id, 1, 'maybeboard' FROM scryfall_data WHERE name = 'Sol Ring'",
+    )
+    .bind(deck_id)
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    // The model names the maybeboard card all the same: it is not in the list, so it is not
+    // shown.
+    advisor.push(Scripted::Answer(json!({
+        "plan": "Artifacts that pay for themselves.",
+        "adds": [
+            pick(201, "Sol Ring", COLORLESS[0].1, REASON),
+            pick(202, "Mind Stone", COLORLESS[2].1, REASON),
+        ],
+    })));
+    let first_id = running(&tune.adds(user_id, deck_id).await.unwrap());
+    let first = ended(&pool, user_id, first_id).await;
+    let first_notes = notes(&pool, first_id).await;
+    assert_eq!(first.state, RunState::Done, "{first_notes}");
+    let names: Vec<&str> = first.adds.iter().map(|add| add.name.as_str()).collect();
+    assert!(
+        !names.contains(&"Sol Ring"),
+        "on the maybeboard: {names:?} {first_notes}"
+    );
+    assert!(
+        names.contains(&"Mind Stone"),
+        "a card on no board is still offered: {names:?} {first_notes}"
+    );
+    assert!(
+        !advisor.requests()[0].user.contains("Sol Ring"),
+        "a maybeboard card is not in the list the model picks from"
+    );
+
+    sqlx::query("DELETE FROM deck_cards WHERE deck_id = $1")
+        .bind(deck_id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    change_deck(&pool, deck_id).await;
+    let (second_id, second) =
+        run_picking(&tune, &advisor, &pool, (user_id, deck_id), &["Sol Ring"]).await;
+    assert_eq!(
+        second.adds.first().map(|add| add.name.as_str()),
+        Some("Sol Ring"),
+        "{}",
+        notes(&pool, second_id).await
+    );
+    assert!(
+        advisor.requests()[1].user.contains("Sol Ring"),
+        "a card taken off the maybeboard is back in the list"
+    );
+}
+
+#[sqlx::test]
 async fn a_call_for_adds_is_dropped_once_five_picks_are_shown_and_costs_what_it_had_reported(
     pool: PgPool,
 ) {

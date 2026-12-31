@@ -281,7 +281,7 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
     /// A card the deck's runs of adds showed in the last
     /// [`SHOWN_REST_DAYS`](adds::candidates::SHOWN_REST_DAYS) days is not offered again. Nor is a
     /// card the player removed from the deck, for as long as the deck's card search holds a
-    /// removed card out.
+    /// removed card out. Nor is a card on the deck's maybeboard.
     ///
     /// # Errors
     ///
@@ -309,10 +309,16 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
         }
         let shown = self.repo.fetch_shown_adds(user_id, deck_id).await?;
         let removed = self.repo.fetch_removed_cards(deck_id).await?;
+        let maybeboard = asked
+            .deck
+            .entries
+            .iter()
+            .filter(|entry| entry.deck_card.board.is_maybeboard())
+            .map(|entry| entry.card.scryfall_data.name.to_lowercase());
         let list = List {
             identity: adds::colors::identity(&asked.deck),
             plays: asked.play_rates.as_ref().map_or_default(brief::plays),
-            held_out: shown.into_iter().chain(removed).collect(),
+            held_out: shown.into_iter().chain(removed).chain(maybeboard).collect(),
         };
         self.start(asked, Job::Adds(list)).await
     }
@@ -637,7 +643,8 @@ struct List {
     /// no play data.
     plays: HashMap<String, Play>,
     /// Lowercased names of the cards held out of the deck's list: the ones its earlier runs of
-    /// adds showed and the ones the player removed from it, each for its own number of days.
+    /// adds showed and the ones the player removed from it, each for its own number of days,
+    /// and the ones on its maybeboard.
     held_out: HashSet<String>,
 }
 
