@@ -64,9 +64,9 @@ pub enum Kind {
 }
 
 impl Kind {
-    /// The kinds built so far, in the popup's order. Listing one here gives it its row in the
-    /// popup; listing [`Kind::Adds`] also puts its button on the end of Cuts.
-    pub const BUILT: &[Self] = &[Self::Cuts];
+    /// The kinds with a screen, in the popup's order. Each has its row in the popup, and
+    /// [`Kind::Adds`] its button on the end of Cuts.
+    pub const BUILT: &[Self] = &[Self::Cuts, Self::Adds];
 
     /// The word on the kind's button.
     #[must_use]

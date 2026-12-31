@@ -598,9 +598,10 @@ fn open_slots_show_only_for_a_deck_under_its_formats_size() {
 
 #[test]
 fn the_popup_lists_only_the_kinds_with_a_screen() {
-    assert_eq!(Kind::BUILT, [Kind::Cuts]);
+    assert_eq!(Kind::BUILT, [Kind::Cuts, Kind::Adds]);
     assert!(Kind::Cuts.is_built());
-    for kind in [Kind::Adds, Kind::Skips, Kind::Problems] {
+    assert!(Kind::Adds.is_built());
+    for kind in [Kind::Skips, Kind::Problems] {
         assert!(!kind.is_built(), "{kind:?} has no screen yet");
     }
     let labels = [Kind::Cuts, Kind::Adds, Kind::Skips, Kind::Problems].map(Kind::label);
