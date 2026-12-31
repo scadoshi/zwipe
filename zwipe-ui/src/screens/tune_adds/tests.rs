@@ -878,3 +878,19 @@ fn a_card_passed_is_not_listed_at_the_end() {
     );
     assert_eq!(listed(&state), [("Cat".to_owned(), 1)]);
 }
+
+#[test]
+fn the_deck_drawer_is_titled_adds_to_the_deck() {
+    let built = deck_of(&["Cat"]);
+    let (state, _) = opened(&built);
+    let drawer = state.drawer().expect("the deck is in");
+    assert_eq!(
+        drawer.title(),
+        format!("Adds to {}", built.deck_profile.name)
+    );
+    assert_eq!(
+        state.pile_state().drawer().map(|d| d.verb),
+        Some(Verb::AddTo),
+        "Add's own drawer keeps its verb"
+    );
+}

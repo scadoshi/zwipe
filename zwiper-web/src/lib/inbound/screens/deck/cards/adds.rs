@@ -567,7 +567,7 @@ fn TuneAddsFor(deck_id: Uuid) -> Element {
     };
 
     let (deck_column, deck_open) = use_deck_drawer_place();
-    let deck_drawer = use_memo(move || model.read().pile_state().drawer());
+    let deck_drawer = use_memo(move || model.read().drawer());
     let state = model.read();
     let view = state.view();
     let current = state.current().cloned();

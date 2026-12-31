@@ -18,6 +18,8 @@ pub enum Verb {
     RemoveFrom,
     /// Cuts' "Cuts from".
     CutsFrom,
+    /// The dealt Adds pile's "Adds to".
+    AddsTo,
 }
 
 impl DeckDrawer {
@@ -36,6 +38,7 @@ impl Verb {
             Self::AddTo => "Add to",
             Self::RemoveFrom => "Remove from",
             Self::CutsFrom => "Cuts from",
+            Self::AddsTo => "Adds to",
         }
     }
 }

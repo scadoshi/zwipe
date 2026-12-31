@@ -27,6 +27,7 @@ use zwipe_core::http::contracts::tune::{
     HttpTuneCut, HttpTuneCuts, HttpTuneRating, HttpTuneRun, TuneAction, TuneFailure,
 };
 
+use crate::deck::drawer::{DeckDrawer, Verb};
 use crate::generation::Ticket;
 use crate::hint::{Block, HintContent, Role, Span};
 use crate::screens::add_cards;
@@ -778,6 +779,17 @@ impl State {
     #[must_use]
     pub fn pile_state(&self) -> &add_cards::State {
         &self.pile
+    }
+
+    /// What the Deck drawer shows: the pile's deck under Adds' own verb. `None` before the deck
+    /// is in.
+    #[must_use]
+    pub fn drawer(&self) -> Option<DeckDrawer> {
+        let drawer = self.pile.drawer()?;
+        Some(DeckDrawer {
+            verb: Verb::AddsTo,
+            ..drawer
+        })
     }
 
     /// The run being shown.
