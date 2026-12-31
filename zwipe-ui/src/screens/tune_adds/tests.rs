@@ -838,7 +838,7 @@ fn the_hint_has_the_swipes_the_reason_and_where_the_reasons_come_from() {
             ]),
             Block::Line(vec![text("Press the reason to read all of it.")]),
             Block::Line(vec![text(
-                "The reasons are written by AI from the deck's cards, which are sent to Anthropic."
+                "The reasons are written by AI from the deck's cards, which are sent to an AI provider."
             )]),
         ]
     );

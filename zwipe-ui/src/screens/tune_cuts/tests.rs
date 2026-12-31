@@ -1885,7 +1885,7 @@ fn the_tune_help_opens_on_the_beta_and_the_accounts_own_runs_a_day() {
     );
     assert!(lines.iter().any(|line| line.contains("AI")), "{lines:?}");
     assert!(
-        lines.iter().any(|line| line.contains("Anthropic")),
+        lines.iter().any(|line| line.contains("an AI provider")),
         "{lines:?}"
     );
     assert!(

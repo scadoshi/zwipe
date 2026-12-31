@@ -88,7 +88,7 @@ pub fn adds_hint() -> HintContent {
             ]),
             line("Press the reason to read all of it."),
             line(
-                "The reasons are written by AI from the deck's cards, which are sent to Anthropic.",
+                "The reasons are written by AI from the deck's cards, which are sent to an AI provider.",
             ),
         ],
     }
