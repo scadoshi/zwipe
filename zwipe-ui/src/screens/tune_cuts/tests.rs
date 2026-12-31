@@ -1707,7 +1707,7 @@ fn a_provider_that_is_down_is_its_own_stop_with_the_runs_kept() {
     }));
     assert_eq!(state.view(), View::Stopped(Stopped::Down));
     assert!(!state.running());
-    assert_eq!(Stopped::Down.line(), "Tune is down right now");
+    assert_eq!(Stopped::Down.line(), "Workshop is down right now");
     assert_eq!(
         Stopped::Down.note(None).as_deref(),
         Some("Your runs are kept")
@@ -1814,7 +1814,7 @@ fn a_pause_and_a_provider_down_keep_the_runs_on_the_die_and_offer_nothing() {
         (
             Some(Stopped::Paused),
             Some(2),
-            "Tune is paused for now",
+            "Workshop is paused for now",
             Some("Back next month")
         )
     );
@@ -1830,7 +1830,7 @@ fn a_pause_and_a_provider_down_keep_the_runs_on_the_die_and_offer_nothing() {
         (
             Some(Stopped::Down),
             Some(2),
-            "Tune is down right now",
+            "Workshop is down right now",
             Some("Your runs are kept")
         )
     );
@@ -1870,12 +1870,12 @@ fn the_tune_help_opens_on_the_beta_and_the_accounts_own_runs_a_day() {
     let lines: Vec<String> = hint.blocks.iter().map(Block::plain).collect();
     assert_eq!(
         lines[0],
-        "Tune is in beta. You get 3 runs a day for now and that number can change."
+        "Workshop is in beta. You get 3 runs a day for now and that number can change."
     );
     assert!(
         matches!(&hint.blocks[0], Block::Line(spans) if matches!(
             spans.first(),
-            Some(Span::Emph { text, role: Role::Primary }) if text == "Tune is in beta."
+            Some(Span::Emph { text, role: Role::Primary }) if text == "Workshop is in beta."
         )),
         "the beta is the emphasis: {:?}",
         hint.blocks[0]

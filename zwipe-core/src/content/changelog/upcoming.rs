@@ -14,6 +14,7 @@ pub const UPCOMING: &[Release] = &[
         date: None,
         entries: &[
             "A new font eases in when you pick it in Settings",
+            "Icons are filled shapes instead of outlines",
             "An import keeps going if you leave the deck",
             "On the web, a change made while a deck loads again stays on screen",
             "Creatures with a spell printed on them show in every search",

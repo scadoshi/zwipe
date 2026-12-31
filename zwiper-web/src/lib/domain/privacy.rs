@@ -67,7 +67,7 @@ mod tests {
             [
                 "Data we collect",
                 "How we use your data",
-                "Tune and AI",
+                "Workshop and AI",
                 "Third-party services",
                 "Data retention",
                 "Where your data lives",

@@ -80,7 +80,10 @@ mod tests {
     #[test]
     fn a_run_the_provider_turned_away_ends_on_done_with_no_retry() {
         let html = html(|| rsx! { CutsDown { on_done: move |()| {} } });
-        assert!(html.contains("<h2>Tune is down right now</h2>"), "{html}");
+        assert!(
+            html.contains("<h2>Workshop is down right now</h2>"),
+            "{html}"
+        );
         let line = "This didn't use a run. Your deck is unchanged.";
         assert!(
             html.contains(&line.replace('\'', "&#39;")) || html.contains(line),
@@ -104,10 +107,14 @@ mod tests {
     #[test]
     fn each_stop_says_why_and_what_it_means_for_the_runs() {
         for (why, heading, line) in [
-            (Stopped::Paused, "Tune is paused for now", "Back next month"),
+            (
+                Stopped::Paused,
+                "Workshop is paused for now",
+                "Back next month",
+            ),
             (
                 Stopped::Down,
-                "Tune is down right now",
+                "Workshop is down right now",
                 "Your runs are kept",
             ),
         ] {
@@ -131,7 +138,7 @@ mod tests {
     #[test]
     fn a_stop_with_nothing_more_to_say_has_no_second_line() {
         let html = html(|| rsx! { CutsStopped { why: Stopped::Off, on_back: move |()| {} } });
-        assert!(html.contains("<h2>Tune is off</h2>"), "{html}");
+        assert!(html.contains("<h2>Workshop is off</h2>"), "{html}");
         assert!(!html.contains("cuts-stop-line"), "{html}");
     }
 }

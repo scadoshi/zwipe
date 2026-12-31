@@ -21,11 +21,11 @@ pub const READING: &str = "Reading cards";
 pub const NO_RUNS_LEFT: &str = "No runs left today";
 
 /// The line when the month's spend has paused Tune for everyone.
-pub const PAUSED: &str = "Tune is paused for now";
+pub const PAUSED: &str = "Workshop is paused for now";
 
 /// The line when the AI provider is turning Tune's calls away, and the heading a run that it
 /// turned away ends on.
-pub const DOWN: &str = "Tune is down right now";
+pub const DOWN: &str = "Workshop is down right now";
 
 /// Under [`PAUSED`]: when Tune runs again.
 pub const BACK_NEXT_MONTH: &str = "Back next month";
@@ -34,7 +34,7 @@ pub const BACK_NEXT_MONTH: &str = "Back next month";
 pub const RUNS_KEPT: &str = "Your runs are kept";
 
 /// The line when the server has Tune switched off.
-pub const OFF: &str = "Tune is off";
+pub const OFF: &str = "Workshop is off";
 
 /// How many candidates the first pass is asked for, which fills the bar's second step.
 const CANDIDATES_ASKED: u32 = 8;
