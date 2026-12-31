@@ -487,6 +487,35 @@ mod tests {
         );
     }
 
+    #[tokio::test]
+    async fn asking_for_adds_posts_to_the_deck_and_reads_the_run_to_follow() {
+        use zwipe_core::http::contracts::tune::HttpTuneCuts;
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let (deck, run) = (Uuid::from_u128(7), Uuid::from_u128(8));
+        let body = serde_json::json!({"outcome": "running", "run_id": run, "runs_left": 2});
+        let server = tokio::spawn(scripted(
+            listener,
+            vec![Answer::Reply("200 OK", body.to_string())],
+        ));
+        let client = ZwipeClient::new(Url::parse(&format!("http://{addr}")).unwrap());
+
+        let answer = client.tune_adds(deck, &session()).await.unwrap();
+
+        assert_eq!(
+            answer,
+            HttpTuneCuts::Running {
+                run_id: run,
+                runs_left: 2
+            }
+        );
+        let requests = server.await.unwrap();
+        assert_eq!(requests.len(), 1, "{requests:?}");
+        let asked = requests[0].lines().next().unwrap();
+        assert_eq!(asked, format!("POST /api/deck/{deck}/tune/adds HTTP/1.1"));
+    }
+
     /// How a scripted server meets one request: drops the connection without answering, as a
     /// reply lost on the way back, or answers with a status and a JSON body.
     enum Answer {

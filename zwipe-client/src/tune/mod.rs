@@ -8,7 +8,8 @@ use zwipe_core::http::contracts::tune::{
     HttpTuneCuts, HttpTuneEvent, HttpTuneRating, HttpTuneRun, HttpTuneStatus, TuneAction,
 };
 use zwipe_core::http::endpoints::tune::{
-    CreateTuneCuts, GetTuneRun, GetTuneStatus, RateTuneCut, RecordTuneEvent, WantMoreTuneRuns,
+    CreateTuneAdds, CreateTuneCuts, GetTuneRun, GetTuneStatus, RateTuneCut, RecordTuneEvent,
+    WantMoreTuneRuns,
 };
 
 use crate::{ClientError, ZwipeClient};
@@ -42,6 +43,24 @@ impl ZwipeClient {
         session: &Session,
     ) -> Result<HttpTuneCuts, ClientError> {
         self.call(CreateTuneCuts(deck_id), Some(session)).await
+    }
+
+    /// Asks for the cards deck `deck_id` is missing. The server answers at once with the id of a
+    /// run to read with [`ZwipeClient::tune_run`], whose `adds` are the cards, or with why
+    /// nothing ran: no runs left, paused, down or off. It never answers with cuts. A saved
+    /// answer comes back as a run too, already finished, and costs no run; a new run uses one of
+    /// the day's runs, which Cuts and Adds share.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`ClientError`] when the request fails to complete, the server answers with an
+    /// error status (404 for a deck that isn't the user's), or the reply doesn't decode.
+    pub async fn tune_adds(
+        &self,
+        deck_id: Uuid,
+        session: &Session,
+    ) -> Result<HttpTuneCuts, ClientError> {
+        self.call(CreateTuneAdds(deck_id), Some(session)).await
     }
 
     /// Reads run `run_id` as it stands: its state, how far it has come, and the cuts that have
