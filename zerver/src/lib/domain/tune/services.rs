@@ -1,6 +1,6 @@
 //! The Tune service: a deck's cuts within the run limits, and what players did with them.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::mem;
 use std::sync::{Arc, LazyLock};
 use std::time::Duration;
@@ -278,6 +278,8 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
     ///
     /// A deck with a commander is offered cards inside its commanders' colors, and one without
     /// cards inside the colors of the cards it holds.
+    /// A card the deck's runs of adds showed in the last
+    /// [`SHOWN_REST_DAYS`](adds::candidates::SHOWN_REST_DAYS) days is not offered again.
     ///
     /// # Errors
     ///
@@ -303,9 +305,11 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
                 runs_left: self.runs_left(user_id, asked.limits).await?,
             });
         }
+        let shown = self.repo.fetch_shown_adds(user_id, deck_id).await?;
         let list = List {
             identity: adds::colors::identity(&asked.deck),
             plays: asked.play_rates.as_ref().map_or_default(brief::plays),
+            shown: shown.into_iter().collect(),
         };
         self.start(asked, Job::Adds(list)).await
     }
@@ -611,6 +615,9 @@ struct List {
     /// Lowercased card name to how the commander's decks play it. Empty with no commander or
     /// no play data.
     plays: HashMap<String, Play>,
+    /// Lowercased names of the cards the deck's earlier runs of adds showed and that are still
+    /// held out of its list.
+    shown: HashSet<String>,
 }
 
 /// The models and settings one pass over a deck works with.
@@ -849,7 +856,7 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
     async fn add(&self, brief: &Brief, list: &List, work: &mut Work) -> Result<(), TuneError> {
         let mut names: Vec<String> = list.plays.keys().cloned().collect();
         names.sort_unstable();
-        let pool = match self.repo.fetch_add_pool(&list.identity, &names).await {
+        let mut pool = match self.repo.fetch_add_pool(&list.identity, &names).await {
             Ok(pool) => pool,
             Err(error) => {
                 work.close_all();
@@ -859,6 +866,7 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
                 return Err(TuneError::Database(error));
             }
         };
+        pool.retain(|card| !list.shown.contains(&card.card.name.to_lowercase()));
         let listed = adds::candidates::mix(
             brief,
             &pool,

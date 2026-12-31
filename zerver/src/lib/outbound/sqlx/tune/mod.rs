@@ -2,14 +2,16 @@
 
 pub mod pool;
 
-use sqlx::query;
 use sqlx::types::Json;
+use sqlx::{query, query_scalar};
 use uuid::Uuid;
 use zwipe_core::http::contracts::tune::{TuneAction, TuneRatingReason, TuneVerdict};
 
-use crate::domain::tune::adds::candidates::{FILLER_DEPTH, PoolCard, RANKED_DEPTH};
+use crate::domain::tune::adds::candidates::{
+    FILLER_DEPTH, PoolCard, RANKED_DEPTH, SHOWN_REST_DAYS,
+};
 use crate::domain::tune::models::{
-    CheckedAnswer, Failure, KeyedRun, Limits, Note, Progress, RUN_LIMIT, RatedCut, Rating,
+    CheckedAnswer, Failure, Feature, KeyedRun, Limits, Note, Progress, RUN_LIMIT, RatedCut, Rating,
     Reservation, RunKey, RunState, RunToday, RunView, Stage, TokenUsage, UsedSoFar,
 };
 use crate::domain::tune::ports::TuneRepository;
@@ -463,6 +465,28 @@ impl TuneRepository for Postgres {
             ranked: RANKED_DEPTH,
         };
         Ok(pool::within(&placed, identity, names, depths))
+    }
+
+    async fn fetch_shown_adds(
+        &self,
+        user_id: Uuid,
+        deck_id: Uuid,
+    ) -> Result<Vec<String>, anyhow::Error> {
+        let names = query_scalar!(
+            r#"SELECT DISTINCT lower(shown.add ->> 'name') AS "name!"
+               FROM tune_runs
+               CROSS JOIN LATERAL jsonb_array_elements(answer -> 'adds') AS shown(add)
+               WHERE deck_id = $1 AND user_id = $2 AND feature = $3 AND status = 'ok'
+                 AND created_at > now() - make_interval(days => $4)
+                 AND shown.add ->> 'name' IS NOT NULL"#,
+            deck_id,
+            user_id,
+            Feature::Adds.as_str(),
+            SHOWN_REST_DAYS,
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(names)
     }
 }
 

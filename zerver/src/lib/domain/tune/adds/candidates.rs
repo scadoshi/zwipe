@@ -25,6 +25,9 @@ pub const MIN_RATE: f64 = 0.03;
 const NEED_SHARE: f64 = 0.25;
 /// How deep into the whole pool's EDHREC ranking the filler for a short count looks.
 pub const FILLER_DEPTH: usize = 6000;
+/// Days a card shown as an add on a deck stays out of that deck's later lists, counted from
+/// the run that showed it.
+pub const SHOWN_REST_DAYS: i32 = 7;
 /// How deep into the ranking of the cards inside the deck's colors [`by_rank`] looks.
 pub const RANKED_DEPTH: usize = 4000;
 /// Creatures in 100 cards that a deck tagged for creatures usually runs, a rule of thumb.

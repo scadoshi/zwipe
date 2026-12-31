@@ -363,4 +363,14 @@ pub trait TuneRepository: Clone + Send + Sync + 'static {
         identity: &[String],
         names: &[String],
     ) -> impl Future<Output = Result<Vec<PoolCard>, anyhow::Error>> + Send;
+
+    /// The lowercased names of the cards `user_id`'s deck `deck_id` was shown as adds in the
+    /// last [`SHOWN_REST_DAYS`](crate::domain::tune::adds::candidates::SHOWN_REST_DAYS) days:
+    /// every add of a finished run of adds on the deck that started in that time, whatever
+    /// the deck held then.
+    fn fetch_shown_adds(
+        &self,
+        user_id: Uuid,
+        deck_id: Uuid,
+    ) -> impl Future<Output = Result<Vec<String>, anyhow::Error>> + Send;
 }

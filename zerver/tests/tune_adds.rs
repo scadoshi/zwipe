@@ -474,6 +474,176 @@ async fn a_run_of_adds_whose_call_breaks_after_a_pick_keeps_that_pick(pool: PgPo
     );
 }
 
+/// A reason no check has a quarrel with, whatever the card.
+const REASON: &str = "The deck has no fast mana, and this gets its bigger spells out early.";
+
+/// Runs adds on `deck_id` with the model picking `names` in that order, numbered from 201 as
+/// the list numbers its first cards and quoting all of each one's text, and gives back the
+/// finished run.
+async fn run_picking(
+    tune: &Tune,
+    advisor: &ScriptedAdvisor,
+    pool: &PgPool,
+    (user_id, deck_id): (Uuid, Uuid),
+    names: &[&str],
+) -> (Uuid, RunView) {
+    let picks: Vec<Value> = names
+        .iter()
+        .zip(201..)
+        .map(|(name, candidate)| {
+            let text = COLORLESS
+                .iter()
+                .find_map(|(card, text)| (card == name).then_some(*text))
+                .unwrap();
+            pick(candidate, name, text, REASON)
+        })
+        .collect();
+    advisor.push(Scripted::Answer(json!({
+        "plan": "Artifacts that pay for themselves.",
+        "adds": picks,
+    })));
+    let run_id = running(&tune.adds(user_id, deck_id).await.unwrap());
+    let run = ended(pool, user_id, run_id).await;
+    let notes = notes(pool, run_id).await;
+    assert_eq!(run.state, RunState::Done, "{notes}");
+    (run_id, run)
+}
+
+/// Puts [`RED`] in deck `deck_id`, so the deck is no longer the one its saved answer is for.
+async fn change_deck(pool: &PgPool, deck_id: Uuid) {
+    sqlx::query(
+        "INSERT INTO deck_cards (deck_id, scryfall_data_id, oracle_id, quantity, board)
+         SELECT $1, id, oracle_id, 1, 'deck' FROM scryfall_data WHERE name = $2",
+    )
+    .bind(deck_id)
+    .bind(RED)
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+#[sqlx::test]
+async fn a_second_run_on_a_changed_deck_shows_none_of_the_cards_the_first_showed(pool: PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (token, user_id) = app.register_verified("tuner").await;
+    let user_id: Uuid = user_id.parse().unwrap();
+    let deck_id = app.create_deck(&token, "No Colors", "commander").await;
+    let advisor = ScriptedAdvisor::new();
+    let tune = tune(&pool, &advisor).await;
+
+    let five: Vec<&str> = COLORLESS.iter().take(5).map(|(name, _)| *name).collect();
+    let (first_id, first) = run_picking(&tune, &advisor, &pool, (user_id, deck_id), &five).await;
+    let shown: Vec<String> = first.adds.iter().map(|add| add.name.clone()).collect();
+    assert_eq!(shown, five, "{}", notes(&pool, first_id).await);
+    let left: Vec<&str> = COLORLESS
+        .iter()
+        .map(|(name, _)| *name)
+        .filter(|name| !shown.iter().any(|seen| seen == name))
+        .collect();
+    assert_eq!(left.len(), 2, "{left:?}");
+
+    let again = running(&tune.adds(user_id, deck_id).await.unwrap());
+    assert_eq!(
+        again, first_id,
+        "the deck as it was still gets its saved answer"
+    );
+    assert_eq!(advisor.requests().len(), 1, "a saved answer asks nothing");
+
+    change_deck(&pool, deck_id).await;
+    let (second_id, second) = run_picking(&tune, &advisor, &pool, (user_id, deck_id), &left).await;
+    assert_ne!(second_id, first_id, "a changed deck gets a run of its own");
+    let notes = notes(&pool, second_id).await;
+    let names: Vec<&str> = second.adds.iter().map(|add| add.name.as_str()).collect();
+    assert_eq!(names, left, "{notes}");
+    let requests = advisor.requests();
+    assert_eq!(requests.len(), 2);
+    for seen in &shown {
+        assert!(
+            !names.contains(&seen.as_str()),
+            "{seen} was shown by the first run: {names:?}"
+        );
+        assert!(
+            !requests[1].user.contains(seen.as_str()),
+            "{seen} was shown by the first run and is not in the list the model picks from"
+        );
+    }
+    for name in &left {
+        assert!(
+            requests[1].user.contains(name),
+            "{name} was never shown and is still in the list"
+        );
+    }
+}
+
+#[sqlx::test]
+async fn a_card_shown_eight_days_ago_can_be_shown_again(pool: PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (token, user_id) = app.register_verified("tuner").await;
+    let user_id: Uuid = user_id.parse().unwrap();
+    let deck_id = app.create_deck(&token, "No Colors", "commander").await;
+    let advisor = ScriptedAdvisor::new();
+    let tune = tune(&pool, &advisor).await;
+    let repo = Postgres::from_pool(pool.clone());
+
+    let (first_id, first) =
+        run_picking(&tune, &advisor, &pool, (user_id, deck_id), &["Sol Ring"]).await;
+    let mut shown: Vec<String> = first
+        .adds
+        .iter()
+        .map(|add| add.name.to_lowercase())
+        .collect();
+    shown.sort_unstable();
+    let mut held = repo.fetch_shown_adds(user_id, deck_id).await.unwrap();
+    held.sort_unstable();
+    assert_eq!(held, shown, "a run of today holds its cards out");
+    assert_eq!(
+        repo.fetch_shown_adds(user_id, Uuid::new_v4())
+            .await
+            .unwrap(),
+        Vec::<String>::new(),
+        "another deck holds nothing out"
+    );
+
+    let aged = "UPDATE tune_runs SET created_at = now() - make_interval(days => $2) WHERE id = $1";
+    sqlx::query(aged)
+        .bind(first_id)
+        .bind(6)
+        .execute(&pool)
+        .await
+        .unwrap();
+    held = repo.fetch_shown_adds(user_id, deck_id).await.unwrap();
+    held.sort_unstable();
+    assert_eq!(held, shown, "a run six days old still holds its cards out");
+    sqlx::query(aged)
+        .bind(first_id)
+        .bind(8)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(
+        repo.fetch_shown_adds(user_id, deck_id).await.unwrap(),
+        Vec::<String>::new(),
+        "a run eight days old holds nothing out"
+    );
+
+    change_deck(&pool, deck_id).await;
+    let (second_id, second) =
+        run_picking(&tune, &advisor, &pool, (user_id, deck_id), &["Sol Ring"]).await;
+    let notes = notes(&pool, second_id).await;
+    assert_eq!(
+        second.adds.first().map(|add| add.name.as_str()),
+        Some("Sol Ring"),
+        "{notes}"
+    );
+    let requests = advisor.requests();
+    for (name, _) in COLORLESS {
+        assert!(
+            requests[1].user.contains(name),
+            "{name} is back in the list"
+        );
+    }
+}
+
 /// A colorless commander, so its deck picks from [`COLORLESS`].
 const COMMANDER: &str = "Karn, Test Golem";
 

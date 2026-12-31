@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT lower(shown.add ->> 'name') AS \"name!\"\n               FROM tune_runs\n               CROSS JOIN LATERAL jsonb_array_elements(answer -> 'adds') AS shown(add)\n               WHERE deck_id = $1 AND user_id = $2 AND feature = $3 AND status = 'ok'\n                 AND created_at > now() - make_interval(days => $4)\n                 AND shown.add ->> 'name' IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "02b0b184a7d373939567a7c4539ef99f016e843c65d899b77b3cf666c4c4218a"
+}
