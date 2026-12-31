@@ -814,6 +814,72 @@ async fn a_card_removed_today_is_left_out_and_one_removed_31_days_ago_can_come_b
     );
 }
 
+#[sqlx::test]
+async fn a_call_for_adds_is_dropped_once_five_picks_are_shown_and_costs_what_it_had_reported(
+    pool: PgPool,
+) {
+    let app = TestApp::new(pool.clone());
+    let (token, user_id) = app.register_verified("tuner").await;
+    let user_id: Uuid = user_id.parse().unwrap();
+    let deck_id = app.create_deck(&token, "No Colors", "commander").await;
+    // An eighth colorless card, seeded before the catalog so it is on paper with the rest.
+    let eighth = card("Hedron Archive")
+        .type_line("Artifact")
+        .oracle_text("{T}: Add {C}{C}.")
+        .edhrec_rank(9)
+        .commander_legal();
+    seed_cards(&pool, &[eighth]).await;
+    // The call is let through one step at a time, so it is still out when its picks land.
+    let advisor = ScriptedAdvisor::held();
+    let tune = tune(&pool, &advisor).await;
+
+    let mut texts: Vec<(&str, &str)> = COLORLESS.to_vec();
+    texts.push(("Hedron Archive", "{T}: Add {C}{C}."));
+    assert_eq!(texts.len(), 8);
+    // The model picks from the bottom of the list up, so the order shown is the model's and
+    // not the list's.
+    let picks: Vec<Value> = texts
+        .iter()
+        .zip(201..209)
+        .rev()
+        .map(|((name, text), candidate)| pick(candidate, name, text, REASON))
+        .collect();
+    let picked: Vec<&str> = texts.iter().rev().map(|(name, _)| *name).collect();
+    advisor.push(Scripted::Answer(json!({
+        "plan": "Artifacts that pay for themselves.",
+        "adds": picks,
+    })));
+    let run_id = running(&tune.adds(user_id, deck_id).await.unwrap());
+    // The request goes out and the answer's text arrives; the call's own end is never let
+    // through, so only dropping it ends the run.
+    advisor.let_through(2);
+    let run = ended(&pool, user_id, run_id).await;
+    let notes = notes(&pool, run_id).await;
+    assert_eq!(run.state, RunState::Done, "{notes}");
+    let names: Vec<&str> = run.adds.iter().map(|add| add.name.as_str()).collect();
+    assert_eq!(names, picked[..5], "the first five, as picked: {notes}");
+    assert_eq!(advisor.requests().len(), 1, "{notes}");
+    // What the scripted call had reported when it was dropped: twice what it would have said
+    // it used had it ended.
+    let reported = ScriptedAdvisor::USAGE.plus(ScriptedAdvisor::USAGE);
+    let cost = cost_micro_usd("claude-haiku-5-5", reported);
+    assert_eq!(
+        stored_runs(&pool).await,
+        [(
+            "ok".to_owned(),
+            i32::try_from(reported.tokens_in).unwrap(),
+            i32::try_from(reported.tokens_out).unwrap(),
+            cost
+        )],
+        "{notes}"
+    );
+    let used = Postgres::from_pool(pool.clone())
+        .fetch_used(user_id)
+        .await
+        .unwrap();
+    assert_eq!(used.runs_today, 1, "a finished run is used");
+}
+
 /// A colorless commander, so its deck picks from [`COLORLESS`].
 const COMMANDER: &str = "Karn, Test Golem";
 

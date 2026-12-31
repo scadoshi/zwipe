@@ -734,6 +734,14 @@ struct Proposal {
     cuts: Vec<Value>,
 }
 
+/// How the call of a run of adds ended.
+enum Picked {
+    /// Every place was taken by a pick, so the call was dropped before its answer ended.
+    Full,
+    /// The call ended on its own, with its answer or without one.
+    Ended(Result<Advice, AdvisorError>),
+}
+
 /// How one pass over the deck ended.
 enum Pass {
     /// It has its answer, in the run's work.
@@ -855,6 +863,7 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
     /// the pool can't be read, and when the call gives
     /// no answer before a pick that holds up: places are only filled by code beside an answer
     /// of the model's. A call that breaks after such a pick keeps the picks that were complete.
+    /// A call whose picks take every place is dropped there, and the run finishes with them.
     /// A failed run is stored with what the call cost.
     async fn add(&self, brief: &Brief, list: &List, work: &mut Work) -> Result<(), TuneError> {
         let mut names: Vec<String> = list.plays.keys().cloned().collect();
@@ -899,15 +908,22 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
             thinking: Thinking::Unset,
             max_tokens: adds::prompt::MAX_TOKENS,
         };
-        let (proposal, outcome) = self.pick(request, &screen, work).await;
-        let answer = match outcome {
-            Ok(advice) => advice.answer,
-            Err(error) if work.answer.adds.is_empty() => {
+        let (proposal, picked) = self.pick(request, &screen, work).await;
+        let answer = match picked {
+            Picked::Ended(Ok(advice)) => advice.answer,
+            Picked::Ended(Err(error)) if work.answer.adds.is_empty() => {
                 return self.fail(work, error).await;
             }
-            Err(error) => {
+            Picked::Ended(Err(error)) => {
                 work.answer.notes.push(format!(
                     "proposal stream failed ({error}) after {} complete picks; those stay",
+                    proposal.cuts.len()
+                ));
+                json!({"plan": proposal.plan(), "adds": proposal.cuts})
+            }
+            Picked::Full => {
+                work.answer.notes.push(format!(
+                    "every place was taken after {} complete picks; the call was dropped there",
                     proposal.cuts.len()
                 ));
                 json!({"plan": proposal.plan(), "adds": proposal.cuts})
@@ -932,14 +948,16 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
 
     /// Asks the run's model for adds with `request` and follows the answer as it streams: each
     /// complete pick goes through `screen` and, when it holds up, straight to the player.
+    /// The call is dropped the moment [`adds::prompt::SHOWN`] picks are with the player: no
+    /// later pick could take a place.
     /// Gives back the proposal as far as it came and how the call ended, which is billed by
-    /// then: a call that ran out of time by what it had reported.
+    /// then: a call that was dropped or ran out of time by what it had reported.
     async fn pick(
         &self,
         request: AdvisorRequest,
         screen: &adds::checks::Screen<'_>,
         work: &mut Work,
-    ) -> (Proposal, Result<Advice, AdvisorError>) {
+    ) -> (Proposal, Picked) {
         let mut proposal = Proposal::default();
         let (events, mut arriving) = mpsc::unbounded_channel();
         let meter = work.open(&request.model);
@@ -954,17 +972,24 @@ impl<R: TuneRepository, C: CardRepository> Run<R, C> {
                     biased;
                     Some(event) = arriving.recv() => {
                         self.follow_picks(event, screen, &mut proposal, work).await;
+                        if work.answer.adds.len() >= adds::prompt::SHOWN {
+                            break None;
+                        }
                     }
-                    outcome = &mut call => break outcome,
+                    outcome = &mut call => break Some(outcome.unwrap_or(Err(timed_out()))),
                 }
             }
-        }
-        .unwrap_or(Err(timed_out()));
+        };
+        let Some(outcome) = outcome else {
+            // Billed as a call that ran out of time is: by what it had reported.
+            work.close(&meter, &Err(timed_out()));
+            return (proposal, Picked::Full);
+        };
         work.close(&meter, &outcome);
         while let Ok(event) = arriving.try_recv() {
             self.follow_picks(event, screen, &mut proposal, work).await;
         }
-        (proposal, outcome)
+        (proposal, Picked::Ended(outcome))
     }
 
     /// Takes one event of a proposal of adds into the run: text that completes a pick puts
