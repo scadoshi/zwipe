@@ -480,6 +480,15 @@ impl Request {
             | Self::Delete => None,
         }
     }
+
+    /// The sheet the request's success closes: the one that sent it, and Change password for the reset link.
+    fn closes(&self) -> Option<Sheet> {
+        if matches!(self, Self::Reset(_)) {
+            Some(Sheet::Password)
+        } else {
+            self.sheet()
+        }
+    }
 }
 
 /// A count of whole seconds running down, one [`Action::Tick`] at a time.
@@ -563,6 +572,8 @@ impl Forms {
 pub struct State {
     user: Option<User>,
     waiting: Vec<(Ticket, Request)>,
+    /// The waiting requests whose sheet was opened again after they went out, so their success leaves it open.
+    outlived: Vec<Ticket>,
     /// The resend cooldown, while it runs.
     cooldown: Option<Countdown>,
     /// The pending change's resend cooldown, while it runs. The server holds the two sends to separate budgets.
@@ -612,6 +623,7 @@ impl State {
                 vec![Effect::CheckVerification(ticket)]
             }
             Action::OpenSheet(sheet) => {
+                self.outlive(sheet);
                 *self.forms.get_mut(sheet) = Form::default();
                 vec![Effect::OpenSheet(sheet)]
             }
@@ -637,8 +649,7 @@ impl State {
                     user.username = username;
                 }
                 // The Username row shows the new name, which says it.
-                *self.forms.get_mut(Sheet::Username) = Form::default();
-                vec![Effect::CloseSheet(Sheet::Username)]
+                self.finish(ticket, Sheet::Username).into_iter().collect()
             }
             Action::EmailChanged { ticket, user } => {
                 let Some(Request::Email(typed)) =
@@ -652,7 +663,7 @@ impl State {
                     format!("Check {typed} for a link to confirm the change"),
                 )
                 .carried();
-                self.changed(Sheet::Email, toast)
+                self.changed(ticket, Sheet::Email, toast)
             }
             Action::PasswordChanged { ticket } => self.password_changed(ticket),
             Action::PasswordFailed {
@@ -685,6 +696,7 @@ impl State {
 
     fn load(&mut self, user: Option<User>) -> Vec<Effect> {
         self.waiting.clear();
+        self.outlived.clear();
         self.cooldown = None;
         self.change_cooldown = None;
         self.delete = None;
@@ -752,7 +764,7 @@ impl State {
         };
         let _ = self.password_repeat.settle(sent, FormAnswer::Done);
         let toast = Toast::quick(ToastKind::Success, PASSWORD_CHANGED);
-        self.changed(Sheet::Password, toast)
+        self.changed(ticket, Sheet::Password, toast)
     }
 
     /// A lost answer may have changed the password, so the line says the new one may work.
@@ -974,19 +986,38 @@ impl State {
         else {
             return Vec::new();
         };
-        *self.forms.get_mut(Sheet::Password) = Form::default();
-        vec![
-            Effect::Toast(
-                Toast::normal(ToastKind::Success, format!("{RESET_LINK_SENT} {email}")).carried(),
-            ),
-            Effect::CloseSheet(Sheet::Password),
-        ]
+        let toast =
+            Toast::normal(ToastKind::Success, format!("{RESET_LINK_SENT} {email}")).carried();
+        self.changed(ticket, Sheet::Password, toast)
     }
 
-    /// Empties `sheet` and closes it after its change went through.
-    fn changed(&mut self, sheet: Sheet, toast: Toast) -> Vec<Effect> {
+    /// Says the request holding `ticket` went through, and finishes `sheet`.
+    fn changed(&mut self, ticket: Ticket, sheet: Sheet, toast: Toast) -> Vec<Effect> {
+        let mut effects = vec![Effect::Toast(toast)];
+        effects.extend(self.finish(ticket, sheet));
+        effects
+    }
+
+    /// Empties and closes `sheet` after the request holding `ticket` went through, unless the sheet was opened again since.
+    fn finish(&mut self, ticket: Ticket, sheet: Sheet) -> Option<Effect> {
+        if self.outlived.contains(&ticket) {
+            return None;
+        }
         *self.forms.get_mut(sheet) = Form::default();
-        vec![Effect::Toast(toast), Effect::CloseSheet(sheet)]
+        Some(Effect::CloseSheet(sheet))
+    }
+
+    /// Marks the waiting requests that would close `sheet` as outlived, and drops the marks of requests already answered.
+    fn outlive(&mut self, sheet: Sheet) {
+        let outlived = self
+            .waiting
+            .iter()
+            .filter(|(ticket, request)| {
+                request.closes() == Some(sheet) || self.outlived.contains(ticket)
+            })
+            .map(|(ticket, _)| *ticket)
+            .collect();
+        self.outlived = outlived;
     }
 
     fn open_delete(&mut self) -> Vec<Effect> {

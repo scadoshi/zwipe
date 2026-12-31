@@ -695,6 +695,115 @@ fn a_late_change_reply_is_ignored() {
     );
 }
 
+/// Types a change into `sheet` and sends it. `name` is the new username, or the new email's first half.
+fn save_change(state: &mut State, sheet: Sheet, name: &str) -> Ticket {
+    match sheet {
+        Sheet::Username => {
+            edit(state, sheet, Field::NewUsername, name);
+            edit(state, sheet, Field::Password, "hunter22");
+            ticket_of(&state.update(Action::Save(sheet)))
+        }
+        Sheet::Email => {
+            edit(
+                state,
+                sheet,
+                Field::NewEmail,
+                &format!("{name}@example.com"),
+            );
+            edit(state, sheet, Field::Password, "hunter22");
+            ticket_of(&state.update(Action::Save(sheet)))
+        }
+        Sheet::Password => changing(state),
+    }
+}
+
+/// The reply that says the change `sheet` sent went through.
+fn change_landed(sheet: Sheet, ticket: Ticket, name: &str) -> Action {
+    match sheet {
+        Sheet::Username => Action::UsernameChanged {
+            ticket,
+            username: Username::new(name).unwrap(),
+        },
+        Sheet::Email => Action::EmailChanged {
+            ticket,
+            user: Box::new(user(false)),
+        },
+        Sheet::Password => Action::PasswordChanged { ticket },
+    }
+}
+
+fn toasts(effects: &[Effect]) -> usize {
+    effects
+        .iter()
+        .filter(|effect| matches!(effect, Effect::Toast(_)))
+        .count()
+}
+
+#[test]
+fn a_late_save_leaves_a_reopened_sheet_open_with_what_was_typed() {
+    for (sheet, field, toasted) in [
+        (Sheet::Username, Field::NewUsername, 0),
+        (Sheet::Email, Field::NewEmail, 1),
+        (Sheet::Password, Field::CurrentPassword, 1),
+    ] {
+        let mut state = opened();
+        let _ = state.update(Action::OpenSheet(sheet));
+        let ticket = save_change(&mut state, sheet, "newname");
+        let _ = state.update(Action::OpenSheet(sheet));
+        edit(&mut state, sheet, field, "typed since");
+
+        let effects = state.update(change_landed(sheet, ticket, "newname"));
+        assert!(!effects.contains(&Effect::CloseSheet(sheet)), "{sheet:?}");
+        assert_eq!(toasts(&effects), toasted, "{sheet:?}");
+        assert_eq!(state.value(sheet, field), "typed since", "{sheet:?}");
+        assert!(!state.is_saving(sheet), "{sheet:?}");
+
+        let ticket = save_change(&mut state, sheet, "another");
+        let effects = state.update(change_landed(sheet, ticket, "another"));
+        assert!(
+            effects.contains(&Effect::CloseSheet(sheet)),
+            "the reopened {sheet:?} sheet's own save closes it"
+        );
+    }
+}
+
+#[test]
+fn a_late_reset_link_leaves_a_reopened_password_sheet_open() {
+    let mut state = opened();
+    let _ = state.update(Action::OpenSheet(Sheet::Password));
+    let ticket = ticket_of(&state.update(Action::ForgotPassword));
+    let _ = state.update(Action::OpenSheet(Sheet::Password));
+    edit(
+        &mut state,
+        Sheet::Password,
+        Field::CurrentPassword,
+        "typed since",
+    );
+
+    let effects = state.update(Action::ResetLinkSent { ticket });
+    assert!(!effects.contains(&Effect::CloseSheet(Sheet::Password)));
+    assert_eq!(toasts(&effects), 1);
+    assert_eq!(
+        state.value(Sheet::Password, Field::CurrentPassword),
+        "typed since"
+    );
+}
+
+#[test]
+fn opening_another_sheet_leaves_a_save_to_close_its_own() {
+    let mut state = opened();
+    let _ = state.update(Action::OpenSheet(Sheet::Username));
+    let ticket = save_change(&mut state, Sheet::Username, "newname");
+    let _ = state.update(Action::OpenSheet(Sheet::Email));
+    edit(&mut state, Sheet::Email, Field::NewEmail, "typed since");
+
+    assert_eq!(
+        state.update(change_landed(Sheet::Username, ticket, "newname")),
+        vec![Effect::CloseSheet(Sheet::Username)]
+    );
+    assert_eq!(state.value(Sheet::Email, Field::NewEmail), "typed since");
+}
+
 #[test]
 fn delete_counts_down_five_seconds_before_it_takes_a_press() {
     let mut state = opened();

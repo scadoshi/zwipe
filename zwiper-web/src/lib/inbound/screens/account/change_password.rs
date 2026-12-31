@@ -45,6 +45,8 @@ pub(super) fn ChangePasswordSheet(mut open: Signal<bool>) -> Element {
     let mut submit_attempted = use_signal(|| false);
     let mut show_confirm = use_signal(|| false);
     let mut is_loading = use_signal(|| false);
+    // Which opening of the drawer this is, so a late reply can tell it was opened again.
+    let mut opening = use_signal(|| 0_u32);
 
     let mut clear = move || {
         current.set(String::new());
@@ -54,6 +56,8 @@ pub(super) fn ChangePasswordSheet(mut open: Signal<bool>) -> Element {
     use_effect(move || {
         // Opening and closing both start the form over.
         let _open = open();
+        let last = *opening.peek();
+        opening.set(last.wrapping_add(1));
         clear();
         submit_attempted.set(false);
     });
@@ -98,6 +102,7 @@ pub(super) fn ChangePasswordSheet(mut open: Signal<bool>) -> Element {
             new: account::Password::new(new_password.peek().as_str()),
         };
         is_loading.set(true);
+        let sent_in = *opening.peek();
         spawn(async move {
             let changed = authed
                 .try_run_quiet("change_password", |c, s| async move {
@@ -129,9 +134,11 @@ pub(super) fn ChangePasswordSheet(mut open: Signal<bool>) -> Element {
                     "Password changed".to_string(),
                     ToastOptions::default().duration(TOAST_QUICK),
                 );
-                clear();
-                submit_attempted.set(false);
-                open.set(false);
+                if *opening.peek() == sent_in {
+                    clear();
+                    submit_attempted.set(false);
+                    open.set(false);
+                }
             }
             is_loading.set(false);
         });
@@ -147,6 +154,7 @@ pub(super) fn ChangePasswordSheet(mut open: Signal<bool>) -> Element {
         };
         sending_reset.set(true);
         let request = HttpRequestPasswordReset::new(&email);
+        let sent_in = *opening.peek();
         spawn(async move {
             let client = client.peek().clone();
             match client.request_password_reset(request).await {
@@ -155,7 +163,9 @@ pub(super) fn ChangePasswordSheet(mut open: Signal<bool>) -> Element {
                         components::carry_title(&format!("{RESET_LINK_SENT} {email}")),
                         ToastOptions::default().duration(TOAST_NORMAL),
                     );
-                    open.set(false);
+                    if *opening.peek() == sent_in {
+                        open.set(false);
+                    }
                 }
                 Err(e) => {
                     tracing::warn!("password reset request failed: {e}");

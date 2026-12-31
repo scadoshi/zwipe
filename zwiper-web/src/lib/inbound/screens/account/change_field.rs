@@ -50,10 +50,14 @@ pub(super) fn ChangeFieldSheet(sheet: Sheet, mut open: Signal<bool>) -> Element 
     let mut password = use_signal(String::new);
     let mut submit_attempted = use_signal(|| false);
     let mut is_loading = use_signal(|| false);
+    // Which opening of the drawer this is, so a late reply can tell it was opened again.
+    let mut opening = use_signal(|| 0_u32);
 
     use_effect(move || {
         // Opening and closing both start the form over.
         let _open = open();
+        let last = *opening.peek();
+        opening.set(last.wrapping_add(1));
         value.set(String::new());
         password.set(String::new());
         submit_attempted.set(false);
@@ -85,6 +89,7 @@ pub(super) fn ChangeFieldSheet(sheet: Sheet, mut open: Signal<bool>) -> Element 
             return;
         }
         is_loading.set(true);
+        let sent_in = *opening.peek();
         spawn(async move {
             let saved = if sheet == Sheet::Email {
                 let request = HttpChangeEmail::new(&typed, &typed_password);
@@ -107,9 +112,11 @@ pub(super) fn ChangeFieldSheet(sheet: Sheet, mut open: Signal<bool>) -> Element 
             };
             if let Ok(user) = saved {
                 // The new value is about to be the current one, which its own line would refuse.
-                value.set(String::new());
-                password.set(String::new());
-                submit_attempted.set(false);
+                if *opening.peek() == sent_in {
+                    value.set(String::new());
+                    password.set(String::new());
+                    submit_attempted.set(false);
+                }
                 let latest = session.peek().clone();
                 if let Some(mut latest) = latest {
                     latest.user = user;
@@ -125,7 +132,9 @@ pub(super) fn ChangeFieldSheet(sheet: Sheet, mut open: Signal<bool>) -> Element 
                         ToastOptions::default().duration(TOAST_NORMAL),
                     );
                 }
-                open.set(false);
+                if *opening.peek() == sent_in {
+                    open.set(false);
+                }
             }
             is_loading.set(false);
         });
