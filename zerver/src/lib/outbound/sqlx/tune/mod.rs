@@ -468,6 +468,13 @@ impl TuneRepository for Postgres {
         Ok(pool::within(&placed, identity, names, depths))
     }
 
+    async fn warm_add_pool(&self) -> Result<(), anyhow::Error> {
+        self.add_pool
+            .get_or_load(pool::LIFETIME, || pool::fetch_placed(&self.pool))
+            .await?;
+        Ok(())
+    }
+
     async fn fetch_shown_adds(
         &self,
         user_id: Uuid,

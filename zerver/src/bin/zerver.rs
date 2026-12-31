@@ -111,6 +111,9 @@ async fn run() -> anyhow::Result<()> {
         }),
     );
     tune_service.fail_lost_runs().await;
+    // On its own task: the server takes requests while the cards Adds picks from are read.
+    let warming = tune_service.clone();
+    tokio::spawn(async move { warming.warm_adds().await });
     let server_config = HttpServerConfig {
         bind_address: &config.bind_address,
         allowed_origins: config.allowed_origins,

@@ -368,6 +368,42 @@ async fn the_pool_is_read_once_and_later_calls_do_not_see_the_database(pool: PgP
     assert!(reread.is_empty(), "a new adapter reads the database");
 }
 
+#[sqlx::test]
+async fn a_pool_asked_for_after_the_warm_up_makes_no_query(pool: PgPool) {
+    let universe = vec![
+        card("Sol Ring")
+            .type_line("Artifact")
+            .edhrec_rank(1)
+            .commander_legal(),
+        card("Lightning Bolt")
+            .mono("R")
+            .type_line("Instant")
+            .edhrec_rank(2)
+            .commander_legal(),
+    ];
+    seed_cards(&pool, &universe).await;
+    print_on_paper(&pool, &[]).await;
+    let repo = Postgres::from_pool(pool.clone());
+    repo.warm_add_pool().await.unwrap();
+
+    // A closed pool answers no query, so what comes back now was held.
+    pool.close().await;
+    let cold = Postgres::from_pool(pool.clone());
+    assert!(
+        cold.fetch_add_pool(&colors("R"), &[]).await.is_err(),
+        "an adapter that was not warmed has to query, and can't"
+    );
+    assert!(
+        cold.warm_add_pool().await.is_err(),
+        "a warm-up that can't read says so and holds nothing"
+    );
+    let red = repo.fetch_add_pool(&colors("R"), &[]).await.unwrap();
+    let names: Vec<&str> = red.iter().map(|card| card.card.name.as_str()).collect();
+    assert_eq!(names, ["Sol Ring", "Lightning Bolt"]);
+    let colorless = repo.clone().fetch_add_pool(&[], &[]).await.unwrap();
+    assert_eq!(colorless.len(), 1, "a clone is served from the same list");
+}
+
 /// The bytes `placed` holds, roughly: each card's own size and the text of its strings,
 /// without the allocator's overhead.
 fn rough_bytes(placed: &[Placed]) -> usize {

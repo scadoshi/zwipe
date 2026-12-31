@@ -364,6 +364,10 @@ pub trait TuneRepository: Clone + Send + Sync + 'static {
         names: &[String],
     ) -> impl Future<Output = Result<Vec<PoolCard>, anyhow::Error>> + Send;
 
+    /// Reads the cards [`fetch_add_pool`](Self::fetch_add_pool) narrows, unless they are held
+    /// already, so the next pool is served without reading them.
+    fn warm_add_pool(&self) -> impl Future<Output = Result<(), anyhow::Error>> + Send;
+
     /// The lowercased names of the cards `user_id`'s deck `deck_id` was shown as adds in the
     /// last [`SHOWN_REST_DAYS`](crate::domain::tune::adds::candidates::SHOWN_REST_DAYS) days:
     /// every add of a finished run of adds on the deck that started in that time, whatever

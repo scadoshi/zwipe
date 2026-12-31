@@ -466,6 +466,24 @@ impl<R: TuneRepository, D: DeckService, C: CardRepository, A: AccessService> Ser
         })
     }
 
+    /// Reads the cards a run of adds picks from, so the first run doesn't wait for them. For
+    /// the start of the server, on a task of its own: the read scans every printing. A failure
+    /// is logged and nothing more, since the next run of adds reads them itself. Reads nothing
+    /// when Tune is off.
+    pub async fn warm_adds(&self) {
+        if self.advisor.is_none() {
+            return;
+        }
+        match self.repo.warm_add_pool().await {
+            Ok(()) => tracing::info!(event = "tune_add_pool_warmed", "tune: add pool read"),
+            Err(error) => tracing::warn!(
+                event = "tune_add_pool_not_warmed",
+                error = %error,
+                "tune: add pool not read at start, the first run of adds reads it"
+            ),
+        }
+    }
+
     /// Marks the runs a server that ended left at work as failed, and logs how many, so their
     /// players are told at once and get the runs back. For the start of the server, before it
     /// takes a request. A failure is logged and nothing more: those runs still read as failed
