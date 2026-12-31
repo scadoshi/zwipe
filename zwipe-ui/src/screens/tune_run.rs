@@ -276,10 +276,23 @@ impl Checks {
     }
 }
 
+/// Which of a run's two lists a [`Run`] reads. A run of each is asked for with its own call,
+/// which the screen that owns the [`Run`] picks when it maps [`Effect::Ask`].
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum List {
+    /// The cards the deck would miss least.
+    #[default]
+    Cuts,
+    /// The cards suggested for the deck.
+    Adds,
+}
+
 /// One visit's Tune run. Starts with nothing asked; [`Run::ask`] asks for one, and
 /// [`Run::resume`] picks up one left at work.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct Run {
+    /// The list of the run this one reads.
+    list: List,
     phase: Phase,
     id: Option<Uuid>,
     /// The run's cuts as last read.
@@ -306,11 +319,21 @@ pub struct Run {
 }
 
 impl Run {
+    /// A run with nothing asked that reads `list`. [`Run::default`] reads [`List::Cuts`].
+    #[must_use]
+    pub fn of(list: List) -> Self {
+        Self {
+            list,
+            ..Self::default()
+        }
+    }
+
     /// A run with nothing asked, for a visit that opens after this one: its tickets go on from
     /// this one's, so a reply to the earlier visit is never taken.
     #[must_use]
     pub fn reopened(&self) -> Self {
         Self {
+            list: self.list,
             generation: self.generation,
             ..Self::default()
         }
@@ -419,7 +442,10 @@ impl Run {
                 shown
             },
         });
-        self.take_cuts(run.cuts);
+        self.take_cuts(match self.list {
+            List::Cuts => run.cuts,
+            List::Adds => run.adds,
+        });
         match run.state {
             TuneRunState::Running => self.read_run(/* wait */ true),
             TuneRunState::Done => {
@@ -558,7 +584,7 @@ impl Run {
         self.id
     }
 
-    /// The run's cuts as last read.
+    /// The run's cuts as last read, or its adds for a run that reads [`List::Adds`].
     #[must_use]
     pub fn cuts(&self) -> &[HttpTuneCut] {
         &self.cuts
