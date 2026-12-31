@@ -119,6 +119,8 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
     // its own copy of the deck after each.
     let mut fixed = use_signal(|| 0u32);
 
+    // The profile was read ahead of a save still out.
+    let mut owed = use_signal(|| false);
     // The last profile that loaded, which a reload that fails leaves on screen.
     let mut last_profile: Signal<Option<DeckProfile>> = use_signal(|| None);
     let mut profile: Resource<Result<DeckProfile, ClientError>> =
@@ -126,6 +128,8 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
             let mut share_token = share_token;
             components::writes_settled(deck_id, timer::sleep(components::SETTLE_WAIT)).await;
             let said = said_on_page(last_profile.peek().is_some());
+            // Asked before the request, so a save that lands during the read still counts.
+            let early = components::writes_out(deck_id);
             let before = *share_token.peek();
             let read = authed
                 .try_run_on_page("load_deck", said, |c, s| async move {
@@ -138,8 +142,21 @@ fn DeckViewScreen(deck_id: Uuid, view: Option<DeckView>) -> Element {
             {
                 share_token.set(loaded.share_token);
             }
+            if early && read.is_ok() {
+                owed.set(true);
+            }
             read
         }));
+    // Read again once that save is in, so a link it removed or a commander it cleared goes.
+    use_effect(move || {
+        if !owed() {
+            return;
+        }
+        owed.set(false);
+        spawn(components::once_settled(deck_id, mounted, move || {
+            profile.restart();
+        }));
+    });
     let CardStores { undo, .. } = use_context();
     // The deck's rows as the page's editor holds them, its edits since the fetch included,
     // which the page keeps current: the fixes read a card's row from it before they change it.

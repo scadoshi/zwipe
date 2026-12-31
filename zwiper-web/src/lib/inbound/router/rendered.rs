@@ -2,7 +2,11 @@
 //! draws what it draws before its first answer lands, its loading ghost where it has one. The
 //! tests here check what the screens render.
 
+use std::cell::Cell;
 use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Duration;
 
 use components::ThemeConfig;
 use dioxus::history::{History, MemoryHistory};
@@ -13,6 +17,7 @@ use zwipe_client::ZwipeClient;
 use zwipe_core::domain::auth::models::platform::ClientPlatform;
 use zwipe_core::domain::auth::models::session::Session;
 use zwipe_core::domain::user::models::settings::GameColors;
+use zwipe_core::http::paths;
 use zwipe_ui::deck::view::DeckView;
 use zwipe_ui::hint::HintTopic;
 use zwipe_ui::telemetry::SharedUsageBuffer;
@@ -670,4 +675,102 @@ async fn back_from_the_login_the_gate_opened_leaves_the_gated_page_behind() {
     });
     settle(&mut dom);
     assert_eq!(history.current_route(), "/privacy", "one Back leaves Login");
+}
+
+/// A server that answers every read of `deck`'s profile with the profile and every other request
+/// with a 500, and how many times the profile was read.
+fn profile_server(deck: Uuid) -> (Url, Arc<AtomicUsize>) {
+    use std::io::{Read, Write};
+
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    let reads = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&reads);
+    let asked = format!("GET {} ", paths::deck_profile_route(deck));
+    let profile = serde_json::json!({
+        "id": deck,
+        "name": "Test deck",
+        "user_id": Uuid::nil(),
+        "card_count": 0,
+    })
+    .to_string();
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let mut stream = stream.unwrap();
+            let mut request = [0; 4096];
+            let read = stream.read(&mut request).unwrap_or(0);
+            let (status, body) = if request[..read].starts_with(asked.as_bytes()) {
+                counted.fetch_add(1, Ordering::SeqCst);
+                ("200 OK", profile.as_str())
+            } else {
+                ("500 Internal Server Error", "")
+            };
+            let _sent = write!(
+                stream,
+                "HTTP/1.1 {status}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                body.len()
+            );
+        }
+    });
+    (Url::parse(&format!("http://{address}")).unwrap(), reads)
+}
+
+/// Lets the app and its requests run for a moment.
+async fn run_for(dom: &mut VirtualDom, moment: Duration) {
+    let started = tokio::time::Instant::now();
+    while started.elapsed() < moment {
+        settle(dom);
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    settle(dom);
+}
+
+/// How many times a deck's profile was read by its page, opened while a save to the deck is out:
+/// once the page gave up waiting for the save, and once the save has landed. With `leave` the page
+/// goes before the save lands.
+async fn profile_reads_around_a_slow_save(leave: bool) -> (usize, usize) {
+    let deck_id = deck_id();
+    let mut dom = app(Some(test_fixtures::session()));
+    let (url, reads) = profile_server(deck_id);
+    let landed = Rc::new(Cell::new(false));
+    let save = Rc::clone(&landed);
+    dom.in_scope(ScopeId::APP, || {
+        consume_context::<Signal<ZwipeClient>>().set(ZwipeClient::new(url));
+        components::spawn_deck_write(deck_id, Uuid::from_u128(8), async move {
+            while !save.get() {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        });
+    });
+    go(
+        &mut dom,
+        Route::ViewDeck {
+            deck_id,
+            view: None,
+        },
+    );
+    run_for(
+        &mut dom,
+        components::SETTLE_WAIT.saturating_add(Duration::from_millis(600)),
+    )
+    .await;
+    let early = reads.load(Ordering::SeqCst);
+    if leave {
+        go(&mut dom, Route::PrivacyPolicy {});
+        settle(&mut dom);
+    }
+    landed.set(true);
+    run_for(&mut dom, Duration::from_millis(600)).await;
+    (early, reads.load(Ordering::SeqCst))
+}
+
+/// QW697: a deck opened again while its Stop sharing was out kept offering the dead link.
+#[tokio::test]
+async fn a_deck_read_ahead_of_a_slow_save_is_read_again_once_it_lands() {
+    assert_eq!(profile_reads_around_a_slow_save(false).await, (1, 2));
+}
+
+#[tokio::test]
+async fn a_deck_left_before_the_slow_save_lands_is_not_read_again() {
+    assert_eq!(profile_reads_around_a_slow_save(true).await, (1, 1));
 }
