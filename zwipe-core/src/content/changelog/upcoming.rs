@@ -16,6 +16,7 @@ pub const UPCOMING: &[Release] = &[
             "A new font eases in when you pick it in Settings",
             "An import keeps going if you leave the deck",
             "On the web, a change made while a deck loads again stays on screen",
+            "Creatures with a spell printed on them show in every search",
             "Cards already in the deck leave Add's pile",
             "A deck's Profile says when its cards couldn't load and offers Retry",
             "On the web, a deck's Profile updates once a slow save lands",

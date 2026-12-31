@@ -251,8 +251,8 @@ async fn a_sets_cards_page_signed_out_held_to_that_set(pool: sqlx::PgPool) {
                 .set("m10", "Magic 2010")
                 .collector_number("100"),
             card("Bear").set("m10", "Magic 2010").collector_number("9"),
-            card("Prepared Adept")
-                .layout("prepare")
+            card("Painted Adept")
+                .layout("art_series")
                 .set("m10", "Magic 2010")
                 .collector_number("50"),
             card("Mox")
