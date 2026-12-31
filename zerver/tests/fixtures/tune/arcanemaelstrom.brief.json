@@ -1,0 +1,1148 @@
+{
+ "name": "pre-arcanemaelstrom-c20",
+ "format": "commander",
+ "strategy_tags": [],
+ "commanders": [
+  {
+   "name": "Kalamax, the Stormsire",
+   "cost": "{1}{G}{U}{R}",
+   "mana_value": 4,
+   "type": "Legendary Creature — Elemental Dinosaur",
+   "text": "Whenever you cast your first instant spell each turn, if Kalamax is tapped, copy that spell. You may choose new targets for the copy.\nWhenever you copy an instant spell, put a +1/+1 counter on Kalamax.",
+   "roles": [
+    "copy",
+    "counters"
+   ],
+   "quantity": 1
+  }
+ ],
+ "size": 100,
+ "limit": 100,
+ "over_by": 0,
+ "metrics": {
+  "mana_curve": {
+   "0": 0,
+   "1": 2,
+   "2": 11,
+   "3": 17,
+   "4": 16,
+   "5": 7,
+   "6+": 8
+  },
+  "average_mana_value": 3.7,
+  "types": {
+   "Land": 38,
+   "Creature": 21,
+   "Planeswalker": 1,
+   "Artifact": 7,
+   "Enchantment": 6,
+   "Instant": 25,
+   "Sorcery": 1
+  },
+  "card_roles": {
+   "card_advantage": 25,
+   "draw": 17,
+   "removal": 13,
+   "ramp": 11,
+   "tutor": 9,
+   "evasion": 9,
+   "tokens": 8,
+   "copy": 8,
+   "burn": 7,
+   "aggression": 7,
+   "sacrifice": 5,
+   "recursion": 5,
+   "counters": 5,
+   "pump": 5,
+   "lifegain": 3,
+   "protection": 2,
+   "wipe": 2,
+   "stax": 2,
+   "untap": 2,
+   "graveyard_hate": 2,
+   "mill": 2,
+   "counterspell": 1
+  },
+  "card_targets": {
+   "lands": {
+    "have": 38,
+    "target": 37
+   },
+   "ramp": {
+    "have": 11,
+    "target": 10
+   },
+   "draw": {
+    "have": 17,
+    "target": 10
+   },
+   "removal": {
+    "have": 13,
+    "target": 8
+   },
+   "wipes": {
+    "have": 2,
+    "target": 3
+   }
+  }
+ },
+ "cards": [
+  {
+   "name": "Crop Rotation",
+   "cost": "{G}",
+   "mana_value": 1,
+   "type": "Instant",
+   "text": "As an additional cost to cast this spell, sacrifice a land.\nSearch your library for a land card, put that card onto the battlefield, then shuffle.",
+   "roles": [
+    "sacrifice",
+    "tutor"
+   ],
+   "quantity": 1,
+   "n": 1
+  },
+  {
+   "name": "Sol Ring",
+   "cost": "{1}",
+   "mana_value": 1,
+   "type": "Artifact",
+   "text": "{T}: Add {C}{C}.",
+   "roles": [
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 2
+  },
+  {
+   "name": "Arcane Signet",
+   "cost": "{2}",
+   "mana_value": 2,
+   "type": "Artifact",
+   "text": "{T}: Add one mana of any color in your commander's color identity.",
+   "roles": [
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 3
+  },
+  {
+   "name": "Artifact Mutation",
+   "cost": "{R}{G}",
+   "mana_value": 2,
+   "type": "Instant",
+   "text": "Destroy target artifact. It can't be regenerated. Create X 1/1 green Saproling creature tokens, where X is that artifact's mana value.",
+   "roles": [
+    "removal",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 4
+  },
+  {
+   "name": "Comet Storm",
+   "cost": "{X}{R}{R}",
+   "mana_value": 2,
+   "type": "Instant",
+   "text": "Multikicker {1} (You may pay an additional {1} any number of times as you cast this spell.)\nChoose any target, then choose another target for each time this spell was kicked. Comet Storm deals X damage to each of them.",
+   "roles": [
+    "burn",
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 5
+  },
+  {
+   "name": "Commune with Lava",
+   "cost": "{X}{R}{R}",
+   "mana_value": 2,
+   "type": "Instant",
+   "text": "Exile the top X cards of your library. Until the end of your next turn, you may play those cards.",
+   "roles": [
+    "card_advantage",
+    "draw"
+   ],
+   "quantity": 1,
+   "n": 6
+  },
+  {
+   "name": "Evolution Charm",
+   "cost": "{1}{G}",
+   "mana_value": 2,
+   "type": "Instant",
+   "text": "Choose one —\n• Search your library for a basic land card, reveal it, put it into your hand, then shuffle.\n• Return target creature card from your graveyard to your hand.\n• Target creature gains flying until end of turn.",
+   "roles": [
+    "card_advantage",
+    "evasion",
+    "recursion",
+    "tutor"
+   ],
+   "quantity": 1,
+   "n": 7
+  },
+  {
+   "name": "Growth Spiral",
+   "cost": "{G}{U}",
+   "mana_value": 2,
+   "type": "Instant",
+   "text": "Draw a card. You may put a land card from your hand onto the battlefield.",
+   "roles": [
+    "card_advantage",
+    "draw",
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 8
+  },
+  {
+   "name": "Lightning Greaves",
+   "cost": "{2}",
+   "mana_value": 2,
+   "type": "Artifact — Equipment",
+   "text": "Equipped creature has haste and shroud. (It can't be the target of spells or abilities.)\nEquip {0}",
+   "roles": [
+    "aggression",
+    "protection"
+   ],
+   "quantity": 1,
+   "n": 9
+  },
+  {
+   "name": "Nascent Metamorph",
+   "cost": "{1}{U}",
+   "mana_value": 2,
+   "type": "Creature — Shapeshifter",
+   "text": "Whenever this creature attacks or blocks, target opponent reveals cards from the top of their library until they reveal a creature card. This creature becomes a copy of that card until end of turn. Then that player puts all cards revealed this way on the bottom of their library in a random order.",
+   "roles": [
+    "aggression",
+    "copy"
+   ],
+   "quantity": 1,
+   "n": 10
+  },
+  {
+   "name": "Starstorm",
+   "cost": "{X}{R}{R}",
+   "mana_value": 2,
+   "type": "Instant",
+   "text": "Starstorm deals X damage to each creature.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+   "roles": [
+    "burn",
+    "card_advantage",
+    "draw",
+    "removal",
+    "wipe"
+   ],
+   "quantity": 1,
+   "n": 11
+  },
+  {
+   "name": "Strength of the Tajuru",
+   "cost": "{X}{G}{G}",
+   "mana_value": 2,
+   "type": "Instant",
+   "text": "Multikicker {1} (You may pay an additional {1} any number of times as you cast this spell.)\nChoose target creature, then choose another target creature for each time this spell was kicked. Put X +1/+1 counters on each of them.",
+   "roles": [
+    "counters",
+    "pump"
+   ],
+   "quantity": 1,
+   "n": 12
+  },
+  {
+   "name": "Tribute to the Wild",
+   "cost": "{1}{G}",
+   "mana_value": 2,
+   "type": "Instant",
+   "text": "Each opponent sacrifices an artifact or enchantment of their choice.",
+   "roles": [
+    "removal",
+    "stax"
+   ],
+   "quantity": 1,
+   "n": 13
+  },
+  {
+   "name": "Bonder's Ornament",
+   "cost": "{3}",
+   "mana_value": 3,
+   "type": "Artifact",
+   "text": "{T}: Add one mana of any color.\n{4}, {T}: Each player who controls a permanent named Bonder's Ornament draws a card.",
+   "roles": [
+    "card_advantage",
+    "draw",
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 14
+  },
+  {
+   "name": "Chaos Warp",
+   "cost": "{2}{R}",
+   "mana_value": 3,
+   "type": "Instant",
+   "text": "The owner of target permanent shuffles it into their library, then reveals the top card of their library. If it's a permanent card, they put it onto the battlefield.",
+   "roles": [
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 15
+  },
+  {
+   "name": "Commander's Sphere",
+   "cost": "{3}",
+   "mana_value": 3,
+   "type": "Artifact",
+   "text": "{T}: Add one mana of any color in your commander's color identity.\nSacrifice this artifact: Draw a card.",
+   "roles": [
+    "card_advantage",
+    "draw",
+    "ramp"
+   ],
+   "quantity": 1,
+   "n": 16
+  },
+  {
+   "name": "Decoy Gambit",
+   "cost": "{2}{U}",
+   "mana_value": 3,
+   "type": "Instant",
+   "text": "For each opponent, choose up to one target creature that player controls, then return that creature to its owner's hand unless its controller has you draw a card.",
+   "roles": [
+    "card_advantage",
+    "draw",
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 17
+  },
+  {
+   "name": "Deflecting Swat",
+   "cost": "{2}{R}",
+   "mana_value": 3,
+   "type": "Instant",
+   "text": "If you control a commander, you may cast this spell without paying its mana cost.\nYou may choose new targets for target spell or ability.",
+   "roles": [],
+   "quantity": 1,
+   "n": 18
+  },
+  {
+   "name": "Dualcaster Mage",
+   "cost": "{1}{R}{R}",
+   "mana_value": 3,
+   "type": "Creature — Human Wizard",
+   "text": "Flash\nWhen this creature enters, copy target instant or sorcery spell. You may choose new targets for the copy.",
+   "roles": [
+    "copy"
+   ],
+   "quantity": 1,
+   "n": 19
+  },
+  {
+   "name": "Frantic Search",
+   "cost": "{2}{U}",
+   "mana_value": 3,
+   "type": "Instant",
+   "text": "Draw two cards, then discard two cards. Untap up to three lands.",
+   "roles": [
+    "card_advantage",
+    "untap"
+   ],
+   "quantity": 1,
+   "n": 20
+  },
+  {
+   "name": "Glademuse",
+   "cost": "{2}{G}",
+   "mana_value": 3,
+   "type": "Creature — Beast",
+   "text": "Whenever a player casts a spell, if it's not their turn, that player draws a card.",
+   "roles": [
+    "card_advantage",
+    "draw"
+   ],
+   "quantity": 1,
+   "n": 21
+  },
+  {
+   "name": "Haldan, Avid Arcanist",
+   "cost": "{2}{U}",
+   "mana_value": 3,
+   "type": "Legendary Creature — Human Wizard",
+   "text": "Partner with Pako, Arcane Retriever (When this creature enters, target player may put Pako into their hand from their library, then shuffle.)\nYou may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them, and you may spend mana as though it were mana of any color to cast those spells.",
+   "roles": [
+    "tutor"
+   ],
+   "quantity": 1,
+   "n": 22
+  },
+  {
+   "name": "Harrow",
+   "cost": "{2}{G}",
+   "mana_value": 3,
+   "type": "Instant",
+   "text": "As an additional cost to cast this spell, sacrifice a land.\nSearch your library for up to two basic land cards, put them onto the battlefield, then shuffle.",
+   "roles": [
+    "ramp",
+    "sacrifice",
+    "tutor"
+   ],
+   "quantity": 1,
+   "n": 23
+  },
+  {
+   "name": "Hunter's Insight",
+   "cost": "{2}{G}",
+   "mana_value": 3,
+   "type": "Instant",
+   "text": "Choose target creature you control. Whenever that creature deals combat damage to a player or planeswalker this turn, draw that many cards.",
+   "roles": [
+    "card_advantage",
+    "draw"
+   ],
+   "quantity": 1,
+   "n": 24
+  },
+  {
+   "name": "Natural Connection",
+   "cost": "{2}{G}",
+   "mana_value": 3,
+   "type": "Instant",
+   "text": "Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+   "roles": [
+    "ramp",
+    "tutor"
+   ],
+   "quantity": 1,
+   "n": 25
+  },
+  {
+   "name": "Primal Empathy",
+   "cost": "{1}{G}{U}",
+   "mana_value": 3,
+   "type": "Enchantment",
+   "text": "At the beginning of your upkeep, draw a card if you control a creature with the greatest power among creatures on the battlefield. Otherwise, put a +1/+1 counter on a creature you control.",
+   "roles": [
+    "card_advantage",
+    "counters",
+    "draw"
+   ],
+   "quantity": 1,
+   "n": 26
+  },
+  {
+   "name": "Psychic Impetus",
+   "cost": "{2}{U}",
+   "mana_value": 3,
+   "type": "Enchantment — Aura",
+   "text": "Enchant creature\nEnchanted creature gets +2/+2 and is goaded. (It attacks each combat if able and attacks a player other than you if able.)\nWhenever enchanted creature attacks, you scry 2.",
+   "roles": [
+    "pump",
+    "aggression"
+   ],
+   "quantity": 1,
+   "n": 27
+  },
+  {
+   "name": "Shiny Impetus",
+   "cost": "{2}{R}",
+   "mana_value": 3,
+   "type": "Enchantment — Aura",
+   "text": "Enchant creature\nEnchanted creature gets +2/+2 and is goaded. (It attacks each combat if able and attacks a player other than you if able.)\nWhenever enchanted creature attacks, you create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+   "roles": [
+    "ramp",
+    "tokens",
+    "pump",
+    "aggression"
+   ],
+   "quantity": 1,
+   "n": 28
+  },
+  {
+   "name": "Temur Charm",
+   "cost": "{G}{U}{R}",
+   "mana_value": 3,
+   "type": "Instant",
+   "text": "Choose one —\n• Target creature you control gets +1/+1 until end of turn. It fights target creature you don't control.\n• Counter target spell unless its controller pays {3}.\n• Creatures with power 3 or less can't block this turn.",
+   "roles": [
+    "burn",
+    "counterspell",
+    "pump",
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 29
+  },
+  {
+   "name": "Twinning Staff",
+   "cost": "{3}",
+   "mana_value": 3,
+   "type": "Artifact",
+   "text": "If you would copy a spell one or more times, instead copy it that many times plus an additional time. You may choose new targets for the additional copy.\n{7}, {T}: Copy target instant or sorcery spell you control. You may choose new targets for the copy.",
+   "roles": [
+    "copy"
+   ],
+   "quantity": 1,
+   "n": 30
+  },
+  {
+   "name": "Channeled Force",
+   "cost": "{2}{U}{R}",
+   "mana_value": 4,
+   "type": "Instant",
+   "text": "As an additional cost to cast this spell, discard X cards.\nTarget player draws X cards. Channeled Force deals X damage to up to one target creature or planeswalker.",
+   "roles": [
+    "burn",
+    "card_advantage",
+    "draw",
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 31
+  },
+  {
+   "name": "Chemister's Insight",
+   "cost": "{3}{U}",
+   "mana_value": 4,
+   "type": "Instant",
+   "text": "Draw two cards.\nJump-start (You may cast this card from your graveyard by discarding a card in addition to paying its other costs. Then exile this card.)",
+   "roles": [
+    "card_advantage",
+    "draw",
+    "recursion"
+   ],
+   "quantity": 1,
+   "n": 32
+  },
+  {
+   "name": "Crackling Drake",
+   "cost": "{U}{U}{R}{R}",
+   "mana_value": 4,
+   "type": "Creature — Drake",
+   "text": "Flying\nCrackling Drake's power is equal to the total number of instant and sorcery cards you own in exile and in your graveyard.\nWhen this creature enters, draw a card.",
+   "roles": [
+    "draw",
+    "evasion",
+    "graveyard_hate",
+    "card_advantage"
+   ],
+   "quantity": 1,
+   "n": 33
+  },
+  {
+   "name": "Curious Herd",
+   "cost": "{3}{G}",
+   "mana_value": 4,
+   "type": "Instant",
+   "text": "Choose target opponent. You create X 3/3 green Beast creature tokens, where X is the number of artifacts that player controls.",
+   "roles": [
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 34
+  },
+  {
+   "name": "Eon Frolicker",
+   "cost": "{2}{U}{U}",
+   "mana_value": 4,
+   "type": "Creature — Elemental Otter",
+   "text": "Flying\nWhen this creature enters, if you cast it, target opponent takes an extra turn after this one. Until your next turn, you and planeswalkers you control gain protection from that player. (You and planeswalkers you control can't be targeted, dealt damage, or enchanted by anything controlled by that player.)",
+   "roles": [
+    "evasion",
+    "protection"
+   ],
+   "quantity": 1,
+   "n": 35
+  },
+  {
+   "name": "Jace, Architect of Thought",
+   "cost": "{2}{U}{U}",
+   "mana_value": 4,
+   "type": "Legendary Planeswalker — Jace",
+   "text": "+1: Until your next turn, whenever a creature an opponent controls attacks, it gets -1/-0 until end of turn.\n−2: Reveal the top three cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other on the bottom of your library in any order.\n−8: For each player, search that player's library for a nonland card and exile it, then that player shuffles. You may cast those cards without paying their mana costs.",
+   "roles": [
+    "aggression",
+    "tutor"
+   ],
+   "quantity": 1,
+   "n": 36
+  },
+  {
+   "name": "Lavabrink Floodgates",
+   "cost": "{3}{R}",
+   "mana_value": 4,
+   "type": "Artifact",
+   "text": "{T}: Add {R}{R}.\nAt the beginning of each player's upkeep, that player may put a doom counter on this artifact or remove a doom counter from it. Then if it has three or more doom counters on it, sacrifice this artifact. When you do, it deals 6 damage to each creature.",
+   "roles": [
+    "burn",
+    "ramp",
+    "removal",
+    "sacrifice",
+    "wipe"
+   ],
+   "quantity": 1,
+   "n": 37
+  },
+  {
+   "name": "Lunar Mystic",
+   "cost": "{2}{U}{U}",
+   "mana_value": 4,
+   "type": "Creature — Human Wizard",
+   "text": "Whenever you cast an instant spell, you may pay {1}. If you do, draw a card.",
+   "roles": [
+    "card_advantage",
+    "draw"
+   ],
+   "quantity": 1,
+   "n": 38
+  },
+  {
+   "name": "Murmuring Mystic",
+   "cost": "{3}{U}",
+   "mana_value": 4,
+   "type": "Creature — Human Wizard",
+   "text": "Whenever you cast an instant or sorcery spell, create a 1/1 blue Bird Illusion creature token with flying.",
+   "roles": [
+    "evasion",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 39
+  },
+  {
+   "name": "Niblis of Frost",
+   "cost": "{2}{U}{U}",
+   "mana_value": 4,
+   "type": "Creature — Spirit",
+   "text": "Flying\nProwess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)\nWhenever you cast an instant or sorcery spell, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.",
+   "roles": [
+    "evasion"
+   ],
+   "quantity": 1,
+   "n": 40
+  },
+  {
+   "name": "Rashmi, Eternities Crafter",
+   "cost": "{2}{G}{U}",
+   "mana_value": 4,
+   "type": "Legendary Creature — Elf Druid",
+   "text": "Whenever you cast your first spell each turn, reveal the top card of your library. You may cast it without paying its mana cost if it's a spell with lesser mana value. If you don't cast it, put it into your hand.",
+   "roles": [
+    "card_advantage"
+   ],
+   "quantity": 1,
+   "n": 41
+  },
+  {
+   "name": "Slice in Twain",
+   "cost": "{2}{G}{G}",
+   "mana_value": 4,
+   "type": "Instant",
+   "text": "Destroy target artifact or enchantment.\nDraw a card.",
+   "roles": [
+    "card_advantage",
+    "draw",
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 42
+  },
+  {
+   "name": "Solemn Simulacrum",
+   "cost": "{4}",
+   "mana_value": 4,
+   "type": "Artifact Creature — Golem",
+   "text": "When this creature enters, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.\nWhen this creature dies, you may draw a card.",
+   "roles": [
+    "card_advantage",
+    "draw",
+    "ramp",
+    "tutor"
+   ],
+   "quantity": 1,
+   "n": 43
+  },
+  {
+   "name": "Surreal Memoir",
+   "cost": "{3}{R}",
+   "mana_value": 4,
+   "type": "Sorcery",
+   "text": "Return an instant card at random from your graveyard to your hand.\nRebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)",
+   "roles": [
+    "card_advantage",
+    "recursion"
+   ],
+   "quantity": 1,
+   "n": 44
+  },
+  {
+   "name": "Talrand, Sky Summoner",
+   "cost": "{2}{U}{U}",
+   "mana_value": 4,
+   "type": "Legendary Creature — Merfolk Wizard",
+   "text": "Whenever you cast an instant or sorcery spell, create a 2/2 blue Drake creature token with flying.",
+   "roles": [
+    "evasion",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 45
+  },
+  {
+   "name": "Wilderness Reclamation",
+   "cost": "{3}{G}",
+   "mana_value": 4,
+   "type": "Enchantment",
+   "text": "At the beginning of your end step, untap all lands you control.",
+   "roles": [
+    "untap"
+   ],
+   "quantity": 1,
+   "n": 46
+  },
+  {
+   "name": "Clash of Titans",
+   "cost": "{3}{R}{R}",
+   "mana_value": 5,
+   "type": "Instant",
+   "text": "Target creature fights another target creature. (Each deals damage equal to its power to the other.)",
+   "roles": [
+    "burn",
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 47
+  },
+  {
+   "name": "Goblin Dark-Dwellers",
+   "cost": "{3}{R}{R}",
+   "mana_value": 5,
+   "type": "Creature — Goblin",
+   "text": "Menace (This creature can't be blocked except by two or more creatures.)\nWhen this creature enters, you may cast target instant or sorcery card with mana value 3 or less from your graveyard without paying its mana cost. If that spell would be put into your graveyard, exile it instead.",
+   "roles": [
+    "evasion",
+    "recursion"
+   ],
+   "quantity": 1,
+   "n": 48
+  },
+  {
+   "name": "Pako, Arcane Retriever",
+   "cost": "{3}{R}{G}",
+   "mana_value": 5,
+   "type": "Legendary Creature — Elemental Dog",
+   "text": "Partner with Haldan, Avid Arcanist\nHaste\nWhenever Pako attacks, exile the top card of each player's library and put a fetch counter on each of them. Put a +1/+1 counter on Pako for each noncreature card exiled this way.",
+   "roles": [
+    "aggression",
+    "counters",
+    "mill",
+    "tutor"
+   ],
+   "quantity": 1,
+   "n": 49
+  },
+  {
+   "name": "Predatory Impetus",
+   "cost": "{4}{G}",
+   "mana_value": 5,
+   "type": "Enchantment — Aura",
+   "text": "Enchant creature\nEnchanted creature gets +3/+3, must be blocked if able, and is goaded. (It attacks each combat if able and attacks a player other than you if able.)",
+   "roles": [
+    "pump"
+   ],
+   "quantity": 1,
+   "n": 50
+  },
+  {
+   "name": "Prophetic Bolt",
+   "cost": "{3}{U}{R}",
+   "mana_value": 5,
+   "type": "Instant",
+   "text": "Prophetic Bolt deals 4 damage to any target. Look at the top four cards of your library. Put one of those cards into your hand and the rest on the bottom of your library in any order.",
+   "roles": [
+    "burn",
+    "card_advantage",
+    "draw",
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 51
+  },
+  {
+   "name": "Whiplash Trap",
+   "cost": "{3}{U}{U}",
+   "mana_value": 5,
+   "type": "Instant — Trap",
+   "text": "If an opponent had two or more creatures enter the battlefield under their control this turn, you may pay {U} rather than pay this spell's mana cost.\nReturn two target creatures to their owners' hands.",
+   "roles": [
+    "removal"
+   ],
+   "quantity": 1,
+   "n": 52
+  },
+  {
+   "name": "Xyris, the Writhing Storm",
+   "cost": "{2}{G}{U}{R}",
+   "mana_value": 5,
+   "type": "Legendary Creature — Snake Leviathan",
+   "text": "Flying\nWhenever an opponent draws a card except the first one they draw in each of their draw steps, create a 1/1 green Snake creature token.\nWhenever Xyris deals combat damage to a player, you and that player each draw that many cards.",
+   "roles": [
+    "card_advantage",
+    "draw",
+    "evasion",
+    "stax",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 53
+  },
+  {
+   "name": "Charmbreaker Devils",
+   "cost": "{5}{R}",
+   "mana_value": 6,
+   "type": "Creature — Devil",
+   "text": "At the beginning of your upkeep, return an instant or sorcery card at random from your graveyard to your hand.\nWhenever you cast an instant or sorcery spell, this creature gets +4/+0 until end of turn.",
+   "roles": [
+    "card_advantage",
+    "recursion"
+   ],
+   "quantity": 1,
+   "n": 54
+  },
+  {
+   "name": "Etali, Primal Storm",
+   "cost": "{4}{R}{R}",
+   "mana_value": 6,
+   "type": "Legendary Creature — Elder Dinosaur",
+   "text": "Whenever Etali attacks, exile the top card of each player's library, then you may cast any number of spells from among those cards without paying their mana costs.",
+   "roles": [
+    "aggression",
+    "card_advantage",
+    "mill"
+   ],
+   "quantity": 1,
+   "n": 55
+  },
+  {
+   "name": "Melek, Izzet Paragon",
+   "cost": "{4}{U}{R}",
+   "mana_value": 6,
+   "type": "Legendary Creature — Weird Wizard",
+   "text": "Play with the top card of your library revealed.\nYou may cast instant and sorcery spells from the top of your library.\nWhenever you cast an instant or sorcery spell from your library, copy it. You may choose new targets for the copy.",
+   "roles": [
+    "card_advantage",
+    "copy"
+   ],
+   "quantity": 1,
+   "n": 56
+  },
+  {
+   "name": "Wort, the Raidmother",
+   "cost": "{4}{R/G}{R/G}",
+   "mana_value": 6,
+   "type": "Legendary Creature — Goblin Shaman",
+   "text": "When Wort enters, create two 1/1 red and green Goblin Warrior creature tokens.\nEach red or green instant or sorcery spell you cast has conspire. (As you cast the spell, you may tap two untapped creatures you control that share a color with it. When you do, copy it and you may choose new targets for the copy.)",
+   "roles": [
+    "copy",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 57
+  },
+  {
+   "name": "Djinn Illuminatus",
+   "cost": "{5}{U/R}{U/R}",
+   "mana_value": 7,
+   "type": "Creature — Djinn",
+   "text": "({U/R} can be paid with either {U} or {R}.)\nFlying\nEach instant and sorcery spell you cast has replicate. The replicate cost is equal to its mana cost. (When you cast it, copy it for each time you paid its replicate cost. You may choose new targets for the copies.)",
+   "roles": [
+    "copy",
+    "evasion"
+   ],
+   "quantity": 1,
+   "n": 58
+  },
+  {
+   "name": "Hunting Pack",
+   "cost": "{5}{G}{G}",
+   "mana_value": 7,
+   "type": "Instant",
+   "text": "Create a 4/4 green Beast creature token.\nStorm (When you cast this spell, copy it for each spell cast before it this turn.)",
+   "roles": [
+    "copy",
+    "tokens"
+   ],
+   "quantity": 1,
+   "n": 59
+  },
+  {
+   "name": "Ravenous Gigantotherium",
+   "cost": "{5}{G}{G}",
+   "mana_value": 7,
+   "type": "Creature — Beast",
+   "text": "Devour 3 (As this creature enters, you may sacrifice any number of creatures. It enters with three times that many +1/+1 counters on it.)\nWhen this creature enters, it deals X damage divided as you choose among up to X target creatures, where X is its power. Each of those creatures deals damage equal to its power to this creature.",
+   "roles": [
+    "counters",
+    "sacrifice"
+   ],
+   "quantity": 1,
+   "n": 60
+  },
+  {
+   "name": "Swarm Intelligence",
+   "cost": "{6}{U}",
+   "mana_value": 7,
+   "type": "Enchantment",
+   "text": "Whenever you cast an instant or sorcery spell, you may copy that spell. You may choose new targets for the copy.",
+   "roles": [
+    "copy"
+   ],
+   "quantity": 1,
+   "n": 61
+  },
+  {
+   "name": "Cinder Glade",
+   "cost": "",
+   "mana_value": 0,
+   "type": "Land — Mountain Forest",
+   "text": "({T}: Add {R} or {G}.)\nThis land enters tapped unless you control two or more basic lands.",
+   "roles": [],
+   "quantity": 1,
+   "n": 62
+  },
+  {
+   "name": "Command Tower",
+   "cost": "",
+   "mana_value": 0,
+   "type": "Land",
+   "text": "{T}: Add one mana of any color in your commander's color identity.",
+   "roles": [],
+   "quantity": 1,
+   "n": 63
+  },
+  {
+   "name": "Desolate Lighthouse",
+   "cost": "",
+   "mana_value": 0,
+   "type": "Land",
+   "text": "{T}: Add {C}.\n{1}{U}{R}, {T}: Draw a card, then discard a card.",
+   "roles": [
+    "card_advantage"
+   ],
+   "quantity": 1,
+   "n": 64
+  },
+  {
+   "name": "Exotic Orchard",
+   "cost": "",
+   "mana_value": 0,
+   "type": "Land",
+   "text": "{T}: Add one mana of any color that a land an opponent controls could produce.",
+   "roles": [],
+   "quantity": 1,
+   "n": 65
+  },
+  {
+   "name": "Forest",
+   "cost": "",
+   "mana_value": 0,
+   "type": "Basic Land — Forest",
+   "text": "({T}: Add {G}.)",
+   "roles": [],
+   "quantity": 8,
+   "n": 66
+  },
+  {
+   "name": "Frontier Bivouac",
+   "cost": "",
+   "mana_value": 0,
+   "type": "Land",
+   "text": "This land enters tapped.\n{T}: Add {G}, {U}, or {R}.",
+   "roles": [],
+   "quantity": 1,
+   "n": 67
+  },
+  {
+   "name": "Gruul Turf",
+   "cost": "",
+   "mana_value": 0,
+   "type": "Land",
+   "text": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {R}{G}.",
+   "roles": [],
+   "quantity": 1,
+   "n": 68
+  },
+  {
+   "name": "Halimar Depths",
+   "cost": "",
+   "mana_value": 0,
+   "type": "Land",
+   "text": "This land enters tapped.\nWhen this land enters, look at the top three cards of your library, then put them back in any order.\n{T}: Add {U}.",
+   "roles": [],
+   "quantity": 1,
+   "n": 69
+  },
+  {
+   "name": "Island",
+   "cost": "",
+   "mana_value": 0,
+   "type": "Basic Land — Island",
+   "text": "({T}: Add {U}.)",
+   "roles": [],
+   "quantity": 5,
+   "n": 70
+  },
+  {
+   "name": "Izzet Boilerworks",
+   "cost": "",
+   "mana_value": 0,
+   "type": "Land",
+   "text": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {U}{R}.",
+   "roles": [],
+   "quantity": 1,
+   "n": 71
+  },
+  {
+   "name": "Kessig Wolf Run",
+   "cost": "",
+   "mana_value": 0,
+   "type": "Land",
+   "text": "{T}: Add {C}.\n{X}{R}{G}, {T}: Target creature gets +X/+0 and gains trample until end of turn.",
+   "roles": [],
+   "quantity": 1,
+   "n": 72
+  },
+  {
+   "name": "Mossfire Valley",
+   "cost": "",
+   "mana_value": 0,
+   "type": "Land",
+   "text": "{1}, {T}: Add {R}{G}.",
+   "roles": [],
+   "quantity": 1,
+   "n": 73
+  },
+  {
+   "name": "Mosswort Bridge",
+   "cost": "",
+   "mana_value": 0,
+   "type": "Land",
+   "text": "Hideaway 4 (When this land enters, look at the top four cards of your library, exile one face down, then put the rest on the bottom in a random order.)\nThis land enters tapped.\n{T}: Add {G}.\n{G}, {T}: You may play the exiled card without paying its mana cost if creatures you control have total power 10 or greater.",
+   "roles": [],
+   "quantity": 1,
+   "n": 74
+  },
+  {
+   "name": "Mountain",
+   "cost": "",
+   "mana_value": 0,
+   "type": "Basic Land — Mountain",
+   "text": "({T}: Add {R}.)",
+   "roles": [],
+   "quantity": 5,
+   "n": 75
+  },
+  {
+   "name": "Myriad Landscape",
+   "cost": "",
+   "mana_value": 0,
+   "type": "Land",
+   "text": "This land enters tapped.\n{T}: Add {C}.\n{2}, {T}, Sacrifice this land: Search your library for up to two basic land cards that share a land type, put them onto the battlefield tapped, then shuffle.",
+   "roles": [
+    "ramp",
+    "tutor"
+   ],
+   "quantity": 1,
+   "n": 76
+  },
+  {
+   "name": "Oran-Rief, the Vastwood",
+   "cost": "",
+   "mana_value": 0,
+   "type": "Land",
+   "text": "This land enters tapped.\n{T}: Add {G}.\n{T}: Put a +1/+1 counter on each green creature that entered this turn.",
+   "roles": [
+    "counters"
+   ],
+   "quantity": 1,
+   "n": 77
+  },
+  {
+   "name": "Rugged Highlands",
+   "cost": "",
+   "mana_value": 0,
+   "type": "Land",
+   "text": "This land enters tapped.\nWhen this land enters, you gain 1 life.\n{T}: Add {R} or {G}.",
+   "roles": [
+    "lifegain"
+   ],
+   "quantity": 1,
+   "n": 78
+  },
+  {
+   "name": "Rupture Spire",
+   "cost": "",
+   "mana_value": 0,
+   "type": "Land",
+   "text": "This land enters tapped.\nWhen this land enters, sacrifice it unless you pay {1}.\n{T}: Add one mana of any color.",
+   "roles": [],
+   "quantity": 1,
+   "n": 79
+  },
+  {
+   "name": "Scavenger Grounds",
+   "cost": "",
+   "mana_value": 0,
+   "type": "Land — Desert",
+   "text": "{T}: Add {C}.\n{2}, {T}, Sacrifice a Desert: Exile all graveyards.",
+   "roles": [
+    "graveyard_hate",
+    "sacrifice"
+   ],
+   "quantity": 1,
+   "n": 80
+  },
+  {
+   "name": "Simic Growth Chamber",
+   "cost": "",
+   "mana_value": 0,
+   "type": "Land",
+   "text": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {G}{U}.",
+   "roles": [],
+   "quantity": 1,
+   "n": 81
+  },
+  {
+   "name": "Swiftwater Cliffs",
+   "cost": "",
+   "mana_value": 0,
+   "type": "Land",
+   "text": "This land enters tapped.\nWhen this land enters, you gain 1 life.\n{T}: Add {U} or {R}.",
+   "roles": [
+    "lifegain"
+   ],
+   "quantity": 1,
+   "n": 82
+  },
+  {
+   "name": "Thornwood Falls",
+   "cost": "",
+   "mana_value": 0,
+   "type": "Land",
+   "text": "This land enters tapped.\nWhen this land enters, you gain 1 life.\n{T}: Add {G} or {U}.",
+   "roles": [
+    "lifegain"
+   ],
+   "quantity": 1,
+   "n": 83
+  },
+  {
+   "name": "Yavimaya Coast",
+   "cost": "",
+   "mana_value": 0,
+   "type": "Land",
+   "text": "{T}: Add {C}.\n{T}: Add {G} or {U}. This land deals 1 damage to you.",
+   "roles": [],
+   "quantity": 1,
+   "n": 84
+  }
+ ]
+}

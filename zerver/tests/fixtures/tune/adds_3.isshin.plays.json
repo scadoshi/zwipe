@@ -1,0 +1,1756 @@
+{
+ "lists": [
+  {
+   "tag": "newcards",
+   "header": "New Cards",
+   "cards": [
+    {
+     "name": "Kurn, Son of Mogh",
+     "synergy": 0.03576554167045631,
+     "num_decks": 254,
+     "potential_decks": 4338
+    },
+    {
+     "name": "Qo'noS Quartermaster",
+     "synergy": 0.017160883200802612,
+     "num_decks": 145,
+     "potential_decks": 4338
+    },
+    {
+     "name": "The Needs of the Many",
+     "synergy": 0.008563102754541025,
+     "num_decks": 101,
+     "potential_decks": 4338
+    },
+    {
+     "name": "Rite of Ascension",
+     "synergy": 0.0023118423653591645,
+     "num_decks": 99,
+     "potential_decks": 4338
+    },
+    {
+     "name": "Korok, Liberated Rage",
+     "synergy": 0.005407077814460171,
+     "num_decks": 87,
+     "potential_decks": 4444
+    }
+   ]
+  },
+  {
+   "tag": "topcards",
+   "header": "Top Cards",
+   "cards": [
+    {
+     "name": "Swords to Plowshares",
+     "synergy": 0.06927824903835722,
+     "num_decks": 22616,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Windcrag Siege",
+     "synergy": 0.4288943339149114,
+     "num_decks": 18476,
+     "potential_decks": 30109
+    },
+    {
+     "name": "Adeline, Resplendent Cathar",
+     "synergy": 0.42080719155132307,
+     "num_decks": 19447,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Path to Exile",
+     "synergy": 0.09874689735842528,
+     "num_decks": 18749,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Krenko, Tin Street Kingpin",
+     "synergy": 0.4904548205271128,
+     "num_decks": 18355,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Anim Pakal, Thousandth Moon",
+     "synergy": 0.3942687591646446,
+     "num_decks": 17140,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Sword of the Animist",
+     "synergy": 0.44078977609806985,
+     "num_decks": 17090,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Lightning Greaves",
+     "synergy": 0.16203216509178264,
+     "num_decks": 16421,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Etali, Primal Storm",
+     "synergy": 0.4196290352607596,
+     "num_decks": 16156,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Aurelia, the Warleader",
+     "synergy": 0.2905660096490711,
+     "num_decks": 15509,
+     "potential_decks": 32595
+    }
+   ]
+  },
+  {
+   "tag": "highliftcards",
+   "header": "High Lift Cards",
+   "cards": [
+    {
+     "name": "Eiganjo Exemplar",
+     "synergy": 0.08552014944541472,
+     "num_decks": 3022,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Imperial Subduer",
+     "synergy": 0.09566094710199805,
+     "num_decks": 3382,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Oathkeeper, Takeno's Daisho",
+     "synergy": 0.051166463239600994,
+     "num_decks": 1809,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Peerless Samurai",
+     "synergy": 0.10580174475858135,
+     "num_decks": 3742,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Nezumi Bladeblesser",
+     "synergy": 0.05083364714143649,
+     "num_decks": 1798,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Asari Captain",
+     "synergy": 0.10275896988319869,
+     "num_decks": 3635,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Ancestral Katana",
+     "synergy": 0.062434275023287994,
+     "num_decks": 2209,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Audacious Thief",
+     "synergy": 0.25544948783958665,
+     "num_decks": 9043,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Sunblade Samurai",
+     "synergy": 0.047675538736320994,
+     "num_decks": 1688,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Norika Yamazaki, the Poet",
+     "synergy": 0.09429280712827674,
+     "num_decks": 3339,
+     "potential_decks": 32595
+    }
+   ]
+  },
+  {
+   "tag": "creatures",
+   "header": "Creatures",
+   "cards": [
+    {
+     "name": "Hero of Bladehold",
+     "synergy": 0.3789211902236997,
+     "num_decks": 15321,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Captain Lannery Storm",
+     "synergy": 0.38570036761315046,
+     "num_decks": 15075,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Alesha, Who Laughs at Fate",
+     "synergy": 0.3094588572263818,
+     "num_decks": 14282,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Aurelia, the Law Above",
+     "synergy": 0.3425388693697753,
+     "num_decks": 13762,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Skyknight Vanguard",
+     "synergy": 0.37041359025192494,
+     "num_decks": 13674,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Caesar, Legion's Emperor",
+     "synergy": 0.3216071828534268,
+     "num_decks": 13265,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Iroas, God of Victory",
+     "synergy": 0.32302073807513637,
+     "num_decks": 12917,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Otharri, Suns' Glory",
+     "synergy": 0.3263342877145452,
+     "num_decks": 12314,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Commissar Severina Raine",
+     "synergy": 0.30977707077282834,
+     "num_decks": 12022,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Brutal Hordechief",
+     "synergy": 0.3241430329803298,
+     "num_decks": 11975,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Zurgo Stormrender",
+     "synergy": 0.2774371911635612,
+     "num_decks": 11117,
+     "potential_decks": 30364
+    },
+    {
+     "name": "Voice of Victory",
+     "synergy": 0.2046010841799201,
+     "num_decks": 11006,
+     "potential_decks": 30364
+    },
+    {
+     "name": "Sun Titan",
+     "synergy": 0.2484188799720408,
+     "num_decks": 11647,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Goldspan Dragon",
+     "synergy": 0.22286622895738728,
+     "num_decks": 10658,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Myrel, Shield of Argive",
+     "synergy": 0.24843908915921156,
+     "num_decks": 9993,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Breena, the Demagogue",
+     "synergy": 0.22197295685593144,
+     "num_decks": 9938,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Ainok Strike Leader",
+     "synergy": 0.1952152359913245,
+     "num_decks": 9202,
+     "potential_decks": 30288
+    },
+    {
+     "name": "Karlach, Fury of Avernus",
+     "synergy": 0.2537573092074257,
+     "num_decks": 9652,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Kellogg, Dangerous Mind",
+     "synergy": 0.20022416700718937,
+     "num_decks": 9266,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Ingris Stingerquill",
+     "synergy": 0.2316772992607624,
+     "num_decks": 2024,
+     "potential_decks": 7125
+    },
+    {
+     "name": "Mishra, Claimed by Gix",
+     "synergy": 0.24878606099348077,
+     "num_decks": 9052,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Mardu Siegebreaker",
+     "synergy": 0.15074476838052656,
+     "num_decks": 8027,
+     "potential_decks": 29952
+    },
+    {
+     "name": "Hanweir Garrison",
+     "synergy": 0.22421631642256196,
+     "num_decks": 8533,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Hammers of Moradin",
+     "synergy": 0.20975845320547737,
+     "num_decks": 7766,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Arabella, Abandoned Doll",
+     "synergy": 0.1888918825606437,
+     "num_decks": 7645,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Tectonic Giant",
+     "synergy": 0.2146489763746427,
+     "num_decks": 7639,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Zurgo, Thunder's Decree",
+     "synergy": 0.1686874409555183,
+     "num_decks": 6992,
+     "potential_decks": 30288
+    },
+    {
+     "name": "Bone-Cairn Butcher",
+     "synergy": 0.13153898861395374,
+     "num_decks": 6923,
+     "potential_decks": 30244
+    },
+    {
+     "name": "Skyhunter Strike Force",
+     "synergy": 0.196360096794198,
+     "num_decks": 7045,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Adriana, Captain of the Guard",
+     "synergy": 0.1816263013516793,
+     "num_decks": 6828,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Caustic Bronco",
+     "synergy": 0.1919167400012976,
+     "num_decks": 6819,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Delina, Wild Mage",
+     "synergy": 0.1381898058938532,
+     "num_decks": 6767,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Hellrider",
+     "synergy": 0.18921549798778764,
+     "num_decks": 6745,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Esper Sentinel",
+     "synergy": 0.010295492768835485,
+     "num_decks": 6277,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Raiyuu, Storm's Edge",
+     "synergy": 0.16742158019092376,
+     "num_decks": 6159,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Samut, Hazoret's Champion",
+     "synergy": 0.11194058248614255,
+     "num_decks": 1205,
+     "potential_decks": 6660
+    },
+    {
+     "name": "Kazuul, Tyrant of the Cliffs",
+     "synergy": 0.13878269269199092,
+     "num_decks": 5553,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Laelia, the Blade Reforged",
+     "synergy": 0.1273674737789318,
+     "num_decks": 5510,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Karazikar, the Eye Tyrant",
+     "synergy": 0.12798728164656725,
+     "num_decks": 5287,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Battle Angels of Tyr",
+     "synergy": 0.11685886990209476,
+     "num_decks": 5133,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Firemane Commando",
+     "synergy": 0.12502432424855028,
+     "num_decks": 5111,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Goro-Goro, Disciple of Ryusei",
+     "synergy": 0.13287190273310368,
+     "num_decks": 5004,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Tori D'Avenant, Fury Rider",
+     "synergy": 0.12600454701136868,
+     "num_decks": 4757,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Kinscaer Sentry",
+     "synergy": 0.1104429094727912,
+     "num_decks": 2577,
+     "potential_decks": 19097
+    },
+    {
+     "name": "Godo, Bandit Warlord",
+     "synergy": 0.11849380210624612,
+     "num_decks": 4356,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Selfless Samurai",
+     "synergy": 0.12106897865359528,
+     "num_decks": 4347,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Ankle Shanker",
+     "synergy": 0.1020224069947003,
+     "num_decks": 4310,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Professional Face-Breaker",
+     "synergy": -0.03801247744820671,
+     "num_decks": 4251,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Winota, Joiner of Forces",
+     "synergy": 0.1086531187477338,
+     "num_decks": 4142,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Redoubled Stormsinger",
+     "synergy": 0.046869670133721855,
+     "num_decks": 3802,
+     "potential_decks": 30288
+    }
+   ]
+  },
+  {
+   "tag": "instants",
+   "header": "Instants",
+   "cards": [
+    {
+     "name": "Boros Charm",
+     "synergy": 0.16928804178294582,
+     "num_decks": 14997,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Anguished Unmaking",
+     "synergy": 0.025321458024910093,
+     "num_decks": 11782,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Flawless Maneuver",
+     "synergy": 0.14842598603407264,
+     "num_decks": 9937,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Akroma's Will",
+     "synergy": 0.15360283825339016,
+     "num_decks": 9639,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Generous Gift",
+     "synergy": 0.07664664093332482,
+     "num_decks": 7930,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Despark",
+     "synergy": 0.1076806796672665,
+     "num_decks": 7714,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Chaos Warp",
+     "synergy": 0.07442926999804347,
+     "num_decks": 7578,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Teferi's Protection",
+     "synergy": 0.0323665509513926,
+     "num_decks": 7098,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Terminate",
+     "synergy": 0.05431891055093076,
+     "num_decks": 5691,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Deflecting Swat",
+     "synergy": 0.003667118436058464,
+     "num_decks": 5569,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Unbreakable Formation",
+     "synergy": 0.12085883166548415,
+     "num_decks": 5357,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Crackling Doom",
+     "synergy": -0.017036537747508823,
+     "num_decks": 4942,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Deadly Rollick",
+     "synergy": 0.017739914928601372,
+     "num_decks": 4494,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Wear // Tear",
+     "synergy": 0.012658046617955984,
+     "num_decks": 4044,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Will of the Mardu",
+     "synergy": 0.028203951604196045,
+     "num_decks": 3741,
+     "potential_decks": 30288
+    },
+    {
+     "name": "Deadly Dispute",
+     "synergy": -0.10890146160987645,
+     "num_decks": 3768,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Stroke of Midnight",
+     "synergy": -0.0025144299922356117,
+     "num_decks": 3637,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Mortify",
+     "synergy": -0.04516944708670094,
+     "num_decks": 3373,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Deflecting Palm",
+     "synergy": 0.03116339935804796,
+     "num_decks": 3350,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Clever Concealment",
+     "synergy": 0.05293063471582554,
+     "num_decks": 3316,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Rakdos Charm",
+     "synergy": 0.0005562517771118131,
+     "num_decks": 3056,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Fracture",
+     "synergy": 0.03748864102893351,
+     "num_decks": 3046,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Enlightened Tutor",
+     "synergy": -0.02460150771518009,
+     "num_decks": 2852,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Vampiric Tutor",
+     "synergy": -0.05172645463183971,
+     "num_decks": 2851,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Inkshield",
+     "synergy": -0.0004847895801895763,
+     "num_decks": 2745,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Great Train Heist",
+     "synergy": 0.033564507562824336,
+     "num_decks": 2496,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Dawn's Truce",
+     "synergy": 0.010012502400414514,
+     "num_decks": 2482,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Response // Resurgence",
+     "synergy": 0.06107646369416727,
+     "num_decks": 2439,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Dark Ritual",
+     "synergy": -0.10849898451342982,
+     "num_decks": 2338,
+     "potential_decks": 32595
+    },
+    {
+     "name": "You Are Already Dead",
+     "synergy": 0.0551293851893169,
+     "num_decks": 2257,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Inevitable Defeat",
+     "synergy": 0.011012649491403896,
+     "num_decks": 1922,
+     "potential_decks": 31156
+    },
+    {
+     "name": "Thrill of Possibility",
+     "synergy": -0.010837638336909115,
+     "num_decks": 1938,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Grand Crescendo",
+     "synergy": -0.015404410147501178,
+     "num_decks": 1718,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Flare of Fortitude",
+     "synergy": 0.018505493173981903,
+     "num_decks": 1711,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Abrade",
+     "synergy": -0.010377868287026762,
+     "num_decks": 1705,
+     "potential_decks": 32595
+    }
+   ]
+  },
+  {
+   "tag": "sorceries",
+   "header": "Sorceries",
+   "cards": [
+    {
+     "name": "Ruinous Ultimatum",
+     "synergy": 0.06906386373400786,
+     "num_decks": 15055,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Blasphemous Act",
+     "synergy": 0.05540320340230104,
+     "num_decks": 9627,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Damn",
+     "synergy": 0.04875606560100948,
+     "num_decks": 7149,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Farewell",
+     "synergy": 0.11540006237858988,
+     "num_decks": 6672,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Vandalblast",
+     "synergy": 0.08028791910483081,
+     "num_decks": 5920,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Night's Whisper",
+     "synergy": 0.019414945189183408,
+     "num_decks": 5241,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Demonic Tutor",
+     "synergy": -0.041827098851727085,
+     "num_decks": 4630,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Read the Bones",
+     "synergy": 0.03925466473168491,
+     "num_decks": 3811,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Jeska's Will",
+     "synergy": 0.016633436738665727,
+     "num_decks": 3718,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Sign in Blood",
+     "synergy": 0.03596150759391381,
+     "num_decks": 3660,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Painful Truths",
+     "synergy": 0.03169089499136603,
+     "num_decks": 3382,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Relentless Assault",
+     "synergy": 0.08079299763006448,
+     "num_decks": 3285,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Austere Command",
+     "synergy": 0.028999961682988337,
+     "num_decks": 3140,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Full Throttle",
+     "synergy": 0.06414198917476316,
+     "num_decks": 2902,
+     "potential_decks": 32019
+    },
+    {
+     "name": "Faithless Looting",
+     "synergy": -0.07236876586184036,
+     "num_decks": 2614,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Banishing Slash",
+     "synergy": 0.06818095608243444,
+     "num_decks": 2432,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Vindicate",
+     "synergy": 0.01773105730219742,
+     "num_decks": 2408,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Taunt from the Rampart",
+     "synergy": 0.0288820538178107,
+     "num_decks": 2278,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Open the Armory",
+     "synergy": 0.020212269426594397,
+     "num_decks": 1862,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Reanimate",
+     "synergy": -0.1324256471402959,
+     "num_decks": 1837,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Toxic Deluge",
+     "synergy": -0.027145846266718385,
+     "num_decks": 1810,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Launch the Fleet",
+     "synergy": 0.0469288047893428,
+     "num_decks": 1720,
+     "potential_decks": 32595
+    }
+   ]
+  },
+  {
+   "tag": "utilityartifacts",
+   "header": "Utility Artifacts",
+   "cards": [
+    {
+     "name": "Swiftfoot Boots",
+     "synergy": 0.12677678396716063,
+     "num_decks": 14308,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Skullclamp",
+     "synergy": 0.02948044155077878,
+     "num_decks": 10573,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Dolmen Gate",
+     "synergy": 0.25130545162527557,
+     "num_decks": 9984,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Diamond Pick-Axe",
+     "synergy": 0.19842712328057743,
+     "num_decks": 7629,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Helm of the Host",
+     "synergy": 0.11728715338743796,
+     "num_decks": 5626,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Infantry Shield",
+     "synergy": 0.0811071138713736,
+     "num_decks": 4969,
+     "potential_decks": 30288
+    },
+    {
+     "name": "Blade of Selves",
+     "synergy": 0.0908847995104736,
+     "num_decks": 4756,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Andúril, Narsil Reforged",
+     "synergy": 0.11449943518615088,
+     "num_decks": 4152,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Greatsword of Tyr",
+     "synergy": 0.09543676294257784,
+     "num_decks": 3410,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Horn of the Mark",
+     "synergy": 0.08426952862443986,
+     "num_decks": 3305,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Pip-Boy 3000",
+     "synergy": 0.08793239823851863,
+     "num_decks": 3225,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Genji Glove",
+     "synergy": 0.08021263498894668,
+     "num_decks": 2683,
+     "potential_decks": 27221
+    },
+    {
+     "name": "Bitterthorn, Nissa's Animus",
+     "synergy": 0.08219792463645742,
+     "num_decks": 3121,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Two-Handed Axe",
+     "synergy": 0.07331418246024517,
+     "num_decks": 2847,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Cosmic Cube",
+     "synergy": 0.06573263391814801,
+     "num_decks": 886,
+     "potential_decks": 11639
+    },
+    {
+     "name": "Andúril, Flame of the West",
+     "synergy": 0.06557876155548337,
+     "num_decks": 2461,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Sigil of Valor",
+     "synergy": 0.0671292301717427,
+     "num_decks": 2388,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Wayfarer's Bauble",
+     "synergy": -0.010847892583708454,
+     "num_decks": 2259,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Explorer's Scope",
+     "synergy": 0.06053018208003168,
+     "num_decks": 2242,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Glimmer Lens",
+     "synergy": 0.05960014288537251,
+     "num_decks": 2170,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Long-Range Sensor",
+     "synergy": 0.054783852675985685,
+     "num_decks": 1637,
+     "potential_decks": 25491
+    },
+    {
+     "name": "The Fire Crystal",
+     "synergy": 0.03342267874634539,
+     "num_decks": 1673,
+     "potential_decks": 27566
+    },
+    {
+     "name": "Argentum Armor",
+     "synergy": 0.034297832538947595,
+     "num_decks": 1707,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Idol of Oblivion",
+     "synergy": -0.08645078210726062,
+     "num_decks": 1655,
+     "potential_decks": 32595
+    }
+   ]
+  },
+  {
+   "tag": "enchantments",
+   "header": "Enchantments",
+   "cards": [
+    {
+     "name": "Fervent Charge",
+     "synergy": 0.4023772627446696,
+     "num_decks": 15428,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Mardu Ascendancy",
+     "synergy": 0.3661386600040713,
+     "num_decks": 13585,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Reconnaissance",
+     "synergy": 0.2699113775428588,
+     "num_decks": 12995,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Rising of the Day",
+     "synergy": 0.2245041600146966,
+     "num_decks": 9965,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Firebender Ascension",
+     "synergy": 0.2010521002815095,
+     "num_decks": 5681,
+     "potential_decks": 21543
+    },
+    {
+     "name": "Curse of Opulence",
+     "synergy": 0.17791308350802532,
+     "num_decks": 7898,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Within Range",
+     "synergy": 0.1457115002139339,
+     "num_decks": 6837,
+     "potential_decks": 30288
+    },
+    {
+     "name": "Impact Tremors",
+     "synergy": 0.060879687727600384,
+     "num_decks": 7222,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Chivalric Alliance",
+     "synergy": 0.16130256365056986,
+     "num_decks": 5984,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Warleader's Call",
+     "synergy": 0.06019843392263928,
+     "num_decks": 5873,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Smothering Tithe",
+     "synergy": -0.05816652062560526,
+     "num_decks": 5652,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Brave the Sands",
+     "synergy": 0.15266254331111145,
+     "num_decks": 5649,
+     "potential_decks": 32595
+    },
+    {
+     "name": "All-Out Assault",
+     "synergy": 0.05641054225109017,
+     "num_decks": 5161,
+     "potential_decks": 30364
+    },
+    {
+     "name": "Duelist's Heritage",
+     "synergy": 0.11318839027200207,
+     "num_decks": 5135,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Phyrexian Arena",
+     "synergy": -0.02715290012164759,
+     "num_decks": 4920,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Revenge of Ravens",
+     "synergy": 0.10957725585976404,
+     "num_decks": 4058,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Shiny Impetus",
+     "synergy": 0.08079303129131749,
+     "num_decks": 3679,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Endless Foot Assault",
+     "synergy": 0.07910142975356041,
+     "num_decks": 1901,
+     "potential_decks": 17038
+    },
+    {
+     "name": "Aggravated Assault",
+     "synergy": 0.05811758316701592,
+     "num_decks": 3408,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Legion Loyalty",
+     "synergy": 0.053673611895446005,
+     "num_decks": 2910,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Unquenchable Fury",
+     "synergy": 0.08050149117903595,
+     "num_decks": 2855,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Cathars' Crusade",
+     "synergy": 0.012375558809898338,
+     "num_decks": 2602,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Land Tax",
+     "synergy": 0.013691760327843534,
+     "num_decks": 2461,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Fable of the Mirror-Breaker",
+     "synergy": 0.05459047410317222,
+     "num_decks": 2449,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Rabble Rousing",
+     "synergy": 0.05519729537363695,
+     "num_decks": 2399,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Black Market Connections",
+     "synergy": -0.09312392397690912,
+     "num_decks": 2345,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Campaign of Vengeance",
+     "synergy": 0.06321288381843074,
+     "num_decks": 2328,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Anointed Procession",
+     "synergy": -0.05006571389476287,
+     "num_decks": 2292,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Tempered in Solitude",
+     "synergy": 0.06049585467726117,
+     "num_decks": 2173,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Ghostly Prison",
+     "synergy": -0.01002327443018207,
+     "num_decks": 2159,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Angelic Exaltation",
+     "synergy": 0.059593960578172414,
+     "num_decks": 2125,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Trouble in Pairs",
+     "synergy": 0.012414709848784247,
+     "num_decks": 2107,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Gleam of Battle",
+     "synergy": 0.05293961969754341,
+     "num_decks": 1910,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Bastion of Remembrance",
+     "synergy": -0.07959775171431266,
+     "num_decks": 1907,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Fervor",
+     "synergy": 0.04136010020856395,
+     "num_decks": 1858,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Flowering of the White Tree",
+     "synergy": 0.019078164567265236,
+     "num_decks": 1663,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Cunning Rhetoric",
+     "synergy": 0.03925177779683319,
+     "num_decks": 1646,
+     "potential_decks": 32595
+    }
+   ]
+  },
+  {
+   "tag": "planeswalkers",
+   "header": "Planeswalkers",
+   "cards": [
+    {
+     "name": "Elspeth, Storm Slayer",
+     "synergy": 0.01952931087760605,
+     "num_decks": 3383,
+     "potential_decks": 30364
+    },
+    {
+     "name": "The Wandering Emperor",
+     "synergy": 0.052579785619777,
+     "num_decks": 1919,
+     "potential_decks": 32595
+    },
+    {
+     "name": "The Eternal Wanderer",
+     "synergy": 0.04256083140773546,
+     "num_decks": 1843,
+     "potential_decks": 32595
+    }
+   ]
+  },
+  {
+   "tag": "utilitylands",
+   "header": "Utility Lands",
+   "cards": [
+    {
+     "name": "Rogue's Passage",
+     "synergy": 0.053194986183808385,
+     "num_decks": 9498,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Bojuka Bog",
+     "synergy": -0.06691104993632199,
+     "num_decks": 7793,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Vault of the Archangel",
+     "synergy": -0.0037932958205254552,
+     "num_decks": 7294,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Hanweir Battlements",
+     "synergy": 0.15675116195402533,
+     "num_decks": 6085,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Minas Tirith",
+     "synergy": 0.08760626036142816,
+     "num_decks": 5465,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Eiganjo, Seat of the Empire",
+     "synergy": 0.09843181881096884,
+     "num_decks": 5178,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Dalkovan Encampment",
+     "synergy": 0.07146318547857695,
+     "num_decks": 4331,
+     "potential_decks": 30328
+    },
+    {
+     "name": "Windbrisk Heights",
+     "synergy": 0.011664394087202795,
+     "num_decks": 3882,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Reliquary Tower",
+     "synergy": -0.03267915293112003,
+     "num_decks": 3613,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Arena of Glory",
+     "synergy": 0.03462098678548506,
+     "num_decks": 3575,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Takenuma, Abandoned Mire",
+     "synergy": 0.02717301497154874,
+     "num_decks": 3256,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Sokenzan, Crucible of Defiance",
+     "synergy": 0.056119532447296894,
+     "num_decks": 3051,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Slayers' Stronghold",
+     "synergy": 0.048208675738359345,
+     "num_decks": 2769,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Urborg, Tomb of Yawgmoth",
+     "synergy": -0.050674461789555675,
+     "num_decks": 2490,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Restless Bivouac",
+     "synergy": 0.05969765331764608,
+     "num_decks": 2275,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Fire Nation Palace",
+     "synergy": 0.033952716783212364,
+     "num_decks": 1484,
+     "potential_decks": 21502
+    },
+    {
+     "name": "Shizo, Death's Storehouse",
+     "synergy": -0.0006182800326741816,
+     "num_decks": 2120,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Cathedral of War",
+     "synergy": 0.05854445480935887,
+     "num_decks": 2116,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Den of the Bugbear",
+     "synergy": 0.05338200360304692,
+     "num_decks": 1980,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Restless Fortress",
+     "synergy": 0.04671554381372437,
+     "num_decks": 1852,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Temple of the False God",
+     "synergy": -0.0003806103605689739,
+     "num_decks": 1738,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Shinka, the Bloodsoaked Keep",
+     "synergy": 0.027535631355558803,
+     "num_decks": 1696,
+     "potential_decks": 32595
+    }
+   ]
+  },
+  {
+   "tag": "manaartifacts",
+   "header": "Mana Artifacts",
+   "cards": [
+    {
+     "name": "Sol Ring",
+     "synergy": 0.0004789844076648064,
+     "num_decks": 28683,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Arcane Signet",
+     "synergy": 0.00796819811742544,
+     "num_decks": 28136,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Talisman of Conviction",
+     "synergy": 0.022003089251846464,
+     "num_decks": 14801,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Talisman of Hierarchy",
+     "synergy": -0.030535851546250048,
+     "num_decks": 12697,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Talisman of Indulgence",
+     "synergy": -0.052539086806461466,
+     "num_decks": 10789,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Boros Signet",
+     "synergy": 0.07436223693592753,
+     "num_decks": 10713,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Fellwar Stone",
+     "synergy": -0.003212852751452666,
+     "num_decks": 9147,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Orzhov Signet",
+     "synergy": -0.0065980281771852445,
+     "num_decks": 9093,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Rakdos Signet",
+     "synergy": 0.0009753543164999212,
+     "num_decks": 8682,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Commander's Sphere",
+     "synergy": 0.018425993227289425,
+     "num_decks": 4597,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Chromatic Lantern",
+     "synergy": -0.0005492094999384189,
+     "num_decks": 3041,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Mind Stone",
+     "synergy": -0.01898170406592141,
+     "num_decks": 2208,
+     "potential_decks": 32595
+    }
+   ]
+  },
+  {
+   "tag": "lands",
+   "header": "Lands",
+   "cards": [
+    {
+     "name": "Plains",
+     "synergy": 0.02900744670211997,
+     "num_decks": 31997,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Mountain",
+     "synergy": 0.03995430894413998,
+     "num_decks": 31975,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Swamp",
+     "synergy": 0.013382332368431338,
+     "num_decks": 31500,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Command Tower",
+     "synergy": -0.008741708626356481,
+     "num_decks": 29828,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Nomad Outpost",
+     "synergy": 0.0233451415400856,
+     "num_decks": 19317,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Clifftop Retreat",
+     "synergy": 0.03587212131577333,
+     "num_decks": 18509,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Exotic Orchard",
+     "synergy": 0.01804609211146535,
+     "num_decks": 18166,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Dragonskull Summit",
+     "synergy": -0.02415726257822848,
+     "num_decks": 16749,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Isolated Chapel",
+     "synergy": -0.0402295091981234,
+     "num_decks": 16658,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Sacred Foundry",
+     "synergy": 0.004607966108975736,
+     "num_decks": 15475,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Godless Shrine",
+     "synergy": -0.024203584107213297,
+     "num_decks": 15321,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Battlefield Forge",
+     "synergy": 0.025854537995780913,
+     "num_decks": 14756,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Blood Crypt",
+     "synergy": -0.025525440715663428,
+     "num_decks": 14460,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Caves of Koilos",
+     "synergy": 0.008074368925448328,
+     "num_decks": 13347,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Savai Triome",
+     "synergy": 0.03219219380813326,
+     "num_decks": 13184,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Path of Ancestry",
+     "synergy": -0.016100420445451902,
+     "num_decks": 11867,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Spectator Seating",
+     "synergy": 0.0452902060814484,
+     "num_decks": 11830,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Smoldering Marsh",
+     "synergy": -0.032949389543903806,
+     "num_decks": 10968,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Vault of Champions",
+     "synergy": 0.007421480193417984,
+     "num_decks": 10929,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Luxury Suite",
+     "synergy": 0.005624366571465478,
+     "num_decks": 10550,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Sundown Pass",
+     "synergy": 0.08078054210884089,
+     "num_decks": 10297,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Shattered Sanctum",
+     "synergy": 0.03103498210663735,
+     "num_decks": 10134,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Arid Mesa",
+     "synergy": -0.006132815081251575,
+     "num_decks": 10079,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Marsh Flats",
+     "synergy": -0.018463173689255763,
+     "num_decks": 9690,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Bloodstained Mire",
+     "synergy": -0.03998195298016727,
+     "num_decks": 9575,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Sulfurous Springs",
+     "synergy": -0.035632710263432954,
+     "num_decks": 8758,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Evolving Wilds",
+     "synergy": 0.019669264960561927,
+     "num_decks": 8605,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Haunted Ridge",
+     "synergy": 0.03218837486393872,
+     "num_decks": 7930,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Temple of Triumph",
+     "synergy": 0.01021790872632683,
+     "num_decks": 6675,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Terramorphic Expanse",
+     "synergy": 0.015507109344003955,
+     "num_decks": 6249,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Temple of Silence",
+     "synergy": -0.023591012551362502,
+     "num_decks": 5761,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Rugged Prairie",
+     "synergy": -0.012067831065367268,
+     "num_decks": 5759,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Shattered Landscape",
+     "synergy": 0.0010374344575605488,
+     "num_decks": 5705,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Fetid Heath",
+     "synergy": -0.06449134485407299,
+     "num_decks": 5375,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Boros Garrison",
+     "synergy": 0.029391846848091097,
+     "num_decks": 4376,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Temple of Malice",
+     "synergy": -0.01809898101523233,
+     "num_decks": 4089,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Furycalm Snarl",
+     "synergy": 0.019125619001096383,
+     "num_decks": 3964,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Wind-Scarred Crag",
+     "synergy": 0.045509645505015045,
+     "num_decks": 3947,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Sunbillow Verge",
+     "synergy": 0.02419562763307956,
+     "num_decks": 3708,
+     "potential_decks": 32032
+    },
+    {
+     "name": "Bloodfell Caves",
+     "synergy": 0.03167107001416593,
+     "num_decks": 3720,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Scoured Barrens",
+     "synergy": 0.03031874461167358,
+     "num_decks": 3664,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Blazemire Verge",
+     "synergy": -0.005546438841131526,
+     "num_decks": 3663,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Needleverge Pathway",
+     "synergy": 0.03831942026377435,
+     "num_decks": 3573,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Myriad Landscape",
+     "synergy": 0.009932109894510169,
+     "num_decks": 3502,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Plateau",
+     "synergy": -0.019467338822285185,
+     "num_decks": 3434,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Orzhov Basilica",
+     "synergy": -0.012286369568009492,
+     "num_decks": 3426,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Badlands",
+     "synergy": -0.024157361846764463,
+     "num_decks": 3338,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Bleachbone Verge",
+     "synergy": 0.002519615988664431,
+     "num_decks": 3212,
+     "potential_decks": 32032
+    },
+    {
+     "name": "Shadowblood Ridge",
+     "synergy": -0.05249320480339177,
+     "num_decks": 3197,
+     "potential_decks": 32595
+    },
+    {
+     "name": "Scrubland",
+     "synergy": -0.02785932010848953,
+     "num_decks": 3190,
+     "potential_decks": 32595
+    }
+   ]
+  }
+ ]
+}

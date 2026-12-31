@@ -13,17 +13,25 @@
 
 mod common;
 
+use std::collections::HashMap;
 use std::time::Instant;
 
 use common::{card, seed_cards};
+use serde::Deserialize;
 use sqlx::types::Json;
 use sqlx::{PgPool, Row};
 use uuid::Uuid;
-use zwipe::domain::tune::adds::candidates::{FILLER_DEPTH, PoolCard, Printing, RANKED_DEPTH};
+use zwipe::domain::tune::adds::candidates::{self, FILLER_DEPTH, PoolCard, Printing, RANKED_DEPTH};
+use zwipe::domain::tune::adds::prompt::LIST_SIZE;
+use zwipe::domain::tune::brief::{
+    self, Brief, BriefCard, BriefCommander, BriefMetrics, BriefTarget, TargetSource, target_name,
+};
 use zwipe::domain::tune::ports::TuneRepository;
 use zwipe::outbound::sqlx::postgres::Postgres;
 use zwipe::outbound::sqlx::tune::pool::{self, Placed};
+use zwipe_core::domain::card::models::synergy::SynergyPayload;
 use zwipe_core::domain::card::scryfall_data::card_faces::CardFaces;
+use zwipe_core::domain::deck::TargetKind;
 
 /// The pool as one query reads it, placing, narrowing to the colors and cutting at the depths
 /// in SQL: what the pool held in memory must equal row for row.
@@ -455,4 +463,319 @@ async fn on_a_full_catalog_the_pool_from_memory_equals_the_single_query_and_is_t
         );
         assert_eq!(from_memory, from_query, "{letters}");
     }
+}
+
+/// A deck the prototype built an Adds list for, as its brief says it.
+#[derive(Deserialize)]
+struct ProtoDeck {
+    name: String,
+    format: String,
+    strategy_tags: Vec<String>,
+    commanders: Vec<ProtoDeckCard>,
+    size: usize,
+    limit: usize,
+    metrics: ProtoDeckMetrics,
+    cards: Vec<ProtoDeckCard>,
+}
+
+/// A JSON object's entries in the order they are written.
+fn ordered<'de, D, V>(deserializer: D) -> Result<Vec<(String, V)>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    V: Deserialize<'de>,
+{
+    struct Pairs<V>(std::marker::PhantomData<V>);
+    impl<'de, V: Deserialize<'de>> serde::de::Visitor<'de> for Pairs<V> {
+        type Value = Vec<(String, V)>;
+        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("an object")
+        }
+        fn visit_map<A: serde::de::MapAccess<'de>>(
+            self,
+            mut map: A,
+        ) -> Result<Self::Value, A::Error> {
+            let mut pairs = Vec::new();
+            while let Some(pair) = map.next_entry()? {
+                pairs.push(pair);
+            }
+            Ok(pairs)
+        }
+    }
+    deserializer.deserialize_map(Pairs(std::marker::PhantomData))
+}
+
+/// The numbers of a [`ProtoDeck`] the candidate step reads: copies by role, most first, and
+/// the targets by the name the brief gives each.
+#[derive(Deserialize)]
+struct ProtoDeckMetrics {
+    #[serde(deserialize_with = "ordered")]
+    card_roles: Vec<(String, usize)>,
+    card_targets: HashMap<String, ProtoDeckTarget>,
+}
+
+/// One target of a [`ProtoDeck`].
+#[derive(Deserialize)]
+struct ProtoDeckTarget {
+    have: usize,
+    target: i32,
+}
+
+/// One card of a [`ProtoDeck`]. A commander has no quantity.
+#[derive(Deserialize)]
+struct ProtoDeckCard {
+    name: String,
+    cost: String,
+    mana_value: f64,
+    r#type: String,
+    text: String,
+    roles: Vec<String>,
+    quantity: Option<u32>,
+}
+
+/// The list the prototype sent a model for one deck. Only the names and their order are read.
+#[derive(Deserialize)]
+struct ProtoListed {
+    candidates: Vec<ProtoListedCard>,
+}
+
+/// One card of a [`ProtoListed`].
+#[derive(Deserialize)]
+struct ProtoListedCard {
+    name: String,
+}
+
+/// One deck of the comparison with the prototype: its brief, the list the prototype built from
+/// it, and the play data the prototype read for its commander, where it had some.
+struct ParityDeck {
+    name: &'static str,
+    brief: &'static str,
+    listed: &'static str,
+    plays: Option<&'static str>,
+}
+
+/// Two decks whose commanders have play data and one whose commander has none, so its list
+/// goes by rank.
+const PARITY_DECKS: [ParityDeck; 3] = [
+    ParityDeck {
+        name: "isshin",
+        brief: include_str!("fixtures/tune/isshin.brief.json"),
+        listed: include_str!("fixtures/tune/adds_3.isshin.candidates.json"),
+        plays: Some(include_str!("fixtures/tune/adds_3.isshin.plays.json")),
+    },
+    ParityDeck {
+        name: "themberchaud",
+        brief: include_str!("fixtures/tune/themberchaud.brief.json"),
+        listed: include_str!("fixtures/tune/adds_3.themberchaud.candidates.json"),
+        plays: Some(include_str!("fixtures/tune/adds_3.themberchaud.plays.json")),
+    },
+    ParityDeck {
+        name: "arcanemaelstrom",
+        brief: include_str!("fixtures/tune/arcanemaelstrom.brief.json"),
+        listed: include_str!("fixtures/tune/adds_3.arcanemaelstrom.candidates.json"),
+        plays: None,
+    },
+];
+
+/// Where a compared deck's play data comes from.
+#[derive(Clone, Copy)]
+enum PlayData {
+    /// The payload the prototype read, stored beside the deck.
+    Prototype,
+    /// The catalog's own row for the commander, as a run reads it.
+    Catalog,
+}
+
+/// A prototype brief as the [`Brief`] the candidate step reads: its cards and commanders, its
+/// tags, its size, its copies by role and its targets. The curve and the type counts, which
+/// that step never reads, are left empty.
+fn parity_brief(json: &str) -> Brief {
+    let proto: ProtoDeck = serde_json::from_str(json).unwrap();
+    // A target at the format's starting number counts as one the player never chose.
+    let kinds = [
+        (TargetKind::Lands, 37),
+        (TargetKind::Ramp, 10),
+        (TargetKind::Draw, 10),
+        (TargetKind::Removal, 8),
+        (TargetKind::Wipes, 3),
+    ];
+    let card_targets = kinds
+        .into_iter()
+        .filter_map(|(kind, default)| {
+            let target = proto.metrics.card_targets.get(target_name(kind))?;
+            Some(BriefTarget {
+                kind,
+                have: target.have,
+                target: target.target,
+                source: if target.target == default {
+                    TargetSource::Default
+                } else {
+                    TargetSource::Player
+                },
+            })
+        })
+        .collect();
+    Brief {
+        name: proto.name,
+        tags: proto.strategy_tags,
+        format: proto.format,
+        commanders: proto
+            .commanders
+            .into_iter()
+            .map(|card| BriefCommander {
+                name: card.name,
+                cost: card.cost,
+                mana_value: card.mana_value,
+                type_line: card.r#type,
+                text: card.text,
+                roles: card.roles,
+            })
+            .collect(),
+        size: proto.size,
+        limit: Some(proto.limit),
+        metrics: BriefMetrics {
+            mana_curve: [0; 7],
+            average_mana_value: 0.0,
+            types: Vec::new(),
+            card_roles: proto.metrics.card_roles,
+            card_targets,
+        },
+        commander_decks: 0,
+        cards: proto
+            .cards
+            .into_iter()
+            .map(|card| BriefCard {
+                scryfall_data_id: Uuid::nil(),
+                name: card.name,
+                cost: card.cost,
+                mana_value: card.mana_value,
+                type_line: card.r#type,
+                text: card.text,
+                roles: card.roles,
+                quantity: card.quantity.unwrap_or(1),
+                played_in_percent: None,
+                play: None,
+                size: None,
+            })
+            .collect(),
+    }
+}
+
+/// The colors of `commanders` in the catalog, one letter each in WUBRG order.
+async fn catalog_identity(pool: &PgPool, commanders: &[String]) -> Vec<String> {
+    let found: Vec<Vec<String>> =
+        sqlx::query_scalar("SELECT color_identity FROM scryfall_data WHERE name = ANY ($1)")
+            .bind(commanders)
+            .fetch_all(pool)
+            .await
+            .unwrap();
+    let all = ["W", "U", "B", "R", "G"].into_iter();
+    all.filter(|letter| found.iter().flatten().any(|color| color == letter))
+        .map(String::from)
+        .collect()
+}
+
+/// The catalog's play data for the commander named `commander`, where it has a row.
+async fn catalog_plays(pool: &PgPool, commander: &str) -> Option<SynergyPayload> {
+    let payload: Option<serde_json::Value> = sqlx::query_scalar(
+        "SELECT cs.payload FROM scryfall_data s
+         JOIN commander_synergy cs ON cs.oracle_id = s.oracle_id
+         WHERE s.name = $1 LIMIT 1",
+    )
+    .bind(commander)
+    .fetch_optional(pool)
+    .await
+    .unwrap();
+    payload.and_then(|payload| serde_json::from_value(payload).ok())
+}
+
+/// The names the candidate step lists for `deck` from the catalog behind `pool`, in order,
+/// then the log of how the list was built.
+async fn listed_names(pool: &PgPool, deck: &ParityDeck, data: PlayData) -> (Vec<String>, String) {
+    let repo = Postgres::from_pool(pool.clone());
+    let mut brief = parity_brief(deck.brief);
+    let commanders: Vec<String> = brief
+        .commanders
+        .iter()
+        .map(|card| card.name.clone())
+        .collect();
+    let payload = match data {
+        PlayData::Prototype => deck.plays.map(|json| serde_json::from_str(json).unwrap()),
+        PlayData::Catalog => catalog_plays(pool, commanders.first().unwrap()).await,
+    };
+    let plays = payload.as_ref().map_or_default(brief::plays);
+    brief.commander_decks = payload
+        .iter()
+        .flat_map(|payload| &payload.lists)
+        .flat_map(|list| &list.cards)
+        .filter_map(|card| u64::try_from(card.potential_decks?).ok())
+        .max()
+        .unwrap_or(0);
+    let identity = catalog_identity(pool, &commanders).await;
+    let mut names: Vec<String> = plays.keys().cloned().collect();
+    names.sort_unstable();
+    let cards = repo.fetch_add_pool(&identity, &names).await.unwrap();
+    let listed = candidates::mix(&brief, &cards, &plays, &identity, LIST_SIZE);
+    let names = listed.candidates.into_iter().map(|row| row.card.name);
+    (names.collect(), listed.log.join(" | "))
+}
+
+/// Compares the list of every [`PARITY_DECKS`] deck with the prototype's, prints the first ten
+/// places that differ for each, and fails if any deck differs.
+async fn compare_with_the_prototype(data: PlayData) {
+    let url = std::env::var("TUNE_POOL_CATALOG_URL").unwrap();
+    let pool = PgPool::connect(&url).await.unwrap();
+    let mut differing = Vec::new();
+    for deck in &PARITY_DECKS {
+        let proto: ProtoListed = serde_json::from_str(deck.listed).unwrap();
+        let want: Vec<String> = proto.candidates.into_iter().map(|card| card.name).collect();
+        let (got, log) = listed_names(&pool, deck, data).await;
+        println!("{}: {log}", deck.name);
+        let places = want.len().max(got.len());
+        let none = String::from("(nothing)");
+        let apart: Vec<String> = (0..places)
+            .filter(|at| want.get(*at) != got.get(*at))
+            .map(|at| {
+                let want = want.get(at).unwrap_or(&none);
+                let got = got.get(at).unwrap_or(&none);
+                format!(
+                    "place {}: the prototype has {want}, the server has {got}",
+                    at + 1
+                )
+            })
+            .collect();
+        let only_proto: Vec<&String> = want.iter().filter(|name| !got.contains(name)).collect();
+        let only_server: Vec<&String> = got.iter().filter(|name| !want.contains(name)).collect();
+        println!(
+            "{}: {} of {places} places differ; only the prototype lists {only_proto:?}; only the server lists {only_server:?}",
+            deck.name,
+            apart.len(),
+        );
+        for line in apart.iter().take(10) {
+            println!("  {line}");
+        }
+        if !apart.is_empty() {
+            differing.push(deck.name);
+        }
+    }
+    assert!(
+        differing.is_empty(),
+        "the list differs from the prototype's for {differing:?}"
+    );
+}
+
+/// The list a model picks from is the prototype's, name for name and in order, when the pool
+/// comes from a whole card catalog and the play data is what the prototype read. Reads the
+/// catalog's address from `TUNE_POOL_CATALOG_URL` and writes nothing to it.
+#[tokio::test]
+#[ignore = "needs a full card catalog: set TUNE_POOL_CATALOG_URL"]
+async fn on_a_full_catalog_the_list_is_the_prototypes_given_its_play_data() {
+    compare_with_the_prototype(PlayData::Prototype).await;
+}
+
+/// The same comparison with the catalog's own play data for each commander, which is every
+/// input a run reads. It holds only on a catalog whose play data is the prototype's.
+#[tokio::test]
+#[ignore = "needs a full card catalog with the prototype's play data: set TUNE_POOL_CATALOG_URL"]
+async fn on_a_full_catalog_the_list_is_the_prototypes_with_the_catalogs_play_data() {
+    compare_with_the_prototype(PlayData::Catalog).await;
 }
