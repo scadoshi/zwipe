@@ -574,6 +574,20 @@ fn forgot_password_sends_a_reset_link_to_the_account_email_then_closes_the_sheet
 }
 
 #[test]
+fn the_reset_link_button_is_off_only_while_its_own_request_is_out() {
+    let mut state = opened();
+    let _ = state.update(Action::OpenSheet(Sheet::Password));
+    let ticket = ticket_of(&state.update(Action::ForgotPassword));
+    assert!(state.is_sending_reset());
+    assert!(!state.is_saving(Sheet::Password), "Save stays on");
+    let _ = state.update(Action::ResetLinkSent { ticket });
+    assert!(!state.is_sending_reset());
+    let _ = changing(&mut state);
+    assert!(state.is_saving(Sheet::Password));
+    assert!(!state.is_sending_reset(), "a password change leaves it on");
+}
+
+#[test]
 fn a_password_that_repeats_the_current_one_is_refused() {
     let mut state = opened();
     let _ = state.update(Action::OpenSheet(Sheet::Password));

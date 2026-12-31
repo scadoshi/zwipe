@@ -22,6 +22,7 @@ pub fn ChangePasswordSheet(mut open: Signal<bool>) -> Element {
 
     let model = driver.model.read();
     let is_loading = model.is_saving(sheet);
+    let is_sending_reset = model.is_sending_reset();
     let submit_held = model.submit_held(sheet);
     let is_filled = model.is_filled(sheet);
     let save_label = model.save_label(sheet);
@@ -40,7 +41,7 @@ pub fn ChangePasswordSheet(mut open: Signal<bool>) -> Element {
             // The reset link at the drawer's bottom left, Save at its bottom right.
             dock: rsx! {
                 ResetLinkButton {
-                    sending: is_loading,
+                    sending: is_sending_reset,
                     on_send: move |()| driver.dispatch(Action::ForgotPassword),
                 }
                 DockAction {

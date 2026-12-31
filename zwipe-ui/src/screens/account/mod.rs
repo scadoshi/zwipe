@@ -948,7 +948,7 @@ impl State {
         let Some(user) = self.user.as_ref() else {
             return Vec::new();
         };
-        if self.is_waiting(|r| matches!(r, Request::Reset(_))) {
+        if self.is_sending_reset() {
             return Vec::new();
         }
         let email = user.email.to_string();
@@ -1132,6 +1132,12 @@ impl State {
     #[must_use]
     pub fn is_saving(&self, sheet: Sheet) -> bool {
         self.is_waiting(|r| r.sheet() == Some(sheet))
+    }
+
+    /// Whether the reset link's request is out. Its button is off meanwhile.
+    #[must_use]
+    pub fn is_sending_reset(&self) -> bool {
+        self.is_waiting(|r| matches!(r, Request::Reset(_)))
     }
 
     /// `sheet`'s Save label: [`SAVING`] while its change is out, else [`SAVE`].
