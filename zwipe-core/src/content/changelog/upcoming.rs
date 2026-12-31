@@ -17,7 +17,7 @@ pub const UPCOMING: &[Release] = &[
             "In the app, Undo goes off once an import replaces the deck",
             "On the web, a deck that couldn't load again does so once you're back online",
             "A share link you just made or removed no longer flips back on the deck page",
-            "An Oracle tag you take off a deck stays off when you add another",
+            "An Oracle tag you take off a deck stays off when you add a deck tag",
             "A partner search keeps the keywords picked in Filter",
             "On the web, Cmd or Ctrl click opens Home's links in a new tab",
             "On the web, Change username and Change email say when the new one is the one you have",
