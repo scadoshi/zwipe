@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT lower(s.name) AS \"name!\"\n               FROM deck_card_suppressions dcs\n               JOIN scryfall_data s ON s.oracle_id = dcs.oracle_id\n               WHERE dcs.deck_id = $1 AND dcs.source = 'removal'\n                 AND dcs.suppressed_at > now() - make_interval(days => $2)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "721de8d24213cd1311fb80f012d6c4eec2e4bbb6b1292813bacac0c76d10cdee"
+}

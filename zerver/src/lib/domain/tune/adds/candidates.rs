@@ -28,6 +28,9 @@ pub const FILLER_DEPTH: usize = 6000;
 /// Days a card shown as an add on a deck stays out of that deck's later lists, counted from
 /// the run that showed it.
 pub const SHOWN_REST_DAYS: i32 = 7;
+/// Days a card the player removed from a deck stays out of that deck's lists, counted from
+/// the removal. The deck's card search holds a removed card out as long.
+pub const REMOVED_REST_DAYS: i32 = 30;
 /// How deep into the ranking of the cards inside the deck's colors [`by_rank`] looks.
 pub const RANKED_DEPTH: usize = 4000;
 /// Creatures in 100 cards that a deck tagged for creatures usually runs, a rule of thumb.

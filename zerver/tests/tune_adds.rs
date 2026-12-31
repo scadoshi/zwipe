@@ -717,6 +717,103 @@ async fn a_card_shown_eight_days_ago_can_be_shown_again(pool: PgPool) {
     }
 }
 
+/// Notes `name` as held out of deck `deck_id`'s card search since `days_ago` days, for the
+/// reason `source`, as the deck's adapter does when the player removes or skips it.
+async fn suppress(pool: &PgPool, deck_id: Uuid, name: &str, source: &str, days_ago: i32) {
+    sqlx::query(
+        "INSERT INTO deck_card_suppressions (deck_id, oracle_id, source, suppressed_at)
+         SELECT $1, oracle_id, $3, now() - make_interval(days => $4)
+         FROM scryfall_data WHERE name = $2
+         ON CONFLICT (deck_id, oracle_id) DO UPDATE SET
+             source = EXCLUDED.source, suppressed_at = EXCLUDED.suppressed_at",
+    )
+    .bind(deck_id)
+    .bind(name)
+    .bind(source)
+    .bind(days_ago)
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+#[sqlx::test]
+async fn a_card_removed_today_is_left_out_and_one_removed_31_days_ago_can_come_back(pool: PgPool) {
+    let app = TestApp::new(pool.clone());
+    let (token, user_id) = app.register_verified("tuner").await;
+    let user_id: Uuid = user_id.parse().unwrap();
+    let deck_id = app.create_deck(&token, "No Colors", "commander").await;
+    let advisor = ScriptedAdvisor::new();
+    let tune = tune(&pool, &advisor).await;
+    let repo = Postgres::from_pool(pool.clone());
+
+    suppress(&pool, deck_id, "Sol Ring", "removal", 0).await;
+    suppress(&pool, deck_id, "Mind Stone", "skip", 0).await;
+    assert_eq!(
+        repo.fetch_removed_cards(deck_id).await.unwrap(),
+        ["sol ring"],
+        "a removal of today is held out, a skip is not"
+    );
+    assert_eq!(
+        repo.fetch_removed_cards(Uuid::new_v4()).await.unwrap(),
+        Vec::<String>::new(),
+        "another deck holds nothing out"
+    );
+
+    // The model names the removed card all the same: it is not in the list, so it is not shown.
+    advisor.push(Scripted::Answer(json!({
+        "plan": "Artifacts that pay for themselves.",
+        "adds": [
+            pick(201, "Sol Ring", COLORLESS[0].1, REASON),
+            pick(202, "Mind Stone", COLORLESS[2].1, REASON),
+        ],
+    })));
+    let first_id = running(&tune.adds(user_id, deck_id).await.unwrap());
+    let first = ended(&pool, user_id, first_id).await;
+    let first_notes = notes(&pool, first_id).await;
+    assert_eq!(first.state, RunState::Done, "{first_notes}");
+    let names: Vec<&str> = first.adds.iter().map(|add| add.name.as_str()).collect();
+    assert!(
+        !names.contains(&"Sol Ring"),
+        "removed today: {names:?} {first_notes}"
+    );
+    assert!(
+        names.contains(&"Mind Stone"),
+        "a skipped card is still offered: {names:?} {first_notes}"
+    );
+    let requests = advisor.requests();
+    assert!(
+        !requests[0].user.contains("Sol Ring"),
+        "a card removed today is not in the list the model picks from"
+    );
+
+    suppress(&pool, deck_id, "Sol Ring", "removal", 29).await;
+    assert_eq!(
+        repo.fetch_removed_cards(deck_id).await.unwrap(),
+        ["sol ring"],
+        "a removal 29 days old is still held out"
+    );
+    suppress(&pool, deck_id, "Sol Ring", "removal", 31).await;
+    assert_eq!(
+        repo.fetch_removed_cards(deck_id).await.unwrap(),
+        Vec::<String>::new(),
+        "a removal 31 days old holds nothing out"
+    );
+
+    change_deck(&pool, deck_id).await;
+    let (second_id, second) =
+        run_picking(&tune, &advisor, &pool, (user_id, deck_id), &["Sol Ring"]).await;
+    assert_eq!(
+        second.adds.first().map(|add| add.name.as_str()),
+        Some("Sol Ring"),
+        "{}",
+        notes(&pool, second_id).await
+    );
+    assert!(
+        advisor.requests()[1].user.contains("Sol Ring"),
+        "a card removed 31 days ago is back in the list"
+    );
+}
+
 /// A colorless commander, so its deck picks from [`COLORLESS`].
 const COMMANDER: &str = "Karn, Test Golem";
 

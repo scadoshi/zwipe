@@ -8,7 +8,7 @@ use uuid::Uuid;
 use zwipe_core::http::contracts::tune::{TuneAction, TuneRatingReason, TuneVerdict};
 
 use crate::domain::tune::adds::candidates::{
-    FILLER_DEPTH, PoolCard, RANKED_DEPTH, SHOWN_REST_DAYS,
+    FILLER_DEPTH, PoolCard, RANKED_DEPTH, REMOVED_REST_DAYS, SHOWN_REST_DAYS,
 };
 use crate::domain::tune::models::{
     CheckedAnswer, Failure, Feature, KeyedRun, Limits, Note, Progress, RUN_LIMIT, RatedCut, Rating,
@@ -483,6 +483,22 @@ impl TuneRepository for Postgres {
             user_id,
             Feature::Adds.as_str(),
             SHOWN_REST_DAYS,
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(names)
+    }
+
+    async fn fetch_removed_cards(&self, deck_id: Uuid) -> Result<Vec<String>, anyhow::Error> {
+        // A removal is stored by oracle id, so every printing's name of the card is held out.
+        let names = query_scalar!(
+            r#"SELECT DISTINCT lower(s.name) AS "name!"
+               FROM deck_card_suppressions dcs
+               JOIN scryfall_data s ON s.oracle_id = dcs.oracle_id
+               WHERE dcs.deck_id = $1 AND dcs.source = 'removal'
+                 AND dcs.suppressed_at > now() - make_interval(days => $2)"#,
+            deck_id,
+            REMOVED_REST_DAYS,
         )
         .fetch_all(&self.pool)
         .await?;
