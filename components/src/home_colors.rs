@@ -11,6 +11,7 @@ use orangui::InfoButton;
 use zwipe_ui::colors::Share;
 use zwipe_ui::screens::home::{self, Destination, PlayStyle};
 
+use crate::pressable::follows_here;
 use crate::segment_bar::{Mark, Segment, SegmentBar, Values};
 use crate::{LoadFailed, mana_fill};
 
@@ -42,8 +43,9 @@ pub fn HomeColors(
                             class: "home-section-title-link",
                             href: href.call(Destination::Playstyle),
                             onclick: move |e: MouseEvent| {
-                                e.prevent_default();
-                                on_go.call(Destination::Playstyle);
+                                if follows_here(&e) {
+                                    on_go.call(Destination::Playstyle);
+                                }
                             },
                             {home::PLAYSTYLE}
                         }

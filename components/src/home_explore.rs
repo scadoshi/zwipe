@@ -5,6 +5,7 @@ use dioxus::prelude::*;
 use zwipe_ui::screens::home::{self, Destination, Explore};
 
 use crate::changelog::open_changelog_at;
+use crate::pressable::follows_here;
 
 /// Explore for `explore`, each entry a link to its destination: `href` gives its address and
 /// `on_go` goes there. With no entry it draws nothing.
@@ -51,12 +52,13 @@ pub fn HomeExplore(
                         class: "card-row home-explore-entry",
                         href: href.call(destination.clone()),
                         onclick: move |e: MouseEvent| {
-                            e.prevent_default();
-                            // What's new opens the changelog at the release it shows.
-                            if let Some(version) = open_at.as_deref() {
-                                open_changelog_at(version);
+                            if follows_here(&e) {
+                                // What's new opens the changelog at the release it shows.
+                                if let Some(version) = open_at.as_deref() {
+                                    open_changelog_at(version);
+                                }
+                                on_go.call(destination.clone());
                             }
-                            on_go.call(destination.clone());
                         },
                         span { class: "home-explore-label", {label} }
                         span { class: "home-explore-title", {title} }

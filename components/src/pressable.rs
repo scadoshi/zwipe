@@ -14,6 +14,17 @@ pub fn is_press(evt: &KeyboardEvent) -> bool {
     pressed
 }
 
+/// Whether a click on a link is followed in this tab, which cancels the browser's own way.
+/// With Cmd, Ctrl, Shift or Alt held the browser keeps the click, as for a router link.
+pub(crate) fn follows_here(evt: &MouseEvent) -> bool {
+    let held = Modifiers::CONTROL | Modifiers::META | Modifiers::SHIFT | Modifiers::ALT;
+    if evt.modifiers().intersects(held) {
+        return false;
+    }
+    evt.prevent_default();
+    true
+}
+
 /// A `div` that a click, Enter or Space presses, in the tab order as a
 /// `role="button"` and ringed while focused. `expanded` sets
 /// `aria-expanded` for a header that folds, and `label` names it for a screen reader where its

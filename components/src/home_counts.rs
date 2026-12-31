@@ -9,6 +9,7 @@ use orangui::Chip;
 use zwipe_ui::home::{Figures, Scope};
 use zwipe_ui::screens::home::{self, Destination};
 
+use crate::pressable::follows_here;
 use crate::{ChipGhost, LoadFailed};
 
 /// The scopes in the pair's order.
@@ -44,8 +45,9 @@ pub fn HomeCounts(
                             class: "home-section-title-link",
                             href: href.call(Destination::Activity),
                             onclick: move |e: MouseEvent| {
-                                e.prevent_default();
-                                on_go.call(Destination::Activity);
+                                if follows_here(&e) {
+                                    on_go.call(Destination::Activity);
+                                }
                             },
                             {home::ACTIVITY}
                         }
